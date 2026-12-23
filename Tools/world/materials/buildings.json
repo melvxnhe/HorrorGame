@@ -2340,9 +2340,9 @@
   ],
   "cutout": false,
   "emission": [
+   0.75,
    1,
-   1,
-   1
+   0.85
   ],
   "emissionTex": null,
   "metallic": 0.0,
@@ -2351,7 +2351,7 @@
   "note": "r3: light of a lit window on the wall round it (window_rims.py); the name begins like the lit windows, so the day scene puts it out",
   "props": {
    "_Night": 0.0,
-   "_Strength": 24.0
+   "_Strength": 14.0
   },
   "shader": "Iwatsuki/Window Rim",
   "smoothness": 0.1,

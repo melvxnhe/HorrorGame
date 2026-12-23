@@ -93,7 +93,7 @@ namespace Iwatsuki.EditorTools
         public const string SkyHdrDay = SkyDir + "/kloofendal_48d_partly_cloudy_puresky_2k.hdr";
         public const string SkyDayMat = GeneratedDir + "/Sky_Day.mat";
         public static readonly Color SkyTint = new Color(0.5f, 0.5f, 0.5f, 0.5f);        // neutral (0.5 = no tint)
-        public static float SkyDuskExposure = 0.76f, SkyNightExposure = 0.55f, SkyDayExposure = 0.55f;   // FR-231
+        public static float SkyDuskExposure = 0.69f, SkyNightExposure = 0.55f, SkyDayExposure = 0.55f;   // FR-231
         public const float SkyDayRotation = 149f;                                        // the photograph's sun (its bearing 34) over the day sun (245)
         // What windows, car paint and car glass mirror (IwSkyMirror.cginc): small cubes of the same skies with a dark row of houses along the horizon, from
         // the same script. Strength; and the baked light (Gamma luma) at which a surface mirrors fully: below it the place itself is dark.
@@ -184,7 +184,7 @@ namespace Iwatsuki.EditorTools
             glowColor = new Color(0.40f, 0.30f, 0.42f), glowIntensity = 0.3f, glowAzimuth = 300f, glowElevation = 38f, glowAngle = 80f,
             skyMaterial = SkyDuskMat,                                                           // built by IwWorldBuilder.EnsureSkies (fix 11)
             reflectionIntensity = 0.0f, indirectIntensity = 0.55f,                              // U2 (DECISIONS U2-5): 0.5 -> 0.7; graphics loop r1: dark between the pools
-            poleLampScale = 2.3f, laneLampScale = 2.5f, securityLampScale = 2.2f, lanternLampScale = 1.9f, portLampScale = 1.35f, lampFillScale = 0.5f, smallLampScale = 1.1f, parkLampScale = 1.9f,
+            poleLampScale = 2.3f, laneLampScale = 2.5f, securityLampScale = 2.2f, lanternLampScale = 1.7f, portLampScale = 1.35f, lampFillScale = 0.5f, smallLampScale = 1.1f, parkLampScale = 1.9f,
             shopLight = 0.85f, signLight = 0.85f, vendingLight = 1f, boothLight = 1f, porchLight = 1f, breathStrength = 1f,
             preset = "WalkingLit",
         };

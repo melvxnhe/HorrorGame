@@ -664,3 +664,5 @@ Constants: `StationBuilder.Cfg` and `CarriageBuilder.Cruise.cs`. At night every 
 
 Order and limits: `Design/FullReview/graphics/r2/P1_result.md`.
 **Memory**: a quick bake of the whole town beside two other Editors was killed on a 16 GB machine; a lab of one route takes about 3 GB.
+
+**Values after round 3** (FR-508): `SkyDuskExposure` 0.69, `lanternLampScale` 1.7 in the evening (poles 2.3, lanes 2.5, security 2.2 as before); night as before (1.0 / 1.0 / 1.15 / 1.05, sky 0.55). Glow round lit windows (`IW_Window_LitRim`): strength 14, tint (0.75, 1, 0.85) in the evening; 24, white at night. A relight builds the materials from the registries again: change a material's value in `Tools/world/materials/*.json`, not in the `.mat`.

@@ -200,8 +200,8 @@ M("IW_Window_LitWarmEve_Night", (1, 1, 1), T("WinDark"), None, 0.88, note="night
 M("IW_Window_LitCoolEve", (0.86, 0.92, 1.0), T("WinLit"), None, 0.7, emission=(0.72, 0.80, 0.88), emissionTex=T("WinLit", "Emission"),
   note="fluorescent-lit window in the evening only (offices close)")
 M("IW_Window_LitCoolEve_Night", (1, 1, 1), T("WinDark"), None, 0.88, note="night state of IW_Window_LitCoolEve: unlit")
-M("IW_Window_LitRim", (1, 1, 1), emission=(1, 1, 1), note="r3: light of a lit window on the wall round it (window_rims.py); the name begins like the lit windows, so the day scene puts it out",
-  extra={"shader": "Iwatsuki/Window Rim", "props": {"_Strength": 24.0, "_Night": 0.0}})
+M("IW_Window_LitRim", (1, 1, 1), emission=(0.75, 1, 0.85), note="r3: light of a lit window on the wall round it (window_rims.py); the name begins like the lit windows, so the day scene puts it out",
+  extra={"shader": "Iwatsuki/Window Rim", "props": {"_Strength": 14.0, "_Night": 0.0}})
 M("IW_Window_LitRim_Night", (1, 1, 1), emission=(1, 1, 1), extra={"shader": "Iwatsuki/Window Rim", "props": {"_Strength": 24.0, "_Night": 1.0}})
 M("IW_Bldg_ShopGlass", (0.55, 0.55, 0.56), T("ShopFront"), None, 0.85, note="closed shop, interior dim")
 M("IW_Bldg_ShopGlassLit", (1, 1, 1), T("ShopFront"), None, 0.8, emission=(0.85, 0.80, 0.68),
