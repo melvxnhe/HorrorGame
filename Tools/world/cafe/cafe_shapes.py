@@ -2,7 +2,7 @@
 a coffee bar. All with smooth normals, metric UVs and lightmap strips (cafe_lib.MB, cafe_lightmap.py). Own shapes, no downloads."""
 import math
 
-from cafe_lib import MB, add, box, cross, cyl, dot, lm_key, mul, norm, sub
+from cafe_lib import MB, RIMS, add, box, cross, cyl, dot, lm_key, mul, norm, sub
 
 PI2 = 2 * math.pi
 
@@ -255,8 +255,9 @@ def seat_profile(d0, d1, z0, z1, r=0.035, n=4, crown=0.012):
 
 
 # ------------------------------------------------------------------------------------------------ cups, glasses, food
-def cup(mb, x, y, z, mat, r=0.04, h=0.065, n=10, saucer=True, fill="IW_Cafe_Coffee", handle=0.0, inner=True, level=0.8, lite=False):
-    """Coffee cup: footed bowl, bright rim, dark inside (coffee or empty), handle; saucer with a raised rim. About 120 triangles (lite 55).
+def cup(mb, x, y, z, mat, r=0.04, h=0.065, n=20, saucer=True, fill="IW_Cafe_Coffee", handle=0.0, inner=True, level=0.8, lite=False):
+    """Coffee cup: footed bowl, bright rim, dark inside (coffee or empty), handle; saucer with a raised rim. About 230 triangles (n 12: 140, lite 55).
+    20 sides where the player sits or works (critic r3 11: ten could be counted), 12 and less elsewhere.
     inner=None: a cup on a shelf above eye level, nothing on top."""
     if saucer:
         R = r * 1.85
@@ -274,7 +275,43 @@ def cup(mb, x, y, z, mat, r=0.04, h=0.065, n=10, saucer=True, fill="IW_Cafe_Coff
         tube(mb, [(x + c * a, y + s * a, z + b) for a, b in pts], 0.004, mat, n=3 if lite else 5, caps=False)
 
 
-def tumbler(mb, x, y, z, r=0.032, h=0.1, mat="IW_Cafe_GlassSmall", water=None, n=10, level=0.7, taper=0.86, lite=False):
+def bulb(mb, c, r, mat, shade, n=24, m=12, zcut=(-1.0, 1.0), tint=(1.0, 0.90, 0.72), inside=False):
+    """A glass ball that glows: corner colours by height, k = shade(-1 .. 1), so it is brightest where the light stands behind it and brown at the
+    ends (IW/Interior multiplies the emission by them). tint: how the dark parts turn amber. inside: only its far half shows, from within - drawn a
+    little larger round a ball it is the dark rim of the glass from every side, which vertex colours alone cannot give (critic r3 11, FR-495)."""
+    key = lm_key()
+    if inside:
+        RIMS.add(key)
+    t0, t1 = math.asin(max(-1.0, zcut[0])), math.asin(min(1.0, zcut[1]))
+
+    def at(i, j):
+        t, a = t0 + (t1 - t0) * j / m, PI2 * i / n
+        d = (math.cos(t) * math.cos(a), math.cos(t) * math.sin(a), math.sin(t))
+        k = shade(d[2])
+        return add(c, mul(d, r)), d, tuple(k * (g + (1.0 - g) * k) for g in tint), (a * r, t * r)
+    for j in range(m):
+        for i in range(n):
+            q = [at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j + 1)]
+            q = [p for h, p in enumerate(q) if math.dist(p[0], q[h - 1][0]) > 1e-7]
+            if len(q) < 3:
+                continue
+            s = -1 if inside else 1
+            o = [sum(p[1][k] for p in q) * s for k in range(3)]
+            mb.poly_n([p[0] for p in q], o, mat, nrm=[mul(p[1], s) for p in q], col=[p[2] for p in q], lm=(key, [p[3] for p in q]))
+
+
+def window_glint(mb, c, r, d, w, h, mat, col=(1.0, 1.0, 1.0)):
+    """The window in a glass ball: two small panes on its surface, looking along d."""
+    d = norm(d); u = norm(cross((0, 0, 1), d)); v = cross(d, u)
+    for s in (-1, 1):
+        q = []
+        for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
+            p = add(mul(d, r), add(mul(u, s * w * 0.29 + a * w * 0.21), mul(v, b * h / 2)))
+            q.append(add(c, mul(norm(p), r)))
+        mb.poly_n(q, d, mat, col=[col] * 4)
+
+
+def tumbler(mb, x, y, z, r=0.032, h=0.1, mat="IW_Cafe_GlassSmall", water=None, n=16, level=0.7, taper=0.86, lite=False):
     """Drinking glass: walls with a bright rim ring; water or a drink inside as an opaque core."""
     lathe(mb, (x, y, z), [(r * taper, 0.0), (r, h)], mat, n=n)
     lathe(mb, (x, y, z), [(r, h), (r * 0.9, h)], "IW_Cafe_GlassRim", n=n)
@@ -286,7 +323,7 @@ def tumbler(mb, x, y, z, r=0.032, h=0.1, mat="IW_Cafe_GlassSmall", water=None, n
         disc(mb, (x, y, z + h * level), rr, water, n=n)
 
 
-def paper_cup(mb, x, y, z, r=0.038, h=0.11, lid=False, sleeve=False, n=10, mat="IW_Cafe_CupPaper"):
+def paper_cup(mb, x, y, z, r=0.038, h=0.11, lid=False, sleeve=False, n=18, mat="IW_Cafe_CupPaper"):
     lathe(mb, (x, y, z), [(r * 0.7, 0.0), (r, h), (r * 1.05, h + 0.002), (r * 1.05, h + 0.006), (r * 0.94, h + 0.006)], mat, n=n, creases=(1, 3))
     if sleeve:
         lathe(mb, (x, y, z), [(r * 0.79, h * 0.28), (r * 0.99, h * 0.8)], "IW_Cafe_Cardboard", n=n)

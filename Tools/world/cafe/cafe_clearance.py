@@ -43,7 +43,7 @@ REQ_DOORWAY = 0.80
 # blocking kit colliders (GameAssembler.Cafe: CafeBox non-trigger)
 JAMB = 0.05
 SOLID_INTERACT = {"DoorHinged", "DoorSliding", "Drawer", "SavePoint"}
-SOLID_PROP_PREFIX = ("Cafe_Chair", "Cafe_ABoard", "Cafe_CautionSign", "Cafe_Shutter", "Cafe_Nobori")
+SOLID_PROP_PREFIX = ("Cafe_Chair", "Cafe_ABoard", "Cafe_CautionSign", "Cafe_Shutter", "Cafe_Roll", "Cafe_Nobori")
 
 
 def floor_at(x, y):

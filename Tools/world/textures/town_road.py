@@ -191,10 +191,12 @@ def blocks():
         d2 = np.minimum(dx, m - dx) ** 2 + np.minimum(dy, m - dy) ** 2
         crowd += np.exp(-d2 / (2 * 0.17 ** 2))
     r1, r2 = g.normal(0, 1, (20, 10)), g.random((20, 10))
-    col = np.where(red[j, i][..., None], np.array([0.485, 0.300, 0.250]), np.array([0.590, 0.562, 0.512]))
-    col = col * (1 + 0.075 * r1[j, i] + 0.040 * fine + 0.045 * mid)[..., None]
-    fade = (0.12 + 0.30 * r2[j, i])[..., None]
-    col = col * (1 - fade) + np.array([0.50, 0.475, 0.44]) * fade                    # the colour coat is worn off, more on some
+    # the red stones differ in hue, hardly in brightness: from 8 m on a row of them is 1 to 2 pixels high, and a stone a third darker than its neighbours
+    # flickered under the grain (critic r3 20, FR-496)
+    col = np.where(red[j, i][..., None], np.array([0.555, 0.408, 0.358]), np.array([0.583, 0.556, 0.508]))
+    col = col * (1 + 0.045 * r1[j, i] + 0.040 * fine + 0.045 * mid)[..., None]
+    fade = (0.10 + 0.24 * r2[j, i])[..., None]
+    col = col * (1 - fade) + np.array([0.525, 0.50, 0.46]) * fade                    # the colour coat is worn off, more on some
     cov, r, h, face = stones(350, ((0.0060, 0.50, 0.0011),), m)
     cov = cov * smooth(-0.4, 1.2, mid + 1.2 * (r2[j, i] - 0.5))
     tone = 0.47 + 0.24 * (r[..., 0] - 0.5)

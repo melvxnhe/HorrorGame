@@ -28,6 +28,7 @@ METAL = LL + "/Metal009/Metal009_1K-JPG_Color.jpg"
 METAL_N = LL + "/Metal009/Metal009_1K-JPG_NormalGL.jpg"
 PAINT, PAINT_N, BRUSH, BRUSH_N = T("WallPaint"), T("WallPaint", "Normal"), T("Brushed"), T("Brushed", "Normal")
 P25 = (0.4, 0.4)
+MARKS_TX = TX + "/Bldg_WallMarks/Bldg_WallMarks_Color.png"          # made by textures/shop_textures.py
 
 MATERIALS = {}
 
@@ -123,7 +124,11 @@ M("IW_Cafe_Stainless", (0.80, 0.81, 0.82), T("WorkSteel"), T("WorkSteel", "Norma
 M("IW_Cafe_Brass", (0.80, 0.56, 0.26), BRUSH, None, 0.68, 0.35, tiling=(3.0, 3.0), spec=1.8, note="old brass, polished where hands go")
 M("IW_Cafe_AluFrame", (0.66, 0.67, 0.68), None, None, 0.45, 0.3)
 M("IW_Cafe_Duct", (0.17, 0.17, 0.18), BRUSH, None, 0.3, tiling=(0.7, 0.7), mirror=0.5, note="ducts and cable trays painted charcoal")
-M("IW_Cafe_Shutter", (1, 1, 1), T("Shutter"), T("Shutter", "Normal"), 0.3, 0.3, own=False)
+M("IW_Cafe_Shutter", (1, 1, 1), T("Shutter"), T("Shutter", "Normal"), 0.42, 0.3, tiling=(1, 1 / 1.2), spec=1.8, mirror=0.0, lamps=0.0,
+  note="slats of 75 mm; IW/Interior for the dirt in the vertex colours and so that a baked street lamp draws a line of light on every slat (FR-493)")
+M("IW_Cafe_ShutterPaint", (0.20, 0.13, 0.09), "%s/Cafe_Vinyl/Cafe_Vinyl_Color.png" % TX, None, 0.1, cutout=True, note="the shop name painted on the shutter")
+M("IW_Cafe_Notice", (0.94, 0.93, 0.90), MARKS_TX, None, 0.05, own=False, note="closing notice on the shutter: a cell of the wall marks atlas, opaque")
+M("IW_Cafe_WallMarks", (1, 1, 1), MARKS_TX, None, 0.05, own=False, transparent=1.0, note="rust, soot and lime runs on the upper floor (critic r3 4, FR-494); 12 mm off the wall as in buildings.py")
 M("IW_Cafe_Grille", (1, 1, 1), T("Grille"), None, 0.35, 0.3, tiling=(2, 2), cutout=True, note="pipe grille of the side window by night (IN-5)")
 # stones, fabrics
 M("IW_Cafe_StoneBlack", (1, 1, 1), T("StoneBlack"), None, 0.88, tiling=(0.5, 0.5), spec=1.0, mirror=1.7)

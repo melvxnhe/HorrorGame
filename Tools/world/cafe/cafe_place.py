@@ -213,6 +213,7 @@ def interactables():
 
 
 # ================================================================================================ static kit placements
+CURTAIN_X, POST_X = (2.10, 6.00, 9.90), (0.15, 4.05, 7.95, 11.85)      # middle of the curtains and posts of the front shutter (FR-493)
 PULLED = 1                 # the chair on the +y side of the first two-top
 
 
@@ -261,7 +262,12 @@ def props():
     P("nobori_soda", "Cafe_Nobori_Soda", 7.55, -0.75, -C.FFL + 0.15, C.F_STREET, scenes=OPEN)
     P("kori_flag", "Cafe_KoriFlag", 1.6, -0.97, 2.4, C.F_STREET, scenes=OPEN)
     P("furin", "Cafe_Furin", 11.75, -0.22, C.FASCIA0, C.F_STREET, scenes=OPEN)
-    P("shutter_front", "Cafe_Shutter_Front", 6.0, -0.035, 0.0, C.F_STREET, scenes=["night"])
+    # the front shutter (FR-493): three curtains and four posts, each its own thing with its own collider, so one can be up while the others are down.
+    # The posts stand in line with the mullions at x 4.05 and 7.9, clear of the door (10.5-11.5), 8 cm deep: the pavement keeps its width
+    for k, x in enumerate(CURTAIN_X):
+        P("shutter_front_%d" % (k + 1), "Cafe_RollCurtain_%d" % (k + 1), x, -0.035, 0.0, C.F_STREET, scenes=["night"])
+    for k, x in enumerate(POST_X):
+        P("shutter_post_%d" % (k + 1), "Cafe_RollPost", x, -0.035, 0.0, C.F_STREET, scenes=["night"])
     P("shutter_side", "Cafe_Shutter_Side", C.WIDTH + 0.12, 4.5, 0.12, C.F_SW, scenes=["night"])
     # ---- night floor: wet strips and the caution sign (CD§6)
     for k, (x, y) in enumerate(((4.0, 4.2), (5.9, 4.2), (7.9, 3.9), (9.8, 4.6))):

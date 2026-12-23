@@ -67,6 +67,8 @@ def density(name, mat, n, p):
     if name.startswith("Ext_"):
         if name == "Ext_Outside":
             return 3.0
+        if n is not None and p[2] > 3.6 and (n[1] < -0.9 and p[1] < 0.3 or n[0] > 0.9 and p[0] > 11.7):
+            return 4.0                                       # the upper floor to both streets: the largest light surface of the title picture (FR-494)
         return 6.0 if p[2] < 3.1 and p[1] < 1.0 else 2.0 if p[2] < 3.9 else 1.0
     if name.startswith("Floor_"):
         return 20.0 if guest else 14.0
@@ -167,8 +169,9 @@ def build_kits(coll):
     for kit, objs in K.all_kits().items():
         lst = []
         for name, (mb, loc) in objs.items():
-            own = kit.startswith("Cafe_WetStrip")                    # lies on the floor and is lit like it (IN-5); shutters keep Unity's unwrap
-            lst.append(mb.to_object(name, world=False, location=loc, collection=coll, lightmap=(lambda *_: 20.0) if own else None))
+            # lies on the floor and is lit like it (IN-5); the front shutter (FR-493); the side grille keeps Unity's unwrap
+            own = 20.0 if kit.startswith("Cafe_WetStrip") else 8.0 if kit.startswith("Cafe_Roll") else None
+            lst.append(mb.to_object(name, world=False, location=loc, collection=coll, lightmap=(lambda *_, d=own: d) if own else None))
             if own:
                 LIGHTMAP[kit] = {"side": mb.lm["side"], "charts": mb.lm["charts"], **uv2_area(lst[-1])}
         if len(lst) > 1:                    # extra objects (the switch Toggle) are children of the main object

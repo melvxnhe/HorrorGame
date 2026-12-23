@@ -527,10 +527,15 @@ def misc_surfaces():
     yy, xx = np.mgrid[0:n, 0:n].astype(float)
     rib = 0.5 + 0.5 * np.sin(xx / n * 2 * math.pi * 64)
     save("RibbedGlass", to_img(tint(rib, (0.70, 0.74, 0.74), (0.90, 0.93, 0.93))), normal_from_height(rib * 4, 2.0))
-    sl = (yy % 64) / 64                                                                              # roll shutter: 1024 = 1.0 m, 64 slats
-    h = np.sin(sl * math.pi)
-    col = tint(0.6 + 0.4 * h, (0.25, 0.26, 0.27), (0.72, 0.73, 0.74))
-    save("Shutter", to_img(col), normal_from_height(h * 8, 2.0))
+    # roll shutter: 16 slats per tile (75 mm each, tiling 1 / 1.2). From across the street a slat is 4 pixels high and four texels of the mip that is
+    # drawn, so its shadow is a fifth of it and really dark: the old one (a sine from 0.5 to 0.72) could not be seen from the pavement (FR-493)
+    sl = (yy % 64) / 64                                                                              # 0 = top of a slat, under the lip of the one above
+    bulge = np.clip(np.sin(np.clip((sl - 0.10) / 0.90, 0, 1) * math.pi), 0, 1) ** 0.6
+    lit = 0.60 + 0.40 * bulge - 0.26 * np.clip((sl - 0.45) / 0.55, 0, 1)                             # turned to the lamps above, turned away below
+    seam = np.clip(np.minimum((sl - 0.015) / 0.13, (0.995 - sl) / 0.06), 0, 1)                       # the joint and the shadow in it
+    wear = 0.94 + 0.12 * fbm(n, 5, np.random.default_rng(493), 3)       # own numbers: the coir and the board below keep theirs
+    col = tint(np.clip(lit, 0, 1) * wear, (0.16, 0.165, 0.17), (0.90, 0.905, 0.90)) * (0.13 + 0.87 * seam)[..., None]
+    save("Shutter", to_img(col), normal_from_height(bulge * 11 * np.clip(seam + 0.2, 0, 1), 1.6))
     grille()
     f = fbm(n, 120, rng, 3)
     col = np.array([0.42, 0.30, 0.17])[None, None, :] * (0.7 + 0.6 * f)[..., None]

@@ -15,7 +15,7 @@ object, its Toggle, whose origin is the rocker pivot so LightSwitch.toggle can r
 import math
 
 import cafe_geo as G
-from cafe_lib import MB, box, cyl, sphere
+from cafe_lib import MB, box, cyl, lm_key, norm, sphere
 
 
 def _sign(mb, center, axis, w, h, mat, atlas, cell):
@@ -489,17 +489,108 @@ def plaque(cell, name):
     return {name: (m, (0, 0, 0))}
 
 
-def shutter(w, h, name):
-    """Roll shutter curtain (night): galvanised slats (Shutter texture), bottom bar; origin bottom centre, front -Y = outside."""
-    m = MB()
-    m.poly_n([(-w / 2, -0.01, 0.06), (w / 2, -0.01, 0.06), (w / 2, -0.01, h), (-w / 2, -0.01, h)], (0, -1, 0), "IW_Cafe_Shutter")
-    m.poly_n([(-w / 2, 0.01, 0.06), (w / 2, 0.01, 0.06), (w / 2, 0.01, h), (-w / 2, 0.01, h)], (0, 1, 0), "IW_Cafe_Shutter")
-    box(m, -w / 2, w / 2, -0.025, 0.025, 0.0, 0.06, "IW_Cafe_SteelGrey")
-    for x in (-w / 2 + 0.6, w / 2 - 0.6):
-        box(m, x - 0.06, x + 0.06, -0.03, -0.025, 0.015, 0.045, "IW_Cafe_SteelBlack")    # lock tabs
-    box(m, -w / 2 - 0.04, -w / 2, -0.04, 0.04, 0.0, h, "IW_Cafe_SteelGrey")           # guide rails
-    box(m, w / 2, w / 2 + 0.04, -0.04, 0.04, 0.0, h, "IW_Cafe_SteelGrey")
+CURTAIN_W, CURTAIN_H = 3.80, 3.055          # one curtain of the front shutter: from post to post, up into the shutter box (its underside is at 3.05)
+MARKS = {}                                  # cells of the wall marks atlas (Bldg_WallMarks): paper notices, rust and soot runs
+
+
+def marks(name):
+    if not MARKS:
+        import json
+        import os
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "Assets", "Iwatsuki", "Art", "Textures", "Bldg_WallMarks", "Bldg_WallMarks_index.json"), encoding="utf-8") as f:
+            MARKS.update(json.load(f))
+    return MARKS[name]
+
+
+def roll_curtain(name, seed, dents, lift=0.0, papers=(), slot=None, painted=False):
+    """One of the three curtains of the front shutter by night (critic r3 4, FR-493): slats in the texture, bent by a few dents, dirty towards the
+    ground; a bottom bar that hangs `lift` metres higher at its right end; lock plate; optional letter slot, papers and the painted shop name.
+    dents: (x, z, radius, depth). papers: (x, z, w, h, cell) - they take the place of the slats behind them, in the same plane: a sheet hung in
+    front came out of the bake with a black slab behind it. Origin bottom centre, front -Y = outside. The back is flat: only slats."""
+    import random
+    r = random.Random(seed)
+    m = MB(); w, h, y0 = CURTAIN_W, CURTAIN_H, -0.01
+    G_, B_ = "IW_Cafe_SteelGrey", "IW_Cafe_Shutter"
+    xs = {-w / 2 + w * i / 9 for i in range(10)}; zs = {0.07, 0.32, 0.6, 0.95, 1.35, 1.8, 2.3, h}
+    for (px, pz, pw, ph, _) in papers:
+        xs = {x for x in xs if abs(x - px) > pw / 2 + 0.08} | {px - pw / 2, px + pw / 2}
+        zs = {z for z in zs if abs(z - pz) > ph / 2 + 0.05} | {pz - ph / 2, pz + ph / 2}
+    xs, zs = sorted(xs | {-w / 2, w / 2}), sorted(zs | {0.07, h})
+
+    def rise(x):
+        return lift * (x + w / 2) / w
+
+    def Y(x, z):
+        if any(abs(x - p[0]) < p[2] / 2 + 0.02 and abs(z - p[1]) < p[3] / 2 + 0.02 for p in papers):
+            return y0
+        return y0 + sum(d * math.exp(-((x - a) ** 2 + ((z - c) * 1.3) ** 2) / (q * q)) for a, c, q, d in dents)
+
+    def N(x, z):
+        e = 0.05
+        return norm(((Y(x + e, z) - Y(x - e, z)) / e, -1.0, (Y(x, z + e) - Y(x, z - e)) / e))
+    run = {x: r.uniform(0.80, 1.0) for x in xs}                     # rain runs: darker from top to bottom
+
+    def dirt(x, z):
+        low = max(0.0, 1.0 - z / 0.9)
+        k = run[x] * (1.0 - 0.38 * low * low) * (0.90 if z > 2.9 else 1.0)
+        return (k, k * (1.0 - 0.05 * low), k * (1.0 - 0.11 * low))
+    key = lm_key()
+    for i in range(len(xs) - 1):
+        for j in range(len(zs) - 1):
+            q = [(xs[i], zs[j]), (xs[i + 1], zs[j]), (xs[i + 1], zs[j + 1]), (xs[i], zs[j + 1])]
+            pts = [(x, Y(x, z), z + (rise(x) if z < 0.1 else 0.0)) for x, z in q]
+            mx, mz = (xs[i] + xs[i + 1]) / 2, (zs[j] + zs[j + 1]) / 2
+            p = next((p for p in papers if abs(mx - p[0]) < p[2] / 2 and abs(mz - p[1]) < p[3] / 2), None)
+            if p:
+                u0, v0, u1, v1 = marks(p[4]); f = 0.02
+                uv = [(u0 + (u1 - u0) * (f + (1 - 2 * f) * ((x - p[0]) / p[2] + 0.5)), v0 + (v1 - v0) * (f + (1 - 2 * f) * ((z - p[1]) / p[3] + 0.5))) for x, z in q]
+                m.poly_n(pts, (0, -1, 0), "IW_Cafe_Notice", uv=uv, lm=(key, q))
+            else:
+                m.poly_n(pts, (0, -1, 0), B_, uv=[(x + seed * 0.31, z) for x, z in q], nrm=[N(x, z) for x, z in q], col=[dirt(x, z) for x, z in q], lm=(key, q))
+    m.poly_n([(-w / 2, 0.012, 0.05), (w / 2, 0.012, 0.05), (w / 2, 0.012, h), (-w / 2, 0.012, h)], (0, 1, 0), B_, col=[(0.8, 0.8, 0.8)] * 4)
+    # bottom bar: a T profile, its lower lip knocked about
+    bar = [(-w / 2, 0.0), (-w * 0.17, 0.004), (w * 0.12, 0.0), (w / 2, 0.0)]
+    for (a, da), (b, db) in zip(bar[:-1], bar[1:]):
+        for (ya, yb, n) in ((-0.026, -0.026, (0, -1, 0)), (0.02, 0.02, (0, 1, 0)), (-0.026, 0.02, (0, 0, 1)), (-0.026, 0.02, (0, 0, -1))):
+            za, zb = rise(a) + da, rise(b) + db
+            lo, hi = (za, zb), (za + 0.072 - da, zb + 0.072 - db)
+            if n[2] == 0:
+                q = [(a, ya, lo[0]), (b, ya, lo[1]), (b, ya, hi[1]), (a, ya, hi[0])]
+            else:
+                e = hi if n[2] > 0 else lo
+                q = [(a, ya, e[0]), (b, ya, e[1]), (b, yb, e[1]), (a, yb, e[0])]
+            m.poly_n(q, n, G_, col=[(0.72, 0.70, 0.67)] * 4)
+    # lock plate with its cylinder in the middle, a pull in the bar at both sides
+    m.tint = (0.50, 0.49, 0.47)
+    box(m, -0.085, 0.085, -0.022, y0, 0.20, 0.31, G_, skip="Y")
+    m.tint = (0.16, 0.16, 0.17)
+    cyl(m, 0.0, 0.255, -0.027, -0.022, 0.014, G_, n=8, axis="y")
+    for x in (-w * 0.36, w * 0.36):
+        z = rise(x)
+        box(m, x - 0.075, x + 0.075, -0.0285, -0.026, z + 0.022, z + 0.052, G_, skip="Y")
+    if slot:
+        x, z = slot                                                  # letter slot: frame, dark flap
+        m.tint = (0.62, 0.61, 0.58); box(m, x - 0.16, x + 0.16, -0.020, y0, z - 0.045, z + 0.045, G_, skip="Y")
+        m.tint = (0.10, 0.10, 0.11); box(m, x - 0.135, x + 0.135, -0.0225, -0.020, z - 0.022, z + 0.022, G_, skip="Y")
+    m.tint = None
+    if painted:                                                       # the shop name painted on, half worn off
+        _sign(m, (0.0, y0 - 0.011, 1.85), "-y", 2.1, 0.525, "IW_Cafe_ShutterPaint", "vinyl", "glass_name")
     return {name: (m, (0, 0, 0))}
+
+
+def roll_post():
+    """Post between two curtains (\u4e2d\u67f1): stands there by night only, is lifted out when the shop opens. Origin on the floor, curtains run in its two grooves."""
+    m = MB(); G_ = "IW_Cafe_SteelGrey"
+    m.tint = (0.86, 0.85, 0.82)
+    for (a, b) in ((-0.050, -0.030), (0.030, 0.050)):                # two flanges and the web set back: seen from the street a groove of shadow
+        box(m, a, b, -0.045, 0.030, 0.0, CURTAIN_H, G_, skip="zZ")
+    box(m, -0.030, 0.030, -0.030, 0.030, 0.0, CURTAIN_H, G_, skip="zZxX")
+    m.tint = (0.5, 0.49, 0.47)
+    box(m, -0.08, 0.08, -0.060, 0.030, 0.0, 0.012, G_, skip="z")     # foot plate and the drop bolt
+    cyl(m, 0.0, -0.036, 0.012, 0.24, 0.008, G_, n=6)
+    box(m, -0.012, 0.012, -0.060, -0.036, 0.17, 0.185, G_)
+    m.tint = None
+    return {"Cafe_RollPost": (m, (0, 0, 0))}
 
 
 def grille(w, h, name):
@@ -598,7 +689,12 @@ def all_kits():
     k["Cafe_ABoard"] = aboard()
     k["Cafe_Plaque_Open"] = plaque("plaque_open", "Cafe_Plaque_Open")
     k["Cafe_Plaque_Closed"] = plaque("plaque_closed", "Cafe_Plaque_Closed")
-    k["Cafe_Shutter_Front"] = shutter(11.6, 2.98, "Cafe_Shutter_Front")
+    # the front shutter in three curtains with posts (FR-493). Not called Cafe_Shutter*: those get their lightmap UVs from Unity (IwImportRules)
+    k["Cafe_RollCurtain_1"] = roll_curtain("Cafe_RollCurtain_1", 1, [(-1.1, 0.75, 0.45, 0.014), (0.9, 0.45, 0.30, 0.016)], lift=0.012)
+    k["Cafe_RollCurtain_2"] = roll_curtain("Cafe_RollCurtain_2", 2, [(1.2, 0.55, 0.50, 0.017), (-1.35, 1.0, 0.35, 0.010)], painted=True)
+    k["Cafe_RollCurtain_3"] = roll_curtain("Cafe_RollCurtain_3", 3, [(1.45, 0.50, 0.35, 0.015), (0.2, 0.7, 0.4, 0.010)], lift=0.016,
+                                           papers=[(-1.05, 1.55, 0.42, 0.29, "n_closed")], slot=(-1.05, 1.02))
+    k["Cafe_RollPost"] = roll_post()
     k["Cafe_Shutter_Side"] = grille(5.0, 2.95, "Cafe_Shutter_Side")
     k["Cafe_CautionSign"] = caution_sign()
     k["Cafe_WetStrip_Decal"] = wet_strip()

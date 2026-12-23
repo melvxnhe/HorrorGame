@@ -608,12 +608,15 @@ namespace Game.EditorTools
             CafeNightSide(s, d, go);
             s.propsPlaced++;
             if (kit == null) return;
-            if (kit.StartsWith("Cafe_Shutter", StringComparison.Ordinal))
+            bool roll = kit.StartsWith("Cafe_Roll", StringComparison.Ordinal);
+            if (roll || kit.StartsWith("Cafe_Shutter", StringComparison.Ordinal))
             {
-                // night shutters are part of the building for that scene: static and lightmapped like the chunks
+                // night shutters are part of the building for that scene: static and lightmapped like the chunks. The front has three curtains and four
+                // posts (FR-493), each with its own box: any of them can be up. Their lightmap pages come from cafe_build.py, the side grille's from Unity
                 foreach (var t in go.GetComponentsInChildren<Transform>(true))
                     GameObjectUtility.SetStaticEditorFlags(t.gameObject, StaticEditorFlags.ContributeGI | StaticEditorFlags.BatchingStatic | StaticEditorFlags.ReflectionProbeStatic);
                 foreach (var r in go.GetComponentsInChildren<MeshRenderer>(true)) r.receiveGI = ReceiveGI.Lightmaps;
+                if (roll && !go.GetComponentsInChildren<MeshRenderer>(true).All(r => CafePage(r, s.pages, kit) > 0f)) s.c.Check("cafe: shutter " + id + " has its lightmap page", false, "cafe.json lightmap has no " + kit);
                 CafeBox(go, false);
             }
             else if (kit.StartsWith("Cafe_WetStrip", StringComparison.Ordinal))
@@ -826,8 +829,9 @@ namespace Game.EditorTools
             if (c.night)
             {
                 var chairsUp = s.props.Cast<Transform>().Count(t => t.name.StartsWith("chair_", StringComparison.Ordinal) && t.name.EndsWith("_night", StringComparison.Ordinal));
-                c.Check("cafe: night dressing (chairs up, shutters, wet floor)", chairsUp > 0 && s.propById.ContainsKey("shutter_front") && s.propById.ContainsKey("caution"),
-                        chairsUp + " chairs up");
+                int curtains = s.propById.Keys.Count(k => k.StartsWith("shutter_front_", StringComparison.Ordinal)), posts = s.propById.Keys.Count(k => k.StartsWith("shutter_post_", StringComparison.Ordinal));
+                c.Check("cafe: night dressing (chairs up, shutters, wet floor)", chairsUp > 0 && curtains == 3 && posts == 4 && s.propById.ContainsKey("shutter_side") && s.propById.ContainsKey("caution"),
+                        chairsUp + " chairs up, " + curtains + " curtains, " + posts + " posts");
             }
             Light sensor;
             c.Check("cafe: corridor sensor light (Realtime, id cafe_corr_sensor)", s.lightById.TryGetValue("cafe_corr_sensor", out sensor) &&
