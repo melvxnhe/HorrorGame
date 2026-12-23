@@ -17,7 +17,7 @@ All pictures come from quick bakes (`-railQuick`, 960 x 540). No full bake was m
 - Cause: which tubes burn depends on the time, the file name did not.
 - Change: a batch that asks for the time (`mb.Night`) gets a `_Night` twin: `Canopy_P1`, `Canopy_Island`, `Hi_Canopy`, `Hi_DeckShell`, `PlazaProps`, `Hi_NorthRooms`.
 - Every other shared path: a build of all six rail scenes in one Editor run compares everything they write (`RailAssets`). No other case.
-- Guard: `RailAssets` in `RailScenes.Build`. `rebuild_all.sh` builds evening and night in separate runs, it cannot see a clash there; the RailTests rows "lamps and burning tubes belong together" and "time twins" can.
+- Guard: `RailAssets` in `RailScenes.Build`. `rebuild_all.sh` builds evening and night in separate runs, it cannot see a clash there; the RailTests rows "lamps and burning tubes belong together" and "meshes and materials of its own time of day" can.
 - Proof, burning tubes evening / night: platform 1 68 / 38, island 80 / 44, Higashi 84 / 46, plaza props 11 / 8.
 
 ### Critic 9: salmon sun patches (FR-482)
@@ -45,7 +45,7 @@ Pictures `north_shops`, `shop_windows`, `dark_shop`, `railing_bikes`, `taxi_rank
 | Higashi evening | 4 | 53.4 | 69.0 | 56.7 |
 | Higashi night | 4 | 35.3 | 42.6 | 37.2 |
 
-The platforms are within 11 % of round 1 (Higashi night `platform_mid` -9 %, Iwatsuki night `n_edge` -11 %). Lower than round 1 on purpose: the closed ticket machines, the darker drinks machines, the small name board. Still brighter: `north_plaza` of Higashi
+The platforms are within 11 % of round 1 (Higashi night `platform_mid` -9 %, Iwatsuki night `n_edge` -11 %), except the closed kiosk at night (`n_kiosk` -18 %). Lower than round 1 on purpose: the closed ticket machines, the darker drinks machines, the small name board. Still brighter: `north_plaza` of Higashi
 (evening 51.7 against 43.4, night 39.3 against 27.5): round 1 had no name board and no warm lamp there. Only these views were taken with the final values.
 
 ### Asks of package Q5 (FR-487, FR-488)
@@ -73,11 +73,11 @@ The platforms are within 11 % of round 1 (Higashi night `platform_mid` -9 %, Iwa
 
 ## What the integrator runs
 
-1. Merge `fr/q5` and `fr/q6` together (a trial merge has no conflict). `fr/q6` alone does not build: the pictures `tm_broken`, `tm_sleep`, `tm_money_off`, `h_timetable` are in Q5's `art.json`.
+1. Merge `fr/q5` and `fr/q6` together (a trial merge has no conflict). `fr/q6` alone does not build (by reading the code, not tried): the pictures `tm_broken`, `tm_sleep`, `tm_money_off`, `h_timetable` are in Q5's `art.json`.
 2. The town's material import before the rail scenes (`rebuild_all.sh` has that order; in `SeqBatch` it is the step `materials`).
 3. All six rail scenes, full bake, then RailTests.
 4. `Tools/world/station/bike_card.py` only when the town's bicycle changes.
-5. Can be deleted, nothing uses them any more: `Station_VendRed`, `Station_VendBlue`, `Station_VendFront(_Night)`, `TicketMachine_1`, `TicketMachine_2`, `Hi_TicketMachine_1` (materials).
+5. Can be deleted, no rail scene and no prefab uses them any more: `Station_VendRed`, `Station_VendBlue`, `Station_VendFront(_Night)`, `TicketMachine_1`, `TicketMachine_2`, `Hi_TicketMachine_1` (materials).
 
 ## What the integrator looks at
 
