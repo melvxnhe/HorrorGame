@@ -1,6 +1,6 @@
 # P7 result: the café, graphics round 2
 
-Branch `fr/p7`, base a5e7d960. Decisions FR-350..FR-358. Pictures (before | after, JPEG 85): `/home/user/fr_work/graphics/r2/P7/`.
+Branch `fr/p7`, base a5e7d960. Decisions FR-350..FR-358. Pictures (before | after, JPEG 85): `/home/user/fr_work/graphics/r2/P7/`; the lab scripts and scenes are in `/home/user/fr_work/scratch/p7`.
 
 ## Built
 
@@ -21,6 +21,8 @@ Branch `fr/p7`, base a5e7d960. Decisions FR-350..FR-358. Pictures (before | afte
 - **Taken out: the damp wall feet of the yard, the stain of the rain pipe (round 1, IN-9) and its material `IW_Cafe_ExtStain`.** They were sheets 2 mm in front of the plaster, and every lab bake left them as black
   slabs with hard edges, at 3 and at 8 texels per metre. The cause was not found, and whether round 1's full bake had the slab at the rain pipe too was not looked at. The pipe cover, vent and run-off
   beside the back door (commit b4248d19) went with them: the run-off was such a slab, the cover came out dark brown. The wall beside the back door is as plain as before.
+  **No Unity picture of the yard without the sheets has been made** (no free editor slot): checked are the exported mesh (0 faces of the material left), `cafe_build.py` (0 failing) and a Blender view of the shapes,
+  `yard_shapes_blender_after.jpg`. The night layout test ran before this step as well.
 - The small things end earlier: kitchen 6.8 m, staff room 5.6 m, yard 13 m (half of it on the lowest quality, `lodBias` 0.5; still further than the corners of the room).
 - Not touched: item models at 1 m, the pastry case, the toilets.
 - Seen, not new, not changed: in the dark closed café the pane of the staff door and a small thing on the kitchen shelf (by its place and size the glass syrup bottles) stand out as pale strips. They do so in the older committed night pictures too (set `cafe`).
@@ -67,6 +69,7 @@ Closed night café: tables 14.7, queue 7.7, kitchen 4.8, side passage 27.9, yard
 | in_booths | 135k -> 140k (+3.4 %) | 519 -> 488 (-6.0 %) | in_corridor | 282k -> 293k (+3.8 %) | 883 -> 881 (-0.2 %) |
 | in_sofa | 156k -> 161k (+3.1 %) | 551 -> 543 (-1.5 %) | n_passage | 242k -> 245k (+1.1 %) | 1014 -> 991 (-2.3 %) |
 
+- Counted before the sheets of the yard were taken out: views that see the yard now have up to 526 triangles less (chunks 60 812 -> 60 286).
 - **Over the budget of +2 % triangles:** every view inside the back rooms and some of the guest room (worst fixed view `in_kitchen`, +11.6k). They stay far below the street views (412k), and the draws fall
   in all but one (`n_sink` +0.2 %; shared materials with the colour in the vertices). If triangles have to go: `shelf_goods` 2.6k, stools 2.4k, `Int_Lamps` 1.9k.
 - All 43 views: triangles +1.0 to +13.6 % (`n_booth`, 92k -> 104k), draws -7.0 to +0.2 %.
@@ -99,5 +102,5 @@ Closed night café: tables 14.7, queue 7.7, kitchen 4.8, side passage 27.9, yard
 ## For others
 
 - P1: the café from the street (`in_street`) goes from 43.2 to 45.2 in the evening.
-- Look at after the full bake: the kitchen by night (77 in the quick bake) and the half curtain from the street.
+- Look at after the full bake: the yard (`in_yard`, walls without dark slabs), the kitchen by night (77 in the quick bake) and the half curtain from the street.
 - Numbers to turn: `LATE_WHITE` (back rooms at night), `lamp_images()` (last factor of each lamp), `mixed_2` / `mixed_3` in `cafe_place.py`; `_Lamps` per material.
