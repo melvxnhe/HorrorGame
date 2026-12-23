@@ -235,3 +235,20 @@ Written by `Tools/fr_ledger.py` from `findings/`, `verify/`, `packages/` and `le
 | R2P-11 | 3 | The quit box prints brackets inside brackets | fixed (FIX3) |
 | R2P-12 | 3 | The town-life playtest paper no longer fits the game | fixed (FIX3) |
 | R2P-13 | 4 | Play time has two formats | fixed (FIX3) |
+| R3A-1 | 2 | Riding the community bus is silent: boarding mutes the bus's engine and road sound and nothing takes its place |  |
+| R3A-2 | 3 | In a closed car, taxi or bus the street bed and the traffic are as loud as outside |  |
+| R3A-3 | 3 | No insect at all from about 19:08 to 19:30, and species fall silent long before their planned end |  |
+| R3A-4 | 3 | The town's lit vending machines, air conditioners and pole transformers make no sound: their emitters stand in the layout but no code reads them |  |
+| R3A-5 | 3 | Every way out of play cuts the sound hard, and from the pause menu the old street plays again at full level on black |  |
+| R3A-6 | 3 | Stations have no insects: the crickets or cicadas stop at the scene border and come back when the player returns |  |
+| R3A-7 | 3 | The same rail-joint sample, same pitch and same level, about 190 times in a three-minute ride |  |
+| R3A-8 | 3 | The 82 s night drone starts again on every load into the night town |  |
+| R3A-9 | 4 | Idea: let the insects stop |  |
+| R3F-1 | 2 | With Interact on a side button of the mouse no item can be taken: 'Keep' ignores every mouse button |  |
+| R3F-2 | 2 | Plugging in headphones (or any change of the output device) silences the town bed, the room hum and the menu drone until the next scene load (to confirm on Windows) |  |
+| R3F-3 | 3 | 'Mute when the window is not focused' does not hold when a scene loads in the background |  |
+| R3F-4 | 3 | Pausing while walking forward puts the cursor on 'Quit game' and lets it run through the list |  |
+| R3F-5 | 4 | Idea: a platform that is open over 04:00 gets no more trains |  |
+| R3F-6 | 4 | Idea: the scooter app writes '1,2 km' on a German Windows, every other text '1.2 km' |  |
+| R3F-7 | 4 | Idea: if the settings file cannot be written the player never learns it |  |
+| R3F-8 | 4 | Idea: Alt+Tab may raise the phone, Alt+Enter may press the focused menu row |  |
