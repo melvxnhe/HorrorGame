@@ -8,7 +8,8 @@
 //                  walk sets, LIGHTING.md section 13): judge with Tools/walk_mean.py <dir>/walk --target 23.5 (evening) / 12.5 (night)
 //   walk2_NN       the same for walk_route_2 (P7, Pref Rd 2, plaza) into <dir>/walk2
 // Entry: Iwatsuki.EditorTools.IwWorldCapture.CaptureBatch   [-iwScene Evening|Night|Day] [-iwRes 1920x1080] [-iwOnly <substr>] [-iwNoWalk]
-//        [-iwOut <dir>] [-iwNoCull] [-iwNoOcclusion] [-iwCullCheck] [-iwShadowMerge (the shadow casters of a player build, IwShadowMerge)]
+//        [-iwOut <dir>] [-iwNoCull] [-iwNoOcclusion] [-iwCullCheck] [-iwShadowMerge (the shadow casters of a player build,
+//        IwShadowMerge)] [-iwSince <seconds since 1970> (goes on after a killed run, IwCaptureMemory.Made)]
 // The pictures are taken with the occlusion data and the small-prop distances of the game (IwDrawDistance). -iwNoCull takes the same set with
 // both off, -iwNoOcclusion with the occlusion data alone off: Tools/unity/picture_diff.py compares two folders. -iwCullCheck renders every view
 // again at once without the occlusion data: a pixel that changes by more than 4 of 255 is something that culling hides although it can be seen
@@ -70,14 +71,14 @@ namespace Iwatsuki.EditorTools
             string only = Arg("-iwOnly"), sceneArg = Arg("-iwScene");
             string commit = IwEditorUtil.GitCommit(), outDir = Arg("-iwOut") ?? IwWorldConfig.CaptureDir;
             bool noCull = Flag("-iwNoCull"), noOcclusion = noCull || Flag("-iwNoOcclusion"), cullCheck = Flag("-iwCullCheck") && !noOcclusion;
-            int n = 0, bad = 0;
+            int n = 0, bad = 0, kept = 0;
             foreach (var ts in IwWorldConfig.All)
             {
                 if (sceneArg != null && !string.Equals(sceneArg, ts.name, StringComparison.OrdinalIgnoreCase)) continue;
                 string path = IwWorldConfig.ScenePath(ts);
                 if (!File.Exists(path)) { Debug.LogError("FTF-CAPTURE scene missing: " + path + " (run IwWorldBuilder.BuildAllBatch)"); bad++; continue; }
                 var scene = EditorSceneManager.OpenScene(path, OpenSceneMode.Single);
-                if (Flag("-iwShadowMerge")) IwShadowMerge.Merge(scene);
+                if (Flag("-iwShadowMerge")) IwShadowMerge.Merge(scene, IwShadowMerge.Shared());
                 IwEditorUtil.BindLightingNow();                                        // LL13: baked reflection probes bound as in the player
                 // Phase C: the evening scene also has the main-menu rig ("MenuRig"); capture through the walking rig.
                 var lookCam = UnityEngine.Object.FindObjectsByType<FtfLookCamera>(FindObjectsInactive.Include, FindObjectsSortMode.None)
@@ -104,18 +105,19 @@ namespace Iwatsuki.EditorTools
 
                 var shots = Shots(ts, step, Flag("-iwNoWalk"));
                 var rt = new RenderTexture(W, H, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.Linear) { name = "IwCaptureRT", antiAliasing = 1 };
-                rt.Create();
+                rt.Create(); int taken = 0; IwCaptureMemory.Free("scene open");
                 string outRoot = Path.Combine(outDir, ts.sceneName);
                 foreach (var s in shots)
                 {
                     string file = ts.sceneName + "_" + ts.name.ToLowerInvariant() + "_" + state + "_" + s.name + "_" + W + "x" + H;
                     if (only != null && !file.Contains(only)) continue;
-                    string dir = Path.Combine(outRoot, s.set); Directory.CreateDirectory(dir);
+                    string dir = Path.Combine(outRoot, s.set); Directory.CreateDirectory(dir); string json = Path.Combine(dir, file + ".json");
+                    if (IwCaptureMemory.Made(json)) { n++; kept++; continue; }
                     cam.transform.SetPositionAndRotation(s.pos, s.rot);
                     var tex = Render(cam, look, rt, W, H);
                     double mean = MeanLuma(tex);
                     File.WriteAllBytes(Path.Combine(dir, file + ".png"), tex.EncodeToPNG());
-                    File.WriteAllText(Path.Combine(dir, file + ".json"), Sidecar(ts, state, W, H, commit, mean, s));
+                    File.WriteAllText(json, Sidecar(ts, state, W, H, commit, mean, s));
                     string hidden = null;
                     if (cullCheck)
                     {
@@ -125,13 +127,14 @@ namespace Iwatsuki.EditorTools
                         UnityEngine.Object.DestroyImmediate(all);
                     }
                     UnityEngine.Object.DestroyImmediate(tex);
-                    n++; bool ok = mean > 0.05 && hidden == null; if (!ok) bad++;
-                    Debug.Log("FTF-CAPTURE " + (ok ? "ok " : "BAD ") + file + " meanLuma=" + F(mean) + (mean > 0.05 ? "" : " (BLACK)") + hidden);
+                    if (taken++ == 0) IwCaptureMemory.Free("first picture");            // shaders, render targets and the driver's copies are there now
+                    n++; bool ok = mean > 0.05 && hidden == null; if (!ok) { bad++; IwCaptureMemory.Unmake(json); }
+                    Debug.Log("FTF-CAPTURE " + (ok ? "ok " : "BAD ") + file + " meanLuma=" + F(mean) + (mean > 0.05 ? "" : " (BLACK)") + hidden + " [" + IwCaptureMemory.Megabytes("VmRSS") + " MB]");
                 }
                 look.useFixedClock = false;
                 rt.Release(); UnityEngine.Object.DestroyImmediate(rt);
             }
-            Debug.Log("FTF-CAPTURE done: " + n + " captures, " + bad + " bad, out=" + outDir + (noCull ? " (culling off)" : noOcclusion ? " (occlusion off)" : ""));
+            Debug.Log("FTF-CAPTURE done: " + n + " captures, " + bad + " bad, " + (kept > 0 ? kept + " of them made before the run was killed, " : "") + "out=" + outDir + (noCull ? " (culling off)" : noOcclusion ? " (occlusion off)" : ""));
             return bad == 0 && n > 0;
         }
 

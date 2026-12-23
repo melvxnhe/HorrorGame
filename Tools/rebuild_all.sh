@@ -6,8 +6,8 @@
 #   Tools/rebuild_all.sh --keep-bakes          code, materials or things that take no baked light changed: patches instead of a new world, no bake
 #   Tools/rebuild_all.sh --quick --to checks   coarse bakes (3-9 minutes a scene) to judge a change by: never commit those scenes
 #   Tools/rebuild_all.sh --new ...             drops an unfinished run and starts the given one
-# Every step leaves a marker in Logs/rebuild/ when it is done; a run stops at its first failed step and goes on there. "soft" steps are measured,
-# not a gate. A finished run is moved to Logs/rebuild_<date>/ with the output of every step.
+# Every step leaves a marker in Logs/rebuild/ when it is done; a run stops at its first failed step and goes on there. A picture run that was killed
+# goes on with the next picture. "soft" steps are measured, not a gate. A finished run is moved to Logs/rebuild_<date>/ with the output of every step.
 # Rules behind the order: the café patch (cafe_layout.py) comes after build_layout.py, which writes the layout from scratch; the wear map needs layout and
 # lanes and writes the plan that streets_edges.py reads, and streets_edges.py is draped over the finished ground, so it is the last model; the rail
 # scenes come before the assembly, which links the station doors to them; the bakes come after an assembly, which adds the café and its lights; a
@@ -105,8 +105,8 @@ checks|validate|unity|Iwatsuki.EditorTools.IwWorldValidate.ValidateBatch
 checks|scenes|unity|Game.EditorTools.GameSceneChecks.RunBatch
 tests|tests|run|bash Tools/test_all.sh --skip bakelinks,validate,scenes --out $OUT/tests
 tests|ui_pages|run|bash Tools/game/ui_stress.sh rebuild
-captures|town_pictures|unity|Iwatsuki.EditorTools.IwWorldCapture.CaptureBatch -iwRes ${RES:-960x540}
-captures|rail_pictures|unity|Game.EditorTools.RailCapture.CaptureBatch
+captures|town_pictures|unity|Iwatsuki.EditorTools.IwWorldCapture.CaptureBatch -iwRes ${RES:-960x540} -iwSince $SINCE
+captures|rail_pictures|unity|Game.EditorTools.RailCapture.CaptureBatch -iwSince $SINCE
 captures|menu_pictures|unity|Game.EditorTools.MenuTownCapture.CaptureBatch
 captures|look|run|python3 Tools/look_check.py Captures/world/unity/Iwatsuki_Evening/spawns && python3 Tools/look_check.py Captures/world/unity/Iwatsuki_Night/spawns
 captures|look_menu|soft|python3 Tools/look_check.py Captures/menu_town
@@ -155,11 +155,12 @@ sys.exit(1 if missing or lost else 0)' "$NOT_RUN"; }
 
 self_test() {   # a made-up list of steps in a temporary folder: stop at an error, go on, kill, go on, finish, start anew
   local d me fails=0; d="$(mktemp -d)"; me="$ROOT/Tools/rebuild_all.sh"
-  printf '%s\n' "a|one|run|echo x >> $d/one" "a|two|run|echo x >> $d/two; [ -e $d/fixed ]" "a|try|soft|false" "b|three|run|echo x >> $d/three; [ -e $d/again ] || { touch $d/again; kill -9 \$REBUILD_PID; exit 1; }" "b|four|run|echo x >> $d/four" > "$d/steps"
+  printf '%s\n' "a|one|run|echo x >> $d/one" "a|two|run|echo x >> $d/two; [ -e $d/fixed ]" "a|try|soft|false" "b|three|run|echo x >> $d/three; echo \$SINCE >> $d/since; [ -e $d/again ] || { touch $d/again; kill -9 \$REBUILD_PID; exit 1; }" "b|four|run|echo x >> $d/four" > "$d/steps"
   t() { local what="$1" want="$2"; shift 2; REBUILD_STEPS="$d/steps" REBUILD_DIR="$d/run" bash "$me" "$@" > "$d/out" 2>&1; local rc=$?; [ $rc = "$want" ] && echo "  PASS $what" || { echo "  FAIL $what: exit code $rc, not $want"; sed 's/^/    /' "$d/out"; fails=$((fails+1)); }; }
   n() { local have; have="$(cat "$d/$1" 2>/dev/null | wc -l)"; [ "$have" = "$2" ] && echo "  PASS step $1 ran $2 x" || { echo "  FAIL step $1 ran $have x, not $2"; fails=$((fails+1)); }; }
   t "stops at a failed step" 1; t "another run beside an unfinished one is refused" 2 --from b; touch "$d/fixed"
   t "killed in step three" 137; sleep 1; t "goes on after the kill and ends" 0; n one 1; n two 2; n three 2; n four 1
+  [ "$(sort -u "$d/since" | wc -l)" = 1 ] && echo "  PASS the start of a killed step stays, and so its pictures" || { echo "  FAIL a killed step forgets when it began"; fails=$((fails+1)); }
   [ ! -d "$d/run" ] && echo "  PASS the finished run is put aside" || { echo "  FAIL the finished run is still there"; fails=$((fails+1)); }
   t "a new run after it" 0 --only four; n four 2; t "an unknown step is refused" 2 --only nothing
   rm -rf "$d"; echo "rebuild_all --selftest: $fails FAIL"; [ $fails = 0 ]
@@ -191,7 +192,11 @@ one() {  # one <how> <command>
   local how="$1" c="$2" rc f
   case "$how" in unity|bake) c="bash Tools/unity/run_method.sh $c" ;; esac
   echo "  > $(eval "echo \"$(sed 's/[\\"`]/\\&/g' <<<"$c")\"")"
-  [ "$how" = bake ] || { nice bash -c "$c"; return; }
+  if [ "$how" != bake ]; then
+    nice bash -c "$c"; rc=$?
+    [ $rc = 137 ] && [ "$how" = unity ] && { echo "  killed for lack of memory: once more"; nice bash -c "$c"; rc=$?; }
+    return $rc
+  fi
   f="$(mktemp)"
   for try in 1 2; do
     alone || { rm -f "$f"; return 1; }
@@ -266,13 +271,14 @@ for s in "${TODO[@]}"; do
   if [ $DRY = 1 ]; then echo "  $name ($how): $cmd" | sed "s#\$BPY#$BPY#g; s#\$RAIL_QUICK#$RAIL_QUICK#; s#\$TOWN_QUICK#$TOWN_QUICK#; s#\$CONFIRM#$CONFIRM#"; continue; fi
   [ -e "$DIR/$name.ok" ] && { echo "--- $name: done before"; continue; }
   t0=$(date +%s); echo "$(date -u +%H:%M:%S) start $name" >> "$DIR/log"
+  [ -e "$DIR/$name.begun" ] || touch "$DIR/$name.begun"; export SINCE="$(stat -c %Y "$DIR/$name.begun")"        # pictures newer than this are not taken again after a kill
   one "$how" "$cmd" 2>&1 9>&- | tee "$DIR/$name.txt" | grep -aE '^  > |^  WARN|^  waits|once more|FAIL|ERROR|(^|[^A-Za-z])error CS|exit code: [1-9]|Traceback|PASS$'
   rc=${PIPESTATUS[0]}; took=$(( $(date +%s)-t0 ))
   if [ $rc = 0 ] || [ "$how" = soft ]; then
     [ $rc = 0 ] && word=ok || word="WARN exit code $rc (measured, not a gate)"
     echo "$(date -u +%H:%M:%S) $word $name (${took} s)" >> "$DIR/log"; touch "$DIR/$name.ok"; echo "--- $name $word ($took s)"; continue
   fi
-  echo "$(date -u +%H:%M:%S) FAIL $name (exit code $rc)" >> "$DIR/log"
+  echo "$(date -u +%H:%M:%S) FAIL $name (exit code $rc)" >> "$DIR/log"; [ $rc = 137 ] || rm -f "$DIR/$name.begun"
   echo "=== $name FAILED after $took s (exit code $rc): $DIR/$name.txt"; tail -5 "$DIR/$name.txt" | sed 's/^/    /'
   echo "    after the fix: Tools/rebuild_all.sh goes on with $name; Tools/rebuild_all.sh --new --from <step>${TO:+ --to $TO} when an earlier step has to run again"; exit 1
 done
