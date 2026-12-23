@@ -636,7 +636,7 @@ All numbers are in `IwTimeSet` and the constants round it in `Assets/Iwatsuki/Ed
 Constants: `StationBuilder.Cfg` and `CarriageBuilder.Cruise.cs`. At night every lamp and glow of the stations runs at 0.65 (gain 1.3 / 2.0).
 
 - Halls: one Baked rectangle per burning ceiling panel, 1.2 x 1.72 m, 1.0 (Iwatsuki) / 1.1 (Higashi), a weak rectangle from the floor back to the ceiling (0.24); stairs 1.2 at 5 m; Mixed spots over the gates 1.0 at 4.6 m. Hall probes 256 px, box-projected; every polished floor uses the probe of its own hall (FR-364). Floors have 2x, stairs 3x lightmap scale.
-- Platforms: Baked points under the canopy tubes, 1.0 at 7.5 m, every 5 m. One group is out in the evening, every second one at night (the last train is near).
+- Platforms: Baked points under the canopy tubes, 0.50 at 岩槻 and 0.64 at 東岩槻, at night x 1.5 on top of the night factor 0.65 (FR-486), range 7.5 m, every 5 m. One group is out in the evening, every second one at night (the last train is near).
 - Plazas: spots at 5.88 m, 125 degrees, 16 m; Mixed 2.0, Baked 1.1 (the same pool needs two numbers). Shelters 1.2, taxi rank 2.2.
 - What glows gives light: vending machines 3.0, station name 1.1, screens 0.5, shop 0.45, posters 0.35.
 - Sun, moon and glow of the sky are Baked and wide, as in the town (14.1, FR-482): a change needs a bake.
