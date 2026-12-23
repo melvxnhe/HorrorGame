@@ -15,8 +15,8 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."
 import street_things_textures as TT  # noqa: E402
 from mathutils import Vector  # noqa: E402
 
-THINGS, STEEL, GALV, WIRE, TEL, PORC, TANK, GREY = ("IW_Pole_Things", "IW_Pole_Steel", "IW_Steel_Galv", "IW_Wire", "IW_Wire_Telecom", "IW_Pole_Porcelain",
-                                                   "IW_Pole_Transformer", "IW_Pole_Closure")
+THINGS, STEEL, GALV, WIRE, TEL, PORC, TANK, GREY = ("IW_Pole_Things", "IW_Pole_Steel", "IW_Steel_Galv", "IW_Wire", "IW_Wire", "IW_Pole_Porcelain",
+                                                   "IW_Pole_Transformer", "IW_Pole_Steel")      # few materials: every one more is a draw in each of 18 cells
 
 
 def uvc(cell, inset=1.5):
@@ -82,7 +82,7 @@ def band(m, P, z, h=0.05, lift=0.008, mat=STEEL, sides=8):
 
 
 def bushing(m, base, axis=(0, 0, 1), h=0.2, r=0.045):
-    m.lathe(base, [(r * 0.7, 0.0), (r, h * 0.2), (r * 0.5, h * 0.34), (r * 0.85, h * 0.52), (r * 0.42, h * 0.66), (r * 0.66, h * 0.8), (0.007, h)], 6, PORC, axis=axis, cap_top=False)
+    m.lathe(base, [(r * 0.8, 0.0), (r, h * 0.2), (r * 0.48, h * 0.4), (r * 0.8, h * 0.6), (0.007, h)], 6, PORC, axis=axis, cap_top=False)
 
 
 # ------------------------------------------------------------------------------------------------ transformer
@@ -146,7 +146,7 @@ def transformer(SW, p, m, two=False, fins=False):
         low = min(zt0 + 0.1, zs) - 0.32 - 0.09 * j
         w = P.R(low) + 0.12 + 0.05 * j
         pts = curve([b0 + ax * 0.06, b0 + ax * 0.16 - Vector((0, 0, 0.12)), P.at(-out * 0.55, side * (w + 0.16), low + 0.12), P.at(0.0, side * (w + 0.02), low), P.at(w * 0.75, side * w * 0.7, (low + zs) / 2), end], 2)
-        m.tube(pts, 0.012, 5, WIRE)
+        m.tube(pts, 0.0125, 3, WIRE)
     # cut-outs on a bracket above, leads down from the arm and on to the bushings
     zc = zt1 + 0.42
     cb = P.at(-(P.R(zc) + 0.12), 0, zc - 0.2)
@@ -157,14 +157,14 @@ def transformer(SW, p, m, two=False, fins=False):
     k = p["crossarms"] - 1
     for i, b in enumerate((-0.38, 0.0, 0.38)):
         c = P.at(-(P.R(zc) + 0.19), b, zc - 0.17)
-        m.lathe(c, [(0.034, -0.04), (0.05, 0.0), (0.032, 0.05), (0.056, 0.09), (0.034, 0.14), (0.056, 0.18), (0.034, 0.23), (0.03, 0.28), (0.012, 0.31)], 6, PORC, cap_top=True, cap_bottom=True)
+        m.lathe(c, [(0.036, -0.04), (0.056, 0.06), (0.034, 0.12), (0.056, 0.17), (0.032, 0.24), (0.012, 0.31)], 6, PORC, cap_top=False, cap_bottom=True)
         top = Vector(SW.pole_slot(p, "hv", 3 * k + i))
         a = c + Vector((0, 0, 0.31))
-        m.tube(curve([a, a + Vector((-P.f.x * 0.08, -P.f.y * 0.08, 0.16)), a.lerp(top, 0.6) - Vector((0, 0, 0.06)), top], 2), 0.007, 4, WIRE)
+        m.tube(curve([a, a + Vector((-P.f.x * 0.08, -P.f.y * 0.08, 0.16)), a.lerp(top, 0.6) - Vector((0, 0, 0.06)), top], 2), 0.0075, 3, WIRE)
         if i < 2 or two:
             d = P.at(-out, (offs[0] if i < 2 else offs[-1]) + (0.12 if i else -0.12), zt1 + 0.21)
             a = c - Vector((0, 0, 0.04))
-            m.tube(curve([a, a + Vector((-P.f.x * 0.03, -P.f.y * 0.03, -0.13)), d + Vector((0, 0, 0.13)), d], 2), 0.007, 4, WIRE)
+            m.tube(curve([a, a + Vector((-P.f.x * 0.03, -P.f.y * 0.03, -0.13)), d + Vector((0, 0, 0.13)), d], 2), 0.0075, 3, WIRE)
 
 
 def switch(SW, p, m):
@@ -187,7 +187,7 @@ def switch(SW, p, m):
             bushing(m, b0, axis=tuple(ax.normalized()), h=0.2, r=0.036)
             tip = b0 + ax.normalized() * 0.2
             top = Vector(SW.pole_slot(p, "hv", 3 * (p["crossarms"] - 1) + j)) + Vector((P.r.x, P.r.y, 0)) * (sg * 0.12)
-            m.tube(curve([tip, tip + Vector((P.r.x * sg * 0.12, P.r.y * sg * 0.12, 0.05)), tip.lerp(top, 0.55) + Vector((P.r.x * sg * 0.1, P.r.y * sg * 0.1, -0.05)), top], 2), 0.008, 4, WIRE)
+            m.tube(curve([tip, tip + Vector((P.r.x * sg * 0.12, P.r.y * sg * 0.12, 0.05)), tip.lerp(top, 0.55) + Vector((P.r.x * sg * 0.1, P.r.y * sg * 0.1, -0.05)), top], 2), 0.0085, 3, WIRE)
     for sg in (-1, 1):
         q = P.at(a - 0.2, sg * 0.1, z - 0.13)
         m.tube([q, q - Vector((0, 0, 1.1)) + Vector((P.r.x * 0.03, P.r.y * 0.03, 0)), q - Vector((0, 0, 2.3 + 0.2 * sg))], 0.005, 3, TEL)
@@ -276,12 +276,12 @@ def dress(SW, p, m, near):
             for j in range(3):                                                # tails back to the bracket and round the pole
                 e0 = P.at(a + 0.03 * (j - 1), s * 0.35, zt - 0.17)
                 e1 = P.at(ts * (P.R(zt) + 0.05 + 0.03 * j), -s * (0.1 + 0.04 * j), zt - 0.02)
-                m.tube(hang(e0, e1, 0.2 + 0.11 * j, 5), 0.008, 4, TEL)
+                m.tube(hang(e0, e1, 0.2 + 0.11 * j, 4), 0.0085, 3, TEL)
     if near < 40 and P.pick("riser", 5) < 3:
         t = math.pi / 2 * (1 if P.pick("riserside", 2) else -1) + 0.5
         top = riser(m, P, t, 0.027, zt - 0.75)
         end = P.at(ts * (P.R(zt) + 0.06), 0.0, zt - 0.06)
-        m.tube(curve([top - Vector((0, 0, 0.03)), top + Vector((0, 0, 0.16)), P.at(ts * (P.R(zt) + 0.16), 0.13 * math.copysign(1, t), zt - 0.42), end], 3), 0.012, 5, TEL)
+        m.tube(curve([top - Vector((0, 0, 0.03)), top + Vector((0, 0, 0.16)), P.at(ts * (P.R(zt) + 0.16), 0.13 * math.copysign(1, t), zt - 0.42), end], 2), 0.0125, 4, TEL)
         if P.pick("riser2", 2):
             riser(m, P, t + 0.36, 0.016, 3.1 + 0.4 * P.pick("rz", 3), GALV)
         for z in (0.5, 1.7, 2.9, 4.1, 5.3):
@@ -301,7 +301,7 @@ def dress(SW, p, m, near):
             break
         A, B = P.at(P.R(z0) + 0.2, sg * 0.04, z0), P.at(ts * (P.R(z1) + 0.03), sg * 0.05, z1)
         q = P.at((0.18 + 0.05 * j) * (1 if ts > 0 else 0.6), sg * (P.R(z0) + 0.2 + 0.07 * j), (z0 + z1) / 2 - 0.25)
-        m.tube(curve([A, A + Vector((P.f.x * 0.05, P.f.y * 0.05, -0.22)), q, B], 3), 0.009, 4, WIRE)
+        m.tube(curve([A, A + Vector((P.f.x * 0.05, P.f.y * 0.05, -0.22)), q, B], 2), 0.0095, 3, WIRE)
 
 
 def slack_coil(SW, p, m, ts):

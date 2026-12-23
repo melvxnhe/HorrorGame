@@ -1251,11 +1251,12 @@ def water_barrel(colour="Blue"):
 
 # ------------------------------------------------------------------------------------------------ kit hook (streets_kit.build)
 class FillKit:
-    """Kit builder: to_objects(name) -> [<name>] or, when LOD0 > 1000 tris, [<name>_LOD0, <name>_LOD1] (LOD1 <= 30 % of LOD0: the
+    """Kit builder: to_objects(name) -> [<name>] or, when LOD0 > limit tris, [<name>_LOD0, <name>_LOD1] (LOD1 <= 30 % of LOD0: the
     builder at LOD 1, decimated further if needed). .mats = IW_ material names used."""
 
-    def __init__(self, fn):
+    def __init__(self, fn, limit=1000):
         self.fn = fn
+        self.limit = limit
         self.mats = []
         self.lod_tris = None
 
@@ -1265,7 +1266,7 @@ class FillKit:
         o0 = m0.to_object(name)
         t0 = wlib.tri_count([o0])
         self.mats = list(m0.mats)
-        if t0 <= 1000:
+        if t0 <= self.limit:
             self.lod_tris = (t0, None)
             return [o0]
         o0.name = name + "_LOD0"
@@ -1370,8 +1371,12 @@ DEFS = {
 KITS = set(DEFS)
 
 
+# P4 (FR-322): the many small ones get a second level too (seen beyond 8 to 17 m); below 1000 triangles the others stay as they are
+LIMIT = dict.fromkeys(("Prop_WaterBarrel", "Prop_Shed", "Prop_Shed_B", "Prop_HoseReel", "Prop_Crates", "Prop_TrashBin_B", "Prop_ShopRack"), 400)
+
+
 def kit_defs():
-    return {n: (lambda f=f: FillKit(f)) for n, f in DEFS.items()}
+    return {n: (lambda f=f, n=n: FillKit(f, LIMIT.get(n, 1000))) for n, f in DEFS.items()}
 
 
 # per-layout-prop variants (streets_kit.plan_instances): colour by p["color"] (or p["variant"]), text by p["text"] (or variant)

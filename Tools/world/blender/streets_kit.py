@@ -622,17 +622,6 @@ def planter():
     return m
 
 
-def ac_unit():
-    m = MB()
-    m.box((0, 0, 0.36), (0.8, 0.29, 0.56), "IW_Prop_PlasticWhite")
-    for x in (-0.3, 0.3):
-        m.box((x, 0, 0.04), (0.06, 0.32, 0.08), "IW_Prop_SteelDark")
-    m.disc((-0.12, -0.147, 0.37), (0, -1, 0), 0.2, 12, "IW_Prop_PlasticBlack")
-    m.box((0.28, -0.146, 0.37), (0.16, 0.005, 0.44), "IW_Prop_SteelDark")
-    m.tube([(0.32, 0.15, 0.3), (0.32, 0.3, 0.3), (0.32, 0.3, 1.2)], 0.025, 4, "IW_Prop_Beige")
-    return m
-
-
 def gas_cylinders(n=2):
     """LPG cylinders (50 kg, 0.37 m x 1.3 m) on a concrete pad (U1 round 2): lathe body with a domed shoulder and a foot ring, a
     protective collar around the valve with openings, valve and regulator, pigtail hoses to a wall manifold, a restraining chain."""
@@ -807,7 +796,6 @@ def kit_defs():
         "Prop_Cone": cone,
         "Prop_OrangePost": orange_post,
         "Prop_Planter": planter,
-        "Prop_ACUnit": ac_unit,
         "Prop_GasCylinder": lambda: gas_cylinders(2),
         "Prop_WaterHeater": water_heater,
         "Prop_NoticeBoard": lambda: two_post_board(1.2, 0.8, 1.4, "IW_Sign_Notice"),

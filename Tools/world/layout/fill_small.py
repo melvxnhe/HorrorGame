@@ -10,7 +10,7 @@ Each row: kit, point on the wall face (x, z), direction the wall faces (x, z), w
 import math
 
 DEPTH = {"Prop_CatBottles": 0.117, "Prop_CatBottles_B": 0.107, "Prop_BucketCorner": 0.166, "Prop_BoxStack": 0.25, "Prop_UmbrellaStand": 0.22}     # origin to the back
-GAP = 0.035
+GAP = 0.06
 SE, NW = (-0.682, 0.7314), (0.682, -0.7314)          # the two sides of the mound lane
 SW, NE = (-0.7314, -0.682), (0.7314, 0.682)          # the two sides of the lane to the station road
 PR = (-0.5736, 0.8192)                               # south side of the prefectural road

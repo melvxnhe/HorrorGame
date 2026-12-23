@@ -1783,7 +1783,7 @@ def build_wall(W, m, w, md=None):
     elif kind == "guardrail":
         # black steel pedestrian guard fence along the mound wall foot (W§3.5)
         mat = "IW_Steel_Black" if w.get("color", "black") == "black" else "IW_Steel_Galv"
-        SM.guard_pipe(m, md or m, frames, posts_along(poly, 2.0), h, mat)     # P4 (FR-324): caps, collars, sleeves, one bay hit by a car
+        SM.guard_pipe(m, frames, posts_along(poly, 2.0), h, mat)     # P4 (FR-324): caps, collars, sleeves, one bay hit by a car
     elif kind == "steel_fence":
         mat = "IW_Steel_Black"
         for a, b, t, n, L in frames:
@@ -2077,8 +2077,7 @@ def low_slot(p):
 
 def pin_insulator(m, x, y, z, mat="IW_Pole_Porcelain"):
     """6.6 kV pin insulator on its steel pin (U1): two sheds, groove at INS_TOP."""
-    m.lathe((x, y, z), [(0.011, 0.0), (0.011, 0.035), (0.068, 0.06), (0.038, 0.085), (0.056, 0.118), (0.03, 0.14), (0.001, 0.178)], 6, mat,
-            mats=["IW_Steel_Galv"] + [mat] * 5, cap_top=False)          # P4: 72 triangles instead of 98; there are 330 of them, 10 m up
+    m.lathe((x, y, z), [(0.012, 0.0), (0.068, 0.055), (0.036, 0.085), (0.056, 0.115), (0.001, 0.178)], 6, mat, cap_top=False)          # P4: 42 triangles instead of 98; there are 330 of them, 10 m up
 
 
 def build_poles(W, m, md):
@@ -2120,7 +2119,7 @@ def build_poles(W, m, md):
                 z += 0.45      # round 2: no step bolt into a wall next to the pole
                 k += 1
                 continue
-            md.tube([(a0.x, a0.y, z), (a1.x, a1.y, z), (a1.x + d.x * 0.02, a1.y + d.y * 0.02, z + 0.05)], 0.009, 4, "IW_Steel_Galv")
+            md.tube([(a0.x, a0.y, z), (a1.x, a1.y, z)] + ([(a1.x + d.x * 0.02, a1.y + d.y * 0.02, z + 0.05)] if z < 3.4 else []), 0.0095, 3, "IW_Steel_Galv")   # P4: the hook only where one sees it
             z += 0.45
             k += 1
         # crossarms: L-angle steel 75 x 75 x 6, 1.9 m, on the pole face (-r), band, two braces, three pin insulators
@@ -2157,7 +2156,7 @@ def build_poles(W, m, md):
         for j in range(3):
             zs = zl - 0.25 * j
             q = pos + f * (R(zs) + 0.2)
-            md.lathe((q.x - r.x * 0.03, q.y - r.y * 0.03, zs), [(0.035, 0.0), (0.045, 0.012), (0.03, 0.03), (0.045, 0.048), (0.035, 0.06)],
+            md.lathe((q.x - r.x * 0.03, q.y - r.y * 0.03, zs), [(0.044, 0.0), (0.029, 0.03), (0.044, 0.06)],
                      6, "IW_Pole_Porcelain", axis=(r.x, r.y, 0), cap_top=True, cap_bottom=True)
             md.box(((q.x + rb.x) / 2, (q.y + rb.y) / 2, zs - 0.035), (0.08, 0.012, 0.01), "IW_Pole_Steel", rot_z=rz)   # round 3: starts inside the bar
         # comms brackets for the telecom bundles (house side)
@@ -2625,7 +2624,7 @@ def build_wires(W, m, md=None, plan=None):
             first_tel, bundled = True, None
             for i, cat, pts, s_i in plan["spans"].get(w["id"], []):
                 if cat == "tel":
-                    m.tube(pts, 0.011 + 0.003 * (i % 3), 6, "IW_Wire_Telecom", smooth=True)
+                    m.tube(pts, 0.011 + 0.003 * (i % 3), 4, "IW_Wire_Telecom", smooth=True)      # P4: a cable is one or two pixels wide; the thick bundle keeps six sides
                     a, b = Vector(pts[0]), Vector(pts[-1])
                     L = (a - b).length
                     if first_tel and wlib_hash(w["from"] + w["to"]) % 2 == 0 and L > 8:
@@ -2640,7 +2639,7 @@ def build_wires(W, m, md=None, plan=None):
                         bundled = PO.bundle(sys.modules[__name__], W, OBST, w, pa, poles[w["to"]], m, md)
                     first_tel = False
                 else:
-                    m.tube(pts, 0.011 if cat == "hv" else 0.014, 4, "IW_Wire", smooth=True)
+                    m.tube(pts, 0.0115 if cat == "hv" else 0.0145, 3, "IW_Wire", smooth=True)
                 n += 1
         else:
             hook = plan["drops"].get(w["id"])

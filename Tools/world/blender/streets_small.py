@@ -1,7 +1,7 @@
 """streets_small.py - small street pieces built anew, and the clutter of back lanes (graphics loop round 2, P4; DECISIONS FR-323, FR-324).
 
 Rebuilt with the same foot print and height: stone bollard (was a box), 止まれ sign, bicycle shelter, road-works barrier,
-the plants on the shop rack; guard_pipe = the pedestrian railing along the mound (streets_world.build_wall).
+outdoor unit of an air conditioner, the plants on the shop rack; guard_pipe = the pedestrian railing along the mound (streets_world.build_wall).
 New (kit pieces without a collider, placed by Tools/world/layout/fill_small.py): water bottles against cats, buckets and a broom, boxes waiting to be
 collected, umbrella stand. Origin = foot print centre, front to Blender -Y, back against the wall at +Y.
 """
@@ -23,7 +23,7 @@ def _box(cx, cy, cz, sx, sy, sz):
 
 
 # the rebuilt pieces keep the collider of the piece they replace (Unity axes; the places and the free width beside them stay as checked)
-COLLIDERS = {"Prop_StoneBollard": _box(0.0, 0.4, 0.0, 0.22, 0.8, 0.22), "Prop_SignStop": _box(0.0, 1.1, -0.01, 0.2447, 2.2, 0.09),
+COLLIDERS = {"Prop_ACUnit": _box(0.0, 0.6, 0.0825, 0.8, 1.2, 0.485), "Prop_StoneBollard": _box(0.0, 0.4, 0.0, 0.22, 0.8, 0.22), "Prop_SignStop": _box(0.0, 1.1, -0.01, 0.2447, 2.2, 0.09),
              "Prop_RoadworksBarrier": _box(0.0, 0.595, 0.0, 1.8, 1.19, 0.55), "Prop_ShopRack": _box(0.0, 0.7, 0.0612, 1.19, 1.4, 0.5622)}
 COLLIDERS.update({"Prop_BicycleShelter" + v: _box(0.0, 1.1, -0.05, w, 2.2, 1.96) for v, w in (("", 3.6), ("_B4", 3.6), ("_B5", 3.6), ("_B6", 4.2), ("_B7", 4.8))})
 F.reg("IW_Small_Pet", (0.60, 0.68, 0.70), smooth=0.9)                          # clear bottle full of water: pale, all edge light
@@ -68,9 +68,9 @@ def stop_sign():
     m = MB()
     r, H, zc, side = 0.035, 2.95, 2.45, 0.8
     m.cyl((0, 0, 0), (0, 0, H), r, sd(10), GREY, cap1=False)
-    m.lathe((0, 0, H), [(r + 0.004, -0.03), (r + 0.004, 0.0), (r * 0.7, 0.018), (0.001, 0.024)], sd(10), BLACK, cap_top=False)
+    m.lathe((0, 0, H), [(r + 0.004, -0.03), (r + 0.004, 0.0), (r * 0.7, 0.018), (0.001, 0.024)], sd(10), GREY, cap_top=False)
     if lod() == 0:
-        m.lathe((0, 0, 0), [(0.085, 0.0), (0.075, 0.03), (0.045, 0.04)], 10, "IW_Kerb_Concrete", cap_top=False)
+        m.lathe((0, 0, 0), [(0.085, 0.0), (0.075, 0.03), (0.045, 0.04)], 10, GREY, cap_top=False)
         m.lathe((0, 0, 1.0), [(r + 0.003, 0.0), (r + 0.003, 0.34)], 10, "IW_Stripe_RW", cap_top=False)
     h = side * math.sqrt(3) / 2
     y = -r - 0.02
@@ -96,7 +96,7 @@ def stop_sign():
             m.box((0, y + 0.014, zz), (w, 0.016, 0.03), GREY, bottom=True)
             m.box((0, 0.0, zz), (0.10, 0.088, 0.028), GREY, bottom=True)
             for sx in (-1, 1):
-                m.cyl((sx * 0.043, 0.04, zz), (sx * 0.043, 0.056, zz), 0.007, 5, GALV)
+                m.cyl((sx * 0.043, 0.04, zz), (sx * 0.043, 0.056, zz), 0.007, 5, GREY)
     return m
 
 
@@ -160,15 +160,75 @@ def roadworks_barrier(width=1.8):
         if near:
             lump(m, (x + 0.01, 0.13, 0.07), (0.30, 0.24, 0.14), "IW_Fill_Rope", "bag%d" % i)
             for z in (0.86, 0.46):
-                m.cyl((x, -0.046, z), (x, -0.052, z), 0.013, 6, GALV)
+                m.cyl((x, -0.046, z), (x, -0.052, z), 0.013, 6, BLACK)
     for z in (0.86, 0.46):
         S.bev_box(m, (0.0, -0.035, z), (width, 0.02, 0.2), "IW_Stripe_YB", bev=0.004, bottom=True)
     x = -width / 2 + 0.1
     S.bev_box(m, (x, -0.02, 1.10), (0.15, 0.09, 0.17), BLACK, bev=0.012, bottom=True)
-    m.box((x, 0.0, 1.0), (0.06, 0.06, 0.04), GALV, bottom=True)
+    m.box((x, 0.0, 1.0), (0.06, 0.06, 0.04), BLACK, bottom=True)
     m.disc((x, -0.072, 1.1), (0, -1, 0), 0.062, 12, "IW_Roadworks_Lamp", depth=0.0)
     if near:
         m.lathe((x, -0.064, 1.1), [(0.072, 0.0), (0.072, 0.022), (0.063, 0.022), (0.062, 0.004)], 12, BLACK, axis=(0, -1, 0), cap_top=False)
+    return m
+
+
+def ac_unit():
+    """室外機: rounded sheet-metal case on two rubber feet, sunk fan behind a ring grille with spokes, louvres beside it, service cover with the valves,
+    lagged pipe up the wall and a drain hose on the ground. Same box as before (0.8 x 0.29 x 0.56 at 0.08 m)."""
+    m = MB()
+    W, G, D = "IW_Prop_PlasticWhite", "IW_Prop_SteelGrey", "IW_Prop_PlasticBlack"
+    x0, x1, y0, y1, z0, z1, c = -0.4, 0.4, -0.145, 0.145, 0.08, 0.64, 0.018
+    for x in (-0.28, 0.28):
+        S.bev_box(m, (x, 0, 0.04), (0.07, 0.34, 0.08), D, bev=0.008)
+    cx, cz, R = -0.13, 0.36, 0.215
+    n = 16 if lod() == 0 else 8
+    oc = [(x0 + c, z0), (x1 - c, z0), (x1, z0 + c), (x1, z1 - c), (x1 - c, z1), (x0 + c, z1), (x0, z1 - c), (x0, z0 + c)]
+    m.quad2((x0, y1, z0), (x0, y0 + c, z0), (x0, y0 + c, z1 - c), (x0, y1, z1 - c), W)
+    m.quad2((x1, y0 + c, z0), (x1, y1, z0), (x1, y1, z1 - c), (x1, y0 + c, z1 - c), W)
+    m.quad2((x0, y1, z0), (x1, y1, z0), (x1, y1, z1 - c), (x0, y1, z1 - c), W)
+    for a, b in (((x0, y0 + c), (x0 + c, y0)), ((x1 - c, y0), (x1, y0 + c))):
+        m.quad2((a[0], a[1], z0), (b[0], b[1], z0), (b[0], b[1], z1 - c), (a[0], a[1], z1 - c), W)
+    S.bev_box(m, ((x0 + x1) / 2, 0, z1 - c / 2 + 0.004), (0.812, 0.302, c + 0.012), W, bev=0.008, bev_bottom=True, bottom=True)     # lid with a drip edge
+    # front plate: fan opening left, plain field with louvres right
+    ring = [(cx + R * math.cos(2 * math.pi * i / n), cz + R * math.sin(2 * math.pi * i / n)) for i in range(n)]
+    fx0, fx1, fz0, fz1 = x0 + c, 0.115, z0, z1 - c
+    sq = []
+    for x, z in ring:
+        dx, dz = x - cx, z - cz
+        k = min(((fx1 - cx) if dx > 0 else (fx0 - cx)) / dx if abs(dx) > 1e-6 else 9e9, ((fz1 - cz) if dz > 0 else (fz0 - cz)) / dz if abs(dz) > 1e-6 else 9e9)
+        sq.append((cx + dx * k, cz + dz * k))
+    for i in range(n):
+        j = (i + 1) % n
+        m.face([(ring[i][0], y0, ring[i][1]), (sq[i][0], y0, sq[i][1]), (sq[j][0], y0, sq[j][1]), (ring[j][0], y0, ring[j][1])][::-1], W)
+        if abs(sq[i][0] - sq[j][0]) > 1e-4 and abs(sq[i][1] - sq[j][1]) > 1e-4:          # the corner between two sides of the plate
+            qx = sq[i][0] if abs(sq[i][0] - fx0) < 1e-4 or abs(sq[i][0] - fx1) < 1e-4 else sq[j][0]
+            qz = sq[i][1] if abs(sq[i][1] - fz0) < 1e-4 or abs(sq[i][1] - fz1) < 1e-4 else sq[j][1]
+            m.face([(sq[i][0], y0, sq[i][1]), (qx, y0, qz), (sq[j][0], y0, sq[j][1])][::-1], W)
+        m.face([(ring[i][0], y0, ring[i][1]), (ring[j][0], y0, ring[j][1]), (ring[j][0], y0 + 0.07, ring[j][1]), (ring[i][0], y0 + 0.07, ring[i][1])], W)
+    m.disc((cx, y0 + 0.07, cz), (0, -1, 0), R, n, D)
+    m.quad2((fx1, y0, fz0), (x1 - c, y0, fz0), (x1 - c, y0, fz1), (fx1, y0, fz1), W)
+    if lod() == 0:
+        for b in range(3):                                                            # fan
+            t = b * 2 * math.pi / 3 + 0.4
+            u, v = Vector((math.cos(t), 0, math.sin(t))), Vector((-math.sin(t), 0, math.cos(t)))
+            o = Vector((cx, y0 + 0.052, cz))
+            m.face([o + u * 0.05 - v * 0.03 + Vector((0, 0.012, 0)), o + u * 0.19 - v * 0.075 + Vector((0, 0.014, 0)), o + u * 0.195 + v * 0.05 - Vector((0, 0.016, 0)),
+                    o + u * 0.05 + v * 0.035 - Vector((0, 0.01, 0))][::-1], G)
+        m.lathe((cx, y0 + 0.055, cz), [(0.055, 0.0), (0.05, 0.03), (0.001, 0.036)], 10, G, axis=(0, -1, 0), cap_top=False)
+        for r in (0.045, 0.09, 0.135, 0.18):                                          # grille
+            m.tube([(cx + r * math.cos(2 * math.pi * i / 14), y0 - 0.004, cz + r * math.sin(2 * math.pi * i / 14)) for i in range(15)], 0.0028, 3, D)
+        for i in range(8):
+            t = math.pi / 8 + i * math.pi / 4
+            m.tube([(cx + 0.03 * math.cos(t), y0 - 0.007, cz + 0.03 * math.sin(t)), (cx + 0.222 * math.cos(t), y0 - 0.003, cz + 0.222 * math.sin(t))], 0.003, 3, D)
+        for i in range(9):
+            z = 0.20 + i * 0.04
+            m.box((0.245, y0 - 0.002, z), (0.20, 0.006, 0.009), G, bottom=True)
+    # service cover on the right side, valves, lagged pipe to the wall, drain hose
+    S.bev_box(m, (x1 + 0.012, 0.03, 0.27), (0.03, 0.18, 0.26), W, bev=0.008)
+    for z in (0.20, 0.27):
+        m.cyl((x1 + 0.02, -0.01, z), (x1 + 0.05, -0.01, z), 0.014, 6, "IW_Prop_Brass" if "IW_Prop_Brass" in S.REG else G)
+    m.tube([(x1 + 0.035, 0.05, 0.235), (x1 + 0.055, 0.09, 0.22), (x1 - 0.02, 0.24, 0.26), (x1 - 0.07, 0.295, 0.42), (x1 - 0.07, 0.30, 1.2)], 0.028, 6, "IW_Prop_Beige")
+    m.tube([(-0.1, 0.05, 0.085), (-0.12, -0.1, 0.03), (-0.2, -0.24, 0.012), (-0.36, -0.30, 0.012)], 0.009, 5, G)
     return m
 
 
@@ -188,8 +248,8 @@ def pots(m, c, tag):
 
 
 # ------------------------------------------------------------------------------------------------ the railing along the mound
-def guard_pipe(m, md, frames, posts, h, mat):
-    """横断防止柵: posts with caps in concrete sockets, two rails that pass through collars, joint sleeves, a reflector on every third post. One bay has been
+def guard_pipe(m, frames, posts, h, mat):
+    """横断防止柵: posts with caps in concrete sockets, two rails that pass through collars, joint sleeves. One bay has been
     hit: its upper rail dips and stands out to the mound, the post beside it leans."""
     posts = list(posts)
     hit = len(posts) * 5 // 9
@@ -197,32 +257,27 @@ def guard_pipe(m, md, frames, posts, h, mat):
     top = lambda i, z: Vector((posts[i][0].x + posts[i][2].x * lean(i) * z / h, posts[i][0].y + posts[i][2].y * lean(i) * z / h, z - lean(i) * 0.25 * z / h))  # noqa: E731
     for i, (p, t, n) in enumerate(posts):
         a, b = Vector((p.x, p.y, -0.05)), top(i, h + 0.03)
-        m.cyl(a, b, 0.038, 8, mat, cap1=False)
+        m.cyl(a, b, 0.038, 7, mat, cap1=False)
         ax = (b - a).normalized()
-        m.lathe(b, [(0.043, -0.025), (0.043, 0.0), (0.03, 0.016), (0.001, 0.022)], 8, mat, axis=tuple(ax), cap_top=False)
-        md.lathe((p.x, p.y, -0.03), [(0.10, 0.0), (0.095, 0.045), (0.045, 0.06)], 8, "IW_Kerb_Concrete", cap_top=False)
+        m.lathe(b, [(0.043, -0.025), (0.043, 0.004), (0.001, 0.022)], 7, mat, axis=tuple(ax), cap_top=False)
+        m.lathe((p.x, p.y, -0.02), [(0.095, 0.0), (0.09, 0.04), (0.04, 0.05)], 7, "IW_Kerb_Concrete", cap_top=False)
         for z in (0.42, h - 0.06):
             c = top(i, z)
             s = Vector((t.x, t.y, 0))
-            md.cyl(c - s * 0.055, c + s * 0.055, 0.034, 8, mat, cap0=True)
-        if i % 3 == 1:
-            c = top(i, h - 0.17)
-            for sg in (-1, 1):
-                nn = Vector((n.x, n.y, 0)) * sg
-                md.cyl(c + nn * 0.036, c + nn * 0.047, 0.027, 8, "IW_Prop_Orange")
+            m.cyl(c - s * 0.055, c + s * 0.055, 0.034, 6, mat, cap0=True)
     for i in range(len(posts) - 1):
         for z in (0.42, h - 0.06):
             a, b = top(i, z), top(i + 1, z)
             if i == hit and z > 0.5:
                 n = posts[i][2]
                 k = [a + (b - a) * u + Vector((n.x * o, n.y * o, -d)) for u, o, d in ((0, 0, 0), (0.22, 0.02, 0.015), (0.42, 0.10, 0.10), (0.55, 0.12, 0.13), (0.7, 0.05, 0.055), (1, 0, 0))]
-                m.tube(k, 0.025, 8, mat)
+                m.tube(k, 0.025, 6, mat)
             else:
-                m.cyl(a, b, 0.025, 8, mat, cap1=False)
+                m.cyl(a, b, 0.025, 6, mat, cap1=False)
             if i % 2 == 0:
                 c, s = (a + b) / 2, (b - a).normalized()
                 if i != hit:
-                    md.cyl(c - s * 0.09, c + s * 0.09, 0.0285, 8, mat, cap0=True)
+                    m.cyl(c - s * 0.09, c + s * 0.09, 0.0285, 6, mat, cap0=True)
 
 
 # ------------------------------------------------------------------------------------------------ clutter
@@ -319,7 +374,7 @@ def umbrella_stand():
     """傘立て at a door: steel rack with drip tray and four forgotten umbrellas."""
     m = MB()
     hx, hy, H = 0.23, 0.12, 0.50
-    D = "IW_Prop_SteelDark"
+    D = BLACK
     for x in (-hx, hx):
         for y in (-hy, hy):
             m.cyl((x, y, 0), (x, y, H), 0.010, sd(6), D)
@@ -343,12 +398,13 @@ class NoCollider(FillKit):
 
 def kit_defs():
     return {
-        "Prop_StoneBollard": lambda: FillKit(stone_bollard),
-        "Prop_SignStop": lambda: FillKit(stop_sign),
-        "Prop_RoadworksBarrier": lambda: FillKit(roadworks_barrier),
-        "Prop_CatBottles": lambda: NoCollider(lambda: cat_bottles(0)),
-        "Prop_CatBottles_B": lambda: NoCollider(lambda: cat_bottles(1)),
-        "Prop_BucketCorner": lambda: NoCollider(bucket_corner),
-        "Prop_BoxStack": lambda: NoCollider(box_stack),
-        "Prop_UmbrellaStand": lambda: NoCollider(umbrella_stand),
+        "Prop_StoneBollard": lambda: FillKit(stone_bollard, 100),
+        "Prop_SignStop": lambda: FillKit(stop_sign, 250),
+        "Prop_ACUnit": lambda: FillKit(ac_unit, 250),
+        "Prop_RoadworksBarrier": lambda: FillKit(roadworks_barrier, 250),
+        "Prop_CatBottles": lambda: NoCollider(lambda: cat_bottles(0), 250),
+        "Prop_CatBottles_B": lambda: NoCollider(lambda: cat_bottles(1), 250),
+        "Prop_BucketCorner": lambda: NoCollider(bucket_corner, 250),
+        "Prop_BoxStack": lambda: NoCollider(box_stack, 250),
+        "Prop_UmbrellaStand": lambda: NoCollider(umbrella_stand, 250),
     }
