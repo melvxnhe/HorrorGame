@@ -36,8 +36,8 @@ namespace Iwatsuki.EditorTools
         /// <summary>Raised after a scene is opened for capture, before the first shot. Game.Editor registers its start-state hook.</summary>
         public static event Action<IwTimeSet> BeforeCapture;
 
-        class Shot { public string set, name; public Vector3 pos; public Quaternion rot; public string notes; }
-        [Serializable] class ExtraShot { public string set, name; public float[] pos; public float yaw, pitch; }
+        class Shot { public string set, name; public Vector3 pos; public Quaternion rot; public string notes; public float at; }
+        [Serializable] class ExtraShot { public string set, name; public float[] pos; public float yaw, pitch, at; }
         [Serializable] class ExtraShots { public ExtraShot[] items; }
 
         static string Arg(string name)
@@ -59,7 +59,7 @@ namespace Iwatsuki.EditorTools
             EditorApplication.Exit(code);
         }
 
-        static bool Execute()
+        internal static bool Execute()
         {
             int W = 1920, H = 1080;
             var res = Arg("-iwRes");
@@ -112,6 +112,7 @@ namespace Iwatsuki.EditorTools
                     if (only != null && !file.Contains(only)) continue;
                     string dir = Path.Combine(outRoot, s.set); Directory.CreateDirectory(dir);
                     cam.transform.SetPositionAndRotation(s.pos, s.rot);
+                    IwSmallLife.Pose(s.at);
                     var tex = Render(cam, look, rt, W, H);
                     double mean = MeanLuma(tex);
                     File.WriteAllBytes(Path.Combine(dir, file + ".png"), tex.EncodeToPNG());
@@ -128,7 +129,7 @@ namespace Iwatsuki.EditorTools
                     n++; bool ok = mean > 0.05 && hidden == null; if (!ok) bad++;
                     Debug.Log("FTF-CAPTURE " + (ok ? "ok " : "BAD ") + file + " meanLuma=" + F(mean) + (mean > 0.05 ? "" : " (BLACK)") + hidden);
                 }
-                look.useFixedClock = false;
+                look.useFixedClock = false; IwSmallLife.Pose(0f);
                 rt.Release(); UnityEngine.Object.DestroyImmediate(rt);
             }
             Debug.Log("FTF-CAPTURE done: " + n + " captures, " + bad + " bad, out=" + outDir + (noCull ? " (culling off)" : noOcclusion ? " (occlusion off)" : ""));
@@ -175,7 +176,8 @@ namespace Iwatsuki.EditorTools
                 l.Add(new Shot { set = "spawns", name = "spawn_" + sp.id, pos = sp.Eye, rot = sp.ViewRotation,
                                  notes = "spawn '" + sp.id + "' facing " + F(sp.facing) + " pitch " + F(sp.pitch) + "; " + sp.note });
             // Extra fixed views (e.g. Tools/game/cafe_shots.json, phase C): env IW_EXTRA_SHOTS = path of a JSON array of
-            // {set, name, pos [x, y, z], yaw, pitch}; each lands in its own set folder.
+            // {set, name, pos [x, y, z], yaw, pitch, at}; each lands in its own set folder. at = seconds of game time for wind and small life
+            // (0: the still moment of every other picture); views 0.1 s apart make a motion series (FR-389).
             string extra = Environment.GetEnvironmentVariable("IW_EXTRA_SHOTS");
             if (!string.IsNullOrEmpty(extra) && File.Exists(extra))
             {
@@ -184,7 +186,7 @@ namespace Iwatsuki.EditorTools
                     foreach (var e in list.items)
                         if (e.pos != null && e.pos.Length == 3)
                             l.Add(new Shot { set = string.IsNullOrEmpty(e.set) ? "extra" : e.set, name = e.name, pos = new Vector3(e.pos[0], e.pos[1], e.pos[2]),
-                                             rot = Quaternion.Euler(e.pitch, e.yaw, 0f), notes = "extra view from " + Path.GetFileName(extra) + "; no luma target" });
+                                             rot = Quaternion.Euler(e.pitch, e.yaw, 0f), at = e.at, notes = "extra view from " + Path.GetFileName(extra) + "; no luma target" });
             }
             if (noWalk) return l;
             IwLayout L;

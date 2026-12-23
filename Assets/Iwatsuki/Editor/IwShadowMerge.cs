@@ -86,7 +86,7 @@ namespace Iwatsuki.EditorTools
 
         /// <summary>Flat shadows and light on the ground: shaders without a shadow pass (Fallback Off). Material.FindPass cannot tell: it does not see the shadow pass that
         /// our wall and road shaders take from their fallback.</summary>
-        static readonly string[] NoShadow = { "Iwatsuki/ContactShadow", "Iwatsuki/LightPool", "Iwatsuki/Road Glow" };
+        static readonly string[] NoShadow = { "Iwatsuki/Hidden", "Iwatsuki/ContactShadow", "Iwatsuki/LightPool", "Iwatsuki/Road Glow" };
 
         /// <summary>A static caster without leaves (they sway, IwFoliage).</summary>
         static bool Fits(MeshRenderer r)
