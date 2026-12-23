@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Run every cheap, Editor-free check of the repo: secrets, licences and credits, picture look check, audio checker tests, audiometrics
 # tests, the game's own foley clips, the level table and mix check of the whole game, the bake links of the generated scenes, the prop list
-# of the streets generator.
+# of the streets generator, the rebuild order.
 # Usage: Tools/verify_all.sh            (about 3 minutes; exit 0 only if every step passes)
 # PY=/path/to/python overrides the interpreter (default: the audio venv if present, else python3;
 # needs numpy, scipy, soundfile, Pillow).
@@ -40,6 +40,8 @@ prop_instances() {
   "$BPY" Tools/world/blender/streets_kit.py --check
 }
 step prop_instances prop_instances
+step rebuild_order bash Tools/rebuild_all.sh --check                       # every generator has its place in the one rebuild order (FR-423)
+step rebuild_resume bash Tools/rebuild_all.sh --selftest
 echo
 if [ "${#FAILED[@]}" -eq 0 ]; then echo "verify_all: ALL PASS"; exit 0; fi
 echo "verify_all: FAILED: ${FAILED[*]}"; exit 1
