@@ -514,7 +514,7 @@ namespace Iwatsuki
                         b.AtPole = null; b.arrivedHere = false;
                         b.lastPoleMetres = r.RouteMetres;
                         r.Release();
-                        Play(b, pullAway);
+                        if (!Inside(b)) Play(b, pullAway);              // inside, the cabin's own engine revs up (Game.TransitAudio)
                         b.poleIdx++;
                         if (b.poleIdx < b.poleCount) { b.NextPole = b.runPoles[b.poleIdx]; Enter(b, PhDrive); }
                         else
@@ -568,19 +568,23 @@ namespace Iwatsuki
             var s = fx[b.slot]; if (s == null) return;
             var f = b.Ride != null ? b.Ride.Veh : null;
             if (f != null) s.transform.position = f.pos + Vector3.up * 1.2f;
-            s.volume = IwTownSoundscape.OutsideGain;
+            s.volume = OutsideGain(b);
             s.PlayOneShot(c, gain);
         }
+
+        /// <summary>The player sits in this bus: its engine is the cabin's (Game.TransitAudio), its doors and chime are in the room with them.</summary>
+        static bool Inside(Bus b) { return b.Ride != null && b.Ride.CabinListener; }
+        static float OutsideGain(Bus b) { return Inside(b) ? 1f : IwTownSoundscape.OutsideGain; }
 
         void Sound(Bus b, IwTrafficSim.Veh f, float dt)
         {
             int i = b.slot;
             var s = idle[i]; if (s == null || f == null) return;
             var d = f.pos - traffic.ViewPos; d.y = 0f;
-            bool want = idleLoop != null && f.v < 0.5f && d.sqrMagnitude < IwTrafficSystem.VoiceRange * IwTrafficSystem.VoiceRange;
+            bool want = idleLoop != null && !Inside(b) && f.v < 0.5f && d.sqrMagnitude < IwTrafficSystem.VoiceRange * IwTrafficSystem.VoiceRange;
             idleLevel[i] = Mathf.MoveTowards(idleLevel[i], want ? 1f : 0f, 1.5f * dt);
             s.transform.position = f.pos + Vector3.up * 0.8f;
-            fx[i].transform.position = f.pos + Vector3.up * 1.2f; fx[i].volume = IwTownSoundscape.OutsideGain;
+            fx[i].transform.position = f.pos + Vector3.up * 1.2f; fx[i].volume = OutsideGain(b);
             if (idleLevel[i] > 0f && !s.isPlaying && s.clip != null) { s.time = 0f; s.Play(); }
             s.volume = idleGain * idleLevel[i] * IwTownSoundscape.OutsideGain;
             if (idleLevel[i] <= 0f && s.isPlaying) s.Stop();
