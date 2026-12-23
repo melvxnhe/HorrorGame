@@ -187,7 +187,7 @@ def main():
     ap.add_argument("--out", default=DEFAULT_OUT)
     ap.add_argument("--only", help="layers (far, mid, near_l, near_r) or file names, comma-separated")
     ap.add_argument("--tod", choices=(EVENING, NIGHT))
-    ap.add_argument("--samples", type=int, default=16); ap.add_argument("--scale", type=float, default=1.0, help="0.25 = a quick look")
+    ap.add_argument("--samples", type=int, default=6, help="per pixel; denoised, so 5 or 6 are enough"); ap.add_argument("--scale", type=float, default=1.0, help="0.25 = a quick look")
     ap.add_argument("--json", action="store_true"); ap.add_argument("--keep", action="store_true", help="also keep the linear renders (.npy, 16 bit) beside the pictures")
     ap.add_argument("--missing", action="store_true", help="only pictures that are not there yet")
     a = ap.parse_args()
