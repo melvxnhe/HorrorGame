@@ -835,7 +835,10 @@ def estate(R, bays, door, kind):
             continue
         w = x1 - x0
         if k != 2:                                                                            # sheets on the inside of the glass
-            R.quad(x0 + 0.10, x1 - 0.10, R.floor + 0.55, R.floor + 1.45, 0.02, "listings", glow=(0.70, 0.71, 0.70, 0.02), uv=(0, 0, 0.5, 1) if k % 2 == 0 else (0.5, 0, 1, 1))
+            n = max(1, int(round((w - 0.20) / 0.90)))                                          # half a cell is as wide as high: side by side, never stretched (R4S-3)
+            for q in range(n):
+                a = x0 + 0.10 + (w - 0.20) * q / n; u = 0.5 * ((k + q) % 2)
+                R.quad(a, a + (w - 0.20) / n, R.floor + 0.55, R.floor + 1.45, 0.02, "listings", glow=(0.70, 0.71, 0.70, 0.02), uv=(u, 0, u + 0.5, 1))
         else:
             plant(R, (x0 + x1) / 2, 0.35, R.floor, 0.9, 3, "white")
         xc = (x0 + x1) / 2
@@ -887,7 +890,8 @@ def noodle(R, bays, door, kind):
     shell(R, "planks_light", "concrete")
     dx = door_x(R, bays, door)
     counter(R, 0.15, R.W - 0.15, 1.55, 1.95, R.floor, 1.02, "planks_dark", "planks_light")
-    R.quad(0.3, R.W - 0.3, R.floor + 1.98, R.floor + 2.42, R.D - 0.012, "menu_strips", nu=4)
+    n = max(1, int(round((R.W - 0.6) / 1.76)))                                                 # the row of strips is 4 : 1; again and again along the wall (R4S-3)
+    R.grid((0.3, R.D - 0.012, R.floor + 1.98), (R.W - 0.6, 0, 0), (0, 0, 0.44), "menu_strips", nu=2 * n, rep=(n, 1))
     shelf_unit(R, 0.4, R.W - 0.4, R.D, R.floor + 1.12, R.floor + 1.88, "shelf_bottles", 2, "wood", 0.2)
     for q in range(int((R.W - 0.8) / 0.62)):
         x = 0.55 + q * 0.62

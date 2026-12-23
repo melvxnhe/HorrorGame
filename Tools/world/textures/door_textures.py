@@ -61,19 +61,23 @@ def _frost(w, h, seed, pat="grain"):
     return v
 
 
-def _behind(w, h, seed, things=True, floor=0.82):
-    """What stands in the hall behind frosted glass, very soft: lamp from above, a low cupboard with a vase, an umbrella. 0..1."""
+CABINET_TOP = 0.537 * 1024       # px from the top of the leaf: a shoe cupboard 0.95 m high in a leaf of 2.05 m
+
+
+def _behind(w, h, seed, things=True, top=0.0):
+    """What stands in the hall behind frosted glass, very soft: light from above, the corner of the passage and a shoe cupboard along the wall, wider than
+    the glass, with a flat bowl near its end. Nothing upright in the middle: a cupboard with a vase on it read as head and shoulders (R4S-4). 0..1.
+    top = where the pane begins on the leaf (px): the cupboard has one height, whatever pane one sees it through."""
     y, x = np.mgrid[0:h, 0:w]; yy, xx = y / h, x / w
     v = 1.10 - 0.62 * yy ** 0.9
     v += 0.35 * np.exp(-((xx - 0.55) ** 2 / 0.12 + (yy - 0.02) ** 2 / 0.03))
     if things:
         im = Image.new("L", (w, h), 255); d = ImageDraw.Draw(im); r = np.random.default_rng(seed)
-        s = r.random() < 0.5
-        cx = 0.0 if s else 0.45
-        d.rectangle([cx * w, h * 0.60, (cx + 0.55) * w, h], fill=104)
-        d.ellipse([(cx + 0.18) * w, h * 0.49, (cx + 0.33) * w, h * 0.61], fill=128)
-        d.rectangle([(0.80 if s else 0.12) * w, h * 0.56, (0.85 if s else 0.17) * w, h * 0.96], fill=122)
-        im = im.filter(ImageFilter.GaussianBlur(max(5, w * 0.035)))
+        s = r.random() < 0.5; t = CABINET_TOP - top; u = H * 0.0244                        # u = 5 cm
+        d.rectangle([0, 0, 0.16 * w, h] if s else [0.84 * w, 0, w, h], fill=206)            # the wall beside the passage, a tone darker
+        d.rectangle([-w, t, 2 * w, h * 2], fill=112); d.rectangle([-w, t, 2 * w, t + 0.45 * u], fill=88)
+        c = (0.86 if s else 0.14) * w; d.ellipse([c - 2.2 * u, t - 1.0 * u, c + 2.2 * u, t + 0.8 * u], fill=126)
+        im = im.filter(ImageFilter.GaussianBlur(max(5, w * 0.030)))
         v = v * (np.asarray(im, float) / 255)
     return np.clip(v, 0.05, 1.5)
 
@@ -89,7 +93,7 @@ class Leaf:
         fr = _frost(w, h, self.seed + 40 + seed, pat)
         self.a[y0:y1, x0:x1] = (fr * (0.72 + 0.26 * np.linspace(1, 0, h)[:, None]))[..., None] * np.array(tint) * 0.62 * 255
         self.a[y0:y0 + 5, x0:x1] *= 0.55
-        glow = _behind(w, h, self.seed + seed, things) * fr * power
+        glow = _behind(w, h, self.seed + seed, things, y0) * fr * power
         em = np.stack([glow * c for c in lit], -1)
         em = np.where(em > 0.72, 0.72 + 0.24 * (1 - np.exp(-(em - 0.72) / 0.24)), em)
         edge = np.ones((h, w)); k = 7
