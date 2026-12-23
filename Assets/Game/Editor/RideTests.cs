@@ -999,7 +999,7 @@ namespace Game.EditorTools
             try
             {
                 var bike = GameAssembler.BuildBike(root.transform, null, json, BikeContent.Load(json != null ? json.text : null), model);
-                bike.locked = bike.lockOnPark = false; bike.Park(new Vector3(-35f, 0f, -20f), 90f); Physics.SyncTransforms();
+                bike.locked = bike.lockOnPark = false; bike.Park(new Vector3(30f, 0f, -30f), 90f); Physics.SyncTransforms();                   // away from everything else in the scene
                 var vm = bike.GetComponent<BikeViewmodel>();
                 const System.Reflection.BindingFlags own = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
                 var late = typeof(BikeViewmodel).GetMethod("LateUpdate", own); var steer = typeof(BikeRider).GetField("steer", own);
@@ -1009,8 +1009,8 @@ namespace Game.EditorTools
                 bike.Follow(bike.transform.position, 90f, 18f, 0f, false, 0.02f);                    // leaning: the arms belong to the bike, not to the ground
                 string seen, bad = ArmsWrong(vm.arms, vm.steer, -bike.Profile.seatBack, turn, out seen);
                 Check("arms: bike, bar from lock to lock: hands on the grips, shoulders still, elbows bend (R5V-1)", bad == "", bad + seen);
-                turn(35f); r.TryDismount(); int off = Drawn();
-                Check("arms: drawn only while riding, away at the start of getting off (R5V-1)", parked == 0 && ridden == bike.riderLegs.Length && ridden == 10 && off == 0, parked + " / " + ridden + " / " + off);
+                turn(35f); string no = r.TryDismount(); int off = Drawn();
+                Check("arms: drawn only while riding, away at the start of getting off (R5V-1)", parked == 0 && ridden == bike.riderLegs.Length && ridden == 10 && off == 0, parked + " / " + ridden + " / " + off + " " + no);
                 if (r.Active) r.ForceDismount(null, true);
                 r.Mount(bike, true); late.Invoke(vm, null);                                          // got off at full lock, on again: the first picture has the arms at the straight bar
                 bool fresh = vm.arms.sides.Length == 2; foreach (var a in vm.arms.sides) fresh &= (a.upper.localPosition - a.shoulder).magnitude < 1e-4f;

@@ -27,7 +27,7 @@ about() { case "$1" in
   data) echo "what is derived from the layout: lanes, beats, timetables, map, perf routes (10 min)" ;;
   textures) echo "painted wear of the town, ground tiles, skies (3 min)" ;;
   meshes) echo "models and textures of town and café, the borders of the ground last; check: clearance (5 min)" ;;
-  models) echo "vehicles, trains, bus, taxi, stops, bike, scooter, station pictures (only when named; new FBX time stamps)" ;;
+  models) echo "vehicles, trains, bus, taxi, stops, bike, scooter, station pictures; check: figures (only when named; new FBX time stamps)" ;;
   import) echo "Unity: project settings, import rules, materials, skies, pocket items" ;;
   patch) echo "Unity: the patches of finished scenes, the bakes stay (instead of world, rail and bake; --keep-bakes)" ;;
   world) echo "Unity: the three town scenes, first assembly (removes their bakes)" ;;
@@ -74,6 +74,7 @@ models|bus|run|$BPY Tools/world/transit/bus_build.py
 models|bike|run|$BPY Tools/world/bike/bike_build.py
 models|scooter|run|$BPY Tools/world/share/share_signs.py && $BPY Tools/world/share/share_build.py
 models|ride_body|run|$BPY Tools/world/car/ride_body_build.py
+models|figures|run|$BPY Tools/world/people/check_figures.py
 models|station_art|run|$BPY Tools/world/station/signs.py && $BPY Tools/world/station/station_art.py && $BPY Tools/world/station/scenery.py --missing
 import|project|unity|FtfLook.EditorTools.FtfProjectSetup.ApplyBatch
 import|reimport|unity|Iwatsuki.EditorTools.IwImportRules.ReimportBatch
