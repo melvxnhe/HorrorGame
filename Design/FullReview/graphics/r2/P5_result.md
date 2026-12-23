@@ -43,13 +43,13 @@ Checked against the start of the branch by a comparison of all 13 vehicle models
 
 ## Pictures
 
-`/home/user/fr_work/graphics/r2/P5/before/` and `after/` (same names, 960x540, with the filter). Best pairs: `bus_seat_night`, `bus_driver_out_night`, `taxi_out_night`, `bicycle_night`, `minivan_rear_night`; new views without a counterpart: `taxi_seat_*`, `taxi_driver_evening`, `ride_seat_*`.
+`/home/user/fr_work/graphics/r2/P5/before/` and `after/` (same names, 960x540, with the filter). Best pairs: `bus_seat_night`, `bus_driver_out_night`, `taxi_out_night`, `bicycle_night`, `minivan_rear_night`; new views without a counterpart: `taxi_seat_*`, `taxi_driver_evening`, `ride_seat_*`, `ride_bike_*_evening` (from the saddle in the running game, bar straight and at both locks). The views `scooter_*`, `keitall_side_*`, `hatch_side_*`, `truck_front_*`, `van_front_*`, `parked_kei_*`, `bus_stop_*`, `*_day` and `minivan_rear_night`, `hatch_front_night` are from 06:30, before the shared light sample; nothing else in them changed. Not taken: the rental scooter from the saddle in the game (`blender_hands_after.jpg` shows it, lower row); `Tools/game/ride_shots.sh` makes the whole set.
 
 ## Tests
 
-2026-12-23, on this branch: traffic 171 PASS, transit 126, ride 118, car 50, transitgame 156, all 0 FAIL. share: see below.
+2026-12-23, on this branch, new prefabs and new evening scene: traffic 171 PASS, transit 126, ride 118, car 50, share 125, transitgame 156, all 0 FAIL. `GameAssembler` on the evening scene in a fresh Editor: 0 FAIL, 1 WARN (menu pose, as before).
 
-Found by the share suite and repaired: in a freshly started Editor the assembler (`GameAssembler.AssembleAllBatch`) and `ShareTests` stopped with an exception, because the figures' materials were looked up in a cache that only a world build filled.
+Found by the share suite and repaired: in a freshly started Editor the assembler (`GameAssembler.AssembleAllBatch`) and `ShareTests` stopped with an exception, because the figures' materials were looked up in a cache that only a world build filled (repaired in `IwWorldBuilder.FigureMaterial`; both run now).
 
 ## What the integrator must run
 
@@ -58,6 +58,18 @@ The committed inputs are enough; no download is needed.
 1. Blender (each a few seconds, `/home/user/bpyvenv/bin/python`), in this order: `Tools/world/textures/streets_cars_textures.py`, `Tools/world/transit/taxi_textures.py` (writes `taxi_atlas.json`, which the ride body reads), `Tools/world/blender/streets_kit.py` (parked cars), `Tools/world/traffic/vehicles_build.py` (runs the taxi, too), `Tools/world/transit/bus_build.py --notex`, `Tools/world/car/ride_body_build.py`, `Tools/world/bike/bike_build.py`, `Tools/world/share/share_build.py`.
 2. Unity: `IwMaterialBuilder.BuildBatch`, then the usual world build or, alone, `IwVehicleShots.CaptureBatch -vehBuild prefabs` (vehicle prefabs, no scene opened), then `GameAssembler.AssembleAllBatch` (player's bike and rental scooter).
 3. Light bakes: none for the vehicles (light probes only). The parked cars get a few small parts (visors, wiper): the next bake of the streets takes them along, none is needed for them alone.
+
+## Not good yet
+
+- Between two lamps the cabins of the taxi and the ride car, and the player's own bicycle, are nearly black at night (`taxi_seat_night`, `ride_driver_night`): the driver is only a shape. Right for the hour, but a little more light from the instruments would help; `gain` of `instrument_light` in `people.py`.
+- The sides of the kei cars are still large plain sheets of paint, and the wide window pillar beside bus seat 6 is a plain grey slab at half a metre.
+- The figures do not move (no breathing, no look to the side). In a stop of half a minute on the bus one notices it.
+- The registries stand at 287.9 of 290 MB with this package alone.
+
+## Asks
+
+- P1: `ride_bike_bar_evening` shows how dark the lane at the mound is between its lamps, seen from the bicycle.
+- P4: `streets_kit.py` was not edited here, but it builds the parked cars from `streets_cars.py` and has to run again after both packages are merged.
 
 ## Register lines
 
