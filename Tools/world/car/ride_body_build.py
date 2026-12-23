@@ -449,6 +449,7 @@ class Cabin:
         ob = PE.add("Driver_Seated", "ride", hip, origin=(0, 0, 0))
         m = C.CarMB()
         PE.belt(m, ob, hip, DARK)
+        PE.instrument_light(ob, (hip[0], hip[1] - 0.68, hip[2] + 0.44))
         return PE.merge(ob, m.to_object("Belt_worn"))
 
     # ---------------------------------------------------------------- all of it

@@ -665,6 +665,7 @@ def driver_figure(c, wheel):
     ob = PE.add("Driver_LOD0", "taxi", hip)
     m = C.CarMB()
     PE.belt(m, ob, hip, DASH)
+    PE.instrument_light(ob, (hip[0], hip[1] - 0.68, hip[2] + 0.44))
     return PE.merge(ob, m.to_object("Belt_worn"))
 
 

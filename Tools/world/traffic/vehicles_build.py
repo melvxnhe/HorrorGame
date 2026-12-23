@@ -158,7 +158,8 @@ def driver(c):
     wd, wz, _ = c.sp["wheel_pos"]
     dy, dz = POSE_WHEEL[pose]
     z = min(max(wz - dz, c.sp["seat_z"] - 0.03), c.sp["seat_z"] + 0.05)
-    return PE.add("Driver_LOD0", pose, (-0.33, c.Y(wd) - dy, z))
+    ob = PE.add("Driver_LOD0", pose, (-0.33, c.Y(wd) - dy, z))
+    return PE.instrument_light(ob, (-0.33, c.Y(wd) - 0.20, wz + 0.03))
 
 
 def build_car(name, kind, opts):

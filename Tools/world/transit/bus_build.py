@@ -871,6 +871,7 @@ CABIN_MATS = {INTW, HEADL, FLOORM, STEPE, POLE, STRAP, SEAT_STD, SEAT_PRI, SHELL
 def cabin_light(objs, b0):
     """FR-331: the ceiling lamps light the cabin. Baked into vertex blue, corners every 0.55 m on the large panels."""
     CL.split_large(b0, {FLOORM, HEADL, INTW}, 0.55)
+    CL.split_large(b0, {POLE}, 0.85)                             # a pole has corners only in the floor and the ceiling, where no light comes
     bpy.context.view_layer.update()
     lod0 = [o for o in objs if not o.name.endswith(("LOD1", "LOD2")) and not o.name.startswith("Wheel")]
     bvh = CL.soup(lod0, skip={GLASS, LAMPC, DEST, NEXT})

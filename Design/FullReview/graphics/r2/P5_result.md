@@ -11,3 +11,28 @@ Branch `fr/p5`. Pictures: `/home/user/fr_work/graphics/r2/P5/` (`before/`, `afte
 | Number plates (FR-332) | built | 14 invented plates (6 kei, 6 white, 2 green for taxi and bus) instead of one blank one: area name of the town itself, which no vehicle office uses, and kana that are never issued. |
 | Lamps (FR-333) | built | A lit lamp shows its core, its bowl, the light line and the LED blocks of the brake lamp instead of a white or red slab. One map for all lamps, no extra draw. The rear plate is lit by its small lamp. |
 | Car details (FR-334) | built | Rain visors over the door windows, roof mouldings, rear wiper, inner mirror with drive recorder and inspection sticker, a silver sun shade behind the windscreen of two kinds of parked cars; hubcaps with ten spokes and brake dust (they were the brightest part of a car in the dark). No new material. |
+
+## Register lines
+
+CREDITS (all CC0, so nothing for `credits.txt`):
+
+| Name | Source URL | Author | License | Retrieved | Used in |
+|---|---|---|---|---|---|
+| MakeHuman base mesh (hm08), morph targets, skeleton weights | https://extensions.blender.org/add-ons/mpfb/ (MPFB 2.0.18; only its CC0 data files, not its GPL code) | Data Collection AB, Joel Palmius, Jonas Hauquier (MakeHuman) | CC0 1.0 (statement in `base.obj` and in the data's licence file) | 2026-12-23 | `Tools/world/people/src/*.npz`, `Assets/Iwatsuki/Art/People/` via `Tools/world/people/people_prepare.py` (reshaped, posed, cloth re-simulated, reduced, repainted) |
+| MakeHuman system assets (skins, hair, eyebrows, eyes, suits, shoes) | https://files.makehumancommunity.org/asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip | MakeHuman team and contributors | CC0 1.0 | 2026-12-23 | the same; the logos on the shirts and shoes are painted out |
+| Polo shirt `namuhekam_male_polo_shirt`, trousers `toigo_wool_pants` | https://files.makehumancommunity.org/asset_packs/shirts01/shirts01_cc0.zip, https://files.makehumancommunity.org/asset_packs/pants01/pants01_cc0.zip | namuhekam, toigo (MakeHuman community) | CC0 1.0 | 2026-12-23 | the same |
+
+DECISIONS:
+
+| No. | Date | Decision | Reason |
+|---|---|---|---|
+| FR-330 | 2026-12-23 | People in vehicles are made from the CC0 MakeHuman data by own code (`Tools/world/people/`): static poses, one mesh, one atlas and one material (`Iwatsuki/Person`) per figure. The prepared meshes are in the repo (`src/*.npz`), so the vehicle generators need no download. The colour of a rider's top is a property block (`_TopColor`), not a material. | Capsules with ball heads read as dolls at 2 m. A rig would cost skinning on every car; nobody but the riders' legs moves. Property block: two riders with different tops stay one material. |
+| FR-331 | 2026-12-23 | Light of a vehicle's own lamps (bus ceiling, instruments on the driver) is baked into vertex blue and added as emission by `Iwatsuki/Cabin` and `Iwatsuki/Person` (`_CabinLight`). | No Light component on vehicles (§10.3 step 13, budget of four lamps). The bus was black inside although its lamps shone. |
+| FR-332 | 2026-12-23 | Number plates carry the town's own name, class numbers and never-issued kana. Changes RESEARCH 1.5 (blank top line). | The blank plate read as a missing texture at 2 m. The combination cannot exist: no vehicle office has that name and the kana are not issued. |
+| FR-333 | 2026-12-23 | Lit lamps read a map of light amounts (R running, G brake) through the keyword `IW_LAMP` of `Iwatsuki/Paint`; the rear plate lies at u + 1 and is lit by the same keyword. | The glowing albedo saturated to a flat slab. No extra renderer, no extra draw. |
+| FR-334 | 2026-12-23 | Parked and driving cars get `car_dress.py` (visors, roof mouldings, rear wiper, mirror, sticker, recorder, sun shade), full-detail mesh only, 1.7 to 3.3 % more triangles per car, no new material. | Plain glass and roofs gave the cars away at 2 m. |
+
+HANDOVER (section "Phase W" or the graphics round):
+
+- Figures: `Tools/world/people/people_prepare.py --mh <folder with the three unpacked CC0 packs>` rebuilds poses and atlases (minutes per figure); the vehicle generators only read `src/<pose>.npz` through `people.py`. A new wheel or seat position: change the pose constants (`TAXI_WHEEL`, `POSE_WHEEL`) and rebuild that pose; the script prints how far each hand misses its grip (must be 0.000 to 0.005).
+- `IwVehicleShots.CaptureBatch -vehPoses <json>` takes pictures of posed vehicles in the baked town, `-vehBuild mats,prefabs` rebuilds materials and vehicle prefabs without opening a scene.

@@ -132,6 +132,29 @@ def merge(ob, extra):
     return ob
 
 
+def instrument_light(ob, at, gain=0.045, top=0.22):
+    """The weak light of the instruments on a driver (chest, hands, the face from below), as vertex blue like the cabin lamps (FR-331): at night the
+    figure behind the glass is a person in half shadow, not a black shape. at = the instruments, world (Blender)."""
+    me = ob.data
+    n = len(me.loops)
+    at = np.array(at, float) - np.array(ob.location)
+    co = np.zeros(len(me.vertices) * 3, np.float32)
+    me.vertices.foreach_get("co", co)
+    vi = np.zeros(n, np.int32)
+    me.loops.foreach_get("vertex_index", vi)
+    nr = np.array([tuple(q.vector) for q in me.corner_normals])
+    d = at - co.reshape(-1, 3)[vi]
+    r = np.linalg.norm(d, axis=1)
+    e = np.clip((d * nr).sum(1) / r * 0.8 + 0.2, 0, 1) * gain / (r * r + 0.03)
+    at_ = me.color_attributes["Col"]
+    col = np.zeros(n * 4, np.float32)
+    at_.data.foreach_get("color_srgb", col)
+    col = col.reshape(-1, 4)
+    col[:, 2] = np.minimum(e, top) * (0.35 + 0.65 * col[:, 0])
+    at_.data.foreach_set("color_srgb", col.ravel())
+    return ob
+
+
 def registry(chars):
     """Writes Tools/world/materials/people.json: one material per figure (shader Iwatsuki/Person)."""
     d = {}
