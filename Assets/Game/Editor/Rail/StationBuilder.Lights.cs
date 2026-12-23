@@ -157,8 +157,7 @@ namespace Game.EditorTools
             MakeLight(root, "Shelter_Taxi", LightType.Point, V3((TaxiShelterX.x + TaxiShelterX.y) * 0.5f, RailLayout.PlazaY + 2.35f, ShelterZ), Quaternion.identity, cool, 2.2f, 5f, LightmapBakeType.Baked);     // the lit taxi rank
             int glows = GlowLights(root);                                             // vending machines, frames, screens, the shop window (AddGlow)
             MakeLight(root, "Koban_Lamp", LightType.Point, V3((KobanX.x + KobanX.y) * 0.5f - 0.1f, RailLayout.PlazaY + 3.15f, RailLayout.PlazaZ.y - 0.9f), Quaternion.identity, new Color(1f, 0.15f, 0.08f), 0.5f, 2.5f, LightmapBakeType.Baked);
-            foreach (float bx in new[] { BikeParkX.x + 4f, BikeParkX.y - 4f })
-                MakeLight(root, "BikePark_" + F2(bx), LightType.Point, V3(bx, RailLayout.PlazaY + 2.3f, RailLayout.PlazaZ.y + 4f), Quaternion.identity, cool, Cfg.SmallLightIntensity, 5f, LightmapBakeType.Baked);
+            foreach (var t in BikeParkTubes) if (t.w > 0f) MakeLight(root, "BikePark_" + F2(t.x) + "_" + F2(t.y), LightType.Point, V3(t.x, t.y - 0.35f, t.z), Quaternion.identity, cool, 0.8f, 5f, LightmapBakeType.Baked);
 
             // ---- the 4-Mixed-overlap rule (§10.3 step 6, bounding boxes as IwWorldBuilder.MaxBoxOverlap)
             Vector3 at; int max = MaxOverlap(mixed, out at);

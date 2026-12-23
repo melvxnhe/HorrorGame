@@ -62,6 +62,7 @@ namespace Game.EditorTools
                     var p = step.Split(':'); bool done;
                     if (p[0] == "shot") done = RailCapture.Capture(960, 540, p[1]);
                     else if (p[0] == "car") done = CarriageBuilder.RebuildTrainAssets();
+                    else if (p[0] == "test") done = RailTests.Run();
                     else { var k = (Kind)Enum.Parse(typeof(Kind), p[1]); bool night = p[2] == "night"; done = p[0] == "bake" ? Bake(PathOf(k, night), night) : Build(k, night); }
                     Debug.Log("FTF-BUILD rail step " + step + ": " + (done ? "done" : "FAIL")); ok &= done;
                 }

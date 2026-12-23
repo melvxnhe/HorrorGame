@@ -34,6 +34,16 @@ namespace Game.EditorTools
         static float ShelterZ { get { return RotaryZ.y + 2.0f; } }
         static Vector2 TaxiShelterX { get { return new Vector2(15.5f, 19.5f); } }
         static Vector2 KobanX { get { return new Vector2(-16f, -11f); } }
+        /// <summary>Tubes under the ceilings of the bike park (x, ceiling y, z, w = light): one is dead, at night only the ground floor and every second one above burn.</summary>
+        static List<Vector4> BikeParkTubes
+        {
+            get
+            {
+                var l = new List<Vector4>(); const float fh = 2.7f;
+                for (int f = 0; f < 3; f++) for (int i = 0; i < 4; i++) { bool on = !(f == 1 && i == 2) && (!s_night || f == 0 || (f + i) % 2 == 0); l.Add(new Vector4(BikeParkX.x + 2.1f + i * 4f, (f + 1) * fh - 0.25f, RailLayout.PlazaZ.y + 2.6f, on ? 1f : 0f)); }
+                return l;
+            }
+        }
         static Vector2 BikeParkX { get { return new Vector2(10f, RailLayout.PlazaX.y - 1f); } }
         static readonly float[] VendingX = { -6.3f, -7.4f };
 
@@ -145,10 +155,11 @@ namespace Game.EditorTools
                     for (float x = bx.x + 0.8f; x < bx.y - 0.8f; x += 0.7f)
                     {
                         float z = bz0 + 2.5f + row * 3.0f;
-                        props.BoxMM(V3(x - 0.015f, Y, z - 0.3f), V3(x + 0.015f, Y + 0.75f, z - 0.27f), "Stainless");
-                        props.BoxMM(V3(x - 0.015f, Y, z + 0.27f), V3(x + 0.015f, Y + 0.75f, z + 0.3f), "Stainless");
-                        props.BoxMM(V3(x - 0.015f, Y + 0.72f, z - 0.3f), V3(x + 0.015f, Y + 0.75f, z + 0.3f), "Stainless");
+                        props.BoxMM(V3(x - 0.015f, Y, z - 0.3f), V3(x + 0.015f, Y + 0.75f, z - 0.27f), "Stainless", FXN | FXP | FZN);
+                        props.BoxMM(V3(x - 0.015f, Y, z + 0.27f), V3(x + 0.015f, Y + 0.75f, z + 0.3f), "Stainless", FXN | FXP | FZN);
+                        props.BoxMM(V3(x - 0.015f, Y + 0.72f, z - 0.3f), V3(x + 0.015f, Y + 0.75f, z + 0.3f), "Stainless", FXN | FXP | FYP);
                     }
+                foreach (var t in BikeParkTubes) TubeFitting(props, t.x, t.z, t.y, t.w > 0f);
                 props.QuadN(V3(bx.x, Y + 0.003f, bz0), V3(bx.x, Y + 0.003f, bz1), V3(bx.y, Y + 0.003f, bz1), V3(bx.y, Y + 0.003f, bz0), Vector3.up, "Asphalt");
                 ColMM(pc, "BikePark", V3(bx.x, Y, bz0), V3(bx.y, 3 * fh, bz1));
             }
