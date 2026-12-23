@@ -54,7 +54,7 @@ The blue field is not empty in the game (`FareMachine.Idle` writes into it); it 
 
 ## What the integrator runs
 
-1. Asks 1 to 6 first (Q6), then the rail scenes: `Game.EditorTools.RailScenes.BuildAllBatch` (`RebuildTilesBatch` alone does not change the far strip). The scenery needs no new bake; the smaller name boards do (their light falls on the steps).
+1. Asks 1 to 6 first (Q6), then the rail scenes: `Game.EditorTools.RailScenes.BuildAllBatch`. The scenery needs no new bake; the smaller name boards do (their light falls on the steps).
 2. `Tools/rebuild_all.sh:76`: `scenery.py` becomes `scenery.py --missing` (44 Cycles renders otherwise).
 3. `Tools/verify_all.sh`: two more lines, both without the Editor (numpy, scipy, Pillow): `step printed_timetables "$PY" Tools/world/station/station_art.py --check` and `step train_scenery "$PY" Tools/world/station/scenery_view.py --check`.
 4. `HANDOVER.md` (view from the train): add "the strips are Blender renders of the town's models; `scenery_view.py --out x.jpg --side l --ride 0,100` shows them without Unity".
@@ -73,22 +73,13 @@ The blue field is not empty in the game (`FareMachine.Idle` writes into it); it 
 
 ## Asks (Q6, C#)
 
-1. `CarriageBuilder.Cruise.cs`: `MidZL = 28f, MidZR = 26f`; `FarParallax = 1f / 6f`. NearZL 9.0, NearZR 6.5, FarZL 42, FarZR 40 stay.
-2. `SceneryMaterial`: for `alpha` use the new shader instead of the cut-out Standard material:
-   ```csharp
-   if (alpha && tex != null)
-   {
-       mm.shader = Shader.Find("Iwatsuki/Scenery");
-       mm.SetTexture("_MainTex", tex); mm.SetTexture("_EmissionMap", tex);
-       mm.SetColor("_EmissionColor", night ? SceneryEmissionNight : SceneryEmissionEvening);
-       mm.renderQueue = id.StartsWith("far", StringComparison.Ordinal) ? 2900 : id.StartsWith("mid", StringComparison.Ordinal) ? 2910 : 2920;
-       return;
-   }
-   ```
-   The pictures also work with the cut-out material (roof edges and wires then show steps).
-3. `LoadSceneryConfig` defaults in step with scenery.json: far 204.8 m, 12.8 m, y0 -1, alpha true (4096 x 256); mid 153.6 m, 14.4 m, -1, 4 tiles; near 96 m, 9 m, -0.5, 8 tiles (4096 x 384); ground bands far_l and far_r z1 = 44.
-   Comments that name "6 x 128 m and 3 x 204.8 m": now 8 x 96 m and 4 x 153.6 m (also in `SceneryStrip.cs`).
-4. `RailTests.cs` "scenery: every tile has its own picture": `tiles == 15` becomes `tiles == 20`. New check: every `Scn_` strip material with alpha uses `Iwatsuki/Scenery` and the queues far < mid < near < 3000.
+1. to 4. are ready as `Design/FullReview/graphics/r3/Q5_cruise.patch` (`git apply` on the tree of Q6 works, compiled here): `CarriageBuilder.Cruise.cs`, `RailTests.cs`, the comment of `SceneryStrip.cs`:
+   - `MidZL = 28f, MidZR = 26f`; `FarParallax = 1f / 6f`. NearZL 9.0, NearZR 6.5, FarZL 42, FarZR 40 stay.
+   - `SceneryMaterial`: strips with alpha use the shader `Iwatsuki/Scenery`, queues far 2900, mid 2910, near 2920 (the panes are 3000). With the old cut-out material the pictures also work, roof edges and wires then show steps.
+   - `LoadSceneryConfig` defaults: far 204.8 m, 12.8 m, y0 -1, 4096 x 256; mid 4 x 153.6 m, 14.4 m, -1; near 8 x 96 m, 9 m, -0.5 (4096 x 384); ground bands far_l and far_r end at 44 m.
+   - `RebuildTilesBatch` also makes the far strips again.
+   - `RailTests`: 20 tiles instead of 15; new check: strips blended, far ones first, all before the panes.
 5. `StationBuilder.Deck.cs MachineBody`: Iwatsuki machine 0 as it is, machine 1 `tm_broken`, machine 2 `tm_sleep`; Higashi machine 0 as it is, machine 1 `tm_sleep`; both with `tm_money_off`, without the `Screen` quad, without glow,
    and their `Use` collider without `FareMachine` (`RailWiring.Machines`: skip a machine without `Screen`). `RailWiring.Machine`: write the idle text at build time, so that the editor's pictures show it.
 6. `StationBuilder.Furniture.cs` Higashi `Case_Island` and hall `Timetable` (:301, :312): `"h_timetable"` instead of `"timetable"`.
+7. `Tools/world/station/shots.json`: a view to the other side, the one with the sunset (there is none): `{"scene": "Train_Interior_Evening", "set": "views", "name": "left", "pos": [0, 2.3, -1.02], "yaw": 0, "pitch": -2}`, the same for the night.

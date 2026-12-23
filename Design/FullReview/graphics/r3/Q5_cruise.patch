@@ -1,0 +1,109 @@
+diff --git a/Assets/Game/Editor/Rail/CarriageBuilder.Cruise.cs b/Assets/Game/Editor/Rail/CarriageBuilder.Cruise.cs
+index 8ef1250d..19d2385e 100644
+--- a/Assets/Game/Editor/Rail/CarriageBuilder.Cruise.cs
++++ b/Assets/Game/Editor/Rail/CarriageBuilder.Cruise.cs
+@@ -19,9 +19,9 @@ namespace Game.EditorTools
+     {
+         // ------------------------------------------------------------------ cruise set numbers
+         public const float NearZL = 9.0f, NearZR = 6.5f;      // strip distances from the car's centre line (m)
+-        public const float MidZL = 20f, MidZR = 18f;
++        public const float MidZL = 28f, MidZR = 26f;            // what it shows stands 27 to 80 m away (FR-471)
+         public const float FarZL = 42f, FarZR = 40f;
+-        public const float FarParallax = 0.5f;                  // the far skyline reads twice as far away
++        public const float FarParallax = 1f / 6f;               // the picture holds six times its length of land (scenery.py LAYERS far sx)
+         const float FarHalf = 280f, GroundHalf = 280f;
+         public const float MastZR = -2.45f, MastZL = 6.0f, MastSpacing = 50f;   // catenary masts every 50 m (BUILD_PROMPT R5)
+         // the light of a commuter car (IN-7): 0.2 (CLAUDE.md, the report's room) is 3 % in linear light and left walls and seats at 20-40 of 255;
+@@ -107,12 +107,12 @@ namespace Game.EditorTools
+             }
+             else Warn(log, path + " missing (run Tools/world/station/scenery.py): using the built-in defaults and grey strips");
+             // defaults = scenery.py LAYERS / GROUND (keep in step)
+-            Func<string, float, float, float, int, SceneryLayer> L = (id, tile, h, y0, n) =>
++            Func<string, float, float, float, int, int, SceneryLayer> L = (id, tile, h, y0, n, px) =>
+             {
+                 var l = new SceneryLayer
+                 {
+-                    id = id, evening = "scenery_" + id + "_evening.png", night = "scenery_" + id + "_night.png", widthPx = 4096, heightPx = 512,
+-                    metresPerTile = tile, heightM = h, y0 = y0, alpha = n > 0, tiles = new SceneryTile[n], markers = new SceneryMarker[0]
++                    id = id, evening = "scenery_" + id + "_evening.png", night = "scenery_" + id + "_night.png", widthPx = 4096, heightPx = px,
++                    metresPerTile = tile, heightM = h, y0 = y0, alpha = true, tiles = new SceneryTile[n], markers = new SceneryMarker[0]
+                 };
+                 for (int i = 0; i < n; i++) l.tiles[i] = new SceneryTile { evening = "scenery_" + id + "_" + i + "_evening.png", night = "scenery_" + id + "_" + i + "_night.png" };
+                 return l;
+@@ -120,12 +120,12 @@ namespace Game.EditorTools
+             return new SceneryConfig
+             {
+                 groundY = -0.2f,
+-                layers = new[] { L("far", 320f, 40f, -8f, 0), L("mid", 204.8f, 25.6f, -1f, 3), L("near_l", 128f, 16f, -0.5f, 6), L("near_r", 128f, 16f, -0.5f, 6) },
++                layers = new[] { L("far", 204.8f, 12.8f, -1f, 0, 256), L("mid", 153.6f, 14.4f, -1f, 4, 384), L("near_l", 96f, 9f, -0.5f, 8, 384), L("near_r", 96f, 9f, -0.5f, 8, 384) },
+                 ground = new SceneryGround
+                 {
+                     id = "ground", evening = "scenery_ground_evening.png", night = "scenery_ground_night.png", widthPx = 1024, heightPx = 512, metresPerTile = 32f, otherTrackZ = 3.8f,
+-                    bands = new[] { new SceneryBand { name = "near_l", row0 = 0, rows = 128, z0 = 1.6f, z1 = 12f }, new SceneryBand { name = "far_l", row0 = 128, rows = 128, z0 = 12f, z1 = 80f },
+-                                    new SceneryBand { name = "near_r", row0 = 256, rows = 128, z0 = 1.6f, z1 = 12f }, new SceneryBand { name = "far_r", row0 = 384, rows = 128, z0 = 12f, z1 = 80f } }
++                    bands = new[] { new SceneryBand { name = "near_l", row0 = 0, rows = 128, z0 = 1.6f, z1 = 12f }, new SceneryBand { name = "far_l", row0 = 128, rows = 128, z0 = 12f, z1 = 44f },
++                                    new SceneryBand { name = "near_r", row0 = 256, rows = 128, z0 = 1.6f, z1 = 12f }, new SceneryBand { name = "far_r", row0 = 384, rows = 128, z0 = 12f, z1 = 44f } }
+                 }
+             };
+         }
+@@ -181,6 +181,14 @@ namespace Game.EditorTools
+             if (s_mats.TryGetValue(name, out m) && m != null && m.GetTexture("_MainTex") == tex) return m;
+             m = MakeMat(name, mm =>
+             {
++                if (alpha && tex != null)           // finished renders, blended: a cut edge shows steps along roofs and wires (FR-471)
++                {
++                    mm.shader = Shader.Find("Iwatsuki/Scenery");
++                    mm.SetTexture("_MainTex", tex); mm.SetTexture("_EmissionMap", tex);
++                    mm.SetColor("_EmissionColor", night ? SceneryEmissionNight : SceneryEmissionEvening);
++                    mm.renderQueue = id.StartsWith("far", StringComparison.Ordinal) ? 2900 : id.StartsWith("mid", StringComparison.Ordinal) ? 2910 : 2920;      // after the sky, before the panes
++                    return;
++                }
+                 if (alpha) Cutout(mm); else Opaque(mm);
+                 NoSpecular(mm);
+                 if (tex != null)
+@@ -345,12 +353,14 @@ namespace Game.EditorTools
+                     var root = GameObject.Find(CarNames.CruiseRoot);
+                     var sc = root != null ? root.transform.Find(CarNames.Scenery) : null;
+                     if (sc == null) { Debug.LogError("FTF-CHECK rail tiles " + scene.name + ": no " + CarNames.CruiseRoot + "/" + CarNames.Scenery + ": FAIL"); ok = false; continue; }
+-                    foreach (var name in new[] { StripName("mid", 1), StripName("mid", -1), StripName("near_l", 1), StripName("near_r", -1) })
++                    foreach (var name in new[] { StripName("far", 1), StripName("far", -1), StripName("mid", 1), StripName("mid", -1), StripName("near_l", 1), StripName("near_r", -1) })
+                     {
+                         var old = sc.Find(name);
+                         if (old != null) UnityEngine.Object.DestroyImmediate(old.gameObject);
+                     }
+-                    TiledLayers(sc, LoadSceneryConfig(log), night, log);
++                    var cfg = LoadSceneryConfig(log);
++                    Strip(sc, cfg, "far", +1, FarZL, FarParallax, FarHalf, 0.00f, night, log); Strip(sc, cfg, "far", -1, FarZR, FarParallax, FarHalf, 0.47f, night, log);
++                    TiledLayers(sc, cfg, night, log);
+                     UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(scene);
+                     UnityEditor.SceneManagement.EditorSceneManager.SaveScene(scene);
+                     bool clean = !log.Exists(l => l.Contains("WARN"));
+diff --git a/Assets/Game/Editor/Rail/RailTests.cs b/Assets/Game/Editor/Rail/RailTests.cs
+index 9591798f..7ff6bbc7 100644
+--- a/Assets/Game/Editor/Rail/RailTests.cs
++++ b/Assets/Game/Editor/Rail/RailTests.cs
+@@ -677,7 +677,10 @@ namespace Game.EditorTools
+                         if (!string.IsNullOrEmpty(f)) { if (!files.Add(f) || !System.IO.File.Exists(CarriageBuilder.SceneryDir + "/" + f)) missing++; }
+                 if (l.id == "near_r") { loop = n * l.metresPerTile; foreach (var m in l.markers) if (m.name == "crossing" && !string.IsNullOrEmpty(l.tiles[m.tile].nightB)) crossings++; }
+             }
+-            Check("scenery: every tile has its own picture", tiles == 15 && missing == 0 && files.Count == 2 * tiles + 2, shape + files.Count + " files, " + missing + " missing or twice");
++            Check("scenery: every tile has its own picture", tiles == 20 && missing == 0 && files.Count == 2 * tiles + 2, shape + files.Count + " files, " + missing + " missing or twice");
++            var strips = UnityEditor.AssetDatabase.FindAssets("Scn_ t:Material").Select(g => UnityEditor.AssetDatabase.LoadAssetAtPath<Material>(UnityEditor.AssetDatabase.GUIDToAssetPath(g))).Where(m => m != null && m.shader.name == "Iwatsuki/Scenery").ToArray();
++            Func<Material, int> queue = m => m.name.StartsWith("Scn_far") ? 2900 : m.name.StartsWith("Scn_mid") ? 2910 : 2920;
++            Check("scenery: the strips are blended, the far ones first, all before the panes", strips.Length >= 2 * tiles && strips.All(m => m.renderQueue == queue(m)), strips.Length + " materials");
+             Check("scenery: one flashing level crossing per loop, at most 4 passes a ride", crossings == 1 && loop > 0f && Math.Ceiling(longest / loop) <= 4, (longest / Math.Max(1f, loop)).ToString("0.0") + " loops of " + loop + " m in " + longest.ToString("0") + " m");
+ 
+             // 06-8, 06-17: the seat decides the track, the prompt names the train
+diff --git a/Assets/Game/Runtime/Rail/SceneryStrip.cs b/Assets/Game/Runtime/Rail/SceneryStrip.cs
+index 6c5b9ed8..9deaf3d9 100644
+--- a/Assets/Game/Runtime/Rail/SceneryStrip.cs
++++ b/Assets/Game/Runtime/Rail/SceneryStrip.cs
+@@ -5,7 +5,7 @@
+ // speed * parallax / metresPerTile per second through a MaterialPropertyBlock (_MainTex_ST; the Standard shader samples albedo, alpha and
+ // emission with it). Quads stand at their real distance, so parallax = 1 is physically right; the far skyline uses < 1 to read further away.
+ // Optional "flickers": transforms moved along x and wrapped every flickerWrap metres: the catenary masts close to the window, and the
+-// tiles of the near and mid layers (6 x 128 m and 3 x 204.8 m, one quad and texture each, finding 06-3: one tile came back every 6 s).
++// tiles of the near and mid layers (8 x 96 m and 4 x 153.6 m, one quad and texture each, finding 06-3: one tile came back every 6 s).
+ // One tile may flash between two pictures (the lamps of the level crossing).
+ // No allocation per frame. The ride sets `speed` (or SetSpeedAll); `night` swaps the evening / night texture (SetNightAll).
+ using System.Collections.Generic;
