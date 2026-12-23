@@ -16,6 +16,7 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using FtfLook.EditorTools;
+using Iwatsuki.EditorTools;
 using UnityEditor;
 using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
@@ -91,14 +92,17 @@ namespace Game.EditorTools
             SetBuildSettings();
             EnsureIcon();
             Directory.CreateDirectory(Path.GetDirectoryName(outPath));
-            bool dev = HasArg("-ftfDev");
+            bool dev = HasArg("-ftfDev"); string kind = target + (dev ? "-dev" : "");
+            var casters = IwShadowMerge.Prepare(); bool clean = IwShadowMerge.Changed(kind, casters);           // one set of shadow casters for the three town scenes (FR-420)
+            if (clean) Debug.Log("FTF-BUILD without the cache of the last build: other shadow casters, or no finished build of this kind yet (FR-421)");
             var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
             {
                 scenes = scenes, locationPathName = outPath, target = target, targetGroup = group,
-                options = dev ? BuildOptions.Development | BuildOptions.CompressWithLz4 : BuildOptions.CompressWithLz4HC,      // smaller, and faster to load from a hard disk
+                options = (dev ? BuildOptions.Development | BuildOptions.CompressWithLz4 : BuildOptions.CompressWithLz4HC) | (clean ? BuildOptions.CleanBuildCache : 0),      // smaller, and faster to load from a hard disk
                 extraScriptingDefines = dev ? new[] { "GAME_DEV" } : null,      // dev console only in -ftfDev builds (PLAN 1 #4, review C1-A #2)
             });
             var sum = report.summary;
+            foreach (var s in IwShadowMerge.Built(kind, casters, sum.result == BuildResult.Succeeded)) Debug.LogWarning("FTF-BUILD WARN " + s + ": the player has other shadow casters than those prepared for it");
             var errors = new List<string>();
             foreach (var step in report.steps) foreach (var m in step.messages)
                 if (m.type == LogType.Error || m.type == LogType.Exception || m.type == LogType.Assert) errors.Add(m.content);
@@ -110,7 +114,7 @@ namespace Game.EditorTools
             var txt = new StringBuilder(); txt.AppendLine(line); txt.AppendLine("scenes: " + string.Join(", ", scenes));
             foreach (var s in stale) txt.AppendLine("incomplete: " + s);
             foreach (var e in errors) txt.AppendLine("error: " + e);
-            if (sum.result == BuildResult.Succeeded) { AddFilesNextToPlayer(outPath, dev, stale.Count > 0); LargestAssets(report, txt); }
+            if (sum.result == BuildResult.Succeeded) { AddFilesNextToPlayer(outPath, dev, stale.Count > 0); LargestAssets(report, txt); LargestFiles(report, txt); }
             Directory.CreateDirectory("Builds");
             File.WriteAllText("Builds/build_game_" + (target == BuildTarget.StandaloneWindows64 ? "windows" : "linux") + "_report.txt", txt.ToString());
             return sum.result == BuildResult.Succeeded;
@@ -161,6 +165,12 @@ namespace Game.EditorTools
                 txt.AppendLine(t.Key.Name + ": " + Mb(t.Sum(a => a.size)) + " MB in " + t.Count() + " assets");
                 foreach (var a in t.OrderByDescending(a => a.size).Take(10)) txt.AppendLine("  " + Mb(a.size) + " MB  " + (string.IsNullOrEmpty(a.path) ? "(built in)" : a.path));
             }
+        }
+        /// <summary>The largest files of the player: what stands in a scene itself (static batches, casters) is in no list of assets.</summary>
+        static void LargestFiles(BuildReport report, StringBuilder txt)
+        {
+            txt.AppendLine("Files before compression:");
+            foreach (var f in report.packedAssets.Select(p => new { path = p.shortPath, size = p.contents.Sum(c => (long)c.packedSize) }).OrderByDescending(f => f.size).Take(12)) txt.AppendLine("  " + Mb(f.size) + " MB  " + f.path);
         }
         static string Mb(long bytes) { return (bytes / (1024.0 * 1024.0)).ToString("F2", CultureInfo.InvariantCulture); }
 

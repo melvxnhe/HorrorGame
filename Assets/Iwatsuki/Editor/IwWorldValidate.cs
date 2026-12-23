@@ -6,6 +6,7 @@
 //   lighting: lamps on/off per time set, Mixed overlap <= 4 (§10.3 step 10), lightmaps <= 512 when baked (WARN when not baked yet), every
 //   Baked / Mixed light and baked reflection probe of a baked scene has its bake output (UnbakedLights)
 //   rendering: occlusion data, flat chunks without shadows, small kit pieces on their layer, no zero-intensity probe (CheckPerf, CheckKitLayers)
+//   shadow casters of a player build: shared between scenes, never those of an older build (CheckCasters)
 //   kit props wear the material swaps of Prop_Instances.json; the Player object stands clear of every driving line (CheckStart, FR 07-1)
 //   walkability: ground under every spawn and every 2 m of walk_route and walk_route_2, no step over 0.35 m between samples, no boundary
 //   crossed, and a capsule sweep (r 0.3, h 1.8, the CharacterController size) along each route: any blocking collider is a FAIL
@@ -55,6 +56,7 @@ namespace Iwatsuki.EditorTools
             CheckAssemblies();
             CheckBuildSettings();
             CheckKitLayers();
+            CheckCasters();
             foreach (var ts in IwWorldConfig.All)
             {
                 string path = IwWorldConfig.ScenePath(ts);
@@ -443,6 +445,45 @@ namespace Iwatsuki.EditorTools
         {
             string path = c.name; for (var t = c.transform.parent; t != null && path.Length < 80; t = t.parent) path = t.name + "/" + path;
             if (!blocked.ContainsKey(path)) blocked[path] = "(" + F(at.x) + ", " + F(at.y) + ", " + F(at.z) + ")";
+        }
+
+        // ---- FR FIX7: shared shadow casters, prints of a build, distance of low things
+        /// <summary>A small town in a scene of its own: two scenes with the same house share one caster (FR-420); another mesh, another material or a killed build is noticed (FR-421).</summary>
+        static void CheckCasters()
+        {
+            foreach (var d in new[] { new Vector2(200f, 100f), new Vector2(120f, 60f), new Vector2(60f, 60f), new Vector2(0f, 0f) })     // High, Medium, Low, no limit
+                Check("low things end at " + F(d.y) + " m when small ones end at " + F(d.x) + " m", Mathf.Approximately(IwDrawDistance.LowDistance(d.x), d.y), F(IwDrawDistance.LowDistance(d.x)));
+            var solid = new[] { new Material(Shader.Find("Standard")) { name = "a" }, new Material(Shader.Find("Standard")) { name = "b" } }; var made = new List<Mesh>();
+            Func<float, int, string, Dictionary<string, Mesh>, string> town = (height, queue, name, casters) =>
+            {
+                var scene = EditorSceneManager.NewPreviewScene(); var world = new GameObject(IwWorldBuilder.WorldRootName); UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(world, scene);
+                var chunks = new GameObject("Chunks").transform; chunks.SetParent(world.transform, false); var house = new GameObject("b_test"); house.transform.SetParent(chunks, false);
+                var m = new Mesh { vertices = new[] { Vector3.zero, Vector3.right, new Vector3(0f, height, 0f), Vector3.forward }, normals = new[] { Vector3.up, Vector3.up, Vector3.up, Vector3.up }, subMeshCount = 2 }; made.Add(m);
+                m.SetTriangles(new[] { 0, 1, 2 }, 0); m.SetTriangles(new[] { 1, 2, 3 }, 1); solid[1].renderQueue = queue;
+                house.AddComponent<MeshFilter>().sharedMesh = m; house.AddComponent<MeshRenderer>().sharedMaterials = solid; GameObjectUtility.SetStaticEditorFlags(house, StaticEditorFlags.BatchingStatic);
+                int n = IwShadowMerge.Merge(scene, casters, true); string print = n + ": " + IwShadowMerge.Print(scene); EditorSceneManager.ClosePreviewScene(scene); return print;
+            };
+            var all = new Dictionary<string, Mesh>(); string old = IwShadowMerge.Records; IwShadowMerge.Records = "Temp/IwShadowCastersTest"; if (Directory.Exists(IwShadowMerge.Records)) Directory.Delete(IwShadowMerge.Records, true);
+            try
+            {
+                string one = town(3f, -1, "one", all), two = town(3f, -1, "two", all); int same = all.Count;
+                Check("two scenes with the same house share its shadow caster", one.StartsWith("1: ", StringComparison.Ordinal) && one == two && same == 1 && all.Values.All(m => (m.hideFlags & HideFlags.DontSave) == HideFlags.DontSave), one + " / " + two + ", " + same + " meshes, flags " + all.Values.First().hideFlags);
+                string higher = town(4f, -1, "one", all), holes = town(3f, (int)RenderQueue.AlphaTest, "one", all);
+                Check("another mesh or material gives another print", higher != one && holes != one && higher != holes, higher + " / " + holes);
+                var now = new Dictionary<string, string> { { "s", one } }; Func<string, bool, List<string>> build = (print, ok) =>
+                {
+                    File.WriteAllText(IwShadowMerge.Open + "/s.txt", print); return IwShadowMerge.Built("test", now, ok);
+                };
+                bool first = IwShadowMerge.Changed("test", now); int bad = build(one, true).Count; bool again = IwShadowMerge.Changed("test", now); bad += IwShadowMerge.Built("test", now, true).Count;      // the second build kept the scene
+                now["s"] = higher; bool other = IwShadowMerge.Changed("test", now); int kept = IwShadowMerge.Built("test", now, true).Count;      // a build that kept the old casters all the same
+                now["s"] = one; IwShadowMerge.Changed("test", now); bool killed = IwShadowMerge.Changed("test", now);                              // no Built: the build was killed
+                Check("the cache of a build is used only when its casters are the prepared ones", first && !again && other && killed && bad == 0 && kept == 1, "first " + first + ", unchanged " + again + ", changed " + other + ", killed " + killed + ", old casters found " + kept);
+            }
+            finally
+            {
+                if (Directory.Exists(IwShadowMerge.Records)) Directory.Delete(IwShadowMerge.Records, true); IwShadowMerge.Records = old;
+                foreach (var m in all.Values.Concat(made)) UnityEngine.Object.DestroyImmediate(m); foreach (var m in solid) UnityEngine.Object.DestroyImmediate(m);
+            }
         }
     }
 }
