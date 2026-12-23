@@ -2,7 +2,7 @@
 
 For the owner to accept, change or refuse (HUMAN_TODO Q13, finding 15-9). **CLAUDE.md itself has not been changed.** When phase FR is on `main`, write "finished, on `main` since <date>" in place of the branch name in A and B.
 
-Why: CLAUDE.md is read at the start of every session. Its status part has grown to thirteen paragraphs about branches that are finished and combined, and it does not say how to rebuild or test the game. The text below says the same in about half the length. All details stand in HANDOVER.md, section by section.
+Why: CLAUDE.md is read at the start of every session. Its status part has grown to thirteen paragraphs about branches that are finished and combined, and it does not say how to rebuild or test the game. The text below says the same in less than half the length. All details stand in HANDOVER.md, section by section.
 
 ## A. The status part, new
 
@@ -67,5 +67,9 @@ Tools/
 5. **Lighting table:** add under "Baked area lights": "Look Lab. Stations 1.0 to 1.1 and the train car 0.95, because the baker works in linear light (FR-220). The town and the café: LIGHTING.md 14 and 15."
 6. **Tracking files:** LIGHTING.md is "current state: sections 13 to 18"; new line "`Design/FullReview/graphics/VISUAL_LOG.md`: what the graphics loop changed and why".
 7. **Who does what:** mark the table as history, or delete it. The later phases were organised differently.
+8. **Lines that are out of date:**
+   - Audio checks: `verify_all.sh` is "secrets, look_check, checker unit tests (about 2 min)". Now: "every check that needs no Editor (about 4 min); exit code 0 = passed, 1 = a step failed, 2 = not a full run".
+   - Audio rule 7: "the 39 own clips" and "the 18 ElevenLabs clips" are those of `Assets/FtfAudio/`. The town and the game have more own clips, listed in CREDITS.md.
+   - Lighting table: "size 512, ~10 texels/unit" and the light mode "Realtime" of the sun hold for the Look Lab only. The town has pages of 1024 and a Baked sun and moon in the evening and at night (LIGHTING.md 14).
 
 What stays as it is: the hard rules, the key numbers, the audio numbers, "What not to add", the acceptance checks, the environment part.

@@ -55,16 +55,16 @@ Helpers of the generators (phase FR; none of them runs alone unless it says so i
 | (run alone, stage `textures`) | `town_wear.py`, `town_ground.py`, `town_road.py`, `town_edges.py`, `street_things_textures.py`, `small_life.py` |
 | café | `cafe_work.py` (kitchen, staff room, yard), `cafe_facade.py` (upper floor, FR-494), `item_paper.py` (paper of the pocket items) |
 
-Checks (all with the bpy venv). The layout checks are steps of `Tools/rebuild_all.sh`, the view from the train is one of `Tools/verify_all.sh`; run the others by hand:
+Checks (all with the bpy venv). The layout checks are steps of `Tools/rebuild_all.sh`; the figures and the view from the train are in `Tools/verify_all.sh`. After your own change run them by hand:
 
 | After a change of | Run | It fails when |
 |---|---|---|
 | the layout | `Tools/world/layout/validate_layout.py` (`build_layout.py` runs it) | an id is there twice, houses overlap or stand in a road, a sign has a real name |
 | the layout | `Tools/world/layout/check_walkable.py` | the player cannot get through on a route or a pavement |
-| the layout | `Tools/world/upgrade/check_clearance.py` | a prop or a parked car sticks in a house, a wall or a pole |
+| the layout | `Tools/world/upgrade/check_clearance.py` (`--pairs-only` for the last part alone) | a prop or a parked car sticks in a house, a wall or a pole, or a prop in another prop or in a small lamp (FR-542) |
 | the layout, houses, walls | `Tools/world/layout/check_ways_back.py` (6 minutes; `--at x z` for one place) | the player can get or drop somewhere and has no way back (FR-430) |
 | any model | `Tools/world/blender/winding.py <fbx>...` | faces look the wrong way |
-| people, bike, scooter, bus | `Tools/world/people/check_figures.py` (1 minute) | one can look into an open arm or leg, or a passenger sticks in the bus |
+| people, bike, scooter, bus | `Tools/world/people/check_figures.py` (seconds) | one can look into an open arm or leg, also with the bar turned (FR-523), or a passenger sticks in the bus |
 | the view from the train | `Tools/world/station/scenery_view.py --check` | pictures do not join, or their brightness is wrong. `--out DIR` shows the view as a passenger has it |
 
 Small props the layout names: `streets_kit.py --instances` after every change of the layout's props. One part of the committed layout can be written alone, the rest
@@ -122,18 +122,18 @@ feet `build_layout.py --small` (`fill_small.py`, ids `pr_p4_*`), small lamps `li
   less than 60 m: High 100 m, Medium and Low 60 m. The kit builder sets the layer; a thing that glows or has LODs stays on Default.
 - Emission above about 0.5 blooms (vending machines, store sign, signal lenses, crossing lights, lit windows, W§8).
 
-## Folders and owners (do not write outside your own; read anything)
+## Folders and what writes them
+
+The names of phase W, when five agents shared one tree. They still say which generator owns a file: never edit an output by hand, change its generator.
 
 | Owner | Writes |
 |---|---|
 | layout | `Tools/world/layout/`, `Assets/Iwatsuki/Layout/`, `Captures/world/map_*` |
 | streets (roads, markings, kerbs, gutters, poles, wires, lamps, signals, signs, railway, crossing, fences, furniture, cars) | `Tools/world/blender/streets*.py`, `Tools/world/textures/streets*.py`, `Tools/world/materials/streets.json`, `Assets/Iwatsuki/Art/World/Streets_*`, `Assets/Iwatsuki/Art/Kit/Prop_*`, `Assets/Iwatsuki/Art/Textures/Streets_*` |
-| buildings (catalogue W§4, civic, bell tower, station and tower backdrop) | `Tools/world/blender/buildings*.py`, `Tools/world/textures/buildings*.py`, `Tools/world/materials/buildings.json`, `Assets/Iwatsuki/Art/World/Bldg_*`, `Assets/Iwatsuki/Art/Kit/Bldg_*`, `Assets/Iwatsuki/Art/Textures/Bldg_*` |
+| buildings (catalogue W§4, civic, bell tower, station and tower backdrop) | `Tools/world/blender/buildings*.py`, `Tools/world/textures/buildings*.py`, `Tools/world/materials/buildings.json`, `Assets/Iwatsuki/Art/World/Bldg_*`, `Assets/Iwatsuki/Art/Textures/Bldg_*` |
 | nature (mound, retaining wall, trees, hedges, weeds, ground cover) | `Tools/world/blender/nature*.py`, `Tools/world/textures/nature*.py`, `Tools/world/materials/nature.json`, `Tools/world/materials/nature_baked_ids.json`, `Assets/Iwatsuki/Art/World/Nature_*`, `Assets/Iwatsuki/Art/Kit/Tree_*`, `Assets/Iwatsuki/Art/Textures/Nature_*` |
 | unity (builder, import rules, player, lights, audio hookup, assembler fix, compile check) | `Assets/Iwatsuki/Editor/`, `Assets/Iwatsuki/Scripts/`, `Assets/Iwatsuki/Scenes/`, `Assets/Iwatsuki/Materials/`, `Assets/Iwatsuki/Generated/`, `Assets/LookLab/Editor/LookLabAssembler.cs` (build list only), `Tools/world/unity/` |
 | lead (this contract, shared helpers, docs, git) | `WORLD.md`, `Tools/world/brief/`, `Captures/world/preview_*`, `Tools/world/blender/wlib.py`, `Tools/world/blender/preview.py`, `Tools/world/README.md`, DECISIONS/CREDITS/HUMAN_TODO/HANDOVER rows |
-
-Nobody but the lead runs `git commit`, `git checkout`, `git stash` or `git reset`. Reading git is fine.
 
 ## Budgets
 
@@ -171,19 +171,19 @@ roads       [{id, name_ja, kind: route122|pref2|railway_road|lane|backdrop, poly
 junctions   [{id, pos: [x,z], roads: [ids], signal: bool, zebras: [{a: [x,z], b: [x,z]}]}]
 railway     {polyline, tracks: 2, gauge: 1.067, track_spacing, fence: [{polyline, side}], crossing: {id, pos, road, facing}}
 mound       {id, outline: [[x,z],...], top_height, retaining_wall: {polyline, height}, shrine: {pos, facing}, memorial: {pos}}
-lots        [{id, outline: [[x,z],...], use: building|coin_parking|empty_lot|vegetable_plot|plaza|car_park|garden|railway_land}]
-buildings   [{id, type: A|B|C|D|E|F|G|H|I_station|bell_tower|..., zone: core|backdrop, center: [x,z], size: [width_along_front, depth],
+lots        [{id, outline: [[x,z],...], use: building|coin_parking|empty_lot|vegetable_plot|plaza|car_park|garden|yard|parking_pad|railway_land}]
+buildings   [{id, type: A|B|C|D|E|F|G|H|J|I_station|bell_tower|canopy|cafe, zone: core|backdrop, center: [x,z], size: [width_along_front, depth],
               facing, storeys, height, roof: hip|gable|flat|shed|hip_tile, roof_color, wall: mortar_beige|mortar_grey|siding_metal|
-              galvalume_dark|white_panel|brick_tile|mosaic_white|timber_dark|concrete_white|plaster_white, ground: house|garage_shutter|
+              galvalume_dark|white_panel|brick_tile|mosaic_white|timber_dark|concrete_white|plaster_white|none, ground: house|garage_shutter|
               shop_shutter|shop_glass|pilotis|lobby, front: {wall: block|block_fence|none, gate: slide|none, parking_pad: bool},
-              shop: {name_ja, sign: band|vertical|roof|pole, colors} | null, variant (int seed), notes, label}]
-walls       [{id, polyline, kind: block|block_fence|chainlink|board|guardrail|steel_fence|low_stone|hoarding, height, label}]
+              shop: {name_ja, sign: band|vertical|roof|raised_letters|low_wall, colors} | null, variant (int seed), notes, label}]
+walls       [{id, polyline, kind: block|block_fence|aluminium_fence|bamboo_fence|chainlink|board|guardrail|steel_fence|low_stone|hoarding, height, label}]
 poles       [{id, pos: [x,z], height, crossarms, transformer: bool, lamp: lamp id | null, guard_sleeve: bool, plates: [text]}]
 wires       [{id, from: pole id, to: pole id | [x,y,z] (service drop to a house), count, sag}]
 lamps       [{id, pos: [x,y,z], kind: pole_arm|lantern3|security|port_post|votive|eave_bulb|canopy|canopy_eve|park_post|relay_mast|
-              wall_arm|wall_box|ground_spot, facing, color: cool|warm|green, mixed: bool, range, intensity, pole: pole id | null, bare?: true, fitting?: name}]
+              wall_arm|wall_box|ground_spot, facing, color: cool|warm|green, mixed: bool, range, intensity, pole: pole id | null, bare?: true, fitting?: name, aim?: degrees up}]
               the kinds from votive on: one weak light in a fitting of its own (light_build.py). bare = the fitting belongs to somebody else;
-              fitting = the fitting of another name than the kind (FR-456). Written by lights_r2.py; what each kind does: `LampKind` in IwWorldBuilder.Lighting.cs
+              fitting = the fitting of another name than the kind (FR-456); aim = where a ground_spot points. Written by lights_r2.py; what each kind does: `LampKind` in IwWorldBuilder.Lighting.cs
 props       [{id, kit: Prop_<Name>, pos: [x,y,z], facing, variant, text?, label}]   vending machines, signals, signs, mirrors,
               bicycles, cars, cones, bollards, post box, garbage point, AC units, gas cylinders, meters, planters, P sign, pay machine...
 vegetation  [{id, kind: juniper_column|pine_niwaki|weeping_willow|ginkgo|cherry|broadleaf|bamboo|shrub|weeds|grass_patch|hedge|

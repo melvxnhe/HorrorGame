@@ -1,6 +1,6 @@
 // IwWorldBuilder.Lighting.cs  -  sun / moon, street lamps, probes, LightingSettings and the CLI bake of the world scenes (report §7, §10.3; W§8).
-//   Sun: one Directional light, Realtime, soft shadows, intensity 0.48, dusk (0.49, 0.18, 0.16) low in the WNW along Route 122 / night
-//     (0.14, 0.25, 0.34) (§10.3 step 7, W§8).
+//   Sun: evening and night Baked and wide, with a second Baked light for the bright side of the sky (FR-290); by day one Realtime light with
+//     soft shadows. Colours of dusk and night from §10.3 step 7; every number is in IwTimeSet (IwWorldConfig.cs), in words LIGHTING.md section 14.1.
 //   Lamps (layout.lamps): every lamp is a core cone pointing down (the pool on the ground; tilted towards the lamp's facing) plus a weak Baked
 //     point (Fill) for the pole and the wall beside it (graphics loop r1, DECISIONS FR-170); colour cool = slightly cool white (ordinary pole lamps), warm = the look's lamp colour (lanterns) (W§8 recommendation);
 //     range and intensity from the layout; Baked, except `mixed: true` -> Mixed with soft shadows (W§8: "Baked except the few the player
@@ -11,8 +11,8 @@
 //     shadowmask: a deliberate deviation from "night = Mixed lamps off" of the Look Lab rooms (proposed DECISIONS row).
 //   Shop windows, signs, vending machines and door lamps as light sources: IwWorldBuilder.LightSources.cs. Probes: IwWorldBuilder.Probes.cs.
 //     Contact shadows and the coloured light of signals: IwWorldBuilder.LightPools.cs. Relight without a world build: IwWorldRelight.cs.
-//   Lightmapping (§10.3 step 8): Baked GI on, Realtime GI off, Shadowmask, Directional, page 512, but 1.5 texels per unit (not 10) for a
-//     ~460 x 230 m core; backdrop chunks x0.35 (proposed DECISIONS row).
+//   Lightmapping (§10.3 step 8): Baked GI on, Realtime GI off, Shadowmask, Directional, pages of 1024 (LightmapMaxSize, FR-182; 512 in the
+//     Look Lab). Texels per unit by chunk and distance to the walk routes (IwWorldBuilder.LightmapScale.cs); what has no row there gets 1.5.
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;

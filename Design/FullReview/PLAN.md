@@ -16,7 +16,7 @@ shown by tests, captures and performance numbers. One pull request to `main`, ne
 | Reviewers | 15 | `findings/<NN>_<area>.json` + `.md` only | no | read only |
 | Verifiers | 6 | `verify/<NN>_<area>.json` only | no | read only |
 | Builders | up to 8 at once | the files listed in their package, in their own worktree | no (offline compile) | commit on their package branch |
-| Fix checkers | 1 per package | `packages/<ID>_check.md` | no | read only |
+| Fix checkers | 1 per package | `checks/<ID>.json` | no | read only |
 | Final reviewers | 2 | `FINAL_code.md`, `FINAL_player.md` (not written yet) | no | read only |
 
 ## Stages and gates
