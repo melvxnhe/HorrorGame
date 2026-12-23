@@ -1411,8 +1411,45 @@ namespace Game.EditorTools
                     if (phaseT < 2.6f) break;
                     p.useScriptedMove = false; p.scriptedSprint = false;
                     PlayCheck("FR 01-6: sprinting down a 29.5 degree ramp keeps the ground", rampFrames > 10 && rampGood >= rampFrames * 0.95f, rampGood + " of " + rampFrames + " frames, at " + p.transform.position);
+                    phase = 20; phaseT = 0f; break;
+                case 20: SoundRig(); phase = 21; phaseT = 0f; break;
+                case 21:   // R3F-2: headphones plugged in = a new audio system; everything that played goes on, a sting that is due still comes
+                    if (phaseT < 1.5f) break;
+                    foreach (var q in goesOn) wasAt.Add(q.isPlaying ? q.time : -1f);
+                    AudioSettings.Reset(AudioSettings.GetConfiguration());
+                    phase = 22; phaseT = 0f; break;
+                case 22:
+                    if (phaseT < 0.5f) break;
+                    string quiet = ""; for (int i = 0; i < goesOn.Count; i++) if (wasAt[i] < 0.5f || !goesOn[i].isPlaying || goesOn[i].time < wasAt[i]) quiet += goesOn[i].name + " " + wasAt[i].ToString("0.0") + " -> " + (goesOn[i].isPlaying ? goesOn[i].time.ToString("0.0") : "off") + "; ";
+                    PlayCheck("R3F-2: after a change of the output device the bed, the room hum, the menu drone and a station loop go on where they were", goesOn.Count == 4 && quiet == "", goesOn.Count + " sources " + quiet + (GameObject.Find("Nobody").GetComponent<AudioSource>().isPlaying ? "(Unity starts sources again by itself)" : "(a source nobody keeps is off)"));
+                    bool early = due != null && due.time > 0f;
+                    PlayCheck("R3F-2: ... a scheduled sound waits for its moment", due != null && due.isPlaying && !early, due != null ? due.isPlaying + " at " + due.time.ToString("0.00") : "none");
+                    phase = 23; phaseT = 0f; break;
+                case 23:
+                    if (phaseT < 2.5f) break;
+                    PlayCheck("R3F-2: ... and then comes", due != null && due.isPlaying && due.time > 0.2f && due.time < 1.6f, due != null ? due.isPlaying + " at " + due.time.ToString("0.00") : "none");
                     phase = 8; FinishPlay(); break;
             }
+        }
+
+        static readonly List<AudioSource> goesOn = new List<AudioSource>(); static readonly List<float> wasAt = new List<float>(); static AudioSource due;
+
+        /// <summary>The project's mixer, bed, room hum and menu drone, a loop as the station has them, and a sound that is due in 3.5 seconds.</summary>
+        static void SoundRig()
+        {
+            Func<string, AudioClip> clip = n => AssetDatabase.LoadAssetAtPath<AudioClip>(AssetDatabase.GUIDToAssetPath(AssetDatabase.FindAssets(n + " t:AudioClip", new[] { "Assets/FtfAudio/Audio" })[0]));
+            var go = new GameObject("Sound"); go.SetActive(false); var hum = new GameObject("Hum").transform; hum.SetParent(go.transform, false);
+            go.AddComponent<FtfAudioRoot>().mixer = AssetDatabase.LoadAssetAtPath<UnityEngine.Audio.AudioMixer>("Assets/FtfAudio/Mixer/FtfAudioMixer.mixer");
+            var play = go.AddComponent<FtfAudioPlayer>(); var drone = go.AddComponent<FtfUiAudio>(); drone.menuDrone = clip("FtfMenu_Drone");
+            var bed = go.AddComponent<FtfAmbienceController>(); bed.profile = AssetDatabase.LoadAssetAtPath<FtfAmbienceProfile>("Assets/FtfAudio/Presets/FtfAmbience_Evening.asset"); bed.humAnchor = hum;
+            var station = go.AddComponent<RailSounds>(); station.ids = new[] { "hall" }; station.clips = new[] { bed.profile.bed };
+            go.SetActive(true); CallHook(bed, "Start"); CallHook(drone, "EnterMenu"); bed.enabled = false;
+            goesOn.Clear(); wasAt.Clear(); goesOn.Add(bed.BedSource); goesOn.Add(hum.GetComponent<AudioSource>()); goesOn.Add(station.Loop("hall", go.transform));
+            foreach (var s in go.GetComponentsInChildren<AudioSource>()) if (s.name == "MenuDrone") goesOn.Add(s);
+            var nobody = new GameObject("Nobody").AddComponent<AudioSource>(); nobody.clip = bed.profile.bed; nobody.loop = true; nobody.volume = 0f; nobody.Play();
+            var cue = ScriptableObject.CreateInstance<FtfAudioCue>(); cue.clips = new[] { bed.profile.bed }; cue.pitchRange = Vector2.one;
+            play.PlayCueScheduled(cue, AudioSettings.dspTime + 3.5); due = null;
+            foreach (var s in play.GetComponentsInChildren<AudioSource>()) if (s.name.StartsWith("Pooled_", StringComparison.Ordinal) && s.isPlaying) due = s;
         }
 
         static void OnStep(FtfStepEvent e) { steps++; }
