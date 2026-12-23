@@ -1,4 +1,27 @@
 {
+ "IW_Lamp_LanternShrine": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Nature_ShrineAtlas/Nature_ShrineAtlas_Color.png",
+  "color": [
+   0.55,
+   0.5,
+   0.42
+  ],
+  "cutout": false,
+  "emission": [
+   0.8,
+   0.55,
+   0.32
+  ],
+  "emissionTex": "Assets/Iwatsuki/Art/Textures/Nature_ShrineAtlas/Nature_ShrineAtlas_Color.png",
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.05,
+  "tiling": [
+   1,
+   1
+  ]
+ },
  "IW_Nature_Brick": {
   "albedo": null,
   "color": [
@@ -314,6 +337,58 @@
   "tiling": [
    0.25,
    0.25
+  ]
+ },
+ "IW_Nature_Shrine": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Nature_ShrineAtlas/Nature_ShrineAtlas_Color.png",
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": "Assets/Iwatsuki/Art/Textures/Nature_ShrineAtlas/Nature_ShrineAtlas_Normal.png",
+  "smoothness": 0.12,
+  "surface": "Paving",
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Nature_ShrineCloth": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Nature_ShrineAtlas/Nature_ShrineAtlas_Color.png",
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "cutout": true,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "props": {
+   "_Inside": 0.5,
+   "_Sway": 0.05,
+   "_Trans": 0.55,
+   "_TransTint": [
+    1.0,
+    0.95,
+    0.85,
+    1.0
+   ],
+   "_Variation": 0.0
+  },
+  "shader": "IW/Foliage",
+  "smoothness": 0.0,
+  "tiling": [
+   1,
+   1
   ]
  },
  "IW_Nature_ShrineDark": {

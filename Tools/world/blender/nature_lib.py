@@ -95,6 +95,11 @@ MATERIALS = {
     "IW_Tree_WoodLeafAtlas": _leaf("StreetLeafAtlas", color=(0.82, 0.76, 0.66)),
     # kudzu, goldenrod / horseweed, susuki, sasa, fern, aoki, yatsude, palm fan (4 x 2 cells, WILD rects)
     "IW_Nature_WildAtlas": _leaf("WildAtlas", sway=0.05),
+    # graphics loop r2: the shrine (trim sheet, nature_shrine.py); paper, cloth and bell rope move in the wind; the burning paper lantern and the
+    # paper behind the lattice doors (name prefix IW_Lamp_Lantern: IwWorldConfig.DayNoEmissionPrefixes switches it off by day)
+    "IW_Nature_Shrine": dict(_m((1, 1, 1), tex("ShrineAtlas"), tex("ShrineAtlas").replace("_Color", "_Normal"), smooth=0.12), surface="Paving"),
+    "IW_Nature_ShrineCloth": dict(_leaf("ShrineAtlas", trans=0.55, sway=0.05, var=0.0, inside=0.5), props={"_Trans": 0.55, "_Sway": 0.05, "_Variation": 0.0, "_Inside": 0.5, "_TransTint": [1.0, 0.95, 0.85, 1.0]}),
+    "IW_Lamp_LanternShrine": dict(_m((0.55, 0.50, 0.42), tex("ShrineAtlas"), smooth=0.05, emission=[0.80, 0.55, 0.32]), emissionTex=tex("ShrineAtlas")),
     "IW_Tree_StreetFoliageCore": _m((1.0, 1.0, 1.0), tex("FoliageDense"), tiling=(0.5, 0.5), smooth=0.05),
 }
 
@@ -108,6 +113,7 @@ PREVIEW_COLOR = {
     "IW_Nature_GardenAtlas": (0.30, 0.40, 0.18), "IW_Nature_Yard": (0.47, 0.44, 0.39), "IW_Nature_ConcretePad": (0.59, 0.59, 0.57),
     "IW_Nature_SoilDry": (0.27, 0.21, 0.15), "IW_Nature_TreeGrate": (0.37, 0.34, 0.30),
     "IW_Tree_StreetLeafAtlas": (0.30, 0.37, 0.12), "IW_Tree_WoodLeafAtlas": (0.22, 0.28, 0.10), "IW_Nature_WildAtlas": (0.26, 0.34, 0.13), "IW_Tree_StreetFoliageCore": (0.15, 0.20, 0.10),
+    "IW_Nature_Shrine": (0.4, 0.38, 0.35), "IW_Nature_ShrineCloth": (0.8, 0.8, 0.75), "IW_Lamp_LanternShrine": (0.9, 0.7, 0.4),
 }
 
 
