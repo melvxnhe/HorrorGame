@@ -1783,7 +1783,7 @@ def build_wall(W, m, w, md=None):
     elif kind == "guardrail":
         # black steel pedestrian guard fence along the mound wall foot (W§3.5)
         mat = "IW_Steel_Black" if w.get("color", "black") == "black" else "IW_Steel_Galv"
-        SM.guard_pipe(m, frames, posts_along(poly, 2.0), h, mat)     # P4 (FR-324): caps, collars, sleeves, one bay hit by a car
+        SM.guard_pipe(m, posts_along(poly, 2.0), h, mat, -1 if nearest_road_side(W, (frames[0][0] + frames[0][1]) / 2, frames[0][3]) > 0 else 1)     # P4 (FR-324): caps, collars, sleeves, one bay hit by a car
     elif kind == "steel_fence":
         mat = "IW_Steel_Black"
         for a, b, t, n, L in frames:

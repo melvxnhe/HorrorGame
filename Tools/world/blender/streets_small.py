@@ -248,10 +248,10 @@ def pots(m, c, tag):
 
 
 # ------------------------------------------------------------------------------------------------ the railing along the mound
-def guard_pipe(m, frames, posts, h, mat):
+def guard_pipe(m, posts, h, mat, away):
     """横断防止柵: posts with caps in concrete sockets, two rails that pass through collars, joint sleeves. One bay has been
-    hit: its upper rail dips and stands out to the mound, the post beside it leans."""
-    posts = list(posts)
+    hit: its upper rail dips and stands out, the post beside it leans: away from the road (away = +1 along the normal of the line, or -1)."""
+    posts = [(p, t, n * away) for p, t, n in posts]
     hit = len(posts) * 5 // 9
     lean = lambda i: {hit: 0.13, hit + 1: 0.05}.get(i, 0.0)  # noqa: E731
     top = lambda i, z: Vector((posts[i][0].x + posts[i][2].x * lean(i) * z / h, posts[i][0].y + posts[i][2].y * lean(i) * z / h, z - lean(i) * 0.25 * z / h))  # noqa: E731

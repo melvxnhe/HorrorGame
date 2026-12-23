@@ -27,7 +27,7 @@
     "shader": "Iwatsuki/Prop",
     "props": {
      "_TownNoise": "Assets/Iwatsuki/Art/Textures/Town/Town_Noise.png",
-     "_Wear": 0.55,
+     "_Wear": 0.4,
      "_Foot": 0.35,
      "_Dust": 0.55,
      "_Chip": 0.5,
@@ -51,7 +51,7 @@
     "shader": "Iwatsuki/Prop",
     "props": {
      "_TownNoise": "Assets/Iwatsuki/Art/Textures/Town/Town_Noise.png",
-     "_Wear": 0.35,
+     "_Wear": 0.22,
      "_Foot": 0.4,
      "_Dust": 0.5,
      "_Chip": 0.4,
@@ -82,7 +82,7 @@
     "shader": "Iwatsuki/Prop",
     "props": {
      "_TownNoise": "Assets/Iwatsuki/Art/Textures/Town/Town_Noise.png",
-     "_Wear": 0.55,
+     "_Wear": 0.24,
      "_Foot": 0.3,
      "_Dust": 0.6,
      "_Chip": 0.3,
@@ -108,7 +108,7 @@
     "shader": "Iwatsuki/Prop",
     "props": {
      "_TownNoise": "Assets/Iwatsuki/Art/Textures/Town/Town_Noise.png",
-     "_Wear": 0.7,
+     "_Wear": 0.6,
      "_Foot": 0.4,
      "_Dust": 0.6,
      "_Chip": 0.2,
@@ -137,7 +137,7 @@
     "shader": "Iwatsuki/Prop",
     "props": {
      "_TownNoise": "Assets/Iwatsuki/Art/Textures/Town/Town_Noise.png",
-     "_Wear": 0.7,
+     "_Wear": 0.42,
      "_Foot": 0.35,
      "_Dust": 0.5,
      "_Chip": 0.3,
@@ -190,7 +190,7 @@
     "shader": "Iwatsuki/Prop",
     "props": {
      "_TownNoise": "Assets/Iwatsuki/Art/Textures/Town/Town_Noise.png",
-     "_Wear": 0.42,
+     "_Wear": 0.3,
      "_Foot": 0.35,
      "_Dust": 0.4,
      "_Chip": 0.2,
