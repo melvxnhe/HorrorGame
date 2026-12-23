@@ -6,10 +6,12 @@
 #     only BuildReport errors);
 #   - an exception, a failed assertion or a native crash (FR 15-3): Unity catches an exception in Update or a coroutine, logs it and runs
 #     on, so the exit code of a test or a player run stays 0;
+#   - "Shader error in '<name>'" (R4_build): a shader that does not compile for the platform of a build (D3D11 is compiled on Linux for the first
+#     time in the Windows build) is pink or gone in the game; the build itself says Succeeded;
 #   - "... is not supported because the module ... is disabled in the build" (FR-155): the build leaves the data out and succeeds.
 # A run whose log has such a line must not count as passed, whatever the process exit code was. Known harmless ones: log_allow.txt (one
 # regular expression per line, matched against the exception line and the 12 lines of its stack below it).
-FTF_LOG_BAD='Script error|error CS[0-9]+|^[A-Za-z_.]*Exception(:| |$)|^Unhandled|NullReferenceException|MissingReferenceException|IndexOutOfRangeException|Assertion failed|^Caught fatal signal|^Crash!!!|is not supported because the module'
+FTF_LOG_BAD='Script error|Shader error in|error CS[0-9]+|^[A-Za-z_.]*Exception(:| |$)|^Unhandled|NullReferenceException|MissingReferenceException|IndexOutOfRangeException|Assertion failed|^Caught fatal signal|^Crash!!!|is not supported because the module'
 FTF_LOG_ALLOW="$(dirname "${BASH_SOURCE[0]}")/log_allow.txt"
 ftf_log_guard() {
   local log="$1" what="${2:-run}" bad n

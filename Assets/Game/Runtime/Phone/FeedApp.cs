@@ -73,6 +73,7 @@ namespace Game
             // soft dark edges behind the texts, no bars over the picture
             var tshade = GameUi.Image("TopShade", root, skin.shade, new Color(0f, 0f, 0f, 0.55f));
             GameUi.TopStrip(tshade.rectTransform, -PhoneStyle.StatusH, 150f); tshade.rectTransform.localScale = new Vector3(1f, -1f, 1f);
+            tshade.rectTransform.pivot = new Vector2(0.5f, 0f); tshade.rectTransform.anchoredPosition = new Vector2(0f, PhoneStyle.StatusH);   // turned over round its lower edge, which goes to the top of the screen (R4M-2)
             var bshade = GameUi.Image("BottomShade", root, skin.shade, new Color(0f, 0f, 0f, 0.78f)); GameUi.BottomStrip(bshade.rectTransform, 0f, 250f);
             // name of the app and the two tabs (our own words)
             var top = GameUi.TopStrip(GameUi.Rect("Top", root), 0f, 46f);

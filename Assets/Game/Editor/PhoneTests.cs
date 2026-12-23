@@ -70,6 +70,7 @@ namespace Game.EditorTools
             CheckMessenger(msgs);
             CheckTownLife(feed);
             CheckShareApp();
+            CheckDock(placesA, graphA, feedA);
             CheckMapTaxi();
 
             CheckStationRoute(places, graph);
@@ -887,6 +888,37 @@ namespace Game.EditorTools
                 if (oldCam != null) oldCam.enabled = true;
                 GameState.Adopt(oldData);
             }
+        }
+
+        /// <summary>R4M-1: a phone that comes up with the map open (after a scene change, or with a save) marks the map in the dock, not Messages.
+        /// R4M-2: the feed's upper shade lies on the picture, from the top edge of the screen down.</summary>
+        static void CheckDock(TextAsset placesA, TextAsset graphA, TextAsset feedA)
+        {
+            var oldData = GameState.Data; GameObject go = null; PhoneController pc = null; bool awake = false;
+            try
+            {
+                string Marked() { string t = "plate " + pc.dockSelected.anchoredPosition.x.ToString("0") + ", digits"; foreach (var k in pc.dockKeys) t += " " + k.color.a.ToString("0.00"); return t; }
+                bool Marks(int app) { for (int i = 0; i < 4; i++) if (Mathf.Abs(pc.dockKeys[i].color.a - (i == app ? 0.95f : 0.5f)) > 0.01f || Mathf.Abs(pc.dockIcons[i].color.a - (i == app ? 1f : 0.72f)) > 0.01f) return false; return Mathf.Abs(pc.dockSelected.anchoredPosition.x - PhoneStyle.DockX(app)) < 0.01f; }
+                bool ok = true; string said = "";
+                foreach (int first in new[] { 2, 0 })
+                {
+                    var d = new SaveData(); d.phone.lastApp = first == 2 ? "map" : "messages"; GameState.Adopt(d);
+                    go = new GameObject("DockTestPhone"); pc = go.AddComponent<PhoneController>(); pc.skin = GameAssembler.LoadPhoneSkin();
+                    pc.messagesJson = new TextAsset("{\"threads\":[]}"); pc.feedJson = feedA; pc.placesJson = placesA; pc.walkGraphJson = graphA;
+                    PhoneUiBuilder.Build(pc); Invoke(pc, "Awake"); awake = true;
+                    ok &= Marks(first); said += d.phone.lastApp + ": " + Marked() + "; "; pc.OpenAppAt(1); ok &= Marks(1); said += "then feed: " + Marked() + "; ";
+                    if (first == 2)
+                    {
+                        var shade = (RectTransform)pc.FindApp("feed").transform.Find("TopShade"); var root = (RectTransform)shade.parent; var c = new Vector3[4]; shade.GetWorldCorners(c);
+                        float a = root.InverseTransformPoint(c[0]).y - root.rect.yMax, b = root.InverseTransformPoint(c[1]).y - root.rect.yMax;   // the lower (dark) edge of the picture first
+                        Check("feed: the upper shade is dark at the top edge of the screen and ends 150 units below (R4M-2)", Mathf.Abs(a - PhoneStyle.StatusH) < 0.5f && Mathf.Abs(b - (PhoneStyle.StatusH - 150f)) < 0.5f, "dark edge " + a.ToString("0") + ", clear edge " + b.ToString("0") + " from the top of the app, status bar " + PhoneStyle.StatusH);
+                    }
+                    Invoke(pc, "OnDestroy"); awake = false; UnityEngine.Object.DestroyImmediate(go); go = null;
+                }
+                Check("dock: a phone that comes up with an app of the save marks that app (R4M-1)", ok, said);
+            }
+            catch (Exception e) { Check("dock: no exception", false, e.ToString()); }
+            finally { if (awake) Invoke(pc, "OnDestroy"); if (go != null) UnityEngine.Object.DestroyImmediate(go); GameState.Adopt(oldData); }
         }
 
         /// <summary>English labels over the picture (FR-103): upright, whole, never over each other, in every direction and zoom.</summary>

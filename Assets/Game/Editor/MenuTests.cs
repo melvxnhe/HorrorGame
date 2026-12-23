@@ -871,9 +871,9 @@ namespace Game.EditorTools
             try
             {
                 GameSettings.PathOverride = Path.Combine(file, "settings.json"); log.logEnabled = false; Do(mc, "SaveSettingsNow"); log.logEnabled = on; string said = mc.hintText.text;
-                mc.Push(mc.Page("audio")); string below = mc.hintText.text; mc.ClearStack(); mc.Push(mc.Page("main")); string main = mc.hintText.text; mc.ClearStack(); mc.Push(mc.Page("options"));
+                mc.Push(mc.Page(MenuSettingsTable.Audio)); bool sub = mc.Top != null && mc.Top.pageId == MenuSettingsTable.Audio; string below = mc.hintText.text; mc.ClearStack(); mc.Push(mc.Page("main")); string main = mc.hintText.text; mc.ClearStack(); mc.Push(mc.Page("options"));
                 GameSettings.PathOverride = good; Do(mc, "SaveSettingsNow"); string after = mc.hintText.text;
-                Check("R3F-7 options say that the settings are not saved, until a save works", said == MenuTexts.SettingsNotSaved && below == said && main != said && before == after && after != said, before + " | " + said + " | " + main + " | " + after);
+                Check("R3F-7 options say that the settings are not saved, until a save works", said == MenuTexts.SettingsNotSaved && sub && below == said && main != said && before == after && after != said, before + " | " + said + " | " + (sub ? "" : "NO SUB PAGE ") + below + " | " + main + " | " + after);
             }
             finally { log.logEnabled = on; GameSettings.PathOverride = good; GameSettings.Save(); mc.ClearStack(); }
         }

@@ -126,6 +126,7 @@ namespace Game
         public const float WalkingSpeed = 0.5f, WalkingSeconds = 5f;
         Vector3 lastFeet; bool haveFeet; float walkTimer;
         int shownMinute = -1, shownBattery = -1, shownUnread = -1, shownBars = -1, cachedUnread;
+        PhoneApp dockShown;                                                 // the app that the dock marks; none yet after a scene load
         PhoneState lastState = PhoneState.Down;
         bool inited, unreadDirty = true, wasPaused;
         SaveSystem hooked;
@@ -693,11 +694,12 @@ namespace Game
                 if (dockIcons[i] == null) continue;
                 bool on = apps[i] == CurrentApp;
                 var c = dockIcons[i].color; float a = on ? 1f : 0.72f;
-                if (Mathf.Approximately(c.a, a)) continue;
-                c.a = a; dockIcons[i].color = c;
+                if (!Mathf.Approximately(c.a, a)) { c.a = a; dockIcons[i].color = c; }
+                if (dockShown == CurrentApp) continue;                       // digit and plate: once per change of the app, and always the first time (R4M-1)
                 if (i < dockKeys.Length && dockKeys[i] != null) dockKeys[i].color = new Color(1f, 1f, 1f, on ? 0.95f : 0.5f);
                 if (on && dockSelected != null) dockSelected.anchoredPosition = new Vector2(PhoneStyle.DockX(i), dockSelected.anchoredPosition.y);
             }
+            dockShown = CurrentApp;
         }
 
         // ------------------------------------------------------------------ messages: notification + T1 sound
