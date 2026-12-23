@@ -190,7 +190,7 @@ namespace Game.EditorTools
             m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.EmissiveIsBlack;
             m.SetFloat("_SpecularHighlights", 1f); m.SetFloat("_GlossyReflections", 1f);
             setup(m);
-            m.enableInstancing = true;
+            m.enableInstancing = true; RailAssets.Wrote(path, m);
             EditorUtility.SetDirty(m);
             return m;
         }

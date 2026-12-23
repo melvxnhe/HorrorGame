@@ -501,15 +501,8 @@ namespace Game.EditorTools
             int overlap = IwWorldBuilder.MaxBoxOverlap(mixed, out at);
             if (overlap > IwWorldConfig.MaxMixedOverlap) Warn(log, "Mixed lights overlap " + overlap + " > " + IwWorldConfig.MaxMixedOverlap);
             var ts = night ? IwWorldConfig.Night : IwWorldConfig.Evening;
-            var sunGo = Child(lr, night ? "Moon" : "Sun", Vector3.zero, Quaternion.LookRotation(ts.SunForward, Vector3.up));
-            var sun = sunGo.AddComponent<Light>();
-            sun.type = LightType.Directional;
-            sun.color = ts.sunColor;
-            sun.intensity = ts.sunIntensity * (night ? 0.5f : 1f);  // the moon through the windows made blue patches as bright as the lamps (FR-224)
-            sun.shadows = LightShadows.Soft;
-            sun.lightmapBakeType = LightmapBakeType.Realtime;       // CLAUDE.md: directional 0.48, Realtime, soft shadows
-            n++;
-            Log(log, "cruise lights: 2 x " + AreaCount + " baked area (" + AreaSize.x + " x " + AreaSize.y + " m, " + AreaIntensity + "), " + mixed.Count + " Mixed points (max box overlap " + overlap + "), 1 directional " + sunGo.name);
+            n += RailScenes.AddSky(lr, ts, night ? 0.5f : 1f);      // the moon through the windows made blue patches as bright as the lamps (FR-224)
+            Log(log, "cruise lights: 2 x " + AreaCount + " baked area (" + AreaSize.x + " x " + AreaSize.y + " m, " + AreaIntensity + "), " + mixed.Count + " Mixed points (max box overlap " + overlap + "), sky light Baked (FR-482)");
             return n;
         }
 

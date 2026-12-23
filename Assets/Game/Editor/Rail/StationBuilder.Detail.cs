@@ -104,7 +104,7 @@ namespace Game.EditorTools
         /// <summary>Window in a wall facing +z: steel frame with a sill, two sashes, a lit room behind about every second one.</summary>
         static void FacadeWindow(MB mb, float x0, float x1, float y0, float y1, float z)
         {
-            string pane = Hash(Mathf.RoundToInt(x0 * 10f), Mathf.RoundToInt(y0 * 10f), 77) < (s_night ? 0.25f : 0.55f) ? "WindowCool" : "GlassDark"; float xm = (x0 + x1) * 0.5f;
+            string pane = Hash(Mathf.RoundToInt(x0 * 10f), Mathf.RoundToInt(y0 * 10f), 77) < (mb.Night ? 0.25f : 0.55f) ? "WindowCool" : "GlassDark"; float xm = (x0 + x1) * 0.5f;
             mb.BoxMM(V3(x0 - 0.06f, y0 - 0.06f, z), V3(x1 + 0.06f, y1 + 0.06f, z + 0.05f), "WinFrame", FXN | FXP | FYN | FYP | FZP); mb.BoxMM(V3(x0 - 0.10f, y0 - 0.11f, z), V3(x1 + 0.10f, y0 - 0.06f, z + 0.12f), "WinFrame", FNoBottom);
             mb.BoxMM(V3(x0, y0, z), V3(xm - 0.025f, y1, z + 0.055f), pane, FZP); mb.BoxMM(V3(xm + 0.025f, y0, z), V3(x1, y1, z + 0.055f), pane, FZP);
         }
@@ -190,6 +190,16 @@ namespace Game.EditorTools
             mb.QuadW(V3(a.x, y0, a.z), V3(a.x, y1, a.z), V3(b.x, y1, b.z), V3(b.x, y0, b.z), new Vector2(ua, v0), new Vector2(ua, v1), new Vector2(ub, v1), new Vector2(ub, v0), want, "PlatformFace");
         }
 
+        /// <summary>Edge of the line: the wall from the track bed up to the ground outside and the concrete kerb on it that carries the fence at z. The kerb
+        /// reaches over the ground, which begins 0.3 m behind the wall: without it one sees the sky through the slot (R4R-1, FR-480).
+        /// s = the side of the track (+1 / -1 along z).</summary>
+        static void FenceFoot(MB mb, float x0, float x1, float z, float s)
+        {
+            PlatformSide(mb, V3(x0, 0f, z), V3(x1, 0f, z), Cfg.FormationY, Cfg.GroundY, V3(0f, 0f, s));
+            float a = z - s * 0.32f, b = z + s * 0.06f;
+            mb.BoxMM(V3(x0, Cfg.GroundY - 0.10f, Mathf.Min(a, b)), V3(x1, Cfg.GroundY + 0.05f, Mathf.Max(a, b)), "Trough", FYP | FZN | FZP);
+        }
+
         /// <summary>The four sides of a platform with the coping stone 5 cm proud of the hollow below it.</summary>
         static void PlatformSides(MB mb, float x0, float x1, float z0, float z1)
         {
@@ -207,10 +217,10 @@ namespace Game.EditorTools
 
         /// <summary>Which tubes burn: the light of group k (5 m of canopy). They are not all of one age (LI-9); at night the station keeps every second
         /// group, so the platform is pools of light with the dark between them.</summary>
-        static float CanopyGroup(int k)
+        static float CanopyGroup(int k, bool night)
         {
             float age = new[] { 1.10f, 0.80f, 1.0f, 0.65f, 1.05f, 0.9f, 0.75f }[((k % 7) + 7) % 7];
-            return s_night ? ((k & 1) == 1 ? 0f : age) : (k == 5 ? 0f : age);
+            return night ? ((k & 1) == 1 ? 0f : age) : (k == 5 ? 0f : age);
         }
         static int CanopyGroupAt(float x, float x0) { return Mathf.FloorToInt((x - x0) / 5f + 1e-3f); }
 

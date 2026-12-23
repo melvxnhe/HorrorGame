@@ -29,7 +29,12 @@ namespace Game.EditorTools
             /// <summary>Vertices that are laid out elsewhere for the lightmap: the steps of a flight, unrolled into one flat strip (Flight).</summary>
             public readonly Dictionary<int, Vector3> unrolled = new Dictionary<int, Vector3>();
             public int strips;
+            bool byTime;
             public MB(string name) { this.name = name; }
+            /// <summary>Whether it is night, for geometry that is not the same in the evening: whoever asks here gives the batch a mesh asset of its own at
+            /// night (Emit). Geometry never reads s_night itself: both scenes would share one file, and the one built last would win (R4R-2, FR-481).</summary>
+            public bool Night { get { byTime = true; return s_night; } }
+            public string Asset { get { return "Station_" + name + (byTime && s_night ? "_Night" : ""); } }
             public bool Empty { get { return v.Count == 0; } }
             public IEnumerable<string> Keys { get { return order; } }
             public List<int> Tris(string mat)
@@ -236,7 +241,7 @@ namespace Game.EditorTools
             if (mb == null || mb.Empty) return null;
             string nm = goName ?? mb.name;
             if (lit != Lit.Dynamic) FlatColours(mb);
-            var mesh = SaveMesh(mb.ToMesh("Station_" + mb.name, lit == Lit.Lightmap), "Station_" + mb.name);
+            var mesh = SaveMesh(mb.ToMesh(mb.Asset, lit == Lit.Lightmap), mb.Asset);
             var go = new GameObject(nm);
             go.transform.SetParent(parent, false);
             StationSpace(go.transform);
@@ -287,7 +292,7 @@ namespace Game.EditorTools
 
         static Mesh SaveMesh(Mesh m, string name)
         {
-            string path = MeshDir + "/" + name + ".asset";
+            string path = MeshDir + "/" + name + ".asset"; RailAssets.Wrote(path, m);
             var old = AssetDatabase.LoadAssetAtPath<Mesh>(path);
             if (old != null) { CopyMesh(m, old); UnityEngine.Object.DestroyImmediate(m); EditorUtility.SetDirty(old); return old; }
             AssetDatabase.CreateAsset(m, path);
@@ -536,7 +541,7 @@ namespace Game.EditorTools
                 m.SetColor("_EmissionColor", Color.black);
                 m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.EmissiveIsBlack;
             }
-            m.enableInstancing = false;
+            m.enableInstancing = false; RailAssets.Wrote(path, m);
             var old = AssetDatabase.LoadAssetAtPath<Material>(path);
             if (old != null) { EditorUtility.CopySerialized(m, old); UnityEngine.Object.DestroyImmediate(m); EditorUtility.SetDirty(old); return old; }
             AssetDatabase.CreateAsset(m, path);

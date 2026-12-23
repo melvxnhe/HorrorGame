@@ -27,7 +27,7 @@ namespace Game.EditorTools
                 // stones beside the tracks and, beyond the platform, between them; retaining faces up to the outside ground
                 Stones(mb, x0, x1, zS, HL.TrackZ(1) - 1.95f); Stones(mb, x0, x1, HL.TrackZ(2) + 1.95f, zN);
                 foreach (var g in new[] { new Vector2(x0, Mathf.Min(x1, HL.PlatformX0)), new Vector2(Mathf.Max(x0, HL.PlatformX1), x1) }) if (g.y > g.x) Stones(mb, g.x, g.y, HL.TrackZ(1) + 1.95f, HL.TrackZ(2) - 1.95f);
-                PlatformSide(mb, V3(x0, 0f, zS), V3(x1, 0f, zS), Cfg.FormationY, Cfg.GroundY, Vector3.forward); PlatformSide(mb, V3(x0, 0f, zN), V3(x1, 0f, zN), Cfg.FormationY, Cfg.GroundY, Vector3.back);
+                FenceFoot(mb, x0, x1, zS, 1f); FenceFoot(mb, x0, x1, zN, -1f);
                 TrackSide(mb, x0, x1, zN - 0.7f, new[] { HL.TrackZ(1), HL.TrackZ(2) });
                 for (int t = 1; t <= 2; t++)
                 {
@@ -187,7 +187,7 @@ namespace Game.EditorTools
                 foreach (float z in new[] { mid - off, mid + off })
                 {
                     if (HInStairFoot(x, z, 0.8f)) continue;
-                    TubeFitting(mb, x, z, y0, CanopyGroup(CanopyGroupAt(x, X0)) > 0f);
+                    TubeFitting(mb, x, z, y0, CanopyGroup(CanopyGroupAt(x, X0), mb.Night) > 0f);
                     fixtures++;
                 }
             Emit(mb, parent);
