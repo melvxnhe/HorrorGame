@@ -229,11 +229,13 @@ def rider_legs(seat):
     neighbour, so the bent knee and the hip stay closed. -> objects, joints (vehicle space), thigh length, shin length (knee to the sole)"""
     J = PE.joints("cycle")
     cen, _ = PE.centres("cycle")
+    z = PE.load("cycle")
+    trousers = z["C"][z["T"].astype(int)][:, :, 1].mean(1) < 128          # the hem of the shirt stays with the body
     obs, joints = [], {}
     seat = Vector(seat)
     for sg, side, k in ((1, "L", "l"), (-1, "R", "r")):
         h, kn, an = (Vector(J[n + k]) for n in ("thigh_", "calf_", "foot_"))
-        on = ((cen[:, 0] > 0) == (sg > 0)) & (cen[:, 2] < h.z + 0.02) & (abs(cen[:, 1] - h.y) < 0.24)      # not the hands in front
+        on = ((cen[:, 0] > 0) == (sg > 0)) & (cen[:, 2] < h.z + 0.02) & (abs(cen[:, 1] - h.y) < 0.24) & trousers      # not the hands in front
         obs.append(PE.add("Rider_Thigh%s_LOD0" % side, "cycle", seat, keep=on & (cen[:, 2] > kn.z - 0.05), origin=seat + h))
         obs.append(PE.add("Rider_Shin%s_LOD0" % side, "cycle", seat, keep=on & (cen[:, 2] < kn.z + 0.05), origin=seat + kn))
         thigh, shin = (h - kn).length, (kn - an).length + 0.075

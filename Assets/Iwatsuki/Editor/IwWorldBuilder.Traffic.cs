@@ -64,6 +64,7 @@ namespace Iwatsuki.EditorTools
         {
             var res = new Result();
             EnsureFolder(TrafficGenDir); EnsureFolder(TrafficMatDir);
+            registry = IwMaterialBuilder.LoadRegistry(); matCache = new Dictionary<string, Material>();
             BuildVehiclePrefabs(res);
             Debug.Log("FTF-BUILD vehicle prefabs: done, " + res.fails + " FAIL, " + res.warns + " WARN");
             return res.fails == 0;
