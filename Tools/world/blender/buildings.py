@@ -4450,6 +4450,7 @@ def main():
     wlib.log(f"total {total} tris in {len(report)} chunks, {len(out)} materials, windows {STATS}, {time.time() - t0:.1f} s")
     wlib.log("front yards (U1 round 2): " + ", ".join(f"{k} {round(v, 1)}" for k, v in YARD.items()))
     wlib.log("outline (ST-10, ST-11, ST-13): " + ", ".join(f"{k} {v}" for k, v in sorted(backdrop_kit.STATS.items())))
+    wlib.log("entrances (P3): " + ", ".join(f"{k} {v}" for k, v in entrances.STAT.items()))
     wlib.log("fill (U2): " + ", ".join(f"{k} {v}" for k, v in FILL.items()))
     if "--preview" in args:
         import buildings_preview
