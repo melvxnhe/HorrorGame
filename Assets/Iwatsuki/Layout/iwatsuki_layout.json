@@ -70365,15 +70365,20 @@
    "id": "pr_curvemirror_008",
    "kit": "Prop_CurveMirror",
    "pos": [
-    -2.3,
+    -2.16,
     0.0,
-    -22.59
+    -22.63
    ],
    "facing": 195.0,
    "variant": 1,
    "label": "I",
    "pole_color": "orange",
-   "mirrors": 2
+   "mirrors": 2,
+   "pair_nudge": [
+    0.0,
+    0.15,
+    0
+   ]
   },
   {
    "id": "pr_curvemirror_009",
@@ -72717,14 +72722,19 @@
    "id": "pr_roadworksbarrier_016",
    "kit": "Prop_RoadworksBarrier",
    "pos": [
-    215.19,
+    214.93,
     0.0,
-    -61.64
+    -61.7
    ],
    "facing": 55.0,
    "variant": 8,
    "label": "I",
-   "site": "pref2sw"
+   "site": "pref2sw",
+   "pair_nudge": [
+    -0.25,
+    0.1,
+    0
+   ]
   },
   {
    "id": "pr_roadworkssign_002",
@@ -77233,15 +77243,20 @@
    "id": "pr_bluesheet_002",
    "kit": "Prop_BlueSheet",
    "pos": [
-    -1.04,
+    -1.0,
     0.0,
-    24.62
+    24.77
    ],
    "facing": 284.3,
    "variant": 0,
    "label": "I",
    "u2": true,
-   "lot": "lot_u2_372"
+   "lot": "lot_u2_372",
+   "pair_nudge": [
+    0.0,
+    -0.15,
+    0
+   ]
   },
   {
    "id": "pr_tirestack_003",
@@ -78262,15 +78277,20 @@
    "id": "pr_nobori_015",
    "kit": "Prop_Nobori",
    "pos": [
-    34.96,
+    35.25,
     0.0,
-    -11.25
+    -11.31
    ],
    "facing": 11.23,
    "variant": 3,
    "label": "I",
    "u2": true,
-   "front_of": "b_r122s_01"
+   "front_of": "b_r122s_01",
+   "pair_nudge": [
+    0.0,
+    -0.3,
+    0
+   ]
   },
   {
    "id": "pr_shoprack_009",

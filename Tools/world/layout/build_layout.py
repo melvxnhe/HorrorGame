@@ -1823,6 +1823,26 @@ PROP_GONE = {
 }
 
 
+# Props that stood in other props (front, left, yaw as in PROP_NUDGE; found by check_clearance.py run_pairs). Applied last, after
+# every pass that looks at its neighbours, so that nothing else moves. Only within 40 m of a walk route; the others are listed in
+# check_clearance.PAIR_KNOWN.
+PROP_NUDGE_PAIRS = {
+    "pr_nobori_015": (0.00, -0.30, 0),                  # banner foot and cloth in the crates pr_crates_009: along the shop front
+    "pr_curvemirror_008": (0.00, 0.15, 0),              # twin mirrors at the bend of lane_a: hood through the pole of pr_curvemirror_007
+    "pr_bluesheet_002": (0.00, -0.15, 0),               # sheet over the foot of the gas bottles pr_gascylinder_002
+    "pr_roadworksbarrier_016": (-0.25, 0.10, 0),        # last of its row: feet through the ropes of pr_ropefence_008 / _009
+}
+
+
+def fix_prop_pairs():
+    byid = {p["id"]: p for p in PROPS}
+    for pid_, (df, dl, dyaw) in sorted(PROP_NUDGE_PAIRS.items()):
+        p = byid[pid_]
+        p["pos"] = r3(np.array([p["pos"][0], p["pos"][2]]) + bdir(p["facing"]) * df + bdir(p["facing"] - 90) * dl, p["pos"][1])
+        p["facing"] = norm_b(p["facing"] + dyaw)
+        p["pair_nudge"] = [df, dl, dyaw]
+
+
 def fix_prop_clearance():
     """U1 r3: apply PROP_NUDGE (ids, kits, variants unchanged; field u1r3_nudge = [front, left, yaw])."""
     byid = {p["id"]: p for p in PROPS}
@@ -1871,6 +1891,7 @@ def main():
     import fill_small                   # graphics round 2, P4: bottles, buckets, boxes, umbrella stands at the wall foot (own ids pr_p4_*)
     fill_small.apply(PROPS)
     PROPS[:] = [p for p in PROPS if p["id"] not in PROP_GONE]          # last, so that no other id moves
+    fix_prop_pairs()
     v2_lamps()
     walk = build_walk_route()
     walk2 = build_walk_route_2()
