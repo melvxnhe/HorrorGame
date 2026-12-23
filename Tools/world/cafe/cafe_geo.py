@@ -229,6 +229,8 @@ def shell():
     # y = 10.6 line: pass window, staff door, toilets doorway
     wall_with_holes(ip, "x", YS, X0, X1, 0, C.CEIL_LOW, [(0.9, 1.8, 1.05, 1.55), (C.STAFF_DOOR_X0, C.STAFF_DOOR_X1, 0, 2.05), (9.7, 10.5, 0, 2.1)], PT,
                     "IW_Cafe_PlasterCream", "IW_Cafe_KitchenPanel", top=False)
+    # brush seal over the staff door's leaf (top 2.04, opening 2.05): the exit sign of the corridor shone through the gap into the front room (FR-589)
+    box(ip, C.STAFF_DOOR_X0, C.STAFF_DOOR_X1, YS - 0.015, YS + 0.015, 2.0395, 2.05, "IW_Cafe_Rubber", skip="xXZ")
     # kitchen | corridor | staff room | toilets
     # review D1: kitchen and staff-room doors at y 11.55-12.40, past the staff door's swing (cafe_common)
     side_door = [(C.Y_SIDE_DOOR0, C.Y_SIDE_DOOR1, 0, 2.05)]
