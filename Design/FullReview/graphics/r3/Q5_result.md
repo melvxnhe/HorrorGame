@@ -1,6 +1,6 @@
 # Q5: view from the train window, station signs (graphics round 3)
 
-Status: in progress. Pictures: `/home/user/fr_work/graphics/r3/Q5/`.
+Status: finished; the C# side waits as a patch for Q6. Pictures: `/home/user/fr_work/graphics/r3/Q5/`.
 
 ## 1. Evening scenery of the train ride (critic 2)
 
@@ -22,9 +22,9 @@ Loops of 768 and 614.4 m: the same pair of near and mid pictures meets again aft
 Files: `Tools/world/station/scenery.py` (layers, grading, ground, scenery.json), `scenery_world.py` (the models and the three lines), `scenery_view.py` (what a passenger sees, without Unity; `--check`),
 `Assets/Iwatsuki/Shaders/IwScenery.shader`.
 
-**Proof** (composites without Unity: the layers at their real distances and speeds, the pane, the look filter): `evening_left_before / _after`, `evening_right_before / _after` (four places of the ride each),
-`evening_seat_before / _after` (behind the window frame of the old capture; the lilac patches at the straps are rests of the old capture's sky), `night_*`. `scenery_view.py --check`: joints, cut tops, brightness; the old
-pictures fail six lines, the new ones pass all.
+**Proof.** Unity (this tree with `Q5_cruise.patch`, the carriage of round 2, the look filter from `Tools/ftf_reference.py`): `unity_train_before`, `unity_train_evening_after`, `unity_train_night_after`, six places of the ride each.
+The shader compiles without error; at night the carriage still stands mirrored in the pane, now with small sharp lights behind it. Without Unity (`scenery_view.py`: layers at their real distances and speeds, pane, filter):
+`evening_left_*`, `evening_right_*`, `night_*`, `strip_near_r_evening` (one whole loop). `scenery_view.py --check` (joints, cut tops, brightness): the old pictures fail six lines, the new ones pass all 26.
 
 **Cost.** Texture memory as before: 21 pictures of 1.6 Mpx and one of 1.0 per time of day (before 16 + 1 of 2.1 Mpx). Draws: 5 quads more in the loops, at most 2 or 3 per layer in view. Blending instead of cut-out: three
 layers of overdraw in the window area only. No light, no bake: nothing here is lightmapped.
@@ -56,19 +56,22 @@ The blue field is not empty in the game (`FareMachine.Idle` writes into it); it 
 
 1. Asks 1 to 6 first (Q6), then the rail scenes: `Game.EditorTools.RailScenes.BuildAllBatch`. The scenery needs no new bake; the smaller name boards do (their light falls on the steps).
 2. `Tools/rebuild_all.sh:76`: `scenery.py` becomes `scenery.py --missing` (44 Cycles renders otherwise).
-3. `Tools/verify_all.sh`: two more lines, both without the Editor (numpy, scipy, Pillow): `step printed_timetables "$PY" Tools/world/station/station_art.py --check` and `step train_scenery "$PY" Tools/world/station/scenery_view.py --check`.
-4. `HANDOVER.md` (view from the train): add "the strips are Blender renders of the town's models; `scenery_view.py --out x.jpg --side l --ride 0,100` shows them without Unity".
+3. Delete the two orphans `Assets/Iwatsuki/Station/Materials/Car/Scn_near_r_2b_{Evening,Night}.mat` (their pictures are now called 3b).
+4. `Tools/verify_all.sh`: two more lines, both without the Editor (numpy, scipy, Pillow): `step printed_timetables "$PY" Tools/world/station/station_art.py --check` and `step train_scenery "$PY" Tools/world/station/scenery_view.py --check`.
+5. `HANDOVER.md` (view from the train): add "the strips are Blender renders of the town's models; `scenery_view.py --out x.jpg --side l --ride 0,100` shows them without Unity".
 
 ## What the integrator looks at
 
-- `RailCapture` Train_Interior evening `seat_eye`, `window_seat`, `n_seat`, `bench`: is the window pink (shader error)? Does the sky in the pane fit the sky on the platforms? Are roofs and wires smooth?
+- `RailCapture` Train_Interior evening `seat_eye`, `window_seat`, `n_seat`, `bench`: does the sky in the pane fit the sky on the platforms? Are roofs and wires smooth?
 - Night `n_window`, `seat_eye`: the carriage must still stand mirrored in the pane; if the lamps outside compete with it, lower `SceneryEmissionNight` (white now) in `CarriageBuilder.Cruise.cs`.
 - The moving picture: `RailScenes` ride at top speed, 20 seconds, both sides: jumps at the tile joints (none in the numbers), poles against the catenary masts of `Masts()`.
 - `east_stairs`, `north_stairs`, `north_plaza`: name boards; `ticket_machines`: three different machines.
 
 ## Not done, not sure
 
-- No Unity run: the scenes of this tree are those of round 2 and the C# side belongs to Q6. The shader has not been compiled by Unity.
+- The sky in the Unity pictures here is not yet turned as on the platforms: that comes with `RailScenes.AddSky` in the carriage (Q6, FR-482). Then the glow stands on the left side, as in `evening_left_after`.
+- No moving picture was looked at in the engine, only still places of the ride.
+- `unity_*`, `board_*_after_composite`: put together outside the game's own capture (the scenes of this tree have no look camera); the final word has `RailCapture`.
 - The right side (away from the sunset) is dark: walls of 30 to 50 of 255 under a violet sky. True to the platforms' sky, but quieter than the left side. If it is too dark: raise `SceneryEmissionEvening` (0.85) towards 1.
 
 ## Asks (Q6, C#)
