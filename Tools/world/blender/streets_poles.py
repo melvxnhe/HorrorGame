@@ -81,8 +81,11 @@ def arc(m, P, mid, half, z0, z1, cell, lift, seg, mat=THINGS):
         m.face([pt(ta, z0), pt(tb, z0), pt(tb, z1), pt(ta, z1)], mat, [(ua, v0), (ub, v0), (ub, v1), (ua, v1)], smooth=True)
 
 
-def band(m, P, z, h=0.05, lift=0.008, mat=STEEL, sides=8):
-    m.lathe((P.pos.x, P.pos.y, z - h / 2), [(P.R(z) + lift, 0.0), (P.R(z) + lift, h)], sides, mat, cap_top=False)
+SHAFT = 14                  # sides of the shaft. A strap round it has the same corners (rot = Pole.rz): with fewer the middle of each side lay inside the concrete and the strap was a dashed line (FR-610)
+
+
+def band(m, P, z, h=0.05, lift=0.008, mat=STEEL, sides=SHAFT):
+    m.lathe((P.pos.x, P.pos.y, z - h / 2), [(P.R(z) + lift, 0.0), (P.R(z) + lift, h)], sides, mat, cap_top=False, rot=P.rz)
 
 
 def bushing(m, base, axis=(0, 0, 1), h=0.2, r=0.045):
@@ -239,7 +242,7 @@ def shaft(SW, p, m, near):
     """The shaft: a 14-sided taper with a domed plug. The sheet against posters and a wrap advert are bands of the shaft itself, not foils in front of it
     (FR-565): so they share its piece of the baked light. As foils among the small parts they had half a texel of their own and half the light of the
     concrete above and below: a dark band that cut the pole in two."""
-    P, n = Pole(SW, p), 14
+    P, n = Pole(SW, p), SHAFT
     r0, r1, h = P.R(0), P.R(P.h), P.h
     R = lambda z: r0 + (r1 - r0) * (z + 0.1) / (h + 0.1)                      # noqa: E731
     bands = []                                                                 # from, to, cell, first corner of the picture
@@ -287,7 +290,7 @@ def dress(SW, p, m, near, guest=None, on=None):
             z = 1.98 if sleeve else 1.12
             arc(on or m, P, t, w / 2 / P.R(z), z, z + 0.29, "paper%d" % n, 0.0055, 3)
         if P.pick("climb", 3) == 0:
-            arc(on or m, P, -0.05 + math.pi, 0.2 / 2 / P.R(2.1), 2.03, 2.17, "climb", 0.006, 3)
+            arc(on or m, P, -0.05 + math.pi, 0.2 / 2 / P.R(2.1), 2.03, 2.17, "climb", 0.0095, 3)
     ad = P.pick("ad", 16)
     # ---- sleeve sign over the edge of the road
     if has_sign(P, p):
@@ -324,7 +327,7 @@ def dress(SW, p, m, near, guest=None, on=None):
             riser(m, P, t + 0.36, 0.016, 3.1 + 0.4 * P.pick("rz", 3), GALV)
         for z in (0.5, 1.7, 2.9, 4.1, 5.3):
             if z < zt - 0.9:
-                m.lathe((P.pos.x, P.pos.y, z), [(P.R(z) + 0.0085, 0.0), (P.R(z) + 0.0085, 0.022)], 7, GALV, cap_top=False)
+                m.lathe((P.pos.x, P.pos.y, z), [(P.R(z) + 0.0085, 0.0), (P.R(z) + 0.0085, 0.022)], SHAFT, GALV, cap_top=False, rot=P.rz)
                 q = P.at(math.cos(t) * (P.R(z) + 0.031), math.sin(t) * (P.R(z) + 0.031), z + 0.011)
                 m.box(q, (0.066, 0.066, 0.022), GALV, rot_z=P.rz - t, bottom=True)
     # earth lead: thin moulding on the shaft down into the ground

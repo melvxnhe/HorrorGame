@@ -2278,7 +2278,7 @@ def build_poles(W, m, md):
             cv = c - r * 0.0345
             # round 3: the vertical leg stops under the horizontal one (their top and outer faces lay in one plane)
             md.box((cv.x, cv.y, za - 0.0405), (1.9, 0.006, 0.069), "IW_Pole_Steel", rot_z=rz, bottom=True)
-            md.lathe((pos.x, pos.y, za - 0.1), [(R(za) + 0.008, 0.0), (R(za) + 0.008, 0.07)], 10, "IW_Pole_Steel", cap_top=False)
+            md.lathe((pos.x, pos.y, za - 0.1), [(R(za) + 0.008, 0.0), (R(za) + 0.008, 0.07)], PO.SHAFT, "IW_Pole_Steel", cap_top=False, rot=math.atan2(f.y, f.x))
             for o in (-0.55, 0.55):
                 q = c + f * o
                 md.tube([(q.x, q.y, za - 0.07), (pos.x - r.x * (R(za - 0.6) + 0.01), pos.y - r.y * (R(za - 0.6) + 0.01), za - 0.6)],
@@ -2296,7 +2296,7 @@ def build_poles(W, m, md):
         md.box((rb.x, rb.y, zl - 0.2), (0.012, 0.05, 0.8), "IW_Pole_Steel", rot_z=rz)
         for zz in (zl + 0.12, zl - 0.52):
             # round 3: 15 mm off the shaft (was 6 mm: 2 mm inside a crossarm band at the same height)
-            md.lathe((pos.x, pos.y, zz - 0.025), [(R(zz) + 0.015, 0.0), (R(zz) + 0.015, 0.05)], 10, "IW_Pole_Steel", cap_top=False)
+            md.lathe((pos.x, pos.y, zz - 0.025), [(R(zz) + 0.015, 0.0), (R(zz) + 0.015, 0.05)], PO.SHAFT, "IW_Pole_Steel", cap_top=False, rot=math.atan2(f.y, f.x))
             q0 = pos + f * R(zz)
             md.box(((q0.x + rb.x) / 2, (q0.y + rb.y) / 2, zz), (0.12, 0.04, 0.012), "IW_Pole_Steel", rot_z=rz)   # round 3: ends inside the bar
         for j in range(3):
@@ -2309,7 +2309,7 @@ def build_poles(W, m, md):
         tout = TEL_OUT.get(p["id"], -0.16)
         ts = 1 if tout > 0 else -1
         for zt in (z_ + TEL_UP.get(p["id"], 0.0) for z_ in TEL_Z):
-            md.lathe((pos.x, pos.y, zt - 0.06), [(R(zt) + 0.007, 0.0), (R(zt) + 0.007, 0.06)], 10, "IW_Pole_Steel", cap_top=False)
+            md.lathe((pos.x, pos.y, zt - 0.06), [(R(zt) + 0.007, 0.0), (R(zt) + 0.007, 0.06)], PO.SHAFT, "IW_Pole_Steel", cap_top=False, rot=math.atan2(f.y, f.x))
             if abs(tout) < 0.5:
                 q = pos + f * ts * (R(zt) + 0.08)
                 md.box((q.x, q.y, zt - 0.03), (0.16, 0.36, 0.05), "IW_Pole_Steel", rot_z=rz)
@@ -2339,7 +2339,7 @@ def build_poles(W, m, md):
             q = pos + f * (R(zc) + 0.012)
             md.panel((q.x, q.y, zc), (-r.x, -r.y, 0), (0, 0, 1), pw, ph, "IW_Pole_Plates", depth=0.006, uv=cell_uv(plates[key]))
             for zb in (zc + ph / 2 - 0.05, zc - ph / 2 + 0.05):
-                md.lathe((pos.x, pos.y, zb - 0.01), [(R(zb) + 0.004, 0.0), (R(zb) + 0.004, 0.02)], 10, "IW_Steel_Galv", cap_top=False)
+                md.lathe((pos.x, pos.y, zb - 0.01), [(R(zb) + 0.004, 0.0), (R(zb) + 0.004, 0.02)], PO.SHAFT, "IW_Steel_Galv", cap_top=False, rot=math.atan2(f.y, f.x))
         # support wire (支線) with the yellow guard on end / corner poles
         g = guys.get(p["id"])
         if g:
@@ -2887,7 +2887,7 @@ def arm_lamp_head(m, hc, dn, tilt=math.radians(5)):
 
 
 def pole_clamp(m, base, R, z, h=0.05, mat="IW_Pole_Steel"):
-    m.lathe((base.x, base.y, z - h / 2), [(R + 0.008, 0.0), (R + 0.008, h)], 12, mat, cap_top=False)
+    m.lathe((base.x, base.y, z - h / 2), [(R + 0.008, 0.0), (R + 0.008, h)], PO.SHAFT, mat, cap_top=False)
 
 
 def lantern(m, c, zg, rot):

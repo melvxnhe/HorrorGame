@@ -97,7 +97,7 @@ namespace Iwatsuki.EditorTools
         public const string SkyHdrDay = SkyDir + "/iw_day_sky.exr";
         public const string SkyDayMat = GeneratedDir + "/Sky_Day.mat";
         public static readonly Color SkyTint = new Color(0.5f, 0.5f, 0.5f, 0.5f);        // neutral (0.5 = no tint)
-        public static float SkyDuskExposure = 0.69f, SkyNightExposure = 0.55f, SkyDayExposure = 0.8f;   // FR-231, FR-592 (day: make_skies.py DAY_EXPOSURE is the same number)
+        public static float SkyDuskExposure = 0.65f, SkyNightExposure = 0.55f, SkyDayExposure = 0.8f;   // FR-231, FR-592 (day: make_skies.py DAY_EXPOSURE is the same number)
         // What windows, car paint and car glass mirror (IwSkyMirror.cginc): small cubes of the same skies with a dark row of houses along the horizon, from
         // the same script. Strength; and the baked light (Gamma luma) at which a surface mirrors fully: below it the place itself is dark.
         // By day the baked reflection probes do the work, the cube only adds the flat angles.

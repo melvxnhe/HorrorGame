@@ -21,7 +21,7 @@ SCENERY = os.path.join(ROOT, "Assets", "Iwatsuki", "Station", "Scenery")
 Z = {"near_l": 9.0, "near_r": 6.5, "mid_l": 28.0, "mid_r": 26.0, "far_l": 42.0, "far_r": 40.0}       # CarriageBuilder.Cruise.cs
 EMISSION = {"evening": 0.85, "night": 1.0}
 PANE = {"evening": (0.81, 0.020), "night": (0.47, 0.030)}        # what the glass lets through and what it adds (CruiseGlass*, Mirror*, StandardShader's 4 %)
-SKY_EXPOSURE = {"evening": 0.76, "night": 0.55}            # IwWorldConfig.SkyDuskExposure, SkyNightExposure
+SKY_EXPOSURE = {"evening": 0.65, "night": 0.55}            # IwWorldConfig.SkyDuskExposure, SkyNightExposure
 LINE_BEARING = 47.0
 
 

@@ -369,7 +369,7 @@ All numbers are in `IwTimeSet` and the constants round it in `Assets/Iwatsuki/Ed
 
 | | Evening | Night | Day |
 |---|---|---|---|
-| Sky exposure (tint 0.5; shader `Iwatsuki/Sky`, own pictures, FR-231) | 0.69 (FR-508) | 0.55 | 0.8 (FR-592); the photograph is turned to the sun light in the picture file (FR-591) |
+| Sky exposure (tint 0.5; shader `Iwatsuki/Sky`, own pictures, FR-231) | 0.65 (FR-508, FR-611) | 0.55 | 0.8 (FR-592); the photograph is turned to the sun light in the picture file (FR-591) |
 | `Sun` / `Moon`: colour | (0.49, 0.18, 0.16) | (0.14, 0.25, 0.34) | (1.0, 0.95, 0.86) |
 | ... azimuth of the object (the sky turns with it) | 287 | 120 | 245 |
 | ... mode, strength, elevation, width | Baked, 0.48, 13 degrees high, 32 wide | Baked, 0.20, 25 high, 7 wide | Mixed for its bounced light only (`sunBounce` 1, scene mode Baked Indirect, FR-593), 0.85, 42 high; light and shadows at run time |
