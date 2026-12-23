@@ -84,6 +84,9 @@ namespace Game.EditorTools
             // lit things: "<Name>_Late" of the registry where there is one; else what the closed café wears
             var slots = new List<CafeHours.Slot>(); int direct = 0;
             var only = new HashSet<Renderer>(s.openOnly.SelectMany(g => g.GetComponentsInChildren<Renderer>(true)));
+            // a lamp body on a wall switch has no dark material, the switch takes its glow away: turned on in the closed café it is the same lamp in the same
+            // night picture, so it wears the weaker glow there too (R5C-2; its light: FR-497)
+            var onSwitch = new HashSet<Renderer>(h.switches.SelectMany(w => w.emissiveRenderers));
             foreach (var r in s.chunkRenderers.Concat(s.root.GetComponentsInChildren<Renderer>(true)))
             {
                 var mats = r.sharedMaterials; bool changed = false;
@@ -94,7 +97,11 @@ namespace Game.EditorTools
                     foreach (var suffix in new[] { IwMaterialBuilder.NightSuffix, CafeLateSuffix }) if (n.EndsWith(suffix, StringComparison.Ordinal)) n = n.Substring(0, n.Length - suffix.Length);
                     var late = CafeRegistryMaterial(n + CafeLateSuffix); if (late == null) continue;
                     if (only.Contains(r)) { if (mats[i] != late) { mats[i] = late; changed = true; } direct++; }
-                    else slots.Add(new CafeHours.Slot { renderer = r, index = i, closed = mats[i], open = late });
+                    else
+                    {
+                        if (onSwitch.Contains(r) && mats[i] != late) { mats[i] = late; changed = true; }
+                        slots.Add(new CafeHours.Slot { renderer = r, index = i, closed = mats[i], open = late });
+                    }
                 }
                 if (changed) r.sharedMaterials = mats;
             }
@@ -103,6 +110,8 @@ namespace Game.EditorTools
 
             c.Check("cafe: the night scene has the open café too (FR-261)", h.closedOnly.Length > 0 && h.openOnly.Length > 0 && slots.Count > 0 && h.zone != null && h.probes.Length > 0 && h.things.All(t => t.id != null),
                     h.closedOnly.Length + " things of the closed café, " + h.openOnly.Length + " of the open one, " + slots.Count + " + " + direct + " lit materials, " + h.lamps.Length + " lamps, " + h.things.Length + " doors, drawers and switches");
+            c.Check("cafe: a lamp turned on in the closed café glows as in the open one (R5C-2)", h.switches.All(w => slots.Any(x => w.emissiveRenderers.Contains(x.renderer))) && slots.All(x => !onSwitch.Contains(x.renderer) || x.closed == x.open),
+                    slots.Count(x => onSwitch.Contains(x.renderer)) + " lamp bodies on " + h.switches.Length + " switches");
             // runtime cost: the open café may not have more lamps with shadows than the evening's (3 Mixed switch lamps and the corridor sensor)
             int shadows = h.lamps.Count(l => l.openOn && l.light.shadows != LightShadows.None);
             c.Check("cafe: no run-time light in the open café that the closed one has not", h.lamps.Length == s.mixed + s.realtime, h.lamps.Length + " lamps not only baked, " + shadows + " of them lit with shadows");

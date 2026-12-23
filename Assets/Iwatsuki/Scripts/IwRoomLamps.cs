@@ -30,7 +30,7 @@ namespace Iwatsuki
         [Tooltip("Origin of the room's axes (world x, z), cosine and sine of its yaw.")] public Vector4 frame;
         public Lamp[] lamps = new Lamp[0];
         [Tooltip("The café is open (night scene: CafeHours).")] public bool open = true;
-        [Tooltip("Brightness of the pictures while it is open: below 1 in the night scene, whose picture is turned up more than the evening's.")] public float openLook = 1f;
+        [Tooltip("Brightness of the pictures while it is open, and of the lamps with a switch at any time: below 1 in the night scene, whose picture is turned up more than the evening's. What burns on its own after closing (exit signs, standby lamps) is set for the night as it is.")] public float openLook = 1f;
 
         static readonly int Pos = Shader.PropertyToID("_IwLampPos"), Axis = Shader.PropertyToID("_IwLampAxis"), Tint = Shader.PropertyToID("_IwLampColor"),
                             Box = Shader.PropertyToID("_IwLampBox"), Frame = Shader.PropertyToID("_IwLampFrame"), Count = Shader.PropertyToID("_IwLampCount");
@@ -71,11 +71,12 @@ namespace Iwatsuki
         /// <summary>Hands the lamps that burn now to the shaders.</summary>
         public void Refresh()
         {
-            burning = Burning(); int n = 0; float look = open ? openLook : 1f;
+            burning = Burning(); int n = 0;
             for (int i = 0; i < lamps.Length && n < Most; i++)
             {
                 var l = lamps[i];
                 if (!(open ? l.open : l.closed) || (l.follow != null && !(l.follow.enabled && l.follow.intensity > 0f && l.follow.gameObject.activeInHierarchy))) continue;
+                float look = open || l.follow != null ? openLook : 1f;                      // R5C-2: a lamp that somebody turns on in the closed café
                 pos[n] = new Vector4(l.at.x, l.at.y, l.at.z, l.radius); axis[n] = new Vector4(l.tube.x, l.tube.y, l.tube.z, l.cone);
                 tint[n] = new Vector4(l.color.r * look, l.color.g * look, l.color.b * look, 0f); box[n] = l.box; n++;
             }
