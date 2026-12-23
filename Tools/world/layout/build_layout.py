@@ -1834,7 +1834,31 @@ PROP_NUDGE_PAIRS = {
 }
 
 
+# A bicycle stands in a free slot of its rack (six hoops 0.55 m apart), front wheel in the hoops, every second one 0.2 m further out so
+# that handlebars pass each other. slots by number of bicycles (metres along the rack), distance from the rack's middle by turns.
+RACK_SLOTS = {2: (-1.10, 0.00), 3: (-1.10, 0.00, 0.55), 4: (-1.10, -0.55, 0.55, 1.10), 5: (-1.10, -0.55, 0.00, 0.55, 1.10)}
+RACK_BACK = (0.78, 0.98)
+
+
+def rack_bicycles(props):
+    """fill_u2 set the bicycles of the plaza and hall racks along the row instead of across it: 0.6 m apart nose to tail, each one
+    through the next. Done here and not there, so that no random draw and no neighbour moves."""
+    for r in props:
+        if r["kit"] != "Prop_BicycleRack" or not r.get("u2"):
+            continue
+        c, front, along = np.array([r["pos"][0], r["pos"][2]]), bdir(r["facing"]), bdir(r["facing"] + 90)
+        mine = []
+        for p in props:
+            d = np.array([p["pos"][0], p["pos"][2]]) - c
+            if p["kit"] == "Prop_Bicycle" and p.get("u2") and p.get("in_rack") and abs(d @ along) < 1.8 and abs(d @ front) < 1.5:
+                mine.append((float(d @ along), p))
+        for a, (_, p) in zip(RACK_SLOTS[len(mine)], sorted(mine, key=lambda t: t[0])):
+            p["pos"] = r3(c + along * a - front * RACK_BACK[round(a / 0.55) % 2], p["pos"][1])
+            p["facing"] = r["facing"]
+
+
 def fix_prop_pairs():
+    rack_bicycles(PROPS)
     byid = {p["id"]: p for p in PROPS}
     for pid_, (df, dl, dyaw) in sorted(PROP_NUDGE_PAIRS.items()):
         p = byid[pid_]
