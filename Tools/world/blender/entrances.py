@@ -16,7 +16,7 @@ STAT = {"doors": 0, "lit": 0, "lit_all": 0, "porches": 0, "pairs": 0, "side_ligh
 def bind(g):
     """Gives this module the mesh helpers of buildings.py (which may run as __main__)."""
     for k in ("CTX", "Fa", "MB", "Z", "add", "mul", "norm", "seed_of", "cut", "dmb", "fbox", "frect", "rect_uv", "bevel_slab", "tube", "pipe4", "wallq",
-              "poles_on", "extrude_down", "slope_basis", "pot_plant", "lamp_box", "V", "fill_on", "holes_on", "props_on"):
+              "poles_on", "extrude_down", "slope_basis", "pot_plant", "lamp_box", "V", "fill_on", "holes_on", "props_on", "rim"):
         globals()[k] = g[k]
 
 
@@ -96,6 +96,7 @@ def doorset(mb, F, a, w, h, z, kind, r, frame="IW_Bldg_AluFrame", pair=False, si
     fbox(dm, F, o0 - 0.06, o0, z, z + h, bk, pr, frame, extra_skip=[Z])
     fbox(dm, F, o1, o1 + 0.06, z, z + h, bk, pr, frame, extra_skip=[Z])
     m = leaf_material(kind, r, lit_p)
+    q = door_uv(kind); rim(mb, F, (o0 - 0.06, o1 + 0.06, z, z + h + 0.06), m, (min(u for u, _ in q), min(v for _, v in q), max(u for u, _ in q), max(v for _, v in q)), "Door")
     d = pr - 0.10
     if pair:
         STAT["pairs"] += 1

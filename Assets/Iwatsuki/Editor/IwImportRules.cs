@@ -71,6 +71,7 @@ namespace Iwatsuki.EditorTools
             foreach (var mf in root.GetComponentsInChildren<MeshFilter>(true))
             {
                 if (mf.sharedMesh == null || !done.Add(mf.sharedMesh)) continue;
+                if (mf.name.EndsWith(IwWorldBuilder.WindowRimSuffix, StringComparison.Ordinal)) continue;      // window rims have no lightmap; their second UVs are those of the wall (FR-562)
                 var st = IwLightmapUv.Apply(mf.sharedMesh, mf.transform.localToWorldMatrix, gap); charts += st.sheets; had += st.before; has += st.vertices; area += st.area; page += st.page;
             }
             Debug.Log("FTF-BUILD lightmap UVs " + file + ": " + done.Count + " meshes, " + charts + " charts, " + area.ToString("F0") + " m2 on " + page.ToString("F0") + " m2 of page, " + had + " -> " + has + " vertices");

@@ -396,14 +396,14 @@ def pole_atlas():
         put("ad%d" % i, pole_ad(i))
     for i in range(4):
         put("paper%d" % i, paper(i))
-    # sheet against posters: grey-green plastic with rows of studs, remains of glue
+    # sheet against posters: grey-green plastic with rows of studs, remains of glue. As light as the concrete round it (0.55): a darker one cuts the pole in two at dusk (FR-565)
     w, h = 168 * K, 336 * K
     y, x = np.mgrid[0:h, 0:w].astype(np.float64)
     q = 7 * K
     gx, gy = (x + (np.floor(y / q) % 2) * q / 2) % q - q / 2, y % q - q / 2
     stud = np.exp(-((gx ** 2 + gy ** 2) / (q * 0.24) ** 2))
     lit = np.clip((gx * 0.3 - gy) / q, -1, 1) * np.exp(-((np.hypot(gx, gy) - q * 0.26) / (q * 0.12)) ** 2)
-    a = np.array([0.40, 0.44, 0.40])[None, None, :] * (1 + 0.10 * stud + 0.22 * lit)[..., None]
+    a = np.array([0.58, 0.62, 0.57])[None, None, :] * (1 + 0.10 * stud + 0.22 * lit)[..., None]
     img = weather(to_img(np.clip(a, 0, 1)), "sheet", 0.05, 0.5)
     d = ImageDraw.Draw(img)
     r = T.rng("glue")
