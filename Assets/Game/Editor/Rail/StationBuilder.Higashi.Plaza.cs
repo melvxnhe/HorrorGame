@@ -38,7 +38,16 @@ namespace Game.EditorTools
             {
                 float tx = r.Range(x0 + 1.5f, x1 - 1.5f), tz = r.Range(z0 + 1.5f, z1 - 1.5f), th = r.Range(3.5f, 5f);
                 props.Cyl(V3(tx, Y + 0.27f, tz), 0.12f, th * 0.55f, 6, "Soil", false);
-                { float yw = r.Range(0f, 45f); for (int b = 0; b < 3; b++) { var o = Yaw(yw + b * 120f) * V3(b == 0 ? 0f : 0.55f, 0f, 0f); Bush(props, V3(tx + o.x, Y + 0.27f + th * (b == 0 ? 0.52f : 0.36f), tz + o.z), V3(1.9f, th * 0.42f, 1.8f), yw + b * 40f, seed * 17 + i * 3 + b, true); } }
+                {
+                    // crown: a core, five lumps round it, three on top; three large ones read as a clipped block against the sky
+                    float yw = r.Range(0f, 45f);
+                    for (int b = 0; b < 9; b++)
+                    {
+                        float rad = b == 0 ? 0f : b < 6 ? r.Range(0.55f, 0.78f) : 0.38f, s = b == 0 ? 1.7f : b < 6 ? r.Range(1.0f, 1.35f) : r.Range(0.95f, 1.2f), sy = b == 0 ? th * 0.34f : s * 0.85f;
+                        float y = th * (b == 0 ? 0.66f : b < 6 ? 0.55f + 0.035f * (b * 2 % 5) : r.Range(0.79f, 0.87f)); var o = Yaw(b < 6 ? yw + b * 72f : yw + 36f + b * 120f) * V3(rad, 0f, 0f);
+                        Bush(props, V3(tx + o.x, Y + 0.27f + y - sy * 0.5f, tz + o.z), V3(s, sy, s), yw + b * 40f, seed * 17 + i * 9 + b, true);
+                    }
+                }
             }
             ColMM(pc, name, V3(x0, ay, z0), V3(x1, Y + 0.9f, z1));
         }
