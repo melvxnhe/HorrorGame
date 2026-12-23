@@ -97,6 +97,7 @@ namespace Game
             yield return Press(Kb.Tab);
             yield return Until("the bike to stand and the phone to come up", () => G.PhoneMode == PhoneState.InHand, 5f);
             Check("Tab while rolling brakes, then takes the phone out", got && r.Riding && Mathf.Abs(r.Speed) < 0.1f, "from " + F(v) + " m/s");
+            yield return Wait(0.2f);                                               // the line is written after the phone has changed its state
             Check("with the phone in the hand the line still offers to get off", Line == "E  " + BikeContent.Current.promptGetOff + PhoneAway, Line);
             yield return Press(Kb.DownArrow); yield return Press(Kb.UpArrow);
             Check("the arrow keys scroll the phone, they do not pedal it away", r.Riding && G.PhoneMode == PhoneState.InHand && Mathf.Abs(r.Speed) < 0.1f, G.PhoneMode + ", " + F(r.Speed, "0.00") + " m/s");
