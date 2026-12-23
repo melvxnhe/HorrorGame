@@ -21,6 +21,8 @@ namespace Game
         /// <summary>That save, only to look at (the café in the night town needs its clock before the first frame, FR-262); null = none.</summary>
         public static SaveData Pending { get { return pending; } }
         public static bool IsLoading { get; private set; }
+        /// <summary>How black this object's own fade is now, 0..1 (WorldSound).</summary>
+        public static float Black { get { return instance != null && instance.fade != null ? instance.fade.Alpha : 0f; } }
         /// <summary>(scene path) when an async load starts.</summary>
         public static event Action<string> Loading;
         /// <summary>(the applied save) after the new scene's SaveSystem restored it.</summary>

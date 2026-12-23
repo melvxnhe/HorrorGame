@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """game_foley - own-synthesis clips of the full pass (phase FR, package K): doors, drawers, switches, pickups, the phone in the hand
-(findings 11-4, 11-14), the cafe's two room loops (11-5) and the night crickets (11-16). Deterministic (fixed seeds), 48 kHz, 24-bit.
+(findings 11-4, 11-14), the cafe's two room loops (11-5), the night crickets (11-16) and the machines of the street (FR-413). Deterministic (fixed seeds), 48 kHz, 24-bit.
 No recordings, no ElevenLabs, nothing downloaded; helpers from ftf_synth.py.
 
     /home/user/ftf_audio_work/venv/bin/python Tools/audio_synth/game_foley.py [--only name[,name...]] [--out DIR] [--check]
@@ -10,6 +10,7 @@ Default output (--out DIR writes all of them flat into DIR; --check only measure
                                              drawer_close light_switch pick_up put_back phone_raise phone_lower phone_tap     (mono)
   Assets/Game/Audio/Cafe/                    cafe_fridge cafe_air                                              (mono, seamless loops)
   Assets/Iwatsuki/Audio/Town/                town_crickets_night                                             (stereo, seamless loop)
+                                             town_vending_hum town_ac_unit town_transformer_hum              (mono, seamless loops)
 
 How the one-shots are made: nothing is a tone with an envelope. A sound is a chain of small CONTACTS (short force pulses, metal 0.15 ms ..
 rubber 6 ms, with their little bounces) and of FRICTION (random micro-impacts whose rate and strength follow the speed of the moving part),
@@ -20,7 +21,7 @@ in the real thing. The timing follows the animations (Interaction/*.cs, ease-out
 plus fibre crackle.
 
 Levels: the interaction clips are authored AT their play level (AudioSource volume 1, 1 m away = min distance): M max (400 ms, BS.1770)
-R_E + 5 .. + 8 LU for everything in the world, phone R_E + 2 .. + 4 (R_E = -31.1 LUFS); true peak <= -3 dBTP. Loops: cafe -24 LUFS-I (as FtfRoomHum), crickets -23 LUFS-I (as the cicada beds in the same folder).
+R_E + 5 .. + 8 LU for everything in the world, phone R_E + 2 .. + 4 (R_E = -31.1 LUFS); true peak <= -3 dBTP. Loops: cafe -24 LUFS-I (as FtfRoomHum), crickets -23 LUFS-I (as the cicada beds in the same folder), street machines -24.
 """
 import argparse
 import os
@@ -598,13 +599,83 @@ def town_crickets_night():
     return fs.normalise_lufs(fs.best_rotation(out), -23.0, TP_MAX)
 
 
+# ---------------------------------------------------------------------------------------------- street machines (loops, 50 Hz mains)
+def through_case(x, case):
+    """Circular convolution with the ringing of a sheet-metal case: the loop stays seamless."""
+    h = np.zeros(len(x))
+    h[:len(case)] = case
+    return np.fft.irfft(np.fft.rfft(x) * np.fft.rfft(h), len(x))
+
+
+def gate_curve(n, on, off, rise, fall):
+    """1 from `on` to `off` seconds, 0 for the rest of the loop, with rounded ends."""
+    t = np.arange(n) / FS
+    u = np.clip((t - on) / rise, 0, 1) * np.clip((off + fall - t) / fall, 0, 1)
+    return 0.5 - 0.5 * np.cos(np.pi * u)
+
+
+def town_vending_hum():
+    """A drinks machine at the kerb, 60 s: the ballasts and power supplies of the lit front buzz all the time (100 Hz and its overtones), the
+    small evaporator fan runs, and behind the door the compressor works for 38 s, shudders to a stop and starts again."""
+    dur, rng = 60, fs.rng_for("town_vending_hum")
+    n = dur * FS
+    case = body(rng, 80, 1700, 52, SHEET, -0.5, 0.5, 0.09)
+    front = np.zeros(n)
+    for f, a in ((100, 0.40), (200, 0.30), (300, 0.22), (400, 0.20), (500, 0.10), (600, 0.11), (800, 0.06), (1000, 0.045), (1200, 0.03), (1600, 0.018)):
+        front += a * (1 + 0.05 * fs.lfo_noise(rng, n, 0.4)) * fs.tone_cyc(n, f * dur, rng.random())
+    fan = fs.circ_filter(rng, n, lambda f: fs.hp(f, 220, 1) * fs.lp(f, 2100, 2) * (1 + 1.2 * np.exp(-0.5 * (np.log2(np.maximum(f, 1) / 720) / 0.3) ** 2)))
+    on = gate_curve(n, 6.0, 44.0, 0.25, 0.55)
+    # the rotor slips behind the mains and is slower for the first moments: its lines beat with the hum of the front
+    turn = 48.6 * (1 - 0.10 * np.exp(-np.maximum(0, np.arange(n) / FS - 6.0) / 0.35))
+    ph = TAU * np.cumsum(turn) / FS
+    comp = np.zeros(n)
+    for k, a in ((1, 0.30), (2, 0.42), (3, 0.36), (4, 0.24), (5, 0.16), (6, 0.15), (8, 0.08), (10, 0.05)):
+        comp += a * (1 + 0.12 * fs.lfo_noise(rng, n, 0.9)) * np.sin(k * ph + TAU * rng.random())
+    rough = fs.circ_filter(rng, n, lambda f: fs.hp(f, 80, 2) * fs.lp(f, 900, 3))
+    x = 0.8 * front + 0.26 * fan / np.std(fan) + 0.55 * through_case(rough, case) / np.std(through_case(rough, case)) * (0.35 + 0.65 * on) + 0.95 * comp * on
+    for at, g in ((6.0, 0.9), (44.3, 1.3), (44.42, 0.8), (44.55, 0.5)):               # relay and kick at the start; it rocks on its springs at the end
+        cadd(x, g * strike(rng, case, 5.0, 1, 0.03, 0.4), int(at * FS))
+    return fs.normalise_lufs(fs.best_rotation(x), -24.0, TP_MAX)
+
+
+def town_ac_unit():
+    """The outdoor unit of a split air conditioner, 30 s: three blades turning slowly behind a grille, a rotary compressor under it, a panel
+    that is not screwed on tightly."""
+    dur, rng = 30, fs.rng_for("town_ac_unit")
+    n = dur * FS
+    blades = fs.tone_cyc(n, fs.freq_to_cycles(41.4, dur), 0.2)
+    air = fs.circ_filter(rng, n, lambda f: fs.hp(f, 60, 1) * fs.lp(f, 480, 1) * fs.lp(f, 3600, 2))
+    x = 0.85 * air / np.std(air) * (1 + 0.16 * blades + 0.07 * fs.lfo_noise(rng, n, 0.8))
+    for f, a in ((41.4, 0.16), (82.8, 0.12), (124.2, 0.07), (57.3, 0.20), (114.6, 0.26), (171.9, 0.14), (229.2, 0.10), (343.8, 0.06), (100, 0.10), (200, 0.06)):
+        x += a * (1 + 0.15 * fs.lfo_noise(rng, n, 0.6)) * fs.tone_cyc(n, fs.freq_to_cycles(f, dur), rng.random())
+    case = body(rng, 110, 1900, 40, SHEET, -0.5, 0.4, 0.06)
+    buzz = fs.circ_filter(rng, n, lambda f: fs.hp(f, 180, 2) * fs.lp(f, 1500, 2)) * np.clip(fs.tone_cyc(n, fs.freq_to_cycles(57.3, dur), 0.4), 0, None) ** 4
+    buzz = through_case(buzz, case)
+    x += 0.22 * buzz / np.std(buzz) * np.clip(0.5 + 0.9 * fs.lfo_noise(rng, n, 0.25), 0, 1.4)
+    return fs.normalise_lufs(fs.best_rotation(x), -24.0, TP_MAX)
+
+
+def town_transformer_hum():
+    """The grey can on the pole, 20 s: the core hums at twice the mains frequency, the tank gives the overtones a hollow ring; it breathes a
+    little with the load and is otherwise the steadiest sound of the street."""
+    dur, rng = 20, fs.rng_for("town_transformer_hum")
+    n = dur * FS
+    x = np.zeros(n)
+    for f, a in ((100, 0.70), (200, 0.52), (300, 0.40), (400, 0.24), (500, 0.13), (600, 0.13), (700, 0.05), (900, 0.035)):
+        x += a * (1 + 0.10 * fs.lfo_noise(rng, n, 0.3)) * fs.tone_cyc(n, f * dur, rng.random())
+    tank = body(rng, 140, 1300, 26, 0.02, -0.5, 0.4, 0.08)
+    rough = through_case(fs.circ_filter(rng, n, lambda f: fs.hp(f, 90, 2) * fs.lp(f, 1200, 2)) * (0.5 + 0.5 * fs.tone_cyc(n, 100 * dur, 0.0)) ** 3, tank)
+    return fs.normalise_lufs(fs.best_rotation(x + 0.16 * rough / np.std(rough)), -24.0, TP_MAX)
+
+
 # ---------------------------------------------------------------------------------------------- build and check
 CLIPS = {
     DIR_INTERACTION: (hinge_open, hinge_close, locked_rattle, slide_open, slide_close, auto_open, auto_close, drawer_open, drawer_close,
                       light_switch, pick_up, put_back, phone_raise, phone_lower, phone_tap),
     DIR_CAFE: (cafe_fridge, cafe_air),
-    DIR_TOWN: (town_crickets_night,),
+    DIR_TOWN: (town_crickets_night, town_vending_hum, town_ac_unit, town_transformer_hum),
 }
+LOOPS = {"town_crickets_night": (2, -23.0, 40)}                                   # channels, LUFS-I, least seconds; the others (1, -24, 20)
 
 
 # M max relative to R_E (LU) of the interaction clips as committed: what the player hears at 1 m with volume 1
@@ -641,7 +712,7 @@ def check(out):
                 bad += 1
                 continue
             x, rate = sf.read(path, always_2d=True)
-            want = 2 if folder == DIR_TOWN else 1
+            want, loud, least = LOOPS.get(name, (1, -24.0, 20))
             if rate != FS or x.shape[1] != want:
                 err.append("%d Hz / %d ch" % (rate, x.shape[1]))
             peak = tp(x)
@@ -662,7 +733,7 @@ def check(out):
                 if name in LANDS and abs(loudest(y) - LANDS[name]) > 0.04:
                     err.append("lands at %.2f s, not %.2f" % (loudest(y), LANDS[name]))
             else:
-                lufs, target, least = fs.lufs_i(x), -23.0 if folder == DIR_TOWN else -24.0, 40 if folder == DIR_TOWN else 20
+                lufs, target = fs.lufs_i(x), loud
                 seam = am.loop_seam(x, FS)
                 _, v = am.momentary(x, FS)
                 v = v[np.isfinite(v)]

@@ -50,6 +50,24 @@ namespace Game
 
     public static class TransitMath
     {
+        // ------------------------------------------------------------------------------------------------ the bus engine as heard inside
+        /// <summary>Speed (m/s) at which each gear of the bus turns the engine at 1500 rpm, the speed of Bus_Cabin_Engine. Steps of 0.65: a
+        /// shift up at BusUp lands at 0.83, above BusDown, so it does not shift straight back.</summary>
+        static readonly float[] BusGearV = { 2.4f, 3.7f, 5.7f, 8.8f, 13.5f };
+        public const float BusUp = 1.28f, BusDown = 0.76f, BusSlow = 0.5f;
+        public static int BusGears { get { return BusGearV.Length; } }
+
+        /// <summary>Engine speed over 1500 rpm at v (m/s): the pitch of the cabin loop. gear is the gear it is in and changes at most by one
+        /// per call (one frame), so the shifts are heard.</summary>
+        public static float BusRev(float v, ref int gear)
+        {
+            gear = Mathf.Clamp(gear, 0, BusGearV.Length - 1);
+            float r = v / BusGearV[gear];
+            if (r > BusUp && gear < BusGearV.Length - 1) gear++;
+            else if (r < BusDown && gear > 0) gear--;
+            return Mathf.Clamp(v / BusGearV[gear], BusSlow, 1.4f);
+        }
+
         // ------------------------------------------------------------------------------------------------ bus fare (BUILD_PROMPT 12.2)
         public const int BusIcYen = 178, BusCashYen = 180;
 

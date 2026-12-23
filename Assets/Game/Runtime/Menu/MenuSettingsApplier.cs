@@ -8,7 +8,8 @@
 //     them. AmbienceVol is shared with FtfUiAudio's T1 / T2 fades, which write only their own offset: this component re-writes
 //     user dB + FtfUiAudio.AmbienceOffsetDb in LateUpdate (after FtfUiAudio.Update) when the mixer value differs (request to the lead:
 //     let FtfUiAudio add a user offset itself). MusicVol also carries `musicOffsetDb`, which MenuController ramps for the menu drone
-//     (-40 dB -> 0 over 3 s at boot, to silence over 1 s when the game starts, RM C.1 / C.3).
+//     (-40 dB -> 0 over 3 s at boot, to silence over 1 s when the game starts, RM C.1 / C.3). The four world parents also carry
+//     WorldSound.Db: down with the picture when a scene is left, back when play begins (FR-414).
 //     T1 / T2 toggles go to FtfUiAudio.Current (incomingMessageSound, titleCardBedFade, rigSwitchDuckDb -12 / 0, A106). Mono = a
 //     MenuMonoDownmix on the AudioListener. Mute when unfocused = AudioListener.volume 0 while the window has no focus, also in a scene that
 //     loads without it.
@@ -225,18 +226,25 @@ namespace Game
             if (mono != null) mono.Mono = s.monoAudio;
         }
 
+        /// <summary>What the mixer parent i (MixerParams) gets now: the player's volume and every offset on it.</summary>
+        public float ParamDb(int i)
+        {
+            float db = GameSettings.SliderToDb(Vol(GameSettings.Current, i));
+            var ui = FtfUiAudio.Current;
+            if (i == 1 && ui != null) db += ui.AmbienceOffsetDb;
+            if (i == 6) db += musicOffsetDb;
+            if (WorldSound.IsWorld(i)) db += WorldSound.Db;
+            return Mathf.Clamp(db, -80f, 20f);
+        }
+
         void LateUpdate()
         {
+            WorldSound.Tick(Time.unscaledDeltaTime);
             var root = FtfAudioRoot.Current;
             if (root == null || root.mixer == null) return;
-            var s = GameSettings.Current;
-            var ui = FtfUiAudio.Current;
             for (int i = 0; i < MixerParams.Length; i++)
             {
-                float db = GameSettings.SliderToDb(Vol(s, i));
-                if (i == 1 && ui != null) db += ui.AmbienceOffsetDb;
-                if (i == 6) db += musicOffsetDb;
-                db = Mathf.Clamp(db, -80f, 20f);
+                float db = ParamDb(i);
                 if (i == 1)
                 {   // FtfUiAudio writes this parameter too: compare with the mixer's value, not with our last write
                     float cur;

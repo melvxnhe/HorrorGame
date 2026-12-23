@@ -77,6 +77,7 @@ namespace Iwatsuki
         public void SetDoor(float open01)
         {
             Door01 = Mathf.Clamp01(open01);
+            if (cabin != null) cabin.SetOuterDoor(Door01);
             if (door == null) return;
             if (!doorInit) { door0 = door.localPosition; doorInit = true; }
             float a = Mathf.Clamp01(Door01 / 0.15f), b = Mathf.Clamp01((Door01 - 0.15f) / 0.85f);

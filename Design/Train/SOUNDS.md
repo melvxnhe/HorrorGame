@@ -10,7 +10,7 @@ Regenerate (no Unity needed; any venv with numpy, scipy, soundfile, Pillow, e.g.
 `/home/user/h3venv`):
 
 ```
-<venv>/bin/python -I Tools/world/station/rail_audio.py      # 17 WAVs + sounds.json, about 5 s
+<venv>/bin/python -I Tools/world/station/rail_audio.py      # 20 WAVs + sounds.json, about 5 s
 <venv>/bin/python -I Tools/world/station/signs.py           # 36 PNGs + signs.json, about 3 s
 ```
 
@@ -51,6 +51,7 @@ Research files: [T] = `/mnt/project-files/travel/train/research_notes/tickets_an
 | `cabin_roll` (loop) | inside the car at cruising speed | stereo (correlation about 0.6) circular noise: pink under 650 Hz + 40-110 Hz body rumble + faint 1.2-3.5 kHz rail hiss; 6.5 Hz wheel-turn modulation (7 %), slow sway (10 %) | 8.000 s | -6.97 / -6.95 / -20.0 | wheel / rail roll heard in a commuter car (general knowledge, est.); the code scales volume / pitch by speed |
 | `cabin_motor` (loop) | traction motor / inverter whine | mono; harmonic stack on 220 Hz (220 / 440 / 660 / 880 / 1320 Hz) + 1.65 kHz carrier whine with +-220 Hz sidebands + 2.2 kHz, 1.5 Hz wobble, gear noise under 2.2 kHz; all tones on the 0.25 Hz loop grid | 4.000 s | -11.18 / -11.15 / -22.0 | VVVF inverter / motor sound of a modern EMU (est.). Pitch 1.0 = mid speed; the code pitches it with speed (about 0.3 at start to 1.6 at top speed) and fades it when coasting |
 | `joint_clack` | one wheel over a rail joint | low thump (72 / 140 Hz decaying sines) + 900 Hz ring + 1.5-5 kHz tick, low-passed 4.5 kHz (heard through the floor) | 0.350 s | -4.00 / -3.99 / -21.2 | "gatan-goton": the code plays it once per axle (two per bogie) at speed-dependent spacing (est.) |
+| `joint_clack_2`, `_3`, `_4` | other joints: narrow gap, wide gap, worn joint (double hit after 55 ms) | as `joint_clack` with other modes (66 / 126 / 640, 79 / 158 / 1180, 70 / 137 / 820 Hz) and ticks, same loudness within 1 LU | 0.350 / 0.350 / 0.405 s | -4.9 / -4.2 / -5.0 dBFS | FR-416: `RailJoints` picks clip, pitch 0.96-1.04 and +-1.5 dB per joint |
 | `brake_squeal` | brake squeal at the stop | 3.35 kHz tone (+ 2nd, 3rd harmonic) with slow random wobble (+-40 Hz) and a 60 Hz upward drift, random amplitude, 180-900 Hz grind; ends with a brake-release air hiss | 3.559 s | -6.00 / -5.93 / -18.3 | last metres before stopping at a platform (est.) |
 | `platform_hum` (loop) | covered platform at rest | mono; pink air noise 60 Hz-2.5 kHz with slow drift, distant rumble under 120 Hz, faint 100 / 200 / 300 / 400 Hz hum | 10.000 s | -8.37 / -8.36 / -22.0 | light / transformer hum at 2 x 50 Hz (eastern Japan runs on 50 Hz mains); roofed platforms with canopies and light fixtures [S §1 "Platforms"] |
 | `concourse_room` (loop) | indoor concourse room tone | stereo (correlation about 0.3) pink noise 45 Hz-1.1 kHz with slow HVAC drift (8 %), faint 100 / 200 Hz light hum | 12.000 s | -8.24 / -8.23 / -22.0 | the 2F bridge station building and free passage [S §1 "Building and free passage"] |

@@ -1439,8 +1439,9 @@ namespace Game.EditorTools
                 busGo = new GameObject("TransitBusTestSystem");
                 var bsys = busGo.AddComponent<IwBusSystem>();
                 bsys.timetable = tta; bsys.poles = poles.ToArray(); bsys.traffic = sys; bsys.autoSchedule = false;
+                var au = GameAssembler.WireTransitAudio(dirGo); CallHidden(au, "Awake");
+                bsys.idleLoop = au.busIdle;
                 bsys.Setup();
-                var au = dirGo.AddComponent<TransitAudio>();
                 dir = dirGo.AddComponent<BusDirector>();
                 dir.sound = au; dir.busTimetable = AssetDatabase.LoadAssetAtPath<TextAsset>(GameAssembler.BusTimetableJsonPath);
                 dir.EnsureInit();
@@ -1472,6 +1473,7 @@ namespace Game.EditorTools
                       && rig.it.restrictTo == b.Ride.Rig.transform && (b.Rig.bodyCollider == null || !b.Rig.bodyCollider.enabled) && dir.BoardPole == pA && said.Contains("boarded"),
                       "boarded " + boarded + ", seat " + (seat != null ? seat.id : "-"));
                 if (!dir.Seated) return;
+                BusCabin(bsys, au, false);
                 dir.Tick(Dt);
                 Check("bus ride: just on, at the boarding pole, the prompt is \"Tap card\" first, not \"Get off\" (R1 #13)", dir.PromptNow == BusDirector.PTap, dir.PromptNow ?? "none");
                 float leaveAt = b.PoleMinute(0) + 0.5f;
@@ -1484,6 +1486,7 @@ namespace Game.EditorTools
                 bsys.HoldDoors(b, false);
                 tw = StepBus(bsys, dir, () => b.AtPole == null && b.Ride.Speed > 2f, 60f, ref clock);
                 Check("bus ride: the doors released, it leaves (Departing: the ride counts as departed)", b.AtPole == null && dir.Departed && dir.Seated, "after " + tw.ToString("0.0") + " s, departed " + dir.Departed);
+                BusCabin(bsys, au, true);
                 SeatGates("bus ride", rig, () => dir.Tick(Dt), () => dir.Phase + (dir.Seated ? ", seated" : ", up") + (dir.Tapped ? ", tapped" : "") + (b.StopRequested ? ", stop asked for" : ""));      // FR S
                 rig.game.SetPhone(PhoneState.InHand); dir.Tick(Dt);                    // R2P-1: also with the phone in the hand, which the press puts away
                 bool pressOffered = dir.PromptNow == BusDirector.PPress && rig.it.RidePrompt == BusDirector.PPress;
@@ -1634,6 +1637,24 @@ namespace Game.EditorTools
             return dir.Phase == TaxiPhase.Approaching;
         }
 
+        /// <summary>FR-410 (R3A-1): boarding mutes the bus's own voices, so the cabin must play instead. The old code played nothing until the next stop. The street is
+        /// quieter in the cabin (FR-411), the doors and brakes of this bus are not.</summary>
+        static void BusCabin(IwBusSystem bsys, TransitAudio au, bool driving)
+        {
+            var outside = typeof(IwTownSoundscape).GetProperty("OutsideGain"); float was = IwTownSoundscape.OutsideGain;
+            try
+            {
+                outside.SetValue(null, 0.3f);
+                for (int i = 0; i < 40; i++) { bsys.StepForTests(Dt); au.Step(Dt); }                         // the outside idle takes 0.7 s to fade
+                var s = au.BusSources; float idle = s[0].volume, engine = s[1].volume, road = s[2].volume, vent = s[4].volume;
+                float own = 0f, fx = 1f; foreach (var a in bsys.GetComponentsInChildren<AudioSource>(true)) if (a.name.StartsWith("BusIdle")) own = Mathf.Max(own, a.volume); else if (a.name == "BusFx0") fx = a.volume;
+                string now = "idle " + idle.ToString("0.00") + ", engine " + engine.ToString("0.00") + " at pitch " + s[1].pitch.ToString("0.00") + ", road " + road.ToString("0.00") + ", air " + vent.ToString("0.00") + ", outside idle " + own.ToString("0.00") + ", doors " + fx.ToString("0.00");
+                if (driving) Check("bus ride: seated and moving: the engine at the back and the road are heard in the cabin", engine > 0.05f && road > 0.02f && vent > 0f && own == 0f && s[1].pitch >= TransitMath.BusSlow, now);
+                else Check("bus ride: seated at the pole: the engine idles in the cabin, not a second time outside; the doors of this bus are not behind its own wall", idle > 0.05f && engine == 0f && vent > 0f && own == 0f && fx == 1f && s[0].spatialBlend == 0f, now);
+            }
+            finally { outside.SetValue(null, was); }
+        }
+
         // ================================================================== sounds of the rides (11-10, 11-11, 11-15)
 
         static void TestSounds()
@@ -1646,12 +1667,19 @@ namespace Game.EditorTools
             {
                 var au = go.AddComponent<TransitAudio>();
                 Check("sound: taxi door 0 dB, relay -8 dB, fan -14 dB (11-10, FR-47); one-shots on Props", au.doorCloseDb == 0f && au.indicatorDb == -8f && au.acDb == -14f && au.group == "Props", au.doorCloseDb + " / " + au.indicatorDb + " / " + au.acDb);
+                // FR-410: the gearbox of the bus cabin: four shifts up to 13 m/s, four down, the engine between 0.5 and 1.3 x 1500 rpm, no hunting at a steady speed
+                int gear = 0, ups = 0, downs = 0, hunt = 0; float lo = 9f, hi = 0f, afterUp = 9f;
+                for (float v = 0f; v <= 13f; v += 0.02f) { int g0 = gear; float r = TransitMath.BusRev(v, ref gear); if (gear > g0) { ups++; afterUp = Mathf.Min(afterUp, r); } if (gear < g0) hunt++; lo = Mathf.Min(lo, r); hi = Mathf.Max(hi, r); }
+                for (float v = 13f; v >= 0f; v -= 0.02f) { int g0 = gear; float r = TransitMath.BusRev(v, ref gear); if (gear < g0) downs++; if (gear > g0) hunt++; hi = Mathf.Max(hi, r); }
+                Check("sound: the bus engine follows the speed through its gears", ups == TransitMath.BusGears - 1 && downs == ups && hunt == 0 && lo >= TransitMath.BusSlow && hi <= TransitMath.BusUp + 0.02f && afterUp > TransitMath.BusDown + 0.03f && gear == 0,
+                      ups + " up, " + downs + " down, " + hunt + " back, pitch " + lo.ToString("0.00") + " to " + hi.ToString("0.00") + ", after a shift up " + afterUp.ToString("0.00"));
                 var s = go.AddComponent<AudioSource>(); s.playOnAwake = false; s.loop = true; s.clip = AudioClip.Create("TransitSoundTest", 48000, 1, 48000, false);
                 // X-C1: at the levels the rides really play (not at 1): no loop starts or stops in one frame, and none hangs on
                 var bike = go.AddComponent<BikeAudio>(); var share = go.AddComponent<ShareAudio>(); var car = go.AddComponent<CarCabinAudio>();
                 string cut = ""; int longest = 0;
                 foreach (float db in new[] { bike.tyreDb, bike.chainDb, bike.freewheelDb, bike.windDb, bike.squealDb, bike.rubDb, bike.flapDb, bike.rattleDb, share.motorDb, share.tyreDb, share.windDb, share.brakeDb,
-                                             car.engineDb, car.roadDb, car.radioDb, car.motorDb, au.idleDb, au.driveDb, au.engineDb, au.acDb })
+                                             car.engineDb, car.roadDb, car.radioDb, car.motorDb, au.idleDb, au.driveDb, au.engineDb, au.acDb,
+                                             au.busIdleDb, au.busEngineDb, au.busRoadDb, au.busRattleDb, au.busVentDb })
                     foreach (int fps in new[] { 10, 30, 60, 144 })
                     {
                         float full = BikeAudio.Db(db), dt = 1f / fps, up = TransitAudio.Fade(0f, full, dt), v = TransitAudio.Fade(full, 0f, dt);

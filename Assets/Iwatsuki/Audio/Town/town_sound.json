@@ -1,7 +1,7 @@
 {
   "version": 1,
   "placeholder": false,
-  "note": "Phase T levels by the sound designer 2026-12-13, calibrated with Tools/town_audio/simulate.py against the lead's T-row targets (R_E = -31.1 LUFS); activity curves and times from the lead (RESEARCH R1, R2, R3). Clips: Tools/town_audio/process.py and synth.py (README there). Bed loops -23 LUFS-I, hotspot loops -23 LUFS-I, so base_db sets the mix. Crickets (FR-59): a steady night bed 19:30-04:30 at R_N + 3 (R_N = -39.6), own synthesis (Tools/audio_synth/game_foley.py). Schema: Assets/Iwatsuki/Editor/IwWorldBuilder.Town.cs header.",
+  "note": "Phase T levels by the sound designer 2026-12-13, calibrated with Tools/town_audio/simulate.py against the lead's T-row targets (R_E = -31.1 LUFS); activity curves and times from the lead (RESEARCH R1, R2, R3). Clips: Tools/town_audio/process.py and synth.py (README there). Bed loops -23 LUFS-I, hotspot loops -23 LUFS-I, so base_db sets the mix. Crickets (FR-59): a steady night bed 19:25-04:10 at R_N + 3 (R_N = -39.6), own synthesis (Tools/audio_synth/game_foley.py). Dusk (FR-412): curves are linear in dB, so a ramp to -80 is silent after its first quarter: every fade-out has a key near -24 before the -80, and the crickets start while the last cicadas still sing. Schema: Assets/Iwatsuki/Editor/IwWorldBuilder.Town.cs header.",
   "global": {
     "event_fade_out_seconds": 0.3,
     "jump_threshold_minutes": 2.0,
@@ -73,7 +73,11 @@
           -9
         ],
         [
-          "19:10",
+          "19:05",
+          -22
+        ],
+        [
+          "19:12",
           -80
         ]
       ]
@@ -159,6 +163,14 @@
           -3
         ],
         [
+          "18:15",
+          -6
+        ],
+        [
+          "18:32",
+          -24
+        ],
+        [
           "18:40",
           -80
         ]
@@ -200,6 +212,10 @@
           -80
         ],
         [
+          "18:13",
+          -24
+        ],
+        [
           "18:35",
           0
         ],
@@ -208,7 +224,15 @@
           0
         ],
         [
-          "19:20",
+          "19:15",
+          -8
+        ],
+        [
+          "19:21",
+          -24
+        ],
+        [
+          "19:25",
           -80
         ]
       ],
@@ -254,6 +278,14 @@
           -8
         ],
         [
+          "18:30",
+          -11
+        ],
+        [
+          "18:43",
+          -24
+        ],
+        [
           "18:50",
           -80
         ]
@@ -291,15 +323,23 @@
           -80
         ],
         [
-          "19:15",
+          "18:40",
           -80
         ],
         [
-          "19:30",
-          -12
+          "18:44",
+          -24
         ],
         [
-          "19:45",
+          "19:05",
+          -9
+        ],
+        [
+          "19:17",
+          -2.5
+        ],
+        [
+          "19:25",
           0
         ]
       ]
@@ -322,5 +362,60 @@
       "17:00"
     ],
     "db": -15.4
+  },
+  "hums": [
+    {
+      "id": "vending_hum",
+      "clip": "Assets/Iwatsuki/Audio/Town/town_vending_hum.wav",
+      "db": -6.8,
+      "min_distance": 1,
+      "max_distance": 14
+    },
+    {
+      "id": "ac_unit",
+      "clip": "Assets/Iwatsuki/Audio/Town/town_ac_unit.wav",
+      "db": -8,
+      "min_distance": 1,
+      "max_distance": 14
+    },
+    {
+      "id": "transformer_hum",
+      "clip": "Assets/Iwatsuki/Audio/Town/town_transformer_hum.wav",
+      "db": -10,
+      "min_distance": 4,
+      "max_distance": 18
+    }
+  ],
+  "hush": {
+    "enabled": false,
+    "species": "crickets",
+    "chance": 0.25,
+    "rest_seconds": 480,
+    "fade_out_seconds": 1.5,
+    "quiet_seconds": [
+      8,
+      20
+    ],
+    "fade_in_seconds": 6,
+    "places": [
+      {
+        "note": "behind the mound",
+        "x": 6,
+        "z": 94,
+        "radius": 14
+      },
+      {
+        "note": "lane east of the mound",
+        "x": 81.6,
+        "z": 85.3,
+        "radius": 12
+      },
+      {
+        "note": "way to the station",
+        "x": -50,
+        "z": -61,
+        "radius": 12
+      }
+    ]
   }
 }

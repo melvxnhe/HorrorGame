@@ -21,6 +21,8 @@ namespace Game
         [Tooltip("sounds.json ids, same order as clips.")] public string[] ids = new string[0];
         public AudioClip[] clips = new AudioClip[0];
         [Tooltip("Gain per id (linear), same order; empty = the table in code (DefaultGain).")] public float[] gains = new float[0];
+        [Tooltip("Insects of the station's plazas: the town's sound profile and its Bed2D source preset (StationRoom). Empty = none.")] public Iwatsuki.IwTownSoundProfile town;
+        public FtfAudioSourcePreset townBed;
         public int poolSize = 8;
         [Tooltip("Global trim of everything here (linear).")] public float master = 1f;
 
@@ -88,6 +90,12 @@ namespace Game
             s.outputAudioMixerGroup = Group(group);
             s.Play();
             return s;
+        }
+
+        /// <summary>One bogie over a rail joint (RailJoints). A scene without the clip of the variant plays the plain one.</summary>
+        public void PlayJoint(RailJoints.Hit h, Vector3 pos, float volume, float minDistance)
+        {
+            PlayAt(Clip(h.Id) != null ? h.Id : RailJoints.Ids[0], pos, RailGroup.Positional, volume * h.gain, minDistance, h.pitch);
         }
 
         /// <summary>A dedicated looping source under `parent` (not from the pool). Starts silent; the owner sets volume and position.

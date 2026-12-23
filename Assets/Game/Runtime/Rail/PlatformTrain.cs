@@ -229,7 +229,7 @@ namespace Game
             ApplyDoors();
 
             // joints: two clacks per car length at speed (one per bogie pair), at the nearest car
-            if (v > 2f) { clackT -= dt * v; if (clackT <= 0f) { clackT += RailLayout.CarLength * 0.5f; TrainSound("joint_clack", Mathf.Clamp01(v / 15f) * 0.6f); } }
+            if (v > 2f) { clackT -= dt * v; if (clackT <= 0f) { clackT += RailLayout.CarLength * 0.5f; JointSound(Mathf.Clamp01(v / 15f) * 0.6f); } }
             Loops(v, a, jump ? float.MaxValue : dt);
             prevTe = te; wasJump = false;
         }
@@ -397,6 +397,8 @@ namespace Game
             float x = Mathf.Clamp(l.x, xc - half, xc + half);
             return new Vector3(x, RailLayout.RailTopY + 1.2f, St != null ? St.TrackZ(track) : RailLayout.TrackZ(track));
         }
+        readonly RailJoints joints = new RailJoints(417);
+        void JointSound(float vol) { var h = joints.Next(); var s = RailSounds.I; if (s != null) s.PlayJoint(h, NearestOnTrain(), vol, 5f); }      // each clack another bogie: no gaps
         void TrainSound(string id, float vol) { var s = RailSounds.I; if (s != null) s.PlayAt(id, NearestOnTrain(), RailGroup.Positional, vol, 5f); }
         void DoorSound(string id)
         {

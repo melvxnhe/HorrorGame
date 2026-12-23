@@ -174,6 +174,21 @@ namespace Game.EditorTools
             var again = SaveSystem.Migrate(JsonUtility.FromJson<SaveData>(JsonUtility.ToJson(lifted)));
             int cards = 0; foreach (var p in again.pockets) if (p == IcCard.ItemId) cards++;
             Check("migrating twice keeps one card", cards == 1, cards);
+
+            // R3A-8 / FR-417: the night drone once per game night, on whatever way the player comes into it
+            var n = new SaveData { clockMinutes = 19 * 60 + 21, savedUtc = "n1" }; string way = "";
+            Action<string, float> go = (key, clock) => { n.clockMinutes = clock; way += SceneAmbience.TakeDrone(n, key) ? "1" : "0"; };
+            go("train_night", 19 * 60 + 21); go("st_higashi_iwatsuki_night", 19 * 60 + 25); go("night", 20 * 60); go("night", 26 * 60); go("evening", 42 * 60); go("night", 44 * 60); go("st_iwatsuki_night", 45 * 60);
+            Check("night drone: not in the carriage, at the first station or town scene of the night, not again after midnight, the next night again", way == "0100010", way);
+            var loaded = JsonUtility.FromJson<SaveData>(JsonUtility.ToJson(n)); bool cont = SceneAmbience.TakeDrone(loaded, "night");
+            Func<string, string, SaveData> file = (scene, utc) => SaveSystem.Migrate(JsonUtility.FromJson<SaveData>("{\"saveVersion\":1,\"savedUtc\":\"" + utc + "\",\"scene\":\"" + scene + "\",\"clockMinutes\":1290}"));
+            bool oldNight = SceneAmbience.TakeDrone(file("night", "o1"), "night"), first = SceneAmbience.TakeDrone(file("evening", "o2"), "night"), sameFile = SceneAmbience.TakeDrone(file("evening", "o2"), "night");
+            Check("night drone: not on Continue or after death, not for an old save of the night town, once for a save made at dusk", !cont && !oldNight && first && !sameFile, cont + "/" + oldNight + "/" + first + "/" + sameFile);
+            var night = AssetDatabase.LoadAssetAtPath<FtfAmbienceProfile>(FtfAudio.EditorTools.FtfAudioPresetBuilder.NightProfilePath);
+            var heard = SceneAmbience.ProfileFor(night, "night", true); var quiet = SceneAmbience.ProfileFor(night, "night", false); var car = SceneAmbience.ProfileFor(night, "train_night", false);
+            Check("night drone: the scene's own profile the first time, then one without it whose bed starts at once; the carriage 10 dB lower", heard == night && night.drone != null && quiet != night && quiet.drone == null && quiet.bedStartDelay == 0f
+                  && quiet.bed == night.bed && quiet.bedLoudDb == night.bedLoudDb && car.drone == null && Mathf.Approximately(car.bedLoudDb, night.bedLoudDb - 10f), quiet.name + ", " + car.name);
+            UnityEngine.Object.DestroyImmediate(quiet); UnityEngine.Object.DestroyImmediate(car);
         }
 
         static void Scenes()
@@ -771,6 +786,17 @@ namespace Game.EditorTools
                 foreach (var b in StationRoom.HallBoxes(st)) { gate |= b.Contains(atGate); foreach (var h in StationRoom.HumPoints(st)) platform |= b.Contains(h) || b.Contains(h + Vector3.down * 1.4f); }
                 Check("hall tone " + st + ": in the hall, not on the platforms", gate && !platform, StationRoom.HallBoxes(st).Length + " boxes, " + StationRoom.HumPoints(st).Length + " hum points");
             }
+            // R3A-7 / FR-416: no two joints alike, the same line in every run
+            var one1 = new RailJoints(416); var two2 = new RailJoints(416); var seen = new int[RailJoints.Ids.Length]; int prev = -1, again = 0, welded = 0; bool same = true; float lowP = 2f, highP = 0f, lowG = 2f, highG = 0f;
+            for (int i = 0; i < 960; i++)
+            {
+                var h = one1.Next(); var k = two2.Next(); same &= h.variant == k.variant && h.pitch == k.pitch && h.gain == k.gain && h.welded == k.welded;
+                seen[h.variant]++; if (h.variant == prev) again++; prev = h.variant; if (h.welded) welded++;
+                lowP = Mathf.Min(lowP, h.pitch); highP = Mathf.Max(highP, h.pitch); lowG = Mathf.Min(lowG, h.gain); highG = Mathf.Max(highG, h.gain);
+            }
+            Check("rail joints: four clips, never one twice running, the worn one rarely, the same line in every run", same && again == 0 && Mathf.Min(seen[0], Mathf.Min(seen[1], seen[2])) > 200 && seen[3] > 40 && seen[3] < 120, string.Join("/", seen) + ", " + again + " repeats");
+            Check("rail joints: pitch 0.96-1.04, level +-1.5 dB, one in fifteen welded", lowP >= 0.96f && highP <= 1.04f && highP - lowP > 0.07f && lowG >= 0.841f && highG <= 1.189f && highG - lowG > 0.3f && welded > 30 && welded < 100, lowP + ".." + highP + ", x" + lowG + ".." + highG + ", " + welded + " of 960");
+            StationInsects();
             // 11-6: the two cabin loops are beds around the player
             var go = new GameObject("rail_test_cabin");
             var set = typeof(RailSounds).GetProperty("I").GetSetMethod(true); var was = RailSounds.I;
@@ -792,6 +818,30 @@ namespace Game.EditorTools
                 Check("platform train: motor fades in and out", one > 0f && one <= 0.0301f && full > 0.55f, one.ToString("0.000") + " after 20 ms, " + full.ToString("0.00") + " after a jump");
             }
             finally { set.Invoke(null, new object[] { was }); UnityEngine.Object.DestroyImmediate(go); }
+        }
+
+        /// <summary>R3A-6 / FR-415: a station has the insects of the hour from the town's own profile, fainter on the platforms, without the town's
+        /// bell, chime and machines; and what the assembler wires is enough for it.</summary>
+        static void StationInsects()
+        {
+            const System.Reflection.BindingFlags own = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+            float plaza = StationRoom.InsectDb(RailLayout.SpawnFromTown + Vector3.up * 1.6f, false), platform = StationRoom.InsectDb(new Vector3(0f, RailLayout.PlatformTopY + 1.6f, 0f), false), hall = StationRoom.InsectDb(new Vector3(0f, RailLayout.ConcourseY + 1.6f, 0f), true);
+            Check("station insects: full on the plaza, 8 dB lower on the platform", plaza == 0f && platform == StationRoom.PlatformDb && hall == 0f, plaza + " / " + platform + " / " + hall + " dB");
+            var go = new GameObject("rail_test_insects"); var cur = typeof(Iwatsuki.IwTownSoundscape).GetProperty("Current").GetSetMethod(true); var was = Iwatsuki.IwTownSoundscape.Current;
+            try
+            {
+                cur.Invoke(null, new object[] { null });
+                RailWiring.Sounds(go.transform); var snd = go.GetComponentInChildren<RailSounds>(true); int clips = 0; foreach (var id in RailJoints.Ids) if (snd.Clip(id) != null) clips++;
+                Check("station sounds as the assembler wires them: insects' profile and preset, all rail joints", snd.town != null && snd.townBed != null && clips == RailJoints.Ids.Length, clips + " joints");
+                var room = go.AddComponent<StationRoom>(); var make = typeof(StationRoom).GetMethod("Town", own);
+                var t = make.Invoke(room, new object[] { snd }) as Iwatsuki.IwTownSoundscape;
+                if (t != null) typeof(Iwatsuki.IwTownSoundscape).GetMethod("Awake", own).Invoke(t, null);
+                int beds = 0, others = 0; foreach (var s in go.GetComponentsInChildren<AudioSource>(true)) if (s.transform.parent != null && t != null && s.transform.parent == t.transform) { if (s.name.StartsWith("Bed_") && s.loop && s.clip != null) beds++; else if (s.name != "Chime") others++; }
+                Check("station insects: the beds of the town, no bell, no machines", t != null && t.isActiveAndEnabled && t.profile == snd.town && beds >= 5 && others == 0 && t.Hums == null && t.bellAnchor == null && !t.townPlaces, beds + " beds, " + others + " others");
+                cur.Invoke(null, new object[] { t });
+                Check("station insects: one layer only", make.Invoke(room, new object[] { snd }) == null, "ok");
+            }
+            finally { cur.Invoke(null, new object[] { was }); UnityEngine.Object.DestroyImmediate(go); }
         }
 
         // ---- FR S

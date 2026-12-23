@@ -3,6 +3,7 @@
 // the next scene should put the player at, and hand it to GameSession.LoadAndApply (single-scene load under a fade, 0.6 s out / 1 s in).
 // The new scene's SaveSystem applies it in Start; RailSpawn then moves the player (SaveSystem.Restored). The game clock, the phone,
 // pockets, flags and the card travel with the save. DECISIONS R-9: a plain scene load replaces the plan's 0.3-0.5 s dip.
+// What the new scene's ambience may play (night drone, carriage bed): SceneAmbience.
 // Which time of day the next scene shows follows the game clock (FR-2, GameScenes.TimeForClock): every caller asks TimeIn().
 using UnityEngine;
 
@@ -36,9 +37,8 @@ namespace Game
             var r = GameRoot.I;
             if (r != null && r.Mode == GameMode.Playing) r.SetMode(GameMode.Scripted);      // no input under the fade; ApplyInPlace returns to Playing
             Debug.Log("RailTravel: " + (r != null ? r.sceneKey : "?") + " -> " + sceneKey + " at '" + spawnId + "'");
-            arrivingPath = GameScenes.PathOf(sceneKey);
             SaveSystem.CarryForTravel(saveThere);
-            GameSession.Instance.LoadAndApply(arrivingPath, d);
+            GameSession.Instance.LoadAndApply(GameScenes.PathOf(sceneKey), d);
             return true;
         }
 
@@ -54,36 +54,5 @@ namespace Game
         public static string TimeIn(float minutes = 0f) { return GameScenes.TimeForClock(GameState.Data.clockMinutes + minutes); }
         /// <summary>Time of day of the scene the player is in now; the clock may be past it (use TimeIn for a load).</summary>
         public static string CurrentTime { get { var r = GameRoot.I; return GameScenes.TimeOf(r != null ? r.sceneKey : "evening"); } }
-
-        // ------------------------------------------------------------------ ambience after a travel load (review R1 code #9)
-        // S§4.2: the night opening drone plays once, at the start of the game, and the bed starts 5.5 s later. A ride loads three scenes,
-        // and each scene's FtfAmbienceController would play the drone again. After a RailTravel load the controller gets a copy of its
-        // profile without the drone and with the bed starting at once (its 3 s fade-in stays); in the carriage the outdoor bed is 10 dB
-        // lower (closed windows, DECISIONS R-21). Runs on sceneLoaded: after Awake / OnEnable, before the controller's Start.
-        static string arrivingPath;
-        public const float CarriageBedOffsetDb = -10f;
-
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
-        static void Hook() { UnityEngine.SceneManagement.SceneManager.sceneLoaded += OnSceneLoaded; }
-
-        static void OnSceneLoaded(UnityEngine.SceneManagement.Scene scene, UnityEngine.SceneManagement.LoadSceneMode mode)
-        {
-            if (string.IsNullOrEmpty(arrivingPath)) return;
-            bool mine = scene.path == arrivingPath;
-            arrivingPath = null;                                              // one load only, whatever it was (review R2 #4)
-            if (!mine) return;
-            bool carriage = GameScenes.IsTrain(GameScenes.KeyOf(scene.path));
-            foreach (var root in scene.GetRootGameObjects())
-                foreach (var c in root.GetComponentsInChildren<FtfAmbienceController>(true))
-                {
-                    if (c == null || c.profile == null) continue;
-                    var p = Object.Instantiate(c.profile);
-                    p.name = c.profile.name + " (after travel)";
-                    p.drone = null;
-                    p.bedStartDelay = 0f;
-                    if (carriage) p.bedLoudDb += CarriageBedOffsetDb;
-                    c.profile = p;
-                }
-        }
     }
 }

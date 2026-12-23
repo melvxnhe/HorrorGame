@@ -580,6 +580,7 @@ namespace Iwatsuki
                         float q = dd.sqrMagnitude;
                         if (q < rbd) { rbd = q; rbest = i; }
                     }
+                IwTownSoundscape.StreetBusy = rbest >= 0 || IwTrainSystem.TrainNear;
                 if (rbest != roadVeh && (roadVeh < 0 || roadGainNow < 0.02f || rbest < 0))
                 {
                     if (rbest >= 0 && roadVeh != rbest)

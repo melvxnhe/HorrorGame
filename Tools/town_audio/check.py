@@ -30,6 +30,9 @@ EXPECT = {  # name part -> (channels, min s, max s)
     "_Bed": (2, 30.0, 60.0),
     "_Hotspot": (1, 20.0, 40.0),
     "town_crickets_night": (2, 30.0, 60.0),   # the night bed (FR-59), made by Tools/audio_synth/game_foley.py
+    "town_vending_hum": (1, 40.0, 90.0),      # the street machines (FR-413), same script
+    "town_ac_unit": (1, 20.0, 60.0),
+    "town_transformer_hum": (1, 15.0, 60.0),
     "Town_Bell": (1, 60.0, 240.0),
     "Town_Chime": (2, 20.0, 60.0),
 }
@@ -66,7 +69,7 @@ def main():
         tp = tl.tp_db(x)
         out("PASS" if tp <= TP_MAX else "FAIL", name, "true_peak_dbtp", "%.2f" % tp, "<= %.1f" % TP_MAX)
         out("INFO", name, "lufs_i", "%.2f" % tl.lufs_i(x))
-        if key in ("_Bed", "_Hotspot", "town_crickets_night"):
+        if key in ("_Bed", "_Hotspot") or key and key.startswith("town_"):
             out("INFO", name, "st_p50 / lra", "%.2f / %.1f LU" % (tl.st_median(x), am.loudness_range(x, FS)))
             s = am.loop_seam(x, FS)
             ks = np.linspace(0.05, 0.95, 40) * len(x)

@@ -506,6 +506,32 @@ def s_joint_clack():
            "axle (two per bogie) at the speed-dependent spacing", peak_db=-4.0)
 
 
+def joint_variant(sid, modes, note, click_band, click_amp, click_dec, peak_db, again=None):
+    """Another rail joint (FR-416): same wheel and floor, another gap and another rail end. again = (seconds, level) of a second, softer hit."""
+    rng = rng_for(sid)
+    x = impact(0.35, modes, rng, click_band=click_band, click_amp=click_amp, click_dec=click_dec)
+    if again:
+        x = place(np.concatenate([x, np.zeros(int(again[0] * FS))]), again[1] * x, again[0])
+    x = filt(sos_lp(4500, 2), x)
+    finish(sid, trim_tail(x), False, note, peak_db=peak_db)
+
+
+def s_joint_clack_2():
+    joint_variant("joint_clack_2", [(66, 1.0, 0.07), (126, 0.6, 0.04), (640, 0.10, 0.03)],
+                  "rail joint, narrow gap: lower and duller than joint_clack", (1100, 3400), 0.24, 0.009, -4.9)
+
+
+def s_joint_clack_3():
+    joint_variant("joint_clack_3", [(79, 1.0, 0.045), (158, 0.5, 0.03), (1180, 0.10, 0.02)],
+                  "rail joint, wide gap: harder and shorter than joint_clack", (1900, 6000), 0.45, 0.006, -4.2)
+
+
+def s_joint_clack_4():
+    joint_variant("joint_clack_4", [(70, 1.0, 0.05), (137, 0.55, 0.035), (820, 0.09, 0.025)],
+                  "worn rail joint: the wheel drops in and hits the next rail end 55 ms later (played now and then)",
+                  (1400, 4600), 0.32, 0.007, -5.0, again=(0.055, 0.6))
+
+
 def s_brake_squeal():
     rng = rng_for("brake_squeal")
     dur = 2.6
@@ -612,6 +638,7 @@ SOUNDS = [
     ("door_close", s_door_close), ("cabin_roll", s_cabin_roll), ("cabin_motor", s_cabin_motor),
     ("joint_clack", s_joint_clack), ("brake_squeal", s_brake_squeal), ("platform_hum", s_platform_hum),
     ("concourse_room", s_concourse_room),
+    ("joint_clack_2", s_joint_clack_2), ("joint_clack_3", s_joint_clack_3), ("joint_clack_4", s_joint_clack_4),
 ]
 
 OUT = DEFAULT_OUT

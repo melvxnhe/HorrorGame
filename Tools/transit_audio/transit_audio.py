@@ -56,6 +56,11 @@ lead's first calibration, not measurements:
  Bus_Coins            shot     1.6 s  1   4101  peak -4 dBFS   R_E+6 at the fare box        three coins drop and bounce, sorter whirr
  Bus_Indicator        loop     0.9 s  1   4201  peak -6 dBFS   R_E+2 inside; R_E-4 at 5 m   relay, slower and lower than the taxi's:
                       (period)                                                              tick 0.002 s, tock 0.452 s
+ Bus_Cabin_Engine     loop     8.0 s  1   4301  -22 LUFS-I     R_E+3 driving (pitched by    the diesel at the back at 1500 rpm as the
+                                                               the gears, x 0.5 to 1.3)     seats hear it: dull, body boom, gear whine
+ Bus_Cabin_Road       loop    10.0 s  2   4401  -22 LUFS-I     R_E+1 at 12 m/s              tyres and floor, two bridge joints
+ Bus_Cabin_Rattle     loop     9.0 s  2   4501  -26 LUFS-I     R_E-3 at 12 m/s              grab handles, seat frames, a window pane
+ Bus_Cabin_Vent       loop    10.0 s  2   4601  -26 LUFS-I     R_E-5, always                ceiling air conditioner: two blowers, ducts
 
 Run:    /home/user/ftf_audio_work/venv/bin/python -I Tools/transit_audio/transit_audio.py
 Check:  /home/user/ftf_audio_work/venv/bin/python -I Tools/transit_audio/check.py   (measure table, hygiene check, spectrograms)
@@ -766,6 +771,68 @@ def bus_indicator(seed=4201):
     return relay(0.9, 0.002, 0.452, (1.0, 1.75, 2.75), (1.0, 2.0), 1200.0, 800.0, 250.0, seed, 0.009, 0.007, 0.75)
 
 
+def bus_cabin_engine(seconds=8.0, seed=4301):
+    """The rear engine through its cover and the floor (the player sits in the middle of the bus): little knock, no turbo hiss, the
+    whole number of firings of bus_drive (50 Hz = 1500 rpm), so the runtime's pitch is the engine speed over 1500 rpm."""
+    n = int(seconds * FS)
+    eng = engine(n, seed, DIESEL_MODES, DIESEL_PATTERN, rate=50.0, knock=0.2, knock_band=(700.0, 2200.0), knock_decay=0.006,
+                 mech=0.3, mech_band=(250.0, 1400.0))
+    boom = 0.55 * c_fm(n, 50.0, 0.003, seed + 1, 0.4, ((1, 1.0), (2, 0.6))) * (1.0 + 0.2 * cwander(n, seed + 2, 0.7))      # panels of the body
+    gear = 0.05 * c_fm(n, 610.0, 0.006, seed + 3, 0.5, ((1, 1.0), (2, 0.4)))
+    x = (sat(eng, 2.0) * 2.0 + boom) * (1.0 + 0.05 * cwander(n, seed + 4, 0.5)) + gear
+    return cfilt(cabin_loop(sat(x, 1.4), seed + 5, 0.25), 30.0, 1800.0, 2)
+
+
+def bus_cabin_road(seconds=10.0, seed=4401):
+    """Tyres and floor of a light bus body (stereo): deeper and rougher than the taxi, two joints of a bridge deck."""
+    n = int(seconds * FS)
+    breathe = 1.0 + 0.12 * lfo(n, 1, 0.9) + 0.08 * cwander(n, seed + 9, 0.5)
+    rumble = cnoise(n, seed, 24.0, 210.0, 2) * breathe
+    joints = np.zeros(n)
+    for j, at in enumerate((3.1, 8.2)):               # front axle, rear axle 0.35 s later (4 m wheelbase at 11 m/s)
+        for dt, g in ((0.0, 0.8), (0.35, 1.0)):
+            joints += place_wrap(g * thump(41.0, 0.5, 0.09, seed + 50 + j), (at + dt) * FS, n)
+    joints = 1.3 * joints / (np.max(np.abs(joints)) + 1e-9)
+    chans = []
+    for c in range(2):
+        roar = 0.55 * (0.6 * cnoise(n, seed + 1, 200.0, 1100.0) + 0.8 * cnoise(n, seed + 20 + c, 200.0, 1100.0))
+        hiss = 0.08 * cnoise(n, seed + 30 + c, 1500.0, 5000.0) * (1.0 + 0.2 * cwander(n, seed + 40 + c, 0.8))
+        chans.append(cabin_loop(rumble + roar * breathe + hiss + joints, seed + 60 + c, 0.22))
+    return np.stack(chans, axis=1)
+
+
+def bus_cabin_rattle(seconds=9.0, seed=4501):
+    """What is loose inside: panels and seat frames left and right, the straps' plastic handles knocking, one window pane buzzing in
+    gusts (stereo, sparse and uneven, so the loop does not read as a rhythm)."""
+    n = int(seconds * FS)
+    gust = np.clip(0.55 + 0.45 * cwander(n, seed + 9, 0.6), 0.0, 1.0)
+    chans = []
+    for c in range(2):
+        loose = unit(panel_rattle(n, seed + 1000 * (c + 1), 8.0))
+        straps = np.zeros(n)
+        rng = R(seed + 20 + c)
+        for k in range(7):
+            straps += place_wrap(rng.uniform(0.4, 1.0) * fade(clank(rng.uniform(700.0, 1100.0), 0.07, seed + 200 + 20 * c + k, decay=0.012,
+                                 partials=(1.0, 1.9, 2.7), click=0.15), 0.0003, 0.02), rng.uniform(0.0, n), n)
+        pane = cnoise(n, seed + 30 + c, 1900.0, 2700.0, 4) * (0.5 + 0.5 * ctone(n, 27.0)) ** 5 * gust ** 3
+        chans.append(cabin_loop(loose * (0.4 + 0.6 * gust) + 0.8 * unit(straps) + 0.25 * pane, seed + 60 + c, 0.25))
+    y = cfilt(np.stack(chans, axis=1), 120.0, 6000.0, 2)
+    return np.tanh(y / (2.5 * rms(y)))                # a rattle, not single cracks
+
+
+def bus_cabin_vent(seconds=10.0, seed=4601):
+    """The air conditioner in the ceiling: two blowers a little apart (left, right), air out of the long ducts."""
+    n = int(seconds * FS)
+    common = cnoise(n, seed, 110.0, 3200.0)
+    breathe = 1.0 + 0.04 * lfo(n, 1, 0.4) + 0.05 * cwander(n, seed + 9, 0.4)
+    chans = []
+    for c in range(2):
+        own = cnoise(n, seed + 10 + c, 110.0, 3200.0)
+        blower = 0.10 * c_fm(n, 196.0 + 4.5 * c, 0.003, seed + 2 + c, 0.3, ((1, 1.0), (2, 0.5), (3, 0.15)))
+        chans.append(cabin_loop((0.6 * common + 0.75 * own) * breathe + blower, seed + 30 + c, 0.2))
+    return np.stack(chans, axis=1)
+
+
 # ------------------------------------------------------------------------------------------------------------------------------
 # levelling and writing
 # ------------------------------------------------------------------------------------------------------------------------------
@@ -807,6 +874,10 @@ CLIPS = [
     ("Bus_IC_Beep", bus_ic_beep, "shot", "peak", PEAK_TONE),
     ("Bus_Coins", bus_coins, "shot", "peak", PEAK_HIT),
     ("Bus_Indicator", bus_indicator, "loop", "peak", PEAK_TONE),
+    ("Bus_Cabin_Engine", bus_cabin_engine, "loop", "lufs", LOOP),
+    ("Bus_Cabin_Road", bus_cabin_road, "loop", "lufs", LOOP),
+    ("Bus_Cabin_Rattle", bus_cabin_rattle, "loop", "lufs", -26.0),
+    ("Bus_Cabin_Vent", bus_cabin_vent, "loop", "lufs", -26.0),
 ]
 
 

@@ -210,6 +210,7 @@ namespace Game
         {
             if (bus != null && bus.Ride != null) bus.Ride.Ended -= onRideEnded;
             if (bus != null && bus.Rig != null) bus.Rig.SetBodySolid(true);
+            if (bus != null && sound != null) sound.StopBus();
             bus = null; seat = null; boardPole = null; tapped = false; departed = false; mustGetOff = false;
             phase = BusPhase.Idle; busy = false;
             var root = GameRoot.I; if (root != null) root.CarTransition = false;
@@ -282,6 +283,7 @@ namespace Game
             bus = b; seat = s; boardPole = b.AtPole; tapped = false; departed = false; mustGetOff = false;
             phase = BusPhase.Seated;
             b.Ride.Ended += onRideEnded;
+            if (sound != null) sound.BeginBus(b.Ride);
             Say("boarded");
             return true;
         }

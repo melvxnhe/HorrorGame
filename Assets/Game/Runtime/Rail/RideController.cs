@@ -41,6 +41,7 @@ namespace Game
         bool busy, dropped;                         // dropped: a menu load took over; the routines are stopped, the player still sits in the car
         AudioSource roll, motor;
         float clackDist, secondClackIn = -1f;
+        readonly RailJoints joints = new RailJoints(416); RailJoints.Hit joint;
         Image card;                                 // the black behind a card's text (RideBack)
         SaveSystem hookedSave;
         GameRoot hookedRoot;
@@ -475,12 +476,13 @@ namespace Game
             clackDist += v * Time.deltaTime;
             if (clackDist >= 25f && RailSounds.I != null && car != null)       // a rail joint every 25 m: two bogie hits
             {
-                clackDist -= 25f;
-                RailSounds.I.PlayAt("joint_clack", car.TransformPoint(new Vector3(-6.5f * Mathf.Sign(v + 0.01f), 0.4f, 0f)), RailGroup.Positional, 0.8f, 4f);
+                clackDist -= 25f; joint = joints.Next();
+                Bogie(-6.5f * Mathf.Sign(v + 0.01f), 0.8f);
                 secondClackIn = 2.1f / Mathf.Max(1f, v);                       // the other bogie (no coroutine per joint: R1 code #16)
             }
             if (secondClackIn >= 0f && (secondClackIn -= Time.deltaTime) < 0f && RailSounds.I != null && car != null)
-                RailSounds.I.PlayAt("joint_clack", car.TransformPoint(new Vector3(6.5f, 0.4f, 0f)), RailGroup.Positional, 0.7f, 4f);
+                Bogie(6.5f, 0.7f);
         }
+        void Bogie(float x, float level) { if (!joint.welded) RailSounds.I.PlayJoint(joint, car.TransformPoint(new Vector3(x, 0.4f, 0f)), level, 4f); }
     }
 }

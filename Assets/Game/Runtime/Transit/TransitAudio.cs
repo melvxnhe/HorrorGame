@@ -4,9 +4,11 @@
 //   taxi cabin  while the player sits in a taxi its outside voices are muted (IwRide.CabinListener), so the cabin plays its own: the hybrid
 //               idle and the drive whine crossfaded by speed, the engine loop when the petrol engine joins (above about 8 m/s or under
 //               load), the AC fan; the indicator relay on every blink edge of the taxi's indicators;
+//   bus cabin   the same for the bus: engine at the back (pitched by a small gearbox, TransitMath.BusRev), tyres and floor, loose panels, the
+//               ceiling air conditioner; standing, the outside idle clip as a cabin bed (FR-410);
 //   one-shots   door motor and door close, meter start / meter step beep / pay beep, belt click (taxi); IC reader beep, fare-box coins,
 //               stop chime (bus), each from a 3D source moved to the part.
-// The bus's own loops, brakes, kneel, doors and door chime are played by IwBusSystem on the bus (Iwatsuki side). One-shots on Foley > Props,
+// The bus's outside loops, brakes, kneel, doors and door chime are played by IwBusSystem on the bus (Iwatsuki side). One-shots on Foley > Props,
 // loops on Ambience > Positional, which the PreScare and Death snapshots silence (S§2.1, S§2.2; FR-49). Sources are made once in Awake, no
 // allocation per frame; loops start and stop over about 0.1 s (Run). Levels are dB on the clips, first values from arithmetic (cabin bed
 // about R_E - 4 LU like the car cabin, CR-8; door, relay and fan raised to be heard next to it, FR-47), calibrated by the transit render.
@@ -30,22 +32,28 @@ namespace Game
         public AudioClip taxiIdle, taxiDrive, taxiEngine, taxiAc, taxiIndicator;
         public AudioClip taxiDoorMotor, taxiDoorClose, taxiMeterStart, taxiMeterBeep, taxiPayBeep, taxiBelt;
         public AudioClip busIcBeep, busCoins, busStopChime;
+        public AudioClip busIdle, busEngine, busRoad, busRattle, busVent;
 
         [Header("Levels (dB on the clip; first values, render-calibrated later)")]
         public float idleDb = -10f, driveDb = -10f, engineDb = -12f, acDb = -14f, indicatorDb = -8f;
         public float doorMotorDb = -8f, doorCloseDb = 0f, meterDb = -14f, payDb = -12f, beltDb = -10f, icDb = -10f, coinsDb = -8f, chimeDb = -10f;
         [Header("Taxi cabin (m/s of the taxi)")]
         public float driveFrom = 0.5f, driveFull = 6f, engineFrom = 8f, engineFull = 12f;
+        [Header("Bus cabin (dB on the clip; together about R_E + 2 standing, R_E + 6 at town speed)")]
+        public float busIdleDb = -11f, busEngineDb = -7f, busRoadDb = -8f, busRattleDb = -10f, busVentDb = -10f;
 
         public static readonly string[] ClipNames =
         {
             "Taxi_Idle_Loop", "Taxi_Drive_Loop", "Taxi_Engine_Loop", "Taxi_AC_Loop", "Taxi_Indicator",
             "Taxi_Door_Motor", "Taxi_Door_Close", "Taxi_Meter_Start", "Taxi_Meter_Beep", "Taxi_Pay_Beep", "Taxi_Belt_Click",
             "Bus_IC_Beep", "Bus_Coins", "Bus_Stop_Chime",
+            "Bus_Idle_Loop", "Bus_Cabin_Engine", "Bus_Cabin_Road", "Bus_Cabin_Rattle", "Bus_Cabin_Vent",
         };
 
         AudioSource sIdle, sDrive, sEngine, sAc, sShot, sTick;
-        IwRide ride;
+        AudioSource bIdle, bEngine, bRoad, bRattle, bVent;
+        IwRide ride, busRide;
+        int busGear, busShifts; float busPitch, busShift, busLoad;
         int lastInd;
         float smoothA;
 
@@ -54,12 +62,14 @@ namespace Game
             taxiIdle = load(ClipNames[0]); taxiDrive = load(ClipNames[1]); taxiEngine = load(ClipNames[2]); taxiAc = load(ClipNames[3]); taxiIndicator = load(ClipNames[4]);
             taxiDoorMotor = load(ClipNames[5]); taxiDoorClose = load(ClipNames[6]); taxiMeterStart = load(ClipNames[7]); taxiMeterBeep = load(ClipNames[8]);
             taxiPayBeep = load(ClipNames[9]); taxiBelt = load(ClipNames[10]); busIcBeep = load(ClipNames[11]); busCoins = load(ClipNames[12]); busStopChime = load(ClipNames[13]);
+            busIdle = load(ClipNames[14]); busEngine = load(ClipNames[15]); busRoad = load(ClipNames[16]); busRattle = load(ClipNames[17]); busVent = load(ClipNames[18]);
         }
 
         public int Missing()
         {
             int n = 0;
-            foreach (var c in new[] { taxiIdle, taxiDrive, taxiEngine, taxiAc, taxiIndicator, taxiDoorMotor, taxiDoorClose, taxiMeterStart, taxiMeterBeep, taxiPayBeep, taxiBelt, busIcBeep, busCoins, busStopChime })
+            foreach (var c in new[] { taxiIdle, taxiDrive, taxiEngine, taxiAc, taxiIndicator, taxiDoorMotor, taxiDoorClose, taxiMeterStart, taxiMeterBeep, taxiPayBeep, taxiBelt, busIcBeep, busCoins, busStopChime,
+                                     busIdle, busEngine, busRoad, busRattle, busVent })
                 if (c == null) n++;
             return n;
         }
@@ -71,6 +81,8 @@ namespace Game
             var root = FtfAudioRoot.Current;
             var g = root != null ? root.Group(group) : null; var lg = root != null ? root.Group(LoopGroup) : null;
             sIdle = Loop("TaxiIdle", taxiIdle, lg); sDrive = Loop("TaxiDrive", taxiDrive, lg); sEngine = Loop("TaxiEngine", taxiEngine, lg); sAc = Loop("TaxiAc", taxiAc, lg);
+            bIdle = Loop("BusIdle", busIdle, lg); bEngine = Loop("BusEngine", busEngine, lg); bRoad = Loop("BusRoad", busRoad, lg);
+            bRattle = Loop("BusRattle", busRattle, lg); bVent = Loop("BusVent", busVent, lg);
             sShot = Make("OneShot", g, 1f); sShot.loop = false;
             sTick = Make("Tick", g, 0f); sTick.loop = false;
         }
@@ -127,7 +139,13 @@ namespace Game
         /// <summary>Out of the taxi: every loop fades out (Update).</summary>
         public void StopTaxi() { ride = null; }
 
-        public bool CabinPlaying { get { return ride != null; } }
+        /// <summary>The player sat down in bus ride r: its cabin beds follow it.</summary>
+        public void BeginBus(IwRide r) { busRide = r; busGear = 0; busPitch = TransitMath.BusSlow; busShift = 0f; busLoad = 0f; }
+
+        /// <summary>Out of the bus: every loop fades out (Update).</summary>
+        public void StopBus() { busRide = null; }
+
+        public bool CabinPlaying { get { return ride != null || busRide != null; } }
 
         public AudioClip Clip(TransitSound s)
         {
@@ -180,9 +198,46 @@ namespace Game
             sShot.PlayOneShot(c, Db(ShotDb(s)));
         }
 
-        void Update()
+        void Update() { Step(Mathf.Min(Time.deltaTime, 0.05f)); }
+
+        /// <summary>One frame of the cabin beds (tests call it).</summary>
+        public void Step(float dt)
         {
-            float dt = Mathf.Min(Time.deltaTime, 0.05f);
+            Taxi(dt);
+            Bus(dt);
+        }
+
+        void Bus(float dt)
+        {
+            var f = busRide != null ? busRide.Veh : null;
+            if (f == null || !f.active)
+            {
+                busRide = null;
+                if (bIdle == null || !bIdle.isPlaying && !bEngine.isPlaying && !bRoad.isPlaying && !bRattle.isPlaying && !bVent.isPlaying) return;
+                Run(bIdle, 0f, 1f, dt); Run(bEngine, 0f, busPitch, dt); Run(bRoad, 0f, 1f, dt); Run(bRattle, 0f, 1f, dt); Run(bVent, 0f, 1f, dt);
+                return;
+            }
+            if (dt <= 0f) return;
+            float v = f.v, u = Mathf.Clamp01(v / 12f), moving = Mathf.Clamp01((v - 0.3f) / 1.5f);
+            busLoad = Mathf.MoveTowards(busLoad, Mathf.Clamp01(0.35f + f.a * 0.5f), 2f * dt);                 // rolling to a stop 0, cruising 0.35, pulling away 1
+            int g0 = busGear; float rev = TransitMath.BusRev(v, ref busGear);
+            if (busGear != g0) { busShift = 0.35f; busShifts++; }
+            busShift = Mathf.Max(0f, busShift - dt);
+            busPitch = RideMath.Smooth(busPitch, rev, busShift > 0f ? 0.12f : 0.25f, dt);
+            float pull = busShift > 0f ? 0.5f : 0.7f + 0.3f * busLoad;                                        // off the throttle while it shifts
+            Run(bIdle, Db(busIdleDb) * Mathf.Sqrt(1f - moving), 1f, dt);
+            Run(bEngine, Db(busEngineDb) * Mathf.Sqrt(moving) * pull, busPitch, dt);
+            Run(bRoad, Db(busRoadDb) * u, 0.8f + 0.3f * u, dt);
+            Run(bRattle, Db(busRattleDb) * Mathf.Max(u * u, 0.35f * moving), 0.9f + 0.15f * u, dt);
+            Run(bVent, Db(busVentDb), 1f, dt);
+        }
+
+        /// <summary>The five bus cabin sources and the shifts so far (tests; null before Awake).</summary>
+        public AudioSource[] BusSources { get { return new[] { bIdle, bEngine, bRoad, bRattle, bVent }; } }
+        public int BusShifts { get { return busShifts; } }
+
+        void Taxi(float dt)
+        {
             var f = ride != null ? ride.Veh : null;
             if (f == null || !f.active)
             {
@@ -191,7 +246,7 @@ namespace Game
                 return;
             }
             float v = f.v;
-            smoothA = Mathf.MoveTowards(smoothA, Mathf.Clamp(f.a, -3f, 2f), 6f * Time.deltaTime);
+            smoothA = Mathf.MoveTowards(smoothA, Mathf.Clamp(f.a, -3f, 2f), 6f * dt);
             float load = Mathf.Clamp01(smoothA / 1.2f);
             float wDrive = Mathf.Clamp01((v - driveFrom) / Mathf.Max(0.1f, driveFull - driveFrom));
             float wIdle = 1f - wDrive;
