@@ -33,7 +33,8 @@ namespace Iwatsuki.EditorTools
 
         /// <summary>Overhead lines: a few black pixels each; one probe does. Leaf cards: they filled 40 % of the first page with charts of one texel
         /// (probe volumes: IwWorldBuilder.Plants.cs).</summary>
-        static readonly string[] ProbeLitChunks = { "Streets_Wires", "Streets_Railway_Wires", "Nature_MoundTrees", "Nature_Weeds" };
+        const string FittingsChunk = "Light_Fittings";                                // the small lamps: the light sits inside its own fitting, so they cast no shadow
+        static readonly string[] ProbeLitChunks = { "Streets_Wires", "Streets_Railway_Wires", "Nature_MoundTrees", "Nature_Weeds", FittingsChunk };
 
         static KeyValuePair<string, float[]> Row(string prefix, float near, float mid, float far) { return new KeyValuePair<string, float[]>(prefix, new[] { near, mid, far }); }
         static List<List<Vector2>> routes;
@@ -45,7 +46,7 @@ namespace Iwatsuki.EditorTools
             double sum = 0;
             foreach (var mr in chunk.GetComponentsInChildren<MeshRenderer>(true))
             {
-                if (Array.Exists(ProbeLitChunks, p => mr.name.StartsWith(p, StringComparison.Ordinal))) { mr.receiveGI = ReceiveGI.LightProbes; continue; }
+                if (Array.Exists(ProbeLitChunks, p => mr.name.StartsWith(p, StringComparison.Ordinal))) { mr.receiveGI = ReceiveGI.LightProbes; if (mr.name.StartsWith(FittingsChunk, StringComparison.Ordinal)) mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; continue; }
                 float t = TexelsPerMetre(mr.name, mr.bounds); if (t <= 0f) t = TexelsPerMetre(chunk.name, mr.bounds);        // buildings are named by their id
                 if (t <= 0f) continue;
                 float metres; t *= PageFactor(mr, out metres); sum += t * t * metres;

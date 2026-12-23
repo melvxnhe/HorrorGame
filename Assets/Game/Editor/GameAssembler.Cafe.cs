@@ -85,6 +85,7 @@ namespace Game.EditorTools
             CafeLeftovers(s);
             CafeIndoorZone(s, doc);
             CafeNight(s, doc);
+            CafeKeepsItsMirror(c, s.root);
             CafeChecks(s, doc);
         }
 

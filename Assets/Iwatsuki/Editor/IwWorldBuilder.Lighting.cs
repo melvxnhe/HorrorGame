@@ -73,22 +73,23 @@ namespace Iwatsuki.EditorTools
             var mixed = new List<Light>();
             foreach (var lp in L.lamps)
             {
-                var k = LampKind(lp, ts);
+                var k = LampKind(lp, ts); if (k.scale <= 0f) continue;                                  // a lamp that is off at this hour (the canopy at night)
                 var go = new GameObject(lp.id); go.transform.SetParent(lampsRoot, false);
-                go.transform.position = LampLightPosition(lp, !k.lantern);
+                go.transform.position = LampLightPosition(lp, k.drop, k.lantern);
                 float fr = lp.facing * Mathf.Deg2Rad, tilt = k.tilt * Mathf.Deg2Rad;
                 var f = new Vector3(Mathf.Sin(fr), 0f, Mathf.Cos(fr));
                 go.transform.rotation = Quaternion.LookRotation((Vector3.down * Mathf.Cos(tilt) + f * Mathf.Sin(tilt)).normalized, f);
                 float core = lp.intensity * k.scale * LampVariation(lp.id);
                 var l = go.AddComponent<Light>();
-                l.type = LightType.Spot; l.spotAngle = k.angle; l.innerSpotAngle = k.angle * 0.5f;
-                l.color = k.color; l.range = lp.range; l.shadows = LightShadows.Soft; l.intensity = core;
+                if (k.angle > 0f) { l.type = LightType.Spot; l.spotAngle = k.angle; l.innerSpotAngle = k.angle * k.inner; } else l.type = LightType.Point;
+                l.shadowRadius = k.size; l.color = k.color; l.range = lp.range; l.shadows = LightShadows.Soft; l.intensity = core;
                 l.lightmapBakeType = LightmapBakeType.Baked;
                 if (lp.mixed)
                 {
                     l.lightmapBakeType = LightmapBakeType.Mixed;
                     l.intensity = core * IwWorldConfig.MixedCoreBoost; l.bounceIntensity = 1f / IwWorldConfig.MixedCoreBoost;
                 }
+                if (k.fill <= 0f) { go.SetActive(ts.lampsOn); continue; }
                 var fill = new GameObject("Fill"); fill.transform.SetParent(go.transform, false);
                 var fl = fill.AddComponent<Light>();
                 fl.type = LightType.Point; fl.color = k.color; fl.range = k.fillRange; fl.intensity = core * ts.lampFillScale * k.fill;
@@ -103,11 +104,12 @@ namespace Iwatsuki.EditorTools
             Debug.Log("FTF-BUILD lamps: " + L.lamps.Count + " lamps = " + all.Length + " lights (" + res.lampsBaked + " Baked, " + res.lampsMixed + " Mixed), " + (ts.lampsOn ? "ON" : "OFF (inactive: no light, no shadowmask)") + " in the " + ts.name.ToLowerInvariant());
         }
 
-        struct LampShape { public bool lantern; public float angle, tilt, scale, fill, fillRange; public Color color; }
+        /// <summary>angle 0 = a point light (a lantern of paper); inner = share of the cone in full light; size = radius of the source (soft shadow edges in the bake).</summary>
+        struct LampShape { public bool lantern; public float angle, inner, tilt, scale, fill, fillRange, drop, size; public Color color; }
 
         static LampShape LampKind(IwLayout.Lamp lp, IwTimeSet ts)
         {
-            var s = new LampShape { fill = 1f, fillRange = IwWorldConfig.LampFillRange, color = lp.color == "warm" ? IwWorldConfig.WarmLamp : IwWorldConfig.CoolLamp };
+            var s = new LampShape { fill = 1f, inner = IwWorldConfig.LampInner, drop = IwWorldConfig.PoleLightDrop, size = IwWorldConfig.LampShadowRadius, fillRange = IwWorldConfig.LampFillRange, color = lp.color == "warm" ? IwWorldConfig.WarmLamp : IwWorldConfig.CoolLamp };
             switch (lp.kind)
             {
                 case "security":
@@ -115,6 +117,13 @@ namespace Iwatsuki.EditorTools
                     s.color = lp.color == "green" ? IwWorldConfig.SecurityLampGreen : IwWorldConfig.SecurityLamp; break;
                 case "port_post":
                     s.angle = IwWorldConfig.PortSpotAngle; s.tilt = IwWorldConfig.PortSpotTilt; s.scale = ts.portLampScale; s.fill = 0.5f; s.fillRange = 4f; break;
+                // the small lamps (FR-292; Tools/world/layout/lights_r2.py, the fitting is Light_Fittings.fbx)
+                case "votive": s.angle = 0f; s.drop = 0f; s.size = 0.1f; s.fill = 0f; s.color = IwWorldConfig.PaperLamp; s.scale = ts.smallLampScale; break;
+                case "eave_bulb": s.angle = 142f; s.inner = 0.35f; s.drop = 0.03f; s.size = 0.05f; s.fill = 0f; s.color = IwWorldConfig.BulbLamp; s.scale = ts.smallLampScale; break;
+                case "canopy": case "canopy_eve":
+                    s.angle = 118f; s.inner = 0.25f; s.drop = 0.02f; s.size = 0.08f; s.fill = 0f; s.color = IwWorldConfig.CanopyLamp; s.scale = lp.kind == "canopy_eve" && ts.night ? 0f : ts.smallLampScale; break;
+                case "park_post": s.angle = 136f; s.inner = 0.2f; s.drop = 0.03f; s.size = 0.2f; s.fill = 0f; s.color = IwWorldConfig.CanopyLamp; s.scale = ts.parkLampScale; break;
+                case "relay_mast": s.angle = 124f; s.inner = 0.2f; s.tilt = 14f; s.drop = 0.03f; s.size = 0.08f; s.fill = 0f; s.color = IwWorldConfig.SecurityLamp; s.scale = ts.parkLampScale; break;
                 case "pole_arm": case "plain_pole": case "wall":
                     bool lane = lp.pos.y < IwWorldConfig.LaneLampMaxY;
                     s.angle = lane ? IwWorldConfig.LaneSpotAngle : IwWorldConfig.PoleSpotAngle; s.tilt = lane ? IwWorldConfig.LaneSpotTilt : IwWorldConfig.PoleSpotTilt;
@@ -143,9 +152,9 @@ namespace Iwatsuki.EditorTools
         }
 
         /// <summary>Where the light sits: out of the lamp geometry (IwWorldConfig.PoleLightDrop / LanternLight*), so baked shadow rays reach it.</summary>
-        public static Vector3 LampLightPosition(IwLayout.Lamp lp, bool spot)
+        public static Vector3 LampLightPosition(IwLayout.Lamp lp, float drop, bool lantern)
         {
-            if (spot) return lp.pos + Vector3.down * IwWorldConfig.PoleLightDrop;
+            if (!lantern) return lp.pos + Vector3.down * drop;
             float fr = lp.facing * Mathf.Deg2Rad;
             return lp.pos + new Vector3(Mathf.Sin(fr), 0f, Mathf.Cos(fr)) * IwWorldConfig.LanternLightOut + Vector3.down * IwWorldConfig.LanternLightDrop;
         }

@@ -44,21 +44,20 @@ namespace Iwatsuki.EditorTools
 
         static bool Relight(IwTimeSet ts, bool bake)
         {
-            var res = new Result(); string path = IwWorldConfig.ScenePath(ts);
+            var res = new Result(); string path = labAreas != null ? LabScene(ts) : IwWorldConfig.ScenePath(ts);      // IwWorldLab.cs
             AssetDatabase.Refresh();
             if (!IwMaterialBuilder.Build()) res.fails++;
             registry = IwMaterialBuilder.LoadRegistry(); matCache = new Dictionary<string, Material>();
             var L = IwLayout.Load();
             var scene = EditorSceneManager.OpenScene(path, OpenSceneMode.Single);
-            if (labAreas != null) { EditorSceneManager.SaveScene(scene, LabScene); scene = EditorSceneManager.OpenScene(LabScene, OpenSceneMode.Single); }     // IwWorldLab.cs
             var roots = scene.GetRootGameObjects();
             var world = roots.First(g => g.name == WorldRootName).transform; var lighting = roots.First(g => g.name == LightsRootName).transform; var probes = roots.First(g => g.name == ProbesRootName).transform;
             chunksRoot = world.Find("Chunks");
 
             // the lamp models (new lamps of the layout) and props the scene does not have yet
-            RenewChunk(res, "Streets_Lamps");
+            RenewChunk(res, "Streets_Lamps"); RenewChunk(res, FittingsChunk);
             var kit = world.Find("Kit"); var fresh = new List<GameObject>();
-            foreach (var p in L.props)
+            foreach (var p in labAreas != null ? new List<IwLayout.Prop>() : L.props)
             {
                 if (kit.Find(p.id) != null) continue;
                 var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(KitPrefabPath(p.kit)); if (prefab == null) continue;
@@ -68,7 +67,8 @@ namespace Iwatsuki.EditorTools
             var em = world.GetComponent<Iwatsuki.IwNightEmissives>();
             if (em != null)
             {
-                foreach (var r in fresh.SelectMany(g => g.GetComponentsInChildren<Renderer>(true)))
+                var fittings = chunksRoot.Find(FittingsChunk); em.slots.RemoveAll(x => x.renderer == null);
+                foreach (var r in fresh.Concat(fittings != null ? new[] { fittings.gameObject } : new GameObject[0]).SelectMany(g => g.GetComponentsInChildren<Renderer>(true)))
                     for (int i = 0; i < r.sharedMaterials.Length; i++)
                     {
                         string n = r.sharedMaterials[i] != null ? IwMaterialBuilder.CleanName(r.sharedMaterials[i].name) : null;
