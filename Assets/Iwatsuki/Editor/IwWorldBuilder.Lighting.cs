@@ -81,7 +81,8 @@ namespace Iwatsuki.EditorTools
                 go.transform.rotation = Quaternion.LookRotation((Vector3.down * Mathf.Cos(tilt) + f * Mathf.Sin(tilt)).normalized, f);
                 float core = lp.intensity * k.scale * LampVariation(lp.id);
                 var l = go.AddComponent<Light>();
-                if (k.angle > 0f) { l.type = LightType.Spot; l.spotAngle = k.angle; l.innerSpotAngle = k.angle * k.inner; } else l.type = LightType.Point;
+                if (k.area.x > 0f) { l.type = LightType.Rectangle; l.areaSize = k.area; }
+                else if (k.angle > 0f) { l.type = LightType.Spot; l.spotAngle = k.angle; l.innerSpotAngle = k.angle * k.inner; } else l.type = LightType.Point;
                 l.shadowRadius = k.size; l.color = k.color; l.range = lp.range; l.shadows = LightShadows.Soft; l.intensity = core;
                 l.lightmapBakeType = LightmapBakeType.Baked;
                 if (lp.mixed)
@@ -105,8 +106,8 @@ namespace Iwatsuki.EditorTools
         }
 
         /// <summary>angle 0 = a point light (a lantern of paper); inner = share of the cone in full light; size = radius of the source (soft shadow edges in the bake);
-        /// reach = metres out of the wall in front of the fitting.</summary>
-        struct LampShape { public bool lantern; public float angle, inner, tilt, scale, fill, fillRange, drop, reach, size; public Color color; }
+        /// reach = metres out of the wall in front of the fitting; area = a row of flat lamps as one area light.</summary>
+        struct LampShape { public bool lantern; public Vector2 area; public float angle, inner, tilt, scale, fill, fillRange, drop, reach, size; public Color color; }
 
         static LampShape LampKind(IwLayout.Lamp lp, IwTimeSet ts)
         {
@@ -121,10 +122,11 @@ namespace Iwatsuki.EditorTools
                 // the small lamps (FR-292; Tools/world/layout/lights_r2.py, the fitting is Light_Fittings.fbx)
                 case "votive": s.angle = 0f; s.drop = 0f; s.size = 0.1f; s.fill = 0f; s.color = IwWorldConfig.PaperLamp; s.scale = ts.smallLampScale; break;
                 case "eave_bulb": s.angle = 142f; s.inner = 0.35f; s.drop = 0.03f; s.size = 0.05f; s.fill = 0f; s.color = IwWorldConfig.BulbLamp; s.scale = ts.smallLampScale; break;
-                case "wall_arm": s.angle = 146f; s.inner = 0.3f; s.drop = 0.03f; s.size = 0.06f; s.fill = 0f; s.color = IwWorldConfig.BulbLamp; s.scale = ts.smallLampScale; break;       // over a shutter (FR-438)
-                case "wall_box": s.angle = 0f; s.drop = 0f; s.reach = 0.24f; s.size = 0.06f; s.fill = 0f; s.color = lp.color == "warm" ? IwWorldConfig.BulbLamp : IwWorldConfig.CanopyLamp; s.scale = ts.smallLampScale; break;
-                case "ground_spot":                                                                 // a spike lamp in a bed, aimed up into the tree: the lower edge of the cone stays above flowers and paving (FR-509)
-                    s.angle = 104f; s.inner = 0.45f; s.tilt = 90f + 62f; s.drop = 0f; s.size = 0.05f; s.fill = 0f; s.color = IwWorldConfig.BulbLamp; s.scale = ts.smallLampScale; break;
+                case "wall_arm": case "board_arm": s.angle = 146f; s.inner = 0.3f; s.drop = 0.03f; s.size = 0.06f; s.fill = 0f; s.color = IwWorldConfig.BulbLamp; s.scale = ts.smallLampScale; break;       // over a shutter (FR-438), over the town map (FR-579)
+                case "soffit_row": s.area = lp.size; s.drop = 0.10f; s.fill = 0f; s.color = IwWorldConfig.CanopyLamp; s.scale = ts.shopLight; break;                                       // under the canopy of the store (FR-580)
+                case "wall_box": s.angle = 0f; s.drop = 0f; s.reach = lp.reach > 0f ? lp.reach : 0.24f; s.size = 0.06f; s.fill = 0f; s.color = lp.color == "warm" ? IwWorldConfig.BulbLamp : IwWorldConfig.CanopyLamp; s.scale = ts.smallLampScale; break;
+                case "ground_spot":                                                                 // a spike lamp in a bed, aimed up into the tree: the lower edge of the cone stays above flowers and paving (FR-509, FR-578)
+                    s.angle = 104f; s.inner = 0.45f; s.tilt = 90f + lp.aim; s.drop = 0f; s.size = 0.05f; s.fill = 0f; s.color = IwWorldConfig.BulbLamp; s.scale = ts.smallLampScale; break;
                 case "canopy": case "canopy_eve":
                     s.angle = 118f; s.inner = 0.25f; s.drop = 0.02f; s.size = 0.08f; s.fill = 0f; s.color = IwWorldConfig.CanopyLamp; s.scale = lp.kind == "canopy_eve" && ts.night ? 0f : ts.smallLampScale; break;
                 case "park_post": s.angle = 136f; s.inner = 0.2f; s.drop = 0.03f; s.size = 0.2f; s.fill = 0f; s.color = IwWorldConfig.CanopyLamp; s.scale = ts.parkLampScale; break;

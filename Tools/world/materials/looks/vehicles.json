@@ -1,5 +1,5 @@
 {
- "note": "Car paint, lamps, chrome, mirrors, rails and see-through glass (graphics loop r1: GR-7, LI-10; shaders Iwatsuki/Paint and Iwatsuki/Clear Glass).",
+ "note": "Car paint, lamps, chrome, mirrors, rails and see-through glass (graphics loop r1: GR-7, LI-10; shaders Iwatsuki/Paint and Iwatsuki/Clear Glass). Road dirt has the colour of the road: over 0.5 m or stronger than 0.6 it takes the lower edge off a car at night (FR-582).",
  "rules": [
   {
    "match": [
@@ -17,8 +17,8 @@
      "_MirrorPower": 4,
      "_LampStreak": 0.6,
      "_LampLine": 6.5,
-     "_Dirt": 0.75,
-     "_DirtHeight": 0.8
+     "_Dirt": 0.45,
+     "_DirtHeight": 0.5
     },
     "smoothness": 0.82
    }
@@ -52,13 +52,13 @@
   },
   {
    "match": [
-    "IW_Car_Body_Grey",
-    "IW_Car_Body_PaleGreen",
-    "IW_Car_Body_Silver"
+    "IW_Bus_PaintCream",
+    "IW_Bus_PaintOrange",
+    "IW_Bus_PaintTeal"
    ],
    "set": {
     "props": {
-     "_Dirt": 0.85
+     "_DirtHeight": 0.8
     }
    }
   },

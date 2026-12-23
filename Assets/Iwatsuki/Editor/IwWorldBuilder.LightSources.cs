@@ -41,6 +41,13 @@ namespace Iwatsuki.EditorTools
         static readonly string[] PorchRoads = { "lane_mound", "p6_cross", "lane_a", "lane_b", "rail_road" };
         const float PorchRoadReach = 16f, PorchRouteReach = 25f;
 
+        /// <summary>Doors a picture needs: their lamp burns in the evening whatever the dice say (FR-577). By place, because a house lamp has no id of its own (x, z; within 1 m).</summary>
+        static readonly KeyValuePair<string, Vector2>[] PinnedDoors =
+        {
+            new KeyValuePair<string, Vector2>("front door of b_p6l_04", new Vector2(73.46f, 102.73f)),             // the one warm light at the corner of the mound lane (st_lane_corner)
+            new KeyValuePair<string, Vector2>("gate lamp of b_p2se_10", new Vector2(269.61f, -28.54f)),            // the first house on the right on the way to the station (st_pref2_long)
+        };
+
         class Glow
         {
             public SourceKind kind; public Renderer renderer; public int slot; public Material mat; public string prop;
@@ -114,6 +121,12 @@ namespace Iwatsuki.EditorTools
             var walk = L.WalkRoutes().SelectMany(r => IwLayout.Sample(r.Value, 2f).Select(s => s.Key)).ToList();
             var porch = lamps.Where(p => p.kind == SourceKind.Porch).OrderBy(p => p.bounds.center.x).ThenBy(p => p.bounds.center.z).ToList();
             var evening = EveningDoors(porch, L);
+            foreach (var pin in PinnedDoors)                                                        // after the dice, so that no other door changes
+            {
+                var d = porch.Where(p => Vector2.Distance(new Vector2(p.bounds.center.x, p.bounds.center.z), pin.Value) < 1f).ToList();
+                foreach (var p in d) evening.Add(p);
+                Check(res, "pinned door lamp: " + pin.Key, d.Count == 1, d.Count + " lamps with glass that can burn within 1 m of " + pin.Value);
+            }
             int lit = 0; var shells = new List<Glow>(); var swaps = new List<Glow>();
             foreach (var p in porch)
             {

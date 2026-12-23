@@ -1,4 +1,4 @@
-"""light_build.py - the fittings of the small lamps of graphics round 2 (package P1, DECISIONS FR-292) and round 3 (on house walls, FR-438).
+"""light_build.py - the fittings of the small lamps of graphics round 2 (package P1, DECISIONS FR-292), round 3 (on house walls, FR-438) and round 4 (FR-576 to FR-582).
 
     /home/user/bpyvenv/bin/python Tools/world/blender/light_build.py
 reads the lamps `lamp_g2_*` of the layout (Tools/world/layout/lights_r2.py), writes Assets/Iwatsuki/Art/World/Light_Fittings.fbx, the registry
@@ -104,8 +104,10 @@ def votive(m, lp):
     zc = z - base                                               # middle of the box over the ground
     w, h = 0.29, 0.36
     z0, z1 = zc - h / 2, zc + h / 2
-    bx(m, L, (0, 0, 0.0), (0.26, 0.26, 0.24), STONE)
-    bx(m, L, (0, 0, (z0 - 0.02) / 2 + 0.05), (0.095, 0.095, z0 - 0.02), WOOD)
+    if base < 1:                                                # the upper lantern has the squared stone of the bank under it (nature_shrine.py, lampbase): a second, probe-lit stone on that lightmapped one shone (FR-581)
+        bx(m, L, (0, 0, 0.0), (0.26, 0.26, 0.24), STONE)
+    low = 0.05 if base < 1 else -0.14                           # let into that stone, whose top lies 0.09 m under `base`
+    bx(m, L, (0, 0, (z0 + 0.03 + low) / 2), (0.095, 0.095, z0 + 0.03 - low), WOOD)
     bx(m, L, (0, 0, z0 - 0.025), (w + 0.07, w + 0.07, 0.035), WOOD)
     for sx in (-1, 1):
         for sy in (-1, 1):
@@ -159,6 +161,32 @@ def wall_arm(m, lp):
     m.tube([tuple(L(0, q, z + h)) for q, h in ((-lp["arm"], 0.16), (-lp["arm"] * 0.6, 0.27), (-0.24, 0.31), (-0.10, 0.29), (-0.02, 0.21), (0.0, 0.11))], 0.012, 7, IRON)
     bx(m, L, (0, 0.01 - lp["arm"], z + 0.16), (0.09, 0.022, 0.12), IRON)
     shade(m, x, y, z)
+
+
+def board_arm(m, lp):
+    """The same shade on a tube that rises from the little roof of a notice board and bends over to its face."""
+    x, z, y = lp["pos"][0], lp["pos"][1], lp["pos"][2]
+    L, r, t = Local(x, y, 0.0, lp["facing"]), lp["arm"], lp["top"]
+    m.tube([tuple(L(0, q, h)) for q, h in ((-r, t - 0.01), (-r, z + 0.02), (-r * 0.93, z + 0.17), (-r * 0.72, z + 0.28), (-r * 0.42, z + 0.325), (-0.10, z + 0.29), (-0.02, z + 0.21), (0.0, z + 0.11))], 0.012, 7, IRON)
+    bx(m, L, (0, -r, t + 0.004), (0.12, 0.10, 0.012), IRON)
+    shade(m, x, y, z)
+
+
+def soffit_row(m, lp):
+    """Flat lamps with an opal cover in a row under the canopy of a shop, 1.24 m each; pos = middle of the row, at the underside."""
+    x, z, y = lp["pos"][0], lp["pos"][1], lp["pos"][2]
+    L, n = Local(x, y, 0.0, lp["facing"]), lp["count"]
+    step = lp["size"][0] / n
+    for k in range(n):
+        a = (k - (n - 1) / 2) * step
+        bx(m, L, (a, 0, z - 0.012), (1.24, 0.17, 0.024), HEAD)
+        w, d, h = 0.60, 0.065, 0.052                                                        # the cover: a shallow trough, seen from the car park from the side
+        top, low = [(-w, -d), (w, -d), (w, d), (-w, d)], [(-w + 0.012, -d + 0.018), (w - 0.012, -d + 0.018), (w - 0.012, d - 0.018), (-w + 0.012, d - 0.018)]
+        up, lo = [L(a + p, q, z - 0.024) for p, q in top], [L(a + p, q, z - 0.024 - h) for p, q in low]
+        face(m, lo, DISC, Vector((0, 0, -1)))
+        for i, v in enumerate((-L.f, L.r, L.f, -L.r)):
+            j = (i + 1) % 4
+            face(m, [up[i], up[j], lo[j], lo[i]], DISC, v)
 
 
 def wall_box(m, lp):
@@ -251,7 +279,7 @@ def relay_mast(m, lp):
 
 
 BUILD = {"votive": votive, "eave_bulb": eave_bulb, "canopy": canopy, "canopy_eve": canopy, "park_post": park_post, "relay_mast": relay_mast, "wall_arm": wall_arm, "wall_box": wall_box,
-         "ground_spot": ground_spot}
+         "ground_spot": ground_spot, "board_arm": board_arm, "soffit_row": soffit_row}
 
 
 def place(lp):
