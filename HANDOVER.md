@@ -148,7 +148,7 @@ Started 2026-12-21. The owner asked for a review of the whole game, then for all
 - Graphics: rules [GRAPHICS_LOOP.md](Design/FullReview/GRAPHICS_LOOP.md), what was done and why [graphics/VISUAL_LOG.md](Design/FullReview/graphics/VISUAL_LOG.md), result files in `graphics/r1/` to `graphics/r4/`.
 - Decisions: DECISIONS FR-1 on (which numbers belong to whom: the head of that table). Review rounds and their answers in short: REVIEW_LOG.md, last section.
 
-**State on 2026-12-23:** graphics rounds 1 to 3 and the repairs of all five review rounds are merged. Seven critics then looked at pictures of the merged town (a coarse trial bake) and found 55 points (`checks/C4_*.json`). Seven packages repair them, two more run all test suites and check the papers (names `c4*`, results `graphics/r4/*_result.md`, table in VISUAL_LOG.md "Picture check"). After that the final scenes are built and baked.
+**State on 2026-12-23:** graphics rounds 1 to 3, the repairs of review rounds 1 to 6 and those of the picture check (seven critics, 62 points in the ledger, packages `graphics/r4/c4*_result.md`) are merged. The final scenes are being built and baked from this state.
 
 > `PLACEHOLDER(FR-final)`: the committed town scenes are still those of 43796a20 (2026-12-22, before graphics round 1). Write here:
 >
@@ -227,7 +227,7 @@ Sound and credits:
 
 ### Open items of this phase
 
-- Merge the `c4*` packages, then final scenes, bakes, captures, test runs, census baseline and Windows build (the placeholder above). `verify_all.sh` passed in full (exit code 0) for the first time on 2026-12-23, on the state before the seven packages; it must do so again after the final bakes.
+- Final scenes, bakes, captures, test runs, census baseline and Windows build (the placeholder above). `verify_all.sh` passed in full (exit code 0) on 2026-12-23, before the `c4*` packages came in; it must do so again after the final bakes.
 - **Look at these first after the full bakes**, because they were judged only under small quick bakes: `st_start`, `st_mound_wall`, `li_gap` (poles and railing), the sign of the convenience store, `in_yard` and the kitchen at night, the shrine, `n_bench` and `n_kiosk` in 岩槻 station, the scaffold on the station road. From round 3: the light round lit windows (`spawn_west`, `st_railroad`, `gr_junipers`), the six wall lamps (`spawn_origin`, `st_curve`, night `li_home`), the willow and the phone box on the plaza, the wall and the fence at `spawn_mound` and `li_gap`, the closed front of the café (`in_street`) and the title picture, `shop_windows` and `dark_shop` at 東岩槻, the line on the car paint. The last section of each `graphics/r3/Q*_result.md` says what to look for and which number to turn. Read the bake lines "no black light probes beside the roads" (evening and night) and "Mixed lamps kept Mixed": small test scenes failed them.
 - Blind judging of the graphics rounds (GRAPHICS_LOOP.md, steps 6 and 7).
 - Not measured yet: triangles and draw calls of the merged town after round 3 and the `c4*` packages (`IwDrawCount.CountBatch`, `Tools/game/render_census.sh`).

@@ -12,7 +12,7 @@ What was changed in the picture, why, what was left out, and what it costs. Rule
 | Between | 2026-12-22 to 12-23 | LO: fewer draw calls, to pay for round 2. CN: the café is open at night |
 | Round 2 | 2026-12-23 | ten packages P1 to P10, each critic and builder in one |
 | Round 3 | 2026-12-23 | one critic lists twenty points (`R3_CRITIC.md`), eight packages Q1 to Q8 (`R3_PLAN.md`) work through them together with the findings of review round 4 |
-| Picture check | 2026-12-23 | seven critics look at the merged town on a coarse trial bake, seven packages `c4*` repair what they found |
+| Picture check | 2026-12-23 | seven critics look at the merged town on a coarse trial bake, seven packages `c4*` repair what they found, three fresh checkers look at the repairs before the light is baked |
 | Judges | | `PLACEHOLDER(FR-final)`: blind votes on the pictures of the final bakes |
 
 `PLACEHOLDER(FR-final)`: **the pictures.** Before / after pairs from the same camera, both on full bakes, with their place in the repository. The pairs the packages made are on the build machine only (`/home/user/fr_work/graphics/r1/`, `r2/` and `r3/`), most of them with quick, coarse bakes.
@@ -212,17 +212,17 @@ What was changed in the picture, why, what was left out, and what it costs. Rule
 
 Seven critics looked at the merged town, evening, night and day, on a coarse trial bake: 55 points, 20 of severity 2, 28 of 3 and 7 of 4 (`../checks/C4_*.json`; letter A = evening walk, B = night walk, C = plants and ground in the evening, D = streets in the evening, E = café, F = night, G = day). What the critics named most often: black scraps of weeds on lit ground, shrubs in neon green, light that burns out a gable or the foot of the willow, block paving that lost its joints, a sky without a sun by day.
 
-| Package | Works on | Result |
+| Package (`r4/<name>_result.md`) | Works on | What changed |
 |---|---|---|
-| `c4probe` | light of the weeds, shrubs and machine backs (probes) | `r4/c4probe_result.md` (not written yet) |
-| `c4plants` | colour and places of shrubs, ivy, tufts and leaves | `r4/c4plants_result.md` (not written yet) |
-| `c4houses` | light round windows, sign backs, poles, wires, doors | `r4/c4houses_result.md` (not written yet) |
-| `c4ground` | paving, lids, borders, front of the plaza | `r4/c4ground_result.md` (not written yet) |
-| `c4lamps` | willow, gable, single lamps | `r4/c4lamps_result.md` (not written yet) |
-| `c4cafe` | windows of the upper floor, fridge, stand sign, mirrors, back door | `r4/c4cafe_result.md` (not written yet) |
-| `c4sky` | sky and shade by day, horizon at the edge of the world | `r4/c4sky_result.md` (not written yet) |
+| `c4probe` | light of the weeds, shrubs and machine backs (probes) | Weeds in a lamp pool are lit: black ones among the brightest places 22 % -> 0 % (computed). One light volume per cell of plants, with a layer near the soil, so a shrub is no longer lit as one piece. Three of eight machines at a wall keep their glowing backs. All pictures before this had been taken without filled light volumes (FR-550 to FR-554) |
+| `c4plants` | colour and places of shrubs, ivy, tufts and leaves | 49 clumps of weeds stood on the bar of the guard rail: gone. Garden shrubs 61 -> 32, lower, none before a front door or lit window; greens less loud; no leaves across the shrine steps; no tree before the pedestrian signal; leaves along the drain of the plaza (FR-555 to FR-561) |
+| `c4houses` | light round windows, sign backs, poles, wires, doors | Light round windows is added to the wall, no longer multiplied (`walk_005` strip 168/137/81 -> 78/62/44), smaller round small windows. Stop sign, folding boards and timetables are no longer black. Poles are one shaft. No cable on glass or signs (FR-562 to FR-567) |
+| `c4ground` | paving, lids, borders, front of the plaza | Block paving has its joints back, calm in the distance; 1043 m² of bare base plate at the foot of houses closed; readable hydrant lids; second bench group and worn setts on the plaza (FR-570 to FR-575) |
+| `c4lamps` | willow, gable, single lamps | The willow stands in the light instead of its bark burning (171 -> 73 of 255); the gable lamp no longer beats the street lamp; new small lamps at the town map, the foot of the mound and under the canopy of the store; two lost door lamps are back for good; less dirt on the vans (FR-576 to FR-582) |
+| `c4cafe` | windows of the upper floor, fridge, stand sign, mirrors, back door | No dim rectangles on the walls; fridge the right way round; stand sign can be read; back door green inside, neutral outside; lamp mirrors thin, and gone by day; telephone, sugar pots and cup stacks modelled again (FR-583 to FR-589) |
+| `c4sky` | sky and shade by day, horizon at the edge of the world | By day the sun stands where the light comes from; brighter summer sky; shade lit by the road's bounce; no evening windows at noon. Low edge of the town along the horizon and 15 houses behind the plaza at all times (FR-591 to FR-597) |
 
-`PLACEHOLDER(FR-final)`: what each of them changed, in the form of the rounds above, from its result file.
+`PLACEHOLDER(FR-final)`: the same views on the full bake.
 
 ## Accepted over the limit
 
