@@ -95,3 +95,16 @@ Run 2026-12-07 on `audio-m4-review` at 939c167, both OPUS with fresh context, re
 | RB-8 | note | No LOOK_LOG rows in phase B although FtfLook.UI changed (level meter; UiLookCheck 37 → 50). | Accepted: LOOK_LOG pointer entry added; DECISIONS A95 says where phase-B look runs are logged. | fixed (docs) |
 | RB-9 | note | Voice lines cannot be played in the demo; Minus, Equals and others are free. | Accepted: a free key (Minus) plays the next voice line with its subtitle, generator-wired; listed in README, LOOKLAB and F1. | fixed 5bcac6c, 57d6d0a (A99) |
 | RB-10 | note | Regeneration is "same prompt, new take"; identical re-processing needs raw deliveries that live only in the session scratchpad. | Accepted: the 19 raw deliveries named in prompts.md are committed to `Tools/elevenlabs/raw/` (LFS) with CREDITS rows; prompts.md names their paths. | fixed a0b8da9 (A100) |
+
+## Phase FR: full review of the whole game (from 2026-12-21)
+
+Every finding with its verdict, package and state is one row in `Design/FullReview/LEDGER.md` (written by `Tools/fr_ledger.py`). This is the short form. Reviewers see the tree with fresh eyes and change nothing; a finding is fixed only after a second agent confirmed it.
+
+| Round | Looked at | Findings | Answer |
+|---|---|---|---|
+| 1 (2026-12-21) | the state of main e4d504a0; 15 reviewers (one area each), 6 verifiers | 203 | packages A to K, S, T, X, each with a fresh checker; fix rounds FIX1 and FIX2. What was not built has its reason in the ledger; what only the owner can decide is in HUMAN_TODO part 2 |
+| 2 (2026-12-22) | the merged result: game logic (R2G), pictures (R2X), as a player on the first evening (R2P); then the fixes themselves (F34) | 2, 6, 13; 2 | R2G and R2P in FIX3, R2X in FIX4, F34 by the lead. Two are not simply "fixed": R2X-2 (texture memory was +17 %, now +4.9 %, the rest accepted in FR-254) and R2P-4 (the café is now open until 22:00, package CN; the door code, the shutter key and the switch of the messages are question Q2) |
+| 3 (2026-12-23) | flow over the borders of scenes, saves, windows and devices (R3F); sound of the whole game (R3A); café hours and draw calls, packages CN and LO (CL) | 8, 9, 6 | R3F and CL-1 to CL-4 in FIX5 (FR-400..FR-409), R3A in FIX6 (FR-410..FR-418), CL-5 and CL-6 in FIX7 (FR-421, FR-422). R3A-9 (the crickets stop for a moment) is built and switched off: question Q9. Open: a gap of about 3 m beside the road works in the south-west, through which one can see the café close (CL-2) |
+| 4 (2026-12-23) | the state after graphics round 2 and FIX5 to FIX7 | `PLACEHOLDER(FR-final)`: findings and answers of round 4 | |
+
+Not heard and not seen by a person yet: all levels of FIX6 are computed, and three fixes of FIX5 (headphones, muting in the background, Alt+Tab) need a Windows PC. Both are in HUMAN_TODO part 1 (A2, A3, B2, B4, C2, D3).
