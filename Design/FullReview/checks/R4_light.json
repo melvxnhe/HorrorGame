@@ -1,0 +1,53 @@
+{
+ "area": "Light of town and café after graphics round 2 (P1, P7), with the two café states at night (CN), wall switches, closing time, scene change by clock, the old tube (P10), Low quality, FtfLook untouched, lab bakes",
+ "verdict": "accept",
+ "findings": [
+  {
+   "id": "R4L-1",
+   "severity": 3,
+   "title": "Closed café: the lamp body of the corridor's motion sensor stays black while its light burns",
+   "scenario": "The player takes the back-door key from locker 3 while the café is open, comes back after 22:00 through the yard and steps into the corridor. After 1.2 s the lamp comes on: the floor is lit and the new mirrored lamp shows in the polished things, but the 24 cm opal lamp under the ceiling, 1.4 m ahead, is black. A small look up (about 2 degrees more than level) brings it into the picture. The lamp never came on at night before FR-265, so nobody has seen it.",
+   "evidence": "Assets/Game/Runtime/Interaction/MotionLight.cs Update(): only target.enabled is switched, no renderer. Assets/Game/Editor/GameAssembler.Cafe.cs CafeLight() (about :518-533) sets ml.target only; the entry \"fixture\": \"fix_corr_sensor\" of light cafe_corr_sensor (Assets/Game/Content/cafe.json, Tools/world/cafe/cafe_place.py:393) is read by nobody in Assets/Game. In the closed state the body wears IW_Cafe_LightSensor_Night: m_ValidKeywords [] and _EmissionColor 0/0/0 (Assets/Iwatsuki/Materials/IW_Cafe_LightSensor_Night.mat), although the plan of that material is 'dark until the game switches it'. lampImages 'corr_sensor' follows the light (colour 2.4/2.09/1.78). Way in: cafe_door_back keyItemId back_door_key, cafe_keyring in the unlocked cafe_locker_3, both in night and night_open.",
+   "fix": "MotionLight: a renderer list plus the lit material (IW_Cafe_LightSensor_Late or the base one); swap it in where target.enabled is set to true, swap the dark one back when it goes off and in Restart(). CafeLight(): fill it from \"fixture\" the way the LightSwitch entry does from \"fixtures\" (:685). A MaterialPropertyBlock alone is not enough, the _Night material has no _EMISSION keyword. Files: MotionLight.cs, GameAssembler.Cafe.cs, one line in GameplayTests.TestCafeHours.",
+   "confidence": "proven"
+  },
+  {
+   "id": "R4L-2",
+   "severity": 4,
+   "title": "Day town: the two bulkhead lamps in the café's yard glow without giving light",
+   "scenario": "In the day scene (04:50 to 16:29) the player walks through the side passage: both round lamps on the back wall are glowing, the wall beside them gets nothing. The lamp over the meters is new in P7 (FR-354), the one over the back door is older.",
+   "evidence": "Tools/world/cafe/cafe_dress.py:786-789 builds both bodies from IW_Cafe_LightWarm (emission 1.0/0.78/0.52) into Ext_Outside, which is in every scene. Their lights back_lamp and yard_lamp have scenes [evening, night_open] only (cafe.json). ApplyDayMaterials runs in the world build, before the café is put in, and DayNoEmissionPrefixes (IwWorldConfig.cs:225) has no IW_Cafe_ name; CafeAssignMaterials (GameAssembler.Cafe.cs:252-271) swaps materials in the night scene only.",
+   "fix": "CafeAssignMaterials: when s.c.sceneKey is 'day', the renderer is Ext_Outside and the name is IW_Cafe_LightWarm, take IW_Cafe_LightWarm_Night (the dark one, it is there). These two bodies are the only use of that material in Ext_Outside. No new bake, no new model.",
+   "confidence": "proven"
+  },
+  {
+   "id": "R4L-3",
+   "severity": 4,
+   "title": "A quick bake or a bake with trial values in the real evening or day town passes every gate and can be shipped",
+   "scenario": "Somebody judges a change with rebuild_all --quick --to checks, RelightBatch -iwBalance or a LabBatch run without \"lab\", then builds the player: scene checks and build are green, the player sees 1 texel per metre, one bounce, or trial lamp strengths.",
+   "evidence": "IwWorldBuilder.Lighting.cs:285-315: the quick bake puts the real settings back into the asset (:312) and then saves the scene, so nothing in the scene tells. GameSceneChecks.Check() and IwWorldValidate (bake state, from :217) ask for pages, page size, shadow mask and bake output, not for density or values. The world stamp covers generator code, not -iwBalance or 'balance' of a run. Only the night scene has a tie between its two bakes (CafeProblem), and that one is also satisfied by a quick BakeNightBatch. Lab copies themselves are kept apart (Scenes/Lab, own light folder, Editor code only), but Scenes/Lab is not in .gitignore, 'never committed' is only a comment.",
+   "fix": "Write one word into IwWorldStamp at the end of BakeOpenScene ('full', 'quick' or 'trial'), let GameSceneChecks.Check() refuse everything but 'full' (scenes with no word yet: warn). Add /Assets/Iwatsuki/Scenes/Lab/ and its .meta to .gitignore.",
+   "confidence": "proven"
+  }
+ ],
+ "unsure": [
+  "Closed café with a wall switch turned on: the same Mixed lamps give 0.8 / 1.25 / 1.1 there and 0.52 / 0.537 / 0.429 in the open café of the same night (x1.54 / 2.33 / 2.56; same gain x2.0). P7 raised kitchen 0.8 to 1.25 and staff room 0.7 to 1.1 and made the kitchen white; FR-358 took back only the open state. The bounce is 0 in the closed state, so it may still look right. No picture of it exists. Decides it: in_kitchen and in_staff in the closed café with cafe_switch_2 / _3 on, mean of 255 compared with 77 / 48 of the open one; more than about 100 = give the closed state night intensities in cafe.json too (no bake needed, the lamps are Mixed without bounce at night).",
+  "In the tree read here no .mat carries the keyword _LAMPS and no IW_Light_*.mat exists: IwMaterialBuilder.BuildBatch of the merged state belongs to the rebuild that is running. The registry has the keyword on 29 café materials, and _Late / _Night twins carry the same keywords. Decides it after the rebuild: grep -l _LAMPS Assets/Iwatsuki/Materials/*.mat gives the café materials, and a player picture of the counter shows the lamps (the keyword is shader_feature_local, so the variant is in the build only through those materials).",
+  "The full bake of P1 and P7 has not been seen by anybody yet (both packages were judged by quick lab bakes); walk means of evening and night and the yard walls have to be looked at after it. Known to the packages, listed only so that it is not lost."
+ ],
+ "checked_ok": [
+  "FtfLook filter: git diff origin/main...HEAD on Assets/FtfLook touches only FtfProjectSetup.cs, FtfUiBuilder.cs, FtfScreenFade.cs and one font asset. FtfRecipeLook.cs, FtfRecipeCommon.hlsl, both look shaders, FtfLookCamera.cs, presets and docs/ are unchanged.",
+  "Mirrored lamps: the bit mask in IwRoomLamps.Look (Camera.onPreCull) sees the wall switch, the sensor and closing (CafeHours.Dress -> Show) before the next picture; on leaving the scene _IwLampCount goes to 0. 5 of the 9 entries of the closed café follow a light, the other 4 are things that are left on.",
+  "Lamp table: 40 of 40 in evening, day and open night, 9 in the closed café. An overflow stops cafe_place.py (assert) and the assembly (Check); the refresh loop is bounded by Most.",
+  "Fittings of wall switches go dark with the switch and are read again after a change of state (LightSwitch.Rebind).",
+  "Max 4 overlapping Mixed lamps: own count over layout and cafe.json: 6 Mixed street lamps, at most 2 overlap; in the café mixed_1/2 and 2/3 (2, plus the Realtime sensor). All 18 new lamps of P1 are Baked. Builder, validator and assembler check it too.",
+  "Town fittings by day: IW_Light_* and IW_Lamp_Lantern* are in the day list; the breath glow is built only where lamps are on; the second canopy lamp at night has scale 0 and emission 0.",
+  "Old tube (P10): its dip covers head, cone, ground and the swarm; no other lamp stands within 14 m, so nothing else blinks. Off with 'Reduce screen effects' and without a depth picture. All 12 lamps with insects exist in the layout.",
+  "Light pools and road glow (IwLightPool, IwRoadGlow) are used for signals, crossing and cars only, not for street lamps, so they cannot stay lit under one.",
+  "Per frame: IwRoomLamps, IwSmallLife, CafeHours, MotionLight, LightSwitch: no search and no allocation (read in the code, not profiled).",
+  "Quality Low: mirrors, cones and fittings stay; lodBias 0.5, shadow distance 40, small things end earlier; depth picture stays on, so the tube works.",
+  "Shader variants: _LAMPS is shader_feature_local set by materials, IW/InteriorGlass has no keywords; nothing switches a keyword at run time.",
+  "The light-baker delegate for soft cones touches street-lamp spots only and is taken back in finally; labAreas is reset in finally; lab scenes have their own folder for baked light.",
+  "Clock and scenes: day 04:50-16:29, evening 16:30-19:19, night 19:20-04:49; the café closes at 22:00 inside the night scene only, unseen or in full black."
+ ]
+}
