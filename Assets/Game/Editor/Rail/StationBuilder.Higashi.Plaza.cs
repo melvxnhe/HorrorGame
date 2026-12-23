@@ -312,6 +312,7 @@ namespace Game.EditorTools
             TownKit("Prop_Bicycle", "Bike_Fallen", V3(1.0f, Y + 0.02f, R.z0 + 1.35f), Yaw(38f) * Quaternion.Euler(0f, 0f, 72f), -1, "IW_Bike_Frame", "IW_Bike_Frame_1", gone: BikeGone);
             ColMM(pc, "Bikes", V3(-1.7f, Y, R.z0 + 0.1f), V3(0f, Y + 1.1f, R.z0 + 2.0f)); ColMM(pc, "Bike_Fallen", V3(-0.2f, Y, R.z0 + 0.7f), V3(1.6f, Y + 0.45f, R.z0 + 2.1f));
             for (int i = 0; i < 3; i++) BikeCard(bikes, V3(R.x0 + 1.6f + i * 0.7f, Y, R.z1 - 1.05f), Yaw(170f + i * 11f) * Quaternion.Euler(0f, 0f, 5f), i + 1);
+            ColMM(pc, "Bikes_Cafe", V3(R.x0 + 1.3f, Y, R.z1 - 2.05f), V3(R.x0 + 3.35f, Y + 1.1f, R.z1));                      // up to the boundary: nobody squeezes in behind them (FR-525)
 
             // ---- lamp poles, vending machines at the stair foot, planters
             foreach (var p in HNorthPoles) HPole(props, shafts, pc, p, (p.x > HCfg.NIslandX.x && p.x < HCfg.NIslandX.y && p.y > HCfg.NIslandZ.x && p.y < HCfg.NIslandZ.y) ? Y + 0.27f : Y);

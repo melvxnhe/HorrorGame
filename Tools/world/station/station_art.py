@@ -4,7 +4,7 @@
     /home/user/h3venv/bin/python -I Tools/world/station/station_art.py [--sheet /tmp/sheet.jpg]
 
 Writes to Assets/Iwatsuki/Station/Art:
-    StationArt.png / StationArt_Emission.png   one atlas: vending machine fronts, posters, maps, ticket machine pages, gate arrows, bins ...
+    StationArt.png / StationArt_Emission.png   one atlas: posters, maps, timetables, ticket machine pages, gate arrows, bins ...
     CarArt.png                                 one atlas: hanging and wall adverts, stickers, screens over the doors, newspaper, and the surfaces of the car
     art.json                                   id -> pixel rectangle in its atlas and size in metres (read by StationBuilder.Art.cs)
     T_*_Color / T_*_Normal / T_*_Gloss.png     tiling surfaces: floor tiles, wall panels, platform concrete, steel
@@ -70,79 +70,6 @@ def on_gradient(w, h, top, bottom):
     c.img.paste(gradient(c.img.width, c.img.height, top, bottom))
     c.d = ImageDraw.Draw(c.img)
     return c
-
-
-# ------------------------------------------------------------------ vending machines (1.0 x 1.83 m)
-# drinks of nobody: (name on the label, colour of the drink, colour of the label, colour of the cap)
-DRINKS = [("緑茶", (150, 158, 62), (38, 112, 56), (236, 238, 232)), ("麦茶", (150, 88, 34), (196, 146, 52), (120, 62, 24)), ("天然水", (206, 224, 232), (52, 128, 196), (232, 240, 246)), ("紅茶", (170, 78, 28), (158, 34, 36), (222, 196, 120)),
-          ("檸檬", (236, 214, 92), (244, 202, 30), (244, 244, 236)), ("炭酸", (196, 218, 226), (34, 66, 140), (200, 40, 40)), ("蜜柑", (240, 148, 34), (232, 108, 22), (246, 236, 214)), ("葡萄", (92, 34, 62), (108, 38, 78), (232, 232, 236)),
-          ("黒豆", (52, 30, 20), (34, 30, 30), (196, 160, 84)), ("乳酸", (234, 238, 240), (56, 150, 206), (246, 248, 250))]
-CANS = [("珈琲", (112, 62, 30), (230, 208, 160)), ("微糖", (196, 156, 60), (52, 32, 22)), ("無糖", (30, 32, 36), (206, 208, 212)), ("汁粉", (138, 28, 34), (244, 226, 190)), ("林檎", (190, 40, 36), (248, 244, 226)), ("牛乳", (204, 172, 130), (112, 58, 30)), ("番茄", (206, 62, 36), (250, 240, 226))]
-PROFILE = {"pet": ([0, .012, .066, .070, .105, .125, .22, .30, .47, .52, .57, .955, .985, 1], [.34, .40, .40, .30, .30, .33, .72, .97, 1, .93, 1, 1, .95, .80]),
-           "slim": ([0, .015, .085, .09, .13, .30, .36, .94, .98, 1], [.40, .46, .46, .36, .38, .92, 1, 1, .95, .80]),
-           "can": ([0, .02, .035, .07, .93, .965, 1], [.76, .84, .84, 1, 1, .86, .80])}
-
-
-def drink(kind, art, w, h):
-    """One dummy of the shelf, w x h px (RGBA): the outline from PROFILE, round shading, the drink above the label and the label with its name."""
-    ys = (np.arange(h) + 0.5) / h; half = np.interp(ys, *PROFILE[kind]) * w * 0.5; x = np.arange(w) + 0.5 - w * 0.5
-    u = x[None, :] / half[:, None]; a = np.clip((half[:, None] - np.abs(x)[None, :]) + 0.5, 0, 1)
-    if kind == "can":
-        name, body, text = art; img = Image.new("RGB", (w, h), body); d = ImageDraw.Draw(img); d.rectangle([0, 0, w, int(h * .055)], fill=(206, 210, 214)); d.rectangle([0, int(h * .95), w, h], fill=(190, 194, 198))
-        d.rectangle([0, int(h * .76), w, int(h * .80)], fill=text); d.ellipse([w * .14, h * .16, w * .86, h * .16 + w * .72], fill=text); lab = (.16, .16 + .72 * w / h, body, text)
-    else:
-        name, liquid, label, cap = art; img = Image.new("RGB", (w, h), liquid); d = ImageDraw.Draw(img); top = PROFILE[kind][0][2]
-        d.rectangle([0, 0, w, int(h * top)], fill=cap); d.rectangle([0, int(h * (top + .004)), w, int(h * (top + .075))], fill=tuple(int(v * .5 + 110) for v in liquid))
-        l0, l1 = (.34, .80) if kind == "pet" else (.38, .86); d.rectangle([0, int(h * l0), w, int(h * l1)], fill=label); d.rectangle([0, int(h * (l0 + .02)), w, int(h * (l0 + .035))], fill=(240, 238, 226)); d.rectangle([0, int(h * (l1 - .07)), w, int(h * (l1 - .03))], fill=(240, 238, 226))
-        text = (250, 248, 238) if sum(label) < 520 else (40, 40, 60); lab = (l0 + .05, l1 - .09, label, text)
-    fs = min(w * .62, (lab[1] - lab[0]) * h / len(name) * .95) if kind != "can" else w * .36; f = signs.font(fs / signs.SS, True)
-    for i, ch in enumerate(name): d.text((w * (.5 if kind != "can" else .32 + .36 * i), h * (lab[0] + (lab[1] - lab[0]) * ((i + .5) / len(name) if kind != "can" else .5))), ch, font=f, fill=lab[3] if kind != "can" else lab[2], anchor="mm")
-    v = np.clip(np.abs(u), 0, 1); shade = 0.34 + 0.66 * np.sqrt(1 - 0.94 * v * v); gl = np.exp(-((u + .46) / .10) ** 2) * .50 + np.exp(-((u - .72) / .07) ** 2) * .20
-    gl = gl * ((ys > .02) & (ys < .97))[:, None]; p = np.asarray(img, dtype=np.float32) * shade[:, :, None]; p = p + (255 - p) * gl[:, :, None]
-    p *= (0.86 + 0.14 * np.clip((1 - ys) * 3, 0, 1))[:, None, None]
-    return Image.fromarray(np.dstack([np.clip(p, 0, 255), a * 255]).astype(np.uint8), "RGBA")
-
-
-def vending(sid, body, seed, hot):
-    W, H, S = 320, 586, signs.SS; light = sum(body) > 500
-    c = Canvas(W, H, body); r = rng(seed); ink = (20, 110, 90) if light else body; panel = (20, 110, 90) if light else tuple(min(255, v + 26) for v in body)
-    # pressed steel door: light on its left bow, dark towards the hinges
-    u = np.linspace(0, 1, W * S); g = 0.80 + 0.24 * np.exp(-((u - .06) / .05) ** 2) + 0.10 * np.exp(-((u - .5) / .4) ** 2) - 0.30 * np.exp(-((u - 1) / .03) ** 2) - 0.25 * np.exp(-(u / .012) ** 2)
-    c.img = Image.fromarray(np.clip(np.asarray(c.img, dtype=np.float32) * g[None, :, None], 0, 255).astype(np.uint8)); c.d = ImageDraw.Draw(c.img)
-    dark = tuple(int(v * 0.45) for v in body); c.rect(0, 0, W, 5, dark)
-    x0, y0, x1, y1 = 18, 44, W - 18, 352
-    c.rect(x0 - 6, 10, x1 + 6, y1 + 6, (24, 25, 28), radius=6); c.rect(x0, 14, x1, 38, (244, 244, 238)); c.text(W / 2, 26, "つめた〜い  のみもの" if not hot else "お茶・コーヒー・炭酸", 17, ink, bold=True)
-    rows, cols = 3, 8; rh = (y1 - y0) / rows; cw = (x1 - x0) / cols
-    for i in range(rows):
-        top = y0 + i * rh; base = top + rh - 25
-        # white back wall lit by the tube over the shelf, the shadow of the goods at its foot
-        c.img.paste(gradient(c.s(x1) - c.s(x0), c.s(rh), (214, 224, 230), (92, 104, 118)), (c.s(x0), c.s(top))); c.rect(x0, top, x1, top + 3, (255, 255, 255)); c.rect(x0, top + 3, x1, top + 5, (150, 160, 168))
-        j = 0; price = {}
-        while j < cols:
-            n = min(cols - j, 1 + (r.rand() < .45)); can = i == 2 or (i == 1 and r.rand() < .35)
-            kind = "can" if can else ("pet" if i == 0 else "slim"); q = r.randint(len(CANS if can else DRINKS)); art = (CANS if can else DRINKS)[q]; p = 110 + 10 * (q % 3) + (30 if kind == "pet" else 0 if can else 20)
-            w = cw * (.80 if kind == "pet" else .74); h = (rh - 34) * (1 if kind == "pet" else .84) if not can else min(rh - 40, w * 2.05)
-            im = drink(kind, art, c.s(w), c.s(h))
-            for k in range(j, j + n):
-                cx = x0 + (k + .5) * cw; sh = Image.new("RGBA", (c.s(cw), c.s(7)), (20, 26, 34, 120)); c.img.paste(sh, (c.s(cx - cw / 2), c.s(base - 4)), sh); c.img.paste(im, (c.s(cx - w / 2), c.s(base - h)), im); price[k] = p
-            j += n
-        c.d = ImageDraw.Draw(c.img); strip = (186, 40, 36) if hot and i == 2 else (30, 84, 170)
-        c.rect(x0, base, x1, base + 2, (238, 242, 244)); c.rect(x0, base + 2, x1, top + rh, (40, 42, 46))
-        for k in range(cols):
-            cx = x0 + (k + .5) * cw; c.rect(cx - 15, base + 4, cx + 15, base + 15, (236, 238, 234), radius=1); c.text(cx - 1, base + 9.5, "%d円" % price[k], 10, INK, bold=True); c.rect(cx - 15, base + 16, cx + 15, base + 23, strip, radius=2)
-            c.ellipse(cx - 2.2, base + 17.3, cx + 2.2, base + 21.7, (170, 240, 190))
-    # lower door: card reader, coins, notes, the panel with a wave, flap, address plate
-    c.rect(196, 370, 300, 474, (30, 32, 36), radius=6); c.rect(199, 373, 297, 471, (178, 182, 186), radius=5)
-    c.rect(206, 380, 254, 398, (14, 34, 20), radius=2); c.text(230, 389, "0", 14, (120, 240, 150), bold=True); c.rect(262, 380, 290, 398, (60, 62, 66), radius=2); c.rect(272, 383, 280, 395, (12, 12, 14))
-    c.rect(206, 406, 254, 418, (22, 22, 26), radius=2); c.rect(210, 411, 250, 413, (90, 210, 130)); c.ellipse(266, 404, 286, 424, (120, 124, 128)); c.ellipse(270, 408, 282, 420, (196, 60, 50))
-    c.rect(206, 430, 290, 464, (26, 62, 142), radius=5); c.text(248, 441, "ICカード", 12, WHITE, bold=True); c.text(248, 455, "タッチしてください", 8.5, (190, 214, 250), bold=True)
-    c.rect(24, 370, 184, 474, panel, radius=6); wave = tuple(min(255, int(v * .55 + 105)) for v in panel); pts = [(26 + t * 156 / 40, 452 + 5 * math.sin(t * .55)) for t in range(41)]
-    c.poly(pts + [(182, 470), (26, 470)], wave); c.text(104, 400, "おいしい", 23, WHITE, bold=True); c.text(104, 430, "ひとやすみ", 23, WHITE, bold=True)
-    c.rect(30, 488, W - 30, 552, (14, 14, 16), radius=6); c.img.paste(gradient(c.s(W - 76), c.s(34), (92, 96, 102), (34, 36, 40)), (c.s(38), c.s(494))); c.d = ImageDraw.Draw(c.img); c.rect(38, 526, W - 38, 528, (120, 124, 128)); c.text(W / 2, 511, "取出口", 12, (206, 208, 210), bold=True)
-    c.rect(W - 96, 558, W - 30, 570, (232, 230, 220)); c.rect(W - 92, 561, W - 40, 562.5, (90, 92, 96)); c.rect(W - 92, 565, W - 56, 566.5, (90, 92, 96)); c.rect(0, 574, W, H, (26, 26, 28))
-    m = [(x0, 14, x1, 38, 0.55), (x0, y0, x1, y1, 0.66), (208, 382, 252, 396, 0.9), (208, 409, 252, 415, 0.9), (206, 430, 290, 464, 0.45), (24, 370, 184, 474, 0.22)]
-    for i in range(rows): m += [(x0, y0 + i * rh, x1, y0 + i * rh + 3, 1.0), (x0, y0 + (i + 1) * rh - 23, x1, y0 + (i + 1) * rh, 0.42)]
-    add("station", sid, c, 1.0, 1.83, 0.03, m, k=1.25)
 
 
 # ------------------------------------------------------------------ posters (0.73 x 1.03 m, B1)
@@ -274,6 +201,7 @@ STATIONS = [("大宮", "01"), ("北大宮", "02"), ("大宮公園", "03"), ("大
 
 
 TRAINS = os.path.join(ROOT, "Assets", "Iwatsuki", "Layout", "iwatsuki_trains.json")
+sheet_here = {}                   # id of a map -> the station it calls 当駅 / 現在地; goes into art.json, read by RailTests
 sheet_times = {}                  # station -> direction -> the times on its sheet; goes into art.json, checked against the trains by --check
 
 
@@ -309,29 +237,88 @@ def timetable(sid, station, name, tracks):
 
 
 def check():
-    """The times on the sheets (art.json) are those of the trains. Exit code 1 if not: run this file again."""
+    """The times on the sheets (art.json) are those of the trains, and each station has maps that call itself 当駅 / 現在地. Exit code 1 if not: run this file again."""
     d = json.load(open(os.path.join(OUT, "art.json"), encoding="utf-8")); p = next((a["printed"] for a in d if "printed" in a), {}); bad = 0
     for st, sid in (("iwatsuki", "timetable"), ("higashi", "h_timetable")):
         there = any(i["id"] == sid for a in d for i in a["items"])
         for direction, k in ((1, "west"), (0, "east")):
             want = ["%02d:%02d" % q[:2] for q in departures(st, direction)]; got = p.get(st, {}).get(k); ok = there and got == want; bad += not ok
             print("%s printed timetable %s %s: %s" % ("PASS" if ok else "FAIL", st, k, "%d trains, first %s, last %s" % (len(want), want[0], want[-1]) if ok else "not the trains of iwatsuki_trains.json"))
+    own = next((a["here"] for a in d if "here" in a), {})
+    for pre, st in (("", "岩槻"), ("h_", "東岩槻")):
+        for sid in (pre + "routemap", pre + "areamap"):
+            ok = own.get(sid) == st and any(i["id"] == sid for a in d for i in a["items"]); bad += not ok; print("%s map %s: %s" % ("PASS" if ok else "FAIL", sid, "here is " + st if ok else "missing or of the other station"))
     return 1 if bad else 0
+
+
+def routemap(sid, own):
+    W, H = 768, 192; at = [n for n, _ in STATIONS].index(own)
+    c = Canvas(W, H, (246, 246, 242)); c.rect(0, 0, W, 34, NAVY); c.text(16, 17, "路線図", 21, WHITE, bold=True, anchor="lm"); c.text(96, 18, "Route Map", 14, (200, 208, 224), anchor="lm")
+    c.line([(40, 126), (W - 40, 126)], (0, 140, 205), 12)
+    for k, (n, num) in enumerate(STATIONS):
+        x = 48 + k * (W - 96) / 9; here = k == at
+        c.ellipse(x - 13, 113, x + 13, 139, (220, 40, 40) if here else WHITE, outline=(0, 90, 150), width=3); c.text(x, 158, n, 17, (200, 30, 30) if here else INK, bold=True, max_w=70); c.text(x, 178, "TD-" + num, 11, (110, 114, 120))
+        c.text(x, 96, "%d分" % (abs(k - at) * 3) if not here else "当駅", 13, (200, 30, 30) if here else (70, 74, 80), bold=here)
+    c.text(W / 2, 60, "所要時間はめやすです", 13, (110, 114, 120))
+    add("station", sid, c, 2.4, 0.6); sheet_here[sid] = own
+
+
+def h_areamap():
+    """東岩槻's own map (finding R5R-2), 1.4 px to the metre in the coordinates of RailLayout.Higashi: what stands outside its two exits is where the player finds it.
+    Names only as far as the research has them (Tobu's station map, OpenStreetMap, the city's plan): the two ends of the line, the industrial estate 2 km to the
+    north-west, 南平野 to the south, the 元荒川 to the west; no shop, bank or company. The line runs east-north-east, so north is 23 degrees right of up."""
+    W, H, M = 432, 320, 1.4; road, block, green, dark, red = WHITE, (222, 214, 198), (190, 214, 176), (60, 64, 72), (210, 40, 40); blue = (0, 120, 190)
+    X = lambda x: (x + 150) * M; Y = lambda z: 38 + (92 - z) * M; c = Canvas(W, H, (238, 236, 226)); r = rng(71)
+    box = lambda x0, x1, z0, z1, col, rad=0: c.rect(X(x0), Y(z1), X(x1), Y(z0), col, radius=rad)
+    # houses and gardens, off the roads, the line and what is drawn below
+    kept = [(-31, 66, 9, 96), (-64, -28, 9, 40), (-34, 104, -112, -9), (124, 147, -120, 100), (-150, 158, -21, 11), (-150, -46, -112, -42), (-150, -56, 11, 35), (-136, -30, 74, 92), (70, 124, 11, 24)]
+    for k in range(400):
+        x, z, w, d = r.uniform(-150, 150), r.uniform(-109, 84), r.uniform(10, 26), r.uniform(8, 18); col = green if k % 6 == 0 else block
+        if any(x < q[1] and x + w > q[0] and z < q[3] and z + d > q[2] for q in kept): continue
+        box(x, x + w, z, z + d, col); kept.append((x - 3.5, x + w + 3.5, z - 3.5, z + d + 3.5))
+    # roads: the street on the west side of the north plaza, the one along the line, the arterial road over the level crossing
+    box(-27, -19, 11.5, 92, road); box(-150, 5, -19, -12, road); box(128, 143, -110, 92, road)
+    # the two squares with their loops and islands, the shops round the north one
+    box(-17, 33, 40, 76, (228, 226, 218)); box(-19, -10, 64, 70, road); box(-11, 15, 50, 70, road); box(-4, 8, 56, 64, green, 4)
+    for x0, x1 in ((-17, -7), (-6.5, 3), (3.5, 13), (13.5, 24)): box(x0, x1, 78, 88, block)
+    box(4, 59, -46, -11, (228, 226, 218)); box(6, 38, -44, -17, road, 6); box(16, 28, -36, -24, green, 8)
+    # the housing estate, the flats in the east
+    for x0, x1, z0, z1 in ((-30, 25, -66, -56), (32, 92, -66, -56), (-30, 25, -86, -76), (32, 92, -86, -76), (-30, 25, -106, -96), (32, 92, -106, -96), (75, 100, -45, -33), (75, 100, -28, -16)): box(x0, x1, z0, z1, (214, 200, 186))
+    # line, platform, footbridge, building with its two stairs
+    for z in (-6, 6): c.line([(0, Y(z)), (W, Y(z))], dark, 3)
+    box(-64, 80, -4.4, 4.4, (170, 176, 184)); box(-136.5, -133.5, -30, 30, (150, 154, 160))
+    for q in ((-2, 34, -3, 27.8), (30, 58, -10.6, -1), (49, 58, -20, -10.6)): box(*q, blue)
+    for q in ((24, 32, 27.8, 42), (50, 56, -36, -20)): box(*q, (120, 186, 226))
+    for k in range(5): box(24, 32, 29.4 + k * 2.8, 30.2 + k * 2.8, WHITE); box(50, 56, -34.6 + k * 3.0, -33.8 + k * 3.0, WHITE)
+    c.rect(X(-66), Y(0) - 12, X(-66) + 72, Y(0) + 12, blue, radius=3); c.text(X(-66) + 36, Y(0), "東岩槻駅", 15.5, WHITE, bold=True)
+    # places: a sign in a square, its meaning in the list
+    tint = {"P": (30, 84, 170), "1": (196, 44, 40), "2": (0, 128, 90), "3": (196, 120, 10), "4": (96, 74, 150)}
+    def badge(px, py, t): c.rect(px - 7, py - 7, px + 7, py + 7, tint[t], radius=3); c.text(px, py, t, 11.5, WHITE, bold=True)
+    for q in ((-60, -30, 11.5, 38), (-16, -3, 11.5, 38)): box(*q, (206, 214, 226))
+    for q in ((36, 62, 12, 34), (60, 71, -42, -13)): box(*q, (216, 208, 230))
+    for x, z, t in ((-45, 25, "P"), (-9.5, 25, "P"), (27.5, 80, "1"), (-17, 64, "2"), (-17, 53.5, "3"), (49, 23, "4"), (65.5, -27, "4")): badge(X(x), Y(z), t)
+    c.text(X(45), Y(46), "北口", 14, INK, bold=True); c.text(X(47), Y(-41), "南口", 14, INK, bold=True)
+    c.text(X(45), Y(-71), "団 地", 14, dark, bold=True); c.text(X(135.5), Y(24), "踏切", 12.5, dark, bold=True); c.text(X(-117), Y(29), "歩道橋", 12.5, dark, bold=True)
+    c.text(X(-130), Y(16.5), "← 至 大宮", 12.5, dark, bold=True, anchor="lm"); c.text(X(125), Y(16.5), "至 春日部 →", 12.5, dark, bold=True, anchor="rm")
+    c.text(X(-33), Y(83), "↖ 岩槻工業団地 約2km", 12, dark, bold=True, anchor="rm"); c.text(X(110), Y(-101), "↓ 南平野", 12, dark, bold=True, anchor="mm")
+    # where the reader stands: the map hangs in the passage, x 23.8, z 17.6
+    c.ellipse(X(24) - 5.5, Y(17.6) - 5.5, X(24) + 5.5, Y(17.6) + 5.5, red, outline=WHITE, width=1.6); c.rect(X(4) - 22, Y(41) - 9, X(4) + 22, Y(41) + 9, red, radius=3); c.line([(X(4) + 18, Y(41) + 6), (X(24), Y(17.6))], red, 2.4); c.text(X(4), Y(41), "現在地", 13, WHITE, bold=True)
+    # list, scale, north
+    c.rect(6, 222, 134, 314, (250, 250, 246), radius=4)
+    for k, (t, name) in enumerate((("1", "交番"), ("2", "バスのりば"), ("3", "タクシーのりば"), ("4", "駐輪場"), ("P", "駐車場"))): badge(18, 233 + k * 17.5, t); c.text(31, 233 + k * 17.5, name, 12, INK, bold=True, anchor="lm")
+    c.rect(0, 0, W, 38, (0, 110, 84)); c.text(14, 19, "駅周辺ご案内図", 21, WHITE, bold=True, anchor="lm")
+    c.line([(306, 27), (306 + 50 * M, 27)], WHITE, 2); c.text(306 + 25 * M, 15, "50m", 12, WHITE, bold=True)
+    for x in (306, 306 + 50 * M): c.line([(x, 23), (x, 31)], WHITE, 2)
+    n = math.radians(23); u, v = (math.sin(n), -math.cos(n)), (math.cos(n), math.sin(n)); q = lambda a, b: (408 + u[0] * a + v[0] * b, 21 + u[1] * a + v[1] * b)
+    c.poly([q(13, 0), q(-11, 7), q(-6, 0), q(-11, -7)], WHITE); c.text(393, 15, "北", 12, WHITE, bold=True)
+    add("station", "h_areamap", c, 1.35, 1.0); sheet_here["h_areamap"] = "東岩槻"
 
 
 def boards():
     timetable("timetable", "iwatsuki", "岩槻駅", (1, 3)); timetable("h_timetable", "higashi", "東岩槻駅", (1, 2))
 
-    # line map 2.4 x 0.6
-    W, H = 768, 192
-    c = Canvas(W, H, (246, 246, 242)); c.rect(0, 0, W, 34, NAVY); c.text(16, 17, "路線図", 21, WHITE, bold=True, anchor="lm"); c.text(96, 18, "Route Map", 14, (200, 208, 224), anchor="lm")
-    c.line([(40, 126), (W - 40, 126)], (0, 140, 205), 12)
-    for k, (n, num) in enumerate(STATIONS):
-        x = 48 + k * (W - 96) / 9; here = n == "岩槻"
-        c.ellipse(x - 13, 113, x + 13, 139, (220, 40, 40) if here else WHITE, outline=(0, 90, 150), width=3); c.text(x, 158, n, 17, (200, 30, 30) if here else INK, bold=True, max_w=70); c.text(x, 178, "TD-" + num, 11, (110, 114, 120))
-        c.text(x, 96, "%d分" % (abs(k - 5) * 3 + 0) if not here else "当駅", 13, (200, 30, 30) if here else (70, 74, 80), bold=here)
-    c.text(W / 2, 60, "所要時間はめやすです", 13, (110, 114, 120))
-    add("station", "routemap", c, 2.4, 0.6)
+    # line map 2.4 x 0.6, one per station: 当駅 in red, minutes from there
+    routemap("routemap", "岩槻"); routemap("h_routemap", "東岩槻")
 
     # area map 1.35 x 1.0
     W, H = 432, 320
@@ -345,7 +332,8 @@ def boards():
     for x, y, t in [(120, 86, "市民会館"), (300, 78, "図書館"), (360, 200, "小学校"), (120, 246, "商店街"), (286, 268, "公園"), (54, 140, "郵便局")]:
         c.text(x, y, t, 13, (60, 64, 72), bold=True)
     c.rect(0, 0, W, 38, (0, 110, 84)); c.text(14, 19, "駅周辺ご案内図", 21, WHITE, bold=True, anchor="lm")
-    add("station", "areamap", c, 1.35, 1.0)
+    add("station", "areamap", c, 1.35, 1.0); sheet_here["areamap"] = "岩槻"
+    h_areamap()
 
     # notice board 1.8 x 0.95: green felt, pinned sheets
     W, H = 576, 304
@@ -642,9 +630,9 @@ def outside():
     a = a * np.where(pale, (1 + 0.05 * n + 0.02 * r.uniform(-1, 1, (H, 1)))[:, :, None], 1.0); low = np.clip((1.7 - y) / 0.7, 0, 1) ** 1.5 * (0.7 + 0.8 * n); low = np.clip(low, 0, 1)[:, :, None] * 0.75; a = a * (1 - low) + np.array([0.25, 0.21, 0.17]) * low
     a -= (0.10 * np.clip(noise(512, 60, 143, 2)[:H, :W] - 0.35, 0, 1))[:, :, None] * pale; bug = r.rand(H, W) > 0.9988; a = np.where((bug & (y < 3.3))[:, :, None], a * 0.4 + 0.05, a); raw("cab_front", np.clip(a, 0, 1), 3.54, 2.6)
 
-    # the display of the train: both ends of its run and no type of train, because one picture serves both directions, the locals and the section expresses (finding R4R-4); amber dots on black (its colour is its light)
-    W, H = 168, 48; amber = (255, 150, 30); c = Canvas(W, H, (0, 0, 0)); c.text(46, H / 2, "大宮", 34, amber, bold=True); c.text(138, H / 2, "柏", 34, amber, bold=True); c.rect(91, 22, 111, 26, amber)
-    for s in (-1, 1): c.poly([(101 + s * 18, 24), (101 + s * 8, 14), (101 + s * 8, 34)], amber)
+    # the display of the train: both ends of its run and no type of train, because one picture serves both directions, the locals and the section expresses (finding R4R-4); 柏方面 like the platform signs, because nine trains of the evening end at 春日部, 野田市, 七光台 or 高柳 on the way there; amber dots on black (its colour is its light)
+    W, H = 168, 48; amber = (255, 150, 30); c = Canvas(W, H, (0, 0, 0)); c.text(30, H / 2, "大宮", 26, amber, bold=True); c.text(125, H / 2, "柏方面", 26, amber, bold=True); c.rect(64, 22.5, 78, 25.5, amber)
+    for s in (-1, 1): c.poly([(71 + s * 12.5, 24), (71 + s * 5, 16), (71 + s * 5, 32)], amber)
     a = np.asarray(c.img.convert("RGB").resize((W, H), Image.LANCZOS), dtype=np.float64) / 255
     yy, xx = np.mgrid[0:H, 0:W]; a = a * np.where((xx % 3 < 2) & (yy % 3 < 2), 1.0, 0.45)[:, :, None]; raw("dest_led", a, 0.84, 0.24)
 
@@ -774,13 +762,12 @@ def surfaces():
 
 
 def main():
-    ap = argparse.ArgumentParser(); ap.add_argument("--sheet"); ap.add_argument("--only", default=""); ap.add_argument("--check", action="store_true", help="only compare the printed timetables with the trains"); args = ap.parse_args()
+    ap = argparse.ArgumentParser(); ap.add_argument("--sheet"); ap.add_argument("--only", default=""); ap.add_argument("--check", action="store_true", help="only compare the printed timetables with the trains and the maps with their station"); args = ap.parse_args()
     if args.check: return check()
     os.makedirs(OUT, exist_ok=True)
-    vending("vend_a", (28, 74, 150), 3, False); vending("vend_b", (168, 30, 32), 8, True); vending("vend_c", (228, 228, 224), 13, False)
     posters(); boards(); machines(); small(); swatches(); car()
     d = [pack("station", (2048, 2048), ("StationArt", "StationArt_Emission")), pack("car", (2048, 1024), ("CarArt", None))]
-    d[0]["printed"] = sheet_times
+    d[0]["printed"] = sheet_times; d[0]["here"] = sheet_here
     with open(os.path.join(OUT, "art.json"), "w", encoding="utf-8") as f:
         json.dump(d, f, ensure_ascii=False, indent=0)
     if args.only != "atlas":

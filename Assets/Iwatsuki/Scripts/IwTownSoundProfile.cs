@@ -68,7 +68,12 @@ namespace Iwatsuki
             [Tooltip("Level (dB on the clip) within the min distance.")] public float db = -12f;
             [Tooltip("Logarithmic roll-off from here (m); silent from the max distance on.")] public float minDistance = 1f, maxDistance = 14f;
         }
-        [Serializable] public class HumSpot { public string id = ""; public int hum; public Vector3 pos; }
+        [Serializable] public class HumSpot
+        {
+            public string id = ""; public int hum; public Vector3 pos;
+            /// <summary>Lower than 0: the machine stands in a building and this is its level through the wall (dB); set at run time by the stations.</summary>
+            [NonSerialized] public float wallDb;
+        }
 
         [Header("Machines in the street (places copied from the layout by the generator)")]
         public Hum[] hums = new Hum[0];

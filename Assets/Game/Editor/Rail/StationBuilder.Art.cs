@@ -1,5 +1,5 @@
 // StationBuilder.Art.cs  -  the pictures of Tools/world/station/station_art.py (graphics loop r1, IN-8, IN-16): one atlas for everything drawn
-// (vending machine fronts, posters, maps, ticket machine pages, gate arrows, bins, closed kiosk) with its own emission picture, so all of it is
+// (posters, maps, timetables, ticket machine pages, gate arrows, bins, closed kiosk) with its own emission picture, so all of it is
 // two materials: ArtLit (glows as strong as its emission picture says) and ArtFlat (paper and painted steel). Sizes and rectangles: art.json.
 using System;
 using System.Collections.Generic;
@@ -59,9 +59,19 @@ namespace Game.EditorTools
             return d;
         }
         /// <summary>uv rectangles of the car's pictures (CarriageBuilder).</summary>
-        public static Dictionary<string, Rect> CarArtRects()
+        public static Dictionary<string, Rect> CarArtRects() { return ArtRects("CarArt"); }
+        public static Dictionary<string, Rect> StationArtRects() { return ArtRects("StationArt"); }
+        static Dictionary<string, Rect> ArtRects(string atlas)
         {
-            var r = new Dictionary<string, Rect>(); foreach (var kv in LoadArt("CarArt")) r[kv.Key] = kv.Value.uv; return r;
+            var r = new Dictionary<string, Rect>(); foreach (var kv in LoadArt(atlas)) r[kv.Key] = kv.Value.uv; return r;
+        }
+
+        /// <summary>The maps of the atlas: id -> the station that is 当駅 / 現在地 on it (RailTests).</summary>
+        public static Dictionary<string, string> MapStations()
+        {
+            var d = new Dictionary<string, string>();
+            foreach (var o in IwJson.A(IwJson.Parse(File.ReadAllText(ArtDir + "/art.json")))) { var here = IwJson.O(IwJson.O(o), "here"); if (here != null) foreach (var kv in here) d[kv.Key] = (string)kv.Value; }
+            return d;
         }
 
         static void ArtMaterials(Dictionary<string, MatSpec> t)
