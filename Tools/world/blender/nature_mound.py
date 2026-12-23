@@ -1,8 +1,7 @@
 """nature_mound.py - the Atago mound (W§3.5 [V]) as world chunks at true position (WORLD.md "Coordinates").
 
-  Nature_Mound       earth mound (layout.mound.outline, top_height), the sheer grey retaining wall with streaks and the small
-                     bronze plaque, stone steps from layout.mound.shrine.stairs_from, torii, a small wooden shrine, two stone
-                     lanterns, the 1894-95 memorial stone, stepping stones.
+  Nature_Mound       earth mound (layout.mound.outline, top_height), the sheer grey retaining wall with streaks and the small bronze plaque.
+  Nature_Shrine      steps from layout.mound.shrine.stairs_from, torii, shrine, lanterns, memorial: nature_shrine.py.
   Nature_MoundTrees  every layout.vegetation item with on_mound = true, baked at the mound surface height (the Unity builder
                      skips their ids: Tools/world/materials/nature_baked_ids.json), plus understorey and a band of shrubs
                      spilling over the wall edge, so the mound reads at night as a black mass of trees over a pale wall (W§8).
@@ -17,6 +16,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import wlib  # noqa: E402  (imports bpy first, which provides mathutils)
 import nature_lib as NL  # noqa: E402
+import nature_shrine  # noqa: E402
 import nature_trees as NT  # noqa: E402
 from mathutils import Vector  # noqa: E402
 
@@ -31,94 +31,6 @@ def frame(origin, facing):
         p = Vector(p)
         return Vector((o.x + p.x * c - p.y * s, o.y + p.x * s + p.y * c, o.z + p.z))
     return xf
-
-
-def lbox(mb, xf, center, size, mat, scale=1.0):
-    NL.add_box(mb, center, size, mat, scale=scale, xf=xf)
-
-
-def slab(mb, pts, t, mat):
-    """Roof slab: top quad pts (4 world points, CCW from above) extruded down by t."""
-    top = [Vector(p) for p in pts]
-    bot = [p - Vector((0, 0, t)) for p in top]
-    NL.add_poly(mb, top, mat)
-    NL.add_poly(mb, list(reversed(bot)), mat)
-    for i in range(4):
-        j = (i + 1) % 4
-        NL.add_poly(mb, [bot[i], bot[j], top[j], top[i]], mat)
-
-
-def stone_lantern(mb, xf):
-    """Simple granite lantern (tōrō), about 1.6 m."""
-    lbox(mb, xf, (0, 0, 0.05), (0.52, 0.52, 0.2), "IW_Nature_Stone")
-    NL.tube(mb, [xf((0, 0, 0.15)), xf((0, 0, 0.82))], [0.085, 0.075], 6, "IW_Nature_Stone")
-    lbox(mb, xf, (0, 0, 0.87), (0.44, 0.44, 0.1), "IW_Nature_Stone")
-    lbox(mb, xf, (0, 0, 1.07), (0.3, 0.3, 0.3), "IW_Nature_Stone")
-    for sgn in (-1, 1):  # light windows
-        NL.add_poly(mb, [xf((-0.08, sgn * 0.152, 0.98)), xf((0.08, sgn * 0.152, 0.98)), xf((0.08, sgn * 0.152, 1.15)), xf((-0.08, sgn * 0.152, 1.15))][::sgn],
-                    "IW_Nature_ShrineDark")
-    # roof: frustum + pyramid
-    b, t, z0, z1, z2 = 0.33, 0.12, 1.22, 1.32, 1.47
-    lo = [xf((-b, -b, z0)), xf((b, -b, z0)), xf((b, b, z0)), xf((-b, b, z0))]
-    mid = [xf((-b, -b, z1)), xf((b, -b, z1)), xf((b, b, z1)), xf((-b, b, z1))]
-    for i in range(4):
-        j = (i + 1) % 4
-        NL.add_poly(mb, [lo[i], lo[j], mid[j], mid[i]], "IW_Nature_Stone")
-        NL.add_poly(mb, [mid[i], mid[j], xf((0, 0, z2))], "IW_Nature_Stone")
-    NL.add_poly(mb, list(reversed(lo)), "IW_Nature_Stone")
-    lbox(mb, xf, (0, 0, z2 + 0.05), (0.09, 0.09, 0.12), "IW_Nature_Stone")
-
-
-def torii(mb, xf):
-    """Small wooden torii, faded vermilion with black kasagi [I]; 2.8 m."""
-    for x in (-0.95, 0.95):
-        NL.tube(mb, [xf((x * 1.02, 0, -0.1)), xf((x, 0, 2.62))], [0.12, 0.105], 8, "IW_Nature_ToriiRed")
-        lbox(mb, xf, (x * 1.02, 0, 0.08), (0.34, 0.34, 0.2), "IW_Nature_ShrineDark")
-    lbox(mb, xf, (0, 0, 2.2), (2.45, 0.12, 0.17), "IW_Nature_ToriiRed")       # nuki
-    lbox(mb, xf, (0, 0, 2.66), (2.7, 0.24, 0.14), "IW_Nature_ToriiRed")       # shimaki
-    # kasagi with upturned ends
-    segs = [(-1.62, 2.86), (-1.0, 2.78), (1.0, 2.78), (1.62, 2.86)]
-    for (xa, za), (xb, zb) in zip(segs[:-1], segs[1:]):
-        top = [xf((xa, -0.17, za + 0.06)), xf((xb, -0.17, zb + 0.06)), xf((xb, 0.17, zb + 0.06)), xf((xa, 0.17, za + 0.06))]
-        slab(mb, top, 0.16, "IW_Nature_ShrineDark")
-
-
-def shrine(mb, xf):
-    """Small wooden shrine on a stone plinth (W§3.5 [V] Atago Shrine; form [I]): gabled roof with a long front slope over
-    a small porch (nagare style), dark doors, offertory box."""
-    lbox(mb, xf, (0, 0.1, 0.2), (2.9, 3.0, 0.5), "IW_Nature_Stone")
-    lbox(mb, xf, (0, 0.3, 1.2), (1.6, 1.4, 1.5), "IW_Nature_ShrineWood")
-    NL.add_poly(mb, [xf((-0.5, -0.405, 0.62)), xf((0.5, -0.405, 0.62)), xf((0.5, -0.405, 1.72)), xf((-0.5, -0.405, 1.72))], "IW_Nature_ShrineDark")
-    lbox(mb, xf, (0, -0.65, 0.55), (1.9, 0.5, 0.08), "IW_Nature_ShrineWood")   # porch floor
-    lbox(mb, xf, (0, -1.0, 0.5), (0.9, 0.22, 0.1), "IW_Nature_ShrineWood")     # step
-    for x in (-0.82, 0.82):
-        lbox(mb, xf, (x, -0.85, 1.22), (0.1, 0.1, 1.45), "IW_Nature_ShrineWood")  # porch posts
-    # gable roof, ridge along local X
-    yr, zr = 0.3, 2.62
-    yf, zf = -1.22, 1.98
-    yb, zb = 1.25, 2.06
-    ex = 1.12
-    slab(mb, [xf((-ex, yf, zf)), xf((ex, yf, zf)), xf((ex, yr, zr)), xf((-ex, yr, zr))], 0.09, "IW_Nature_ShrineRoof")
-    slab(mb, [xf((-ex, yr, zr)), xf((ex, yr, zr)), xf((ex, yb, zb)), xf((-ex, yb, zb))], 0.09, "IW_Nature_ShrineRoof")
-    lbox(mb, xf, (0, yr, zr + 0.04), (2.4, 0.16, 0.12), "IW_Nature_ShrineRoof")
-    for x in (-0.8, 0.8):  # gable infill
-        sgn = 1 if x > 0 else -1
-        tri = [xf((x, -0.4, 1.95)), xf((x, 1.0, 1.95)), xf((x, yr, zr - 0.1))]
-        NL.add_poly(mb, tri if sgn > 0 else tri[::-1], "IW_Nature_ShrineWood")
-    lbox(mb, xf, (0, -1.75, 0.22), (0.72, 0.44, 0.5), "IW_Nature_ShrineWood")  # offertory box
-
-
-def memorial(mb, xf):
-    """Memorial stone of the 1894-95 war (W§3.5 [V on the map]): two-step base, tall stele, no inscription."""
-    lbox(mb, xf, (0, 0, 0.08), (1.5, 1.1, 0.36), "IW_Nature_Stone")
-    lbox(mb, xf, (0, 0, 0.4), (1.0, 0.76, 0.3), "IW_Nature_Stone")
-    lbox(mb, xf, (0, 0, 1.45), (0.62, 0.24, 1.8), "IW_Nature_Stone")
-    a = [xf((-0.31, -0.12, 2.35)), xf((0.31, -0.12, 2.35)), xf((0, -0.12, 2.52))]
-    b = [xf((-0.31, 0.12, 2.35)), xf((0.31, 0.12, 2.35)), xf((0, 0.12, 2.52))]
-    NL.add_poly(mb, a, "IW_Nature_Stone")
-    NL.add_poly(mb, b[::-1], "IW_Nature_Stone")
-    NL.add_poly(mb, [a[1], b[1], b[2], a[2]], "IW_Nature_Stone")
-    NL.add_poly(mb, [b[0], a[0], a[2], b[2]], "IW_Nature_Stone")
 
 
 GRAVEL_R = 3.0      # shrine forecourt gravel radius (U1 ground variety)
@@ -303,72 +215,29 @@ def build_wall(mb, M, lay):
         NL.add_poly(mb, q, "IW_Nature_Plaque", uv=[(0, 0), (0.02, 0), (0.02, 0.02), (0, 0.02)])
 
 
-def worn_step(mb, xf, W, D, top, h, rng):
-    """One granite step (GR-12): the nose is rounded and hollowed in the middle by feet (up to 14 mm), the block edges are chipped; the tread
-    behind the nose stays at `top` (what the player walks on does not change)."""
-    nx = 6
-    chip = [rng.uniform(0.0, 0.012) for _ in range(nx + 1)]
-    chip[rng.choice((0, nx))] += rng.uniform(0.01, 0.03)
-    Q = []
-    for i in range(nx + 1):
-        u = i / nx
-        x = (u - 0.5) * W
-        wear = 0.014 * math.exp(-((u - 0.5 + rng.uniform(-0.05, 0.05)) / 0.22) ** 2) + 0.4 * chip[i]
-        y = -D / 2
-        Q.append([xf((x, y + 0.004 + chip[i] * 0.3, top - h)), xf((x, y + 0.004 + chip[i] * 0.3, top - 0.030 - wear)), xf((x, y + 0.012 + chip[i], top - 0.010 - wear)),
-                  xf((x, y + 0.036 + chip[i], top - wear * 0.8)), xf((x, y + 0.16, top - wear * 0.25)), xf((x, D / 2, top))])
-    s = 0.0
-    for i in range(nx):
-        a, b = Q[i], Q[i + 1]
-        for k in range(5):
-            NL.add_poly(mb, [a[k], b[k], b[k + 1], a[k + 1]], "IW_Nature_Stone")
-        s += W / nx
-    for e, sg in ((Q[0], 1), (Q[-1], -1)):
-        foot = xf((sg * -W / 2, D / 2, top - h))
-        NL.add_poly(mb, ([foot] + e)[::-1] if sg < 0 else [foot] + e, "IW_Nature_Stone")
-
-
-def build_shrine_area(mb, M):
-    # steps from stairs_from up to the stair top
-    n = max(6, int(round(M.h_top_stairs / 0.2)))
-    rise = M.h_top_stairs / n
-    run = M.stair_run / n
-    fac = (90.0 - math.degrees(math.atan2(M.stair_dir.y, M.stair_dir.x))) % 360  # compass bearing of the climb
-    for i in range(n):
-        c = M.stairs_from + M.stair_dir * (run * (i + 0.5))
-        top = rise * (i + 1)
-        xf = frame((c.x, c.y, 0.0), fac + 180.0)                 # the nose looks down the steps
-        worn_step(mb, xf, 1.5, run + 0.02, top, rise + 0.35, random.Random("nature:mound:step:%d" % i))
-    # torii just past the top step, shrine at the layout position, both facing the layout facing (front to the stairs)
-    tp = M.stair_top + M.stair_dir * 0.7
-    torii(mb, frame((tp.x, tp.y, M.height(tuple(tp))), M.facing))
-    sh = M.shrine
-    xf = frame((sh.x, sh.y, M.h_shrine), M.facing)
-    shrine(mb, xf)
-    for x in (-1.45, 1.45):
-        stone_lantern(mb, frame(tuple(xf((x, -2.2, 0)))[:2] + (M.h_shrine,), M.facing))
-    # stepping stones torii -> offertory box
-    for k in range(2):
-        p = tp + M.stair_dir * (0.4 + 0.46 * k)
-        z = M.height(tuple(p)) + 0.02
-        lbox(mb, frame((p.x, p.y, z), M.facing), (0, 0, 0.0), (0.9, 0.42, 0.1), "IW_Nature_Stone")
-    m = M.memorial
-    memorial(mb, frame((m.x, m.y, M.h_memorial), M.facing))
-
-
 def build_mound(lay):
     wlib.reset_scene()
     M = NL.Mound(lay)
     mb = NL.MB()
     build_terrain(mb, M)
     build_wall(mb, M, lay)
-    build_shrine_area(mb, M)
     ob = mb.to_object("Nature_Mound")
     wlib.export_fbx(os.path.join(wlib.WORLD_DIR, "Nature_Mound.fbx"), [ob])
     return {"tris": mb.tris()}, M
 
 
 CLEAR_W, CLEAR_H = 1.6, 2.6       # free way: half width beside the line stairs foot -> shrine, height over the ground
+
+
+def build_shrine(M, trunks):
+    """Nature_Shrine.fbx: everything that hands have made up there (graphics loop r2; nature_shrine.py)."""
+    wlib.reset_scene()
+    obs, r, lamp = nature_shrine.build(M, trunks, frame)
+    wlib.export_fbx(os.path.join(wlib.WORLD_DIR, "Nature_Shrine.fbx"), obs)
+    r["tris"] = r["solid"] + r["detail"]
+    r["lamp"] = [round(lamp.x, 3), round(lamp.z, 3), round(lamp.y, 3)]        # layout axes: x east, y up, z north (IwWorldBuilder.Plants.cs)
+    wlib.log("Nature_Shrine", r)
+    return r
 
 
 def in_way(M):
@@ -492,20 +361,13 @@ def build_floor(mb, M, trunks):
             litter(q, rng.uniform(0.35, 0.7), 0.8)
     n_step = max(6, int(round(M.h_top_stairs / 0.2)))
     rise, run = M.h_top_stairs / n_step, M.stair_run / n_step
-    for i in range(n_step):                                                        # on the steps: leaves and moss in the corners only
+    for i in range(n_step):                                                        # on the steps: leaves in the corners only (the moss is in the stone's texture)
         for sg in (-1, 1):
             c = M.stairs_from + M.stair_dir * (run * (i + 0.72)) + perp * sg * rng.uniform(0.52, 0.64)
             z = rise * (i + 1)
             if rng.random() < 0.75:
                 s = rng.uniform(0.20, 0.34)
                 NL.card(mb, (c.x, c.y, z + 0.006), Z, s, s, NT.TWIG, NT.WOOD, roll=rng.uniform(-3, 3), ln=(0, 0, 1), up_hint=(1, 0, 0), col=(0.7, 1.0, 0.0))
-            if rng.random() < 0.7:
-                w, l = rng.uniform(0.14, 0.24), rng.uniform(0.25, 0.5)
-                u0, v0, u1, v1 = NL.WEED[NL.W_MOSS]
-                e, f = M.stair_dir * l * 0.30, perp * w
-                q0 = c + perp * sg * 0.04
-                q = [Vector((v.x, v.y, z + 0.004)) for v in (q0 - e - f / 2, q0 + e - f / 2, q0 + e + f / 2, q0 - e + f / 2)]
-                NL.quad_pts(mb, q, [(u0, v0), (u1, v0), (u1, v1), (u0, v1)], "IW_Nature_WeedAtlas", (0.0, 0.0, 1.0))
     # 4) groups: sasa patches, aoki / yatsude, ferns
     def shade(col_r):
         return lambda i: [(col_r * (0.25 if j < 2 else 1.0), 1.0 if j < 2 else 0.35, mb.cols[i][j][2]) for j in range(4)]
@@ -607,18 +469,81 @@ def build_floor(mb, M, trunks):
         p = a + d * L * f - out * rng.uniform(1.4, 2.0)
         if free((p.x, p.y), 2.2):
             NT.palm(mb, rng, (p.x, p.y, h(p)), H)
-    # 6) the rope beside the steps: two leaning posts, one at the foot, one on top
-    sg = 1
-    tops = []
-    for t, lean in ((0.35, 0.10), (M.stair_run * 0.52, -0.06), (M.stair_run + 0.1, 0.05)):
-        p = M.stairs_from + M.stair_dir * t + perp * sg * 0.98
-        z = M.height(tuple(p))
-        e = Vector((p.x, p.y, z + 0.86)) + Vector((perp.x, perp.y, 0)) * lean + Vector((M.stair_dir.x, M.stair_dir.y, 0)) * lean * 0.5
-        NL.tube(mb, [Vector((p.x, p.y, z - 0.15)), e], [0.038, 0.032], 6, "IW_Nature_ShrineWood")
-        tops.append(e - Z * 0.08)
-    for q0, q1 in zip(tops, tops[1:]):
-        n = 7
-        NL.tube(mb, [q0.lerp(q1, i / n) - Z * 0.16 * 4 * (i / n) * (1 - i / n) for i in range(n + 1)], [0.013] * (n + 1), 4, "IW_Tree_Stick")
+    # 6) the foot of the cheek walls and of the dry stone wall beside the steps: ferns out of the joints, grass and dokudami along the ground, ivy over the top
+    out = -M.stair_dir
+    cheek = 0.97
+    for sg in (-1, 1):
+        for k in range(26 if sg > 0 else 5):
+            t = rng.uniform(0.2, 3.5) if sg > 0 else rng.uniform(2.6, 3.5)
+            c = M.stairs_from + M.stair_dir * t + perp * sg * (cheek + rng.uniform(0.02, 0.10))
+            hh = M.h_top_stairs / M.stair_run * t - 0.1
+            z = 0.0 if rng.random() < 0.62 or hh < 0.5 else rng.uniform(0.25, hh)
+            NT.ground_plant(mb, rng, (c.x, c.y, z), rng.uniform(0.18, 0.42), NL.W_FERN if z > 0 or rng.random() < 0.5 else NL.W_SASA, n=2, w=rng.uniform(0.35, 0.6))
+        for k in range(16):
+            lat = rng.uniform(cheek + 0.1, 2.5)
+            c = M.stairs_from + M.stair_dir * (3.50 - rng.uniform(0.0, 0.08)) + perp * sg * lat
+            top = M.height(tuple(c + M.stair_dir * 0.12))
+            z = 0.0 if k % 3 == 0 else rng.uniform(0.3, max(0.35, top))
+            NT.ground_plant(mb, rng, (c.x, c.y, z), rng.uniform(0.2, 0.5), NL.W_FERN, n=2, w=rng.uniform(0.4, 0.7))
+        for k in range(3):
+            lat = cheek + 0.25 + 0.55 * k + rng.uniform(-0.1, 0.1)
+            c = M.stairs_from + M.stair_dir * 3.46 + perp * sg * lat
+            top = M.height(tuple(c + M.stair_dir * 0.14)) + 0.12
+            if top < 0.9:
+                continue
+            w, drop = rng.uniform(0.6, 0.9), rng.uniform(0.5, 1.1)
+            u0, v0, u1, v1 = NL.WILD[NL.W_KUDZU]
+            p0, p1 = c - perp * w / 2, c + perp * w / 2
+            q = [Vector((v.x, v.y, z)) for v, z in ((p0 - M.stair_dir * 0.05, top - drop), (p1 - M.stair_dir * 0.05, top - drop), (p1 + M.stair_dir * 0.06, top), (p0 + M.stair_dir * 0.06, top))]
+            mb.face([mb.v(v) for v in q], [(u0, v0), (u1, v0), (u1, v1), (u0, v1)], NT.WILD, tuple(Vector((out.x, out.y, 0.4)).normalized()),
+                    [(0.8, 0.4, 1.0)] * 2 + [(1.0, 0.9, 1.0)] * 2)
+
+
+def sky_window(mb, f0, M):
+    """Who comes up the steps sees torii and roof in front of the evening sky, not in front of leaves (graphics loop r2): the sprays that stand behind
+    them, seen from the lane and from the middle of the steps, are thinned out. The hole has a ragged edge, a few leaves stay in it, limbs too."""
+    S0, d = M.stairs_from, M.stair_dir
+    perp = Vector((d.y, -d.x))
+    far = (M.stair_top + d * 1.2 - S0).dot(d)
+    eyes = []
+    for back, z, lo, hi, half in ((3.0, 1.6, 23.0, 40.0, 11.5), (-2.4, 4.1, 27.0, 50.0, 17.0)):        # eye before the foot of the steps, its height, elevations, half width
+        p = S0 - d * back
+        eyes.append((p, z, math.radians(lo), math.radians(hi), math.radians(half)))
+    rng = random.Random("nature:mound:sky")
+    keep, n = [], 0
+    for i in range(f0, len(mb.faces)):
+        ok = True
+        if mb.mats[i] != NT.BARK:
+            c = sum((Vector(mb.co[a]) for a in mb.faces[i]), Vector((0, 0, 0))) / len(mb.faces[i])
+            if (Vector((c.x, c.y)) - S0).dot(d) > far:
+                for p, z, lo, hi, half in eyes:
+                    v = Vector((c.x, c.y)) - p
+                    r = v.length
+                    az, el = math.atan2(v.dot(perp), v.dot(d)), math.atan2(c.z - z, r)
+                    e = math.hypot((az - 0.02) / half, (el - (lo + hi) / 2) / ((hi - lo) / 2))
+                    e += 0.16 * math.sin(9.0 * az + 21.0 * el) + 0.12 * math.sin(33.0 * az - 17.0 * el + 1.0)
+                    if e < 0.80 + 0.35 * rng.random() and rng.random() > 0.05:
+                        ok = False
+                        break
+        if ok:
+            keep.append(i)
+        else:
+            n += 1
+    for a in ("faces", "uvs", "mats", "lnor", "cols"):
+        old = getattr(mb, a)
+        setattr(mb, a, old[:f0] + [old[i] for i in keep])
+    wlib.log("sky window:", n, "leaf faces out")
+
+
+def thin_inside(mb, share=0.07):
+    """The shrine costs triangles, the wood pays for them: every second leaf face of the deepest `share` (vertex colour R after soften(): sees least sky,
+    stands behind a metre or more of other leaves on every side) goes out. No outline changes."""
+    leaf = [i for i in range(len(mb.faces)) if mb.mats[i] != NT.BARK and mb.cols[i]]
+    deep = sorted(leaf, key=lambda i: (sum(c[0] for c in mb.cols[i]), i))[:int(len(leaf) * share)]
+    out = set(deep[::2])
+    for a in ("faces", "uvs", "mats", "lnor", "cols"):
+        setattr(mb, a, [v for i, v in enumerate(getattr(mb, a)) if i not in out])
+    wlib.log("thin inside:", len(out), "leaf faces out")
 
 
 def build_mound_trees(lay, M):
@@ -662,8 +587,10 @@ def build_mound_trees(lay, M):
         trunks.append({"id": it["id"], "kind": k, "pos": [round(x, 3), round(y, 3)], "ground_y": round(M.height((x, y)), 3),
                        "height": round(H, 3), "trunk_radius": round(tr, 3),
                        "collider_height": round(min(H, 2.4 if k != "shrub" else H * 0.8), 3)})
+    sky_window(mb, 0, M)
     # depth of the whole wood in one go: a leaf in the middle sees less sky than one at the rim (vertex colour R, bent normals)
     NT.soften(mb, 0, voxel=0.4, reach=3.6, keep=0.22, ground=None)
+    thin_inside(mb)
     floor = NL.MB()
     build_floor(floor, M, trunks)
     mb.extend(floor)
@@ -679,3 +606,4 @@ if __name__ == "__main__":
     wlib.log("Nature_Mound", r)
     r2, baked = build_mound_trees(lay, M)
     wlib.log("Nature_MoundTrees", r2, len(baked), "baked ids")
+    build_shrine(M, r2["trunks"])

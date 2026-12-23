@@ -301,6 +301,6 @@ namespace Iwatsuki.EditorTools
         /// <summary>Kinds without a collider (walk through).</summary>
         public static readonly string[] NoColliderKinds = { "weeds", "grass_patch", "tall_weeds", "vine_wall", "sunflower" };   // U2: walk-through summer weeds, wall vines, sunflowers
         /// <summary>Kinds with a trunk capsule instead of a bounds box.</summary>
-        public static readonly string[] TrunkKinds = { "juniper_column", "pine_niwaki", "weeping_willow", "ginkgo", "cherry", "broadleaf", "street_tree", "crape_myrtle" };   // U2: plaza street trees
+        public static readonly string[] TrunkKinds = { "juniper_column", "pine_niwaki", "weeping_willow", "ginkgo", "cherry", "broadleaf", "street_tree", "crape_myrtle", "garden_tree" };   // U2: plaza street trees; FR-343: yard trees
     }
 }

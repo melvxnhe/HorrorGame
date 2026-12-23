@@ -71,10 +71,6 @@ MATERIALS = {
     "IW_Nature_RetainingWall": _m((1, 1, 1), tex("RetainingWall"), tiling=(0.25, 0.25), smooth=0.1),
     "IW_Nature_Plaque": _m((1, 1, 1), tex("Plaque"), smooth=0.45, metal=0.6),
     "IW_Nature_Stone": _m((1, 1, 1), tex("Stone"), smooth=0.15),
-    "IW_Nature_ShrineWood": _m((0.30, 0.22, 0.16), tex("Bark"), tiling=(1, 1), smooth=0.1),
-    "IW_Nature_ShrineRoof": _m((0.22, 0.25, 0.24), smooth=0.25, metal=0.3),
-    "IW_Nature_ToriiRed": _m((0.58, 0.20, 0.13), smooth=0.2),
-    "IW_Nature_ShrineDark": _m((0.06, 0.05, 0.04), smooth=0.05),
     # fill pass U2 (Tools/world/fill/PLAN.md nature): garden plants, crops, curtains, ivy (GARDEN cells), yard ground, pots
     "IW_Nature_GardenAtlas": _leaf("GardenAtlas", sway=0.02),
     "IW_Nature_Yard": _m((1, 1, 1), tex("Yard"), tiling=(0.5, 0.5), smooth=0.08),
@@ -95,6 +91,11 @@ MATERIALS = {
     "IW_Tree_WoodLeafAtlas": _leaf("StreetLeafAtlas", color=(0.82, 0.76, 0.66)),
     # kudzu, goldenrod / horseweed, susuki, sasa, fern, aoki, yatsude, palm fan (4 x 2 cells, WILD rects)
     "IW_Nature_WildAtlas": _leaf("WildAtlas", sway=0.05),
+    # graphics loop r2: the shrine (trim sheet, nature_shrine.py); paper, cloth and bell rope move in the wind; the burning paper lantern and the
+    # paper behind the lattice doors (name prefix IW_Lamp_Lantern: IwWorldConfig.DayNoEmissionPrefixes switches it off by day)
+    "IW_Nature_Shrine": dict(_m((1, 1, 1), tex("ShrineAtlas"), tex("ShrineAtlas").replace("_Color", "_Normal"), smooth=0.12), surface="Paving"),
+    "IW_Nature_ShrineCloth": dict(_leaf("ShrineAtlas", trans=0.55, sway=0.05, var=0.0, inside=0.5), props={"_Trans": 0.55, "_Sway": 0.05, "_Variation": 0.0, "_Inside": 0.5, "_TransTint": [1.0, 0.95, 0.85, 1.0]}),
+    "IW_Lamp_LanternShrine": dict(_m((0.55, 0.50, 0.42), tex("ShrineAtlas"), smooth=0.05, emission=[0.80, 0.55, 0.32]), emissionTex=tex("ShrineAtlas")),
     "IW_Tree_StreetFoliageCore": _m((1.0, 1.0, 1.0), tex("FoliageDense"), tiling=(0.5, 0.5), smooth=0.05),
 }
 
@@ -104,10 +105,11 @@ PREVIEW_COLOR = {
     "IW_Tree_FoliageCore": (0.12, 0.17, 0.08), "IW_Tree_Bark": (0.27, 0.24, 0.21), "IW_Tree_BambooCulm": (0.35, 0.42, 0.18),
     "IW_Nature_LeafLitter": (0.22, 0.17, 0.11), "IW_Nature_Soil": (0.24, 0.19, 0.13), "IW_Nature_DirtGrass": (0.28, 0.27, 0.19),
     "IW_Nature_Grass": (0.25, 0.32, 0.14), "IW_Nature_RetainingWall": (0.62, 0.62, 0.60), "IW_Nature_Plaque": (0.30, 0.24, 0.15),
-    "IW_Nature_Stone": (0.50, 0.50, 0.48), "IW_Nature_ShrineWood": (0.30, 0.22, 0.16),
+    "IW_Nature_Stone": (0.50, 0.50, 0.48),
     "IW_Nature_GardenAtlas": (0.30, 0.40, 0.18), "IW_Nature_Yard": (0.47, 0.44, 0.39), "IW_Nature_ConcretePad": (0.59, 0.59, 0.57),
     "IW_Nature_SoilDry": (0.27, 0.21, 0.15), "IW_Nature_TreeGrate": (0.37, 0.34, 0.30),
     "IW_Tree_StreetLeafAtlas": (0.30, 0.37, 0.12), "IW_Tree_WoodLeafAtlas": (0.22, 0.28, 0.10), "IW_Nature_WildAtlas": (0.26, 0.34, 0.13), "IW_Tree_StreetFoliageCore": (0.15, 0.20, 0.10),
+    "IW_Nature_Shrine": (0.4, 0.38, 0.35), "IW_Nature_ShrineCloth": (0.8, 0.8, 0.75), "IW_Lamp_LanternShrine": (0.9, 0.7, 0.4),
 }
 
 
@@ -1783,6 +1785,8 @@ KIND_TO_KIT = {
     # U2 round 2 (review nature S1): crape myrtle in pink August bloom, its own kind so the street_tree variants keep their pieces
     "crape_myrtle": {"pieces": ["Tree_StreetTree_C"], "scale_clamp": [0.8, 1.2], "collider": "trunk",
                      "note": "サルスベリ in bloom, 4.2 m, multi-stem round crown r 2.0 m, same 1.2 m tree grate; plaza accent (1-3), height 3.8-4.8"},
+    "garden_tree": {"pieces": ["Tree_GardenTree", "Tree_GardenTree_B"], "scale_clamp": [0.85, 1.15], "collider": "trunk",
+                    "note": "yard tree beside a street lamp (Tools/world/layout/plants_r2.py): 0 round evergreen 4.4 m, 1 crape myrtle in bloom 4.1 m; crown r 1.7-1.9 m, trunk 0.7 m clear of walls"},
     "vine_wall": {"pieces": ["Tree_VineWall"], "scale_clamp": [0.7, 1.3], "collider": "none",
                   "note": "origin on the wall foot line (wall face = local y 0), facing = the wall face's outward bearing; 2 m wide at scale 1; height 1.6-2.6"},
     "garden_mix": {"pieces": ["Tree_GardenMix", "Tree_GardenMix_B"], "scale_clamp": [0.8, 1.25], "collider": "box",

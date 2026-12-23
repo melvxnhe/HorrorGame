@@ -23,6 +23,7 @@ namespace Iwatsuki.EditorTools
         public static float GapFor(string file)
         {
             if (file.StartsWith("Bldg_Backdrop", StringComparison.Ordinal)) return 2f;
+            if (file == "Nature_Shrine") return 0.2f;                    // 10 texels per metre
             return file.StartsWith("Bldg_", StringComparison.Ordinal) || Array.IndexOf(new[] { "Streets_Walls", "Streets_Poles", "Streets_Lamps", "Streets_Railway", "Nature_Mound" }, file) >= 0 ? 0.5f : 0f;
         }
 

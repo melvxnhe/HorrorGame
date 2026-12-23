@@ -16,6 +16,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import wlib  # noqa: E402
 from mathutils import Vector  # noqa: E402
 
+import nature_border  # noqa: E402
 import nature_ground as NG  # noqa: E402
 import nature_lib as NL  # noqa: E402
 import nature_trees as NT  # noqa: E402
@@ -59,11 +60,11 @@ class Rail:
         return (p.x, p.y)
 
 
-def grass(mb, rng, p, h, out=None, cells=(NL.W_FOXTAIL, NL.W_CRAB, NL.W_FOXTAIL, NL.W_CRAB, NL.W_MUGWORT, NL.W_DRY), n=2):
+def grass(mb, rng, p, h, out=None, cells=(NL.W_FOXTAIL, NL.W_CRAB, NL.W_FOXTAIL, NL.W_DRY, NL.W_MUGWORT, NL.W_DRY), n=2):      # a third is straw: pale enough to be seen beside the road at night
     """One clump of the belt: n wide upright cards, a little turned out of the row."""
     mb, p, z = NG._placed(mb, p, 0.0, h)
     c = rng.choice(cells)
-    y = 1.0 if rng.random() > 0.18 else rng.uniform(0.2, 0.7)
+    y = 1.0 if rng.random() > 0.28 else rng.uniform(0.2, 0.7)
     a0 = rng.uniform(0, math.pi)
     for k in range(n):
         a = a0 + math.pi * k / n + rng.uniform(-0.25, 0.25)
@@ -247,6 +248,8 @@ def _build(lay):
         kudzu(mb, rng, R, side, s, length, 1.2 if side < 0 else 1.5, 0.42, 0.30 if side < 0 else 0.5)
     vine = mb.tris() + low.tris() - rail
     n = lots(mb, rng, lay, keep)
+    lot = mb.tris() + low.tris() - rail - vine
+    edge = nature_border.add(mb, low, lay, keep)                                 # borders in the light of the lamps (FR-342)
     # nothing inside the structure gauge of the trains, nothing over the road beside the board fence
     a0, b0 = R.st(lay["railway"]["fence"][0]["polyline"][0])[0], R.st(lay["railway"]["fence"][1]["polyline"][1])[0]
     moved = 0
@@ -263,7 +266,7 @@ def _build(lay):
     obs = [mb.to_object("Nature_WeedsVerge"), low.to_object("Nature_WeedsLow")]
     wlib.export_fbx(os.path.join(wlib.WORLD_DIR, "Nature_WeedsVerge.fbx"), wlib.split_wide(obs))
     n_all = mb.tris() + low.tris()
-    r = {"tris": n_all, "low_belt": low.tris(), "railway": rail, "kudzu": vine, "lots": n_all - rail - vine, "lot_clumps": n, "drawn_in": moved, "site": dict(sorted(NG._SITE.stats.items()))}
+    r = {"tris": n_all, "low_belt": low.tris(), "railway": rail, "kudzu": vine, "lots": lot, "lot_clumps": n, "borders": edge, "drawn_in": moved, "site": dict(sorted(NG._SITE.stats.items()))}
     wlib.log("Nature_WeedsVerge", r)
     return r
 

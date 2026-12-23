@@ -58,6 +58,7 @@ def main():
     py = sys.executable
     subprocess.check_call([py, os.path.join(wlib.REPO, "Tools", "world", "textures", "nature_textures.py")])
     subprocess.check_call([py, os.path.join(wlib.REPO, "Tools", "world", "textures", "nature_wild_textures.py")])
+    subprocess.check_call([py, os.path.join(wlib.REPO, "Tools", "world", "textures", "nature_shrine_textures.py")])
     NL.write_registry()
     lay = wlib.load_layout()
     kit = nature_kit.build_kit()
@@ -69,6 +70,7 @@ def main():
     r, baked = nature_mound.build_mound_trees(lay, M)
     trunks = r.pop("trunks")
     chunks["Nature_MoundTrees"] = r
+    chunks["Nature_Shrine"] = nature_mound.build_shrine(M, trunks)
     chunks["Nature_Ground"] = nature_ground.build_ground(lay)
     chunks["Nature_Weeds"] = nature_ground.build_weeds(lay, M)
     chunks["Nature_WeedsVerge"] = nature_verge.build(lay)

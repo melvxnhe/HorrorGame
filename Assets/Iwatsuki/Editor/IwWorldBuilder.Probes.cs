@@ -224,6 +224,7 @@ namespace Iwatsuki.EditorTools
             lpg.transform.SetParent(root, false);
             lpg.probePositions = set.pts.ToArray();
             Check(res, "light probes within the budget of " + ProbeBudget, set.pts.Count <= ProbeBudget, set.pts.Count + " (" + string.Join(", ", log.ToArray()) + "); " + set.inside + " places inside a solid dropped");
+            PlaceShrineProbes(root);                                                    // IwWorldBuilder.Plants.cs
             return lpg;
         }
 

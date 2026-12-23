@@ -1084,6 +1084,18 @@
    "collider": "trunk",
    "note": "サルスベリ in bloom, 4.2 m, multi-stem round crown r 2.0 m, same 1.2 m tree grate; plaza accent (1-3), height 3.8-4.8"
   },
+  "garden_tree": {
+   "pieces": [
+    "Tree_GardenTree",
+    "Tree_GardenTree_B"
+   ],
+   "scale_clamp": [
+    0.85,
+    1.15
+   ],
+   "collider": "trunk",
+   "note": "yard tree beside a street lamp (Tools/world/layout/plants_r2.py): 0 round evergreen 4.4 m, 1 crape myrtle in bloom 4.1 m; crown r 1.7-1.9 m, trunk 0.7 m clear of walls"
+  },
   "vine_wall": {
    "pieces": [
     "Tree_VineWall"
@@ -3326,6 +3338,26 @@
    "kind": "street_tree",
    "note": "GR-5: cherry 5.6 m, a wide low umbrella"
   },
+  "Tree_GardenTree": {
+   "tris": 2662,
+   "model_height": 4.825,
+   "model_radius": 2.365,
+   "lod1_tris": 502,
+   "lod1_q": 0.7,
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_GardenTree.fbx",
+   "kind": "garden_tree",
+   "note": "round evergreen of a front garden (金木犀 / 木斛), 4.4 m, for a place beside a street lamp (FR-343)"
+  },
+  "Tree_GardenTree_B": {
+   "tris": 2106,
+   "model_height": 4.618,
+   "model_radius": 2.548,
+   "lod1_tris": 422,
+   "lod1_q": 0.7,
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_GardenTree_B.fbx",
+   "kind": "garden_tree",
+   "note": "crape myrtle in bloom without a grate, 4.1 m (FR-343)"
+  },
   "Tree_VineWall": {
    "tris": 254,
    "model_height": 2.195,
@@ -3377,10 +3409,10 @@
  },
  "chunks": {
   "Nature_Mound": {
-   "tris": 7481
+   "tris": 5319
   },
   "Nature_MoundTrees": {
-   "tris": 156602,
+   "tris": 152453,
    "moved": {
     "v_broadleaf_015": [
      4.35,
@@ -3391,6 +3423,20 @@
      83.87
     ]
    }
+  },
+  "Nature_Shrine": {
+   "steps": 1500,
+   "cheeks": 2640,
+   "wall": 350,
+   "solid": 6503,
+   "detail": 1974,
+   "tree": "v_broadleaf_008",
+   "tris": 8477,
+   "lamp": [
+    15.451,
+    6.668,
+    84.288
+   ]
   },
   "Nature_Ground": {
    "tris": 69972,
@@ -3413,7 +3459,7 @@
    "site": {
     "flat_cards": 2945,
     "flat_lifted": 1557,
-    "moved_out": 123,
+    "moved_out": 124,
     "skip_car": 106,
     "skip_inside": 134,
     "skip_pit": 2,
@@ -3422,18 +3468,29 @@
    }
   },
   "Nature_WeedsVerge": {
-   "tris": 21776,
-   "low_belt": 13040,
-   "railway": 17348,
-   "kudzu": 2376,
-   "lots": 2052,
-   "lot_clumps": 290,
-   "drawn_in": 13,
+   "tris": 31670,
+   "low_belt": 20116,
+   "railway": 17420,
+   "kudzu": 2402,
+   "lots": 2144,
+   "lot_clumps": 334,
+   "borders": {
+    "tufts": 1128,
+    "tuft_tris": 4128,
+    "climber_tris": 1422,
+    "feet": 740,
+    "feet_tris": 2904,
+    "shrubs": 109,
+    "shrub_tris": 1250
+   },
+   "drawn_in": 196,
    "site": {
-    "skip_inside": 3,
-    "snapped": 3780
+    "skip_car": 17,
+    "skip_inside": 103,
+    "skip_solid": 6,
+    "snapped": 5633
    }
   }
  },
- "chunk_tris_total": 322043
+ "chunk_tris_total": 334103
 }

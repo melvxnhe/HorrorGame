@@ -1862,6 +1862,8 @@ def main():
     v2_lamps()
     walk = build_walk_route()
     walk2 = build_walk_route_2()
+    import plants_r2                    # graphics round 2, P6: garden trees beside lamps (FR-343)
+    plants_r2.run(VEG)
     cx0, cz0, cx1, cz1 = bbox(CORE_POLY)
     import lights_r2                    # graphics round 2, P1: the small lamps (shrine, plaza, doll shops, railway)
     lights_r2.run(LAMPS, BUILDINGS, MOUND)
