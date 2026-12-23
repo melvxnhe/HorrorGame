@@ -231,8 +231,9 @@ def has_sign(P, p):
     return P.pick("sign", 5) < (3 if p["road"] in ("r122", "pref2") else 2) and not (p.get("lamp") or "").startswith("lamp_sec")
 
 
-def dress(SW, p, m, near):
-    """Everything on the shaft that is not an arm. near = metres from the pole to the walk routes (fine things only where one walks past)."""
+def dress(SW, p, m, near, guest=None):
+    """Everything on the shaft that is not an arm. near = metres from the pole to the walk routes (fine things only where one walks past);
+    guest = the way to a thing of the layout that stands against the pole: the pipes go up on the other side."""
     P = Pole(SW, p)
     main = p["road"] in ("r122", "pref2")
     sleeve = bool(p.get("guard_sleeve"))
@@ -279,6 +280,9 @@ def dress(SW, p, m, near):
                 m.tube(hang(e0, e1, 0.2 + 0.11 * j, 4), 0.0085, 3, TEL)
     if near < 40 and P.pick("riser", 5) < 3:
         t = math.pi / 2 * (1 if P.pick("riserside", 2) else -1) + 0.5
+        if guest is not None:
+            g = math.atan2(guest.dot(P.r), guest.dot(P.f))
+            t = max((math.pi / 2 + 0.5, 0.5 - math.pi / 2), key=lambda q: 1 - math.cos(q + 0.18 - g))
         top = riser(m, P, t, 0.027, zt - 0.75)
         end = P.at(ts * (P.R(zt) + 0.06), 0.0, zt - 0.06)
         m.tube(curve([top - Vector((0, 0, 0.03)), top + Vector((0, 0, 0.16)), P.at(ts * (P.R(zt) + 0.16), 0.13 * math.copysign(1, t), zt - 0.42), end], 2), 0.0125, 4, TEL)

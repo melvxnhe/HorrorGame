@@ -2183,7 +2183,8 @@ def build_poles(W, m, md):
             PO.transformer(SW, p, md, two=(hs % 3 == 0), fins=(hs % 2 == 0))
         elif p["crossarms"] >= 2 and hs % 5 == 2:
             PO.switch(SW, p, md)
-        PO.dress(SW, p, md, min(S.dist_to_polyline(pos, q) for q in walks))
+        guest = min((v2((q["pos"][0], q["pos"][-1])) - pos for q in W.L["props"]), key=lambda v: v.length)      # a signal or bicycle at the foot
+        PO.dress(SW, p, md, min(S.dist_to_polyline(pos, q) for q in walks), guest if guest.length < 0.85 else None)
         # plates on the road side: number plate (1.75 m) and blue address plate (2.45 m) from the atlas, with steel straps
         for txt, zc, (pw, ph) in zip(sorted(p.get("plates", []), key=lambda s: "丁目" in s), (1.75, 2.45), ((0.11, 0.40), (0.14, 0.46))):
             key = txt if "丁目" in txt else p["id"]
