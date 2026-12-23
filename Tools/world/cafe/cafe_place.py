@@ -518,7 +518,8 @@ def light_probes():
                 pts.append(U(x, y, z))
     # the doorways and the corridor get their own column
     for (x, y) in ((4.15, 10.0), (4.15, 11.4), (4.15, 12.8), (10.1, 10.0), (10.1, 11.2), (10.85, 1.0), (11.0, -0.6),
-                   (7.74, 12.15)):                               # before the notice board (x 7.83): it hung on the dark toilet behind its wall (C4E-6, FR-585)
+                   (7.74, 12.15),                                # before the notice board (x 7.83): a third of its light came from the toilets behind its wall (C4E-6, FR-585)
+                   (4.62, 11.15)):                               # before the light switches and the closing list (x 4.69): 57 % came from the staff room and the booths
         for z in zs:
             pts.append(U(x, y, z))
     for y in (BACK_PROBE_IN, BACK_PROBE_OUT):                    # the back door; the highest under the exit sign's box (z 2.1) and the yard lamp's glass (z 2.26)

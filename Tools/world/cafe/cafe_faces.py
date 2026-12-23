@@ -60,6 +60,7 @@ DOOR_PROXIES = [
 ]
 CONTENT = os.path.join(REPO, "Assets", "Game", "Content", "cafe.json")
 FRONT_FREE = 0.5
+HIDDEN_TOL = 0.3
 STRUCTURE = ("Int_Walls", "Int_Partitions", "Int_Ceiling", "Ext_Shell", "Floor_")
 
 # rooms: name -> sample points (x, y, z above FFL), inside the room, clear of furniture
@@ -151,6 +152,46 @@ def fridge_fronts(tree, meta):
     return fails + (n < 3)
 
 
+def probe_sight(tree, meta):
+    """C4E-6 (FR-585): things that hang on a wall are lit by the light probes of their own room. Unity blends the four probes of the
+    tetrahedron round the thing; those behind a wall or a closed door may weigh HIDDEN_TOL at most. Doors have two sides: not tested."""
+    from scipy.spatial import Delaunay
+    import numpy as np
+    with open(CONTENT, encoding="utf-8") as f:
+        d = json.load(f)
+    probes = np.array([(*C.to_local(p[0], p[2]), p[1] - C.FFL) for p in d["lightProbes"]])
+    net = Delaunay(probes)
+    n = fails = 0
+    for e in d["interactables"]:
+        if e.get("type") not in ("Inspectable", "LightSwitch") or "local" not in e or e["local"][2] > 3.0:
+            continue
+        q = np.array(e["local"], float)
+        s = int(net.find_simplex(q))
+        if s < 0:
+            continue
+        fx, fy = min(((1, 0), (-1, 0), (0, 1), (0, -1)), key=lambda v: abs((C.bearing_of_local(*v) - e["facing"] + 180.0) % 360.0 - 180.0))
+        b = net.transform[s, :3] @ (q - net.transform[s, 3])
+        hidden = 0.0
+        for w, i in zip((*b, 1.0 - b.sum()), net.simplices[s]):
+            o = Vector(q) + Vector((fx * 0.06, fy * 0.06, 0.02))
+            v = Vector(probes[i]) - o
+            left, way = v.length, v.normalized()
+            while left > 0.0:                                  # through furniture, to the first wall
+                loc, _, idx, dist = tree.ray_cast(o, way, left)
+                if idx is None:
+                    break
+                if meta[idx][0].startswith(STRUCTURE + ("(door proxy)",)):
+                    hidden += w
+                    break
+                o, left = loc + way * 0.002, left - dist - 0.002
+        n += 1
+        if hidden > HIDDEN_TOL:
+            fails += 1
+            print("  FAIL %-20s %2.0f %% of its probe light comes from behind a wall" % (e["id"], hidden * 100.0))
+    print("[faces] probe light of wall things: %d tested, %d from the wrong room" % (n, fails))
+    return fails
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("-v", action="store_true", help="list every back-face cluster")
@@ -183,7 +224,7 @@ def main():
         if bad or a.v:
             for k, v in sorted(clusters.items(), key=lambda kv: -kv[1])[:12]:
                 print("       %4d rays  %-16s %-24s near (%.1f, %.1f, %.1f)" % (v, k[0], k[1], k[2], k[3], k[4]))
-    fails += fridge_fronts(tree, meta)
+    fails += fridge_fronts(tree, meta) + probe_sight(tree, meta)
     print("[faces] %s (%d failing rooms)" % ("OK" if fails == 0 else "FAILED", fails))
     sys.exit(1 if fails else 0)
 
