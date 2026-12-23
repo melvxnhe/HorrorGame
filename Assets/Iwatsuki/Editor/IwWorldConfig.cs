@@ -19,15 +19,23 @@ namespace Iwatsuki.EditorTools
         public float sunIntensity = 0.48f;
         public float sunAzimuth;          // compass bearing the light COMES FROM (0 = N, 90 = E)
         public float sunElevation;        // degrees above the horizon
+        // Dusk and night (graphics loop r2, P1; FR-290): the sun is below the horizon and the moon stands behind haze, so both are Baked and wide: no
+        // knife-sharp red patches, no pole shadows like skid marks, and no shadow map to draw. By day (skyAngle 0) the sun stays Realtime.
+        // A second Baked light is the bright side of the sky itself (the afterglow, the city behind the houses): it gives the walls between the lamps a
+        // light and a dark side where the flat ambient gave one grey. Both reach cars and people through the light probes.
+        public float skyAngle;            // width of the sun's or moon's light in degrees; 0 = Realtime with hard shadows
+        public float skyElevation;        // its height in the bake (a wide light at 6 degrees would lie half under the ground)
+        public float skyIntensity;
+        public Color glowColor; public float glowIntensity, glowAzimuth, glowElevation, glowAngle;      // glowIntensity 0 = none
         public string skyMaterial;
         public float reflectionIntensity = 1f;
         public float indirectIntensity = 1f;
         public string preset;             // FtfLook preset state of the walking rig (informational: the rig picks lit / dark itself)
-        // ==== THE LIGHT BALANCE of the town (graphics loop r1, builder V2). Turn these, and nothing else, to bring the walk means back to
-        // evening 23.5 and night 12.5; what each one does to the mean is written in Design/FullReview/graphics/r1/V2_result.md.
-        // Order: first the sky (SkyDuskExposure / SkyNightExposure) and the moon (sunIntensity), then indirectIntensity (the space between the pools),
-        // then the lamps; a pool stays readable at 60 of 255 on the road in the evening and 40 at night. The size of a pool is its cone's outer angle
-        // (PoleSpotAngle ...; the baker does not read the inner one) and moves the mean more than its strength.
+        // ==== THE LIGHT BALANCE of the town (graphics loops r1 and r2). Turn these, and nothing else, to bring the walk means back to
+        // evening 23.5 and night 12.5; what each one does to the mean is written in Design/FullReview/graphics/r2/P1_result.md.
+        // Order (measured): evening SkyDuskExposure (no bake), then glowIntensity to get brighter or all lamp scales together to get darker; night the lamp
+        // scales together. The road under the strongest lamps is at 65-75 of 255 in the evening and 45-50 at night: not more than +10 % on the lamps.
+        // The size of a pool is its cone's outer angle (PoleSpotAngle ...; its soft rim is LampInner): the shape of the light, not a lever for the mean.
         // Units: factors on the layout / light source intensity. Gamma project: the lightmapper converts intensity to linear (I^2.2), bakes, and
         // stores the lightmap gamma-encoded again: the baked value scales LINEARLY with the factor but falls off only as ~1/d^0.9. The edge of a
         // pool therefore has to come from the cone, not from the distance (W10 tuning; LIGHTING.md section 14).
@@ -37,6 +45,8 @@ namespace Iwatsuki.EditorTools
         public float lanternLampScale = 1f;   // castle-town lanterns
         public float portLampScale = 1f;      // post light of the scooter ports
         public float lampFillScale = 0.25f;   // soft fill round every lamp head: wall, pole, eaves (x the lamp's core)
+        public float smallLampScale = 1f;     // the small lamps with a weak bulb: wooden lanterns, enamel shades, canopy (FR-292)
+        public float parkLampScale = 1f;      // posts on the plaza, lamp of the relay cabinet (3.4 m)
         public float shopLight = 1f;          // lit shop windows, convenience store, hall
         public float signLight = 1f;          // lit sign bands and the store's sign
         public float vendingLight = 1f;       // vending machines
@@ -83,7 +93,7 @@ namespace Iwatsuki.EditorTools
         public const string SkyHdrDay = SkyDir + "/kloofendal_48d_partly_cloudy_puresky_2k.hdr";
         public const string SkyDayMat = GeneratedDir + "/Sky_Day.mat";
         public static readonly Color SkyTint = new Color(0.5f, 0.5f, 0.5f, 0.5f);        // neutral (0.5 = no tint)
-        public const float SkyDuskExposure = 0.76f, SkyNightExposure = 0.55f, SkyDayExposure = 0.55f;   // FR-231
+        public static float SkyDuskExposure = 0.76f, SkyNightExposure = 0.55f, SkyDayExposure = 0.55f;   // FR-231
         public const float SkyDayRotation = 149f;                                        // the photograph's sun (its bearing 34) over the day sun (245)
         // What windows, car paint and car glass mirror (IwSkyMirror.cginc): small cubes of the same skies with a dark row of houses along the horizon, from
         // the same script. Strength; and the baked light (Gamma luma) at which a surface mirrors fully: below it the place itself is dark.
@@ -122,16 +132,19 @@ namespace Iwatsuki.EditorTools
         public const int MaxMixedOverlap = 4;                                          // shadowmask channels (§10.3 step 6)
         // Core cones (graphics loop r1, LI-7 / ST-5; was one 120 degree spot for every head, which lit the road evenly): full angle and tilt from
         // straight down towards the lamp's facing. The cone's own falloff is the pool's edge.
-        public const float PoleSpotAngle = 74f, PoleSpotTilt = 10f;                    // 7.2 m: the pool ends 5.4 m from its middle
-        public const float LaneSpotAngle = 96f, LaneSpotTilt = 10f;                    // 4.8 m: 5.3 m
-        public const float SecuritySpotAngle = 100f, SecuritySpotTilt = 8f;            // 4.5 m, tight
-        public const float PortSpotAngle = 100f, PortSpotTilt = 12f;                   // 3.1 m
+        public static float PoleSpotAngle = 74f, PoleSpotTilt = 10f;                    // 7.2 m: the pool ends 5.4 m from its middle
+        public static float LaneSpotAngle = 96f, LaneSpotTilt = 10f;                    // 4.8 m: 5.3 m
+        public static float SecuritySpotAngle = 100f, SecuritySpotTilt = 8f;            // 4.5 m, tight
+        public static float PortSpotAngle = 100f, PortSpotTilt = 12f;                   // 3.1 m
         public const float LaneLampMaxY = 6f;                                          // a pole_arm head below this is a lane lamp
-        public const float LanternSpotAngle = 86f;                                     // lanterns: one cone straight down from the post's middle (4.2 m on the ground) in the wide glow of the fill
+        public static float LanternSpotAngle = 86f;                                     // lanterns: one cone straight down from the post's middle (4.2 m on the ground) in the wide glow of the fill
         public const float LampFillRange = 7.5f;                                       // road poles (7.2 m: ends at the road); the smaller lamps in LampKind (IwWorldBuilder.Lighting.cs)
         // The Mixed lamps the player stands under light at run time with the legacy falloff in gamma space (0.1 at 7 m of 12), so the same number
         // is far dimmer than in a bake: their realtime core gets this factor, their bounce its inverse.
         public const float MixedCoreBoost = 1.5f;
+        public static float LampInner = 0.3f;                                           // FR-291: share of a street lamp's cone in full light, then a smooth fall to its rim
+        // The small lamps of FR-292: a bulb behind paper, a bulb under an enamel shade (both redder than the lantern posts), the plaza's neutral white.
+        public static readonly Color PaperLamp = new Color(1.00f, 0.60f, 0.30f), BulbLamp = new Color(1.00f, 0.66f, 0.38f), CanopyLamp = new Color(0.95f, 0.96f, 0.92f);
         public static readonly Color SecurityLamp = new Color(0.86f, 0.95f, 0.92f), SecurityLampGreen = new Color(0.80f, 1.00f, 0.82f);
         public const float LampShadowRadius = 0.15f;                                   // baked soft shadow radius (m), informational
         // Light position vs the lamp geometry (integration 2026-12-08): Streets_Lamps builds the LED head box around layout.lamps.pos (LED face
@@ -167,9 +180,11 @@ namespace Iwatsuki.EditorTools
             lampsOn = true,
             sunColor = new Color(0.49f, 0.18f, 0.16f), sunIntensity = 0.48f,                  // §10.3 step 7
             sunAzimuth = 287f, sunElevation = 6f,                                               // LI-3: mid-August sunset over the plain (bearing 287); 6 deg: the roofs opposite cut the red light half way up a wall (tested 4, 6, 7.5, 10)
+            skyAngle = 32f, skyElevation = 13f, skyIntensity = 0.48f,
+            glowColor = new Color(0.40f, 0.30f, 0.42f), glowIntensity = 0.3f, glowAzimuth = 300f, glowElevation = 38f, glowAngle = 80f,
             skyMaterial = SkyDuskMat,                                                           // built by IwWorldBuilder.EnsureSkies (fix 11)
             reflectionIntensity = 0.0f, indirectIntensity = 0.55f,                              // U2 (DECISIONS U2-5): 0.5 -> 0.7; graphics loop r1: dark between the pools
-            poleLampScale = 2.3f, laneLampScale = 2.5f, securityLampScale = 2.2f, lanternLampScale = 1.9f, portLampScale = 1.35f, lampFillScale = 0.5f,
+            poleLampScale = 2.3f, laneLampScale = 2.5f, securityLampScale = 2.2f, lanternLampScale = 1.9f, portLampScale = 1.35f, lampFillScale = 0.5f, smallLampScale = 1.1f, parkLampScale = 1.9f,
             shopLight = 0.85f, signLight = 0.85f, vendingLight = 1f, boothLight = 1f, porchLight = 1f, breathStrength = 1f,
             preset = "WalkingLit",
         };
@@ -180,11 +195,13 @@ namespace Iwatsuki.EditorTools
             lampsOn = true,                                                                     // WORLD.md: night = same world, lamps on, cold moon
             sunColor = new Color(0.14f, 0.25f, 0.34f), sunIntensity = 0.25f,                  // colour §10.3 step 7; 0.48 there, lower here so that the lamps lead on the fronts of Route 122 (FR-231)
             sunAzimuth = 120f, sunElevation = 25f,                                              // LI-3: the moon rises in the ESE, so the walls along the walk lie in shade and the lamps lead (was WNW 15)
+            skyAngle = 7f, skyElevation = 25f, skyIntensity = 0.20f,
+            glowColor = new Color(0.36f, 0.33f, 0.36f), glowIntensity = 0.12f, glowAzimuth = 200f, glowElevation = 24f, glowAngle = 75f,
             skyMaterial = SkyNightMat,
             // Look Lab night values (1 / 1) read a walk mean of 47 outdoors (open sky ambient, no room occlusion; reflections = specular lift,
             // G27 / G32): reflections 0 and indirect 0.3 from tuning round 1 (the G32 lever, now also at night). Proposed DECISIONS row.
             reflectionIntensity = 0.0f, indirectIntensity = 0.1f,
-            poleLampScale = 0.80f, laneLampScale = 0.82f, securityLampScale = 0.9f, lanternLampScale = 0.9f, portLampScale = 0.55f, lampFillScale = 0.55f,
+            poleLampScale = 1.0f, laneLampScale = 1.0f, securityLampScale = 1.15f, lanternLampScale = 1.05f, portLampScale = 0.55f, lampFillScale = 0.55f, smallLampScale = 0.6f, parkLampScale = 0.95f,
             shopLight = 0.45f, signLight = 0.45f, vendingLight = 0.7f, boothLight = 0.55f, porchLight = 0.5f, breathStrength = 1.2f,
             preset = "WalkingDark",
         };
@@ -205,7 +222,7 @@ namespace Iwatsuki.EditorTools
 
         /// <summary>Day scene (W33): materials whose emission is switched off by day (lamp heads, lit windows, window glow in the facade atlases),
         /// matched on the material's clean name prefix. Shop fronts, signs, vending machines and signals keep glowing (they do by day too).</summary>
-        public static readonly string[] DayNoEmissionPrefixes = { "IW_Lamp_LED", "IW_Lamp_Lantern", "IW_Window_Lit", "IW_Bldg_Facade" };
+        public static readonly string[] DayNoEmissionPrefixes = { "IW_Lamp_LED", "IW_Lamp_Lantern", "IW_Light_", "IW_Window_Lit", "IW_Bldg_Facade" };
         public const string DayMaterialsDir = GeneratedDir + "/Day";
 
         // ---------------------------------------------------------------- traffic (fix 2026-12-09)

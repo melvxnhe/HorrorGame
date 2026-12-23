@@ -44,7 +44,7 @@ namespace Iwatsuki.EditorTools
 
         static bool Relight(IwTimeSet ts, bool bake)
         {
-            var res = new Result(); string path = IwWorldConfig.ScenePath(ts);
+            var res = new Result(); string path = labAreas != null ? LabScene(ts) : IwWorldConfig.ScenePath(ts);      // IwWorldLab.cs
             AssetDatabase.Refresh();
             if (!IwMaterialBuilder.Build()) res.fails++;
             registry = IwMaterialBuilder.LoadRegistry(); matCache = new Dictionary<string, Material>();
@@ -55,9 +55,9 @@ namespace Iwatsuki.EditorTools
             chunksRoot = world.Find("Chunks");
 
             // the lamp models (new lamps of the layout) and props the scene does not have yet
-            RenewChunk(res, "Streets_Lamps");
+            RenewChunk(res, "Streets_Lamps"); RenewChunk(res, FittingsChunk);
             var kit = world.Find("Kit"); var fresh = new List<GameObject>();
-            foreach (var p in L.props)
+            foreach (var p in labAreas != null ? new List<IwLayout.Prop>() : L.props)
             {
                 if (kit.Find(p.id) != null) continue;
                 var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(KitPrefabPath(p.kit)); if (prefab == null) continue;
@@ -67,7 +67,8 @@ namespace Iwatsuki.EditorTools
             var em = world.GetComponent<Iwatsuki.IwNightEmissives>();
             if (em != null)
             {
-                foreach (var r in fresh.SelectMany(g => g.GetComponentsInChildren<Renderer>(true)))
+                var fittings = chunksRoot.Find(FittingsChunk); em.slots.RemoveAll(x => x.renderer == null);
+                foreach (var r in fresh.Concat(fittings != null ? new[] { fittings.gameObject } : new GameObject[0]).SelectMany(g => g.GetComponentsInChildren<Renderer>(true)))
                     for (int i = 0; i < r.sharedMaterials.Length; i++)
                     {
                         string n = r.sharedMaterials[i] != null ? IwMaterialBuilder.CleanName(r.sharedMaterials[i].name) : null;
@@ -81,7 +82,8 @@ namespace Iwatsuki.EditorTools
                 em.Apply(ts.night); EditorUtility.SetDirty(em);
             }
 
-            foreach (var n in new[] { "Lamps", SourcesRootName }) { var t = lighting.Find(n); if (t != null) UnityEngine.Object.DestroyImmediate(t.gameObject); }
+            BuildSky(ts, lighting);
+            foreach (var n in new[] { LampsRootName, SourcesRootName }) { var t = lighting.Find(n); if (t != null) UnityEngine.Object.DestroyImmediate(t.gameObject); }
             BuildLamps(res, ts, L, lighting);
             BuildLightSources(res, ts, L, lighting);
             PlaceLightProbes(res, L, probes);
@@ -89,10 +91,11 @@ namespace Iwatsuki.EditorTools
             foreach (var t in roots.SelectMany(g => g.GetComponentsInChildren<Transform>(true)).Where(t => t.name == "PlayerBike" || t.name.StartsWith("ShareScooter_", StringComparison.Ordinal)).ToList())
                 AddContactQuad(t.gameObject, t.name == "PlayerBike" ? "PlayerBike" : "ShareScooter", 0.5f, t.name == "PlayerBike" ? 1.86f : 1.75f, false);     // as GameAssembler does
             Debug.Log("FTF-BUILD relight " + ts.name + ": " + fresh.Count + " new props, " + res.fails + " FAIL, " + res.warns + " WARN");
+            if (labAreas != null) KeepLab();
             EditorSceneManager.MarkSceneDirty(scene);
             if (!bake) return EditorSceneManager.SaveScene(scene) && res.fails == 0;
             EditorSceneManager.SaveScene(scene);
-            WaitForMemory(6000, 900);
+            WaitForMemory(labAreas != null ? 2500 : 6000, 900);
             return BakeOpenScene(ts, scene, res);
         }
 

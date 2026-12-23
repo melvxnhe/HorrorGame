@@ -1,0 +1,98 @@
+#!/usr/bin/env python3
+"""lights_r2.py - the small lamps of graphics round 2 (package P1, DECISIONS FR-292): every one has a fitting one can see (Tools/world/blender/light_build.py
+builds Light_Fittings.fbx from these entries) and a light (IwWorldBuilder.Lighting.cs, LampKind).
+
+build_layout.py calls run() after v2_lamps(). The committed layout has entries that later steps wrote (the cafe), so a change of these lamps alone goes in with
+    python3 Tools/world/layout/lights_r2.py          # replaces the entries lamp_g2_* of the committed layout, touches nothing else
+Kinds: votive (wooden lantern post, pos = middle of the light box; "bare" = the fitting is somebody else's), eave_bulb (bulb under an enamel shade, `hang` = metres up to the roof), canopy and
+canopy_eve (round lamp under the canopy; the second one is off at night), park_post (post with a flat round head), relay_mast (lamp on the mast beside a
+relay cabinet of the railway). All values are [I] (invented, plausible).
+"""
+import json
+import math
+import os
+import sys
+
+REPO = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", ".."))
+OUT_JSON = os.path.join(REPO, "Assets", "Iwatsuki", "Layout", "iwatsuki_layout.json")
+PREFIX = "lamp_g2_"
+CANOPY = "b_plaza_canopy"
+CANOPY_UNDER = 2.78          # underside of the roof between the beams
+CANOPY_STEP = 8.0            # a lamp in every second bay
+CANOPY_ON = (1, 3, 5, 7)     # of nine: the ones that burn all night
+EAVE = {                     # doll shops: under the pent roof in front of the glass: metres along the front (from its middle), out of it, height, up to the roof
+    "b_pref2_dollshop2": (1.7, 0.70, 2.78, 0.45),
+    "b_p2se_08": (-1.9, 0.70, 2.78, 0.45),
+}
+
+
+def bdir(b):
+    return math.sin(math.radians(b)), math.cos(math.radians(b))
+
+
+def lamp(name, pos, kind, facing, rng, intensity, color="warm", **more):
+    d = {"id": PREFIX + name, "pos": [round(v, 3) for v in pos], "kind": kind, "facing": round(facing % 360.0, 1), "color": color, "mixed": False,
+         "range": rng, "intensity": intensity, "pole": None, "label": "I"}
+    d.update(more)
+    return d
+
+
+def make(layout_buildings, mound):
+    out = []
+    # the shrine on the mound (FR-340): a wooden lantern at the foot of the steps and one beside the torii, clear of the cheek walls; the hall has its own
+    # paper lantern (nature_shrine.py, IW_Lamp_LanternShrine), so there is only a light here, no fitting ("bare")
+    sx, sz = mound["shrine"]["stairs_from"]
+    hx, hz = mound["shrine"]["pos"]
+    n = math.hypot(hx - sx, hz - sz)
+    ux, uz = (hx - sx) / n, (hz - sz) / n                       # up the steps
+    px, pz = uz, -ux                                            # to the right of one who climbs
+    def at(t, s, y):
+        return [sx + ux * t + px * s, y, sz + uz * t + pz * s]
+    out.append(lamp("shrine_foot", at(-0.45, 1.30, 1.33), "votive", 137.0, 5.0, 2.2, base=0.02))
+    out.append(lamp("shrine_top", at(4.75, -1.40, 5.98), "votive", 137.0, 5.0, 2.0, base=4.62))
+    out.append(lamp("shrine_hall", [15.45, 6.62, 84.29], "votive", mound["shrine"]["facing"], 4.5, 2.0, bare=True))
+    # the plaza: the canopy from the street to the museum, posts at the bicycle stands and at two benches
+    b = next(q for q in layout_buildings if q["id"] == CANOPY)
+    a = bdir(b["facing"])
+    half = b["size"][1] * 0.5
+    k = 0
+    t = half - 2.0
+    while t > -half + 1.0:
+        out.append(lamp("canopy_%02d" % k, [b["center"][0] + a[0] * t, CANOPY_UNDER - 0.13, b["center"][1] + a[1] * t], "canopy" if k in CANOPY_ON else "canopy_eve",
+                        b["facing"], 5.5, 1.7, "cool"))
+        k += 1
+        t -= CANOPY_STEP
+    out.append(lamp("park_bikes", [329.75, 3.45, 14.49], "park_post", 145.0, 9.0, 1.0, "cool"))
+    out.append(lamp("park_benches", [350.95, 3.45, 18.35], "park_post", 145.0, 9.0, 0.9, "cool"))
+    out.append(lamp("park_square", [351.76, 3.45, -5.87], "park_post", 325.0, 9.0, 1.0, "cool"))
+    # the doll shops on the prefectural road: one bulb each under the pent roof
+    for i, (bid, (al, dep, y, hang)) in enumerate(EAVE.items()):
+        b = next(q for q in layout_buildings if q["id"] == bid)
+        f, r = bdir(b["facing"]), bdir(b["facing"] + 90.0)
+        d = b["size"][1] * 0.5 + dep
+        out.append(lamp("eave_%s" % bid[2:], [b["center"][0] + f[0] * d + r[0] * al, y, b["center"][1] + f[1] * d + r[1] * al], "eave_bulb", b["facing"], 5.0, 1.0, hang=hang))
+    # the railway: the lamp of a relay cabinet on the track side of the fence, 0.75 m behind it, before the dark stretch of the wall
+    fx, fz = 137.0 + 180.0, None
+    d = bdir(fx)
+    foot = (-2.40 + d[0] * 0.75, 96.10 + d[1] * 0.75)
+    out.append(lamp("rail_relay", [foot[0] - d[0] * 0.22, 3.3, foot[1] - d[1] * 0.22], "relay_mast", 137.0, 8.0, 1.5, "cool", post_pos=[round(foot[0], 3), round(foot[1], 3)]))
+    return out
+
+
+def run(lamps, buildings, mound):
+    """Puts the entries at the end of `lamps` (old ones of this file go)."""
+    lamps[:] = [q for q in lamps if not q["id"].startswith(PREFIX)] + make(buildings, mound)
+    print("P1 lamps: %d small lamps" % sum(q["id"].startswith(PREFIX) for q in lamps))
+
+
+def main():
+    with open(OUT_JSON, encoding="utf-8") as f:
+        layout = json.load(f)
+    run(layout["lamps"], layout["buildings"], layout["mound"])
+    with open(OUT_JSON, "w", encoding="utf-8") as f:
+        json.dump(layout, f, ensure_ascii=False, indent=1)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

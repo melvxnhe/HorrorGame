@@ -26,7 +26,8 @@ namespace Iwatsuki.EditorTools
             Row("Streets_Ground_Lots", 3.5f, 1.75f, 0.6f),
             Row("Nature_Ground", 2.5f, 1.25f, 0.6f),
             Row("Streets_Walls", 3f, 2f, 0.75f),
-            Row("Nature_Mound", 1.5f, 1f, 0.75f),
+            Row("Nature_Shrine", 10f, 10f, 10f),                        // steps, stones, hall: 150 m2 that are looked at from a metre away (FR-340)
+            Row("Nature_Mound", 3f, 2f, 0.75f),
             Row("Bldg_", 2.5f, 1.25f, 0.6f),
         };
         const float NearRoute = 12f, MidRoute = 30f;
@@ -38,6 +39,15 @@ namespace Iwatsuki.EditorTools
         static KeyValuePair<string, float[]> Row(string prefix, float near, float mid, float far) { return new KeyValuePair<string, float[]>(prefix, new[] { near, mid, far }); }
         static List<List<Vector2>> routes;
 
+        const string FittingsChunk = "Light_Fittings";                                // the small lamps of FR-292
+
+        /// <summary>The light of a small lamp sits inside its own fitting, and that is no part of the bake: with shadow casting off alone the baker still stops the light at the paper.</summary>
+        static void OutOfTheBake(MeshRenderer mr)
+        {
+            mr.receiveGI = ReceiveGI.LightProbes; mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            GameObjectUtility.SetStaticEditorFlags(mr.gameObject, GameObjectUtility.GetStaticEditorFlags(mr.gameObject) & ~StaticEditorFlags.ContributeGI);
+        }
+
         /// <summary>Sets receiver and density of every renderer of a lightmapped chunk. Called by SetStatic, so a chunk put back later gets the same.</summary>
         static void SetLightmapScale(GameObject chunk)
         {
@@ -46,6 +56,7 @@ namespace Iwatsuki.EditorTools
             foreach (var mr in chunk.GetComponentsInChildren<MeshRenderer>(true))
             {
                 if (Array.Exists(ProbeLitChunks, p => mr.name.StartsWith(p, StringComparison.Ordinal))) { mr.receiveGI = ReceiveGI.LightProbes; continue; }
+                if (mr.name.StartsWith(FittingsChunk, StringComparison.Ordinal)) { OutOfTheBake(mr); continue; }
                 float t = TexelsPerMetre(mr.name, mr.bounds); if (t <= 0f) t = TexelsPerMetre(chunk.name, mr.bounds);        // buildings are named by their id
                 if (t <= 0f) continue;
                 float metres; t *= PageFactor(mr, out metres); sum += t * t * metres;

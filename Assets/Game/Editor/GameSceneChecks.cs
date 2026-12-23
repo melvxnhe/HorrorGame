@@ -133,6 +133,7 @@ namespace Game.EditorTools
             }
             if (GameAssembler.ScenePaths.Contains(path)) { var shared = SharedPages(); if (shared.Count > 0) bad.Add(shared.Count + " café objects share lightmap texels: " + string.Join(", ", shared.Take(4).ToArray())); }
             if (path == GameAssembler.ScenePaths[1]) { var cafe = CafeProblem(); if (cafe != null) bad.Add(cafe); }
+            if (GameAssembler.ScenePaths.Contains(path)) { var mirror = CafeMirrorProblem(); if (mirror != null) bad.Add(mirror); }
             int kb; string occlusion = GameAssembler.ScenePaths.Contains(path) ? IwWorldValidate.OcclusionProblem(path, out kb) : null;
             if (occlusion != null) bad.Add(occlusion);
             return bad;
@@ -151,7 +152,15 @@ namespace Game.EditorTools
             string bad = IwWorldBuilder.SecondLightProblem(h.openLight, h.probes);
             if (bad == null && IwWorldBuilder.OwnPages() != h.openLight.bake) bad = "the scene was baked again without it, its objects lie elsewhere on the pages";
             if (bad != null) return "light of the open café: " + bad + " (IwWorldBuilder.BakeNightBatch)";
-            var outside = GameAssembler.CafeMirroredOutside(h);                       // a world patch can put it back
+            return null;
+        }
+
+        /// <summary>FR-266, FR-294: a world patch or a new ground cell can bring the lit room back onto things of the town. Null = fine.</summary>
+        public static string CafeMirrorProblem()
+        {
+            var cafe = Object.FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None).FirstOrDefault(t => t.name == GameAssembler.CafeRootName && t.parent != null && t.parent.name == GameAssembler.RootName);
+            if (cafe == null) return null;
+            var outside = GameAssembler.CafeMirroredOutside(cafe);
             return outside.Count == 0 ? null : outside.Count + " things of the town take the reflection of the lit café, e.g. " + outside[0].name + " (GameAssembler.AssembleAllBatch)";
         }
 

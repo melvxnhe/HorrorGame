@@ -1861,6 +1861,8 @@ def main():
     walk = build_walk_route()
     walk2 = build_walk_route_2()
     cx0, cz0, cx1, cz1 = bbox(CORE_POLY)
+    import lights_r2                    # graphics round 2, P1: the small lamps (shrine, plaza, doll shops, railway)
+    lights_r2.run(LAMPS, BUILDINGS, MOUND)
     allx = [b["center"][0] for b in BUILDINGS] + [p_[0] for p_ in POINTS.values()]
     allz = [b["center"][1] for b in BUILDINGS] + [p_[1] for p_ in POINTS.values()]
     world = [math.floor(min(allx) - 30), math.floor(min(allz) - 30), math.ceil(max(allx) + 30), math.ceil(max(allz) + 30)]

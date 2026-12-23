@@ -33,6 +33,11 @@ namespace Iwatsuki.EditorTools
         static int WarmupShots = FirstWarmup;                                  // 3 for the first picture of a run (shaders, probes, render targets); then 1: the picture has no history (no TAA, no auto exposure)
         const float FinalTime = 1000f / 60f, Fov = 60f, WalkPitch = -5f;
 
+        /// <summary>Another scene file than the time set's own (IwWorldLab.cs); null = the town scene.</summary>
+        public static string SceneOverride;
+        /// <summary>The lab's own -iwScene, -iwOut and -iwOnly for one of several runs; null = the command line.</summary>
+        public static string TimeOverride, OutOverride, OnlyOverride;
+
         /// <summary>Raised after a scene is opened for capture, before the first shot. Game.Editor registers its start-state hook.</summary>
         public static event Action<IwTimeSet> BeforeCapture;
 
@@ -59,7 +64,7 @@ namespace Iwatsuki.EditorTools
             EditorApplication.Exit(code);
         }
 
-        static bool Execute()
+        internal static bool Execute()
         {
             int W = 1920, H = 1080;
             var res = Arg("-iwRes");
@@ -67,14 +72,14 @@ namespace Iwatsuki.EditorTools
             float step = 6f;
             float.TryParse(Environment.GetEnvironmentVariable("IW_WALK_STEP") ?? "6", NumberStyles.Float, CultureInfo.InvariantCulture, out step);
             if (step < 0.5f) step = 6f;
-            string only = Arg("-iwOnly"), sceneArg = Arg("-iwScene");
-            string commit = IwEditorUtil.GitCommit(), outDir = Arg("-iwOut") ?? IwWorldConfig.CaptureDir;
+            string only = OnlyOverride ?? Arg("-iwOnly"), sceneArg = TimeOverride ?? Arg("-iwScene");
+            string commit = IwEditorUtil.GitCommit(), outDir = OutOverride ?? Arg("-iwOut") ?? IwWorldConfig.CaptureDir;
             bool noCull = Flag("-iwNoCull"), noOcclusion = noCull || Flag("-iwNoOcclusion"), cullCheck = Flag("-iwCullCheck") && !noOcclusion;
             int n = 0, bad = 0;
             foreach (var ts in IwWorldConfig.All)
             {
                 if (sceneArg != null && !string.Equals(sceneArg, ts.name, StringComparison.OrdinalIgnoreCase)) continue;
-                string path = IwWorldConfig.ScenePath(ts);
+                string path = SceneOverride ?? IwWorldConfig.ScenePath(ts);
                 if (!File.Exists(path)) { Debug.LogError("FTF-CAPTURE scene missing: " + path + " (run IwWorldBuilder.BuildAllBatch)"); bad++; continue; }
                 var scene = EditorSceneManager.OpenScene(path, OpenSceneMode.Single);
                 if (Flag("-iwShadowMerge")) IwShadowMerge.Merge(scene);

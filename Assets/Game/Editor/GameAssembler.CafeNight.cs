@@ -99,9 +99,6 @@ namespace Game.EditorTools
                 if (changed) r.sharedMaterials = mats;
             }
             h.slots = slots.ToArray();
-            var outside = CafeMirroredOutside(h);
-            foreach (var r in outside) { r.reflectionProbeUsage = ReflectionProbeUsage.Off; if (PrefabUtility.IsPartOfPrefabInstance(r)) PrefabUtility.RecordPrefabInstancePropertyModifications(r); }
-            c.Check("cafe: nothing outside takes the reflection of the lit room (FR-266)", CafeMirroredOutside(h).Count == 0, outside.Count + " ground cells and houses changed" + (outside.Count > 0 ? ": " + string.Join(", ", outside.Take(4).Select(r => r.name).ToArray()) : ""));
             h.openLight = AssetDatabase.LoadAssetAtPath<IwLightState>(CafeOpenLightPath);
 
             c.Check("cafe: the night scene has the open café too (FR-261)", h.closedOnly.Length > 0 && h.openOnly.Length > 0 && slots.Count > 0 && h.zone != null && h.probes.Length > 0 && h.things.All(t => t.id != null),
@@ -112,19 +109,6 @@ namespace Game.EditorTools
             if (!CafeOpensAtNight) { c.Log("cafe: closed all night (CafeHours.ClosesAt)"); return; }
             if (h.openLight == null) c.Warn("cafe: no baked light for the open café yet (" + CafeOpenLightPath + "): IwWorldBuilder.BakeNightBatch");
             else if (h.openLight.source != CafeOpenSource(doc)) c.Warn("cafe: the lamps of the open café changed since its bake: IwWorldBuilder.BakeNightBatch");
-        }
-
-        /// <summary>Fixed things of the town that take the café's reflection pictures: a renderer takes every reflection probe whose box its bounds touch, and a
-        /// cell of the ground or the merged houses of the backdrop (338 m wide) reach into the café's. The lit room gave all of such an object a warm tint,
-        /// houses 150 m away too. Without a probe they mirror what the rest of the town does at night: nothing (IwTimeSet.reflectionIntensity 0).</summary>
-        public static List<MeshRenderer> CafeMirroredOutside(CafeHours h)
-        {
-            var boxes = h.probes.Where(p => p != null).Select(p => { var b = p.bounds; b.Expand(p.blendDistance * 2f); return b; }).ToArray(); var cafe = h.transform.parent;
-            return UnityEngine.Object.FindObjectsByType<MeshRenderer>(FindObjectsInactive.Include, FindObjectsSortMode.None)
-                .Where(r => r.reflectionProbeUsage != ReflectionProbeUsage.Off && !r.transform.IsChildOf(cafe) && !r.name.StartsWith("Cafe_", StringComparison.Ordinal) &&
-                            (r.transform.parent == null || !r.transform.parent.name.StartsWith("Cafe_", StringComparison.Ordinal)) &&
-                            GameObjectUtility.AreStaticEditorFlagsSet(r.gameObject, StaticEditorFlags.BatchingStatic) && boxes.Any(b => b.Intersects(r.bounds)))
-                .OrderBy(r => IwEditorUtil.PathOf(r.transform), StringComparer.Ordinal).ToList();
         }
 
         /// <summary>The indoor zone is built again by PatchCafeIndoorZoneBatch, so the café's hours take it from here.</summary>
