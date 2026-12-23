@@ -41,6 +41,7 @@ Shader "Iwatsuki/Paint"
         #pragma shader_feature_local IW_METAL
         #pragma shader_feature_local IW_LAMP
         #define IW_LAMP_STREAK
+        #define IW_LAMP_LINE
         half _LampStreak, _LampLine;
         #include "IwSkyMirror.cginc"
         sampler2D _MainTex, _BumpMap, _EmissionMap;

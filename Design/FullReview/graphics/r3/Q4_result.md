@@ -30,7 +30,7 @@ Branch `fr/q4`. Pictures (before and after from the same camera): `/home/user/fr
 - **Proof**: `bus_before.jpg`, `bus_after.jpg` (seats 4 and 6; the black slabs at the rim of these two come from a preview near plane of 0.3 m, the game has 0.1).
 
 ### Critic 15: car paint (FR-465)
-- **Change**, `IwPaint.shader`: dirt linear up to 0.8 m, full at the sill, upper edge broken along the car by three sines (no texture), other pattern and other strength per colour; dirt takes metal and mirror away. `IwSkyMirror.cginc` (only inside `IW_LAMP_STREAK`, which only IwPaint defines): `_LampLine` draws the street lamps along shoulder and roof edge. Values: `Tools/world/materials/looks/vehicles.json`.
+- **Change**, `IwPaint.shader`: dirt linear up to 0.8 m, full at the sill, upper edge broken along the car by three sines (no texture), other pattern and other strength per colour; dirt takes metal and mirror away. `IwSkyMirror.cginc` (only inside `IW_LAMP_LINE`, which only IwPaint defines; IwProp and IwPaintGlass share the file and stay as they were): `_LampLine` draws the street lamps along shoulder and roof edge. Values: `Tools/world/materials/looks/vehicles.json`.
 - **Cost**: about 12 + 14 arithmetic steps per pixel, 0 texture reads. No keyword.
 PAINT_PROOF
 

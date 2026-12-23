@@ -64,7 +64,7 @@ inline half4 LightingIwMirror(SurfaceOutputIwMirror s, half3 viewDir, UnityGI gi
     c.a = 1 - (1 - c.a) * (1 - share);
     #endif
     c.rgb = c.rgb * (1 - share * 0.5) + m * share;
-    #if !defined(LIGHTMAP_ON) && defined(IW_LAMP_STREAK)
+    #if !defined(LIGHTMAP_ON) && defined(IW_LAMP_LINE)                // IwPaint only, together with IW_LAMP_STREAK
     // the row of street lamps drawn along shoulder and roof edge (FR-465): a line where the surface mirrors the height of the lamps, the longer the row the
     // less the bearing matters; not on lying surfaces (bonnet, roof), and little of it by day (the mirror's strength)
     half up = r.y - clamp(domi.y, 0.1, 0.45); up *= up;
