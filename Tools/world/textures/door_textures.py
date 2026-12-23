@@ -15,6 +15,8 @@ import buildings_textures as bt
 
 DOOR_CELLS = ["modern", "carved", "slide", "flat", "back", "steel", "shop", "timber"]
 W, H = 512, 1024
+# The wood and bronze leaves stand in the shade of a porch: drawn in their true tone they were black by day and at dusk (Unity pictures, r2).
+LIFT = {"modern": 1.42, "carved": 1.25, "slide": 1.42, "shop": 1.20, "timber": 1.42}
 
 
 def _n(w, h, cx, cy, seed, octv=3):
@@ -247,7 +249,7 @@ def tex_doors():
     for i, name in enumerate(DOOR_CELLS):
         L = globals()["_" + name]()
         y, x = (i // 4) * H, (i % 4) * W
-        col[y:y + H, x:x + W] = L.a; em[y:y + H, x:x + W] = L.e
+        col[y:y + H, x:x + W] = L.a * LIFT.get(name, 1.0); em[y:y + H, x:x + W] = L.e
     d = os.path.join(bt.TEX, "Bldg_Door"); os.makedirs(d, exist_ok=True)
     Image.fromarray(np.clip(col, 0, 255).astype(np.uint8)).save(os.path.join(d, "Bldg_Door_Color.png"), optimize=True)
     # the glass is soft: half size is enough (FR-254)

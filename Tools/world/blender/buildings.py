@@ -119,6 +119,8 @@ M("IW_Bldg_ClothBlue", (0.62, 0.72, 0.84), None, None, 0.05)
 M("IW_Bldg_ClothPink", (0.86, 0.70, 0.72), None, None, 0.05)
 M("IW_Bldg_ClothYellow", (0.92, 0.86, 0.60), None, None, 0.05)
 M("IW_Bldg_ClothGrey", (0.66, 0.67, 0.68), None, None, 0.05)
+for q in ("White", "Blue", "Pink", "Yellow", "Grey"):     # the same colours for cloth that does not hang on a line (umbrellas, petals, the far backdrop): part of IW_Bldg_Parts
+    M("IW_Bldg_Fabric" + q, MATERIALS["IW_Bldg_Cloth" + q]["color"][:3], None, None, 0.05)
 M("IW_Bldg_DishWhite", (0.80, 0.80, 0.78), None, None, 0.4, note="BS satellite dish")
 M("IW_Bldg_SolarCollector", (0.30, 0.34, 0.40), None, None, 0.75, 0.2, note="solar water heater collector glazing (太陽熱温水器)")
 M("IW_Bldg_DrumBlue", (0.36, 0.48, 0.62), None, None, 0.35, 0.3, note="steel drum / clutter of the back-land workshops")
@@ -167,7 +169,7 @@ M("IW_Bldg_Door", (1, 1, 1), T("Door"), None, 0.3, note="4 x 2 door leaves (text
 M("IW_Window_LitDoor", (1, 1, 1), T("Door"), None, 0.3, emission=(0.52, 0.49, 0.44), emissionTex=T("Door", "Emission"),
   note="P3: the hall light is on behind the frosted glass, evening only")
 M("IW_Window_LitDoor_Night", (1, 1, 1), T("Door"), None, 0.3, note="night state of IW_Window_LitDoor: the hall is dark")
-M("IW_Window_LitDoorAll", (1, 1, 1), T("Door"), None, 0.3, emission=(0.52, 0.49, 0.44), emissionTex=T("Door", "Emission"), note="hall light on all night (the name begins like the lit windows: no light by day, and what gives lit windows their spill on the ground finds the doors too)")
+M("IW_Window_LitDoorAll", (1, 1, 1), T("Door"), None, 0.3, emission=(0.52, 0.49, 0.44), emissionTex=T("Door", "Emission"), note="hall light on all night (the name begins like the lit windows, so the day scene puts it out)")
 M("IW_Window_LitDoorAll_Night", (1, 1, 1), T("Door"), None, 0.3, emission=(0.27, 0.25, 0.23), emissionTex=T("Door", "Emission"),
   note="night gain is x2.0 instead of x1.3 (rule of FR-20); one lamp instead of two")
 M("IW_Bldg_PorchTile", (0.74, 0.54, 0.44), T("PorchTile"), None, 0.25, tiling=(1 / 1.2, 1 / 1.2), note="P3: porch floor and steps, terracotta tile 300 mm")
@@ -285,15 +287,17 @@ def seed_of(*parts):
 
 
 # =============================================================================================== mesh builder
+KEEP = ("IW_Bldg_ACBody", "IW_Bldg_PipeGrey", "IW_Bldg_SteelDark")      # in no building mesh any more (FR-316), but C# asks the registry for them (hose, kitchen fan, curtain rod)
 PARTS_GRID = 8          # cells per side of Bldg_Parts (8 px each)
 
 
 def parts_cells():
-    """name -> uv of its cell, for every material that is only a paint: no picture, no light, no own shader, not see-through."""
+    """name -> uv of its cell, for every material that is only a paint: no picture, no light, no own shader, not see-through. Not the laundry
+    (IW_Bldg_Cloth*): the small life code (IwWorldBuilder.SmallLife.cs) finds it by its material and lets it swing."""
     if not PARTS:
         k = 0
         for n, m in MATERIALS.items():
-            if n != "IW_Bldg_Parts" and not (m["albedo"] or m["normal"] or m["emission"] or m["emissionTex"] or m["cutout"] or "transparent" in m or "shader" in m or "props" in m):
+            if n != "IW_Bldg_Parts" and not n.startswith("IW_Bldg_Cloth") and not (m["albedo"] or m["normal"] or m["emission"] or m["emissionTex"] or m["cutout"] or "transparent" in m or "shader" in m or "props" in m):
                 PARTS[n] = ((k % PARTS_GRID + 0.5) / PARTS_GRID, 1 - (k // PARTS_GRID + 0.5) / PARTS_GRID); k += 1
         assert k <= PARTS_GRID ** 2, k
     return PARTS
@@ -1016,7 +1020,7 @@ SHOP_ROOMS = {
     "b_mound_apartment80s": ("cafe", "", "Cafe", "curtain", ("curtain",), None),
     "b_r122n_06": ("estate", "", "Cool", "tsukishiro", ("blue_dent",), None),
     "b_r122s_02": ("tatami", "", "Cool", "arai", ("grey_rust",), None),
-    "b_p2nw_02": ("noodle", "", "Sweet", "kaneko", ("grey_rust",), "noren_soba"),
+    "b_p2nw_02": ("noodle", "", "Sweet", "kaneko", ("grey_rust",), None),              # its curtain hangs outside and moves (iwatsuki_smalllife.json, FR-381)
     "b_p2_clinic": ("clinic", "", "Cool", "blind", ("blind",), None),
 }
 GOODS = {}
@@ -2370,7 +2374,7 @@ def pot_plant(dm, F, a, z, d, v):
             w_ = br * q.uniform(0.26, 0.36)
             leaf(b0, tip, (-math.sin(t) * w_, math.cos(t) * w_, q.uniform(-0.3, 0.3) * w_), 0.012)
         if q.random() < 0.45:          # a few blossoms
-            fm = q.choice(("IW_Bldg_ClothPink", "IW_Bldg_ClothWhite", "IW_Bldg_ClothYellow"))
+            fm = q.choice(("IW_Bldg_FabricPink", "IW_Bldg_FabricWhite", "IW_Bldg_FabricYellow"))
             for i in range(5):
                 t, rr = q.uniform(0, 6.28), br * q.uniform(0.2, 0.95)
                 p_ = (c[0] + math.cos(t) * rr, c[1] + math.sin(t) * rr, zt + br * 1.5 * math.sqrt(max(0.1, 1 - (rr / br) ** 2)) + 0.012)
@@ -4438,7 +4442,7 @@ def main():
     total = sum(r["tris"] for r in report.values())
     used = sorted({m.name for o in bpy.data.objects if o.type == "MESH" for m in o.data.materials})
     # a used material's <name>_Night state (IwNightEmissives swap, 2026-12-09) is listed too, though no mesh carries it
-    keep = set(used) | {k for k in MATERIALS if k.endswith("_Night") and k[:-len("_Night")] in used}
+    keep = set(used) | set(KEEP) | {k for k in MATERIALS if k.endswith("_Night") and k[:-len("_Night")] in used}
     out = {k: {kk: vv for kk, vv in v.items() if kk != "note" or vv} for k, v in MATERIALS.items() if k in keep}
     os.makedirs(os.path.dirname(MAT_JSON), exist_ok=True)
     with open(MAT_JSON, "w", encoding="utf-8") as f:

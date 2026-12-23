@@ -1,4 +1,23 @@
 {
+ "IW_Bldg_ACBody": {
+  "albedo": null,
+  "color": [
+   0.85,
+   0.84,
+   0.8
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.3,
+  "tiling": [
+   1,
+   1
+  ]
+ },
  "IW_Bldg_Amado": {
   "albedo": "Assets/Iwatsuki/Art/Textures/Bldg_Amado/Bldg_Amado_Color.png",
   "color": [
@@ -179,6 +198,102 @@
   "tiling": [
    0.333333,
    0.333333
+  ]
+ },
+ "IW_Bldg_ClothBlue": {
+  "albedo": null,
+  "color": [
+   0.62,
+   0.72,
+   0.84
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.05,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Bldg_ClothGrey": {
+  "albedo": null,
+  "color": [
+   0.66,
+   0.67,
+   0.68
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.05,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Bldg_ClothPink": {
+  "albedo": null,
+  "color": [
+   0.86,
+   0.7,
+   0.72
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.05,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Bldg_ClothWhite": {
+  "albedo": null,
+  "color": [
+   0.82,
+   0.82,
+   0.8
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "note": "laundry: towels, shirts (light colours)",
+  "smoothness": 0.05,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Bldg_ClothYellow": {
+  "albedo": null,
+  "color": [
+   0.92,
+   0.86,
+   0.6
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.05,
+  "tiling": [
+   1,
+   1
   ]
  },
  "IW_Bldg_Concrete": {
@@ -804,6 +919,25 @@
   "normal": null,
   "note": "clinic pilotis floor, bay numbers (W§3.3)",
   "smoothness": 0.1,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Bldg_PipeGrey": {
+  "albedo": null,
+  "color": [
+   0.7,
+   0.69,
+   0.65
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.25,
   "tiling": [
    1,
    1
@@ -1597,6 +1731,25 @@
    0.606061
   ]
  },
+ "IW_Bldg_SteelDark": {
+  "albedo": null,
+  "color": [
+   0.07,
+   0.07,
+   0.075
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.3,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.3,
+  "tiling": [
+   1,
+   1
+  ]
+ },
  "IW_Bldg_Stone": {
   "albedo": "Assets/Iwatsuki/Art/Textures/Bldg_Concrete/Bldg_Concrete_Color.png",
   "color": [
@@ -2103,7 +2256,7 @@
   "metallic": 0.0,
   "night_only_emission": false,
   "normal": null,
-  "note": "hall light on all night (the name begins like the lit windows: no light by day, and what gives lit windows their spill on the ground finds the doors too)",
+  "note": "hall light on all night (the name begins like the lit windows, so the day scene puts it out)",
   "smoothness": 0.3,
   "tiling": [
    1,

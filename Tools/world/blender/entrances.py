@@ -127,7 +127,7 @@ def umbrella_stand(dm, F, a, z, d, r):
     for i in range(r.randint(1, 3)):
         x, y = r.uniform(-0.05, 0.05), r.uniform(-0.04, 0.04)
         lx, ly = x * 1.5 + r.uniform(-0.03, 0.03), y * 1.2
-        c = r.choice(("IW_Bldg_ClothWhite", "IW_Bldg_ClothBlue", "IW_Bldg_SteelDark", "IW_Bldg_ClothGrey", "IW_Bldg_SteelBrown"))
+        c = r.choice(("IW_Bldg_FabricWhite", "IW_Bldg_FabricBlue", "IW_Bldg_SteelDark", "IW_Bldg_FabricGrey", "IW_Bldg_SteelBrown"))
         q = [F.P(a + x, z + 0.10, d + y), F.P(a + lx, z + 0.66, d + ly), F.P(a + lx * 1.25, z + 0.86, d + ly * 1.2)]
         tube(dm, q[:2], 0.020, c, sides=5)
         tube(dm, q[1:], 0.007, "IW_Bldg_AluFrame", sides=4)
