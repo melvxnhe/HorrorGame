@@ -24,6 +24,7 @@ namespace Game
         public float wheelRadius = 0.18f;
         public Vector3 steerAxis = Vector3.up;
         public Renderer lampLens; public Material lampOff, lampOn; public GameObject roadGlow;
+        [Tooltip("Soft dark patch on the ground under the scooter: stays when the merged mesh stands in for the parts.")] public Renderer contact;
         public Renderer speedLamp; public Material speedOff, speedOn;
         public Renderer[] batteryBars = new Renderer[0]; public Material barOff, barOn;
         public Renderer lockLed; public Material ledOff, ledGreen, ledRed;
@@ -274,11 +275,12 @@ namespace Game
             if (parked != null) parked.enabled = shownState && merged;
             if (lockLed != null) lockLed.enabled = shownState;
             if (plate != null) plate.enabled = shownState;
+            if (contact != null) contact.enabled = shownState;
         }
 
         bool IsBody(Renderer r)
         {
-            if (r == parked || r == lockLed || r == plate || (roadGlow != null && r.gameObject == roadGlow)) return false;
+            if (r == parked || r == lockLed || r == plate || r == contact || (roadGlow != null && r.gameObject == roadGlow)) return false;
             for (int i = 0; i < riderParts.Length; i++) if (riderParts[i] == r) return false;
             return true;
         }

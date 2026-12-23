@@ -95,7 +95,7 @@ namespace Game.EditorTools
             {
                 var s = model != null ? BuildScooterModel(holder, model, info, f.id, mats) : BuildScooterStandIn(holder, f.id, mats);
                 s.system = sys;
-                Iwatsuki.EditorTools.IwWorldBuilder.AddContactQuad(s.gameObject, "ShareScooter", 0.5f, 1.75f, false);         // graphics loop r1: stands on the ground
+                s.contact = Iwatsuki.EditorTools.IwWorldBuilder.AddContactQuad(s.gameObject, "ShareScooter", 0.5f, 1.75f, false).GetComponent<Renderer>();         // graphics loop r1: stands on the ground
                 scooters.Add(s);
             }
             sys.scooters = scooters.ToArray();

@@ -446,7 +446,7 @@ namespace Game.EditorTools
             if (t.wheelR != null) t.wheelR.localRotation = Quaternion.identity;
             t.ShowFor(at + Vector3.forward * 10f);
             int parts, tris; Bounds pbx; int mats; Census(t, out parts, out tris, out pbx, out mats);
-            Check("parked: 10 m away the merged mesh stands in for every part; lock LED and number stay", t.parked.enabled && parts == 0 && t.lockLed.enabled && t.plate.enabled, parts + " parts still drawn");
+            Check("parked: 10 m away the merged mesh stands in for every part; lock LED, number and the dark patch on the ground stay", t.parked.enabled && parts == 0 && t.lockLed.enabled && t.plate.enabled && t.contact != null && t.contact.enabled, parts + " parts still drawn");
             var mesh = t.parked.GetComponent<MeshFilter>().sharedMesh;
             var uvs = new System.Collections.Generic.HashSet<float>(); foreach (var u in mesh.uv) uvs.Add(u.x);
             Check("parked: the merged mesh has all triangles and one palette entry per material", mesh.GetIndexCount(0) / 3 == tris && mesh.subMeshCount == 1 && uvs.Count == mats, mesh.GetIndexCount(0) / 3 + " of " + tris + " tris, " + uvs.Count + " of " + mats + " materials");
@@ -476,7 +476,7 @@ namespace Game.EditorTools
             drawn = tris = 0; bounds = new Bounds(); bool any = false; var set = new System.Collections.Generic.HashSet<string>();
             foreach (var r in s.GetComponentsInChildren<MeshRenderer>(true))
             {
-                if (r == s.parked || r == s.lockLed || r == s.plate || r.gameObject == s.roadGlow || Array.IndexOf(s.riderParts, r) >= 0) continue;
+                if (r == s.parked || r == s.lockLed || r == s.plate || r == s.contact || r.gameObject == s.roadGlow || Array.IndexOf(s.riderParts, r) >= 0) continue;
                 if (r.enabled) drawn++;
                 var mesh = r.GetComponent<MeshFilter>().sharedMesh;
                 for (int i = 0; i < mesh.subMeshCount; i++) tris += (int)(mesh.GetIndexCount(i) / 3);

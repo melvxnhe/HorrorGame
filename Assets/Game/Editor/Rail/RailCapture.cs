@@ -23,7 +23,8 @@ namespace Game.EditorTools
     {
         public const string ShotsPath = "Tools/world/station/shots.json";
         public const string OutDir = "Captures/rail";
-        const int FinalFrame = 1000, Warmups = 3;
+        const int FinalFrame = 1000;
+        static int Warmups = 3;                                                // the first picture of a run; then 1 (IwWorldCapture)
         const float FinalTime = 1000f / 60f, Fov = 60f;
 
         [Serializable] class ShotJ { public string scene, set, name, clock; public float[] pos; public float yaw, pitch; }
@@ -144,6 +145,7 @@ namespace Game.EditorTools
                     RenderTexture.active = prev;
                 }
             }
+            Warmups = 1;
             return tex;
         }
 

@@ -29,7 +29,8 @@ namespace Iwatsuki.EditorTools
 {
     public static class IwWorldCapture
     {
-        const int FinalFrame = 1000, WarmupShots = 3;
+        const int FinalFrame = 1000, FirstWarmup = 3;
+        static int WarmupShots = FirstWarmup;                                  // 3 for the first picture of a run (shaders, probes, render targets); then 1: the picture has no history (no TAA, no auto exposure)
         const float FinalTime = 1000f / 60f, Fov = 60f, WalkPitch = -5f;
 
         /// <summary>Raised after a scene is opened for capture, before the first shot. Game.Editor registers its start-state hook.</summary>
@@ -208,7 +209,7 @@ namespace Iwatsuki.EditorTools
         static Texture2D Render(Camera cam, FtfRecipeLook look, RenderTexture rt, int W, int H)
         {
             Texture2D tex = null;
-            int total = WarmupShots + 1;
+            int total = WarmupShots + 1; int w; WarmupShots = int.TryParse(Environment.GetEnvironmentVariable("IW_WARMUP"), out w) ? w : 1;
             for (int i = 0; i < total; i++)
             {
                 bool last = i == total - 1;
