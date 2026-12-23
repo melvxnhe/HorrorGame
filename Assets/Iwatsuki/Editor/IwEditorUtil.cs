@@ -49,6 +49,27 @@ namespace Iwatsuki.EditorTools
             Lightmapping.lightingDataAsset = null;
             Lightmapping.lightingDataAsset = lda;
             UnityEngine.Debug.Log("FTF-CAPTURE baked lighting data re-applied before rendering (DECISIONS LL13): " + AssetDatabase.GetAssetPath(lda));
+            FillProbeVolumes();
+        }
+
+        delegate void LoopStep();
+
+        /// <summary>Fills the light probe volumes (weeds, shrubs, the wood on the mound) as the running game does. The engine fills them in a step of its player loop
+        /// that a batch call never reaches: until 2026-12-23 every picture showed each cell of plants in one light, that of the middle of the cell (black tufts on lit
+        /// ground, shrubs that glow evenly), and nobody saw what the game shows (FR-554). Again after the probes or a volume have changed. Returns how many are filled.</summary>
+        public static int FillProbeVolumes()
+        {
+            var all = UnityEngine.Object.FindObjectsByType<LightProbeProxyVolume>(FindObjectsSortMode.None).Where(v => v.isActiveAndEnabled).ToArray();
+            if (all.Length == 0) return 0;
+            foreach (var v in all) v.Update();
+            var step = UnityEngine.LowLevel.PlayerLoop.GetDefaultPlayerLoop().subSystemList.SelectMany(s => s.subSystemList ?? new UnityEngine.LowLevel.PlayerLoopSystem[0])
+                .FirstOrDefault(s => s.type == typeof(UnityEngine.PlayerLoop.PostLateUpdate.UpdateLightProbeProxyVolumes));
+            var f = step.updateFunction == IntPtr.Zero ? IntPtr.Zero : System.Runtime.InteropServices.Marshal.ReadIntPtr(step.updateFunction);
+            if (f != IntPtr.Zero) System.Runtime.InteropServices.Marshal.GetDelegateForFunctionPointer<LoopStep>(f)();
+            int filled = all.Count(v => v.boundsGlobal.size.sqrMagnitude > 0f);
+            if (filled < all.Length) UnityEngine.Debug.LogError("FTF-CAPTURE light probe volumes: " + filled + " of " + all.Length + " filled, plants in the pictures have a wrong light");
+            else UnityEngine.Debug.Log("FTF-CAPTURE light probe volumes: " + filled + " filled");
+            return filled;
         }
 
         /// <summary>Short hash over the text of files (path and content, in path order; line endings do not count). The scene stamps use it (FR-81, FR-134).</summary>

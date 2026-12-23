@@ -100,7 +100,7 @@ namespace Iwatsuki.EditorTools
                 if (preset == null) { Debug.LogError("FTF-CAPTURE preset missing for " + state); bad++; continue; }
                 lookCam.Apply(preset);
                 // Phase C (review C2-B M1): the game puts its start state on the scene here (light switches), which edit mode never runs.
-                var hook = BeforeCapture; if (hook != null) hook(ts);
+                var hook = BeforeCapture; if (hook != null) { hook(ts); IwEditorUtil.FillProbeVolumes(); }      // the open cafe has other probes
                 PoseTrain(ts, Environment.GetEnvironmentVariable("IW_TRAIN_AT"));     // Living Iwatsuki M4: a train in the picture
                 cam.fieldOfView = Fov;
                 // Camera.Render in the Editor does not run the player's IwDrawDistance hooks
