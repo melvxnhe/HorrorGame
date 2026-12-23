@@ -1,6 +1,6 @@
 # Car rides playtest (H35)
 
-> **PLACEHOLDER, final build:** name of the zip files. Until then: HUMAN_TODO.md part 1.
+> `PLACEHOLDER(FR-final)`: name of the zip files. Until then: HUMAN_TODO.md part 1.
 
 Take the development build: only it has the dev console (key left of 1, or F1).
 

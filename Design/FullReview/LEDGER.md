@@ -56,7 +56,7 @@ Written by `Tools/fr_ledger.py` from `findings/`, `verify/`, `packages/` and `le
 | 03-16 | 3 | needs_unity |  | The phone screen is clipped straight while the phone leans | J | J: done in code (needs the re-assembly and the lean captures) |
 | 03-17 | 3 | confirmed |  | Both map pictures are loaded uncompressed although a scene uses one | J | J: done (needs the re-assembly) |
 | 03-18 | 4 | question |  | Sukima: what is missing for a believable video feed | J | J: done (option a): the longest handle with its time is 196 of 322 units |
-| 03-19 | 4 | question |  | 'Home' on the map leads to an empty lot |  | question for Melvin, stays as it is until then |
+| 03-19 | 4 | question |  | 'Home' on the map leads to an empty lot |  | question for Melvin (HUMAN_TODO Q3), stays as it is until then |
 | 03-V1 | 3 | confirmed |  | Every phone text and icon under a stencil Mask gets a stencil material variant; check that the RectMask2D of the nested lists still clips. | J | J: done in code, as 03-16; ph_screen.png imports with border 48 like its neighbours |
 | 04-1 | 2 | confirmed |  | Getting off in a port slot whose left neighbour is occupied puts the player on top of that scooter, 1.05 m above the ground. | C | C: done |
 | 04-2 | 2 | confirmed |  | After renting, the throttle does nothing: scooters dock nose-in and the front probe sees the port rail, and nothing says that you must back out with S. | C | C: done |
@@ -125,7 +125,7 @@ Written by `Tools/fr_ledger.py` from `findings/`, `verify/`, `packages/` and `le
 | 07-13 | 3 | confirmed |  | No test runs the real spawn and removal code with a viewer, and the busy-town test removes waiting cars at once | E | E: done (the soak misses the two cases in E-C1 and E-C2) |
 | 07-14 | 4 | question |  | The rail road and lane_a are empty about three quarters of the time |  | measured again after 07-2 |
 | 07-15 | 4 | question |  | The temple bell and the 17:00 chime never ring in a normal game |  | done with 13-1 |
-| 07-16 | 3 | confirmed |  | The playtest list asks Melvin to stand on the track, but the player cannot get there |  | documents, at the end |
+| 07-16 | 3 | confirmed |  | The playtest list asks Melvin to stand on the track, but the player cannot get there |  | done: HUMAN_TODO part 1 and TownLife/PLAYTEST.md |
 | 11-1 | 1 | confirmed | 14-1 | CC BY cicada recordings ship without any attribution; the credits page says all sounds are our own synthesis and points to a file that no build contains | F, K | K: done (see 14-1); K: done (credits.txt names all 7 CC BY recordings with title, author, source, licence version and 'edited'; same as 11-1) |
 | 11-2 | 2 | confirmed |  | Ticket gate alarm is louder than the big jump scare, and the normal gate beep is 17 dB over the evening bed | A | A: done (levels not rendered yet) |
 | 11-3 | 2 | confirmed_changed |  | A passing train at the level crossing goes over full scale (up to +2.6 dBTP) and is 18-20 dB over the bed | E | E: done (computed levels; nobody has heard them) |
@@ -173,7 +173,7 @@ Written by `Tools/fr_ledger.py` from `findings/`, `verify/`, `packages/` and `le
 | 13-15 | 3 | confirmed |  | The timed autosave stores no place: its row in the load list names none, and the loading card then says 'Honcho' even for a save made in a station | G | G: done |
 | 13-16 | 3 | confirmed | 03-13 | The English map shows the bus destinations only in Japanese | J | J: done, as 03-13; J: done: 245 of 372 units at 16, one direction |
 | 13-17 | 3 | confirmed_changed | 01-8 | The pockets hold six things, seven can already be taken, and nothing can be put away | G | G: done (option 1); G: done (option 1) |
-| 13-18 | 3 | confirmed_changed |  | No test plays two systems at once, which is where the bugs above are | S | round 2: seam tests |
+| 13-18 | 3 | confirmed_changed |  | No test plays two systems at once, which is where the bugs above are | S | done: seam rows and smoke runs (built in S, first runs in T) |
 | 13-19 | 4 | question |  | Three map destinations have nothing to do there, and home is an empty lot: what is the player meant to find? |  | question for Melvin |
 | 13-20 | 4 | question | 13-2 | A way to let time pass | A, G | A: done (rail, taxi and town loads); G: done in code; the load across scenes has not been run (G-C1) |
 | 14-1 | 1 | confirmed |  | The delivered game contains CC BY recordings and OFL fonts but names no CC BY author and ships no licence text, and the credits page points to a file that is not there | F, H, K | H: done (all seven OFL files hold the full text in the merged tree); K: done (credits.txt names all 7 CC BY recordings with title, author, source, licence version and 'edited'; same as 11-1) |
@@ -192,15 +192,15 @@ Written by `Tools/fr_ledger.py` from `findings/`, `verify/`, `packages/` and `le
 | 14-14 | 4 | confirmed |  | English prompts: the same IC card action has two names, and one message is not English | B | B: done |
 | 14-15 | 3 | question |  | The café's papers and messages contradict each other; Melvin has to say what is meant |  | story data: question for Melvin |
 | 15-1 | 2 | confirmed_changed |  | The café's baked lights, reflection probes and night shutters lost their bake on 2026-12-20 in all three town scenes, because the re-assembly for the bike, scooter and ta | H | H: done (code; the proof is the second assembly in Unity) |
-| 15-2 | 3 | confirmed |  | No test plays the assembled town from the menu, so New Game, Continue, loading across scenes, the real café, the taxi, the bus and the scooter are never run the way a pla | S | round 2: town smoke run |
+| 15-2 | 3 | confirmed |  | No test plays the assembled town from the menu, so New Game, Continue, loading across scenes, the real café, the taxi, the bus and the scooter are never run the way a pla | S | done: town_smoke.sh (built in S, first runs in T) |
 | 15-3 | 3 | confirmed_changed |  | A run that throws exceptions still counts as passed: neither the log guard nor any test driver looks for them. | H | H: done (rail_smoke is on X's list) |
 | 15-4 | 3 | confirmed_changed |  | The game build succeeds when scenes are missing, not assembled or not baked. | H | H: done |
 | 15-5 | 3 | confirmed |  | There is no command that rebuilds or checks everything, and the rebuild order is spread over eight hand-over sections that contradict each other. | H | H: done |
 | 15-6 | 3 | confirmed |  | Every build is 'v0.1' with Unity's default icon, so a report from a playtest cannot be matched to a build. | H | H: done |
-| 15-7 | 3 | confirmed |  | The README, which is the first thing seen on GitHub, says there is no game. |  | documents, at the end |
-| 15-8 | 3 | confirmed |  | HANDOVER and the world readmes state things that are no longer true, at the places a new session reads first. |  | documents, at the end |
+| 15-7 | 3 | confirmed |  | The README, which is the first thing seen on GitHub, says there is no game. |  | done: README.md |
+| 15-8 | 3 | confirmed |  | HANDOVER and the world readmes state things that are no longer true, at the places a new session reads first. |  | done: HANDOVER.md, WORLD.md and the readmes |
 | 15-9 | 3 | question |  | CLAUDE.md spends its 25 KB on finished branches and Look Lab numbers and does not say how to rebuild or check the game. |  | question for Melvin |
-| 15-10 | 3 | confirmed |  | The task list for Melvin is broken: from H20 on the columns do not match, and H26-H46 stand in the listening table. |  | documents, at the end |
+| 15-10 | 3 | confirmed |  | The task list for Melvin is broken: from H20 on the columns do not match, and H26-H46 stand in the listening table. |  | done: HUMAN_TODO.md is one list |
 | 15-11 | 3 | confirmed |  | The café clearance check cannot run in the documented Python environment, and the café build only prints a warning about it. | H | H: done |
 | 15-12 | 3 | confirmed_changed |  | A few checks cannot fail or test their own copy of the code. | H | H: done (the old rows are on X's list) |
 | 15-13 | 3 | confirmed |  | An older build script still makes an incomplete game, and the hand-over names it as the player build. | H | H: done |
@@ -212,6 +212,12 @@ Written by `Tools/fr_ledger.py` from `findings/`, `verify/`, `packages/` and `le
 
 | Id | Sev | What | State |
 |---|---|---|---|
+| CL-1 | 2 | CN: after 22:00 the café goes dark while the player can still see it, in the first half second of a taxi fade | fixed (FIX5, FR-408) |
+| CL-2 | 3 | CN: the sight test treats the invisible boundary boxes as walls, so the café can close in front of a player who looks at it from behind the south-west road works | fixed (FIX5, FR-408); the gap of about 3 m beside the road works in the south-west is still open |
+| CL-3 | 3 | CN: a save made in the evening scene inside the café at 22:00 or later loads into the closed, dark, locked café | fixed (FIX5, FR-409) |
+| CL-4 | 3 | CN: two rules for 'inside': the running game keeps the café open for a player on the threshold, a load of the same moment closes it | fixed (FIX5, FR-409) |
+| CL-5 | 3 | LO: on Low graphics benches, bins, bicycle racks and wheel stops now vanish at 30 m (60 m before) | fixed (FIX7, FR-422) |
+| CL-6 | 3 | LO: an incremental build can keep old shadow casters, because only a number somebody must remember to raise guards against it | fixed (FIX7, FR-421) |
 | F34-1 | 3 | First card: a press of Enter, Space or A to skip the notice switches 'Reduce screen effects' on | fixed by the lead |
 | F34-2 | 4 | Feed: 'last train already went by' is posted at 00:41, but the last train passes at 00:49 | fixed by the lead |
 | R2G-1 | 3 | Loading in place a save that has no object states for this time of day keeps the abandoned run's doors, locks, drawers and lights | fixed (FIX3) |
@@ -235,20 +241,20 @@ Written by `Tools/fr_ledger.py` from `findings/`, `verify/`, `packages/` and `le
 | R2P-11 | 3 | The quit box prints brackets inside brackets | fixed (FIX3) |
 | R2P-12 | 3 | The town-life playtest paper no longer fits the game | fixed (FIX3) |
 | R2P-13 | 4 | Play time has two formats | fixed (FIX3) |
-| R3A-1 | 2 | Riding the community bus is silent: boarding mutes the bus's engine and road sound and nothing takes its place |  |
-| R3A-2 | 3 | In a closed car, taxi or bus the street bed and the traffic are as loud as outside |  |
-| R3A-3 | 3 | No insect at all from about 19:08 to 19:30, and species fall silent long before their planned end |  |
-| R3A-4 | 3 | The town's lit vending machines, air conditioners and pole transformers make no sound: their emitters stand in the layout but no code reads them |  |
-| R3A-5 | 3 | Every way out of play cuts the sound hard, and from the pause menu the old street plays again at full level on black |  |
-| R3A-6 | 3 | Stations have no insects: the crickets or cicadas stop at the scene border and come back when the player returns |  |
-| R3A-7 | 3 | The same rail-joint sample, same pitch and same level, about 190 times in a three-minute ride |  |
-| R3A-8 | 3 | The 82 s night drone starts again on every load into the night town |  |
-| R3A-9 | 4 | Idea: let the insects stop |  |
-| R3F-1 | 2 | With Interact on a side button of the mouse no item can be taken: 'Keep' ignores every mouse button |  |
-| R3F-2 | 2 | Plugging in headphones (or any change of the output device) silences the town bed, the room hum and the menu drone until the next scene load (to confirm on Windows) |  |
-| R3F-3 | 3 | 'Mute when the window is not focused' does not hold when a scene loads in the background |  |
-| R3F-4 | 3 | Pausing while walking forward puts the cursor on 'Quit game' and lets it run through the list |  |
-| R3F-5 | 4 | Idea: a platform that is open over 04:00 gets no more trains |  |
-| R3F-6 | 4 | Idea: the scooter app writes '1,2 km' on a German Windows, every other text '1.2 km' |  |
-| R3F-7 | 4 | Idea: if the settings file cannot be written the player never learns it |  |
-| R3F-8 | 4 | Idea: Alt+Tab may raise the phone, Alt+Enter may press the focused menu row |  |
+| R3A-1 | 2 | Riding the community bus is silent: boarding mutes the bus's engine and road sound and nothing takes its place | fixed (FIX6, FR-410); levels computed, not heard yet |
+| R3A-2 | 3 | In a closed car, taxi or bus the street bed and the traffic are as loud as outside | fixed (FIX6, FR-411); levels computed, not heard yet |
+| R3A-3 | 3 | No insect at all from about 19:08 to 19:30, and species fall silent long before their planned end | fixed (FIX6, FR-412); levels computed, not heard yet |
+| R3A-4 | 3 | The town's lit vending machines, air conditioners and pole transformers make no sound: their emitters stand in the layout but no code reads them | fixed (FIX6, FR-413); levels computed, not heard yet |
+| R3A-5 | 3 | Every way out of play cuts the sound hard, and from the pause menu the old street plays again at full level on black | fixed (FIX6, FR-414) |
+| R3A-6 | 3 | Stations have no insects: the crickets or cicadas stop at the scene border and come back when the player returns | fixed (FIX6, FR-415); levels computed, not heard yet |
+| R3A-7 | 3 | The same rail-joint sample, same pitch and same level, about 190 times in a three-minute ride | fixed (FIX6, FR-416) |
+| R3A-8 | 3 | The 82 s night drone starts again on every load into the night town | fixed (FIX6, FR-417) |
+| R3A-9 | 4 | Idea: let the insects stop | built and switched off (FIX6, FR-418); the owner decides (HUMAN_TODO Q9) |
+| R3F-1 | 2 | With Interact on a side button of the mouse no item can be taken: 'Keep' ignores every mouse button | fixed (FIX5, FR-400) |
+| R3F-2 | 2 | Plugging in headphones (or any change of the output device) silences the town bed, the room hum and the menu drone until the next scene load (to confirm on Windows) | fixed (FIX5, FR-401); the owner checks it on Windows |
+| R3F-3 | 3 | 'Mute when the window is not focused' does not hold when a scene loads in the background | fixed (FIX5, FR-402); the owner checks it on Windows |
+| R3F-4 | 3 | Pausing while walking forward puts the cursor on 'Quit game' and lets it run through the list | fixed (FIX5, FR-403) |
+| R3F-5 | 4 | Idea: a platform that is open over 04:00 gets no more trains | fixed (FIX5, FR-404) |
+| R3F-6 | 4 | Idea: the scooter app writes '1,2 km' on a German Windows, every other text '1.2 km' | fixed (FIX5, FR-405) |
+| R3F-7 | 4 | Idea: if the settings file cannot be written the player never learns it | fixed (FIX5, FR-406) |
+| R3F-8 | 4 | Idea: Alt+Tab may raise the phone, Alt+Enter may press the focused menu row | fixed (FIX5, FR-407); the owner checks it on Windows |

@@ -14,7 +14,7 @@ New here to work on it? Start with [HANDOVER.md](HANDOVER.md).
 
 **Windows build:** unzip it (a build in two parts: both into the same folder) and start `Iwatsuki.exe`. No installation.
 
-> **PLACEHOLDER, final build:** name and size of the Windows build of phase FR.
+> `PLACEHOLDER(FR-final)`: name and size of the Windows build of phase FR.
 
 **In the Unity Editor:**
 

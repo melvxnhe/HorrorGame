@@ -21,7 +21,7 @@ Before you change something, read its HANDOVER section and the papers named ther
 |---|---|---|---|---|
 | Look Lab (phase 1, finished) | `Assets/FtfLook/`, `Assets/LookLab/` | Look Lab | LOOKLAB.md, LIGHTING.md 1-13 | D, G, L, LL |
 | Audio package (phase B, finished) | `Assets/FtfAudio/` | Phase B (audio) | "Audio (phase B)" below | A1-A106 |
-| The town | `Assets/Iwatsuki/`, `Tools/world/` | Phase W | WORLD.md, LIGHTING.md 14-17 | W, U1, U2, FR |
+| The town | `Assets/Iwatsuki/`, `Tools/world/` | Phase W | WORLD.md, LIGHTING.md 14-18 | W, U1, U2, FR |
 | Player, phone, menus, saving, café | `Assets/Game/`, `Tools/world/cafe/` | Phase C | `Design/PhaseC/PLAN.md` | C |
 | Town sound | `Assets/Iwatsuki/Audio/Town/`, `Tools/town_audio/` | Phase T | `Design/TownAudio/PLAN.md` | T |
 | Traffic, trains, place beats | `Assets/Iwatsuki/Scripts/Traffic/`, `Trains/`, `Tools/town_life/` | Phase TL | `Design/TownLife/PLAN.md` | TL |
@@ -64,7 +64,8 @@ Tools/
 ```
 
 4. **Targets:** add "In the town the walk mean is the mean of both walk routes; a single route may be 2 to 3 away from the other (shop fronts)."
-5. **Lighting table:** add under "Baked area lights": "Look Lab. Stations 1.0 to 1.1 and the train car 0.75, because the baker works in linear light (FR-220)."
-6. **Who does what:** mark the table as history, or delete it. The later phases were organised differently.
+5. **Lighting table:** add under "Baked area lights": "Look Lab. Stations 1.0 to 1.1 and the train car 0.95, because the baker works in linear light (FR-220). The town and the café: LIGHTING.md 14 and 15."
+6. **Tracking files:** LIGHTING.md is "current state: sections 13 to 18"; new line "`Design/FullReview/graphics/VISUAL_LOG.md`: what the graphics loop changed and why".
+7. **Who does what:** mark the table as history, or delete it. The later phases were organised differently.
 
 What stays as it is: the hard rules, the key numbers, the audio numbers, "What not to add", the acceptance checks, the environment part.

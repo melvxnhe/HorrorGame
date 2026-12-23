@@ -2,7 +2,7 @@
 
 Use the development build of the game (it has the dev console) for sections 1 to 6, and the release build for section 7. Both hold the whole game.
 
-> **PLACEHOLDER, final build:** name of the zip files. Until then: HUMAN_TODO.md part 1.
+> `PLACEHOLDER(FR-final)`: name of the zip files. Until then: HUMAN_TODO.md part 1.
 
 To set up:
 
