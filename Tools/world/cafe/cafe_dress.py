@@ -786,7 +786,7 @@ def yard(o, zg):
     z = 2.32
     for x in (4.12, 7.95):                                                                                  # over the door; over the meters (FR-354)
         lathe(o, (x, Y, z), [(0.075, 0), (0.075, 0.03), (0.066, 0.034)], BLACK, n=10, axis="y", creases=(1,))
-        lathe(o, (x, Y + 0.03, z), [(0.064, 0), (0.06, 0.035), (0.035, 0.065), (0, 0.075)], "IW_Cafe_LightWarm", n=10, axis="y")
+        lathe(o, (x, Y + 0.03, z), [(0.064, 0), (0.06, 0.035), (0.035, 0.065), (0, 0.075)], "IW_Cafe_LightBack" if x < 5.0 else "IW_Cafe_LightWarm", n=10, axis="y")
     # rain pipe, brackets, shoe (its stain was a sheet 2 mm in front of the plaster: the bake left it black, FR-354)
     px = 9.75
     tube(o, [(px, Y + 0.05, 6.9), (px, Y + 0.05, zg + 0.25), (px, Y + 0.09, zg + 0.12), (px, Y + 0.17, zg + 0.07)], 0.038, "IW_Cafe_AluFrame", n=8)

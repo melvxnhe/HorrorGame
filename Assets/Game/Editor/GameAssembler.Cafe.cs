@@ -82,6 +82,7 @@ namespace Game.EditorTools
             foreach (var o in J.A(doc, "lights") ?? new List<object>()) CafeLight(s, J.O(o));
             foreach (var o in J.A(doc, "props") ?? new List<object>()) CafeProp(s, J.O(o));
             foreach (var o in J.A(doc, "interactables") ?? new List<object>()) CafeInteractable(s, J.O(o));
+            CafeSensorBodies(s, doc);
             CafeProbes(s, doc);
             s.lampImages = CafeLampImages(s, doc);
             CafeLeftovers(s);
@@ -381,7 +382,7 @@ namespace Game.EditorTools
             var names = (J.A(doc, "chunks") ?? new List<object>()).Select(o => o as string).Where(n => n != null).ToList();
             // IwWorldBuilder puts the chunks under the scene root "World/Chunks", not under IwatsukiRuntime.
             var all = c.scene.GetRootGameObjects().Where(g => g.name == "World").SelectMany(g => g.GetComponentsInChildren<Transform>(true)).ToArray();
-            int found = 0, scaled = 0, stripped = 0, small = 0, glassSlots = 0, glassAlready = 0; float texels = 0f;
+            int found = 0, scaled = 0, stripped = 0, small = 0, dark = 0, glassSlots = 0, glassAlready = 0; float texels = 0f;
             var expected = J.O(doc, "chunkObjects");
             var missingObjs = new List<string>();
             bool intWalls = false;
@@ -415,6 +416,7 @@ namespace Game.EditorTools
                     var only = J.A(onlyIn, pageName);
                     if (only != null) { bool here = only.Any(k => k as string == c.sceneKey); if (r.gameObject.activeSelf != here) r.gameObject.SetActive(here); if (!here) absent.Add(on);
                                         if (c.sceneKey == "night" && !here && only.Any(k => k as string == CafeHours.OpenScope)) s.openOnly.Add(r.gameObject); }
+                    if (c.sceneKey == "day" && on.StartsWith("Ext_", StringComparison.Ordinal)) dark += CafeDayLamps(r);
                     if (s.glass != null)
                     {
                         var mats = r.sharedMaterials; bool ch = false;
@@ -432,9 +434,27 @@ namespace Game.EditorTools
             if (expected != null)
                 c.Check("cafe: every exported chunk object has a renderer", missingObjs.Count == 0, missingObjs.Count == 0 ? "all" : string.Join(", ", missingObjs.ToArray()));
             c.Check("cafe: every chunk object has its lightmap page from cafe.json (IN-4)", noPage.Count == 0, noPage.Count == 0 ? scaled + " objects, " + (texels / 1000f).ToString("0") + " thousand texels" : "none for " + string.Join(", ", noPage.ToArray()));
+            if (c.sceneKey == "day") c.Check("cafe: no lamp body outside glows by day (R4L-2)", dark >= 3, dark + " of 3 dark (back door, meters, office)");
             c.Log("cafe: chunks " + found + (absent.Count > 0 ? ", not in this scene: " + string.Join(", ", absent.ToArray()) : "") + ", " + stripped +
                   " Small_* colliders removed, " + small + " Small_* objects end at 5.6 to " + CafeSmallDraw + " m, glass slots " + (glassSlots + glassAlready) + " (" + glassSlots + " swapped now, " + glassAlready + " already clear) " +
                   (s.glass != null ? "-> " + CafeGlassMatPath : "(registry glass)"));
+        }
+
+        /// <summary>Lamps outside the café that burn in the evening and at night only: over the back door, over the meters, behind the office's blind. By day their
+        /// bodies wear the dark state (R4L-2, FR-491): no light belongs to them then. Signs stay lit while the shop is open.</summary>
+        static readonly string[] CafeDuskLamps = { "IW_Cafe_LightWarm", "IW_Cafe_LightBack", "IW_Cafe_WindowLit" };
+        static int CafeDayLamps(Renderer r)
+        {
+            var mats = r.sharedMaterials; int n = 0;
+            for (int i = 0; i < mats.Length; i++)
+            {
+                string name = mats[i] != null ? IwMaterialBuilder.CleanName(mats[i].name) : "", lamp = CafeDuskLamps.FirstOrDefault(x => name == x || name == x + IwMaterialBuilder.NightSuffix);
+                if (lamp == null) continue;
+                var off = CafeRegistryMaterial((lamp == "IW_Cafe_LightBack" ? "IW_Cafe_LightWarm" : lamp) + IwMaterialBuilder.NightSuffix);     // the back lamp's own night state burns
+                if (off != null) { mats[i] = off; n++; }
+            }
+            if (n > 0) r.sharedMaterials = mats;
+            return n;
         }
 
         /// <summary>Metres (at a field of view of 60) from the middle of a Small_* object up to which it is drawn: cups, plates and jars are two or
@@ -728,6 +748,8 @@ namespace Game.EditorTools
                 main = it;
             }
             CafeId(go, id);
+            if (J.B(d, "inBake"))                                                       // FR-492: shut in the bake (it moves all the same: only this flag, no batching)
+                foreach (var r in go.GetComponentsInChildren<MeshRenderer>(true)) GameObjectUtility.SetStaticEditorFlags(r.gameObject, StaticEditorFlags.ContributeGI);
             // generic component fields for every scene (e.g. the staff door's swingBothWays, review C1-B), then the scene overrides
             var fields = J.O(d, "fields");
             if (fields != null && main != null)

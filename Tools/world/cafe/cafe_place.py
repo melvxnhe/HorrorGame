@@ -38,6 +38,7 @@ OPEN = ["evening", "night_open", "day"]
 LATE = 0.65                 # also the emission of the lit materials (cafe_materials.py, <Name>_Late)
 LATE_BOUNCE = 5.5
 LATE_WHITE = {"mixed_2": 0.43, "mixed_3": 0.39, "corridor": 0.28}   # P7: small white rooms give the bounce back several times: at 0.65 the kitchen stood at 120 of 255 and burnt out (evening 74), staff room 80 (45), corridor 97 (53)
+BACK_LAMP_SHUT = 0.26       # the lamp over the back door of the closed café (FR-492); in the open one it gives 0.52
 LATE_BOUNCE_OUT = 2.0       # lamps outside: the street has the weak bounce of the night, at 5.5 the pavement lit the whole upper wall
 
 
@@ -91,7 +92,9 @@ def interactables():
     door("cafe_door_staffroom", "Cafe_Door_Plain", C.X_CORR_E, C.Y_SIDE_DOOR0 + 0.02, (0, 1), (1, 0),
          note="corridor -> staff room (y 11.55-12.40), swings into the staff room")
     door("cafe_door_back", "Cafe_Door_Back", C.BACK_DOOR_X0 + 0.01, Y1 + C.WALL_T / 2, (1, 0), (0, 1), locked=True, keyItemId="back_door_key",
-         lockedPrompt="Locked", note="back door to the yard and the side passage, hinged on the NE jamb; key in locker 3 (items.json back_door_key)")
+         lockedPrompt="Locked", inBake=True,
+         note="back door to the yard and the side passage, hinged on the NE jamb; key in locker 3 (items.json back_door_key). inBake: shut in the bake, "
+              "or the lamp over it lights the corridor's floor through the opening (FR-492)")
     door("cafe_door_wc", "Cafe_Door_WC", 8.32, C.Y_TOILET_LOBBY, (1, 0), (0, 1), note="standard WC, swings into the WC")
     door("cafe_door_upstairs", "Cafe_Door_Upper", C.UPPER_DOOR_X1, C.DEPTH + 0.03, (-1, 0), (0, 1), hz=C.FLOOR2, locked=True, keyItemId="",
          lockedPrompt="Locked", note="upper-floor office door on the external stair's landing (review A4; office not modelled): always locked")
@@ -352,7 +355,9 @@ def lights():
     add("showcase", 8.65, 0.35, 1.6, COOL, 1.6, 1.8)                                            # 0.3 -> 0.6 (M7) -> 1.2 (IN-2)
     for k, (x, z) in enumerate(((2.1, 2.5), (5.4, 2.5), (9.95, 2.9))):
         add("head_%d" % (k + 1), x, -0.3, z, K2700, 6.0, 2.2, kind="Spot", spot=aim(0, -0.3, z, 0, -1.6, 0.0, 120.0), shadows="None")
-    add("back_lamp", (C.BACK_DOOR_X0 + C.BACK_DOOR_X1) / 2, C.DEPTH + 0.2, 2.3, K2700, 4.0, 0.8, scenes=["evening", "night_open"])      # IN-9
+    # IN-9; FR-492: it burns on after closing time, at a third, the only light of the yard then (its body: IW_Cafe_LightBack_Night)
+    add("back_lamp", (C.BACK_DOOR_X0 + C.BACK_DOOR_X1) / 2, C.DEPTH + 0.2, 2.3, K2700, 4.0, 0.8, scenes=["evening", "night", "night_open"],
+        night={"intensity": BACK_LAMP_SHUT, "bounceIntensity": LATE_BOUNCE_OUT})
     add("yard_lamp", 7.95, C.DEPTH + 0.22, 2.2, K2700, 4.6, 0.6, scenes=["evening", "night_open"], radius=0.05)      # FR-354: over the meters, where the crew sits
     # review C2-B m6: the fascia sign box's spill on the upper tile (the front faces SE, away from the dusk sun, so only the ambient lit
     # the mosaic and it read brown). Two small Baked points just above the fascia, open scenes only.

@@ -110,7 +110,8 @@
    "keyItemId": "back_door_key",
    "verb": "Use",
    "lockedPrompt": "Locked",
-   "note": "back door to the yard and the side passage, hinged on the NE jamb; key in locker 3 (items.json back_door_key)",
+   "inBake": true,
+   "note": "back door to the yard and the side passage, hinged on the NE jamb; key in locker 3 (items.json back_door_key). inBake: shut in the bake, or the lamp over it lights the corridor's floor through the opening (FR-492)",
    "scenes": [
     "evening",
     "night",
@@ -4625,10 +4626,15 @@
    "mode": "Baked",
    "scenes": [
     "evening",
+    "night",
     "night_open"
    ],
    "switch": 0,
    "shadows": "Soft",
+   "night": {
+    "intensity": 0.26,
+    "bounceIntensity": 2.0
+   },
    "night_open": {
     "intensity": 0.52,
     "bounceIntensity": 2.0

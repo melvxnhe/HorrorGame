@@ -2174,6 +2174,138 @@
    1
   ]
  },
+ "IW_Cafe_LightBack": {
+  "albedo": null,
+  "color": [
+   1.0,
+   0.92,
+   0.8
+  ],
+  "cutout": false,
+  "emission": [
+   1.0,
+   0.78,
+   0.52
+  ],
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "note": "the bulkhead lamp over the back door: as LightWarm, but it burns on, weakly, when the café is closed (FR-492)",
+  "props": {
+   "_BakedSpec": 1.0,
+   "_Mirror": 1.0,
+   "_MirrorFullAt": 0.25,
+   "_RoomAxis": [
+    -0.819152,
+    0.573576
+   ],
+   "_RoomCentre": [
+    235.668,
+    1.83,
+    -21.146
+   ],
+   "_RoomHalf": [
+    5.8,
+    1.65,
+    5.21
+   ]
+  },
+  "shader": "IW/Interior",
+  "smoothness": 0.5,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Cafe_LightBack_Late": {
+  "albedo": null,
+  "color": [
+   1.0,
+   0.92,
+   0.8
+  ],
+  "cutout": false,
+  "emission": [
+   0.65,
+   0.507,
+   0.338
+  ],
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "note": "IW_Cafe_LightBack in the night scene, shop open until 22:00",
+  "props": {
+   "_BakedSpec": 1.0,
+   "_Mirror": 1.0,
+   "_MirrorFullAt": 0.25,
+   "_RoomAxis": [
+    -0.819152,
+    0.573576
+   ],
+   "_RoomCentre": [
+    235.668,
+    1.83,
+    -21.146
+   ],
+   "_RoomHalf": [
+    5.8,
+    1.65,
+    5.21
+   ]
+  },
+  "shader": "IW/Interior",
+  "smoothness": 0.5,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Cafe_LightBack_Night": {
+  "albedo": null,
+  "color": [
+   1.0,
+   0.92,
+   0.8
+  ],
+  "cutout": false,
+  "emission": [
+   0.33,
+   0.25,
+   0.165
+  ],
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "note": "night state of IW_Cafe_LightBack (standby)",
+  "props": {
+   "_BakedSpec": 1.0,
+   "_Mirror": 1.0,
+   "_MirrorFullAt": 0.25,
+   "_RoomAxis": [
+    -0.819152,
+    0.573576
+   ],
+   "_RoomCentre": [
+    235.668,
+    1.83,
+    -21.146
+   ],
+   "_RoomHalf": [
+    5.8,
+    1.65,
+    5.21
+   ]
+  },
+  "shader": "IW/Interior",
+  "smoothness": 0.5,
+  "tiling": [
+   1,
+   1
+  ]
+ },
  "IW_Cafe_LightCool": {
   "albedo": null,
   "color": [
