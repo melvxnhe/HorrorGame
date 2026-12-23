@@ -18,7 +18,8 @@ Everything below ran in this worktree, on the scenes of 2026-12-22 with a **quic
 1. Merge `fr/cn`. Conflicts are likely only in `DECISIONS.md` and `LIGHTING.md`. No model or picture changed, so no Blender step is needed.
 2. `Iwatsuki.EditorTools.IwMaterialBuilder.BuildBatch`: writes the 18 `_Late` materials (commit them).
 3. `Game.EditorTools.GameAssembler.AssembleAllBatch`: must run before the bake. One WARN is right here: "no baked light for the open café yet".
-4. `Iwatsuki.EditorTools.IwWorldBuilder.BakeNightBatch`: **bakes twice, about 70 minutes instead of 35** estimated: twice the 34 minutes of 2026-12-22; the quick bake took 550 s open and 325 s closed, 15 minutes in all. The evening and day bakes are not touched by this package.
+4. `Iwatsuki.EditorTools.IwWorldBuilder.BakeNightBatch`: **bakes twice, about 70 minutes instead of 35** (estimate: twice the
+   34 minutes of 2026-12-22; quick: 550 s open, 325 s closed). The evening and day bakes are not touched by this package.
    Must log "both states have every renderer in the same place of the same page: PASS ... 0 differ".
    Leave the machine alone meanwhile: 6 to 7 GB go to it, and a second Unity beside it can get the light baker killed.
    A run that is killed half way has not saved the scene, but the folder holds an unfinished bake: run it again.
@@ -40,6 +41,7 @@ Everything below ran in this worktree, on the scenes of 2026-12-22 with a **quic
 | What | How | Result |
 |---|---|---|
 | Both states fit one layout | full night scene, quick bake, renderer by renderer | 690 renderers, 3 pages, 0 differ |
+| ... the bake as committed (binary asset, fingerprint) | once more, quick, full texels only round the café | 690 renderers, 0 differ, 0 FAIL; the gate has nothing against it and refuses the older second light put in its place |
 | ... also after another assembly | assembled again on the bake, then the build gate | PASS, all baked objects linked (210 of 210, `restore_cafe_ids.py --check`) |
 | ... and in a built player | Linux development build, 666 of the 690 renderers batched: pictures at 20:00 and 22:05 in both cafés | light at its place in both |
 | 19:30, 21:59, 22:01 inside / across the street / 132 m away; save and load in both states | play mode, `RunLoadBatch`, full scene | 0 FAIL |
@@ -48,6 +50,7 @@ Everything below ran in this worktree, on the scenes of 2026-12-22 with a **quic
 | Walk mean of the night | 41 frames of both routes, 480x270, quick bake | **closed 12.17, open 12.18** (12.5 +- 0.5). Single routes at this step: 11.57 and 13.01 / 13.04 |
 
 The walk passes the café in one frame only (walk2_000: 8.3 closed, 10.8 open). The closed walk was taken before FR-266, which darkens the frames of route 2 by about 0.1.
+Only route 2 was taken in the open state: no frame of route 1 can see the café, its 24 frames count as in the closed one.
 
 ## Pictures (quick bake; JPEG 85)
 
@@ -61,10 +64,10 @@ and room agree in both states; the closed café is dark, shuttered, chairs up. C
   tipped the balance. The step list stopped there and nothing has restarted it since.
 - `night_street` (package V6), the lamp that throws the street light through the side window of the closed café, hangs 2 m outside the wall and also lights the wall above that window:
   a bright spot with no lamp to it, seen from the side street. It is in the untouched scene too (`side_before_closed_open.jpg`). Left alone: the closed café had to stay as it is.
-- **The evening and day scenes have the fault of FR-266 as well**: the lit café tints the same ground cells and backdrop houses there. Not changed (they were to stay as they are). Fix: call
+- **The evening and day scenes must have the fault of FR-266 as well** (same objects, same probe boxes; not photographed): the lit café tints ground cells and backdrop houses. Not changed (they were to stay as they are). Fix: call
   `CafeMirroredOutside` for them too; the evening walk mean then has to be measured again.
 - The staff notice (placeholder text) says the café closes at 19:00 from 13 to 16 August; the game starts on 15 August and the manager's message says 22:00. Texts were not to be changed.
-- The corridor's motion sensor was thrown away by every assembly after the first since FR-80. Fixed (FR-265): the corridor lamp comes on again in all three scenes.
+- The corridor's motion sensor was thrown away by every assembly after the first since FR-80. Fixed (FR-265): the sensor stays in the scenes. Seen in the assembly of the night scene, not walked through.
 - `GameplayTests`, "picker: the slot line ...": 1 FAIL, not from here. It expects `0:00 played`; since merge round 3 the game writes `0 min played`.
 - `fill.sh` cannot work on this machine: no `rsync`. Done with `tar` and `cp`.
 - The library copy (`lib0`) had 15 look scripts without a class; a forced import of them was needed before the first assembly.
