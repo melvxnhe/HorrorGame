@@ -8,7 +8,9 @@ boundaries of the layout (ways_back.c, compiled here with gcc):
   2. windows of 100 m, 20 m overlap, on a 5 cm grid: every place that can be reached must have a way back. A closed place of --area m2 or more is a FAIL
      (smaller ones are tips of steep banks). A place whose way back leaves one window is settled by the window beside it;
   3. the outside stairs in STAIRS still lead to their top corridor and back (the boundary bnd_roofs_mlse stands beside one of them).
-  /home/user/bpyvenv/bin/python Tools/world/layout/check_ways_back.py [--at 28 58] [--jobs 3] [--art DIR] [--layout X.json] [--without bnd_roofs_mlse]
+  /home/user/bpyvenv/bin/python Tools/world/layout/check_ways_back.py [--at 28 58] [--jobs 3] [--art DIR] [--layout X.json] [--without bnd_roofs_mlse] [--radius 0.38]
+  --radius: 0.30 is the capsule alone, which gets into the most places. Unity keeps the skin of the CharacterController (0.08 m by default, the game does not set it)
+  free as well, so 0.38 is the body that has to get out again; on the town of review round 5 both give the same places apart from strips on the banks of the mound.
   --at x z = one window round a point and no first pass (1 to 2 min). The whole town: about 6 min with 3 jobs, 0.5 GB each. python3 with numpy is enough.
 """
 import argparse
@@ -34,6 +36,7 @@ LAYOUT = os.path.join(REPO, "Assets", "Iwatsuki", "Layout", "iwatsuki_layout.jso
 COLLIDERS = os.path.join(REPO, "Assets", "Iwatsuki", "Art", "Kit", "Prop_Colliders.json")
 CONFIG = os.path.join(REPO, "Assets", "Iwatsuki", "Editor", "IwWorldConfig.cs")
 RADIUS, FINE, COARSE = 0.30, 0.05, 0.10
+BODY = [RADIUS]                      # --radius
 SIZE, STEP = 100.0, 80.0
 STAIRS = {"b_mlse_03": 5.8}          # building -> height of the corridor that its outside stairs must still reach
 FACES = [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)]
@@ -93,7 +96,7 @@ def box_tris(L, without=()):
 def walk(exe, tris, x0, z0, w, h, cell, starts, name):
     """Runs one grid; (n, 4) array x, z, height, way back, or None when no start stands free in it."""
     out = name + ".f32"
-    args = [exe, tris, x0, z0, int(round(w / cell)), int(round(h / cell)), cell, RADIUS, out] + ["%.3f" % v for s in starts for v in s]
+    args = [exe, tris, x0, z0, int(round(w / cell)), int(round(h / cell)), cell, BODY[0], out] + ["%.3f" % v for s in starts for v in s]
     r = subprocess.run([str(a) for a in args], capture_output=True, text=True)
     if r.returncode == 3:
         return None
@@ -139,7 +142,8 @@ def main():
     ap.add_argument("--layout", default=LAYOUT); ap.add_argument("--art", default=WORLD)
     ap.add_argument("--at", nargs=2, type=float); ap.add_argument("--without", action="append", default=[])
     ap.add_argument("--jobs", type=int, default=3); ap.add_argument("--area", type=float, default=0.5)
-    a = ap.parse_args()
+    ap.add_argument("--radius", type=float, default=RADIUS)
+    a = ap.parse_args(); BODY[0] = a.radius
     with open(a.layout, encoding="utf-8") as f:
         L = json.load(f)
     route = [(p[0], p[1], 0.4) for r in (L["walk_route"], L["walk_route_2"]) for p in r]
@@ -196,8 +200,8 @@ def main():
             ok = need is None or need - 0.1 <= top <= need + 0.4
             bad += not ok
             print("%s outside stairs of %s: %.2f m up and back%s" % ("ok  " if ok else "FAIL", b["id"], top, "" if need is None else " (corridor at %.2f)" % need))
-        print("%s check_ways_back: %d windows, %d closed places of %.1f m2 or more, %d smaller (largest %.2f m2)" %
-              ("FAIL" if bad else "PASS", len(got), sum(c[0] >= a.area for c in found), a.area, len(rest), rest[0][0] if rest else 0.0))
+        print("%s check_ways_back: body %.2f m, %d windows, %d closed places of %.1f m2 or more, %d smaller (largest %.2f m2)" %
+              ("FAIL" if bad else "PASS", a.radius, len(got), sum(c[0] >= a.area for c in found), a.area, len(rest), rest[0][0] if rest else 0.0))
     return 1 if bad else 0
 
 
