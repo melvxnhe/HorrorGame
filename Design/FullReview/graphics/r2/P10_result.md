@@ -72,7 +72,19 @@ What the builder does not find is a WARN `small life: ...` in the build log. Che
 - **P4**: the new machines keep `IW_Vend_Front_*` for header and milk plate; the header lies in front of the clear panel, so moths and gecko sit 2 cm before the glass, not behind it. Look at `vend_near` once after the merge.
 - **P1, P6, P7**: no lamp, prop or café banner used here changed its id, place or colour.
 
-@@CHECKS@@
+## Checks
+
+| Check | Result |
+|---|---|
+| `IwSmallLifeTests.RunBatch` on the three patched scenes | 49 PASS, 0 FAIL: data ids, tube (at most 3 dark moments a second, starts 0.38 s apart or more, dark 1.6 % of the time, steady with the option), shaders compile, no shadow, collider, light or static flag, every end by distance, menu, open and closed noodle shop, 0 bytes in 20000 calls |
+| `IwWorldValidate` (before the last changes to data, fades and tube) | 0 FAIL, 1 WARN (the day scene of this tree is not baked) |
+| Compile (`wcompile.sh`) | 12 assemblies ok |
+| Moths | median 1.3 to 1.7 m/s, at most 6 (computed; 8 before the last change) |
+| Tube seen from the road beside it | the road gets 11 % darker for a tenth of a second, the whole picture 6 % |
+| `check_secrets.py` | OK before every commit |
+
+Not run here: a full bake, `GameAssembler` with the café's cloth in the game scenes (tried on the café props in a lab scene only), quality Low in a player (the shaders' share is a line of code and a test of the LOD distances is
+missing), the built player, anything with the open café at night on screen.
 
 ## Asks
 
@@ -89,4 +101,10 @@ What the builder does not find is a WARN `small life: ...` in the build log. Che
 - CREDITS.md, own drawings: "`SmallLife_Creatures_Color.png`, `SmallLife_Noren_Soba_Color.png`: own drawings, `Tools/world/textures/small_life.py`" (the lettering uses the font named in that script, already in CREDITS).
 - DECISIONS.md: FR-380..FR-389 are in the branch.
 
-@@UNHAPPY@@
+## Not happy with
+
+- The scaffold sheets are cut-out nets: where one hangs in front of a lit sign or window (the vertical sign beside the shop at the station road), its holes shimmer a little when it moves. The brightness of the sign stays the
+  same (42.2 to 42.5 over 1.4 s) and round 1 did it as soon as the player walked. If it draws the eye in the game, set `swing` of `IW_Bldg_ScaffoldNet` in the data file to 0.4.
+- Laundry in back yards is so dark in the evening that its movement is hardly seen. It costs nothing more, so it stays.
+- On quality Low the laundry of a balcony ends at 55 m instead of 110 m without a fade.
+- Bats and crows were judged in single pictures and by numbers only, not in a moving picture.
