@@ -42,7 +42,7 @@ import os
 import sys
 
 import numpy as np
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
@@ -58,7 +58,7 @@ FONT_B = "/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc"
 FONT_INDEX_JP = 0  # face 0 of the collection = Noto Sans CJK JP
 
 PPM = 4            # pixels per metre (RP R4)
-SS = 2             # supersampling of the shapes (labels are drawn at the final size)
+SS = 3             # supersampling of the shapes (labels are drawn at the final size)
 MARGIN = 25.0      # metres around the core and the places
 
 MAIN_ROAD_MIN_WIDTH = 5.5
@@ -75,23 +75,27 @@ STATION_WAY = [(-43.1, -37.5), (-45.9, -39.9), (-43.6, -44.0), (-43.9, -55.6), (
 ROAD_NAMES_EN = {"route122": "Route 122", "pref2": "Pref. Road 2", "railway_road": "the railway road", "lane": "the lane",
                  "backdrop": "the side street"}
 
-# ------------------------------------------------------------------ palettes (RP R4, Toyota / GSI conventions [S])
+# ------------------------------------------------------------------ palettes (RP R4, Toyota / GSI conventions [S]; redrawn for FR-374)
 PALETTES = {
-    "day": dict(land=(0xF1, 0xEE, 0xE8), bldg=(0xDB, 0xD6, 0xCE), bldg_core=(0xD3, 0xCD, 0xC4), bldg_line=(0xB4, 0xAD, 0xA2),
-                r122=(0xFB, 0xE8, 0x9C), r122_case=(0xD8, 0xB4, 0x55), road=(0xFF, 0xFF, 0xFF), road_case=(0xC4, 0xBF, 0xB6),
-                sidewalk=(0xEC, 0xE9, 0xE2), rail=(0x8E, 0x8E, 0x8E), rail_dash=(0xFF, 0xFF, 0xFF), green=(0xCF, 0xE3, 0xBF),
-                green_line=(0xA9, 0xC8, 0x95), station=(0xE9, 0xDB, 0xC3), plaza=(0xE9, 0xE5, 0xDE), parking=(0xE4, 0xE3, 0xEA),
-                plot=(0xDE, 0xE9, 0xCC), text=(0x3A, 0x38, 0x35), text_soft=(0x77, 0x72, 0x6A), halo=(0xF1, 0xEE, 0xE8),
-                shrine=(0xC8, 0x3C, 0x2C), place=(0x2F, 0x2C, 0x29), gloss=(0x2D, 0x7F, 0xF9), shield=(0x2D, 0x5B, 0xB5),
-                shield_pref=(0x3A, 0x8A, 0x55), district=(0xB9, 0xB2, 0xA6)),
-    "night": dict(land=(0x22, 0x24, 0x29), bldg=(0x31, 0x34, 0x3B), bldg_core=(0x36, 0x39, 0x41), bldg_line=(0x45, 0x49, 0x52),
-                  r122=(0x5C, 0x53, 0x36), r122_case=(0x73, 0x67, 0x40), road=(0x45, 0x48, 0x50), road_case=(0x2C, 0x2E, 0x34),
-                  sidewalk=(0x3A, 0x3D, 0x44), rail=(0x6A, 0x6C, 0x72), rail_dash=(0x2A, 0x2C, 0x31), green=(0x2A, 0x38, 0x2D),
-                  green_line=(0x35, 0x48, 0x39), station=(0x3B, 0x36, 0x2E), plaza=(0x2E, 0x30, 0x36), parking=(0x2C, 0x2E, 0x36),
-                  plot=(0x2B, 0x33, 0x2A), text=(0xD2, 0xD5, 0xDB), text_soft=(0x9A, 0x9E, 0xA6), halo=(0x22, 0x24, 0x29),
-                  shrine=(0xD8, 0x6A, 0x58), place=(0xE6, 0xE8, 0xEC), gloss=(0x6F, 0xA8, 0xFF), shield=(0x3E, 0x6C, 0xC8),
-                  shield_pref=(0x4A, 0x96, 0x66), district=(0x4C, 0x50, 0x58)),
+    "day": dict(land=(0xF3, 0xF0, 0xEA), bldg=(0xE4, 0xDF, 0xD7), bldg_core=(0xDC, 0xD5, 0xCB), bldg_line=(0xC6, 0xBE, 0xB3),
+                bldg_shop=(0xEA, 0xD9, 0xC2), bldg_cafe=(0xF0, 0xBE, 0x78), bldg_place=(0xE6, 0xC9, 0xC4), shade=(0x8D, 0x84, 0x78), shade_a=70,
+                r122=(0xFB, 0xE6, 0x9B), r122_case=(0xDE, 0xBD, 0x68), road=(0xFF, 0xFF, 0xFF), road_case=(0xD3, 0xCD, 0xC3),
+                sidewalk=(0xEC, 0xE8, 0xE0), zebra=(0xC9, 0xC3, 0xB8), bed=(0xDD, 0xDB, 0xD8), rail=(0x7E, 0x7D, 0x80), green=(0xCF, 0xE4, 0xBE),
+                green_line=(0xAF, 0xCF, 0x9A), contour=(0xB5, 0xD3, 0xA1), wall=(0xA7, 0xA0, 0x95), tree=(0x9F, 0xC7, 0x8A), tree_a=150,
+                station=(0xEB, 0xDF, 0xC9), plaza=(0xEC, 0xE7, 0xDD), parking=(0xE6, 0xE6, 0xEC), plot=(0xDD, 0xEA, 0xCA),
+                text=(0x7C, 0x6B, 0x3C), text_soft=(0x86, 0x80, 0x77), halo=(0xF9, 0xF7, 0xF2), shield=(0x2D, 0x5B, 0xB5),
+                shield_pref=(0x3A, 0x8A, 0x55), district=(0xC6, 0xBF, 0xB2)),
+    "night": dict(land=(0x1D, 0x20, 0x26), bldg=(0x2B, 0x2F, 0x37), bldg_core=(0x32, 0x36, 0x3F), bldg_line=(0x3D, 0x42, 0x4C),
+                  bldg_shop=(0x3E, 0x3A, 0x38), bldg_cafe=(0x86, 0x62, 0x32), bldg_place=(0x4A, 0x39, 0x3C), shade=(0x0C, 0x0E, 0x12), shade_a=110,
+                  r122=(0x66, 0x5A, 0x39), r122_case=(0x3A, 0x35, 0x28), road=(0x47, 0x4C, 0x56), road_case=(0x27, 0x2B, 0x32),
+                  sidewalk=(0x36, 0x3B, 0x44), zebra=(0x6A, 0x70, 0x7B), bed=(0x27, 0x2A, 0x31), rail=(0x75, 0x79, 0x82), green=(0x24, 0x35, 0x2B),
+                  green_line=(0x35, 0x4A, 0x3B), contour=(0x31, 0x46, 0x38), wall=(0x5A, 0x5E, 0x66), tree=(0x37, 0x52, 0x40), tree_a=170,
+                  station=(0x37, 0x34, 0x2E), plaza=(0x2B, 0x2E, 0x34), parking=(0x29, 0x2C, 0x34), plot=(0x28, 0x33, 0x29),
+                  text=(0xD8, 0xC8, 0x98), text_soft=(0x8C, 0x91, 0x9B), halo=(0x1D, 0x20, 0x26), shield=(0x3E, 0x6C, 0xC8),
+                  shield_pref=(0x4A, 0x96, 0x66), district=(0x48, 0x4D, 0x57)),
 }
+TREE_RADIUS = {"broadleaf": 1.9, "pine_niwaki": 1.3, "street_tree": 1.7, "cherry": 2.4, "ginkgo": 2.2, "weeping_willow": 2.4, "bamboo": 1.2, "crape_myrtle": 1.5,
+               "juniper_column": 0.8, "shrub": 0.8}
 LOT_KEY = {"coin_parking": "parking", "car_park": "parking", "plaza": "plaza", "vegetable_plot": "plot", "garden": "green",
            "empty_lot": "plaza", "railway_land": None, "building": None}
 
@@ -664,9 +668,14 @@ def draw_shapes(L, M, pal):
         key = LOT_KEY.get(lot["use"])
         if key:
             d.polygon(M.pts(lot["outline"], k), fill=pal[key])
-    # mound (green, park convention)
+    # mound (green, park convention) with two contour lines
     m = L["mound"]
-    d.polygon(M.pts(m["outline"], k), fill=pal["green"], outline=pal["green_line"])
+    d.polygon(M.pts(m["outline"], k), fill=pal["green"])
+    mo = np.array(m["outline"], float)
+    mc = mo.mean(axis=0)
+    for f, col, w in ((1.0, pal["green_line"], 0.5), (0.80, pal["contour"], 0.4), (0.58, pal["contour"], 0.4)):
+        ring = [mc + (q - mc) * f for q in mo]
+        d.line(M.pts(ring + [ring[0]], k), fill=col, width=max(1, int(round(w * s))), joint="curve")
     # roads: casings, sidewalks, fills (all casings first so junctions merge)
     jpos = [np.array(j["pos"], float) for j in L["junctions"]]
 
@@ -737,25 +746,68 @@ def draw_shapes(L, M, pal):
                 d.line(M.pts(offset_line(pl, sg * (hw + sw["width"] / 2)), k), fill=pal["sidewalk"],
                        width=max(1, int(round(sw["width"] * s))), joint="curve")
         d.line(M.pts(pl, k), fill=pal["road"], width=max(1, int(round(r["width"] * s))), joint="curve")
-    # buildings (darker grey with outlines; the core a shade darker)
-    for b in L["buildings"]:
-        if b["type"] == "canopy":
-            continue
-        poly = rect_poly(b["center"], b["size"], b["facing"])
-        col = pal["bldg_core"] if b["zone"] == "core" else pal["bldg"]
-        d.polygon(M.pts(poly, k), fill=col, outline=pal["bldg_line"], width=max(1, k))
-    # railway: grey band with white dashes (private line, consumer-map style, RP R4)
+    # zebra crossings (stripes along the traffic of the road)
+    for j in L["junctions"]:
+        for z in j["zebras"]:
+            za, zb = np.array(z["a"], float), np.array(z["b"], float)
+            u = (zb - za) / np.linalg.norm(zb - za)
+            v = np.array([-u[1], u[0]]) * z["width"] / 2
+            t, ln = 0.3, float(np.linalg.norm(zb - za))
+            while t < ln - 0.2:
+                q0, q1 = za + u * t, za + u * min(ln, t + 0.62)
+                d.polygon(M.pts([q0 - v, q1 - v, q1 + v, q0 + v], k), fill=pal["zebra"])
+                t += 1.24
+    # railway: the bed, two tracks with their sleepers (private line)
     rl = np.array(L["railway"]["polyline"], float)
-    d.line(M.pts(rl, k), fill=pal["rail"], width=int(round(2.6 * s)))
+    d.line(M.pts(rl, k), fill=pal["bed"], width=int(round(8.6 * s)))
     a, b = rl[0], rl[-1]
-    L_ = float(np.linalg.norm(b - a))
-    u = (b - a) / L_
-    dash, gap = 12.0, 12.0
-    t = 0.0
-    while t < L_:
-        p0, p1 = a + u * t, a + u * min(L_, t + dash)
-        d.line([M.to_px(p0, k), M.to_px(p1, k)], fill=pal["rail_dash"], width=max(1, int(round(1.2 * s))))
-        t += dash + gap
+    u = (b - a) / float(np.linalg.norm(b - a))
+    nrm = np.array([-u[1], u[0]])
+    for side in (-1.0, 1.0):
+        off = nrm * side * L["railway"]["track_spacing"] / 2
+        d.line(M.pts([a + off, b + off], k), fill=pal["rail"], width=max(1, int(round(0.55 * s))))
+        t, ln = 0.0, float(np.linalg.norm(b - a))
+        while t < ln:
+            c = a + off + u * t
+            d.line(M.pts([c - nrm * 0.95, c + nrm * 0.95], k), fill=pal["rail"], width=max(1, int(round(0.4 * s))))
+            t += 4.0
+    img = img.convert("RGBA")
+    # buildings: a soft shade to the south-east, then the roofs; shops warmer, the café and the sights in their own tint
+    shade = Image.new("L", img.size, 0)
+    sd = ImageDraw.Draw(shade)
+    for b_ in L["buildings"]:
+        if b_["type"] != "canopy":
+            r_ = rect_poly((b_["center"][0] + 0.55, b_["center"][1] - 0.75), b_["size"], b_["facing"])
+            sd.polygon(M.pts(r_, k), fill=pal["shade_a"])
+    shade = shade.filter(ImageFilter.GaussianBlur(0.35 * s))
+    img.paste(Image.new("RGBA", img.size, pal["shade"] + (255,)), (0, 0), shade)
+    d = ImageDraw.Draw(img)
+    for b_ in L["buildings"]:
+        if b_["type"] == "canopy":
+            continue
+        poly = rect_poly(b_["center"], b_["size"], b_["facing"])
+        col = pal["bldg_core"] if b_["zone"] == "core" else pal["bldg"]
+        if b_["type"] == "cafe":
+            col = pal["bldg_cafe"]
+        elif b_["type"] in ("I_station", "bell_tower", "H"):
+            col = pal["bldg_place"]
+        elif b_["zone"] == "core" and b_.get("shop"):
+            col = pal["bldg_shop"]
+        d.polygon(M.pts(poly, k), fill=col, outline=pal["bldg_line"], width=max(1, int(round(0.28 * s))))
+    # the retaining wall of the mound
+    d.line(M.pts(m["retaining_wall"]["polyline"], k), fill=pal["wall"], width=max(1, int(round(0.7 * s))))
+    # trees: round crowns, a little see-through
+    crowns = Image.new("L", img.size, 0)
+    cd = ImageDraw.Draw(crowns)
+    for v_ in L["vegetation"]:
+        rad = TREE_RADIUS.get(v_["kind"])
+        if rad is None or not v_.get("pos"):
+            continue
+        q = M.to_px((v_["pos"][0], v_["pos"][-1]), k)
+        r_ = max(rad, min(3.4, float(v_.get("radius") or 0.0))) * s
+        cd.ellipse([q[0] - r_, q[1] - r_, q[0] + r_, q[1] + r_], fill=pal["tree_a"])
+    img.paste(Image.new("RGBA", img.size, pal["tree"] + (255,)), (0, 0), crowns)
+    img = img.convert("RGB")
     return img.resize((M.width, M.height), Image.LANCZOS)
 
 
@@ -801,59 +853,20 @@ class Labels:
         self.boxes.append(box)
 
 
-def draw_torii(d, c, size, col):
-    x, y = c
-    s = size
-    d.line([(x - s * 0.62, y - s * 0.55), (x + s * 0.62, y - s * 0.55)], fill=col, width=max(2, int(s * 0.18)))
-    d.line([(x - s * 0.45, y - s * 0.25), (x + s * 0.45, y - s * 0.25)], fill=col, width=max(1, int(s * 0.12)))
-    d.line([(x - s * 0.32, y - s * 0.55), (x - s * 0.38, y + s * 0.6)], fill=col, width=max(1, int(s * 0.14)))
-    d.line([(x + s * 0.32, y - s * 0.55), (x + s * 0.38, y + s * 0.6)], fill=col, width=max(1, int(s * 0.14)))
-
-
 def draw_labels(L, M, img, pal, places):
+    """Street names in English like the directions on the card, shop names as on the shops. The places have no mark or name here: the
+    app puts both over the picture, upright in every direction (MapApp, DECISIONS FR-374)."""
     lab = Labels(img, pal)
     d = lab.d
-    f_place = font(22, True)
-    f_gloss = font(15, True)
     f_road = font(17, True)
     f_shop = font(13)
-    f_district = font(46, True)
-    # places first (they win every overlap)
-    for p in places:
+    f_district = font(40, True)
+    for p in places:                                                      # room for the marks of the app
         q = M.to_px(p["pos"])
-        if p["symbol"] == "shrine":
-            draw_torii(d, (q[0], q[1] - 2), 18, pal["shrine"])
-            lab.boxes.append((q[0] - 14, q[1] - 14, q[0] + 14, q[1] + 14))
-            lab.text((q[0], q[1] + 24), p["name_ja"], f_place, pal["place"], force=True)
-        elif p["symbol"] == "station":
-            box = d.textbbox((q[0], q[1]), p["name_ja"], font=f_place, anchor="mm")
-            d.rectangle([box[0] - 8, box[1] - 6, box[2] + 8, box[3] + 6], fill=pal["halo"], outline=pal["place"], width=2)
-            lab.text((q[0], q[1]), p["name_ja"], f_place, pal["place"], halo=0, force=True)
-            lab.text((q[0], q[1] + 28), p["gloss"], f_gloss, pal["gloss"], force=True)
-        elif p["symbol"] == "bus":
-            # bus stop: small teal rounded square with a white bus front (own glyph); the stop name is placed like a shop label
-            rr = 8
-            d.rounded_rectangle([q[0] - rr, q[1] - rr, q[0] + rr, q[1] + rr], radius=3, fill=(0, 116, 108), outline=pal["halo"], width=2)
-            d.rectangle([q[0] - 4, q[1] - 5, q[0] + 4, q[1] + 2], fill=(255, 255, 255))
-            d.rectangle([q[0] - 3, q[1] - 4, q[0] + 3, q[1] - 1], fill=(0, 116, 108))
-            d.rectangle([q[0] - 4, q[1] + 3, q[0] - 2, q[1] + 5], fill=(255, 255, 255))
-            d.rectangle([q[0] + 2, q[1] + 3, q[0] + 4, q[1] + 5], fill=(255, 255, 255))
-            lab.boxes.append((q[0] - rr, q[1] - rr, q[0] + rr, q[1] + rr))
-            lab.text((q[0], q[1] + 20), p["name_ja"], f_shop, pal["place"])
-        elif p["symbol"] == "home":
-            rr = 7
-            d.ellipse([q[0] - rr, q[1] - rr, q[0] + rr, q[1] + rr], fill=pal["gloss"], outline=pal["halo"], width=2)
-            lab.text((q[0], q[1] + 20), p["gloss"], f_gloss, pal["gloss"], force=True)
-        else:
-            rr = 6
-            col = pal["gloss"] if p["gloss"] else pal["place"]
-            d.ellipse([q[0] - rr, q[1] - rr, q[0] + rr, q[1] + rr], fill=col, outline=pal["halo"], width=2)
-            lab.text((q[0], q[1] - 22), p["name_ja"], f_place, pal["place"], force=True)
-            if p["gloss"]:
-                lab.text((q[0], q[1] + 18), p["gloss"], f_gloss, pal["gloss"], force=True)
+        lab.boxes.append((q[0] - 18, q[1] - 18, q[0] + 18, q[1] + 18))
     # road names along the main roads, route shields (GSI: national route number in an inverted shield, prefectural in a hexagon)
     for r in L["roads"]:
-        if not r["name_ja"] or r.get("zone") == "backdrop":
+        if not r["name_ja"] or r.get("zone") == "backdrop" or r["kind"] not in ("route122", "pref2"):
             continue
         pl = np.array(r["polyline"], float)
         segs = [(float(np.linalg.norm(pl[i + 1] - pl[i])), i) for i in range(len(pl) - 1)]
@@ -868,7 +881,7 @@ def draw_labels(L, M, img, pal, places):
                 ang -= 180
             if ang < -90:
                 ang += 180
-            lab.rotated(M.to_px(p), r["name_ja"], f_road, pal["text"], ang)
+            lab.rotated(M.to_px(p), ROAD_NAMES_EN.get(r["kind"], ""), f_road, pal["text"] if r["kind"] == "route122" else pal["text_soft"], ang)
         p = pl[i] + (pl[i + 1] - pl[i]) * 0.5
         q = M.to_px(p)
         num = "122" if r["kind"] == "route122" else "2"
@@ -881,7 +894,7 @@ def draw_labels(L, M, img, pal, places):
         d.text((q[0], q[1] - 1), num, font=font(13, True), fill=(255, 255, 255), anchor="mm")
         lab.boxes.append((q[0] - 16, q[1] - 13, q[0] + 16, q[1] + 13))
     # district name (real public name allowed, WORLD.md W§5a)
-    lab.text(M.to_px((150.0, 40.0)), "本町", f_district, pal["district"], halo=0)
+    lab.text(M.to_px((150.0, 40.0)), "HONCHO", f_district, pal["district"], halo=0)
     # shop names in the core (invented names of the layout, NAMES.md), skipped where they would overlap
     for b in sorted(L["buildings"], key=lambda b: b["id"]):
         if b["zone"] != "core" or not b.get("shop") or not b["shop"].get("name_ja") or b["id"] == "b_pref2_dollshop":
