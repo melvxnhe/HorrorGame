@@ -22,6 +22,25 @@
    1
   ]
  },
+ "IW_Nature_Bill": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Streets_Sign_Notice/Streets_Sign_Notice_Color.png",
+  "color": [
+   0.6,
+   0.555,
+   0.46
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.05,
+  "tiling": [
+   1,
+   1
+  ]
+ },
  "IW_Nature_Brick": {
   "albedo": null,
   "color": [

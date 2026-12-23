@@ -8,6 +8,7 @@
 
 Run alone:  /home/user/bpyvenv/bin/python Tools/world/blender/nature_mound.py   (normally via nature_build.py)
 """
+import json
 import math
 import os
 import random
@@ -216,6 +217,137 @@ def build_wall(mb, M, lay):
         NL.add_poly(mb, q, "IW_Nature_Plaque", uv=[(0, 0), (0.02, 0), (0.02, 0.02), (0, 0.02)])
 
 
+MARKS = os.path.join(wlib.REPO, NL.TEX, "Bldg_WallMarks", "Bldg_WallMarks_index.json")          # cells of the wall marks (rust, soot, lime, repairs) of buildings.py
+# What hangs on the 66 m of wall along the railway road (critic of round 3, point 5; FR-453): three groups and bare wall between them. s = metres from the
+# first point of the wall line. The pipes sit in the holes that the wall's picture has at every odd metre, 0.90 m up.
+PIPES = {19: "lime", 21: "rust", 23: "soot", 25: "lime", 33: "soot", 35: "lime", 37: "rust", 39: "lime", 49: "lime", 51: "rust", 53: "lime", 55: "soot", 57: "lime"}
+JOINTS = (12.0, 26.0, 40.0, 54.0)                      # expansion joints: open, a finger wide, on joints of the picture
+CURTAINS = ((23.9, 3.0, 2.3), (50.6, 3.6, 2.7))         # ivy: middle, width, how far down
+
+
+def wall_frame(M):
+    a, b = Vector(M.wall[0]), Vector(M.wall[-1])
+    d = (b - a).normalized()
+    out = Vector((-d.y, d.x))
+    cen = Vector((sum(p[0] for p in M.outline) / len(M.outline), sum(p[1] for p in M.outline) / len(M.outline)))
+    return a, d, (-out if (cen - a).dot(out) > 0 else out), (b - a).length
+
+
+def wall_things(M):
+    """Weep pipes with their tongues, joints, repairs, a bill, a number plate, a drain: own object without collider ("detail"), 5 cm deep at most."""
+    mb = NL.MB()
+    rng = random.Random("nature:mound:wall")
+    a, d, out, L = wall_frame(M)
+    R = Vector((-out.y, out.x))                                  # to the right for somebody who looks at the wall
+    with open(MARKS, encoding="utf-8") as f:
+        cells = json.load(f)
+
+    def P(s, x, z, o):
+        q = a + d * s + R * x + out * o
+        return (q.x, q.y, z)
+
+    def rect(s, x, z, w, h, mat, uv, o):
+        """Upright sheet, middle of its lower edge at (s, x, z)."""
+        u0, v0, u1, v1 = uv
+        NL.add_poly(mb, [P(s, x - w / 2, z, o), P(s, x + w / 2, z, o), P(s, x + w / 2, z + h, o), P(s, x - w / 2, z + h, o)], mat, uv=[(u0, v0), (u1, v0), (u1, v1), (u0, v1)])
+
+    def mark(name, s, z, w, h, o=0.010, flip=False):
+        u0, v0, u1, v1 = cells[name]
+        rect(s, 0, z, w, h, "IW_Bldg_WallMarks", (u1, v0, u0, v1) if flip else (u0, v0, u1, v1), o)
+
+    def bar(s, x0, x1, z0, z1, o0, o1, mat, scale=1.0):
+        """Box on the wall without its back."""
+        def q(*p):
+            NL.add_poly(mb, [P(s, *v) for v in p], mat, scale)
+        q((x0, z0, o1), (x1, z0, o1), (x1, z1, o1), (x0, z1, o1))
+        q((x0, z1, o1), (x1, z1, o1), (x1, z1, o0), (x0, z1, o0))
+        q((x0, z0, o0), (x1, z0, o0), (x1, z0, o1), (x0, z0, o1))
+        q((x0, z0, o0), (x0, z0, o1), (x0, z1, o1), (x0, z1, o0))
+        q((x1, z0, o1), (x1, z0, o0), (x1, z1, o0), (x1, z1, o1))
+
+    top = lambda s: M.wall_top(tuple(a + d * s - out * 0.6))
+    # weep pipes: a stub of grey tube, dark inside, and what has run out of it for thirty years
+    N = 8
+    ring = [(math.cos(2 * math.pi * k / N), math.sin(2 * math.pi * k / N)) for k in range(N)]
+    for s, run in PIPES.items():
+        z, r, o = 0.90, 0.036, rng.uniform(0.035, 0.05)
+        c = [P(s, 0, z, 0.0), P(s, 0, z - 0.004, o)]
+        NL.tube(mb, c, [r, r], N, "IW_Bldg_PipeGrey")
+        for k in range(N):
+            (x0, y0), (x1, y1) = ring[k], ring[(k + 1) % N]
+            NL.add_poly(mb, [P(s, x0 * 0.74 * r, z + y0 * 0.74 * r, o), P(s, x0 * r, z + y0 * r, o), P(s, x1 * r, z + y1 * r, o), P(s, x1 * 0.74 * r, z + y1 * 0.74 * r, o)], "IW_Bldg_PipeGrey")
+        NL.add_poly(mb, [P(s, x * 0.76 * r, z + y * 0.76 * r, o - 0.004) for x, y in ring], "IW_Pit_Dark")
+        h = rng.uniform(0.66, 0.84)
+        mark("soot_drip", s, z - h, 0.34, h, 0.008, rng.random() < 0.5)
+        if run != "soot":
+            mark(run + "_drip", s, z - 0.02 - h * 0.86, 0.26 if run == "lime" else 0.17, h * 0.86, 0.011, rng.random() < 0.5)
+    # water over the coping, in the groups only
+    for s, w, h in ((20.2, 0.9, 1.7), (22.4, 0.6, 1.1), (34.3, 0.8, 1.5), (38.2, 1.0, 2.0), (54.6, 0.9, 1.6), (56.2, 0.6, 1.2)):
+        mark("soot_drip", s, top(s) - h, w, h, 0.007, rng.random() < 0.5)
+    for s in JOINTS:
+        rect(s, 0, -0.02, 0.022, top(s) + 0.02, "IW_Pit_Dark", (0, 0, 1, 1), 0.004)
+    # 1) under the first lamp: a rough repair, and what is left of a bill for the summer festival
+    mark("patch_grey", 21.9, 1.35, 1.7, 1.6, 0.006)
+    s, z1, w = 19.75, 1.82, 0.42
+    u0, u1, v1 = 701 / 1024, 963 / 1024, 1 - 78 / 1024                  # third sheet of the notice board; the torn edge ends in its second line
+    k = w / (u1 - u0)
+    edge = ((0.0, 0.245), (0.13, 0.262), (0.24, 0.225), (0.37, 0.250), (0.52, 0.205), (0.66, 0.232), (0.80, 0.180), (1.0, 0.128))      # share of the width, depth of the tear (m)
+    for (f0, d0), (f1, d1) in zip(edge, edge[1:]):
+        o0, o1 = (0.006 + 0.035 * max(0.0, f - 0.6) / 0.4 for f in (f0, f1))                                          # the free corner stands off
+        x0, x1 = (-w / 2 + w * f0), (-w / 2 + w * f1)
+        NL.add_poly(mb, [P(s, x0, z1 - d0, o0), P(s, x1, z1 - d1, o1), P(s, x1, z1, 0.006), P(s, x0, z1, 0.006)], "IW_Nature_Bill",
+                    uv=[(u0 + f0 * w / k, v1 - d0 / k), (u0 + f1 * w / k, v1 - d1 / k), (u0 + f1 * w / k, v1), (u0 + f0 * w / k, v1)])
+    mark("patch_pale", s + 0.02, z1 - 0.60, 0.40, 0.44, 0.005)                                                                          # the glue of the part that is gone
+    # 2) beyond the bronze plate, out of the light: a panel cast anew, a crack from its corner, the drain, the number
+    s, w, z0, h = 37.0, 1.9, 0.06, 1.62
+    bar(s, -w / 2, w / 2, z0, z0 + h, 0.0, 0.016, "IW_Nature_ConcretePad", 0.5)
+    mark("crack", 35.75, z0 + h - 0.1, 0.85, 1.7, 0.010)
+    s, w, z0, h = 34.0, 0.52, 0.05, 0.40
+    rect(s, 0, z0, w, h, "IW_Pit_Dark", (0, 0, 1, 1), 0.004)
+    for x0, x1, y0, y1 in ((-w / 2 - 0.07, -w / 2, z0, z0 + h + 0.07), (w / 2, w / 2 + 0.07, z0, z0 + h + 0.07), (-w / 2, w / 2, z0 + h, z0 + h + 0.07)):
+        bar(s, x0, x1, y0, y1, 0.0, 0.045, "IW_Nature_ConcretePad", 0.5)
+    for i in range(7):
+        x = -w / 2 + w * (i + 0.5) / 7
+        if i == 4:                                                                                                                       # one bar has gone, its neighbour is bent
+            continue
+        bend = 0.055 if i == 5 else 0.0
+        NL.tube(mb, [P(s, x, z0, 0.022), P(s, x + bend, z0 + h * 0.5, 0.022), P(s, x, z0 + h, 0.022)] if bend else [P(s, x, z0, 0.022), P(s, x, z0 + h, 0.022)], [0.007] * (3 if bend else 2), 4,
+                "IW_Grate_Steel")
+    s, z, w, h = 33.2, 1.62, 0.10, 0.157                                                                                                 # number plate: the two figures of a pole plate
+    bar(s, -w / 2, w / 2, z, z + h, 0.0, 0.006, "IW_Pit_Dark")
+    rect(s, 0, z + 0.004, w - 0.008, h - 0.008, "IW_Pole_Plates", (0.0664, 0.7676, 0.1211, 0.8535), 0.008)
+    mark("rust_drip", s + 0.02, z - 0.50, 0.12, 0.50, 0.009)
+    # 3) at the second lamp: a long pale repair behind the ivy, a crack
+    mark("patch_long", 55.9, 1.9, 2.4, 0.8, 0.006)
+    mark("crack", 57.4, 1.0, 0.8, 1.6, 0.010, True)
+    return mb
+
+
+def curtains(mb, M):
+    """Two curtains of ivy over the coping, thick at the top, in tongues below (leaf cards of the kit, two triangles each)."""
+    rng = random.Random("nature:mound:curtain")
+    a, d, out, L = wall_frame(M)
+    rect = NL.WILD[NL.W_KUDZU]
+    for sm, width, deep in CURTAINS:
+        ph = rng.uniform(0, 6)
+        for k in range(int(width * deep * 15)):
+            u, v = rng.uniform(-1, 1), rng.random() ** 1.25
+            drop = deep * (1.0 - 0.62 * u * u) * (0.66 + 0.34 * math.sin(4.6 * u + ph))                                                  # tongues
+            s = sm + u * width / 2
+            top = M.wall_top(tuple(a + d * s - out * 0.6))
+            size = rng.uniform(0.42, 0.66) * (1.0 - 0.35 * v)
+            if k % 6 == 0:                                                                                                               # over the edge and back into the bushes
+                p, z, n = a + d * s - out * rng.uniform(-0.05, 0.35), top + 0.05 + rng.uniform(0, 0.10), Vector((out.x * 0.35, out.y * 0.35, 1.0))
+            else:
+                p, z = a + d * s + out * rng.uniform(0.03, 0.13 - 0.07 * v), top + 0.04 - v * drop
+                n = Vector((out.x, out.y, rng.uniform(0.05, 0.55)))
+            n += Vector((d.x, d.y, 0)) * rng.uniform(-0.35, 0.35)
+            deepness = rng.uniform(0.45, 1.0)
+            u0, v0, u1, v1 = rect
+            NL.card(mb, (p.x, p.y, z), tuple(n.normalized()), size, size, (u1, v0, u0, v1) if rng.random() < 0.5 else rect, NT.WILD, roll=rng.uniform(-0.5, 0.5),
+                    ln=tuple((n + Vector((0, 0, 0.35))).normalized()), up_hint=(0, 0, 1), col=[(0.75 * deepness, 0.55, 1.0)] * 2 + [(deepness, 0.85, 1.0)] * 2)
+
+
 def build_mound(lay):
     wlib.reset_scene()
     M = NL.Mound(lay)
@@ -223,8 +355,9 @@ def build_mound(lay):
     build_terrain(mb, M)
     build_wall(mb, M, lay)
     ob = mb.to_object("Nature_Mound")
-    wlib.export_fbx(os.path.join(wlib.WORLD_DIR, "Nature_Mound.fbx"), [ob])
-    return {"tris": mb.tris()}, M
+    things = wall_things(M)
+    wlib.export_fbx(os.path.join(wlib.WORLD_DIR, "Nature_Mound.fbx"), [ob, things.to_object("Nature_Mound_detail")])
+    return {"tris": mb.tris(), "wall_things": things.tris()}, M
 
 
 CLEAR_W, CLEAR_H = 1.6, 2.6       # free way: half width beside the line stairs foot -> shrine, height over the ground
@@ -470,6 +603,7 @@ def build_floor(mb, M, trunks):
         p = a + d * L * f - out * rng.uniform(1.4, 2.0)
         if free((p.x, p.y), 2.2):
             NT.palm(mb, rng, (p.x, p.y, h(p)), H)
+    curtains(mb, M)
     # 6) the foot of the cheek walls and of the dry stone wall beside the steps: ferns out of the joints, grass and dokudami along the ground, ivy over the top
     out = -M.stair_dir
     cheek = 0.97
@@ -536,6 +670,107 @@ def sky_window(mb, f0, M):
     wlib.log("sky window:", n, "leaf faces out")
 
 
+# The edge of the wood where a lamp or the open sky reaches it (critic of round 3, point 16; FR-457): a hollow in the leaves, trunks in front of it, black behind.
+# hollow: point on the edge, half width; trunks: (x, y) or (s along the wall, metres behind it); no lamp is added and the slope beside the steps stays as it is.
+EDGE = ({"at": (-16.75, 66.0), "half": 1.7, "trunks": ((-16.75, 67.75), (-15.75, 65.05), (-14.55, 62.75)), "culm": ((-14.9, 63.6), (-17.0, 68.3))},       # west, at the car park beside the road
+        {"at": (5.5, 50.8), "half": 1.7, "trunks": ((3.9, 50.15), (5.6, 51.7), (7.1, 53.0)), "bough": ((5.6, 51.7), (7.9, 53.6))},                          # south-east, 5 m from the lamp of the lane
+        {"wall": 15.6, "half": 1.5, "trunks": ((13.0, 1.2), (16.9, 1.5), (21.2, 1.1))})                                                                     # over the wall, under the first lamp of the railway road
+
+
+def wood_edge(mb, M):
+    """Takes leaves out and puts trunks in. Returns the collider records of the trunks that stand on the ground side."""
+    a, d, out, L = wall_frame(M)
+    rng = random.Random("nature:mound:edge")
+    records, dead = [], set()
+    leaf = [(i, sum((Vector(mb.co[k]) for k in mb.faces[i]), Vector((0, 0, 0))) / len(mb.faces[i])) for i in range(len(mb.faces)) if mb.mats[i] not in (NT.BARK, "IW_Tree_BambooCulm", "IW_Nature_Stone")]
+
+    def inward(p):
+        e = 0.15
+        g = Vector((M.d_edge((p[0] + e, p[1])) - M.d_edge((p[0] - e, p[1])), M.d_edge((p[0], p[1] + e)) - M.d_edge((p[0], p[1] - e))))
+        return g.normalized()
+
+    def limb(p, u, ln, r, droop, n=4, sides=4):
+        """Bare branch: rises, then hangs; one fork."""
+        pts, q, v = [p], p, u.normalized()
+        for k in range(n):
+            v = (v + Vector((rng.uniform(-0.22, 0.22), rng.uniform(-0.22, 0.22), rng.uniform(-0.10, 0.10) - droop))).normalized()
+            q = q + v * (ln / n)
+            pts.append(q)
+        NL.tube(mb, pts, [r * (1 - 0.78 * k / n) for k in range(n + 1)], sides, NT.BARK)
+        return pts, v
+
+    def trunk(x, y, z, H, r, lean, low):
+        """Slender trunk of an edge tree, bare up to the crowns; `lean` = towards the light, `low` = heights of the first branches."""
+        ph = rng.uniform(0, 6)
+        pts = [Vector((x, y, z - 0.15)) + lean * (H * (k / 7) ** 1.6 * 0.10) + Vector((math.sin(ph + k * 1.1), math.cos(ph + k * 0.8), 0)) * 0.05 * min(k, 3) / 3 + Vector((0, 0, (H + 0.15) * k / 7)) for k in range(8)]
+        NL.tube(mb, pts, [r * (1.55 if k == 0 else 1.08 if k == 1 else 1 - 0.55 * k / 7) for k in range(8)], 7, NT.BARK)
+        for hh in low:
+            f = hh / H * 7
+            k = min(6, int(f))
+            p = pts[k].lerp(pts[k + 1], f - k)
+            b = math.atan2(lean.y, lean.x) + rng.uniform(-1.2, 1.2)
+            u = Vector((math.cos(b), math.sin(b), rng.uniform(0.15, 0.55)))
+            ln = rng.uniform(0.9, 1.9)
+            q, v = limb(p, u, ln, r * rng.uniform(0.24, 0.34), 0.13)
+            w = Vector((-u.y, u.x, 0.2)) * rng.choice((-1, 1))
+            limb(q[2], u + w * 0.8, ln * 0.5, r * 0.12, 0.10, n=2, sides=3)
+            if rng.random() < 0.6:                                                       # a last tuft of leaves at its tip
+                NT.spray(mb, rng, q[-1], v, rng.uniform(0.45, 0.65), NT.DOG, NT.WOOD)
+        return pts
+
+    for e in EDGE:
+        if "wall" in e:
+            p = a + d * e["wall"]
+            inn, along = -out, d
+            z0 = M.height(tuple(p - out * 1.4)) + 1.9
+        else:
+            p = Vector(e["at"])
+            inn = inward(p)
+            along, z0 = Vector((-inn.y, inn.x)), 1.95
+        for i, c in leaf:                                                                  # the hollow: ragged, a few sprays stay in it
+            q = Vector((c.x, c.y)) - p
+            u, v = q.dot(along) / e["half"], (q.dot(inn) - 0.9) / 2.5
+            w = (c.z - z0) / 1.75
+            k = math.sqrt(u * u + v * v + w * w) + 0.13 * math.sin(5.0 * c.x + 3.0 * c.z) + 0.10 * math.sin(7.0 * c.y - 4.0 * c.z)
+            if k < 0.92 and rng.random() > 0.05:
+                dead.add(i)
+        for n, (x, y) in enumerate(e["trunks"]):
+            if "wall" in e:
+                q = a + d * x - out * y
+                x, y = q.x, q.y
+            g = -(inward((x, y)) if "wall" not in e else -out)
+            r, H = rng.uniform(0.10, 0.17), rng.uniform(6.6, 8.2)
+            z = M.height((x, y))
+            trunk(x, y, z, H, r, Vector((g.x, g.y, 0)), [rng.uniform(1.5, 2.1), rng.uniform(2.3, 2.9), rng.uniform(3.1, 4.0)] if "wall" not in e else [rng.uniform(0.9, 1.4), rng.uniform(1.7, 2.6), rng.uniform(2.8, 3.6)])
+            records.append({"id": "edge_%d_%d" % (EDGE.index(e), n), "kind": "broadleaf", "pos": [round(x, 3), round(y, 3)], "ground_y": round(z, 3), "height": round(H, 3), "trunk_radius": round(r * 1.1, 3),
+                            "collider_height": 2.4})
+        if "culm" in e:                                                                    # a bamboo that snow or wind has laid across the hollow
+            p0, p1 = (Vector(v) for v in e["culm"])
+            n = 9
+            pts = []
+            for k in range(n + 1):
+                f = k / n
+                q = p0.lerp(p1, f)
+                pts.append(Vector((q.x, q.y, M.height(tuple(p0)) - 0.1 + 4.1 * math.sin(f * 1.75) / math.sin(1.75) * (1 - 0.18 * f ** 3))))
+            NL.tube(mb, pts, [0.036 * (1 - 0.62 * k / n) for k in range(n + 1)], 6, "IW_Tree_BambooCulm")
+            for k in range(5, n + 1):
+                for _ in range(2):                                                         # sprays that hang from the nodes, as in nature_lib.tree_bamboo
+                    sz = rng.uniform(0.55, 0.8)
+                    NL.card(mb, pts[k].lerp(pts[k - 1], rng.random()), NL.rand_dir(rng, -0.2, 0.2), sz * 0.95, sz, NL.QUAD[NL.PLANT_BAMBOO], "IW_Tree_PlantAtlas", anchor=1.0, up_hint=(0, 0, 1))
+        if "bough" in e:                                                                   # a bough that has broken off and hangs in the fork of the first trunk
+            p0, p1 = (Vector(v) for v in e["bough"])
+            q0, q1 = Vector((p0.x, p0.y, M.height(tuple(p0)) + 2.35)), Vector((p1.x, p1.y, M.height(tuple(p1)) + 0.05))
+            pts = [q0.lerp(q1, k / 6) + Vector((0, 0, 0.16 * math.sin(math.pi * k / 6))) + Vector((rng.uniform(-0.04, 0.04), rng.uniform(-0.04, 0.04), 0)) for k in range(7)]
+            NL.tube(mb, pts, [0.062, 0.06, 0.054, 0.046, 0.036, 0.026, 0.014], 6, NT.BARK)
+            for k in (2, 3, 4, 5):
+                limb(pts[k], (q1 - q0).normalized() + Vector((rng.uniform(-0.9, 0.9), rng.uniform(-0.9, 0.9), rng.uniform(0.2, 0.9))), rng.uniform(0.5, 1.0), 0.016, 0.05, n=3, sides=3)
+    before = len(mb.faces)
+    for attr in ("faces", "uvs", "mats", "lnor", "cols"):
+        setattr(mb, attr, [v for i, v in enumerate(getattr(mb, attr)) if i not in dead])
+    wlib.log("wood edge:", len(dead), "leaf faces out,", len(records), "trunks,", before)
+    return records
+
+
 def thin_inside(mb, share=0.07):
     """The shrine costs triangles, the wood pays for them: every second leaf face of the deepest `share` (vertex colour R after soften(): sees least sky,
     stands behind a metre or more of other leaves on every side) goes out. No outline changes."""
@@ -595,6 +830,7 @@ def build_mound_trees(lay, M):
     floor = NL.MB()
     build_floor(floor, M, trunks)
     mb.extend(floor)
+    trunks += wood_edge(mb, M)
     ob = mb.to_object("Nature_MoundTrees")
     # FR-91: the densest mesh of the town (159 k triangles on 62 x 73 m) is cut finer than the others
     wlib.export_fbx(os.path.join(wlib.WORLD_DIR, "Nature_MoundTrees.fbx"), wlib.split_wide([ob], cell=30.0, min_width=30.0))
