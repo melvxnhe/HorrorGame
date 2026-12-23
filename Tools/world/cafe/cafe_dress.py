@@ -783,9 +783,10 @@ def staff_room(bk, s):
 def yard(o, zg):
     """Behind the café: a bulkhead lamp over the back door, a rain pipe with its stain, beer crates beside the stocker, mop and bucket under the stair."""
     Y = C.DEPTH
-    x, z = 4.12, 2.32
-    lathe(o, (x, Y, z), [(0.075, 0), (0.075, 0.03), (0.066, 0.034)], BLACK, n=10, axis="y", creases=(1,))
-    lathe(o, (x, Y + 0.03, z), [(0.064, 0), (0.06, 0.035), (0.035, 0.065), (0, 0.075)], "IW_Cafe_LightWarm", n=10, axis="y")
+    z = 2.32
+    for x in (4.12, 7.95):                                                                                  # over the door; over the meters (FR-354)
+        lathe(o, (x, Y, z), [(0.075, 0), (0.075, 0.03), (0.066, 0.034)], BLACK, n=10, axis="y", creases=(1,))
+        lathe(o, (x, Y + 0.03, z), [(0.064, 0), (0.06, 0.035), (0.035, 0.065), (0, 0.075)], "IW_Cafe_LightWarm", n=10, axis="y")
     # rain pipe, brackets, shoe, and the stain it left on the plaster
     px = 9.75
     tube(o, [(px, Y + 0.05, 6.9), (px, Y + 0.05, zg + 0.25), (px, Y + 0.09, zg + 0.12), (px, Y + 0.17, zg + 0.07)], 0.038, "IW_Cafe_AluFrame", n=8)

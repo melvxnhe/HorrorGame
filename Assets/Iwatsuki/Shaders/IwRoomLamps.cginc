@@ -39,8 +39,9 @@ half3 IwRoomLamps (float3 p, float3 n, float3 v, half smoothness)
         float size = radius * rsqrt(radius * radius + 4 * a2 * d2);                              // how much of the lobe the lamp fills
         size = tt > 0 ? sqrt(size) : size;
         float can = _IwLampAxis[i].w; can = can < -0.5 ? 1 : saturate((c.y - can) / (1.02 - can) * 4);
-        sum += _IwLampColor[i].rgb * (lobe * size * can * saturate(nl * 12));
+        half3 one = _IwLampColor[i].rgb * (lobe * size * can * saturate(nl * 12));
+        sum += one * one;                                                                        // light adds up in squares, or forty faint tails become a grey veil on black things
     }
-    return min(sum, 6);
+    return min(sqrt(sum), 6) * saturate((smoothness - 0.3) * 3.5);                               // on dull things the baked highlight says it all
 }
 #endif

@@ -352,6 +352,7 @@ def lights():
     for k, (x, z) in enumerate(((2.1, 2.5), (5.4, 2.5), (9.95, 2.9))):
         add("head_%d" % (k + 1), x, -0.3, z, K2700, 6.0, 2.2, kind="Spot", spot=aim(0, -0.3, z, 0, -1.6, 0.0, 120.0), shadows="None")
     add("back_lamp", (C.BACK_DOOR_X0 + C.BACK_DOOR_X1) / 2, C.DEPTH + 0.2, 2.3, K2700, 4.0, 0.8, scenes=["evening", "night_open"])      # IN-9
+    add("yard_lamp", 7.95, C.DEPTH + 0.22, 2.2, K2700, 4.6, 0.6, scenes=["evening", "night_open"], radius=0.05)      # FR-354: over the meters, where the crew sits
     # review C2-B m6: the fascia sign box's spill on the upper tile (the front faces SE, away from the dusk sun, so only the ambient lit
     # the mosaic and it read brown). Two small Baked points just above the fascia, open scenes only.
     for k, x in enumerate((3.5, 8.5)):
@@ -381,9 +382,9 @@ def lights():
     night_mixed = {"bounceIntensity": 0.0}
     add("mixed_1", 0.8, 4.1, 1.6, K3500, 4.5, 0.8, mode="Mixed", scenes=ALL, switch=1, night=night_mixed)
     # review C2-B M7: the back of house paid for the front glow (mixed_2 1.0 -> 0.8, mixed_3 0.9 -> 0.7)
-    # FR-352/353: 0.8 -> 1.05 and 0.7 -> 0.9: a kitchen in use is the brightest room of a shop; what a person does there has to be seen
-    add("mixed_2", 1.8, 12.2, 2.35, K5000, 4.5, 1.05, mode="Mixed", scenes=ALL, switch=2, night=night_mixed)
-    add("mixed_3", 6.3, 12.2, 2.35, K5000, 3.8, 0.9, mode="Mixed", scenes=ALL, switch=3, night=night_mixed)
+    # FR-352/353: 0.8 -> 1.5 (range 4.5 -> 5.5) and 0.7 -> 1.1: a kitchen in use is the brightest room of a shop; what a person does there has to be seen
+    add("mixed_2", 1.8, 12.2, 2.35, K5000, 5.5, 1.5, mode="Mixed", scenes=ALL, switch=2, night=night_mixed)
+    add("mixed_3", 6.3, 12.2, 2.35, K5000, 3.8, 1.1, mode="Mixed", scenes=ALL, switch=3, night=night_mixed)
     # corridor motion-sensor light (review D5): Realtime, small range, hard shadows (no bleed through the thin partitions). On in
     # the open scenes; off at night until the game's sensor logic (a MotionLight component, requested from the lead) switches it,
     # e.g. 1-2 s after the player enters the trigger box below.
@@ -432,7 +433,7 @@ def lamp_images():
         add("window_%d" % (k + 1), 11.45, y, 2.2, 0.035, K2700, 3.0, tube=(0.0, 0.58, 0.0))
     add("floorlamp", 11.55, 10.3, 1.52, 0.17, K2400, 2.0)
     # the LED line under the ledge: seen from the floor and the panels in front of the counter only
-    add("counter_line", 2.44, 4.1, 1.02, 0.009, K2400, 2.6, box=(2.44, 0.0, 6.0, YS), tube=(0.0, 3.08, 0.0))
+    add("counter_line", 2.44, 4.1, 1.02, 0.009, K2400, 1.6, box=(2.44, 0.0, 6.0, YS), tube=(0.0, 3.08, 0.0))
     add("bar_strip", 0.42, 4.1, 1.744, 0.012, K3500, 3.0, box=(0.0, 0.9, 2.44, 7.3), tube=(0.0, 2.6, 0.0), scenes=ALL, follow="mixed_1")
     add("vestibule", 11.0, 1.0, 2.57, 0.06, K2700, 4.0, box=(10.1, 0.0, 12.05, 1.9), cone=130.0)
     # back of house: panels as short thick tubes

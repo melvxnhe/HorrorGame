@@ -4635,6 +4635,39 @@
    }
   },
   {
+   "id": "yard_lamp",
+   "type": "Point",
+   "local": [
+    7.95,
+    14.22,
+    2.2
+   ],
+   "pos": [
+    228.9715,
+    2.38,
+    -14.9823
+   ],
+   "color": [
+    1.0,
+    0.78,
+    0.55
+   ],
+   "range": 4.6,
+   "intensity": 0.6,
+   "mode": "Baked",
+   "scenes": [
+    "evening",
+    "night_open"
+   ],
+   "switch": 0,
+   "shadows": "Soft",
+   "radius": 0.05,
+   "night_open": {
+    "intensity": 0.39,
+    "bounceIntensity": 2.0
+   }
+  },
+  {
    "id": "fascia_wash_1",
    "type": "Point",
    "local": [
@@ -5252,8 +5285,8 @@
     0.96,
     0.92
    ],
-   "range": 4.5,
-   "intensity": 1.05,
+   "range": 5.5,
+   "intensity": 1.5,
    "mode": "Mixed",
    "scenes": [
     "evening",
@@ -5267,7 +5300,7 @@
     "bounceIntensity": 0.0
    },
    "night_open": {
-    "intensity": 0.683,
+    "intensity": 0.975,
     "bounceIntensity": 5.5
    }
   },
@@ -5290,7 +5323,7 @@
     0.92
    ],
    "range": 3.8,
-   "intensity": 0.9,
+   "intensity": 1.1,
    "mode": "Mixed",
    "scenes": [
     "evening",
@@ -5304,7 +5337,7 @@
     "bounceIntensity": 0.0
    },
    "night_open": {
-    "intensity": 0.585,
+    "intensity": 0.715,
     "bounceIntensity": 5.5
    }
   },
@@ -6060,9 +6093,9 @@
    ],
    "radius": 0.009,
    "color": [
-    2.6,
-    1.716,
-    1.04
+    1.6,
+    1.056,
+    0.64
    ],
    "scenes": [
     "evening",
@@ -7833,9 +7866,9 @@
   },
   "Ext_Outside": {
    "side": 150,
-   "charts": 721,
-   "area": 201.8577,
-   "uv": 0.163054
+   "charts": 723,
+   "area": 201.9042,
+   "uv": 0.163217
   },
   "Small_Yard": {
    "side": 127,
