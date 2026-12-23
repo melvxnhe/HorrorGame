@@ -1,5 +1,7 @@
 # LIGHTING
 
+**Which section is current:** the Look Lab = section 13; the town = section 14; the café = section 15; stations and train = section 16. Sections 1 to 12 explain how the Look Lab got there.
+
 How the demo sets `Assets/LookLab/Scenes/LookLab_Evening.unity` and `LookLab_Night.unity` are lit, so that later levels can be lit the same way.
 `§` = section of the report (`docs/fears-to-fathom-visuals/README.md`). Every number below is in
 `Assets/LookLab/Editor/SetLightingConfig.cs` or in the light tables of `SetBuilderLayout.cs`; tuning = changing a number and re-running the
@@ -174,7 +176,7 @@ python3 Tools/look_check.py Captures/night/
 
 Dev capture sets `evcore` (the five evening shots with a luma target: three walking, Sofa, Menu) and `ncore` (the three night walking shots), for fast tuning loops: `Tools/unity/capture.sh evcore -ftfRes 1920x1080 -ftfOut <dir>`.
 Dev: `FTF_BAKE_VARIANT="off:Bed|nofill|nomixed"` bakes with objects or light groups switched off without saving the scene (how artefact sources were bisected);
-`Tools/unity/dev_cycle.sh`; capture sets `evposes` / `evdebug` (unfiltered views, `Captures/` not committed).
+capture sets `evposes` / `evdebug` (unfiltered views, `Captures/` not committed).
 
 ## 9. Checks of the last bake (`FTF-CHECK`)
 
@@ -602,3 +604,11 @@ The Linux player agrees with the Editor capture: evening walk mean 23.78 (Editor
 - Plazas: Spots at 5.88 m on a 0.85 m arm, range 16, 125 degrees; Mixed 2.0, Baked 1.1; the pole shafts cast no shadow. Shelters 1.2 (4 m), taxi rank 2.2 (5 m), entrance warm 1.5.
 - What glows gives light: a Baked Rectangle in front of machines (3.0), screens (0.5), shop (0.45), posters (0.35), the station name (1.1).
 - Car: two rows of Baked Rectangles 0.75, bounce 0.45, lamp colour (0.92, 1.0, 0.93); probe 512 px; the glass mirrors 9 % at dusk, 50 % at night; moon x0.5.
+
+## 17. What the light needs from the later steps (phase FR)
+
+- After every bake: `Iwatsuki.EditorTools.IwWorldBuilder.OcclusionBatch`, then the walk means of both routes (evening 23.5, night 12.5, each ± 0.5 as the mean of both routes).
+- Far versions of the mound wood and of the shop rooms take their light from the near version's place and have no lightmap (FR-272). In a player build one or two merged meshes per house throw the shadows (`IwShadowMerge`, FR-274); the bake does not see them, so no new bake is needed for them.
+- Known: in the evening and day scenes the café's reflection pictures still colour some ground and far houses outside (repaired for the night scene only, FR-266).
+
+> **PLACEHOLDER, graphics round 2 (package P1 Light, DECISIONS FR-290 on) and the final bakes:** new lamp values, walk means on full bakes, and the numbers of the committed scenes. The scenes in the repository are still those of 2026-12-22 (43796a20), from before sections 14 to 16.

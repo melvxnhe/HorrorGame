@@ -564,7 +564,7 @@ Build prompt, runtime contract and team: `Design/Transit/` (BUILD_PROMPT.md, RUN
 
 ## Full pass with Opus 5.6 (phase FR)
 
-Findings, verdicts and packages: `Design/FullReview/`. Number blocks: 1-9 lead, 10-19 A, 20-29 B, 30-39 C, 40-49 D, 50-59 E, 60-69 F, 70-79 G, 80-89 H, 90-99 I, 100-109 J, 110-119 K (packages in `Design/FullReview/packages/`).
+Findings, verdicts and packages: `Design/FullReview/`. Number blocks: 1-9 lead, 10-19 A, 20-29 B, 30-39 C, 40-49 D, 50-59 E, 60-69 F, 70-79 G, 80-89 H, 90-99 I, 100-109 J, 110-119 K, 120-129 X, 130-139 fix round 1, 140-144 S, 145-149 fix round 2, 150-159 T, 240-249 fix round 3, 250-259 fix round 4, 260-269 CN (packages in `Design/FullReview/packages/`). Graphics round 1: 160-169 V1, 170-179 V2, 180-189 V3, 190-199 V4, 200-209 V5, 210-219 V6, 220-229 V7, 230-239 G1. Round 2: 270-279 LO, then 280 + 10 x n for package P<n> (P1 from 290, P10 from 380). Numbers that are missing were not used.
 
 | # | Date | Decision / deviation | Reason |
 |---|---|---|---|

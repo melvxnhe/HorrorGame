@@ -1,38 +1,154 @@
 # HUMAN_TODO
 
-Things only the human can do. Agents continue with everything else and tick items here when told.
+What only the owner can do: play, listen, look, decide. Claude does everything else and ticks items here when told.
+For each item one short line is enough: the number and "ok", or what felt wrong. The H-numbers stay the same as before, so older documents still fit.
 
-| # | Item | Why only a human | How | Status |
-|---|---|---|---|---|
-| H1 | Sign in to Unity and confirm which license to activate | Unity Personal needs the human to accept Unity's terms; sign-in is a browser step | A Unity sign-in link lives 5 minutes. While the cloud session runs, a fresh link is kept in the session scratchpad file `UNITY_SIGN_IN_LINK.md` (path given in chat); otherwise say "ready" in chat for a new one. Open the link, sign in, then tell the Lead which license to activate (Personal means accepting Unity's Personal terms). | DONE 2026-12-02: signed in; Unity Personal activated on the human's instruction. Note: the license lives in this cloud container only and is lost when the container is reclaimed; a new session needs a new sign-in. |
-| H2 | Confirm that Claude may push to `melvxnhe/HorrorGame` | The session has read-only access; only the repo owner can grant write access. Until then work is local to a temporary container. | Grant write access to the Claude GitHub app for that repo, or say no. | DONE 2026-12-02: push permitted; branches are pushed. |
-| H3 | Confirm the reading of the missing rule numbers 4 and 5 | The brief skips them; only the author knows what was meant (DECISIONS.md D5) | Read D5; reply "ok" or give the real rules. | DONE 2026-12-03: confirmed by the human ("HUMAN_TODO confirmed"); the reading in D5 stands. |
-| H4 | Visual sign-off by eye of the final look against the report figures | Taste and fidelity are a human judgment; look_check only measures | M5 is done. Compare `Captures/` (start with `Captures/README.md`; the walk frames in `evening-walk/` and `night-walk/` show every room) with the figures in `docs/fears-to-fathom-visuals/figures/` (e.g. figures 1, 4, 11, 23). OPEN (ready for you) 2026-12-03: the human acknowledged the list ("HUMAN_TODO confirmed") without reporting a result for this item; it stays open until a result is given. |
-| H5 | Run the Windows build on a real Windows PC with a GPU | The container has no GPU and cannot run a Windows player | Get the player: the build folder is not in git (220 MB); either use the zip the Lead hands over in chat, or open the project in Unity 6000.3.29f1 and run menu `Tools/LookLab/Build Windows` (writes `Builds/Windows/LookLab.exe`). Check it starts; check the look matches the captures (Direct3D 11 path: image not flipped, bleed to the right only, 240-row grain grid); note the frame rate at 1080p and 1440p. Also check (1) stretch tears and the 240-row grid count from the top and bottom the same way as in the reference captures (the picture is not flipped inside the chain with MSAA x2 on); (2) run `Tools\windows_capture.bat Builds\Windows\LookLab.exe` (untested script: it should write `Captures/player_d3d11/` and run look_check). OPEN (ready for you; the Windows player was built without errors but never run) 2026-12-03: the human acknowledged the list ("HUMAN_TODO confirmed") without reporting a result for this item; it stays open until a result is given. |
-| H6 | Optional: install Unity Hub and Editor 6000.3.29f1 on your own PC | Needs your machine and Unity account | Install Unity Hub, add Editor 6000.3.29f1 (with Windows build support), open this repo folder as a project. | OPEN (optional) |
-| H7 | Optional: accept Unity's "Editor Software Terms" dialog for a GUI Editor in the cloud container | A legal acceptance only the human may give; the GUI Editor under the virtual display stops at that dialog | Not needed for the work: all captures and builds run in batch mode. Only matters if a true Game-view capture inside the Editor is wanted. | OPEN (optional) |
-| H8 | Confirm the ElevenLabs account and plan used for generated audio (phase B rule 10) | Only the account owner knows which account and plan are meant | The connected ElevenLabs account reports plan "creator" (131,000 credits per month, 0 used on 2026-12-05); confirm it is the one to use and to name in CREDITS.md | DONE 2026-12-05: the human confirmed in chat that this is the account to use. Plan name for CREDITS.md: ElevenLabs "creator". |
-| H9 | Optional but valuable: record Ep 1 (itch v1.1.2) on Windows with OBS for absolute levels | Needs a Windows PC, the game and a mic; the cloud container cannot run the game or capture audio | Follow `docs/fears-to-fathom-audio/tools/human/record_ep1.md` (run `record_ep1.ps1` first): about 3 h, 2 h if you skip the optional lines; send the files by private cloud link in chat, never into git. Phase A stands without it. | OPEN (optional) |
-| H10 | Listening sign-off of the audio (phase B) | Whether it sounds right is a human judgment; `Tools/audio_check.py` only measures | Work through the table "H10 listening list" below: each S§12 item with the Look Lab key to try it live and the render to play (WAVs in `Captures/audio/final/`, the final set from one build of 8034fc3). Play on headphones and on speakers at one fixed, comfortable volume; say "ok" per item or what sounds wrong. No log claims "sounds right" before this. | OPEN (ready for you, final set AM4c 2026-12-07; the earlier AM1-AM4 lists are replaced by the table below) |
-| H11 | Microphone test on Windows | The container has no microphone; the mic law (S§8.1) can only be checked with a real one | After AM3: run the Windows build, press V (shows the meter at the right edge and opens the mic; DECISIONS A68-A74), speak, clap, stay silent; report whether the meter moves and a clap goes past the tick (the trigger level, -10 dBFS) while normal speech stays below it. The container only tested fake devices. | OPEN (after AM3) |
-| H12 | Audio in the Windows build (also: how long the UI warm-up hitch lasts at start, DECISIONS A88) | The container cannot run a Windows player or play sound | After AM4: run the Windows build (as H5) with speakers or headphones: beds play, steps follow the walk, debug keys K/Y/U/X/F4 make their sounds, nothing clips or crackles. | OPEN (after AM4) |
-| H13 | Choose the defaults for T1 and T2 (DECISIONS A10) | A taste decision between the brief and the Ep 1 evidence | T1: should F6 (texting window) play a message sound and should F5 (title card) fade the beds? T2: should a rig switch duck the sound by 12 dB? Both are off by default (Ep 1 behaviour); in the Look Lab key 9 switches T1 on and key 0 sets T2 to -12 dB. Listen to both (renders AR-F5/F6/RIG and their "-opt" versions after AM3) and say which you want as default. | DONE 2026-12-07: delegated to the Lead; T1 on by default, T2 off (DECISIONS A106). Key 9 switches T1 off for the Ep 1 behaviour. |
-| H14 | Download Kenney "Impact Sounds" (CC0) for the footsteps | kenney.nl refuses automated downloads (HTTP 403 for the container, 2026-12-06); a browser download is a human step | Open https://kenney.nl/assets/impact-sounds, click Download (free; the donation is optional), and attach the zip in chat (or commit it on any branch as `Import/kenney_impact-sounds.zip`). Until then the footsteps are synthesised placeholders (DECISIONS A9). | DONE 2026-12-06: zip received (sha256 029d734a...7f8, 134 files, CC0). Checked against S§5; the human chose the synthesised footsteps, Kenney is not added (DECISIONS A20) |
-| H15 | Confirm the ElevenLabs rule quoted in DECISIONS A1 | The brief is not stored in the repo, so no agent can compare the quote word for word (Lead, AM0 and AM1 sign-off) | Read DECISIONS.md row A1 and say "matches" or paste the differences. ElevenLabs generation (AM3) waits for this and for the plan confirmation. | DONE 2026-12-06: the human answered "Matches"; the active plan "creator" was confirmed again for AM3 in the same answer. |
-| H16 | Confirm the licence of the ElevenLabs files (18 assets: 17 generated takes kept + `FtfSting_Big_Layered`, made from two of them; CREDITS.md "ElevenLabs" rows. Also say if you disagree with DECISIONS A92: the distant dog, the notification and the body sounds were counted as "special one-off sounds") | The licence depends on the account's plan terms on the generation date; only the account owner can confirm commercial use | Check that the creator plan's terms on 2026-12-06 allow commercial use of generated sound effects and speech; say "ok" or what applies, and the CREDITS licence column is updated | DONE 2026-12-07: the human confirmed in chat that the creator plan allows commercial use of the 18 generated files and agreed with A92 (dog, notification, body sounds count as special one-off sounds). The CREDITS licence column of the 18 assets and the 17 raw takes says so (`prompts_md.py`, generations up to 2026-12-07; later generations need a new confirmation). |
-| H17 | By ear: the generated notification and stingers must not resemble Fears to Fathom's own sounds (rule 5) | No automatic check can compare against the game | Play `Assets/FtfAudio/Audio/UI/FtfUI_Notification.wav` and the files in `Assets/FtfAudio/Audio/Stingers/`; say "ok" or which one sounds too close | OPEN |
-| H18 | Start one session in the **HorrorGame** cloud environment (or a PC with Unity 6000.3.29f1) for the first Unity run of the Iwatsuki world | The thread that built the world ran in the "Default" environment, which blocks Unity's servers; only the human chooses the environment of a new session (and signs in to Unity, H1) | Start a new Claude Code session on this repo with the environment "HorrorGame" and ask it to "do the first Unity run of the Iwatsuki world": `Tools/world/unity/README.md` lists the steps (import rules, materials, build scenes, bake, validate, capture, look_check / walk_mean, commit the scenes and `.meta` files). Then look at the captures and judge lamp brightness, lamp colours (W9, W10) and whether the street reads as Iwatsuki. | DONE 2026-12-09 in the build thread itself: the human opened the network, signed in and chose Unity Personal; scenes built, baked, validated and captured (DECISIONS W24-W31, LOOK_LOG). Still open for the human: look at the captures in `Captures/world/unity/` and judge lamp colours, night mood and whether it reads as Iwatsuki (H19). |
-| H19 | Judge the Iwatsuki world by eye | Taste and place fidelity are a human judgment; the checks only measure | Open `Captures/world/unity/Iwatsuki_Evening/spawns/` and `Iwatsuki_Night/spawns/` (or walk the scenes in the Editor: `Assets/Iwatsuki/Scenes/`). Say what feels off: lamp colours (W10), night darkness (W30), buildings, signs, anything that does not read as Iwatsuki. | OPEN |
-| H20 | Play the Phase C build (UI re-checked by the stress test on 2026-12-11; confirm no overlapping buttons on your screen): menu, walking, doors, pickups, phone (3 apps), saving and loading, options | Feel, readability of the UI and frame rate can only be judged on a real PC (the container has no GPU) | Windows build in `/mnt/project-files/builds/`; note anything that feels wrong, especially UI sizes and spacing (built from code, never seen at full size by a person) |
-| H21 | Look at the café よたか珈琲店 by eye (evening open, night closed, day) | Taste, light levels, door swings, glass | Walk in from Route 122, go behind the counter, through the staff corridor to the back door |
-| H22 | Native Japanese check of the café and phone text, plus a nationwide search that no real café is called よたか珈琲(店) / 喫茶よたか | Wording must read naturally; no real business names (setting rule) | Signs, menus, notices in `Assets/Iwatsuki/Art/Textures/Cafe_*`, `Assets/Game/Content/*.json`; Tabelog / Google Maps search |
-| H23 | Answer the Phase C open questions: app names (ことづて / スキマ / みちしるべ), café name, filter-off switch (none now), subtitle size default, menu backdrop | Defaults are in use until then | Design/PhaseC/PLAN.md "Open questions" |
-| H24 | DONE 2026-12-13 (Melvin chose 夕やけこやけ). Choose the 17:00 chime melody (DECISIONS T-2): 夕やけこやけ (free, now in the game), the real 「うみ」 (protected until 2044: licence it, e.g. via JASRAC, then swap one file with `Tools/town_audio/synth.py`), or a plain chime (`--melody westminster`) | The real August song is under copyright | Answer in the thread, or keep the default |
-| H25 | Listen to the town sounds (phase T) in the Windows build: dev console `clock 10:00`, `clock 16:59` (wait for the chime), `clock 17:59` (wait for the bell), `clock 18:35` near the mound, walk into the café, `cicadas off/on`, `town` | Cicadas must sound like many insects, not a loop or one cloned bug; bell and chime must sound far away; nothing should click at the loop points | Say what sounds wrong in the thread; levels are in `Assets/Iwatsuki/Audio/Town/town_sound.json` |
+- **Part 1:** one playtest list, in the order of a play session.
+- **Part 2:** questions, each with a recommendation. Until you answer, the recommendation (or the state named there) stays in the game.
+- **Part 3:** other things only you can do. **Part 4:** optional. **Part 5:** done. **Part 6:** the listening table of the Look Lab (H10).
 
+## Part 1: the playtest, in the order of a play session
 
-## H10 listening list (S§12, final set)
+> **PLACEHOLDER, final build:** name and place of the zip files of phase FR. Until then the builds in the project's `builds` folder are older than this list.
 
+**Set-up.** Take the development build (it has the dev console: key left of 1, or F1). Unzip both parts into one folder, start `Iwatsuki.exe`, choose New Game. The game starts at 17:58 on Friday 15 August.
+One game minute is one real minute. With the console you can jump: type `clock 21:55`. **The light changes only at a load:** walk into the station and back to the town, or load a save.
+More detail for single parts: `Design/Bike/PLAYTEST.md`, `Design/Scooter/PLAYTEST.md`, `Design/CarRides/PLAYTEST.md`, `Design/TownLife/PLAYTEST.md`.
+
+### A. The PC and the menus
+
+| No. | Do this | Tell me |
+|---|---|---|
+| A1 (H5, H20) | Start the game on your PC, look at the title, open all option pages | Does it start? Do texts or buttons overlap? Frame rate? |
+| A2 | Options > Display: window mode "Windowed" with resolution "Native", then back | Is the title bar visible, is nothing under the taskbar? |
+| A3 | Quality Low, Medium, High, one after another, in a street with lamps | Does Low still look right? Do the lamps still throw shadows? |
+| A4 | Use a gamepad for ten minutes | Do the hints name the right buttons? Is the left stick good on the bike and scooter, or does it push too early? |
+| A5 | First start of a new player: the three cards at the start | Clear? Too much to read? |
+
+### B. The first minutes (17:58 to 18:17)
+
+| No. | Do this | Tell me |
+|---|---|---|
+| B1 (H19) | Walk along Route 122 from the start place | Does it read as Iwatsuki? Lamp colours, sky, signs, shop windows |
+| B2 (H25) | Stay outside at 18:00 | The bell rings far away. Cicadas like many insects, not like one loop? |
+| B3 (H31) | Tab: phone in the hand while walking; hold the right mouse button for the large view; read and answer the messages, watch clips, open the map | Natural? Can you still see the road? Does "puts the phone away" at a door or a car make sense? |
+| B4 | Phone sounds: up, down, tap | Too loud, too much, or good? (question Q10) |
+| B5 (H44) | Be at the bus stop of the doll museum (岩槻人形博物館, the map shows it) before 18:17, ride to 本町三丁目 | Get on, tap the card, press a stop button, get off. Does the bus appear out of nothing? |
+| B6 (H45) | On the bus | Engine, air brake, doors, chime, coins: too loud, too quiet, wrong? |
+
+### C. Evening in the town (18:20 to 19:20)
+
+| No. | Do this | Tell me |
+|---|---|---|
+| C1 (H32) | Ride the bike from home to the café and back | Steering is calmer now at speed: too calm, right, or still nervous? Lean and wider view: comfortable? |
+| C2 (H33) | Listen on the bike | Tyre, chain, ticks when rolling, wind, brakes, bell. Do the sounds start and stop softly? |
+| C3 (H21) | The café in the evening: every room, behind the bar, yard, back door | Light, glass, furniture, doors that swing. Does it look like a real café? |
+| C4 | Doors, drawers, switches, take a thing, look at it close, read a notice | Sounds: too loud, too quiet, wrong? Is the café's room tone (fridge, fan) good? |
+| C5 | Sit on the staff room bench, "Rest and save", then load the save | Is the picture of the save right? Does the game stop for a moment when it saves by itself? |
+| C6 (H38) | Rental scooter: phone, key 4, sign up, rent at port A (coin park, Route 122 west), ride to the port in the coin park on Prefectural Road 2, return it, photo, receipt | Is the app easy? Speed, steering, kerbs? |
+| C7 (H39) | Listen on the scooter | Motor, beeps, horn, stand; do the sounds start and stop softly? |
+| C8 (H44) | Call a taxi on the map | It comes in 1 to 2 minutes, a green pin shows where. Ride, "Stop here", pay, receipt. Also stop one in the street with E when 空車 is lit |
+| C9 (H29) | Stand at the signal of Route 122 for some minutes; stand in the road | Cars believable? Horn after about 6 s fair? Try Options > Display > Town traffic Low and High |
+| C10 (H28) | Walk past the houses. Console `beats` lists the sounds, `beat <id>` plays one | Neighbours, TV, kitchen, dog, wind chime, shutter: believable, right level? Some stand at other houses now |
+| C11 (H30) | Console `spawn crossing`, then `train east` or `train west 5` | Bell, barriers, arrows, passing train: right look, right level near and at 100 m? (You cannot get onto the track; that is right) |
+
+### D. The train (any time before the last train)
+
+| No. | Do this | Tell me |
+|---|---|---|
+| D1 (H41) | Walk west into 岩槻 station, charge the card, touch in, find the platform, sit and wait, ride to 東岩槻, look out of the window, touch out, come back | Anything confusing or stuck? |
+| D2 (H42) | Listen: gates (three beeps), hall, platform hum, brakes, chime, melody, inside the car | Too loud, too soft, wrong? |
+| D3 | Look at both stations, also at night, and at the entrance sign | Bright enough, too bright, strange colours? |
+| D4 | After the last train: the taxi at 東岩槻 | Does it bring you home? |
+
+### E. Night (from 19:20)
+
+| No. | Do this | Tell me |
+|---|---|---|
+| E1 (H21) | Set `clock 19:25`, load the town again, look at the café from across the street, then go in | It is open until 22:00. Bright enough or too bright? |
+| E2 (H21) | `clock 21:55`, walk far away, wait until 22:00, come back | Now it is closed and dark. Did you see it change? (You should not) |
+| E3 (H19) | Walk both main streets and the shrine | Too dark, too bright, or right? Name the places |
+| E4 (H25) | Stand still at night | Crickets: keep them? (question Q9) |
+| E5 | Turn quickly at house corners and walls, day and night | Does anything vanish or appear at the edge of a wall? |
+
+### F. With the console only
+
+| No. | Do this | Tell me |
+|---|---|---|
+| F1 (H35, H36) | `ride here`: a car stops for you. Get in, belt, window, radio, get out | Seat view, fades, sounds |
+| F2 (H25) | `clock 16:59`, wait for the chime at 17:00; `clock 10:00` for the day cicadas | Do they sound far away and real? |
+| F3 (H46) | Look at the bus stops, the taxi and the bus | Taste: colours, signs |
+
+### G. Measure (leave mouse and keyboard alone while it runs)
+
+| No. | Do this | Send me |
+|---|---|---|
+| G1 | Copy `Tools/game/render_census.bat` next to `Iwatsuki.exe` of the **development** build, double-click (4 minutes) | the folder `perf_results` |
+| G2 (H26) | Copy `Tools/game/perf_walk.bat` next to `Iwatsuki.exe` of the **release** build, double-click (12 minutes) | the folder `perf_results` |
+
+## Part 2: questions
+
+| No. | Question | Recommendation |
+|---|---|---|
+| Q1 | **The café's papers and messages do not agree** (finding 14-15). The notice says: closed from 19:00 on 13 to 16 August. The manager's message says: you lock up at 22:00. The staff plan gives the new worker the 15th off, which is the first game day. The order slip is from 20:12. "Manager Saeki" stands on papers, "Sugiura (manager)" writes messages. Mori is called sick but is not on the plan. | Follow the message, as the café itself does now: notice "open until 22:00", the new worker on duty on the 15th, one manager's name, Mori on the plan. Tell me which contradictions are meant for the story |
+| Q2 | **The first messages name things that do not exist** (R2P-4): a back door code 2-0-8-6, a shutter key in the locker, a switch that must be pressed twice. | Build the three small things, because they are the first task a player would try. Or change the messages |
+| Q3 | **"Home" on the map leads to an empty lot** (03-19), and the shrine, the museum plaza and home have nothing to do yet (13-19). | Take "Home" out of the map and the taxi list until a house stands there; keep the others as places to walk to |
+| Q4 | **The clip app "Sukima" has the name of a real Japanese manga app** (14-8). | Choose another name. A first try: search the app stores for your favourite; I change it in one step |
+| Q5 | **Who takes money?** (13-9, H43) Bus, train and the taxi at 東岩槻 do. The town taxi and the scooter only show a receipt. Your money is a placeholder (card 1,240 yen, cash 3,000 yen). | Keep it until wages exist, then let all of them take money at once |
+| Q6 | **Quality "Low" without contact shadows and edge smoothing?** (FR-63) It would be faster and look flatter. | Yes, if your numbers from G1 show that Low is hardly faster than Medium. Otherwise leave it |
+| Q7 | **Sound captions and speaker names:** the two options are hidden, because nothing uses them. | Build them together with the first spoken scene |
+| Q8 | **Saving by hand after 22:00:** the save bench is inside the closed café; without the back door key only autosaves go on. | Keep it. It fits a night scene, and autosaves work |
+| Q9 | **Night crickets** (19:30 to 04:30) are new. | Keep them |
+| Q10 | **Quiet phone sounds** (up, down, tap) are new. | Keep them |
+| Q11 | **Car lifts** (05-11) are finished, but no event in the game starts one. | Leave them off until the story needs one |
+| Q12 | **The repository is 6.6 GB,** almost half of it old sound tests (15-14). | Delete the folders `Captures/audio/am1` to `am4` from the current state. They stay in the history |
+| Q13 | **CLAUDE.md** has ten long status paragraphs (15-9). | Take the shorter version in `Design/FullReview/CLAUDE_MD_PROPOSAL.md` |
+| Q14 | **Ideas from the review:** show your bike and rental on the map (04-18); scooters that other people take (04-19); turning on the spot in narrow lanes (04-20); choose the quality from the graphics card at the first start (12-12); more night sounds from houses (07-10). | Yes to the map icons, the rest later |
+| Q15 | **Icon, company and product name** are placeholders ("HorrorGame", version 0.2.0). | Needed only before you publish. The save folder has the company name in it, so change it before players have saves |
+| Q16 (H23, H34, H37, H40, H43) | **The picks in force** from the plans of phone, bike, car, scooter and train (names, year 2025, laws, lamps, seated passengers, subtitles of announcements ...). Lists: `Design/PhaseC/PLAN.md` "Open questions", section 2 of `Design/Bike/BUILD_PROMPT.md`, `Design/CarRides/BUILD_PROMPT.md`, `Design/Scooter/BUILD_PROMPT.md`, `Design/Train/BUILD_PROMPT.md` | Keep them all; tell me only what you do not like while playing |
+| Q17 (H43) | **Voices for the train announcements:** they need your OK on the lines first. | After the story lines, in one go |
+
+## Part 3: other things only you can do
+
+| No. | What | How |
+|---|---|---|
+| H22 | A Japanese native speaker reads the signs, menus and notices, and searches whether a real café is called よたか珈琲(店) or 喫茶よたか | `Assets/Iwatsuki/Art/Textures/Cafe_*`, `Assets/Game/Content/*.json`; Tabelog and Google Maps |
+| New | Look over the 12 new invented shop names (FR-94) | `Tools/world/layout/NAMES.md` |
+| New | Before publishing or selling: the town was modelled by eye with Google Street View and map views as reference; no picture and no map data is in the game. Check the terms of the providers | Google Maps / Street View terms; ask a lawyer if you sell the game |
+| H4 | Judge the look of the Look Lab against the report | `Captures/README.md`, figures in `docs/fears-to-fathom-visuals/figures/` |
+| H5 | Run the Look Lab on Windows, picture not upside down, colour trails to the right | build with the menu `Tools/LookLab/Build Windows`; then `Tools\windows_capture.bat Builds\Windows\LookLab.exe` |
+| H10 | Listen to the Look Lab sounds | table in part 6 |
+| H11 | Microphone test in the Look Lab on Windows: key V shows the meter; a clap goes past the mark, normal speech does not. The game itself does not use the microphone now | Look Lab build |
+| H12 | Sound in the Look Lab on Windows: nothing clips or crackles; how long does it hang at the start? | Look Lab build |
+| H17 | The notification and the stings must not sound like those of Fears to Fathom | `Assets/FtfAudio/Audio/UI/FtfUI_Notification.wav`, `Assets/FtfAudio/Audio/Stingers/` |
+
+## Part 4: optional
+
+| No. | What |
+|---|---|
+| H6 | Install Unity Hub and Editor 6000.3.29f1 on your PC to open the project yourself |
+| H7 | Accept Unity's "Editor Software Terms" for an Editor window in the cloud. Not needed: everything runs without a window |
+| H9 | Record Episode 1 on Windows for exact sound levels: `docs/fears-to-fathom-audio/tools/human/record_ep1.md`, 2 to 3 hours |
+
+## Part 5: done
+
+| No. | What | When |
+|---|---|---|
+| H1 | Unity sign-in, licence Personal. **A new cloud container needs a new sign-in** (say "ready" and take the link) | 2026-12-02 |
+| H2 | Push rights for Claude | 2026-12-02 |
+| H3 | Missing rule numbers 4 and 5 confirmed (D5) | 2026-12-03 |
+| H8, H15, H16 | ElevenLabs account "creator", the rule in A1, commercial use of the 18 files | 2026-12-05 to 12-07 |
+| H13 | Defaults for T1 (on) and T2 (off): A106 | 2026-12-07 |
+| H14 | Kenney sounds checked, not used: A20 | 2026-12-06 |
+| H18 | First Unity run of the town | 2026-12-09 |
+| H24 | Chime melody 夕やけこやけ | 2026-12-13 |
+| H27 | Road works stay closed: TL-14 | 2026-12-14 |
+| FR cards | New game at 17:58; the town follows the clock at loads (FR-1, FR-2) | 2026-12-21 |
+| FR card | The café is open and lit until 22:00 at night (FR-260) | 2026-12-22 |
+
+## Part 6: H10 listening list (S§12, final set of the Look Lab)
+
+Play on headphones and on speakers at one fixed, comfortable volume; say "ok" per item or what sounds wrong. No log says "sounds right" before this.
 Renders: `Captures/audio/final/<name>.wav` (Git LFS; after a checkout run `git lfs checkout`). Keys: the Look Lab player or Editor (F1 shows them). A render name with `_Beds`, `_Stings2D` etc. is one mixer stem alone.
 
 | S§12 | What to judge | Keys in the Look Lab | Render(s) |
@@ -55,24 +171,3 @@ Renders: `Captures/audio/final/<name>.wav` (Git LFS; after a checkout run `git l
 | 16 | PreScare and Menu cuts: thump or click on the low bed? (the Menu cut is again at the swap, A103) | K; 5 or F7 and back | `e-k_Beds`, `e-f7`, `e-f7_Beds` |
 | 17 | Located event and room hum through walls: direction plausible; inside 5 m of the window the event does not change with distance (A84); the dog's softer attack (A102) | U from the hall, the bed and the sofa; walk to the hall window and press U | `e-u`, `n-u`, `e-unear`, `n-unear` |
 | 18 | Mono fold-down of the wide night bed on laptop speakers | N, stand still, laptop speakers (or a mono output setting) | `n-quiet_Beds` played in mono (most players have a mono switch) |
-| H26 | Run the perf walk on your PC (Living Iwatsuki M0): unzip the Town life build, copy `Tools/game/perf_walk.bat` next to `Iwatsuki.exe`, double-click, leave mouse and keyboard alone for about 12 minutes | The cloud container has no GPU, so frame rate and draw-call cost can only be measured on your machine; the numbers before and after Town life prove it costs no frame rate | Send the `perf_results` folder (or the two `perf_summary_*.json`) in the thread | OPEN |
-| H27 | Decide how traffic gets past the road works that close every road into town (DECISIONS TL-4): one lane open with a guard (recommended), keep the closures, or remove the works | Until then the lane graph assumes one open lane and the works props count as passable | Answer the decision card in the Living Iwatsuki thread | DONE 2026-12-14: "Keep the full closures" (TL-14) |
-| H28 | Listen to the place beats (Living Iwatsuki M2) in the next Town life build: walk past the houses at 18:30-21:00 (dev console `beats` lists them with cooldowns, `beat <id>` plays one now). Are the neighbours, the TV, the dog, the wind chime and the shutter believable and not too loud or too quiet? Only you can judge by ear. | OPEN |
-| H29 | Listen to the traffic (Living Iwatsuki M3) in the Town life build: stand at the Route 122 signal (j_p1) and on Prefectural road 2 at 18:30-20:00 and at night. Do the kei cars, vans, scooters and bicycles sound believable, not too loud, and does the short horn tap when you stand in the road feel right? Settings > Display > Town traffic changes how many there are. | OPEN |
-| H30 | Watch and listen to the trains and the level crossing (Living Iwatsuki M4) in the Town life build: stand by the P6 crossing (dev console `spawn` near the crossing, `trains` lists the next bells, `train east` / `train west` sends one now). Does the bell (35 s before the train), the barriers (down 20 s before it) and the passing train sound and look right next to the traffic? Is the bell too loud or too soft at 10 m and at 100 m? Stand on the track: the train should brake, sound its horn and wait for you. Levels are estimates (DECISIONS TL-20); captures of the trains at dusk and night: `Captures/world/unity/*/trains/`. | OPEN |
-| H31 | Playtest the town life (Living Iwatsuki M5) in `Iwatsuki_Windows_TownLife.zip`, using the Dev build (both `Iwatsuki_Windows_TownLife_Dev_part*.zip` into one folder) and `Design/TownLife/PLAYTEST.md`: phone in hand while walking (does it feel right, does it need an "in hand" marker, should it be held in the left hand instead of the right), traffic density and the Town traffic setting Low / Medium / High, the sound balance of traffic, beats and trains, the look of the scooter and bike riders, standing in the road and on the tracks | Feel, density and sound by ear are a human judgment; the cloud cannot play the game in real time | Walk the routes in PLAYTEST.md, then tell Claude what felt off (one line per item is enough) | open |
-| H32 | Ride the bike (phase BK) in the Bike build (`Iwatsuki_Windows_Bike.zip`): Use on the bike at home (unlock and ride), ride to the café and back with `Design/Bike/PLAYTEST.md`; W pedal, Shift harder, S brake, A / D steer, F bell, E get off. Comfort: camera lean and wider view at speed (Options "Bike: lean and speed in the view"), the look drifting back to the road, mouse steering option | Comfort and feel at 4.5 m/s, motion sickness and handling can only be judged by playing in real time | Tell Claude what felt off (speed, steering, lean, camera, getting on / off, parking refusals), one line per item | open |
-| H33 | Listen to the bike (phase BK): tyre on asphalt and grass, chain while pedalling, freewheel ticks while coasting and pushing, wind at speed, brake rub and squeal, bell, stand, lock, basket over a kerb; and traffic around a rider | Levels are starting values until a render; by-ear judgment is the human's (H10 rule) | Say which sounds are too loud, too quiet or wrong | open |
-| H34 | Pick the bike plan's open choices (Design/Bike/PLAN.md, BUILD_PROMPT section 2: in-game year, bike source, lamp, phone while riding, camera, steering, laws, forearms, brake sound, conditions, helmet) | They change the game's design; the build uses the plan's recommendations until then | Answer in the bike thread; each is a data value or a setting | open |
-| H35 | Ride along in a car (phase CR) in the Car rides Dev build (both `Iwatsuki_Windows_CarRides_Dev_part1.zip` and `_part2.zip` extracted into one folder) with `Design/CarRides/PLAYTEST.md`: open the dev console (key left of 1, or F1), type `ride here`, walk to the car when it stops with its hazards on, Use the door, buckle up, ride, look around, try the window, radio, glove box and visor, use the phone, get out at the drop-off. Comfort of the seated camera (FOV, the small pitch with the car), the getting in / out fades, the stop and go in traffic | Feel and comfort can only be judged by playing in real time; nobody has ridden a car yet | Tell Claude what felt off, one line per item | open |
-| H36 | Listen to the car (phase CR): engine idle and pull-away, road noise inside, window open (road louder), door open / close, belt click, indicator tick, radio click and bed, navi chime, glove box, visor | The 16 clips are own synthesis with starting levels; the radio click and the tick may be about 4 dB too quiet; by ear is the human's (H10 rule) | Say which sounds are too loud, too quiet or wrong | open |
-| H37 | Pick the car plan's open choices (Claude Doc https://claude.ai/artifact/GugjmYKUfoLMAVxouAmFKh, `Design/CarRides/BUILD_PROMPT.md` section 2: which car experiences, lift seat, getting in / out, belt, skip, navi and radio, hands, NPC driver, and the taxi items that belong to the taxi thread) | They change the game's design; the build uses the plan's recommendations until then | Answer in the car thread; most are a data value or a setting | open |
-| H38 | Ride the rental e-scooter (phase SC): open Noriba on the phone (key 4), sign up (quiz), walk to port A (coin park by Route 122 west), hold E on a scooter to rent, ride (W throttle, S brake, A / D steer, M pavement mode while stopped, F horn), park in a free slot of another port, End ride in the app, take the photo, read the receipt. Also: temporary stop away from a port and resume. | Feel, speeds and the app flow can only be judged by playing. | Play / answer as in the item | open |
-| H39 | Listen to the scooter (phase SC): motor whine, solid tyres, unlock / lock / mode / low-battery beeps, horn, stand. | Judging by ear is the human's (H10); levels are first values. | Play / answer as in the item | open |
-| H40 | Pick the scooter plan's open choices (Design/Scooter/BUILD_PROMPT.md section 2: year, which vehicles, operator, headlight, phone mount, quiz, money, pavement riding, laws, age, plate); the build uses the recommended answers | They change the game's design. | Play / answer as in the item | open |
-| H41 | Playtest the train ride (phase R) in the release build `Iwatsuki_Windows_Train_part1.zip` + `_part2.zip` (unzip both into one folder): walk west out of the town on the station road into 岩槻 station, charge the card at a ticket machine, touch in at the gates (E on the reader), find the platform for 東岩槻 (island, track 3, 春日部・柏 direction), sit on a bench and wait (E), board, ride, get off at 東岩槻, touch out, ride back, walk back to the town. Also try: missing your stop (stay on past 東岩槻), the last trains after midnight, the taxi at the 東岩槻 north plaza, walking in the carriage. Does anything confuse you or leave you stuck? | Feel and flow are a human judgment; the cloud only runs the scripted ride (`Tools/game/rail_smoke.sh`, all checks pass) | Play it, then tell Claude what felt off (one line per item) | open |
-| H42 | Listen to the train ride (phase R): gate beeps, the departure melody (own composition), door chimes and buzzer, the approach announcement chime, the cabin roll and motor, rail-joint clacks, the outdoor bed 10 dB lower inside the car (DECISIONS R-21). Levels are estimates (Design/Train/SOUNDS.md). | Judging by ear is the human's (audio rule) | Note any sound that is too loud, too soft, wrong or missing | open |
-| H43 | Choices for the train ride: (1) seated passengers in the carriage: find a free seated figure, or keep the car empty (fits the mood; DECISIONS R-14); (2) the Japanese announcement texts are shown as subtitles and hidden when subtitles are off: keep that, or always show rail lines until voices exist; (3) voices for the announcements later (ElevenLabs needs your OK on the lines first); (4) money is a placeholder (1,240 yen card, 3,000 yen cash; R-2) until wages exist. | Game-design choices are Melvin's | Answer in the train thread | open |
-| H44 | Playtest taxis and the community bus (phase TX) in the Windows development build (`Iwatsuki_Windows_Transit_Dev_part1.zip` and `_part2.zip` extracted into one folder; it has the dev console, opened with the key left of 1 or F1) or the release build `Iwatsuki_Windows_Transit.zip` (no console) | Feel, timing and controls need a person playing on a real PC | Taxi: look at a taxi with 空車 lit within 25 m and press E ("Hail"), or open Michishirube, pick a place and press "Call a taxi" (dev console: `taxi call`). Get in at the rear-left door, pick a destination, watch the meter, try "Stop here", then "Pay" and "Get out"; check the receipt in the inventory. Bus (weekdays only; dev console `bus next` jumps the clock): wait at 本町三丁目 or 岩槻人形博物館, "Get on" at the middle door, "Tap card", press a stop button, "Get off" at the next stop (178 yen with the card, 180 without). Report anything stuck, any prompt that is missing or wrong, the player put down somewhere odd, or a taxi / bus popping into view. | OPEN |
-| H45 | Listen to the taxi and bus sounds (phase TX) | Judging by ear is the human's | During H44: taxi idle and pull-away, sliding door motor, meter beep, pay beep, indicator; bus diesel idle and pull-away, air brake and kneel hiss, door motor and chime, stop-button chime, IC beep, coins. Say which ones are too loud, too quiet or wrong. | OPEN |
-| H46 | Look at the bus stops, the taxi and the bus (phase TX) | Taste is a human judgment | Stops: `Captures/world/unity/Iwatsuki_{Evening,Night}/transit/`; models: `Captures/world/transit/taxi_sheet.png`, `bus_sheet.png`; in game during H44. The taxi company ゆうづつ交通 and both liveries are invented (DECISIONS TX-5). | OPEN |
