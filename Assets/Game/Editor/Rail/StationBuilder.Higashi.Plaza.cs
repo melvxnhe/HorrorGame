@@ -114,7 +114,11 @@ namespace Game.EditorTools
             if (kind <= 2) panel(a0 + 0.2f, a1 - 0.2f, Y + 2.7f, Y + 2.82f, "SteelWhite", 0.9f);           // awning
             if (h > 5f)
                 for (float a = a0 + 1.0f; a + 1.4f < a1 - 0.6f; a += 2.6f)
+                {
                     panel(a, a + 1.4f, Y + 3.9f, Y + 5.3f, rg.Next() < 0.3f ? "WindowLit" : (rg.Next() < 0.2f ? "WindowCool" : "GlassDark"), 0.02f);
+                    panel(a - 0.08f, a + 1.48f, Y + 3.82f, Y + 3.9f, "WinFrame", 0.10f); panel(a - 0.06f, a + 1.46f, Y + 5.3f, Y + 5.36f, "WinFrame", 0.05f);      // sill, head, middle post, rail
+                    panel(a + 0.67f, a + 0.73f, Y + 3.9f, Y + 5.3f, "WinFrame", 0.05f); panel(a, a + 1.4f, Y + 4.40f, Y + 4.44f, "WinFrame", 0.05f);
+                }
             if (gable)
             {
                 float pitch = Mathf.Tan(30f * Mathf.Deg2Rad);
@@ -239,8 +243,10 @@ namespace Game.EditorTools
             };
             for (int i = 0; i < north.Length; i++) HShop(shops, north[i].r, Vector3.back, north[i].h, north[i].mat, north[i].k, north[i].g, 300 + i);
             float wx1 = HCfg.NWestStreetX.x - 2f;
-            var west = new[] { new Vector2(R.z0 + 1f, R.z0 + 12f), new Vector2(R.z0 + 13f, R.z0 + 23f), new Vector2(R.z0 + 24f, R.z1 + 4f) };
-            for (int i = 0; i < west.Length; i++) HShop(shops, new HRect(wx1 - 10f, wx1, west[i].x, west[i].y), Vector3.right, i == 1 ? 6.6f : 7.0f, i == 1 ? "Hi_ShopWall" : "Silhouette2", i == 0 ? 1 : 3, i == 2, 320 + i);
+            var west = new[] { new Vector2(R.z0 + 1f, R.z0 + 9f), new Vector2(R.z0 + 10f, R.z0 + 18f), new Vector2(R.z0 + 19.5f, R.z0 + 27.5f), new Vector2(R.z0 + 29f, R.z1 + 1f) };
+            var fromPlaza = Rect.MinMaxRect(wx1 + 1f, -40f, 110f, R.z1 + 25f);
+            for (int i = 0; i < west.Length; i++)                                      // houses across the west street with the town's facades (FR-363)
+                TownHouse(shops, wx1 - 5f - (i % 2) * 0.8f, (west[i].x + west[i].y) * 0.5f, 10f, west[i].y - west[i].x, Cfg.GroundY, i == 1 ? 9f : 6.2f, i % 2 == 0, 900 + i, fromPlaza);
 
             // ---- lamp poles, vending machines at the stair foot, planters
             foreach (var p in HNorthPoles) HPole(props, shafts, pc, p, (p.x > HCfg.NIslandX.x && p.x < HCfg.NIslandX.y && p.y > HCfg.NIslandZ.x && p.y < HCfg.NIslandZ.y) ? Y + 0.27f : Y);

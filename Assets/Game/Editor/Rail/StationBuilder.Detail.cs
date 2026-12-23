@@ -210,7 +210,7 @@ namespace Game.EditorTools
         static float CanopyGroup(int k)
         {
             float age = new[] { 1.10f, 0.80f, 1.0f, 0.65f, 1.05f, 0.9f, 0.75f }[((k % 7) + 7) % 7];
-            return s_night ? ((k & 1) == 1 ? 0f : age * 1.3f) : (k == 5 ? 0f : age);
+            return s_night ? ((k & 1) == 1 ? 0f : age) : (k == 5 ? 0f : age);
         }
         static int CanopyGroupAt(float x, float x0) { return Mathf.FloorToInt((x - x0) / 5f + 1e-3f); }
 

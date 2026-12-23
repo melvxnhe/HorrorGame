@@ -557,6 +557,8 @@ namespace Game.EditorTools
             var d = aLow - aTop; var rr = Quaternion.LookRotation(d.normalized, Vector3.up);
             mb.Box((aTop + aLow) * 0.5f + rr * V3(0f, 0.12f, 0f), V3(e1 - s0 + 0.8f, 0.25f, d.magnitude), rr, "RoofTile", FAll & ~FYN);
             mb.Box((aTop + aLow) * 0.5f + rr * V3(0f, 0.12f, 0f), V3(e1 - s0 + 0.8f, 0.25f, d.magnitude), rr, "Ceiling", FYN);
+            // gutter along the eave: without it the last sun (6 degrees) comes in between the roofs opposite and the eave as a bright line 8 cm high across wall and steps
+            { float yE = aLow.y, z0 = zb + dirZ * 0.60f, z1 = zb + dirZ * 0.74f; mb.BoxMM(V3(s0 - 0.4f, yE - 0.20f, Mathf.Min(z0, z1)), V3(e1 + 0.4f, yE + 0.10f, Mathf.Max(z0, z1)), "RoofTile"); }
             StationFront(mb, (s0 + e1) * 0.5f, zb, "front_higashi", dirZ);
             Emit(mb, parent, Lit.Lightmap, Cfg.StairLightmapScale);
             Emit(eg, parent, Lit.Probe);

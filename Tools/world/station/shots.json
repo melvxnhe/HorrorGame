@@ -761,5 +761,29 @@
   "yaw": 290,
   "pitch": 4,
   "clock": "23:50"
+ },
+ {
+  "scene": "Higashi_Station_Evening",
+  "set": "near",
+  "name": "north_shops",
+  "pos": [
+   2,
+   1.6,
+   48
+  ],
+  "yaw": -12,
+  "pitch": 0
+ },
+ {
+  "scene": "Higashi_Station_Night",
+  "set": "near",
+  "name": "north_shops",
+  "pos": [
+   2,
+   1.6,
+   48
+  ],
+  "yaw": -12,
+  "pitch": 0
  }
 ]
