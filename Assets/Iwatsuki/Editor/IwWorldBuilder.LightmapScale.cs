@@ -26,6 +26,7 @@ namespace Iwatsuki.EditorTools
             Row("Streets_Ground_Lots", 3.5f, 1.75f, 0.6f),
             Row("Nature_Ground", 2.5f, 1.25f, 0.6f),
             Row("Streets_Walls", 3f, 2f, 0.75f),
+            Row("Nature_Shrine", 10f, 10f, 10f),                        // steps, stones, hall: 150 m2 that are looked at from a metre away (FR-340)
             Row("Nature_Mound", 3f, 2f, 0.75f),
             Row("Bldg_", 2.5f, 1.25f, 0.6f),
         };
