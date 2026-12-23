@@ -381,7 +381,7 @@
     {
       "id": "transformer_hum",
       "clip": "Assets/Iwatsuki/Audio/Town/town_transformer_hum.wav",
-      "db": -13,
+      "db": -10,
       "min_distance": 4,
       "max_distance": 18
     }

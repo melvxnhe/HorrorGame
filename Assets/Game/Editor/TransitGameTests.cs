@@ -1644,8 +1644,8 @@ namespace Game.EditorTools
             var outside = typeof(IwTownSoundscape).GetProperty("OutsideGain"); float was = IwTownSoundscape.OutsideGain;
             try
             {
-                outside.SetValue(null, 0.3f); bsys.StepForTests(Dt);
-                for (int i = 0; i < 40; i++) au.Step(0.02f);
+                outside.SetValue(null, 0.3f);
+                for (int i = 0; i < 40; i++) { bsys.StepForTests(Dt); au.Step(Dt); }                         // the outside idle takes 0.7 s to fade
                 var s = au.BusSources; float idle = s[0].volume, engine = s[1].volume, road = s[2].volume, vent = s[4].volume;
                 float own = 0f, fx = 1f; foreach (var a in bsys.GetComponentsInChildren<AudioSource>(true)) if (a.name.StartsWith("BusIdle")) own = Mathf.Max(own, a.volume); else if (a.name == "BusFx0") fx = a.volume;
                 string now = "idle " + idle.ToString("0.00") + ", engine " + engine.ToString("0.00") + " at pitch " + s[1].pitch.ToString("0.00") + ", road " + road.ToString("0.00") + ", air " + vent.ToString("0.00") + ", outside idle " + own.ToString("0.00") + ", doors " + fx.ToString("0.00");

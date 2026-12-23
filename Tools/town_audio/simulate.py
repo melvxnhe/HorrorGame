@@ -51,7 +51,7 @@ T_CHIME = (R_E + 6.0, 2.0)
 R_N = -39.6  # night loud bed (S§0)
 T_NIGHT = (R_N + 2.0, R_N + 4.0)  # the cricket bed, FR-59
 # machines in the street (FR-413), each alone: at 2 m plain at night and under the evening bed; at 10 m 8 dB or more under the cricket bed.
-# A transformer hangs 6 to 7 m up its pole: under it, and 10 m along the street
+# A transformer hangs 10.5 m up its pole: 9 m from an ear under it, and 10 m along the street
 T_HUM_2 = (R_N - 6.0, R_N + 5.0)
 T_HUM_10 = R_N - 6.0
 T_DUSK = ("17:58", "19:30", R_E - 8.5, R_E - 0.5)  # from New Game into the night: insects all the time, no hole and no jump (FR-412)
@@ -296,7 +296,7 @@ def targets(t, rows, scene_mode):
     c = t.chime()
     print("  chime M-max = R_E+6+-2 (%.1f): %s (%+.1f)" % (R_E + 6, fmt(c), c - (R_E + 6)))
     for h in t.j.get("hums", []):
-        near, far = (6.5, 12) if h["id"] == "transformer_hum" else (2, 10)
+        near, far = (9, 14) if h["id"] == "transformer_hum" else (2, 10)
         a, b = t.hum(h, near), t.hum(h, far)
         print("  %s at %.1f m %.1f..%.1f: %s (R_N %+.1f);  at %.0f m < %.1f: %s  %s" % (h["id"], near, T_HUM_2[0], T_HUM_2[1], fmt(a), a - R_N, far, T_HUM_10, fmt(b),
               "yes" if T_HUM_2[0] <= a <= T_HUM_2[1] and b < T_HUM_10 else "NO"))
