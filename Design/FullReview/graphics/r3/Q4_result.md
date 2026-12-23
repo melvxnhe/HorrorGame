@@ -27,20 +27,23 @@ Branch `fr/q4`. Pictures (before and after from the same camera): `/home/user/fr
 ### Critic 18: post beside the bus seat (FR-464)
 - **Cause**: `bus_build.py cell()` asked for the first corner of an outline segment. The right side and the rear run backwards, so the post was drawn one segment late and as wide as a window.
 - **Change**: it asks for the middle of the segment. Posts 6 cm on both sides; the stop buttons stand on posts now, they had been standing on glass. Seat eye and anchors are unchanged, so no data and no test moves.
-- **Proof**: `bus_before.jpg`, `bus_after.jpg` (seats 4 and 6; the black slabs at the rim of these two come from a preview near plane of 0.3 m, the game has 0.1).
+- **Proof**: `bus_seats_before.jpg`, `bus_seats_after.jpg` (seats 4 and 6, ahead, 40 to 45 and 80 degrees to the right, near plane of the game); `bus_before/after.jpg` for the outside and the woman on her seat (its black slabs come from a preview near plane of 0.3 m).
 
 ### Critic 15: car paint (FR-465)
 - **Change**, `IwPaint.shader`: dirt linear up to 0.8 m, full at the sill, upper edge broken along the car by three sines (no texture), other pattern and other strength per colour; dirt takes metal and mirror away. `IwSkyMirror.cginc` (only inside `IW_LAMP_LINE`, which only IwPaint defines; IwProp and IwPaintGlass share the file and stay as they were): `_LampLine` draws the street lamps along shoulder and roof edge. Values: `Tools/world/materials/looks/vehicles.json`.
-- **Cost**: about 12 + 14 arithmetic steps per pixel, 0 texture reads. No keyword.
-PAINT_PROOF
+- **Cost**: five sines and two exponentials per pixel plus simple arithmetic (estimated, not measured), 0 texture reads, no keyword.
+- **Proof so far**: `paint_numpy_before_after.jpg`, a numpy copy of the shader on the hatchback (evening, night, day; white, silver, blue). It is **not** a picture of the game.
+- **Not proven in Unity**: no game picture exists with the new paint. One Unity run (14:22) built 620 materials and all vehicle prefabs, 0 FAIL, 0 warnings, but took no picture (see Notes). The same log showed that commit 5cac8e96 broke `Iwatsuki/Prop` and `Iwatsuki/Clear Glass` (undeclared `_LampLine`; I had thought only IwPaint sets `IW_LAMP_STREAK`). Repaired in 8fd90c42 by a define of its own; the repaired text has **not** been compiled by Unity yet. Reason to expect that it does: IwPaint compiled without an error with the same lines, and for the other two only the new block is gone. Take the head of the branch, never 5cac8e96 alone.
+- **Not done** of the critic's list: water marks on the glass and the inspection sticker (both need a texture).
 
 ## Cost
-Triangles, nearest step: PlayerBike 7569 -> 10245, ShareScooter 7401 -> 9032, Veh_Bicycle 6873 -> 8571 (its far steps unchanged in kind), Veh_Bus 52920 -> 52907. Textures 0 MB, draws 0.
+Triangles, nearest step: PlayerBike 7569 -> 10245, ShareScooter 7401 -> 9032, Veh_Bicycle 6873 -> 8571, Veh_Bus 52920 -> 52907. Textures 0 MB, draws 0.
 
 ## What the integrator runs
 1. `/home/user/bpyvenv/bin/python`: `Tools/world/traffic/vehicles_build.py`, `Tools/world/transit/bus_build.py --notex`, `Tools/world/bike/bike_build.py`, `Tools/world/share/share_build.py`; then `Tools/world/people/check_figures.py` (1 min, must end without FAIL). `people_prepare.py` is **not** needed, its results are in `Tools/world/people/src/`.
 2. Unity: `IwMaterialBuilder.BuildBatch`, vehicle prefabs and small life (both part of the world build), `GameAssembler.AssembleAllBatch`. No bake for any of this.
-3. Suites: SUITES
+3. Suites, **none of them was run here**: ride, car, share, transitgame, traffic, and small life (`IwSmallLifeTests`, the bats). Two runs were queued and withdrawn after 20 minutes each, other builders' Editors were running all the time. Ready to use: `/home/user/fr_work/graphics/r3/Q4/ZzQ4.cs.txt` (copy to `Assets/Game/Editor/ZzQ4.cs`, do not commit) does shader check, the six suites and the vehicle pictures in one Editor start: `Game.EditorTools.ZzQ4.Batch -vehPoses /home/user/fr_work/graphics/r3/Q4/poses.json -iwRes 960x540 -iwNoWalk -mipLimit 1 -iwOnly pv_ -iwOut <folder>`. The poses are those of `r2/P5/after`, so before and after can be laid side by side. `-mipLimit` changes `ProjectSettings/QualitySettings.asset`: take that file back afterwards.
+4. First thing to check in the log: no `Shader error`.
 
 ## What to look at
 - Bus seat 4 straight on and to the left, seat 6: open windows, thin posts.
@@ -49,5 +52,7 @@ Triangles, nearest step: PlayerBike 7569 -> 10245, ShareScooter 7401 -> 9032, Ve
 - Bats above the lane at the mound in the evening.
 
 ## Notes
+- **Unity in the builders' trees loses the walking rig** (`no FtfLookCamera (walking rig missing)`, captures and play suites fail; seen by Q2, Q6 and here). Cause: `FtfLook.dll` of these trees was compiled with absolute paths in its table of script types (`\home\user\...\FtfLookCamera.cs` instead of `\Assets\...`), so Unity finds no class for seven scripts of `Assets/FtfLook/Runtime`. It hits the first assemblies that are compiled in a run. Remedy: delete `Library/ScriptAssemblies/FtfLook.dll` and `Library/Bee/artifacts/2400b0aE.dag/FtfLook.dll` and start again (not tried here; in Q6's tree the second compile of that file brought all seven back). Look for it with `strings -a Library/ScriptAssemblies/FtfLook.dll | grep home` if a tree of the integrator shows the same line.
 - `Design/HANDOVER_HISTORY.md`, `Design/Bike/*.md` and DECISIONS BK-8 speak of a near plane of 0.3 m; `FtfLookCamera.prefab` has 0.1. The comment in `BikeViewmodel.cs` is right now, the old texts were left.
+- `check_walkable.py` 0 failing stations, `check_lanes.py` PASS, `check_credits.py` OK, `check_secrets.py` OK, compile check ok for all assemblies.
 - `check_clearance.py`: 0 cars, 2 hits on one umbrella stand (`pr_p4_020`, 6 cm from `b_rrd_02`); not from this package, no prop was moved here.
