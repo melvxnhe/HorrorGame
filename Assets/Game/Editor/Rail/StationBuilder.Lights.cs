@@ -56,8 +56,14 @@ namespace Game.EditorTools
             return l;
         }
 
-        /// <summary>Tubes are not all of one age: pools of light along the platform instead of an even carpet (LI-9).</summary>
-        static float TubeAge(int i) { return new[] { 1.15f, 0.75f, 1.05f, 0.6f, 1.1f, 0.85f, 0.65f }[i % 7]; }
+        /// <summary>Baked lights of a stretch of canopy (group k = 5 m, Cfg.CanopyLightStep): one under every row that burns (CanopyGroup), so a wide
+        /// island is lit to both edges.</summary>
+        static int CanopyLights(Transform root, string name, int k, float x, params float[] rows)
+        {
+            float g = CanopyGroup(k); if (g <= 0f) return 0;
+            foreach (float z in rows) MakeLight(root, name + "_" + F2(x) + "_" + F2(z), LightType.Point, V3(x, CanopyY - 0.45f, z), Quaternion.identity, Iwatsuki.EditorTools.IwWorldConfig.CoolLamp, Cfg.CanopyLightIntensity * g, Cfg.CanopyLightRange, LightmapBakeType.Baked);
+            return rows.Length;
+        }
 
         // A lamp pole carries its head on a short arm over the plaza: a lamp inside the pole lights nothing in the bake, and the shaft casts
         // no shadow at all (EmitShafts): 9 cm of steel beside the only strong lamp laid a hard black wedge over half the plaza.
@@ -87,25 +93,23 @@ namespace Game.EditorTools
             var mixed = new List<Light>();
             float mixedStairX = StairBottomX + 2f;
 
-            // ---- platform canopies: Baked points under the centre beam, clear of hanging boards / signs; Mixed at the stair feet
-            var avoid = new List<float>(RailLayout.PlatformBoardX) { StairBottomX + 3f, -30f };
+            // ---- platform canopies: Baked points under the tubes that burn, clear of hanging boards; Mixed at the stair feet
             int canopy = 0;
             foreach (bool p1 in new[] { true, false })
             {
-                float mid = p1 ? P1Mid : IslandMid; string pn = p1 ? "P1" : "Island";
+                float mid = p1 ? P1Mid : IslandMid; string pn = p1 ? "P1" : "Island"; int k = -1;
                 for (float x = Cfg.CanopyX0 + 2.5f; x <= Cfg.CanopyX1 - 2.5f + 1e-3f; x += Cfg.CanopyLightStep)
                 {
-                    if (InStairZoneX(x, 0.5f)) continue;
-                    if (Mathf.Abs(x - mixedStairX) < 0.5f) continue;
-                    if (avoid.Any(a => Mathf.Abs(a - x) < 1.2f) && (p1 || RailLayout.PlatformBoardX.Any(b => Mathf.Abs(b - x) < 1.2f))) continue;
-                    MakeLight(root, "Canopy_" + pn + "_" + F2(x), LightType.Point, V3(x, CanopyY - 0.5f, mid), Quaternion.identity, cool, Cfg.CanopyLightIntensity * TubeAge(canopy), Cfg.CanopyLightRange, LightmapBakeType.Baked);
-                    canopy++;
+                    k++; if (InStairZoneX(x, 0.5f) || Mathf.Abs(x - mixedStairX) < 0.5f) continue;
+                    if (p1) { if (!RailLayout.PlatformBoardX.Any(b => Mathf.Abs(b - x) < 1.2f)) canopy += CanopyLights(root, "Canopy_P1", k, x, mid + 0.55f); }
+                    else canopy += CanopyLights(root, "Canopy_Island", k, x, mid - 2.3f, mid + 2.3f);
                 }
                 mixed.Add(MakeLight(root, "Mixed_" + pn + "_StairFoot", LightType.Point, V3(mixedStairX, CanopyY - 0.5f, mid), Quaternion.identity, cool, Cfg.MixedIntensity, Cfg.MixedRange, LightmapBakeType.Mixed));
             }
 
             // ---- concourse: a Baked area light under every ceiling panel that burns; Mixed spots over the gates (both sides); ticket machines
             var panels = ConcoursePanels(); int area = PanelLights(root, panels, Cfg.ConcourseAreaIntensity);
+            HallBounce(root, "Passage", RailLayout.PassageX.x, RailLayout.PassageX.y, RailLayout.PassageZ.x, RailLayout.PassageZ.y); HallBounce(root, "Paid", RailLayout.GateX1, RailLayout.PaidX.y, RailLayout.PaidZ.x, RailLayout.PaidZ.y);
             mixed.Add(GateSpot(root, "Mixed_Gate_Free", V3(RailLayout.GateLineX - 1.8f, CeilY, RailLayout.DepartureBoardFree.z), panels));
             mixed.Add(GateSpot(root, "Mixed_Gate_Paid", V3(RailLayout.GateX1 + 1.8f, CeilY, RailLayout.DepartureBoardPaid.z), panels));
             MachineSpot(root, "Machines", RailLayout.TicketMachine0 + V3(-0.75f, 0f, RailLayout.TicketMachinePitch)); MachineSpot(root, "FareAdjust", RailLayout.FareAdjust + V3(0.75f, 0f, 0f));
@@ -160,6 +164,27 @@ namespace Game.EditorTools
             if (max > Cfg.MaxMixedOverlap) Warn("Mixed lights: " + max + " overlap at " + Vs(at) + " (rule: at most " + Cfg.MaxMixedOverlap + ")");
             Log("lights: " + s_lights + " (" + canopy + " canopy, " + area + " concourse area, " + stair + " stair, " + glows + " in front of lit pictures, " + s_mixed + " Mixed; max Mixed overlap " + max + " at " + Vs(at) +
                 "), all cool white (IwWorldConfig.CoolLamp) except the police-box lamp and the warm one at the entrance; no sun (the lead adds it)");
+        }
+
+        /// <summary>What a tiled floor throws back at the ceiling: Baked rectangles just over it, facing up. The bake alone (panels facing down, few bounces)
+        /// leaves the boards between the panels black, and the hall reads as a hole with lamps in it.</summary>
+        static void HallBounce(Transform root, string name, float x0, float x1, float z0, float z1)
+        {
+            int nx = Mathf.Max(1, Mathf.RoundToInt((x1 - x0) / 5f)), nz = Mathf.Max(1, Mathf.RoundToInt((z1 - z0) / 5f)); float w = (x1 - x0) / nx, d = (z1 - z0) / nz;
+            for (int i = 0; i < nx; i++) for (int k = 0; k < nz; k++)
+                    MakeLight(root, "Bounce_" + name + "_" + i + "_" + k, LightType.Rectangle, V3(x0 + (i + 0.5f) * w, DeckY + 0.06f, z0 + (k + 0.5f) * d), Quaternion.LookRotation(Vector3.up, Vector3.forward), new Color(0.96f, 1f, 0.98f), Cfg.HallBounceIntensity, 0f, LightmapBakeType.Baked).areaSize = new Vector2(w * 0.85f, d * 0.85f);
+        }
+
+        /// <summary>The polished floors take the reflection probe of their own hall only. By their bounds they also took others (a hall floor runs across tracks and
+        /// platforms): with a position outside its box a box-projected probe turns the reflection round at the camera's own line, a hard edge down the floor.</summary>
+        static void AnchorFloors(Transform probes, params string[] pairs)
+        {
+            for (int i = 0; i + 1 < pairs.Length; i += 2)
+            {
+                var a = probes.Find("Reflection_" + pairs[i + 1]); bool found = false;
+                foreach (var r in s_station.GetComponentsInChildren<MeshRenderer>(true)) if (r.name == pairs[i]) { r.probeAnchor = a; found = true; }
+                if (a == null || !found) Warn("no floor " + pairs[i] + " or probe " + pairs[i + 1]);
+            }
         }
 
         /// <summary>Baked spot of 60 degrees from the ceiling onto the front of a machine (LI-9).</summary>
@@ -262,6 +287,7 @@ namespace Game.EditorTools
                 rp.center = hall ? V3(0f, DeckY + RailLayout.ConcourseCeiling * 0.5f - a.c.y, 0f) : Vector3.zero;
                 rp.intensity = Cfg.ReflectionIntensity; rp.importance = a.n == "Line" ? 0 : 1; rp.blendDistance = 1f; rp.hdr = true;
             }
+            AnchorFloors(root, "Floor_Passage", "Passage", "Floor_Paid", "Paid");
             Log("probes: " + pts.Count + " light probes (platforms, concourse, stairs, plaza, along the tracks), " + areas.Length + " baked reflection probes");
         }
     }

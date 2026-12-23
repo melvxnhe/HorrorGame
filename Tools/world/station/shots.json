@@ -535,5 +535,231 @@
   ],
   "yaw": 330,
   "pitch": 2
+ },
+ {
+  "scene": "Iwatsuki_Station_Night",
+  "set": "near",
+  "name": "n_edge",
+  "pos": [
+   -4,
+   2.7,
+   -0.1
+  ],
+  "yaw": 125,
+  "pitch": 30,
+  "clock": "23:45"
+ },
+ {
+  "scene": "Iwatsuki_Station_Evening",
+  "set": "near",
+  "name": "n_edge",
+  "pos": [
+   -4,
+   2.7,
+   -0.1
+  ],
+  "yaw": 125,
+  "pitch": 30,
+  "clock": "19:05"
+ },
+ {
+  "scene": "Iwatsuki_Station_Night",
+  "set": "near",
+  "name": "n_bench",
+  "pos": [
+   -13.6,
+   2.6,
+   -11.3
+  ],
+  "yaw": 140,
+  "pitch": 22,
+  "clock": "23:45"
+ },
+ {
+  "scene": "Iwatsuki_Station_Night",
+  "set": "near",
+  "name": "n_gate",
+  "pos": [
+   3.5,
+   9.1,
+   -1.3
+  ],
+  "yaw": 90,
+  "pitch": 26
+ },
+ {
+  "scene": "Iwatsuki_Station_Night",
+  "set": "near",
+  "name": "n_machine",
+  "pos": [
+   2.9,
+   9.1,
+   -9.4
+  ],
+  "yaw": 90,
+  "pitch": 14
+ },
+ {
+  "scene": "Iwatsuki_Station_Evening",
+  "set": "near",
+  "name": "n_front",
+  "pos": [
+   -66,
+   2.7,
+   -9.7
+  ],
+  "yaw": 62,
+  "pitch": 2,
+  "clock": "19:00.75"
+ },
+ {
+  "scene": "Iwatsuki_Station_Evening",
+  "set": "near",
+  "name": "n_train_side",
+  "pos": [
+   -33.4,
+   2.7,
+   -9.7
+  ],
+  "yaw": 8,
+  "pitch": 6,
+  "clock": "19:00.75"
+ },
+ {
+  "scene": "Iwatsuki_Station_Night",
+  "set": "near",
+  "name": "n_hall_wall",
+  "pos": [
+   -2.6,
+   9.1,
+   -3.2
+  ],
+  "yaw": 270,
+  "pitch": 4
+ },
+ {
+  "scene": "Iwatsuki_Station_Night",
+  "set": "near",
+  "name": "n_vending",
+  "pos": [
+   -16.4,
+   2.7,
+   -11.0
+  ],
+  "yaw": 180,
+  "pitch": 8,
+  "clock": "23:45"
+ },
+ {
+  "scene": "Iwatsuki_Station_Night",
+  "set": "near",
+  "name": "n_kiosk",
+  "pos": [
+   8.6,
+   2.7,
+   -10.0
+  ],
+  "yaw": 155,
+  "pitch": 4,
+  "clock": "23:45"
+ },
+ {
+  "scene": "Iwatsuki_Station_Night",
+  "set": "near",
+  "name": "p1_empty",
+  "pos": [
+   -35,
+   2.7,
+   -11.5
+  ],
+  "yaw": 80,
+  "pitch": 3,
+  "clock": "23:45"
+ },
+ {
+  "scene": "Train_Interior_Evening",
+  "set": "near",
+  "name": "n_seat",
+  "pos": [
+   1.0,
+   2.6,
+   0.2
+  ],
+  "yaw": 205,
+  "pitch": 26
+ },
+ {
+  "scene": "Train_Interior_Night",
+  "set": "near",
+  "name": "n_seat",
+  "pos": [
+   1.0,
+   2.6,
+   0.2
+  ],
+  "yaw": 205,
+  "pitch": 26
+ },
+ {
+  "scene": "Train_Interior_Night",
+  "set": "near",
+  "name": "n_door",
+  "pos": [
+   2.41,
+   2.75,
+   -0.15
+  ],
+  "yaw": 180,
+  "pitch": 8
+ },
+ {
+  "scene": "Train_Interior_Night",
+  "set": "near",
+  "name": "n_window",
+  "pos": [
+   -1.1,
+   2.35,
+   -0.25
+  ],
+  "yaw": 180,
+  "pitch": -2
+ },
+ {
+  "scene": "Higashi_Station_Night",
+  "set": "near",
+  "name": "n_edge",
+  "pos": [
+   36,
+   2.7,
+   3.2
+  ],
+  "yaw": 70,
+  "pitch": 28,
+  "clock": "23:50"
+ },
+ {
+  "scene": "Higashi_Station_Evening",
+  "set": "near",
+  "name": "taxi_rank",
+  "pos": [
+   10,
+   1.6,
+   50
+  ],
+  "yaw": 250,
+  "pitch": 2
+ },
+ {
+  "scene": "Higashi_Station_Night",
+  "set": "near",
+  "name": "platform_mid",
+  "pos": [
+   31.0,
+   2.7,
+   -3.2
+  ],
+  "yaw": 290,
+  "pitch": 4,
+  "clock": "23:50"
  }
 ]

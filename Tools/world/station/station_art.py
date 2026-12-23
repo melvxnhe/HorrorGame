@@ -421,17 +421,17 @@ def car():
     for k in range(3):
         x = 58 + k * 102; c.ellipse(x - 44, 78, x + 44, 150, (60, 96, 150)); c.ellipse(x - 36, 84, x + 36, 140, (248, 240, 214)); c.ellipse(x - 14, 96, x + 14, 122, [(90, 160, 80), (226, 120, 60), (240, 200, 70)][k])
     c.text(W / 2, 178, "家でつくる 二十の献立", 25, INK, bold=True); c.text(W / 2, 208, "今月の料理特集  書店で発売中", 15, (110, 40, 30), bold=True)
-    add("car", "ad_noodles", c, 0.515, 0.364)
+    add("car", "ad_noodles", c, 0.515, 0.364, k=0.9)
     c = Canvas(W, H, (28, 92, 168)); c.text(W / 2, 40, "はじめての英会話", 36, WHITE, bold=True); c.rect(18, 74, W - 18, 146, (250, 224, 70), radius=8); c.text(W / 2, 110, "体験レッスン 無料", 32, (28, 60, 130), bold=True); c.text(W / 2, 176, "駅から歩いて3分", 24, WHITE, bold=True); c.text(W / 2, 206, "お仕事帰りにも", 17, (200, 222, 246), bold=True)
-    add("car", "ad_english", c, 0.515, 0.364)
+    add("car", "ad_english", c, 0.515, 0.364, k=0.9)
     c = on_gradient(W, H, (120, 190, 226), (236, 244, 236)); c.poly([(0, 160), (90, 96), (160, 142), (240, 80), (W, 150), (W, 226), (0, 226)], (70, 130, 90)); c.poly([(0, 190), (W, 168), (W, 226), (0, 226)], (40, 96, 70))
     c.text(W / 2, 40, "週末は、川と山へ。", 33, (20, 50, 90), bold=True); c.text(W / 2, 206, "日帰りハイキング 参加者募集", 19, WHITE, bold=True)
-    add("car", "ad_hike", c, 0.515, 0.364)
+    add("car", "ad_hike", c, 0.515, 0.364, k=0.9)
     c = Canvas(W, H, (246, 246, 250)); c.rect(0, 0, 96, H, (196, 60, 110)); tategaki(c, 48, 34, "新刊文庫", 36, WHITE); c.text(208, 46, "旅さきで読む本", 27, INK, bold=True)
     for k in range(5):
         c.rect(120 + k * 37, 84, 150 + k * 37, 176, [(60, 100, 150), (220, 180, 90), (110, 150, 110), (180, 80, 70), (90, 80, 130)][k]); c.rect(125 + k * 37, 94, 145 + k * 37, 128, (244, 240, 228))
     c.text(208, 202, "夏のおすすめ 五十冊", 18, (196, 60, 110), bold=True)
-    add("car", "ad_books", c, 0.515, 0.364)
+    add("car", "ad_books", c, 0.515, 0.364, k=0.9)
 
     # frames over the windows (0.72 x 0.24)
     W, H = 384, 128
@@ -455,25 +455,25 @@ def car():
         if k == 1: c.ellipse(x - 2, 84, x + 18, 106, (30, 110, 190))
         if k == 2: c.line([(x + 18, 82), (x + 22, 114)], (30, 110, 190), 4)
         if k == 3: c.ellipse(x - 14, 88, x + 2, 104, (250, 180, 60))
-    c.text(128, 140, "おゆずりください", 20, WHITE, bold=True); add("car", "st_priority", c, 0.32, 0.20)
+    c.text(128, 140, "おゆずりください", 20, WHITE, bold=True); add("car", "st_priority", c, 0.32, 0.20, k=0.8)
     c = Canvas(256, 176, (216, 212, 200)); r = rng(53); c.text(128, 22, "朝の新聞", 28, INK, bold=True)
     c.rect(12, 44, 118, 112, (120, 118, 112))
     for k in range(12):
         c.rect(128, 46 + k * 10, 128 + r.uniform(90, 118), 49 + k * 10, (110, 108, 102)); c.rect(12, 120 + k * 5, 12 + r.uniform(80, 106), 122 + k * 5, (110, 108, 102)) if k < 10 else None
-    add("car", "newspaper", c, 0.40, 0.27)
+    add("car", "newspaper", c, 0.40, 0.27, k=0.7)
     c = Canvas(128, 160, (240, 240, 236)); c.rect(0, 0, 128, 52, (200, 34, 34)); c.text(64, 27, "SOS", 34, WHITE, bold=True); c.rect(16, 62, 112, 108, (196, 198, 200), radius=6); c.ellipse(46, 66, 82, 102, (210, 40, 36), outline=(120, 20, 20), width=3); c.text(64, 126, "非常通報器", 19, INK, bold=True, max_w=118); c.text(64, 147, "車内で異常があるとき", 11, INK, bold=True, max_w=120)
     add("car", "st_sos", c, 0.16, 0.20)
     car_surfaces()
 
 
-def raw(sid, a, w_m, h_m):
-    """A surface of the car as a picture of the atlas; a: value array 0..1, first row = top."""
-    img = grey(a); items["car"].append(dict(id=sid, img=img, mask=Image.new("L", img.size, 0), w=w_m, h=h_m))
+def raw(sid, a, w_m, h_m, k=1.0):
+    """A surface of the car as a picture of the atlas; a: value array 0..1, first row = top; k: size in the atlas."""
+    img = grey(a); img = img if k == 1.0 else img.resize((round(img.width * k), round(img.height * k)), Image.LANCZOS); items["car"].append(dict(id=sid, img=img, mask=Image.new("L", img.size, 0), w=w_m, h=h_m))
 
 
 def car_surfaces():
     # room for the flat colours and the wood of CarriageBuilder.Materials.cs
-    raw("cells", np.full((128, 256), 0.5), 0, 0); raw("wood", np.full((256, 256), 0.5), 0, 0)
+    raw("cells", np.full((128, 256), 0.5), 0, 0); raw("wood", np.full((192, 192), 0.5), 0, 0)
 
     # one seat, 0.46 m wide; from the top: back 0.45 m, cushion 0.40 m, front 0.12 m. Moquette with small leaves, worn lighter where people sit, dark in the seams
     W, H = 230, 485; yb, yc = 225, 425; yy, xx = np.mgrid[0:H, 0:W]; u = xx / W * 2 - 1
@@ -490,7 +490,7 @@ def car_surfaces():
             shade[m] *= (1 - 0.38 * np.exp(-(1 - v) * 16) - 0.20 * np.exp(-v * 22))[m]
         hollow(0, yb, 0.62, 0.45); hollow(yb, yc, 0.52, 0.45); f = yy >= yc; shade[f] = (0.72 - 0.25 * (yy - yc) / (H - yc))[f] * (1 - 0.25 * np.clip((np.abs(u) - 0.85) / 0.15, 0, 1))[f]
         worn = 0.10 * np.exp(-((u / 0.6) ** 2 + ((yy - (yb + yc) / 2) / 90.0) ** 2)); g = a.mean(2, keepdims=True); a = a * (1 - worn[:, :, None]) + (g * 0.6 + 0.12) * worn[:, :, None]
-        raw(sid, np.clip(a * (shade * (1 + 0.10 * weave))[:, :, None], 0, 1), 0.46, 0.97)
+        raw(sid, np.clip(a * (shade * (1 + 0.10 * weave))[:, :, None], 0, 1), 0.46, 0.97, 0.84)
     seat("seat_blue", (38, 74, 138), (62, 122, 150), (28, 52, 104), 111)
     seat("seat_priority", (150, 78, 34), (190, 122, 66), (112, 52, 24), 112)
 
@@ -502,8 +502,17 @@ def car_surfaces():
     # yellow edge at the doors 1.3 x 0.14 m with raised dots
     W, H = 260, 28; yy, xx = np.mgrid[0:H, 0:W]; d = np.hypot((xx % 13) - 6, (yy % 14) - 7); a = 0.80 + 0.16 * (d < 3.2) - 0.16 * ((d >= 3.2) & (d < 4.4)) - 0.10 * np.clip(noise(260, 5, 116)[:H, :W], 0, 1)
     raw("door_edge", np.dstack([a * 0.98, a * 0.78, a * 0.16]), 1.3, 0.14)
-    # wall from floor to ceiling edge (only the height counts): dirty foot, hand height, clean above
-    H = 256; v = 1 - (np.arange(H)[:, None] + 0.5) / H; a = np.full((H, 1), 0.90); a -= 0.20 * np.exp(-v * 14); a -= 0.035 * np.exp(-((v - 0.42) / 0.07) ** 2); a = np.repeat(a, 32, 1) + 0.008 * rng(117).uniform(-1, 1, (H, 1)); raw("wall", np.dstack([a * 0.985, a, a * 0.965]), 0.2, 2.15)
+    # wall from floor to ceiling edge (only the height counts): steel kick plate, warm grey panel with a dirty foot, trim under the window, clean white above
+    H = 256; v = (1 - (np.arange(H)[:, None] + 0.5) / H) * 2.15; a = np.where(v < 0.88, 0.80, 0.93); a -= 0.16 * np.exp(-v * 5) + 0.05 * np.exp(-((v - 0.80) / 0.12) ** 2); w = np.dstack([a * 1.0, a * 0.985, a * 0.945]); w = np.where((v < 0.88)[:, :, None], w, np.dstack([a * 0.985, a, a * 0.975]))
+    k = 0.52 + 0.16 * np.cos(v / 0.24 * 5) - 0.12 * np.exp(-v * 30); w = np.where((v < 0.24)[:, :, None], np.dstack([k, k, k * 1.01]), w)
+    for y, t, q in ((0.243, 0.006, 0.30), (0.868, 0.013, 0.92), (0.850, 0.006, 0.34), (1.815, 0.012, 0.88), (1.798, 0.005, 0.38)): w = np.where((np.abs(v - y) < t)[:, :, None], q, w)
+    raw("wall", np.repeat(np.clip(w, 0, 1), 32, 1) + 0.008 * rng(117).uniform(-1, 1, (H, 1, 1)), 0.2, 2.15)
+    # partition beside the doors 0.56 x 1.74 m: rim of steel, warm white panel, a frosted field, fingers and bags have left marks
+    W, H = 112, 348; yy, xx = np.mgrid[0:H, 0:W]; u = xx / W; v = 1 - yy / H; n = noise(512, 9, 121)[:H, :W]; e = np.minimum(np.minimum(u, 1 - u) * 0.56, np.minimum(v, 1 - v) * 1.74); a = 0.86 - 0.12 * np.exp(-v * 9) - 0.05 * np.clip(n, 0, 1); p = np.dstack([a, a * 0.985, a * 0.945])
+    g = (v > 0.40) & (e > 0.055); q = 0.62 + 0.20 * v + 0.05 * n - 0.07 * np.clip(noise(512, 24, 122)[:H, :W] - 0.1, 0, 1); p = np.where(g[:, :, None], np.dstack([q * 0.93, q, q * 0.985]), p); p = np.where(((v > 0.40) & (np.abs(e - 0.055) < 0.0035))[:, :, None] | ((np.abs(v - 0.40) < 0.003) & (e > 0.052))[:, :, None], 0.40, p)
+    s0 = 0.66 + 0.24 * np.cos((e / 0.026) * 3.1); p = np.where((e < 0.026)[:, :, None], np.dstack([s0, s0, s0 * 1.01]), p); p = np.where((np.abs(e - 0.028) < 0.003)[:, :, None], 0.36, p); raw("partition", p, 0.56, 1.74)
+    # tube cover in the ceiling 1.2 x 0.12 m: brightest in the middle, a dark joint at the ends (its colour is its light)
+    W, H = 160, 16; yy, xx = np.mgrid[0:H, 0:W]; z = np.abs((yy + 0.5) / H * 2 - 1); x = np.minimum(xx + 0.5, W - xx - 0.5); a = 0.52 + 0.48 * np.clip(1.25 - z ** 2 * 1.1, 0, 1); a = a * np.clip(0.62 + x / 12, 0, 1); a = np.where(x < 1.6, 0.16, a); raw("tube", np.dstack([a * 0.97, a, a * 0.98]), 1.2, 0.12)
     # ceiling grille 0.9 x 0.32 m
     W, H = 224, 80; yy, xx = np.mgrid[0:H, 0:W]; a = np.where(yy % 8 < 4, 0.72, 0.16); a = np.where((np.minimum(xx, W - 1 - xx) < 5) | (np.minimum(yy, H - 1 - yy) < 4) | (xx % 74 < 3), 0.80, a); raw("grille", a, 0.9, 0.32)
     # door leaf from inside 0.68 x 1.87 m: brushed steel, broad lights from top to bottom, shoes at the foot, hands beside the window
@@ -512,6 +521,49 @@ def car_surfaces():
     raw("leaf", np.dstack([a * 0.985, a, a * 0.99]), 0.68, 1.87)
     # heater grille under the seats
     W, H = 128, 64; yy, xx = np.mgrid[0:H, 0:W]; a = np.where((yy % 10 < 5) & (yy > 14) & (yy < 52), 0.07, 0.26); raw("heater", a, 0.8, 0.31)
+    outside()
+
+
+def outside():
+    """The body of the car from outside: side skin, cab front, destination."""
+    # side skin: from the middle of a door (left) to the middle of the window beside it, 2.41 m; the mesh turns it round every second time. y: 1.0 .. 3.6 m
+    W, H = 432, 432; r = rng(131); yy, xx = np.mgrid[0:H, 0:W]; x = (xx + 0.5) / W * 2.41; y = 3.6 - (yy + 0.5) / H * 2.6; n = noise(512, 6, 132)[:H, :W]
+    brush = np.repeat(r.uniform(-1, 1, (H, 1)), W, 1) * 0.55 + 0.45 * np.repeat(r.uniform(-1, 1, (H, 16)), W // 16, 1); dent = noise(512, 4, 133, 2)[:1, :W]
+    a = 0.70 + 0.10 * np.exp(-((y - 3.05) / 0.45) ** 2) - 0.05 * np.exp(-((y - 1.75) / 0.25) ** 2) + 0.07 * np.exp(-((y - 1.45) / 0.10) ** 2) + 0.022 * brush + 0.035 * dent + 0.02 * n; rgb = np.dstack([a * 0.975, a, a * 1.015])
+    def band(y0, y1, c, k=1.0): m = (y >= y0) & (y < y1); q = (k + 0.05 * dent + 0.04 * n)[:, :, None]; rgb[:] = np.where(m[:, :, None], np.array(c) * q, rgb)
+    band(1.735, 1.80, (0.47, 0.72, 0.12)); band(1.80, 1.98, (0.03, 0.34, 0.66)); band(3.34, 3.38, (0.47, 0.72, 0.12)); band(3.38, 3.48, (0.03, 0.34, 0.66))
+    for yl, t, q in ((1.80, 0.004, 1.25), (1.735, 0.004, 0.6), (1.98, 0.004, 0.62), (3.33, 0.005, 0.5), (3.485, 0.005, 0.55), (1.16, 0.005, 0.55), (1.145, 0.006, 1.2), (3.545, 0.02, 0.62)): rgb *= np.where(np.abs(y - yl) < t, q, 1.0)[:, :, None]        # welds, gutter
+    # door opening (its rubber stands beside it), pocket plate with screws, window rubber
+    jamb = np.abs(x - 0.665) < 0.014; rgb = np.where((jamb & (y < 3.06))[:, :, None], 0.07, rgb); head = (np.abs(y - 3.05) < 0.014) & (x < 0.68); rgb = np.where(head[:, :, None], 0.07, rgb); rgb *= np.where((np.abs(x - 0.80) < 0.004) & (y < 3.1) & (y > 1.05), 0.60, 1.0)[:, :, None]
+    dx = np.maximum(0.87 - x, x - 2.36); dy = np.maximum(2.03 - y, y - 2.95); d = np.maximum(dx, dy); rgb = np.where(((d > 0) & (d < 0.026))[:, :, None], 0.055, rgb); rgb = np.where(((d >= 0.026) & (d < 0.036))[:, :, None], rgb * 0.72, rgb)
+    # what the weather leaves: runs from the window corners and the gutter, brake dust from below, a clean arc nobody wipes further than
+    runs = np.repeat(noise(512, 80, 134, 3).mean(0, keepdims=True)[:, :W] * 3.0, H, 0); under = np.clip((2.02 - y) / 0.9, 0, 1) * (y < 2.02) * (x > 0.85); dirt = np.clip(runs, 0, 1) * np.where(y < 2.02, 0.9 * (1 - under) * (x > 0.85), 0.5 * np.clip((3.3 - y) / 0.4, 0, 1) * np.exp(-(3.3 - y) / 0.4))
+    corner = np.exp(-(np.abs(x - 0.885) / 0.020)) * (y < 2.0) * np.clip(1 - (2.0 - y) / 0.75, 0, 1); dirt = np.clip(dirt * 0.45 + 0.50 * corner, 0, 1)[:, :, None]; rgb = rgb * (1 - 0.55 * dirt)
+    low = np.clip((1.55 - y) / 0.55, 0, 1) ** 1.6 * (0.75 + 0.7 * n); low = np.clip(low, 0, 1)[:, :, None] * 0.80; rgb = rgb * (1 - low) + np.array([0.27, 0.225, 0.18]) * low; raw("side", np.clip(rgb, 0, 1), 2.41, 2.6)
+
+    # cab front, unrolled: 3.54 m from side to side, y 1.0 .. 3.6 m. Black mask with the windscreen, lamps, bands of the side running round
+    W, H = 480, 352; r = rng(141); K = 3; X = lambda m: (m + 1.77) / 3.54 * W * 1.0; Y = lambda m: (3.6 - m) / 2.6 * H
+    c = Canvas(W, H, (184, 189, 192)); box = lambda x0, y0, x1, y1, col, rad=0, **q: c.rect(X(x0), Y(y1), X(x1), Y(y0), col, radius=rad, **q)
+    box(-1.8, 1.735, 1.8, 1.80, (120, 184, 31)); box(-1.8, 1.80, 1.8, 1.98, (8, 87, 168)); box(-1.8, 3.38, 1.8, 3.48, (8, 87, 168)); box(-1.8, 3.34, 1.8, 3.38, (120, 184, 31))
+    box(-1.44, 1.99, 1.44, 3.33, (9, 10, 12), 22); box(-1.40, 2.03, 1.40, 3.29, (15, 17, 20), 18)
+    # three panes; behind them the dim cab: rear wall, blind, desk with a few lit instruments, back of the driver's chair
+    for x0, x1 in ((-1.34, -0.36), (-0.30, 0.30), (0.36, 1.34)):
+        box(x0, 2.10, x1, 3.02, (26, 31, 35), 9); box(x0 + 0.03, 2.62, x1 - 0.03, 2.98, (33, 39, 43), 7); box(x0 + 0.03, 2.12, x1 - 0.03, 2.30, (10, 11, 13), 5)
+    box(-0.98, 2.30, -0.62, 2.72, (13, 14, 17), 10); box(-0.24, 2.26, 0.24, 3.0, (44, 49, 52), 4); box(-0.15, 2.52, 0.15, 2.92, (18, 20, 23), 3); box(0.42, 2.66, 1.28, 2.99, (52, 55, 54), 4)
+    for k in range(5): box(0.42, 2.68 + k * 0.06, 1.28, 2.685 + k * 0.06, (40, 43, 42))
+    for x0, col in ((-1.20, (70, 130, 90)), (-1.10, (70, 130, 90)), (-0.98, (150, 110, 50)), (-0.84, (80, 120, 140)), (-0.74, (80, 120, 140))): box(x0, 2.225, x0 + 0.06, 2.255, col)
+    for x0, x1, q in ((-1.34, -0.36, 1), (0.36, 1.34, 1)):                                                                      # a pale sheen from corner to corner
+        c.poly([(X(x0 + 0.52), Y(3.0)), (X(x0 + 0.76), Y(3.0)), (X(x0 + 0.44), Y(2.12)), (X(x0 + 0.20), Y(2.12))], (38, 45, 51))
+    for x0, x1 in ((-0.85, -0.44), (0.85, 0.44)): c.line([(X(x0), Y(2.06)), (X(x1), Y(2.80))], (3, 3, 4), 3); c.line([(X(x1) - 6 * (1 if x1 > 0 else -1), Y(2.40)), (X(x1), Y(2.98))], (3, 3, 4), 2)      # wipers
+    for s in (-1, 1): box(min(s * 0.33, s * 0.345), 2.05, max(s * 0.33, s * 0.345), 3.02, (4, 4, 5)); c.rect(X(min(s * 0.46, s * 1.12)), Y(1.735), X(max(s * 0.46, s * 1.12)), Y(1.505), (20, 21, 23), radius=12); box(min(s * 1.20, s * 1.235), 1.30, max(s * 1.20, s * 1.235), 1.68, (120, 124, 126)); box(min(s * 1.21, s * 1.225), 1.30, max(s * 1.21, s * 1.225), 1.68, (205, 209, 211))
+    box(-0.36, 1.05, 0.36, 1.30, (96, 99, 102), 5); box(-0.34, 1.07, 0.34, 1.28, (150, 154, 157), 4); c.text(X(0.0), Y(1.60), "61203", 15, (40, 44, 48), bold=True); box(-1.8, 1.33, 1.8, 1.34, (110, 113, 116))
+    a = np.asarray(c.img.convert("RGB").resize((W, H), Image.LANCZOS), dtype=np.float64) / 255; yy, xx = np.mgrid[0:H, 0:W]; y = 3.6 - (yy + 0.5) / H * 2.6; x = (xx + 0.5) / W * 3.54 - 1.77; n = noise(512, 7, 142)[:H, :W]; pale = (a.mean(2) > 0.25)[:, :, None]
+    a = a * np.where(pale, (1 + 0.05 * n + 0.02 * r.uniform(-1, 1, (H, 1)))[:, :, None], 1.0); low = np.clip((1.7 - y) / 0.7, 0, 1) ** 1.5 * (0.7 + 0.8 * n); low = np.clip(low, 0, 1)[:, :, None] * 0.75; a = a * (1 - low) + np.array([0.25, 0.21, 0.17]) * low
+    a -= (0.10 * np.clip(noise(512, 60, 143, 2)[:H, :W] - 0.35, 0, 1))[:, :, None] * pale; bug = r.rand(H, W) > 0.9988; a = np.where((bug & (y < 3.3))[:, :, None], a * 0.4 + 0.05, a); raw("cab_front", np.clip(a, 0, 1), 3.54, 2.6)
+
+    # what the train is: amber dots on black (its colour is its light)
+    W, H = 168, 48; c = Canvas(W, H, (0, 0, 0)); c.text(W * 0.30, H / 2, "普通", 36, (255, 150, 30), bold=True); c.text(W * 0.76, H * 0.52, "Local", 21, (255, 150, 30), bold=True); a = np.asarray(c.img.convert("RGB").resize((W, H), Image.LANCZOS), dtype=np.float64) / 255
+    yy, xx = np.mgrid[0:H, 0:W]; a = a * np.where((xx % 3 < 2) & (yy % 3 < 2), 1.0, 0.45)[:, :, None]; raw("dest_led", a, 0.84, 0.24)
 
 
 # ------------------------------------------------------------------ atlas
@@ -522,7 +574,7 @@ def place(sizes, W, H):
         best = None
         for x, y, fw, fh in free:
             if fw >= w and fh >= h and (best is None or (min(fw - w, fh - h), y) < best[0]): best = ((min(fw - w, fh - h), y), x, y)
-        assert best, "atlas full"
+        if best is None: return None
         x, y = best[1:]; out.append((x, y)); nxt = []
         for fx, fy, fw, fh in free:
             if x >= fx + fw or x + w <= fx or y >= fy + fh or y + h <= fy: nxt.append((fx, fy, fw, fh)); continue
@@ -536,9 +588,13 @@ def place(sizes, W, H):
 
 def pack(name, size, files):
     W, H = size
-    pad = 6; its = sorted(items[name], key=lambda i: (-max(i["img"].size), -i["img"].size[0] * i["img"].size[1], i["id"])); out = []
+    pad = 6; at = None; out = []
+    for key in (lambda i: max(i["img"].size), lambda i: i["img"].size[1], lambda i: i["img"].size[0], lambda i: i["img"].size[0] * i["img"].size[1], lambda i: sum(i["img"].size), lambda i: min(i["img"].size)):      # the first order of the pictures that fits
+        its = sorted(items[name], key=lambda i: (-key(i), -i["img"].size[0] * i["img"].size[1], i["id"])); at = place([(i["img"].width + 2 * pad, i["img"].height + 2 * pad) for i in its], W, H)
+        if at: break
+    assert at, "atlas %s full: %.0f %%" % (name, 100.0 * sum((i["img"].width + 2 * pad) * (i["img"].height + 2 * pad) for i in its) / W / H)
     al = Image.new("RGB", (W, H), (90, 90, 90)); ma = Image.new("RGB", (W, H), 0)
-    for it, (x, y) in zip(its, place([(i["img"].width + 2 * pad, i["img"].height + 2 * pad) for i in its], W, H)):
+    for it, (x, y) in zip(its, at):
         # the edge pixels run on into the gap, so mip maps do not mix neighbours
         a = np.asarray(it["img"]); e = (a * (np.asarray(it["mask"], dtype=np.float32)[:, :, None] / 255.0)).astype(np.uint8)
         for page, px in ((al, a), (ma, e)): page.paste(Image.fromarray(np.pad(px, ((pad, pad), (pad, pad), (0, 0)), mode="edge")), (x, y))
@@ -609,13 +665,6 @@ def surfaces():
     sm = 0.955 + 0.03 * tone - 0.16 * np.clip(big + 0.10, 0, 1) - 0.08 * np.clip(fine, 0, 1); sm = sm * (1 - joint) + 0.25 * joint; sm -= 0.3 * spots(n, 14, 66, 10, 26)
     g = np.zeros((n, n, 4), np.uint8); g[:, :, 0] = (26 * (1 - joint)).astype(np.uint8); g[:, :, 3] = (np.clip(sm, 0, 1) * 255).astype(np.uint8); Image.fromarray(g).save(os.path.join(OUT, "T_HallFloor_Gloss.png"))      # a tenth metal: the wax mirrors from above too
 
-    # hall wall, 3.2 m wide and high: enamelled panels 1.07 x 1.6 m, foot darkened by shoes and mops, faint runs under the ceiling (v = 0 at the floor)
-    v = 1 - yy / n; u = xx / n; pu = (u * 3) % 1; pv = (v * 2) % 1; jx = np.minimum(pu, 1 - pu) * n / 3 < 1.8; jy = np.minimum(pv, 1 - pv) * n / 2 < 1.8; j = (jx | jy).astype(float); pt = rng(71).uniform(-1, 1, (2, 3))[(v * 2).astype(int).clip(0, 1), (u * 3).astype(int).clip(0, 2)]
-    w = noise(n, 3, 72); fw = noise(n, 32, 73, 4); a = 0.92 + 0.02 * pt + 0.03 * w + 0.012 * fw
-    foot = np.clip(1 - v / 0.10, 0, 1) ** 1.3 * (0.75 + 0.6 * noise(n, 10, 74)); a -= 0.26 * np.clip(foot, 0, 1); a -= 0.05 * np.clip(1 - np.abs(v - 0.34) / 0.05, 0, 1) * np.clip(noise(n, 14, 75) + 0.2, 0, 1)
-    col = np.repeat(noise(n, 48, 76, 3)[:1, :], n, 0); a -= 0.06 * np.clip(col - 0.1, 0, 1) * np.clip((v - 0.55) / 0.45, 0, 1); a = a * (1 - j) + 0.62 * j
-    rgb = np.dstack([a, a * 0.99, a * 0.955 - 0.03 * np.clip(foot, 0, 1)]); grey(rgb).save(os.path.join(OUT, "T_HallWall_Color.png")); normal_map(-j * 1.0 + 0.03 * fw, 0.6).save(os.path.join(OUT, "T_HallWall_Normal.png"))
-
     # platform, 5 m: poured fields 2.5 m, gum spots, tyre and shoe marks, damp patches
     big = noise(n, 5, 81, 5); fine = noise(n, 128, 82, 2); r = rng(83); speck = r.rand(n, n); fj = np.minimum((xx % 512), 512 - (xx % 512)) < 1.5; a = 0.86 + 0.13 * big + 0.05 * fine + 0.07 * (speck > 0.97) - 0.09 * (speck < 0.03)
     a -= 0.30 * spots(n, 60, 84, 2.5, 5.5); a -= 0.16 * np.clip(noise(n, 9, 85) - 0.22, 0, 1) * 2; a = np.where(fj, 0.48, a); grey(np.dstack([a, a * 0.99, a * 0.97])).save(os.path.join(OUT, "T_Platform_Color.png"))
@@ -649,7 +698,8 @@ def main():
     d = [pack("station", (2048, 2048), ("StationArt", "StationArt_Emission")), pack("car", (2048, 1024), ("CarArt", None))]
     with open(os.path.join(OUT, "art.json"), "w", encoding="utf-8") as f:
         json.dump(d, f, ensure_ascii=False, indent=0)
-    if args.only != "atlas": surfaces()
+    if args.only != "atlas":
+        surfaces(); import station_surfaces; station_surfaces.main()
     if args.sheet:
         a = Image.open(os.path.join(OUT, "StationArt.png")); b = Image.open(os.path.join(OUT, "CarArt.png")); s = Image.new("RGB", (4096, 2048)); s.paste(a, (0, 0)); s.paste(b, (2048, 0)); s.save(args.sheet, quality=85)
 

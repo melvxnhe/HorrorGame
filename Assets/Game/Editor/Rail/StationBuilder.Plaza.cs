@@ -183,7 +183,7 @@ namespace Game.EditorTools
 
             // ---- low hedges along the plaza's sides (the invisible boundary sits just inside them)
             foreach (float hx in new[] { X0 - 0.9f, X1 + 0.1f })
-                props.BoxMM(V3(hx, Y - 0.2f, Z0 + 1.5f), V3(hx + 0.8f, Y + 0.9f, Z1 - 0.5f), "Shrub", FNoBottom);
+                Hedge(props, V3(hx, Y - 0.2f, Z0 + 1.5f), V3(hx + 0.8f, Y + 0.9f, Z1 - 0.5f));
 
             // ---- invisible boundary (the town edge band at the far side is a trigger, StationBuilder.Lights.cs)
             var sx = StreetStairX;
@@ -240,7 +240,7 @@ namespace Game.EditorTools
             {
                 float cx = r.Range(x0, x1), cz = r.Range(z0, z1), s = r.Range(0.5f, 0.9f), hh = r.Range(0.35f, 0.7f);
                 float ax = Mathf.Max(x0, cx - s * 0.5f), bx = Mathf.Min(x1, cx + s * 0.5f), az = Mathf.Max(z0, cz - s * 0.5f), bz = Mathf.Min(z1, cz + s * 0.5f);
-                mb.Box(V3((ax + bx) * 0.5f, y + hh * 0.5f, (az + bz) * 0.5f), V3(bx - ax, hh, bz - az), Yaw(r.Range(0f, 45f)), "Shrub", FNoBottom);
+                Bush(mb, V3((ax + bx) * 0.5f, y - 0.02f, (az + bz) * 0.5f), V3(bx - ax, hh * 1.05f, bz - az) * 1.12f, r.Range(0f, 45f), seed * 31 + i);
             }
         }
 

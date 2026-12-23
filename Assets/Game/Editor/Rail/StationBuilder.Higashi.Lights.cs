@@ -49,31 +49,27 @@ namespace Game.EditorTools
             float mixEsc = Mathf.Min(HL.EscStairBottomX, HL.EscStairTopX) - 1.5f, mixB = Mathf.Max(HL.StairBBottomX, HL.StairBTopX) + 1.5f;
 
             // ---- canopy: Baked points under the centre beam; beside the stairs over both walkways; Mixed at the two stair feet
-            int canopy = 0;
+            int canopy = 0, k = -1;
             for (float x = HL.CanopyX0 + 2.5f; x <= HL.CanopyX1 - 2.5f + 1e-3f; x += Cfg.CanopyLightStep)
             {
-                if (Mathf.Abs(x - mixEsc) < 1.5f || Mathf.Abs(x - mixB) < 1.5f) continue;
+                k++; if (Mathf.Abs(x - mixEsc) < 1.5f || Mathf.Abs(x - mixB) < 1.5f) continue;
                 HRect st = default(HRect); bool inStair = false;
                 foreach (var r in HStairFoot) if (x > r.x0 - 0.5f && x < r.x1 + 0.5f) { st = r; inStair = true; }
                 if (!inStair)
                 {
-                    MakeLight(root, "Canopy_" + F2(x), LightType.Point, V3(x, CanopyY - 0.5f, mid), Quaternion.identity, cool, Cfg.CanopyLightIntensity * TubeAge(canopy), Cfg.CanopyLightRange, LightmapBakeType.Baked);
-                    canopy++;
+                    canopy += CanopyLights(root, "Canopy", k, x, mid - 2.3f, mid + 2.3f);
                     continue;
                 }
                 bool board = false; foreach (float b in HL.PlatformBoardX) if (Mathf.Abs(b - x) < 1.3f) board = true;
                 if (board) continue;
-                foreach (float z in new[] { (HL.IslandZ.x + st.z0) * 0.5f, (st.z1 + HL.IslandZ.y) * 0.5f })
-                {
-                    MakeLight(root, "Canopy_" + F2(x) + "_" + F2(z), LightType.Point, V3(x, CanopyY - 0.3f, z), Quaternion.identity, cool, Cfg.CanopyLightIntensity * 0.8f, Cfg.CanopyLightRange - 1f, LightmapBakeType.Baked);
-                    canopy++;
-                }
+                canopy += CanopyLights(root, "Canopy", k, x, (HL.IslandZ.x + st.z0) * 0.5f, (st.z1 + HL.IslandZ.y) * 0.5f);
             }
             mixed.Add(MakeLight(root, "Mixed_Island_EscFoot", LightType.Point, V3(mixEsc, CanopyY - 0.5f, mid), Quaternion.identity, cool, Cfg.MixedIntensity, Cfg.MixedRange, LightmapBakeType.Mixed));
             mixed.Add(MakeLight(root, "Mixed_Island_StairBFoot", LightType.Point, V3(mixB, CanopyY - 0.5f, mid), Quaternion.identity, cool, Cfg.MixedIntensity, Cfg.MixedRange, LightmapBakeType.Mixed));
 
             // ---- 2F: a Baked area light under every ceiling panel that burns; Mixed spots over the gates (both sides); machines, booth
             var panels = HConcoursePanels(); int area = PanelLights(root, panels, Cfg.HConcourseAreaIntensity);
+            { var a = HPaid; HallBounce(root, "Paid", a.x0, a.x1, a.z0, a.z1); a = HPassage; HallBounce(root, "Passage", a.x0, a.x1, a.z0, a.z1); a = HEastWing; HallBounce(root, "EastWing", a.x0, a.x1, a.z0, a.z1); a = HSouthDeck; HallBounce(root, "SouthDeck", a.x0, a.x1, a.z0, a.z1); }
             mixed.Add(GateSpot(root, "Mixed_Gate_Free", V3(HL.GateX1 + 1.8f, CeilY, HL.DepartureBoardFree.z), panels));
             mixed.Add(GateSpot(root, "Mixed_Gate_Paid", V3(HL.GateLineX - 1.8f, CeilY, HL.DepartureBoardPaid.z), panels));
             MachineSpot(root, "Machines", HL.TicketMachine0 + V3(HL.TicketMachinePitch * 0.5f, 0f, -0.75f)); MachineSpot(root, "FareAdjust", HL.FareAdjust + V3(-0.75f, 0f, 0f));
@@ -246,6 +242,7 @@ namespace Game.EditorTools
                 rp.size = a.s; rp.center = Vector3.zero; rp.boxProjection = a.box;
                 rp.intensity = Cfg.ReflectionIntensity; rp.importance = a.n == "Line" ? 0 : 1; rp.blendDistance = 1f; rp.hdr = true;
             }
+            AnchorFloors(root, "Hi_Floor_Paid", "Paid", "Hi_Floor_Passage", "Passage", "Hi_Floor_EastWing", "EastWing", "Hi_Floor_SouthDeck", "SouthDeck");
             Log("probes: " + pts.Count + " light probes (island, 2F, stairs, plazas, along the tracks), " + areas.Length + " baked reflection probes");
         }
     }

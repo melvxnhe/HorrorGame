@@ -261,9 +261,7 @@ namespace Game.EditorTools
             for (int c = 0; c < cab.Length; c++)
             {
                 float z0 = cab[c].x, z1 = cab[c].y, zm = (z0 + z1) * 0.5f;
-                mb.BoxMM(V3(gx0, DeckY, z0), V3(gx1, DeckY + H - 0.15f, z1), "GateBody", FNoBottom);
-                mb.BoxMM(V3(gx0 - 0.01f, DeckY + H - 0.15f, z0 - 0.005f), V3(gx1 + 0.01f, DeckY + H, z1 + 0.005f), "GateTop", FNoBottom);
-                mb.BoxMM(V3(gx0 + 0.05f, DeckY + 0.60f, z0 - 0.003f), V3(gx1 - 0.05f, DeckY + 0.66f, z1 + 0.003f), "GatePink", FZN | FZP);
+                GateCabinet(mb, gx0, gx1, z0, z1, H);
                 float pw = Mathf.Min(0.15f, z1 - z0 - 0.04f);
                 if (c > 0) mb.BoxMM(V3(gx1 - 0.38f, DeckY + H, zm - pw * 0.5f), V3(gx1 - 0.22f, DeckY + H + 0.012f, zm + pw * 0.5f), "GateReader", FNoBottom);            // ReaderIn pad of lane c-1 (+z cabinet)
                 if (c < cab.Length - 1) mb.BoxMM(V3(gx0 + 0.22f, DeckY + H, zm - pw * 0.5f), V3(gx0 + 0.38f, DeckY + H + 0.012f, zm + pw * 0.5f), "GateReader", FNoBottom); // ReaderOut pad of lane c (-z cabinet)
@@ -426,7 +424,7 @@ namespace Game.EditorTools
                 float xt = HL.EscStairTopX, xb = HL.EscStairBottomX, run = HEscRun, dirX = Mathf.Sign(xb - xt);
                 var dir = V3(dirX, 0f, 0f);
                 float sz0 = HL.EscStairZ.x, sz1 = HL.EscStairZ.y, szc = (sz0 + sz1) * 0.5f;
-                StairSet(mb, sc, "Hi_Stair_Esc", V3(xt, DeckY, szc), dir, sz1 - sz0, run, drop, 1.6f, 0.16f, "FloorTile");
+                StairSet(mb, sc, "Hi_Stair_Esc", V3(xt, DeckY, szc), dir, sz1 - sz0, run, drop, 1.6f, 0.16f, "FloorTile"); StairDado(mb, V3(xt, DeckY, szc), dir, sz1 - sz0, run, drop, 1.6f, dirX > 0f, dirX < 0f);        // the wall at sz1
                 // escalator (visual; blocked by a collider): flat plates at both ends, inclined truss, glass balustrades, black handrails
                 float ez0 = HL.EscalatorZ.x, ez1 = HL.EscalatorZ.y, ezc = (ez0 + ez1) * 0.5f;
                 float xTopPlate = xt + dirX * 1.0f, xBotPlate = xb - dirX * 1.0f;
@@ -446,7 +444,7 @@ namespace Game.EditorTools
                     mb.Beam(gm1 + Vector3.up * 0.95f, gb + Vector3.up * 0.95f, 0.05f, 0.08f, "HandrailBlack");
                 }
                 // divider between escalator and stairs (low wall along the slope)
-                mb.Beam(V3(xt, DeckY + 0.45f, (ez1 + sz0) * 0.5f), V3(xb, PTop + 0.45f, (ez1 + sz0) * 0.5f), sz0 - ez1, 0.9f, "WallInner");
+                mb.Beam(V3(xt, DeckY + 0.45f, (ez1 + sz0) * 0.5f), V3(xb, PTop + 0.45f, (ez1 + sz0) * 0.5f), sz0 - ez1, 0.9f, "WallWhite");
                 ColMM(sc, "Escalator_Block", V3(Mathf.Min(xt, xb), PTop, ez0), V3(Mathf.Max(xt, xb), CeilY, sz0));
                 // enclosure: side walls from the platform up to the roof line (CeilY at the top .. CanopyY at the foot), roof, closed high end
                 float x0 = Mathf.Min(xt, xb);
@@ -480,7 +478,7 @@ namespace Game.EditorTools
                 var mb = new MB("Hi_Stair_B");
                 float xt = HL.StairBTopX, xb = HL.StairBBottomX, run = HStairBRun, dirX = HStairBDir;
                 float z0 = HL.StairBZ.x, z1 = HL.StairBZ.y, zc = (z0 + z1) * 0.5f, w = z1 - z0 - 2f * wt;
-                StairSet(mb, sc, "Hi_Stair_B", V3(xt, DeckY, zc), V3(dirX, 0f, 0f), w, run, drop, 1.6f, 0.16f, "FloorTile", false);
+                StairSet(mb, sc, "Hi_Stair_B", V3(xt, DeckY, zc), V3(dirX, 0f, 0f), w, run, drop, 1.6f, 0.16f, "FloorTile", false); StairDado(mb, V3(xt, DeckY, zc), V3(dirX, 0f, 0f), w, run, drop, 1.6f);
                 float x0 = Mathf.Min(xt, xb), x1 = Mathf.Max(xt, xb);
                 foreach (var ws in new[] { new Vector2(z0, z0 + wt), new Vector2(z1 - wt, z1) })
                 {
@@ -525,7 +523,7 @@ namespace Game.EditorTools
             float dirZ = Mathf.Sign(zb - zt), run = Mathf.Abs(zb - zt), Y = RailLayout.PlazaY, dropS = DeckY - Y, g = Cfg.GroundY;
             var dir = V3(0f, 0f, dirZ);
             float xc = (s0 + s1) * 0.5f;
-            StairSet(mb, sc, name, V3(xc, DeckY, zt), dir, s1 - s0, run, dropS, 1.8f, 0.17f, "FloorTile");
+            StairSet(mb, sc, name, V3(xc, DeckY, zt), dir, s1 - s0, run, dropS, 1.8f, 0.17f, "FloorTile"); StairDado(mb, V3(xc, DeckY, zt), dir, s1 - s0, run, dropS, 1.8f, dirZ > 0f, dirZ < 0f);        // the wall at s0
             // escalator: plates, truss, glass balustrades, handrails; a divider wall between it and the stairs
             float ex0 = s1 + 0.2f, ex1 = e1 - 0.05f, exc = (ex0 + ex1) * 0.5f;
             float zTopPlate = zt + dirZ * 1.0f, zBotPlate = zb - dirZ * 1.0f;
@@ -541,7 +539,7 @@ namespace Game.EditorTools
                 eg.QuadN(ga, ga + Vector3.up * 0.9f, gb + Vector3.up * 0.9f, gb, Vector3.left, "Glass");
                 mb.Beam(ga + Vector3.up * 0.95f, gb + Vector3.up * 0.95f, 0.08f, 0.05f, "HandrailBlack");
             }
-            mb.Beam(V3((s1 + ex0) * 0.5f, DeckY + 0.45f, zt), V3((s1 + ex0) * 0.5f, Y + 0.45f, zb), ex0 - s1, 0.9f, "WallInner");
+            mb.Beam(V3((s1 + ex0) * 0.5f, DeckY + 0.45f, zt), V3((s1 + ex0) * 0.5f, Y + 0.45f, zb), ex0 - s1, 0.9f, "WallWhite");
             ColMM(sc, name + "_EscalatorBlock", V3(s1, Y, Mathf.Min(zt, zb)), V3(e1 + 0.2f, CeilY, Mathf.Max(zt, zb)));
             // side walls (prisms in the (along, y) plane from the street to the roof line), gold trim, roof
             float lowTop = Y + 3.4f, za = Mathf.Min(zt, zb), zz = Mathf.Max(zt, zb);

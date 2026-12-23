@@ -79,6 +79,24 @@ namespace Game.EditorTools
                 QuadUV(p0, p1, p2, p3, Proj(p0, nrm), Proj(p1, nrm), Proj(p2, nrm), Proj(p3, nrm), mat);
             }
 
+            /// <summary>Quad facing `want` with explicit UVs (metres, or 0..1 for a picture).</summary>
+            public void QuadW(Vector3 p0, Vector3 p1, Vector3 p2, Vector3 p3, Vector2 u0, Vector2 u1, Vector2 u2, Vector2 u3, Vector3 want, string mat)
+            {
+                if (Vector3.Dot(Vector3.Cross(p1 - p0, p2 - p0), want) < 0f) { var t = p1; p1 = p3; p3 = t; var q = u1; u1 = u3; u3 = q; }
+                QuadUV(p0, p1, p2, p3, u0, u1, u2, u3, mat);
+            }
+
+            /// <summary>Quad (or triangle: p3 = p2) with a normal of its own at every corner: rounded edges and shells. World-projected UVs.</summary>
+            public void QuadS(Vector3 p0, Vector3 p1, Vector3 p2, Vector3 p3, Vector3 n0, Vector3 n1, Vector3 n2, Vector3 n3, string mat)
+            {
+                var want = n0 + n1 + n2 + n3; var cr = Vector3.Cross(p1 - p0, p2 - p0); if (cr.sqrMagnitude < 1e-14f) cr = Vector3.Cross(p2 - p0, p3 - p0); if (cr.sqrMagnitude < 1e-14f) return;
+                if (Vector3.Dot(cr, want) < 0f) { var t = p1; p1 = p3; p3 = t; t = n1; n1 = n3; n3 = t; cr = -cr; }
+                var f = cr.normalized; int b = v.Count; v.Add(p0); v.Add(p1); v.Add(p2); v.Add(p3); n.Add(n0.normalized); n.Add(n1.normalized); n.Add(n2.normalized); n.Add(n3.normalized);
+                uv.Add(Proj(p0, f)); uv.Add(Proj(p1, f)); uv.Add(Proj(p2, f)); uv.Add(Proj(p3, f)); var l = Tris(mat);
+                if ((p1 - p2).sqrMagnitude > 1e-12f && (p0 - p1).sqrMagnitude > 1e-12f) { l.Add(b); l.Add(b + 1); l.Add(b + 2); }
+                if ((p2 - p3).sqrMagnitude > 1e-12f && (p3 - p0).sqrMagnitude > 1e-12f) { l.Add(b); l.Add(b + 2); l.Add(b + 3); }
+            }
+
             public void TriN(Vector3 a, Vector3 b, Vector3 c, Vector3 want, string mat)
             {
                 var cr = Vector3.Cross(b - a, c - a);
@@ -342,10 +360,11 @@ namespace Game.EditorTools
         {
             public Color color = Color.white; public float smooth = 0.2f, metal = 0f;
             public string tex; public float tile = 1f;                              // procedural texture key, metres per texture repeat
-            public Texture2D texAsset;                                              // explicit texture (signs); UVs 0..1 then
+            public Texture2D texAsset, normalAsset;                                              // explicit texture (signs); UVs 0..1 then
             public bool emissive; public Color emission = Color.black; public bool bakedEmissive;
             public float alpha = 1f; public bool cutout;
             public string art, normal, gloss; public float bump = 0.3f;             // pictures of Station/Art (station_art.py): colour, relief, smoothness in the alpha (x smooth)
+            public bool glossAlpha;                                                  // the alpha of the colour picture is its smoothness (x smooth)
             public Texture2D glow; public Vector2 offset;                            // emission picture of its own; texture offset in repeats
 
             public MatSpec Art(string colour, float metres, string normalMap = null, string glossMap = null, float strength = 0.3f, float floorY = 0f)
@@ -369,24 +388,24 @@ namespace Game.EditorTools
         {
             var cool = Iwatsuki.EditorTools.IwWorldConfig.CoolLamp; var warm = Iwatsuki.EditorTools.IwWorldConfig.WarmLamp;
             var t = new Dictionary<string, MatSpec>();
-            // track bed
-            t["Ballast"] = S(0.40f, 0.38f, 0.35f, 0.05f, 0f, "Ballast", 1.2f);
-            t["Formation"] = S(0.30f, 0.28f, 0.26f, 0.05f, 0f, "Ballast", 2.5f);
-            t["Sleeper"] = S(0.58f, 0.57f, 0.54f, 0.1f, 0f, "Concrete", 1.5f);
-            t["Rail"] = S(0.30f, 0.26f, 0.23f, 0.3f, 0.2f);
-            t["RailHead"] = S(0.58f, 0.58f, 0.58f, 0.7f, 0.35f);
+            // track bed: stones, sleepers and fastenings are one picture (UVs of their own: StationBuilder.Detail.cs TrackBed)
+            t["Track"] = S(1f, 1f, 1f, 0.12f).Art("T_Track_Color", 1f, "T_Track_Normal", null, 1f);
+            t["Rail"] = S(0.27f, 0.185f, 0.135f, 0.25f, 0.1f);
+            t["RailHead"] = S(0.66f, 0.67f, 0.68f, 0.82f, 0.35f);
             // metals (IN-3): a baked lamp gives no highlight and metallic takes the diffuse part away, so steel went black. Metallic stays at 0.35
             // and below; the light and dark of steel is in the picture (T_Steel: broad steps from top to bottom, brushing)
             t["Steel"] = S(0.32f, 0.33f, 0.34f, 0.35f, 0.15f);
+            t["Trough"] = S(0.46f, 0.455f, 0.44f, 0.2f);
             t["Wire"] = S(0.20f, 0.17f, 0.14f, 0.3f, 0.6f);
             // platforms
             t["PlatformTop"] = S(0.62f, 0.62f, 0.60f, 0.9f).Art("T_Platform_Color", 5f, "T_Platform_Normal", "T_Platform_Gloss", 0.4f);
-            t["PlatformFace"] = S(0.36f, 0.36f, 0.35f, 0.08f, 0f, "Concrete", 2.5f);
+            t["PlatformFace"] = S(1f, 1f, 1f, 0.08f).Art("T_PlatFace_Color", 1f);          // UVs of its own: PlatformSide
+            t["Edge"] = S(0.92f, 0.92f, 0.92f, 0.32f).Art("T_Edge_Color", 1f, "T_Edge_Normal", null, 1f);     // UVs of its own: EdgeStrips
             t["EdgeWhite"] = S(0.86f, 0.86f, 0.83f, 0.25f);
             t["Tactile"] = S(0.88f, 0.70f, 0.10f, 0.25f, 0f, "Tactile", 0.3f);
             t["TactileLine"] = S(0.88f, 0.70f, 0.10f, 0.25f, 0f, "Tactile", 0.3f);        // guide strips (explicit UVs: v along the walking direction)
             t["SteelWhite"] = S(0.84f, 0.85f, 0.84f, 0.3f, 0.2f);
-            t["CanopyUnder"] = S(0.78f, 0.79f, 0.79f, 0.2f, 0.1f);
+            t["CanopyUnder"] = S(0.92f, 0.93f, 0.93f, 0.3f).Art("T_Canopy_Color", 2.4f, "T_Canopy_Normal", null, 1f);
             t["ColumnBlue"] = S(0.10f, 0.22f, 0.52f, 0.35f, 0.1f);
             t["ColumnGreen"] = S(0.12f, 0.46f, 0.24f, 0.35f, 0.1f);
             t["Stainless"] = S(0.68f, 0.69f, 0.70f, 0.55f, 0.3f).Art("T_Steel_Color", 1.05f, floorY: RailLayout.ConcourseY);
@@ -398,11 +417,12 @@ namespace Game.EditorTools
             t["SignMissing"] = S(0.50f, 0.50f, 0.50f, 0.2f);
             // deck
             t["WallWhite"] = S(0.86f, 0.85f, 0.82f, 0.15f).Art("T_Render_Color", 4f, "T_Render_Normal");
-            t["WallInner"] = S(0.90f, 0.89f, 0.86f, 0.45f).Art("T_HallWall_Color", 3.2f, "T_HallWall_Normal", floorY: RailLayout.ConcourseY);
+            t["WallInner"] = S(0.94f, 0.94f, 0.93f, 0.85f).Art("T_HallWall_Color", 3.2f, "T_HallWall_Normal", null, 0.8f, RailLayout.ConcourseY); t["WallInner"].glossAlpha = true;
+            t["GateGlass"] = S(0.045f, 0.05f, 0.06f, 0.88f, 0.05f);                 // the black top of a gate
             t["WallBand"] = S(0.10f, 0.10f, 0.11f, 0.2f);
-            t["Skirting"] = S(0.42f, 0.42f, 0.43f, 0.3f);
+            t["Skirting"] = S(0.27f, 0.27f, 0.285f, 0.35f);
             t["FloorTile"] = S(0.74f, 0.74f, 0.72f, 1.0f).Art("T_HallFloor_Color", 2.4f, "T_HallFloor_Normal", "T_HallFloor_Gloss", 0.6f);
-            t["Ceiling"] = S(0.86f, 0.86f, 0.85f, 0.1f, 0f, "Ceiling", 1.2f);
+            t["Ceiling"] = S(0.94f, 0.94f, 0.93f, 0.1f).Art("T_HallCeil_Color", 1.2f);
             t["RoofTile"] = S(0.18f, 0.19f, 0.21f, 0.25f, 0.1f, "RoofTile", 2f);
             t["DeckUnder"] = S(0.62f, 0.62f, 0.60f, 0.1f, 0f, "Concrete", 4f);
             t["Glass"] = new MatSpec { color = new Color(0.55f, 0.62f, 0.66f), smooth = 0.92f, alpha = 0.28f };
@@ -424,6 +444,7 @@ namespace Game.EditorTools
             // emissive (lights exist next to them: not baked, no double light in the bake). The gain (x1.3) turns 0.8 and more into white; the
             // bloom starts at 0.5 (threshold 1.0, soft knee 0.5), so the large ceiling panels stay just above 1 and only the small lamp heads glow
             t["LedPanel"] = E(0.95f, 0.97f, 1.0f, cool * 1.1f, false);
+            t["GateLine"] = E(0.5f, 0.75f, 0.95f, new Color(0.20f, 0.62f, 0.95f), false);     // thin light line along the gates
             t["LampHead"] = E(0.95f, 0.97f, 1.0f, cool * 1.4f, false);
             t["FrameSteel"] = S(0.46f, 0.47f, 0.49f, 0.5f, 0.15f); t["BinSteel"] = S(0.60f, 0.61f, 0.63f, 0.45f, 0.1f).Art("T_Steel_Color", 0.95f);
             t["KioskWall"] = S(0.16f, 0.36f, 0.30f, 0.35f); t["WinFrame"] = S(0.44f, 0.45f, 0.47f, 0.5f, 0.15f);
@@ -434,9 +455,9 @@ namespace Game.EditorTools
             t["WindowLit"] = E(0.9f, 0.8f, 0.6f, warm * 0.9f, false);
             t["WindowCool"] = E(0.85f, 0.9f, 0.95f, cool * 0.6f, false);
             // plaza
-            t["Paving"] = S(0.60f, 0.58f, 0.54f, 0.15f, 0f, "Paving", 1.6f);
+            t["Paving"] = new MatSpec { color = new Color(1.05f, 1.03f, 1.0f), smooth = 0.24f, texAsset = TownTex("Streets_PlazaStone", "Color"), normalAsset = TownTex("Streets_PlazaStone", "Normal"), tile = 7.2f };      // ground of the town, shared: no memory of its own
             t["Kerb"] = S(0.66f, 0.66f, 0.64f, 0.15f, 0f, "Concrete", 1.5f);
-            t["Asphalt"] = S(0.22f, 0.22f, 0.23f, 0.2f, 0f, "Asphalt", 4f);
+            t["Asphalt"] = new MatSpec { smooth = 0.16f, texAsset = TownTex("Streets_Asphalt2", "Color"), normalAsset = TownTex("Streets_Asphalt2", "Normal"), tile = 8f };
             t["RoadLine"] = S(0.85f, 0.85f, 0.82f, 0.2f);
             t["Ground"] = S(0.24f, 0.24f, 0.19f, 0.05f, 0f, "Ground", 6f);
             t["Soil"] = S(0.22f, 0.17f, 0.12f, 0.05f, 0f, "Ground", 2f);
@@ -479,8 +500,10 @@ namespace Game.EditorTools
             m.SetTexture("_MainTex", tex);
             float tiling = 1f / Mathf.Max(0.01f, s.tile);                          // world UVs are metres; sign quads use 0..1 with tile 1
             m.SetTextureScale("_MainTex", new Vector2(tiling, tiling)); m.SetTextureOffset("_MainTex", s.offset);
+            if (s.normalAsset != null) { m.SetTexture("_BumpMap", s.normalAsset); m.SetFloat("_BumpScale", 1f); m.EnableKeyword("_NORMALMAP"); }
             if (s.normal != null) { m.SetTexture("_BumpMap", ArtTex(s.normal)); m.SetFloat("_BumpScale", s.bump); m.EnableKeyword("_NORMALMAP"); }
             if (s.gloss != null) { m.SetTexture("_MetallicGlossMap", ArtTex(s.gloss)); m.SetFloat("_GlossMapScale", s.smooth); m.EnableKeyword("_METALLICGLOSSMAP"); }
+            if (s.glossAlpha) { m.SetFloat("_SmoothnessTextureChannel", 1f); m.SetFloat("_GlossMapScale", s.smooth); m.EnableKeyword("_SMOOTHNESS_TEXTURE_ALBEDO_CHANNEL_A"); }
             if (s.cutout)
             {
                 m.SetFloat("_Mode", 1f); m.SetOverrideTag("RenderType", "TransparentCutout");
@@ -532,7 +555,15 @@ namespace Game.EditorTools
         const int TexSize = 256;
         const string TexVersion = "v1";
 
-        static Texture2D ProcTex(string key)
+/// <summary>A texture of the town (Assets/Iwatsuki/Art/Textures/&lt;set&gt;/&lt;set&gt;_&lt;kind&gt;.png).</summary>
+        static Texture2D TownTex(string set, string kind)
+        {
+            string path = "Assets/Iwatsuki/Art/Textures/" + set + "/" + set + "_" + kind + ".png"; var t = AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+            if (t == null) Warn("no texture " + path);
+            return t;
+        }
+
+                static Texture2D ProcTex(string key)
         {
             Texture2D t;
             if (s_tex.TryGetValue(key, out t)) return t;

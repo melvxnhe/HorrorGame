@@ -38,7 +38,7 @@ namespace Game.EditorTools
             {
                 float tx = r.Range(x0 + 1.5f, x1 - 1.5f), tz = r.Range(z0 + 1.5f, z1 - 1.5f), th = r.Range(3.5f, 5f);
                 props.Cyl(V3(tx, Y + 0.27f, tz), 0.12f, th * 0.55f, 6, "Soil", false);
-                props.Box(V3(tx, Y + 0.27f + th * 0.7f, tz), V3(2.4f, th * 0.55f, 2.4f), Yaw(r.Range(0f, 45f)), "Shrub", FAll);
+                { float yw = r.Range(0f, 45f); for (int b = 0; b < 3; b++) { var o = Yaw(yw + b * 120f) * V3(b == 0 ? 0f : 0.55f, 0f, 0f); Bush(props, V3(tx + o.x, Y + 0.27f + th * (b == 0 ? 0.52f : 0.36f), tz + o.z), V3(1.9f, th * 0.42f, 1.8f), yw + b * 40f, seed * 17 + i * 3 + b, true); } }
             }
             ColMM(pc, name, V3(x0, ay, z0), V3(x1, Y + 0.9f, z1));
         }
@@ -263,7 +263,7 @@ namespace Game.EditorTools
                 props.BoxMM(V3(sp.x, Y + 1.05f, R.z0 - 0.03f), V3(sp.y, Y + 1.1f, R.z0 + 0.03f), "FenceGrey");
                 props.BoxMM(V3(sp.x, Y + 0.5f, R.z0 - 0.02f), V3(sp.y, Y + 0.54f, R.z0 + 0.02f), "FenceGrey");
             }
-            props.BoxMM(V3(R.x1 + 0.1f, Y - 0.2f, R.z0 + 0.5f), V3(R.x1 + 0.9f, Y + 0.9f, R.z1 - 0.5f), "Shrub", FNoBottom);
+            Hedge(props, V3(R.x1 + 0.1f, Y - 0.2f, R.z0 + 0.5f), V3(R.x1 + 0.9f, Y + 0.9f, R.z1 - 0.5f));
 
             // ---- invisible boundary (no exits: the plaza ends here)
             ColMM(pc, "Bound_W", V3(R.x0 - 0.3f, Y - 0.2f, R.z0 - 0.3f), V3(R.x0, Y + 4f, R.z1 + 0.3f));
@@ -358,8 +358,8 @@ namespace Game.EditorTools
                 ColMM(pc, "Bench", V3(bx - 0.9f, Y, bz - 0.25f), V3(bx + 0.9f, Y + 0.46f, bz + 0.25f));
             }
             // low hedge along the west and south edges, railing along the line fence side
-            props.BoxMM(V3(R.x0 - 0.9f, Y - 0.2f, R.z0 + 0.5f), V3(R.x0 - 0.1f, Y + 0.9f, R.z1 - 0.5f), "Shrub", FNoBottom);
-            props.BoxMM(V3(R.x0 + 0.5f, Y - 0.2f, R.z0 - 0.9f), V3(R.x1 - 0.5f, Y + 0.9f, R.z0 - 0.1f), "Shrub", FNoBottom);
+            Hedge(props, V3(R.x0 - 0.9f, Y - 0.2f, R.z0 + 0.5f), V3(R.x0 - 0.1f, Y + 0.9f, R.z1 - 0.5f));
+            Hedge(props, V3(R.x0 + 0.5f, Y - 0.2f, R.z0 - 0.9f), V3(R.x1 - 0.5f, Y + 0.9f, R.z0 - 0.1f));
 
             // ---- invisible boundary (no exits)
             ColMM(pc, "Bound_W", V3(R.x0 - 0.3f, Y - 0.2f, R.z0 - 0.3f), V3(R.x0, Y + 4f, R.z1 + 0.3f));

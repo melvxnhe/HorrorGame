@@ -26,8 +26,8 @@ namespace Game.EditorTools
         public const float MastZR = -2.45f, MastZL = 6.0f, MastSpacing = 50f;   // catenary masts every 50 m (BUILD_PROMPT R5)
         // the light of a commuter car (IN-7): 0.2 (CLAUDE.md, the report's room) is 3 % in linear light and left walls and seats at 20-40 of 255;
         // 0.5 = 22 %. At night x StationBuilder.Cfg.NightLight against the stronger gain, as in the stations
-        public static readonly Color CarLamp = new Color(0.92f, 1.0f, 0.93f);      // the slightly green white of a commuter car
-        public const float AreaIntensity = 0.75f;
+        public static readonly Color CarLamp = new Color(0.94f, 1.0f, 0.94f);      // the slightly green white of a commuter car
+        public const float AreaIntensity = 0.95f;
         public static readonly Vector2 AreaSize = new Vector2(1.72f, 0.75f);  // CLAUDE.md: 1.2 x 0.75-1.72 m; one under each LED strip (IN-7), so the walls get theirs
         public const float AreaRowZ = 0.62f;
         public const int AreaCount = 8;                          // per row
@@ -317,6 +317,15 @@ namespace Game.EditorTools
                         if (m.tile == i) st.marker = Child(go.transform, "Marker_" + m.name, new Vector3(side * (m.u - 0.5f) * t, 0f, side * dist)).transform;
             }
             Log(log, "tiles " + root.name + ": " + id + " at |z| " + dist + " m, " + n + " x " + t + " m" + (st.marker != null ? ", " + st.marker.name : "") + (st.blinkRenderer != null ? ", flashing " + st.blinkRenderer.name : ""));
+        }
+
+        /// <summary>Meshes, atlas and materials of the moving trains again, in place: the scenes that use them show the change without a build or a bake.</summary>
+        public static bool RebuildTrainAssets()
+        {
+            UnityEditor.SceneManagement.EditorSceneManager.NewScene(UnityEditor.SceneManagement.NewSceneSetup.EmptyScene, UnityEditor.SceneManagement.NewSceneMode.Single);
+            var log = new List<string>(); ResetCache(); var t = BuildTrain(null, "Tmp", 6, false, log, false); UnityEngine.Object.DestroyImmediate(t); AssetDatabase.SaveAssets();
+            foreach (var l in log) Debug.Log("FTF-BUILD " + l);
+            return !log.Exists(l => l.Contains("WARN"));
         }
 
         /// <summary>Puts the tiled layers of the current scenery.json into the two carriage scenes and saves them. Nothing here is lightmapped

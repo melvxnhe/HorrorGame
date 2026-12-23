@@ -23,7 +23,7 @@ namespace Game.EditorTools
         const float BodyLightmapScale = 0.2f;
 
         // ------------------------------------------------------------------ mesh kit
-        internal sealed class MeshKit
+        internal sealed partial class MeshKit
         {
             public readonly List<Vector3> V = new List<Vector3>();
             public readonly List<Vector3> N = new List<Vector3>();
@@ -242,17 +242,6 @@ namespace Game.EditorTools
         }
 
         // ------------------------------------------------------------------ body (outside)
-        static Cell BandCell(float y)
-        {
-            if (y > GreenLo && y < BlueLo) return Cell.BandGreen;
-            if (y > BlueLo && y < BlueHi) return Cell.BandBlue;
-            if (y > TopGreenLo && y < TopBlueLo) return Cell.BandGreen;
-            if (y > TopBlueLo && y < TopBlueHi) return Cell.BandBlue;
-            return Cell.Stainless;
-        }
-
-        static readonly float[] BandLines = { GreenLo, BlueLo, BlueHi, TopGreenLo, TopBlueLo, TopBlueHi };
-
         static List<Rect> SideHoles(CarOptions o)
         {
             var holes = new List<Rect>();
@@ -268,35 +257,17 @@ namespace Game.EditorTools
         {
             var k = new MeshKit(1);
             var holes = SideHoles(o);
-            // side skins (outer), stripes by height; cab side window as a dark patch
-            for (int s = 1; s >= -1; s -= 2)
-            {
-                float z = s * HalfW;
-                var sideHoles = new List<Rect>(holes);
-                for (int e = -1; e <= 1; e += 2)
-                    if (o.Cab(e)) sideHoles.Add(e > 0 ? Rect.MinMaxRect(CabWallX + 0.25f, WinSill + 0.1f, HalfBody - 0.2f, WinTop + 0.1f) : Rect.MinMaxRect(-HalfBody + 0.2f, WinSill + 0.1f, -CabWallX - 0.25f, WinTop + 0.1f));
-                Grid(k, -HalfBody, HalfBody, SkinBottom, SideTop, sideHoles, BandLines, (a, b) => new Vector3(a, b, z),
-                     (a, b, am, bm) => UV(BandCell(bm)), new Vector3(0, 0, s));
-                for (int e = -1; e <= 1; e += 2)
-                {
-                    if (!o.Cab(e)) continue;
-                    var r = e > 0 ? Rect.MinMaxRect(CabWallX + 0.25f, WinSill + 0.1f, HalfBody - 0.2f, WinTop + 0.1f) : Rect.MinMaxRect(-HalfBody + 0.2f, WinSill + 0.1f, -CabWallX - 0.25f, WinTop + 0.1f);
-                    float zi = s * (HalfW - 0.02f);
-                    k.Quad(new Vector3(r.xMin, r.yMin, zi), new Vector3(r.xMax, r.yMin, zi), new Vector3(r.xMax, r.yMax, zi), new Vector3(r.xMin, r.yMax, zi), UV(Cell.CabBlack), new Vector3(0, 0, s));
-                    // the 2 cm reveal around the patch
-                    Vector2 rub = UV(Cell.Rubber);
-                    k.Box(new Vector3(r.xMin, r.yMin, Mathf.Min(zi, z)), new Vector3(r.xMax, r.yMax, Mathf.Max(zi, z)), rub, rub, rub, rub, rub, rub, 1 | 2 | 4 | 8, true);
-                }
-            }
+            for (int s = 1; s >= -1; s -= 2) SideSkin(k, o, s, holes);
+            float xn = o.Cab(-1) ? -CabSkinEnd : -HalfBody, xp = o.Cab(1) ? CabSkinEnd : HalfBody, rn = o.Cab(-1) ? -CabRoofEnd : -HalfBody, rp = o.Cab(1) ? CabRoofEnd : HalfBody;      // the rounded front begins there
             // underside
-            k.Quad(new Vector3(-HalfBody, SkinBottom, -HalfW), new Vector3(HalfBody, SkinBottom, -HalfW), new Vector3(HalfBody, SkinBottom, HalfW), new Vector3(-HalfBody, SkinBottom, HalfW), UV(Cell.Underfloor), Vector3.down);
+            k.Quad(new Vector3(xn, SkinBottom, -HalfW), new Vector3(xp, SkinBottom, -HalfW), new Vector3(xp, SkinBottom, HalfW), new Vector3(xn, SkinBottom, HalfW), UV(Cell.Underfloor), Vector3.down);
             // roof: profile extruded along x
             for (int s = 1; s >= -1; s -= 2)
                 for (int i = 0; i + 1 < RoofProfile.Length; i++)
                 {
                     Vector2 p0 = RoofProfile[i], p1 = RoofProfile[i + 1];
                     Vector3 mid = new Vector3(0, (p0.y + p1.y) * 0.5f - 2.5f, s * (p0.x + p1.x) * 0.5f);
-                    k.Quad(new Vector3(-HalfBody, p0.y, s * p0.x), new Vector3(HalfBody, p0.y, s * p0.x), new Vector3(HalfBody, p1.y, s * p1.x), new Vector3(-HalfBody, p1.y, s * p1.x),
+                    k.Quad(new Vector3(rn, p0.y, s * p0.x), new Vector3(rp, p0.y, s * p0.x), new Vector3(rp, p1.y, s * p1.x), new Vector3(rn, p1.y, s * p1.x),
                            UV(i == 0 ? Cell.Stainless : Cell.RoofGrey), mid);
                 }
             // ends
@@ -304,13 +275,12 @@ namespace Game.EditorTools
             {
                 float x = e * HalfBody;
                 Vector3 want = new Vector3(e, 0, 0);
+                if (o.Cab(e)) { CabFront(k, e); continue; }
                 // roof arch cap
                 for (int s = 1; s >= -1; s -= 2)
                     for (int i = 0; i + 1 < RoofProfile.Length; i++)
                         k.Quad(new Vector3(x, SideTop, s * RoofProfile[i].x), new Vector3(x, RoofProfile[i].y, s * RoofProfile[i].x),
                                new Vector3(x, RoofProfile[i + 1].y, s * RoofProfile[i + 1].x), new Vector3(x, SideTop, s * RoofProfile[i + 1].x), UV(Cell.Stainless), want);
-                if (o.Cab(e)) CabFront(k, e);
-                else
                 {
                     var gw = new List<Rect> { Rect.MinMaxRect(-GangwayHalfW, F, GangwayHalfW, F + GangwayH) };
                     Grid(k, -HalfW, HalfW, SkinBottom, SideTop, gw, null, (a, b) => new Vector3(x, b, a), (a, b, am, bm) => UV(Cell.Stainless), want);
@@ -356,45 +326,6 @@ namespace Game.EditorTools
                 k.Cyl(new Vector3(px + 0.9f, RoofCrown + 0.34f, 0f), new Vector3(px - 0.2f, RoofCrown + 0.42f, 0f), 0.025f, 6, UV(Cell.StainlessDark));
                 k.Box(new Vector3(px - 0.28f, RoofCrown + 0.40f, -0.85f), new Vector3(px - 0.14f, RoofCrown + 0.46f, 0.85f), UV(Cell.Bogie));
             }
-            return k;
-        }
-
-        /// <summary>Cab front at end e: flat face with the black windscreen band, three dark panes, destination box, lamp lenses, skirt, coupler.</summary>
-        static void CabFront(MeshKit k, int e)
-        {
-            float x = e * HalfBody;
-            Vector3 want = new Vector3(e, 0, 0);
-            float wsLo = WinSill + 0.05f, wsHi = SideTop - 0.28f;
-            Func<float, float, float, float, Vector2> uv = (a, b, am, bm) => UV(bm > wsLo && bm < wsHi ? Cell.CabBlack : BandCell(bm));
-            Grid(k, -HalfW, HalfW, SkinBottom, SideTop, new List<Rect>(), new List<float>(BandLines) { wsLo, wsHi }, (a, b) => new Vector3(x, b, a), uv, want);
-            float xf = x + e * 0.004f;
-            // pane frames (thin dark-steel lines) on the black band: centre door pane and two side panes
-            foreach (float zc in new[] { -0.95f, -0.38f, 0.38f, 0.95f })
-                k.Quad(new Vector3(xf, wsLo + 0.08f, zc - 0.025f), new Vector3(xf, wsLo + 0.08f, zc + 0.025f), new Vector3(xf, wsHi - 0.08f, zc + 0.025f), new Vector3(xf, wsHi - 0.08f, zc - 0.025f), UV(Cell.StainlessDark), want);
-            // destination display above the centre pane
-            k.Box(new Vector3(Mathf.Min(x, xf + e * 0.02f), wsHi - 0.32f, -0.32f), new Vector3(Mathf.Max(x, xf + e * 0.02f), wsHi - 0.10f, 0.32f), UV(Cell.DestLed));
-            // lamp lenses (the Lamps quads glow on top of these)
-            foreach (float s in new[] { -1f, 1f })
-            {
-                k.Quad(new Vector3(xf, LampY0, s * HeadZ0), new Vector3(xf, LampY0, s * HeadZ1), new Vector3(xf, LampY1, s * HeadZ1), new Vector3(xf, LampY1, s * HeadZ0), UV(Cell.HeadLens), want);
-                k.Quad(new Vector3(xf, LampY0, s * TailZ0), new Vector3(xf, LampY0, s * TailZ1), new Vector3(xf, LampY1, s * TailZ1), new Vector3(xf, LampY1, s * TailZ0), UV(Cell.TailLens), want);
-            }
-            // skirt (obstacle deflector) and coupler
-            k.Box(new Vector3(Mathf.Min(x - e * 0.05f, x + e * 0.12f), 0.32f, -1.05f), new Vector3(Mathf.Max(x - e * 0.05f, x + e * 0.12f), 0.78f, 1.05f), UV(Cell.Underfloor));
-            float xc = e * RailLayout.CarLength * 0.5f;
-            k.Box(new Vector3(Mathf.Min(x, xc), 0.74f, -0.12f), new Vector3(Mathf.Max(x, xc), 0.90f, 0.12f), UV(Cell.Bogie));
-        }
-
-        const float LampY0 = 1.55f, LampY1 = 1.70f, HeadZ0 = 0.78f, HeadZ1 = 1.02f, TailZ0 = 1.08f, TailZ1 = 1.24f;
-
-        static MeshKit LampMesh(int e, bool head)
-        {
-            var k = new MeshKit(1);
-            float x = e * (HalfBody + 0.008f);
-            float z0 = head ? HeadZ0 : TailZ0, z1 = head ? HeadZ1 : TailZ1;
-            foreach (float s in new[] { -1f, 1f })
-                k.Quad(new Vector3(x, LampY0 + 0.01f, s * (z0 + 0.01f)), new Vector3(x, LampY0 + 0.01f, s * (z1 - 0.01f)), new Vector3(x, LampY1 - 0.01f, s * (z1 - 0.01f)),
-                       new Vector3(x, LampY1 - 0.01f, s * (z0 + 0.01f)), new Vector2(0.5f, 0.5f), new Vector3(e, 0, 0));
             return k;
         }
 
@@ -505,7 +436,11 @@ namespace Game.EditorTools
             for (float x = xa + 1.2f; x < xb - 1.0f; x += 2.4f)       // line-flow fan grilles in the duct
                 k.Quad(new Vector3(x - 0.45f, CeilY - 0.052f, -0.16f), new Vector3(x + 0.45f, CeilY - 0.052f, -0.16f), new Vector3(x + 0.45f, CeilY - 0.052f, 0.16f), new Vector3(x - 0.45f, CeilY - 0.052f, 0.16f), ArtUV("grille", 0, 0), ArtUV("grille", 1, 0), ArtUV("grille", 1, 1), ArtUV("grille", 0, 1), Vector3.down);
             for (int s = 1; s >= -1; s -= 2)
-                k.Box(new Vector3(xa + 0.15f, CeilY - 0.025f, s * 0.62f - 0.06f), new Vector3(xb - 0.15f, CeilY, s * 0.62f + 0.06f), UV(Cell.Led), 1 | 2 | 8 | 16 | 32);
+            {
+                k.Box(new Vector3(xa + 0.15f, CeilY - 0.03f, s * 0.62f - 0.075f), new Vector3(xb - 0.15f, CeilY, s * 0.62f + 0.075f), UV(Cell.Partition), 1 | 2 | 8 | 16 | 32);
+                int tubes = Mathf.RoundToInt((xb - xa - 0.3f) / 1.2f); float tl = (xb - xa - 0.3f) / tubes;        // one milky cover after the other in a white frame
+                for (int n = 0; n < tubes; n++) Strip(k, xa + 0.15f + n * tl, xa + 0.15f + (n + 1) * tl, new Vector3(0, CeilY - 0.032f, s * 0.62f - 0.055f), new Vector3(0, CeilY - 0.032f, s * 0.62f + 0.055f), "tube", 0f, 1f, Vector3.down);
+            }
             // hanging adverts: two sheets side by side on a clip rail, printed on both sides
             for (int h = 0; h < HangingX.Length; h++)
             {
@@ -557,6 +492,7 @@ namespace Game.EditorTools
                     for (int n = 0; n < b.seats; n++)
                     {
                         float xs = s0 + n * SeatPitch, xe = xs + SeatPitch;
+                        if (o.staticBake && !o.simple) { SeatMould(k, xs, xe, s, zf, seatTop, head, cloth); continue; }
                         Strip(k, xs, xe, new Vector3(0, seatTop - 0.12f, zf), lip, cloth, 0f, SeatLipV, new Vector3(0, 0, -s));
                         Strip(k, xs, xe, lip, fold, cloth, SeatLipV, SeatFoldV, Vector3.up);
                         Strip(k, xs, xe, fold, head, cloth, SeatFoldV, 1f, new Vector3(0, 0.15f, -s));
@@ -583,7 +519,8 @@ namespace Game.EditorTools
             foreach (var p in Partitions(o))
             {
                 float z0 = Mathf.Min(p.z * (InW - PartitionDepth), p.z * InW), z1 = Mathf.Max(p.z * (InW - PartitionDepth), p.z * InW);
-                k.Box(new Vector3(p.x - 0.02f, F + 0.02f, z0), new Vector3(p.x + 0.02f, F + PartitionH, z1), UV(Cell.Partition));
+                k.Box(new Vector3(p.x - 0.02f, F + 0.02f, z0), new Vector3(p.x + 0.02f, F + PartitionH, z1), UV(Cell.StainlessDark), 4 | 8 | 16 | 32);
+                foreach (int e in new[] { -1, 1 }) Picture(k, new Vector3(p.x + e * 0.02f, F + 0.02f + (PartitionH - 0.02f) * 0.5f, (z0 + z1) * 0.5f), new Vector3(0, 0, e), Vector3.up, z1 - z0, PartitionH - 0.02f, "partition");
                 foreach (int door in new[] { 1, 2 })                                  // the emergency call beside two doors, on the side of the way in
                 {
                     float d = p.x - RailLayout.DoorX[door]; if (Mathf.Abs(d) > 1f || d * p.z < 0f || (door == 1) != (p.z > 0)) continue;
@@ -605,7 +542,23 @@ namespace Game.EditorTools
             return k;
         }
 
-        const float FloorTile = 1.2f, SeatLipV = 60f / 485f, SeatFoldV = 260f / 485f;       // station_art.py: floor, seat
+/// <summary>One moulded seat of the ride's car: soft front edge, hollow cushion, rounded fold, back with a slight bulge; the seams between two seats stand up a little.</summary>
+        static void SeatMould(MeshKit k, float x0, float x1, int s, float zf, float top, Vector3 head, string cloth)
+        {
+            float D = RailLayout.SeatDepth - 0.10f, B = head.y - top, zb = s * head.z - (s * zf + D);      // depth of the cushion, height and lean of the back
+            // y over the cushion, distance behind the front edge, v of the picture, how much the middle gives way (down, back)
+            float[,] q = { { -0.12f, 0.014f, 0f, 0f, 0f }, { -0.045f, 0f, 0.075f, 0f, 0f }, { -0.010f, 0.014f, 0.115f, 0.002f, 0f }, { 0.004f, 0.050f, 0.165f, 0.006f, 0f }, { -0.004f, D * 0.58f, 0.375f, 0.018f, 0f }, { 0.004f, D - 0.055f, 0.490f, 0.012f, 0f },
+                           { 0.034f, D - 0.010f, 0.545f, 0.004f, 0.006f }, { B * 0.42f, D + zb * 0.42f - 0.018f, 0.735f, 0f, 0.012f }, { B - 0.035f, D + zb - 0.012f, 0.965f, 0f, 0.006f }, { B, D + zb, 1f, 0f, 0f } };
+            const int cols = 4; int rows = q.GetLength(0); var p = new Vector3[cols + 1, rows]; var uv = new Vector2[cols + 1, rows];
+            for (int i = 0; i <= cols; i++) for (int j = 0; j < rows; j++)
+                {
+                    float t = i / (float)cols, m = 1f - Mathf.Pow(Mathf.Abs(2f * t - 1f), 4f);                    // 0 at the seams, 1 across the seat
+                    p[i, j] = new Vector3(Mathf.Lerp(x0, x1, i == 1 ? 0.12f : i == cols - 1 ? 0.88f : t), top + q[j, 0] - q[j, 3] * m, zf + s * (q[j, 1] + q[j, 4] * m)); uv[i, j] = ArtUV(cloth, i == 1 ? 0.12f : i == cols - 1 ? 0.88f : t, q[j, 2]);
+                }
+            k.Patch(p, uv, new Vector3(0, 1f, -s));
+        }
+
+                const float FloorTile = 1.2f, SeatLipV = 60f / 485f, SeatFoldV = 260f / 485f;       // station_art.py: floor, seat
         static readonly string[] WallAds = { "wall_garden", "wall_dentist", "wall_rent", "wall_dining", "wall_school", "wall_bath", "wall_dentist" };
         static readonly string[] HangingAds = { "ad_noodles", "ad_english", "ad_hike", "ad_books" };
         static readonly float[] HangingX = { -5.3f, -1.75f, 1.75f, 5.3f };
@@ -643,15 +596,17 @@ namespace Game.EditorTools
             var k = new MeshKit(2);
             float hw = LeafW * 0.5f, hh = LeafH * 0.5f, ht = LeafT * 0.5f;
             float w0 = LeafWinLo - hh, w1 = LeafWinHi - hh;          // window in leaf-local y (leaf centre = floor + LeafH / 2)
-            Vector2 inner = UV(Cell.DoorInner), edge = UV(Cell.Rubber), frame = UV(Cell.StainlessDark);
-            // lower part split at the stripe heights (outer face only carries the stripes)
-            float[] ys = { -hh, GreenLo - F - hh, BlueLo - F - hh, BlueHi - F - hh, w0 };
-            Cell[] cs = { Cell.Stainless, Cell.BandGreen, Cell.BandBlue, Cell.Stainless };
-            for (int i = 0; i < cs.Length; i++)
-                k.Box(new Vector3(-hw, ys[i], -ht), new Vector3(hw, ys[i + 1], ht), edge, edge, frame, frame, UV(cs[i]), inner, 1 | 2 | 16 | (i == 0 ? 8 : 0) | (i == cs.Length - 1 ? 4 : 0));
-            k.Box(new Vector3(-hw, w1, -ht), new Vector3(hw, hh, ht), edge, edge, frame, frame, UV(Cell.Stainless), inner, 63 & ~32);
-            k.Box(new Vector3(-hw, w0, -ht), new Vector3(-LeafWinHalfW, w1, ht), edge, frame, frame, frame, UV(Cell.Stainless), inner, 1 | 2 | 16);
-            k.Box(new Vector3(LeafWinHalfW, w0, -ht), new Vector3(hw, w1, ht), frame, edge, frame, frame, UV(Cell.Stainless), inner, 1 | 2 | 16);
+            Vector2 edge = UV(Cell.Rubber), frame = UV(Cell.StainlessDark);
+            // edges, reveal of the window, outside the steel and the stripes of the car in one piece (picture "side", beside the door's middle)
+            k.Box(new Vector3(-hw, -hh, -ht), new Vector3(hw, hh, ht), edge, edge, frame, frame, frame, frame, 1 | 2 | 4 | 8);
+            k.Box(new Vector3(-LeafWinHalfW, w0, -ht), new Vector3(LeafWinHalfW, w1, ht), edge, edge, edge, edge, edge, edge, 1 | 2 | 4 | 8, true);
+            Grid(k, -hw, hw, -hh, hh, new List<Rect> { Rect.MinMaxRect(-LeafWinHalfW, w0, LeafWinHalfW, w1) }, null, (a, b) => new Vector3(a, b, ht), (a, b, am, bm) => SideUV(0.02f + (a + hw) / LeafW * 0.60f, b + hh + F), Vector3.forward);
+            float o1 = LeafWinHalfW + 0.022f, zr = ht + 0.0015f;
+            foreach (int e in new[] { -1, 1 })
+            {
+                k.Quad(new Vector3(e * LeafWinHalfW, w0 - 0.022f, zr), new Vector3(e * o1, w0 - 0.022f, zr), new Vector3(e * o1, w1 + 0.022f, zr), new Vector3(e * LeafWinHalfW, w1 + 0.022f, zr), edge, Vector3.forward);
+                float y0 = e < 0 ? w0 : w1; k.Quad(new Vector3(-LeafWinHalfW, y0, zr), new Vector3(LeafWinHalfW, y0, zr), new Vector3(LeafWinHalfW, y0 + e * 0.022f, zr), new Vector3(-LeafWinHalfW, y0 + e * 0.022f, zr), edge, Vector3.forward);
+            }
             // inside: brushed steel in one piece round the window, a yellow line at the edges that meet, the warning under the window
             Grid(k, -hw, hw, -hh, hh, new List<Rect> { Rect.MinMaxRect(-LeafWinHalfW, w0, LeafWinHalfW, w1) }, null, (a, b) => new Vector3(a, b, -ht), (a, b, am, bm) => ArtUV("leaf", (hw - a) / LeafW, (b + hh) / LeafH), Vector3.back);
             foreach (int e in new[] { -1, 1 })

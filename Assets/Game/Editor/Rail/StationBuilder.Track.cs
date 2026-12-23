@@ -16,36 +16,22 @@ namespace Game.EditorTools
             var parent = Node(geo, "Track").transform;
             float x0All = RailLayout.LineX0, x1All = RailLayout.LineX1;
             int chunks = Mathf.CeilToInt((x1All - x0All) / Cfg.TrackChunk - 1e-4f);
-            float railOff = Cfg.Gauge * 0.5f + 0.0325f;                       // rail centre from the track centre
-            var ballast = new List<Vector2> { new Vector2(-1.95f, Cfg.FormationY), new Vector2(-1.40f, -0.22f), new Vector2(1.40f, -0.22f), new Vector2(1.95f, Cfg.FormationY) };
             int sleepers = 0, portals = 0;
             for (int c = 0; c < chunks; c++)
             {
                 float x0 = x0All + c * Cfg.TrackChunk, x1 = Mathf.Min(x0 + Cfg.TrackChunk, x1All);
                 var mb = new MB("Track_" + c.ToString("00"));
-                // formation strip between the corridor edges, with its retaining faces up to the outside ground
-                mb.BoxMM(V3(x0, Cfg.FormationY - 0.1f, Cfg.CorridorZ0), V3(x1, Cfg.FormationY, RailLayout.NorthFenceZ), "Formation", FYP);
-                mb.BoxMM(V3(x0, Cfg.FormationY, Cfg.CorridorZ0 - 0.3f), V3(x1, Cfg.GroundY, Cfg.CorridorZ0), "PlatformFace", FZP | FYP);
-                mb.BoxMM(V3(x0, Cfg.FormationY, RailLayout.NorthFenceZ), V3(x1, Cfg.GroundY, RailLayout.NorthFenceZ + 0.3f), "PlatformFace", FZN | FYP);
+                // stones between and beside the tracks; what the platforms cover is left out; retaining faces up to the outside ground
+                Stones(mb, x0, x1, RailLayout.Track2Z - 2.3f, RailLayout.Track2Z - 1.95f); Stones(mb, x0, x1, RailLayout.Track3Z + 1.95f, RailLayout.NorthFenceZ);
+                foreach (var g in new[] { new Vector2(x0, Mathf.Min(x1, RailLayout.PlatformX0)), new Vector2(Mathf.Max(x0, RailLayout.PlatformX1), x1) })
+                    if (g.y > g.x) { Stones(mb, g.x, g.y, Cfg.CorridorZ0, RailLayout.Track1Z - 1.95f); Stones(mb, g.x, g.y, RailLayout.Track2Z + 1.95f, RailLayout.Track3Z - 1.95f); }
+                Stones(mb, x0, x1, Cfg.CorridorZ0, RailLayout.P1Z.x);
+                PlatformSide(mb, V3(x0, 0f, Cfg.CorridorZ0), V3(x1, 0f, Cfg.CorridorZ0), Cfg.FormationY, Cfg.GroundY, Vector3.forward); PlatformSide(mb, V3(x0, 0f, RailLayout.NorthFenceZ), V3(x1, 0f, RailLayout.NorthFenceZ), Cfg.FormationY, Cfg.GroundY, Vector3.back);
+                TrackSide(mb, x0, x1, RailLayout.NorthFenceZ - 0.75f, new[] { RailLayout.TrackZ(1), RailLayout.TrackZ(2), RailLayout.TrackZ(3) });
                 for (int t = 1; t <= 3; t++)
                 {
                     float z = RailLayout.TrackZ(t);
-                    mb.Prism(ballast, V3(0f, 0f, z), Vector3.forward, Vector3.up, Vector3.right, x0, x1, "Ballast", false);
-                    int k0 = Mathf.CeilToInt((x0 - x0All) / Cfg.SleeperPitch - 0.5f), k1 = Mathf.CeilToInt((x1 - x0All) / Cfg.SleeperPitch - 0.5f);
-                    for (int k = k0; k < k1; k++)
-                    {
-                        float x = x0All + (k + 0.5f) * Cfg.SleeperPitch;
-                        mb.BoxMM(V3(x - 0.12f, -0.32f, z - 1.0f), V3(x + 0.12f, -0.153f, z + 1.0f), "Sleeper", FNoBottom);
-                        sleepers++;
-                    }
-                    for (int s = -1; s <= 1; s += 2)
-                    {
-                        float zc = z + s * railOff;
-                        mb.BoxMM(V3(x0, -0.153f, zc - 0.065f), V3(x1, -0.123f, zc + 0.065f), "Rail", FYP | FZN | FZP);       // foot
-                        mb.BoxMM(V3(x0, -0.123f, zc - 0.008f), V3(x1, -0.040f, zc + 0.008f), "Rail", FZN | FZP);             // web
-                        mb.BoxMM(V3(x0, -0.040f, zc - 0.0325f), V3(x1, 0f, zc + 0.0325f), "Rail", FZN | FZP);               // head sides
-                        mb.BoxMM(V3(x0, -0.040f, zc - 0.0325f), V3(x1, 0f, zc + 0.0325f), "RailHead", FYP);                 // running surface
-                    }
+                    sleepers += TrackBed(mb, x0, x1, z, RailLayout.PlatformX1 + 6f);
                     // contact wire + messenger (simple: no stagger, no droppers between portals)
                     mb.BoxMM(V3(x0, Cfg.ContactWireY - 0.008f, z - 0.008f), V3(x1, Cfg.ContactWireY + 0.008f, z + 0.008f), "Wire", FAll & ~(FXN | FXP));
                     mb.BoxMM(V3(x0, Cfg.MessengerY - 0.01f, z - 0.01f), V3(x1, Cfg.MessengerY + 0.01f, z + 0.01f), "Wire", FAll & ~(FXN | FXP));
@@ -86,10 +72,7 @@ namespace Game.EditorTools
             {
                 var min = V3(X0, Cfg.FormationY, p.z.x); var max = V3(X1, PTop, p.z.y);
                 mb.BoxMM(min, max, "PlatformTop", FYP);
-                mb.BoxMM(min, max, "PlatformFace", FXN | FXP | FZN | FZP);
-                // coping lip along both long sides (2 cm proud of the face, a shadow line under the edge)
-                mb.BoxMM(V3(X0, PTop - 0.18f, p.z.x - 0.02f), V3(X1, PTop, p.z.x), "PlatformTop", FZN | FYN);
-                mb.BoxMM(V3(X0, PTop - 0.18f, p.z.y), V3(X1, PTop, p.z.y + 0.02f), "PlatformTop", FZP | FYN);
+                PlatformSides(mb, X0, X1, p.z.x, p.z.y);
                 ColMM(pc, "Platform_" + p.n, min, max);
                 // invisible walls at the platform ends
                 ColMM(pc, "End_" + p.n + "_W", V3(X0 - 0.3f, PTop, p.z.x - 0.3f), V3(X0, PTop + 3f, p.z.y + 0.3f));
@@ -115,10 +98,7 @@ namespace Game.EditorTools
             int carMarks = 0;
             foreach (var e in Edges)
             {
-                float zw = e.z + e.inward * Cfg.WhiteBand;
-                float zt0 = e.z + e.inward * Cfg.TactileFrom, zt1 = e.z + e.inward * Cfg.TactileTo;
-                marks.QuadN(V3(X0, PTop + 0.003f, e.z), V3(X0, PTop + 0.003f, zw), V3(X1, PTop + 0.003f, zw), V3(X1, PTop + 0.003f, e.z), Vector3.up, "EdgeWhite");
-                marks.QuadN(V3(X0, PTop + 0.004f, zt0), V3(X0, PTop + 0.004f, zt1), V3(X1, PTop + 0.004f, zt1), V3(X1, PTop + 0.004f, zt0), Vector3.up, "Tactile");
+                EdgeStrips(marks, X0, X1, e.z, e.inward);
                 for (int i = 0; i < RailLayout.CarsPerTrain; i++)
                     foreach (float dx in RailLayout.DoorX)
                     {
@@ -182,9 +162,7 @@ namespace Game.EditorTools
                 {
                     if (InStairZoneX(x, 1.5f)) continue;
                     float h = 0.175f;
-                    mb.BoxMM(V3(x - h, PTop, mid - h), V3(x + h, PTop + 1.0f, mid + h), "ColumnBlue", FNoBottom);
-                    mb.BoxMM(V3(x - h, PTop + 1.0f, mid - h), V3(x + h, PTop + 1.25f, mid + h), "ColumnGreen", FXN | FXP | FZN | FZP);
-                    mb.BoxMM(V3(x - h, PTop + 1.25f, mid - h), V3(x + h, y0 - 0.35f, mid + h), "SteelWhite", FXN | FXP | FZN | FZP);
+                    CanopyColumn(mb, x, mid, PTop + 1.0f, PTop + 1.25f, y0 - 0.35f, "ColumnBlue", "ColumnGreen");
                     ColMM(cc, (p1 ? "P1" : "Island") + "_Col_" + columns, V3(x - h, PTop, mid - h), V3(x + h, y0, mid + h));
                     columns++;
                 }
@@ -194,10 +172,10 @@ namespace Game.EditorTools
                     foreach (float z in new[] { mid - off, mid + off })
                     {
                         if (InStairZoneX(x, 0.8f) && z > sz0 - 0.3f && z < sz1 + 0.3f) continue;
-                        mb.BoxMM(V3(x - 0.6f, y0 - 0.06f, z - 0.07f), V3(x + 0.6f, y0, z + 0.07f), "SteelWhite", FXN | FXP | FZN | FZP);
-                        mb.BoxMM(V3(x - 0.58f, y0 - 0.065f, z - 0.05f), V3(x + 0.58f, y0 - 0.06f, z + 0.05f), "LedPanel", FYN);
+                        TubeFitting(mb, x, z, y0, CanopyGroup(CanopyGroupAt(x, Cfg.CanopyX0)) > 0f);
                         fixtures++;
                     }
+                CanopySteel(mb, Cfg.CanopyX0, Cfg.CanopyX1, cz0, cz1, y0, mid, (x, m) => InStairZoneX(x, m));
                 Emit(mb, parent);
             }
             // deck columns standing on the platforms (the 2F slab is above both platforms)
@@ -298,18 +276,6 @@ namespace Game.EditorTools
                 }
             Emit(mb, parent);
             Log("platform furniture: " + RailLayout.BenchX.Length * 2 + " benches, " + RailLayout.PlatformBoardX.Length * 2 + " platform boards, " + nameXs.Length * 2 + " name boards, track signs");
-        }
-
-        /// <summary>One bench seat facing local +z, its seat centre `off` m in front of the root along local z.</summary>
-        static void BenchHalf(MB mb, Vector3 p, Quaternion r, float off)
-        {
-            LBox(mb, p, r, V3(0f, 0.445f, off), V3(1.8f, 0.05f, 0.42f), "BenchSeat");
-            LBox(mb, p, r, V3(0f, 0.72f, off - 0.2f), V3(1.8f, 0.42f, 0.04f), "BenchSeat");
-            foreach (float lx in new[] { -0.75f, 0.75f })
-            {
-                LBox(mb, p, r, V3(lx, 0.21f, off), V3(0.05f, 0.42f, 0.36f), "Stainless", FAll & ~FYN);
-                LBox(mb, p, r, V3(lx, 0.68f, off - 0.23f), V3(0.04f, 0.5f, 0.04f), "Stainless");
-            }
         }
 
         /// <summary>Dark board box behind a Screen: local z 0..depth (forward = into the board), rods up to `ceilingY`.</summary>

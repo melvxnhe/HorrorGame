@@ -88,10 +88,11 @@ namespace Game.EditorTools
         public static class Cfg
         {
             // lighting (CLAUDE.md "Lighting"; station fixtures cool white = IwWorldConfig.CoolLamp)
-            public const float CanopyLightIntensity = 1.0f, CanopyLightRange = 5.5f, CanopyLightStep = 5f;
+            public const float CanopyLightIntensity = 1.9f, CanopyLightRange = 7.5f, CanopyLightStep = 5f;
             // CLAUDE.md: baked area lights 0.2. That is the report's flat; the light baker works in linear light, where 0.2 is 3 %, and the halls stayed near
             // black (IN-1). 1 = a panel gives as much light as it looks; the small station has less of it
             public const float ConcourseAreaIntensity = 1.0f, HConcourseAreaIntensity = 1.1f;
+            public const float HallBounceIntensity = 0.30f;                            // floor back to the ceiling (HallBounce)
             public static readonly Vector2 ConcourseAreaSize = new Vector2(1.2f, 1.72f);   // CLAUDE.md 1.2 x 0.75-1.72 m
             public const float StairLightIntensity = 1.2f, StairLightRange = 5.0f;
             public const float MixedIntensity = 1.0f, MixedRange = 4.6f;              // CLAUDE.md mixed point lamps 3.2-4.6 m
@@ -125,7 +126,7 @@ namespace Game.EditorTools
             public const float StairWallT = 0.12f;                                     // platform-stair enclosure walls, INSIDE the RailLayout stair z range
             public const float CabinetColliderWidth = 0.10f;                           // gate cabinets collide on a 10 cm core only: a 0.55 m lane + 2 x 0.11 m
                                                                                         // = 0.77 m lets the 0.3 m-radius CharacterController through
-            public const float WhiteBand = 0.12f, TactileFrom = 0.80f, TactileTo = 1.15f, CarStopFrom = 1.55f;
+            public const float WhiteBand = 0.12f, TactileFrom = 0.80f, TactileTo = 1.20f, CarStopFrom = 1.55f;
             public const float CanopyX0 = -52.5f, CanopyX1 = 52.5f, ColumnStep = 10f, ColumnX0 = -47.5f;
         }
 
