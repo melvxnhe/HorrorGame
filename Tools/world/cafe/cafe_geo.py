@@ -645,6 +645,8 @@ def props():
     zt = 0.92                      # staff work top
     D.pastry_case(bar, bar_s)                                                          # IN-12
     D.register(bar, bar_s)
+    import cafe_work as W
+    W.till(bar_s)                                                                     # FR-355
     # auto change machine (自動釣銭機, review B3): coin tray and note slot facing the guest; card terminal; receipt printer (staff side)
     D.change_machine(bar)
     box(bar, 2.26, 2.42, 2.2, 2.32, 1.07, 1.10, "IW_Cafe_PlasticBlack")              # card terminal

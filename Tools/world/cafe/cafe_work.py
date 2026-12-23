@@ -355,6 +355,46 @@ def sack(s, x, y, z, d, w, h, name, lean=0.0):
                 s.poly_n(q, (side, 0, 0.1), SMALL, uv=[(u0 + (u1 - u0) * (0.04 + 0.92 * (1 - a if side > 0 else a)), v0 + (v1 - v0) * (0.02 + 0.96 * b)) for a, b in f], col=[(c, c, c) for c in sh])
 
 
+# ================================================================================================ the till's place
+def till(s):
+    """What lies round a till after a long day (FR-355): slips on their spike, stamp cards with stamp and pad, a worn notebook, pens, spare rolls; for the guests a coin tray,
+    a bottle of hand cleaner and the bell of the pick-up end."""
+    z, g = 0.92, 1.07
+    lathe(s, (1.72, 2.2, z), [(0.045, 0), (0.045, 0.006), (0.003, 0.009), (0.0022, 0.15), (0, 0.158)], STEEL, n=12, creases=(1,))
+    for k in range(5):
+        a = 0.35 * math.sin(k * 2.1); ca, sa = math.cos(a), math.sin(a); zz = z + 0.02 + k * 0.012
+        q = [(1.72 + dx * ca - dy * sa, 2.2 + dx * sa + dy * ca, zz + 0.006 * (abs(dx) + abs(dy)) * 6 * (k % 2)) for dx, dy in ((-0.055, -0.037), (0.055, -0.037), (0.055, 0.037), (-0.055, 0.037))]
+        from cafe_geo import cellr
+        u0, v0, u1, v1 = cellr("small", "slip_%d" % (1 + k % 4))
+        s.poly_n(q, (0, 0, 1), SMALL, uv=[(u0, v1), (u0, v0), (u1, v0), (u1, v1)] if k % 2 else [(u1, v0), (u1, v1), (u0, v1), (u0, v0)]); s.poly_n(q, (0, 0, -1), PAPER)
+    with paint(s, (0.17, 0.22, 0.34)):                                                                      # notebook with a rubber band, turned a little
+        t = MB(); t.tint = s.tint
+        rbox(t, -0.075, 0.075, -0.053, 0.053, 0.0, 0.014, CLOTH, b=0.003, skip="z")
+        s.extend(t, lambda p: (1.74 + p[0] * 0.978 - p[1] * 0.208, 3.12 + p[0] * 0.208 + p[1] * 0.978, z + p[2]))
+    with paint(s, RED):
+        rbox(s, 1.9, 1.96, 3.08, 3.13, z, z + 0.012, PLAIN, b=0.003, skip="z"); lathe(s, (1.985, 3.17, z), [(0.013, 0), (0.013, 0.02), (0.008, 0.03), (0.012, 0.05), (0, 0.056)], PLAIN, n=8, creases=(1,))
+    with paint(s, (0.78, 0.74, 0.64)):
+        rbox(s, 1.89, 1.98, 2.96, 3.02, z, z + 0.028, CLOTH, b=0.002, skip="z"); rbox(s, 1.90, 1.99, 2.89, 2.945, z, z + 0.016, CLOTH, b=0.002, skip="z")
+    for (x, y) in ((2.0, 2.79), (2.03, 2.71)):
+        lathe(s, (x, y, z), [(0.027, 0), (0.027, 0.058), (0.007, 0.058), (0.007, 0.04)], PAPER, n=12, creases=(1, 2))
+    with paint(s, INK):
+        lathe(s, (2.03, 2.4, z), [(0.03, 0), (0.033, 0.085), (0.029, 0.085), (0.027, 0.03), (0, 0.03)], PLAIN, n=10, creases=(1, 2))
+    for k, c in enumerate((BLUE, RED, (0.10, 0.10, 0.11), (0.85, 0.72, 0.25))):
+        with paint(s, c):
+            a = k * 1.7 + 0.4; rod(s, (2.03 - 0.012 * math.cos(a), 2.4 - 0.012 * math.sin(a), z + 0.03), (2.03 + 0.027 * math.cos(a), 2.4 + 0.027 * math.sin(a), z + 0.155 + 0.008 * (k % 3)), 0.004, PLAIN, n=5)
+    # guest side
+    with paint(s, (0.16, 0.24, 0.34)):
+        rbox(s, 2.28, 2.42, 2.76, 2.90, g, g + 0.006, PLAIN, b=0.002, skip="z")
+        for (a, b, c0, c1) in ((2.28, 2.42, 2.76, 2.768), (2.28, 2.42, 2.892, 2.90), (2.28, 2.288, 2.768, 2.892), (2.412, 2.42, 2.768, 2.892)):
+            box(s, a, b, c0, c1, g + 0.006, g + 0.016, PLAIN, skip="z")
+    with paint(s, (0.70, 0.78, 0.80)):
+        lathe(s, (2.3, 5.98, g), [(0.032, 0), (0.034, 0.01), (0.034, 0.11), (0.014, 0.13), (0.014, 0.14)], PLAIN, n=12, creases=(1,))
+    with paint(s, WHITE):
+        lathe(s, (2.3, 5.98, g + 0.14), [(0.017, 0), (0.017, 0.018), (0.005, 0.02), (0.005, 0.045), (0.014, 0.047), (0.014, 0.055), (0, 0.056)], PLAIN, n=8, creases=(1, 2, 3, 4, 5)); rod(s, (2.3, 5.98, g + 0.19), (2.345, 5.98, g + 0.186), 0.005, PLAIN, n=5)
+    quad(s, (2.3345, 5.98, g + 0.06), "+x", 0.034, 0.034, "sorting")
+    lathe(s, (2.3, 6.35, g), [(0.042, 0), (0.042, 0.008), (0.034, 0.01)], BLACK, n=14, creases=(1,)); lathe(s, (2.3, 6.35, g + 0.01), [(0.037, 0), (0.034, 0.014), (0.02, 0.03), (0.005, 0.034), (0.005, 0.042), (0, 0.044)], BRASS, n=14)
+
+
 # ================================================================================================ shop window
 def half_curtain(fl):
     """The half curtain of a kissaten on a brass rod in each bay of the big window (FR-357), top at 1.17 m: from the street a warm band where the dark backs

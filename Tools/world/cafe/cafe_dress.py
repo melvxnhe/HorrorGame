@@ -113,8 +113,11 @@ def register(bar, s):
     sign_quad(bar, (2.361, 2.6, 1.225), "+x", 0.16, 0.052, "IW_Cafe_DisplayVFD", cellr("extra", "vfd_customer"))
     rbox(bar, 1.66, 1.84, 2.55, 2.70, 0.92, 1.03, "IW_Cafe_PlasticWhite", b=0.012, skip="z")
     box(bar, 1.68, 1.82, 2.553, 2.57, 1.029, 1.031, BLACK, skip="z")
-    sweep(s, [(0.0, 0.0), (0.012, 0.03), (0.004, 0.06), (-0.018, 0.075)], 1.7, 1.8, lambda u, d, z: (u, 2.562 - d, 1.03 + z), PAPER, ends=False)
-    sweep(s, [(0.0, 0.0), (0.012, 0.03), (0.004, 0.06), (-0.018, 0.075)], 1.7, 1.8, lambda u, d, z: (u, 2.5615 - d, 1.03 + z), PAPER, ends=False, flip=True)
+    u0, v0, u1, v1 = cellr("small", "slip_2"); prof = [(0.0, 0.0), (0.010, 0.035), (0.004, 0.07), (-0.022, 0.095)]     # the last slip, printed side to the staff
+    for k in range(3):
+        (d0, h0), (d1, h1) = prof[k], prof[k + 1]; a, b = v0 + (v1 - v0) * k / 3, v0 + (v1 - v0) * (k + 1) / 3
+        q = [(1.705, 2.562 + d0, 1.03 + h0), (1.795, 2.562 + d0, 1.03 + h0), (1.795, 2.562 + d1, 1.03 + h1), (1.705, 2.562 + d1, 1.03 + h1)]
+        s.poly_n(q, (0, 1, 0), SMALL, uv=[(u1, a), (u0, a), (u0, b), (u1, b)]); s.poly_n(q, (0, -1, 0), PAPER)
 
 
 def change_machine(bar):
