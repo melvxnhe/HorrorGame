@@ -305,25 +305,37 @@ namespace Iwatsuki.EditorTools
                 foreach (var r in chunk.GetComponentsInChildren<MeshRenderer>(true))
                     if (IwWorldBuilder.IsFlat(chunk.name, r.name)) { flat++; if (r.shadowCastingMode != ShadowCastingMode.Off) casting.Add(r.name); }
             Check(n + "flat chunks cast no shadow", flat > 0 && casting.Count == 0, flat + " flat renderers" + (casting.Count > 0 ? ", casting: " + string.Join(", ", casting.Take(6).ToArray()) + " (IwWorldBuilder.PatchPerfBatch)" : ""));
+            var far = new List<string>(); int fars = 0;
+            foreach (var chunk in IwWorldBuilder.ChunksOf(UnityEngine.SceneManagement.SceneManager.GetActiveScene()))
+                foreach (var r in chunk.GetComponentsInChildren<MeshRenderer>(true))
+                {
+                    if (IwWorldBuilder.WantsFar(r.name)) { fars++; var g = r.GetComponent<LODGroup>(); var t = r.transform.Find(r.name + IwWorldBuilder.FarSuffix); if (g == null || g.lodCount != 2 || t == null || t.GetComponent<MeshFilter>().sharedMesh == null) far.Add(r.name); }
+                    else if (IwWorldBuilder.WantsCells(r.name)) { fars++; if (r.enabled || r.transform.childCount == 0) far.Add(r.name); }
+                }
+            Check(n + "far versions and roof cells", fars > 0 && far.Count == 0, fars + " renderers" + (far.Count > 0 ? ", missing: " + string.Join(", ", far.Take(6).ToArray()) + " (IwWorldBuilder.PatchPerfBatch)" : ""));
             int idle = UnityEngine.Object.FindObjectsByType<ReflectionProbe>(FindObjectsInactive.Include, FindObjectsSortMode.None).Count(p => p.intensity <= 0f);
             Check(n + "no reflection probe with intensity 0", idle == 0, idle);
         }
 
-        /// <summary>Kit prefabs on the layer SmallProp (IwDrawDistance): exactly the small ones without LODs, and never an object with a collider.</summary>
+        /// <summary>Kit prefabs on the layers SmallProp and LowProp (IwDrawDistance): exactly those IwWorldBuilder.KitLayer names, and never an object with a collider.</summary>
         static void CheckKitLayers()
         {
-            Check("layer " + IwDrawDistance.SmallPropLayer + " = " + IwDrawDistance.SmallPropLayerName, LayerMask.LayerToName(IwDrawDistance.SmallPropLayer) == IwDrawDistance.SmallPropLayerName, LayerMask.LayerToName(IwDrawDistance.SmallPropLayer));
-            var wrong = new List<string>(); int small = 0;
+            foreach (var l in new[] { new KeyValuePair<int, string>(IwDrawDistance.SmallPropLayer, IwDrawDistance.SmallPropLayerName), new KeyValuePair<int, string>(IwDrawDistance.LowPropLayer, IwDrawDistance.LowPropLayerName) })
+                Check("layer " + l.Key + " = " + l.Value, LayerMask.LayerToName(l.Key) == l.Value, LayerMask.LayerToName(l.Key));
+            var wrong = new List<string>(); int small = 0, low = 0;
             foreach (var path in IwWorldBuilder.KitPrefabFiles())
             {
                 var pf = AssetDatabase.LoadAssetAtPath<GameObject>(path);
                 if (pf == null) continue;
-                bool s = IwWorldBuilder.IsSmallProp(pf);
-                if (s) small++;
+                int layer = IwWorldBuilder.KitLayer(pf);
+                if (layer == IwDrawDistance.SmallPropLayer) small++; else if (layer == IwDrawDistance.LowPropLayer) low++;
                 foreach (var r in pf.GetComponentsInChildren<MeshRenderer>(true))
-                    if ((r.gameObject.layer == IwDrawDistance.SmallPropLayer) != (s && r.GetComponent<Collider>() == null)) { wrong.Add(pf.name); break; }
+                {
+                    int has = r.gameObject.layer, want = r.GetComponent<Collider>() == null ? layer : 0;
+                    if (has != want && (want != 0 || has == IwDrawDistance.SmallPropLayer || has == IwDrawDistance.LowPropLayer)) { wrong.Add(pf.name); break; }
+                }
             }
-            Check("small kit prefabs on the layer " + IwDrawDistance.SmallPropLayerName + ", no collider on it", small > 0 && wrong.Count == 0, small + " small" + (wrong.Count > 0 ? ", wrong: " + string.Join(", ", wrong.Take(8).ToArray()) + " (IwWorldBuilder.PatchPerfBatch)" : ""));
+            Check("small kit prefabs on the layers " + IwDrawDistance.SmallPropLayerName + " / " + IwDrawDistance.LowPropLayerName + ", no collider on them", small > 0 && low > 0 && wrong.Count == 0, small + " / " + low + (wrong.Count > 0 ? ", wrong: " + string.Join(", ", wrong.Take(8).ToArray()) + " (IwWorldBuilder.PatchPerfBatch)" : ""));
         }
 
         /// <summary>Town sound layer (phase T, Design/TownAudio/PLAN.md): exactly one IwTownSoundscape under IwatsukiRuntime/Audio, a profile

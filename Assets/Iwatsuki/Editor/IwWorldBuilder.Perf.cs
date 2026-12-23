@@ -1,6 +1,6 @@
 // IwWorldBuilder.Perf.cs  -  what the renderer may skip (phase FR, findings 12-3, 12-4, 12-7, 12-11; DECISIONS FR-83..FR-86):
 //   flat chunks (road paint, decals, gratings) cast no shadow; small kit pieces without LODs sit on the layer SmallProp (IwDrawDistance);
-//   every static renderer can be occluded, opaque building and wall chunks occlude; no reflection probes where their intensity is 0.
+//   every static renderer can be occluded, the opaque parts of houses, walls, café and mound occlude (FR-270); no reflection probes where their intensity is 0.
 // Build() sets all of it in new scenes and prefabs. Existing scenes and prefabs get it from PatchPerfBatch: that keeps every object ID and so
 // the light bake (a rebuild would lose it). OcclusionBatch computes the occlusion data of the three town scenes: run it last, after the bakes
 // and after PatchPerfBatch; a rebuilt scene has none (IwWorldValidate FAILs then).
@@ -38,10 +38,9 @@ namespace Iwatsuki.EditorTools
             if (!IwWorldConfig.OccluderPrefixes.Any(p => chunk.StartsWith(p, StringComparison.Ordinal))) return false;
             var mats = r.sharedMaterials;
             if (mats.Length == 0) return false;
-            foreach (var m in mats)
-                if (m == null || m.renderQueue >= (int)RenderQueue.AlphaTest || m.GetTag("RenderType", false, "Opaque") != "Opaque") return false;
-            return true;
+            return mats.All(IsOpaque);
         }
+        internal static bool IsOpaque(Material m) { return m != null && m.renderQueue < (int)RenderQueue.AlphaTest && m.GetTag("RenderType", false, "Opaque") == "Opaque"; }
 
         /// <summary>Shadow and occlusion flags of one chunk instance. Returns whether anything changed.</summary>
         static bool SetChunkPerf(string chunk, GameObject inst)
@@ -49,6 +48,7 @@ namespace Iwatsuki.EditorTools
             bool changed = false;
             foreach (var r in inst.GetComponentsInChildren<MeshRenderer>(true))
             {
+                if (r == null || IsFarPart(r.name)) continue;                             // made from the others: SetFar
                 var cast = IsFlat(chunk, r.name) ? ShadowCastingMode.Off : ShadowCastingMode.On;
                 if (r.shadowCastingMode != cast) { r.shadowCastingMode = cast; Record(r); changed = true; }
                 if (SetFrontLight(r)) { Record(r); changed = true; }
@@ -57,6 +57,7 @@ namespace Iwatsuki.EditorTools
                 if (IsOccluder(chunk, r)) now |= StaticEditorFlags.OccluderStatic;
                 if (now != old) { GameObjectUtility.SetStaticEditorFlags(r.gameObject, now); Record(r.gameObject); changed = true; }
                 if (EndsNear.Any(p => r.name.StartsWith(p, StringComparison.Ordinal))) changed |= EndAt(r.gameObject, EndsNearMetres);
+                changed |= SetFar(r);                                                     // IwWorldBuilder.Far.cs
             }
             return changed;
         }
@@ -72,8 +73,7 @@ namespace Iwatsuki.EditorTools
             if (fresh) g = go.AddComponent<LODGroup>();
             var r = new Renderer[] { go.GetComponent<MeshRenderer>() };
             if (fresh) { g.SetLODs(new[] { new LOD(0.5f, r) }); g.RecalculateBounds(); }
-            var s = go.transform.lossyScale;
-            float h = Mathf.Clamp(g.size * Mathf.Max(Mathf.Abs(s.x), Mathf.Abs(s.y), Mathf.Abs(s.z)) / (2f * metres * Mathf.Tan(30f * Mathf.Deg2Rad)), 0.001f, 0.99f);       // at the walking FOV of 60
+            float h = HeightAt(g, metres);
             if (!fresh && Mathf.Abs(g.GetLODs()[0].screenRelativeTransitionHeight - h) < 0.001f) return false;
             g.SetLODs(new[] { new LOD(h, r) }); Record(g); return true;
         }
@@ -103,24 +103,26 @@ namespace Iwatsuki.EditorTools
             return b;
         }
 
-        /// <summary>Kit pieces for the layer SmallProp: no LODGroup, bounds under IwWorldConfig.SmallPropMaxSize, and nothing on them glows
-        /// (a vending machine or an entrance lamp stays visible down the whole street).</summary>
-        public static bool IsSmallProp(GameObject root)
+        /// <summary>The layer of a kit piece's renderers (IwDrawDistance): LowProp for what is under IwWorldConfig.LowPropHeight, SmallProp for what is under
+        /// SmallPropMaxSize (plants: high, whatever they cover), else 0. A piece with a LODGroup ends by itself, and one that glows (a vending machine or an entrance lamp)
+        /// stays visible down the whole street.</summary>
+        public static int KitLayer(GameObject root)
         {
-            var b = MeshBounds(root);
-            if (b.size.sqrMagnitude < 1e-6f || Mathf.Max(b.size.x, Mathf.Max(b.size.y, b.size.z)) >= IwWorldConfig.SmallPropMaxSize) return false;
-            if (root.GetComponentInChildren<LODGroup>(true) != null) return false;
+            var b = MeshBounds(root).size; float wide = Mathf.Max(b.x, b.z);
+            bool plant = root.name.StartsWith("Tree_", StringComparison.Ordinal);
+            if (b.sqrMagnitude < 1e-6f || b.y >= IwWorldConfig.SmallPropMaxSize || wide >= (plant || b.y < IwWorldConfig.LowPropHeight ? IwWorldConfig.SmallPropMaxWidth : IwWorldConfig.SmallPropMaxSize)) return 0;
+            if (root.GetComponentInChildren<LODGroup>(true) != null) return 0;
             foreach (var r in root.GetComponentsInChildren<Renderer>(true))
                 foreach (var m in r.sharedMaterials)
-                    if (m != null && (m.IsKeywordEnabled("_EMISSION") || AssetDatabase.LoadAssetAtPath<Material>(IwMaterialBuilder.MaterialPath(IwMaterialBuilder.CleanName(m.name) + "_Night")) != null)) return false;
-            return true;
+                    if (m != null && (m.IsKeywordEnabled("_EMISSION") || AssetDatabase.LoadAssetAtPath<Material>(IwMaterialBuilder.MaterialPath(IwMaterialBuilder.CleanName(m.name) + "_Night")) != null)) return 0;
+            return b.y < IwWorldConfig.LowPropHeight ? IwDrawDistance.LowPropLayer : IwDrawDistance.SmallPropLayer;
         }
 
         /// <summary>Puts the renderers of a kit prefab on the right layer; objects with a collider stay on Default, so walking and the
         /// interaction ray see no difference. Returns whether anything changed.</summary>
         static bool SetKitLayer(GameObject root)
         {
-            int layer = IsSmallProp(root) ? IwDrawDistance.SmallPropLayer : 0;
+            int layer = KitLayer(root);
             bool changed = false;
             foreach (var r in root.GetComponentsInChildren<MeshRenderer>(true))
             {
@@ -136,13 +138,14 @@ namespace Iwatsuki.EditorTools
         {
             var res = new Result();
             Check(res, "layer " + IwDrawDistance.SmallPropLayer + " = " + IwDrawDistance.SmallPropLayerName, LayerMask.LayerToName(IwDrawDistance.SmallPropLayer) == IwDrawDistance.SmallPropLayerName, LayerMask.LayerToName(IwDrawDistance.SmallPropLayer));
-            int prefabs = 0, small = 0;
+            Check(res, "layer " + IwDrawDistance.LowPropLayer + " = " + IwDrawDistance.LowPropLayerName, LayerMask.LayerToName(IwDrawDistance.LowPropLayer) == IwDrawDistance.LowPropLayerName, LayerMask.LayerToName(IwDrawDistance.LowPropLayer));
+            int prefabs = 0, small = 0, low = 0;
             foreach (var path in KitPrefabFiles())
             {
                 var root = PrefabUtility.LoadPrefabContents(path);
                 try
                 {
-                    if (IsSmallProp(root)) small++;
+                    int layer = KitLayer(root); if (layer == IwDrawDistance.SmallPropLayer) small++; else if (layer == IwDrawDistance.LowPropLayer) low++;
                     bool changed = SetKitLayer(root);
                     foreach (var t in root.GetComponentsInChildren<Transform>(true))
                     {
@@ -154,7 +157,7 @@ namespace Iwatsuki.EditorTools
                 }
                 finally { PrefabUtility.UnloadPrefabContents(root); }
             }
-            Debug.Log("FTF-BUILD perf patch: " + prefabs + " kit prefabs changed, " + small + " on the layer " + IwDrawDistance.SmallPropLayerName);
+            Debug.Log("FTF-BUILD perf patch: " + prefabs + " kit prefabs changed, " + small + " on the layer " + IwDrawDistance.SmallPropLayerName + ", " + low + " on " + IwDrawDistance.LowPropLayerName);
             foreach (var ts in IwWorldConfig.All)
             {
                 string path = IwWorldConfig.ScenePath(ts);
@@ -191,6 +194,29 @@ namespace Iwatsuki.EditorTools
 
         // ------------------------------------------------------------------ occlusion
 
+        /// <summary>Unity takes only whole renderers as occluders, and most houses have a pane, a fence or a curtain in their mesh: they hid nothing. For the computation
+        /// their opaque submeshes stand there as objects of their own; the caller removes them again, the scene never keeps one.</summary>
+        static List<GameObject> Solids(UnityEngine.SceneManagement.Scene scene, out int triangles)
+        {
+            var l = new List<GameObject>(); triangles = 0;
+            foreach (var chunk in ChunksOf(scene))
+            {
+                if (!IwWorldConfig.SolidPrefixes.Any(p => chunk.name.StartsWith(p, StringComparison.Ordinal)) && Array.IndexOf(IwWorldConfig.SolidChunks, chunk.name) < 0) continue;
+                foreach (var r in chunk.GetComponentsInChildren<MeshRenderer>())
+                {
+                    if (!r.enabled || (GameObjectUtility.GetStaticEditorFlags(r.gameObject) & StaticEditorFlags.OccluderStatic) != 0 || IsFarPart(r.name) || IsFrontPart(r.name)) continue;
+                    var src = r.GetComponent<MeshFilter>().sharedMesh; var mats = r.sharedMaterials; var ix = new List<int>(); Material solid = null;
+                    for (int s = 0; src != null && s < src.subMeshCount && s < mats.Length; s++) if (IsOpaque(mats[s])) { ix.AddRange(src.GetIndices(s)); solid = mats[s]; }
+                    if (solid == null) continue;
+                    var m = new Mesh { indexFormat = IndexFormat.UInt32 }; m.vertices = src.vertices; m.SetTriangles(ix, 0);
+                    var go = new GameObject("Occluder_" + r.name); go.transform.SetParent(r.transform, false);
+                    go.AddComponent<MeshFilter>().sharedMesh = m; go.AddComponent<MeshRenderer>().sharedMaterial = solid;
+                    GameObjectUtility.SetStaticEditorFlags(go, StaticEditorFlags.OccluderStatic); l.Add(go); triangles += ix.Count / 3;
+                }
+            }
+            return l;
+        }
+
         static bool Occlusion()
         {
             var res = new Result();
@@ -210,8 +236,11 @@ namespace Iwatsuki.EditorTools
                 StaticOcclusionCulling.smallestOccluder = IwWorldConfig.SmallestOccluder;
                 StaticOcclusionCulling.smallestHole = IwWorldConfig.SmallestHole;
                 StaticOcclusionCulling.backfaceThreshold = 100f;                   // keep the data for views from the back of a face
-                var sw = Stopwatch.StartNew();
-                bool ok = StaticOcclusionCulling.Compute();
+                var sw = Stopwatch.StartNew(); int triangles; bool ok;
+                var solids = Solids(scene, out triangles);
+                try { ok = StaticOcclusionCulling.Compute(); }
+                finally { foreach (var g in solids) { UnityEngine.Object.DestroyImmediate(g.GetComponent<MeshFilter>().sharedMesh); UnityEngine.Object.DestroyImmediate(g); } }
+                Check(res, ts.name + " opaque parts of mixed meshes as occluders", solids.Count > 50, solids.Count + " with " + triangles + " triangles");
                 EditorSceneManager.MarkSceneDirty(scene);
                 EditorSceneManager.SaveScene(scene);
                 AssetDatabase.SaveAssets();

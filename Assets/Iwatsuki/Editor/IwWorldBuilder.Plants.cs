@@ -21,6 +21,10 @@ namespace Iwatsuki.EditorTools
             if (Array.IndexOf(PlantChunks, chunk) < 0) return;
             foreach (var r in inst.GetComponentsInChildren<MeshRenderer>(true))
             {
+                if (IsFarPart(r.name))                                                   // the far version (IwWorldBuilder.Far.cs) reads the volume of the near one
+                {
+                    r.lightProbeUsage = LightProbeUsage.UseProxyVolume; r.lightProbeProxyVolumeOverride = r.transform.parent.gameObject; Record(r); continue;
+                }
                 r.receiveGI = ReceiveGI.LightProbes;                                     // still ContributeGI: it shades the ground in the bake
                 r.lightProbeUsage = LightProbeUsage.UseProxyVolume;
                 var v = r.GetComponent<LightProbeProxyVolume>();

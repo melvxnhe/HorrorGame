@@ -16,7 +16,7 @@ namespace Iwatsuki.EditorTools
         /// <summary>No shadow caster: the rooms carry their light in the vertex colours, the roof parts are rods of 25-40 mm.</summary>
         static bool IsFrontPart(string renderer)
         {
-            return renderer.EndsWith(ShopRoomSuffix, StringComparison.Ordinal) || renderer.EndsWith(RoofKitSuffix, StringComparison.Ordinal);
+            return renderer.IndexOf(ShopRoomSuffix, StringComparison.Ordinal) >= 0 || renderer.IndexOf(RoofKitSuffix, StringComparison.Ordinal) >= 0;     // also their far versions and cells (IwWorldBuilder.Far.cs)
         }
 
         /// <summary>No lightmap texels for either. The roof kit of a chunk is hundreds of metres long: one light probe from its middle would be chance, so

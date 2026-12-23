@@ -235,9 +235,16 @@ namespace Iwatsuki.EditorTools
         public const string FlatRoadPrefix = "Streets_Roads_", FlatRoadToken = "_detail";
         /// <summary>Kit pieces without LODs and with bounds under this size go on the layer IwDrawDistance.SmallPropLayer (FR-83).</summary>
         public const float SmallPropMaxSize = 2f;
+        /// <summary>Wide but low (FR-271): plants under SmallPropMaxSize high count as small up to this width (a weed patch of 0.4 x 2.1 m was drawn and
+        /// cast shadows to the horizon); every piece under LowPropHeight goes on IwDrawDistance.LowPropLayer.</summary>
+        public const float SmallPropMaxWidth = 4f, LowPropHeight = 0.65f;
         /// <summary>Static occlusion (FR-85): chunks that may hide things, when every material of the renderer is opaque.</summary>
         public static readonly string[] OccluderPrefixes = { "Bldg_", "Streets_Walls" };
-        public const float SmallestOccluder = 4f, SmallestHole = 0.25f;
+        /// <summary>Of these chunks the opaque part of a mixed mesh hides things too (FR-270): houses with a pane or a chain-link fence in the same mesh, the café, the mound.
+        /// Not Nature_MoundTrees: trunks hide nothing.</summary>
+        public static readonly string[] SolidPrefixes = { "Bldg_", "Streets_Walls", "Cafe_" };
+        public static readonly string[] SolidChunks = { "Nature_Mound" };
+        public const float SmallestOccluder = 3f, SmallestHole = 0.25f;
         /// <summary>Material name keyword -> footstep surface (FtfAudio sets Wood, Carpet, Grass, Paving). First match wins; else DefaultSurface.
         /// A registry entry may name its surface directly with an optional "surface" field (unknown fields are allowed, WORLD.md).</summary>
         public static readonly string[][] SurfaceKeywords =
