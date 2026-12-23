@@ -1858,10 +1858,10 @@ def main():
     fr_signs()
     fr_banners(PROPS)
     v2_lamps()
-    import plants_r2                    # graphics round 2, P6: garden trees beside lamps (FR-343)
-    plants_r2.run(VEG)
     walk = build_walk_route()
     walk2 = build_walk_route_2()
+    import plants_r2                    # graphics round 2, P6: garden trees beside lamps (FR-343)
+    plants_r2.run(VEG)
     cx0, cz0, cx1, cz1 = bbox(CORE_POLY)
     allx = [b["center"][0] for b in BUILDINGS] + [p_[0] for p_ in POINTS.values()]
     allz = [b["center"][1] for b in BUILDINGS] + [p_[1] for p_ in POINTS.values()]
