@@ -68,7 +68,7 @@ You can do it in four sittings: A (20 minutes), B (one evening, about 90 minutes
 |---|---|---|
 | A1 (H20) | Start the game on your PC, look at the title picture, open all option pages and the phone once | Does it start? Do texts or buttons overlap? Frame rate? |
 | A2 | Options > Display: window mode "Windowed" with resolution "Native", then back. Alt+Tab away and back, Alt+Enter on a menu row | Is the title bar visible, is nothing under the taskbar? No phone comes up and no row is chosen by these keys? |
-| A3 | "Mute when unfocused" on, load a save, change to another window at once. Later, in the evening town, in the main menu and in the station hall: pull the headphones out and put them back in | Silent until you come back? Do street, hum and music go on after the headphones? |
+| A3 | Options > Audio: "Mute when the window is not focused" on, load a save, change to another window at once. Later, in the evening town, in the main menu and in the station hall: pull the headphones out and put them back in | Silent until you come back? Do street, hum and music go on after the headphones? |
 | A4 | Quality Low, Medium, High, one after another, in a street with lamps | Does Low still look right? Do small things (pots, bottles, weeds) appear in front of you while you walk? |
 | A5 | Use a gamepad for ten minutes | Do the hints name the right buttons? Is the left stick good on the bike and scooter, or does it push too early? |
 | A6 | First start of a new player: the three cards at the start | Clear? Too much to read? |
@@ -94,8 +94,8 @@ You can do it in four sittings: A (20 minutes), B (one evening, about 90 minutes
 
 | No. | Do this | Tell me |
 |---|---|---|
-| C1 (H41) | Walk west into 岩槻 station, charge the card, touch in, find the platform, sit and wait, ride to 東岩槻, look out of the window on both sides, touch out, come back. Two of the three ticket machines at 岩槻 and one of the two at 東岩槻 are out of order or switched off on purpose | Anything confusing or stuck? The view from the window: like a real ride, or does it repeat? Both stations: bright enough, too bright, strange colours? |
-| C2 (H42) | Listen on the way: plaza against street, hall, gates (three beeps), platform hum, brakes, chime, melody, inside the car | Too loud, too soft, wrong? Do the rail joints still sound like one line? |
+| C1 (H41) | Walk west into 岩槻 station, charge the card, touch in, find the platform, sit and wait, ride to 東岩槻, look out of the window on both sides, touch out, come back. Two of the three ticket machines at 岩槻 and one of the two at 東岩槻 are out of order or switched off on purpose | Anything confusing or stuck? The view from the window: like a real ride, or does it repeat? Both stations: bright enough, too bright, strange colours? The area map in each hall: does it show where you stand? |
+| C2 (H42) | Listen on the way: plaza against street, hall, gates (three beeps), platform hum, drinks machines, brakes, chime, melody, inside the car | Too loud, too soft, wrong? Do the rail joints still sound like one line? |
 | C3 | Once more after the last train: the taxi at 東岩槻 | Does it bring you home? |
 
 ### D. One night (from 19:20)
@@ -151,8 +151,8 @@ You can do it in four sittings: A (20 minutes), B (one evening, about 90 minutes
 | Q8 | **Saving by hand after 22:00:** the save bench is inside the closed café; without the back door key only autosaves go on. | Keep it. It fits a night scene, and autosaves work |
 | Q10 | **Quiet phone sounds** (up, down, tap) are new. | Keep them |
 | Q11 | **Car lifts** (05-11) are finished, but no event in the game starts one. | Leave them off until the story needs one |
-| Q12 | **The repository is 6.6 GB,** almost half of it old sound tests (15-14). | Delete the folders `Captures/audio/am1` to `am4` from the current state. They stay in the history |
-| Q13 | **CLAUDE.md** has thirteen long status paragraphs (15-9). | Take the shorter version in `Design/FullReview/CLAUDE_MD_PROPOSAL.md` |
+| Q12 | **The project's files are almost 8 GB,** 2.9 GB of it old sound tests (15-14). | Delete the folders `Captures/audio/am1` to `am4` from the current state. They stay in the history |
+| Q13 | **CLAUDE.md** has thirteen long status paragraphs, and a few of its lines are out of date (15-9). | Take the shorter version in `Design/FullReview/CLAUDE_MD_PROPOSAL.md` |
 | Q15 | **Icon, company and product name** are placeholders ("HorrorGame", version 0.2.0). | Needed only before you publish. The save folder has the company name in it, so change it before players have saves |
 | Q16 (H23, H34, H37, H40, H43) | **The picks in force** from the plans of phone, bike, car, scooter and train (names, year 2025, laws, lamps, seated passengers, subtitles of announcements ...). Lists: `Design/PhaseC/PLAN.md` "Open questions", section 2 of `Design/Bike/BUILD_PROMPT.md`, `Design/CarRides/BUILD_PROMPT.md`, `Design/Scooter/BUILD_PROMPT.md`, `Design/Train/BUILD_PROMPT.md` | Keep them all; tell me only what you do not like while playing |
 | Q17 (H43) | **Voices for the train announcements:** they need your OK on the lines first. | After the story lines, in one go |

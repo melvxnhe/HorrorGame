@@ -506,3 +506,219 @@ Where to read more:
 
 - H44 playtest, H45 listening, H46 look. No player audio render or ride captures (need play mode); no Linux perf numbers for riding beyond the perf walk in this pass.
 - The taxi's Station destination is still off although the station scenes now exist (phase R): `GameAssembler.Transit` checks the old path `Assets/Iwatsuki/Scenes/Iwatsuki_Station.unity` (TX-19), and the `station` place in places.json lies outside the core, not at the town's station edge. Turning it on needs a drop-off at the `fromstation` spawn and is left open; the plan doc's layout table still shows the first pole positions (TX-2 has the final ones).
+
+## Look Lab light: sections 9, 10 and 12 of LIGHTING.md (superseded 2026-12-03 by its section 13)
+
+Moved here on 2026-12-23, unchanged. "Section" means a section of LIGHTING.md.
+
+### 9. Checks of the last bake (`FTF-CHECK`)
+
+```
+FTF-BAKE start Evening: lightmapper=ProgressiveCPU samples direct/indirect/env=128/1024/256 bounces=2 filtering=Auto denoiserDirect/Indirect/AO=OpenImage/OpenImage/OpenImage cores=4
+FTF-BAKE Lightmapping.Bake() returned True after 54.0 s
+FTF-BAKE lightmaps: 1 color pages [256x256], 1 directional pages, 1 shadowmask pages
+FTF-CHECK Lightmapping.lightmapper=ProgressiveCPU: PASS
+FTF-CHECK LightmapSize=512: PASS max 512, pages 256x256
+FTF-CHECK LightmapResolution=10: PASS 10 texels/unit
+FTF-CHECK DirectionalMode=Directional: PASS 1/1 directional pages
+FTF-CHECK LightingMode=Shadowmask: PASS
+FTF-CHECK ShadowmaskWritten: PASS 1 shadowmask pages
+FTF-CHECK BakedGI=on RealtimeGI=off: PASS
+FTF-CHECK LightmapCount>0: PASS 1 pages
+FTF-CHECK LightProbes: PASS baked 162 valid of 162 placed
+FTF-CHECK ReflectionProbes: PASS 4 probes, 4 baked, 1 box-projected, res 128 x4
+FTF-CHECK Ambient=(0.158,0.162,0.165) fog=off: PASS
+FTF-CHECK Lights: PASS 7 Mixed lamps, 11 Baked area lights, sun Realtime
+FTF-CHECK MixedLamps.count=7 ranges 3.2..4.6: PASS
+FTF-CHECK MixedOverlap<=4: PASS max overlapping Mixed lamps=4 at (5.50, 0.10, 1.75) (living), 7 active lamps
+FTF-BAKE page 0: 256x256, mean RGB 0.1476/0.1146/0.0951, mean luma 0.1202, max 1.239
+FTF-BAKE done: 12/12 checks pass
+```
+(M3 evening bake, after G19 and G23. The night bake's block is in section 7.)
+Standing checks after the tuning pass: see the end of section 10.
+
+> Superseded: the current bake check block is in section 12.
+
+### 10. Measured (after the tuning pass)
+
+> **Measured without reflections, superseded** (DECISIONS LL13): these Editor captures had black specular reflections. Re-measured with reflections: see section 12.
+
+Mean luma (BT.601, 0-255) of the 8-bit captures with the look, 1920x1080 / 2560x1440, first bake (report values) -> tuned. p1 = 1st percentile (true blacks: <= 6).
+§10.12 target for evening walking / sofa: 23-24 (check range 20.0-27.0, +-15 %).
+
+| Pose | Preset | First bake | Tuned | p1 tuned | §10.12 target |
+|---|---|---|---|---|---|
+| WalkLiving | WalkingLit | 57.1 / 57.2 | **25.5 / 25.6** | 2.2 | 23.5 |
+| WalkBedroom | WalkingLit | 32.0 / 31.9 | **22.5 / 22.4** | 1.8 | 23.5 |
+| WalkHallway | WalkingLit | 52.7 / 52.7 | **22.8 / 22.8** | 2.8 (was 10.9) | 23.5 |
+| Sofa | SeatedLit | 41.6 / 41.7 | **23.7 / 23.7** | 2.0 | 23.5 |
+| WindowView | WalkingLit | 40.4 / 40.6 | 21.1 / 21.3 | 2.0 | none |
+| DarkCornerEvening | WalkingLit | 44.8 / 44.8 (p1 31.5) | 12.7 / 12.7 | 2.4 | none (moved to a real dark corner, G17) |
+| Desk | SeatedLit | 72.0 / 72.1 | 51.5 / 51.7 | 3.6 | none (now looks up at the print, G18; 2.0 % clipped, all of it the lamp shade) |
+| Bed | DrowsyBedLit | 25.1 / 25.1 | 17.9 / 17.8 | 5.4 | none |
+| Bed | AwakeBed | 25.0 / 25.1 | 18.0 / 17.9 | 3.1 | none |
+
+Colour: R/B 2.8-3.8 (report frame F0093: 2.63, Level 1 walking: 2.36); warm orange-brown as in fig 1 / 4, a little warmer than the report.
+
+Levers, in the order the Lead set (G13-G18):
+1. **Albedo** (material `_Color`, textures untouched): wallpaper (0.39, 0.31, 0.21) + normal-map strength 0.3, plaster (0.55, 0.46, 0.34), ceiling (0.35, 0.32, 0.28),
+   carpet (0.48, 0.43, 0.38), sofa (0.62, 0.62, 0.55); coffee table plain stained wood (0.42, 0.30, 0.20). This alone took the living room from 57 to about 27.
+2. **Baked fill** (count stays 9, intensity 0.2): living ceiling 2 -> 1, bedroom ceiling 1 -> 2. Measured effect of moving/removing a fill: < 1 level.
+3. **Lamp ranges** (inside 3.2-4.6) and placement: pendant 4.0, desk lamp 4.6, bedroom ceiling 4.6, bedside 4.6; pendant shade 0.44 m wide. These balance the
+   living room (too bright) against the bedroom (too dark), 2-3 levels each.
+4. **Intensities**: not changed (lamps 1, fill 0.2, sun 0.48).
+
+Fixed in the same pass: the dark wavy band along the ceiling-wall junction was the shadow of the pendant's own closed shade (fixtures now cast no shadows, G16;
+not AO, not the lightmap: the band stays with AO off and goes with the lamp shadows off); the dark corner is a real one (living-room north-west corner); the hall got a black
+console so it has true blacks (the flat ambient (0.158) lifts every occluded surface, so blacks need a dark object); coffee-table X, pink sofa, sky (tint (0.58, 0.32, 0.24),
+exposure 0.22), neighbour silhouettes (0.07 / 0.04), bed pose raised to 1.25 m.
+
+**Check (b)** runs unskipped on the Desk shot: a 3 mm yellow mounted print (1.30 x 0.80 m) on the south wall above the desk, seen square-on, ROI markers on its east
+edge and its top and bottom edges. Result: right share 0.92 / 0.95, extent90 33 / 37 px, vertical-edge width 1.6 / 2.2 px (1080p / 1440p). The west edge is not used: the
+board's own lamp gradient reads as a left "tail" there (right share 0.68-0.76 between bakes).
+
+`look_check Captures/evening/`: **28/28 PASS**. Tools/test_look_check.py: 61/61. Standing checks: `FtfProjectSetup.ValidateBatch` PASS, `FtfLookAssetBuilder.ValidateBatch` PASS,
+`LookVerify.Run` PASS (49/49), `FtfShaderCheck.Run` PASS, bake FTF-CHECK 12/12 (section 9).
+
+Lightmap page (decoded EXR, mean of used texels; report Level 1 page means luma 0.026-0.075, max 0.69):
+
+| Page | Size | Mean RGB | Mean luma | Max |
+|---|---|---|---|---|
+| First bake p0 / p1 | 256 / 128 | 0.160 / 0.123 / 0.097, 0.153 / 0.124 / 0.106 | 0.129 / 0.129 | 0.945 / 0.726 |
+| Tuned p0 | 256x256 | 0.143 / 0.110 / 0.091 | 0.116 | 0.808 |
+
+The page mean dropped only 10 %: the picture got darker mainly through albedo (the lightmap stores incoming light, not albedo). It stays above the report's pages
+(different lightmapper and encoding; the picture luma is the target, §10.3 step 8 notes the lightmapper difference). PNG at x6: `Captures/lightmaps/LookLab_Evening_page0_x6.png`.
+
+**Night feasibility** (scratch build + bake, not committed; M3 owns night): with the same albedos, `BuildNight` + `BakeNight` gives **no shadowmask page** (FTF-CHECK
+NoShadowmaskAtNight PASS), lightmap mean luma 0.071 (report Level 2: 0.024-0.076), and walking mean luma with x2.0 of **6.6 (living), 6.5 (bedroom), 4.2 (hall)** against
+12.5: about half the target, p1 0.0-0.3. Night needs its own fill / moon / sky work in M3; the albedos are not the limiting factor (the night lightmap is already in the
+report's range).
+
+#### M3 rebalance (G19, G21, G23)
+
+> **Measured without reflections, superseded** (DECISIONS LL13): these Editor captures had black specular reflections. Re-measured with reflections: see section 12.
+
+The shared changes for night (11 fills, less saturated tints) and the Desk / EdgePrint / Menu poses moved the evening; the pendant range (4.0 -> 3.4) brought it back.
+Same light intensities as M2. 1920x1080 / 2560x1440:
+
+| Pose | Preset | M2 | M3 | p1 M3 | R/B M3 |
+|---|---|---|---|---|---|
+| WalkLiving | WalkingLit | 25.5 / 25.6 | **23.80 / 23.88** | 2.2 | 2.60 |
+| WalkBedroom | WalkingLit | 22.5 / 22.4 | **21.74 / 21.67** | 2.1 | 3.18 |
+| WalkHallway | WalkingLit | 22.8 / 22.8 | **23.09 / 23.11** | 3.4 | 2.91 |
+| Sofa | SeatedLit, FOV 55.4 (M2: 60) | 23.7 / 23.7 | **22.75 / 22.82** | 2.1 | 3.17 |
+| Menu | Menu, FOV 47.3 (new) | | **21.26 / 21.28** (target 23, 19.55-26.45) | 3.1 | 2.29 |
+| WindowView | WalkingLit | 21.1 / 21.3 | 19.54 / 19.73 | 2.0 | 2.48 |
+| DarkCornerEvening | WalkingLit | 12.7 / 12.7 | 10.79 / 10.79 | 1.9 | 2.55 |
+| Desk | SeatedLit, FOV 55.4 (seated desk view now, G21) | 51.5 (print view) | 47.90 / 48.00 | 3.5 | 3.40 (1.6 % clipped: the lamp shade) |
+| EdgePrint | SeatedLit, FOV 60 (check (b)) | | 43.98 / 44.04 | 3.6 | 3.01 |
+| Bed | DrowsyBedLit / AwakeBed | 17.9 / 18.0 | 18.51 / 18.65 | 5.2 / 2.9 | 4.2 |
+
+Check (b) runs on `EdgePrint` and PASSES at both resolutions. Lightmap page mean luma 0.120 (M2 0.116). `look_check Captures/evening/`: **32/32 PASS**;
+`Captures/night/`: 28/28; `Captures/greybox/`: 44/44. Standing checks (M3 end): `FtfProjectSetup.ValidateBatch` PASS, `FtfLookAssetBuilder.ValidateBatch` PASS,
+`LookVerify.Run` PASS (49/49), bake FTF-CHECK 12/12 for both scenes.
+
+### 12. Re-tune with reflections (2026-12-02, DECISIONS LL13, G24-G27, G20)
+
+**Superseded by section 13.** The per-frame targets of this section (fixed lamp-facing poses forced to 23-24 / 12.5) are replaced by the walk-mean rule (G28, L32): the report's numbers are means over walking seconds (fig 4 caption, §7, §10.12 item 4). The values below are kept as history.
+
+(LL13 is the capture-tool row in the Look Lab block of DECISIONS.md.)
+
+Every number in sections 7 and 10 was measured with black specular reflections (the Editor capture bound the baked reflection probes too late, LL13).
+With them bound, the M3 bake read evening 30-34 with p1 8-12 (blacks lifted) and night 14.9-16.2. This pass brings it back with the Lead's lever order
+(intensities, ambient, lamp colour, gains, post and `FtfLook` untouched):
+
+| Lever | From | To | Effect measured (1080p) | DECISIONS |
+|---|---|---|---|---|
+| Albedo tints (v1, near-neutral, about 0.8 x G19 luma) | G19 tints | wallpaper (0.269, 0.258, 0.256), plaster (0.390, 0.380, 0.388), ceiling (0.266, 0.259, 0.256), carpet (0.341, 0.350, 0.407), floor (0.50, 0.70, 1.00), trim (0.60, 0.70, 0.85), dark wood (0.60, 0.85, 1.00) | evening -3 to -4, p1 still 7.6-8.2; night colour reached (R/B 1.1-1.3) | G24 |
+| Reflection probe capture points (a) | room centres, 1.3 m | living (2.0, 1.0, 1.5), hall y 1.0, bedroom (14.0, 1.0, 2.6); boxes stay on the rooms | < 0.3 (box fix w4 -> w5) | G26 |
+| Own-material smoothness | lacquer 0.45, laptop 0.5 | 0.25, 0.3 | keeps the black console black | G26 |
+| Lamp ranges / placement | pendant 3.4, desk 4.6, hall 1 (7.6) 3.2, hall 2 (10.8) 3.2, bedroom 4.6 / 4.6 | pendant 3.5, desk **3.2**, hall 1 (7.4) 3.6, hall 2 (**11.9**) 3.2, bedroom 4.4 / 4.4 | all 7 lamps keep a shadowmask channel in every lamp order; Sofa -2 (desk lamp), bedroom +2.3, hall +0.9 | G25 |
+| Living ceiling fill B | (4.2, 2.55, 3.2) | (4.2, 2.55, 1.3) | Sofa +0.27, Living +0.09 | G25 |
+| Interior reflection intensity (b) | 1 | **0.55** | linear; 1 -> 0: Living -7.8, Sofa -5.8, Bedroom -8.8, Hall -5.7, Menu -5.6, p1 6.0-7.5 -> 1.5-2.3 | G27 |
+| Night fill (G20) | 0.35 | **0.36** | 0.35 -> mean 12.16, 0.36 -> 12.37, 0.37 -> 12.97 | G20 |
+
+**Evening** (1920x1080; before = M3 bake with reflections bound, `LOOK_LOG` 2026-12-02 re-measure; after = this bake; 1440p mean for every pose)
+
+| Pose | Preset | Target | Mean before | Mean after | Mean after 1440p | p1 before / after | R/B before / after | Sat before / after |
+|---|---|---|---|---|---|---|---|---|
+| WalkLiving | WalkingLit | 23.5 (20.0-27.0) | 33.75 | **23.57** | 23.67 | 8.5 / 4.7 | 2.62 / 2.26 | 0.62 / 0.56 |
+| WalkBedroom | WalkingLit | 23.5 (20.0-27.0) | 30.02 | **22.21** | 22.20 | 9.0 / 5.4 | 3.12 / 2.45 | 0.68 / 0.59 |
+| WalkHallway | WalkingLit | 23.5 (20.0-27.0) | 30.54 | **21.51** | 21.54 | 10.2 / 5.1 | 2.91 / 2.37 | 0.66 / 0.58 |
+| Sofa | SeatedLit | 23.5 (20.0-27.0) | 31.40 | **21.24** | 21.32 | 8.1 / 4.8 | 2.99 / 2.52 | 0.67 / 0.60 |
+| Menu | Menu | 23 (19.55-26.45) | 30.08 | **22.54** | 22.56 | 9.6 / 5.1 | 2.39 / 2.10 | 0.58 / 0.52 |
+| WindowView | WalkingLit | none | 29.69 | 21.82 | 21.98 | 8.5 / 5.7 | 2.44 / 2.14 | 0.59 / 0.53 |
+| DarkCornerEvening | WalkingLit | none | 18.81 | 12.63 | 12.63 | 6.0 / 3.2 | 2.61 / 2.18 | 0.62 / 0.54 |
+| Desk | SeatedLit | none | 59.69 | 42.39 | 42.47 | 10.7 / 6.3 | 3.16 / 2.96 | 0.68 / 0.66 |
+| EdgePrint | SeatedLit | none | 54.68 | 38.00 | 38.06 | 11.4 / 7.7 | 2.86 / 2.49 | 0.65 / 0.60 |
+| Bed | DrowsyBedLit | none | 26.01 | 18.31 | 18.23 | 12.1 / 7.9 | 3.70 / 2.75 | 0.73 / 0.64 |
+| Bed | AwakeBed | none | 26.13 | 18.34 | 18.26 | 9.2 / 6.0 | 3.74 / 2.76 | 0.73 / 0.64 |
+
+**Night** (1920x1080; before = M3 bake with reflections bound, `LOOK_LOG` 2026-12-02 re-measure; after = this bake; 1440p mean for every pose)
+
+| Pose | Preset | Target | Mean before | Mean after | Mean after 1440p | p1 before / after | R/B before / after | Sat before / after |
+|---|---|---|---|---|---|---|---|---|
+| WalkLiving | WalkingDark | 12.5 (10.6-14.4) | 15.75 | **13.01** | 13.01 | 5.2 / 3.9 | 1.47 / 1.22 | 0.32 / 0.18 |
+| WalkBedroom | WalkingDark | 12.5 (10.6-14.4) | 14.90 | **11.78** | 11.77 | 4.3 / 2.6 | 1.55 / 1.28 | 0.36 / 0.22 |
+| WalkHallway | WalkingDark | 12.5 (10.6-14.4) | 16.22 | **12.33** | 12.33 | 4.0 / 2.0 | 1.37 / 1.10 | 0.27 / 0.09 |
+| WindowView | WalkingDark | none | 22.67 | 21.60 | 21.89 | 4.6 / 4.0 | 1.14 / 1.01 | 0.12 / 0.04 |
+| DarkCornerEvening | WalkingDark | none | 15.39 | 12.41 | 12.40 | 4.2 / 3.0 | 1.38 / 1.10 | 0.28 / 0.09 |
+| Sofa | SeatedDarkNoGain | none | 9.41 | 8.88 | 8.92 | 2.2 / 2.0 | 1.39 / 1.13 | 0.28 / 0.11 |
+| Desk | SeatedDarkNoGain | none | 5.95 | 7.25 | 7.26 | 2.9 / 2.4 | 1.76 / 1.72 | 0.43 / 0.42 |
+| Bed | DrowsyBedDark | none | 15.37 | 12.11 | 12.10 | 5.2 / 3.9 | 1.69 / 1.32 | 0.41 / 0.24 |
+| Bed | AwakeBed | none | 10.00 | 7.88 | 7.87 | 2.2 / 1.2 | 1.70 / 1.32 | 0.41 / 0.24 |
+
+`look_check`: `Captures/evening/` **32/32 PASS** (check (b) on EdgePrint PASS at both resolutions), `Captures/night/` **28/28 PASS**, `Captures/greybox/` **44/44 PASS**;
+`LookVerify.Run` **PASS (49/49)**. True blacks: p1 4.7-5.4 on the evening luma shots, 2.0-3.9 on the night walking shots. The evening shots without a luma
+target that look into a lamp (Desk, EdgePrint, Bed) keep p1 6.0-7.9 (no check applies).
+
+Not reached:
+- **Sofa 21.24** (target 23.0-23.5; check range 20.0-27.0 PASS). The Sofa view looks at the south wall and the desk lamp; the desk lamp range had to go 4.6 -> 3.2 for the
+  shadowmask channels (G25), which cost the view about 2 levels. Every other living-room lever (pendant, floor lamp, fills, reflection level) moves WalkLiving at least as much
+  as the Sofa (capture tests: pendant 3.8 = Sofa +1.36 / Living +1.29, floor lamp 4.0 = +0.37 / +1.05, fill move +0.27 / +0.09).
+- **WalkLiving 23.57** is 0.07 above the 23.0-23.5 band (inside §10.12's 23-24); Menu 22.54 is inside 22.5-23.5.
+- **Evening R/B** on WalkLiving (2.26), WindowView (2.14) and Menu (2.10) is below 2.36-2.63 (bedroom, hall, sofa 2.37-2.52 are inside); the living room has the most white fill
+  (5 of 11 fills). Warming the living-room albedo would push the night living R/B (1.22) past 1.26, so it was left.
+- **Night bedroom R/B 1.28 / saturation 0.22** (target 1.08-1.26 / about 0.18): the warm bed frame, wardrobe and wood floor; plaster made a touch cooler (1.30 -> 1.28).
+  Hall 1.10 / 0.09 and living 1.22 / 0.18 are inside.
+
+**Probe-mean check** (bake log `FTF-BAKE probe ...`: mean of the stored probe image, gamma-space values; `0.22 x mean x 255` = the dielectric specular at normal
+incidence, before intensity and gain). Lift = capture with interior probe intensity 1 minus intensity 0 (final layout, 1080p, look on: x1.3 evening, x2.0 night):
+
+| Room | Probe mean luma (evening / night) | 0.22 x mean x 255 x gain (evening / night) | Measured lift, evening | Measured lift, night | Share explained |
+|---|---|---|---|---|---|
+| Living | 0.0453 / 0.0226 | 3.3 / 2.5 | WalkLiving 7.76, Sofa 5.82, Menu 5.62 | 3.65 | evening 43-59 %, night 70 % |
+| Hall | 0.0296 / 0.0155 | 2.2 / 1.7 | 5.73 | 2.49 | 38 % / 70 % |
+| Bedroom | 0.0734 / 0.0178 | 5.4 / 2.0 | 8.76 | 2.47 | 62 % / 81 % |
+
+Measured: the lift is all specular and linear in the probe intensity (0.55 gives 0.55 x the lift, e.g. WalkLiving 19.31 + 0.55 x 7.76 = 23.58, captured 23.57), and it is what
+lifts the blacks (p1 2.0 at intensity 0, 6.4 at 1 on WalkLiving). The 0.22 x mean rule ranks the rooms right (bedroom > living > hall in the evening) and explains 40-60 % of the
+evening lift and 70-80 % of the night lift. Inferred, not measured: the rest is the Fresnel rise at grazing angles (floors, walls and ceiling seen edge-on reflect up to about
+smoothness + 0.22 of the probe in the Standard shader) and the lamp side of the probe being brighter than its whole-sphere mean in the directions the camera reflects. The probe
+image is stored as 1024 x 128 (8 slots of 128 for 6 faces); if two slots are empty the face mean is 4/3 of the logged value (not checked: the EXR is PIZ-compressed).
+
+**Editor vs player.** The Editor capture matches the built player to about 0.5 luma; the player's bloom halo next to a lamp is about 20 % brighter than the Editor
+capture, and the player mean reads about 0.5 higher (measured before this pass, LL13; left as is). Player WalkLiving is therefore expected at about 24.
+
+Bake checks (final bakes, the scenes in `Assets/LookLab/Scenes/`):
+```
+FTF-BAKE Lightmapping.Bake() returned True after 51.1 s
+FTF-BAKE lightmaps: 1 color pages [256x256], 1 directional pages, 1 shadowmask pages, mode Single, Dual
+FTF-CHECK ReflectionProbes: PASS 4 probes, 4 baked, 1 box-projected, res 128,128,128,128
+FTF-CHECK Lights: PASS 7 Mixed lamps, 11 Baked area lights, sun Realtime
+FTF-CHECK MixedLampsBakeOutput=Mixed+shadowmask channel: PASS L_BedCeiling=Mixed/Shadowmask/ch1, L_Bedside=Mixed/Shadowmask/ch0, L_DeskLamp=Mixed/Shadowmask/ch0, L_FloorLamp=Mixed/Shadowmask/ch1, L_Hall1=Mixed/Shadowmask/ch2, L_Hall2=Mixed/Shadowmask/ch3, L_Pendant=Mixed/Shadowmask/ch3
+FTF-CHECK MixedLamps.count=7 ranges 3.2..4.6: PASS
+FTF-CHECK MixedOverlap<=4: PASS max overlapping Mixed lamps=4 at (4.75, 0.10, 1.50) (living), 7 active lamps
+FTF-INFO MixedBoxGraph: overlapping boxes per lamp L_Pendant=3, L_FloorLamp=3, L_DeskLamp=3, L_Hall1=6, L_Hall2=3, L_BedCeiling=3, L_Bedside=3; a greedy 4-channel assignment fails in 0 of 5040 lamp orders
+FTF-CHECK MixedChannelOrders=0 failing: PASS 0 of 5040 greedy lamp orders leave a lamp without a shadowmask channel (bounding-box overlap, G25)
+FTF-BAKE page 0: 256x256, mean RGB 0.1224/0.1041/0.0901, mean luma 0.107, max 1.3447
+FTF-BAKE probe RP_Living ... intensity 0.55: mean luma 0.0453, max 1.7002; RP_Hall 0.0296, max 1.54; RP_Bedroom 0.0734, max 1.583; RP_Exterior (intensity 1) 0.1
+FTF-BAKE done: 13/13 checks pass, 51.1 s
+Night: FTF-CHECK NoShadowmaskAtNight: PASS 0 shadowmask pages; page 0 mean luma 0.0993, max 0.2172; probes 0.0226 / 0.0155 / 0.0178; FTF-BAKE done: 12/12 checks pass, 52.5 s
+```
+(all other FTF-CHECK lines as in section 9, PASS.)
+
+By eye (final frames against fig 4 / fig 1 / fig 11): the evening still reads as warm lamp-lit rooms (orange pools under the shades, bloom on the shades, dull red
+dusk in the windows), but darker and flatter on the walls than the fig 4 F0093 frame (mean 40.8, a brighter frame than the scene mean 24.3); the lamp pools are small
+because the ranges sit at the low end. The night is a dark near-neutral grey with blue only in the windows, as in fig 4 right.

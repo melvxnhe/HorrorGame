@@ -20,6 +20,7 @@ SCENE_DIR = "Assets/Iwatsuki/Scenes"
 CAFE = "GameRuntime/Cafe"
 GO, TRANSFORMS, LIGHT, PROBE, PROBE_GROUP, PREFAB = 1, (4, 224), 108, 215, 220, 1001
 REALTIME_LIGHT, BAKED_PROBE = "4", "0"          # m_Lightmapping, m_Mode
+PROBE_LIT = re.compile(r"propertyPath: m_ReceiveGI\n\s+value: 2\n")   # an instance the assembler took out of the bake
 
 
 def docs(text):
@@ -43,7 +44,7 @@ class Scene:
     def __init__(self, text):
         self.text = text
         self.names, self.active, self.tf_of, self.go_of, self.father = {}, {}, {}, {}, {}
-        self.comps, self.prefabs, self.ids = [], [], set()
+        self.comps, self.prefabs, self.ids, self.by_probes = [], [], set(), set()
         for cls, i, stripped, body in docs(text):
             self.ids.add(i)
             if stripped:
@@ -55,6 +56,8 @@ class Scene:
                 self.go_of[i], self.tf_of[g], self.father[i] = g, i, ref(body, "m_Father")
             elif cls == PREFAB:
                 self.prefabs.append((i, ref(body, "m_TransformParent")))
+                if PROBE_LIT.search(body) and "m_StaticEditorFlags" not in body:
+                    self.by_probes.add(i)
             elif "m_GameObject:" in body:
                 self.comps.append((cls, i, ref(body, "m_GameObject"), body))
 
@@ -87,7 +90,7 @@ def bake_state(sc, data):
                 lost.append(p)
     for i, parent in sc.prefabs:
         p, _ = sc.path(parent)
-        if p.startswith(CAFE + "/Props/shutter"):
+        if p.startswith(CAFE + "/Props/shutter") and i not in sc.by_probes:      # the painted name on the curtain is not in the bake (FR-493)
             n += 1
             if not linked(data, i):
                 lost.append(p)

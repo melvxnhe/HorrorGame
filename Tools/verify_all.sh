@@ -2,7 +2,7 @@
 # Run every cheap, Editor-free check of the repo: secrets, licences and credits, picture look check, audio checker tests, audiometrics
 # tests, the game's own foley clips, the level table and mix check of the whole game, the clips of town, taxi and bus, the bake links of the
 # generated scenes, the prop list of the streets generator, the people in the vehicles, the unit tests that run outside the Editor, the guard
-# over Unity logs, the rebuild order, the zip script, the ledger.
+# over Unity logs, the rebuild order, the zip script, the ledger, the names and numbers in the papers.
 # Usage: Tools/verify_all.sh            (about 4 minutes; exit 0 only if every step ran and passed, 1 = a step failed, 2 = not a full run)
 # A step that has nothing to work with (LFS pointers instead of files, no bpy, no Editor for its compiler) says NOT CHECKED and is named
 # at the end: a fresh clone needs git lfs pull and Tools/setup_env.sh for a full run.
@@ -74,6 +74,7 @@ step rebuild_order bash Tools/rebuild_all.sh --check                       # eve
 step rebuild_resume bash Tools/rebuild_all.sh --selftest
 step zip_split python3 Tools/unity/zip_split.py --selftest                 # packs the Windows build, refuses a lost file (FR-543)
 step ledger python3 Tools/fr_ledger.py --check
+step docs python3 Tools/check_docs.py                                     # the papers name files, entry points and light numbers that exist (FR-605)
 echo
 [ "${#SKIPPED[@]}" -eq 0 ] || echo "NOT CHECKED: ${SKIPPED[*]}"
 [ "${#FAILED[@]}" -eq 0 ] || { echo "verify_all: FAILED: ${FAILED[*]}"; exit 1; }

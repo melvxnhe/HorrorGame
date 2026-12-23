@@ -1,6 +1,6 @@
 # Visual log of the graphics loop (phase FR)
 
-What was changed in the picture, why, what was left out, and what it costs. Rules of the loop: [GRAPHICS_LOOP.md](../GRAPHICS_LOOP.md). Details, all numbers and all places in the code: the result files in `r1/`, `r2/` and `r3/`. Decisions: DECISIONS.md, the numbers in brackets.
+What was changed in the picture, why, what was left out, and what it costs. Rules of the loop: [GRAPHICS_LOOP.md](../GRAPHICS_LOOP.md). Details, all numbers and all places in the code: the result files in `r1/` to `r4/`. Decisions: DECISIONS.md, the numbers in brackets.
 
 **How to read the costs.** "Views" are fixed cameras in the town, the same in every round. Triangles and draw calls are what the graphics card gets for one of them. Each count belongs to its own package; they do not add up to one number.
 **What never changed:** the filter with its numbers, the brightness of the walks (evening 23.5, night 12.5 of 255), the map, what the player can do, no real brands, no story hints.
@@ -12,6 +12,7 @@ What was changed in the picture, why, what was left out, and what it costs. Rule
 | Between | 2026-12-22 to 12-23 | LO: fewer draw calls, to pay for round 2. CN: the café is open at night |
 | Round 2 | 2026-12-23 | ten packages P1 to P10, each critic and builder in one |
 | Round 3 | 2026-12-23 | one critic lists twenty points (`R3_CRITIC.md`), eight packages Q1 to Q8 (`R3_PLAN.md`) work through them together with the findings of review round 4 |
+| Picture check | 2026-12-23 | seven critics look at the merged town on a coarse trial bake, seven packages `c4*` repair what they found |
 | Judges | | `PLACEHOLDER(FR-final)`: blind votes on the pictures of the final bakes |
 
 `PLACEHOLDER(FR-final)`: **the pictures.** Before / after pairs from the same camera, both on full bakes, with their place in the repository. The pairs the packages made are on the build machine only (`/home/user/fr_work/graphics/r1/`, `r2/` and `r3/`), most of them with quick, coarse bakes.
@@ -167,10 +168,10 @@ What was changed in the picture, why, what was left out, and what it costs. Rule
 
 ### Q4: vehicles and people (FR-460..FR-466)
 - **Before:** from the saddle one saw into the open ends of one's own arms and legs; the elbow of one bus passenger went through the wall and the shins of another through the floor; a post as wide as a window stood beside the seat in the bus; car paint was even and clean.
-- **Now:** arms and legs are closed, the shoulders lie behind the eye; all bus passengers sit inside; posts of 6 cm in the right place; dirt on the paint and a line of street lamps along the shoulder of a car; the bats fly above the roofs.
+- **Now:** arms and legs are closed at both ends; since package `r5arms` (FR-520 to FR-523) each arm has three parts: the hand turns with the bar, forearm and upper arm follow it, the shoulder stays behind the eye at every bar angle. All bus passengers sit inside; posts of 6 cm in the right place; dirt on the paint and a line of street lamps along the shoulder of a car; the bats fly above the roofs.
 - **Left out:** a body for the player; water marks on the glass; an inspection sticker.
-- **Cost:** own bike 7,569 -> 10,245 triangles, scooter 7,401 -> 9,032, other bicycles 6,873 -> 8,571, bus unchanged; 0 MB, no draw call.
-- **Not finished by this package:** with the bar turned, the outer arm still showed an open end. Review round 5 found it (R5V-1), package `r5arms` repairs it.
+- **Cost:** own bike 7,569 -> 10,563 triangles, scooter 7,401 -> 9,408, other bicycles 6,873 -> 8,571, bus unchanged; 0 MB; 4 draw calls more while riding, none when parked.
+- **How the arms went:** Q4 closed the ends but left the arm in one piece, so with the bar turned the outer sleeve lay loose in the picture (found in review round 5, R5V-1). `../packages/r5arms_result.md` has the repair with numbers. Left as it is (FR-522): in a fast bend, looking far into the bend, the sleeve end shows from 25 degrees below the horizon; at full lock the hand touches the raised knee.
 
 ### Q5: the view from the train, signs (FR-470..FR-475)
 - **Before:** four round trees and a flat band passed by for the whole ride. The printed timetables did not match the trains.
@@ -203,6 +204,25 @@ What was changed in the picture, why, what was left out, and what it costs. Rule
 | Package | Views judged | Votes: before / after / equal | Kept |
 |---|---|---|---|
 | Q1 to Q8 | `PLACEHOLDER(FR-final)` | | |
+
+### Repairs of review round 5 that one can see
+東岩槻 has its own area map and route map instead of those of 岩槻 (FR-526); the display on the train says 柏方面 (FR-528); the plate in the telephone box names the museum (FR-533); the furniture in the glass hall no longer frays when seen from close by (FR-534); lamps that are turned on in the closed café glow as strongly as in the open one (FR-532); 22 props no longer stand in each other, among them the bicycles in the racks of the plaza (FR-540, FR-541).
+
+## Picture check before the final light
+
+Seven critics looked at the merged town, evening, night and day, on a coarse trial bake: 55 points, 20 of severity 2, 28 of 3 and 7 of 4 (`../checks/C4_*.json`; letter A = evening walk, B = night walk, C = plants and ground in the evening, D = streets in the evening, E = café, F = night, G = day). What the critics named most often: black scraps of weeds on lit ground, shrubs in neon green, light that burns out a gable or the foot of the willow, block paving that lost its joints, a sky without a sun by day.
+
+| Package | Works on | Result |
+|---|---|---|
+| `c4probe` | light of the weeds, shrubs and machine backs (probes) | `r4/c4probe_result.md` (not written yet) |
+| `c4plants` | colour and places of shrubs, ivy, tufts and leaves | `r4/c4plants_result.md` (not written yet) |
+| `c4houses` | light round windows, sign backs, poles, wires, doors | `r4/c4houses_result.md` (not written yet) |
+| `c4ground` | paving, lids, borders, front of the plaza | `r4/c4ground_result.md` (not written yet) |
+| `c4lamps` | willow, gable, single lamps | `r4/c4lamps_result.md` (not written yet) |
+| `c4cafe` | windows of the upper floor, fridge, stand sign, mirrors, back door | `r4/c4cafe_result.md` (not written yet) |
+| `c4sky` | sky and shade by day, horizon at the edge of the world | `r4/c4sky_result.md` (not written yet) |
+
+`PLACEHOLDER(FR-final)`: what each of them changed, in the form of the rounds above, from its result file.
 
 ## Accepted over the limit
 
