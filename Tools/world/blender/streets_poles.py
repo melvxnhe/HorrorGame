@@ -235,33 +235,60 @@ def has_sign(P, p):
     return P.pick("sign", 5) < (3 if p["road"] in ("r122", "pref2") else 2) and not (p.get("lamp") or "").startswith("lamp_sec")
 
 
-def dress(SW, p, m, near, guest=None):
+def shaft(SW, p, m, near):
+    """The shaft: a 14-sided taper with a domed plug. The sheet against posters and a wrap advert are bands of the shaft itself, not foils in front of it
+    (FR-565): so they share its piece of the baked light. As foils among the small parts they had half a texel of their own and half the light of the
+    concrete above and below: a dark band that cut the pole in two."""
+    P, n = Pole(SW, p), 14
+    r0, r1, h = P.R(0), P.R(P.h), P.h
+    R = lambda z: r0 + (r1 - r0) * (z + 0.1) / (h + 0.1)                      # noqa: E731
+    bands = []                                                                 # from, to, cell, first corner of the picture
+    if near < 14 and not p.get("guard_sleeve"):                                # where there is no striped sleeve; seams along the road
+        bands.append((0.42, 1.92, "sheet", 0))
+    if P.pick("wrap", 5) < (3 if p["road"] in ("r122", "pref2") else 2) and near < 40:
+        k = (P.pick("ad", 16) + 5) % 16
+        while k in DARK_ADS:
+            k = (k + 1) % 16
+        bands.append((2.8, 4.15, "ad%d" % k, 3))                               # the names look along the road
+    zs = [(-0.1, None, 0)] + [q for z0, z1, c, i in bands for q in ((z0, c, i), (z1, None, 0))] + [(h, None, 0)]
+    prof = [(R(z), z) for z, _, _ in zs] + [(r1 * 0.85, h + 0.03), (0.045, h + 0.06)]
+    rings = []
+    for r, z in prof:
+        t = [math.pi / 2 - 2 * math.pi * i / n for i in range(n)]              # from outside the picture runs from +t to -t
+        rings.append([m.v(P.at(math.cos(a) * r, math.sin(a) * r, z)) for a in t])
+    for k in range(len(prof) - 1):
+        z0, z1 = prof[k][1], prof[k + 1][1]
+        cell, first = (zs[k][1], zs[k][2]) if k < len(zs) else (None, 0)
+        for i in range(n):
+            if cell:
+                q = ((i - first) % n) % (n // 2)
+                u0, v0, u1, v1 = uvc(cell)
+                ua, ub = u0 + (u1 - u0) * q / (n // 2), u0 + (u1 - u0) * (q + 1) / (n // 2)
+            else:
+                ua, ub, v0, v1 = 2 * math.pi * r0 * i / n, 2 * math.pi * r0 * (i + 1) / n, z0 + 0.1, z1 + 0.1
+            m.face(None, THINGS if cell else "IW_Pole_Concrete", [(ua, v0), (ub, v0), (ub, v1), (ua, v1)], smooth=True,
+                   verts=[rings[k][i], rings[k][(i + 1) % n], rings[k + 1][(i + 1) % n], rings[k + 1][i]])
+    m.face(None, "IW_Pole_Concrete", None, verts=rings[-1])
+
+
+def dress(SW, p, m, near, guest=None, on=None):
     """Everything on the shaft that is not an arm. near = metres from the pole to the walk routes (fine things only where one walks past);
-    guest = the way to a thing of the layout that stands against the pole: the pipes go up on the other side."""
+    guest = the way to a thing of the layout that stands against the pole: the pipes go up on the other side; on = the mesh of the shafts, for the paper
+    that sticks to one (it takes the light of what it lies on)."""
     P = Pole(SW, p)
     main = p["road"] in ("r122", "pref2")
     sleeve = bool(p.get("guard_sleeve"))
-    # ---- shaft: sheet against posters where there is no striped sleeve, paper that stayed, wrap advert above it
+    # ---- shaft: paper that stayed (sheet and wrap advert: shaft())
     if near < 14:
-        if not sleeve:
-            for t in (0.0, math.pi):
-                arc(m, P, t, math.pi / 2, 0.42, 1.92, "sheet", 0.005, 7)
         n = P.pick("paper", 5)
         if n < 4:
             t = (0.9, -1.2, 2.2, -2.4)[n]
             w = 0.21
             z = 1.98 if sleeve else 1.12
-            arc(m, P, t, w / 2 / P.R(z), z, z + 0.29, "paper%d" % n, 0.0095, 3)
+            arc(on or m, P, t, w / 2 / P.R(z), z, z + 0.29, "paper%d" % n, 0.0055, 3)
         if P.pick("climb", 3) == 0:
-            arc(m, P, -0.05 + math.pi, 0.2 / 2 / P.R(2.1), 2.03, 2.17, "climb", 0.006, 3)
+            arc(on or m, P, -0.05 + math.pi, 0.2 / 2 / P.R(2.1), 2.03, 2.17, "climb", 0.006, 3)
     ad = P.pick("ad", 16)
-    wrap = P.pick("wrap", 5) < (3 if main else 2) and near < 40
-    if wrap:
-        k = (ad + 5) % 16
-        while k in DARK_ADS:
-            k = (k + 1) % 16
-        for t in (math.pi / 2, -math.pi / 2):                               # the names look along the road
-            arc(m, P, t, math.pi / 2 * 0.985, 2.8, 4.15, "ad%d" % k, 0.007, 6)
     # ---- sleeve sign over the edge of the road
     if has_sign(P, p):
         z0 = 4.62

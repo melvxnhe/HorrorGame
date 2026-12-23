@@ -2247,9 +2247,8 @@ def build_poles(W, m, md):
         h = p["height"]
         hs = pole_hash(p)
         R = lambda z: pole_r(p, z)  # noqa: E731
-        # shaft: 14-sided taper + a domed top plug
-        m.lathe((pos.x, pos.y, -0.1), [(R(0), 0.0), (R(h), h + 0.1), (R(h) * 0.85, h + 0.13), (0.045, h + 0.16)], 14,
-                "IW_Pole_Concrete", cap_top=True)
+        near = min(S.dist_to_polyline(pos, q) for q in walks)
+        PO.shaft(SW, p, m, near)
         if p.get("guard_sleeve"):
             z0, z1 = 0.3, 1.9
             m.lathe((pos.x, pos.y, 0.0), [(R(z0), z0), (R(z0) + 0.007, z0), (R(z1) + 0.007, z1), (R(z1), z1)], 14, "IW_Stripe_YB",
@@ -2331,7 +2330,7 @@ def build_poles(W, m, md):
         elif p["crossarms"] >= 2 and hs % 5 == 2:
             PO.switch(SW, p, md)
         guest = min((v2((q["pos"][0], q["pos"][-1])) - pos for q in W.L["props"]), key=lambda v: v.length)      # a signal or bicycle at the foot
-        PO.dress(SW, p, md, min(S.dist_to_polyline(pos, q) for q in walks), guest if guest.length < 0.85 else None)
+        PO.dress(SW, p, md, near, guest if guest.length < 0.85 else None, m)
         # plates on the road side: number plate (1.75 m) and blue address plate (2.45 m) from the atlas, with steel straps
         for txt, zc, (pw, ph) in zip(sorted(p.get("plates", []), key=lambda s: "丁目" in s), (1.75, 2.45), ((0.11, 0.40), (0.14, 0.46))):
             key = txt if "丁目" in txt else p["id"]
