@@ -85,7 +85,7 @@ ACRYL, METAL, SEAT, DASH, TRIMIN = "IW_Taxi_Partition", "IW_Taxi_Metal", "IW_Tax
 HEADL, FLOOR = "IW_Taxi_Headliner", "IW_Taxi_Floor"
 # paint carries the shared car grime albedo like every streets_cars PAINT material (colour = tint)
 reg(BODYT, PAINT, C.GRIME, smooth=0.75, metal=0.35, pv=PAINT)
-reg(ROOF, W1, tex("TaxiRoof"), smooth=0.6, emission=[0.58, 0.57, 0.54], emissionTex=tex("TaxiRoof", "Emission"), pv=(0.95, 0.93, 0.85))
+reg(ROOF, (0.8, 0.8, 0.8), tex("TaxiRoof"), smooth=0.6, emission=[0.38, 0.37, 0.35], emissionTex=tex("TaxiRoof", "Emission"), pv=(0.95, 0.93, 0.85))
 reg(DECAL, W1, tex("TaxiDecal"), smooth=0.75, cutout=True, pv=(0.92, 0.92, 0.9))
 reg(STICKER, W1, tex("TaxiSticker"), smooth=0.6, cutout=True, pv=(0.9, 0.5, 0.5))
 reg(DASHSIGN, W1, tex("TaxiDashSign"), smooth=0.6, emission=[1.0, 1.0, 1.0], emissionTex=tex("TaxiDashSign", "Emission"), pv=(0.9, 0.2, 0.1))

@@ -403,7 +403,11 @@ namespace Iwatsuki.EditorTools
 
         // ------------------------------------------------------------------------------------------------ materials
         /// <summary>The instanced copy of a figure's material (IW_People_*, Tools/world/people): the player's bike and the rental scooter wear the same arms and legs.</summary>
-        public static Material FigureMaterial(string clean) { return TlMat(clean); }
+        public static Material FigureMaterial(string clean)
+        {
+            if (matCache == null) matCache = new Dictionary<string, Material>();             // the assembler in a fresh Editor: no world build ran before it
+            return TlMat(clean);
+        }
         public const string FigurePrefix = "IW_People_";
 
         static Material TlMat(string clean)

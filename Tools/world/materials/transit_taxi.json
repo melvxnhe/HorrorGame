@@ -262,15 +262,15 @@
  "IW_Taxi_RoofSign": {
   "albedo": "Assets/Iwatsuki/Art/Textures/Transit_TaxiRoof/Transit_TaxiRoof_Color.png",
   "color": [
-   1.0,
-   1.0,
-   1.0
+   0.8,
+   0.8,
+   0.8
   ],
   "cutout": false,
   "emission": [
-   0.58,
-   0.57,
-   0.54
+   0.38,
+   0.37,
+   0.35
   ],
   "emissionTex": "Assets/Iwatsuki/Art/Textures/Transit_TaxiRoof/Transit_TaxiRoof_Emission.png",
   "metallic": 0.0,

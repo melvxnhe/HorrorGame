@@ -1,6 +1,6 @@
 # P5: vehicles and people (graphics loop, round 2)
 
-Branch `fr/p5`. Pictures: `/home/user/fr_work/graphics/r2/P5/` (`before/`, `after/`). DECISIONS numbers FR-330 to FR-334.
+Branch `fr/p5`. Pictures: `/home/user/fr_work/graphics/r2/P5/` (`before/`, `after/`). DECISIONS numbers FR-330 to FR-336.
 
 ## Changes
 
@@ -11,6 +11,11 @@ Branch `fr/p5`. Pictures: `/home/user/fr_work/graphics/r2/P5/` (`before/`, `afte
 | Number plates (FR-332) | built | 14 invented plates (6 kei, 6 white, 2 green for taxi and bus) instead of one blank one: area name of the town itself, which no vehicle office uses, and kana that are never issued. |
 | Lamps (FR-333) | built | A lit lamp shows its core, its bowl, the light line and the LED blocks of the brake lamp instead of a white or red slab. One map for all lamps, no extra draw. The rear plate is lit by its small lamp. |
 | Car details (FR-334) | built | Rain visors over the door windows, roof mouldings, rear wiper, inner mirror with drive recorder and inspection sticker, a silver sun shade behind the windscreen of two kinds of parked cars; hubcaps with ten spokes and brake dust (they were the brightest part of a car in the dark). No new material. |
+| Taxi cabin (FR-335) | built | The rear pay screen was a flat blue slab that burnt out at night: now a picture (ways to pay in generic words, a line on the belt) at a brightness that keeps it readable. The lace covers were two white cards with sharp corners: now one cloth over each headrest, rounded, with a net, flowers, a hem and scallops, in the tone of cotton in a dark car. The roof lamp keeps its lettering. |
+| Instruments of the ride car (FR-335) | built | Two amber discs and an amber bar became dials with numbers and needles, an odometer and a radio display. They sit in the empty parts of the taxi's digit atlas: no new texture, no new material. |
+| One light sample per vehicle (FR-336) | built | Every renderer of a vehicle reads the light probes at one point 1.1 m above its middle. Before, a wheel or a driver near a shop window could be lit while the car around it stayed dark. |
+| Dark hair, kick stand | built | Black hair was darker than the night (2 to 5 % grey) and read as a hole in a lit picture: about twice as bright, still black hair. The stand of the driving bicycle dragged on the road: folded up. |
+| Rigged, walking or breathing figures | dropped | A skinned mesh on each of up to a dozen vehicles; only the riders' legs move, as before. |
 
 Every figure the game shows was looked for: the café, the shops, the trains and the platforms have none; the only people are the ones in and on vehicles.
 
@@ -18,7 +23,7 @@ Every figure the game shows was looked for: the café, the shops, the trains and
 
 The committed inputs are enough; no download is needed.
 
-1. Blender (each a few seconds, `/home/user/bpyvenv/bin/python`): `Tools/world/textures/streets_cars_textures.py`, `Tools/world/blender/streets_kit.py` (parked cars), `Tools/world/traffic/vehicles_build.py` (runs the taxi, too), `Tools/world/transit/bus_build.py --notex`, `Tools/world/car/ride_body_build.py`, `Tools/world/bike/bike_build.py`, `Tools/world/share/share_build.py`.
+1. Blender (each a few seconds, `/home/user/bpyvenv/bin/python`), in this order: `Tools/world/textures/streets_cars_textures.py`, `Tools/world/transit/taxi_textures.py` (writes `taxi_atlas.json`, which the ride body reads), `Tools/world/blender/streets_kit.py` (parked cars), `Tools/world/traffic/vehicles_build.py` (runs the taxi, too), `Tools/world/transit/bus_build.py --notex`, `Tools/world/car/ride_body_build.py`, `Tools/world/bike/bike_build.py`, `Tools/world/share/share_build.py`.
 2. Unity: `IwMaterialBuilder.BuildBatch`, then the usual world build or, alone, `IwVehicleShots.CaptureBatch -vehBuild prefabs` (vehicle prefabs, no scene opened), then `GameAssembler.AssembleAllBatch` (player's bike and rental scooter).
 3. Light bakes: none for the vehicles (light probes only). The parked cars get a few small parts (visors, wiper): the next bake of the streets takes them along, none is needed for them alone.
 
@@ -41,6 +46,8 @@ DECISIONS:
 | FR-332 | 2026-12-23 | Number plates carry the town's own name, class numbers and never-issued kana. Changes RESEARCH 1.5 (blank top line). | The blank plate read as a missing texture at 2 m. The combination cannot exist: no vehicle office has that name and the kana are not issued. |
 | FR-333 | 2026-12-23 | Lit lamps read a map of light amounts (R running, G brake) through the keyword `IW_LAMP` of `Iwatsuki/Paint`; the rear plate lies at u + 1 and is lit by the same keyword. | The glowing albedo saturated to a flat slab. No extra renderer, no extra draw. |
 | FR-334 | 2026-12-23 | Parked and driving cars get `car_dress.py` (visors, roof mouldings, rear wiper, mirror, sticker, recorder, sun shade), full-detail mesh only, 1.7 to 3.3 % more triangles per car, no new material. | Plain glass and roofs gave the cars away at 2 m. |
+| FR-335 | 2026-12-23 | Pay screen, instruments and radio share the atlas `Transit_TaxiDigits` (cells `pay`, `ride_*` in `taxi_atlas.json`). Needles stand at 40 km/h and 1500 rpm and do not move. | Flat glowing slabs were the brightest thing in both cabins. A share of an existing texture costs nothing. Moving needles would need new objects in the ride contract. |
+| FR-336 | 2026-12-23 | Vehicle prefabs get a child `ProbeAnchor` (0, 1.1, 0), used by every renderer that reads light probes. | One vehicle, one light. |
 
 HANDOVER (section "Phase W" or the graphics round):
 
