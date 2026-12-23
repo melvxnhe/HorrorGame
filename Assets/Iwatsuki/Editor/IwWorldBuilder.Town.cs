@@ -159,7 +159,7 @@ namespace Iwatsuki.EditorTools
         {
             var asset = AssetDatabase.LoadAssetAtPath<IwTownSoundProfile>(TownProfilePath); if (asset == null || !File.Exists(TownJsonPath)) return false;
             var p = ScriptableObject.CreateInstance<IwTownSoundProfile>();
-            try { p.name = asset.name; FillTownProfile(new Result(), p, J.O(IwJson.Parse(File.ReadAllText(TownJsonPath)))); return EditorJsonUtility.ToJson(p) == EditorJsonUtility.ToJson(asset); }
+            try { FillTownProfile(new Result(), p, J.O(IwJson.Parse(File.ReadAllText(TownJsonPath)))); return JsonUtility.ToJson(p) == JsonUtility.ToJson(asset); }
             finally { UnityEngine.Object.DestroyImmediate(p); }
         }
 
