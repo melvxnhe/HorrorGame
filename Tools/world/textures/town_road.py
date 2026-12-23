@@ -179,10 +179,17 @@ def blocks():
     ex, ey = 0.1 - np.abs(xs % 0.2 - 0.1), 0.05 - np.abs(Y % 0.1 - 0.05)
     e = np.minimum(ex, ey) + 0.0009 * tile_band(N, 14, 70, 343, 0.9)
     joint, bevel = 1 - smooth(0.0016, 0.0036, e), 1 - smooth(0.0036, 0.0085, e)
-    red = np.zeros((20, 10), bool)
-    for a in range(20):
-        for b in range(10):
-            red[a, b] = (b % 4 == 1 and a % 4 in (1, 2)) or (b % 4 == 3 and a % 4 in (3, 0))
+    # a quarter of the stones is red, spread evenly but without a figure: a regular one shows as a 2 m repeat from standing height
+    red, pick = np.zeros((20, 10), bool), np.random.default_rng(351)
+    gy, gx = np.mgrid[0:20, 0:10]
+    px, py = (gx * 0.2 - 0.1 * (gy % 2)) % m, gy * 0.1
+    crowd = pick.random((20, 10)) * 0.30
+    for _ in range(50):
+        a, b = np.unravel_index(np.argmin(crowd + 9 * red), red.shape)
+        red[a, b] = True
+        dx, dy = np.abs(px - px[a, b]), np.abs(py - py[a, b])
+        d2 = np.minimum(dx, m - dx) ** 2 + np.minimum(dy, m - dy) ** 2
+        crowd += np.exp(-d2 / (2 * 0.17 ** 2))
     r1, r2 = g.normal(0, 1, (20, 10)), g.random((20, 10))
     col = np.where(red[j, i][..., None], np.array([0.485, 0.300, 0.250]), np.array([0.590, 0.562, 0.512]))
     col = col * (1 + 0.075 * r1[j, i] + 0.040 * fine + 0.045 * mid)[..., None]
@@ -431,7 +438,7 @@ def plaza():
     fx, fy = (xs % 0.6), (y % 0.3)
     e = np.minimum(np.minimum(fx, 0.6 - fx), np.minimum(fy, 0.3 - fy)) - 0.0035 + wob
     kind = g.permutation(np.repeat([0, 1, 2, 3], (28, 20, 14, 10)))[k]
-    base = np.array([[0.520, 0.512, 0.495], [0.440, 0.436, 0.430], [0.560, 0.525, 0.480], [0.345, 0.345, 0.350]])[kind]
+    base = np.array([[0.505, 0.499, 0.485], [0.442, 0.438, 0.430], [0.530, 0.504, 0.470], [0.382, 0.381, 0.382]])[kind]
     tone = g.normal(1, 0.045, 72)[k]
     cov, r, _, _ = stones(810, ((0.011, 0.30, 0.0004), (0.0075, 0.35, 0.0004)), m, n)
     c = base * (tone * (1 + 0.05 * fine + 0.045 * mid + 0.05 * big))[..., None]
