@@ -1380,9 +1380,9 @@
  "IW_Cafe_GlassRibbed": {
   "albedo": "Assets/Iwatsuki/Art/Textures/Cafe_RibbedGlass/Cafe_RibbedGlass_Color.png",
   "color": [
-   1,
-   1,
-   1
+   0.45,
+   0.5,
+   0.5
   ],
   "cutout": false,
   "emission": null,
@@ -1390,6 +1390,27 @@
   "metallic": 0.0,
   "night_only_emission": false,
   "normal": "Assets/Iwatsuki/Art/Textures/Cafe_RibbedGlass/Cafe_RibbedGlass_Normal.png",
+  "note": "opaque: what shows is mostly the darker room behind it, not a white sheet; IW/Interior, so it mirrors no more than its own light allows (C4E-7, FR-587: on Standard it showed 22 % of the lit kitchen's probe and was the brightest thing of the closed café)",
+  "props": {
+   "_BakedSpec": 1.0,
+   "_Mirror": 1.0,
+   "_MirrorFullAt": 0.25,
+   "_RoomAxis": [
+    -0.819152,
+    0.573576
+   ],
+   "_RoomCentre": [
+    235.668,
+    1.83,
+    -21.146
+   ],
+   "_RoomHalf": [
+    5.8,
+    1.65,
+    5.21
+   ]
+  },
+  "shader": "IW/Interior",
   "smoothness": 0.85,
   "tiling": [
    1,

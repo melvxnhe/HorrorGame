@@ -306,7 +306,7 @@ def kitchen(bk, s):
     quad(s, (XE - 0.005, 12.97, 1.42), "-x", 0.17, 0.068, "note_cloth")
     # paper on the walls
     quad(s, (1.63, Y1 - 0.006, 1.74), "-y", 0.2, 0.282, "prep_sheet"); quad(s, (XE - 0.005, 13.35, 1.62), "-x", 0.2, 0.282, "clean_sheet"); quad(s, (XE - 0.005, 12.97, 1.72), "-x", 0.2, 0.2, "sorting")
-    quad(s, (1.032, 11.12, 1.42), "+x", 0.17, 0.068, "note_fridge"); quad(s, (1.032, 11.28, 1.63), "+x", 0.09, 0.09, "dial")
+    quad(s, (1.042, 11.15, 1.42), "+x", 0.17, 0.068, "note_fridge"); quad(s, (1.042, 11.2, 1.63), "+x", 0.09, 0.09, "dial")
     # shelf on the outer wall: tins, jars, a pack of filters; below it the oil can, a sack of rice, onions in a crate
     rng = random.Random(77)
     for z, row in ((1.53, (("tape_7", 0.045, 0.12, STEEL), ("tape_8", 0.05, 0.14, STEEL), (None, 0.036, 0.15, "IW_Cafe_GlassDark"), (None, 0.036, 0.13, "IW_Cafe_GlassDark"))), (1.93, ((None, 0.05, 0.16, STEEL), (None, 0.05, 0.16, STEEL), ("tape_7", 0.06, 0.13, STEEL)))):

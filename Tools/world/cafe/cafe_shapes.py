@@ -7,9 +7,10 @@ from cafe_lib import MB, RIMS, add, box, cross, cyl, dot, lm_key, mul, norm, sub
 PI2 = 2 * math.pi
 
 
-def lathe(mb, c, prof, mat, n=16, axis="z", a0=0.0, a1=PI2, inside=False, uvr=None, creases=(), mats=None):
+def lathe(mb, c, prof, mat, n=16, axis="z", a0=0.0, a1=PI2, inside=False, uvr=None, creases=(), mats=None, one_strip=False):
     """Turns the profile [(radius, height), ...] about an axis through c. inside=True: the faces look at the axis (inner side of a glass or cup).
-    creases: indices of profile points with a hard edge. mats: material per profile segment."""
+    creases: indices of profile points with a hard edge. mats: material per profile segment. one_strip: the whole side is one lightmap strip,
+    undersides too (for a side of many low rings)."""
     def P(a, r, h):
         x, y = math.cos(a) * r, math.sin(a) * r
         return add(c, {"z": (x, y, h), "x": (h, x, y), "y": (x, h, y)}[axis])
@@ -41,7 +42,7 @@ def lathe(mb, c, prof, mat, n=16, axis="z", a0=0.0, a1=PI2, inside=False, uvr=No
     for s in range(m - 1):
         (r0, h0), (r1, h1) = prof[s], prof[s + 1]
         n0, n1 = pn(s, s), pn(s + 1, s)
-        if low is not None and low != (seg[s][1] < -0.3):
+        if not one_strip and low is not None and low != (seg[s][1] < -0.3):
             key = lm_key()                                       # an underside gets no light: in one strip with the top it would black out a saucer
         low = seg[s][1] < -0.3
         for i in range(n):
@@ -334,13 +335,14 @@ def paper_cup(mb, x, y, z, r=0.038, h=0.11, lid=False, sleeve=False, n=18, mat="
 
 
 def cup_stack(mb, x, y, z, count, r=0.04, step=0.016, mat="IW_Cafe_CupPaper", n=10):
-    """Upside-down stack of paper cups: the rims show as rings."""
-    prof = []
+    """Upside-down stack of paper cups: the rims show as rings, and each ring leans in like the cup it belongs to. One lightmap strip for the whole
+    side: with a strip of its own a ring was half a texel high, and the stack stood as a dark block under the bright topmost cup (FR-588)."""
+    prof = []; f = 1.0 - 0.3 * step / 0.11                    # paper_cup: r at the rim, 0.7 r at the foot, 11 cm
     for k in range(count):
         zz = k * step
-        prof += [(r, zz), (r * 0.985, zz + step - 0.0005) if k < count - 1 else (r, zz + 0.004)] if k else [(r, zz), (r * 0.985, zz + step - 0.0005)]
+        prof += [(r, zz), (r * f, zz + step - 0.0005) if k < count - 1 else (r, zz + 0.004)] if k else [(r, zz), (r * f, zz + step - 0.0005)]
     prof += [(r * 0.95, (count - 1) * step + 0.005), (r * 0.72, count * step + 0.075), (0.0, count * step + 0.075)]
-    lathe(mb, (x, y, z), prof, mat, n=n, creases=tuple(range(len(prof) - 1)))
+    lathe(mb, (x, y, z), prof, mat, n=n, creases=tuple(range(len(prof) - 1)), one_strip=True)
 
 
 def ring_stain(mb, x, y, z, r, mat, n=14):

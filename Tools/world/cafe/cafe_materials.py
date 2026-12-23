@@ -49,7 +49,7 @@ def M(name, color, albedo=None, normal=None, smooth=0.1, metal=0.0, emission=Non
       cutout=False, night=False, surface=None, night_off=False, note="", own=True, bump=1.0, spec=1.0, mirror=1.0, full=0.25, sheen=0.0,
       sheen_col=None, transparent=None, night_em=None, night_col=None, late=False, lamps=None, gloss=None):
     """own: the shader IW/Interior (highlights of baked lamps, the room mirrored, velvet, vertex colours; graphics loop r1, FR-211); outside faces,
-    glass and cutouts stay on Standard. lamps: how strongly the lamps of the room stand in it (IwRoomLamps.cginc, FR-350; polished things from
+    clear glass and cutouts stay on Standard. lamps: how strongly the lamps of the room stand in it (IwRoomLamps.cginc, FR-350; polished things from
     smoothness 0.45 on unless told otherwise). gloss: (how much, middle): the smoothness follows the brightness of the albedo texture, so joints and
     scratches are dull and a wiped tile shines more than its neighbour. night_em: a weaker emission for the night state instead of none."""
     d = {"color": [round(c, 4) for c in color], "albedo": albedo, "normal": normal, "smoothness": smooth, "metallic": metal,
@@ -142,7 +142,9 @@ M("IW_Cafe_Cork", (0.66, 0.50, 0.33), None, None, 0.03, mirror=0.0, note="notice
 M("IW_Cafe_Cushion", (0.65, 0.55, 0.40), None, None, 0.05, mirror=0.0)
 # glass (separate materials: the lead chooses transparent or reflective, WORLD.md / brief)
 M("IW_Cafe_Glass", (0.55, 0.62, 0.64), None, None, 0.92, 0.1, own=False, note="clear glass; opaque dark-reflective placeholder, lead decides transparent or reflective")
-M("IW_Cafe_GlassRibbed", (1, 1, 1), T("RibbedGlass"), T("RibbedGlass", "Normal"), 0.85, own=False)
+M("IW_Cafe_GlassRibbed", (0.45, 0.50, 0.50), T("RibbedGlass"), T("RibbedGlass", "Normal"), 0.85, lamps=0.0,
+  note="opaque: what shows is mostly the darker room behind it, not a white sheet; IW/Interior, so it mirrors no more than its own light allows (C4E-7, FR-587: on Standard it "
+       "showed 22 % of the lit kitchen's probe and was the brightest thing of the closed café)")
 M("IW_Cafe_StainedGlass", (1, 1, 1), T("StainedGlass"), None, 0.8, note="stained-glass transom (unlit)")
 M("IW_Cafe_Mirror", (0.80, 0.82, 0.83), None, None, 0.97, 1.0, own=False)
 M("IW_Cafe_Blind", (0.86, 0.85, 0.80), None, None, 0.1)

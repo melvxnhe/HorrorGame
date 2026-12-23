@@ -330,6 +330,48 @@ def siphon(bar, s, rims, y, z, brewing=False):
     tube(bar, [(x - 0.107, y, zn + 0.022), (x - 0.16, y, zn + 0.03), (x - 0.225, y, zn + 0.0)], 0.012, WOOD, n=8, rs=[0.007, 0.012, 0.014])
 
 
+def telephone(mb, x, y, z, turn=0.0):
+    """The pink coin telephone of an old kissaten, its dial towards +x (the guests): wedge body, dial on the slope, cradle with two forks, handset, coiled
+    cord at the caller's left (+y). A plain type of our own, no maker's name. About 1100 triangles (FR-588; it was three boxes with the dial on the end)."""
+    PINK, WHITE = "IW_Cafe_PhonePink", "IW_Cafe_PlasticWhite"
+    t = MB()
+    w = lambda v, zz: v * (1.0 - 0.9 * max(zz, 0.0))                                            # narrower towards the top
+    prof = [(-0.112, 0.006), (-0.115, 0.03), (-0.102, 0.098), (-0.092, 0.108), (-0.026, 0.110), (-0.012, 0.105), (0.098, 0.040), (0.110, 0.030), (0.114, 0.016), (0.113, 0.006)]
+    sweep(t, prof, -0.104, 0.104, lambda v, u, zz: (u, w(v, zz), zz), PINK, creases=(1, 2, 3, 4, 5, 6, 7))
+    box(t, -0.1, 0.1, -0.09, 0.09, 0.0, 0.006, "IW_Cafe_Rubber", skip="zZ")
+    # dial: number plate, finger wheel with ten holes (1 at the upper right, 0 at the lower right), hub, stop. n = the slope's normal, a = the caller's right,
+    # d = down the slope; a x d = n, or the dial is inside out
+    n = (0.5086, 0.0, 0.8610); a, d = (0.0, -1.0, 0.0), (0.8610, 0.0, -0.5086); c = (0.043, 0.0, 0.0725)
+    P = lambda r, ang, h: tuple(c[i] + r * math.cos(ang) * a[i] + r * math.sin(ang) * d[i] + h * n[i] for i in range(3))
+    dial = MB()
+    lathe(dial, (0, 0, 0), [(0.049, -0.004), (0.049, 0.003), (0.042, 0.005)], PINK, n=16, creases=(1,))
+    lathe(dial, (0, 0, 0), [(0.042, 0.004), (0.0, 0.004)], WHITE, n=16)
+    lathe(dial, (0, 0, 0), [(0.041, 0.006), (0.041, 0.008), (0.021, 0.008)], STEEL, n=16, creases=(1,))
+    lathe(dial, (0, 0, 0), [(0.021, 0.008), (0.016, 0.011), (0.0, 0.0115)], WHITE, n=10, creases=(1,))
+    for k in range(10):
+        an = math.radians(-50.0 - 29.0 * k); disc(dial, (0.031 * math.cos(an), 0.031 * math.sin(an), 0.0085), 0.0062, BLACK, n=6)
+    t.extend(dial, lambda p: tuple(c[i] + p[0] * a[i] + p[1] * d[i] + p[2] * n[i] for i in range(3)))
+    tube(t, [P(0.047, 0.17, 0.004), P(0.047, 0.17, 0.012), P(0.026, 0.17, 0.012)], 0.0022, STEEL, n=4)
+    # coin slot, cradle, handset across it with its two cups
+    rbox(t, -0.046, -0.03, -0.028, 0.028, 0.108, 0.113, STEEL, b=0.002, skip="z"); box(t, -0.0395, -0.0365, -0.014, 0.014, 0.113, 0.1134, BLACK, skip="z")
+    for s in (-1, 1):
+        rbox(t, -0.085, -0.035, s * 0.056 - 0.011, s * 0.056 + 0.011, 0.108, 0.124, PINK, b=0.004, skip="z")
+        for u in (-0.085, -0.035):
+            tube(t, [(u, s * 0.056, 0.118), (u + (0.004 if u > -0.06 else -0.004), s * 0.056, 0.138), (u + (0.009 if u > -0.06 else -0.009), s * 0.056, 0.146)], 0.006, PINK, n=5, rs=[0.007, 0.006, 0.0035])
+        lathe(t, (-0.06, s * 0.104, 0.113), [(0.0, 0.0), (0.027, 0.0), (0.029, 0.007), (0.024, 0.024), (0.012, 0.036), (0.0, 0.038)], PINK, n=12, creases=(1,))
+    tube(t, [(-0.06, v, 0.138 + 0.011 * math.cos(v / 0.104 * math.pi / 2)) for v in (-0.112, -0.09, -0.055, 0.0, 0.055, 0.09, 0.112)], 0.0125, PINK, n=8, rs=[0.009, 0.0135, 0.012, 0.0115, 0.012, 0.0135, 0.009])
+    # the coiled cord: a pipe that swells and narrows at every turn, from the mouthpiece round to the back
+    way = [(-0.06, 0.112, 0.120), (-0.052, 0.128, 0.075), (-0.028, 0.143, 0.025), (0.010, 0.152, 0.009), (0.040, 0.146, 0.009), (0.052, 0.128, 0.009), (0.020, 0.121, 0.009), (-0.045, 0.121, 0.009), (-0.105, 0.108, 0.010), (-0.112, 0.08, 0.016)]
+    path = []
+    for p, q in zip(way, way[1:]):
+        m = max(1, int(round(math.dist(p, q) / 0.0075)))
+        path += [tuple(p[i] + (q[i] - p[i]) * k / m for i in range(3)) for k in range(m)]
+    path.append(way[-1])
+    tube(t, path, 0.006, PINK, n=4, rs=[0.0068 if k % 2 else 0.0042 for k in range(len(path))])
+    an = math.radians(turn); ca, sa = math.cos(an), math.sin(an)
+    mb.extend(t, lambda p: (x + p[0] * ca - p[1] * sa, y + p[0] * sa + p[1] * ca, z + p[2]))
+
+
 def siphon_corner(bar, s, rims):
     z = 1.0
     for k, y in enumerate((7.8, 8.4, 9.0)):

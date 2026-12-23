@@ -124,7 +124,7 @@ def fit_font(draw, text, path, box_w, box_h, start=400, vertical=False, spacing=
     return font(path, 8)
 
 
-def text_center(draw, box, text, path, fill, start=400, vertical=False, spacing=1.05, anchor_y=0.5):
+def text_center(draw, box, text, path, fill, start=400, vertical=False, spacing=1.05, anchor_y=0.5, stroke=0):
     x0, y0, x1, y1 = box
     f = fit_font(draw, text, path, x1 - x0, y1 - y0, start, vertical, spacing)
     if vertical:
@@ -138,7 +138,7 @@ def text_center(draw, box, text, path, fill, start=400, vertical=False, spacing=
                 ImageDraw.Draw(t).text((t.width / 2, t.height / 2), ch, font=f, fill=255, anchor="mm")
                 draw.bitmap((int((x0 + x1) / 2 - t.width / 2), int(top + s * (i + 0.5) - t.height / 2)), t.rotate(-90, resample=Image.BICUBIC), fill=fill)
                 continue
-            draw.text(((x0 + x1) / 2, top + s * (i + 0.5)), ch, font=f, fill=fill, anchor="mm")
+            draw.text(((x0 + x1) / 2, top + s * (i + 0.5)), ch, font=f, fill=fill, anchor="mm", stroke_width=stroke, stroke_fill=fill)
     else:
         draw.text(((x0 + x1) / 2, y0 + (y1 - y0) * anchor_y), text, font=f, fill=fill, anchor="mm")
     return f
@@ -604,12 +604,14 @@ def signs_atlas():
     text_center(d, (x0 + 104, 1040, x0 + 250, 1136), "救急箱", SANS_B, (20, 20, 20), 50)
     cell("signs", "first_aid", (x0, 1024, 256, 128), (W, H))
     # stand sign 「喫茶 よたか」: lit cream box, brown vertical letters (384 x 768 = 1:2)
-    for dd, bgc in ((d, CREAM), (de, (225, 205, 160))):
+    # its light picture: a ground that stays under white with paint, window lamps and gain on top of it, and letters that give no light (C4E-3, FR-587:
+    # the box was 255 / 254 / 240 from edge to edge and nobody could read the name)
+    for dd, bgc, ink in ((d, CREAM, BROWN), (de, (140, 120, 84), (0, 0, 0))):
         dd.rectangle((512, 384, 896, 1152), fill=bgc)
-        dd.rectangle((530, 402, 878, 1134), outline=BROWN, width=8)
-        text_center(dd, (600, 430, 808, 640), "喫茶", SERIF_B, BROWN, 110, vertical=True)
-        text_center(dd, (580, 650, 828, 1010), "よたか", SERIF_B, BROWN, 140, vertical=True)
-        nightjar(dd, 704, 1068, 48, BROWN, bgc, ring_w=5)
+        dd.rectangle((530, 402, 878, 1134), outline=ink, width=10)
+        text_center(dd, (590, 418, 818, 618), "喫茶", SERIF_B, ink, 110, vertical=True, spacing=1.0, stroke=1)
+        text_center(dd, (560, 624, 848, 1044), "よたか", SERIF_B, ink, 140, vertical=True, spacing=1.0, stroke=2)
+        nightjar(dd, 704, 1087, 36, ink, bgc, ring_w=5)
     cell("signs", "stand", (512, 384, 384, 768), (W, H))
     # A-board (review C1): hand-chalked in white, yellow and pink (Klee One), with a small drawn cream-soda glass; 512 x 768
     ab = Image.new("RGB", (512, 768), (28, 34, 31)); da = ImageDraw.Draw(ab)

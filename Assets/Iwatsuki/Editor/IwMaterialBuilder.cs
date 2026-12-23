@@ -129,6 +129,7 @@ namespace Iwatsuki.EditorTools
             float mb = TextureMegabytes(reg.Values);
             Debug.Log("FTF-BUILD IwMaterialBuilder: textures of the registries " + mb.ToString("F1") + " MB");
             if (mb > TextureLimitMb) problems.Add("textures of the registries need " + mb.ToString("F1") + " MB, the limit is " + TextureLimitMb + " MB: IwImportRules.SmallTextures (FR-254)");
+            problems.AddRange(Veils());
             foreach (var p in problems) Debug.LogError("FTF-CHECK IwMaterialBuilder registry: FAIL " + p);
             foreach (var u in IwMaterialLooks.Unused()) { warns++; Debug.LogWarning("FTF-CHECK WARN look without a material: " + u); }
             Debug.Log("FTF-BUILD IwMaterialBuilder: " + made + " materials (+" + nights + " night variants) from " + RegistryFiles().Count() +
@@ -156,6 +157,20 @@ namespace Iwatsuki.EditorTools
                 if (t != null) sum += UnityEngine.Experimental.Rendering.GraphicsFormatUtility.ComputeMipChainSize(t.width, t.height, t.graphicsFormat, t.mipmapCount);
             }
             return (float)(sum / (1024.0 * 1024.0));
+        }
+
+        /// <summary>Every material of the game (town, stations, trains, traffic, cafe) that shows a picture in glass mode: where the picture is empty it
+        /// still covers 22 % of what is behind it, a dark rectangle on the wall (FR-583).</summary>
+        static List<string> Veils()
+        {
+            var bad = new List<string>();
+            foreach (var g in AssetDatabase.FindAssets("t:Material", new[] { "Assets/Iwatsuki", "Assets/Game" }))
+            {
+                var m = AssetDatabase.LoadAssetAtPath<Material>(AssetDatabase.GUIDToAssetPath(g));
+                if (m != null && m.IsKeywordEnabled("_ALPHAPREMULTIPLY_ON") && m.HasProperty("_MainTex") && m.GetTexture("_MainTex") != null)
+                    bad.Add("material " + m.name + " shows the picture " + m.GetTexture("_MainTex").name + " in the mode of glass (premultiplied): it dims the wall where the picture is empty (FR-583)");
+            }
+            return bad;
         }
 
         /// <summary>True when a shader can leave out pixels: Standard's keyword, or a shader that always does (leaves).</summary>
@@ -202,13 +217,15 @@ namespace Iwatsuki.EditorTools
 
             // surface type: opaque or cutout (Standard shader's own property set, as ArtImport.SetCutout)
             m.DisableKeyword("_ALPHATEST_ON"); m.DisableKeyword("_ALPHABLEND_ON"); m.DisableKeyword("_ALPHAPREMULTIPLY_ON");
+            bool decal = s.transparent >= 0f && !s.cutout && albedo != null;
             if (s.transparent >= 0f && !s.cutout)
             {
-                // U1: Standard "Transparent" mode (premultiplied: reflections stay at full strength, as real glass)
+                // U1: glass = Standard "Transparent" (premultiplied: reflections stay at full strength where nothing else is). A picture with holes (run-off,
+                // oil, contact shadows) = Standard "Fade": in the other mode its empty parts still mirror and cover 22 % of the wall behind them (FR-583)
                 var c = m.GetColor("_Color"); c.a = Mathf.Clamp01(s.transparent); m.SetColor("_Color", c);
-                m.SetFloat("_Mode", 3f); m.SetOverrideTag("RenderType", "Transparent");
-                m.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.One); m.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha); m.SetInt("_ZWrite", 0);
-                m.EnableKeyword("_ALPHAPREMULTIPLY_ON"); m.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
+                m.SetFloat("_Mode", decal ? 2f : 3f); m.SetOverrideTag("RenderType", "Transparent");
+                m.SetInt("_SrcBlend", (int)(decal ? UnityEngine.Rendering.BlendMode.SrcAlpha : UnityEngine.Rendering.BlendMode.One)); m.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha); m.SetInt("_ZWrite", 0);
+                m.EnableKeyword(decal ? "_ALPHABLEND_ON" : "_ALPHAPREMULTIPLY_ON"); m.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
             }
             else if (s.cutout)
             {
