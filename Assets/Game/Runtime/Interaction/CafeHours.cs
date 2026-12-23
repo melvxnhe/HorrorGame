@@ -5,7 +5,7 @@
 // probes, the three reflection probes of the rooms, lit or dark materials, chairs on the floor or on the tables, shutters, plaque, locks,
 // switches, the hum of the air conditioner. GameAssembler.Cafe fills it from cafe.json (scene states "night" and "night_open").
 // When: before the first frame of a load, from the clock of the save (or of the trip) that is on its way. While the player is in the town the change waits
-// until nobody can see it: not inside, 25 m away, no window or lit pavement in view for two seconds, or the picture black for a trip. A
+// until nobody can see it: not inside, 25 m away, no window or lit pavement in view for two seconds, or the picture fully black (CL-1). A
 // player who is inside at closing time stays in the open café, also over a save and a load, until he has left it.
 // Object states: the open café has its own keys in a save ("night_open:<id>"; closed = "night:<id>" as before), so a door left open or a light
 // left on in one never shows up in the other.
@@ -94,13 +94,17 @@ namespace Game
 
         bool Wanted(float clock) { return Forced == Order.Clock ? OpenAt(clock) : Forced == Order.Open; }
 
-        /// <summary>A save: by its clock; and it stays open for a player who sat inside after closing time.</summary>
+        /// <summary>A save: by its clock; and it stays open for a player who was in it, or in one of its doors, after closing time.</summary>
         bool Wanted(SaveData d)
         {
             if (Wanted(d.clockMinutes)) return true;
-            return Forced == Order.Clock && d.GetObject(StateKey) == "open" && zone != null && zone.Contains(d.playerPos);
+            return Forced == Order.Clock && d.GetObject(StateKey) == "open" && Inside(d.playerPos);
         }
-        static string StateKey { get { return (GameRoot.I != null ? GameRoot.I.sceneKey : "night") + ":" + Id; } }
+        const string StateKey = "night:" + Id;
+
+        /// <summary>A save of the evening or the day town (SaveSystem.Capture): the café is never closed there, whatever the clock says, and the load goes
+        /// to the night town when it is late (CL-3).</summary>
+        public static void CaptureOpen(SaveData d, string sceneKey) { if (GameScenes.IsTown(sceneKey) && sceneKey != "night") d.SetObject(StateKey, "open"); }
 
         /// <summary>A save is about to be put into this scene (also one loaded in place): the café first, then the states of its doors.</summary>
         void OnApplying(SaveData d) { unseen = 0; Show(Wanted(d), true); }
@@ -115,7 +119,7 @@ namespace Game
 
         void Update()
         {
-            if ((wait -= Time.unscaledDeltaTime) > 0f) return;
+            if ((wait -= Time.unscaledDeltaTime) > 0f && !FtfScreenFade.AnyFull) return;       // black for a trip is half a second: asked in every frame of it
             wait = Every; Tick();
         }
 
@@ -127,7 +131,7 @@ namespace Game
             if (want == IsOpen || r == null || GameSession.IsLoading || (r.Mode != GameMode.Playing && r.Mode != GameMode.Scripted)) { unseen = 0; return; }
             var p = r.Player; var rig = r.switcher != null ? r.switcher.Active : null; var cam = rig != null ? rig.Cam : null;
             if (p == null || cam == null || Inside(p.transform.position)) { unseen = 0; return; }
-            if (!r.TripBlack)
+            if (!FtfScreenFade.AnyFull)                                                    // on its way to black is still in view (CL-1)
             {
                 if (Seen(cam)) { unseen = 0; return; }
                 if (++unseen < UnseenTicks) return;                                        // not in the moment a bus goes past
@@ -167,7 +171,7 @@ namespace Game
                 Vector3 to = zone.transform.TransformPoint(Looks[i]), v = cam.WorldToViewportPoint(to);
                 if (v.z <= 0f || v.x < -0.1f || v.x > 1.1f || v.y < -0.1f || v.y > 1.1f) continue;
                 Vector3 start = from + (to - from).normalized * 2.5f;                       // past the car or bike the player sits on
-                if (!Physics.Linecast(start, to, ~0, QueryTriggerInteraction.Ignore)) return true;
+                if (!IwSight.Blocked(start, to)) return true;                              // the invisible boxes at the edge of the town hide nothing (CL-2)
             }
             return false;
         }

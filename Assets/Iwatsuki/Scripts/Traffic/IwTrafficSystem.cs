@@ -305,47 +305,7 @@ namespace Iwatsuki
         /// this has held for AwayHold without a break (FR-130).</summary>
         public bool OutOfSight(IwTrafficSim.Veh f) { return !Visible(f.pos, 4f) || Hidden(f.pos, f.fwd, f.Half); }
 
-        bool Blocked(Vector3 p)
-        {
-            if (cam == null) return false;
-            if (losMask == 0) losMask = ~((1 << Mathf.Max(0, LayerMask.NameToLayer("Vehicle"))) | (1 << 2));   // not vehicles, not Ignore Raycast
-            var from = viewPos; var d = p - from; float m = d.magnitude;
-            if (m < 0.01f) return false;
-            d /= m;
-            // what does not hide (a fence, the café window, an invisible box) is looked through: on from 2 cm behind it
-            for (int i = 0; i < 24 && m > 0.02f; i++)
-            {
-                RaycastHit h;
-                if (!Physics.Raycast(from, d, out h, m, losMask, QueryTriggerInteraction.Ignore)) return false;
-                if (Hides(h)) return true;
-                float step = h.distance + 0.02f; from += d * step; m -= step;
-            }
-            return false;
-        }
-
-        /// <summary>Does the thing this ray hit hide what is behind it (FR-131)? Only the opaque parts of the world meshes, whose colliders sit on their
-        /// renderers. Not a chain-link or bar fence, not the café window (cutout and transparent materials; one wall chunk holds both kinds, so the
-        /// triangle's sub-mesh decides); not a collider nothing is drawn on: the boxes under World/Boundaries, and the box round a small kit piece (a
-        /// bicycle shelter, a clothes rack), which is larger than what one sees of it. No allocation.</summary>
-        bool Hides(RaycastHit h)
-        {
-            MeshRenderer r;
-            if (!h.collider.TryGetComponent(out r)) return false;
-            r.GetSharedMaterials(losMats);
-            var mc = h.collider as MeshCollider;
-            var mesh = mc != null ? mc.sharedMesh : null;
-            if (mesh != null && h.triangleIndex >= 0)
-            {
-                long at = h.triangleIndex * 3L;
-                for (int i = 0; i < mesh.subMeshCount && i < losMats.Count; i++) { long n = mesh.GetIndexCount(i); if (at < n) return Opaque(losMats[i]); at -= n; }
-            }
-            for (int i = 0; i < losMats.Count; i++) if (!Opaque(losMats[i])) return false;
-            return losMats.Count > 0;
-        }
-
-        static bool Opaque(Material m) { return m != null && m.renderQueue < (int)UnityEngine.Rendering.RenderQueue.AlphaTest; }
-        int losMask;
-        readonly System.Collections.Generic.List<Material> losMats = new System.Collections.Generic.List<Material>(16);
+        bool Blocked(Vector3 p) { return cam != null && IwSight.Blocked(viewPos, p); }
 
         public bool Visible(Vector3 p, float radius)
         {

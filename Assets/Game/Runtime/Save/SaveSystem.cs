@@ -369,6 +369,7 @@ namespace Game
             d.thumbnailFile = "";
             if (Player != null) Player.CaptureInto(d);
             EachObject((key, o) => { string st = o.CaptureState(); if (st != null) d.SetObject(key, st); });
+            CafeHours.CaptureOpen(d, SceneKey);
             Each(Capturing, d);
             return d;
         }
