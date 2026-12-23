@@ -1848,6 +1848,24 @@
    ]
   },
   {
+   "id": "shutter_name",
+   "kit": "Cafe_PaintedName",
+   "local": [
+    6.0,
+    -0.035,
+    0.0
+   ],
+   "pos": [
+    238.7452,
+    0.18,
+    -25.5408
+   ],
+   "facing": 145.0,
+   "scenes": [
+    "night"
+   ]
+  },
+  {
    "id": "shutter_post_1",
    "kit": "Cafe_RollPost",
    "local": [
@@ -7951,7 +7969,7 @@
   "Small_Bar": {
    "side": 188,
    "charts": 1049,
-   "area": 8.9299,
+   "area": 8.9303,
    "uv": 0.184168
   },
   "Int_FloorProps": {
@@ -7975,7 +7993,7 @@
   "Small_Open": {
    "side": 108,
    "charts": 413,
-   "area": 2.0696,
+   "area": 2.0705,
    "uv": 0.139885
   },
   "Int_BackProps": {
@@ -7987,13 +8005,13 @@
   "Small_Back": {
    "side": 146,
    "charts": 950,
-   "area": 11.4513,
+   "area": 11.4514,
    "uv": 0.112446
   },
   "Small_Staff": {
    "side": 103,
    "charts": 492,
-   "area": 3.2742,
+   "area": 3.2743,
    "uv": 0.095794
   },
   "Ext_Outside": {
@@ -8015,10 +8033,10 @@
    "uv": 0.369936
   },
   "Cafe_RollCurtain_2": {
-   "side": 68,
-   "charts": 26,
-   "area": 24.7901,
-   "uv": 0.3794
+   "side": 67,
+   "charts": 25,
+   "area": 23.6876,
+   "uv": 0.371875
   },
   "Cafe_RollCurtain_3": {
    "side": 69,

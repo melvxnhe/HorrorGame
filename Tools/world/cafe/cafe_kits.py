@@ -502,9 +502,9 @@ def marks(name):
     return MARKS[name]
 
 
-def roll_curtain(name, seed, dents, lift=0.0, papers=(), slot=None, painted=False):
+def roll_curtain(name, seed, dents, lift=0.0, papers=(), slot=None):
     """One of the three curtains of the front shutter by night (critic r3 4, FR-493): slats in the texture, bent by a few dents, dirty towards the
-    ground; a bottom bar that hangs `lift` metres higher at its right end; lock plate; optional letter slot, papers and the painted shop name.
+    ground; a bottom bar that hangs `lift` metres higher at its right end; lock plate; optional letter slot and papers.
     dents: (x, z, radius, depth). papers: (x, z, w, h, cell) - they take the place of the slats behind them, in the same plane: a sheet hung in
     front came out of the bake with a black slab behind it. Origin bottom centre, front -Y = outside. The back is flat: only slats."""
     import random
@@ -573,9 +573,15 @@ def roll_curtain(name, seed, dents, lift=0.0, papers=(), slot=None, painted=Fals
         m.tint = (0.62, 0.61, 0.58); box(m, x - 0.16, x + 0.16, -0.020, y0, z - 0.045, z + 0.045, G_, skip="Y")
         m.tint = (0.10, 0.10, 0.11); box(m, x - 0.135, x + 0.135, -0.0225, -0.020, z - 0.022, z + 0.022, G_, skip="Y")
     m.tint = None
-    if painted:                                                       # the shop name painted on, half worn off
-        _sign(m, (0.0, y0 - 0.011, 1.85), "-y", 2.1, 0.525, "IW_Cafe_ShutterPaint", "vinyl", "glass_name")
     return {name: (m, (0, 0, 0))}
+
+
+def painted_name():
+    """The shop's name painted on the middle curtain: letters cut out of a sheet 11 mm in front of the slats. A thing of its own, outside the bake (lit by the
+    light probes like the plaque): a sheet that near would take the bake from the slats behind it. Dark paint, so its light hardly counts. Origin as the curtain's."""
+    m = MB()
+    _sign(m, (0.0, -0.021, 1.85), "-y", 2.1, 0.525, "IW_Cafe_ShutterPaint", "vinyl", "glass_name")
+    return {"Cafe_PaintedName": (m, (0, 0, 0))}
 
 
 def roll_post():
@@ -691,10 +697,11 @@ def all_kits():
     k["Cafe_Plaque_Closed"] = plaque("plaque_closed", "Cafe_Plaque_Closed")
     # the front shutter in three curtains with posts (FR-493). Not called Cafe_Shutter*: those get their lightmap UVs from Unity (IwImportRules)
     k["Cafe_RollCurtain_1"] = roll_curtain("Cafe_RollCurtain_1", 1, [(-1.1, 0.75, 0.45, 0.014), (0.9, 0.45, 0.30, 0.016)], lift=0.012)
-    k["Cafe_RollCurtain_2"] = roll_curtain("Cafe_RollCurtain_2", 2, [(1.2, 0.55, 0.50, 0.017), (-1.35, 1.0, 0.35, 0.010)], painted=True)
+    k["Cafe_RollCurtain_2"] = roll_curtain("Cafe_RollCurtain_2", 2, [(1.2, 0.55, 0.50, 0.017), (-1.35, 1.0, 0.35, 0.010)])
     k["Cafe_RollCurtain_3"] = roll_curtain("Cafe_RollCurtain_3", 3, [(1.45, 0.50, 0.35, 0.015), (0.2, 0.7, 0.4, 0.010)], lift=0.016,
                                            papers=[(-1.05, 1.55, 0.42, 0.29, "n_closed")], slot=(-1.05, 1.02))
     k["Cafe_RollPost"] = roll_post()
+    k["Cafe_PaintedName"] = painted_name()
     k["Cafe_Shutter_Side"] = grille(5.0, 2.95, "Cafe_Shutter_Side")
     k["Cafe_CautionSign"] = caution_sign()
     k["Cafe_WetStrip_Decal"] = wet_strip()

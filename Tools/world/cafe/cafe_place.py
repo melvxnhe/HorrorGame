@@ -266,6 +266,7 @@ def props():
     # The posts stand in line with the mullions at x 4.05 and 7.9, clear of the door (10.5-11.5), 8 cm deep: the pavement keeps its width
     for k, x in enumerate(CURTAIN_X):
         P("shutter_front_%d" % (k + 1), "Cafe_RollCurtain_%d" % (k + 1), x, -0.035, 0.0, C.F_STREET, scenes=["night"])
+    P("shutter_name", "Cafe_PaintedName", CURTAIN_X[1], -0.035, 0.0, C.F_STREET, scenes=["night"])          # belongs to curtain 2
     for k, x in enumerate(POST_X):
         P("shutter_post_%d" % (k + 1), "Cafe_RollPost", x, -0.035, 0.0, C.F_STREET, scenes=["night"])
     P("shutter_side", "Cafe_Shutter_Side", C.WIDTH + 0.12, 4.5, 0.12, C.F_SW, scenes=["night"])

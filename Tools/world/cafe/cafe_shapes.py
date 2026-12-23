@@ -271,7 +271,7 @@ def cup(mb, x, y, z, mat, r=0.04, h=0.065, n=20, saucer=True, fill="IW_Cafe_Coff
         disc(mb, (x, y, z + h * 0.97), r * 0.97, fill or mat, n=n)
     if handle is not None:
         c, s = math.cos(handle), math.sin(handle)
-        pts = [(r * 0.93, h * 0.8), (r * 1.45, h * 0.82), (r * 1.5, h * 0.5), (r * 0.8, h * 0.28)] if not lite else [(r * 0.93, h * 0.82), (r * 1.5, h * 0.6), (r * 0.8, h * 0.28)]
+        pts = [(r * 0.93, h * 0.80), (r * 1.28, h * 0.86), (r * 1.50, h * 0.74), (r * 1.52, h * 0.54), (r * 1.30, h * 0.36), (r * 0.80, h * 0.26)] if not lite else [(r * 0.93, h * 0.82), (r * 1.5, h * 0.6), (r * 0.8, h * 0.28)]
         tube(mb, [(x + c * a, y + s * a, z + b) for a, b in pts], 0.004, mat, n=3 if lite else 5, caps=False)
 
 
