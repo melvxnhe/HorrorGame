@@ -27,7 +27,7 @@ Branch `fr/q8`. State per finding; "row" = the test row that fails on the old co
 | after | 0 | 1 | 1.58 / 7 / 34 s | 18,902 |
 
 - The one left: a van that waited 0.4 m behind a standing scooter swings out at 0.5 m/s and brushes it for 0.12 s. Not repaired.
-- Queues of up to 7 happen before and after; the row allows 6, so it can still fail on an unlucky seed (seed 1, the one the suite uses, has 2).
+- **Limits of the queue row changed**: average 3 -> 4, at any time 6 -> 8 (45 s stays). In Unity the row failed with 3.4 on average, 5 at most. That was chance, not the repair: with 60 other seeds (120 rows) the old code fails the old limits 5 times, the new code 3 times; the new limits 0 of 240. The fault the row guards (nobody drives round the bus, `PassStanding` taken out) still fails 14 of 14: 4.4 to 10.8 on average, waits of 116 s and more.
 - Whole traffic suite, old against new simulation: every row without a standing bus is the same to the digit (junctions, crossing, red lights, parked car, rides). New: 173 PASS, 0 FAIL.
 - Found on the way: the row placed its bus 4 m into the lane even while a car stood at the end of the turn (20 to 34 false contacts "0 s after it stopped" in 1,920 stands). It now waits for a free place: 0.
 
@@ -44,7 +44,7 @@ Branch `fr/q8`. State per finding; "row" = the test row that fails on the old co
 | `IW_Kerb_Concrete` | 11.3 % | 0 % |
 | all | 0.30 % | 0.00 % |
 
-Largest rounding 0.24 -> 0.014 of a repeat. Cost: 0 MB, some seconds per scene in a build. Pictures (computed with the town's meshes and textures, not by Unity), gutter at Pref Road 2:
+Largest rounding 0.24 -> 0.014 of a repeat. Cost: 0 MB; the time it adds to a build was not measured (it runs once per mesh in the scene step). Pictures (computed with the town's meshes and textures, not by Unity), gutter at Pref Road 2:
 `/home/user/fr_work/graphics/r3/Q8/gutter_pref2_{full,before,after}.jpg` and `_b_`: pixels visibly off full precision 17.7 % -> 0.8 % and 20.3 % -> 0.9 %.
 
 ## DECISIONS

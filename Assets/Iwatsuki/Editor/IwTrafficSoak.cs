@@ -534,7 +534,8 @@ namespace Iwatsuki.EditorTools
                     ride.End(); t.sys.Release(bus);
                 }
                 string where = "soak standing bus at " + way[0].Substring(8);
-                check(where + ": at most 3 vehicles behind it on average, 6 at any time, nobody for longer than 45 s", stands == 5 && sumQueue <= 3 * stands && maxQueue <= 6 && longest <= 45f,
+                // 240 such rows with other seeds: 3.4 on average, 6 and 30 s at most; when nobody drives round it 4.4 to 10.8 and 116 s and more
+                check(where + ": at most 4 vehicles behind it on average, 8 at any time, nobody for longer than 45 s", stands == 5 && sumQueue <= 4 * stands && maxQueue <= 8 && longest <= 45f,
                       stands + " stands of " + hold + " s, longest queues " + (sumQueue / Mathf.Max(1f, stands)).ToString("0.0") + " on average, " + maxQueue + " at most, longest wait " + longest.ToString("0") + " s");
                 check(where + ": the others drive round it and touch nobody", passed >= 5 * stands && touch == 0, passed + " passed, " + touch + " steps touching" + who);
                 check(where + ": let go, it pulls away within 15 s", slowest < 15f, slowest.ToString("0.0") + " s at most");
