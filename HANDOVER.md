@@ -87,7 +87,7 @@ What to run after which change:
 |---|---|
 | Game code that no scene stores (runtime code) | nothing; compile and test |
 | `Assets/Game/Content/*.json`, menu, phone, assembler or café code | `assemble`, `occlusion` |
-| `IwWorldBuilder*`, `IwWorldConfig`, `IwMaterialBuilder`, station or carriage builders, the layout | `--from world` (takes the bakes away, then makes new ones). When a patch batch covers the change: the patch, then `Game.EditorTools.GameSceneChecks.ConfirmWorldBatch`, `assemble`, `occlusion` |
+| `IwWorldBuilder*`, `IwWorldConfig`, `IwMaterialBuilder`, station or carriage builders, the layout | `--from world` (takes the bakes away, then makes new ones). When a patch batch covers the change: the patch, then `assemble`, `Game.EditorTools.GameSceneChecks.ConfirmWorldBatch`, `occlusion` |
 | Layout (`Tools/world/layout/`) | `--from layout`. `cafe_layout.py` must follow `build_layout.py` |
 | Models of the town | `--from meshes` |
 | Vehicles, bike, scooter, bus, taxi, train models | `--only models`, then the patch batch of the part |
@@ -116,7 +116,7 @@ Tools/test_all.sh --all           # also UI stress, traffic soak, the scripted t
 
 | Check | What it does | Needs |
 |---|---|---|
-| `bash Tools/verify_all.sh` | keys, credits, look, sound levels, bake links, prop list | Python only, a few minutes |
+| `bash Tools/verify_all.sh` | keys, credits, look, sound levels, bake links, prop list | Python and the real LFS files (with pointers the sound and bake checks fail or say NOT CHECKED), a few minutes |
 | `bash Tools/game/compile_check.sh all` | compiles all 12 assemblies, for the Editor and for a release player | an imported project, no licence |
 | `bash Tools/world/unity/compile_check.sh` | the same with stubs, for a container without Unity | dotnet 8 |
 | `Tools/unity/run_method.sh Game.EditorTools.GameSceneChecks.RunBatch` | are the nine scenes complete and up to date | Unity |
@@ -134,7 +134,7 @@ After a change that can be seen: pictures with `Iwatsuki.EditorTools.IwWorldCapt
 
 ## Phase FR (full review and graphics loop)
 
-Started 2026-12-20. The owner asked for a review of the whole game, then for all faults to be repaired, then for the best graphics the project can have. It is the current phase; the integration branch is `fr/int`.
+Started 2026-12-21. The owner asked for a review of the whole game, then for all faults to be repaired, then for the best graphics the project can have. It is the current phase; the integration branch is `fr/int`.
 
 - Plan [Design/FullReview/PLAN.md](Design/FullReview/PLAN.md); all findings with their state [LEDGER.md](Design/FullReview/LEDGER.md) (written by `Tools/fr_ledger.py`); result of each package `Design/FullReview/packages/*_result.md`; graphics [GRAPHICS_LOOP.md](Design/FullReview/GRAPHICS_LOOP.md), `graphics/R1_PLAN.md`, `graphics/R2_PLAN.md`, `graphics/r1/`, `graphics/r2/`.
 - Decisions: DECISIONS FR-1 to FR-274 (which numbers belong to whom: the head of that table).
@@ -173,7 +173,7 @@ Scenes and builds:
 Town and pictures:
 
 - **Large meshes are cut into cells:** look for `Streets_Walls_c08_09`, not `Streets_Walls` (FR-91). An FBX that did not really change: compare with `Tools/world/blender/fbx_diff.py <old> <new>` and restore it.
-- After every change of the layout's props: `python3 Tools/world/blender/streets_kit.py --instances` (`--check` runs in `verify_all.sh`).
+- After every change of the layout's props: `/home/user/bpyvenv/bin/python Tools/world/blender/streets_kit.py --instances` (`--check` runs in `verify_all.sh`).
 - **How a material looks** is set in `Tools/world/materials/looks/*.json`, **how strong each lamp is** in `IwTimeSet` in `Assets/Iwatsuki/Editor/IwWorldConfig.cs`.
 - A material with holes (leaves, letters) needs a shader that can cut out (FR-250); `IwMaterialBuilder` stops on others.
 - All town textures together must stay under 290 MB (now 282).
