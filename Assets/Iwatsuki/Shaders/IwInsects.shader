@@ -44,8 +44,8 @@ Shader "Iwatsuki/Insects"
 
             float3 Moth (float t, float s, float3 r, out float near)
             {
-                float turn = Hash1(s) > 0.5 ? 1 : -1;                                   // a wide cloud turns slower: a moth flies 2 metres a second, not 4
-                float a = turn * t * (2.6 * min(1, 0.85 / max(r.x, r.z))) + 1.4 * sin(t * 0.83 + s * 9) + 0.6 * sin(t * 2.9 + s * 5) + s * 31;
+                float turn = Hash1(s) > 0.5 ? 1 : -1;                                   // a wide cloud turns slower: a moth flies 1 to 4 metres a second, not 8
+                float slow = min(1, 0.85 / max(r.x, r.z)), a = slow * (turn * t * 2.6 + 1.4 * sin(t * 0.83 + s * 9) + 0.6 * sin(t * 2.9 + s * 5)) + s * 31;
                 float k = 0.22 + 0.78 * abs(sin(t * 0.47 + s * 13));                     // comes in, knocks at the lamp, is thrown out again
                 near = 1 - k;
                 return float3(cos(a) * r.x * k, r.y * (sin(t * 1.7 + s * 23) * k + 0.75 * near) + 0.05 * sin(t * 13 + s), sin(a) * r.z * k);
