@@ -52,7 +52,7 @@ def make(layout_buildings, mound):
     f = bdir(mound["shrine"]["facing"])
     r = bdir(mound["shrine"]["facing"] + 90.0)
     top = mound["top_height"]
-    out.append(lamp("shrine_hall", [hx + f[0] * 0.98 + r[0] * 0.0, top + 1.72, hz + f[1] * 0.98 + r[1] * 0.0], "eave_bulb", mound["shrine"]["facing"], 4.6, 1.3,
+    out.append(lamp("shrine_hall", [hx + f[0] * 0.98 + r[0] * 0.0, top + 1.72, hz + f[1] * 0.98 + r[1] * 0.0], "eave_bulb", mound["shrine"]["facing"], 4.6, 2.2,
                     hang=0.24))
     # the plaza: the canopy from the street to the museum, posts at the bicycle stands and at two benches
     b = next(q for q in layout_buildings if q["id"] == CANOPY)
@@ -78,7 +78,7 @@ def make(layout_buildings, mound):
     fx, fz = 137.0 + 180.0, None
     d = bdir(fx)
     foot = (-2.40 + d[0] * 0.75, 96.10 + d[1] * 0.75)
-    out.append(lamp("rail_relay", [foot[0] - d[0] * 0.22, 3.3, foot[1] - d[1] * 0.22], "relay_mast", 137.0, 8.0, 1.0, "cool", post_pos=[round(foot[0], 3), round(foot[1], 3)]))
+    out.append(lamp("rail_relay", [foot[0] - d[0] * 0.22, 3.3, foot[1] - d[1] * 0.22], "relay_mast", 137.0, 8.0, 1.5, "cool", post_pos=[round(foot[0], 3), round(foot[1], 3)]))
     return out
 
 

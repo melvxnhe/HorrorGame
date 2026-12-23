@@ -162,23 +162,21 @@ def eave_bulb(m, lp):
 def canopy(m, lp):
     x, z, y = lp["pos"][0], lp["pos"][1], lp["pos"][2]
     m.lathe((x, y, z), [(0.095, 0.0), (0.095, 0.135)], 14, HEAD, cap_top=False, smooth=True)
-    m.disc((x, y, z + 0.006), (0, 0, -1), 0.082, 14, DISC if lp["kind"] == "canopy" else DISC_EVE)
+    lens = DISC if lp["kind"] == "canopy" else DISC_EVE                                     # a shallow opal bowl: seen from the side too, from the far end of the roof
+    m.lathe((x, y, z - 0.034), [(0.0, 0.0), (0.050, 0.008), (0.078, 0.024), (0.084, 0.034)], 14, lens, cap_top=False, smooth=True)
     m.lathe((x, y, z - 0.002), [(0.082, 0.006), (0.095, 0.0)], 14, HEAD, cap_top=False)
 
 
 def park_post(m, lp):
-    """Post of a modern square: 76 mm tube, 3.6 m, a flat round head with a ring of light."""
+    """Post of a modern square: 76 mm tube, 3.6 m, a flat round head over an opal drum."""
     x, z, y = lp["pos"][0], lp["pos"][1], lp["pos"][2]
     m.cyl((x, y, -0.06), (x, y, -0.035), 0.12, 12, HEAD)
     m.cyl((x, y, -0.05), (x, y, z + 0.05), 0.038, 10, HEAD)
     bx(m, Local(x, y, 0.0, lp["facing"]), (0, 0.033, 0.55), (0.055, 0.016, 0.30), IRON)      # the door of the terminals
     m.lathe((x, y, z), [(0.27, 0.0), (0.285, 0.014), (0.275, 0.034), (0.10, 0.075), (0.0, 0.085)], 18, HEAD, cap_top=False)
     m.disc((x, y, z + 0.001), (0, 0, -1), 0.27, 18, HEAD)
-    n = 18
-    ring = [[(x + r * math.cos(2 * math.pi * i / n), y + r * math.sin(2 * math.pi * i / n), z - 0.006) for i in range(n)] for r in (0.13, 0.235)]
-    for i in range(n):
-        j = (i + 1) % n
-        face(m, [ring[0][i], ring[0][j], ring[1][j], ring[1][i]], DISC, Vector((0, 0, -1)))
+    m.lathe((x, y, z - 0.075), [(0.0, 0.0), (0.135, 0.0), (0.150, 0.012), (0.155, 0.076)], 16, DISC, cap_top=False, smooth=True)      # an opal drum, not a flat ring: one sees across the square that it burns
+    m.disc((x, y, z - 0.079), (0, 0, -1), 0.05, 10, HEAD)
 
 
 def relay_mast(m, lp):

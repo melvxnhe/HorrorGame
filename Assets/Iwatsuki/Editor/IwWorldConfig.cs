@@ -31,11 +31,10 @@ namespace Iwatsuki.EditorTools
         public float reflectionIntensity = 1f;
         public float indirectIntensity = 1f;
         public string preset;             // FtfLook preset state of the walking rig (informational: the rig picks lit / dark itself)
-        // ==== THE LIGHT BALANCE of the town (graphics loop r1, builder V2). Turn these, and nothing else, to bring the walk means back to
-        // evening 23.5 and night 12.5; what each one does to the mean is written in Design/FullReview/graphics/r1/V2_result.md.
-        // Order: first the sky (SkyDuskExposure / SkyNightExposure) and the moon (sunIntensity), then indirectIntensity (the space between the pools),
-        // then the lamps; a pool stays readable at 60 of 255 on the road in the evening and 40 at night. The size of a pool is its cone's outer angle
-        // (PoleSpotAngle ...; the baker does not read the inner one) and moves the mean more than its strength.
+        // ==== THE LIGHT BALANCE of the town (graphics loops r1 and r2). Turn these, and nothing else, to bring the walk means back to
+        // evening 23.5 and night 12.5; what each one does to the mean is written in Design/FullReview/graphics/r2/P1_result.md.
+        // Order: first the sky (SkyDuskExposure / SkyNightExposure: no bake), then glowIntensity and skyIntensity (walls between the pools), then the lamps; a pool stays readable at 60 of 255 on the road in the evening and 40 at night. The size of a pool is its cone's outer angle
+        // (PoleSpotAngle ...; its soft rim is LampInner) and moves the mean more than its strength.
         // Units: factors on the layout / light source intensity. Gamma project: the lightmapper converts intensity to linear (I^2.2), bakes, and
         // stores the lightmap gamma-encoded again: the baked value scales LINEARLY with the factor but falls off only as ~1/d^0.9. The edge of a
         // pool therefore has to come from the cone, not from the distance (W10 tuning; LIGHTING.md section 14).
@@ -52,7 +51,6 @@ namespace Iwatsuki.EditorTools
         public float vendingLight = 1f;       // vending machines
         public float boothLight = 1f;         // phone box
         public float porchLight = 1f;         // small lamps at doors and gates
-        public float windowLight = 0f;        // lit house windows near the walk routes: what falls through the pane on the wall, hedge and ground outside
         public float breathStrength = 1f;     // coloured light of signals and crossing lamps on the road (run time)
 
         public Vector3 SunForward
