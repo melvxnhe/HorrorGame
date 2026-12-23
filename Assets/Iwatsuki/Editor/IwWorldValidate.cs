@@ -211,8 +211,18 @@ namespace Iwatsuki.EditorTools
                 Check(n + "Mixed overlap <= " + IwWorldConfig.MaxMixedOverlap, ov <= IwWorldConfig.MaxMixedOverlap, ov + " (" + mixedOn.Count + " Mixed)");
             }
             var dirs = UnityEngine.Object.FindObjectsByType<Light>(FindObjectsSortMode.None).Where(l => l.type == LightType.Directional).ToArray();
-            Check(n + (ts.skyAngle > 0f ? "sun or moon and the glow of the sky are Baked (FR-290)" : "one directional light, Realtime"), RenderSettings.sun != null && dirs.Contains(RenderSettings.sun) && dirs.Length == (ts.skyAngle > 0f && ts.glowIntensity > 0f ? 2 : 1) &&
-                  dirs.All(l => l.lightmapBakeType == (ts.skyAngle > 0f ? LightmapBakeType.Baked : LightmapBakeType.Realtime)), dirs.Length);
+            Check(n + (ts.skyAngle > 0f ? "sun or moon and the glow of the sky are Baked (FR-290)" : "one directional light, " + IwWorldBuilder.SunMode(ts)), RenderSettings.sun != null && dirs.Contains(RenderSettings.sun) && dirs.Length == (ts.skyAngle > 0f && ts.glowIntensity > 0f ? 2 : 1) &&
+                  dirs.All(l => l.lightmapBakeType == IwWorldBuilder.SunMode(ts)), dirs.Length);
+            float off; string where = "no sun or no sky"; IwSky.Apply();
+            Check(n + "the sun or moon of the sky stands where the light comes from (C4G-1)", RenderSettings.sun != null && RenderSettings.skybox != null &&
+                  IwWorldBuilder.SkySunOk(RenderSettings.skybox, ts, Quaternion.LookRotation(-RenderSettings.sun.transform.forward).eulerAngles.y, out off, out where), where);
+
+            if (ts.day)
+            {
+                var glow = UnityEngine.Object.FindObjectsByType<Renderer>(FindObjectsInactive.Include, FindObjectsSortMode.None).Where(r => IwEditorUtil.PathOf(r.transform).StartsWith(IwWorldBuilder.WorldRootName + "/", StringComparison.Ordinal)).SelectMany(r => r.sharedMaterials.Where(m => m != null).Select(m => new { r, m, clean = IwMaterialBuilder.CleanName(m.name) }))
+                    .Where(x => IwWorldConfig.DayDarkWindows.Any(w => x.clean == w || x.clean == w + "_Day") || IwWorldConfig.DayNoEmissionPrefixes.Any(q => x.clean.StartsWith(q, StringComparison.Ordinal)) && x.m.IsKeywordEnabled("_EMISSION")).ToList();
+                Check(n + "no window, lamp or lamp-lit board is lit by day (C4G-4, C4G-7)", glow.Count == 0, glow.Count + (glow.Count > 0 ? " slots: " + string.Join(", ", glow.Select(x => x.r.name + " " + x.m.name).Distinct().Take(6).ToArray()) : " slots"));
+            }
 
             // ---- bake state
             var maps = LightmapSettings.lightmaps;
@@ -223,6 +233,7 @@ namespace Iwatsuki.EditorTools
                 Check(n + "lightmap pages <= " + IwWorldConfig.LightmapMaxSize, big == 0, maps.Length + " pages, " + big + " too big");
                 bool anyMask = maps.Any(m => m.shadowMask != null);
                 bool anyMixed = UnityEngine.Object.FindObjectsByType<Light>(FindObjectsSortMode.None).Any(l => l.lightmapBakeType == LightmapBakeType.Mixed);
+                anyMixed &= IwWorldBuilder.MixedMode(ts) == MixedLightingMode.Shadowmask;            // by day only the bounced light is baked (FR-593)
                 Check(n + "shadowmask written iff active Mixed lamps", anyMask == anyMixed, "shadowmask " + anyMask + ", Mixed " + anyMixed);
                 IwEditorUtil.BindLightingNow();
                 var unbaked = UnbakedLights();
