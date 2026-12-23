@@ -62,16 +62,18 @@ d = target - measured mean of both routes.
 | Order | Value (as committed) | Measured step | walk / walk2 / both | Bake? |
 |---|---|---|---|---|
 | 1, evening | `SkyDuskExposure` 0.76 | -10 % (0.684) | -0.47 / -0.62 / **-0.55** | no: `IwWorldBuilder.SkiesBatch` |
-| 2, evening | the four lamp scales together: `poleLampScale` 2.3, `laneLampScale` 2.5, `securityLampScale` 2.2, `lanternLampScale` 1.9 | +20 % | +1.44 / +0.61 / **+1.0** | yes |
+| 2, evening | `glowIntensity` 0.3 (light on walls and ground between the pools, even on both routes) | +0.1 | +0.57 / +0.51 / **+0.54** | yes |
+| 3, evening | the four lamp scales together: `poleLampScale` 2.3, `laneLampScale` 2.5, `securityLampScale` 2.2, `lanternLampScale` 1.9 | +20 % | +1.44 / +0.61 / **+1.0** | yes |
 | 1, night | the four lamp scales together: 1.0, 1.0, 1.15, 1.05 | +20 % | +1.00 / +0.67 / **+0.85** | yes |
 | 2, night | `SkyNightExposure` 0.55 | -10 % (0.495) | -0.12 / -0.18 / **-0.15** | no |
 
-- **Evening**: `SkyDuskExposure` += 0.14 x d, but stay between 0.68 and 0.84 (that is up to +-0.6 of the mean). What is left: all four lamp scales x (1 + 0.20 x rest).
-  Example: measured 24.6, d = -1.1: sky 0.76 -> 0.68 (-0.6), lamps x 0.90 (2.07 / 2.25 / 1.98 / 1.71).
-- **Night**: all four lamp scales x (1 + 0.23 x d). Example: measured 13.4, d = -0.9: x 0.79. The sky moves the night too little; take it only for the last 0.2.
+- **Evening**: `SkyDuskExposure` += 0.14 x d, but stay between 0.68 and 0.84 (that is up to +-0.6 of the mean). What is left goes into one bake:
+  too dark: `glowIntensity` += 0.18 x rest, at most to 0.45; too bright: all four lamp scales x (1 + 0.20 x rest).
+  Example: measured 24.6, d = -1.1: sky 0.76 -> 0.68 (-0.6), rest -0.5: lamps x 0.90 (2.07 / 2.25 / 1.98 / 1.71).
+  Example: measured 22.4, d = +1.1: sky 0.76 -> 0.84 (+0.6), rest +0.5: `glowIntensity` 0.39.
+- **Night**: all four lamp scales x (1 + 0.23 x d). Example: measured 13.4, d = -0.9: x 0.79. The sky moves the night too little; take it only for the last 0.2. (`glowIntensity` at night was not measured alone.)
 - If only one route is off: `poleLampScale` and `laneLampScale` act on walk, `lanternLampScale` on walk2 (walk has 14 poles, lane and security lamps within 20 m and no lantern, walk2 has 13 lanterns and no pole).
-- The road under the strongest lamps is at 65 to 75 of 255 in the evening and 45 to 50 at night now (with +20 %: 80 to 90 and 55 to 60, which looks lit from a stage). So **not more than +10 % on the lamps**; if the
-  evening is darker than that can mend, raise `glowIntensity` (not measured). Do not turn the cones (`PoleSpotAngle` ..., `LampInner`) or `skyIntensity` for the mean: they change the shape of the light.
+- The road under the strongest lamps is at 65 to 75 of 255 in the evening and 45 to 50 at night now (with +20 %: 80 to 90 and 55 to 60, which looks lit from a stage). So **not more than +10 % on the lamps**; Do not turn the cones (`PoleSpotAngle` ..., `LampInner`) or `skyIntensity` for the mean: they change the shape of the light.
 - Leave `smallLampScale` and `parkLampScale` alone: they light single places.
 
 A single place, not the mean: the `intensity` of its lamp in `Tools/world/layout/lights_r2.py` (run it alone, it patches the committed layout), then a bake.
@@ -87,6 +89,7 @@ A single place, not the mean: the `intensity` of its lamp in `Tools/world/layout
 5. Judge first: `IwWorldBuilder.LabBatch -iwLabFile runs.json -iwBakeQuick -iwOneState -iwRes 640x360 -iwOut <dir>` with `{"labs": {}, "runs": [{"name": "e", "time": "Evening", "only": "_walk"}, {"name": "n", "time": "Night", "only": "_walk"}]}`
    and `IW_WARMUP=0 IW_WALK_STEP=12`: both walk sets of evening and night in one Editor run, quick bakes. **It needs about 7 GB free: at most one other Editor on the machine** (a whole-town bake beside two others was killed
    today). `"balance": {"glowIntensity": 0.4}` in a run tries a value without a change of the code; with `"keep": true` a sky value is tried without a bake.
+   With less memory (3 GB, beside two other Editors): `-iwLabFile Design/FullReview/graphics/r2/P1_route_labs.json`, the two route labs my numbers come from (4 runs, 40 to 60 minutes on the loaded machine; delete `Assets/Iwatsuki/Scenes/Lab` after a new world build).
 6. Then **full bakes of all three town scenes**: evening and night because sun and moon are in the lightmap now, day because of the fittings and the density of the mound. Stations and train: none for my part.
 7. `IwWorldBuilder.OcclusionBatch`, `IwWorldValidate`, `Tools/walk_mean.py`.
 
@@ -101,8 +104,12 @@ From now on a change of `skyIntensity`, `skyAngle`, `skyElevation` or a `glow...
 ## Checks
 
 `wcompile` 12 of 12. `check_clearance`, `check_walkable`, `validate_layout` PASS with the new lamps. `GameAssembler.PatchCafeMirror`: PASS in all three scenes (evening 53 ground cells and houses, day 53, night none left).
-Not run: a whole-town bake in this package's last state (memory), a player build, frame rate.
+`check_credits` OK. Relight of the evening town: 0 FAIL, 0 WARN. Black probes beside the roads in the route labs: evening 8 of 2908 and 1 of 2702, night 20 of 2870 and 5 of 2674 (limit 1 %; P3 had one night lab over it: look at this
+line at the full bakes). `IwWorldValidate` on this tree: two FAIL that only say that its evening scene is relit without a bake and its night scene is still the old one.
+Not run: a whole-town bake with these values (memory), a full-quality bake, the day under the new values, a player build, frame rate.
+
+Not happy with: walk and walk2 lie 4.5 of 255 apart in the evening (20.7 and 25.2), because the lanes at the mound are really dark between their lamps (`st_lane_dark` 13); the middle of the plaza stays an empty dark floor.
 
 ## Lines for the tracking files
 
-DECISIONS.md: FR-290, FR-291, FR-292, FR-294 are committed (FR-293 is free). LIGHTING.md: section 18 is committed. CREDITS.md: none (no external file; the paper picture is drawn by `light_build.py` with fonts of the project).
+DECISIONS.md: FR-290 to FR-294 are committed. LIGHTING.md: section 18 is committed. CREDITS.md: one row for the paper picture (own work, drawn by `light_build.py` with Klee One) is committed.

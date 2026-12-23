@@ -33,8 +33,9 @@ namespace Iwatsuki.EditorTools
         public string preset;             // FtfLook preset state of the walking rig (informational: the rig picks lit / dark itself)
         // ==== THE LIGHT BALANCE of the town (graphics loops r1 and r2). Turn these, and nothing else, to bring the walk means back to
         // evening 23.5 and night 12.5; what each one does to the mean is written in Design/FullReview/graphics/r2/P1_result.md.
-        // Order: first the sky (SkyDuskExposure / SkyNightExposure: no bake), then glowIntensity and skyIntensity (walls between the pools), then the lamps; a pool stays readable at 60 of 255 on the road in the evening and 40 at night. The size of a pool is its cone's outer angle
-        // (PoleSpotAngle ...; its soft rim is LampInner) and moves the mean more than its strength.
+        // Order (measured): evening SkyDuskExposure (no bake), then glowIntensity to get brighter or all lamp scales together to get darker; night the lamp
+        // scales together. The road under the strongest lamps is at 65-75 of 255 in the evening and 45-50 at night: not more than +10 % on the lamps.
+        // The size of a pool is its cone's outer angle (PoleSpotAngle ...; its soft rim is LampInner): the shape of the light, not a lever for the mean.
         // Units: factors on the layout / light source intensity. Gamma project: the lightmapper converts intensity to linear (I^2.2), bakes, and
         // stores the lightmap gamma-encoded again: the baked value scales LINEARLY with the factor but falls off only as ~1/d^0.9. The edge of a
         // pool therefore has to come from the cone, not from the distance (W10 tuning; LIGHTING.md section 14).
