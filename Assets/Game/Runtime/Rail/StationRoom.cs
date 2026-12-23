@@ -1,11 +1,14 @@
 // StationRoom.cs  -  the room tone of a station (finding 11-7, DECISIONS FR-13): the 2F hall and the roofed platforms had only the outdoor bed.
 //   hall        inside the concourse boxes of RailLayout the 2D bed concourse_room plays and the outdoor bed goes down by HallBedDb
 //   platforms   platform_hum (lamps, transformer) from three points under each roof, 3D, full level within 4 m
-//   insects     the town's layer (IwTownSoundscape, same profile, hours and levels) without its bell, chime and machines (R3A-6, FR-415):
+//   insects     the town's layer (IwTownSoundscape, same profile, hours and levels) without its bell and chime (R3A-6, FR-415):
 //               as in the street on the plazas, PlatformDb lower from the platforms' height up (roofs, covered stairs), 14 dB lower in the hall
+//   machines    the drinks machines of the scene (TownKits/Vending_*) hum like the ones in the street: the town's kind and its two voices (IwTownHums,
+//               R5A-3, FR-527); the one in the hall is HallBedDb lower outside it
 // Added by RailSounds.Start in the station scenes (no scene change). The boxes are IwIndoorZones and the bed offset is
 // IwIndoorZone.BedOffsetAt, the rule the town layer uses for its buildings: whoever sets the offset sets the same number.
 // Four box tests a second, no allocation per frame.
+using System.Collections.Generic;
 using Iwatsuki;
 using UnityEngine;
 
@@ -24,6 +27,9 @@ namespace Game
         FtfAmbienceController amb;
         IwTownSoundscape town;
         AudioSource hall;
+        public const string Kits = "TownKits", Vending = "Vending_";              // names StationBuilder gives them
+        const string VendingKind = "vending_hum"; const float VendingY = 1f;       // kind of the town's profile; height of its emitters above the foot
+
         AudioSource[] hum = new AudioSource[0];
         float hallGain, humGain, tickT;
         bool inHall;
@@ -35,7 +41,8 @@ namespace Game
             amb = FindFirstObjectByType<FtfAmbienceController>();
             foreach (var b in HallBoxes(station)) Zone(b);
             if (snd == null) return;
-            town = Town(snd);
+            var kits = GameObject.Find(Kits);
+            town = Town(snd, Machines(snd.town, kits != null ? kits.transform : null, station));
             float night = GameScenes.TimeOf(key) == "night" ? NightDb : 0f;
             hallGain = Mathf.Pow(10f, (HallDb + night) / 20f) * snd.GainOf("concourse_room");
             humGain = Mathf.Pow(10f, (HumDb + night) / 20f) * snd.GainOf("platform_hum");
@@ -68,16 +75,32 @@ namespace Game
         }
 
         /// <summary>The insects of the hour, from the town's profile; null when the scene has none wired (built before FR-415) or already one.</summary>
-        IwTownSoundscape Town(RailSounds snd)
+        IwTownSoundscape Town(RailSounds snd, IwTownSoundProfile.HumSpot[] machines)
         {
             if (snd.town == null || IwTownSoundscape.Current != null) return null;
             var go = new GameObject("Insects"); go.SetActive(false); go.transform.SetParent(transform, false);      // Awake reads the fields
             var t = go.AddComponent<IwTownSoundscape>();
-            t.profile = snd.town; t.bedPreset = snd.townBed; t.townPlaces = false; t.ambience = amb;
+            t.profile = snd.town; t.bedPreset = snd.townBed; t.townPlaces = false; t.humPlaces = machines; t.ambience = amb;
             t.timeOfDay = FindFirstObjectByType<IwTimeOfDay>();
             if (FtfListenerFollower.Current != null) t.listener = FtfListenerFollower.Current.transform;
             go.SetActive(true);
             return t;
+        }
+
+        /// <summary>The drinks machines under `kits` as places for the town's hum.</summary>
+        public static IwTownSoundProfile.HumSpot[] Machines(IwTownSoundProfile p, Transform kits, string station)
+        {
+            var l = new List<IwTownSoundProfile.HumSpot>();
+            int kind = p != null && p.hums != null ? System.Array.FindIndex(p.hums, h => h.id == VendingKind) : -1;
+            if (kind >= 0 && kits != null)
+                foreach (Transform t in kits)
+                {
+                    if (!t.name.StartsWith(Vending, System.StringComparison.Ordinal)) continue;
+                    var s = new IwTownSoundProfile.HumSpot { id = t.name, hum = kind, pos = t.position + Vector3.up * VendingY };
+                    foreach (var b in HallBoxes(station)) if (b.Contains(s.pos)) s.wallDb = HallBedDb;
+                    l.Add(s);
+                }
+            return l.ToArray();
         }
 
         /// <summary>Extra level of the insects at an ear: 0 on the plazas, PlatformDb from the platforms up; the hall has its zones.</summary>

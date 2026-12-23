@@ -19,8 +19,8 @@
 //                 fades everything out and freezes the schedule; the release counts as a clock jump.
 //   Machines      IwTownHums: drinks machines, air conditioners, transformers, at most 2 more voices (FR-413). IwTownHush: crickets that
 //                 stop for some seconds, off (FR-418).
-//   Stations      Game.StationRoom adds one of these to the station scenes (townPlaces off: no bell, chime or machines, those are places of the
-//                 town) and lowers it on the platforms by PlaceDb (FR-415).
+//   Stations      Game.StationRoom adds one of these to the station scenes (townPlaces off: no bell or chime, those are places of the town; the
+//                 machines are the station's own, humPlaces, FR-527) and lowers the insects on the platforms by PlaceDb (FR-415).
 //   Pause         nothing is ticked while AudioListener.pause is set (the pause menu; review S3), so no source is restarted or freed.
 //   Indoors       inside an IwIndoorZone (the café) the whole layer is lowered by profile.indoorDb, ramped (DECISIONS T-9). The rest of the
 //                 street follows (FR-58): the zone's bedOffsetDb goes to the scene's FtfAmbienceController (the bed), and OutsideGain
@@ -56,6 +56,8 @@ namespace Iwatsuki
         public Transform bellAnchor;
         public Transform[] hotspotAnchors = new Transform[0];
         [Tooltip("The scene lies in the town's coordinates: bell, chime and machines sound. Off in the station scenes.")] public bool townPlaces = true;
+        /// <summary>Machines of a scene that does not lie in the town's coordinates (kinds of the profile); set before Awake.</summary>
+        [System.NonSerialized] public IwTownSoundProfile.HumSpot[] humPlaces;
         public string bedsGroup = "Beds", positionalGroup = "Positional";
         [Tooltip("Picks the bed clip per species and the loop start offsets (deterministic renders).")] public int seed = 1;
 
@@ -234,7 +236,8 @@ namespace Iwatsuki
                 bell = new Voice { src = FtfAudioDevice.Keep(src), anchor = bellAnchor };
             }
             else if (townPlaces) Debug.LogWarning("IwTownSoundscape: no bell anchor (layout emitter em_bell)");
-            if (townPlaces && profile.humSpots != null && profile.humSpots.Length > 0) hums = new IwTownHums(profile, transform, gPos);
+            var machines = townPlaces ? profile.humSpots : humPlaces;
+            if (machines != null && machines.Length > 0) hums = new IwTownHums(profile, machines, transform, gPos);
             for (int i = 0; i < beds.Length; i++) if (beds[i] != null && sp[i].id == profile.hushSpecies) hushBed = i;
             if (townPlaces && hushBed >= 0) hush = new IwTownHush(profile, seed);
             {
@@ -289,7 +292,7 @@ namespace Iwatsuki
                 if ((profile.hushEnabled || hush.Running) && listener != null) hush.Step(listener.position, beds[hushBed].gain > 0.1f && suppressTarget > 0f && !held && outsideTargetDb == 0f, StreetBusy, dt);
                 beds[hushBed].hush = hush.Gain;
             }
-            if (hums != null) hums.Step(OutsideGain * (eventFade <= 0f ? 0f : FtfAudioMath.DbToLin(Mathf.Lerp(profile.fadeInFromDb, 0f, eventFade))), dt);
+            if (hums != null) hums.Step(OutsideGain, eventFade <= 0f ? 0f : FtfAudioMath.DbToLin(Mathf.Lerp(profile.fadeInFromDb, 0f, eventFade)), dt);
             for (int i = 0; i < beds.Length; i++) if (beds[i] != null) Slew(beds[i], dt);
             for (int i = 0; i < spots.Length; i++) SlewSpot(spots[i], dt);
             if (bell != null) SlewEvent(bell, dt, EventKind.Bell);
