@@ -7,7 +7,7 @@ First the scripts of the game (each explains itself in its first lines), then th
 | `setup_env.sh` | The Python environments of the generators and checkers, with fixed versions |
 | `rebuild_all.sh` | The one rebuild order, from the layout to the Windows build (`--list`, `--dry-run`, `--from`, `--only`) |
 | `test_all.sh` | Every test suite, one table at the end (`--list`, `--only`, `--all`) |
-| `verify_all.sh` | The checks that need no Unity: keys, credits, look, sound levels, bake links, prop list |
+| `verify_all.sh` | The checks that need no Unity: keys, credits, look, sound levels, bake links, prop list, view from the train and printed timetables, log guard, rebuild order |
 | `check_secrets.py` | No key in the tree; must print OK before every commit |
 | `check_credits.py` | Every external file has its row in CREDITS.md, every CC BY work is on the game's credits page |
 | `audio_levels.py`, `audio_levels.json` | One level table for all sounds of the game, read from the code |
@@ -44,8 +44,9 @@ All of them are bash, start the Editor headless under xvfb and read the Editor p
 | `unity/player_tour.sh` | Functional key tour of the built Linux player: synthetic key presses drive the real debug keys; exit code 0 only if every check passed. |
 | `unity/tests/*/run.sh` | Seven unit-test suites that compile and run outside the Editor (`audio_math`, `camera_feel`, `looklab`, `mic`, `step_event`, `town_audio`, `ui_timing`). |
 | `unity/checks/` | Shader and C# syntax checks without the Editor (glslang, standalone compile). |
-| `unity/log_guard.sh`, `log_allow.txt` | Fails a run whose log has an exception, a failed assertion or a crash, also when its exit code is 0 (FR-88). |
+| `unity/log_guard.sh`, `log_allow.txt` | Fails a run whose log has an exception, a failed assertion, a shader error or a crash, also when its exit code is 0 (FR-88, FR-507). |
 | `unity/picture_diff.py` | Compares two folders of pictures pixel by pixel. |
+| `unity/zip_split.py <build folder> <name>` | Packs a Windows build into zip files under 500 MB each and fails if one file of the build is missing in them. |
 
 ## Usage
 
