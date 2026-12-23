@@ -88,6 +88,7 @@ namespace Iwatsuki.EditorTools
             foreach (var n in new[] { LampsRootName, SourcesRootName }) { var t = lighting.Find(n); if (t != null) UnityEngine.Object.DestroyImmediate(t.gameObject); }
             BuildLamps(res, ts, L, lighting);
             BuildLightSources(res, ts, L, lighting);
+            foreach (Transform c in chunksRoot) if (Array.IndexOf(PlantChunks, c.name) >= 0) { SetChunkPerf(c.name, c.gameObject); SetPlantLight(c.name, c.gameObject); }     // a scene built before a change of the volumes
             PlaceLightProbes(res, L, probes);
             BuildGroundFx(res, ts, L, world); StampTried(scene, triedValues);
             foreach (var t in roots.SelectMany(g => g.GetComponentsInChildren<Transform>(true)).Where(t => t.name == "PlayerBike" || t.name.StartsWith("ShareScooter_", StringComparison.Ordinal)).ToList())

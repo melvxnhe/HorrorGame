@@ -4,7 +4,9 @@
 //   - along every road at 0.1 / 0.5 / 2.5 / 6 m (8 m apart), and on the driving lanes every 4 m at 0.4 and 1.4 m (cars, bicycles, people);
 //   - round every prop and trunk a ring outside it, never a point inside it; crowns get a ring outside the leaves;
 //   - round every lamp two rings (1.5 and 4 m), a row along every lit window and in front of every machine: the light changes there;
-//   - every candidate inside a solid (house, wall, car) or touching a surface is dropped.
+//   - every candidate inside a solid (house, wall, car) or touching a surface is dropped;
+//   - last, so that nothing above moves (FR-552): one probe over every patch of weeds in reach of a lamp, a porch light or a small lamp that has none
+//     near it. A place among high leaves is dropped: the leaves shade it in the full bake.
 // BlackProbes finds what is still wrong after a bake; Bake() fails on it, so the old state cannot come back.
 using System;
 using System.Collections.Generic;
@@ -18,7 +20,7 @@ namespace Iwatsuki.EditorTools
     {
         const float ProbeRingCell = 0.5f;                     // dense places: at most one probe per half metre
         const string ProbeGroupName = "LightProbes";
-        const int ProbeBudget = 14000;                        // about 1.3 MB of coefficients per scene
+        const int ProbeBudget = 14500;                        // about 1.5 MB of coefficients per scene (FR-552)
 
         class ProbeSet
         {
@@ -140,6 +142,9 @@ namespace Iwatsuki.EditorTools
             Action<string> note = n => { log.Add(n + " " + (set.pts.Count - last)); last = set.pts.Count; };
             var world = root.gameObject.scene.GetRootGameObjects().FirstOrDefault(g => g.name == WorldRootName);
 
+            if (world != null) SetMachineLights(world.transform);                          // IwWorldBuilder.Plants.cs; here because it asks the colliders too
+            var lights = L.lamps.Select(l => new Vector2(l.pos.x, l.pos.z)).ToList();       // what throws a pool on the ground
+
             // 1. where the light changes: lamps, windows, machines
             foreach (var lp in L.lamps)
             {
@@ -166,7 +171,7 @@ namespace Iwatsuki.EditorTools
                                 foreach (var h in new[] { 0.4f, 1.4f }) set.Add(q + n * o + Vector3.up * h, true);
                         }
                     }
-                    else set.Ring(new Vector3(c.x, 0f, c.z), 0.9f, 4, Hash01(l.name), 0.4f, 1.4f);
+                    else { set.Ring(new Vector3(c.x, 0f, c.z), 0.9f, 4, Hash01(l.name), 0.4f, 1.4f); lights.Add(new Vector2(c.x, c.z)); }
                 }
             note("windows, machines, doors");
 
@@ -220,12 +225,60 @@ namespace Iwatsuki.EditorTools
             }
             note("roads and lanes");
 
+            // 5. over the weeds
+            WeedProbes(set, Leaves(world != null ? world.transform.Find("Chunks") : null), lights);
+            note("weeds");
+
             var lpg = new GameObject(ProbeGroupName).AddComponent<LightProbeGroup>();
             lpg.transform.SetParent(root, false);
             lpg.probePositions = set.pts.ToArray();
             Check(res, "light probes within the budget of " + ProbeBudget, set.pts.Count <= ProbeBudget, set.pts.Count + " (" + string.Join(", ", log.ToArray()) + "); " + set.inside + " places inside a solid dropped");
             PlaceShrineProbes(root);                                                    // IwWorldBuilder.Plants.cs
             return lpg;
+        }
+
+        const float WeedCell = 1.5f, WeedFree = 1f, WeedLampReach = 7f;
+
+        /// <summary>One probe PlantLow above the ground over every patch of weeds (WeedCell) within WeedLampReach of a light, unless one stands within WeedFree. The
+        /// rings go round the lamps, the weeds stand along the walls: between the two the light was guessed across the edge of the pool.</summary>
+        static void WeedProbes(ProbeSet set, Dictionary<Vector2Int, float> leaves, List<Vector2> lights)
+        {
+            var have = set.pts.Where(p => p.y > 0.2f && p.y < 0.8f).Select(p => new Vector2(p.x, p.z)).ToList(); var grid = new Dictionary<Vector2Int, List<Vector2>>();
+            Func<Vector2, Vector2Int> at = q => new Vector2Int(Mathf.FloorToInt(q.x / WeedFree), Mathf.FloorToInt(q.y / WeedFree));
+            Action<Vector2> put = q => { List<Vector2> l; var c = at(q); if (!grid.TryGetValue(c, out l)) grid[c] = l = new List<Vector2>(); l.Add(q); };
+            foreach (var q in have) put(q);
+            Func<Vector2, bool> free = q => { var c = at(q); List<Vector2> l; for (int x = -1; x <= 1; x++) for (int y = -1; y <= 1; y++) if (grid.TryGetValue(c + new Vector2Int(x, y), out l) && l.Any(o => (o - q).sqrMagnitude < WeedFree * WeedFree)) return false; return true; };
+            foreach (var patch in leaves.Keys.GroupBy(c => new Vector2Int(Mathf.FloorToInt((c.x + 0.5f) * LeafCell / WeedCell), Mathf.FloorToInt((c.y + 0.5f) * LeafCell / WeedCell))).OrderBy(g => g.Key.x).ThenBy(g => g.Key.y))
+            {
+                var m = Vector2.zero; int n = 0; foreach (var c in patch) { m += new Vector2(c.x + 0.5f, c.y + 0.5f) * LeafCell; n++; }
+                m /= n; if (!lights.Any(l => (l - m).sqrMagnitude < WeedLampReach * WeedLampReach)) continue;
+                foreach (var o in new[] { Vector2.zero, new Vector2(0.45f, 0f), new Vector2(-0.45f, 0f), new Vector2(0f, 0.45f), new Vector2(0f, -0.45f) })
+                {
+                    var q = m + o; var p = new Vector3(q.x, PlantLow, q.y); if (!free(q) || Among(leaves, p)) continue;
+                    int before = set.pts.Count; set.Add(p, true); if (set.pts.Count > before) { put(q); break; }
+                }
+            }
+        }
+
+        const float LeafCell = 0.25f;
+        /// <summary>Height of the leaves of the weeds and shrubs, in squares of LeafCell.</summary>
+        static Dictionary<Vector2Int, float> Leaves(Transform chunks)
+        {
+            var top = new Dictionary<Vector2Int, float>(); if (chunks == null) return top;
+            foreach (var mf in chunks.GetComponentsInChildren<MeshFilter>(true))
+            {
+                if (!mf.name.StartsWith("Nature_Weeds", StringComparison.Ordinal) || IsFarPart(mf.name) || mf.sharedMesh == null) continue;
+                var m = mf.transform.localToWorldMatrix; var v = mf.sharedMesh.vertices;
+                foreach (var a in v) { var w = m.MultiplyPoint3x4(a); var c = new Vector2Int(Mathf.FloorToInt(w.x / LeafCell), Mathf.FloorToInt(w.z / LeafCell)); float y; if (!top.TryGetValue(c, out y) || w.y > y) top[c] = w.y; }
+            }
+            return top;
+        }
+        /// <summary>Do leaves beside `p` (its square and the eight round it) reach higher than `p`?</summary>
+        static bool Among(Dictionary<Vector2Int, float> leaves, Vector3 p)
+        {
+            var c = new Vector2Int(Mathf.FloorToInt(p.x / LeafCell), Mathf.FloorToInt(p.z / LeafCell)); float y;
+            for (int i = -1; i <= 1; i++) for (int k = -1; k <= 1; k++) if (leaves.TryGetValue(c + new Vector2Int(i, k), out y) && y > p.y) return true;
+            return false;
         }
 
         // ------------------------------------------------------------------ after the bake

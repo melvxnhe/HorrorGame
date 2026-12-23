@@ -316,6 +316,13 @@ namespace Iwatsuki.EditorTools
                     else if (IwWorldBuilder.WantsCells(r.name)) { fars++; if (r.enabled || r.transform.childCount == 0) far.Add(r.name); }
                 }
             Check(n + "far versions and roof cells", fars > 0 && far.Count == 0, fars + " renderers" + (far.Count > 0 ? ", missing: " + string.Join(", ", far.Take(6).ToArray()) + " (IwWorldBuilder.PatchPerfBatch)" : ""));
+            var plants = new List<string>(); int weeds = 0;
+            foreach (var chunk in IwWorldBuilder.ChunksOf(UnityEngine.SceneManagement.SceneManager.GetActiveScene()))
+                foreach (var r in chunk.GetComponentsInChildren<MeshRenderer>(true)) if (r.name.StartsWith("Nature_Weeds", StringComparison.Ordinal)) { weeds++; var w = IwWorldBuilder.PlantLightProblem(r); if (w != null) plants.Add(w); }
+            Check(n + "weeds and shrubs take the light above the ground round themselves (FR-550, FR-551)", weeds > 0 && plants.Count == 0, weeds + " renderers" + (plants.Count > 0 ? ", " + plants.Count + " wrong: " + string.Join(", ", plants.Take(6).ToArray()) + " (IwWorldBuilder.PatchPerfBatch)" : ""));
+            var machines = UnityEngine.SceneManagement.SceneManager.GetActiveScene().GetRootGameObjects().Where(g => g.name == IwWorldBuilder.WorldRootName).SelectMany(g => IwWorldBuilder.Machines(g.transform)).ToList();
+            var free = machines.Where(IwWorldBuilder.BackIsFree).ToList(); var glow = free.Where(m => !IwWorldBuilder.HasMachineLight(m)).Select(m => m.name).ToList();
+            Check(n + "vending machines with a back that can be seen have a light of their own there (FR-553)", glow.Count == 0, free.Count + " of " + machines.Count + " stand free" + (glow.Count > 0 ? ", without: " + string.Join(", ", glow.ToArray()) + " (IwWorldBuilder.PatchPerfBatch)" : ""));
             int idle = UnityEngine.Object.FindObjectsByType<ReflectionProbe>(FindObjectsInactive.Include, FindObjectsSortMode.None).Count(p => p.intensity <= 0f);
             Check(n + "no reflection probe with intensity 0", idle == 0, idle);
         }

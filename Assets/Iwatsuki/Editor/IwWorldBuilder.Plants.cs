@@ -3,7 +3,12 @@
 // rims, and half of the lightmap pages of these chunks went into leaves). They now take light probes like the trees of the kit, but one probe value
 // for a 60 m cell would be flat: a LightProbeProxyVolume per cell interpolates the probes on a grid of about 2 m, so weeds are bright under a lamp
 // and dark between two, and a crown is brighter on the side of the lamp. Shadow and occlusion flags are not touched.
+// The lowest points of a volume of weeds or shrubs stand PlantLow above the soil, where the probes of the lamps are, and what is lower takes the light
+// of that height: a volume from root to tip had its lowest points in the ground, and a fifth of the plants in the lamp pools were too dark (FR-550).
+// Boxes are automatic ones, made larger by an empty renderer: the engine (6000.3.29f1) reads a Custom box wrongly, the plants come out black (FR-551).
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -26,6 +31,7 @@ namespace Iwatsuki.EditorTools
             foreach (var r in inst.GetComponentsInChildren<MeshRenderer>(true))
             {
                 if (shrine && !r.name.StartsWith(ShrineDetail, StringComparison.Ordinal)) continue;
+                if (r.name == VolumeEnd) continue;
                 if (IsFarPart(r.name))                                                   // the far version (IwWorldBuilder.Far.cs) reads the volume of the near one
                 {
                     r.lightProbeUsage = LightProbeUsage.UseProxyVolume; r.lightProbeProxyVolumeOverride = r.transform.parent.gameObject; Record(r); continue;
@@ -38,14 +44,96 @@ namespace Iwatsuki.EditorTools
                 if (v == null) v = r.gameObject.AddComponent<LightProbeProxyVolume>();   // no "??": Unity fake-null
                 v.boundingBoxMode = LightProbeProxyVolume.BoundingBoxMode.AutomaticWorld;
                 v.resolutionMode = LightProbeProxyVolume.ResolutionMode.Custom;
-                int n = chunk == "Nature_MoundTrees" ? 16 : 32;                          // 1.9 m either way: the trees' cells are 30 m wide, the weeds' 60 m (FR-236)
-                int up = chunk == "Nature_MoundTrees" ? 8 : 4;                           // wood on the mound: 20 m from the foot to the tops, the lanterns light the lowest 3
-                if (shrine) { n = 16; up = 16; }                                         // 12 m of steps and hall with lamps between them: under a metre
-                v.gridResolutionX = n; v.gridResolutionY = up; v.gridResolutionZ = n;
                 v.probePositionMode = LightProbeProxyVolume.ProbePositionMode.CellCenter;
                 v.refreshMode = LightProbeProxyVolume.RefreshMode.Automatic;             // nothing per frame: probes do not change
+                if (chunk != "Nature_MoundTrees" && !shrine) { PlantBox(r, v); Record(r); Record(v); continue; }
+                int up = shrine ? 16 : 8;                                                // shrine: 12 m of steps and hall with lamps between them, under a metre; wood on the mound: 20 m from the foot to the tops, the lanterns light the lowest 3
+                v.gridResolutionX = 16; v.gridResolutionY = up; v.gridResolutionZ = 16;  // 1.9 m: the cells are 30 m wide
                 Record(r); Record(v);
             }
+        }
+
+        const float PlantLow = 0.4f;                                                      // the lower height of the probes round lamps, windows and on the lanes (IwWorldBuilder.Probes.cs)
+        const float WeedGrid = 1.9f;                                                      // metres between two points: 32 in a cell of 60 m (FR-236)
+        const string VolumeEnd = "LightVolumeEnd";
+
+        /// <summary>The volume of a cell of weeds or shrubs: two layers of points, the lower one PlantLow above the soil (the cells lie on level ground); across, a
+        /// point every WeedGrid metres.</summary>
+        static void PlantBox(MeshRenderer r, LightProbeProxyVolume v)
+        {
+            var b = r.bounds; float high = b.min.y + (PlantLow - b.min.y) * 4f;            // two points stand at a quarter and three quarters of the height
+            StretchVolume(r, new Vector3(b.center.x, Mathf.Max(high, b.max.y), b.center.z));
+            v.gridResolutionX = WeedPoints(b.size.x); v.gridResolutionY = 2; v.gridResolutionZ = WeedPoints(b.size.z);
+        }
+        static int WeedPoints(float metres) { return Mathf.Clamp(Mathf.NextPowerOfTwo(Mathf.CeilToInt(metres / WeedGrid - 0.02f)), 2, 32); }
+
+        /// <summary>An automatic box holds every renderer from its object down that takes a volume: one of a millimetre without a material, so that nothing is
+        /// drawn, makes the box of `r` reach to `end` (world).</summary>
+        static void StretchVolume(MeshRenderer r, Vector3 end)
+        {
+            var t = r.transform.Find(VolumeEnd);
+            if (t == null)
+            {
+                t = new GameObject(VolumeEnd, typeof(MeshFilter), typeof(MeshRenderer)).transform; t.SetParent(r.transform, false);
+                t.GetComponent<MeshFilter>().sharedMesh = Resources.GetBuiltinResource<Mesh>("Quad.fbx");
+            }
+            t.position = end; t.localScale = Vector3.one * 0.001f; t.gameObject.layer = r.gameObject.layer;
+            var e = t.GetComponent<MeshRenderer>(); e.sharedMaterials = new Material[0]; e.shadowCastingMode = ShadowCastingMode.Off; e.receiveShadows = false;
+            e.lightProbeUsage = LightProbeUsage.UseProxyVolume; e.reflectionProbeUsage = ReflectionProbeUsage.Off;
+        }
+
+        /// <summary>What is wrong with the light of a weed or shrub renderer; null = nothing, or no such renderer (IwWorldValidate, PatchPerf).</summary>
+        public static string PlantLightProblem(MeshRenderer r)
+        {
+            if (!r.name.StartsWith("Nature_Weeds", StringComparison.Ordinal)) return null;
+            var v = r.GetComponent<LightProbeProxyVolume>(); var end = r.transform.Find(VolumeEnd);
+            if (v == null || r.lightProbeUsage != LightProbeUsage.UseProxyVolume) return r.name + " without a volume";
+            if (v.boundingBoxMode != LightProbeProxyVolume.BoundingBoxMode.AutomaticWorld) return r.name + " volume " + v.boundingBoxMode;
+            float low = r.bounds.min.y, high = Mathf.Max(r.bounds.max.y, end != null ? end.position.y : low), first = low + (high - low) / v.gridResolutionY * 0.5f;
+            return first > PlantLow - 0.02f && first < PlantLow + 0.35f ? null : r.name + " lowest points at " + F(first) + " m";
+        }
+
+        /// <summary>A vending machine takes one light for its whole body, from its middle, where half of it is the light its own window throws in front: a back
+        /// that people can see glowed like a second window (C4C-5). Those with BackFree metres of air behind them get two points in depth, a sixth of the depth
+        /// before the middle and just behind the back; those at a wall stay as they are. Kit models look towards -z of their root (KitRootYaw).
+        /// Returns how many were changed.</summary>
+        static int SetMachineLights(Transform world)
+        {
+            int n = 0; foreach (var root in Machines(world)) if (BackIsFree(root) && !HasMachineLight(root)) { SetMachineLight(root); n++; }
+            return n;
+        }
+        const float BackFree = 4f;
+        public static List<GameObject> Machines(Transform world)
+        {
+            var kit = world != null ? world.Find("Kit") : null; var all = new List<GameObject>();
+            if (kit != null) foreach (Transform t in kit) if (t.name.StartsWith("pr_vendingmachine", StringComparison.Ordinal)) all.Add(t.gameObject);
+            return all;
+        }
+        public static bool BackIsFree(GameObject machine)
+        {
+            var bc = machine.GetComponent<BoxCollider>(); if (bc == null) return false; var t = machine.transform;
+            var back = t.TransformPoint(new Vector3(bc.center.x, 0.9f, bc.center.z + bc.size.z * 0.5f + 0.1f));
+            return !Physics.Raycast(back, t.forward, BackFree, ~0, QueryTriggerInteraction.Ignore);
+        }
+        static void SetMachineLight(GameObject root)
+        {
+            var pos = root.transform.position; var turn = root.transform.rotation; root.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
+            foreach (var r in root.GetComponentsInChildren<MeshRenderer>(true).Where(x => x.name != VolumeEnd).ToArray())
+            {
+                var b = r.bounds; var v = r.GetComponent<LightProbeProxyVolume>(); if (v == null) v = r.gameObject.AddComponent<LightProbeProxyVolume>();
+                v.boundingBoxMode = LightProbeProxyVolume.BoundingBoxMode.AutomaticLocal; v.resolutionMode = LightProbeProxyVolume.ResolutionMode.Custom;
+                v.probePositionMode = LightProbeProxyVolume.ProbePositionMode.CellCenter; v.refreshMode = LightProbeProxyVolume.RefreshMode.Automatic;
+                StretchVolume(r, new Vector3(b.center.x, b.center.y, b.min.z + (b.size.z + 0.05f) * 4f / 3f));
+                var n = new int[3]; for (int a = 0; a < 3; a++) { var axis = Vector3.zero; axis[a] = 1f; n[a] = Mathf.Abs(r.transform.TransformDirection(axis).z) > 0.7f ? 2 : 1; }
+                v.gridResolutionX = n[0]; v.gridResolutionY = n[1]; v.gridResolutionZ = n[2];
+                r.lightProbeUsage = LightProbeUsage.UseProxyVolume; Record(r); Record(v);
+            }
+            root.transform.SetPositionAndRotation(pos, turn);
+        }
+        /// <summary>Has every renderer of a vending machine its own volume?</summary>
+        public static bool HasMachineLight(GameObject root)
+        {
+            return root.GetComponentsInChildren<MeshRenderer>(true).Where(r => r.name != VolumeEnd).All(r => r.lightProbeUsage == LightProbeUsage.UseProxyVolume && r.GetComponent<LightProbeProxyVolume>() != null && r.transform.Find(VolumeEnd) != null);
         }
 
         /// <summary>Probes over the steps, the forecourt and the ground beside them, in a group of its own. The road grid ends at the foot of the mound, so the
