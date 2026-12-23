@@ -153,6 +153,7 @@ namespace Game
             GameState.Reset -= OnStateReset;
             GameState.FlagChanged -= OnFlag;
             GameState.Skipped -= OnSkipped;
+            GameSettings.Changed -= WriteDockKeys; GameInput.DeviceChanged -= WriteDockKeys;
             UnhookSaves();
             if (swayBob != null && onStep != null) swayBob.Stepped -= onStep;
         }
@@ -179,6 +180,7 @@ namespace Game
             GameState.Reset += OnStateReset;
             GameState.FlagChanged += OnFlag;
             GameState.Skipped += OnSkipped;
+            GameSettings.Changed += WriteDockKeys; GameInput.DeviceChanged += WriteDockKeys;
             for (int i = 0; i < apps.Length; i++)
             {
                 if (apps[i] == null) continue;
@@ -195,6 +197,22 @@ namespace Game
             if (canvas != null) canvas.enabled = false;
             StatusStyle();
             RefreshDock();
+            WriteDockKeys();
+        }
+
+        /// <summary>Under each app icon the player's own key for it, as in the first hint ("M  Map"); nothing with a pad, which goes through the apps
+        /// with its shoulders (R5U-1). Written again when a key or the device changes. The box is set here too, for scenes built before.</summary>
+        void WriteDockKeys()
+        {
+            GameInput.Ensure();
+            for (int i = 0; i < dockKeys.Length; i++)
+            {
+                var t = dockKeys[i]; if (t == null) continue;
+                var a = i == 0 ? GameInput.App1 : i == 1 ? GameInput.App2 : i == 2 ? GameInput.App3 : GameInput.App4;
+                t.rectTransform.sizeDelta = new Vector2(PhoneStyle.DockKeyW, t.rectTransform.sizeDelta.y);
+                t.fontSizeMax = PhoneStyle.MinText; t.fontSizeMin = PhoneStyle.DockKeyMin; t.enableAutoSizing = true; t.textWrappingMode = TextWrappingModes.NoWrap;
+                t.text = GameInput.PadActive || a == null ? "" : GameInput.KeyLabel(a);
+            }
         }
 
         void MarkUnreadDirty() { unreadDirty = true; }

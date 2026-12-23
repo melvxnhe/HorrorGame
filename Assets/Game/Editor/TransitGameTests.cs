@@ -684,8 +684,12 @@ namespace Game.EditorTools
                 menu.Choose(3);
                 Check("menu: Choose(3) closes the menu and reports row 3", !menu.IsOpen && picked == 3, picked);
                 menu.Open("Where to?", texts, 20, i => picked = i);
+                CallHidden(menu, "OnEnable"); string foot = menu.footer.text; string bound;                       // edit mode does not call it
+                try { GameplayTests.BindKeys("Back", "<Keyboard>/backspace"); bound = menu.footer.text; } finally { GameplayTests.OwnKeys(); }
+                Check("menu: the footer follows a key bound in the pause menu over the open list (R5U-2)", bound == "Backspace  Close" && foot != bound && menu.footer.text == foot, foot + " -> " + bound + " -> " + menu.footer.text);
                 Check("menu: a row count beyond the texts given is cut to the texts (no index error)", menu.Count == texts.Length, menu.Count);
-                menu.Close();
+                CallHidden(menu, "OnDisable");
+                Check("menu: a list that is switched off closes", !menu.IsOpen, menu.IsOpen);
             }
             catch (Exception e) { Check("menu: built and used without an exception", false, e.Message); }
             finally { UnityEngine.Object.DestroyImmediate(mgo); }

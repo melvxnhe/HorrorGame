@@ -185,7 +185,7 @@ namespace Game
             if (!Riding) { busy = false; yield break; }
             RailHooks.RaiseBoarded(from, run);
             Say("この電車は、" + RailNames.TypeAnnounceJa(type) + "、" + RailNames.DestJa(dest) + "行きです。次は、" + RailNames.Get(to).ja + "です。",
-                "This is the " + RailNames.TypeEn(type) + " train bound for " + RailNames.DestEn(dest) + ". The next station is " + RailNames.Get(to).en + ".", 7f);
+                AboardEn(type, dest, to), 7f);
             float t0 = 0f;
             while (t0 < RailLayout.PullOutSeconds) { if (RailTravel.InPlay) t0 += Time.deltaTime; yield return null; }     // game time: stops under the pause menu
             // load while still locked to the car: the scene is replaced anyway, and the player must not drop out of a moving train
@@ -436,6 +436,11 @@ namespace Game
             while (!RailTravel.Go(GameScenes.Station(RailNames.Iwatsuki, RailTravel.TimeIn()), "p1")) yield return new WaitForSecondsRealtime(0.5f);
         }
 
+        /// <summary>The line on boarding; the type in small letters, as in the platform's announcement (PlatformTrain; R5U-4).</summary>
+        public static string AboardEn(string type, string dest, string next)
+        {
+            return "This is the " + RailNames.TypeEn(type).ToLowerInvariant() + " train bound for " + RailNames.DestEn(dest) + ". The next station is " + RailNames.Get(next).en + ".";
+        }
         static void Say(string ja, string en, float seconds) { if (RailSubtitle.I != null) RailSubtitle.I.Show(ja, en, seconds); }
 
         void Lcd(int phase, RailNames.Station next, bool right, bool soon)

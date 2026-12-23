@@ -74,7 +74,7 @@ namespace Game.EditorTools
             public GameHud hud; public InspectView inspect; public PocketsView pockets; public SavePicker picker; public SaveSystem saves;
             public FtfTitleCard card; public FtfNotificationBanner banner;
             public TransitMenu transit;
-            public RailSubtitle rail; public bool railStyled;
+            public RailSubtitle rail; public bool railStyled, ownKeys;
             public Camera cam; public Transform eye; public RenderTexture rt;
             public readonly List<Canvas> canvases = new List<Canvas>();
             public string saveDir;
@@ -441,6 +441,7 @@ namespace Game.EditorTools
             valueTextBackup.Clear();
             Time.timeScale = 1f; AudioListener.pause = false;
             Pad(false);
+            if (e.ownKeys) { e.ownKeys = false; GameplayTests.OwnKeys(); }
             if (e.rail != null) e.rail.english.Hide();
             if (e.railStyled) { e.railStyled = false; Call(e.menus.applier, "ApplySubtitles", GameSettings.Current, true); }
             ClearSaves(e);
@@ -709,6 +710,16 @@ namespace Game.EditorTools
         /// <summary>Hints as a player with a gamepad reads them.</summary>
         static void Pad(bool on) { GameInput.SetPadForTests(on); }
 
+        /// <summary>The player's own keys, with the longest names an English keyboard has (R5U-1, R5U-3); ResetAll takes them back.</summary>
+        static void LongKeys(Env e)
+        {
+            e.ownKeys = true;
+            GameplayTests.BindKeys("Interact", "<Keyboard>/backspace", "Phone", "<Keyboard>/printScreen", "PhoneFocus", "<Keyboard>/rightShift", "Read", "<Keyboard>/scrollLock", "Back", "<Keyboard>/contextMenu",
+                "App1", "<Keyboard>/pageDown", "App2", "<Keyboard>/rightCtrl", "App3", "<Keyboard>/contextMenu", "App4", "<Keyboard>/numpadEnter", "Sprint", "<Keyboard>/numpadEnter",
+                "Pedal", "<Keyboard>/pageUp", "Brake", "<Keyboard>/pageDown", "PedalHard", "<Keyboard>/rightShift", "Mode", "<Keyboard>/rightCtrl", "Bell", "<Keyboard>/numpadEnter");
+            GameplayTests.BindKeys(GameplayTests.ArrowKeys);
+        }
+
         /// <summary>One of the first hours' key hints in the prompt line (FirstHints writes the text for the device in use).</summary>
         static void FirstHint(Env e, FirstHints.Hint h)
         {
@@ -931,6 +942,8 @@ namespace Game.EditorTools
             Ph("phone_map", e => { var m = (MapApp)e.phone.FindApp("map"); if (GameState.Data.phone.destinationId != "cafe") { PhoneUp(e, PhoneState.Use, "map"); m.SetDestination("cafe"); } PhoneUp(e, PhoneState.Use, "map"); });
             Ph("phone_map_picker", e => { var m = (MapApp)e.phone.FindApp("map"); PhoneUp(e, PhoneState.Use, "map"); m.picker.gameObject.SetActive(true); });
             Ph("phone_inhand", e => { DeliverAll(e, "tencho"); PhoneUp(e, PhoneState.InHand, "messages"); }, false, true);
+            Ph("phone_longkeys", e => { LongKeys(e); PhoneUp(e, PhoneState.Use, "messages"); });                                  // R5U-1: key names under the app icons
+            Ph("phone_inhand_longkeys", e => { LongKeys(e); PhoneUp(e, PhoneState.InHand, "map"); }, false, true);
             Ph("phone_inhand_map_none", e => { var m = (MapApp)e.phone.FindApp("map"); PhoneUp(e, PhoneState.InHand, "map"); m.SetDestination(null); PhoneUp(e, PhoneState.InHand, "map"); }, false, true);      // R2P-8
             Ph("phone_inhand_map", e => { var m = (MapApp)e.phone.FindApp("map"); if (GameState.Data.phone.destinationId != "cafe") { PhoneUp(e, PhoneState.InHand, "map"); m.SetDestination("cafe"); } PhoneUp(e, PhoneState.InHand, "map"); }, false, true);
             // のりば (Design/Scooter/BUILD_PROMPT 7.3): every page of the share app with the real share.json
@@ -962,6 +975,11 @@ namespace Game.EditorTools
             G("hud_prompt_pad", e => { Pad(true); Hud(e, GameInput.KeyLabel(GameInput.Interact) + "  Put the receipt back in the drawer"); }, none);
             G("hud_prompt_hand", e => { e.game.SetPhone(PhoneState.InHand); Hud(e, Interactor.HandLine(GameInput.Interact, false, "Put the receipt back in the drawer")); }, none);      // FR-240
             G("hud_prompt_hand_pad", e => { Pad(true); e.game.SetPhone(PhoneState.InHand); Hud(e, Interactor.HandLine(GameInput.Interact, false, "Put the receipt back in the drawer")); }, none);
+            // R5U-3: the longest lines of the game with the longest key names: whole, on two rows
+            G("hud_prompt_longkeys_taxi", e => { LongKeys(e); e.game.SetPhone(PhoneState.InHand); Hud(e, Interactor.HandLine(GameInput.Interact, false, "Taxi to Iwatsuki Station, 1,300 yen")); }, none);
+            G("hud_prompt_longkeys_bench", e => { LongKeys(e); Hud(e, BenchWait.PromptLine(true, false, RailNames.DestEn("takayanagi"), GameInput.KeyLabel(GameInput.Interact), GameInput.KeyLabel(GameInput.Move))); }, none);
+            G("hud_hint_longkeys_walk", e => { LongKeys(e); FirstHint(e, FirstHints.Hint.Walk); }, none);
+            G("hud_hint_longkeys_scooter", e => { LongKeys(e); FirstHint(e, FirstHints.Hint.RideScooter); }, none);
             G("hud_hint", e => FirstHint(e, FirstHints.Hint.Walk), none);
             G("hud_hint_pad", e => { Pad(true); FirstHint(e, FirstHints.Hint.Walk); }, none);
             G("hud_hint_map_pad", e => { Pad(true); FirstHint(e, FirstHints.Hint.Map); }, none);
@@ -987,6 +1005,7 @@ namespace Game.EditorTools
             G("inspect", e => Inspect(e, "back_door_key", false), none);
             G("inspect_transcript", e => Inspect(e, "back_door_key", true), none);
             G("inspect_keep", e => InspectKeep(e), none);                                 // the longest key line: Read, Keep and Put back
+            G("inspect_longkeys", e => { LongKeys(e); InspectKeep(e); }, none);
             G("inspect_pad", e => { Pad(true); InspectKeep(e); }, none);
             G("inspect_long", e => Inspect(e, "stress_long", true), none, true);
             G("savepicker", e => Picker(e, false, false), PickerFocus);

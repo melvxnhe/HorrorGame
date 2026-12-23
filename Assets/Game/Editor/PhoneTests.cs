@@ -913,12 +913,31 @@ namespace Game.EditorTools
                         float a = root.InverseTransformPoint(c[0]).y - root.rect.yMax, b = root.InverseTransformPoint(c[1]).y - root.rect.yMax;   // the lower (dark) edge of the picture first
                         Check("feed: the upper shade is dark at the top edge of the screen and ends 150 units below (R4M-2)", Mathf.Abs(a - PhoneStyle.StatusH) < 0.5f && Mathf.Abs(b - (PhoneStyle.StatusH - 150f)) < 0.5f, "dark edge " + a.ToString("0") + ", clear edge " + b.ToString("0") + " from the top of the app, status bar " + PhoneStyle.StatusH);
                     }
+                    else CheckDockKeys(pc);
                     Invoke(pc, "OnDestroy"); awake = false; UnityEngine.Object.DestroyImmediate(go); go = null;
                 }
                 Check("dock: a phone that comes up with an app of the save marks that app (R4M-1)", ok, said);
             }
             catch (Exception e) { Check("dock: no exception", false, e.ToString()); }
             finally { if (awake) Invoke(pc, "OnDestroy"); if (go != null) UnityEngine.Object.DestroyImmediate(go); GameState.Adopt(oldData); }
+        }
+
+        /// <summary>R5U-1: under the icons stand the player's own keys, as the hint "3  Map" names them, and none with a pad.</summary>
+        static void CheckDockKeys(PhoneController pc)
+        {
+            string Keys() { string t = ""; foreach (var k in pc.dockKeys) t += "[" + k.text + "]"; return t; }
+            GameInput.SetPadForTests(false);
+            string own = Keys(), bound, pad, back; float w;
+            try
+            {
+                GameplayTests.BindKeys("App3", "<Keyboard>/m"); bound = Keys();
+                GameInput.SetPadForTests(true); pad = Keys(); GameInput.SetPadForTests(false); back = Keys();
+                GameplayTests.BindKeys("App4", "<Keyboard>/numpadEnter"); var last = pc.dockKeys[3];
+                w = last.text == "Numpad Enter" ? last.GetPreferredValues(last.text, float.PositiveInfinity, float.PositiveInfinity).x * PhoneStyle.DockKeyMin / PhoneStyle.MinText : -1f;
+            }
+            finally { GameInput.SetPadForTests(false); GameplayTests.OwnKeys(); }
+            Check("dock: the keys under the icons follow the player's own, none with a pad (R5U-1)", own == "[1][2][3][4]" && bound == "[1][2][M][4]" && pad == "[][][][]" && back == bound && Keys() == own, own + " " + bound + " pad " + pad + " " + back + " " + Keys());
+            Check("dock: the longest key name fits under its icon (R5U-1)", w > 0f && w <= pc.dockKeys[3].rectTransform.sizeDelta.x && w <= PhoneStyle.DockX(1) - PhoneStyle.DockX(0), w.ToString("0") + " of " + pc.dockKeys[3].rectTransform.sizeDelta.x);
         }
 
         /// <summary>English labels over the picture (FR-103): upright, whole, never over each other, in every direction and zoom.</summary>

@@ -60,6 +60,9 @@ namespace Game
         /// <summary>RectMask2D padding of a view that is as wide as the screen: it cuts this much outside the sides, where the screen's own
         /// mask cuts, so the lean of the phone in hand (1.5 degrees, 16 units at the sides) leaves no wedge.</summary>
         public static readonly Vector4 MaskSlop = new Vector4(-20f, 0f, -20f, 0f);
+        /// <summary>Box of the key name under an icon: a hair less than the icons are apart. A long name ("Numpad Enter", 109 units) is set
+        /// smaller, down to DockKeyMin, still readable with the phone in the hand; an even longer one ends in "...".</summary>
+        public const float DockKeyW = 102f, DockKeyMin = 14.5f;
         public static float DockX(int i) { return (Width - 2f * Bezel) * (2f * i + 1f) / (2f * DockApps); }
     }
 
@@ -170,7 +173,7 @@ namespace Game
             GameUi.Place(carrier.rectTransform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(84f, 0f), new Vector2(90f, 24f));
             pc.carrierText = carrier;
 
-            // ---- dock: four app icons of our own (make_icons.py), evenly spaced, the number key under each, the home bar
+            // ---- dock: four app icons of our own (make_icons.py), evenly spaced, under each the key that opens it (PhoneController.WriteDockKeys), the home bar
             var dock = GameUi.BottomStrip(GameUi.Rect("Dock", scr), 0f, PhoneStyle.DockH);
             var dockBg = GameUi.Image("Bg", dock, null, PhoneStyle.DockBg, true); GameUi.Stretch(dockBg.rectTransform);
             var edge = GameUi.Image("Edge", dock, null, PhoneStyle.DockLine); GameUi.TopStrip(edge.rectTransform, 0f, 1f);
@@ -193,8 +196,8 @@ namespace Game
                     var lt = GameUi.Text("Letter", btn.transform, skin.fontBold, 24f, fg[i], TextAlignmentOptions.Center, letters[i]);
                     GameUi.Stretch(lt.rectTransform);
                 }
-                var key = GameUi.Text("Key", dock, skin.fontMedium, PhoneStyle.MinText, new Color(1f, 1f, 1f, 0.5f), TextAlignmentOptions.Center, (i + 1).ToString());
-                GameUi.Place(key.rectTransform, new Vector2(0f, 0f), new Vector2(0.5f, 0f), new Vector2(PhoneStyle.DockX(i), 13f), new Vector2(30f, 22f));   // 22: a box lower than one line (18.2) drops the text
+                var key = GameUi.Text("Key", dock, skin.fontMedium, PhoneStyle.MinText, new Color(1f, 1f, 1f, 0.5f), TextAlignmentOptions.Center);
+                GameUi.Place(key.rectTransform, new Vector2(0f, 0f), new Vector2(0.5f, 0f), new Vector2(PhoneStyle.DockX(i), 13f), new Vector2(PhoneStyle.DockKeyW, 22f));   // 22: a box lower than one line (18.2) drops the text
                 buttons[i] = btn; icons[i] = btn.GetComponent<Image>(); keys[i] = key;
             }
             pc.dockKeys = keys;

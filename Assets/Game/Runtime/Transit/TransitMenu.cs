@@ -55,7 +55,7 @@ namespace Game
             if (GameRoot.I != null) GameRoot.I.SetUiModal(true);
         }
 
-        /// <summary>The key of "Close"; written again when the player changes between keyboard and pad (01-10).</summary>
+        /// <summary>The key of "Close"; written again when the player changes between keyboard and pad (01-10) or binds a key in the pause menu over it (R5U-2).</summary>
         void WriteFooter() { if (footer != null) { GameInput.Ensure(); footer.text = GameInput.KeyLabel(GameInput.Back) + "  Close"; } }
 
         public void Close()
@@ -97,7 +97,7 @@ namespace Game
             Choose(i);
         }
 
-        void OnEnable() { GameInput.DeviceChanged += WriteFooter; }
-        void OnDisable() { GameInput.DeviceChanged -= WriteFooter; if (open) Close(); }
+        void OnEnable() { GameInput.DeviceChanged += WriteFooter; GameSettings.Changed += WriteFooter; }
+        void OnDisable() { GameInput.DeviceChanged -= WriteFooter; GameSettings.Changed -= WriteFooter; if (open) Close(); }
     }
 }

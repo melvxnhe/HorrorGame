@@ -827,6 +827,9 @@ namespace Game.EditorTools
             string l1 = BenchWait.PromptLine(true, false, "Omiya", "F", "LS"), l2 = BenchWait.PromptLine(false, false, "Omiya", "F", "LS"), l3 = BenchWait.PromptLine(true, true, "Kashiwa", "A", "LS");
             Check("seated prompt: key, train, stand up", l1.StartsWith("F  Wait for the next train to Omiya", StringComparison.Ordinal) && l1.EndsWith("LS  Stand up", StringComparison.Ordinal) && !l2.Contains("F  ") && l2.Contains("due soon") && l3.Contains("first train to Kashiwa"), l1 + " | " + l2 + " | " + l3);
 
+            string ab = RideController.AboardEn("section_rapid", "kashiwa", RailNames.Toyoharu) + " | " + RideController.AboardEn("local", "omiya", RailNames.Iwatsuki);
+            Check("on board: the train's type in small letters, as on the platform (R5U-4)", ab == "This is the section express train bound for Kashiwa. The next station is Toyoharu. | This is the local train bound for Omiya. The next station is Iwatsuki.", ab);
+
             // 06-7: the skip lands 60 s before the train; a frame more or less must not lose the announcement
             double arr = Hm(18, 45) + 30.0;
             Check("approach announcement after the bench skip", !PlatformTrain.AnnounceMissed(arr, 60, arr - 60.0) && !PlatformTrain.AnnounceMissed(arr, 60, arr - 59.98) && PlatformTrain.AnnounceMissed(arr, 60, arr - 54.0), "grace 5 s");

@@ -1,5 +1,5 @@
 // GameHud.cs  -  the crisp overlay HUD of the game (Phase C, PLAN C2/C4; §10.6 "Overlay UI: Screen Space - Overlay (crisp)"):
-// crosshair (FtfCrosshair: white ring + grey dot over interactables, §8.2), one prompt line under it ("E  Open", Inter, RP R5.2),
+// crosshair (FtfCrosshair: white ring + grey dot over interactables, §8.2), one prompt line under it ("E  Open", Inter, RP R5.2; two rows with long key names),
 // the 0.6 s hold fill ring (RP R5.3), a small toast ("Took: Back-door key", RP R5.7) and the "Saving" / "Saved" corner indicator
 // (RP R7, RM C.4: bottom right, at least 1.5 s, our wording, no camcorder REC dot §10.11). Built by GameAssembler.Interaction
 // (GameplayBuild.BuildHud); each changing element sits on its own nested canvas so a text change never rebuilds the others.
@@ -33,7 +33,7 @@ namespace Game
 
         float toastT, saveT, savingSince = -1f;
         bool savingNow, lastOver, lastVisible = true;
-        string lastPrompt;
+        string lastPrompt; float promptRoom;
         CrosshairSetting lastSetting = (CrosshairSetting)(-1);
 
         void Awake()
@@ -58,6 +58,27 @@ namespace Game
         }
         void OnDestroy() { if (I == this) I = null; }
 
+        /// <summary>Room of the prompt line (R5U-3): 480 of the 800 units; 350 while the phone is in the hand, which leaves 176 units right of the middle on a
+        /// 5:4 screen. Every line with the default keys fits in one row (at most 318); with longer key names ("Backspace", arrow keys to walk) it goes on
+        /// in a second row at its last wide gap (LastGap). GameplayBuild builds the box so; it is set here too, for scenes built before.</summary>
+        public const float PromptWidth = 480f, PromptWidthHand = 350f, PromptHeight = 30f;
+        void WritePrompt(float room)
+        {
+            promptRoom = room;
+            prompt.textWrappingMode = TextWrappingModes.Normal;                                       // a single part longer than the room still shows all of itself
+            prompt.rectTransform.sizeDelta = new Vector2(room, PromptHeight);
+            int gap = lastPrompt.Length > 0 && prompt.GetPreferredValues(lastPrompt, float.PositiveInfinity, float.PositiveInfinity).x > room ? LastGap(lastPrompt) : -1;
+            prompt.text = gap < 0 ? lastPrompt : lastPrompt.Substring(0, gap).TrimEnd() + "\n" + lastPrompt.Substring(gap).TrimStart();
+        }
+
+        /// <summary>Start of the last gap of three or more spaces: what a prompt puts between its parts ("E  Wait for the next train     W/A/S/D  Stand
+        /// up", "E  Open   (puts the phone away)"); a key and its word are two apart. -1: none.</summary>
+        static int LastGap(string s)
+        {
+            int i = s.LastIndexOf("   ", System.StringComparison.Ordinal);
+            return i > 0 ? i : -1;
+        }
+
         /// <summary>A first-minutes hint ("Tab  Phone", FirstHints): shown on the prompt line while nothing else is, off with the prompt
         /// option. Null = none.</summary>
         [System.NonSerialized] public string Hint;
@@ -71,7 +92,10 @@ namespace Game
             if (!GameSettings.Current.interactionPrompts) promptText = null;
             else if (string.IsNullOrEmpty(promptText)) promptText = Hint;
             if (promptText == null) promptText = "";
-            if (prompt != null && !ReferenceEquals(promptText, lastPrompt) && promptText != lastPrompt) { prompt.text = promptText; lastPrompt = promptText; }
+            if (prompt == null) return;
+            float room = GameRoot.I != null && GameRoot.I.PhoneMode == PhoneState.InHand ? PromptWidthHand : PromptWidth;
+            if (room == promptRoom && (ReferenceEquals(promptText, lastPrompt) || promptText == lastPrompt)) return;
+            lastPrompt = promptText; WritePrompt(room);
         }
 
         /// <summary>Hold fill 0..1 (0 hides it).</summary>

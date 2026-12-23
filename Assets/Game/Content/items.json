@@ -24,7 +24,7 @@
             "name": "Order slip",
             "nameJa": "伝票",
             "description": "A table order slip, torn off the pad. Table 5.",
-            "transcript": "Table 5, two people. Blend coffee (hot) x1, iced cafe latte x1, cheese toast x1. Written at 20:12. (placeholder)",
+            "transcript": "Table 5, two people. Blend coffee (hot) x1, iced café latte x1, cheese toast x1. Written at 20:12. (placeholder)",
             "inspectModel": "Items/order_slip",
             "placeholder": true
         },

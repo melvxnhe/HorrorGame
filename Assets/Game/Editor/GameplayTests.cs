@@ -705,7 +705,7 @@ namespace Game.EditorTools
             r.apron.RestoreState("here"); r.receipt.RestoreState("here"); r.player.SetCrouched(false, true);
             try
             {
-                FrLabels(); FrLook(); FrDates(); FrTown(r); FrPrompts(r); FrDoors(r); FrLobby(r); FrAudio(r); FrPockets(r); FrInspect(r); FrHints(r); FrSaves(r); FrErrors(r); FrClearSpot(r); FrStamps(); FrLeave(r); FrStartStates(r);
+                FrLabels(); FrLook(); FrDates(); FrTown(r); FrPrompts(r); FrLongKeys(r); FrDoors(r); FrLobby(r); FrAudio(r); FrPockets(r); FrInspect(r); FrHints(r); FrSaves(r); FrErrors(r); FrClearSpot(r); FrStamps(); FrLeave(r); FrStartStates(r);
             }
             finally
             {
@@ -866,6 +866,73 @@ namespace Game.EditorTools
             Check("FR 13-10: toast time grows with the text (10, 60, 140 characters)", Mathf.Abs(secs[0] - 2.2f) < 0.01f && Mathf.Abs(secs[1] - 5f) < 0.01f && Mathf.Abs(secs[2] - 9f) < 0.01f, string.Join(" ", secs));
         }
 
+        /// <summary>The player's own keys for a test: pairs of an action ("Interact", or "Move/up" for a part) and a path, as the Controls page binds them
+        /// (the primary binding). OwnKeys takes them back. Also for the other test classes.</summary>
+        public static void BindKeys(params string[] pairs)
+        {
+            for (int i = 0; i + 1 < pairs.Length; i += 2)
+            {
+                var n = pairs[i].Split('/'); var a = GameInput.FindAction(n[0]);
+                a.ApplyBindingOverride(MenuRebinder.PrimaryIndex(a, n.Length > 1 ? n[1] : null), pairs[i + 1]);
+            }
+            GameSettings.NotifyChanged();
+        }
+        public static void OwnKeys()
+        {
+            GameInput.Asset.RemoveAllBindingOverrides();
+            string own = GameSettings.Current.bindingOverrides; if (!string.IsNullOrEmpty(own)) GameInput.Asset.LoadBindingOverridesFromJson(own);
+            GameSettings.NotifyChanged();
+        }
+        public static readonly string[] ArrowKeys = { "Move/up", "<Keyboard>/upArrow", "Move/left", "<Keyboard>/leftArrow", "Move/down", "<Keyboard>/downArrow", "Move/right", "<Keyboard>/rightArrow" };
+
+        // R5U-3: no line on the prompt keeps its end to itself, whatever the player's keys are called: the longest lines of the game with short and long key names
+        static void FrLongKeys(Rig r)
+        {
+            var hud = r.it.hud; var g = r.game; var cut = new List<string>(); int n = 0, folded = 0; float widest = 0f;
+            void Show(string s)
+            {
+                hud.SetTarget(true, s); var t = hud.prompt; t.ForceMeshUpdate(true, true); n++;
+                var ti = t.textInfo; var room = t.rectTransform.rect.size; float w = t.textBounds.size.x; widest = Mathf.Max(widest, w);
+                if (ti.lineCount > 1) folded++;
+                bool whole = !t.isTextTruncated && ti.lineCount <= 2 && ti.characterCount > 0 && ti.characterInfo[ti.characterCount - 1].character == s[s.Length - 1] && w <= room.x + 0.5f && t.textBounds.size.y <= room.y + 0.5f;
+                if (!whole) cut.Add(s);
+            }
+            var stand = new GameObject("TaxiStandTest"); var hgo = new GameObject("LongKeyHints"); var fh = hgo.AddComponent<FirstHints>();
+            var text = typeof(FirstHints).GetMethod("Text", BindingFlags.Instance | BindingFlags.NonPublic);
+            var verbs = new[] { stand.AddComponent<TaxiStand>().Prompt, BusDirector.PPress, "Pay the fare difference", BikeContent.Current.promptChainOff, "Wait for the first train" };
+            void All()
+            {
+                string use = GameInput.KeyLabel(GameInput.Interact), move = GameInput.KeyLabel(GameInput.Move);
+                g.SetPhone(PhoneState.Down);
+                foreach (var d in new[] { "omiya", "kashiwa", "kasukabe", "nanakodai", "nodashi", "takayanagi" })
+                { Show(BenchWait.PromptLine(true, false, RailNames.DestEn(d), use, move)); Show(BenchWait.PromptLine(true, true, RailNames.DestEn(d), use, move)); Show(BenchWait.PromptLine(false, false, RailNames.DestEn(d), use, move)); }
+                foreach (var v in verbs) Show("Hold " + use + "  " + v);
+                foreach (var h in new[] { FirstHints.Hint.Walk, FirstHints.Hint.RideBike, FirstHints.Hint.RideScooter }) Show((string)text.Invoke(fh, new object[] { h }));
+                g.SetPhone(PhoneState.InHand);
+                foreach (var v in verbs) Show(Interactor.HandLine(GameInput.Interact, false, v));
+                Show(Interactor.HandLine(GameInput.Interact, true, "Rent")); Show(BenchWait.PromptLine(false, false, "Takayanagi", use, move));
+                foreach (var h in new[] { FirstHints.Hint.PhoneUse, FirstHints.Hint.Map }) Show((string)text.Invoke(fh, new object[] { h }));
+            }
+            try
+            {
+                GameInput.SetPadForTests(false); All();
+                Check("R5U-3: with the default keys every prompt stays in one row", cut.Count == 0 && folded == 0, n + " lines, " + folded + " in two rows, widest " + widest.ToString("0"));
+                GameInput.SetPadForTests(true); All(); GameInput.SetPadForTests(false);
+                foreach (var k in new[] { "space", "enter", "backspace", "pageDown", "rightCtrl", "contextMenu", "numpadEnter" })
+                {
+                    string p = "<Keyboard>/" + k;
+                    BindKeys("Interact", p, "Phone", "<Keyboard>/printScreen", "Sprint", "<Keyboard>/numpadEnter", "PhoneFocus", "<Keyboard>/rightShift", "App3", "<Keyboard>/scrollLock",
+                             "Pedal", "<Keyboard>/pageUp", "Brake", "<Keyboard>/pageDown", "PedalHard", "<Keyboard>/rightShift", "Mode", "<Keyboard>/rightCtrl", "Bell", "<Keyboard>/numpadEnter");
+                    All(); BindKeys(ArrowKeys); All(); OwnKeys();
+                }
+                Check("R5U-3: no prompt loses its end with long key names (at most two rows)", cut.Count == 0 && folded > 0, n + " lines, " + folded + " in two rows, widest " + widest.ToString("0") + (cut.Count > 0 ? ", cut: " + cut.Count + ", first \"" + cut[0] + "\"" : ""));
+                g.SetPhone(PhoneState.InHand); BindKeys("Interact", "<Keyboard>/backspace"); Show(Interactor.HandLine(GameInput.Interact, false, verbs[0]));
+                string two = hud.prompt.text; g.SetPhone(PhoneState.Down); hud.SetTarget(true, Interactor.HandLine(GameInput.Interact, false, verbs[0])); string one = hud.prompt.text;
+                Check("R5U-3: a line too wide beside the phone breaks at its gap, and goes back to one row when the phone is away", two.EndsWith("\n(puts the phone away)", StringComparison.Ordinal) && !one.Contains("\n"), two.Replace("\n", " // ") + " | " + one);
+            }
+            finally { OwnKeys(); GameInput.SetPadForTests(false); g.SetPhone(PhoneState.Down); hud.SetTarget(false, null); UnityEngine.Object.DestroyImmediate(stand); UnityEngine.Object.DestroyImmediate(hgo); }
+        }
+
         // 01-3: a leaf that meets the player waits and goes on
         static void FrDoors(Rig r)
         {
@@ -1003,12 +1070,16 @@ namespace Game.EditorTools
             foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(ta.text + File.ReadAllText("Assets/Game/Content/cafe.json"), "\"transcript\"\\s*:\\s*\"((?:[^\"\\\\]|\\\\.)*)\""))
             { n++; if (InspectView.StripMark(m.Groups[1].Value).IndexOf("placeholder", StringComparison.OrdinalIgnoreCase) >= 0) left++; }
             Check("FR 14-4: no transcript of the game shows the mark", n >= 10 && left == 0, n + " transcripts, " + left + " left");
+            var plain = System.Text.RegularExpressions.Regex.Matches(ta.text + File.ReadAllText("Assets/Game/Content/cafe.json"), "\"(?:transcript|description)\"\\s*:\\s*\"[^\"]*\\bcafe\\b[^\"]*\"", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+            Check("R5U-4: the papers of the game write \"café\"", plain.Count == 0, plain.Count > 0 ? plain[0].Value : "none without the accent");
             r.it.inspect.OpenItem("staff_notice", null, r.cam.transform);
             Check("FR 14-4: ... nor does the open view", r.it.inspect.transcriptText.text.Length > 20 && !r.it.inspect.transcriptText.text.Contains("placeholder"), r.it.inspect.transcriptText.text);
             CallHook(r.it.inspect, "OnEnable");
             GameInput.SetPadForTests(true); string pad = r.it.inspect.hintText.text; GameInput.SetPadForTests(false); string key = r.it.inspect.hintText.text;
             pad = System.Text.RegularExpressions.Regex.Replace(pad, "<[^>]+>", ""); key = System.Text.RegularExpressions.Regex.Replace(key, "<[^>]+>", "");      // without the colour of the keys (FR-375)
+            BindKeys("Read", "<Keyboard>/t", "Back", "<Keyboard>/backspace"); string bound = System.Text.RegularExpressions.Regex.Replace(r.it.inspect.hintText.text, "<[^>]+>", ""); OwnKeys();
             CallHook(r.it.inspect, "OnDisable");
+            Check("R5U-2: ... and the keys bound in the pause menu over the open view", bound.Contains("T  Read") && bound.Contains("Backspace  Put back"), bound);
             Check("FR 01-10: the inspect hints follow the device", pad.Contains("X  Read") && pad.Contains("B  Put back") && key.Contains("R  Read"), pad + " / " + key);
             r.it.inspect.ForceClose(); r.it.inspect.FlushGate();
             var paper = r.notice; bool ck = paper.canKeep; string id = paper.itemId;

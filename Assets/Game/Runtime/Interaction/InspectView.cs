@@ -65,8 +65,8 @@ namespace Game
         [Tooltip("Gamepad trigger zoom speed (m/s at a full pull).")] public float padZoomSpeed = 0.35f;
 
         GameRoot hookedRoot;
-        void OnEnable() { GameInput.DeviceChanged += WriteHint; Hook(); }
-        void OnDisable() { GameInput.DeviceChanged -= WriteHint; if (hookedRoot != null) { hookedRoot.ModeChanged -= OnModeChanged; hookedRoot = null; } }
+        void OnEnable() { GameInput.DeviceChanged += WriteHint; GameSettings.Changed += WriteHint; Hook(); }
+        void OnDisable() { GameInput.DeviceChanged -= WriteHint; GameSettings.Changed -= WriteHint; if (hookedRoot != null) { hookedRoot.ModeChanged -= OnModeChanged; hookedRoot = null; } }
         void Hook()
         {
             var r = GameRoot.I; if (r == hookedRoot) return;
@@ -263,7 +263,7 @@ namespace Game
             r.sizeDelta = new Vector2(Mathf.Ceil(w + 2f * TranscriptPadX), Mathf.Ceil(h + 2f * TranscriptPadY));
         }
 
-        /// <summary>The key line under the title; written again when the player changes between keyboard and pad (01-10).</summary>
+        /// <summary>The key line under the title; written again when the player changes between keyboard and pad (01-10) or binds a key in the pause menu over it (R5U-2).</summary>
         void WriteHint()
         {
             if (hintText == null || !IsOpen) return;

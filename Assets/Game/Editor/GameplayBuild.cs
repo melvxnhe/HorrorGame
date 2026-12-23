@@ -150,8 +150,8 @@ namespace Game.EditorTools
             // prompt line "E  Open" (Inter Medium, white, under the crosshair, RP R5.2)
             var pc = Nested("PromptCanvas", root);
             var pr = Rect("Prompt", pc);
-            Anchor(pr, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 1f), new Vector2(0f, -14f), new Vector2(320f, 18f));
-            hud.prompt = Txt(pr, "", Medium, 11f, FtfUiStyle.PromptColor, TextAlignmentOptions.Top);
+            Anchor(pr, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 1f), new Vector2(0f, -14f), new Vector2(GameHud.PromptWidth, GameHud.PromptHeight));
+            hud.prompt = Txt(pr, "", Medium, 11f, FtfUiStyle.PromptColor, TextAlignmentOptions.Top, true);     // two rows with long key names (R5U-3)
 
             // toast "Took: ..." (lower centre, above the subtitle band)
             var tc = Nested("ToastCanvas", root);
