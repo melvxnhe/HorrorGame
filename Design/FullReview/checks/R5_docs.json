@@ -1,0 +1,447 @@
+{
+ "area": "docs",
+ "verdict": "needs fix",
+ "findings": [
+  {
+   "id": "R5D-1",
+   "severity": 3,
+   "title": "HANDOVER.md is one graphics round behind the code",
+   "scenario": "The next session starts here and takes solved weak spots for open ones, does not find the round 3 decisions and walks into the new gates (quick bakes refused, winding check, ways-back check).",
+   "evidence": "HANDOVER.md:148 'three review rounds ... graphics rounds 1 and 2 are merged' (round 4 and Q1-Q8 are in, HEAD b63d6f2d); :146 'FR-1 to FR-426' (DECISIONS ends at FR-508); :145 result files 'r1/ and r2/' (r3/ exists); :152-163 'What is different in the game now' has nothing of round 3; :219 weak spots 'middle of the plaza is an empty dark floor' (FR-455, FR-456, bench group pr_p4_plaza_1..3 at (365, 17)), 'yard of the closed cafe has no lamp at night' (FR-492), 'parked cars at the stations are still boxes' (FR-484). Row ranges at :275, :300, :318, :330, :338, :345, :352 stop before FR-430.",
+   "fix": "Rewrite :145-:148, add a round 3 paragraph to :152 ff, take the three solved points out of :219, add FR-430..FR-508 to the row ranges. New traps at :165 ff: IwWorldStamp.bake full/quick/trial (FR-500), Tools/world/blender/winding.py after mesh work, check_ways_back.py after a layout change, check_figures.py for people, train strips are Blender renders (look at them with scenery_view.py).",
+   "needs": "nothing",
+   "confidence": "proven"
+  },
+  {
+   "id": "R5D-2",
+   "severity": 3,
+   "title": "VISUAL_LOG.md does not know graphics round 3",
+   "scenario": "The owner opens the log to see what was changed and why; the whole last round is missing, and so is its votes table.",
+   "evidence": "Design/FullReview/graphics/VISUAL_LOG.md:9-14 (table ends with 'Round 2'), :3 names only r1/ and r2/, no section for Q1-Q8; the result files are in graphics/r3/.",
+   "fix": "Row 'Round 3 | 2026-12-23 | eight packages Q1 to Q8', one short section per package from r3/Q*_result.md (what, why, cost), a votes table as for the other rounds, FR-508 as the lead's repair.",
+   "needs": "nothing",
+   "confidence": "proven"
+  },
+  {
+   "id": "R5D-3",
+   "severity": 3,
+   "title": "LIGHTING.md contradicts itself and the code after round 3",
+   "scenario": "Somebody who changes the light reads section 14 or 16, takes the old value as the start and undoes FR-486 or FR-508.",
+   "evidence": "LIGHTING.md:581 evening sky exposure 0.76, but :668 and IwWorldConfig.cs:96 say 0.69; :600 evening lantern 1.9, but :668 and IwWorldConfig.cs:187 say 1.7; :597 '62 lamps' (layout: 69); :599 'Six street lamps keep a Mixed core ... Everything else is Baked' (7 Mixed: lamp_g2_plaza_willow too); :618 'Page 512' (IwWorldConfig.cs:156 and WORLD.md:126: 1024); :638 floor bounce 0.24 (StationBuilder.cs:96: 0.10, FR-486); :641 station name 1.1 (Higashi 0.45, FR-486); section 15 (:626 ff) lacks the back-door lamp that burns on after closing (FR-492, 0.26) and the switch lamps at x 0.65 (FR-497); heading :573 'both graphics rounds ... FR-344'.",
+   "fix": "Correct the numbers in place, name wall_arm and wall_box with the small lamps, move the round 3 values from :668 into 14.1 / 14.2 so that each number stands once.",
+   "needs": "nothing",
+   "confidence": "proven"
+  },
+  {
+   "id": "R5D-4",
+   "severity": 4,
+   "title": "WORLD.md: layout schema, shader table and helper table lack the round 3 parts",
+   "scenario": "A builder who adds a lamp or runs the pipeline by this contract does not find the new kinds, the 'fitting' field and the new checks.",
+   "evidence": "WORLD.md:166 lamps.kind without wall_arm (2 in the layout) and wall_box (4), :167 without 'fitting' (FR-456), :168 'the last six kinds'; :82-91 without Iwatsuki/Window Rim and Iwatsuki/Scenery; helper table :49-58 without window_rims.py, winding.py, phone_box.py, cafe_facade.py, body_cut.py, scenery_world.py; check_ways_back.py is nowhere; :7 'graphics loop rounds 1 and 2'.",
+   "fix": "Add them; say 'the kinds from votive on' instead of a count.",
+   "needs": "nothing",
+   "confidence": "proven"
+  },
+  {
+   "id": "R5D-5",
+   "severity": 3,
+   "title": "HUMAN_TODO Q1 leaves two of the cafe's own contradictions out",
+   "scenario": "The owner says 'follow the message' and the papers are redrawn, but the door and the window still say 7:00-21:00 while the cafe is open until 22:00: the player reads that first.",
+   "evidence": "HUMAN_TODO.md:83 lists notice, rota, slip, manager, Mori. Not listed: lettering on door and window '7:00-21:00 (L.O. 20:30)' (Tools/world/textures/cafe.py:697, :714; Q7_result.md section Open) against CafeHours.ClosesAt 22*60; CCTV picture dated 08/11 (cafe.py:1055); fridge log with entries only up to the 12th (cafe.py:957-960) although the game starts on Fri 15 August.",
+   "fix": "Add the three to Q1, with the recommendation 'door and window: 7:00-22:00 (L.O. 21:30); CCTV 08/15; fridge log up to the 14th, evening'. Doing it: cafe.py and the transcripts, materials step, no bake.",
+   "needs": "nothing",
+   "confidence": "proven"
+  },
+  {
+   "id": "R5D-6",
+   "severity": 3,
+   "title": "HUMAN_TODO part 1 does not know round 3",
+   "scenario": "The owner plays by this list. He reports intended things as faults, and what is new is never judged by him.",
+   "evidence": "HUMAN_TODO.md:51 C1 'charge the card': 2 of 3 machines at Iwatsuki and the second at Higashi are out of order or asleep on purpose and give no prompt (FR-488). :45 B12: the telephone in the phone box is a model without a function (FR-440). :62 D4 'closed and dark': the lamp over the back door burns on (FR-492). Not asked anywhere: the new view from the train window (Q5), light round the lit windows and the line on car paint (FR-508, Q2), the cafe's roller curtains and upper floor (Q7), own arms on the handlebar (Q4).",
+   "fix": "One half sentence each in C1, B12 and D4; C1 also 'the view from the window'; B1 or D2 also 'light round the windows, line on the cars: right or too strong?'; D4 also 'the front with the curtains'; B8 also 'your arms and hands'.",
+   "needs": "nothing",
+   "confidence": "proven"
+  },
+  {
+   "id": "R5D-7",
+   "severity": 4,
+   "title": "CLAUDE_MD_PROPOSAL.md names a branch that is not on GitHub",
+   "scenario": "Pasted into CLAUDE.md, the next session looks for fr/int and does not find it.",
+   "evidence": "Design/FullReview/CLAUDE_MD_PROPOSAL.md:16 and :43 'branch fr/int'; git branch -r has no fr/int; HANDOVER.md:142 says claude/project-thread-1dr5wr.",
+   "fix": "Name claude/project-thread-1dr5wr in both lines, or 'on main' once merged.",
+   "needs": "nothing",
+   "confidence": "proven"
+  },
+  {
+   "id": "R5D-8",
+   "severity": 4,
+   "title": "The number blocks at the head of the FR table end at P10",
+   "scenario": "HANDOVER.md:146 sends readers there to learn which numbers belong to whom; for FR-400 to FR-508 there is no answer.",
+   "evidence": "DECISIONS.md:567 ends with 'P1 from 290, P10 from 380'.",
+   "fix": "Add: 400 FIX5, 410 FIX6, 420 FIX7; round 3: 430 Q1, 440 Q2, 450 Q3, 460 Q4, 470 Q5, 480 Q6, 490 Q7, 500-507 Q8, 508 lead.",
+   "needs": "nothing",
+   "confidence": "proven"
+  },
+  {
+   "id": "R5D-9",
+   "severity": 4,
+   "title": "HANDOVER's order for the view from the train renders all 44 pictures again",
+   "scenario": "Somebody changes scenery.json or CarriageBuilder and runs the command as written: all 44 pictures are rendered again with Cycles although nothing changed. Same seeds, same pictures: it costs only time, 5 minutes on a free machine to an hour or more on a loaded one.",
+   "evidence": "HANDOVER.md:321 'after Tools/world/station/scenery.py run RebuildTilesBatch'. scenery.py:5 --json writes only the data, :196 --missing only absent pictures; Tools/rebuild_all.sh:77 uses --missing. Time: r3/Q5_result.md:32 (5 minutes free, an hour loaded); scenery.py:18 says 1.5 to 2 minutes per picture.",
+   "fix": "'scenery.py --json (data only) or --missing (absent pictures); without a flag all 44 are rendered. Look at the result with scenery_view.py --check.'",
+   "needs": "nothing",
+   "confidence": "proven"
+  },
+  {
+   "id": "R5D-10",
+   "severity": 4,
+   "title": "PLAN.md and GRAPHICS_LOOP.md name files that do not exist",
+   "scenario": "The delivery step names a zip script that is not in the repository; a dev build is over 500 MB and must be split.",
+   "evidence": "Design/FullReview/PLAN.md:34 Tools/unity/zip_split.py, :24 BASELINE.md, :20 FINAL_code.md and FINAL_player.md; GRAPHICS_LOOP.md:20 graphics/views_town.json and views_interior.json (really graphics/views/{ground,interior,light,streets}_{day,evening,night}.json).",
+   "fix": "Bring the script in from its PR or write the zip commands into HANDOVER; correct the two view names; mark the other three as not written.",
+   "needs": "nothing",
+   "confidence": "proven"
+  }
+ ],
+ "unsure": [
+  "Texts and controls were compared with the code; nothing was run (no Unity, no test_all, no verify_all). HANDOVER's test counts are checked by: Tools/test_all.sh --all.",
+  "Whether the values of FR-508 stay after the running bake: if the lead changes them again, R5D-3 needs the new ones. Check: IwWorldConfig.cs:96, :187 against LIGHTING.md:668."
+ ],
+ "checked_ok": [
+  "Times: new game 17:58, day 04:50, evening 16:30, night 19:20, cafe until 22:00: docs = SaveData.cs:33, GameScenes.cs:42, CafeHours",
+  "Last bus 18:17 / 18:18, bell 06 / 12 / 18, chime 17:00, crickets 18:45 to 04:30, hush off: docs = data",
+  "README controls against GameControls.inputactions; phone scrolling with arrow keys is in PhoneController.cs:387",
+  "Console commands of HUMAN_TODO and the four PLAYTEST papers exist (spawn, clock, train, beat, hush, bike, share, ride incl. end, cafe)",
+  "Every path, class and flag in 17 papers resolves, except those of R5D-10 (scratch/r5_docs/refs.py)",
+  "Tools/check_credits.py OK (1101 files, 7 CC BY works, 9 fonts); Tools/rebuild_all.sh --check 0 FAIL; 15 stages, 21 short and 4 long suites as HANDOVER says",
+  "Save folder, version 0.2.0, 60 / 64 / 24 views, perf_walk 12 min, census 4 min: docs = scripts",
+  "AUDIO_LOG rows of FIX5 and FIX6 have 9 cells like the header: shown in full",
+  "LEDGER: all 29 round 4 rows are marked fixed with their package"
+ ],
+ "note": "Own mistake in the read-only tree: 'python3 Tools/fr_ledger.py --help' ignores its arguments and rewrote Design/FullReview/LEDGER.md at 17:12:31 with identical content; git status is clean.",
+ "lists": {
+  "a_placeholders": [
+   {
+    "where": "HUMAN_TODO.md:12",
+    "goes_in": "name and place of the FR zip files (release and dev)",
+    "command": "Tools/unity/run_method.sh Game.EditorTools.GameBuild.BuildWindows (dev build: with -ftfDev); zip; ls -l. A dev zip is over 500 MB: two parts, no script in the repo (R5D-10)"
+   },
+   {
+    "where": "README.md:17",
+    "goes_in": "name and size of the Windows build",
+    "command": "the same build; du -sh Builds/Windows-Game"
+   },
+   {
+    "where": "Design/Bike/PLAYTEST.md:3",
+    "goes_in": "name of the zip files",
+    "command": "as HUMAN_TODO.md:12"
+   },
+   {
+    "where": "Design/Scooter/PLAYTEST.md:3",
+    "goes_in": "name of the zip files",
+    "command": "as HUMAN_TODO.md:12"
+   },
+   {
+    "where": "Design/CarRides/PLAYTEST.md:3",
+    "goes_in": "name of the zip files",
+    "command": "as HUMAN_TODO.md:12"
+   },
+   {
+    "where": "Design/TownLife/PLAYTEST.md:5",
+    "goes_in": "name of the zip files",
+    "command": "as HUMAN_TODO.md:12"
+   },
+   {
+    "where": "HANDOVER.md:150",
+    "goes_in": "commit of the final scenes; test table; walk means; texture sum; build name and size",
+    "command": "git log -1 -- Assets/Iwatsuki/Scenes; Tools/test_all.sh --all (Logs/tests_<date>/); walk means as LIGHTING.md:651; texture sum as WORLD.md:127; build as HUMAN_TODO.md:12"
+   },
+   {
+    "where": "LIGHTING.md:651",
+    "goes_in": "walk means of both routes on the full bakes, and the values of 14 to 16 the lead changed",
+    "command": "python3 Tools/walk_mean.py Captures/world/unity/Iwatsuki_Evening/walk --target 23.5 --tol 0.5, the same for walk2; Iwatsuki_Night with --target 12.5. rebuild_all.sh measures only 'walk': walk2 by hand"
+   },
+   {
+    "where": "WORLD.md:127",
+    "goes_in": "texture sum of the merged registries (limit 290 MB; Q1 alone measured 280.7). The sentence must say 'round 3'",
+    "command": "Tools/unity/run_method.sh Iwatsuki.EditorTools.IwMaterialBuilder.BuildBatch; log line 'IwMaterialBuilder: textures of the registries <x> MB'"
+   },
+   {
+    "where": "LOOK_LOG.md:572",
+    "goes_in": "rows for walks evening and night, spawns, cafe (evening, night open, night closed), stations, saddle, menu; then delete the line",
+    "command": "Tools/rebuild_all.sh --only captures; scene captures with -cafeState open|closed; Tools/unity/run_method.sh Game.EditorTools.RailCapture.CaptureBatch; Tools/game/ride_shots.sh; Tools/unity/run_method.sh Game.EditorTools.MenuTownCapture.CaptureBatch; each folder through python3 Tools/look_check.py, the walks through walk_mean.py"
+   },
+   {
+    "where": "AUDIO_LOG.md:113",
+    "goes_in": "one audio render and the set check, as a row of its own",
+    "command": "Tools/unity/build.sh linux; Tools/unity/audio_render.sh <scenario>; bash Tools/audio_check_set.sh Captures/audio/final (expected 301 PASS in 104 blocks, 0 FAIL)"
+   },
+   {
+    "where": "REVIEW_LOG.md:108",
+    "goes_in": "findings and answers of round 4: known already, 29 findings, all fixed in Q1 to Q8. A row for round 5 is missing",
+    "command": "grep '^| R4' Design/FullReview/LEDGER.md; answers in Design/FullReview/graphics/r3/Q*_result.md"
+   },
+   {
+    "where": "Design/FullReview/graphics/VISUAL_LOG.md:14",
+    "goes_in": "blind votes on the pictures of the final bakes",
+    "command": "no command: judges, GRAPHICS_LOOP.md steps 6 and 7"
+   },
+   {
+    "where": "Design/FullReview/graphics/VISUAL_LOG.md:16",
+    "goes_in": "before / after pairs on full bakes and their place in the repository",
+    "command": "scene captures and RailCapture with graphics/views/*.json, the same views at 43796a20 and at the final commit"
+   },
+   {
+    "where": "Design/FullReview/graphics/VISUAL_LOG.md:69",
+    "goes_in": "votes of round 1 (V1 to V7)",
+    "command": "as line 14"
+   },
+   {
+    "where": "Design/FullReview/graphics/VISUAL_LOG.md:139",
+    "goes_in": "draw calls, triangles and textures of all packages together; walks; repairs between the packages (FR-508)",
+    "command": "Tools/unity/run_method.sh Iwatsuki.EditorTools.IwDrawCount.CountBatch; Tools/game/render_census.sh; walk_mean.py; git log af738f49..HEAD"
+   },
+   {
+    "where": "Design/FullReview/graphics/VISUAL_LOG.md:143",
+    "goes_in": "votes of round 2 (P1 to P10); round 3 (Q1 to Q8) needs a table too",
+    "command": "as line 14"
+   }
+  ],
+  "b_owner_questions": [
+   {
+    "question": "The first messages name a door code 2-0-8-6, a shutter key and a switch that sticks; none exists. Build them or change the messages?",
+    "source": "HUMAN_TODO Q2, R2P-4",
+    "default": "build the three small things",
+    "if_never": "the player's first task leads nowhere",
+    "change": "building: code. Changing the messages: Assets/Game/Content/messages.json only, new build, no bake",
+    "data_only": "only if the messages are changed",
+    "rank": 1
+   },
+   {
+    "question": "The cafe's papers, door sign and messages do not agree (notice, rota, manager's name, Mori; also door '7:00-21:00', CCTV 08/11, fridge log to the 12th). Which contradictions are meant?",
+    "source": "HUMAN_TODO Q1, 14-15, Q7_result Open, I_result",
+    "default": "follow the 22:00 message everywhere, one manager's name",
+    "if_never": "papers and door go on contradicting the message and the real closing time",
+    "change": "textures (cafe.py) and transcripts, no bake",
+    "data_only": "only if the message follows the papers instead",
+    "rank": 2
+   },
+   {
+    "question": "Does the town look right: brightness, lamps, sky, light round the lit windows, line on the car paint?",
+    "source": "HUMAN_TODO B1, B12, D1, D2 (H19, H21), FR-508",
+    "default": "as built",
+    "if_never": "it stays as built",
+    "change": "window light and paint line: material values, no bake; lamps and sky: bake",
+    "data_only": "window light and paint line only",
+    "rank": 3
+   },
+   {
+    "question": "'Home' on the map is an empty lot; shrine, plaza and home have nothing to do",
+    "source": "HUMAN_TODO Q3, 03-19, 13-19",
+    "default": "take Home out of the map and the taxi list, keep the others as places to walk to",
+    "if_never": "a taxi goes on driving to an empty lot",
+    "change": "places.json plus code and tests: 'home' is required by GameAssembler.Transit.cs:65, GameAssembler.Bike.cs:33, TaxiDirector.cs:689, PhoneTests.cs:152",
+    "data_only": false,
+    "rank": 4
+   },
+   {
+    "question": "One of three ticket machines works, the others are dead: wanted? (new, not in HUMAN_TODO)",
+    "source": "Q6_result, FR-488",
+    "default": "keep",
+    "if_never": "stays",
+    "change": "code and a build of the rail scenes",
+    "data_only": false,
+    "rank": 5
+   },
+   {
+    "question": "A damp road after a shower, with long reflections of the lamps",
+    "source": "HUMAN_TODO Q14, VISUAL_LOG Proposals",
+    "default": "not now, it changes the weather of the story",
+    "if_never": "the road stays dry",
+    "change": "shader, textures, bake",
+    "data_only": false,
+    "rank": 6
+   },
+   {
+    "question": "Are the sounds right by ear? No level has been heard by a person yet",
+    "source": "HUMAN_TODO B2-B6, B8, B11, C2, E1-E3 (H10, H25, H28-H30, H33, H36, H39, H42)",
+    "default": "the computed levels stay",
+    "if_never": "the computed levels stay",
+    "change": "town insects, bell, hums: town_sound.json; the rest constants in code",
+    "data_only": "town sounds only",
+    "rank": 7
+   },
+   {
+    "question": "Shall the crickets fall silent now and then?",
+    "source": "HUMAN_TODO Q9, R3A-9, FR-418",
+    "default": "crickets stay, silence off",
+    "if_never": "it stays off",
+    "change": "hush.enabled in Assets/Iwatsuki/Audio/Town/town_sound.json, then IwWorldBuilder.BuildTownProfileBatch",
+    "data_only": true,
+    "rank": 8
+   },
+   {
+    "question": "Does it feel right: phone in hand, steering of bike and scooter, view that drifts back, lean?",
+    "source": "HUMAN_TODO B3, B5, B8 (H31, H32, H38)",
+    "default": "as built; steering, drift back, lean and the phone key are options in the menu already",
+    "if_never": "stays as built",
+    "change": "bike and scooter numbers: bike.json, share.json; the rest code",
+    "data_only": "bike and scooter numbers only",
+    "rank": 9
+   },
+   {
+    "question": "Who takes money?",
+    "source": "HUMAN_TODO Q5, 13-9, 05-7 (the bus takes money since FR-44)",
+    "default": "keep until wages exist, then all at once",
+    "if_never": "train, bus and Higashi taxi go on taking money, town taxi and scooter only show a receipt",
+    "change": "code",
+    "data_only": false,
+    "rank": 10
+   },
+   {
+    "question": "Further ideas: own bike and rental on the map (04-18), scooters others take (04-19), turning on the spot (04-20), quality from the graphics card (12-12), more night sounds (07-10)",
+    "source": "HUMAN_TODO Q14",
+    "default": "map icons yes, the rest later",
+    "if_never": "nothing is built",
+    "change": "code",
+    "data_only": false,
+    "rank": 11
+   },
+   {
+    "question": "The clip app 'Sukima' has the name of a real manga app: which other name?",
+    "source": "HUMAN_TODO Q4, 14-8",
+    "default": "another name before release",
+    "if_never": "a legal risk on the day of release, none before",
+    "change": "text constants (FeedApp.cs:25, PhoneData, PhoneUiBuilder), feed.json, stills; new build, no bake",
+    "data_only": false,
+    "rank": 12
+   },
+   {
+    "question": "The picks in force of phone, bike, car, scooter, train (app names, cafe name, filter switch, subtitle size, menu picture after the first night, ...)",
+    "source": "HUMAN_TODO Q16, PhaseC/PLAN.md 5, section 2 of four BUILD_PROMPTs",
+    "default": "keep them all",
+    "if_never": "they stay",
+    "change": "mostly code; a few in rides.json, share.json, bike.json",
+    "data_only": false,
+    "rank": 13
+   },
+   {
+    "question": "Story questions the hooks wait for: which messages come on walks, which places start something, does the crossing or the train play a part, what is on the TVs, Obon music or fireworks",
+    "source": "TownLife/STORY_HOOKS.md:123, Train/STORY_HOOKS.md:28",
+    "default": "none, no story text is invented",
+    "if_never": "the hooks stay empty; nobody notices",
+    "change": "messages and places: data; the rest code",
+    "data_only": false,
+    "rank": 14
+   },
+   {
+    "question": "Quality 'Low' without contact shadows and edge smoothing?",
+    "source": "HUMAN_TODO Q6, FR-63",
+    "default": "yes, if F1 shows that Low is hardly faster than Medium",
+    "if_never": "Low stays as it is",
+    "change": "one switch in code (MenuSettingsApplier.LowDropsAoAndMsaa)",
+    "data_only": false,
+    "rank": 15
+   },
+   {
+    "question": "Saving by hand after 22:00 only with the back door key",
+    "source": "HUMAN_TODO Q8",
+    "default": "keep",
+    "if_never": "autosaves go on",
+    "change": "code",
+    "data_only": false,
+    "rank": 16
+   },
+   {
+    "question": "Quiet phone sounds (up, down, tap)",
+    "source": "HUMAN_TODO Q10",
+    "default": "keep",
+    "if_never": "they stay",
+    "change": "code",
+    "data_only": false,
+    "rank": 17
+   },
+   {
+    "question": "Sound captions and speaker names",
+    "source": "HUMAN_TODO Q7",
+    "default": "together with the first spoken scene",
+    "if_never": "the options stay hidden",
+    "change": "code",
+    "data_only": false,
+    "rank": 18
+   },
+   {
+    "question": "Voices for the train announcements",
+    "source": "HUMAN_TODO Q17",
+    "default": "after the story lines",
+    "if_never": "melodies and chimes only",
+    "change": "own OK on the lines, then ElevenLabs",
+    "data_only": false,
+    "rank": 19
+   },
+   {
+    "question": "Car lifts: which event starts one?",
+    "source": "HUMAN_TODO Q11, 05-11",
+    "default": "off until the story needs one",
+    "if_never": "never seen",
+    "change": "rides.json 'enabled' plus an event in code",
+    "data_only": false,
+    "rank": 20
+   },
+   {
+    "question": "Less even base light outdoors; real mirror images on the plaza floor (not in HUMAN_TODO)",
+    "source": "VISUAL_LOG Proposals",
+    "default": "no: the first leaves the report's value, the second breaks FR-86",
+    "if_never": "stays",
+    "change": "constants or a probe, and a bake",
+    "data_only": false,
+    "rank": 21
+   },
+   {
+    "question": "Windows checks only he can make: sound device, mute, Alt+Tab, window modes, speed numbers",
+    "source": "HUMAN_TODO A1-A6, F1, F2 (H26)",
+    "default": "none possible",
+    "if_never": "faults on real Windows stay unknown; Medium stays the start quality without a number behind it",
+    "change": "nothing",
+    "data_only": false,
+    "rank": 22
+   },
+   {
+    "question": "Before release: Japanese read by a native, name searches, map terms, icon, company and product name",
+    "source": "HUMAN_TODO H17, H22, Q15",
+    "default": "before the first public build; company name before players have saves",
+    "if_never": "only matters at release",
+    "change": "texts and settings",
+    "data_only": false,
+    "rank": 23
+   },
+   {
+    "question": "Delete old sound tests (Captures/audio/am1 to am4)",
+    "source": "HUMAN_TODO Q12, 15-14",
+    "default": "delete from the current state",
+    "if_never": "every checkout stays 2.9 GB heavier",
+    "change": "no code",
+    "data_only": false,
+    "rank": 24
+   },
+   {
+    "question": "Take the shorter CLAUDE.md",
+    "source": "HUMAN_TODO Q13, 15-9",
+    "default": "yes, after R5D-7",
+    "if_never": "sessions go on reading 25 KB of old phases",
+    "change": "one file",
+    "data_only": false,
+    "rank": 25
+   },
+   {
+    "question": "Look Lab sign-offs and optional points",
+    "source": "HUMAN_TODO H4, H5-H7, H9-H12",
+    "default": "as built",
+    "if_never": "not in the game",
+    "change": "nothing",
+    "data_only": false,
+    "rank": 26
+   }
+  ]
+ }
+}

@@ -1,0 +1,47 @@
+{
+ "area": "rail (Q5 scenery and signs, Q6 stations)",
+ "verdict": "needs fix",
+ "findings": [
+  {
+   "id": "R5R-1",
+   "severity": 3,
+   "title": "The player walks through the three bicycles in front of the cafe on the north plaza of Higashi-Iwatsuki",
+   "scenario": "North plaza, up to the lit cafe window at the north-west corner: three parked bicycles stand on the pavement; he walks straight through them.",
+   "evidence": "Assets/Game/Editor/Rail/StationBuilder.Higashi.Plaza.cs:314 ('three in front of the cafe (FR-484)'): BikeCard x3 at x -15.4 / -14.7 / -14.0, z 74.95 (length 1.92 m, so z 74.0 to 75.9) without a ColMM; the kit bikes one line above (:313) have 'Bikes' and 'Bike_Fallen'. Bound_N begins at z 75.7, so about 1.7 m of every bicycle lies in walkable space. By code reading, not walked.",
+   "fix": "ColMM(pc, \"Bikes_Cafe\", V3(R.x0 + 1.3f, Y, R.z1 - 2.0f), V3(R.x0 + 3.4f, Y + 1.1f, R.z1)) after the loop.",
+   "needs": "assembly / scene build of the two Higashi scenes (collider only, light unchanged)",
+   "confidence": "proven"
+  },
+  {
+   "id": "R5R-2",
+   "severity": 3,
+   "title": "Higashi-Iwatsuki still hangs the maps of Iwatsuki: 'you are here' at 岩槻駅, and 当駅 on 岩槻 in the route map",
+   "scenario": "Hall of 東岩槻: the area map on the wall says 岩槻駅 / 現在地. In the paid hall the lit route map marks 岩槻 as 当駅 in red and counts the minutes from 岩槻, while the timetable beside the gates now says 東岩槻駅.",
+   "evidence": "StationBuilder.Furniture.cs:310 Frame(hall, Map_Hall, ..., areamap) and :313 Frame(hall, Routemap, ..., routemap) are the same pictures as at Iwatsuki (:258, :266). station_art.py:330 here = n == 岩槻; :343-344 岩槻駅 and 現在地. The repair of R4R-3 made only h_timetable (:323). Older than round 3, the same fault as R4R-3; no line about it found in the ledger, the checks, DECISIONS or HUMAN_TODO.",
+   "fix": "station_art.py: draw h_routemap (here = 東岩槻, minutes from there) and h_areamap (東岩槻駅 at 現在地, own streets), use them at :310 and :313. Smallest repair: hang two of the existing posters there instead.",
+   "needs": "materials (sign atlas) + scene build of the two Higashi scenes; both maps' light goes into the bake only if they emit (the lit route map)",
+   "confidence": "proven"
+  }
+ ],
+ "unsure": [
+  "Nobody has seen the blended scenery move in the engine: my result on seams, wrap and speed is from pictures and code. After the build look 20 s out of both sides, evening and night.",
+  "In the tree I read, the Scn_* materials are still the old Standard cutout ones: Q5/FR-487 only takes effect when the rail rebuild has run. The RailTests row on blended scenery decides that, not this check.",
+  "Rooms behind the shop windows at Higashi (shop_windows, dark_shop): the quick-bake pictures show light blotches on the walls. Judge again on the full bake.",
+  "The display on the train is one picture '大宮 ↔ 柏' (both ends of the line, decided in FR-473 because of the type of train). The 9 of 293 trains that end before 柏 show it too, while board and announcement name their real destination. FR-473 does not mention these trains; polish, not counted as a finding."
+ ],
+ "checked_ok": [
+  "R4R-1 (fence foot): FenceFoot closes the 0.3 m slot on both sides of both stations; by code and by the Q6 pictures",
+  "R4R-2 (night meshes): canopy, bicycle park and facade windows all take their own _Night asset (mb.Night)",
+  "R4R-3 (timetables): own timetable at both stations, station_art.py --check 4 PASS; the maps are left, see R5R-2",
+  "R4R-4 (train display): shows 大宮 ↔ 柏 and no type of train, as FR-473 says",
+  "Scenery joints incl. the wrap, far / mid / near, evening and night: measured, mean step 0.27-2.26, below the 99 % quantile inside the tiles",
+  "Crossing tile with flashing lamps: only the lamps differ visibly, joints to the neighbours fit",
+  "Direction, mirrored side, negative speed; tiles wrap only at a grazing angle (below 6.6 degrees) at the edge of the pane; speed comes from the clock and the sound uses the same value; stop, start, first and last frame: by code reading",
+  "IwScenery shader: queues 2900 / 2910 / 2920 before the panes (3000), depth test against ground and masts",
+  "Strip memory: 4096 max, compressed with mips, about 44 MB per time of day plus the far strips",
+  "44 scenery pictures: LFS hashes in the check tree equal the files in the main tree",
+  "Sign texts (except the two maps of R5R-2): exits, tracks, name boards with neighbours, fares, out-of-order pages right; no operator logo seen",
+  "Missed train, last train, bench skip to the first train, taxi back, load in station and in train, rescue from the track bed: by code reading, no new fault",
+  "check_credits.py OK (1101 files); DECISIONS FR-480 to FR-488 present"
+ ]
+}
