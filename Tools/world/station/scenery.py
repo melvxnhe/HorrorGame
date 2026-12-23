@@ -371,26 +371,60 @@ def warehouse(p, x, w, tod, rng, lit_p):
     return hgt
 
 
+_LEAF = {}
+
+
+def leaf_noise(oct0=3):
+    """Tileable noise 0..1 for leaf masses, 512 x 512: soft lumps with a fine, sharp grain (made once)."""
+    if oct0 not in _LEAF:
+        r = np.random.RandomState(7300 + oct0)
+        f = np.hypot(*np.meshgrid(np.fft.fftfreq(512) * 512, np.fft.fftfreq(512) * 512)) + 1e-6
+        def band(lo, hi):
+            q = np.fft.ifft2(np.fft.fft2(r.randn(512, 512)) * ((f >= lo) & (f < hi))).real
+            return q / q.std()
+        _LEAF[oct0] = 0.55 * band(oct0, 14) + 0.60 * band(20, 60) + 0.55 * band(60, 170)
+    return _LEAF[oct0]
+
+
+def foliage(p, clumps, col, tod, r, grain=1.0, thin=0.0):
+    """Leaf masses of (x, h, radius, flatness, light): one ragged crown with holes where the sky comes through, lit from above, dark inside and below."""
+    x0 = min(c[0] - c[2] * 1.35 for c in clumps); x1 = max(c[0] + c[2] * 1.35 for c in clumps); h0 = max(0.05, min(c[1] - c[2] * 1.3 for c in clumps)); h1 = max(c[1] + c[2] * 1.3 for c in clumps)
+    W, H = max(2, int((x1 - x0) * p.ppm)), max(2, int((h1 - h0) * p.ppm)); yy, xx = np.mgrid[0:H, 0:W]; mx = x0 + (xx + 0.5) / p.ppm; mh = h1 - (yy + 0.5) / p.ppm
+    nz = leaf_noise(); k = 512 / (4.2 * grain) / p.ppm; ox, oy = r.randint(0, 511), r.randint(0, 511); n = nz[((yy * k).astype(int) + oy) % 512, ((xx * k).astype(int) + ox) % 512]; n2 = nz[((yy * k * 0.37).astype(int) + oy) % 512, ((xx * k * 0.37).astype(int) + 77) % 512]
+    dens = np.full((H, W), -9.0); light = np.zeros((H, W))
+    for cx, ch, rad, flat, lt in clumps:
+        dx, dh = (mx - cx) / rad, (mh - ch) / (rad * flat); q = 1.0 - np.sqrt(dx * dx + dh * dh); m = q > dens; dens = np.where(m, q, dens); light = np.where(m, lt * (0.62 + 0.62 * np.clip(0.5 + 0.5 * dh + 0.12 * n2, 0, 1)), light)
+    d = dens + 0.17 * n + 0.08 * n2 - thin; on = d > 0.10; deep = np.clip((d - 0.10) / 0.55, 0, 1); lum = light * (0.62 + 0.20 * np.clip(n, -1.6, 2.2)) * (1.12 - 0.32 * deep) * (0.80 + 0.25 * np.clip((mh - h0) / max(0.1, h1 - h0), 0, 1))
+    base = np.array(shade(col, tod), dtype=np.float64); sky = np.array((9, 5, 9) if tod == EVENING else (1, 1.5, 3), dtype=np.float64)                 # the pale sky on the upper leaves
+    rgb = base[None, None] * lum[..., None] * 1.55 + sky * (np.clip(n, 0, 2) * np.clip(light - 0.8, 0, 1) * 2.2)[..., None]
+    im = Image.fromarray(np.dstack([rgb.clip(0, 255), on * 255.0]).astype(np.uint8), "RGBA")
+    for o in p._offsets(x0, x1):
+        p.img.paste(im, (int(round(p.px(x0) + o)), int(round(p.py(h1)))), im)
+
+
 def tree(p, x, hgt, tod, rng, width=None):
-    """Broad-leaved tree: boughs, and clumps of small leaf masses with a ragged edge, light above and dark below (IN-6: close to the window
-    the old smooth balls were the first thing one saw). `rng` gives the shape as before, the leaves have their own random numbers."""
+    """Broad-leaved tree: a forked trunk that shows through, a crown of leaf masses with holes and a ragged edge, never a ball (R2 P8: with single
+    round leaves it stood beside the window like a lollipop). `rng` gives the shape as before, the leaves have their own random numbers."""
     w = width or hgt * rng.uniform(0.5, 0.8)
     trunk = shade((70, 56, 44), tod)
-    p.rect(x - 0.12, x + 0.12, 0, hgt * 0.45, rgba(trunk))
     g = jitter(rng.choice(TREE_G), rng, 8)
     clumps = [(x + rng.uniform(-w / 2, w / 2) * 0.8, hgt * rng.uniform(0.45, 0.85), w * rng.uniform(0.22, 0.38), rng.uniform(0.8, 1.1), rng.uniform(0.75, 1.1)) for _ in range(14)]
     clumps += [(x + rng.uniform(-w / 3, w / 3), hgt * rng.uniform(0.7, 0.92), w * rng.uniform(0.12, 0.22), 0.8, 1.25) for _ in range(6)]
-    r = local_rng(x, hgt, 5)
-    for cx, ch, rad, _, _ in clumps[:9]:
-        p.line([(x, hgt * r.uniform(0.28, 0.42)), ((x + cx) / 2 + r.uniform(-0.2, 0.2), (hgt * 0.4 + ch) / 2), (cx, ch)], rgba(trunk), 0.07)
-    for cx, ch, rad, flat, light in sorted(clumps, key=lambda c: c[4]):
-        n = max(20, int(110 * rad))
-        for k in range(n):
-            a = r.uniform(0, 2 * math.pi); q = r.random() ** 0.55 * 1.08
-            dx, dh = math.cos(a) * q * rad, math.sin(a) * q * rad * flat
-            s = r.uniform(0.07, 0.19) * (1.3 - 0.65 * q) * min(1.6, 0.7 + rad * 0.5)
-            up = 0.5 + 0.5 * dh / max(0.01, rad * flat)                 # 0 = under the clump, 1 = its top
-            p.ellipse(cx + dx, ch + dh, s * r.uniform(0.9, 1.5), s * r.uniform(0.6, 1.0), rgba(shade(jitter(g, r, 7), tod, light * (0.55 + 0.75 * up) * r.uniform(0.85, 1.15))))
+    r = local_rng(x, hgt, 5); lean = r.uniform(-0.10, 0.10) * hgt; kind = r.random()
+    if kind < 0.4:          # wide and open: masses on boughs
+        clumps = [(x + lean + (c[0] - x) * 1.35, c[1] * r.uniform(0.74, 1.06), c[2] * r.uniform(0.62, 1.05), 0.66, c[4]) for c in clumps]
+    elif kind < 0.7:        # tall
+        clumps = [(x + lean + (c[0] - x) * 0.70, hgt * r.uniform(0.28, 0.97), c[2] * r.uniform(0.60, 1.0), 0.95, c[4]) for c in clumps]
+    else:                   # several stems, down to the fence
+        clumps = [(x + lean + (c[0] - x) * 1.15, c[1] * r.uniform(0.40, 1.05), c[2] * r.uniform(0.6, 1.0), 0.8, c[4]) for c in clumps]
+    clumps.sort(key=lambda c: c[4]); half = len(clumps) // 2
+    foliage(p, clumps[:half], tuple(clamp8(v * 0.72) for v in g), tod, r)      # the far side of the crown, dark
+    for q in range(1 if kind < 0.7 else 3):
+        bx = x + (q - 1) * 0.35 * (kind >= 0.7); top = (x + lean + (bx - x) * 2.5, hgt * 0.62)
+        p.poly([(bx - 0.13, 0), (bx + 0.13, 0), (top[0] + 0.04, top[1]), (top[0] - 0.04, top[1])], rgba(trunk))
+        for cx, ch, rad, _, _ in clumps[q::4]:
+            t = r.uniform(0.35, 0.85); p.line([(bx + (top[0] - bx) * t, top[1] * t), ((bx + cx) / 2 + r.uniform(-0.2, 0.2), (top[1] * t + ch) / 2 - 0.15), (cx, ch)], rgba(trunk), 0.05)
+    foliage(p, clumps[half:], g, tod, r, thin=0.10)
 
 
 def bamboo(p, x, w, hgt, tod, rng):
@@ -413,13 +447,13 @@ def bamboo(p, x, w, hgt, tod, rng):
 
 
 def hedge(p, x0, x1, hgt, tod, rng):
-    g = rng.choice(TREE_G)
-    p.rect(x0, x1, 0, hgt * 0.8, rgba(shade(g, tod, 0.8)))
+    g = rng.choice(TREE_G); r = local_rng(x0, hgt, 8); clumps = []
     xx = x0
     while xx < x1:
-        r = rng.uniform(0.3, 0.6)
-        p.ellipse(xx, hgt * 0.8, r, r * 0.7, rgba(shade(g, tod, rng.uniform(0.8, 1.1))))
-        xx += r
+        q = rng.uniform(0.3, 0.6); clumps.append((xx, hgt * 0.55 * r.uniform(0.8, 1.15), max(0.35, hgt * 0.55), 1.0, rng.uniform(0.8, 1.1)))
+        xx += q
+    if clumps:
+        foliage(p, clumps, g, tod, r, grain=0.7)
     return hgt
 
 
@@ -902,6 +936,12 @@ def build_near(tod, side, tile, seed, phase=0):
             x += rng.uniform(6, 16)                     # open: you see the mid layer through it
     # trackside: weeds, the railway fence, poles and wires; the crossing keeps its road free of them
     road = (crossing_x - 5.2, crossing_x + 5.2) if crossing_x is not None else None
+    bush = local_rng(seed, T, 9); bx = 3.0                                # what grows behind a railway fence when nobody cuts it
+    while bx < T - 4:
+        ln = bush.uniform(1.0, 5.0); hh = bush.uniform(0.7, 2.3)
+        if road is None or bx + ln < road[0] - 1 or bx > road[1] + 1:
+            foliage(p, [(bx + bush.uniform(0, ln), hh * bush.uniform(0.25, 0.7), hh * bush.uniform(0.35, 0.55), bush.uniform(0.7, 1.1), bush.uniform(0.7, 1.15)) for _ in range(int(3 + ln * 2))], bush.choice(TREE_G), tod, bush, grain=0.7)
+        bx += ln + bush.uniform(2, 16)
     weeds(p, 0, T, 0.6, tod, rng, road=road)
     xx = 0.0
     while xx < T:

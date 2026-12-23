@@ -38,7 +38,16 @@ namespace Game.EditorTools
             {
                 float tx = r.Range(x0 + 1.5f, x1 - 1.5f), tz = r.Range(z0 + 1.5f, z1 - 1.5f), th = r.Range(3.5f, 5f);
                 props.Cyl(V3(tx, Y + 0.27f, tz), 0.12f, th * 0.55f, 6, "Soil", false);
-                props.Box(V3(tx, Y + 0.27f + th * 0.7f, tz), V3(2.4f, th * 0.55f, 2.4f), Yaw(r.Range(0f, 45f)), "Shrub", FAll);
+                {
+                    // crown: a core, five lumps round it, three on top; three large ones read as a clipped block against the sky
+                    float yw = r.Range(0f, 45f);
+                    for (int b = 0; b < 9; b++)
+                    {
+                        float rad = b == 0 ? 0f : b < 6 ? r.Range(0.55f, 0.78f) : 0.38f, s = b == 0 ? 1.7f : b < 6 ? r.Range(1.0f, 1.35f) : r.Range(0.95f, 1.2f), sy = b == 0 ? th * 0.34f : s * 0.85f;
+                        float y = th * (b == 0 ? 0.66f : b < 6 ? 0.55f + 0.035f * (b * 2 % 5) : r.Range(0.79f, 0.87f)); var o = Yaw(b < 6 ? yw + b * 72f : yw + 36f + b * 120f) * V3(rad, 0f, 0f);
+                        Bush(props, V3(tx + o.x, Y + 0.27f + y - sy * 0.5f, tz + o.z), V3(s, sy, s), yw + b * 40f, seed * 17 + i * 9 + b, true);
+                    }
+                }
             }
             ColMM(pc, name, V3(x0, ay, z0), V3(x1, Y + 0.9f, z1));
         }
@@ -114,7 +123,11 @@ namespace Game.EditorTools
             if (kind <= 2) panel(a0 + 0.2f, a1 - 0.2f, Y + 2.7f, Y + 2.82f, "SteelWhite", 0.9f);           // awning
             if (h > 5f)
                 for (float a = a0 + 1.0f; a + 1.4f < a1 - 0.6f; a += 2.6f)
+                {
                     panel(a, a + 1.4f, Y + 3.9f, Y + 5.3f, rg.Next() < 0.3f ? "WindowLit" : (rg.Next() < 0.2f ? "WindowCool" : "GlassDark"), 0.02f);
+                    panel(a - 0.08f, a + 1.48f, Y + 3.82f, Y + 3.9f, "WinFrame", 0.10f); panel(a - 0.06f, a + 1.46f, Y + 5.3f, Y + 5.36f, "WinFrame", 0.05f);      // sill, head, middle post, rail
+                    panel(a + 0.67f, a + 0.73f, Y + 3.9f, Y + 5.3f, "WinFrame", 0.05f); panel(a, a + 1.4f, Y + 4.40f, Y + 4.44f, "WinFrame", 0.05f);
+                }
             if (gable)
             {
                 float pitch = Mathf.Tan(30f * Mathf.Deg2Rad);
@@ -239,8 +252,10 @@ namespace Game.EditorTools
             };
             for (int i = 0; i < north.Length; i++) HShop(shops, north[i].r, Vector3.back, north[i].h, north[i].mat, north[i].k, north[i].g, 300 + i);
             float wx1 = HCfg.NWestStreetX.x - 2f;
-            var west = new[] { new Vector2(R.z0 + 1f, R.z0 + 12f), new Vector2(R.z0 + 13f, R.z0 + 23f), new Vector2(R.z0 + 24f, R.z1 + 4f) };
-            for (int i = 0; i < west.Length; i++) HShop(shops, new HRect(wx1 - 10f, wx1, west[i].x, west[i].y), Vector3.right, i == 1 ? 6.6f : 7.0f, i == 1 ? "Hi_ShopWall" : "Silhouette2", i == 0 ? 1 : 3, i == 2, 320 + i);
+            var west = new[] { new Vector2(R.z0 + 1f, R.z0 + 9f), new Vector2(R.z0 + 10f, R.z0 + 18f), new Vector2(R.z0 + 19.5f, R.z0 + 27.5f), new Vector2(R.z0 + 29f, R.z1 + 1f) };
+            var fromPlaza = Rect.MinMaxRect(wx1 + 1f, -40f, 110f, R.z1 + 25f);
+            for (int i = 0; i < west.Length; i++)                                      // houses across the west street with the town's facades (FR-363)
+                TownHouse(shops, wx1 - 5f - (i % 2) * 0.8f, (west[i].x + west[i].y) * 0.5f, 10f, west[i].y - west[i].x, Cfg.GroundY, i == 1 ? 9f : 6.2f, i % 2 == 0, 900 + i, fromPlaza);
 
             // ---- lamp poles, vending machines at the stair foot, planters
             foreach (var p in HNorthPoles) HPole(props, shafts, pc, p, (p.x > HCfg.NIslandX.x && p.x < HCfg.NIslandX.y && p.y > HCfg.NIslandZ.x && p.y < HCfg.NIslandZ.y) ? Y + 0.27f : Y);
@@ -263,7 +278,7 @@ namespace Game.EditorTools
                 props.BoxMM(V3(sp.x, Y + 1.05f, R.z0 - 0.03f), V3(sp.y, Y + 1.1f, R.z0 + 0.03f), "FenceGrey");
                 props.BoxMM(V3(sp.x, Y + 0.5f, R.z0 - 0.02f), V3(sp.y, Y + 0.54f, R.z0 + 0.02f), "FenceGrey");
             }
-            props.BoxMM(V3(R.x1 + 0.1f, Y - 0.2f, R.z0 + 0.5f), V3(R.x1 + 0.9f, Y + 0.9f, R.z1 - 0.5f), "Shrub", FNoBottom);
+            Hedge(props, V3(R.x1 + 0.1f, Y - 0.2f, R.z0 + 0.5f), V3(R.x1 + 0.9f, Y + 0.9f, R.z1 - 0.5f));
 
             // ---- invisible boundary (no exits: the plaza ends here)
             ColMM(pc, "Bound_W", V3(R.x0 - 0.3f, Y - 0.2f, R.z0 - 0.3f), V3(R.x0, Y + 4f, R.z1 + 0.3f));
@@ -358,8 +373,8 @@ namespace Game.EditorTools
                 ColMM(pc, "Bench", V3(bx - 0.9f, Y, bz - 0.25f), V3(bx + 0.9f, Y + 0.46f, bz + 0.25f));
             }
             // low hedge along the west and south edges, railing along the line fence side
-            props.BoxMM(V3(R.x0 - 0.9f, Y - 0.2f, R.z0 + 0.5f), V3(R.x0 - 0.1f, Y + 0.9f, R.z1 - 0.5f), "Shrub", FNoBottom);
-            props.BoxMM(V3(R.x0 + 0.5f, Y - 0.2f, R.z0 - 0.9f), V3(R.x1 - 0.5f, Y + 0.9f, R.z0 - 0.1f), "Shrub", FNoBottom);
+            Hedge(props, V3(R.x0 - 0.9f, Y - 0.2f, R.z0 + 0.5f), V3(R.x0 - 0.1f, Y + 0.9f, R.z1 - 0.5f));
+            Hedge(props, V3(R.x0 + 0.5f, Y - 0.2f, R.z0 - 0.9f), V3(R.x1 - 0.5f, Y + 0.9f, R.z0 - 0.1f));
 
             // ---- invisible boundary (no exits)
             ColMM(pc, "Bound_W", V3(R.x0 - 0.3f, Y - 0.2f, R.z0 - 0.3f), V3(R.x0, Y + 4f, R.z1 + 0.3f));
@@ -527,9 +542,9 @@ namespace Game.EditorTools
             var silKeys = new[] { "NW", "NE", "SW", "SE" };
             var sil = new Dictionary<string, MB>();
             foreach (var k in silKeys) sil[k] = new MB("Hi_Silhouettes_" + k);
-            var win = new MB("Hi_Silhouette_Windows");
+            var seen = Rect.MinMaxRect(-110f, HSouthPlaza.z0 - 25f, 110f, HNorthPlaza.z1 + 25f);
             var rng = new Rng(0xB16A5u);
-            int buildings = 0, windows = 0;
+            int buildings = 0;
             const float cell = 15f;
             for (float gx = -280f; gx <= 280f; gx += cell)
                 for (float gz = -260f; gz <= 260f; gz += cell)
@@ -540,43 +555,15 @@ namespace Game.EditorTools
                     float h = dist < 120f ? rng.Range(5f, 8.5f) : rng.Range(5.5f, 13f);
                     bool gable = rng.Next() < 0.55f && h < 9f;
                     bool keep = rng.Next() < 0.8f;
-                    float wr = rng.Next(), wn = rng.Next();
+                    rng.Next(); rng.Next();
                     if (!keep) continue;
                     if (!HSilhouetteFree(px - w * 0.5f, px + w * 0.5f, pz - d * 0.5f, pz + d * 0.5f)) continue;
                     var mb = sil[(pz >= 0f ? "N" : "S") + (px >= 0f ? "E" : "W")];
-                    string mat = ((int)(gx / cell + gz / cell) & 1) == 0 ? "Silhouette" : "Silhouette2";
-                    mb.BoxMM(V3(px - w * 0.5f, gy, pz - d * 0.5f), V3(px + w * 0.5f, gy + h, pz + d * 0.5f), mat, FNoBottom);
-                    if (gable)
-                    {
-                        float rise = d * 0.5f * 0.5f;
-                        var poly = new List<Vector2> { new Vector2(-d * 0.5f - 0.3f, 0f), new Vector2(d * 0.5f + 0.3f, 0f), new Vector2(0f, rise) };
-                        mb.Prism(poly, V3(0f, gy + h, pz), Vector3.forward, Vector3.up, Vector3.right, px - w * 0.5f - 0.3f, px + w * 0.5f + 0.3f, "SilRoof");
-                    }
-                    buildings++;
-                    if (wr < 0.5f)
-                    {
-                        Vector3 n; float fc;
-                        if (Mathf.Abs(pz) > Mathf.Abs(px) * 0.35f) { n = pz > 0 ? Vector3.back : Vector3.forward; fc = pz > 0 ? pz - d * 0.5f : pz + d * 0.5f; }
-                        else { n = px > 0 ? Vector3.left : Vector3.right; fc = px > 0 ? px - w * 0.5f : px + w * 0.5f; }
-                        var taken = new HashSet<Vector2>(); int count = 1 + (int)(wn * 6f);
-                        var wr2 = new Rng((uint)(buildings * 7919 + 29));
-                        float span = Mathf.Abs(n.x) > 0.5f ? d : w;
-                        for (int i = 0; i < count; i++)
-                        {
-                            float u = -span * 0.5f + 1f + 2.2f * Mathf.Floor(wr2.Next() * Mathf.Max(1f, (span - 2.8f) / 2.2f + 1f)), fy = gy + 1.2f + Mathf.Floor(wr2.Range(0f, Mathf.Max(1f, h / 3f - 0.5f))) * 3f;
-                            if (fy + 1.3f > gy + h - 0.3f || !taken.Add(new Vector2(u, fy))) continue;                      // windows sit in rows and columns
-                            Vector3 a, b, c2, e;
-                            if (Mathf.Abs(n.x) > 0.5f) { float x = fc + n.x * 0.03f; a = V3(x, fy, pz + u); b = V3(x, fy + 1.2f, pz + u); c2 = V3(x, fy + 1.2f, pz + u + 0.9f); e = V3(x, fy, pz + u + 0.9f); }
-                            else { float z = fc + n.z * 0.03f; a = V3(px + u, fy, z); b = V3(px + u, fy + 1.2f, z); c2 = V3(px + u + 0.9f, fy + 1.2f, z); e = V3(px + u + 0.9f, fy, z); }
-                            win.QuadN(a, b, c2, e, n, wr2.Next() < 0.7f ? "WindowLit" : "WindowCool");
-                            windows++;
-                        }
-                    }
+                    TownHouse(mb, px, pz, w, d, gy, h, gable, ++buildings, seen);
                 }
             foreach (var k in silKeys) Emit(sil[k], parent, Lit.Probe);
-            Emit(win, parent, Lit.Probe);
             Log("surroundings: west / south streets, arterial road over the level crossing x " + F2(lc0) + ".." + F2(lc1) + ", footbridge at x " + F2(HL.FootbridgeX) + ", line fences at ±" + F2(fz) +
-                ", " + blk.Count + " apartment / estate blocks (" + bwn + " lit windows), " + buildings + " house silhouettes (" + windows + " lit windows)");
+                ", " + blk.Count + " apartment / estate blocks (" + bwn + " lit windows), " + buildings + " houses");
         }
 
         /// <summary>Whether a silhouette footprint stays clear of the line, the plazas and what stands round them, streets and structures.</summary>

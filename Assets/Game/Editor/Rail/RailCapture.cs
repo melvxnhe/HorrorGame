@@ -94,7 +94,7 @@ namespace Game.EditorTools
                     File.WriteAllText(Path.Combine(dir, file + ".json"), Sidecar(group.Key, night, state, W, H, commit, mean, pos, rot, s));
                     UnityEngine.Object.DestroyImmediate(tex);
                     n++; bool ok = mean > 0.05; if (!ok) bad++;
-                    Debug.Log("FTF-CAPTURE " + (ok ? "ok " : "BAD ") + file + " meanLuma=" + F(mean));
+                    Debug.Log("FTF-CAPTURE " + (ok ? "ok " : "BAD ") + file + " meanLuma=" + F(mean) + Count(cam));
                 }
                 look.useFixedClock = false;
                 rt.Release(); UnityEngine.Object.DestroyImmediate(rt);
@@ -147,6 +147,20 @@ namespace Game.EditorTools
             }
             Warmups = 1;
             return tex;
+        }
+
+        /// <summary>Triangles and draws (renderer x material slot) in the picture, nothing hidden by walls: the measure of IwDrawCount for the town.</summary>
+        static string Count(Camera cam)
+        {
+            var planes = GeometryUtility.CalculateFrustumPlanes(cam); long tris = 0, draws = 0, all = 0;
+            foreach (var r in UnityEngine.Object.FindObjectsByType<MeshRenderer>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
+            {
+                var mf = r.GetComponent<MeshFilter>(); if (!r.enabled || mf == null || mf.sharedMesh == null) continue;
+                long t = 0; for (int i = 0; i < mf.sharedMesh.subMeshCount; i++) t += (long)mf.sharedMesh.GetIndexCount(i) / 3;
+                all += t; if (!GeometryUtility.TestPlanesAABB(planes, r.bounds)) continue;
+                tris += t; draws += r.sharedMaterials.Length;
+            }
+            return " tris=" + tris + " draws=" + draws + " sceneTris=" + all;
         }
 
         static double MeanLuma(Texture2D t)

@@ -50,8 +50,9 @@ namespace Game.EditorTools
         public static void BuildAllBatch() { Batch(() => BuildKind(Kind.Iwatsuki) & BuildKind(Kind.Higashi) & BuildKind(Kind.Train)); }
         public static void BakeAllBatch() { Batch(() => { bool ok = true; foreach (Kind k in Enum.GetValues(typeof(Kind))) foreach (bool n in Times()) ok &= Bake(PathOf(k, n), n); return ok; }); }
 
+        static bool s_noBake;                                                    // step "make"
         /// <summary>Several steps in one Editor: -railSeq=build:Train:evening;shot:Train_Interior_Evening;bake:Higashi:night (shot: as -railOnly of
-        /// RailCapture, 960 x 540). With -railQuick to judge a change.</summary>
+        /// RailCapture, 960 x 540; make: build without the bake; test: RailTests; car: writes meshes and materials of the moving trains again, no bake needed). With -railQuick to judge a change.</summary>
         public static void SeqBatch()
         {
             Batch(() =>
@@ -61,7 +62,9 @@ namespace Game.EditorTools
                 {
                     var p = step.Split(':'); bool done;
                     if (p[0] == "shot") done = RailCapture.Capture(960, 540, p[1]);
-                    else { var k = (Kind)Enum.Parse(typeof(Kind), p[1]); bool night = p[2] == "night"; done = p[0] == "bake" ? Bake(PathOf(k, night), night) : Build(k, night); }
+                    else if (p[0] == "car") done = CarriageBuilder.RebuildTrainAssets();
+                    else if (p[0] == "test") done = RailTests.Run();
+                    else { var k = (Kind)Enum.Parse(typeof(Kind), p[1]); bool night = p[2] == "night"; s_noBake = p[0] == "make"; done = p[0] == "bake" ? Bake(PathOf(k, night), night) : Build(k, night); s_noBake = false; }
                     Debug.Log("FTF-BUILD rail step " + step + ": " + (done ? "done" : "FAIL")); ok &= done;
                 }
                 return ok;
@@ -166,7 +169,7 @@ namespace Game.EditorTools
             bool asm = GameAssembler.Assemble(path);
             Check(ref fails, "GameAssembler " + Path.GetFileNameWithoutExtension(path), asm, asm ? "0 FAIL" : "FAIL lines above");
 
-            if (!Has("-railNoBake")) { if (!Bake(path, night)) fails++; }
+            if (!Has("-railNoBake") && !s_noBake) { if (!Bake(path, night)) fails++; }
             Debug.Log("FTF-BUILD rail scene " + path + ": done, " + fails + " FAIL");
             return fails == 0;
         }

@@ -135,7 +135,7 @@ namespace Game.EditorTools
                 bool alpha = ti != null && ti.DoesSourceTextureHaveAlpha();
                 s_matTable[key] = new MatSpec
                 {
-                    color = s.emissive ? Color.white * (WhiteBoard(id) ? 0.45f : 0.6f) : Color.white, smooth = 0.25f, texAsset = s.tex, tile = 1f, cutout = alpha,
+                    color = s.emissive ? Color.white * (id.StartsWith("front_") ? 0.28f : WhiteBoard(id) ? 0.45f : 0.6f) : Color.white, smooth = 0.25f, texAsset = s.tex, tile = 1f, cutout = alpha,
                     emissive = s.emissive, emission = Color.white * (WhiteBoard(id) ? BoardEmission : SignEmission), bakedEmissive = s.emissive,
                 };
             }

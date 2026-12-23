@@ -22,6 +22,7 @@ import numpy as np
 from PIL import Image, ImageDraw
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import signs  # noqa: E402
 from signs import Canvas, INK, NAVY, WHITE, arrow, number_badge  # noqa: E402
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", ".."))
@@ -72,59 +73,93 @@ def on_gradient(w, h, top, bottom):
 
 
 # ------------------------------------------------------------------ vending machines (1.0 x 1.83 m)
+# drinks of nobody: (name on the label, colour of the drink, colour of the label, colour of the cap)
+DRINKS = [("緑茶", (150, 158, 62), (38, 112, 56), (236, 238, 232)), ("麦茶", (150, 88, 34), (196, 146, 52), (120, 62, 24)), ("天然水", (206, 224, 232), (52, 128, 196), (232, 240, 246)), ("紅茶", (170, 78, 28), (158, 34, 36), (222, 196, 120)),
+          ("檸檬", (236, 214, 92), (244, 202, 30), (244, 244, 236)), ("炭酸", (196, 218, 226), (34, 66, 140), (200, 40, 40)), ("蜜柑", (240, 148, 34), (232, 108, 22), (246, 236, 214)), ("葡萄", (92, 34, 62), (108, 38, 78), (232, 232, 236)),
+          ("黒豆", (52, 30, 20), (34, 30, 30), (196, 160, 84)), ("乳酸", (234, 238, 240), (56, 150, 206), (246, 248, 250))]
+CANS = [("珈琲", (112, 62, 30), (230, 208, 160)), ("微糖", (196, 156, 60), (52, 32, 22)), ("無糖", (30, 32, 36), (206, 208, 212)), ("汁粉", (138, 28, 34), (244, 226, 190)), ("林檎", (190, 40, 36), (248, 244, 226)), ("牛乳", (204, 172, 130), (112, 58, 30)), ("番茄", (206, 62, 36), (250, 240, 226))]
+PROFILE = {"pet": ([0, .012, .066, .070, .105, .125, .22, .30, .47, .52, .57, .955, .985, 1], [.34, .40, .40, .30, .30, .33, .72, .97, 1, .93, 1, 1, .95, .80]),
+           "slim": ([0, .015, .085, .09, .13, .30, .36, .94, .98, 1], [.40, .46, .46, .36, .38, .92, 1, 1, .95, .80]),
+           "can": ([0, .02, .035, .07, .93, .965, 1], [.76, .84, .84, 1, 1, .86, .80])}
+
+
+def drink(kind, art, w, h):
+    """One dummy of the shelf, w x h px (RGBA): the outline from PROFILE, round shading, the drink above the label and the label with its name."""
+    ys = (np.arange(h) + 0.5) / h; half = np.interp(ys, *PROFILE[kind]) * w * 0.5; x = np.arange(w) + 0.5 - w * 0.5
+    u = x[None, :] / half[:, None]; a = np.clip((half[:, None] - np.abs(x)[None, :]) + 0.5, 0, 1)
+    if kind == "can":
+        name, body, text = art; img = Image.new("RGB", (w, h), body); d = ImageDraw.Draw(img); d.rectangle([0, 0, w, int(h * .055)], fill=(206, 210, 214)); d.rectangle([0, int(h * .95), w, h], fill=(190, 194, 198))
+        d.rectangle([0, int(h * .76), w, int(h * .80)], fill=text); d.ellipse([w * .14, h * .16, w * .86, h * .16 + w * .72], fill=text); lab = (.16, .16 + .72 * w / h, body, text)
+    else:
+        name, liquid, label, cap = art; img = Image.new("RGB", (w, h), liquid); d = ImageDraw.Draw(img); top = PROFILE[kind][0][2]
+        d.rectangle([0, 0, w, int(h * top)], fill=cap); d.rectangle([0, int(h * (top + .004)), w, int(h * (top + .075))], fill=tuple(int(v * .5 + 110) for v in liquid))
+        l0, l1 = (.34, .80) if kind == "pet" else (.38, .86); d.rectangle([0, int(h * l0), w, int(h * l1)], fill=label); d.rectangle([0, int(h * (l0 + .02)), w, int(h * (l0 + .035))], fill=(240, 238, 226)); d.rectangle([0, int(h * (l1 - .07)), w, int(h * (l1 - .03))], fill=(240, 238, 226))
+        text = (250, 248, 238) if sum(label) < 520 else (40, 40, 60); lab = (l0 + .05, l1 - .09, label, text)
+    fs = min(w * .62, (lab[1] - lab[0]) * h / len(name) * .95) if kind != "can" else w * .36; f = signs.font(fs / signs.SS, True)
+    for i, ch in enumerate(name): d.text((w * (.5 if kind != "can" else .32 + .36 * i), h * (lab[0] + (lab[1] - lab[0]) * ((i + .5) / len(name) if kind != "can" else .5))), ch, font=f, fill=lab[3] if kind != "can" else lab[2], anchor="mm")
+    v = np.clip(np.abs(u), 0, 1); shade = 0.34 + 0.66 * np.sqrt(1 - 0.94 * v * v); gl = np.exp(-((u + .46) / .10) ** 2) * .50 + np.exp(-((u - .72) / .07) ** 2) * .20
+    gl = gl * ((ys > .02) & (ys < .97))[:, None]; p = np.asarray(img, dtype=np.float32) * shade[:, :, None]; p = p + (255 - p) * gl[:, :, None]
+    p *= (0.86 + 0.14 * np.clip((1 - ys) * 3, 0, 1))[:, None, None]
+    return Image.fromarray(np.dstack([np.clip(p, 0, 255), a * 255]).astype(np.uint8), "RGBA")
+
+
 def vending(sid, body, seed, hot):
-    W, H = 320, 586
-    c = Canvas(W, H, body)
-    r = rng(seed); ink = body if sum(body) < 500 else (20, 110, 90); panel = tuple(min(255, v + 26) for v in body) if sum(body) < 500 else (20, 110, 90)
-    dark = tuple(int(v * 0.55) for v in body)
-    c.rect(0, 0, W, 6, dark); c.rect(0, 0, 5, H, dark); c.rect(W - 5, 0, W, H, dark)
-    # lit window with three shelves
+    W, H, S = 320, 586, signs.SS; light = sum(body) > 500
+    c = Canvas(W, H, body); r = rng(seed); ink = (20, 110, 90) if light else body; panel = (20, 110, 90) if light else tuple(min(255, v + 26) for v in body)
+    # pressed steel door: light on its left bow, dark towards the hinges
+    u = np.linspace(0, 1, W * S); g = 0.80 + 0.24 * np.exp(-((u - .06) / .05) ** 2) + 0.10 * np.exp(-((u - .5) / .4) ** 2) - 0.30 * np.exp(-((u - 1) / .03) ** 2) - 0.25 * np.exp(-(u / .012) ** 2)
+    c.img = Image.fromarray(np.clip(np.asarray(c.img, dtype=np.float32) * g[None, :, None], 0, 255).astype(np.uint8)); c.d = ImageDraw.Draw(c.img)
+    dark = tuple(int(v * 0.45) for v in body); c.rect(0, 0, W, 5, dark)
     x0, y0, x1, y1 = 18, 44, W - 18, 352
-    c.rect(18, 12, W - 18, 38, WHITE); c.text(W / 2, 25, "つめた〜い  のみもの" if not hot else "お茶・コーヒー・炭酸", 17, ink, bold=True)
-    c.rect(x0 - 4, y0 - 4, x1 + 4, y1 + 4, (30, 32, 36)); c.rect(x0, y0, x1, y1, (214, 224, 232))
-    rows, cols = 3, 8
-    rh = (y1 - y0) / rows; cw = (x1 - x0) / cols
+    c.rect(x0 - 6, 10, x1 + 6, y1 + 6, (24, 25, 28), radius=6); c.rect(x0, 14, x1, 38, (244, 244, 238)); c.text(W / 2, 26, "つめた〜い  のみもの" if not hot else "お茶・コーヒー・炭酸", 17, ink, bold=True)
+    rows, cols = 3, 8; rh = (y1 - y0) / rows; cw = (x1 - x0) / cols
     for i in range(rows):
-        base = y0 + (i + 1) * rh - 22
-        last = None
-        for j in range(cols):
-            if last is None or r.rand() > 0.45:
-                hue = r.choice([0.58, 0.33, 0.0, 0.09, 0.13, 0.62, 0.30, 0.95]); sat = r.uniform(0.55, 0.95); val = r.uniform(0.45, 0.9); shape = r.randint(0, 3)
-                last = (tuple(int(255 * v) for v in colorsys.hsv_to_rgb(hue, sat, val)), shape)
-            col, shape = last
-            cx = x0 + (j + 0.5) * cw; hw = cw * (0.30 if shape < 2 else 0.34); ht = rh - 34 if shape < 2 else rh - 46
-            light = tuple(min(255, int(v * 0.4 + 150)) for v in col)
-            if shape < 2:                                                     # bottle: neck, cap, label
-                c.rect(cx - hw * 0.35, base - ht, cx + hw * 0.35, base - ht + 10, WHITE)
-                c.poly([(cx - hw * 0.4, base - ht + 10), (cx + hw * 0.4, base - ht + 10), (cx + hw, base - ht + 26), (cx - hw, base - ht + 26)], light)
-                c.rect(cx - hw, base - ht + 26, cx + hw, base, light if shape else col, radius=2)
-                c.rect(cx - hw, base - ht * 0.62, cx + hw, base - ht * 0.25, col if shape else (240, 240, 232))
-            else:                                                            # can
-                c.rect(cx - hw, base - ht, cx + hw, base, col, radius=3); c.rect(cx - hw, base - ht, cx + hw, base - ht + 4, (190, 192, 196))
-                c.rect(cx - hw, base - ht * 0.6, cx + hw, base - ht * 0.42, WHITE)
-            c.rect(cx - hw * 0.9, base - ht * 0.9, cx - hw * 0.62, base - 3, (250, 250, 250))
-        strip = (196, 44, 40) if hot and i == 2 else (36, 92, 176)
-        c.rect(x0, base + 1, x1, base + 21, strip)
-        for j in range(cols):
-            cx = x0 + (j + 0.5) * cw
-            c.rect(cx - 13, base + 4, cx + 13, base + 18, WHITE); c.text(cx, base + 11, str(int(r.choice([110, 130, 150, 160]))), 11, INK, bold=True)
-    # buttons, coin panel, note slot, flap
-    for j in range(cols):
-        cx = x0 + (j + 0.5) * cw
-        c.rect(cx - 9, 364, cx + 9, 374, (90, 200, 120))
-    c.rect(200, 388, 296, 470, (206, 208, 210)); c.rect(210, 398, 252, 408, (20, 20, 22)); c.rect(262, 396, 284, 418, (60, 62, 66)); c.rect(210, 420, 250, 436, (20, 60, 30))
-    c.text(230, 428, "0", 13, (120, 240, 150), bold=True); c.rect(210, 446, 286, 460, (30, 70, 150)); c.text(248, 453, "ICカード", 11, WHITE, bold=True)
-    c.rect(26, 392, 180, 462, panel); c.text(103, 418, "おいしい", 20, WHITE, bold=True); c.text(103, 443, "ひとやすみ", 20, WHITE, bold=True)
-    c.rect(34, 492, W - 34, 548, (22, 22, 24)); c.rect(40, 498, W - 40, 520, (58, 60, 64)); c.rect(0, 566, W, H, (40, 40, 42))
-    add("station", sid, c, 1.0, 1.83, 0.03, [(18, 12, W - 18, 38, 0.6), (x0, y0, x1, y1, 0.62), (x0, 362, x1, 376, 0.7), (208, 418, 252, 438, 0.9), (208, 444, 288, 462, 0.7), (26, 392, 180, 462, 0.3)])
+        top = y0 + i * rh; base = top + rh - 25
+        # white back wall lit by the tube over the shelf, the shadow of the goods at its foot
+        c.img.paste(gradient(c.s(x1) - c.s(x0), c.s(rh), (214, 224, 230), (92, 104, 118)), (c.s(x0), c.s(top))); c.rect(x0, top, x1, top + 3, (255, 255, 255)); c.rect(x0, top + 3, x1, top + 5, (150, 160, 168))
+        j = 0; price = {}
+        while j < cols:
+            n = min(cols - j, 1 + (r.rand() < .45)); can = i == 2 or (i == 1 and r.rand() < .35)
+            kind = "can" if can else ("pet" if i == 0 else "slim"); q = r.randint(len(CANS if can else DRINKS)); art = (CANS if can else DRINKS)[q]; p = 110 + 10 * (q % 3) + (30 if kind == "pet" else 0 if can else 20)
+            w = cw * (.80 if kind == "pet" else .74); h = (rh - 34) * (1 if kind == "pet" else .84) if not can else min(rh - 40, w * 2.05)
+            im = drink(kind, art, c.s(w), c.s(h))
+            for k in range(j, j + n):
+                cx = x0 + (k + .5) * cw; sh = Image.new("RGBA", (c.s(cw), c.s(7)), (20, 26, 34, 120)); c.img.paste(sh, (c.s(cx - cw / 2), c.s(base - 4)), sh); c.img.paste(im, (c.s(cx - w / 2), c.s(base - h)), im); price[k] = p
+            j += n
+        c.d = ImageDraw.Draw(c.img); strip = (186, 40, 36) if hot and i == 2 else (30, 84, 170)
+        c.rect(x0, base, x1, base + 2, (238, 242, 244)); c.rect(x0, base + 2, x1, top + rh, (40, 42, 46))
+        for k in range(cols):
+            cx = x0 + (k + .5) * cw; c.rect(cx - 15, base + 4, cx + 15, base + 15, (236, 238, 234), radius=1); c.text(cx - 1, base + 9.5, "%d円" % price[k], 10, INK, bold=True); c.rect(cx - 15, base + 16, cx + 15, base + 23, strip, radius=2)
+            c.ellipse(cx - 2.2, base + 17.3, cx + 2.2, base + 21.7, (170, 240, 190))
+    # lower door: card reader, coins, notes, the panel with a wave, flap, address plate
+    c.rect(196, 370, 300, 474, (30, 32, 36), radius=6); c.rect(199, 373, 297, 471, (178, 182, 186), radius=5)
+    c.rect(206, 380, 254, 398, (14, 34, 20), radius=2); c.text(230, 389, "0", 14, (120, 240, 150), bold=True); c.rect(262, 380, 290, 398, (60, 62, 66), radius=2); c.rect(272, 383, 280, 395, (12, 12, 14))
+    c.rect(206, 406, 254, 418, (22, 22, 26), radius=2); c.rect(210, 411, 250, 413, (90, 210, 130)); c.ellipse(266, 404, 286, 424, (120, 124, 128)); c.ellipse(270, 408, 282, 420, (196, 60, 50))
+    c.rect(206, 430, 290, 464, (26, 62, 142), radius=5); c.text(248, 441, "ICカード", 12, WHITE, bold=True); c.text(248, 455, "タッチしてください", 8.5, (190, 214, 250), bold=True)
+    c.rect(24, 370, 184, 474, panel, radius=6); wave = tuple(min(255, int(v * .55 + 105)) for v in panel); pts = [(26 + t * 156 / 40, 452 + 5 * math.sin(t * .55)) for t in range(41)]
+    c.poly(pts + [(182, 470), (26, 470)], wave); c.text(104, 400, "おいしい", 23, WHITE, bold=True); c.text(104, 430, "ひとやすみ", 23, WHITE, bold=True)
+    c.rect(30, 488, W - 30, 552, (14, 14, 16), radius=6); c.img.paste(gradient(c.s(W - 76), c.s(34), (92, 96, 102), (34, 36, 40)), (c.s(38), c.s(494))); c.d = ImageDraw.Draw(c.img); c.rect(38, 526, W - 38, 528, (120, 124, 128)); c.text(W / 2, 511, "取出口", 12, (206, 208, 210), bold=True)
+    c.rect(W - 96, 558, W - 30, 570, (232, 230, 220)); c.rect(W - 92, 561, W - 40, 562.5, (90, 92, 96)); c.rect(W - 92, 565, W - 56, 566.5, (90, 92, 96)); c.rect(0, 574, W, H, (26, 26, 28))
+    m = [(x0, 14, x1, 38, 0.55), (x0, y0, x1, y1, 0.66), (208, 382, 252, 396, 0.9), (208, 409, 252, 415, 0.9), (206, 430, 290, 464, 0.45), (24, 370, 184, 474, 0.22)]
+    for i in range(rows): m += [(x0, y0 + i * rh, x1, y0 + i * rh + 3, 1.0), (x0, y0 + (i + 1) * rh - 23, x1, y0 + (i + 1) * rh, 0.42)]
+    add("station", sid, c, 1.0, 1.83, 0.03, m, k=1.25)
 
 
 # ------------------------------------------------------------------ posters (0.73 x 1.03 m, B1)
 PW, PH = 296, 416
 
 
+def printed(c, seed, amount=1.0):
+    """What makes a flat drawing a sheet of paper behind glass: uneven ink, two folds, light from the frame's tube that falls off to the sides."""
+    w, h = c.img.size; n = noise(256, 5, seed + 900, 4); f = np.asarray(Image.fromarray(((n * 0.5 + 0.5) * 255).astype(np.uint8)).resize((w, h), Image.BICUBIC), dtype=np.float32) / 255.0 - 0.5
+    x = np.linspace(-1, 1, w)[None, :]; y = np.linspace(-1, 1, h)[:, None]; m = 1.0 + 0.22 * f * amount - 0.13 * amount * np.abs(x) ** 3 - 0.10 * amount * np.abs(y) ** 4
+    for at, k in ((-0.02, 0.06), (0.012, -0.05)): m = m + k * amount * np.exp(-((y - at + 0.01 * np.sin(x * 3 + seed)) / 0.012) ** 2)
+    a = np.asarray(c.img, dtype=np.float32) * m[:, :, None] + 5.0 * amount
+    c.img = Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)); c.d = ImageDraw.Draw(c.img); return c
+
+
 def poster(sid, c, note=None):
-    add("station", sid, c, 0.73, 1.03, 0.5, k=0.86)
+    add("station", sid, printed(c, sum(map(ord, sid))), 0.73, 1.03, 0.5, k=0.86)
 
 
 def doll(c, cx, by, s, robe, face=(246, 236, 222), crown=True):
@@ -413,7 +448,7 @@ def car():
             x = 30 + k * (W - 60) / 9; r = 11 if sid == "lcd_map" else 7; c.ellipse(x - r, y - r, x + r, y + r, WHITE, outline=(0, 70, 130), width=4 if sid == "lcd_map" else 3)
             if sid == "lcd_map": c.text(x, 130, n, 17, INK, bold=True, max_w=50); c.text(x, 156, "TD" + num, 13, (70, 76, 84), bold=True)
             elif k in (0, 5, 6, 9): c.text(x, 186, n, 14, INK, bold=True)
-        add("car", sid, c, 0.62, 0.24)
+        add("car", sid, printed(c, len(sid), 0.7), 0.62, 0.24)
 
     # hanging adverts (B3 landscape 0.515 x 0.364), our own
     W, H = 320, 226
@@ -421,17 +456,17 @@ def car():
     for k in range(3):
         x = 58 + k * 102; c.ellipse(x - 44, 78, x + 44, 150, (60, 96, 150)); c.ellipse(x - 36, 84, x + 36, 140, (248, 240, 214)); c.ellipse(x - 14, 96, x + 14, 122, [(90, 160, 80), (226, 120, 60), (240, 200, 70)][k])
     c.text(W / 2, 178, "家でつくる 二十の献立", 25, INK, bold=True); c.text(W / 2, 208, "今月の料理特集  書店で発売中", 15, (110, 40, 30), bold=True)
-    add("car", "ad_noodles", c, 0.515, 0.364)
+    add("car", "ad_noodles", printed(c, len("ad_noodles"), 0.7), 0.515, 0.364, k=0.9)
     c = Canvas(W, H, (28, 92, 168)); c.text(W / 2, 40, "はじめての英会話", 36, WHITE, bold=True); c.rect(18, 74, W - 18, 146, (250, 224, 70), radius=8); c.text(W / 2, 110, "体験レッスン 無料", 32, (28, 60, 130), bold=True); c.text(W / 2, 176, "駅から歩いて3分", 24, WHITE, bold=True); c.text(W / 2, 206, "お仕事帰りにも", 17, (200, 222, 246), bold=True)
-    add("car", "ad_english", c, 0.515, 0.364)
+    add("car", "ad_english", printed(c, len("ad_english"), 0.7), 0.515, 0.364, k=0.9)
     c = on_gradient(W, H, (120, 190, 226), (236, 244, 236)); c.poly([(0, 160), (90, 96), (160, 142), (240, 80), (W, 150), (W, 226), (0, 226)], (70, 130, 90)); c.poly([(0, 190), (W, 168), (W, 226), (0, 226)], (40, 96, 70))
     c.text(W / 2, 40, "週末は、川と山へ。", 33, (20, 50, 90), bold=True); c.text(W / 2, 206, "日帰りハイキング 参加者募集", 19, WHITE, bold=True)
-    add("car", "ad_hike", c, 0.515, 0.364)
+    add("car", "ad_hike", printed(c, len("ad_hike"), 0.7), 0.515, 0.364, k=0.9)
     c = Canvas(W, H, (246, 246, 250)); c.rect(0, 0, 96, H, (196, 60, 110)); tategaki(c, 48, 34, "新刊文庫", 36, WHITE); c.text(208, 46, "旅さきで読む本", 27, INK, bold=True)
     for k in range(5):
         c.rect(120 + k * 37, 84, 150 + k * 37, 176, [(60, 100, 150), (220, 180, 90), (110, 150, 110), (180, 80, 70), (90, 80, 130)][k]); c.rect(125 + k * 37, 94, 145 + k * 37, 128, (244, 240, 228))
     c.text(208, 202, "夏のおすすめ 五十冊", 18, (196, 60, 110), bold=True)
-    add("car", "ad_books", c, 0.515, 0.364)
+    add("car", "ad_books", printed(c, len("ad_books"), 0.7), 0.515, 0.364, k=0.9)
 
     # frames over the windows (0.72 x 0.24)
     W, H = 384, 128
@@ -443,7 +478,7 @@ def car():
     c = Canvas(W, H, (36, 40, 84)); c.text(W / 2, 40, "資格で 仕事が変わる", 28, WHITE, bold=True); c.text(W / 2, 80, "夜間・土日コース 開講", 21, (250, 220, 90), bold=True); c.text(W / 2, 108, "資料請求 受付中", 15, (200, 206, 230)); wide.append(("wall_school", c))
     c = Canvas(W, H, (226, 240, 250)); c.rect(0, 84, W, H, (60, 140, 200)); c.text(W / 2, 44, "お風呂とサウナで ひとやすみ", 26, (20, 70, 130), bold=True); c.text(W / 2, 106, "朝10時から 夜12時まで", 20, WHITE, bold=True); wide.append(("wall_bath", c))
     for sid, c in wide:
-        add("car", sid, c, 0.72, 0.24)
+        add("car", sid, printed(c, len(sid), 0.7), 0.72, 0.24)
 
     # stickers and plates
     c = Canvas(128, 160, (250, 210, 40)); c.poly([(64, 12), (116, 100), (12, 100)], INK); c.poly([(64, 30), (102, 94), (26, 94)], (250, 210, 40)); c.text(64, 72, "手", 34, INK, bold=True); c.text(64, 120, "ドアに", 19, INK, bold=True); c.text(64, 143, "手をはさまれないよう", 12, INK, bold=True)
@@ -455,25 +490,25 @@ def car():
         if k == 1: c.ellipse(x - 2, 84, x + 18, 106, (30, 110, 190))
         if k == 2: c.line([(x + 18, 82), (x + 22, 114)], (30, 110, 190), 4)
         if k == 3: c.ellipse(x - 14, 88, x + 2, 104, (250, 180, 60))
-    c.text(128, 140, "おゆずりください", 20, WHITE, bold=True); add("car", "st_priority", c, 0.32, 0.20)
+    c.text(128, 140, "おゆずりください", 20, WHITE, bold=True); add("car", "st_priority", c, 0.32, 0.20, k=0.8)
     c = Canvas(256, 176, (216, 212, 200)); r = rng(53); c.text(128, 22, "朝の新聞", 28, INK, bold=True)
     c.rect(12, 44, 118, 112, (120, 118, 112))
     for k in range(12):
         c.rect(128, 46 + k * 10, 128 + r.uniform(90, 118), 49 + k * 10, (110, 108, 102)); c.rect(12, 120 + k * 5, 12 + r.uniform(80, 106), 122 + k * 5, (110, 108, 102)) if k < 10 else None
-    add("car", "newspaper", c, 0.40, 0.27)
+    add("car", "newspaper", printed(c, 7),  0.40, 0.27, k=0.7)
     c = Canvas(128, 160, (240, 240, 236)); c.rect(0, 0, 128, 52, (200, 34, 34)); c.text(64, 27, "SOS", 34, WHITE, bold=True); c.rect(16, 62, 112, 108, (196, 198, 200), radius=6); c.ellipse(46, 66, 82, 102, (210, 40, 36), outline=(120, 20, 20), width=3); c.text(64, 126, "非常通報器", 19, INK, bold=True, max_w=118); c.text(64, 147, "車内で異常があるとき", 11, INK, bold=True, max_w=120)
     add("car", "st_sos", c, 0.16, 0.20)
     car_surfaces()
 
 
-def raw(sid, a, w_m, h_m):
-    """A surface of the car as a picture of the atlas; a: value array 0..1, first row = top."""
-    img = grey(a); items["car"].append(dict(id=sid, img=img, mask=Image.new("L", img.size, 0), w=w_m, h=h_m))
+def raw(sid, a, w_m, h_m, k=1.0):
+    """A surface of the car as a picture of the atlas; a: value array 0..1, first row = top; k: size in the atlas."""
+    img = grey(a); img = img if k == 1.0 else img.resize((round(img.width * k), round(img.height * k)), Image.LANCZOS); items["car"].append(dict(id=sid, img=img, mask=Image.new("L", img.size, 0), w=w_m, h=h_m))
 
 
 def car_surfaces():
     # room for the flat colours and the wood of CarriageBuilder.Materials.cs
-    raw("cells", np.full((128, 256), 0.5), 0, 0); raw("wood", np.full((256, 256), 0.5), 0, 0)
+    raw("cells", np.full((128, 256), 0.5), 0, 0); raw("wood", np.full((192, 192), 0.5), 0, 0)
 
     # one seat, 0.46 m wide; from the top: back 0.45 m, cushion 0.40 m, front 0.12 m. Moquette with small leaves, worn lighter where people sit, dark in the seams
     W, H = 230, 485; yb, yc = 225, 425; yy, xx = np.mgrid[0:H, 0:W]; u = xx / W * 2 - 1
@@ -490,7 +525,7 @@ def car_surfaces():
             shade[m] *= (1 - 0.38 * np.exp(-(1 - v) * 16) - 0.20 * np.exp(-v * 22))[m]
         hollow(0, yb, 0.62, 0.45); hollow(yb, yc, 0.52, 0.45); f = yy >= yc; shade[f] = (0.72 - 0.25 * (yy - yc) / (H - yc))[f] * (1 - 0.25 * np.clip((np.abs(u) - 0.85) / 0.15, 0, 1))[f]
         worn = 0.10 * np.exp(-((u / 0.6) ** 2 + ((yy - (yb + yc) / 2) / 90.0) ** 2)); g = a.mean(2, keepdims=True); a = a * (1 - worn[:, :, None]) + (g * 0.6 + 0.12) * worn[:, :, None]
-        raw(sid, np.clip(a * (shade * (1 + 0.10 * weave))[:, :, None], 0, 1), 0.46, 0.97)
+        raw(sid, np.clip(a * (shade * (1 + 0.10 * weave))[:, :, None], 0, 1), 0.46, 0.97, 0.84)
     seat("seat_blue", (38, 74, 138), (62, 122, 150), (28, 52, 104), 111)
     seat("seat_priority", (150, 78, 34), (190, 122, 66), (112, 52, 24), 112)
 
@@ -502,8 +537,17 @@ def car_surfaces():
     # yellow edge at the doors 1.3 x 0.14 m with raised dots
     W, H = 260, 28; yy, xx = np.mgrid[0:H, 0:W]; d = np.hypot((xx % 13) - 6, (yy % 14) - 7); a = 0.80 + 0.16 * (d < 3.2) - 0.16 * ((d >= 3.2) & (d < 4.4)) - 0.10 * np.clip(noise(260, 5, 116)[:H, :W], 0, 1)
     raw("door_edge", np.dstack([a * 0.98, a * 0.78, a * 0.16]), 1.3, 0.14)
-    # wall from floor to ceiling edge (only the height counts): dirty foot, hand height, clean above
-    H = 256; v = 1 - (np.arange(H)[:, None] + 0.5) / H; a = np.full((H, 1), 0.90); a -= 0.20 * np.exp(-v * 14); a -= 0.035 * np.exp(-((v - 0.42) / 0.07) ** 2); a = np.repeat(a, 32, 1) + 0.008 * rng(117).uniform(-1, 1, (H, 1)); raw("wall", np.dstack([a * 0.985, a, a * 0.965]), 0.2, 2.15)
+    # wall from floor to ceiling edge (only the height counts): steel kick plate, warm grey panel with a dirty foot, trim under the window, clean white above
+    H = 256; v = (1 - (np.arange(H)[:, None] + 0.5) / H) * 2.15; a = np.where(v < 0.88, 0.80, 0.93); a -= 0.16 * np.exp(-v * 5) + 0.05 * np.exp(-((v - 0.80) / 0.12) ** 2); w = np.dstack([a * 1.0, a * 0.985, a * 0.945]); w = np.where((v < 0.88)[:, :, None], w, np.dstack([a * 0.985, a, a * 0.975]))
+    k = 0.52 + 0.16 * np.cos(v / 0.24 * 5) - 0.12 * np.exp(-v * 30); w = np.where((v < 0.24)[:, :, None], np.dstack([k, k, k * 1.01]), w)
+    for y, t, q in ((0.243, 0.006, 0.30), (0.868, 0.013, 0.92), (0.850, 0.006, 0.34), (1.815, 0.012, 0.88), (1.798, 0.005, 0.38)): w = np.where((np.abs(v - y) < t)[:, :, None], q, w)
+    raw("wall", np.repeat(np.clip(w, 0, 1), 32, 1) + 0.008 * rng(117).uniform(-1, 1, (H, 1, 1)), 0.2, 2.15)
+    # partition beside the doors 0.56 x 1.74 m: rim of steel, warm white panel, a frosted field, fingers and bags have left marks
+    W, H = 112, 348; yy, xx = np.mgrid[0:H, 0:W]; u = xx / W; v = 1 - yy / H; n = noise(512, 9, 121)[:H, :W]; e = np.minimum(np.minimum(u, 1 - u) * 0.56, np.minimum(v, 1 - v) * 1.74); a = 0.86 - 0.12 * np.exp(-v * 9) - 0.05 * np.clip(n, 0, 1); p = np.dstack([a, a * 0.985, a * 0.945])
+    g = (v > 0.40) & (e > 0.055); q = 0.62 + 0.20 * v + 0.05 * n - 0.07 * np.clip(noise(512, 24, 122)[:H, :W] - 0.1, 0, 1); p = np.where(g[:, :, None], np.dstack([q * 0.93, q, q * 0.985]), p); p = np.where(((v > 0.40) & (np.abs(e - 0.055) < 0.0035))[:, :, None] | ((np.abs(v - 0.40) < 0.003) & (e > 0.052))[:, :, None], 0.40, p)
+    s0 = 0.66 + 0.24 * np.cos((e / 0.026) * 3.1); p = np.where((e < 0.026)[:, :, None], np.dstack([s0, s0, s0 * 1.01]), p); p = np.where((np.abs(e - 0.028) < 0.003)[:, :, None], 0.36, p); raw("partition", p, 0.56, 1.74)
+    # tube cover in the ceiling 1.2 x 0.12 m: brightest in the middle, a dark joint at the ends (its colour is its light)
+    W, H = 160, 16; yy, xx = np.mgrid[0:H, 0:W]; z = np.abs((yy + 0.5) / H * 2 - 1); x = np.minimum(xx + 0.5, W - xx - 0.5); a = 0.52 + 0.48 * np.clip(1.25 - z ** 2 * 1.1, 0, 1); a = a * np.clip(0.62 + x / 12, 0, 1); a = np.where(x < 1.6, 0.16, a); raw("tube", np.dstack([a * 0.97, a, a * 0.98]), 1.2, 0.12)
     # ceiling grille 0.9 x 0.32 m
     W, H = 224, 80; yy, xx = np.mgrid[0:H, 0:W]; a = np.where(yy % 8 < 4, 0.72, 0.16); a = np.where((np.minimum(xx, W - 1 - xx) < 5) | (np.minimum(yy, H - 1 - yy) < 4) | (xx % 74 < 3), 0.80, a); raw("grille", a, 0.9, 0.32)
     # door leaf from inside 0.68 x 1.87 m: brushed steel, broad lights from top to bottom, shoes at the foot, hands beside the window
@@ -512,6 +556,49 @@ def car_surfaces():
     raw("leaf", np.dstack([a * 0.985, a, a * 0.99]), 0.68, 1.87)
     # heater grille under the seats
     W, H = 128, 64; yy, xx = np.mgrid[0:H, 0:W]; a = np.where((yy % 10 < 5) & (yy > 14) & (yy < 52), 0.07, 0.26); raw("heater", a, 0.8, 0.31)
+    outside()
+
+
+def outside():
+    """The body of the car from outside: side skin, cab front, destination."""
+    # side skin: from the middle of a door (left) to the middle of the window beside it, 2.41 m; the mesh turns it round every second time. y: 1.0 .. 3.6 m
+    W, H = 432, 432; r = rng(131); yy, xx = np.mgrid[0:H, 0:W]; x = (xx + 0.5) / W * 2.41; y = 3.6 - (yy + 0.5) / H * 2.6; n = noise(512, 6, 132)[:H, :W]
+    brush = np.repeat(r.uniform(-1, 1, (H, 1)), W, 1) * 0.55 + 0.45 * np.repeat(r.uniform(-1, 1, (H, 16)), W // 16, 1); dent = noise(512, 4, 133, 2)[:1, :W]
+    a = 0.70 + 0.10 * np.exp(-((y - 3.05) / 0.45) ** 2) - 0.05 * np.exp(-((y - 1.75) / 0.25) ** 2) + 0.07 * np.exp(-((y - 1.45) / 0.10) ** 2) + 0.022 * brush + 0.035 * dent + 0.02 * n; rgb = np.dstack([a * 0.975, a, a * 1.015])
+    def band(y0, y1, c, k=1.0): m = (y >= y0) & (y < y1); q = (k + 0.05 * dent + 0.04 * n)[:, :, None]; rgb[:] = np.where(m[:, :, None], np.array(c) * q, rgb)
+    band(1.735, 1.80, (0.47, 0.72, 0.12)); band(1.80, 1.98, (0.03, 0.34, 0.66)); band(3.34, 3.38, (0.47, 0.72, 0.12)); band(3.38, 3.48, (0.03, 0.34, 0.66))
+    for yl, t, q in ((1.80, 0.004, 1.25), (1.735, 0.004, 0.6), (1.98, 0.004, 0.62), (3.33, 0.005, 0.5), (3.485, 0.005, 0.55), (1.16, 0.005, 0.55), (1.145, 0.006, 1.2), (3.545, 0.02, 0.62)): rgb *= np.where(np.abs(y - yl) < t, q, 1.0)[:, :, None]        # welds, gutter
+    # door opening (its rubber stands beside it), pocket plate with screws, window rubber
+    jamb = np.abs(x - 0.665) < 0.014; rgb = np.where((jamb & (y < 3.06))[:, :, None], 0.07, rgb); head = (np.abs(y - 3.05) < 0.014) & (x < 0.68); rgb = np.where(head[:, :, None], 0.07, rgb); rgb *= np.where((np.abs(x - 0.80) < 0.004) & (y < 3.1) & (y > 1.05), 0.60, 1.0)[:, :, None]
+    dx = np.maximum(0.87 - x, x - 2.36); dy = np.maximum(2.03 - y, y - 2.95); d = np.maximum(dx, dy); rgb = np.where(((d > 0) & (d < 0.026))[:, :, None], 0.055, rgb); rgb = np.where(((d >= 0.026) & (d < 0.036))[:, :, None], rgb * 0.72, rgb)
+    # what the weather leaves: runs from the window corners and the gutter, brake dust from below, a clean arc nobody wipes further than
+    runs = np.repeat(noise(512, 80, 134, 3).mean(0, keepdims=True)[:, :W] * 3.0, H, 0); under = np.clip((2.02 - y) / 0.9, 0, 1) * (y < 2.02) * (x > 0.85); dirt = np.clip(runs, 0, 1) * np.where(y < 2.02, 0.9 * (1 - under) * (x > 0.85), 0.5 * np.clip((3.3 - y) / 0.4, 0, 1) * np.exp(-(3.3 - y) / 0.4))
+    corner = np.exp(-(np.abs(x - 0.885) / 0.020)) * (y < 2.0) * np.clip(1 - (2.0 - y) / 0.75, 0, 1); dirt = np.clip(dirt * 0.45 + 0.50 * corner, 0, 1)[:, :, None]; rgb = rgb * (1 - 0.55 * dirt)
+    low = np.clip((1.55 - y) / 0.55, 0, 1) ** 1.6 * (0.75 + 0.7 * n); low = np.clip(low, 0, 1)[:, :, None] * 0.80; rgb = rgb * (1 - low) + np.array([0.27, 0.225, 0.18]) * low; raw("side", np.clip(rgb, 0, 1), 2.41, 2.6)
+
+    # cab front, unrolled: 3.54 m from side to side, y 1.0 .. 3.6 m. Black mask with the windscreen, lamps, bands of the side running round
+    W, H = 480, 352; r = rng(141); K = 3; X = lambda m: (m + 1.77) / 3.54 * W * 1.0; Y = lambda m: (3.6 - m) / 2.6 * H
+    c = Canvas(W, H, (184, 189, 192)); box = lambda x0, y0, x1, y1, col, rad=0, **q: c.rect(X(x0), Y(y1), X(x1), Y(y0), col, radius=rad, **q)
+    box(-1.8, 1.735, 1.8, 1.80, (120, 184, 31)); box(-1.8, 1.80, 1.8, 1.98, (8, 87, 168)); box(-1.8, 3.38, 1.8, 3.48, (8, 87, 168)); box(-1.8, 3.34, 1.8, 3.38, (120, 184, 31))
+    box(-1.44, 1.99, 1.44, 3.33, (9, 10, 12), 22); box(-1.40, 2.03, 1.40, 3.29, (15, 17, 20), 18)
+    # three panes; behind them the dim cab: rear wall, blind, desk with a few lit instruments, back of the driver's chair
+    for x0, x1 in ((-1.34, -0.36), (-0.30, 0.30), (0.36, 1.34)):
+        box(x0, 2.10, x1, 3.02, (26, 31, 35), 9); box(x0 + 0.03, 2.62, x1 - 0.03, 2.98, (33, 39, 43), 7); box(x0 + 0.03, 2.12, x1 - 0.03, 2.30, (10, 11, 13), 5)
+    box(-0.98, 2.30, -0.62, 2.72, (13, 14, 17), 10); box(-0.24, 2.26, 0.24, 3.0, (44, 49, 52), 4); box(-0.15, 2.52, 0.15, 2.92, (18, 20, 23), 3); box(0.42, 2.66, 1.28, 2.99, (52, 55, 54), 4)
+    for k in range(5): box(0.42, 2.68 + k * 0.06, 1.28, 2.685 + k * 0.06, (40, 43, 42))
+    for x0, col in ((-1.20, (70, 130, 90)), (-1.10, (70, 130, 90)), (-0.98, (150, 110, 50)), (-0.84, (80, 120, 140)), (-0.74, (80, 120, 140))): box(x0, 2.225, x0 + 0.06, 2.255, col)
+    for x0, x1, q in ((-1.34, -0.36, 1), (0.36, 1.34, 1)):                                                                      # a pale sheen from corner to corner
+        c.poly([(X(x0 + 0.52), Y(3.0)), (X(x0 + 0.76), Y(3.0)), (X(x0 + 0.44), Y(2.12)), (X(x0 + 0.20), Y(2.12))], (38, 45, 51))
+    for x0, x1 in ((-0.85, -0.44), (0.85, 0.44)): c.line([(X(x0), Y(2.06)), (X(x1), Y(2.80))], (3, 3, 4), 3); c.line([(X(x1) - 6 * (1 if x1 > 0 else -1), Y(2.40)), (X(x1), Y(2.98))], (3, 3, 4), 2)      # wipers
+    for s in (-1, 1): box(min(s * 0.33, s * 0.345), 2.05, max(s * 0.33, s * 0.345), 3.02, (4, 4, 5)); c.rect(X(min(s * 0.46, s * 1.12)), Y(1.735), X(max(s * 0.46, s * 1.12)), Y(1.505), (20, 21, 23), radius=12); box(min(s * 1.20, s * 1.235), 1.30, max(s * 1.20, s * 1.235), 1.68, (120, 124, 126)); box(min(s * 1.21, s * 1.225), 1.30, max(s * 1.21, s * 1.225), 1.68, (205, 209, 211))
+    box(-0.36, 1.05, 0.36, 1.30, (96, 99, 102), 5); box(-0.34, 1.07, 0.34, 1.28, (150, 154, 157), 4); c.text(X(0.0), Y(1.60), "61203", 15, (40, 44, 48), bold=True); box(-1.8, 1.33, 1.8, 1.34, (110, 113, 116))
+    a = np.asarray(c.img.convert("RGB").resize((W, H), Image.LANCZOS), dtype=np.float64) / 255; yy, xx = np.mgrid[0:H, 0:W]; y = 3.6 - (yy + 0.5) / H * 2.6; x = (xx + 0.5) / W * 3.54 - 1.77; n = noise(512, 7, 142)[:H, :W]; pale = (a.mean(2) > 0.25)[:, :, None]
+    a = a * np.where(pale, (1 + 0.05 * n + 0.02 * r.uniform(-1, 1, (H, 1)))[:, :, None], 1.0); low = np.clip((1.7 - y) / 0.7, 0, 1) ** 1.5 * (0.7 + 0.8 * n); low = np.clip(low, 0, 1)[:, :, None] * 0.75; a = a * (1 - low) + np.array([0.25, 0.21, 0.17]) * low
+    a -= (0.10 * np.clip(noise(512, 60, 143, 2)[:H, :W] - 0.35, 0, 1))[:, :, None] * pale; bug = r.rand(H, W) > 0.9988; a = np.where((bug & (y < 3.3))[:, :, None], a * 0.4 + 0.05, a); raw("cab_front", np.clip(a, 0, 1), 3.54, 2.6)
+
+    # what the train is: amber dots on black (its colour is its light)
+    W, H = 168, 48; c = Canvas(W, H, (0, 0, 0)); c.text(W * 0.30, H / 2, "普通", 36, (255, 150, 30), bold=True); c.text(W * 0.76, H * 0.52, "Local", 21, (255, 150, 30), bold=True); a = np.asarray(c.img.convert("RGB").resize((W, H), Image.LANCZOS), dtype=np.float64) / 255
+    yy, xx = np.mgrid[0:H, 0:W]; a = a * np.where((xx % 3 < 2) & (yy % 3 < 2), 1.0, 0.45)[:, :, None]; raw("dest_led", a, 0.84, 0.24)
 
 
 # ------------------------------------------------------------------ atlas
@@ -522,7 +609,7 @@ def place(sizes, W, H):
         best = None
         for x, y, fw, fh in free:
             if fw >= w and fh >= h and (best is None or (min(fw - w, fh - h), y) < best[0]): best = ((min(fw - w, fh - h), y), x, y)
-        assert best, "atlas full"
+        if best is None: return None
         x, y = best[1:]; out.append((x, y)); nxt = []
         for fx, fy, fw, fh in free:
             if x >= fx + fw or x + w <= fx or y >= fy + fh or y + h <= fy: nxt.append((fx, fy, fw, fh)); continue
@@ -536,9 +623,13 @@ def place(sizes, W, H):
 
 def pack(name, size, files):
     W, H = size
-    pad = 6; its = sorted(items[name], key=lambda i: (-max(i["img"].size), -i["img"].size[0] * i["img"].size[1], i["id"])); out = []
+    pad = 6; at = None; out = []
+    for key in (lambda i: max(i["img"].size), lambda i: i["img"].size[1], lambda i: i["img"].size[0], lambda i: i["img"].size[0] * i["img"].size[1], lambda i: sum(i["img"].size), lambda i: min(i["img"].size)):      # the first order of the pictures that fits
+        its = sorted(items[name], key=lambda i: (-key(i), -i["img"].size[0] * i["img"].size[1], i["id"])); at = place([(i["img"].width + 2 * pad, i["img"].height + 2 * pad) for i in its], W, H)
+        if at: break
+    assert at, "atlas %s full: %.0f %%" % (name, 100.0 * sum((i["img"].width + 2 * pad) * (i["img"].height + 2 * pad) for i in its) / W / H)
     al = Image.new("RGB", (W, H), (90, 90, 90)); ma = Image.new("RGB", (W, H), 0)
-    for it, (x, y) in zip(its, place([(i["img"].width + 2 * pad, i["img"].height + 2 * pad) for i in its], W, H)):
+    for it, (x, y) in zip(its, at):
         # the edge pixels run on into the gap, so mip maps do not mix neighbours
         a = np.asarray(it["img"]); e = (a * (np.asarray(it["mask"], dtype=np.float32)[:, :, None] / 255.0)).astype(np.uint8)
         for page, px in ((al, a), (ma, e)): page.paste(Image.fromarray(np.pad(px, ((pad, pad), (pad, pad), (0, 0)), mode="edge")), (x, y))
@@ -609,13 +700,6 @@ def surfaces():
     sm = 0.955 + 0.03 * tone - 0.16 * np.clip(big + 0.10, 0, 1) - 0.08 * np.clip(fine, 0, 1); sm = sm * (1 - joint) + 0.25 * joint; sm -= 0.3 * spots(n, 14, 66, 10, 26)
     g = np.zeros((n, n, 4), np.uint8); g[:, :, 0] = (26 * (1 - joint)).astype(np.uint8); g[:, :, 3] = (np.clip(sm, 0, 1) * 255).astype(np.uint8); Image.fromarray(g).save(os.path.join(OUT, "T_HallFloor_Gloss.png"))      # a tenth metal: the wax mirrors from above too
 
-    # hall wall, 3.2 m wide and high: enamelled panels 1.07 x 1.6 m, foot darkened by shoes and mops, faint runs under the ceiling (v = 0 at the floor)
-    v = 1 - yy / n; u = xx / n; pu = (u * 3) % 1; pv = (v * 2) % 1; jx = np.minimum(pu, 1 - pu) * n / 3 < 1.8; jy = np.minimum(pv, 1 - pv) * n / 2 < 1.8; j = (jx | jy).astype(float); pt = rng(71).uniform(-1, 1, (2, 3))[(v * 2).astype(int).clip(0, 1), (u * 3).astype(int).clip(0, 2)]
-    w = noise(n, 3, 72); fw = noise(n, 32, 73, 4); a = 0.92 + 0.02 * pt + 0.03 * w + 0.012 * fw
-    foot = np.clip(1 - v / 0.10, 0, 1) ** 1.3 * (0.75 + 0.6 * noise(n, 10, 74)); a -= 0.26 * np.clip(foot, 0, 1); a -= 0.05 * np.clip(1 - np.abs(v - 0.34) / 0.05, 0, 1) * np.clip(noise(n, 14, 75) + 0.2, 0, 1)
-    col = np.repeat(noise(n, 48, 76, 3)[:1, :], n, 0); a -= 0.06 * np.clip(col - 0.1, 0, 1) * np.clip((v - 0.55) / 0.45, 0, 1); a = a * (1 - j) + 0.62 * j
-    rgb = np.dstack([a, a * 0.99, a * 0.955 - 0.03 * np.clip(foot, 0, 1)]); grey(rgb).save(os.path.join(OUT, "T_HallWall_Color.png")); normal_map(-j * 1.0 + 0.03 * fw, 0.6).save(os.path.join(OUT, "T_HallWall_Normal.png"))
-
     # platform, 5 m: poured fields 2.5 m, gum spots, tyre and shoe marks, damp patches
     big = noise(n, 5, 81, 5); fine = noise(n, 128, 82, 2); r = rng(83); speck = r.rand(n, n); fj = np.minimum((xx % 512), 512 - (xx % 512)) < 1.5; a = 0.86 + 0.13 * big + 0.05 * fine + 0.07 * (speck > 0.97) - 0.09 * (speck < 0.03)
     a -= 0.30 * spots(n, 60, 84, 2.5, 5.5); a -= 0.16 * np.clip(noise(n, 9, 85) - 0.22, 0, 1) * 2; a = np.where(fj, 0.48, a); grey(np.dstack([a, a * 0.99, a * 0.97])).save(os.path.join(OUT, "T_Platform_Color.png"))
@@ -649,7 +733,8 @@ def main():
     d = [pack("station", (2048, 2048), ("StationArt", "StationArt_Emission")), pack("car", (2048, 1024), ("CarArt", None))]
     with open(os.path.join(OUT, "art.json"), "w", encoding="utf-8") as f:
         json.dump(d, f, ensure_ascii=False, indent=0)
-    if args.only != "atlas": surfaces()
+    if args.only != "atlas":
+        surfaces(); import station_surfaces; station_surfaces.main()
     if args.sheet:
         a = Image.open(os.path.join(OUT, "StationArt.png")); b = Image.open(os.path.join(OUT, "CarArt.png")); s = Image.new("RGB", (4096, 2048)); s.paste(a, (0, 0)); s.paste(b, (2048, 0)); s.save(args.sheet, quality=85)
 

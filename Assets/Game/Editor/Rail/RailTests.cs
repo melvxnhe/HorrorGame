@@ -515,6 +515,7 @@ namespace Game.EditorTools
                 float e = kv.Value.GetColor("_EmissionColor").maxColorComponent; if (e < 0.001f) continue;
                 lit++; if (!kv.Value.IsKeywordEnabled("_EMISSION")) dark.Add(kv.Value.name);
                 Material night; if (!by.TryGetValue(kv.Key.Replace(".mat", "_Night.mat"), out night)) continue;
+                if (night.GetTexture("_EmissionMap") != kv.Value.GetTexture("_EmissionMap")) continue;      // the town's facades: fewer windows burn at night, in a picture of its own
                 pairs++; float q = night.GetColor("_EmissionColor").maxColorComponent / e;
                 if (Mathf.Abs(q - StationBuilder.Cfg.NightLight) > 0.01f) wrong.Add(night.name + " x" + q.ToString("0.00"));
             }
@@ -563,8 +564,10 @@ namespace Game.EditorTools
             var lamps = All<Light>(scene).Where(l => l.transform.parent != null && l.transform.parent.name == StationNames.Lights).ToList();
             if (!night) { foreach (var l in lamps) evening[l.name] = l.intensity; Check(at + ": station lamps", lamps.Count > 20, lamps.Count); return; }
             var bad = lamps.Where(l => { float e; return !evening.TryGetValue(l.name, out e) || Mathf.Abs(l.intensity - e * StationBuilder.Cfg.NightLight) > 0.005f; }).ToList();
-            Check(at + ": every lamp x " + StationBuilder.Cfg.NightLight.ToString("0.00") + " of the evening", lamps.Count == evening.Count && lamps.Count > 20 && bad.Count == 0,
+            var names = new HashSet<string>(lamps.Select(l => l.name)); var off = evening.Keys.Where(n => !names.Contains(n)).ToList(); var odd = off.Where(n => !n.StartsWith("Canopy_") && !n.StartsWith("BikePark_")).ToList();      // FR-361: at night only groups of tubes are off
+            Check(at + ": every lamp x " + StationBuilder.Cfg.NightLight.ToString("0.00") + " of the evening", lamps.Count > 20 && bad.Count == 0,
                   lamps.Count + " lamps, wrong: " + string.Join(", ", bad.Take(5).Select(l => l.name + " " + l.intensity)));
+            Check(at + ": only tubes of the canopies and the bike park are off", off.Count > 0 && off.Count < evening.Count / 3 && odd.Count == 0, off.Count + " of " + evening.Count + " off, others: " + string.Join(", ", odd.Take(5)));
         }
 
         /// <summary>The centre rail stops a player who walks across it (06-11); the roof lies on the walls all the way down (06-12).</summary>

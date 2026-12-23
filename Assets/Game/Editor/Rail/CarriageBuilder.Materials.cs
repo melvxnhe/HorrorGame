@@ -26,6 +26,7 @@ namespace Game.EditorTools
 
         // tuning (look): emission strengths
         public static readonly Color LedEmissionBaked = new Color(0.80f, 0.84f, 0.82f);   // LED strips of the cruise car (look only, GI none): just white after the gain of 1.3, no wide halo (IN-7)
+        public static readonly Color DestEmission = new Color(0.75f, 0.75f, 0.75f);       // destination displays of the body
         public static readonly Color LcdEmission = new Color(0.60f, 0.62f, 0.62f);        // screens over the doors: x the picture
         public static readonly Color InteriorEmissionLit = new Color(0.86f, 0.90f, 0.86f);   // moving cars: x the EmitLit map
         public static readonly Color GlassTint = new Color(0.62f, 0.74f, 0.70f, 0.20f);  // premultiplied transparent, green-tinted
@@ -92,6 +93,7 @@ namespace Game.EditorTools
         {
             { "floor", new Vector3(0f, 0.66f, 0.30f) }, { "door_edge", new Vector3(0f, 0.35f, 0.35f) }, { "wall", new Vector3(0f, 0.50f, 0.55f) }, { "grille", new Vector3(0.10f, 0.40f, 0.50f) },
             { "seat_blue", new Vector3(0f, 0.06f, 0.40f) }, { "seat_priority", new Vector3(0f, 0.06f, 0.40f) }, { "leaf", new Vector3(0.15f, 0.62f, 0.40f) }, { "heater", new Vector3(0.10f, 0.35f, 0.15f) },
+            { "side", new Vector3(0.22f, 0.56f, 0f) }, { "cab_front", new Vector3(0.12f, 0.66f, 0f) }, { "partition", new Vector3(0f, 0.55f, 0.50f) }, { "tube", new Vector3(0f, 0.40f, 1f) }, { "dest_led", new Vector3(0f, 0.70f, 0f) },
             { "newspaper", new Vector3(0f, 0.05f, 0.40f) }, { "st_hand", new Vector3(0f, 0.45f, 0.5f) }, { "st_priority", new Vector3(0f, 0.45f, 0.5f) }, { "st_sos", new Vector3(0f, 0.45f, 0.5f) }, { "st_car", new Vector3(0f, 0.45f, 0.5f) },
         };
         static readonly Vector3 PaperSurface = new Vector3(0f, 0.25f, 0.55f);
@@ -159,7 +161,7 @@ namespace Game.EditorTools
             IwEditorUtil.EnsureFolder(MatDir);
             var tex = BuildAtlas(log);
             s_texturesDone = true;
-            s_mats["Car_Body"] = MakeMat("Car_Body", m => { Opaque(m); Atlas(m, tex); });
+            s_mats["Car_Body"] = MakeMat("Car_Body", m => { Opaque(m); Atlas(m, tex); Emission(m, tex[2], DestEmission); });
             s_mats["Car_Interior_Baked"] = MakeMat("Car_Interior_Baked", m => { Opaque(m); Atlas(m, tex); Emission(m, tex[2], LedEmissionBaked); });
             s_mats["Car_Interior_Night"] = MakeMat("Car_Interior_Night", m => { Opaque(m); Atlas(m, tex); Emission(m, tex[2], LedEmissionBaked * StationBuilder.Cfg.NightLight); });
             s_mats["Car_Interior_Lit"] = MakeMat("Car_Interior_Lit", m => { Opaque(m); Atlas(m, tex); Emission(m, tex[3], InteriorEmissionLit); });
@@ -262,7 +264,7 @@ namespace Game.EditorTools
             {
                 var r = ArtRect(name); int x0 = Mathf.RoundToInt(r.xMin * W), y0 = Mathf.RoundToInt(r.yMin * H), w = Mathf.RoundToInt(r.width * W), h = Mathf.RoundToInt(r.height * H);
                 Vector3 sf; if (!Surfaces.TryGetValue(name, out sf)) sf = PaperSurface;
-                bool cells = name == "cells", wood = name == "wood", floor = name == "floor"; const int pad = 4;      // the frame round a picture is made of the same stuff (mip maps)
+                bool cells = name == "cells", wood = name == "wood", floor = name == "floor", light = name == "tube" || name == "dest_led"; const int pad = 4;      // the frame round a picture is made of the same stuff (mip maps)
                 for (int y = -pad; y < h + pad; y++) for (int x = -pad; x < w + pad; x++)
                 {
                     int px = x0 + x, py = y0 + y; if (px < 0 || py < 0 || px >= W || py >= H) continue; int idx = py * W + px;
@@ -275,6 +277,7 @@ namespace Game.EditorTools
                     }
                     else if (wood) { a = WoodColour(Mathf.Max(0, x), Mathf.Max(0, y)); sm = 0.40f; k = WoodLit; }
                     else if (floor) sm *= Mathf.Lerp(0.72f, 1.06f, Mathf.Clamp01(a.grayscale * 1.7f));               // trodden dirt is dull
+                    if (light) e = a;                                                                              // its colour is its light
                     a.a = 1f; alb[idx] = a; met[idx] = new Color(mt, 0f, 0f, sm); led[idx] = e; lit[idx] = new Color(a.r * k, a.g * k, a.b * k, 1f);
                 }
             }
