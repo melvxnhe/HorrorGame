@@ -74,7 +74,7 @@ def grade(a, tod, gain=1.0):
 
 
 # How much of the true light the strips show: (evening, night). The evening's sky light is right as it is; at night a camera sees less than the painted sky gives
-EXPOSURE = {"far": (0.85, 1.0), "mid": (1.6, 1.0), "near_l": (1.6, 1.0), "near_r": (1.6, 1.0)}         # evening, night
+EXPOSURE = {"far": (0.85, 1.6), "mid": (1.6, 2.2), "near_l": (1.6, 2.2), "near_r": (1.6, 2.2)}         # evening, night
 
 
 def tile_name(layer, k, tod, phase=0):
@@ -152,7 +152,7 @@ def build_ground(tod, seed=6406):
     return Image.fromarray((np.clip(srgb(lin) / EMISSION[tod], 0, 1) * 255 + 0.5).astype(np.uint8), "RGB")
 
 
-FLAT = {EVENING: (0.042, 0.028, 0.025), NIGHT: (0.0016, 0.0017, 0.0022)}         # linear light on level ground under the open sky (irradiance / pi)
+FLAT = {EVENING: (0.042, 0.028, 0.025), NIGHT: (0.0026, 0.0028, 0.0035)}         # linear light on level ground under the open sky (irradiance / pi)
 
 
 # ----------------------------------------------------------------------------------------------------- scenery.json

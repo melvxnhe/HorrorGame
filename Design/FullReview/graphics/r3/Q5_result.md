@@ -22,6 +22,16 @@ Loops of 768 and 614.4 m: the same pair of near and mid pictures meets again aft
 Files: `Tools/world/station/scenery.py` (layers, grading, ground, scenery.json), `scenery_world.py` (the models and the three lines), `scenery_view.py` (what a passenger sees, without Unity; `--check`),
 `Assets/Iwatsuki/Shaders/IwScenery.shader`.
 
+**Proof** (composites without Unity: the layers at their real distances and speeds, the pane, the look filter): `evening_left_before / _after`, `evening_right_before / _after` (four places of the ride each),
+`evening_seat_before / _after` (behind the window frame of the old capture; the lilac patches at the straps are rests of the old capture's sky), `night_*`. `scenery_view.py --check`: joints, cut tops, brightness; the old
+pictures fail six lines, the new ones pass all.
+
+**Cost.** Texture memory as before: 21 pictures of 1.6 Mpx and one of 1.0 per time of day (before 16 + 1 of 2.1 Mpx). Draws: 5 quads more in the loops, at most 2 or 3 per layer in view. Blending instead of cut-out: three
+layers of overdraw in the window area only. No light, no bake: nothing here is lightmapped.
+
+**Making them again** takes about 5 minutes on a free machine, an hour on a loaded one: `scenery.py --missing` renders only what is not there, `scenery.py --json` writes only the json and the ground.
+The evening strips were rendered at 50 to 100 % of their size and enlarged, the night strips at 50 % (`--render`, machine load); after the merge `scenery.py --render 1` gives sharper roofs, if somebody has the hour.
+
 ## 2. Printed timetables (R4R-3)
 
 **Cause.** `station_art.py boards()` drew random minutes. **Change.** One sheet per station from `iwatsuki_trains.json`, with the rounding of the boards (`RailTimetable.At`, `Hhmm`): `timetable` (Iwatsuki: 147 trains to
@@ -41,6 +51,25 @@ droppings. `StationFront` takes the size from `signs.json`, frame, struts and li
 
 The blue field is not empty in the game (`FareMachine.Idle` writes into it); it is empty in the editor's pictures. What was right: three equal machines. New in the atlas: `tm_broken` (page off, a sheet of paper taped over it),
 `tm_sleep` (closed), `tm_money_off` (panel without lights, one red lamp). Placing: ask 5.
+
+## What the integrator runs
+
+1. Asks 1 to 6 first (Q6), then the rail scenes: `Game.EditorTools.RailScenes.BuildAllBatch` (`RebuildTilesBatch` alone does not change the far strip). The scenery needs no new bake; the smaller name boards do (their light falls on the steps).
+2. `Tools/rebuild_all.sh:76`: `scenery.py` becomes `scenery.py --missing` (44 Cycles renders otherwise).
+3. `Tools/verify_all.sh`: two more lines, both without the Editor (numpy, scipy, Pillow): `step printed_timetables "$PY" Tools/world/station/station_art.py --check` and `step train_scenery "$PY" Tools/world/station/scenery_view.py --check`.
+4. `HANDOVER.md` (view from the train): add "the strips are Blender renders of the town's models; `scenery_view.py --out x.jpg --side l --ride 0,100` shows them without Unity".
+
+## What the integrator looks at
+
+- `RailCapture` Train_Interior evening `seat_eye`, `window_seat`, `n_seat`, `bench`: is the window pink (shader error)? Does the sky in the pane fit the sky on the platforms? Are roofs and wires smooth?
+- Night `n_window`, `seat_eye`: the carriage must still stand mirrored in the pane; if the lamps outside compete with it, lower `SceneryEmissionNight` (white now) in `CarriageBuilder.Cruise.cs`.
+- The moving picture: `RailScenes` ride at top speed, 20 seconds, both sides: jumps at the tile joints (none in the numbers), poles against the catenary masts of `Masts()`.
+- `east_stairs`, `north_stairs`, `north_plaza`: name boards; `ticket_machines`: three different machines.
+
+## Not done, not sure
+
+- No Unity run: the scenes of this tree are those of round 2 and the C# side belongs to Q6. The shader has not been compiled by Unity.
+- The right side (away from the sunset) is dark: walls of 30 to 50 of 255 under a violet sky. True to the platforms' sky, but quieter than the left side. If it is too dark: raise `SceneryEmissionEvening` (0.85) towards 1.
 
 ## Asks (Q6, C#)
 
