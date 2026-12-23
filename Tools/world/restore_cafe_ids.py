@@ -39,6 +39,14 @@ def ref(body, key):
     return int(m.group(1)) if m else 0
 
 
+def lightmapped(body):
+    """A prefab instance takes part in the bake and gets lightmaps: static with ContributeGI (bit 1) and not set to be lit by the light probes
+    (m_ReceiveGI 2; Lightmaps is the default of a renderer and is not written). The chairs (static, probes) and the painted name on the
+    closed roller curtain (not static, probes) have no bake output of their own."""
+    set_to = dict(re.findall(r"propertyPath: (m_ReceiveGI|m_StaticEditorFlags)\n\s+value: (\S+)", body))
+    return int(set_to.get("m_StaticEditorFlags", 0)) & 1 == 1 and set_to.get("m_ReceiveGI") != "2"
+
+
 class Scene:
     def __init__(self, text):
         self.text = text
@@ -54,7 +62,7 @@ class Scene:
                 g = ref(body, "m_GameObject")
                 self.go_of[i], self.tf_of[g], self.father[i] = g, i, ref(body, "m_Father")
             elif cls == PREFAB:
-                self.prefabs.append((i, ref(body, "m_TransformParent")))
+                self.prefabs.append((i, ref(body, "m_TransformParent"), lightmapped(body)))
             elif "m_GameObject:" in body:
                 self.comps.append((cls, i, ref(body, "m_GameObject"), body))
 
@@ -74,7 +82,7 @@ def linked(data, i):
 
 
 def bake_state(sc, data):
-    """(checked, lost paths): active baked lights and probes and the café's lightmapped shutters."""
+    """(checked, lost paths): active baked lights and probes and the café's lightmapped props (shutters of the night, wet strips)."""
     n, lost = 0, []
     for cls, i, g, body in sc.comps:
         baked = (cls == LIGHT and field(body, "m_Lightmapping") != REALTIME_LIGHT) or (cls == PROBE and field(body, "m_Mode") == BAKED_PROBE)
@@ -85,9 +93,9 @@ def bake_state(sc, data):
             n += 1
             if not linked(data, i):
                 lost.append(p)
-    for i, parent in sc.prefabs:
+    for i, parent, mapped in sc.prefabs:
         p, _ = sc.path(parent)
-        if p.startswith(CAFE + "/Props/shutter"):
+        if mapped and p.startswith(CAFE + "/Props/"):
             n += 1
             if not linked(data, i):
                 lost.append(p)
@@ -107,7 +115,7 @@ def cafe_ids(sc):
         p, _ = sc.path(sc.tf_of.get(g, 0))
         if keep(p) and cls in (LIGHT, PROBE, PROBE_GROUP):
             out[(cls, p)] = i
-    for i, parent in sc.prefabs:
+    for i, parent, _ in sc.prefabs:
         p, _ = sc.path(parent)
         if keep(p):
             out[(PREFAB, p)] = i

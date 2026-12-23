@@ -117,6 +117,13 @@ namespace Iwatsuki.EditorTools
             return bad / Mathf.Max(1f, t.Length / 3f);
         }
 
+        /// <summary>The mesh tells the shader how a point of this cloth moves (IwCloth.shader: TEXCOORD3.z = kind, 0 = fixed).</summary>
+        static bool Moves(MeshRenderer r)
+        {
+            var f = r.GetComponent<MeshFilter>(); if (f == null || f.sharedMesh == null) return false;
+            var d = new List<Vector4>(); f.sharedMesh.GetUVs(3, d); return d.Any(v => v.z > 0.5f);
+        }
+
         static void Scene(IwTimeSet ts)
         {
             EditorSceneManager.OpenScene(IwWorldConfig.ScenePath(ts), OpenSceneMode.Single); string at = ts.name + ": ";
@@ -129,9 +136,14 @@ namespace Iwatsuki.EditorTools
             Check(at + "all of it ends by distance", endless.Length == 0, endless.Length == 0 ? "crows, the box of the tube (off) and the scaffold sheets (they stand for a part of the house) excepted" : string.Join(", ", endless));
             Check(at + "materials and meshes there", all.All(r => r.sharedMaterials.All(m => m != null && m.shader.name != "Hidden/InternalErrorShader") && r.GetComponent<MeshFilter>().sharedMesh != null), all.Length);
             Check(at + "old tubes start lit", c.tubes.All(u => u.box != null && !u.box.enabled), c.tubes.Count + " tubes");
-            var moving = UnityEngine.Object.FindObjectsByType<MeshRenderer>(FindObjectsInactive.Include, FindObjectsSortMode.None).Where(r => r.sharedMaterials.Any(m => m != null && m.shader.name == "Iwatsuki/Cloth")).ToList();
+            var cloth = UnityEngine.Object.FindObjectsByType<MeshRenderer>(FindObjectsInactive.Include, FindObjectsSortMode.None).Where(r => r.sharedMaterials.Any(m => m != null && m.shader.name == "Iwatsuki/Cloth")).ToList();
+            var moving = cloth.Where(Moves).ToList(); var lying = cloth.Except(moving).ToList();
             var stuck = moving.Where(r => (GameObjectUtility.GetStaticEditorFlags(r.gameObject) & StaticEditorFlags.BatchingStatic) != 0 || r.lightmapIndex >= 0 && r.lightmapIndex < 65000 && !r.name.StartsWith("ScaffoldNet_", StringComparison.Ordinal)).Select(r => r.name).ToArray();
-            Check(at + "moving cloth is not in the static batch and lit by probes (scaffold sheets: a lightmap of their own)", moving.Count > 0 && stuck.Length == 0, moving.Count + " renderers" + (stuck.Length > 0 ? "; not: " + string.Join(", ", stuck.Take(8).ToArray()) : ""));
+            Check(at + "moving cloth is not in the static batch and lit by probes (scaffold sheets: a lightmap of their own)", moving.Count > 50 && stuck.Length == 0, moving.Count + " renderers" + (stuck.Length > 0 ? "; not: " + string.Join(", ", stuck.Take(8).ToArray()) : ""));
+            // what hangs in the wind has its movement in the mesh; cloth that lies on something (floor cloth over a bucket, a lost glove on a post) wears the same shader and stands still (FR-600)
+            var hangs = J.A(J.O(IwJson.Parse(File.ReadAllText(IwWorldBuilder.SmallLifePath))), "kit_cloth").Select(o => J.S(J.O(o), "kit")).Concat(new[] { "Cafe_Nobori", "Cafe_KoriFlag" }).ToArray();
+            var limp = lying.Where(r => r.transform.IsChildOf(c.transform) || hangs.Any(h => r.name.StartsWith(h, StringComparison.Ordinal))).Select(r => r.name).ToArray();
+            Check(at + "banners, laundry, tarpaulins and curtains have their movement", limp.Length == 0, limp.Length == 0 ? "lying still: " + string.Join(", ", lying.Select(r => r.name).Distinct().ToArray()) : "stand still: " + string.Join(", ", limp.Take(8).ToArray()));
             var turned = c.GetComponentsInChildren<MeshRenderer>(true).Where(r => r.sharedMaterial != null && r.sharedMaterial.shader.name == "Iwatsuki/Cloth" && FacesAgainstNormal(r.GetComponent<MeshFilter>().sharedMesh) > 0.02f).Select(r => r.name).ToArray();
             Check(at + "cloth: faces look where their normals look (else the light of the lamps falls on the back)", turned.Length == 0, turned.Length == 0 ? "all" : string.Join(", ", turned));
             var still = UnityEngine.Object.FindObjectsByType<MeshRenderer>(FindObjectsInactive.Include, FindObjectsSortMode.None).Where(r => r.sharedMaterials.Any(m => m != null && m.shader.name == "Iwatsuki/Hidden")).ToList();
