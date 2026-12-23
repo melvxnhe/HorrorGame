@@ -892,7 +892,7 @@ def shutter(mb, F, a0, a1, h, paint=None):
     fbox(mb, F, a1, a1 + 0.09, 0, h, 0, 0.2, "IW_Bldg_SteelGrey", extra_skip=[Z, (0, 0, -1)])
 
 
-SHUT_CELLS = ["suika", "kyujudo", "hinatado", "chihagi", "obaido", "hibari", "hiiragi", "arai",
+SHUT_CELLS = ["suika", "kyujudo", "hinatado", "chihagi", "obaido", "hibari", "tsukishiro", "arai",
               "kaneko", "grey", "grey_rust", "cream", "green", "blue_dent", "blind", "curtain"]     # textures/shop_textures.py
 # ST-9: building -> theme, variant, pane material, painted shutter, the plain shutters beside it, curtain over the door
 SHOP_ROOMS = {
@@ -903,7 +903,7 @@ SHOP_ROOMS = {
     "b_pref2_yellowsign": ("sweets", "", "Sweet", "obaido", ("cream",), "noren_kobai"),
     "b_west_pharmacy3": ("pharmacy", "", "Cool", "hibari", ("green",), None),
     "b_mound_apartment80s": ("cafe", "", "Cafe", "curtain", ("curtain",), None),
-    "b_r122n_06": ("estate", "", "Cool", "hiiragi", ("blue_dent",), None),
+    "b_r122n_06": ("estate", "", "Cool", "tsukishiro", ("blue_dent",), None),
     "b_r122s_02": ("tatami", "", "Cool", "arai", ("grey_rust",), None),
     "b_p2nw_02": ("noodle", "", "Sweet", "kaneko", ("grey_rust",), "noren_soba"),
     "b_p2_clinic": ("clinic", "", "Cool", "blind", ("blind",), None),

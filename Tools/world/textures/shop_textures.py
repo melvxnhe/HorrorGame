@@ -755,7 +755,7 @@ def tex_shop_goods():
 
 # =============================================================================================== closed fronts (night)
 SHUT_CELLS = ["suika", "kyujudo", "hinatado", "chihagi",
-              "obaido", "hibari", "hiiragi", "arai",
+              "obaido", "hibari", "tsukishiro", "arai",
               "kaneko", "grey", "grey_rust", "cream",
               "green", "blue_dent", "blind", "curtain"]
 
@@ -827,7 +827,7 @@ def tex_shop_shutters():
          "chihagi": lambda: _painted(w, h, (112, 104, 96), (222, 212, 190), "千 萩", ["人形工房", "見学は店主まで"], 204, frame=False, rust=0.5),
          "obaido": lambda: _painted(w, h, (212, 200, 170), (150, 90, 24), "黄梅堂", ["和菓子・お赤飯", "午前九時〜午後六時", "定休日 月曜日"], 205, pic=_pic_flower, rust=0.25),
          "hibari": lambda: _painted(w, h, (168, 196, 180), (24, 96, 70), "ひばり堂 薬局", ["処方せん受付", "午前九時〜午後七時", "日曜・祝日 休"], 206, rust=0.2),
-         "hiiragi": lambda: _painted(w, h, (186, 194, 202), (28, 62, 120), "ひいらぎ 不動産", ["賃貸・売買・管理", "定休日 水曜日"], 207, rust=0.15),
+         "tsukishiro": lambda: _painted(w, h, (186, 194, 202), (28, 62, 120), "つきしろ 不動産", ["賃貸・売買・管理", "定休日 水曜日"], 207, rust=0.15),
          "arai": lambda: _painted(w, h, (146, 146, 138), (36, 66, 42), "荒井畳店", ["畳・襖・障子", "日曜 休"], 208, rust=0.55),
          "kaneko": lambda: _painted(w, h, (122, 60, 48), (232, 214, 170), "かねこ", ["麺 処", "昼 十一時〜 夜 五時〜", "定休日 木曜日"], 209, rust=0.4),
          "grey": lambda: _slats(w, h, (176, 178, 176), 210, rust=0.1),
