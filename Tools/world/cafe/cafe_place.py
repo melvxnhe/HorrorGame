@@ -37,6 +37,7 @@ OPEN = ["evening", "night_open", "day"]
 # keeps 0.1 of the bounce instead of 0.55 (IwWorldConfig indirectIntensity): the lamps give this share, their bounce is multiplied back.
 LATE = 0.65                 # also the emission of the lit materials (cafe_materials.py, <Name>_Late)
 LATE_BOUNCE = 5.5
+LATE_WHITE = {"mixed_2": 0.43, "mixed_3": 0.39, "corridor": 0.28}   # P7: small white rooms give the bounce back several times: at 0.65 the kitchen stood at 120 of 255 and burnt out (evening 74), staff room 80 (45), corridor 97 (53)
 LATE_BOUNCE_OUT = 2.0       # lamps outside: the street has the weak bounce of the night, at 5.5 the pavement lit the whole upper wall
 
 
@@ -394,7 +395,7 @@ def lights():
                  "note": "corridor x 3.60-4.70, y 10.66-13.80 (size is local x, height, local y; rotate by the café facing)"})
     for d in L:
         if "night_open" in d["scenes"]:
-            d["night_open"] = {"intensity": round(d["intensity"] * LATE, 3)}
+            d["night_open"] = {"intensity": round(d["intensity"] * LATE_WHITE.get(d["id"], LATE), 3)}
             if d["mode"] != "Realtime":
                 outside = d["local"][1] < 0.0 or d["local"][1] > 14.0
                 d["night_open"]["bounceIntensity"] = LATE_BOUNCE_OUT if outside else LATE_BOUNCE
@@ -515,6 +516,7 @@ def content():
         "props": props(),
         "lights": lights(),
         "lampImages": lamp_images(),
+        "lampLate": LATE,                                                         # the lamps look weaker in the open café of the night scene, as their materials do
         "lampFrame": [round(v, 4) for v in (*C.to_world(0.0, 0.0), *C.SW)],      # the axes of the plan: origin (world x, z), direction of x
         "reflectionProbes": reflection_probes(),
         "lightProbes": light_probes(),

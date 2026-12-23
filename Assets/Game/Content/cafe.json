@@ -4950,7 +4950,7 @@
    "switch": 0,
    "shadows": "None",
    "night_open": {
-    "intensity": 0.26,
+    "intensity": 0.112,
     "bounceIntensity": 5.5
    }
   },
@@ -5300,7 +5300,7 @@
     "bounceIntensity": 0.0
    },
    "night_open": {
-    "intensity": 0.812,
+    "intensity": 0.537,
     "bounceIntensity": 5.5
    }
   },
@@ -5337,7 +5337,7 @@
     "bounceIntensity": 0.0
    },
    "night_open": {
-    "intensity": 0.715,
+    "intensity": 0.429,
     "bounceIntensity": 5.5
    }
   },
@@ -6517,6 +6517,7 @@
    ]
   }
  ],
+ "lampLate": 0.65,
  "lampFrame": [
   243.64,
   -22.0707,
@@ -7872,10 +7873,10 @@
    "uv": 0.095794
   },
   "Ext_Outside": {
-   "side": 152,
+   "side": 156,
    "charts": 725,
    "area": 218.3038,
-   "uv": 0.166109
+   "uv": 0.20163
   },
   "Small_Yard": {
    "side": 100,
