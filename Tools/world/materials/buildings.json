@@ -1,42 +1,4 @@
 {
- "IW_Bldg_ACBody": {
-  "albedo": null,
-  "color": [
-   0.85,
-   0.84,
-   0.8
-  ],
-  "cutout": false,
-  "emission": null,
-  "emissionTex": null,
-  "metallic": 0.0,
-  "night_only_emission": false,
-  "normal": null,
-  "smoothness": 0.3,
-  "tiling": [
-   1,
-   1
-  ]
- },
- "IW_Bldg_AluFrame": {
-  "albedo": null,
-  "color": [
-   0.74,
-   0.75,
-   0.74
-  ],
-  "cutout": false,
-  "emission": null,
-  "emissionTex": null,
-  "metallic": 0.6,
-  "night_only_emission": false,
-  "normal": null,
-  "smoothness": 0.45,
-  "tiling": [
-   1,
-   1
-  ]
- },
  "IW_Bldg_Amado": {
   "albedo": "Assets/Iwatsuki/Art/Textures/Bldg_Amado/Bldg_Amado_Color.png",
   "color": [
@@ -77,43 +39,23 @@
   ]
  },
  "IW_Bldg_Base": {
-  "albedo": "Assets/Iwatsuki/Art/Textures/Bldg_Concrete/Bldg_Concrete_Color.png",
+  "albedo": "Assets/Iwatsuki/Art/Textures/Bldg_Mortar/Bldg_Mortar_Color.png",
   "color": [
    0.62,
    0.62,
-   0.61
+   0.6
   ],
   "cutout": false,
   "emission": null,
   "emissionTex": null,
   "metallic": 0.0,
   "night_only_emission": false,
-  "normal": null,
-  "note": "foundation band",
+  "normal": "Assets/Iwatsuki/Art/Textures/Bldg_Mortar/Bldg_Mortar_Normal.png",
+  "note": "foundation band; P3: smooth cement mortar (the rough concrete picture was a speckled dark band at the feet of the houses)",
   "smoothness": 0.05,
   "tiling": [
    0.25,
    0.25
-  ]
- },
- "IW_Bldg_BlockMortar": {
-  "albedo": null,
-  "color": [
-   0.34,
-   0.34,
-   0.32
-  ],
-  "cutout": false,
-  "emission": null,
-  "emissionTex": null,
-  "metallic": 0.0,
-  "night_only_emission": false,
-  "normal": null,
-  "note": "recessed mortar joints (block walls, pad cut joints)",
-  "smoothness": 0.05,
-  "tiling": [
-   1,
-   1
   ]
  },
  "IW_Bldg_BlockPierced": {
@@ -196,26 +138,6 @@
    0.5
   ]
  },
- "IW_Bldg_Bronze": {
-  "albedo": null,
-  "color": [
-   0.3,
-   0.24,
-   0.17
-  ],
-  "cutout": false,
-  "emission": null,
-  "emissionTex": null,
-  "metallic": 0.8,
-  "night_only_emission": false,
-  "normal": null,
-  "note": "bell (W§3.7)",
-  "smoothness": 0.45,
-  "tiling": [
-   1,
-   1
-  ]
- },
  "IW_Bldg_CivicGlass": {
   "albedo": "Assets/Iwatsuki/Art/Textures/Bldg_CurtainWall/Bldg_CurtainWall_Color.png",
   "color": [
@@ -257,102 +179,6 @@
   "tiling": [
    0.333333,
    0.333333
-  ]
- },
- "IW_Bldg_ClothBlue": {
-  "albedo": null,
-  "color": [
-   0.62,
-   0.72,
-   0.84
-  ],
-  "cutout": false,
-  "emission": null,
-  "emissionTex": null,
-  "metallic": 0.0,
-  "night_only_emission": false,
-  "normal": null,
-  "smoothness": 0.05,
-  "tiling": [
-   1,
-   1
-  ]
- },
- "IW_Bldg_ClothGrey": {
-  "albedo": null,
-  "color": [
-   0.66,
-   0.67,
-   0.68
-  ],
-  "cutout": false,
-  "emission": null,
-  "emissionTex": null,
-  "metallic": 0.0,
-  "night_only_emission": false,
-  "normal": null,
-  "smoothness": 0.05,
-  "tiling": [
-   1,
-   1
-  ]
- },
- "IW_Bldg_ClothPink": {
-  "albedo": null,
-  "color": [
-   0.86,
-   0.7,
-   0.72
-  ],
-  "cutout": false,
-  "emission": null,
-  "emissionTex": null,
-  "metallic": 0.0,
-  "night_only_emission": false,
-  "normal": null,
-  "smoothness": 0.05,
-  "tiling": [
-   1,
-   1
-  ]
- },
- "IW_Bldg_ClothWhite": {
-  "albedo": null,
-  "color": [
-   0.82,
-   0.82,
-   0.8
-  ],
-  "cutout": false,
-  "emission": null,
-  "emissionTex": null,
-  "metallic": 0.0,
-  "night_only_emission": false,
-  "normal": null,
-  "note": "laundry: towels, shirts (light colours)",
-  "smoothness": 0.05,
-  "tiling": [
-   1,
-   1
-  ]
- },
- "IW_Bldg_ClothYellow": {
-  "albedo": null,
-  "color": [
-   0.92,
-   0.86,
-   0.6
-  ],
-  "cutout": false,
-  "emission": null,
-  "emissionTex": null,
-  "metallic": 0.0,
-  "night_only_emission": false,
-  "normal": null,
-  "smoothness": 0.05,
-  "tiling": [
-   1,
-   1
   ]
  },
  "IW_Bldg_Concrete": {
@@ -434,46 +260,6 @@
   ],
   "transparent": 1.0
  },
- "IW_Bldg_Crate": {
-  "albedo": null,
-  "color": [
-   0.8,
-   0.62,
-   0.3
-  ],
-  "cutout": false,
-  "emission": null,
-  "emissionTex": null,
-  "metallic": 0.0,
-  "night_only_emission": false,
-  "normal": null,
-  "note": "plastic crates (yellow-orange)",
-  "smoothness": 0.2,
-  "tiling": [
-   1,
-   1
-  ]
- },
- "IW_Bldg_DishWhite": {
-  "albedo": null,
-  "color": [
-   0.8,
-   0.8,
-   0.78
-  ],
-  "cutout": false,
-  "emission": null,
-  "emissionTex": null,
-  "metallic": 0.0,
-  "night_only_emission": false,
-  "normal": null,
-  "note": "BS satellite dish",
-  "smoothness": 0.4,
-  "tiling": [
-   1,
-   1
-  ]
- },
  "IW_Bldg_Door": {
   "albedo": "Assets/Iwatsuki/Art/Textures/Bldg_Door/Bldg_Door_Color.png",
   "color": [
@@ -487,27 +273,100 @@
   "metallic": 0.0,
   "night_only_emission": false,
   "normal": null,
+  "note": "4 x 2 door leaves (textures/door_textures.py)",
   "smoothness": 0.3,
   "tiling": [
    1,
    1
   ]
  },
- "IW_Bldg_DrumBlue": {
-  "albedo": null,
+ "IW_Bldg_DoorLit": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Bldg_Door/Bldg_Door_Color.png",
   "color": [
-   0.36,
-   0.48,
-   0.62
+   1,
+   1,
+   1
+  ],
+  "cutout": false,
+  "emission": [
+   0.52,
+   0.49,
+   0.44
+  ],
+  "emissionTex": "Assets/Iwatsuki/Art/Textures/Bldg_Door/Bldg_Door_Emission.png",
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "note": "P3: the hall light is on behind the frosted glass, evening only",
+  "smoothness": 0.3,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Bldg_DoorLitAll": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Bldg_Door/Bldg_Door_Color.png",
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "cutout": false,
+  "emission": [
+   0.52,
+   0.49,
+   0.44
+  ],
+  "emissionTex": "Assets/Iwatsuki/Art/Textures/Bldg_Door/Bldg_Door_Emission.png",
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "note": "hall light on all night",
+  "smoothness": 0.3,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Bldg_DoorLitAll_Night": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Bldg_Door/Bldg_Door_Color.png",
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "cutout": false,
+  "emission": [
+   0.27,
+   0.25,
+   0.23
+  ],
+  "emissionTex": "Assets/Iwatsuki/Art/Textures/Bldg_Door/Bldg_Door_Emission.png",
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "note": "night gain is x2.0 instead of x1.3 (rule of FR-20); one lamp instead of two",
+  "smoothness": 0.3,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Bldg_DoorLit_Night": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Bldg_Door/Bldg_Door_Color.png",
+  "color": [
+   1,
+   1,
+   1
   ],
   "cutout": false,
   "emission": null,
   "emissionTex": null,
-  "metallic": 0.3,
+  "metallic": 0.0,
   "night_only_emission": false,
   "normal": null,
-  "note": "steel drum / clutter of the back-land workshops",
-  "smoothness": 0.35,
+  "note": "night state of IW_Bldg_DoorLit: the hall is dark",
+  "smoothness": 0.3,
   "tiling": [
    1,
    1
@@ -821,45 +680,6 @@
    0.086207
   ]
  },
- "IW_Bldg_Fascia": {
-  "albedo": null,
-  "color": [
-   0.86,
-   0.85,
-   0.82
-  ],
-  "cutout": false,
-  "emission": null,
-  "emissionTex": null,
-  "metallic": 0.0,
-  "night_only_emission": false,
-  "normal": null,
-  "note": "painted fascia / barge boards (hana-kakushi, hafu)",
-  "smoothness": 0.3,
-  "tiling": [
-   1,
-   1
-  ]
- },
- "IW_Bldg_FasciaBrown": {
-  "albedo": null,
-  "color": [
-   0.36,
-   0.29,
-   0.23
-  ],
-  "cutout": false,
-  "emission": null,
-  "emissionTex": null,
-  "metallic": 0.0,
-  "night_only_emission": false,
-  "normal": null,
-  "smoothness": 0.3,
-  "tiling": [
-   1,
-   1
-  ]
- },
  "IW_Bldg_Fence": {
   "albedo": "Assets/Iwatsuki/Art/Textures/Bldg_Fence/Bldg_Fence_Color.png",
   "color": [
@@ -917,26 +737,6 @@
    1
   ]
  },
- "IW_Bldg_LampFrost": {
-  "albedo": null,
-  "color": [
-   0.9,
-   0.89,
-   0.84
-  ],
-  "cutout": false,
-  "emission": null,
-  "emissionTex": null,
-  "metallic": 0.0,
-  "night_only_emission": false,
-  "normal": null,
-  "note": "gate lamp globe (unlit)",
-  "smoothness": 0.5,
-  "tiling": [
-   1,
-   1
-  ]
- },
  "IW_Bldg_Lattice": {
   "albedo": "Assets/Iwatsuki/Art/Textures/Bldg_Lattice/Bldg_Lattice_Color.png",
   "color": [
@@ -975,26 +775,6 @@
   "tiling": [
    0.5,
    0.5
-  ]
- },
- "IW_Bldg_Mailbox": {
-  "albedo": null,
-  "color": [
-   0.24,
-   0.22,
-   0.2
-  ],
-  "cutout": false,
-  "emission": null,
-  "emissionTex": null,
-  "metallic": 0.5,
-  "night_only_emission": false,
-  "normal": null,
-  "note": "post / pier mailbox, dark bronze",
-  "smoothness": 0.45,
-  "tiling": [
-   1,
-   1
   ]
  },
  "IW_Bldg_MortarBeige": {
@@ -1054,26 +834,6 @@
    1
   ]
  },
- "IW_Bldg_Nameplate": {
-  "albedo": null,
-  "color": [
-   0.8,
-   0.78,
-   0.72
-  ],
-  "cutout": false,
-  "emission": null,
-  "emissionTex": null,
-  "metallic": 0.0,
-  "night_only_emission": false,
-  "normal": null,
-  "note": "BLANK nameplate (no 表札 text, W§5a)",
-  "smoothness": 0.35,
-  "tiling": [
-   1,
-   1
-  ]
- },
  "IW_Bldg_OilStain": {
   "albedo": "Assets/Iwatsuki/Art/Textures/Bldg_OilStain/Bldg_OilStain_Color.png",
   "color": [
@@ -1095,21 +855,27 @@
   ],
   "transparent": 1.0
  },
- "IW_Bldg_Pallet": {
-  "albedo": null,
+ "IW_Bldg_Parts": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Bldg_Parts/Bldg_Parts_Color.png",
   "color": [
-   0.66,
-   0.56,
-   0.42
+   1.0,
+   1.0,
+   1.0
   ],
   "cutout": false,
   "emission": null,
   "emissionTex": null,
-  "metallic": 0.0,
+  "keywords": [
+   "_METALLICGLOSSMAP"
+  ],
+  "metallic": 1.0,
   "night_only_emission": false,
   "normal": null,
-  "note": "wooden pallets, ladders",
-  "smoothness": 0.05,
+  "note": "all plain painted parts (frames, pipes, pots, cloth): one paint per cell, written by write_parts() from the entries of this registry (FR-316)",
+  "props": {
+   "_MetallicGlossMap": "Assets/Iwatsuki/Art/Textures/Bldg_Parts/Bldg_Parts_Metal.png"
+  },
+  "smoothness": 1.0,
   "tiling": [
    1,
    1
@@ -1135,104 +901,6 @@
    1
   ]
  },
- "IW_Bldg_PipeBrown": {
-  "albedo": null,
-  "color": [
-   0.36,
-   0.29,
-   0.23
-  ],
-  "cutout": false,
-  "emission": null,
-  "emissionTex": null,
-  "metallic": 0.0,
-  "night_only_emission": false,
-  "normal": null,
-  "note": "gutters / downpipes, brown",
-  "smoothness": 0.3,
-  "tiling": [
-   1,
-   1
-  ]
- },
- "IW_Bldg_PipeGrey": {
-  "albedo": null,
-  "color": [
-   0.7,
-   0.69,
-   0.65
-  ],
-  "cutout": false,
-  "emission": null,
-  "emissionTex": null,
-  "metallic": 0.0,
-  "night_only_emission": false,
-  "normal": null,
-  "smoothness": 0.25,
-  "tiling": [
-   1,
-   1
-  ]
- },
- "IW_Bldg_PipeIvory": {
-  "albedo": null,
-  "color": [
-   0.86,
-   0.83,
-   0.74
-  ],
-  "cutout": false,
-  "emission": null,
-  "emissionTex": null,
-  "metallic": 0.0,
-  "night_only_emission": false,
-  "normal": null,
-  "note": "gutters / downpipes / AC pipe ducts, ivory",
-  "smoothness": 0.3,
-  "tiling": [
-   1,
-   1
-  ]
- },
- "IW_Bldg_PlantLeaf": {
-  "albedo": null,
-  "color": [
-   0.4,
-   0.55,
-   0.28
-  ],
-  "cutout": false,
-  "emission": null,
-  "emissionTex": null,
-  "metallic": 0.0,
-  "night_only_emission": false,
-  "normal": null,
-  "note": "potted plant foliage (low-poly blob)",
-  "smoothness": 0.15,
-  "tiling": [
-   1,
-   1
-  ]
- },
- "IW_Bldg_PlantLeafDark": {
-  "albedo": null,
-  "color": [
-   0.3,
-   0.44,
-   0.24
-  ],
-  "cutout": false,
-  "emission": null,
-  "emissionTex": null,
-  "metallic": 0.0,
-  "night_only_emission": false,
-  "normal": null,
-  "smoothness": 0.15,
-  "tiling": [
-   1,
-   1
-  ]
- },
  "IW_Bldg_PlasterWhite": {
   "albedo": "Assets/Iwatsuki/Art/Textures/Bldg_Mortar/Bldg_Mortar_Color.png",
   "color": [
@@ -1250,26 +918,6 @@
   "tiling": [
    0.25,
    0.25
-  ]
- },
- "IW_Bldg_Plywood": {
-  "albedo": null,
-  "color": [
-   0.66,
-   0.55,
-   0.4
-  ],
-  "cutout": false,
-  "emission": null,
-  "emissionTex": null,
-  "metallic": 0.0,
-  "night_only_emission": false,
-  "normal": null,
-  "note": "U2 r2: open-front workshop inside walls",
-  "smoothness": 0.15,
-  "tiling": [
-   1,
-   1
   ]
  },
  "IW_Bldg_Polycarbonate": {
@@ -1317,12 +965,12 @@
    1
   ]
  },
- "IW_Bldg_PotTerracotta": {
-  "albedo": null,
+ "IW_Bldg_PorchTile": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Bldg_PorchTile/Bldg_PorchTile_Color.png",
   "color": [
-   0.66,
-   0.43,
-   0.3
+   0.74,
+   0.54,
+   0.44
   ],
   "cutout": false,
   "emission": null,
@@ -1330,19 +978,19 @@
   "metallic": 0.0,
   "night_only_emission": false,
   "normal": null,
-  "note": "plant pot, terracotta",
-  "smoothness": 0.2,
+  "note": "P3: porch floor and steps, terracotta tile 300 mm",
+  "smoothness": 0.25,
   "tiling": [
-   1,
-   1
+   0.833333,
+   0.833333
   ]
  },
- "IW_Bldg_PotWhite": {
-  "albedo": null,
+ "IW_Bldg_PorchTileGrey": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Bldg_PorchTile/Bldg_PorchTile_Color.png",
   "color": [
-   0.8,
-   0.79,
-   0.76
+   0.76,
+   0.75,
+   0.72
   ],
   "cutout": false,
   "emission": null,
@@ -1350,11 +998,11 @@
   "metallic": 0.0,
   "night_only_emission": false,
   "normal": null,
-  "note": "plant pot / planter, white plastic",
-  "smoothness": 0.3,
+  "note": "the same tile, stone grey",
+  "smoothness": 0.25,
   "tiling": [
-   1,
-   1
+   0.833333,
+   0.833333
   ]
  },
  "IW_Bldg_Rail": {
@@ -1769,6 +1417,63 @@
    0.5
   ]
  },
+ "IW_Bldg_SidingBrickBrown": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Bldg_SidingBrick/Bldg_SidingBrick_Color.png",
+  "color": [
+   0.66,
+   0.5,
+   0.4
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": "Assets/Iwatsuki/Art/Textures/Bldg_SidingBrick/Bldg_SidingBrick_Normal.png",
+  "smoothness": 0.18,
+  "tiling": [
+   0.549451,
+   0.549451
+  ]
+ },
+ "IW_Bldg_SidingBrickCream": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Bldg_SidingBrick/Bldg_SidingBrick_Color.png",
+  "color": [
+   0.93,
+   0.84,
+   0.7
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": "Assets/Iwatsuki/Art/Textures/Bldg_SidingBrick/Bldg_SidingBrick_Normal.png",
+  "smoothness": 0.18,
+  "tiling": [
+   0.549451,
+   0.549451
+  ]
+ },
+ "IW_Bldg_SidingBrickGrey": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Bldg_SidingBrick/Bldg_SidingBrick_Color.png",
+  "color": [
+   0.72,
+   0.73,
+   0.73
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": "Assets/Iwatsuki/Art/Textures/Bldg_SidingBrick/Bldg_SidingBrick_Normal.png",
+  "smoothness": 0.18,
+  "tiling": [
+   0.549451,
+   0.549451
+  ]
+ },
  "IW_Bldg_SidingCream": {
   "albedo": "Assets/Iwatsuki/Art/Textures/Bldg_Siding/Bldg_Siding_Color.png",
   "color": [
@@ -1964,26 +1669,6 @@
    1
   ]
  },
- "IW_Bldg_Soffit": {
-  "albedo": null,
-  "color": [
-   0.78,
-   0.78,
-   0.76
-  ],
-  "cutout": false,
-  "emission": null,
-  "emissionTex": null,
-  "metallic": 0.0,
-  "night_only_emission": false,
-  "normal": null,
-  "note": "eave soffit board (noki-ten)",
-  "smoothness": 0.1,
-  "tiling": [
-   1,
-   1
-  ]
- },
  "IW_Bldg_Solar": {
   "albedo": "Assets/Iwatsuki/Art/Textures/Bldg_Solar/Bldg_Solar_Color.png",
   "color": [
@@ -2002,83 +1687,6 @@
   "tiling": [
    1.0,
    0.606061
-  ]
- },
- "IW_Bldg_SolarCollector": {
-  "albedo": null,
-  "color": [
-   0.3,
-   0.34,
-   0.4
-  ],
-  "cutout": false,
-  "emission": null,
-  "emissionTex": null,
-  "metallic": 0.2,
-  "night_only_emission": false,
-  "normal": null,
-  "note": "solar water heater collector glazing (太陽熱温水器)",
-  "smoothness": 0.75,
-  "tiling": [
-   1,
-   1
-  ]
- },
- "IW_Bldg_SteelBrown": {
-  "albedo": null,
-  "color": [
-   0.36,
-   0.29,
-   0.23
-  ],
-  "cutout": false,
-  "emission": null,
-  "emissionTex": null,
-  "metallic": 0.3,
-  "night_only_emission": false,
-  "normal": null,
-  "smoothness": 0.3,
-  "tiling": [
-   1,
-   1
-  ]
- },
- "IW_Bldg_SteelDark": {
-  "albedo": null,
-  "color": [
-   0.07,
-   0.07,
-   0.075
-  ],
-  "cutout": false,
-  "emission": null,
-  "emissionTex": null,
-  "metallic": 0.3,
-  "night_only_emission": false,
-  "normal": null,
-  "smoothness": 0.3,
-  "tiling": [
-   1,
-   1
-  ]
- },
- "IW_Bldg_SteelGrey": {
-  "albedo": null,
-  "color": [
-   0.58,
-   0.59,
-   0.59
-  ],
-  "cutout": false,
-  "emission": null,
-  "emissionTex": null,
-  "metallic": 0.3,
-  "night_only_emission": false,
-  "normal": null,
-  "smoothness": 0.3,
-  "tiling": [
-   1,
-   1
   ]
  },
  "IW_Bldg_Stone": {
@@ -2101,24 +1709,86 @@
   ]
  },
  "IW_Bldg_StoreGlass": {
-  "albedo": "Assets/Iwatsuki/Art/Textures/Bldg_StoreFront/Bldg_StoreFront_Color.png",
+  "albedo": null,
+  "color": [
+   0.05,
+   0.055,
+   0.055
+  ],
+  "cutout": false,
+  "emission": [
+   0.77,
+   0.76,
+   0.71
+  ],
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "note": "clear pane of the convenience store",
+  "shader": "Iwatsuki/Shop Pane",
+  "smoothness": 0.96,
+  "tiling": [
+   1,
+   1
+  ],
+  "transparent": 0.06
+ },
+ "IW_Bldg_StoreRoom": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Bldg_StoreGoods/Bldg_StoreGoods_Color.png",
   "color": [
    1,
    1,
    1
   ],
   "cutout": false,
-  "emission": [
-   1.0,
-   1.0,
-   0.97
-  ],
-  "emissionTex": "Assets/Iwatsuki/Art/Textures/Bldg_StoreFront/Bldg_StoreFront_Emission.png",
+  "emission": null,
+  "emissionTex": null,
   "metallic": 0.0,
   "night_only_emission": false,
   "normal": null,
-  "note": "convenience store, the brightest place at night (W§8)",
-  "smoothness": 0.85,
+  "note": "room of the convenience store, light in the vertex colours",
+  "props": {
+   "_LampLeft": [
+    0,
+    0,
+    0,
+    1
+   ],
+   "_Light": 2.0
+  },
+  "shader": "Iwatsuki/Shop Room",
+  "smoothness": 0.3,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Bldg_StoreRoom_Night": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Bldg_StoreGoods/Bldg_StoreGoods_Color.png",
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "note": "the same light at night (night gain x2.0 instead of x1.3, rule of FR-20)",
+  "props": {
+   "_LampLeft": [
+    0,
+    0,
+    0,
+    1
+   ],
+   "_Light": 1.3
+  },
+  "shader": "Iwatsuki/Shop Room",
+  "smoothness": 0.3,
   "tiling": [
    1,
    1

@@ -76,38 +76,6 @@
   },
   {
    "match": [
-    "IW_Bldg_StoreGlass"
-   ],
-   "set": {
-    "shader": "Iwatsuki/Window",
-    "props": {
-     "_MirrorFront": 0.07,
-     "_MirrorEdge": 0.8,
-     "_MirrorPower": 3,
-     "_Panes": [
-      1,
-      1,
-      1,
-      1
-     ],
-     "_Tilt": 0.3,
-     "_Shop": 1,
-     "_ShopPic": [
-      0.015,
-      0.225,
-      0.13,
-      0.66
-     ],
-     "_RoomGain": 0.42
-    },
-    "smoothness": 0.94,
-    "keywords": [
-     "IW_SHOP"
-    ]
-   }
-  },
-  {
-   "match": [
     "IW_Bldg_CivicGlass"
    ],
    "set": {

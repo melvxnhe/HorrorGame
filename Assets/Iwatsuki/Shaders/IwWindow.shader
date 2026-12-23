@@ -3,6 +3,7 @@
 //   IW_ROOM  a lit dwelling window: the upper two rows of the 4 x 4 window atlas (plain glass and curtains) show a room of its own size behind the pane:
 //            walls, floor, a round ceiling lamp, a door or a cupboard, side curtains and sometimes lace in front. Colour and brightness come from the
 //            mean of the atlas cell, so the atlas stays in charge of both. Blinds, paper screens and frosted panes keep the atlas picture.
+//            On most sills something stands or hangs 6 cm behind the glass (FR-313): 16 silhouettes in the alpha channel of the colour atlas (textures/win_things.py).
 //   IW_SHOP  a lit shop or convenience store front: shelves 3.4 m and 1.5 m behind the glass (the goods of the emission picture), ceiling with strip lamps, floor.
 //   IW_HALL  a glass wall with UVs in metres (CivicGlassLit): a deep hall with rows of ceiling lamps.
 // The light bake sees the flat emission picture (Meta pass), so window spill and night swaps stay as they were.
@@ -123,6 +124,7 @@ Shader "Iwatsuki/Window"
             float2 cell = floor(uv * 4), q = uv * 4 - cell; float2 S = float2(lt, lb) * 0.25;         // window size in metres
             if (cell.y > 1.5)
             {
+                float2 wc = (cell + 0.5) * 0.25 - uv; c = IN.rel + _WorldSpaceCameraPos + T * wc.x + B * wc.y;      // both sashes look into one room
                 half h1 = Wave(c, float3(0.61, 0.83, 0.47), cell.x * 2.1), h2 = Wave(c, float3(-0.37, 1.31, 0.71), cell.x + cell.y * 3.0), h3 = Wave(c, float3(0.53, -0.67, 0.29), cell.y);
                 half3 mean = tex2Dlod(_EmissionMap, float4((cell + 0.5) * 0.25, 0, log2(max(_EmissionMap_TexelSize.z, 4)) - 2)).rgb;
                 float sill = S.y > 1.55 ? 0.05 : 0.95;
@@ -139,6 +141,13 @@ Shader "Iwatsuki/Window"
                 room = lerp(room, half3(0.60, 0.56, 0.50) * (0.7 + 0.3 * k.y), lace * (1 - cover));
                 room = lerp(room, cur, cover * 0.94);
                 half far = saturate((max(length(ddx(q * S)), length(ddy(q * S))) - 0.07) * 12);
+                // the things on the sill: one of 12 (low window) or 4 (sash down to the floor); near the border between two choices they fade out, so nothing flickers
+                float2 g = q + d.xy / d.z * 0.06 / max(S, 0.05); g.x *= S.x / (sill < 0.5 ? 1.7 : 1.6);
+                half pk = frac(h1 * 2.9 + h3 * 2.3 + cell.x * 0.37) * (sill < 0.5 ? 4 : 12), pf = frac(pk); pk = floor(pk) + (sill < 0.5 ? 12 : 0);
+                float2 tc = float2(fmod(pk, 4), 3 - floor(pk * 0.25)); float2 gx = ddx(uv), gy = ddy(uv);
+                half thing = 1 - tex2Dgrad(_MainTex, (tc + clamp(g, 0.012, 0.988)) * 0.25, gx, gy).a;
+                thing *= step(0.8, S.y) * step(g.x, 0.99) * step(0.01, g.x) * saturate(min(pf, 1 - pf) * 20);
+                room *= 1 - 0.86 * thing;
                 half pane01 = saturate(max(flatEm.r, flatEm.g) * 30);                                    // the sash itself is black in the emission picture
                 o.Albedo *= lerp(1, 0.12, pane01 * (1 - far));
                 flatEm = lerp(room * mean * (1.75 * _RoomGain * pane01), flatEm, far);
