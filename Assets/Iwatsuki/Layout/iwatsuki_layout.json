@@ -68521,6 +68521,104 @@
     -2.911,
     96.649
    ]
+  },
+  {
+   "id": "lamp_g2_wall_garage",
+   "pos": [
+    2.175,
+    3.1,
+    6.66
+   ],
+   "kind": "wall_arm",
+   "facing": 191.2,
+   "color": "warm",
+   "mixed": false,
+   "range": 5.0,
+   "intensity": 2.0,
+   "pole": null,
+   "label": "I",
+   "arm": 0.9
+  },
+  {
+   "id": "lamp_g2_wall_shutter",
+   "pos": [
+    -32.653,
+    3.25,
+    52.295
+   ],
+   "kind": "wall_arm",
+   "facing": 273.5,
+   "color": "warm",
+   "mixed": false,
+   "range": 5.0,
+   "intensity": 2.0,
+   "pole": null,
+   "label": "I",
+   "arm": 0.9
+  },
+  {
+   "id": "lamp_g2_wall_junipers",
+   "pos": [
+    12.018,
+    2.02,
+    9.953
+   ],
+   "kind": "wall_box",
+   "facing": 191.2,
+   "color": "warm",
+   "mixed": false,
+   "range": 4.5,
+   "intensity": 1.6,
+   "pole": null,
+   "label": "I"
+  },
+  {
+   "id": "lamp_g2_wall_home_side",
+   "pos": [
+    34.806,
+    2.38,
+    86.206
+   ],
+   "kind": "wall_box",
+   "facing": 227.0,
+   "color": "warm",
+   "mixed": false,
+   "range": 4.5,
+   "intensity": 1.6,
+   "pole": null,
+   "label": "I"
+  },
+  {
+   "id": "lamp_g2_wall_flats_mlse",
+   "pos": [
+    48.882,
+    2.25,
+    79.097
+   ],
+   "kind": "wall_box",
+   "facing": 317.0,
+   "color": "cool",
+   "mixed": false,
+   "range": 4.5,
+   "intensity": 1.6,
+   "pole": null,
+   "label": "I"
+  },
+  {
+   "id": "lamp_g2_wall_flats_gable",
+   "pos": [
+    -27.6,
+    2.5,
+    34.54
+   ],
+   "kind": "wall_box",
+   "facing": 180.0,
+   "color": "cool",
+   "mixed": false,
+   "range": 5.0,
+   "intensity": 1.6,
+   "pole": null,
+   "label": "I"
   }
  ],
  "props": [
@@ -71261,19 +71359,6 @@
     0.7,
     0
    ]
-  },
-  {
-   "id": "pr_keicar_032",
-   "kit": "Prop_KeiCar",
-   "pos": [
-    -3.64,
-    0.0,
-    -23.19
-   ],
-   "facing": 191.23,
-   "variant": 8,
-   "label": "I",
-   "color": "pale_green"
   },
   {
    "id": "pr_bicycle_026",

@@ -1,4 +1,4 @@
-"""light_build.py - the fittings of the small lamps of graphics round 2 (package P1, DECISIONS FR-292).
+"""light_build.py - the fittings of the small lamps of graphics round 2 (package P1, DECISIONS FR-292) and round 3 (on house walls, FR-438).
 
     /home/user/bpyvenv/bin/python Tools/world/blender/light_build.py
 reads the lamps `lamp_g2_*` of the layout (Tools/world/layout/lights_r2.py), writes Assets/Iwatsuki/Art/World/Light_Fittings.fbx, the registry
@@ -149,6 +149,34 @@ def eave_bulb(m, lp):
     h = lp["hang"]
     m.cyl((x, y, z + 0.10), (x, y, z + h), 0.011, 6, IRON, cap1=False)
     m.cyl((x, y, z + h - 0.025), (x, y, z + h + 0.03), 0.045, 8, IRON, cap0=True)
+    shade(m, x, y, z)
+
+
+def wall_arm(m, lp):
+    """The same shade on a tube that comes out of the wall in a bow: over garage doors and shop shutters."""
+    x, z, y = lp["pos"][0], lp["pos"][1], lp["pos"][2]
+    L = Local(x, y, 0.0, lp["facing"])
+    m.tube([tuple(L(0, q, z + h)) for q, h in ((-lp["arm"], 0.16), (-lp["arm"] * 0.6, 0.27), (-0.24, 0.31), (-0.10, 0.29), (-0.02, 0.21), (0.0, 0.11))], 0.012, 7, IRON)
+    bx(m, L, (0, 0.01 - lp["arm"], z + 0.16), (0.09, 0.022, 0.12), IRON)
+    shade(m, x, y, z)
+
+
+def wall_box(m, lp):
+    """Bulkhead lamp: a flat housing on the wall with an opal cover, beside a back door or under the corridor of flats."""
+    x, z, y = lp["pos"][0], lp["pos"][1], lp["pos"][2]
+    L = Local(x, y, 0.0, lp["facing"])
+    lens = DISC if lp["color"] == "cool" else BULB
+    bx(m, L, (0, -0.040, z), (0.15, 0.040, 0.23), HEAD)
+    a, b = [(-0.055, 0.095), (0.055, 0.095), (0.055, -0.095), (-0.055, -0.095)], [(-0.040, 0.075), (0.040, 0.075), (0.040, -0.080), (-0.040, -0.080)]
+    back, front = [L(q, -0.020, z + h) for q, h in a], [L(q, 0.030, z + h) for q, h in b]
+    face(m, front, lens, L.f)
+    for i, w in enumerate((Vector((0, 0, 1)), L.r, Vector((0, 0, -1)), -L.r)):
+        j = (i + 1) % 4
+        face(m, [back[i], back[j], front[j], front[i]], lens, w)
+    bx(m, L, (0, 0.012, z + 0.112), (0.15, 0.085, 0.012), HEAD)                             # a small roof against the rain
+
+
+def shade(m, x, y, z):
     out = [(0.150, 0.0), (0.146, 0.012), (0.085, 0.052), (0.040, 0.075), (0.034, 0.125), (0.0, 0.13)]
     m.lathe((x, y, z - 0.005), out, 14, SHADE, cap_top=False)
     ins = [(0.146, 0.0), (0.082, 0.045), (0.036, 0.068)]
@@ -204,7 +232,7 @@ def relay_mast(m, lp):
     m.tube([tuple(L(0.02, 0, 0.5)), tuple(L(0.12, 0, 0.45)), tuple(L(0.30, 0, 0.42))], 0.014, 6, IRON)
 
 
-BUILD = {"votive": votive, "eave_bulb": eave_bulb, "canopy": canopy, "canopy_eve": canopy, "park_post": park_post, "relay_mast": relay_mast}
+BUILD = {"votive": votive, "eave_bulb": eave_bulb, "canopy": canopy, "canopy_eve": canopy, "park_post": park_post, "relay_mast": relay_mast, "wall_arm": wall_arm, "wall_box": wall_box}
 
 
 def place(lp):

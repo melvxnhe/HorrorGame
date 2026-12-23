@@ -6,7 +6,7 @@ build_layout.py calls run() after v2_lamps(). The committed layout has entries t
     python3 Tools/world/layout/lights_r2.py          # replaces the entries lamp_g2_* of the committed layout, touches nothing else
 Kinds: votive (wooden lantern post, pos = middle of the light box; "bare" = the fitting is somebody else's), eave_bulb (bulb under an enamel shade, `hang` = metres up to the roof), canopy and
 canopy_eve (round lamp under the canopy; the second one is off at night), park_post (post with a flat round head), relay_mast (lamp on the mast beside a
-relay cabinet of the railway). All values are [I] (invented, plausible).
+relay cabinet of the railway), wall_arm (enamel shade on a bent arm out of a wall) and wall_box (bulkhead lamp on a wall). All values are [I] (invented, plausible).
 """
 import json
 import math
@@ -24,6 +24,17 @@ EAVE = {                     # doll shops: under the pent roof in front of the g
     "b_pref2_dollshop2": (1.7, 0.70, 2.78, 0.45),
     "b_p2se_08": (-1.9, 0.70, 2.78, 0.45),
 }
+
+
+WALLS = {                    # graphics round 3 (FR-438): house walls that were one black area in a picture: point on the wall (x, height, z), where it looks, kind, reach, strength
+    "garage": ((2.350, 3.10, 7.543), 191.2, "wall_arm", 5.0, 2.0),            # over the shutter beside the first crossing
+    "shutter": ((-31.755, 3.25, 52.240), 273.5, "wall_arm", 5.0, 2.0),        # over the closed shop at the bend of the station road
+    "junipers": ((12.030, 2.02, 10.012), 191.2, "wall_box", 4.5, 1.6),        # beside the house door behind the junipers
+    "home_side": ((34.850, 2.38, 86.247), 227.0, "wall_box", 4.5, 1.6),       # the side of the house with the blue roof, over the empty lot
+    "flats_mlse": ((48.923, 2.25, 79.053), 317.0, "wall_box", 4.5, 1.6),      # flats on the mound lane, under the first corridor
+    "flats_gable": ((-27.600, 2.50, 34.600), 180.0, "wall_box", 5.0, 1.6),    # flats of the eighties: the end wall to the south
+}
+ARM = 0.90                   # metres from the wall to the middle of the shade: far enough to shine past the shutter box (0.4 m deep) onto the shutter
 
 
 def bdir(b):
@@ -76,6 +87,9 @@ def make(layout_buildings, mound):
     d = bdir(fx)
     foot = (-2.40 + d[0] * 0.75, 96.10 + d[1] * 0.75)
     out.append(lamp("rail_relay", [foot[0] - d[0] * 0.22, 3.3, foot[1] - d[1] * 0.22], "relay_mast", 137.0, 8.0, 1.5, "cool", post_pos=[round(foot[0], 3), round(foot[1], 3)]))
+    for name, ((x, y, z), look, kind, rng, strength) in WALLS.items():
+        d, f = ARM if kind == "wall_arm" else 0.06, bdir(look)
+        out.append(lamp("wall_" + name, [x + f[0] * d, y, z + f[1] * d], kind, look, rng, strength, "cool" if name.startswith("flats") else "warm", **({"arm": ARM} if kind == "wall_arm" else {})))
     return out
 
 

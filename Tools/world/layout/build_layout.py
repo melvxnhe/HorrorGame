@@ -1815,6 +1815,11 @@ PROP_NUDGE = {
 }
 
 
+PROP_GONE = {
+    "pr_keicar_032",         # yard of b_lal_00 at the bend of lane_a: the ground between house and lane is a triangle, the car stood 2.6 m deep in the lane (R4S-6)
+}
+
+
 def fix_prop_clearance():
     """U1 r3: apply PROP_NUDGE (ids, kits, variants unchanged; field u1r3_nudge = [front, left, yaw])."""
     byid = {p["id"]: p for p in PROPS}
@@ -1862,6 +1867,7 @@ def main():
     fr_banners(PROPS)
     import fill_small                   # graphics round 2, P4: bottles, buckets, boxes, umbrella stands at the wall foot (own ids pr_p4_*)
     fill_small.apply(PROPS)
+    PROPS[:] = [p for p in PROPS if p["id"] not in PROP_GONE]          # last, so that no other id moves
     v2_lamps()
     walk = build_walk_route()
     walk2 = build_walk_route_2()
