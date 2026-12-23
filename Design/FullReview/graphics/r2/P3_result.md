@@ -54,7 +54,10 @@ Two doll views are over the +2 % triangle budget: the dolls themselves are in th
 | `check_credits.py` | OK (1015 files, 7 CC BY works, 9 fonts); no external file was added |
 | `buildings_zfight.py --fbx` on the last state | 4 pairs (round 1: 3); the new one is 2.7 cm2 inside one house's eaves (`b_mlnw_01_detail`); all four are paint on paint |
 | Unity: compile, materials, scene renew of the 13 files, evening | 12 assemblies ok; materials PASS; 0 FAIL, 1 WARN; no missing material, no shader error |
-| Quick bake of a cut-down lab scene | "no black light probes" **not passed in the lab scene**: 25 of 1051 = 2.4 % (limit 1 %; the whole town had 5 of 8536 in round 1). Some lie at the lab's edge, some under the new porches: **look at this line at the full bake** |
+| Unity: materials, scene renew of the 13 files, night (06:58, on the last meshes; after it only cells of `Bldg_StoreGoods` and the uvs that read them changed) | materials PASS (615 names); 13 files, 0 FAIL, 1 WARN (footstep surfaces of `b_bell_tower`), no missing material |
+| Quick bakes of the cut-down lab scene: "no black light probes" (limit 1 %) | evening, light of round 1: **FAIL**, 24 of 1052; evening with P1's light files: PASS, 5 of 957; night with P1's light files: **FAIL**, 17 of 1037 (most beside `b_p2se_08` / `_09`, the second doll shop and the houses of the mound lane). The whole town had 5 of 8536 in round 1: **look at this line at the full bakes** |
+| Same scene: "Mixed lamps kept Mixed with a shadowmask channel" | **FAIL** at night for six street lamps. The lab scene switches off every lamp outside its three areas, which is the likely reason (not proven): look at this line at the full bake too |
+| Game pictures of the last step (header cards, magazine covers), the estate agent, wall signs, notices, noodle shop | **not taken**: the run waited 45 minutes for a Unity slot and was withdrawn. Seen in Blender with the real textures and vertex light only (`preview/`): right way round, nothing cut off |
 | `check_secrets.py` | OK before every commit |
 
 Not run here: full bakes, walk means, `IwWorldValidate`, the built player.
