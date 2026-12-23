@@ -1,4 +1,20 @@
-# c4lamps: lamps before the big bake (work in progress)
+# c4lamps: lamps before the big bake
 
-Branch `fr/c4lamps`, rows FR-576 .. FR-582. Lamp entries: `Tools/world/layout/lights_r2.py`; fittings: `light_build.py`; light: `IwWorldBuilder.Lighting.cs`, `IwWorldBuilder.LightSources.cs`.
-State: code, generators, registry written; positions proved by rays; lab bake running.
+Branch `fr/c4lamps`, rows FR-576 .. FR-582. Lamp entries: `Tools/world/layout/lights_r2.py`; fittings: `Tools/world/blender/light_build.py`; light: `IwWorldBuilder.Lighting.cs` (`LampKind`), `IwWorldBuilder.LightSources.cs` (`PinnedDoors`).
+Positions are proved by rays against the triangles of the built evening scene (`dump` of the frozen base), not by eye. PICTURES
+
+## Findings
+
+| Finding | Cause | Change | Proof |
+|---|---|---|---|
+| C4C-2 willow trunk burns | spot of strength 3.0 stood 1.35 m from the bark | 2.2 m from the trunk on the other side of the flower ring, strength 2.2, 55 degrees up (FR-578). Stays the one Mixed lamp of its box | light on the bark at most 0.64 (was 1.37), crown on average 72 %; first leaf in the cone 0.85 m, own fitting stops 0 of 4,000 rays, lower edge of the cone 3 degrees over the horizon. The place in the finding (340.757 / 8.393) is 9 mm from a leaf card, so not taken |
+| C4C-8 bright foot of the stone lantern | the lantern post has a stone foot (0.24 m) of its own on top of the lantern's block; fittings are lit by probes, the block by the lightmap | no foot when the light box is 1 m or more over the ground; the post goes down to the block (FR-581) | top of the block 4.535, post now ends at 4.50 |
+| C4A-8, C4D-5, C4F-8 lamp at the flats' gable | fitting behind the roof of the bicycle shelter, light 0.30 m from a pale wall at strength 1.6 | x -27.3, height **2.95** (not 3.2), strength 1.0, light 0.50 m out of the wall (FR-576) | at 3.05 to 3.25 a plank of the stair landing cuts the fitting (20 of 25 rays); at 2.95 all 25 rays free from st_railroad, walk_004, st_start, 20 from walk_003. Bicycles under it get 0.55 (was 1.02) |
+| C4B-4 town map on the plaza | no light at all on the board | lamp on an arm from the board's little roof (FR-579) | light 0.49 m from the little roof, 0.58 m before the top of the face; the walk (walk2_010 to 012) sees this side |
+| C4D-W2 door lamp of b_p6l_04 | the lamp is there and its glass can burn; the draw of doors for the evening fell on others after the houses changed | pinned by place, after the draw, so that no other door changes (FR-577); the build fails if there is not exactly one lamp there | light 0.20 m from its wall like every door lamp; in st_lane_corner at px 183 / 216 |
+| C4D 'better' gate lamp of b_p2se_10 | the draw of doors knows the lanes only, not the prefectural road | pinned (FR-577) | light 0.50 m from the nearest thing (letter box), globe seen from st_pref2_long at px 676 / 268, 14 m away |
+| C4A-W2 bamboo at the foot of the mound | the bamboo has no light; pole_rail_road_R01 is 13 to 15 m away, a security lamp reaches 7 m, the pole is dark on purpose and C4B wants its gap kept | instead a bulkhead lamp on the corner of b_rrd_01 at the car park (FR-577), as C4C 'better' proposed | light 0.50 m from the wall, stems at 3.7 to 8 m; 56 of 71 points on stems reached past the trunks, 38 also past the leaves |
+| C4F 'better' li_store | asphalt before the shop unlit | seven panels under the canopy, one baked area light 20.4 x 0.5 m for all (FR-580) | area light 0.10 m under the soffit it looks away from; everything before it 0.50 m or more away |
+| C4F-3 laundry pole | pr_laundrypole_006 stands outside its fence at the lane | left out by `PROP_GONE` in `build_layout.py` (one line in a file that is not mine; FR-581). `u2_skip.json`, as proposed, has no effect: `skipped()` in `fill_u2.py` is not called from anywhere, tried with the whole chain | CHAIN |
+| C4F-7 dirt on the vans | dirt has the colour of the road, strength 0.85 up to 0.8 m | 0.45 up to 0.5 m; buses keep 0.8 m (FR-582) | bumper of the pale green van keeps 62 to 73 % of the paint (was 34 to 55 %), silver 54 to 63 % (was 32 to 48 %) |
+| C4D-W4 pool on the retaining wall in li_gap | in the coarse bake (1 texel per metre) the wall has two or three texels under the lamp | nothing changed: in the last full bake (graphics/g1) the pool on wall and pole is there | look again after the full bake; if it is missing: strength of `lamp_sec_rail_road_R03` 1.0 to 1.3 |
