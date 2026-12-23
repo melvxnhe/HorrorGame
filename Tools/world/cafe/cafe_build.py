@@ -64,6 +64,8 @@ def density(name, mat, n, p):
     table top, the counter, the booths), less where nobody stands close, and hardly any on roofs and the outside."""
     up = n is not None and n[2] > 0.9; under = n is not None and n[2] < -0.9
     guest = p[1] < C.Y_SERVICE
+    if name == "Small_Rims":
+        return 1.0                                           # outside the bake (GameAssembler.CafeChunks): the page is never used
     if name.startswith("Ext_"):
         if name == "Ext_Outside":
             return 3.0

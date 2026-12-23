@@ -23,7 +23,7 @@ ATLAS = {}                           # filled by cafe_build from Cafe_Atlas_inde
 EXPECTED_OBJECTS = {
     "Cafe_Shell": ["Floor_Tile", "Floor_Checker", "Floor_Service", "Floor_Wood", "Floor_Carpet", "Ext_Shell", "Ext_Decals", "Int_Walls",
                    "Int_Partitions", "Int_Cladding", "Int_Ceiling", "Int_Joinery"],
-    "Cafe_Props_Bar": ["Int_BarProps", "Small_Bar"],
+    "Cafe_Props_Bar": ["Int_BarProps", "Small_Bar", "Small_Rims"],
     "Cafe_Props_Floor": ["Int_FloorProps", "Int_Lamps", "Small_Floor", "Small_Open"],
     "Cafe_Props_Back": ["Int_BackProps", "Small_Back", "Small_Staff"],
     "Cafe_Outside": ["Ext_Outside", "Small_Yard"],
@@ -709,7 +709,9 @@ def props():
     box(bar, 2.62, 2.66, 1.47, 1.67, 1.07, 1.37, "IW_Cafe_SteelBlack")              # board between the two menus (open edges, cafe_faces)
     sign_quad(bar, (2.619, 1.57, 1.22), "-x", 0.2, 0.3, "IW_Cafe_MenuFlat", cellr("menu", "photo_1"))
     sign_quad(bar, (2.661, 1.57, 1.22), "+x", 0.2, 0.3, "IW_Cafe_MenuFlat", cellr("menu", "photo_2"))
-    D.siphon_corner(bar, bar_s)                                                         # IN-10
+    # rims and reflections of the glass balls stand a few mm before them: in the bake they would black the balls out (FR-495), GameAssembler keeps them out of it
+    rims = MB()
+    D.siphon_corner(bar, bar_s, rims)                                                   # IN-10
     # pink rotary phone on the siphon counter (review B7, generic, no logo)
     box(bar, 2.08, 2.32, 9.42, 9.64, 1.0, 1.09, "IW_Cafe_PhonePink")
     box(bar, 2.1, 2.3, 9.44, 9.62, 1.09, 1.11, "IW_Cafe_PhonePink")
@@ -722,8 +724,8 @@ def props():
         sugar_pot(bar_s, 2.38, y, 1.0)
     # siphon-counter pendants (3 small glass, 2700 K)
     for y in (7.8, 8.6, 9.4):
-        D.globe(bar, 2.2, y, 1.97, 0.09, C.CEIL_LOW)                                # opal globe (review C2-B M3)
-    o = {"Cafe_Props_Bar": {"Int_BarProps": bar, "Small_Bar": bar_s}}
+        D.globe(bar, rims, 2.2, y, 1.97, 0.09, C.CEIL_LOW)                                # opal globe (review C2-B M3)
+    o = {"Cafe_Props_Bar": {"Int_BarProps": bar, "Small_Bar": bar_s, "Small_Rims": rims}}
 
     # ---------------- floor: tables, stools, sofa corner, condiments, lamps, plants, prints, clock
     fl, fl_s = MB(), MB()

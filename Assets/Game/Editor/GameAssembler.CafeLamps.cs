@@ -14,7 +14,7 @@ namespace Game.EditorTools
 {
     public static partial class GameAssembler
     {
-        const string CafeLampImagesName = "LampImages", CafeLampBodies = "Int_Lamps";
+        const string CafeLampImagesName = "LampImages", CafeLampBodies = "Int_Lamps", CafeGlassRims = "Small_Rims";
 
         /// <summary>The table of lamp bodies. After the lights (a lamp follows its switch) and before CafeNight (which takes it to the café's hours).</summary>
         static IwRoomLamps CafeLampImages(CafeState s, Dictionary<string, object> doc)

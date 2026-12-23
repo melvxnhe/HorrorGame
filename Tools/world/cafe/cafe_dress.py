@@ -295,8 +295,8 @@ def shelf_goods(s):
 
 
 # ================================================================================================ the siphon corner (hero of the room)
-def siphon(bar, s, y, z, brewing=False):
-    """A siphon on its burner: brass stand, dark amber coffee in the lit bulb, clear funnel with a bright rim (IN-10)."""
+def siphon(bar, s, rims, y, z, brewing=False):
+    """A siphon on its burner: brass stand, dark amber coffee in the lit bulb, clear funnel with a bright rim (IN-10). rims: the object outside the bake."""
     x = 1.82
     lathe(bar, (x, y, z), [(0.062, 0), (0.062, 0.028), (0.05, 0.036), (0.05, 0.05), (0.04, 0.052)], BLACK, n=12, creases=(1, 3))
     disc(bar, (x, y, z + 0.0515), 0.041, "IW_Cafe_HeaterGlow", n=12)
@@ -307,10 +307,10 @@ def siphon(bar, s, y, z, brewing=False):
     glow = lambda h: 0.30 + 0.70 * max(0.0, 1.0 - ((h + 0.62) / 0.75) ** 2)
     bulb(s, c0, 0.0632, COF, glow, n=22, m=7 if not brewing else 4, zcut=(-1.0, lev), tint=(1.0, 0.80, 0.55))
     bulb(s, c0, 0.0632, "IW_Cafe_GlassDark", lambda h: 0.75 + 0.5 * max(0.0, h), n=22, m=6, zcut=(lev, 0.95), tint=(1.0, 1.0, 1.0))
-    bulb(s, c0, 0.0668, "IW_Cafe_GlassDark", lambda h: 0.45, n=22, m=6, zcut=(-1.0, 0.92), tint=(1.0, 0.6, 0.35), inside=True)
+    bulb(rims, c0, 0.0668, "IW_Cafe_GlassDark", lambda h: 0.45, n=22, m=6, zcut=(-1.0, 0.92), tint=(1.0, 0.6, 0.35), inside=True)
     rl = 0.0636 * math.sqrt(1 - lev * lev)
     lathe(s, (x, y, zb + 0.0636 * lev), [(rl, -0.0016), (rl, 0.0016)], "IW_Cafe_GlassRim", n=24)
-    window_glint(s, c0, 0.0642, (0.72, -0.50, 0.42), 0.024, 0.016, "IW_Cafe_GlassRim")
+    window_glint(rims, c0, 0.0642, (0.72, -0.50, 0.42), 0.024, 0.016, "IW_Cafe_GlassRim")
     zn = zb + 0.062
     lathe(s, (x, y, zn), [(0.021, 0), (0.021, 0.018)], "IW_Cafe_GlassRim", n=12)
     lathe(bar, (x, y, zn + 0.014), [(0.026, 0), (0.028, 0.008), (0.026, 0.016)], BRASS, n=12)              # collar
@@ -330,10 +330,10 @@ def siphon(bar, s, y, z, brewing=False):
     tube(bar, [(x - 0.107, y, zn + 0.022), (x - 0.16, y, zn + 0.03), (x - 0.225, y, zn + 0.0)], 0.012, WOOD, n=8, rs=[0.007, 0.012, 0.014])
 
 
-def siphon_corner(bar, s):
+def siphon_corner(bar, s, rims):
     z = 1.0
     for k, y in enumerate((7.8, 8.4, 9.0)):
-        siphon(bar, s, y, z, brewing=k == 1)
+        siphon(bar, s, rims, y, z, brewing=k == 1)
     # between the siphons: stirrers in a jar, a funnel in its stand, a folded cloth, a milk pot
     lathe(s, (1.8, 8.1, z), [(0.036, 0), (0.038, 0.1)], "IW_Cafe_GlassSmall", n=12); lathe(s, (1.8, 8.1, z + 0.1), [(0.0385, 0), (0.0385, 0.004), (0.034, 0.004)], "IW_Cafe_GlassRim", n=12)
     lathe(s, (1.8, 8.1, z), [(0.037, 0.002), (0.037, 0.01)], "IW_Cafe_GlassRim", n=12)
@@ -388,14 +388,14 @@ def siphon_corner(bar, s):
         bar.poly_n([(0.42, 7.45, zz - 0.0005), (0.44, 7.45, zz - 0.0005), (0.44, 10.25, zz - 0.0005), (0.42, 10.25, zz - 0.0005)], (0, 0, -1), "IW_Cafe_LedLine")
 
 
-def globe(mb, x, y, z, r, zc, mat="IW_Cafe_LightGlobe"):
+def globe(mb, rims, x, y, z, r, zc, mat="IW_Cafe_LightGlobe"):
     """Opal globe on a rod with a brass cap (IN-10): the lamp shows in its middle, the glass is brown at the rim, a window stands in it (critic r3 11)."""
     cyl(mb, x, y, z + r + 0.03, zc, 0.005, BRASS, n=5, caps=(False, False))
     lathe(mb, (x, y, z + r * 0.86), [(r * 0.52, 0.0), (r * 0.5, 0.018), (0.008, 0.05)], BRASS, n=12)
     lathe(mb, (x, y, zc - 0.025), [(0.012, 0), (0.045, 0.025)], BRASS, n=10)
     bulb(mb, (x, y, z), r * 0.95, mat, lambda h: 1.0 - 0.58 * abs(h + 0.08) ** 2.4, zcut=(-1.0, 0.93))
-    bulb(mb, (x, y, z), r, mat, lambda h: 0.34 - 0.10 * h * h, m=7, zcut=(-1.0, 0.90), tint=(1.0, 0.62, 0.30), inside=True)
-    window_glint(mb, (x, y, z), r * 0.958, (0.62, -0.62, 0.42), 0.036, 0.022, "IW_Cafe_LightLinear")
+    bulb(rims, (x, y, z), r, mat, lambda h: 0.34 - 0.10 * h * h, m=7, zcut=(-1.0, 0.90), tint=(1.0, 0.62, 0.30), inside=True)
+    window_glint(rims, (x, y, z), r * 0.958, (0.62, -0.62, 0.42), 0.036, 0.022, "IW_Cafe_LightLinear")
 
 
 def amber_shade(mb, x, y, z0, z1, r, zc, n=12):

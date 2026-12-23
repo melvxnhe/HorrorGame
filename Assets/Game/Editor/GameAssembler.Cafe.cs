@@ -385,7 +385,7 @@ namespace Game.EditorTools
             int found = 0, scaled = 0, stripped = 0, small = 0, dark = 0, glassSlots = 0, glassAlready = 0; float texels = 0f;
             var expected = J.O(doc, "chunkObjects");
             var missingObjs = new List<string>();
-            bool intWalls = false;
+            bool intWalls = false, rims = false;
             foreach (var n in names)
             {
                 var t = all.FirstOrDefault(x => x.name == n && x.parent != null && x.parent.name == "Chunks");
@@ -408,6 +408,13 @@ namespace Game.EditorTools
                         var mc = r.GetComponent<MeshCollider>();
                         if (mc != null) { UnityEngine.Object.DestroyImmediate(mc); stripped++; }
                         if (CafeSmallDistance(r)) small++;
+                    }
+                    // FR-495: the rims of the glass balls stand a few mm before the balls, seen from within: the baker would find the balls' texels behind back faces
+                    if (on == CafeGlassRims)
+                    {
+                        GameObjectUtility.SetStaticEditorFlags(r.gameObject, GameObjectUtility.GetStaticEditorFlags(r.gameObject) & ~(StaticEditorFlags.ContributeGI | StaticEditorFlags.ReflectionProbeStatic));
+                        r.receiveGI = ReceiveGI.LightProbes; r.lightProbeUsage = LightProbeUsage.BlendProbes; r.shadowCastingMode = ShadowCastingMode.Off;
+                        rims = true; continue;
                     }
                     string pageName = want.Count == 1 && !want.Contains(on) ? want[0] : on;      // a single-object FBX may carry the chunk's name
                     float side = CafePage(r, pages, pageName);
@@ -434,6 +441,7 @@ namespace Game.EditorTools
             if (expected != null)
                 c.Check("cafe: every exported chunk object has a renderer", missingObjs.Count == 0, missingObjs.Count == 0 ? "all" : string.Join(", ", missingObjs.ToArray()));
             c.Check("cafe: every chunk object has its lightmap page from cafe.json (IN-4)", noPage.Count == 0, noPage.Count == 0 ? scaled + " objects, " + (texels / 1000f).ToString("0") + " thousand texels" : "none for " + string.Join(", ", noPage.ToArray()));
+            c.Check("cafe: the rims of the glass balls are outside the bake (FR-495)", rims, CafeGlassRims);
             if (c.sceneKey == "day") c.Check("cafe: no lamp body outside glows by day (R4L-2)", dark >= 3, dark + " of 3 dark (back door, meters, office)");
             c.Log("cafe: chunks " + found + (absent.Count > 0 ? ", not in this scene: " + string.Join(", ", absent.ToArray()) : "") + ", " + stripped +
                   " Small_* colliders removed, " + small + " Small_* objects end at 5.6 to " + CafeSmallDraw + " m, glass slots " + (glassSlots + glassAlready) + " (" + glassSlots + " swapped now, " + glassAlready + " already clear) " +
