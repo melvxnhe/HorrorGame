@@ -6,7 +6,8 @@ Everything goes into Nature_WeedsVerge.fbx (nature_verge.build calls add()): sam
             it after the ground: a tuft stands where the flat border pieces of streets_edges.py meet the asphalt.
   feet      patches of one or two kinds at the foot of walls and fences, both sides.
   climbers  morning glory and kudzu on chain-link fences (CLIMB), closed in the middle, frayed at the ends, runners on the ground.
-  shrubs    aoki and yatsude behind the block walls near a lamp: the upper third stands over the wall in the light; ivy leaves over the coping.
+  shrubs    aoki and yatsude behind the block walls near a lamp: the tops stand 0.1 to 0.4 m over the wall in the light, none before a front door or a
+            lit window (FR-556); here and there ivy over the coping.
 Nothing on road or pavement (at most a hand over the border), nothing in front of a shop or a front door, nothing at the cafe (its yard is its own).
 """
 import math
@@ -235,9 +236,74 @@ def soft(q, back, r=0.32):
     return NG._SITE.under(q)[1].startswith(SOFT) and all(NG._SITE.under(p)[1].startswith(SOFT + ("IW_Bldg_Base",)) for p in ring)
 
 
+BRIGHT = ("IW_Window_Lit", "IW_Bldg_Door", "IW_Bldg_ShopGlassLit")
+FRONT = 8.0                                            # m: so far behind the wall a front door or a lit window keeps its view
+
+
+def before_light(p, back, z):
+    """True if a front door or a lit window lies within FRONT behind p, in the fan of 60 degrees in which somebody on the road sees it past the wall.
+    A shrub there takes the warm porch out of the picture: a lit garden wall below, a flat green field above it (C4F-4)."""
+    if NG._SITE is None:
+        return False
+    a0 = math.atan2(back.y, back.x)
+    for k in range(-2, 3):
+        d = Vector((math.cos(a0 + k * math.pi / 12), math.sin(a0 + k * math.pi / 12)))
+        if NG._SITE.sees((p.x + d.x * 0.15, p.y + d.y * 0.15, z), d, FRONT).startswith(BRIGHT):
+            return True
+    return False
+
+
+def shrub(mb, rng, q, z, d, H, kind):
+    """One shrub: four or five heads of leaves of about 0.9 m near the top (a leaf is 10 to 17 cm long then), two cards on the ground that close it below.
+    Cards as high as the shrub had leaves of 40 cm (C4F-4)."""
+    for k in range(rng.randint(4, 5)):
+        c = rng.uniform(0.78, 1.02)
+        o = d * rng.uniform(-0.38, 0.38)
+        NT.ground_plant(mb, rng, (q[0] + o.x, q[1] + o.y, z + max(0.0, H * rng.uniform(0.84, 1.0) - c)), c, kind, n=1, w=c, spread=0.05, lean=0.22)
+    NT.ground_plant(mb, rng, (q[0], q[1], z), min(1.1, 0.75 * H), kind, n=2, w=0.95, spread=0.08, lean=0.14)
+
+
+def ivy(mb, rng, p, d, back, h):
+    """Ivy over the coping, down the road side: three or four sheets side by side that overlap, two that lie on top. Single leaf cards spread over a metre
+    hung on the wall like black rags (C4A-5). Leaf size of the cell at 0.55 m: 4 to 5 cm."""
+    s = NG._SITE
+    top, on = s.under((p.x + back.x * 0.02, p.y + back.y * 0.02), h + 0.4) if s else (h, "")
+    if top is None or abs(top - h) > 0.35 or on.startswith(NG.BARS) or on.startswith(SOFT):          # it lies on a coping, whatever height that has, or it is not there
+        return 0
+    n = rng.randint(3, 4)
+    deep = rng.uniform(0.34, 0.62)
+    rect = NL.WILD[NL.W_KUDZU]
+    done = 0
+    for k in range(n + 2):
+        u = (k - (n - 1) / 2) * 0.30 if k < n else rng.uniform(-0.3, 0.3)
+        o = p + d * (u + rng.uniform(-0.05, 0.05))
+        out = 0.10
+        if s:                                                              # the road face of the wall or of its coping, whichever stands out further
+            t = [s.reach((o.x - back.x * 0.6, o.y - back.y * 0.6, top - e), back, 0.9) for e in (0.02, 0.20)]
+            if None in t:                                                  # the wall ends here
+                continue
+            out = 0.6 - min(t)
+        r = (rect[2], rect[1], rect[0], rect[3]) if rng.random() < 0.5 else rect
+        w = rng.uniform(0.46, 0.60)
+        if k < n:
+            nn = Vector((-back.x, -back.y, 0.10)) + Vector((d.x, d.y, 0)) * rng.uniform(-0.15, 0.15)
+            c, H, a = o - back * (out + 0.025 + 0.012 * (k % 2)), deep * rng.uniform(0.7, 1.0) * (1.0 if 0 < k < n - 1 else 0.72), 1.0
+            z = top + 0.04
+        else:
+            nn = Vector((-back.x * 0.25, -back.y * 0.25, 1.0))
+            c, H, a = o - back * (out - 0.10), rng.uniform(0.30, 0.38), 0.5
+            z = top + 0.035 + 0.01 * (k % 2)
+        NL.card(mb, (c.x, c.y, z), tuple(nn.normalized()), w, H, r, WILD, roll=rng.uniform(-0.12, 0.12), anchor=a, up_hint=(0, 0, 1) if k < n else (back.x, back.y, 0.2),
+                ln=tuple((nn + Vector((0, 0, 0.45))).normalized()), col=[(0.72, 0.60, 1.0)] * 2 + [(1.0, 0.90, 1.0)] * 2)
+        done += 1
+    return done
+
+
 def shrubs(mb, rng, a, b, back, h, light, keep):
-    """Broad-leaved shrubs 0.45 m behind a wall (back = direction from the wall into the garden), only where a lamp reaches the wall top."""
+    """Broad-leaved shrubs 0.45 m behind a wall (back = direction from the wall into the garden), only where a lamp reaches the wall top; 0.1 to 0.4 m of
+    them show over it. None before a front door or a lit window. Every wall has a seed of its own: a change at one leaves the others alone."""
     a, b, back = Vector(a), Vector(b), Vector(back)
+    rng = random.Random("nature:shrubs:%.1f:%.1f:%.1f" % (a.x, a.y, b.x))
     L, d, n = (b - a).length, (b - a).normalized(), 0
     s = rng.uniform(0.3, 0.8)
     while s < L - 0.3:
@@ -248,33 +314,27 @@ def shrubs(mb, rng, a, b, back, h, light, keep):
             q = p + back * rng.uniform(0.40, 0.62)
             if not (keep((q.x, q.y), 0.4) and walled(p, d, -back, h) and soft((q.x, q.y), back)):
                 step = 0.3                                                           # a gate, a pad, a step: look again a hand further on
+            elif before_light(p, back, h + 0.25):
+                NG._SITE.count("skip_front")
             else:
                 sink, _, z = NG._placed(mb, (q.x, q.y), 0.0, 0.4)
                 kind = NL.W_AOKI if rng.random() < 0.68 else NL.W_YATSUDE
-                H = h + rng.uniform(0.35, 0.85)
                 v0 = len(sink.co)
-                NT.ground_plant(sink, rng, (q.x, q.y, z), H, kind, n=4, w=H * rng.uniform(0.80, 0.98), spread=0.10, lean=0.16)
+                shrub(sink, rng, (q.x, q.y), z, d, h + rng.uniform(0.10, 0.40), kind)
                 for i in range(v0, len(sink.co)):                                    # the cards are wider than the bed is deep: nothing through the wall
                     c = Vector(sink.co[i])
                     over = (Vector((c.x, c.y)) - a).dot(-back) - (0.06 if c.z > z + h else -0.15)
                     if over > 0:
                         sink.co[i] = (c.x + back.x * over, c.y + back.y * over, c.z)
                 n += 1
-                if rng.random() < 0.40:                                              # ivy that lies over the coping and hangs down the road side
-                    for k in range(rng.randint(4, 7)):
-                        o = p + d * rng.uniform(-0.45, 0.45) - back * rng.uniform(-0.08, 0.11)
-                        drop = rng.uniform(0.0, 0.24)
-                        nn = Vector((-back.x, -back.y, 0.9 - 2.0 * drop)) + Vector((rng.uniform(-0.3, 0.3), rng.uniform(-0.3, 0.3), 0))
-                        w = rng.uniform(0.18, 0.30)
-                        top = h
-                        if NG._SITE:                                                 # it lies on a coping, whatever height that has, or it is not there
-                            top, on = NG._SITE.under(p + d * (o - p).dot(d) + back * 0.02, h + 0.4)
-                            if top is None or abs(top - h) > 0.35 or "Fence" in on or "Steel" in on or "Alu" in on:
-                                continue
-                        NL.card(mb, (o.x, o.y, top + 0.03 - drop), tuple(nn.normalized()), w, w, NL.WILD[NL.W_KUDZU], WILD, roll=rng.uniform(-0.6, 0.6),
-                                ln=tuple((nn + Vector((0, 0, 0.5))).normalized()), col=[(0.7, 0.9, 1.0)] * 2 + [(1.0, 0.7, 1.0)] * 2)
+                if rng.random() < 0.30:
+                    ivy(mb, rng, p, d, back, h)
+                PLACES.append((round(q.x, 2), round(q.y, 2), round(max(c[2] for c in sink.co[v0:]), 2)))
         s += step
     return n
+
+
+PLACES = []                                            # (x, y, top) of every shrub of the last run
 
 
 def add(mb, low, lay, keep):
@@ -310,6 +370,7 @@ def add(mb, low, lay, keep):
     r["feet"], r["feet_tris"] = n, low.tris() - t1
     t1 = mb.tris()
     n = 0
+    PLACES.clear()
     road = lambda p: min(NL.poly_dist(tuple(p), q["polyline"]) - q["width"] / 2 for q in lay["roads"])
     for w in lay["walls"]:
         if w["kind"] not in ("block", "block_fence") or not 0.9 < w["height"] < 1.9:
@@ -323,5 +384,5 @@ def add(mb, low, lay, keep):
     for a, b, nrm, kind in NL.front_wall_lines(lay):
         if kind != "return":
             n += shrubs(mb, rng, a, b, -Vector(nrm), 1.4 if kind == "block" else 1.2, light, keep)
-    r["shrubs"], r["shrub_tris"] = n, mb.tris() - t1
+    r["shrubs"], r["shrub_tris"], r["shrub_top"] = n, mb.tris() - t1, max(q[2] for q in PLACES)
     return r

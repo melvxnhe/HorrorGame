@@ -45,6 +45,9 @@ SOLID_MARGIN = 0.04
 GROUND_CHUNKS = ("Streets_Roads_", "Streets_GroundBase", "Streets_Ground_Lots", "Streets_Walls", "Streets_Railway", "Streets_Poles",
                  "Bldg_", "Nature_Ground", "Nature_Mound.")
 LIDS = ("IW_Gutter_Lid", "IW_Kerb_Joint")
+# what a plant never stands on: bars, posts, nets, signs. Site.ground() starts its ray 0.45 m over the ground, and the lower bar of the guard rail along
+# the mound is 0.42 m high: 74 cards stood on it (C4F-1, FR-555)
+BARS = ("IW_Steel", "IW_Pole", "IW_Fence", "IW_Fill_Alu", "IW_Rail_Mast", "IW_Rail_Wire", "IW_Bldg_Rail", "IW_Bldg_Fence", "IW_Sign")
 GROUND_SKIP = ("detail", "decal", "wire", "cable", "marking", "lamp", "backdrop")
 
 
@@ -91,6 +94,8 @@ class Site:
         self.foot = car_footprints(lay)
         self.trees = []
         self.mats = []          # per ground mesh: the material name of every face (what a plant stands on, FR-451)
+        self.boxes = []
+        self.cells = {}
         self.stats = {}
         wlib.reset_scene()
         objs = []
@@ -113,8 +118,11 @@ class Site:
             T = BVHTree.FromPolygons([M @ v.co for v in me.vertices], [list(f.vertices) for f in me.polygons])
             names = [m.name.split(".")[0] if m else "" for m in o.data.materials] or [""]
             self.last = [names[f.material_index] for f in me.polygons]
+            c = [(M @ Vector(v)) for v in o.bound_box]
+            self.boxes.append((min(q.x for q in c), min(q.y for q in c), max(q.x for q in c), max(q.y for q in c)))
             o.evaluated_get(dg).to_mesh_clear()
             return T
+        self.where = []         # plan box of every ground mesh
         self.caps = []          # U1 r3: lids, grates, decals (not ground, but flat cards must lie above them, REVIEW_U1_2 N3)
         for o in objs:
             nm = o.name.lower()
@@ -124,8 +132,18 @@ class Site:
                 continue
             self.trees.append(bvh(o))
             self.mats.append(self.last)
+            self.where.append(self.boxes[-1])
         wlib.log("weeds site: %d ground meshes from the world chunks, %d car / prop footprints" % (len(self.trees), len(self.foot)))
         wlib.reset_scene()
+
+    def over(self, p, far=0.0):
+        """The ground meshes (tree, materials) that can lie over or under p, or within `far` of it (kept per 4 m cell)."""
+        key = (int(p[0] // 4), int(p[1] // 4), far)
+        if key not in self.cells:
+            x, y = key[0] * 4.0 - far - 0.01, key[1] * 4.0 - far - 0.01
+            e = 4.02 + 2 * far
+            self.cells[key] = [(T, n) for T, n, b in zip(self.trees, self.mats, self.where) if b[0] <= x + e and b[2] >= x and b[1] <= y + e and b[3] >= y]
+        return self.cells[key]
 
     def count(self, k):
         self.stats[k] = self.stats.get(k, 0) + 1
@@ -156,7 +174,7 @@ class Site:
     def under(self, p, top=0.9):
         """(height, material) of the highest upward surface under p, looked at from `top` metres, or (None, "")."""
         best = (None, "")
-        for T, names in zip(self.trees, self.mats):
+        for T, names in self.over(p):
             o = Vector((p[0], p[1], top))
             loc, nor, idx, d = T.ray_cast(o, Vector((0, 0, -1)), top + 0.3)
             while loc is not None and nor.z <= 0.3:
@@ -169,21 +187,37 @@ class Site:
         """True if somebody who looks at the wall line at p from the side `side` (unit vector) sees a wall there at height z."""
         o = Vector((p[0] + side[0] * reach, p[1] + side[1] * reach, z))
         d = Vector((-side[0], -side[1], 0.0))
-        for T in self.trees:
+        for T, _ in self.over(p, 1.0):
             loc, nor, idx, t = T.ray_cast(o, d, reach + slack)
             if loc is not None and t > reach - slack and abs(nor.z) < 0.5:
                 return True
         return False
 
+    def reach(self, o, d, far):
+        """Way (m) from o in the plan direction d to the first surface, or None."""
+        return self._first(o, d, far)[0]
+
+    def sees(self, o, d, far):
+        """Material of the first surface from o in the plan direction d, "" if there is none within `far`."""
+        return self._first(o, d, far)[1]
+
+    def _first(self, o, d, far):
+        best = (None, "")
+        for T, names in self.over(o, far):
+            loc, nor, idx, t = T.ray_cast(Vector(o), Vector((d[0], d[1], 0.0)), far)
+            if loc is not None and (best[0] is None or t < best[0]):
+                best = (t, names[idx])
+        return best
+
     def ground(self, p, zg):
-        """Highest upward surface under p within [zg - 0.6, zg + 0.45] (None if no chunk below), and whether p is inside a
-        solid there (an upward ray from just above that ground hits the back of a face: wall, pole, building)."""
+        """Highest upward surface under p within [zg - 0.6, zg + 0.45] that is not one of BARS (None if no chunk below), and whether p is
+        inside a solid there (an upward ray from just above that ground hits the back of a face: wall, pole, building)."""
         down = Vector((0, 0, -1))
         best = None
-        for T in self.trees:
+        for T, names in self.over(p):
             o = Vector((p[0], p[1], zg + 0.45))
             loc, nor, idx, d = T.ray_cast(o, down, 1.05)
-            while loc is not None and nor.z <= 0.3:
+            while loc is not None and (nor.z <= 0.3 or names[idx].startswith(BARS)):
                 loc, nor, idx, d = T.ray_cast(loc + down * 1e-4, down, 1.05 - (o.z - loc.z))
             if loc is not None and (best is None or loc.z > best):
                 best = loc.z
@@ -192,11 +226,38 @@ class Site:
         o = Vector((p[0], p[1], best + 0.03))
         up = Vector((0, 0, 1))
         first = None
-        for T in self.trees:
+        for T, names in self.over(p):
             loc, nor, idx, d = T.ray_cast(o, up, 12.0)
             if loc is not None and (first is None or d < first[0]):
                 first = (d, nor.z)
         return best, (first is not None and first[1] > 0.0)
+
+    AROUND = ((0, 0), (0.07, 0), (-0.07, 0), (0, 0.07), (0, -0.07))
+
+    def carried(self, p, z):
+        """How many of five places 13 cm apart round p have a surface at height z."""
+        hs = [self.under((p[0] + 1.9 * a, p[1] + 1.9 * b), z + 0.10)[0] for a, b in self.AROUND]
+        return sum(1 for h in hs if h is not None and h > z - 0.05)
+
+    def floating(self, mb, gap=0.12):
+        """Upright plant cards of `mb` whose foot is more than `gap` over what is under it (C4F-1). Asks nothing of the material: what carries a
+        plant is wider than a hand, a bar is not, so the ground is the second highest of five places 7 cm apart."""
+        out, seen = [], set()
+        for f, m in zip(mb.faces, mb.mats):
+            co = [mb.co[i] for i in f]
+            zs = sorted(c[2] for c in co)
+            if zs[-1] - zs[0] < 0.10 or not m.endswith(("WeedAtlas", "PlantAtlas")):
+                continue
+            foot = [c for c in co if c[2] < zs[0] + 0.03]
+            x, y = sum(c[0] for c in foot) / len(foot), sum(c[1] for c in foot) / len(foot)
+            key = (round(x / 0.1), round(y / 0.1), round(zs[0] / 0.05))
+            if key in seen:
+                continue
+            seen.add(key)
+            hs = sorted(h for h in (self.under((x + a, y + b), zs[0] + 0.10)[0] for a, b in self.AROUND) if h is not None)
+            if hs and zs[0] - (hs[-2] if len(hs) > 1 else hs[-1]) > gap:
+                out.append((round(x, 2), round(y, 2), round(zs[0], 2)))
+        return out
 
     def fix(self, p, z, h=0.3, away=None):
         kind = self.in_footprint(p, h)
@@ -226,6 +287,9 @@ class Site:
                     break
             if self.under(q, gz + 0.1)[1] in LIDS:            # nothing grows on a gutter lid: at a distance it is a black tooth on the brightest strip (FR-452)
                 self.count("skip_lid")
+                return None
+            if gz > z + 0.12 and self.carried(q, gz) < 5:     # on the rim of a plinth: half of the clump would hang beside it
+                self.count("skip_rim")
                 return None
             if abs(gz - z) > 0.01:
                 self.count("snapped")
@@ -834,9 +898,11 @@ def _build_weeds(lay, M):
             q = (x + math.cos(a) * rr, y + math.sin(a) * rr)
             weed_clump(mb, rng, q, rng.uniform(0.1, 0.4), z=z, away=(math.cos(a), math.sin(a)), moss=True)
         count("poles")
+    air = _SITE.floating(mb)
+    wlib.log("Nature_Weeds groups", stats, "| site", _SITE.stats, "| in the air", air[:20])
+    assert len(air) == 0, "%d weeds stand in the air" % len(air)
     ob = mb.to_object("Nature_Weeds")
     wlib.export_fbx(os.path.join(wlib.WORLD_DIR, "Nature_Weeds.fbx"), wlib.split_wide([ob]))                # FR-91: 60 m cells
-    wlib.log("Nature_Weeds groups", stats, "| site", _SITE.stats)
     return {"tris": mb.tris(), "groups": stats, "site": dict(sorted(_SITE.stats.items()))}
 
 

@@ -271,6 +271,45 @@ def plaza(m, g, free, stats):
             stats["gum"] = stats.get("gum", 0) + 1
 
 
+# FR-561 (C4C, C4A, C4F "better"): from the eye the first 8 m of the plaza were bare slabs. The leaves of the zelkovas lie where water and wind leave them:
+# along the slot drain down the middle and along the western border, and in one blown crescent before the benches on the museum side.
+# (foot, heading of the line they lie along, heading they were blown from, lengths of the line in m, single ones up the wind)
+FRONT = (((338.1, 2.85), 55.0, 325.0, 2.4, 3), ((341.6, 5.30), 55.0, 145.0, 0.9, 1), ((350.2, 11.33), 55.0, 145.0, 2.3, 4), ((353.9, 13.92), 55.0, 325.0, 0.9, 1),
+         ((357.5, 16.44), 55.0, 145.0, 2.6, 3), ((362.6, 20.02), 55.0, 325.0, 1.6, 2),                      # the slot drain
+         ((325.9, 7.10), 145.0, 55.0, 1.7, 2), ((327.7, 4.50), 145.0, 55.0, 1.0, 2),                        # western border, before the hall
+         ((359.95, 12.35), 55.0, 325.0, 1.0, 2))                                                            # foot of the notice board
+CRESCENT = ((362.5, 15.5), 100.0, 0.95)                # middle, heading of the wind, radius
+
+
+def plaza_front(m, g, free, stats):
+    r = random.Random("edges:plaza front")
+    way = lambda deg: Vector((math.sin(math.radians(deg)), math.cos(math.radians(deg))))
+    n0 = stats.get("pieces", 0)
+    for (x, y), line, wind, run, loose in FRONT:
+        c, t, w = Vector((x, y)), way(line), way(wind)
+        n = max(1, round(run / 0.85))
+        for k in range(n):
+            p = c + t * ((k + 0.5) / n - 0.5) * run + w * r.uniform(0.0, 0.03)
+            drape(m, g, p, t * (1 if r.random() < 0.5 else -1), w, r.uniform(0.9, 1.15), r.uniform(0.26, 0.48) * (1.0 if 0 < k < n - 1 or n < 3 else 0.75), DRIFT, r.random() < 0.5, stats)
+        for k in range(loose):
+            p = c + t * r.uniform(-0.6, 0.6) * (run + 0.8) + w * r.uniform(0.75, 1.9)
+            if free(p, 0.5):
+                a = r.uniform(0, 6.28)
+                u = Vector((math.cos(a), math.sin(a)))
+                drape(m, g, p, u, Vector((-u.y, u.x)), r.uniform(0.8, 1.1), r.uniform(0.40, 0.56), SCATTER, r.random() < 0.5, stats)
+    (x, y), wind, rad = CRESCENT
+    c, w = Vector((x, y)), way(wind)
+    for k in (-1, 0, 1):                               # a crescent, open to the wind
+        d = way(wind + 48.0 * k)
+        drape(m, g, c + d * rad, Vector((-d.y, d.x)), -d, 0.95, r.uniform(0.36, 0.5), DRIFT, r.random() < 0.5, stats)
+    for k in range(4):
+        p = c - w * r.uniform(-0.2, 1.7) + Vector((-w.y, w.x)) * r.uniform(-0.9, 0.9)
+        if free(p, 0.45):
+            u = way(r.uniform(0, 360))
+            drape(m, g, p, u, Vector((-u.y, u.x)), r.uniform(0.8, 1.1), r.uniform(0.40, 0.56), SCATTER, r.random() < 0.5, stats)
+    stats["plaza front"] = stats.get("pieces", 0) - n0
+
+
 def build(out_dir=None):
     lay = wlib.load_layout()
     cls = np.round(np.asarray(Image.open(MASK).convert("L"))[::-1] / 60.0).astype(np.uint8)
@@ -407,6 +446,7 @@ def build(out_dir=None):
             t = Vector((math.cos(a + 1.3), math.sin(a + 1.3)))
             drape(m, g, p, t, Vector((-t.y, t.x)), 1.1, 0.56, PETALS if v["kind"] == "crape_myrtle" else SCATTER, r.random() < 0.5, stats)
     plaza(m, g, free, stats)
+    plaza_front(m, g, free, stats)
     wlib.log("edges:", n1, "pieces on borders and wall feet,", stats.get("pieces", 0) - n1, "leaves and petals;", stats)
 
     S.clear_objects()

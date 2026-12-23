@@ -5,7 +5,7 @@ Run:  /home/user/bpyvenv/bin/python Tools/world/layout/validate_layout.py [layou
 Checks: duplicate ids, references to missing ids, overlapping building footprints, buildings on lots / the mound /
 road surfaces (polyline buffered by width/2 + pavement of that side), > 4 overlapping Mixed lamp ranges (§10.3 step 6),
 spawns and walk route inside buildings, the spawn `start` on a pavement and off every carriageway (FR 07-1), the stop lines of the signal
-junctions on the half of the arriving traffic (FR 07-6), one shop name on two doors within 100 m (FR 14-10), forbidden real names (W§5a).
+junctions on the half of the arriving traffic (FR 07-6), one shop name on two doors within 100 m (FR 14-10), posts, signs, signals and mirrors in the crown of a tree (FR-559), forbidden real names (W§5a).
 Prints counts per type and the W§4 shares.
 Exit code 1 on any error.
 """
@@ -18,6 +18,7 @@ import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+import plants_r2  # noqa: E402
 from geom import point_in_poly, poly_overlap, rect_poly, sample_perimeter, signed_dist_to_polyline, points_in_poly  # noqa
 
 REPO = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
@@ -237,6 +238,9 @@ def validate(L, gaps=None, verbose=True):
         maxov = int(cnt.max())
         if maxov > 4:
             err("%d Mixed lamp ranges overlap somewhere (max 4, §10.3 step 6)" % maxov)
+    # ---- crowns (FR-559) ----------------------------------------------------------------------------------------
+    for t, i, d, need in plants_r2.crowns(L):
+        err("%s stands in the crown of %s (%.2f m from the trunk, needs %.2f)" % (i, t, d, need))
     # ---- names ----------------------------------------------------------------------------------------------
     named = [(b["shop"]["name_ja"], b) for b in L["buildings"] if (b.get("shop") or {}).get("name_ja")]
     named += [(b["apartment_name"], b) for b in L["buildings"] if b.get("apartment_name")]
