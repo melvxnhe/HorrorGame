@@ -76,6 +76,8 @@ def find(co, faces, mats, lnor=None, two_sided=never, up=never):
             und[min(a, b), max(a, b)] += k
         torn = [e for e, k in und.items() if k == 2 and max(edges.get(e, 0), edges.get(e[::-1], 0)) == 2]
         nn = n[ps] / area[ps][:, None]
+        if len(ids) == 4 and (nn @ nn.T).min() < -0.98:                         # one sheet laid twice, its two sides cut along different diagonals
+            continue
         side = ((c[ps] - mid) * nn).sum(1)
         around = len(ps) >= 4 and (nn @ nn.T).min() < -0.5                      # faces on opposite sides: the part goes round its middle
         closed = len(ids) >= 4 and all(k == 2 for k in und.values())

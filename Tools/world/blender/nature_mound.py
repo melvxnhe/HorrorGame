@@ -672,8 +672,7 @@ def sky_window(mb, f0, M):
 
 # The edge of the wood where a lamp or the open sky reaches it (critic of round 3, point 16; FR-457): a hollow in the leaves, trunks in front of it, black behind.
 # hollow: point on the edge, half width; trunks: (x, y) or (s along the wall, metres behind it); no lamp is added and the slope beside the steps stays as it is.
-EDGE = ({"at": (-16.75, 66.0), "half": 1.7, "trunks": ((-16.75, 67.75), (-15.75, 65.05), (-14.55, 62.75)), "culm": ((-14.9, 63.6), (-17.0, 68.3))},       # west, at the car park beside the road
-        {"at": (5.5, 50.8), "half": 1.7, "trunks": ((3.9, 50.15), (5.6, 51.7), (7.1, 53.0)), "bough": ((5.6, 51.7), (7.9, 53.6))},                          # south-east, 5 m from the lamp of the lane
+EDGE = ({"at": (-16.75, 66.0), "half": 1.7, "trunks": ((-16.75, 67.75), (-15.75, 65.05), (-14.55, 62.75)), "culm": ((-14.9, 63.6), (-17.0, 68.3)), "stand": 9},       # west, at the car park beside the road
         {"wall": 15.6, "half": 1.5, "trunks": ((13.0, 1.2), (16.9, 1.5), (21.2, 1.1))})                                                                     # over the wall, under the first lamp of the railway road
 
 
@@ -685,9 +684,10 @@ def wood_edge(mb, M):
     leaf = [(i, sum((Vector(mb.co[k]) for k in mb.faces[i]), Vector((0, 0, 0))) / len(mb.faces[i])) for i in range(len(mb.faces)) if mb.mats[i] not in (NT.BARK, "IW_Tree_BambooCulm", "IW_Nature_Stone")]
 
     def inward(p):
+        """Unit vector from the edge into the mound (signed distance: on the edge itself the plain one has no direction)."""
         e = 0.15
-        g = Vector((M.d_edge((p[0] + e, p[1])) - M.d_edge((p[0] - e, p[1])), M.d_edge((p[0], p[1] + e)) - M.d_edge((p[0], p[1] - e))))
-        return g.normalized()
+        f = lambda x, y: M.d_edge((x, y)) * (1 if NL.inside((x, y), M.outline) else -1)
+        return Vector((f(p[0] + e, p[1]) - f(p[0] - e, p[1]), f(p[0], p[1] + e) - f(p[0], p[1] - e))).normalized()
 
     def limb(p, u, ln, r, droop, n=4, sides=4):
         """Bare branch: rises, then hangs; one fork."""
@@ -739,11 +739,23 @@ def wood_edge(mb, M):
                 q = a + d * x - out * y
                 x, y = q.x, q.y
             g = -(inward((x, y)) if "wall" not in e else -out)
+            assert NL.inside((x, y), M.outline) and M.d_edge((x, y)) > 0.3, ("edge trunk outside the mound", x, y)
             r, H = rng.uniform(0.10, 0.17), rng.uniform(6.6, 8.2)
             z = M.height((x, y))
             trunk(x, y, z, H, r, Vector((g.x, g.y, 0)), [rng.uniform(1.5, 2.1), rng.uniform(2.3, 2.9), rng.uniform(3.1, 4.0)] if "wall" not in e else [rng.uniform(0.9, 1.4), rng.uniform(1.7, 2.6), rng.uniform(2.8, 3.6)])
             records.append({"id": "edge_%d_%d" % (EDGE.index(e), n), "kind": "broadleaf", "pos": [round(x, 3), round(y, 3)], "ground_y": round(z, 3), "height": round(H, 3), "trunk_radius": round(r * 1.1, 3),
                             "collider_height": 2.4})
+        for k in range(e.get("stand", 0)):                                                 # culms of bamboo, twice as pale as bark: they take the light of the sky where no lamp reaches
+            for _ in range(40):                                                            # the edge has corners: nothing stands outside
+                q = p + along * rng.uniform(-1.25, 1.25) * e["half"] + inn * rng.uniform(0.35, 1.3)
+                if NL.inside(tuple(q), M.outline) and min(M.d_edge(tuple(q)), M.d_wall(tuple(q))) > 0.3:
+                    break
+            else:
+                continue
+            g = -inward((q.x, q.y))
+            H, r, z, w = rng.uniform(7.0, 9.0), rng.uniform(0.028, 0.044), M.height((q.x, q.y)), rng.uniform(-0.9, 0.9)
+            u = Vector((g.x + along.x * w, g.y + along.y * w, 0))
+            NL.tube(mb, [Vector((q.x, q.y, z - 0.1 + H * k2 / 5)) + u * (H * 0.09 * (k2 / 5) ** 2) for k2 in range(6)], [r * (1 - 0.4 * k2 / 5) for k2 in range(6)], 6, "IW_Tree_BambooCulm")
         if "culm" in e:                                                                    # a bamboo that snow or wind has laid across the hollow
             p0, p1 = (Vector(v) for v in e["culm"])
             n = 9
@@ -757,13 +769,6 @@ def wood_edge(mb, M):
                 for _ in range(2):                                                         # sprays that hang from the nodes, as in nature_lib.tree_bamboo
                     sz = rng.uniform(0.55, 0.8)
                     NL.card(mb, pts[k].lerp(pts[k - 1], rng.random()), NL.rand_dir(rng, -0.2, 0.2), sz * 0.95, sz, NL.QUAD[NL.PLANT_BAMBOO], "IW_Tree_PlantAtlas", anchor=1.0, up_hint=(0, 0, 1))
-        if "bough" in e:                                                                   # a bough that has broken off and hangs in the fork of the first trunk
-            p0, p1 = (Vector(v) for v in e["bough"])
-            q0, q1 = Vector((p0.x, p0.y, M.height(tuple(p0)) + 2.35)), Vector((p1.x, p1.y, M.height(tuple(p1)) + 0.05))
-            pts = [q0.lerp(q1, k / 6) + Vector((0, 0, 0.16 * math.sin(math.pi * k / 6))) + Vector((rng.uniform(-0.04, 0.04), rng.uniform(-0.04, 0.04), 0)) for k in range(7)]
-            NL.tube(mb, pts, [0.062, 0.06, 0.054, 0.046, 0.036, 0.026, 0.014], 6, NT.BARK)
-            for k in (2, 3, 4, 5):
-                limb(pts[k], (q1 - q0).normalized() + Vector((rng.uniform(-0.9, 0.9), rng.uniform(-0.9, 0.9), rng.uniform(0.2, 0.9))), rng.uniform(0.5, 1.0), 0.016, 0.05, n=3, sides=3)
     before = len(mb.faces)
     for attr in ("faces", "uvs", "mats", "lnor", "cols"):
         setattr(mb, attr, [v for i, v in enumerate(getattr(mb, attr)) if i not in dead])
