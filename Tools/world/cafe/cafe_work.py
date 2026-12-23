@@ -514,7 +514,7 @@ def yard(o, s, zg):
     """Where the crew stands for the length of a cigarette (FR-354): two meters and their pipes, a hose on the wall, cloths on a pole, water bottles
     against cats, pots nobody waters, a crate to sit on. o: Ext_Outside (collider), s: Small_Yard (none, ends at 30 m)."""
     Y, W = C.DEPTH, 15.54
-    # damp: the feet of both walls, streaks under the exhaust
+    # damp: the feet of both walls (in the chunk with the walls' texel density: on the small things' page a strip got a dark hem)
     def damp(seed, h, low, hue):
         def f(a, z):
             t = min(1.0, (z - zg) / h); k = 0.5 + 0.5 * math.sin(a * 2.3 + seed) * math.sin(a * 5.9 + seed * 2)
@@ -522,9 +522,9 @@ def yard(o, s, zg):
             g = (1.0 - v) * 0.5
             return tuple(c * v * (1.0 + (0.12 * g if i == 1 else -0.05 * g)) for i, c in enumerate(hue))
         return f
-    field(s, "x", Y + 0.002, 4.75, 9.3, zg, zg + 0.62, 1, "IW_Cafe_ExtStain", 0.31, (), damp(1.0, 0.62, 0.45, (1.0, 1.0, 1.0)))
-    field(s, "x", Y + 0.002, 10.2, C.WIDTH, zg, zg + 0.62, 1, "IW_Cafe_ExtStain", 0.31, (), damp(3.0, 0.62, 0.5, (1.0, 1.0, 1.0)))
-    field(s, "x", W - 0.002, -0.3, 13.4, zg, zg + 0.9, -1, "IW_Cafe_ExtStain", 0.45, (), damp(5.0, 0.9, 0.34, (0.795, 0.83, 0.917)))
+    field(o, "x", Y + 0.002, 4.75, 9.3, zg, zg + 0.62, 1, "IW_Cafe_ExtStain", 0.31, (), damp(1.0, 0.62, 0.62, (1.0, 1.0, 1.0)))
+    field(o, "x", Y + 0.002, 10.2, C.WIDTH, zg, zg + 0.62, 1, "IW_Cafe_ExtStain", 0.31, (), damp(3.0, 0.62, 0.64, (1.0, 1.0, 1.0)))
+    field(o, "x", W - 0.002, -0.3, 13.4, zg, zg + 0.9, -1, "IW_Cafe_ExtStain", 0.45, (), damp(5.0, 0.9, 0.52, (0.795, 0.83, 0.917)))
     # meters, breaker box and conduits on the café wall
     with paint(o, s, GREY):
         for (x, z0, z1) in ((7.36, zg, 1.35), (7.36, 1.62, 3.86), (7.62, 1.7, 3.86)):
