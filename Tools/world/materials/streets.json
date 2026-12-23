@@ -1021,9 +1021,9 @@
  "IW_Fill_BoothGlass": {
   "albedo": null,
   "color": [
-   0.22,
-   0.25,
-   0.25
+   0.05,
+   0.06,
+   0.06
   ],
   "cutout": false,
   "emission": null,
@@ -1036,7 +1036,7 @@
    1.0,
    1.0
   ],
-  "transparent": 0.14
+  "transparent": 0.12
  },
  "IW_Fill_BoothHeader": {
   "albedo": "Assets/Iwatsuki/Art/Textures/Streets_Fill_PhoneHeader/Streets_Fill_PhoneHeader_Color.png",

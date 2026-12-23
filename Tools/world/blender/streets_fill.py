@@ -93,7 +93,7 @@ reg("IW_Fill_BusSign", W1, TX("BusSign"), smooth=0.4, pv=(0.85, 0.85, 0.8))
 reg("IW_Fill_BusTimetable", W1, TX("BusTimetable"), smooth=0.5, pv=(0.85, 0.88, 0.85))
 reg("IW_Fill_BusBase", (0.48, 0.49, 0.49), smooth=0.3, metal=0.2)
 reg("IW_Fill_BoothFrame", (0.46, 0.48, 0.48), smooth=0.45, metal=0.3)
-reg("IW_Fill_BoothGlass", (0.22, 0.25, 0.25), smooth=0.92, transparent=0.14)          # FR-440: dark tint; with 0.7 the lamp made milk of it
+reg("IW_Fill_BoothGlass", (0.05, 0.06, 0.06), smooth=0.92, transparent=0.12)          # FR-440: dark tint; the lamp made milk of 0.7 and still a veil of 0.22
 # phone box: header band and everything inside it, one atlas (textures/phone_box.py, FR-440); lit parts at night only (W§8; no Light component, PLAN U2 "Brightness")
 reg("IW_Fill_BoothHeader", W1, TX("PhoneHeader"), smooth=0.5, emission=[1.0, 1.0, 1.0], emissionTex=TX("PhoneHeader", "Emission"),
     night=True, pv=(0.8, 0.84, 0.82))
@@ -1148,7 +1148,7 @@ def booth_light(ob):
                 if n.dot(d) > 0 and tree.ray_cast(o, d / r, r - 0.02)[0] is None:
                     e += n.dot(d) / r / (0.35 + r * r) / 4
             r, g, b, a = at[li].color_srgb
-            k = min(1.0, 0.42 + 1.25 * e) if inside else 0.5
+            k = min(1.0, 0.52 + 1.35 * e) if inside else 0.5
             at[li].color_srgb = (r * k, g, b, a)
 
 

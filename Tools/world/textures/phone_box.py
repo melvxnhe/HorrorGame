@@ -3,7 +3,7 @@
 Streets_Fill_PhoneHeader was a 1024 px picture of four characters; now it is an atlas: the header band above, below it everything inside the box that is
 printed, painted or dirty (face of the telephone, how-to card, plates, directory spines, floor, kick panels, lamp cover with dead insects) and a row of
 plain paints, so the whole inside is one material and one draw. CELLS (pixels, y down) is read by blender/streets_fill.py phone_booth().
-The emission picture holds the header, the lamp cover, the small display and the lamp of the card slot; everything else is black in it.
+The emission picture holds the header, the lamp cover, the small display, the lamp of the card slot and, weakly, what the lamp of the box shines on (GLOW).
 
 Own drawing (Pillow, numpy, fixed seeds); lettering Noto Sans CJK JP. A card telephone as such, no maker, no operator, no mark, no telephone number;
 of the emergency services only the two numbers 110 and 119.
@@ -227,6 +227,21 @@ def smooth(x, a, b):
     return t * t * (3 - 2 * t)
 
 
+# What stands inside is lit by the lamp under the roof, which the light probe of the box knows only as a grey mean: at night the telephone stood in the dark
+# below a white ceiling. Share of its own colour that a thing sends out at the top and at the bottom of its cell.
+GLOW = {"face": (.42, .26), "card": (.40, .32), "place": (.40, .40), "sticker": (.30, .30), "floor": (.20, .20), "kick": (.14, .08), "spine0": (.26, .22), "spine1": (.24, .20), "spine2": (.24, .24), "pages": (.24, .20), "cover": (.30, .30)}
+GLOW_PAINT = {"black": .10, "hand": .30, "coin": .30}         # the other paints .36
+
+
+def glow(img, em):
+    a, e = np.asarray(img).astype(np.float32), np.asarray(em).astype(np.float32).copy()
+    for n, (t, b) in GLOW.items():
+        x0, y0, x1, y1 = (v * K for v in CELLS[n]); e[y0:y1, x0:x1] += a[y0:y1, x0:x1] * np.linspace(t, b, y1 - y0, dtype=np.float32)[:, None, None]
+    for i, n in enumerate(PAINTS):
+        x = (PX + i * (PS + 8)) * K; q = np.s_[(PY - 4) * K:(PY + PS + 4) * K, x - 4 * K:x + (PS + 4) * K]; e[q] += a[q] * GLOW_PAINT.get(n, .36)
+    return Image.fromarray(np.clip(e, 0, 255).astype(np.uint8))
+
+
 def paint():
     """-> (colour, emission), both 1024 px."""
     r = np.random.default_rng(440)
@@ -248,7 +263,7 @@ def paint():
     for _ in range(26):
         x, y, l, t = r.uniform(x0 + 8, x1 - 60), r.uniform(y0 + 90, y1 - 12), r.uniform(8, 46), r.uniform(-.5, .5)
         d.line([(x, y), (x + l * np.cos(t), y + l * np.sin(t))], fill=(74, 134, 98) if r.random() < .6 else (12, 62, 36), width=int(r.integers(1, 3)))
-    return tuple(i.resize((N, N), Image.LANCZOS) for i in (img, em))
+    return tuple(i.resize((N, N), Image.LANCZOS) for i in (img, glow(img, em)))
 
 
 def main(preview=None):
