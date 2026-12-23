@@ -1,0 +1,172 @@
+{
+ "group": "evewalk: all 41 pictures of the two evening walks (chainQ/lab/Evening/Iwatsuki_Evening/walk and walk2)",
+ "measured": "mean luma walk 22.45, walk2 25.08, all 41 = 23.54 (target 23.5 +-0.5); one step before 23.03 / 26.08 / 24.30",
+ "order_before_the_full_bake": [
+  "C4A-1",
+  "C4A-2",
+  "C4A-8",
+  "C4A-W2"
+ ],
+ "faults": [
+  {
+   "id": "C4A-1",
+   "severity": 2,
+   "view": "walk_001, walk_013, walk_017, walk_019, walk_020, walk_022 (also walk2_014)",
+   "where": "Black scraps on lit ground: walk_001 (98-108,252-260) min 4 on ground 84/89/91; walk_013 (445-455,298-306) min 2 on 73-78; walk_019 (558-570,258-266) 4 on 16; walk_020 (100-210,245-280) 3-4 on 12-24; walk_022 (425-470,205-235). Objects Nature_Weeds_* and Nature_WeedsLow_* (IW_Nature_WeedAtlas).",
+   "cause": "The plants get no light under baked-only lamps. Assets/Iwatsuki/Editor/IwWorldBuilder.Probes.cs:148-149, 166, 169, 218 set the probes at 0.4 m and 1.4 m only, so below 0.4 m the light is interpolated from far, dark road probes. Read from the baked probes of the evening scene: of 753 lit probes at 0.4 m only 191 have a lower one within 1.5 m; light at 5 / 10 / 20 / 30 cm = 20 / 34 / 63 / 88 % of that at 0.4 m; at walk_013 it is 0.0037 at 2 cm against 0.14 at 0.5 m. On top of that IwWorldBuilder.Plants.cs:39 (AutomaticWorld box, 4 layers) puts the lowest layer centre of the volume into the ground (y -0.05..0.02 for Weeds, -0.12 for WeedsLow; WeedsVerge at 0.12-0.18 is fine). Atlas and vertex colours are normal; under Mixed lamps (walk_010) the same weeds are lit. Not the coarse bake: the same in round 1's full bake (g1 st_lane_dark, li_gap).",
+   "fix": "(a) Plants.cs:39: boundingBoxMode Custom, box so that the lowest layer centre is about 0.4 m above the soil (computed: weeds in lamp pools go from gamma 0.19 to 0.32); needs no bake. (b) Probes.cs: one more ring height at SoilHeight + 0.15 m for the inner lamp ring (line 148) and the window / machine rows (166, 169, 218); inner ring of 69 lamps = +414 probes, 13,684 are used, so ProbeBudget line 21 from 14000 to about 15000. (b) must be in BEFORE the full bake; it also helps low props.",
+   "needs": "code + bake",
+   "confidence": "high (measured in the baked probes)"
+  },
+  {
+   "id": "C4A-2",
+   "severity": 2,
+   "view": "walk_016 (also walk_015; the A-boards stand in the main-street views)",
+   "where": "walk_016 (500-590,28-92) and walk_015 (590-615,100-125): back of the stop sign pr_signstop_004 is an empty wire triangle, plate 7 of 255 while rails facing the same way are 2-3 times brighter.",
+   "cause": "Baked corner occlusion is wrong on every plate with a frame. Tools/world/blender/streets_ao.py:68 samples only 4 mm inside the plate's corner (min(0.2, 0.004/...)), which lies INSIDE the rim tube (streets_small.py:65-103, tube radius 6.5 mm through the corners), so the corner counts as fully shut in, and a plate has only corner vertices. Vertex colour R of large faces in the kits: SignStop IW_Sign_Back 0.30 (9 signs), ABoard both PRINTED faces 0.31 / 0.35 (pr_aboard_001-004), BusStop timetable 0.28, RecycleCage mesh 0.33 (8), vending machine front sides 0.37, bicycle shelter 0.38.",
+   "fix": "streets_ao.py:68: inset min(0.35, 0.03 / ...) instead of min(0.2, 0.004 / ...). Tested in memory on copies of the kits: Sign_Back 0.30->0.95, ABoard 0.31->0.98, white board 0.36->0.74, cage mesh 0.35->0.56, shelter roof 0.66->0.87, Vend_Glass 0.71->0.99; a little darker: Vend_Body_Red 0.97->0.85, Vend_Dark 0.76->0.62, bus stop white plastic 0.92->0.85. Not solved by it: BusStop timetable (0.28), carport underside. Rebuild and import the street kits before the bake.",
+   "needs": "mesh",
+   "confidence": "high (proven, fix tested in memory only, not rendered)"
+  },
+  {
+   "id": "C4A-3",
+   "severity": 2,
+   "view": "walk_005",
+   "where": "(76-82,30-75): the strip of wall between two lit windows is 168/136/81, the windows themselves are 75/58/43 and 92/71/50. Building b_rrw_00, wall at (-43.24, 4.73, 41.52). Softer than one step before (234/227/169) but still the wrong way round.",
+   "cause": "Tools/world/blender/window_rims.py: both windows' rims lie on the same piece of wall and the shader multiplies, (1+a)(1+b). Counted in the FBX files: 209 overlapping pairs, 56 m2 (Pref2 105, RailRoad 58, BackLanes_2 30, MoundLane 9, BackLanes 4, R122_North 2, R122_South 1).",
+   "fix": "window_rims.py flush() (line 71) / _ring() (line 87): cut every ring at the middle line to the next lit window of the same wall, sideways and vertically; keep the uv of the cut points so the glow stays the same shape.",
+   "needs": "mesh (buildings.py; no bake)",
+   "confidence": "high (proven)"
+  },
+  {
+   "id": "C4A-4",
+   "severity": 3,
+   "view": "walk_002, walk_003, walk_014",
+   "where": "walk_002 (525-560,48-85) and walk_003 (185-215,20-70): small cool window with a round GREENISH halo, 52/58/47 on a wall of 18/17/17. walk_014 (584-592,126-190): rim 54/34/29 as bright as the curtain 59/44/30.",
+   "cause": "Material IW_Window_LitRim has _EmissionColor (0.75, 1, 0.85), _Strength 14: the red reduction made for warm rooms also tints the light of cool rooms.",
+   "fix": "window_rims.py cell_light() (line 42): put the red reduction into the light of warm cells only and set _EmissionColor to neutral (1,1,1 at the same luma); look at the pair walk_002 / walk_005 afterwards.",
+   "needs": "materials + mesh",
+   "confidence": "medium-high"
+  },
+  {
+   "id": "C4A-5",
+   "severity": 3,
+   "view": "walk_023 (also other walls with ivy)",
+   "where": "(65-95,185-212) and (0-35,210-237): two single leaves hang like black rags on a pale block wall 3 m from the eye, at (25.55,1.2,62.4) and (25.95,1.1,62.8), wall of b_mlse_04, chunk Nature_WeedsVerge_c10_11.",
+   "cause": "Tools/world/blender/nature_border.py:238 shrubs(), the ivy branch 'if rng.random() < 0.40': only 4-7 cards of 0.18-0.30 m, scattered over 0.9 m, so they never close to a drape. The cards were identified in the FBX by cell (kudzu), size and vertex colour (0.85, 0.80, 1).",
+   "fix": "In that branch 14-20 cards per place in rows from the coping down (drop 0, .08, .16, .24; spread +-0.35 m), chance 0.40 -> 0.15 so the triangle count stays; or drop the branch.",
+   "needs": "mesh",
+   "confidence": "high for the cause, medium for the new look"
+  },
+  {
+   "id": "C4A-6",
+   "severity": 3,
+   "view": "walk_018 (also walk_017 (232-290,142-160))",
+   "where": "(0-50,115-155): shrub over the wall as a poster-green patch, 28/48/17 beside a wall of about 12. Nature_WeedsVerge_c11_11 at (66-67.5,1.6,106.5).",
+   "cause": "The green is in the texture, not in the light (probes there are neutral): the aoki cell of Nature_WildAtlas is the most saturated of the atlas, G/R 1.77 and G/B 3.18 (picture 1.71), the good cells have 1.22-1.28 and 2.1-2.3; yatsude is 1.72.",
+   "fix": "Tools/world/textures/nature_wild_textures.py aoki() (line 197) and yatsude: pull the colour to about (62,84,36), G/R 1.35, G/B 2.3, and add some darker old leaves.",
+   "needs": "materials (texture)",
+   "confidence": "high for the cause"
+  },
+  {
+   "id": "C4A-7",
+   "severity": 3,
+   "view": "walk_000",
+   "where": "(593-624,143-172): lit house door of b_mlse_00 at (-8.62,1.45,11.67) is one blank pale rectangle floating on a black wall: no frame, no glow round it.",
+   "cause": "IW_Window_LitDoor is not in WHEN (window_rims.py:14), so the door is the only lit opening without light on its wall; Standard shader with a flat emission (0.52,0.49,0.44).",
+   "fix": "window_rims.py:14 add IW_Window_LitDoor: 1.0 (and LitDoorAll: 0.5) and note the pane's rectangle where the door is built.",
+   "needs": "mesh (buildings.py)",
+   "confidence": "medium-high"
+  },
+  {
+   "id": "C4A-8",
+   "severity": 3,
+   "view": "walk_004, walk_003",
+   "where": "walk_004 (490-530,100-150), walk_003 (430-470,110-150): blank gable wall burnt out, 99th percentile 212, max 235: the brightest thing of the picture is an empty wall, and its fitting is hidden behind the scaffold planks.",
+   "cause": "lamp_g2_wall_flats_gable, Tools/world/layout/lights_r2.py:35: wall_box, range 5.0, strength 1.6 on a pale wall.",
+   "fix": "lights_r2.py:35 strength 1.6 -> 1.0.",
+   "needs": "layout + bake",
+   "confidence": "high"
+  },
+  {
+   "id": "C4A-9",
+   "severity": 4,
+   "view": "walk_012, walk2_009",
+   "where": "Look again after the full bake: walk_012 (487-510,243-257) pale bar at the foot of the mound's retaining wall (13.4,0.05,98.3); walk2_009 (405-440,297-320) pale patch with a toothed edge on IW_Nature_Yard at (324.0,0.02,7.2) beside the drinks machine.",
+   "cause": "Not proven; may be the coarse bake (the second one was there one step before too).",
+   "fix": "none now",
+   "needs": "bake",
+   "confidence": "low"
+  }
+ ],
+ "worse": [
+  {
+   "id": "C4A-W1",
+   "severity": 2,
+   "view": "walk2_002 to walk2_008, walk2_014 to walk2_016",
+   "where": "pavement of Prefectural Road 2, lower half of about 12 pictures",
+   "cause": "The block pattern is gone: local contrast 0.056-0.082 (little more than the grain) against 0.13-0.17 before; a flat brown field where round 0 had paving. FR-496 went too far: Tools/world/textures/town_road.py:196 red stone (0.555,0.408,0.358) against grey (0.583,0.556,0.508).",
+   "fix": "town_road.py:196 red stone about 12 % darker: (0.49,0.36,0.315); the code holds the mean colour, so the brightness does not move.",
+   "needs": "materials (texture)",
+   "confidence": "medium-high (contrast measured, new value not rendered)"
+  },
+  {
+   "id": "C4A-W2",
+   "severity": 3,
+   "view": "walk_007, walk_008",
+   "where": "wood at the foot of the mound",
+   "cause": "Mean 7, 99th percentile 22: the bamboo and trunks of FR-457 (EDGE, 2,200 triangles) cannot be seen in any walk picture; no lamp reaches them.",
+   "fix": "Give the lampless pole pole_rail_road_R01 [-28.88, 60.41] a weak security lamp (range 7), see better; otherwise take EDGE out, as its own rule says.",
+   "needs": "layout + bake",
+   "confidence": "high for not visible, medium for the lamp"
+  },
+  {
+   "id": "C4A-W3",
+   "severity": 2,
+   "view": "see C4A-1",
+   "where": "weeds",
+   "cause": "black now, dark green in round 0",
+   "fix": "C4A-1",
+   "needs": "code + bake",
+   "confidence": "high"
+  }
+ ],
+ "better": [
+  {
+   "view": "walk_007, walk_008",
+   "change": "One weak lamp on pole_rail_road_R01 so the first bamboo stems and trunks stand out of the black. All 41 pictures have a mean of 23.54 (target 23.5, tolerance 0.5), so there is room for one weak lamp only; strength 1.0 at C4A-8 gives some back.",
+   "needs": "layout + bake"
+  },
+  {
+   "view": "walk2_009 to walk2_012",
+   "change": "The front half of the plaza pictures is empty slabs. Move the bench group pr_p4_plaza_1 / _3 or two of the leaf drifts of streets_edges.plaza into these sight lines, 4-7 m ahead of the walk points.",
+   "needs": "layout or mesh"
+  },
+  {
+   "view": "walk_019, walk_020, walk_022, walk_023",
+   "change": "Leave them dark (40-69 % of the picture under 12 of 255): they are the pause before the next lamp. Only the black scraps (C4A-1, C4A-5) must go; no extra lamps.",
+   "needs": "none"
+  }
+ ],
+ "good": [
+  "walk2_013: torn red sky, park lamp, willow trunk lit warm; the new spot works, no burning flower ring (also quiet in walk2_008 and walk2_010)",
+  "walk2_000, walk2_001: doll shops with rooms behind the glass, flags",
+  "walk_005: restaurant front (except the wall strip C4A-3)",
+  "walk_006: warm shutter lamp with the bicycle",
+  "walk_010: lamp pool on wall and road",
+  "walk_016 and walk_018: street views (except the sign's back and the green shrub)",
+  "walk_020: porch lamp and bicycles",
+  "walk_021: garden lamp in the goldenrod",
+  "walk2_006, walk2_008: lantern pool",
+  "walk2_011: canopy lights",
+  "walk2_014, walk2_015: lit tree with the phone box",
+  "All: real sky with clouds, about 10 % darker than one step before and better for it; red ghosts round the windows gone; lamp pools on the road"
+ ],
+ "checked_no_fault": [
+  "walk2_009 (500-540,80-120) red patch on the hall glass = mirror of the dusk glow",
+  "walk_003 green sheet = garbage net pr_garbagenet_001",
+  "walk_004 scaffold sheet",
+  "stop sign faces are wound correctly"
+ ],
+ "limits": "No Unity run: fixes are computed or tested in memory, none was rendered. Round 0 comparison covers 22 of the 41 places; g1 has no walk pictures."
+}

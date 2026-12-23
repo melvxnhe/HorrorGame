@@ -1,0 +1,117 @@
+{
+ "group": "night walks: walk 000-023, walk2 000-016 (41 pictures, all opened; compared with 21 pictures of r0 at the same places; round 1 has no walks)",
+ "status": "done",
+ "method": "Rays from the walk cameras into the chunk FBX (scratch/c4_nightwalk/hit.py), baked probe values read out of Iwatsuki_{Night,Evening}/LightingData.asset (ev.py, centre.py, cells.py). No Unity run.",
+ "faults": [
+  {
+   "id": "C4B-1",
+   "severity": 2,
+   "view": "walk2_002 (515-640,115-205), walk2_001 (375-410,140-165), walk_018 (0-90,120-170), walk_017 (228-265,138-158), walk_019 (200-315,80-185), walk_022 (115-160,165-240), walk_023 (0-105,100-190)",
+   "where": "broad-leaved shrubs behind garden walls (aoki / yatsude, nature_border.py shrubs()), chunk Nature_WeedsVerge_c14_09, c11_11, c10_11. NOT the pine v_pine_niwaki_006 and not a lamp",
+   "cause": "Every shrub of a 60 m chunk cell gets ONE light: the probe value at the middle of the cell. The LightProbeProxyVolume that SetPlantLight gives these renderers (IwWorldBuilder.Plants.cs:34-47) has no effect on them. Light the picture needs / probes at the plant / probes at the cell centre (0-255): c14_09 night 49,39,31 / 5,3,2 / 53,36,27, evening 29,24,28 / 21,10,9 / 30,22,23; c11_11 night 68,59,52 / 13,15,16 / 71,57,53, evening 125,124,129 / 49,47,49 / 106,113,120. c10_11: four places up to 55 m apart have the same yellow (about 11,10,2) and are 2.3-3.2 times BRIGHTER at night than in the evening, which only the centre value explains (night 25,12,4, evening 7,4,3). The shader itself is right (IwFoliage.shader:161-185): with the plant's own probes it would give about 2 of 255. The low weeds (Nature_Weeds_c*, same settings) follow their own place. WHY the volume is ignored on the Verge renderers is not proven; scene file and tier settings (enableLPPV 1) look right.",
+   "fix": "Do not depend on the volume: cut Nature_WeedsVerge_c* into 8 m pieces with ordinary blended probes. The code exists: SetCells / MeshParts.Cells / Child in IwWorldBuilder.Far.cs:56-72 (used for the roof kits; keeps connected parts whole). Three things to change there: WantsCells (:34) only knows the roof kits; the cell size and the end distance are the constants RoofKitCell 60 / RoofKitEnd 130 (:24); and the pieces count as IsFarPart, so SetPlantLight (Plants.cs:29-32, runs after SetChunkPerf) would hand them the parent's volume again: for names starting Nature_WeedsVerge_c set BlendProbes, no override, no volume. IwWorldValidate.cs:316 checks these parts too. 17 renderers become about 120 (counted from the mesh; 6 m = 153, 10 m = 99). Test before the bake: capture walk2_002 and walk_018 at night and in the evening; the shrub in walk2_002 must fall from about 25 (green) to under 8 (the grain alone gives 4-6). If it stays, the diagnosis is wrong. The full bake does not repair this.",
+   "needs": "code",
+   "confidence": "high that the cell-centre value is used in these three cells; c09_10 and c09_11 are too dark or hidden to decide; engine reason unknown"
+  },
+  {
+   "id": "C4B-2",
+   "severity": 2,
+   "view": "walk2_010 (510-640,130-165), walk2_009 (300-400,60-165); same in the evening (Iwatsuki_Evening walk2_010)",
+   "where": "horizon south-east of the station plaza: the sky comes down to the bare edge of the ground plate, the world ends about 230 m away behind one parked car",
+   "cause": "No mesh stands there: from (333.7, 4.7) the skyline is below 0 degrees in almost every direction from 142 to 172 degrees (hor2.py), and the layout has no building within 260 m between 131 and 175 degrees. build_layout.py build_backdrop() (1049-1064): area 'se' ends at F2(55, ..), area 'e' begins at F2(160, ..). Until r0 the photographed hills of the old sky hid the gap; the own sky (FR-160) has none.",
+   "fix": "(a) without geometry or bake: in make_skies.py dusk() and night() paint a dark roof and tree line of 1.5-3 degrees all round before hold_mean() (260); it closes every such gap in both times. (b) better, before the bake: append at the END of `areas` (so the random numbers of the others stay) (\"sm\", [F2(55,85), F2(160,85), F2(160,125), F2(55,125)], 55.0): 80-120 m from the plaza, a 7 m house is about 3 degrees high there. Run cafe_layout.py after build_layout.py, then buildings.py. Recommended: (a) now, (b) only if the layout is rebuilt anyway.",
+   "needs": "materials (sky) or layout + mesh + bake",
+   "confidence": "high"
+  },
+  {
+   "id": "C4B-3",
+   "severity": 3,
+   "view": "walk2_012 (0-78,65-140)",
+   "where": "street tree v_street_tree_011 (dogwood) glows an even green (16,24,8) beside a black tree (4,4,3)",
+   "cause": "Light with a cause that is out of the picture: the phone box (Src_Booth_00 at 355.5, 1.6, 31.7), 3.1 m from the trunk. The crown is one renderer with one probe value (21,24,23), carried by one probe 1.5 m high beside the box (value 64, weight 0.14); the probes at crown height hold 1-6. So the top is as bright as the lowest branches.",
+   "fix": "Small: `inside` 0.35 -> 0.2 for IW_Tree_StreetLeafAtlas (nature_lib.py MATERIALS, _leaf) gives the crown a dark core. Do not darken the tree: in walk2_015, with the box beside it, it is one of the best things on the walk.",
+   "needs": "materials",
+   "confidence": "high for the cause, medium for the fix"
+  },
+  {
+   "id": "C4B-4",
+   "severity": 3,
+   "view": "walk2_012 (495-565,95-290)",
+   "where": "town map pr_infoboard_002 at (359.9, 12.0): a black board on two legs in the middle of the picture, 5 m away",
+   "cause": "Nearest burning lamps are 10 and 11 m away (canopy_03, park_benches). In r0 the hard moon lit its face.",
+   "fix": "lights_r2.py make(): one small lamp over its face, about (359.65, 2.25, 12.41), kind eave_bulb, facing 325, range 4.5, intensity 1.4; light_build.py makes the fitting. It is also the missing goal of this part of the walk.",
+   "needs": "layout + mesh + bake",
+   "confidence": "medium (position computed, not seen)"
+  },
+  {
+   "id": "C4B-5",
+   "severity": 4,
+   "view": "walk_021 (40-200,120-195)",
+   "where": "pr_keicar_027, 5 m away: only the windscreen can be seen, a grey leaf shape floating in black",
+   "cause": "parked in the unlit gap between lamp_g2_wall_flats_mlse and lamp_g2_wall_home_side; body as black as the wall behind it",
+   "fix": "none needed for the bake; the shoulder highlight of R3_CRITIC point 15 would solve it",
+   "needs": "materials",
+   "confidence": "medium"
+  }
+ ],
+ "not_faults": [
+  "Black road and wall between 72 and 120 m of walk 1 (walk_006-009; road ahead 4-6 of 255, r0 11-16): wanted, FR-176, DARK_POLES in build_layout.py:1476. The next pool is in sight from walk_008 on.",
+  "Yellow-green weeds in walk_008-010: lamp_g2_rail_relay stands over them, as bright as the road beside them.",
+  "Green strip in walk2_011 (0-150,108-145): crape myrtle v_crape_myrtle_001 beside its lamp (lamp_g2_park_benches, 2.6 m), which stands just outside the picture.",
+  "Mirrored letters on the banners in walk2_001: seen from behind, as real cloth.",
+  "Vertical stripes in lit windows: probably the colour trail (22 taps over 43 px) at 640 px width; not checked at 1080p."
+ ],
+ "brightness": "mean of the frames (Rec.709 weights) walk 11.89, walk2 13.11, all 41 together 12.4: on target 12.5",
+ "way_to_walk": "In 39 of 41 pictures a pool of light or a lit window lies ahead. Weak: walk_007 (next road lamp 34 m ahead, hidden by the bend, nothing brighter than 38 of 255) and walk_023 (97 % of the picture under 12, brightest spot 23, next lamp 28 m).",
+ "worse": [
+  {
+   "view": "walk2_010, walk2_009",
+   "than": "r0",
+   "why": "C4B-2"
+  },
+  {
+   "view": "walk2_002",
+   "than": "r0",
+   "why": "the flat green patch (C4B-1) is the brightest thing on the right and pulls the eye off the road"
+  },
+  {
+   "view": "walk2_000",
+   "than": "r0",
+   "why": "right third nearly black, the sign over the doll shop cannot be read any more; mean 10.5 -> 9.2. Small loss, the lit wall strip is better light"
+  }
+ ],
+ "better": [
+  {
+   "view": "walk_007",
+   "change": "keep it dark, add one small thing to walk to at pole_rail_road_R01 (-28.9, 60.4; 8 m ahead at the right edge of walk_007, also in walk_006): a solar road stud that blinks slowly red at the bend (common in Japan). Emissive only, no lamp, no bake",
+   "confidence": "idea"
+  },
+  {
+   "view": "walk_023",
+   "change": "one weak lit window or door lamp on the left house front ahead; which wall is free there was not checked",
+   "confidence": "idea"
+  },
+  {
+   "view": "walk2_012",
+   "change": "lamp over the town map (C4B-4)"
+  }
+ ],
+ "good": [
+  "walk_001",
+  "walk_002",
+  "walk_005 (pool, blue sign, orange shop band)",
+  "walk_010 (wall under the lamp)",
+  "walk_013",
+  "walk_016",
+  "walk_018 right side (porch lamp on old plaster)",
+  "walk_020",
+  "walk_021 garden lamp",
+  "walk2_001",
+  "walk2_004",
+  "walk2_006",
+  "walk2_008",
+  "walk2_013",
+  "walk2_015 (phone box under the tree)",
+  "the night sky: cloud structure, block contrast 2.6-3.0 against 0.6-1.2 in round 1"
+ ]
+}
