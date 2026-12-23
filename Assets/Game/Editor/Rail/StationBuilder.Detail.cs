@@ -29,7 +29,7 @@ namespace Game.EditorTools
             const int seg = 7, ring = 3; var r = new Rng((uint)(seed * 2654435761u + 5u)); var q = Yaw(yaw); var p = new Vector3[ring + 1, seg]; var n = new Vector3[ring + 1, seg]; Vector3 h = V3(size.x * 0.5f, whole ? size.y * 0.5f : size.y, size.z * 0.5f), c = whole ? foot + V3(0f, h.y, 0f) : foot;
             for (int i = 0; i <= ring; i++) for (int k = 0; k < seg; k++)
                 {
-                    float el = Mathf.Lerp(whole ? -78f : 0f, 90f, i / (float)ring) * Mathf.Deg2Rad, az = (k + 0.5f * (i & 1)) * Mathf.PI * 2f / seg, b = i == ring ? 1f : r.Range(0.80f, 1.10f), cx = Mathf.Pow(Mathf.Cos(el), 0.7f);
+                    float el = Mathf.Lerp(whole ? -78f : 0f, 90f, i / (float)ring) * Mathf.Deg2Rad, az = (k + 0.5f * (i & 1)) * Mathf.PI * 2f / seg, b = i == ring ? 1f : r.Range(0.80f, 1.10f), cx = Mathf.Pow(Mathf.Max(0f, Mathf.Cos(el)), 0.7f);
                     var d = V3(Mathf.Cos(az) * cx, Mathf.Sin(el), Mathf.Sin(az) * cx); p[i, k] = c + q * Vector3.Scale(d * b, h); n[i, k] = (q * V3(d.x / h.x, d.y / h.y, d.z / h.z)).normalized;
                 }
             for (int i = 0; i < ring; i++) for (int k = 0; k < seg; k++) { int m = (k + 1) % seg; if (i == ring - 1) mb.QuadS(p[i, k], p[i, m], p[ring, 0], p[ring, 0], n[i, k], n[i, m], n[ring, 0], n[ring, 0], "Shrub"); else mb.QuadS(p[i, k], p[i, m], p[i + 1, m], p[i + 1, k], n[i, k], n[i, m], n[i + 1, m], n[i + 1, k], "Shrub"); }

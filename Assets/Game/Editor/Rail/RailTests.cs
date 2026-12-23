@@ -617,8 +617,8 @@ namespace Game.EditorTools
                 var mine = lamps.Where(p => p.x > b.min.x && p.x < b.max.x && p.z > b.min.z - 0.5f && p.z < b.max.z + 0.5f && Mathf.Abs(p.y - (park ? p.y : b.center.y)) < 2.5f).ToList();
                 Func<Vector3, Vector3, bool> near = (p, q) => Mathf.Abs(p.x - q.x) < reach && Mathf.Abs(p.z - q.z) < 3f && Mathf.Abs(p.y - q.y) < 1.2f;
                 int dark = mine.Count(p => !lit.Any(q => near(p, q))), alone = lit.Count(q => !mine.Any(p => near(p, q)));
-                Check(at + ": lamps and burning tubes of " + r.name + " belong together", mine.Count > 3 && lit.Count > 0 && dark == 0 && alone <= lit.Count * (park ? 0f : 0.25f),
-                      mine.Count + " lamps, " + dark + " under a dark tube; " + lit.Count / 6 + " burning tubes, " + alone / 6 + " without a lamp");                 // some: no lamp beside a departure board
+                Check(at + ": lamps and burning tubes of " + r.name + " belong together", mine.Count > 3 && lit.Count > 0 && dark <= mine.Count * (park ? 0f : 0.2f) && alone <= lit.Count * (park ? 0f : 0.3f),
+                      mine.Count + " lamps, " + dark + " under a dark tube; " + lit.Count / 6 + " burning tubes, " + alone / 6 + " without a lamp");                 // some: no lamp beside a departure board, no tube over a stair; the other time's tubes give 50 and 60 %
             }
         }
 
@@ -671,7 +671,7 @@ namespace Game.EditorTools
             var wrong = new SortedSet<string>(StringComparer.Ordinal); int twins = 0;
             Action<UnityEngine.Object> look = o =>
             {
-                string p = o != null ? AssetDatabase.GetAssetPath(o) : ""; if (!p.StartsWith("Assets/Iwatsuki/Station/", StringComparison.Ordinal)) return;
+                string p = o != null ? AssetDatabase.GetAssetPath(o) : ""; if (!p.StartsWith("Assets/Iwatsuki/Station/Meshes/Station/", StringComparison.Ordinal) && !p.StartsWith("Assets/Iwatsuki/Station/Materials/Station/", StringComparison.Ordinal)) return;      // the moving trains have one set for both times
                 string stem = p.Substring(0, p.LastIndexOf('.')), ext = p.Substring(stem.Length); bool own = stem.EndsWith("_Night", StringComparison.Ordinal); if (own) twins++;
                 if (own ? !night : night && File.Exists(stem + "_Night" + ext)) wrong.Add(Path.GetFileName(p));
             };

@@ -170,6 +170,7 @@ namespace Game.EditorTools
 
             bool asm = GameAssembler.Assemble(path);
             Check(ref fails, "GameAssembler " + Path.GetFileNameWithoutExtension(path), asm, asm ? "0 FAIL" : "FAIL lines above");
+            Check(ref fails, "every corner of every mesh is a number (FR-485)", RailAssets.Broken.Count == 0, string.Join(", ", RailAssets.Broken));
             Check(ref fails, "no asset is shared with another scene that needs it different (R4R-2)", RailAssets.Clashes.Count == 0, RailAssets.Written + " meshes and materials written" + string.Concat(RailAssets.Clashes.Select(c => ", " + c)));
 
             if (!Has("-railNoBake") && !s_noBake) { if (!Bake(path, night)) fails++; }
@@ -277,16 +278,17 @@ namespace Game.EditorTools
     {
         static readonly Dictionary<string, KeyValuePair<string, int>> s_seen = new Dictionary<string, KeyValuePair<string, int>>();
         static string s_scene = "?";
-        public static readonly List<string> Clashes = new List<string>();
+        public static readonly List<string> Clashes = new List<string>(), Broken = new List<string>();
         public static int Written { get; private set; }
 
-        public static void Begin(string scene) { s_scene = scene; Clashes.Clear(); Written = 0; }
+        public static void Begin(string scene) { s_scene = scene; Clashes.Clear(); Broken.Clear(); Written = 0; }
 
         public static void Wrote(string path, UnityEngine.Object o)
         {
             int h = o is Mesh ? Hash((Mesh)o) : EditorJsonUtility.ToJson(o).GetHashCode(); KeyValuePair<string, int> was; Written++;
             if (s_seen.TryGetValue(path, out was) && was.Key != s_scene && was.Value != h) Clashes.Add(Path.GetFileNameWithoutExtension(path) + " (" + was.Key + ")");
             s_seen[path] = new KeyValuePair<string, int>(s_scene, h);
+            if (o is Mesh && ((Mesh)o).vertices.Any(p => float.IsNaN(p.x + p.y + p.z) || float.IsInfinity(p.x + p.y + p.z))) Broken.Add(Path.GetFileNameWithoutExtension(path));      // its bounds are wrong then: it vanishes at the edge of the picture
         }
 
         static int Hash(Mesh m)

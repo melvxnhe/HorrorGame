@@ -785,5 +785,149 @@
   ],
   "yaw": -12,
   "pitch": 0
+ },
+ {
+  "scene": "Iwatsuki_Station_Evening",
+  "set": "near",
+  "name": "fence_foot",
+  "pos": [
+   20,
+   2.7,
+   5.0
+  ],
+  "yaw": 60,
+  "pitch": 4
+ },
+ {
+  "scene": "Iwatsuki_Station_Night",
+  "set": "near",
+  "name": "fence_foot",
+  "pos": [
+   20,
+   2.7,
+   5.0
+  ],
+  "yaw": 60,
+  "pitch": 4
+ },
+ {
+  "scene": "Higashi_Station_Evening",
+  "set": "near",
+  "name": "fence_foot",
+  "pos": [
+   -20,
+   2.7,
+   3.6
+  ],
+  "yaw": 55,
+  "pitch": 4
+ },
+ {
+  "scene": "Higashi_Station_Night",
+  "set": "near",
+  "name": "fence_foot",
+  "pos": [
+   -20,
+   2.7,
+   3.6
+  ],
+  "yaw": 55,
+  "pitch": 4
+ },
+ {
+  "scene": "Higashi_Station_Evening",
+  "set": "near",
+  "name": "shop_windows",
+  "pos": [
+   -7.0,
+   1.6,
+   71.0
+  ],
+  "yaw": 0,
+  "pitch": 2
+ },
+ {
+  "scene": "Higashi_Station_Night",
+  "set": "near",
+  "name": "shop_windows",
+  "pos": [
+   -7.0,
+   1.6,
+   71.0
+  ],
+  "yaw": 0,
+  "pitch": 2
+ },
+ {
+  "scene": "Higashi_Station_Evening",
+  "set": "near",
+  "name": "dark_shop",
+  "pos": [
+   8.5,
+   1.6,
+   72.0
+  ],
+  "yaw": 20,
+  "pitch": 2
+ },
+ {
+  "scene": "Higashi_Station_Night",
+  "set": "near",
+  "name": "dark_shop",
+  "pos": [
+   8.5,
+   1.6,
+   72.0
+  ],
+  "yaw": 20,
+  "pitch": 2
+ },
+ {
+  "scene": "Higashi_Station_Evening",
+  "set": "near",
+  "name": "railing_bikes",
+  "pos": [
+   3.5,
+   1.6,
+   47.0
+  ],
+  "yaw": 212,
+  "pitch": 6
+ },
+ {
+  "scene": "Higashi_Station_Night",
+  "set": "near",
+  "name": "railing_bikes",
+  "pos": [
+   3.5,
+   1.6,
+   47.0
+  ],
+  "yaw": 212,
+  "pitch": 6
+ },
+ {
+  "scene": "Higashi_Station_Evening",
+  "set": "near",
+  "name": "vending",
+  "pos": [
+   21.7,
+   1.6,
+   43.6
+  ],
+  "yaw": 182,
+  "pitch": 4
+ },
+ {
+  "scene": "Higashi_Station_Night",
+  "set": "near",
+  "name": "vending",
+  "pos": [
+   21.7,
+   1.6,
+   43.6
+  ],
+  "yaw": 182,
+  "pitch": 4
  }
 ]
