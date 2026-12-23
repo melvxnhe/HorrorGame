@@ -1,0 +1,13 @@
+[
+  {"name": "01_origin_evening", "scene": "evening", "x": -6, "z": -1.6, "yaw": 287, "pitch": -10, "fov": 66, "look": "vivid", "lift": 1.0},
+  {"name": "02_west_evening", "scene": "evening", "x": -22, "z": 0.4, "yaw": 300, "pitch": -4, "fov": 50, "look": "plain", "lift": 1.0},
+  {"name": "03_mound_evening", "scene": "evening", "x": 12.5, "z": 101.5, "yaw": 78, "pitch": -4, "fov": 66, "look": "soft", "lift": 1.1},
+  {"name": "04_plaza_evening", "scene": "evening", "x": 362.5, "z": 13.9, "yaw": 292, "pitch": -3, "fov": 66, "look": "warm", "lift": 1.25},
+  {"name": "05_crossing_evening", "scene": "evening", "x": 44, "z": 125.6, "yaw": 317, "pitch": -1, "fov": 66, "look": "plain", "lift": 1.15},
+  {"name": "06_overview_evening", "scene": "evening", "x": 175, "z": -95, "yaw": 318, "pitch": 34, "fov": 56, "y": 46.0, "look": "vivid", "lift": 1.35},
+  {"name": "07_origin_night", "scene": "night", "x": -6, "z": -1.6, "yaw": 287, "pitch": -10, "fov": 66, "look": "cool", "lift": 1.0},
+  {"name": "08_mound_night", "scene": "night", "x": 12.5, "z": 101.5, "yaw": 78, "pitch": -6, "fov": 66, "look": "soft", "lift": 1.0},
+  {"name": "09_crossing_night", "scene": "night", "x": 40.5, "z": 130.5, "yaw": 320, "pitch": -2, "fov": 66, "look": "plain", "lift": 1.0},
+  {"name": "10_plaza_night", "scene": "night", "x": 362.5, "z": 13.9, "yaw": 292, "pitch": -3, "fov": 66, "look": "warm", "lift": 1.1},
+  {"name": "11_pref2_corner", "scene": "evening", "x": 231.0, "z": -49.4, "yaw": 20, "pitch": -3, "fov": 52, "look": "cool", "lift": 1.2}
+]
