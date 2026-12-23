@@ -20,6 +20,7 @@
 // distances, the meter minutes, the fare, the battery and the reservation minutes only when their rounded value changes. No LINQ,
 // no Find, no per-frame allocation (the timer path builds a string only when a shown value changed).
 using System;
+using System.Globalization;
 using System.Text;
 using TMPro;
 using UnityEngine;
@@ -872,7 +873,7 @@ namespace Game
         static void AppendMetres(StringBuilder s, int m)
         {
             if (m < 1000) s.Append(m).Append(" m");
-            else s.Append((m / 1000f).ToString("0.0")).Append(" km");
+            else s.Append((m / 1000f).ToString("0.0", CultureInfo.InvariantCulture)).Append(" km");
         }
 
         static void AppendDistance(StringBuilder s, float meters) { AppendMetres(s, Mathf.RoundToInt(meters)); }

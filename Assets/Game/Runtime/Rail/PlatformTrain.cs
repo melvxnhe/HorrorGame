@@ -179,7 +179,10 @@ namespace Game
             double now = RailStation.Now;
             if (!timeInit) { tLocal = now; timeInit = true; wasJump = true; }
             double diff = now - tLocal;
-            if (diff > Day * 0.5) diff -= Day; else if (diff < -Day * 0.5) diff += Day;   // the 04:00 wrap of service time
+            // the 04:00 wrap of service time: the smoothed clock goes over with it, else no train of the new day would ever be due (R3F-5). Everything
+            // that is counted from it moves as well, so a train that stands here then stays as it is.
+            double wrap = diff > Day * 0.5 ? Day : diff < -Day * 0.5 ? -Day : 0.0;
+            if (wrap != 0.0) { tLocal += wrap; delay += wrap; forcedDelay += wrap; diff -= wrap; }
             if (Math.Abs(diff) > 1.0) { tLocal = now; wasJump = Math.Abs(diff) > 5.0; }
             else { tLocal += dt; tLocal += (diff - dt) * (1.0 - Math.Exp(-dt / 0.5)); }   // diff is wrapped (review R1 code #13)
             if (paused && cur >= 0) AddDelay(dt);
