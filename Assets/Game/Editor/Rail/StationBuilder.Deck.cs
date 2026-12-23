@@ -423,7 +423,7 @@ namespace Game.EditorTools
             {
                 var p = RailLayout.TicketMachine0 + V3(0f, 0f, i * RailLayout.TicketMachinePitch);
                 var root = Anchor(tmRoot, "Machine" + i, p, rTm);
-                MachineBody(mb, root, p, rTm, depth, "ticket_machine", "TicketMachine_" + i);
+                MachineBody(mb, root, p, rTm, depth, "ticket_machine", "TicketMachine_" + i, i == 1 ? "tm_broken" : i == 2 ? "tm_sleep" : null);
             }
             // fare chart above the bank (research §1: "a fare chart hangs above")
             var fc = SignSize("fare_chart");
@@ -457,19 +457,20 @@ namespace Game.EditorTools
                 ", staff window at " + Vs(RailLayout.StaffWindow));
         }
 
-        /// <summary>Machine body in the root's frame (front face at local z 0, body to local z = depth), Screen 0.45 x 0.35, Use collider, label.</summary>
-        static void MachineBody(MB mb, Transform root, Vector3 p, Quaternion r, float depth, string labelId, string screenMat)
+        /// <summary>Machine body in the root's frame (front face at local z 0, body to local z = depth), Screen 0.45 x 0.35, Use collider, label.
+        /// `closed` = the page of a machine that nobody can use (tm_broken, tm_sleep): no Screen, no light, dead money panel (critic 20, FR-488).</summary>
+        static void MachineBody(MB mb, Transform root, Vector3 p, Quaternion r, float depth, string labelId, string screenMat, string closed = null)
         {
             LBox(mb, p, r, V3(0f, 0.925f, depth * 0.5f), V3(0.95f, 1.85f, depth), "MachineBody");
             // a lit touch page round the game's own Screen, the slots for notes, coins and cards under it, a white shelf (IN-8)
-            string page = labelId == "fare_adjust" ? "fa_page" : "tm_page"; var ps = ArtSize(page);
+            bool on = closed == null; string page = !on ? closed : labelId == "fare_adjust" ? "fa_page" : "tm_page"; var ps = ArtSize(page);
             LBox(mb, p, r, V3(0f, 1.102f, -0.008f), V3(ps.x + 0.06f, ps.y + 0.06f, 0.016f), "MachineDark", FAll & ~FZP);
             ArtQuad(mb, p, r, V3(0f, 1.102f, -0.018f), page);
-            ArtQuad(mb, p, r, V3(0f, 0.60f, -0.004f), "tm_money");
+            ArtQuad(mb, p, r, V3(0f, 0.60f, -0.004f), on ? "tm_money" : "tm_money_off");
             MachineFront(mb, p, r, ps); RBox(mb, p, r, V3(0f, 0.775f, -0.05f), V3(0.84f, 0.028f, 0.10f), 0.008f, "EdgeWhite", FAll & ~FZP);
-            AddGlow(root.name, p, r, V3(0f, 1.10f, -0.07f), ps.x, ps.y, Cfg.ScreenGlow, 20f);
+            if (on) AddGlow(root.name, p, r, V3(0f, 1.10f, -0.07f), ps.x, ps.y, Cfg.ScreenGlow, 20f);
             LBox(mb, p, r, V3(0f, 1.72f, -0.008f), V3(0.92f, 0.26f, 0.016f), "SignPlate");          // header
-            ScreenQuad(root, StationNames.Screen, p + r * V3(0f, 1.12f, -0.022f), r, 0.45f, 0.35f, screenMat, new Color(0.03f, 0.05f, 0.08f), new Color(0.03f, 0.08f, 0.18f));
+            if (on) ScreenQuad(root, StationNames.Screen, p + r * V3(0f, 1.12f, -0.022f), r, 0.45f, 0.35f, screenMat, new Color(0.03f, 0.05f, 0.08f), new Color(0.03f, 0.08f, 0.18f));
             SignWall(labelId, p + r * V3(0f, 1.72f, -0.018f), r * Vector3.back);
             var use = Anchor(root, StationNames.Use, p + r * V3(0f, 0.925f, depth * 0.5f), r).gameObject.AddComponent<BoxCollider>();
             use.size = V3(0.95f, 1.85f, depth); s_colliders++;

@@ -20,8 +20,9 @@ namespace Game.EditorTools
             var ti = (TextureImporter)assetImporter; string file = Path.GetFileNameWithoutExtension(assetPath);
             bool normal = file.EndsWith("_Normal", StringComparison.Ordinal), gloss = file.EndsWith("_Gloss", StringComparison.Ordinal), tiles = file.StartsWith("T_", StringComparison.Ordinal);
             ti.textureType = normal ? TextureImporterType.NormalMap : TextureImporterType.Default;
-            ti.sRGBTexture = !normal && !gloss; ti.alphaSource = gloss || file == "T_HallWall_Color" ? TextureImporterAlphaSource.FromInput : TextureImporterAlphaSource.None;
+            ti.sRGBTexture = !normal && !gloss; ti.alphaSource = gloss || file == "T_HallWall_Color" || file == "BikeCards" ? TextureImporterAlphaSource.FromInput : TextureImporterAlphaSource.None;
             ti.filterMode = tiles ? FilterMode.Bilinear : FilterMode.Trilinear; ti.mipmapEnabled = true; ti.wrapMode = tiles ? TextureWrapMode.Repeat : TextureWrapMode.Clamp;
+            if (file == "BikeCards") { ti.mipMapsPreserveCoverage = true; ti.alphaTestReferenceValue = 0.5f; }                // spokes and tubes stay as wide in the distance
             ti.anisoLevel = 4; ti.maxTextureSize = 2048; ti.isReadable = file == "CarArt";
             ti.textureCompression = tiles ? TextureImporterCompression.Compressed : TextureImporterCompression.CompressedHQ;     // letters: BC7
         }
@@ -90,6 +91,14 @@ namespace Game.EditorTools
             if (w <= 0f) w = a.size.x; if (h <= 0f) h = a.size.y;
             Func<float, float, Vector3> P = (x, y) => p + r * (lc + new Vector3(x * w, y * h, 0f));
             mb.QuadUV(P(-0.5f, -0.5f), P(-0.5f, 0.5f), P(0.5f, 0.5f), P(0.5f, -0.5f), new Vector2(a.uv.xMin, a.uv.yMin), new Vector2(a.uv.xMin, a.uv.yMax), new Vector2(a.uv.xMax, a.uv.yMax), new Vector2(a.uv.xMax, a.uv.yMin), mat);
+        }
+
+        /// <summary>A part of a picture (`part` in 0..1 of it), w x h metres, facing the object's front (local -z).</summary>
+        static void ArtPart(MB mb, Vector3 p, Quaternion r, Vector3 lc, string id, Rect part, string mat, float w, float h)
+        {
+            ArtItem a; if (!s_art.TryGetValue(id, out a)) { Warn("no picture '" + id + "' in art.json"); return; }
+            Func<float, float, Vector3> P = (x, y) => p + r * (lc + new Vector3(x * w, y * h, 0f)); Func<float, float, Vector2> T = (x, y) => new Vector2(a.uv.x + a.uv.width * x, a.uv.y + a.uv.height * y);
+            mb.QuadUV(P(-0.5f, -0.5f), P(-0.5f, 0.5f), P(0.5f, 0.5f), P(0.5f, -0.5f), T(part.xMin, part.yMin), T(part.xMin, part.yMax), T(part.xMax, part.yMax), T(part.xMax, part.yMin), mat);
         }
     }
 }

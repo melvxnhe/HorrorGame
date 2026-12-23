@@ -26,7 +26,7 @@ namespace Game.EditorTools
                 foreach (var g in new[] { new Vector2(x0, Mathf.Min(x1, RailLayout.PlatformX0)), new Vector2(Mathf.Max(x0, RailLayout.PlatformX1), x1) })
                     if (g.y > g.x) { Stones(mb, g.x, g.y, Cfg.CorridorZ0, RailLayout.Track1Z - 1.95f); Stones(mb, g.x, g.y, RailLayout.Track2Z + 1.95f, RailLayout.Track3Z - 1.95f); }
                 Stones(mb, x0, x1, Cfg.CorridorZ0, RailLayout.P1Z.x);
-                PlatformSide(mb, V3(x0, 0f, Cfg.CorridorZ0), V3(x1, 0f, Cfg.CorridorZ0), Cfg.FormationY, Cfg.GroundY, Vector3.forward); PlatformSide(mb, V3(x0, 0f, RailLayout.NorthFenceZ), V3(x1, 0f, RailLayout.NorthFenceZ), Cfg.FormationY, Cfg.GroundY, Vector3.back);
+                FenceFoot(mb, x0, x1, Cfg.CorridorZ0, 1f); FenceFoot(mb, x0, x1, RailLayout.NorthFenceZ, -1f);
                 TrackSide(mb, x0, x1, RailLayout.NorthFenceZ - 0.75f, new[] { RailLayout.TrackZ(1), RailLayout.TrackZ(2), RailLayout.TrackZ(3) });
                 for (int t = 1; t <= 3; t++)
                 {
@@ -172,7 +172,7 @@ namespace Game.EditorTools
                     foreach (float z in new[] { mid - off, mid + off })
                     {
                         if (InStairZoneX(x, 0.8f) && z > sz0 - 0.3f && z < sz1 + 0.3f) continue;
-                        TubeFitting(mb, x, z, y0, CanopyGroup(CanopyGroupAt(x, Cfg.CanopyX0)) > 0f);
+                        TubeFitting(mb, x, z, y0, CanopyGroup(CanopyGroupAt(x, Cfg.CanopyX0), mb.Night) > 0f);
                         fixtures++;
                     }
                 CanopySteel(mb, Cfg.CanopyX0, Cfg.CanopyX1, cz0, cz1, y0, mid, (x, m) => InStairZoneX(x, m));

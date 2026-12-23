@@ -15,10 +15,10 @@ namespace Game.EditorTools
         static List<Glow> s_glows;
 
         /// <summary>A Baked rectangle light in front of a lit picture (centre lc in the piece's frame), tilted down by `tilt` degrees.</summary>
-        static void AddGlow(string name, Vector3 p, Quaternion r, Vector3 lc, float w, float h, float strength, float tilt = 14f)
+        static void AddGlow(string name, Vector3 p, Quaternion r, Vector3 lc, float w, float h, float strength, float tilt = 14f, Color? color = null)
         {
             string own = "Glow_" + name; for (int i = 2; s_glows.Exists(g => g.name == own); i++) own = "Glow_" + name + "_" + i;      // both plazas have a machine 0: RailTests compares the lamps by name
-            s_glows.Add(new Glow { name = own, at = p + r * lc, rot = r * Quaternion.Euler(tilt, 180f, 0f), size = new Vector2(w, h), strength = strength, color = Iwatsuki.EditorTools.IwWorldConfig.CoolLamp });
+            s_glows.Add(new Glow { name = own, at = p + r * lc, rot = r * Quaternion.Euler(tilt, 180f, 0f), size = new Vector2(w, h), strength = strength, color = color ?? Iwatsuki.EditorTools.IwWorldConfig.CoolLamp });
         }
 
         static int GlowLights(Transform root)
@@ -82,18 +82,15 @@ namespace Game.EditorTools
 
         // ================================================================== vending machines
 
-        static readonly string[] s_vendBody = { "VendBlue", "VendRed", "VendWhite" };
+        static readonly string[] VendKits = { "Prop_VendingMachine_B", "Prop_VendingMachine", "Prop_VendingMachine_C" };
 
-        /// <summary>A drinks machine, 1.0 x 1.83 x 0.72 m; kind 0 blue, 1 red, 2 white. Its window throws light on the ground in front.</summary>
-        static void VendingMachine(MB mb, Transform cols, string name, Vector3 p, Quaternion r, int kind)
+        /// <summary>One of the street's drinks machines (30 bottles behind a window, FR-483), 1.03 x 1.87 x 0.82 m; kind 0 blue, 1 red, 2 white. The wall
+        /// behind it lies 0.74 to 0.80 m behind p. Its window throws light on the floor in front.</summary>
+        static void VendingMachine(Transform cols, string name, Vector3 p, Quaternion r, int kind)
         {
-            LBox(mb, p, r, V3(0f, 0.94f, 0.37f), V3(1.0f, 1.78f, 0.70f), s_vendBody[kind], FAll & ~FZN);
-            LBox(mb, p, r, V3(0f, 0.03f, 0.40f), V3(0.94f, 0.06f, 0.60f), "MachineDark", FAll & ~FYN & ~FYP);
-            ArtQuad(mb, p, r, V3(0f, 0.94f, 0.02f), "vend_" + "abc"[kind], "ArtLit", 1.0f, 1.78f);
-            LBox(mb, p, r, V3(0f, 1.80f, 0.0f), V3(0.98f, 0.05f, 0.05f), s_vendBody[kind], FAll & ~FZP);                       // lip over the window
-            LBox(mb, p, r, V3(0f, 0.70f, 0.0f), V3(0.90f, 0.03f, 0.05f), "MachineDark", FAll & ~FZP);
-            BoxAround(cols, name, p, r, V3(0f, 0.915f, 0.36f), V3(1.0f, 1.83f, 0.72f));
-            AddGlow(name, p, r, V3(0f, 1.22f, -0.05f), 0.86f, 0.95f, Cfg.VendingGlow);
+            TownKit(VendKits[kind], name, p + r * V3(0f, 0f, 0.33f), r, gone: 70f);
+            BoxAround(cols, name, p, r, V3(0f, 0.935f, 0.33f), V3(1.03f, 1.87f, 0.82f));
+            AddGlow(name, p, r, V3(0f, 1.22f, -0.13f), 0.86f, 0.95f, Cfg.VendingGlow);
         }
 
         /// <summary>Collider of a piece whose rotation is a multiple of 90 degrees.</summary>
@@ -230,7 +227,7 @@ namespace Game.EditorTools
             float bz = RailLayout.P1Z.x, im = IslandMid;
 
             // ---- platform 1: everything against the back fence, facing the track
-            VendingMachine(plat, fc, "Vending_P1_0", V3(-15.9f, PTop, bz + 0.80f), fN, 0); VendingMachine(plat, fc, "Vending_P1_1", V3(-17.0f, PTop, bz + 0.80f), fN, 1);
+            VendingMachine(fc, "Vending_P1_0", V3(-15.9f, PTop, bz + 0.80f), fN, 0); VendingMachine(fc, "Vending_P1_1", V3(-17.0f, PTop, bz + 0.80f), fN, 1);
             Bins(plat, fc, "Bins_P1", V3(-18.3f, PTop, bz + 0.55f), fN, false);
             Kiosk(plat, fc, "Kiosk_P1", V3(10.0f, PTop, bz + 1.45f), fN, 1.35f, false);
             int k = 0;
@@ -240,7 +237,7 @@ namespace Game.EditorTools
             Extinguisher(plat, V3(-7.5f + 0.175f, PTop, P1Mid), fE);
 
             // ---- island: on the centre line, one front to each track
-            VendingMachine(plat, fc, "Vending_Island_0", V3(-15.0f, PTop, im - 0.74f), fS, 2); VendingMachine(plat, fc, "Vending_Island_1", V3(-15.0f, PTop, im + 0.74f), fN, 0);
+            VendingMachine(fc, "Vending_Island_0", V3(-15.0f, PTop, im - 0.74f), fS, 2); VendingMachine(fc, "Vending_Island_1", V3(-15.0f, PTop, im + 0.74f), fN, 0);
             Bins(plat, fc, "Bins_Island", V3(-16.4f, PTop, im - 0.3f), fS, true);
             Kiosk(plat, fc, "Kiosk_Island", V3(14.9f, PTop, im - 0.7f), fS, 1.4f, true);
             StandingCase(plat, fc, "Case_Island", V3(-9.8f, PTop, im), fS, "timetable", "timetable");
@@ -262,7 +259,7 @@ namespace Game.EditorTools
             LeafletRack(hall, fc, "Leaflets", V3(wx, DeckY, -0.6f), fE);
             Frame(hall, "Notice_Hall", V3(wx, DeckY, 1.2f), fE, 1.55f, "notice", false);
             UmbrellaStand(hall, fc, "Umbrellas", V3(RailLayout.GateLineX - 0.32f, DeckY, 5.65f), fW);
-            VendingMachine(hall, fc, "Vending_Hall", V3(wx + 0.75f, DeckY, -7.4f), fE, 2);
+            VendingMachine(fc, "Vending_Hall", V3(wx + 0.75f, DeckY, -7.4f), fE, 2);
             Extinguisher(hall, V3(RailLayout.GateLineX, DeckY, -6.1f), fW);
             // ---- paid concourse: line map and timetable between the stairs, posters on the side walls
             float ex = RailLayout.PaidX.y, sz0 = RailLayout.PaidZ.x, nz1 = RailLayout.PaidZ.y, gx1 = RailLayout.GateX1;
@@ -296,9 +293,9 @@ namespace Game.EditorTools
             var plat = new MB("Hi_Furniture_Platform"); var hall = new MB("Hi_Furniture_Hall");
             Quaternion fN = Yaw(180f), fS = Quaternion.identity, fE = Yaw(-90f); float mid = HIslandMid;
             // ---- island
-            VendingMachine(plat, fc, "Vending_Island_0", V3(31.35f, PTop, mid - 0.74f), fS, 1); VendingMachine(plat, fc, "Vending_Island_1", V3(31.35f, PTop, mid + 0.74f), fN, 0);
+            VendingMachine(fc, "Vending_Island_0", V3(31.35f, PTop, mid - 0.74f), fS, 1); VendingMachine(fc, "Vending_Island_1", V3(31.35f, PTop, mid + 0.74f), fN, 0);
             Bins(plat, fc, "Bins_Island", V3(46.5f, PTop, mid - 0.3f), fS, true);
-            StandingCase(plat, fc, "Case_Island", V3(28.3f, PTop, mid), fS, "timetable", "timetable");
+            StandingCase(plat, fc, "Case_Island", V3(28.3f, PTop, mid), fS, "h_timetable", "h_timetable");
             HangingClock(plat, "Island", V3(34.9f, CanopyY - 0.80f, mid), 90f, CanopyY - 0.35f);
             int k = 0;
             foreach (float x in new[] { 13.2f, 19.0f })
@@ -309,10 +306,10 @@ namespace Game.EditorTools
             Frame(plat, "Poster_Esc_S", V3(-8.5f, PTop, HEscZ0), fS, 1.55f, "poster_lost"); Frame(plat, "Poster_Esc_N", V3(-8.5f, PTop, HEscZ1), fN, 1.55f, "poster_dolls");
             // ---- halls: the closed wall of the passage, the wall beside the staff window, the north wall behind the gates
             float gx1 = RailLayout.Higashi.GateX1, wx = HPassage.x0, nz = HPaid.z1;
-            Frame(hall, "Timetable", V3(gx1, DeckY, 7.6f), fE, 1.55f, "timetable"); Frame(hall, "Poster_Touch", V3(gx1, DeckY, 8.75f), fE, 1.55f, "poster_touch");
+            Frame(hall, "Timetable", V3(gx1, DeckY, 7.6f), fE, 1.55f, "h_timetable"); Frame(hall, "Poster_Touch", V3(gx1, DeckY, 8.75f), fE, 1.55f, "poster_touch");
             Frame(hall, "Map_Hall", V3(wx, DeckY, 17.6f), fE, 1.55f, "areamap"); Frame(hall, "Poster_Hall_0", V3(wx, DeckY, 19.0f), fE, 1.55f, "poster_dolls"); Frame(hall, "Poster_Hall_1", V3(wx, DeckY, 20.1f), fE, 1.55f, "poster_festival");
             Frame(hall, "Notice_Hall", V3(wx, DeckY, 22.0f), fE, 1.55f, "notice", false); LeafletRack(hall, fc, "Leaflets", V3(wx, DeckY, 16.3f), fE);
-            VendingMachine(hall, fc, "Vending_Hall", V3(wx + 0.75f, DeckY, 24.6f), fE, 2);
+            VendingMachine(fc, "Vending_Hall", V3(wx + 0.75f, DeckY, 24.6f), fE, 2);
             Frame(hall, "Routemap", V3(17.4f, DeckY, nz), fS, 1.75f, "routemap"); Frame(hall, "Poster_Paid_0", V3(8.6f, DeckY, nz), fS, 1.55f, "poster_heat");
             Extinguisher(hall, V3(6.6f, DeckY, nz), fS); Bins(hall, fc, "Bins_Hall", V3(20.4f, DeckY, nz - 0.46f), fS, false);
             Emit(plat, parent, Lit.Lightmap, 1.5f); Emit(hall, parent, Lit.Lightmap, 1.5f);

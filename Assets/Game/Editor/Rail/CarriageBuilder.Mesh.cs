@@ -206,7 +206,7 @@ namespace Game.EditorTools
 
         static Mesh SaveMesh(Mesh m, string name)
         {
-            string path = MeshDir + "/" + name + ".asset";
+            string path = MeshDir + "/" + name + ".asset"; RailAssets.Wrote(path, m);
             var existing = AssetDatabase.LoadAssetAtPath<Mesh>(path);
             if (existing == null)
             {

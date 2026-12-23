@@ -588,7 +588,7 @@ All numbers are in `IwTimeSet` and the constants round it in `Assets/Iwatsuki/Ed
 | Sky mirrored in glass, paint, metal (`ReflDusk` / `ReflNight` / `ReflDay`), full from a baked luma of | 2.4, 0.06 | 2.0, 0.03 | 0.5, 0.25 |
 
 - In the evening and at night the town has no Realtime sun: every shadow of the sky light is in the lightmap. A change of sun, moon or glow needs a bake. Only the sky exposure and the mirror strength do not.
-- The rail scenes keep a Realtime sun or moon (`IwTimeSet.sunIntensity` 0.48 / 0.25); inside the running train the moon is at half (FR-224). `IwSky` turns the sky there by another 43 degrees.
+- The rail scenes have the same wide Baked sun or moon and the same `SkyGlow` (`RailScenes.AddSky`, FR-482), turned by 43 degrees into their own axes, as `IwSky` turns the sky there. Inside the running train both are at half at night (FR-224). By day a rail scene would get the Realtime sun.
 - Wet-looking ground mirrors the sky at a grazing angle (`IW/Town`, `_SkySheen`; asphalt and road paint take a quarter, other ground an eighth) and shows the highlight of baked lamps. The highlight comes from the directional lightmap, so it needs `Directional` mode (FR-300). Both follow `ReflDusk` and the lamps by themselves.
 - Lamps of cars: head 3.0, tail 1.3, brake 3.0 (emission); their light on the road is 1.7 and 3.5 times the road's own colour at an ambient of 0.16.
 
@@ -631,14 +631,15 @@ All numbers are in `IwTimeSet` and the constants round it in `Assets/Iwatsuki/Ed
 **Mirrors** (FR-350, FR-351). `IW/Interior` = Standard plus the highlight of baked lamps, the room's probe as a turned box, velvet sheen, vertex colours (`_BakedSpec`, `_Mirror`, `_Sheen`; all 0 = Standard). Polished things and the window glass (`IW/InteriorGlass`) also mirror the lamp bodies themselves: `lamp_images()` in `cafe_place.py` writes a table of up to 40 lamps per state into `cafe.json`, `IwRoomLamps` hands it to the shaders. These pictures light nothing. A lamp with `follow` goes out with its switch.
 **What stands outside** and touches a box of the café's three probes takes none of them (FR-266, FR-294; `GameAssembler.CafeMirror.cs`, all scenes). `GameAssembler.PatchCafeMirrorBatch` repairs built scenes without an assembly.
 
-## 16. Stations and train (phase FR; DECISIONS FR-220..FR-229, FR-360..FR-367)
+## 16. Stations and train (phase FR; DECISIONS FR-220..FR-229, FR-360..FR-367, FR-480..)
 
 Constants: `StationBuilder.Cfg` and `CarriageBuilder.Cruise.cs`. At night every lamp and glow of the stations runs at 0.65 (gain 1.3 / 2.0).
 
 - Halls: one Baked rectangle per burning ceiling panel, 1.2 x 1.72 m, 1.0 (Iwatsuki) / 1.1 (Higashi), a weak rectangle from the floor back to the ceiling (0.24); stairs 1.2 at 5 m; Mixed spots over the gates 1.0 at 4.6 m. Hall probes 256 px, box-projected; every polished floor uses the probe of its own hall (FR-364). Floors have 2x, stairs 3x lightmap scale.
-- Platforms: Baked points under the canopy tubes, 1.0 at 7.5 m, every 5 m. One group is out in the evening, every second one at night (the last train is near).
+- Platforms: Baked points under the canopy tubes, 0.50 at 岩槻 and 0.64 at 東岩槻, at night x 1.5 on top of the night factor 0.65 (FR-486), range 7.5 m, every 5 m. One group is out in the evening, every second one at night (the last train is near).
 - Plazas: spots at 5.88 m, 125 degrees, 16 m; Mixed 2.0, Baked 1.1 (the same pool needs two numbers). Shelters 1.2, taxi rank 2.2.
 - What glows gives light: vending machines 3.0, station name 1.1, screens 0.5, shop 0.45, posters 0.35.
+- Sun, moon and glow of the sky are Baked and wide, as in the town (14.1, FR-482): a change needs a bake.
 - Train: two rows of 8 Baked rectangles 0.95 under the lamp strips, bounce 0.45, lamp colour (0.94, 1.0, 0.94), two Mixed lamps 0.45 at 4.6 m; probe 512 px. The window glass mirrors 9 % at dusk, 50 % at night.
 
 ## 17. After a bake, and still open

@@ -58,10 +58,10 @@ namespace Game.EditorTools
 
         /// <summary>Baked lights of a stretch of canopy (group k = 5 m, Cfg.CanopyLightStep): one under every row that burns (CanopyGroup), so a wide
         /// island is lit to both edges.</summary>
-        static int CanopyLights(Transform root, string name, int k, float x, params float[] rows)
+        static int CanopyLights(Transform root, string name, float strength, int k, float x, params float[] rows)
         {
-            float g = CanopyGroup(k); if (g <= 0f) return 0;
-            foreach (float z in rows) MakeLight(root, name + "_" + F2(x) + "_" + F2(z), LightType.Point, V3(x, CanopyY - 0.45f, z), Quaternion.identity, Iwatsuki.EditorTools.IwWorldConfig.CoolLamp, Cfg.CanopyLightIntensity * g, Cfg.CanopyLightRange, LightmapBakeType.Baked);
+            float g = CanopyGroup(k, s_night) * strength * (s_night ? Cfg.CanopyNight : 1f); if (g <= 0f) return 0;
+            foreach (float z in rows) MakeLight(root, name + "_" + F2(x) + "_" + F2(z), LightType.Point, V3(x, CanopyY - 0.45f, z), Quaternion.identity, Iwatsuki.EditorTools.IwWorldConfig.CoolLamp, g, Cfg.CanopyLightRange, LightmapBakeType.Baked);
             return rows.Length;
         }
 
@@ -101,8 +101,8 @@ namespace Game.EditorTools
                 for (float x = Cfg.CanopyX0 + 2.5f; x <= Cfg.CanopyX1 - 2.5f + 1e-3f; x += Cfg.CanopyLightStep)
                 {
                     k++; if (InStairZoneX(x, 0.5f) || Mathf.Abs(x - mixedStairX) < 0.5f) continue;
-                    if (p1) { if (!RailLayout.PlatformBoardX.Any(b => Mathf.Abs(b - x) < 1.2f)) canopy += CanopyLights(root, "Canopy_P1", k, x, mid + 0.55f); }
-                    else canopy += CanopyLights(root, "Canopy_Island", k, x, mid - 2.3f, mid + 2.3f);
+                    if (p1) { if (!RailLayout.PlatformBoardX.Any(b => Mathf.Abs(b - x) < 1.2f)) canopy += CanopyLights(root, "Canopy_P1", Cfg.CanopyLightIntensity, k, x, mid + 0.55f); }
+                    else canopy += CanopyLights(root, "Canopy_Island", Cfg.CanopyLightIntensity, k, x, mid - 2.3f, mid + 2.3f);
                 }
                 mixed.Add(MakeLight(root, "Mixed_" + pn + "_StairFoot", LightType.Point, V3(mixedStairX, CanopyY - 0.5f, mid), Quaternion.identity, cool, Cfg.MixedIntensity, Cfg.MixedRange, LightmapBakeType.Mixed));
             }
@@ -157,7 +157,7 @@ namespace Game.EditorTools
             MakeLight(root, "Shelter_Taxi", LightType.Point, V3((TaxiShelterX.x + TaxiShelterX.y) * 0.5f, RailLayout.PlazaY + 2.35f, ShelterZ), Quaternion.identity, cool, 2.2f, 5f, LightmapBakeType.Baked);     // the lit taxi rank
             int glows = GlowLights(root);                                             // vending machines, frames, screens, the shop window (AddGlow)
             MakeLight(root, "Koban_Lamp", LightType.Point, V3((KobanX.x + KobanX.y) * 0.5f - 0.1f, RailLayout.PlazaY + 3.15f, RailLayout.PlazaZ.y - 0.9f), Quaternion.identity, new Color(1f, 0.15f, 0.08f), 0.5f, 2.5f, LightmapBakeType.Baked);
-            foreach (var t in BikeParkTubes) if (t.w > 0f) MakeLight(root, "BikePark_" + F2(t.x) + "_" + F2(t.y), LightType.Point, V3(t.x, t.y - 0.35f, t.z), Quaternion.identity, cool, 0.8f, 5f, LightmapBakeType.Baked);
+            foreach (var t in BikeParkTubes(s_night)) if (t.w > 0f) MakeLight(root, "BikePark_" + F2(t.x) + "_" + F2(t.y), LightType.Point, V3(t.x, t.y - 0.35f, t.z), Quaternion.identity, cool, 0.8f, 5f, LightmapBakeType.Baked);
 
             // ---- the 4-Mixed-overlap rule (§10.3 step 6, bounding boxes as IwWorldBuilder.MaxBoxOverlap)
             Vector3 at; int max = MaxOverlap(mixed, out at);

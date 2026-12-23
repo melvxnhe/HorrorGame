@@ -183,6 +183,7 @@ namespace Game.EditorTools
             var geo = Node(s_station, StationNames.Geometry).transform;
             var cols = Node(s_station, StationNames.Colliders).transform;
             var signs = Node(s_station, StationNames.Signs).transform;
+            s_kits = Node(geo, "TownKits").transform;                               // StationBuilder.TownKit.cs
             LoadSigns();
             HRegisterPendingSigns();
 
@@ -229,6 +230,9 @@ namespace Game.EditorTools
             t["Hi_CarBody3"] = S(0.30f, 0.34f, 0.40f, 0.6f, 0.3f);
             t["Hi_CarGlass"] = S(0.05f, 0.06f, 0.07f, 0.85f, 0.1f);
             t["Hi_BikeDark"] = S(0.10f, 0.10f, 0.11f, 0.4f, 0.15f);
+            t["Hi_BikeCard"] = new MatSpec { color = Color.white, smooth = 0.25f, texAsset = ArtTex("BikeCards"), cutout = true };   // Tools/world/station/bike_card.py
+            t["Hi_BikeBasket"] = new MatSpec { color = new Color(0.55f, 0.56f, 0.57f), smooth = 0.3f, metal = 0.15f, tex = "Mesh", tile = 0.16f, cutout = true };
+            t["Hi_CafeWall"] = S(0.60f, 0.49f, 0.37f, 0.12f, 0f, "Concrete", 3f); t["Hi_CafeWood"] = S(0.34f, 0.21f, 0.12f, 0.35f); t["Hi_Carton"] = S(0.55f, 0.42f, 0.27f, 0.12f);
             t["Hi_CafeBlue"] = S(0.12f, 0.17f, 0.30f, 0.2f, 0f, "Concrete", 3f);  // research §2: café in a dark-blue gabled house (no name)
             t["Hi_ShopWall"] = S(0.74f, 0.72f, 0.67f, 0.15f, 0f, "Concrete", 3f);
             t["Hi_Estate"] = S(0.46f, 0.45f, 0.42f, 0.1f, 0f, "Concrete", 6f);     // long estate blocks (団地), lighter than the far silhouettes

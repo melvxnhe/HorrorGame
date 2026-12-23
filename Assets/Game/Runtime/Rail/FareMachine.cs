@@ -23,10 +23,13 @@ namespace Game
         void Start() { Idle(); }
         void Update() { if (idleAt > 0f && Time.time > idleAt) { idleAt = -1f; Idle(); } }
 
+        /// <summary>What the screen says while nobody uses it (RailWiring writes it at build time, too: the editor's pictures show it).</summary>
+        public static string IdleText(Mode m) { return m == Mode.Charge ? "きっぷ・チャージ\n<size=70%>ICカードを入れてください</size>" : "のりこし精算機\n<size=70%>ICカードを入れてください</size>"; }
+
         void Idle()
         {
             if (screen == null) return;
-            string s = mode == Mode.Charge ? "きっぷ・チャージ\n<size=70%>ICカードを入れてください</size>" : "のりこし精算機\n<size=70%>ICカードを入れてください</size>";
+            string s = IdleText(mode);
             if (screen.text != s) screen.text = s;
         }
         void Say(string ja) { if (screen != null) screen.text = ja; idleAt = Time.time + 5f; }

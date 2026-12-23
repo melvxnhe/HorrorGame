@@ -88,11 +88,12 @@ namespace Game.EditorTools
         public static class Cfg
         {
             // lighting (CLAUDE.md "Lighting"; station fixtures cool white = IwWorldConfig.CoolLamp)
-            public const float CanopyLightIntensity = 1.0f, CanopyLightRange = 7.5f, CanopyLightStep = 5f;
+            // platforms: as bright as before round 2 (measured in quick bakes, FR-486); at night half of the tubes are off and the others carry the platform
+            public const float CanopyLightIntensity = 0.50f, HCanopyLightIntensity = 0.64f, CanopyNight = 1.5f, CanopyLightRange = 7.5f, CanopyLightStep = 5f;
             // CLAUDE.md: baked area lights 0.2. That is the report's flat; the light baker works in linear light, where 0.2 is 3 %, and the halls stayed near
             // black (IN-1). 1 = a panel gives as much light as it looks; the small station has less of it
             public const float ConcourseAreaIntensity = 1.0f, HConcourseAreaIntensity = 1.1f;
-            public const float HallBounceIntensity = 0.24f;                            // floor back to the ceiling (HallBounce)
+            public const float HallBounceIntensity = 0.10f;                            // floor back to the ceiling (HallBounce)
             public static readonly Vector2 ConcourseAreaSize = new Vector2(1.2f, 1.72f);   // CLAUDE.md 1.2 x 0.75-1.72 m
             public const float StairLightIntensity = 1.2f, StairLightRange = 5.0f;
             public const float MixedIntensity = 1.0f, MixedRange = 4.6f;              // CLAUDE.md mixed point lamps 3.2-4.6 m
@@ -165,6 +166,7 @@ namespace Game.EditorTools
             var geo = Node(s_station, StationNames.Geometry).transform;
             var cols = Node(s_station, StationNames.Colliders).transform;
             var signs = Node(s_station, StationNames.Signs).transform;
+            s_kits = Node(geo, "TownKits").transform;                               // StationBuilder.TownKit.cs
             LoadSigns();
 
             BuildTracks(geo);                    // StationBuilder.Track.cs
