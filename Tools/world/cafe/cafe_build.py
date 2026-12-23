@@ -66,7 +66,7 @@ def density(name, mat, n, p):
     guest = p[1] < C.Y_SERVICE
     if name.startswith("Ext_"):
         if name == "Ext_Outside":
-            return 8.0 if mat == "IW_Cafe_ExtStain" else 3.0            # damp strips and run-off: at 3 a strip of 0.6 m had two rows, one of them on the ground, and stood black on the wall
+            return 3.0
         return 6.0 if p[2] < 3.1 and p[1] < 1.0 else 2.0 if p[2] < 3.9 else 1.0
     if name.startswith("Floor_"):
         return 20.0 if guest else 14.0

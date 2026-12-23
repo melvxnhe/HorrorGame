@@ -513,18 +513,7 @@ def corridor(bk, s):
 def yard(o, s, zg):
     """Where the crew stands for the length of a cigarette (FR-354): two meters and their pipes, a hose on the wall, cloths on a pole, water bottles
     against cats, pots nobody waters, a crate to sit on. o: Ext_Outside (collider), s: Small_Yard (none, ends at 13 m)."""
-    Y, W = C.DEPTH, 15.54
-    # damp: the feet of both walls (in the chunk with the walls' texel density: on the small things' page a strip got a dark hem)
-    def damp(seed, h, low, hue):
-        def f(a, z):
-            t = min(1.0, (z - zg) / h); k = 0.5 + 0.5 * math.sin(a * 2.3 + seed) * math.sin(a * 5.9 + seed * 2)
-            v = 1.0 - (1.0 - low) * (1.0 - t) ** 1.6 * (0.55 + 0.45 * k)
-            g = (1.0 - v) * 0.5
-            return tuple(c * v * (1.0 + (0.12 * g if i == 1 else -0.05 * g)) for i, c in enumerate(hue))
-        return f
-    field(o, "x", Y + 0.002, 4.75, 9.3, zg, zg + 0.62, 1, "IW_Cafe_ExtStain", 0.31, (), damp(1.0, 0.62, 0.62, (1.0, 1.0, 1.0)))
-    field(o, "x", Y + 0.002, 10.2, C.WIDTH, zg, zg + 0.62, 1, "IW_Cafe_ExtStain", 0.31, (), damp(3.0, 0.62, 0.64, (1.0, 1.0, 1.0)))
-    field(o, "x", W - 0.002, -0.3, 13.4, zg, zg + 0.9, -1, "IW_Cafe_ExtStain", 0.45, (), damp(5.0, 0.9, 0.52, (0.795, 0.83, 0.917)))
+    Y = C.DEPTH
     # meters, breaker box and conduits on the café wall
     with paint(o, s, GREY):
         for (x, z0, z1) in ((7.36, zg, 1.35), (7.36, 1.62, 3.86), (7.62, 1.7, 3.86)):
@@ -534,23 +523,6 @@ def yard(o, s, zg):
     with paint(s, (0.62, 0.62, 0.58)):
         rbox(s, 7.27, 7.45, Y, Y + 0.1, 1.35, 1.62, PLAIN, b=0.008, skip="y"); rbox(s, 7.52, 7.78, Y, Y + 0.09, 1.3, 1.7, PLAIN, b=0.008, skip="y")
     quad(s, (7.36, Y + 0.101, 1.485), "+y", 0.15, 0.22, "meter_power"); box(s, 7.74, 7.755, Y + 0.09, Y + 0.096, 1.46, 1.54, BLACK, skip="y")
-    # beside the back door: the cover over the pipes of the air conditioner, its drain hose, the vent of the staff room and what has run down under it
-    dx, vx = 5.42, 5.86
-    with paint(s, (0.70, 0.64, 0.53)):
-        rbox(s, dx - 0.036, dx + 0.036, Y, Y + 0.058, 0.46, 2.44, PLAIN, b=0.012, skip="yzZ")
-        for z0, z1, g in ((2.42, 2.58, 0.012), (1.46, 1.54, 0.004), (0.42, 0.48, 0.004)):
-            rbox(s, dx - 0.036 - g, dx + 0.036 + g, Y, Y + 0.058 + g, z0, z1, PLAIN, b=0.012, skip="y")
-    with paint(s, (0.62, 0.62, 0.58)):
-        tube(s, [(dx, Y + 0.03, 0.44), (dx + 0.01, Y + 0.035, 0.2), (dx + 0.05, Y + 0.07, zg + 0.03), (dx + 0.2, Y + 0.2, zg + 0.014)], 0.011, PLAIN, n=6)
-        lathe(s, (vx, Y, 1.98), [(0.088, 0), (0.088, 0.022), (0.074, 0.05), (0.03, 0.078), (0, 0.08)], PLAIN, n=12, axis="y", creases=(1,))
-    box(s, vx - 0.05, vx + 0.05, Y + 0.02, Y + 0.052, 1.893, 1.9, BLACK, skip="y")
-
-    def run(a, z):
-        t = max(0.0, min(1.0, (z - 1.12) / 0.78)); side = max(0.0, 1.0 - abs(a - vx) / 0.085)
-        v = 1.0 - 0.42 * side * t ** 1.3
-        return (v, v * 0.995, v * 0.97)
-    for a0 in (vx - 0.085, vx):
-        field(o, "x", Y + 0.002, a0, a0 + 0.085, 1.12, 1.9, 1, "IW_Cafe_ExtStain", 0.13, (), run)
     # tap with a hose rolled up on its hook
     hx, hz = 6.45, 0.86
     lathe(s, (hx + 0.3, Y, zg + 0.62), [(0.022, 0), (0.02, 0.006), (0.009, 0.008), (0.009, 0.07)], BRASS, n=8, axis="y"); tube(s, [(hx + 0.3, Y + 0.06, zg + 0.62), (hx + 0.3, Y + 0.1, zg + 0.615), (hx + 0.3, Y + 0.105, zg + 0.57)], 0.009, BRASS, n=6)

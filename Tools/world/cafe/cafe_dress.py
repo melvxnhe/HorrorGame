@@ -787,18 +787,11 @@ def yard(o, zg):
     for x in (4.12, 7.95):                                                                                  # over the door; over the meters (FR-354)
         lathe(o, (x, Y, z), [(0.075, 0), (0.075, 0.03), (0.066, 0.034)], BLACK, n=10, axis="y", creases=(1,))
         lathe(o, (x, Y + 0.03, z), [(0.064, 0), (0.06, 0.035), (0.035, 0.065), (0, 0.075)], "IW_Cafe_LightWarm", n=10, axis="y")
-    # rain pipe, brackets, shoe, and the stain it left on the plaster
+    # rain pipe, brackets, shoe (its stain was a sheet 2 mm in front of the plaster: the bake left it black, FR-354)
     px = 9.75
     tube(o, [(px, Y + 0.05, 6.9), (px, Y + 0.05, zg + 0.25), (px, Y + 0.09, zg + 0.12), (px, Y + 0.17, zg + 0.07)], 0.038, "IW_Cafe_AluFrame", n=8)
     for zz in (0.8, 2.4, 4.3, 6.0):
         box(o, px - 0.055, px + 0.055, Y, Y + 0.095, zz, zz + 0.03, "IW_Cafe_SteelGrey", skip="y")
-    n, m, w, h = 6, 5, 0.9, 1.7
-    f = lambda i, k: 1.0 - 0.42 * math.sin(math.pi * i / n) ** 1.5 * (1.0 - k / m) ** 0.8 * (1.0 if 0 < i < n and k < m else 0.0)
-    for i in range(n):
-        for k in range(m):
-            xa, xb, za, zb = px - w / 2 + w * i / n, px - w / 2 + w * (i + 1) / n, h * k / m, h * (k + 1) / m
-            c = [(f(a, b),) * 2 + (f(a, b) * 0.985,) for a, b in ((i, k), (i + 1, k), (i + 1, k + 1), (i, k + 1))]
-            o.poly_n([(xa, Y + 0.002, za), (xb, Y + 0.002, za), (xb, Y + 0.002, zb), (xa, Y + 0.002, zb)], (0, 1, 0), "IW_Cafe_ExtStain", col=c)
     # beer crates (own colours, no brand), two stacks between the stocker and the stair
     for (cx, cy, cnt) in ((5.95, 15.3, 3), (5.45, 15.29, 2)):
         for k in range(cnt):

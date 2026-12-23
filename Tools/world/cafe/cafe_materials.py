@@ -110,7 +110,6 @@ M("IW_Cafe_OakLight", (1, 1, 1), T("OakLight"), None, 0.42, note="light oak tops
 M("IW_Cafe_Slats", (1, 1, 1), T("Slats"), T("Slats", "Normal"), 0.35, note="light-oak slat feature wall / bar front")
 M("IW_Cafe_BrickTile", (1.1, 1.05, 1.0), T("BrickTile"), T("BrickTile", "Normal"), 0.35, note="glazed brick tiles behind the siphons")
 M("IW_Cafe_ExtPlaster", (0.88, 0.83, 0.72), PLASTER, PLASTER_N, 0.05, tiling=(0.5, 0.5), own=False, bump=0.35, note="exterior cream plaster")
-M("IW_Cafe_ExtStain", (0.88, 0.83, 0.72), PLASTER, PLASTER_N, 0.05, tiling=(0.5, 0.5), bump=0.35, spec=0.0, mirror=0.0, note="the same plaster with vertex colours: the stain of the rain pipe (IN-9)")
 M("IW_Cafe_ExtMosaic", (1, 1, 1), T("Mosaic"), T("Mosaic", "Normal"), 0.45, tiling=(1 / 0.6, 1 / 0.6),
   own=False, note="upper floors: 1979 ivory 45 x 95 mm 二丁掛 tile, own texture Cafe_Mosaic (albedo mean 0.83), 0.6 m repeat (review F2)")
 M("IW_Cafe_FasciaCharcoal", (0.16, 0.16, 0.17), None, None, 0.3, own=False)
