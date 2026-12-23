@@ -21,6 +21,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import streets_lib as S  # noqa: E402
+import winding  # noqa: E402
 import wlib  # noqa: E402
 import ground_uv2  # noqa: E402
 import bpy  # noqa: E402
@@ -61,24 +62,26 @@ class Ground:
                         continue
                     co = np.array([o.matrix_world @ v.co for v in o.data.vertices])
                     self.faces.append([(float(co[list(p.vertices), 2].mean()), co[list(p.vertices), :2].tolist()) for p in o.data.polygons if (o.matrix_world.to_3x3() @ p.normal).z > 0.3])
+                    names = [q.name if q else "" for q in o.data.materials] or [""]
+                    lid = [names[p.material_index].startswith(("IW_Gutter_Lid", "IW_Kerb_Joint")) for p in o.data.polygons]
                     self.parts.append((co[:, 0].min(), co[:, 1].min(), co[:, 0].max(), co[:, 1].max(), "arking" in o.name,
-                                       BVHTree.FromPolygons([Vector(c) for c in co], [list(p.vertices) for p in o.data.polygons])))
+                                       BVHTree.FromPolygons([Vector(c) for c in co], [list(p.vertices) for p in o.data.polygons]), lid))
         wlib.reset_scene()
 
     def top(self, x, y):
-        """(z, on paint) or None"""
+        """(z, on paint, on a gutter lid) or None"""
         best = None
-        for x0, y0, x1, y1, paint, t in self.parts:
+        for x0, y0, x1, y1, paint, t, lid in self.parts:
             if not (x0 <= x <= x1 and y0 <= y <= y1):
                 continue
             z = 0.24
             while True:
-                loc, nor, _, _ = t.ray_cast(Vector((x, y, z)), Vector((0, 0, -1)), z + 0.12)
+                loc, nor, at, _ = t.ray_cast(Vector((x, y, z)), Vector((0, 0, -1)), z + 0.12)
                 if loc is None or nor.z > 0.3:
                     break
                 z = loc.z - 1e-4
             if loc is not None and (best is None or loc.z > best[0]):
-                best = (loc.z, paint)
+                best = (loc.z, paint, lid[at])
         return best
 
 
@@ -220,7 +223,7 @@ def _drape(m, g, c, along, away, length, depth, cell, flip, stats, back):
 def tuft(m, g, p, r):
     """two crossed cards, seen from both sides (8 triangles)"""
     h = g.top(p.x, p.y)
-    if h is None or h[1]:
+    if h is None or h[1] or h[2]:                                      # not on paint, not on a gutter lid (FR-452)
         return
     hgt, k, t0 = r.uniform(0.06, 0.16), r.randrange(4), r.uniform(0, math.pi)
     w = hgt * 1.25
@@ -232,6 +235,40 @@ def tuft(m, g, p, r):
         uv = [(u0 + 0.002, v0 + 0.001), (u0 + 0.123, v0 + 0.001), (u0 + 0.123, v0 + 0.245), (u0 + 0.002, v0 + 0.245)]
         m.face(q, MAT, uv)
         m.face(q[::-1], MAT, uv[::-1])
+
+
+# The station plaza (critic of round 3, point 7; FR-455): what lies there lies in three places, against something, and the slabs between them stay bare.
+# (foot of the thing, direction the wind has pushed the leaves in (heading), half width of the drift, how far single ones are scattered back up the wind)
+PLAZA = (((352.75, 18.25), 325.0, 0.8, 2.6), ((354.0, 16.75), 145.0, 0.8, 2.2),        # the two benches back to back under the park lamp
+         ((368.2, 18.4), 55.0, 0.9, 3.4),                                              # bench before the trees at the museum side
+         ((341.15, 6.75), 322.0, 1.3, 3.2))                                            # the flower ring of the willow, side of the way
+GUM = ((352.2, 19.6, 1.3, 22), (354.6, 15.4, 1.2, 16), (366.9, 17.4, 1.0, 14), (343.2, 6.2, 1.2, 12))      # x, y, spread, number: trodden gum before the benches and beside the way
+
+
+def plaza(m, g, free, stats):
+    r = random.Random("edges:plaza")
+    for (x, y), wind, half, back in PLAZA:
+        w = Vector((math.sin(math.radians(wind)), math.cos(math.radians(wind))))
+        t = Vector((-w.y, w.x))
+        c = Vector((x, y))
+        for k in (-0.55, 0.5):
+            stats["plaza"] = stats.get("plaza", 0) + drape(m, g, c + t * half * k, t, -w, r.uniform(0.9, 1.2) * half, r.uniform(0.34, 0.5), DRIFT, r.random() < 0.5, stats)
+        for k in range(5):
+            f = (k + r.random()) / 5
+            p = c - w * (0.7 + back * f) + t * half * r.uniform(-1.1, 1.1) * (1 + 0.6 * f)
+            if free(p, 0.55):
+                a = r.uniform(0, 6.28)
+                u = Vector((math.cos(a), math.sin(a)))
+                stats["plaza"] = stats.get("plaza", 0) + drape(m, g, p, u, Vector((-u.y, u.x)), r.uniform(0.8, 1.1), r.uniform(0.40, 0.56), SCATTER, r.random() < 0.5, stats)
+    for x, y, spread, n in GUM:
+        for _ in range(n):
+            p = Vector((x + r.gauss(0, spread * 0.55), y + r.gauss(0, spread * 0.55)))
+            h = g.top(p.x, p.y)
+            if h is None or h[1] or h[2]:
+                continue
+            q, a, e = r.uniform(0.008, 0.018), r.uniform(0, 6.28), r.uniform(0.7, 1.0)
+            m.face([(p.x + math.cos(a + 1.2566 * k) * q, p.y + math.sin(a + 1.2566 * k) * q * e, h[0] + LIFT) for k in range(5)], "IW_Road_CrackSeal", None)
+            stats["gum"] = stats.get("gum", 0) + 1
 
 
 def build(out_dir=None):
@@ -369,9 +406,11 @@ def build(out_dir=None):
                 continue
             t = Vector((math.cos(a + 1.3), math.sin(a + 1.3)))
             drape(m, g, p, t, Vector((-t.y, t.x)), 1.1, 0.56, PETALS if v["kind"] == "crape_myrtle" else SCATTER, r.random() < 0.5, stats)
+    plaza(m, g, free, stats)
     wlib.log("edges:", n1, "pieces on borders and wall feet,", stats.get("pieces", 0) - n1, "leaves and petals;", stats)
 
     S.clear_objects()
+    winding.check_bm("Streets_Edges", m.bm, m.mats)
     ob = m.to_object("Streets_Edges_decal")
     objs = ground_uv2.add(wlib.split_cells(ob)) + ground_uv2.add(wlib.split_cells(strips(g, cls, core, lay).to_object("Streets_Ground_Lots_strip_decal")), 8.0)
     path = os.path.join(out_dir or wlib.WORLD_DIR, "Streets_Edges.fbx")

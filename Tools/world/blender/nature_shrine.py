@@ -83,10 +83,10 @@ class Trim:
             j = (i + 1) % 4
             k = min(1.0, (w if i in (0, 2) else h) / H)
             o = self.rng.uniform(0, 1 - k) if v is None else v
-            self.quad(p + c[j], q + c[j], q + c[i], p + c[i], row, u=u, v=(o, o + k))
+            self.quad(p + c[i], q + c[i], q + c[j], p + c[j], row, u=u, v=(o + k, o))
         if ends:
-            for e, cc, g in ((p, c, 1), (q, c[::-1], -1)):
-                self.poly([e + k for k in cc][::-1], row, v0=self.rng.random())
+            for e, cc in ((p, c), (q, c[::-1])):
+                self.poly([e + k for k in cc], row, v0=self.rng.random())
 
     def box(self, c, size, row, top="tread", top_u=None, skip=(), v=None, bevel=0.0):
         """Upright box: sides on `row` (v from the foot up in metres), top on `top`. skip: '-y', '+y', '+x', '-x', 'top'. bevel cuts the upper arris."""
@@ -272,7 +272,7 @@ def field_stones(T, a, b, z_lo, z_hi, out, size, rng):
                 j = (i + 1) % 4
                 if i == 2:                                                  # the upper cushion carries moss
                     uu = MOSSY + rng.uniform(0, 0.4)
-                    T.face([F[j], F[i], C[i], C[j]][::-1], [row_uv("tread", uu, 0.2), row_uv("tread", uu + s1 - s0, 0.2), row_uv("tread", uu + s1 - s0, 0.4), row_uv("tread", uu, 0.4)])
+                    T.face([C[i], C[j], F[j], F[i]], [row_uv("tread", uu + s1 - s0, 0.2), row_uv("tread", uu, 0.2), row_uv("tread", uu, 0.4), row_uv("tread", uu + s1 - s0, 0.4)])
                 else:
                     T.face([C[i], C[j], F[j], F[i]], [uv(c[i]), uv(c[j]), uv(f[j]), uv(f[i])])
             count += 1
@@ -372,12 +372,12 @@ def koshin(T, xf, rng):
     w0, w1, d0, d1, z0, z1 = 0.145, 0.135, 0.095, 0.085, 0.16, 0.80
     t.cell((-w0, -d0, z0), (w0, -d0, z0), (w1, -d1, z1), (-w1, -d1, z1), "koshin")
     head = [(-w1, z1), (-w1 * 0.72, z1 + 0.055), (0, z1 + 0.085), (w1 * 0.72, z1 + 0.055), (w1, z1)]
-    t.poly([(x, -d1, z) for x, z in reversed(head)][::-1], "stone", v0=0.8)
+    t.poly([(x, -d1, z) for x, z in reversed(head)], "stone", v0=0.8)
     for sx in (1, -1):
         q = [(sx * w0, -d0 * 1, z0), (sx * w0, d0, z0), (sx * w1, d1, z1), (sx * w1, -d1, z1)]
         t.quad(*(q if sx > 0 else [q[1], q[0], q[3], q[2]]), "stone", v=(0.1, 0.74))
     t.quad((w0, d0, z0), (-w0, d0, z0), (-w1, d1, z1), (w1, d1, z1), "stone", v=(0.1, 0.74))
-    t.poly([(x, d1, z) for x, z in reversed(head)], "stone", v0=0.8)
+    t.poly([(x, d1, z) for x, z in head], "stone", v0=0.8)
     for (xa, za), (xb, zb) in zip(head, head[1:]):
         t.quad((xa, -d1, za), (xb, -d1, zb), (xb, d1, zb), (xa, d1, za), "tread", u=MOSSY + 0.2, v=(0.1, 0.45))
 

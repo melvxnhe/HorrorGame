@@ -21,6 +21,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import streets_lib as S  # noqa: E402
 from streets_lib import MB, v2  # noqa: E402
+import winding  # noqa: E402
 import wlib  # noqa: E402
 import ground_uv2  # noqa: E402
 from mathutils import Vector, noise as _mnoise  # noqa: E402
@@ -1765,6 +1766,109 @@ def block_wall(W, m, md, frames, bh, wall, pierced, w):
         s0 += L
 
 
+# What has happened to the long board fence beside the railway road (critic of round 3, point 5; FR-454): layout wall id -> (what, the bay nearest to this point).
+BOARD_HURT = {"w_railfence_1": (("lean", (-8.2, 90.6)), ("hole", (12.8, 110.0)), ("glove", (-0.7, 98.7)))}
+
+
+def glove(m, x, y, z, ax):
+    """A cotton work glove over the top of a post, as people leave a lost one for its owner: the fingers have sunk to one side. ax = direction the back of the hand looks to."""
+    A = Vector((ax[0], ax[1], 0)).normalized()
+    B = Vector((-A.y, A.x, 0))
+    mat, c = "IW_Fill_TowelWhite", Vector((x, y, z))
+    rows = [(-0.085, 0.056, 0.056), (-0.02, 0.058, 0.057), (0.025, 0.054, 0.040), (0.052, 0.048, 0.022)]                 # height, half width (B), half depth (A)
+    rings = [[c + A * (hd * math.cos(t)) + B * (hw * math.sin(t)) + Vector((0, 0, dz)) for t in (2 * math.pi * k / 8 for k in range(8))] for dz, hw, hd in rows]
+    for r0, r1 in zip(rings, rings[1:]):
+        for k in range(8):
+            m.face([r0[k], r0[(k + 1) % 8], r1[(k + 1) % 8], r1[k]], mat)
+    m.face(rings[-1], mat)
+    for k, (ln, lean) in enumerate(((0.050, 0.5), (0.062, 0.7), (0.058, 0.9), (0.044, 1.1))):
+        p = c + B * (-0.036 + 0.024 * k) + Vector((0, 0, 0.040))
+        q = p + A * (0.030 * lean) + Vector((0, 0, ln * 0.45))
+        e = q + A * (ln * 0.62) - Vector((0, 0, ln * (lean - 0.45)))
+        m.cyl(tuple(p), tuple(q), 0.0125, 5, mat, r1=0.0125, cap1=False)
+        m.cyl(tuple(q), tuple(e), 0.0125, 5, mat, r1=0.0085)
+    p = c + B * 0.050 + Vector((0, 0, -0.005))
+    m.cyl(tuple(p), tuple(p + B * 0.035 + A * 0.012 - Vector((0, 0, 0.030))), 0.013, 5, mat, r1=0.009)
+
+
+def board_fence(W, m, w, frames, poly, h):
+    """Boards of 0.15 m (8 to a picture of 1.2 m), a post every 1.8 m at most. A hurt bay keeps its width and its place: nothing reaches over the road side."""
+    mat, pitch, z0 = "IW_Fence_Board", 0.15, 0.05
+    posts = posts_along(poly, 1.8)
+    hurt = {}
+    for what, at in BOARD_HURT.get(w["id"], ()):
+        i = min(range(len(posts) - 1), key=lambda k: (((posts[k][0] + posts[k + 1][0]) / 2 if what != "glove" else posts[k][0]) - Vector(at)).length)
+        hurt[i] = what
+    s0, i0 = 0.0, 0
+    for a, b, t, n, L in frames:
+        k = int(math.ceil(L / 1.8))
+        away = n * -nearest_road_side(W, (a + b) / 2, n)                    # to the track
+        step = L / k
+
+        def boards(u0, u1, z1=h, lean=0.0, off=0.0, turn=0.0):
+            """Sheet of boards from u0 to u1 (metres in this run), top pushed `lean` metres to the track, turned about its upper left nail."""
+            q = []
+            for u, z in ((u0, z0), (u1, z0), (u1, z1), (u0, z1)):
+                f = (z - z0) / (h - z0)
+                du, dz = u - u0, z - (h - 0.21)
+                u, z = u0 + du * math.cos(turn) - dz * math.sin(turn), h - 0.21 + du * math.sin(turn) + dz * math.cos(turn)
+                p = a + t * u + away * (lean * f + off)
+                q.append((p.x, p.y, z - 0.5 * lean * lean * f))
+            uv = [((s0 + u) / 1.2, v) for u, v in ((u0, 0), (u1, 0), (u1, (z1 - z0) / (h - z0)), (u0, (z1 - z0) / (h - z0)))]
+            m.quad2(*q, mat, uv, two_sided=True)
+
+        def rail(u0, u1, z, lean=0.0, drop=0.0):
+            o = n * 0.04 + away * (lean * (z + 0.04) / h)
+            p, q = a + t * u0 + o, a + t * u1 + o
+            if drop == 0.0:
+                slab(m, p, q, n, 0.03, z, z + 0.08, mat, s0 + u0, faces=("l", "r", "top") + (("ends",) if lean else ()))
+            else:                                                              # broken off: hangs from its post
+                m.sweep(((p.x, p.y, z), (n.x, n.y)), ((q.x, q.y, z - drop), (n.x, n.y)), [(-0.015, 0.0), (0.015, 0.0), (0.015, 0.08), (-0.015, 0.08)], [mat] * 4, caps=(True, True))
+        run = 0.0
+        for i in range(k):
+            what = hurt.get(i0 + i)
+            if what not in ("lean", "hole"):
+                continue
+            u0, u1 = i * step, (i + 1) * step
+            if u0 > run:
+                boards(run, u0)
+                for z in (0.3, h - 0.25):
+                    rail(run, u0, z)
+            run = u1
+            if what == "lean":                                                 # its nails have let go at both posts: the panel leans to the track, one board hangs askew
+                g = u0 + 3 * pitch
+                boards(u0 + 0.03, g, lean=0.34)
+                boards(g + pitch, u1 - 0.03, lean=0.34)
+                for z in (0.3, h - 0.25):
+                    rail(u0 + 0.06, u1 - 0.06, z, lean=0.34)
+                boards(g + 0.01, g + pitch - 0.01, lean=0.30, off=-0.02, turn=-0.20)
+            else:                                                              # five boards gone, one broken off half way; chain link over the hole, tied with wire
+                g0, g1 = u0 + 3 * pitch, u0 + 9 * pitch
+                boards(u0, g0)
+                boards(g1, u1)
+                boards(g0 + 2 * pitch, g0 + 3 * pitch, z1=0.47)
+                rail(u0, u1, h - 0.25)
+                rail(u0, g0 + 0.10, 0.3)
+                rail(g0 + 0.45, g1 + 0.2, 0.3, drop=0.16)
+                rail(g1 + 0.2, u1, 0.3)
+                off = away * 0.075
+                screen(m, a + t * (g0 - 0.12) + off, a + t * (g1 + 0.10) + off, 0.10, h - 0.08, "IW_Fence_ChainLink")
+                for u, z, e, y in ((g0 - 0.10, h - 0.14, g1 + 0.06, h - 0.32), (g0 - 0.08, 0.30, g1 + 0.08, 0.52), (g0 + 0.3, h - 0.10, g0 + 0.5, 0.16)):
+                    p, q = a + t * u + away * 0.085, a + t * e + away * 0.085
+                    m.cyl((p.x, p.y, z), (q.x, q.y, y), 0.004, 4, "IW_Rail_Wire")
+        if run < L:
+            boards(run, L)
+            for z in (0.3, h - 0.25):
+                rail(run, L, z)
+        s0 += L
+        i0 += k
+    for i, (p, t, n) in enumerate(posts):
+        m.box((p.x + n.x * 0.075, p.y + n.y * 0.075, (h + 0.1) / 2 - 0.05), (0.09, 0.09, h + 0.1), "IW_Fence_Board",   # round 3: 5 mm behind the rail face
+              rot_z=math.atan2(t.y, t.x))
+        if hurt.get(i) == "glove":
+            glove(m, p.x + n.x * 0.075, p.y + n.y * 0.075, h, tuple(n * nearest_road_side(W, p, n)))
+
+
 def build_wall(W, m, w, md=None):
     kind, h = w["kind"], w["height"]
     poly = w["polyline"]
@@ -1794,16 +1898,8 @@ def build_wall(W, m, w, md=None):
         for p, t, n in posts_along(poly, 2.5):
             m.cyl((p.x, p.y, -0.05), (p.x, p.y, h + 0.05), 0.03, 5, "IW_Steel_Galv")
     elif kind == "board":
-        # low weathered board fence along the railway (W§3.5): posts, two rails, boards
-        for a, b, t, n, L in frames:
-            screen(m, a, b, 0.05, h, "IW_Fence_Board", 1.2, s0)
-            for z in (0.3, h - 0.25):
-                o = n * 0.04
-                slab(m, a + o, b + o, n, 0.03, z, z + 0.08, "IW_Fence_Board", s0, faces=("l", "r", "top"))
-            s0 += L
-        for p, t, n in posts_along(poly, 1.8):
-            m.box((p.x + n.x * 0.075, p.y + n.y * 0.075, (h + 0.1) / 2 - 0.05), (0.09, 0.09, h + 0.1), "IW_Fence_Board",   # round 3: 5 mm behind the rail face
-                  rot_z=math.atan2(t.y, t.x))
+        # low weathered board fence along the railway (W§3.5): posts, two rails, boards; hurt in three places (FR-454)
+        board_fence(W, m, w, frames, poly, h)
     elif kind == "guardrail":
         # black steel pedestrian guard fence along the mound wall foot (W§3.5)
         mat = "IW_Steel_Black" if w.get("color", "black") == "black" else "IW_Steel_Galv"
@@ -1916,7 +2012,7 @@ def build_railway(W, m, trk, cat):
     road = W.roads[cr["road"]]
     cut = road["width"] / 2 + 1.0
 
-    def P(s, o, z):
+    def P(s, o, z):                                    # o counts to the left of the line
         q = a + t * s + n * o
         return (q.x, q.y, z)
     # ballast bed: crest +-3.6 m, shoulders to +-4.6 m; split at the crossing; 25 m pieces. Graphics round 2 (P2): the crest lies 3 cm under the
@@ -1950,8 +2046,8 @@ def build_railway(W, m, trk, cat):
     def strip(sa, sb2, os_, za, zb_):
         for j in range(len(os_) - 1):
             o0, o1 = os_[j], os_[j + 1]
-            m.face(None, "IW_Rail_Ballast", [(o1, sa), (o1, sb2), (o0, sb2), (o0, sa)], smooth=True,
-                   verts=[V(sa, o1, za[j + 1]), V(sb2, o1, zb_[j + 1]), V(sb2, o0, zb_[j]), V(sa, o0, za[j])])
+            m.face(None, "IW_Rail_Ballast", [(o0, sa), (o0, sb2), (o1, sb2), (o1, sa)], smooth=True,      # FR-450: up (bed, panels and rails looked down until now)
+                   verts=[V(sa, o0, za[j]), V(sb2, o0, zb_[j]), V(sb2, o1, zb_[j + 1]), V(sa, o1, za[j + 1])])
     for s0, s1, at_start in ((0.0, s_cr - cut, False), (s_cr + cut, Ltot, True)):
         near = min(40.0, s1 - s0)
         f0, f1 = (s0 + near, s1) if at_start else (s0, s1 - near)
@@ -1971,7 +2067,7 @@ def build_railway(W, m, trk, cat):
         for s_end, sgn in ((s0, -1), (s1, 1)):         # bed ends at the crossing
             if 1.0 < s_end < Ltot - 1.0:
                 ring = [P(s_end, o, z) for o, z in base]
-                m.face(ring if sgn > 0 else ring[::-1], "IW_Rail_Ballast", None)
+                m.face(ring[::-1] if sgn > 0 else ring, "IW_Rail_Ballast", None)
     m = trk
     # sleepers (concrete, every 0.6 m) and rails (rust-brown sides, bright head)
     zs0, zs1 = 0.0, 0.14
@@ -1991,23 +2087,20 @@ def build_railway(W, m, trk, cat):
                 # web/foot (rusty) and head (polished)
                 for oo, z0, z1, mat, wd in ((o, zs1, zr1 - 0.04, "IW_Rail_Steel", 0.07), (o, zr1 - 0.04, zr1, "IW_Rail_Head", 0.065)):
                     hw = wd / 2
-                    m.face([P(sa, oo - hw, z0), P(sb2, oo - hw, z0), P(sb2, oo - hw, z1), P(sa, oo - hw, z1)][::-1],
-                           mat, None)
-                    m.face([P(sa, oo + hw, z0), P(sb2, oo + hw, z0), P(sb2, oo + hw, z1), P(sa, oo + hw, z1)], mat, None)
-                    m.face([P(sa, oo - hw, z1), P(sb2, oo - hw, z1), P(sb2, oo + hw, z1), P(sa, oo + hw, z1)][::-1]
-                           if False else [P(sa, oo + hw, z1), P(sb2, oo + hw, z1), P(sb2, oo - hw, z1), P(sa, oo - hw, z1)],
-                           mat, None)
+                    m.face([P(sa, oo - hw, z0), P(sb2, oo - hw, z0), P(sb2, oo - hw, z1), P(sa, oo - hw, z1)], mat, None)
+                    m.face([P(sb2, oo + hw, z0), P(sa, oo + hw, z0), P(sa, oo + hw, z1), P(sb2, oo + hw, z1)], mat, None)
+                    m.face([P(sa, oo - hw, z1), P(sb2, oo - hw, z1), P(sb2, oo + hw, z1), P(sa, oo + hw, z1)], mat, None)
     # level crossing panels between and beside the rails (W§3.5), at rail-head height
     for o0, o1 in ((-RAIL_BED_HALF, -sp / 2 - gauge / 2 - 0.05), (-sp / 2 - gauge / 2 + 0.05, -sp / 2 + gauge / 2 - 0.05),
                    (-sp / 2 + gauge / 2 + 0.05, sp / 2 - gauge / 2 - 0.05), (sp / 2 - gauge / 2 + 0.05, sp / 2 + gauge / 2 - 0.05),
                    (sp / 2 + gauge / 2 + 0.05, RAIL_BED_HALF)):
         sa, sb2 = s_cr - cut, s_cr + cut
-        m.face([P(sa, o1, zr1 - 0.005), P(sb2, o1, zr1 - 0.005), P(sb2, o0, zr1 - 0.005), P(sa, o0, zr1 - 0.005)],
-               "IW_Rail_CrossingPanel", [(o1, sa), (o1, sb2), (o0, sb2), (o0, sa)])
+        m.face([P(sa, o0, zr1 - 0.005), P(sb2, o0, zr1 - 0.005), P(sb2, o1, zr1 - 0.005), P(sa, o1, zr1 - 0.005)],
+               "IW_Rail_CrossingPanel", [(o0, sa), (o0, sb2), (o1, sb2), (o1, sa)])
     for sg in (-1, 1):
         s_e = s_cr + sg * cut
         m.face([P(s_e, RAIL_BED_HALF, -0.08), P(s_e, -RAIL_BED_HALF, -0.08), P(s_e, -RAIL_BED_HALF, zr1), P(s_e, RAIL_BED_HALF, zr1)]
-               if sg > 0 else [P(s_e, -RAIL_BED_HALF, -0.08), P(s_e, RAIL_BED_HALF, -0.08), P(s_e, RAIL_BED_HALF, zr1),
+               if sg < 0 else [P(s_e, -RAIL_BED_HALF, -0.08), P(s_e, RAIL_BED_HALF, -0.08), P(s_e, RAIL_BED_HALF, zr1),
                                P(s_e, -RAIL_BED_HALF, zr1)], "IW_Rail_CrossingPanel", None)
     # catenary: portals every 50 m (steel masts both sides + beam), contact and messenger wires per track (W§5)
     every = rw.get("catenary_masts_every", 50.0)
@@ -2974,6 +3067,8 @@ def build(only=None):
                 flipped = mb.faces_up()
                 if flipped:
                     wlib.log("chunk", name, "faces turned up:", flipped)
+            if name in ("Streets_Railway", "Streets_Walls"):          # FR-450: nothing in them looks inwards or, if it is ground, down
+                winding.check_bm(names[k], mb.bm, mb.mats, lambda m: m == "IW_Contact_Shadow", winding.ground)
             objs.append(mb.to_object(names[k] if names else (name if k == 0 else "%s_%d" % (name, k))))
         # FR-91: a mesh as wide as the town is cut into 60 m cells; the lots whatever their triangle count: their lightmap scale goes by the cell's
         # distance to the walk routes (IwWorldBuilder.LightmapScale.cs)

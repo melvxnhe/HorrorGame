@@ -209,6 +209,24 @@ def park_post(m, lp):
     m.disc((x, y, z - 0.079), (0, 0, -1), 0.05, 10, HEAD)
 
 
+def ground_spot(m, lp):
+    """Spot on a short spike in a bed (FR-456): a tin of 11 cm with a hood, tipped at the tree. pos of the lamp = 9 cm in front of its glass, clear of the tin; `aim` = degrees over the horizon."""
+    x, z, y = lp["pos"]
+    e = math.radians(lp.get("aim", 62.0))
+    f = S.heading_dir(lp["facing"])
+    ax = Vector((f.x * math.cos(e), f.y * math.cos(e), math.sin(e)))
+    glass = Vector((x, y, z)) - ax * 0.09
+    back = glass - ax * 0.15
+    m.cyl((back.x, back.y, -0.12), tuple(back + ax * 0.05), 0.012, 6, IRON)
+    m.cyl(tuple(back), tuple(back + ax * 0.03), 0.036, 12, IRON, r1=0.055, cap0=True, cap1=False)
+    m.cyl(tuple(back + ax * 0.03), tuple(glass), 0.055, 12, IRON, cap1=False)
+    m.cyl(tuple(glass), tuple(glass + ax * 0.045), 0.055, 12, IRON, r1=0.064, cap1=False)                     # the hood: outside, then inside
+    m.cyl(tuple(glass + ax * 0.045), tuple(glass), 0.0635, 12, IRON, r1=0.0545, cap1=False)
+    m.disc(tuple(glass - ax * 0.004), tuple(ax), 0.054, 12, BULB)
+    side = Vector((-f.y, f.x, 0))
+    m.tube([tuple(back), tuple(back - Vector((f.x, f.y, 0)) * 0.10 - Vector((0, 0, 0.06))), (back.x - f.x * 0.22 + side.x * 0.1, back.y - f.y * 0.22 + side.y * 0.1, -0.04)], 0.006, 5, IRON)
+
+
 def relay_mast(m, lp):
     """Relay cabinet of the railway on its plinth, a steel tube beside it with a small lamp that shines over the fence."""
     px, py = lp["post_pos"]
@@ -232,7 +250,8 @@ def relay_mast(m, lp):
     m.tube([tuple(L(0.02, 0, 0.5)), tuple(L(0.12, 0, 0.45)), tuple(L(0.30, 0, 0.42))], 0.014, 6, IRON)
 
 
-BUILD = {"votive": votive, "eave_bulb": eave_bulb, "canopy": canopy, "canopy_eve": canopy, "park_post": park_post, "relay_mast": relay_mast, "wall_arm": wall_arm, "wall_box": wall_box}
+BUILD = {"votive": votive, "eave_bulb": eave_bulb, "canopy": canopy, "canopy_eve": canopy, "park_post": park_post, "relay_mast": relay_mast, "wall_arm": wall_arm, "wall_box": wall_box,
+         "ground_spot": ground_spot}
 
 
 def place(lp):
@@ -251,8 +270,9 @@ def main():
         S.REG.setdefault(n, {**d, "_pv": tuple(d.get("color") or (0.5, 0.5, 0.5))[:3]})
     groups = {}
     for lp in wlib.load_layout()["lamps"]:
-        if lp["kind"] in BUILD and not lp.get("bare"):
-            BUILD[lp["kind"]](groups.setdefault(place(lp), S.MB()), lp)
+        kind = lp.get("fitting", lp["kind"])                   # `fitting`: a tin of its own round the light of another kind (the spot under the willow is a "votive" light)
+        if kind in BUILD and not lp.get("bare"):
+            BUILD[kind](groups.setdefault(place(lp), S.MB()), lp)
     objs = [mb.to_object(n) for n, mb in sorted(groups.items())]
     out = os.path.join(wlib.WORLD_DIR, "Light_Fittings.fbx")
     wlib.log("Light_Fittings", len(objs), "objects", S.export(objs, out), "tris")

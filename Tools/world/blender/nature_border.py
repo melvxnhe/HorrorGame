@@ -30,6 +30,7 @@ X0, Z0, RES = -90.0, -95.0, 0.125                     # as town_wear.py
 SOIL, ROAD, PAVE, LOT, HOUSE = range(5)
 LAMP_REACH = {"pole_arm": 10.0, "lantern3": 9.0, "security": 6.5, "port_post": 7.0}
 CAFE = "b_cafe_yotaka"
+SOFT = ("IW_Nature_", "IW_Ground_Base")                # what a shrub can grow out of; everything else is a pad, a step, a footing, paving
 # fences with something on them: wall id, end from which s counts (0 / 1), s, length, how much of the height, plant
 CLIMB = (("w_p1_chainlink", 0, 0.3, 4.6, 1.0, "glory"), ("w_p1_chainlink", 0, 10.6, 3.0, 0.45, "kudzu"), ("w_u2_088", 0, 0.4, 3.6, 1.0, "glory"),
          ("w_u2_313", 0, 0.2, 2.2, 1.0, "kudzu"), ("w_u2_208", 0, 0.2, 2.6, 1.0, "glory"), ("w_u2_191", 0, 0.4, 2.8, 0.9, "glory"),
@@ -74,8 +75,28 @@ def borders():
     return out
 
 
+def patch(x, z):
+    """As noise(), at half the pace: one long run of weeds, then nothing for ten metres."""
+    return noise(0.5 * x + 3.1, 0.5 * z + 1.7)
+
+
+JOINTS = SOFT + ("IW_Lot_Dirt", "IW_Lot_Gravel")
+
+
+def joint(x, z, nx, nz, reach=0.62):
+    """From a border point towards the soft side, over gutter wall, lid and kerb, to the first place where something can grow: the open joint."""
+    if NG._SITE is None:
+        return x, z
+    for k in range(int(reach / 0.04)):
+        q = (x + nx * 0.04 * k, z + nz * 0.04 * k)
+        if NG._SITE.under(q, 0.4)[1].startswith(JOINTS):
+            return q
+    return None
+
+
 def tufts(low, rng, lay, light, keep):
-    """One chance per border pixel. In a patch every 12-20 cm a clump, between patches nothing: a border in rows looks planted."""
+    """One chance per border pixel. In a patch every 12-20 cm a clump, between patches nothing: a border in rows looks planted. Never on a lid
+    (critic of round 3, point 14): the patches stand in the joint behind it."""
     n = 0
     fronts = []
     for b in lay["buildings"]:
@@ -91,7 +112,7 @@ def tufts(low, rng, lay, light, keep):
             continue
         lamp = light.lamp(p)
         rate = (0.10 + 0.80 * lamp + 0.28 * way) * (0.45 if cls == LOT else 1.0) * (0.55 if hard == HOUSE else 1.0)
-        if noise(x, z) < 0.58 - 0.27 * lamp or rng.random() > rate:
+        if patch(x, z) < 0.62 - 0.16 * lamp or rng.random() > rate:
             continue
         cell = (int(x / 0.13), int(z / 0.13))
         if cell in taken:
@@ -110,12 +131,16 @@ def tufts(low, rng, lay, light, keep):
             continue
         taken.add(cell)
         s = rng.uniform(0.0, 0.16) if hard != HOUSE else rng.uniform(0.05, 0.16)
-        q = (x + nx * s, z + nz * s)
+        q = (x + nx * s, z + nz * s) if hard == HOUSE else joint(x, z, nx, nz)
+        if q is None:
+            continue
+        if hard != HOUSE:                                        # out of the joint itself, a finger wide
+            q = (q[0] + nx * 0.25 * s, q[1] + nz * 0.25 * s)
         tall = rng.random() < (0.10 if cls == SOIL else 0.0)
         h = rng.uniform(0.07, 0.17) if cls == LOT else rng.uniform(0.24, 0.42) if tall else rng.uniform(0.09, 0.24)
         if not keep(q, h):
             continue
-        cells = (NL.W_CRAB, NL.W_CRAB, NL.W_FOXTAIL, NL.W_DOKUDAMI, NL.W_DRY) if h < 0.2 else (NL.W_FOXTAIL, NL.W_CRAB, NL.W_FOXTAIL, NL.W_MUGWORT, NL.W_FLEABANE)
+        cells = (NL.W_CRAB, NL.W_DRY, NL.W_FOXTAIL, NL.W_DOKUDAMI, NL.W_DRY) if h < 0.2 else (NL.W_FOXTAIL, NL.W_CRAB, NL.W_FOXTAIL, NL.W_MUGWORT, NL.W_FLEABANE)
         NV_grass(low, rng, q, h, out=(nx, nz), cells=cells)
         n += 1
     return n
@@ -189,6 +214,27 @@ def climb(mb, rng, a, b, top, kind, ground, both=True):
 
 # ---------------------------------------------------------------- shrubs behind walls
 
+GATE = 0.60                                            # m: this far to both sides the wall has to stand (gates, car pads)
+
+
+def walled(p, d, side, h, half=GATE):
+    """The wall of height h that the plan has at p (2D, direction d, `side` = the side it is looked at from) really stands from half a gate before p to
+    half a gate behind it. The wall lines of the plan do not know their openings (nature_lib.front_wall_lines); the built houses do (R4S-2)."""
+    if NG._SITE is None:
+        return True
+    return all(NG._SITE.face(p + d * (half * k / 2), side, z * h) for k in (-2, -1, 0, 1, 2) for z in (0.35, 0.62))
+
+
+def soft(q, back, r=0.32):
+    """Earth under q, and no step, pad or paving within r of it on the garden side (`back`) and to both sides. The plinth of the house may be that near:
+    a strip of earth between a wall and a house is where such shrubs stand."""
+    if NG._SITE is None:
+        return True
+    a0 = math.atan2(back[1], back[0])
+    ring = [(q[0] + math.cos(a0 + k * math.pi / 4) * r, q[1] + math.sin(a0 + k * math.pi / 4) * r) for k in range(-2, 3)]
+    return NG._SITE.under(q)[1].startswith(SOFT) and all(NG._SITE.under(p)[1].startswith(SOFT + ("IW_Bldg_Base",)) for p in ring)
+
+
 def shrubs(mb, rng, a, b, back, h, light, keep):
     """Broad-leaved shrubs 0.45 m behind a wall (back = direction from the wall into the garden), only where a lamp reaches the wall top."""
     a, b, back = Vector(a), Vector(b), Vector(back)
@@ -197,9 +243,12 @@ def shrubs(mb, rng, a, b, back, h, light, keep):
     while s < L - 0.3:
         p = a + d * s
         g = light.lamp((p.x, p.y))
+        step = rng.uniform(0.75, 1.5)
         if g > 0.18 and noise(p.x * 0.7, p.y * 0.7) > 0.36:
             q = p + back * rng.uniform(0.40, 0.62)
-            if keep((q.x, q.y), 0.4):
+            if not (keep((q.x, q.y), 0.4) and walled(p, d, -back, h) and soft((q.x, q.y), back)):
+                step = 0.3                                                           # a gate, a pad, a step: look again a hand further on
+            else:
                 sink, _, z = NG._placed(mb, (q.x, q.y), 0.0, 0.4)
                 kind = NL.W_AOKI if rng.random() < 0.68 else NL.W_YATSUDE
                 H = h + rng.uniform(0.35, 0.85)
@@ -217,9 +266,14 @@ def shrubs(mb, rng, a, b, back, h, light, keep):
                         drop = rng.uniform(0.0, 0.24)
                         nn = Vector((-back.x, -back.y, 0.9 - 2.0 * drop)) + Vector((rng.uniform(-0.3, 0.3), rng.uniform(-0.3, 0.3), 0))
                         w = rng.uniform(0.18, 0.30)
-                        NL.card(mb, (o.x, o.y, h + 0.03 - drop), tuple(nn.normalized()), w, w, NL.WILD[NL.W_KUDZU], WILD, roll=rng.uniform(-0.6, 0.6),
+                        top = h
+                        if NG._SITE:                                                 # it lies on a coping, whatever height that has, or it is not there
+                            top, on = NG._SITE.under(p + d * (o - p).dot(d) + back * 0.02, h + 0.4)
+                            if top is None or abs(top - h) > 0.35 or "Fence" in on or "Steel" in on or "Alu" in on:
+                                continue
+                        NL.card(mb, (o.x, o.y, top + 0.03 - drop), tuple(nn.normalized()), w, w, NL.WILD[NL.W_KUDZU], WILD, roll=rng.uniform(-0.6, 0.6),
                                 ln=tuple((nn + Vector((0, 0, 0.5))).normalized()), col=[(0.7, 0.9, 1.0)] * 2 + [(1.0, 0.7, 1.0)] * 2)
-        s += rng.uniform(0.75, 1.5)
+        s += step
     return n
 
 

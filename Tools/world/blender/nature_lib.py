@@ -16,6 +16,7 @@ from mathutils import Vector
 from mathutils.geometry import delaunay_2d_cdt
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import winding  # noqa: E402
 import wlib  # noqa: E402
 
 REPO = wlib.REPO
@@ -70,6 +71,8 @@ MATERIALS = {
     # mound structures (W§3.5)
     "IW_Nature_RetainingWall": _m((1, 1, 1), tex("RetainingWall"), tiling=(0.25, 0.25), smooth=0.1),
     "IW_Nature_Plaque": _m((1, 1, 1), tex("Plaque"), smooth=0.45, metal=0.6),
+    # a bill that has hung there since last summer: a sheet of the notice board's picture, yellowed (nature_mound.wall_things, FR-453; no new texture)
+    "IW_Nature_Bill": _m((0.60, 0.555, 0.46), TEX + "/Streets_Sign_Notice/Streets_Sign_Notice_Color.png", smooth=0.05),
     "IW_Nature_Stone": _m((1, 1, 1), tex("Stone"), smooth=0.15),
     # fill pass U2 (Tools/world/fill/PLAN.md nature): garden plants, crops, curtains, ivy (GARDEN cells), yard ground, pots
     "IW_Nature_GardenAtlas": _leaf("GardenAtlas", sway=0.02),
@@ -122,7 +125,14 @@ def write_registry():
     return path
 
 
+# materials of the other registries (buildings.json, streets.json) that nature meshes use too, with their colour for the preview
+BORROWED = {"IW_Bldg_WallMarks": (0.45, 0.44, 0.42), "IW_Bldg_PipeGrey": (0.55, 0.54, 0.51), "IW_Pole_Plates": (0.85, 0.85, 0.85), "IW_Grate_Steel": (0.2, 0.2, 0.2),
+            "IW_Pit_Dark": (0.01, 0.01, 0.01), "IW_Rail_Wire": (0.12, 0.1, 0.08)}
+
+
 def material(name):
+    if name in BORROWED:
+        return wlib.mat(name, BORROWED[name])
     assert name in MATERIALS, name
     col = PREVIEW_COLOR.get(name, tuple(MATERIALS[name]["color"]))
     return wlib.mat(name, col)
@@ -159,6 +169,7 @@ class MB:
             self.face([i + off for i in f], u, m, n, c)
 
     def to_object(self, name, collection=None):
+        winding.check(name, self.co, self.faces, self.mats, self.lnor, one_sheet, winding.ground)          # R4V-6: no part of a chunk or kit piece looks inwards
         names = []
         for m in self.mats:
             if m not in names:
@@ -419,7 +430,7 @@ def blob(mb, center, rx, ry, rz, mat, sub=1, lump=None, zmin=None, uv_scale=1.0)
 
 def one_sheet(mat):
     """True for the materials of the IW/Foliage shader: Cull Off, so a card is emitted once (GR-4)."""
-    return MATERIALS[mat].get("shader") == "IW/Foliage"
+    return MATERIALS.get(mat, {}).get("shader") == "IW/Foliage"
 
 
 # default vertex colours of a card that stands on the ground (anchor 0, weeds, grass, flowers): the base sits in the shade of its
@@ -457,7 +468,7 @@ def quad_pts(mb, pts, uv, mat, ln, double=True):
     mb.face([mb.v(q) for q in pts], uv, mat, ln)
     if double and not one_sheet(mat):
         nb = poly_normal(pts) * -0.001
-        mb.face([mb.v(q + nb) for q in reversed(pts)], list(reversed(uv)), mat, ln)
+        mb.face([mb.v(q + nb) for q in reversed(pts)], list(reversed(uv)), mat, (-ln[0], -ln[1], ln[2]) if isinstance(ln[0], (int, float)) else ln)
 
 
 def rand_dir(rng, zmin=-1.0, zmax=1.0):
