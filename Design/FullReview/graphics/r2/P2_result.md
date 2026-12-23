@@ -2,14 +2,14 @@
 
 Branch `fr/p2`. Pictures: `/home/user/fr_work/graphics/r2/P2/`. Files that end in `_offline.jpg` are not from Unity: my own preview of the ground with the
 real shader code, the real baked evening / night light of round 1 and the real filter maths (by day with a made-up sun). `_before` = round 1, `_after` = this package.
-Pictures out of Unity: `<view>_evening_after.jpg`.
+Pictures out of Unity (final state, old bake): `<view>_<time>_after.jpg`, six views at three times of day; `_before.jpg` = the integrated round 1.
 
 ## What was built
 
 | Weak point | What it is now |
 |---|---|
 | Road looked like flat noise under the lamps | New own textures at 2 mm per texel (`Tools/world/textures/town_road.py`, folder `TownRoad/`): asphalt with laid stones, sealed and worn faces, pores; a fine new asphalt for trenches and patches; concrete, pavement slabs, red-grey pavers. The stones' faces shine one by one. |
-| No lamp on the ground | The shader `IW/Town` gives the ground a highlight from the baked lamps (direction from the directional lightmap) and takes the same amount from the diffuse part, so the road does not get brighter as a whole. Wheel tracks are smoother and shine more. At a grazing angle the asphalt mirrors a little of the sky. |
+| No lamp on the ground | The shader `IW/Town` gives the ground a highlight from the baked lamps (direction from the directional lightmap) and takes the same amount from the diffuse part, so the road does not get brighter as a whole. Wheel tracks are smoother and shine more. At a grazing angle the asphalt mirrors a little of the sky (a quarter of what I had first: in Unity the first value laid a pink veil over the plaza). |
 | Hard flakes in the stop lines, long lines that break up regularly | Paint is no longer cut into chips. The paint texture holds the order in which the coat goes (first over high stones and along cracks), the wear map says how far it has gone: more in the wheel tracks, less at the edge. Road texts (止まれ) wear the same way. Paint has no side faces any more. |
 | Lids, gutters | Gutter lids in four casts, turned at random; sewer lid with ring and pattern; small lids (仕切弁, 止水栓, 消火栓) every 7 to 16 m on the core roads. One atlas. |
 | Crack sealer, trenches | Sealer is a cut-out band with an uneven edge; trenches have the finer asphalt and a ragged joint. |
@@ -33,20 +33,23 @@ Pictures out of Unity: `<view>_evening_after.jpg`.
 | Shader, base pass, D3D11 instructions: ground / asphalt / paint | 178 / 184 / 173 | 168 / 176 / 166 |
 | Shader, pass of one lamp | - | 33 to 39 fewer; walls 194 / 195, unchanged |
 | Texture reads per pixel | 5 | 5 (the sky is read per vertex) |
-| Textures of the registries | about 282 MB | 279.4 MB |
-| Mean of 37 fixed views, evening, preview without filter | 14.83 | 15.40 (+4 %) |
-| Same, night | 5.31 | 5.24 (-1 %) |
+| Textures of the registries | about 282 MB | 275.4 MB |
+| Mean of 37 fixed views, evening, preview without filter | 14.83 | 15.72 (+6 %) |
+| Same, night | 5.31 | 5.33 (+0.4 %) |
 
-For P1: single views that moved most in the evening (preview, of 255): n_start_kerb 45 -> 49, n_zebra 22 -> 25, n_pref2 18 -> 20, gr_parked_cars 8 -> 10, n_lane_a 35 -> 33.
-The day is not measured (I had no usable day light data); expect the ground within a few per cent, plaza and yards first.
+For P1: single views that moved most in the evening (preview, of 255): n_start_kerb 45 -> 49, n_zebra 22 -> 26, n_pref2 18 -> 20, gr_parked_cars 8 -> 10, n_lane_a 35 -> 34. The preview was checked against Unity on the same views: the same picture, single spots of the ground differ by 4 to 18 of 255.
+In Unity (with filter, old bake, round 1 -> now): evening gr_plaza_trees 15.2 -> 13.6, gr_parked_cars 24.5 -> 26.9, st_junction 29.6 -> 29.8, st_start 33.7 -> 33.1; night
+gr_parked_cars 30.4 -> 31.1, st_junction 16.9 -> 16.1, st_start 18.3 -> 17.5; day gr_plaza_trees 114.8 -> 121.3, gr_parked_cars 60.9 -> 64.9, st_junction 95.0 -> 96.6,
+st_start 64.3 -> 71.3 (about +6 %: the day is the one to look at). The round 1 pictures are not from quite the same scene state (window lights, people), so read them as a trend.
 
-Checks: `check_clearance.py` PASS (0 hits), `check_walkable.py` PASS (0 failing), `check_lanes.py` PASS, `check_secrets.py` OK, shader compiles for D3D11 without error, compile 12 x ok, registry PASS with 0 warnings.
+Checks: `check_clearance.py` PASS (0 hits), `check_walkable.py` PASS (0 failing), `check_lanes.py` PASS, `check_secrets.py` OK, shader compiles for D3D11 without error, registry PASS with 0 warnings. No C# was changed.
 
 ## What I am not happy with, and what is not tested
 
 - No bake has been made with the new geometry. The heaps, tufts, markings and the ballast have new lightmap layouts; with the old bake the border pieces are black.
-- @UNITY@
-- Night and day were not run in Unity, nor the rail and station scenes, which use the same ground materials.
+- Seen in Unity: 37 evening views before the last change of the shader (the sky mirror), then six views each in the evening, at night and by day with the final state.
+  The rail and station scenes, which use the same ground materials, were not looked at.
+- The ballast at the crossing was only judged in my preview, with extra light.
 - Far from a lamp the evening ground is so dark that little of the new surface shows (plaza, lots, `st_curve`). That is the light, not the ground.
 - The red-grey pavers repeat every 2 m; the figure is gone but a trained eye finds it by day.
 - Frame time cannot be measured here.
@@ -66,7 +69,7 @@ Appended to the FR table on this branch: FR-300 to FR-305.
 ## Lines for LIGHTING.md (section 13, world)
 
 - The ground takes a highlight from the baked lamps through the directional lightmap (FR-300). It only works with Directional mode; a non-directional bake makes the road flat again.
-- `_SkySheen` on a ground material sets how much sky it mirrors at a grazing angle (default 1). It reads the sky cube of `IwSky`; without a sky it is black.
+- `_SkySheen` on a ground material scales the sky it mirrors at a grazing angle (default 1; asphalt and paint take a quarter of the mirror, other ground an eighth). It uses `IwSky`: if P1 changes the strength of the evening mirror (`ReflDusk`), the road follows.
 
 ## Lines for CREDITS.md
 
@@ -79,5 +82,5 @@ No new file from outside. In the row "Town and café textures" (own work) add `A
 
 ## Asks
 
-- P1: walk means after the bakes (evening + 4 %, night - 1 % on the ground views).
+- P1: walk means after the bakes (evening +6 %, night +0.4 % on the ground views).
 - Whoever owns the vegetation: the tufts in the borders are 6 to 16 cm; larger weeds are yours.
