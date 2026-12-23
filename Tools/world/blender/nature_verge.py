@@ -60,11 +60,11 @@ class Rail:
         return (p.x, p.y)
 
 
-def grass(mb, rng, p, h, out=None, cells=(NL.W_FOXTAIL, NL.W_CRAB, NL.W_FOXTAIL, NL.W_CRAB, NL.W_MUGWORT, NL.W_DRY), n=2):
+def grass(mb, rng, p, h, out=None, cells=(NL.W_FOXTAIL, NL.W_CRAB, NL.W_FOXTAIL, NL.W_DRY, NL.W_MUGWORT, NL.W_DRY), n=2):      # a third is straw: pale enough to be seen beside the road at night
     """One clump of the belt: n wide upright cards, a little turned out of the row."""
     mb, p, z = NG._placed(mb, p, 0.0, h)
     c = rng.choice(cells)
-    y = 1.0 if rng.random() > 0.18 else rng.uniform(0.2, 0.7)
+    y = 1.0 if rng.random() > 0.28 else rng.uniform(0.2, 0.7)
     a0 = rng.uniform(0, math.pi)
     for k in range(n):
         a = a0 + math.pi * k / n + rng.uniform(-0.25, 0.25)
