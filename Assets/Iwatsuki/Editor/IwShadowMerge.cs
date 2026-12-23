@@ -134,8 +134,9 @@ namespace Iwatsuki.EditorTools
                              GameObjectUtility.GetStaticEditorFlags(r.gameObject) + (g != null ? Array.FindIndex(g.GetLODs(), l => l.renderers.Contains(r)) : -1));
                     foreach (var o in r.transform.parent.GetComponents<MeshRenderer>()) h.Append(o.shadowCastingMode.ToString());
                 }
-            foreach (var root in scene.GetRootGameObjects())                                          // what IwMeshTrim takes away hangs on materials too
-                foreach (var r in root.GetComponentsInChildren<MeshRenderer>(true)) { var d = IwMeshTrim.Unused(r); if (d != IwMeshTrim.Drop.None) h.Append(IwEditorUtil.PathOf(r.transform) + d); }
+            var far = new Dictionary<Mesh, bool>();
+            foreach (var root in scene.GetRootGameObjects())                                          // what IwMeshTrim takes away hangs on materials too, and how far it moves texture coordinates on their scale
+                foreach (var r in root.GetComponentsInChildren<MeshRenderer>(true)) { var d = IwMeshTrim.Unused(r); string s = IwMeshTrim.Steps(r, far); if (d != IwMeshTrim.Drop.None || s.Length > 0) h.Append(IwEditorUtil.PathOf(r.transform) + d + s); }
             return n + " casters " + h;
         }
 

@@ -9,7 +9,7 @@
 //   walk2_NN       the same for walk_route_2 (P7, Pref Rd 2, plaza) into <dir>/walk2
 // Entry: Iwatsuki.EditorTools.IwWorldCapture.CaptureBatch   [-iwScene Evening|Night|Day] [-iwRes 1920x1080] [-iwOnly <substr>] [-iwNoWalk]
 //        [-iwOut <dir>] [-iwNoCull] [-iwNoOcclusion] [-iwCullCheck] [-iwShadowMerge (the shadow casters and meshes of a player build,
-//        IwShadowMerge, IwMeshTrim)] [-iwSince <seconds since 1970> (goes on after a killed run, IwCaptureMemory.Made)]
+//        IwShadowMerge, IwMeshTrim, texture coordinates in 16 bits)] [-iwSince <seconds since 1970> (goes on after a killed run, IwCaptureMemory.Made)]
 // The pictures are taken with the occlusion data and the small-prop distances of the game (IwDrawDistance). -iwNoCull takes the same set with
 // both off, -iwNoOcclusion with the occlusion data alone off: Tools/unity/picture_diff.py compares two folders. -iwCullCheck renders every view
 // again at once without the occlusion data: a pixel that changes by more than 4 of 255 is something that culling hides although it can be seen
@@ -83,7 +83,7 @@ namespace Iwatsuki.EditorTools
                 string path = SceneOverride ?? IwWorldConfig.ScenePath(ts);
                 if (!File.Exists(path)) { Debug.LogError("FTF-CAPTURE scene missing: " + path + " (run IwWorldBuilder.BuildAllBatch)"); bad++; continue; }
                 var scene = EditorSceneManager.OpenScene(path, OpenSceneMode.Single);
-                if (Flag("-iwShadowMerge")) { IwShadowMerge.Merge(scene, IwShadowMerge.Shared()); IwMeshTrim.Trim(scene); }
+                if (Flag("-iwShadowMerge")) { IwShadowMerge.Merge(scene, IwShadowMerge.Shared()); IwMeshTrim.Trim(scene, true); }
                 IwEditorUtil.BindLightingNow();                                        // LL13: baked reflection probes bound as in the player
                 // Phase C: the evening scene also has the main-menu rig ("MenuRig"); capture through the walking rig.
                 var lookCam = UnityEngine.Object.FindObjectsByType<FtfLookCamera>(FindObjectsInactive.Include, FindObjectsSortMode.None)
