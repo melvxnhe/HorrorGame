@@ -43,11 +43,24 @@ Checked against the start of the branch by a comparison of all 13 vehicle models
 
 ## Pictures
 
-`/home/user/fr_work/graphics/r2/P5/before/` and `after/` (same names, 960x540, with the filter). Best pairs: `bus_seat_night`, `bus_driver_out_night`, `taxi_out_night`, `bicycle_night`, `minivan_rear_night`; new views without a counterpart: `taxi_seat_*`, `taxi_driver_evening`, `ride_seat_*`, `ride_bike_*_evening` (from the saddle in the running game, bar straight and at both locks). The views `scooter_*`, `keitall_side_*`, `hatch_side_*`, `truck_front_*`, `van_front_*`, `parked_kei_*`, `bus_stop_*`, `*_day` and `minivan_rear_night`, `hatch_front_night` are from 06:30, before the shared light sample; nothing else in them changed. Not taken: the rental scooter from the saddle in the game (`blender_hands_after.jpg` shows it, lower row); `Tools/game/ride_shots.sh` makes the whole set.
+`/home/user/fr_work/graphics/r2/P5/before/` and `after/` (960x540, with the filter). Pairs from the same camera: `bus_driver_out_night`, `taxi_out_night`, `bicycle_night`, `minivan_rear_night`. `bus_seat_night` was taken one seat further forward before, and `hatch_front_evening` from another place. New views without a counterpart: `taxi_seat_*`, `taxi_driver_evening`, `ride_seat_*`, `ride_bike_*_evening` (from the saddle in the running game, bar straight and at both locks). The views `scooter_*`, `keitall_side_*`, `hatch_side_*`, `truck_front_*`, `van_front_*`, `parked_kei_*`, `bus_stop_*`, `*_day` and `minivan_rear_night`, `hatch_front_night` are from 06:30, before the shared light sample, the brighter hair and the slightly darker rear plate. Not taken: the rental scooter from the saddle in the game (`blender_hands_after.jpg` shows it, lower row); `Tools/game/ride_shots.sh` makes the whole set.
 
 ## Tests
 
-2026-12-23, on this branch, new prefabs and new evening scene: traffic 171 PASS, transit 126, ride 118, car 50, share 125, transitgame 156, all 0 FAIL. `GameAssembler` on the evening scene in a fresh Editor: 0 FAIL, 1 WARN (menu pose, as before).
+2026-12-23, on this branch, one after the other in one Unity start with a script reload between them (not through `test_all.sh`):
+
+| Suite | Result | State |
+|---|---|---|
+| ride | 118 PASS, 0 FAIL | final |
+| car | 50 PASS, 0 FAIL | final |
+| share | 125 PASS, 0 FAIL | final |
+| traffic | 171 PASS, 0 FAIL | before the last edits (cache in `FigureMaterial`, colour of the taxi roof lamp, the player's hands) |
+| transit | 126 PASS, 0 FAIL | the same |
+| transitgame | 156 PASS, 0 FAIL | the same |
+
+Not run: the play-mode suites, the soak and the full `test_all.sh`; the integrator's run after the merge has to cover them.
+
+`GameAssembler` on the evening scene in a fresh Editor: 0 FAIL, 1 WARN (menu pose, as before).
 
 Found by the share suite and repaired: in a freshly started Editor the assembler (`GameAssembler.AssembleAllBatch`) and `ShareTests` stopped with an exception, because the figures' materials were looked up in a cache that only a world build filled (repaired in `IwWorldBuilder.FigureMaterial`; both run now).
 
