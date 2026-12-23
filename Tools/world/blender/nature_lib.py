@@ -16,6 +16,7 @@ from mathutils import Vector
 from mathutils.geometry import delaunay_2d_cdt
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import winding  # noqa: E402
 import wlib  # noqa: E402
 
 REPO = wlib.REPO
@@ -159,6 +160,7 @@ class MB:
             self.face([i + off for i in f], u, m, n, c)
 
     def to_object(self, name, collection=None):
+        winding.check(name, self.co, self.faces, self.mats, self.lnor, one_sheet, winding.ground)          # R4V-6: no part of a chunk or kit piece looks inwards
         names = []
         for m in self.mats:
             if m not in names:
@@ -457,7 +459,7 @@ def quad_pts(mb, pts, uv, mat, ln, double=True):
     mb.face([mb.v(q) for q in pts], uv, mat, ln)
     if double and not one_sheet(mat):
         nb = poly_normal(pts) * -0.001
-        mb.face([mb.v(q + nb) for q in reversed(pts)], list(reversed(uv)), mat, ln)
+        mb.face([mb.v(q + nb) for q in reversed(pts)], list(reversed(uv)), mat, (-ln[0], -ln[1], ln[2]) if isinstance(ln[0], (int, float)) else ln)
 
 
 def rand_dir(rng, zmin=-1.0, zmax=1.0):

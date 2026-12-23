@@ -21,6 +21,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import streets_lib as S  # noqa: E402
+import winding  # noqa: E402
 import wlib  # noqa: E402
 import ground_uv2  # noqa: E402
 import bpy  # noqa: E402
@@ -372,6 +373,7 @@ def build(out_dir=None):
     wlib.log("edges:", n1, "pieces on borders and wall feet,", stats.get("pieces", 0) - n1, "leaves and petals;", stats)
 
     S.clear_objects()
+    winding.check_bm("Streets_Edges", m.bm, m.mats)
     ob = m.to_object("Streets_Edges_decal")
     objs = ground_uv2.add(wlib.split_cells(ob)) + ground_uv2.add(wlib.split_cells(strips(g, cls, core, lay).to_object("Streets_Ground_Lots_strip_decal")), 8.0)
     path = os.path.join(out_dir or wlib.WORLD_DIR, "Streets_Edges.fbx")

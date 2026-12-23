@@ -210,7 +210,8 @@ def build_wall(mb, M, lay):
     NL.add_poly(mb, front, "IW_Nature_Plaque", uv=[(0, 0), (1, 0), (1, 1), (0, 1)])
     for (u0, z0_, u1, z1_) in ((-w / 2, z0, w / 2, z0), (w / 2, z0 + h, -w / 2, z0 + h), (w / 2, z0, w / 2, z0 + h), (-w / 2, z0 + h, -w / 2, z0)):
         q = [P(u0, z0_, 0.0), P(u1, z1_, 0.0), P(u1, z1_, t), P(u0, z0_, t)]
-        if NL.poly_normal([Vector(p) for p in q]).dot(Vector((out.x, out.y, 0))) < -0.5:
+        mid = sum((Vector(p) for p in q), Vector((0, 0, 0))) / 4 - Vector(P(0.0, z0 + h / 2, t / 2))
+        if NL.poly_normal([Vector(p) for p in q]).dot(mid) < 0:                      # the narrow edge looks away from the middle of the plate
             q = q[::-1]
         NL.add_poly(mb, q, "IW_Nature_Plaque", uv=[(0, 0), (0.02, 0), (0.02, 0.02), (0, 0.02)])
 

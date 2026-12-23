@@ -21,6 +21,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import streets_lib as S  # noqa: E402
 from streets_lib import MB, v2  # noqa: E402
+import winding  # noqa: E402
 import wlib  # noqa: E402
 import ground_uv2  # noqa: E402
 from mathutils import Vector, noise as _mnoise  # noqa: E402
@@ -1916,7 +1917,7 @@ def build_railway(W, m, trk, cat):
     road = W.roads[cr["road"]]
     cut = road["width"] / 2 + 1.0
 
-    def P(s, o, z):
+    def P(s, o, z):                                    # o counts to the left of the line
         q = a + t * s + n * o
         return (q.x, q.y, z)
     # ballast bed: crest +-3.6 m, shoulders to +-4.6 m; split at the crossing; 25 m pieces. Graphics round 2 (P2): the crest lies 3 cm under the
@@ -1950,8 +1951,8 @@ def build_railway(W, m, trk, cat):
     def strip(sa, sb2, os_, za, zb_):
         for j in range(len(os_) - 1):
             o0, o1 = os_[j], os_[j + 1]
-            m.face(None, "IW_Rail_Ballast", [(o1, sa), (o1, sb2), (o0, sb2), (o0, sa)], smooth=True,
-                   verts=[V(sa, o1, za[j + 1]), V(sb2, o1, zb_[j + 1]), V(sb2, o0, zb_[j]), V(sa, o0, za[j])])
+            m.face(None, "IW_Rail_Ballast", [(o0, sa), (o0, sb2), (o1, sb2), (o1, sa)], smooth=True,      # FR-450: up (bed, panels and rails looked down until now)
+                   verts=[V(sa, o0, za[j]), V(sb2, o0, zb_[j]), V(sb2, o1, zb_[j + 1]), V(sa, o1, za[j + 1])])
     for s0, s1, at_start in ((0.0, s_cr - cut, False), (s_cr + cut, Ltot, True)):
         near = min(40.0, s1 - s0)
         f0, f1 = (s0 + near, s1) if at_start else (s0, s1 - near)
@@ -1971,7 +1972,7 @@ def build_railway(W, m, trk, cat):
         for s_end, sgn in ((s0, -1), (s1, 1)):         # bed ends at the crossing
             if 1.0 < s_end < Ltot - 1.0:
                 ring = [P(s_end, o, z) for o, z in base]
-                m.face(ring if sgn > 0 else ring[::-1], "IW_Rail_Ballast", None)
+                m.face(ring[::-1] if sgn > 0 else ring, "IW_Rail_Ballast", None)
     m = trk
     # sleepers (concrete, every 0.6 m) and rails (rust-brown sides, bright head)
     zs0, zs1 = 0.0, 0.14
@@ -1991,23 +1992,20 @@ def build_railway(W, m, trk, cat):
                 # web/foot (rusty) and head (polished)
                 for oo, z0, z1, mat, wd in ((o, zs1, zr1 - 0.04, "IW_Rail_Steel", 0.07), (o, zr1 - 0.04, zr1, "IW_Rail_Head", 0.065)):
                     hw = wd / 2
-                    m.face([P(sa, oo - hw, z0), P(sb2, oo - hw, z0), P(sb2, oo - hw, z1), P(sa, oo - hw, z1)][::-1],
-                           mat, None)
-                    m.face([P(sa, oo + hw, z0), P(sb2, oo + hw, z0), P(sb2, oo + hw, z1), P(sa, oo + hw, z1)], mat, None)
-                    m.face([P(sa, oo - hw, z1), P(sb2, oo - hw, z1), P(sb2, oo + hw, z1), P(sa, oo + hw, z1)][::-1]
-                           if False else [P(sa, oo + hw, z1), P(sb2, oo + hw, z1), P(sb2, oo - hw, z1), P(sa, oo - hw, z1)],
-                           mat, None)
+                    m.face([P(sa, oo - hw, z0), P(sb2, oo - hw, z0), P(sb2, oo - hw, z1), P(sa, oo - hw, z1)], mat, None)
+                    m.face([P(sb2, oo + hw, z0), P(sa, oo + hw, z0), P(sa, oo + hw, z1), P(sb2, oo + hw, z1)], mat, None)
+                    m.face([P(sa, oo - hw, z1), P(sb2, oo - hw, z1), P(sb2, oo + hw, z1), P(sa, oo + hw, z1)], mat, None)
     # level crossing panels between and beside the rails (W§3.5), at rail-head height
     for o0, o1 in ((-RAIL_BED_HALF, -sp / 2 - gauge / 2 - 0.05), (-sp / 2 - gauge / 2 + 0.05, -sp / 2 + gauge / 2 - 0.05),
                    (-sp / 2 + gauge / 2 + 0.05, sp / 2 - gauge / 2 - 0.05), (sp / 2 - gauge / 2 + 0.05, sp / 2 + gauge / 2 - 0.05),
                    (sp / 2 + gauge / 2 + 0.05, RAIL_BED_HALF)):
         sa, sb2 = s_cr - cut, s_cr + cut
-        m.face([P(sa, o1, zr1 - 0.005), P(sb2, o1, zr1 - 0.005), P(sb2, o0, zr1 - 0.005), P(sa, o0, zr1 - 0.005)],
-               "IW_Rail_CrossingPanel", [(o1, sa), (o1, sb2), (o0, sb2), (o0, sa)])
+        m.face([P(sa, o0, zr1 - 0.005), P(sb2, o0, zr1 - 0.005), P(sb2, o1, zr1 - 0.005), P(sa, o1, zr1 - 0.005)],
+               "IW_Rail_CrossingPanel", [(o0, sa), (o0, sb2), (o1, sb2), (o1, sa)])
     for sg in (-1, 1):
         s_e = s_cr + sg * cut
         m.face([P(s_e, RAIL_BED_HALF, -0.08), P(s_e, -RAIL_BED_HALF, -0.08), P(s_e, -RAIL_BED_HALF, zr1), P(s_e, RAIL_BED_HALF, zr1)]
-               if sg > 0 else [P(s_e, -RAIL_BED_HALF, -0.08), P(s_e, RAIL_BED_HALF, -0.08), P(s_e, RAIL_BED_HALF, zr1),
+               if sg < 0 else [P(s_e, -RAIL_BED_HALF, -0.08), P(s_e, RAIL_BED_HALF, -0.08), P(s_e, RAIL_BED_HALF, zr1),
                                P(s_e, -RAIL_BED_HALF, zr1)], "IW_Rail_CrossingPanel", None)
     # catenary: portals every 50 m (steel masts both sides + beam), contact and messenger wires per track (W§5)
     every = rw.get("catenary_masts_every", 50.0)
@@ -2974,6 +2972,8 @@ def build(only=None):
                 flipped = mb.faces_up()
                 if flipped:
                     wlib.log("chunk", name, "faces turned up:", flipped)
+            if name in ("Streets_Railway", "Streets_Walls"):          # FR-450: nothing in them looks inwards or, if it is ground, down
+                winding.check_bm(names[k], mb.bm, mb.mats, lambda m: m == "IW_Contact_Shadow", winding.ground)
             objs.append(mb.to_object(names[k] if names else (name if k == 0 else "%s_%d" % (name, k))))
         # FR-91: a mesh as wide as the town is cut into 60 m cells; the lots whatever their triangle count: their lightmap scale goes by the cell's
         # distance to the walk routes (IwWorldBuilder.LightmapScale.cs)

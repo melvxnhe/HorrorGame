@@ -353,8 +353,8 @@ def furrows(mb, rng, poly, lot_id=None):
             else:
                 side = -1 if i == 0 else 1
                 NL.add_poly(mb, quad, "IW_Nature_Soil", ln=(side * nrm.x * 0.5, side * nrm.y * 0.5, 1.0))
-        NL.add_poly(mb, A[::-1], "IW_Nature_Soil")
-        NL.add_poly(mb, B, "IW_Nature_Soil")
+        NL.add_poly(mb, A, "IW_Nature_Soil")
+        NL.add_poly(mb, B[::-1], "IW_Nature_Soil")
         planted = row % 3 == 1
         ridges.append({"a": [round(a.x, 3), round(a.y, 3)], "b": [round(b.x, 3), round(b.y, 3)], "top": round(z0 + hh, 3),
                        "planted": planted})
