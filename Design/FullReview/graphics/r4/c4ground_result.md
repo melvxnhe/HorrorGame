@@ -17,7 +17,11 @@
 | 10-14 m | 6.5 / 1.3 | 5.2 / 1.1 | 3.4 / 0.8 | 3.2 / 0.8 | 10.1 / 3.3 | 7.8 / 2.4 | 4.6 / 1.7 | 5.6 / 2.4 |
 | 14-20 m | 4.8 / 0.8 | 4.1 / 0.6 | 3.5 / 0.3 | 3.4 / 0.3 | 7.7 / 1.5 | 5.8 / 1.4 | 3.6 / 0.9 | 3.6 / 1.1 |
 
-The table is simulated with trilinear sampling. The town's textures are bilinear, and there the first Unity picture by day showed what the numbers could not: the blocks stopped at one hard line about 6 m ahead. This paving is therefore trilinear now (colour and normal).
+The table is simulated with trilinear sampling. The town's textures are bilinear, and there the first Unity picture by day showed what the numbers could not: the blocks stopped at one hard line about 6 m ahead. This paving is therefore trilinear now (colour and normal). Measured in li_pref2 by day, contrast between y = 372 and 378: 6.9 to 11.4 before; now 7.8 to 9.8, reaching 12.2 only 36 rows further down. So the hard line is a soft passage; it is still there if one looks for it by day. The other town textures are still bilinear and have the same switch, weaker.
+
+**Confirmed in Unity** (game camera and filter, 960 x 540, final textures through the real import): evening st_pref2_long, li_lantern, li_shopfront, walk2_009, _010, _012, gr_plaza_trees; night li_lantern, li_plaza, st_pref2_long; day li_pref2, gr_plaza_trees. Trilinear only on li_pref2 (day), st_pref2_long and li_lantern (evening); mean brightness of the two evening views unchanged (20.59 / 20.58 and 30.45 / 30.45). The new ground strips and the bench group's light were **not** seen baked: the strips are checked by geometry only, the group stood in the pictures as a placed kit.
+
+**Open observation, not from this work, cause not found**: li_pref2 by day came out 11 % brighter as the first scene of an Editor run than as the third (after evening and night); unchanged road +22 % and block wall +31 %, sky and far houses equal. Take day pictures in a run of their own when brightness is compared.
 
 Near by the change is the pattern itself passing the eye, not flicker. Honest limit: past about 14 m one sees tone, no single stones (a row is one pixel high there at 1080 lines).
 
