@@ -633,14 +633,23 @@ def P_scoot(r):
     return m
 
 
+def fore_aft_grip(r, s, sg, at, roll, across, curl, thumb, pole=(0.5, 0.5, -0.9), off=0.027):
+    """A hand on a grip that runs front to back (swept bar of a city bike): roll = how far the palm turns from facing down to facing in, across = angle of
+    the fingers to the grip (90 = square to it), both in degrees; a negative thumb goes round the other side than the fingers."""
+    a, b = math.radians(roll), math.radians(across)
+    n = (-sg * math.sin(a), 0, -math.cos(a))
+    d = (sg * math.cos(a) * math.sin(b), -math.cos(b), -math.sin(a) * math.sin(b))
+    return r.hand(s, at, d, n, curl=curl, pole=(sg * pole[0], pole[1], pole[2]), off=off, thumb=thumb)
+
+
 def P_fp_bike(r):
     """The player's own arms on the bar of the city bike; seat point 10 cm lower than the saddle, so the eye of the ride camera is above the shoulders."""
     torso(r, 6, 12, 10, 4)
     shoulders(r, 6, 8)
-    m = []
-    for s, sg in (("l", 1), ("r", -1)):
-        m.append(r.hand(s, (sg * 0.292, -0.375, 0.265), (-sg * 0.10, -1, -0.22), (-sg * 0.35, -0.15, -1), curl=(50, 110, 145), pole=(sg * 0.5, 0.5, -0.9), off=0.027, thumb=14))
-    return m
+    return [fore_aft_grip(r, s, sg, (sg * 0.2925, -0.375, 0.258), *FP_GRIP) for s, sg in (("l", 1), ("r", -1))]
+
+
+FP_GRIP = (40, 55, (52, 114, 150), -22)
 
 
 def P_fp_share(r):
@@ -795,6 +804,15 @@ def build_pose(key, body, parts, name):
             p.uv = np.concatenate([p.uv[p.base[i]:p.base[i + 1]] for i in range(len(p.f)) if k[i]] or [np.zeros((0, 2))])
             p.drop(k)
         use = [p for p in use if p.f]
+        sk, hd = [next(p for p in use if p.kind == "skin" and (p.name == "hands") == h) for h in (False, True)]
+        if sk.v.shape == hd.v.shape and np.allclose(sk.v, hd.v):         # bare hands: one skin with the forearm (reduced apart, the two left fine slits at the
+            own = {tuple(q) for q in hd.f}                               # wrist, half a metre from the player's eye)
+            base = np.cumsum([0] + [len(q) for q in sk.f])
+            k = [tuple(q) not in own for q in sk.f]
+            sk.uv = np.concatenate([sk.uv[base[i]:base[i + 1]] for i in range(len(sk.f)) if k[i]] + [hd.uv])
+            sk.drop(k)
+            sk.f, sk.ft = sk.f + hd.f, sk.ft + hd.ft
+            use.remove(hd)
     skin_v = H.to_blender(body)[:H.NBODY]
     pel = np.where(H.WM[:H.NBODY, H.BI["pelvis"]] + H.WM[:H.NBODY, H.BI["thigh_l"]] + H.WM[:H.NBODY, H.BI["thigh_r"]] > 0.9)[0]
     rig.root = -rig.J["pelvis"]

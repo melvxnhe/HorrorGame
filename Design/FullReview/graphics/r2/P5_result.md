@@ -15,6 +15,7 @@ Branch `fr/p5`. Pictures: `/home/user/fr_work/graphics/r2/P5/` (`before/`, `afte
 | Instruments of the ride car (FR-335) | built | Two amber discs and an amber bar became dials with numbers and needles, an odometer and a radio display. They sit in the empty parts of the taxi's digit atlas: no new texture, no new material. |
 | One light sample per vehicle (FR-336) | built | Every renderer of a vehicle reads the light probes at one point 1.1 m above its middle. Before, a wheel or a driver near a shop window could be lit while the car around it stayed dark. |
 | Dark hair, kick stand | built | Black hair was darker than the night (2 to 5 % grey) and read as a hole in a lit picture: about twice as bright, still black hair. The stand of the driving bicycle dragged on the road: folded up. |
+| The player's own hands (part of FR-330) | built | On the bicycle the fingers lay along the fore-aft grip and the thumb stood in the air: now the hand closes round it. Hand and forearm are one skin (fine dark slits at the wrists are gone), on the rental scooter, too. Pictures `blender_hands_before.jpg` / `_after.jpg`. |
 | Rigged, walking or breathing figures | dropped | A skinned mesh on each of up to a dozen vehicles; only the riders' legs move, as before. |
 
 Every figure the game shows was looked for: the café, the shops, the trains and the platforms have none; the only people are the ones in and on vehicles.
@@ -31,7 +32,7 @@ Triangles and draws (mesh and material pairs) of the nearest level of detail; th
 | Bus with driver and three passengers | 20 135 -> 52 920 | 89 -> 76 |
 | Ride car (cabin, only while the player rides) | 17 806 -> 25 896 | 31 -> 27 |
 | Bicycle / scooter with rider | 3 225 -> 6 873 / 2 890 -> 5 811 | 22 -> 17 / 15 -> 11 |
-| Player's bike / rental scooter | 4 177 -> 7 619 / 5 442 -> 7 444 | 30 -> 28 / 41 -> 39 |
+| Player's bike / rental scooter | 4 177 -> 7 569 / 5 442 -> 7 401 | 30 -> 28 / 41 -> 39 |
 | Parked cars (8 kinds, in the fixed views) | + 226 to + 422 each (1.7 to 3.4 % of the car) | unchanged |
 
 The fixed views hold no driving vehicles, so only the parked cars count there: a view with ten of them gains about 3 500 triangles and no draw. The largest single price is a full bus close by: + 33 000 triangles, 13 draws less.
