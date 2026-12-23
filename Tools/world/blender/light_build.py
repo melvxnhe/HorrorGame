@@ -19,7 +19,7 @@ TEX_DIR = os.path.join(wlib.REPO, "Assets", "Iwatsuki", "Art", "Textures", "Ligh
 TEX = "Assets/Iwatsuki/Art/Textures/Light_Paper/Light_Paper_%s.png"
 FONT = os.path.join(wlib.REPO, "Tools", "world", "textures", "fonts", "KleeOne-Regular.ttf")
 JP_FONT = os.path.join(wlib.REPO, "Assets", "Game", "Fonts", "BIZUDPGothic-Bold.ttf")
-PAPER, WOOD, ROOF, STONE = "IW_Light_Paper", "IW_Nature_ShrineWood", "IW_Nature_ShrineDark", "IW_Nature_Stone"       # the last three: nature.json
+PAPER, WOOD, ROOF, STONE = "IW_Light_Paper", "IW_Light_Wood", "IW_Light_WoodDark", "IW_Nature_Stone"       # the last one: nature.json
 SHADE, SHADE_IN, BULB, IRON = "IW_Light_Enamel", "IW_Light_EnamelIn", "IW_Light_Bulb", "IW_Light_Iron"
 DISC, DISC_EVE, HEAD, CABINET, STEEL = "IW_Light_Disc", "IW_Light_DiscEve", "IW_Light_Head", "IW_Light_Cabinet", "IW_Light_Galva"
 
@@ -42,6 +42,8 @@ REG = {
     HEAD: entry((0.12, 0.125, 0.13), 0.45, 0.4),
     CABINET: entry((0.55, 0.57, 0.53), 0.3, 0.1),
     STEEL: entry((0.44, 0.45, 0.45), 0.35, 0.5),
+    WOOD: entry((0.3, 0.22, 0.16), 0.1, albedo="Assets/Iwatsuki/Art/Textures/Nature_Bark/Nature_Bark_Color.png"),
+    ROOF: entry((0.06, 0.05, 0.04), 0.05),
 }
 
 
