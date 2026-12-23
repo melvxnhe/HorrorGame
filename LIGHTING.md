@@ -603,7 +603,7 @@ The Linux player agrees with the Editor capture: evening walk mean 23.78 (Editor
 - What glows gives light: a Baked Rectangle in front of machines (3.0), screens (0.5), shop (0.45), posters (0.35), the station name (1.1).
 - Car: two rows of Baked Rectangles 0.75, bounce 0.45, lamp colour (0.92, 1.0, 0.93); probe 512 px; the glass mirrors 9 % at dusk, 50 % at night; moon x0.5.
 
-## 17. Light of round 2 (graphics loop r2, package P1; DECISIONS FR-290..FR-294)
+## 18. Light of round 2 (graphics loop r2, package P1; DECISIONS FR-290..FR-294)
 
 **Sky light** (`BuildSky`, values in `IwTimeSet`). Dusk and night have two Baked directional lights: `Sun` / `Moon` (32 / 7 degrees wide, soft edges) and `SkyGlow` (75-80 degrees wide: the afterglow in the west-north-west, at night the town's own light over the roofs). By day `skyAngle` is 0: the sun is Realtime as before. The `Sun` / `Moon` object keeps its azimuth, the sky turns with it. A change of any of these needs a bake (in round 1 the moon did not).
 **Street lamps** have a soft rim: `IwWorldBakeLights.cs` hands the baker the inner angle (`LampInner` 0.3 of the cone). Only spots directly under `Lighting/Lamps`; station and café lamps are baked as Unity does it.

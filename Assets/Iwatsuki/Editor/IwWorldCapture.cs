@@ -33,13 +33,13 @@ namespace Iwatsuki.EditorTools
         static int WarmupShots = FirstWarmup;                                  // 3 for the first picture of a run (shaders, probes, render targets); then 1: the picture has no history (no TAA, no auto exposure)
         const float FinalTime = 1000f / 60f, Fov = 60f, WalkPitch = -5f;
 
-        /// <summary>Raised after a scene is opened for capture, before the first shot. Game.Editor registers its start-state hook.</summary>
-        public static event Action<IwTimeSet> BeforeCapture;
-
         /// <summary>Another scene file than the time set's own (IwWorldLab.cs); null = the town scene.</summary>
         public static string SceneOverride;
         /// <summary>The lab's own -iwScene, -iwOut and -iwOnly for one of several runs; null = the command line.</summary>
         public static string TimeOverride, OutOverride, OnlyOverride;
+
+        /// <summary>Raised after a scene is opened for capture, before the first shot. Game.Editor registers its start-state hook.</summary>
+        public static event Action<IwTimeSet> BeforeCapture;
 
         class Shot { public string set, name; public Vector3 pos; public Quaternion rot; public string notes; }
         [Serializable] class ExtraShot { public string set, name; public float[] pos; public float yaw, pitch; }

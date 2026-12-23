@@ -15,7 +15,7 @@ Branch `fr/p1`. Pictures before | after (JPEG 85): `/home/user/fr_work/graphics/
 | `li_lamp` wall | built | lane lamps and the wide sky light reach it |
 | store sign at night | nothing to do | 49.9 of 255 in `li_store`, reads as lit, not burnt (r1's night emission did it) |
 | café tint on far houses, evening and day (FR-266) | built (FR-294) | `GameAssembler.CafeMirror.cs`, check in the build gate for all three town scenes |
-| light lab | built | `IwWorldBuilder.LabBatch`: many tries of the light in one Editor run, on cut-down copies of the scene (LIGHTING.md 17) |
+| light lab | built | `IwWorldBuilder.LabBatch`: many tries of the light in one Editor run, on cut-down copies of the scene (LIGHTING.md 18) |
 | light from house windows | **dropped** | built, compared, taken out: at most 3 of 255 on the ground, less than the noise of a quick bake |
 | `in_yard` at night | **not mine** | its lamp is the café's `back_lamp`, see Asks |
 

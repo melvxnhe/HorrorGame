@@ -26,25 +26,26 @@ namespace Iwatsuki.EditorTools
             Row("Streets_Ground_Lots", 3.5f, 1.75f, 0.6f),
             Row("Nature_Ground", 2.5f, 1.25f, 0.6f),
             Row("Streets_Walls", 3f, 2f, 0.75f),
-            Row("Nature_Mound", 3f, 2f, 0.75f),                           // steps 28 cm deep, and the pools of the shrine's lamps (FR-292)
+            Row("Nature_Mound", 3f, 2f, 0.75f),
             Row("Bldg_", 2.5f, 1.25f, 0.6f),
         };
         const float NearRoute = 12f, MidRoute = 30f;
 
         /// <summary>Overhead lines: a few black pixels each; one probe does. Leaf cards: they filled 40 % of the first page with charts of one texel
         /// (probe volumes: IwWorldBuilder.Plants.cs).</summary>
-        const string FittingsChunk = "Light_Fittings";                                // the small lamps of FR-292
-        static readonly string[] ProbeLitChunks = { "Streets_Wires", "Streets_Railway_Wires", "Nature_MoundTrees", "Nature_Weeds", FittingsChunk };
-
-        /// <summary>The light of a small lamp sits inside its own fitting. Without shadow casting alone the baker still stops it at the paper.</summary>
-        static void OutOfTheBake(MeshRenderer mr)
-        {
-            mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            GameObjectUtility.SetStaticEditorFlags(mr.gameObject, GameObjectUtility.GetStaticEditorFlags(mr.gameObject) & ~StaticEditorFlags.ContributeGI);
-        }
+        static readonly string[] ProbeLitChunks = { "Streets_Wires", "Streets_Railway_Wires", "Nature_MoundTrees", "Nature_Weeds" };
 
         static KeyValuePair<string, float[]> Row(string prefix, float near, float mid, float far) { return new KeyValuePair<string, float[]>(prefix, new[] { near, mid, far }); }
         static List<List<Vector2>> routes;
+
+        const string FittingsChunk = "Light_Fittings";                                // the small lamps of FR-292
+
+        /// <summary>The light of a small lamp sits inside its own fitting, and that is no part of the bake: with shadow casting off alone the baker still stops the light at the paper.</summary>
+        static void OutOfTheBake(MeshRenderer mr)
+        {
+            mr.receiveGI = ReceiveGI.LightProbes; mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            GameObjectUtility.SetStaticEditorFlags(mr.gameObject, GameObjectUtility.GetStaticEditorFlags(mr.gameObject) & ~StaticEditorFlags.ContributeGI);
+        }
 
         /// <summary>Sets receiver and density of every renderer of a lightmapped chunk. Called by SetStatic, so a chunk put back later gets the same.</summary>
         static void SetLightmapScale(GameObject chunk)
@@ -53,7 +54,8 @@ namespace Iwatsuki.EditorTools
             double sum = 0;
             foreach (var mr in chunk.GetComponentsInChildren<MeshRenderer>(true))
             {
-                if (Array.Exists(ProbeLitChunks, p => mr.name.StartsWith(p, StringComparison.Ordinal))) { mr.receiveGI = ReceiveGI.LightProbes; if (mr.name.StartsWith(FittingsChunk, StringComparison.Ordinal)) OutOfTheBake(mr); continue; }
+                if (Array.Exists(ProbeLitChunks, p => mr.name.StartsWith(p, StringComparison.Ordinal))) { mr.receiveGI = ReceiveGI.LightProbes; continue; }
+                if (mr.name.StartsWith(FittingsChunk, StringComparison.Ordinal)) { OutOfTheBake(mr); continue; }
                 float t = TexelsPerMetre(mr.name, mr.bounds); if (t <= 0f) t = TexelsPerMetre(chunk.name, mr.bounds);        // buildings are named by their id
                 if (t <= 0f) continue;
                 float metres; t *= PageFactor(mr, out metres); sum += t * t * metres;
