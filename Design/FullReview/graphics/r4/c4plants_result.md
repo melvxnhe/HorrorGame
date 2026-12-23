@@ -11,11 +11,11 @@ Branch `fr/c4plants`. Decisions FR-555 .. FR-561. Pictures: `/home/user/fr_work/
 | C4C-3 leaves across the shrine steps (FR-557) | The first 3.1 m of the steps stand before the outline of the mound, where its height is 0. The free way is measured from the treads now. | New check `way_blocked()`: old 9 cards at face height, new 0; 170 triangles less. `steps.jpg` |
 | C4D-1, C4G-8 tree in the signal (FR-559) | `v_g2_p1_south` is out. `v_g2_p6_cross` 1.06 m further from the mirror, `v_g2_lane_mound_far` 0.5 m from a pole (found by the new check). | `plants_r2.crowns()` in `validate_layout.py`: old layout 4 errors, new OK |
 | C4B-3 core of the plaza crowns (FR-560) | `_Inside` of IW_Tree_StreetLeafAtlas 0.35 -> 0.20 (`materials/nature.json`). All street trees. | PENDING |
-| Front of the plaza (FR-561) | 40 flat pieces of leaves: along the slot drain (it runs through every plaza view), on the western border, at the notice board, one crescent before the benches at (362.5,15.5). | PENDING |
+| Front of the plaza (FR-561) | 71 flat pieces of leaves in two layers: along the slot drain (it runs through nearly every plaza view), on the western border, at the edge of a zelkova crown, at the notice board, one crescent before the benches at (362.5,15.5). | `plaza_mock.jpg`: the present pictures with the leaves laid in by calculation (left now, right new, 1.9 times brighter); view means -0.1 to -0.3 in the lower part. A first thin version could not be seen there. |
 
 The bamboo at the foot of the mound is untouched.
 
-**Cost**: nature 333,962 -> 333,328 triangles; leaves on the plaza +760, only there. Textures 0 MB (one picture repainted, same size). No new material, no new draw. Mesh names as before.
+**Cost**: nature 333,962 -> 333,328 triangles; leaves on the plaza +1,280, only there. Textures 0 MB (one picture repainted, same size). No new material, no new draw. Mesh names as before.
 
 ## What the integrator runs
 1. Layout: `build_layout.py` + `cafe_layout.py` (or `plants_r2.py` alone on the committed file: replaces only `v_g2_*`). Four garden trees now. `check_walkable.py` and `check_ways_back.py` afterwards, because two trunks moved by 0.5 and 1.1 m.
