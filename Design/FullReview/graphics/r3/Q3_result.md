@@ -9,7 +9,7 @@ Branch `fr/q3`. Pictures: `/home/user/fr_work/graphics/r3/Q3/`. DECISIONS rows f
 | Critic 5 railway wall and fence | done (FR-453, FR-454) |
 | Critic 14 tufts on gutter lids | done (FR-452) |
 | Critic 7 plaza floor, willow | floor and fitting done (FR-455, FR-456); lamp and bench group: asks to Q1 |
-| Critic 16 edge of the wood | done (FR-457), without `gr_lane_lot` |
+| Critic 16 edge of the wood | built in the west and over the wall (FR-457), small gain, judge it in the engine; without `gr_lane_lot` |
 
 ## R4V-6 and what the check found besides (FR-450)
 
@@ -65,6 +65,7 @@ The willow is black because nothing lights it, not because of its strands: `will
 
 Two hollows in the leaves with six bare trunks before them: west (`gr_mound_foot`), where nine pale culms of bamboo stand and one lies across, and over the wall under the first lamp of the road (`li_lamp`, `spawn_mound`). Trunks (not the culms)
 get collider records in `nature_baked_ids.json` like the other trees; everything stands inside the outline of the mound, the generator stops otherwise. Proof: `wood_edge_before_after.jpg` (dusk preview with a brighter sky than in the game, so that one can judge it).
+**Small gain, to be judged in the engine**: under my darker dusk preview the western stand is a few faint lines, and `li_lamp` shows hardly a difference (a pale trunk stood there already). If `gr_mound_foot` does not show the bamboo, take `EDGE` out of `nature_mound.py` again: 2,200 triangles.
 Dropped: a third hollow at the lane lamp in the south-east (built, rendered, no difference to be seen: the lamp stands on the wrong side), trunks for `gr_lane_lot` (no lamp reaches the wood there, black on black, and the steps of the shrine begin 10 m beside it).
 
 ## Cost (triangles of the FBX before -> after)
@@ -108,7 +109,7 @@ Textures 0 MB. New materials: 1 (`IW_Nature_Bill`). Draws: at most 7 more where 
 **Q1, layout** (`lights_r2.py` / `iwatsuki_layout.json`)
 1. The lamp under the willow, exact entry (evening and night like the other small lamps, `smallLampScale`; off by day):
    `{"id": "lamp_g2_plaza_willow", "pos": [339.962, 0.34, 8.816], "kind": "votive", "fitting": "ground_spot", "facing": 298.0, "aim": 62.0, "color": "warm", "mixed": true, "range": 7.0, "intensity": 2.0, "pole": null, "label": "I"}`
-   Mixed, because the tree is lit by probes and a baked lamp would not reach its strands; there is no other Mixed lamp on the plaza. In `lights_r2.make`: `lamp("plaza_willow", [339.962, 0.34, 8.816], "votive", 298.0, 7.0, 2.0, fitting="ground_spot", aim=62.0)` and `mixed` set to true. The tin stands in the bed, inside the ring of flowers. If it must be baked, leave it out: it would only light the soil.
+   Mixed, because the tree is lit by probes and a baked lamp would not reach its strands; there is no other Mixed lamp on the plaza. In `lights_r2.make`: `lamp("plaza_willow", [339.962, 0.34, 8.816], "votive", 298.0, 7.0, 2.0, fitting="ground_spot", aim=62.0, mixed=True)`. Place and colour come from a Blender preview; the intensity has not been seen in the engine. The tin stands in the bed, inside the ring of flowers. If it must be baked, leave it out: it would only light the soil.
 2. The group in the empty middle before the museum side, off the axis, seen from `gr_plaza_trees` and the start on the plaza: `Prop_Bench` [365.4, 0, 16.9] facing 235, `Prop_TrashBin` [366.5, 0, 15.5] facing 235, `Prop_Planter` [364.2, 0, 18.5] facing 325. Not placed here, clearance not checked.
 **Other owners**: `winding.py` was run on all 232 finished FBX of town and kit (`Tools/world/blender/winding.py <fbx>...` lists the places). Meant to be looked into from inside and therefore no fault: `IW_Pit_Dark`, `IW_Roof_Flat` (inside of a
 parapet), shop and store rooms. Worth a look:
