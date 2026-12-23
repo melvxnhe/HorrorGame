@@ -4,6 +4,7 @@
  "scenes": [
   "evening",
   "night",
+  "night_open",
   "day"
  ],
  "cafe": {
@@ -27,6 +28,7 @@
  "chunkObjectScenes": {
   "Small_Open": [
    "evening",
+   "night_open",
    "day"
   ]
  },
@@ -57,6 +59,7 @@
    "scenes": [
     "evening",
     "night",
+    "night_open",
     "day"
    ]
   },
@@ -83,6 +86,7 @@
    "scenes": [
     "evening",
     "night",
+    "night_open",
     "day"
    ]
   },
@@ -110,6 +114,7 @@
    "scenes": [
     "evening",
     "night",
+    "night_open",
     "day"
    ]
   },
@@ -136,6 +141,7 @@
    "scenes": [
     "evening",
     "night",
+    "night_open",
     "day"
    ]
   },
@@ -163,6 +169,7 @@
    "scenes": [
     "evening",
     "night",
+    "night_open",
     "day"
    ]
   },
@@ -189,6 +196,7 @@
    "scenes": [
     "evening",
     "night",
+    "night_open",
     "day"
    ]
   },
@@ -216,6 +224,7 @@
    "scenes": [
     "evening",
     "night",
+    "night_open",
     "day"
    ]
   },
@@ -243,6 +252,7 @@
    "scenes": [
     "evening",
     "night",
+    "night_open",
     "day"
    ]
   },
@@ -269,6 +279,7 @@
    "scenes": [
     "evening",
     "night",
+    "night_open",
     "day"
    ]
   },
@@ -296,6 +307,7 @@
    "scenes": [
     "evening",
     "night",
+    "night_open",
     "day"
    ]
   },
@@ -323,6 +335,7 @@
    "scenes": [
     "evening",
     "night",
+    "night_open",
     "day"
    ]
   },
@@ -350,6 +363,7 @@
    "scenes": [
     "evening",
     "night",
+    "night_open",
     "day"
    ]
   },
@@ -376,6 +390,7 @@
    "scenes": [
     "evening",
     "night",
+    "night_open",
     "day"
    ]
   },
@@ -402,6 +417,7 @@
    "scenes": [
     "evening",
     "night",
+    "night_open",
     "day"
    ]
   },
@@ -432,6 +448,7 @@
    "scenes": [
     "evening",
     "night",
+    "night_open",
     "day"
    ]
   },
@@ -462,6 +479,7 @@
    "scenes": [
     "evening",
     "night",
+    "night_open",
     "day"
    ]
   },
@@ -504,6 +522,7 @@
    "scenes": [
     "evening",
     "night",
+    "night_open",
     "day"
    ]
   },
@@ -546,6 +565,7 @@
    "scenes": [
     "evening",
     "night",
+    "night_open",
     "day"
    ]
   },
@@ -577,6 +597,7 @@
    "scenes": [
     "evening",
     "night",
+    "night_open",
     "day"
    ]
   },
@@ -605,6 +626,7 @@
    "scenes": [
     "evening",
     "night",
+    "night_open",
     "day"
    ]
   },
@@ -633,6 +655,7 @@
    "scenes": [
     "evening",
     "night",
+    "night_open",
     "day"
    ]
   },
@@ -661,6 +684,7 @@
    "scenes": [
     "evening",
     "night",
+    "night_open",
     "day"
    ]
   },
@@ -694,6 +718,7 @@
    "scenes": [
     "evening",
     "night",
+    "night_open",
     "day"
    ]
   },
@@ -728,6 +753,7 @@
    "scenes": [
     "evening",
     "night",
+    "night_open",
     "day"
    ]
   },
@@ -761,6 +787,7 @@
    "scenes": [
     "evening",
     "night",
+    "night_open",
     "day"
    ]
   },
@@ -785,6 +812,7 @@
    "scenes": [
     "evening",
     "night",
+    "night_open",
     "day"
    ]
   },
@@ -809,6 +837,7 @@
    "scenes": [
     "evening",
     "night",
+    "night_open",
     "day"
    ]
   },
@@ -833,6 +862,7 @@
    "scenes": [
     "evening",
     "night",
+    "night_open",
     "day"
    ]
   },
@@ -860,6 +890,7 @@
    "scenes": [
     "evening",
     "night",
+    "night_open",
     "day"
    ]
   },
@@ -884,6 +915,7 @@
    "scenes": [
     "evening",
     "night",
+    "night_open",
     "day"
    ]
   },
@@ -908,6 +940,7 @@
    "scenes": [
     "evening",
     "night",
+    "night_open",
     "day"
    ]
   },
@@ -932,6 +965,7 @@
    "scenes": [
     "evening",
     "night",
+    "night_open",
     "day"
    ]
   },
@@ -957,6 +991,7 @@
    "scenes": [
     "evening",
     "night",
+    "night_open",
     "day"
    ]
   },
@@ -982,6 +1017,7 @@
    "scenes": [
     "evening",
     "night",
+    "night_open",
     "day"
    ]
   },
@@ -1049,6 +1085,7 @@
    "facing": 325.0,
    "scenes": [
     "evening",
+    "night_open",
     "day"
    ]
   },
@@ -1087,6 +1124,7 @@
    "facing": 165.0,
    "scenes": [
     "evening",
+    "night_open",
     "day"
    ]
   },
@@ -1125,6 +1163,7 @@
    "facing": 325.0,
    "scenes": [
     "evening",
+    "night_open",
     "day"
    ]
   },
@@ -1163,6 +1202,7 @@
    "facing": 145.0,
    "scenes": [
     "evening",
+    "night_open",
     "day"
    ]
   },
@@ -1201,6 +1241,7 @@
    "facing": 325.0,
    "scenes": [
     "evening",
+    "night_open",
     "day"
    ]
   },
@@ -1239,6 +1280,7 @@
    "facing": 145.0,
    "scenes": [
     "evening",
+    "night_open",
     "day"
    ]
   },
@@ -1277,6 +1319,7 @@
    "facing": 325.0,
    "scenes": [
     "evening",
+    "night_open",
     "day"
    ]
   },
@@ -1315,6 +1358,7 @@
    "facing": 145.0,
    "scenes": [
     "evening",
+    "night_open",
     "day"
    ]
   },
@@ -1353,6 +1397,7 @@
    "facing": 235.0,
    "scenes": [
     "evening",
+    "night_open",
     "day"
    ]
   },
@@ -1391,6 +1436,7 @@
    "facing": 235.0,
    "scenes": [
     "evening",
+    "night_open",
     "day"
    ]
   },
@@ -1429,6 +1475,7 @@
    "facing": 55.0,
    "scenes": [
     "evening",
+    "night_open",
     "day"
    ]
   },
@@ -1467,6 +1514,7 @@
    "facing": 55.0,
    "scenes": [
     "evening",
+    "night_open",
     "day"
    ]
   },
@@ -1505,6 +1553,7 @@
    "facing": 145.0,
    "scenes": [
     "evening",
+    "night_open",
     "day"
    ]
   },
@@ -1543,6 +1592,7 @@
    "facing": 145.0,
    "scenes": [
     "evening",
+    "night_open",
     "day"
    ]
   },
@@ -1581,6 +1631,7 @@
    "facing": 145.0,
    "scenes": [
     "evening",
+    "night_open",
     "day"
    ]
   },
@@ -1619,6 +1670,7 @@
    "facing": 145.0,
    "scenes": [
     "evening",
+    "night_open",
     "day"
    ]
   },
@@ -1638,6 +1690,7 @@
    "facing": 145.0,
    "scenes": [
     "evening",
+    "night_open",
     "day"
    ]
   },
@@ -1675,6 +1728,7 @@
    "facing": 145.0,
    "scenes": [
     "evening",
+    "night_open",
     "day"
    ]
   },
@@ -1694,6 +1748,7 @@
    "facing": 145.0,
    "scenes": [
     "evening",
+    "night_open",
     "day"
    ]
   },
@@ -1713,6 +1768,7 @@
    "facing": 145.0,
    "scenes": [
     "evening",
+    "night_open",
     "day"
    ]
   },
@@ -1732,6 +1788,7 @@
    "facing": 145.0,
    "scenes": [
     "evening",
+    "night_open",
     "day"
    ]
   },
@@ -1878,6 +1935,7 @@
    "scenes": [
     "evening",
     "night",
+    "night_open",
     "day"
    ]
   },
@@ -1898,6 +1956,7 @@
    "scenes": [
     "evening",
     "night",
+    "night_open",
     "day"
    ]
   },
@@ -1918,6 +1977,7 @@
    "scenes": [
     "evening",
     "night",
+    "night_open",
     "day"
    ]
   },
@@ -1938,6 +1998,7 @@
    "scenes": [
     "evening",
     "night",
+    "night_open",
     "day"
    ]
   },
@@ -1958,6 +2019,7 @@
    "scenes": [
     "evening",
     "night",
+    "night_open",
     "day"
    ]
   },
@@ -1978,6 +2040,7 @@
    "scenes": [
     "evening",
     "night",
+    "night_open",
     "day"
    ]
   }
@@ -2006,6 +2069,7 @@
    "mode": "Baked",
    "scenes": [
     "evening",
+    "night_open",
     "day"
    ],
    "switch": 0,
@@ -2016,7 +2080,11 @@
     -1.0,
     0.0
    ],
-   "radius": 0.03
+   "radius": 0.03,
+   "night_open": {
+    "intensity": 0.617,
+    "bounceIntensity": 5.5
+   }
   },
   {
    "id": "down_02",
@@ -2041,6 +2109,7 @@
    "mode": "Baked",
    "scenes": [
     "evening",
+    "night_open",
     "day"
    ],
    "switch": 0,
@@ -2051,7 +2120,11 @@
     -1.0,
     0.0
    ],
-   "radius": 0.03
+   "radius": 0.03,
+   "night_open": {
+    "intensity": 0.878,
+    "bounceIntensity": 5.5
+   }
   },
   {
    "id": "down_03",
@@ -2076,6 +2149,7 @@
    "mode": "Baked",
    "scenes": [
     "evening",
+    "night_open",
     "day"
    ],
    "switch": 0,
@@ -2086,7 +2160,11 @@
     -1.0,
     0.0
    ],
-   "radius": 0.03
+   "radius": 0.03,
+   "night_open": {
+    "intensity": 0.878,
+    "bounceIntensity": 5.5
+   }
   },
   {
    "id": "down_04",
@@ -2111,6 +2189,7 @@
    "mode": "Baked",
    "scenes": [
     "evening",
+    "night_open",
     "day"
    ],
    "switch": 0,
@@ -2121,7 +2200,11 @@
     -1.0,
     0.0
    ],
-   "radius": 0.03
+   "radius": 0.03,
+   "night_open": {
+    "intensity": 0.617,
+    "bounceIntensity": 5.5
+   }
   },
   {
    "id": "down_05",
@@ -2146,6 +2229,7 @@
    "mode": "Baked",
    "scenes": [
     "evening",
+    "night_open",
     "day"
    ],
    "switch": 0,
@@ -2156,7 +2240,11 @@
     -1.0,
     0.0
    ],
-   "radius": 0.03
+   "radius": 0.03,
+   "night_open": {
+    "intensity": 0.878,
+    "bounceIntensity": 5.5
+   }
   },
   {
    "id": "down_06",
@@ -2181,6 +2269,7 @@
    "mode": "Baked",
    "scenes": [
     "evening",
+    "night_open",
     "day"
    ],
    "switch": 0,
@@ -2191,7 +2280,11 @@
     -1.0,
     0.0
    ],
-   "radius": 0.03
+   "radius": 0.03,
+   "night_open": {
+    "intensity": 0.878,
+    "bounceIntensity": 5.5
+   }
   },
   {
    "id": "down_07",
@@ -2216,6 +2309,7 @@
    "mode": "Baked",
    "scenes": [
     "evening",
+    "night_open",
     "day"
    ],
    "switch": 0,
@@ -2226,7 +2320,11 @@
     -1.0,
     0.0
    ],
-   "radius": 0.03
+   "radius": 0.03,
+   "night_open": {
+    "intensity": 0.91,
+    "bounceIntensity": 5.5
+   }
   },
   {
    "id": "down_08",
@@ -2251,6 +2349,7 @@
    "mode": "Baked",
    "scenes": [
     "evening",
+    "night_open",
     "day"
    ],
    "switch": 0,
@@ -2261,7 +2360,11 @@
     -1.0,
     0.0
    ],
-   "radius": 0.03
+   "radius": 0.03,
+   "night_open": {
+    "intensity": 0.65,
+    "bounceIntensity": 5.5
+   }
   },
   {
    "id": "down_09",
@@ -2286,6 +2389,7 @@
    "mode": "Baked",
    "scenes": [
     "evening",
+    "night_open",
     "day"
    ],
    "switch": 0,
@@ -2296,7 +2400,11 @@
     -1.0,
     0.0
    ],
-   "radius": 0.03
+   "radius": 0.03,
+   "night_open": {
+    "intensity": 0.715,
+    "bounceIntensity": 5.5
+   }
   },
   {
    "id": "down_10",
@@ -2321,6 +2429,7 @@
    "mode": "Baked",
    "scenes": [
     "evening",
+    "night_open",
     "day"
    ],
    "switch": 0,
@@ -2331,7 +2440,11 @@
     -1.0,
     0.0
    ],
-   "radius": 0.03
+   "radius": 0.03,
+   "night_open": {
+    "intensity": 0.617,
+    "bounceIntensity": 5.5
+   }
   },
   {
    "id": "down_11",
@@ -2356,6 +2469,7 @@
    "mode": "Baked",
    "scenes": [
     "evening",
+    "night_open",
     "day"
    ],
    "switch": 0,
@@ -2366,7 +2480,11 @@
     -1.0,
     0.0
    ],
-   "radius": 0.03
+   "radius": 0.03,
+   "night_open": {
+    "intensity": 0.52,
+    "bounceIntensity": 5.5
+   }
   },
   {
    "id": "down_12",
@@ -2391,6 +2509,7 @@
    "mode": "Baked",
    "scenes": [
     "evening",
+    "night_open",
     "day"
    ],
    "switch": 0,
@@ -2401,7 +2520,11 @@
     -1.0,
     0.0
    ],
-   "radius": 0.03
+   "radius": 0.03,
+   "night_open": {
+    "intensity": 0.455,
+    "bounceIntensity": 5.5
+   }
   },
   {
    "id": "track_1",
@@ -2426,6 +2549,7 @@
    "mode": "Baked",
    "scenes": [
     "evening",
+    "night_open",
     "day"
    ],
    "switch": 0,
@@ -2436,7 +2560,11 @@
     -0.972,
     0.1347
    ],
-   "radius": 0.03
+   "radius": 0.03,
+   "night_open": {
+    "intensity": 0.65,
+    "bounceIntensity": 5.5
+   }
   },
   {
    "id": "track_2",
@@ -2461,6 +2589,7 @@
    "mode": "Baked",
    "scenes": [
     "evening",
+    "night_open",
     "day"
    ],
    "switch": 0,
@@ -2471,7 +2600,11 @@
     -0.972,
     0.1347
    ],
-   "radius": 0.03
+   "radius": 0.03,
+   "night_open": {
+    "intensity": 0.65,
+    "bounceIntensity": 5.5
+   }
   },
   {
    "id": "track_3",
@@ -2496,6 +2629,7 @@
    "mode": "Baked",
    "scenes": [
     "evening",
+    "night_open",
     "day"
    ],
    "switch": 0,
@@ -2506,7 +2640,11 @@
     -0.972,
     0.1347
    ],
-   "radius": 0.03
+   "radius": 0.03,
+   "night_open": {
+    "intensity": 0.65,
+    "bounceIntensity": 5.5
+   }
   },
   {
    "id": "track_4",
@@ -2531,6 +2669,7 @@
    "mode": "Baked",
    "scenes": [
     "evening",
+    "night_open",
     "day"
    ],
    "switch": 0,
@@ -2541,7 +2680,11 @@
     -0.972,
     0.1347
    ],
-   "radius": 0.03
+   "radius": 0.03,
+   "night_open": {
+    "intensity": 0.65,
+    "bounceIntensity": 5.5
+   }
   },
   {
    "id": "counter_1",
@@ -2566,6 +2709,7 @@
    "mode": "Baked",
    "scenes": [
     "evening",
+    "night_open",
     "day"
    ],
    "switch": 0,
@@ -2575,7 +2719,11 @@
     0.0653,
     -0.9968,
     0.0458
-   ]
+   ],
+   "night_open": {
+    "intensity": 1.43,
+    "bounceIntensity": 5.5
+   }
   },
   {
    "id": "counter_2",
@@ -2600,6 +2748,7 @@
    "mode": "Baked",
    "scenes": [
     "evening",
+    "night_open",
     "day"
    ],
    "switch": 0,
@@ -2609,7 +2758,11 @@
     0.0653,
     -0.9968,
     0.0458
-   ]
+   ],
+   "night_open": {
+    "intensity": 1.43,
+    "bounceIntensity": 5.5
+   }
   },
   {
    "id": "counter_3",
@@ -2634,6 +2787,7 @@
    "mode": "Baked",
    "scenes": [
     "evening",
+    "night_open",
     "day"
    ],
    "switch": 0,
@@ -2643,7 +2797,11 @@
     0.0653,
     -0.9968,
     0.0458
-   ]
+   ],
+   "night_open": {
+    "intensity": 1.43,
+    "bounceIntensity": 5.5
+   }
   },
   {
    "id": "counter_4",
@@ -2668,6 +2826,7 @@
    "mode": "Baked",
    "scenes": [
     "evening",
+    "night_open",
     "day"
    ],
    "switch": 0,
@@ -2677,7 +2836,11 @@
     0.0653,
     -0.9968,
     0.0458
-   ]
+   ],
+   "night_open": {
+    "intensity": 1.43,
+    "bounceIntensity": 5.5
+   }
   },
   {
    "id": "menu_glow",
@@ -2702,6 +2865,7 @@
    "mode": "Baked",
    "scenes": [
     "evening",
+    "night_open",
     "day"
    ],
    "switch": 0,
@@ -2715,7 +2879,11 @@
    "size": [
     5.2,
     0.5
-   ]
+   ],
+   "night_open": {
+    "intensity": 0.455,
+    "bounceIntensity": 5.5
+   }
   },
   {
    "id": "pastry",
@@ -2740,10 +2908,15 @@
    "mode": "Baked",
    "scenes": [
     "evening",
+    "night_open",
     "day"
    ],
    "switch": 0,
-   "shadows": "None"
+   "shadows": "None",
+   "night_open": {
+    "intensity": 0.585,
+    "bounceIntensity": 5.5
+   }
   },
   {
    "id": "siphon_1",
@@ -2768,11 +2941,16 @@
    "mode": "Baked",
    "scenes": [
     "evening",
+    "night_open",
     "day"
    ],
    "switch": 0,
    "shadows": "Soft",
-   "radius": 0.05
+   "radius": 0.05,
+   "night_open": {
+    "intensity": 0.585,
+    "bounceIntensity": 5.5
+   }
   },
   {
    "id": "siphon_up_1",
@@ -2797,10 +2975,15 @@
    "mode": "Baked",
    "scenes": [
     "evening",
+    "night_open",
     "day"
    ],
    "switch": 0,
-   "shadows": "None"
+   "shadows": "None",
+   "night_open": {
+    "intensity": 0.195,
+    "bounceIntensity": 5.5
+   }
   },
   {
    "id": "siphon_2",
@@ -2825,11 +3008,16 @@
    "mode": "Baked",
    "scenes": [
     "evening",
+    "night_open",
     "day"
    ],
    "switch": 0,
    "shadows": "Soft",
-   "radius": 0.05
+   "radius": 0.05,
+   "night_open": {
+    "intensity": 0.585,
+    "bounceIntensity": 5.5
+   }
   },
   {
    "id": "siphon_up_2",
@@ -2854,10 +3042,15 @@
    "mode": "Baked",
    "scenes": [
     "evening",
+    "night_open",
     "day"
    ],
    "switch": 0,
-   "shadows": "None"
+   "shadows": "None",
+   "night_open": {
+    "intensity": 0.195,
+    "bounceIntensity": 5.5
+   }
   },
   {
    "id": "siphon_3",
@@ -2882,11 +3075,16 @@
    "mode": "Baked",
    "scenes": [
     "evening",
+    "night_open",
     "day"
    ],
    "switch": 0,
    "shadows": "Soft",
-   "radius": 0.05
+   "radius": 0.05,
+   "night_open": {
+    "intensity": 0.585,
+    "bounceIntensity": 5.5
+   }
   },
   {
    "id": "siphon_up_3",
@@ -2911,10 +3109,15 @@
    "mode": "Baked",
    "scenes": [
     "evening",
+    "night_open",
     "day"
    ],
    "switch": 0,
-   "shadows": "None"
+   "shadows": "None",
+   "night_open": {
+    "intensity": 0.195,
+    "bounceIntensity": 5.5
+   }
   },
   {
    "id": "burner_1",
@@ -2939,10 +3142,15 @@
    "mode": "Baked",
    "scenes": [
     "evening",
+    "night_open",
     "day"
    ],
    "switch": 0,
-   "shadows": "None"
+   "shadows": "None",
+   "night_open": {
+    "intensity": 0.163,
+    "bounceIntensity": 5.5
+   }
   },
   {
    "id": "burner_2",
@@ -2967,10 +3175,15 @@
    "mode": "Baked",
    "scenes": [
     "evening",
+    "night_open",
     "day"
    ],
    "switch": 0,
-   "shadows": "None"
+   "shadows": "None",
+   "night_open": {
+    "intensity": 0.163,
+    "bounceIntensity": 5.5
+   }
   },
   {
    "id": "burner_3",
@@ -2995,10 +3208,15 @@
    "mode": "Baked",
    "scenes": [
     "evening",
+    "night_open",
     "day"
    ],
    "switch": 0,
-   "shadows": "None"
+   "shadows": "None",
+   "night_open": {
+    "intensity": 0.163,
+    "bounceIntensity": 5.5
+   }
   },
   {
    "id": "shelf_1",
@@ -3023,6 +3241,7 @@
    "mode": "Baked",
    "scenes": [
     "evening",
+    "night_open",
     "day"
    ],
    "switch": 0,
@@ -3032,7 +3251,11 @@
     0.0,
     -1.0,
     0.0
-   ]
+   ],
+   "night_open": {
+    "intensity": 0.585,
+    "bounceIntensity": 5.5
+   }
   },
   {
    "id": "shelf_2",
@@ -3057,6 +3280,7 @@
    "mode": "Baked",
    "scenes": [
     "evening",
+    "night_open",
     "day"
    ],
    "switch": 0,
@@ -3066,7 +3290,11 @@
     0.0,
     -1.0,
     0.0
-   ]
+   ],
+   "night_open": {
+    "intensity": 0.585,
+    "bounceIntensity": 5.5
+   }
   },
   {
    "id": "shelf_3",
@@ -3091,6 +3319,7 @@
    "mode": "Baked",
    "scenes": [
     "evening",
+    "night_open",
     "day"
    ],
    "switch": 0,
@@ -3100,7 +3329,11 @@
     0.0,
     -1.0,
     0.0
-   ]
+   ],
+   "night_open": {
+    "intensity": 0.585,
+    "bounceIntensity": 5.5
+   }
   },
   {
    "id": "shelf_4",
@@ -3125,6 +3358,7 @@
    "mode": "Baked",
    "scenes": [
     "evening",
+    "night_open",
     "day"
    ],
    "switch": 0,
@@ -3134,7 +3368,11 @@
     0.0,
     -1.0,
     0.0
-   ]
+   ],
+   "night_open": {
+    "intensity": 0.585,
+    "bounceIntensity": 5.5
+   }
   },
   {
    "id": "banquette_1",
@@ -3159,11 +3397,16 @@
    "mode": "Baked",
    "scenes": [
     "evening",
+    "night_open",
     "day"
    ],
    "switch": 0,
    "shadows": "Soft",
-   "radius": 0.05
+   "radius": 0.05,
+   "night_open": {
+    "intensity": 0.78,
+    "bounceIntensity": 5.5
+   }
   },
   {
    "id": "banquette_2",
@@ -3188,11 +3431,16 @@
    "mode": "Baked",
    "scenes": [
     "evening",
+    "night_open",
     "day"
    ],
    "switch": 0,
    "shadows": "Soft",
-   "radius": 0.05
+   "radius": 0.05,
+   "night_open": {
+    "intensity": 0.78,
+    "bounceIntensity": 5.5
+   }
   },
   {
    "id": "banquette_3",
@@ -3217,11 +3465,16 @@
    "mode": "Baked",
    "scenes": [
     "evening",
+    "night_open",
     "day"
    ],
    "switch": 0,
    "shadows": "Soft",
-   "radius": 0.05
+   "radius": 0.05,
+   "night_open": {
+    "intensity": 0.78,
+    "bounceIntensity": 5.5
+   }
   },
   {
    "id": "plant_1",
@@ -3246,6 +3499,7 @@
    "mode": "Baked",
    "scenes": [
     "evening",
+    "night_open",
     "day"
    ],
    "switch": 0,
@@ -3256,7 +3510,11 @@
     -0.9192,
     -0.3227
    ],
-   "radius": 0.03
+   "radius": 0.03,
+   "night_open": {
+    "intensity": 0.52,
+    "bounceIntensity": 5.5
+   }
   },
   {
    "id": "plant_2",
@@ -3281,6 +3539,7 @@
    "mode": "Baked",
    "scenes": [
     "evening",
+    "night_open",
     "day"
    ],
    "switch": 0,
@@ -3291,7 +3550,11 @@
     -0.9192,
     -0.3227
    ],
-   "radius": 0.03
+   "radius": 0.03,
+   "night_open": {
+    "intensity": 0.52,
+    "bounceIntensity": 5.5
+   }
   },
   {
    "id": "booth_1",
@@ -3316,11 +3579,16 @@
    "mode": "Baked",
    "scenes": [
     "evening",
+    "night_open",
     "day"
    ],
    "switch": 0,
    "shadows": "Soft",
-   "radius": 0.05
+   "radius": 0.05,
+   "night_open": {
+    "intensity": 0.845,
+    "bounceIntensity": 5.5
+   }
   },
   {
    "id": "booth_up_1",
@@ -3345,10 +3613,15 @@
    "mode": "Baked",
    "scenes": [
     "evening",
+    "night_open",
     "day"
    ],
    "switch": 0,
-   "shadows": "None"
+   "shadows": "None",
+   "night_open": {
+    "intensity": 0.163,
+    "bounceIntensity": 5.5
+   }
   },
   {
    "id": "booth_2",
@@ -3373,11 +3646,16 @@
    "mode": "Baked",
    "scenes": [
     "evening",
+    "night_open",
     "day"
    ],
    "switch": 0,
    "shadows": "Soft",
-   "radius": 0.05
+   "radius": 0.05,
+   "night_open": {
+    "intensity": 0.845,
+    "bounceIntensity": 5.5
+   }
   },
   {
    "id": "booth_up_2",
@@ -3402,10 +3680,15 @@
    "mode": "Baked",
    "scenes": [
     "evening",
+    "night_open",
     "day"
    ],
    "switch": 0,
-   "shadows": "None"
+   "shadows": "None",
+   "night_open": {
+    "intensity": 0.163,
+    "bounceIntensity": 5.5
+   }
   },
   {
    "id": "booth_3",
@@ -3430,11 +3713,16 @@
    "mode": "Baked",
    "scenes": [
     "evening",
+    "night_open",
     "day"
    ],
    "switch": 0,
    "shadows": "Soft",
-   "radius": 0.05
+   "radius": 0.05,
+   "night_open": {
+    "intensity": 0.845,
+    "bounceIntensity": 5.5
+   }
   },
   {
    "id": "booth_up_3",
@@ -3459,10 +3747,15 @@
    "mode": "Baked",
    "scenes": [
     "evening",
+    "night_open",
     "day"
    ],
    "switch": 0,
-   "shadows": "None"
+   "shadows": "None",
+   "night_open": {
+    "intensity": 0.163,
+    "bounceIntensity": 5.5
+   }
   },
   {
    "id": "aisle_1",
@@ -3487,6 +3780,7 @@
    "mode": "Baked",
    "scenes": [
     "evening",
+    "night_open",
     "day"
    ],
    "switch": 0,
@@ -3497,7 +3791,11 @@
     -0.817,
     0.4724
    ],
-   "radius": 0.03
+   "radius": 0.03,
+   "night_open": {
+    "intensity": 0.585,
+    "bounceIntensity": 5.5
+   }
   },
   {
    "id": "aisle_2",
@@ -3522,6 +3820,7 @@
    "mode": "Baked",
    "scenes": [
     "evening",
+    "night_open",
     "day"
    ],
    "switch": 0,
@@ -3532,7 +3831,11 @@
     -0.817,
     0.4724
    ],
-   "radius": 0.03
+   "radius": 0.03,
+   "night_open": {
+    "intensity": 0.585,
+    "bounceIntensity": 5.5
+   }
   },
   {
    "id": "aisle_3",
@@ -3557,6 +3860,7 @@
    "mode": "Baked",
    "scenes": [
     "evening",
+    "night_open",
     "day"
    ],
    "switch": 0,
@@ -3567,7 +3871,11 @@
     -0.817,
     0.4724
    ],
-   "radius": 0.03
+   "radius": 0.03,
+   "night_open": {
+    "intensity": 0.585,
+    "bounceIntensity": 5.5
+   }
   },
   {
    "id": "slats_1",
@@ -3592,6 +3900,7 @@
    "mode": "Baked",
    "scenes": [
     "evening",
+    "night_open",
     "day"
    ],
    "switch": 0,
@@ -3602,7 +3911,11 @@
     -0.9285,
     0.213
    ],
-   "radius": 0.03
+   "radius": 0.03,
+   "night_open": {
+    "intensity": 0.975,
+    "bounceIntensity": 5.5
+   }
   },
   {
    "id": "slats_2",
@@ -3627,6 +3940,7 @@
    "mode": "Baked",
    "scenes": [
     "evening",
+    "night_open",
     "day"
    ],
    "switch": 0,
@@ -3637,7 +3951,11 @@
     -0.9285,
     0.213
    ],
-   "radius": 0.03
+   "radius": 0.03,
+   "night_open": {
+    "intensity": 0.975,
+    "bounceIntensity": 5.5
+   }
   },
   {
    "id": "slats_3",
@@ -3662,6 +3980,7 @@
    "mode": "Baked",
    "scenes": [
     "evening",
+    "night_open",
     "day"
    ],
    "switch": 0,
@@ -3672,7 +3991,11 @@
     -0.9285,
     0.213
    ],
-   "radius": 0.03
+   "radius": 0.03,
+   "night_open": {
+    "intensity": 0.975,
+    "bounceIntensity": 5.5
+   }
   },
   {
    "id": "slats_4",
@@ -3697,6 +4020,7 @@
    "mode": "Baked",
    "scenes": [
     "evening",
+    "night_open",
     "day"
    ],
    "switch": 0,
@@ -3707,7 +4031,11 @@
     -0.9285,
     0.213
    ],
-   "radius": 0.03
+   "radius": 0.03,
+   "night_open": {
+    "intensity": 0.975,
+    "bounceIntensity": 5.5
+   }
   },
   {
    "id": "sconce_1",
@@ -3732,10 +4060,15 @@
    "mode": "Baked",
    "scenes": [
     "evening",
+    "night_open",
     "day"
    ],
    "switch": 0,
-   "shadows": "Soft"
+   "shadows": "Soft",
+   "night_open": {
+    "intensity": 0.293,
+    "bounceIntensity": 5.5
+   }
   },
   {
    "id": "sconce_2",
@@ -3760,10 +4093,15 @@
    "mode": "Baked",
    "scenes": [
     "evening",
+    "night_open",
     "day"
    ],
    "switch": 0,
-   "shadows": "Soft"
+   "shadows": "Soft",
+   "night_open": {
+    "intensity": 0.293,
+    "bounceIntensity": 5.5
+   }
   },
   {
    "id": "floorlamp",
@@ -3788,11 +4126,16 @@
    "mode": "Baked",
    "scenes": [
     "evening",
+    "night_open",
     "day"
    ],
    "switch": 0,
    "shadows": "Soft",
-   "radius": 0.05
+   "radius": 0.05,
+   "night_open": {
+    "intensity": 1.105,
+    "bounceIntensity": 5.5
+   }
   },
   {
    "id": "floorlamp_up",
@@ -3817,10 +4160,15 @@
    "mode": "Baked",
    "scenes": [
     "evening",
+    "night_open",
     "day"
    ],
    "switch": 0,
-   "shadows": "None"
+   "shadows": "None",
+   "night_open": {
+    "intensity": 0.585,
+    "bounceIntensity": 5.5
+   }
   },
   {
    "id": "tv",
@@ -3845,10 +4193,15 @@
    "mode": "Baked",
    "scenes": [
     "evening",
+    "night_open",
     "day"
    ],
    "switch": 0,
-   "shadows": "None"
+   "shadows": "None",
+   "night_open": {
+    "intensity": 0.163,
+    "bounceIntensity": 5.5
+   }
   },
   {
    "id": "window_1",
@@ -3873,6 +4226,7 @@
    "mode": "Baked",
    "scenes": [
     "evening",
+    "night_open",
     "day"
    ],
    "switch": 0,
@@ -3882,7 +4236,11 @@
     0.0,
     -1.0,
     0.0
-   ]
+   ],
+   "night_open": {
+    "intensity": 0.52,
+    "bounceIntensity": 5.5
+   }
   },
   {
    "id": "window_2",
@@ -3907,6 +4265,7 @@
    "mode": "Baked",
    "scenes": [
     "evening",
+    "night_open",
     "day"
    ],
    "switch": 0,
@@ -3916,7 +4275,11 @@
     0.0,
     -1.0,
     0.0
-   ]
+   ],
+   "night_open": {
+    "intensity": 0.52,
+    "bounceIntensity": 5.5
+   }
   },
   {
    "id": "window_3",
@@ -3941,6 +4304,7 @@
    "mode": "Baked",
    "scenes": [
     "evening",
+    "night_open",
     "day"
    ],
    "switch": 0,
@@ -3950,7 +4314,11 @@
     0.0,
     -1.0,
     0.0
-   ]
+   ],
+   "night_open": {
+    "intensity": 0.52,
+    "bounceIntensity": 5.5
+   }
   },
   {
    "id": "toilet_1",
@@ -3975,10 +4343,15 @@
    "mode": "Baked",
    "scenes": [
     "evening",
+    "night_open",
     "day"
    ],
    "switch": 0,
-   "shadows": "Soft"
+   "shadows": "Soft",
+   "night_open": {
+    "intensity": 0.325,
+    "bounceIntensity": 5.5
+   }
   },
   {
    "id": "toilet_2",
@@ -4003,10 +4376,15 @@
    "mode": "Baked",
    "scenes": [
     "evening",
+    "night_open",
     "day"
    ],
    "switch": 0,
-   "shadows": "Soft"
+   "shadows": "Soft",
+   "night_open": {
+    "intensity": 0.325,
+    "bounceIntensity": 5.5
+   }
   },
   {
    "id": "toilet_3",
@@ -4031,10 +4409,15 @@
    "mode": "Baked",
    "scenes": [
     "evening",
+    "night_open",
     "day"
    ],
    "switch": 0,
-   "shadows": "Soft"
+   "shadows": "Soft",
+   "night_open": {
+    "intensity": 0.325,
+    "bounceIntensity": 5.5
+   }
   },
   {
    "id": "toilet_4",
@@ -4059,10 +4442,15 @@
    "mode": "Baked",
    "scenes": [
     "evening",
+    "night_open",
     "day"
    ],
    "switch": 0,
-   "shadows": "Soft"
+   "shadows": "Soft",
+   "night_open": {
+    "intensity": 0.325,
+    "bounceIntensity": 5.5
+   }
   },
   {
    "id": "showcase",
@@ -4087,10 +4475,15 @@
    "mode": "Baked",
    "scenes": [
     "evening",
+    "night_open",
     "day"
    ],
    "switch": 0,
-   "shadows": "Soft"
+   "shadows": "Soft",
+   "night_open": {
+    "intensity": 1.17,
+    "bounceIntensity": 5.5
+   }
   },
   {
    "id": "head_1",
@@ -4115,6 +4508,7 @@
    "mode": "Baked",
    "scenes": [
     "evening",
+    "night_open",
     "day"
    ],
    "switch": 0,
@@ -4124,7 +4518,11 @@
     0.2646,
     -0.8872,
     -0.3779
-   ]
+   ],
+   "night_open": {
+    "intensity": 1.43,
+    "bounceIntensity": 2.0
+   }
   },
   {
    "id": "head_2",
@@ -4149,6 +4547,7 @@
    "mode": "Baked",
    "scenes": [
     "evening",
+    "night_open",
     "day"
    ],
    "switch": 0,
@@ -4158,7 +4557,11 @@
     0.2646,
     -0.8872,
     -0.3779
-   ]
+   ],
+   "night_open": {
+    "intensity": 1.43,
+    "bounceIntensity": 2.0
+   }
   },
   {
    "id": "head_3",
@@ -4183,6 +4586,7 @@
    "mode": "Baked",
    "scenes": [
     "evening",
+    "night_open",
     "day"
    ],
    "switch": 0,
@@ -4192,7 +4596,11 @@
     0.2346,
     -0.9125,
     -0.3351
-   ]
+   ],
+   "night_open": {
+    "intensity": 1.43,
+    "bounceIntensity": 2.0
+   }
   },
   {
    "id": "back_lamp",
@@ -4216,10 +4624,15 @@
    "intensity": 0.8,
    "mode": "Baked",
    "scenes": [
-    "evening"
+    "evening",
+    "night_open"
    ],
    "switch": 0,
-   "shadows": "Soft"
+   "shadows": "Soft",
+   "night_open": {
+    "intensity": 0.52,
+    "bounceIntensity": 2.0
+   }
   },
   {
    "id": "fascia_wash_1",
@@ -4244,10 +4657,15 @@
    "mode": "Baked",
    "scenes": [
     "evening",
+    "night_open",
     "day"
    ],
    "switch": 0,
-   "shadows": "None"
+   "shadows": "None",
+   "night_open": {
+    "intensity": 0.195,
+    "bounceIntensity": 2.0
+   }
   },
   {
    "id": "fascia_wash_2",
@@ -4272,10 +4690,15 @@
    "mode": "Baked",
    "scenes": [
     "evening",
+    "night_open",
     "day"
    ],
    "switch": 0,
-   "shadows": "None"
+   "shadows": "None",
+   "night_open": {
+    "intensity": 0.195,
+    "bounceIntensity": 2.0
+   }
   },
   {
    "id": "vestibule",
@@ -4300,6 +4723,7 @@
    "mode": "Baked",
    "scenes": [
     "evening",
+    "night_open",
     "day"
    ],
    "switch": 0,
@@ -4309,7 +4733,11 @@
     0.0,
     -1.0,
     0.0
-   ]
+   ],
+   "night_open": {
+    "intensity": 0.26,
+    "bounceIntensity": 5.5
+   }
   },
   {
    "id": "day_front_1",
@@ -4446,6 +4874,7 @@
    "scenes": [
     "evening",
     "night",
+    "night_open",
     "day"
    ],
    "switch": 0,
@@ -4453,6 +4882,10 @@
    "night": {
     "bounceIntensity": 5.0,
     "intensity": 0.5
+   },
+   "night_open": {
+    "intensity": 0.195,
+    "bounceIntensity": 5.5
    }
   },
   {
@@ -4479,6 +4912,7 @@
    "scenes": [
     "evening",
     "night",
+    "night_open",
     "day"
    ],
    "switch": 0,
@@ -4486,6 +4920,10 @@
    "night": {
     "bounceIntensity": 2.5,
     "intensity": 0.26
+   },
+   "night_open": {
+    "intensity": 0.098,
+    "bounceIntensity": 5.5
    }
   },
   {
@@ -4676,12 +5114,17 @@
    "scenes": [
     "evening",
     "night",
+    "night_open",
     "day"
    ],
    "switch": 1,
    "shadows": "Soft",
    "night": {
     "bounceIntensity": 0.0
+   },
+   "night_open": {
+    "intensity": 0.52,
+    "bounceIntensity": 5.5
    }
   },
   {
@@ -4708,12 +5151,17 @@
    "scenes": [
     "evening",
     "night",
+    "night_open",
     "day"
    ],
    "switch": 2,
    "shadows": "Soft",
    "night": {
     "bounceIntensity": 0.0
+   },
+   "night_open": {
+    "intensity": 0.52,
+    "bounceIntensity": 5.5
    }
   },
   {
@@ -4740,12 +5188,17 @@
    "scenes": [
     "evening",
     "night",
+    "night_open",
     "day"
    ],
    "switch": 3,
    "shadows": "Soft",
    "night": {
     "bounceIntensity": 0.0
+   },
+   "night_open": {
+    "intensity": 0.455,
+    "bounceIntensity": 5.5
    }
   },
   {
@@ -4772,6 +5225,7 @@
    "scenes": [
     "evening",
     "night",
+    "night_open",
     "day"
    ],
    "switch": 0,
@@ -4805,6 +5259,9 @@
     "yaw": 145.0,
     "delay": 1.2,
     "note": "corridor x 3.60-4.70, y 10.66-13.80 (size is local x, height, local y; rotate by the café facing)"
+   },
+   "night_open": {
+    "intensity": 0.455
    }
   }
  ],

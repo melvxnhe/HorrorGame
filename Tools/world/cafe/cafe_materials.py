@@ -5,12 +5,14 @@ Colours are sRGB 0-1 (Gamma project). UVs are metric (1 UV = 1 m) unless the ent
 texture covers). Emission above about 0.5 blooms (WORLD.md). Night handling (IwNightEmissives / GameAssembler.Cafe):
   - "<Name>" lit, "<Name>_Night" listed with no emission: lit in the evening and day scenes, dark at night (signs, guest-area
     fixtures, menu boards, showcase, the lit upper window). Same mechanism as buildings' *Eve materials.
-  - always lit: exit signs, fridge / standby LEDs (no _Night entry).
+  - always lit: exit signs, fridge / standby LEDs (no _Night entry);
+  - "<Name>_Late": the lit state with a weaker emission for the night scene while the shop is open (Game.CafeHours, FR-260).
   - switch fixtures (bar strip, kitchen and staff panels) are lit in every scene; LightSwitch turns them off at run time.
 Look Lab ambientCG textures (CC0, credited) are referenced by path: PaintedPlaster017, Metal009.
 """
 import math
 import cafe_common as C
+from cafe_place import LATE
 
 TX = "Assets/Iwatsuki/Art/Textures"
 LL = "Assets/LookLab/Art/Textures"
@@ -44,7 +46,7 @@ ROOM = {"_RoomCentre": [round(_CX, 3), round(C.FFL + 1.65, 3), round(_CZ, 3)], "
 
 def M(name, color, albedo=None, normal=None, smooth=0.1, metal=0.0, emission=None, emissionTex=None, tiling=(1, 1),
       cutout=False, night=False, surface=None, night_off=False, note="", own=True, bump=1.0, spec=1.0, mirror=1.0, full=0.25, sheen=0.0,
-      sheen_col=None, transparent=None, night_em=None, night_col=None):
+      sheen_col=None, transparent=None, night_em=None, night_col=None, late=False):
     """own: the shader IW/Interior (highlights of baked lamps, the room mirrored, velvet, vertex colours; graphics loop r1, FR-211); outside faces,
     glass and cutouts stay on Standard. night_em: a weaker emission for the night state instead of none."""
     d = {"color": [round(c, 4) for c in color], "albedo": albedo, "normal": normal, "smoothness": smooth, "metallic": metal,
@@ -71,6 +73,10 @@ def M(name, color, albedo=None, normal=None, smooth=0.1, metal=0.0, emission=Non
             dn["color"] = list(night_col)
         dn["note"] = "night state of %s (%s)" % (name, "standby" if night_em else "dark")
         MATERIALS[name + "_Night"] = dn
+    if emission and (night_off or late):      # lit in the night scene as well while the shop is open (FR-260): weaker, the night look has more gain
+        dl = dict(d); dl["emission"] = [round(c * LATE, 4) for c in emission]
+        dl["note"] = "%s in the night scene, shop open until 22:00" % name
+        MATERIALS[name + "_Late"] = dl
 
 
 # floors (surface = footsteps, S§5.2)
@@ -146,8 +152,8 @@ M("IW_Cafe_LightGlobe", (0.95, 0.88, 0.75), None, None, 0.5, emission=(0.80, 0.5
 M("IW_Cafe_LightAmber", (1, 1, 1), T("StainedGlass"), None, 0.7, emission=(1.2, 0.85, 0.55), emissionTex=T("StainedGlass", "Emission"), night_off=True,
   note="stained-glass pendant shades 2400 K")
 M("IW_Cafe_LightLinear", (1.0, 0.95, 0.88), None, None, 0.5, emission=(1.1, 0.86, 0.60), night_off=True, note="window counter linear pendants")
-M("IW_Cafe_LightCool", (0.95, 0.97, 1.0), None, None, 0.5, emission=(0.9, 0.87, 0.82), note="5000 K ceiling panels (switch fixtures, kit; 1.1 -> 0.9, review C2-B m8)")
-M("IW_Cafe_LightStrip", (1.0, 0.95, 0.88), None, None, 0.5, emission=(1.2, 1.04, 0.88), note="3500 K bar LED strip (switch fixture, kit)")
+M("IW_Cafe_LightCool", (0.95, 0.97, 1.0), None, None, 0.5, emission=(0.9, 0.87, 0.82), late=True, note="5000 K ceiling panels (switch fixtures, kit; 1.1 -> 0.9, review C2-B m8)")
+M("IW_Cafe_LightStrip", (1.0, 0.95, 0.88), None, None, 0.5, emission=(1.2, 1.04, 0.88), late=True, note="3500 K bar LED strip (switch fixture, kit)")
 M("IW_Cafe_Showcase", (0.95, 0.97, 1.0), None, None, 0.5, emission=(1.0, 1.0, 1.05), night_off=True, note="sample showcase cool tube")
 M("IW_Cafe_PastryLight", (1.0, 0.94, 0.85), None, None, 0.5, emission=(0.9, 0.78, 0.60), night_off=True, night_em=(0.20, 0.23, 0.27), note="pastry case light; at night the standby tube of the cooling (IN-5)")
 M("IW_Cafe_WindowLit", (0.85, 0.80, 0.68), None, None, 0.3, emission=(0.75, 0.62, 0.42), night_off=True, note="upper office window, lit in the evening")

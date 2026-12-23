@@ -18,6 +18,8 @@ namespace Game
 
         /// <summary>A save is waiting for its scene (true from the load request until the new scene's SaveSystem applied it).</summary>
         public static bool HasPending { get { return pending != null; } }
+        /// <summary>That save, only to look at (the café in the night town needs its clock before the first frame, FR-262); null = none.</summary>
+        public static SaveData Pending { get { return pending; } }
         public static bool IsLoading { get; private set; }
         /// <summary>(scene path) when an async load starts.</summary>
         public static event Action<string> Loading;

@@ -30,15 +30,23 @@ namespace Game
             if (inited) return; inited = true;
             if (lights == null) lights = new Light[0];
             if (emissiveRenderers == null) emissiveRenderers = new Renderer[0];
-            onEmission = new Color[emissiveRenderers.Length];
+            ReadEmission();
+            if (toggle != null) toggleRest = toggle.localRotation;
+        }
+
+        void ReadEmission()
+        {
+            if (onEmission == null) onEmission = new Color[emissiveRenderers.Length];
             for (int i = 0; i < emissiveRenderers.Length; i++)
             {
                 var r = emissiveRenderers[i];
                 var m = r != null ? r.sharedMaterial : null;
                 onEmission[i] = m != null && m.HasProperty(EmissionId) ? m.GetColor(EmissionId) : Color.black;
             }
-            if (toggle != null) toggleRest = toggle.localRotation;
         }
+
+        /// <summary>The fixtures have other materials now (the café opens or closes in the night town, FR-261): their glow is read again.</summary>
+        public void Rebind() { Init(); ReadEmission(); Apply(); }
 
         public override void Interact(Interactor who) { Set(!on); }
 

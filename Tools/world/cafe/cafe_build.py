@@ -8,7 +8,7 @@ Writes:
   Assets/Iwatsuki/Art/World/Cafe_Shell.fbx, Cafe_Props_Bar.fbx, Cafe_Props_Floor.fbx, Cafe_Props_Back.fbx, Cafe_Outside.fbx
       world chunks in world position (IwWorldBuilder imports them like every other chunk)
   Assets/Iwatsuki/Art/Kit/Cafe_*.fbx               kit pieces (own origin, front -Y; cafe_kits.py)
-  Tools/world/materials/cafe.json                  the IW_Cafe_* registry entries a mesh uses, plus their _Night states
+  Tools/world/materials/cafe.json                  the IW_Cafe_* registry entries a mesh uses, plus their _Night and _Late states
   Assets/Game/Content/cafe.json                    interactables, props, lights, probes (cafe_place.py) for GameAssembler.Cafe
   Captures/world/cafe_clearance.png                the walk-path clearance map (cafe_clearance.py, run after the content; review D1)
 Checks (review C2-B X1): every chunk exports exactly cafe_geo.EXPECTED_OBJECTS and every filled MB (hard stop before the export;
@@ -192,8 +192,9 @@ def write_registry(names):
         if n not in CM.MATERIALS:
             raise SystemExit("material %s is used by a mesh but missing in cafe_materials.py" % n)
         reg[n] = CM.MATERIALS[n]
-        if n + "_Night" in CM.MATERIALS:
-            reg[n + "_Night"] = CM.MATERIALS[n + "_Night"]
+        for state in ("_Night", "_Late"):
+            if n + state in CM.MATERIALS:
+                reg[n + state] = CM.MATERIALS[n + state]
     with open(REGISTRY_OUT, "w", encoding="utf-8") as f:
         json.dump(reg, f, ensure_ascii=False, indent=1, sort_keys=True)
         f.write("\n")

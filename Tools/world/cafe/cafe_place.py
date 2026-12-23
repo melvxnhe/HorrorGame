@@ -29,8 +29,15 @@ K5000 = [1.0, 0.96, 0.92]
 GREEN = [0.35, 1.0, 0.55]
 COOL = [0.92, 0.96, 1.0]
 
-ALL = ["evening", "night", "day"]
-OPEN = ["evening", "day"]
+# Scene states. The night scene has two (FR-260): "night" = closed, "night_open" = the shop is still open (19:20-22:00); GameAssembler.Cafe puts both
+# into the one night scene and Game.CafeHours shows one of them.
+ALL = ["evening", "night", "night_open", "day"]
+OPEN = ["evening", "night_open", "day"]
+# The open shop at night should look as in the evening, but the night look turns everything up by 2.0 instead of 1.3 (report §4.1) and the night bake
+# keeps 0.1 of the bounce instead of 0.55 (IwWorldConfig indirectIntensity): the lamps give this share, their bounce is multiplied back.
+LATE = 0.65                 # also the emission of the lit materials (cafe_materials.py, <Name>_Late)
+LATE_BOUNCE = 5.5
+LATE_BOUNCE_OUT = 2.0       # lamps outside: the street has the weak bounce of the night, at 5.5 the pavement lit the whole upper wall
 
 
 def U(x, y, z=0.0):
@@ -344,7 +351,7 @@ def lights():
     add("showcase", 8.65, 0.35, 1.6, COOL, 1.6, 1.8)                                            # 0.3 -> 0.6 (M7) -> 1.2 (IN-2)
     for k, (x, z) in enumerate(((2.1, 2.5), (5.4, 2.5), (9.95, 2.9))):
         add("head_%d" % (k + 1), x, -0.3, z, K2700, 6.0, 2.2, kind="Spot", spot=aim(0, -0.3, z, 0, -1.6, 0.0, 120.0), shadows="None")
-    add("back_lamp", (C.BACK_DOOR_X0 + C.BACK_DOOR_X1) / 2, C.DEPTH + 0.2, 2.3, K2700, 4.0, 0.8, scenes=["evening"])      # IN-9
+    add("back_lamp", (C.BACK_DOOR_X0 + C.BACK_DOOR_X1) / 2, C.DEPTH + 0.2, 2.3, K2700, 4.0, 0.8, scenes=["evening", "night_open"])      # IN-9
     # review C2-B m6: the fascia sign box's spill on the upper tile (the front faces SE, away from the dusk sun, so only the ambient lit
     # the mosaic and it read brown). Two small Baked points just above the fascia, open scenes only.
     for k, x in enumerate((3.5, 8.5)):
@@ -380,6 +387,12 @@ def lights():
         shadows="Hard", night={"enabled": False}, fixture="fix_corr_sensor",
         trigger={"center": U(4.15, 12.23, 0.9), "localCenter": [4.15, 12.23, 0.9], "size": [1.1, 1.8, 3.14], "yaw": C.FACING, "delay": 1.2,
                  "note": "corridor x 3.60-4.70, y 10.66-13.80 (size is local x, height, local y; rotate by the café facing)"})
+    for d in L:
+        if "night_open" in d["scenes"]:
+            d["night_open"] = {"intensity": round(d["intensity"] * LATE, 3)}
+            if d["mode"] != "Realtime":
+                outside = d["local"][1] < 0.0 or d["local"][1] > 14.0
+                d["night_open"]["bounceIntensity"] = LATE_BOUNCE_OUT if outside else LATE_BOUNCE
     return L
 
 
