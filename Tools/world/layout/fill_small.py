@@ -34,7 +34,7 @@ PLACES = [
     ("Prop_BoxStack", (-31.865, 53.08), (-0.9982, 0.0605), "closed flower shop, next to the bucket"),
     ("Prop_UmbrellaStand", (241.50, -45.99), PR, "doll shop, beside the door"),
     ("Prop_UmbrellaStand", (252.17, -37.64), PR, "doll shop, beside the door"),
-    ("Prop_UmbrellaStand", (40.90, 117.06), SE, "house door on the station road"),
+    ("Prop_UmbrellaStand", (41.23, 117.37), SE, "house door on the station road, beside the porch step"),
 ]
 
 

@@ -52,7 +52,7 @@ KIT_SIZE = {
     "Prop_RopeFence": (3.0, 0.1, 0.7),
     "Prop_EntranceLight": (0.2, 0.2, 1.3),
     "Prop_WaterBarrel": (0.6, 0.6, 0.9),
-    "Prop_Tricycle": (0.5, 0.8, 0.6), "Prop_UmbrellaStand": (0.4, 0.4, 0.6), "Prop_DrinkFountain": (0.5, 0.5, 0.9),
+    "Prop_Tricycle": (0.5, 0.8, 0.6), "Prop_DrinkFountain": (0.5, 0.5, 0.9),
     "Prop_BicycleRack_Plaza": (5.0, 0.7, 0.5),
     # existing kits (fallback only; Prop_Colliders.json wins when it lists the kit)
     "Prop_Bicycle": (0.6, 1.87, 1.1), "Prop_BicycleRack": (3.3, 0.63, 0.45), "Prop_BicycleShelter": (3.6, 1.96, 2.2),

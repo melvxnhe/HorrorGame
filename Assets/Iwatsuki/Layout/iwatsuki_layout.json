@@ -80804,9 +80804,9 @@
    "id": "pr_p4_020",
    "kit": "Prop_UmbrellaStand",
    "pos": [
-    40.709,
+    41.039,
     0.0,
-    117.265
+    117.575
    ],
    "facing": 317.0,
    "variant": 3,
@@ -108747,9 +108747,9 @@
    "id": "em_ac_01",
    "kind": "ac_unit",
    "pos": [
-    61.67,
+    267.23,
     0.0,
-    -52.82
+    -33.85
    ],
    "label": "I"
   },
@@ -108814,6 +108814,46 @@
    ],
    "label": "I",
    "note": "café AC outdoor units (CD§4)"
+  },
+  {
+   "id": "em_ac_02",
+   "kind": "ac_unit",
+   "pos": [
+    -14.57,
+    0.0,
+    39.05
+   ],
+   "label": "I"
+  },
+  {
+   "id": "em_ac_03",
+   "kind": "ac_unit",
+   "pos": [
+    -13.93,
+    0.0,
+    -23.61
+   ],
+   "label": "I"
+  },
+  {
+   "id": "em_ac_04",
+   "kind": "ac_unit",
+   "pos": [
+    61.67,
+    0.0,
+    -52.82
+   ],
+   "label": "I"
+  },
+  {
+   "id": "em_ac_05",
+   "kind": "ac_unit",
+   "pos": [
+    80.86,
+    0.0,
+    -75.98
+   ],
+   "label": "I"
   }
  ],
  "spawns": [
@@ -109166,6 +109206,22 @@
    "kind": "barrier",
    "height": 1.2,
    "note": "museum car-park fence"
+  },
+  {
+   "id": "bnd_roofs_mlse",
+   "polyline": [
+    [
+     24.3,
+     58.95
+    ],
+    [
+     28.1,
+     54.9
+    ]
+   ],
+   "kind": "invisible",
+   "height": 8.5,
+   "note": "R4F-1: between the flats b_mlse_03 and b_mlse_04, 2.2 m off the lane: closes the way from the outside stairs over the roofs into the closed front yards (check_ways_back.py)"
   }
  ],
  "walk_route": [

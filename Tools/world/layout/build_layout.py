@@ -1350,7 +1350,7 @@ def build_emitters():
         if p_["transformer"] and p_["road"] in ("r122", "rail_road", "lane_mound"):
             E.append({"id": "em_tr_" + p_["id"][5:], "kind": "transformer_hum", "pos": r3(p_["pos"], 10.5),
                       "pole": p_["id"], "label": "I"})
-    for k, p_ in enumerate([p_ for p_ in PROPS if p_["kit"] == "Prop_ACUnit"][::4]):
+    for k, p_ in enumerate([p_ for p_ in PROPS if p_["kit"] == "Prop_ACUnit"]):      # every unit hums (R4A-1); two sources play the nearest
         E.append({"id": "em_ac_%02d" % k, "kind": "ac_unit", "pos": p_["pos"], "label": "I"})
     E.append({"id": "em_cicadas_mound", "kind": "cicadas", "pos": r3(FR(2, 25), 8.0), "label": "I"})
     E.append({"id": "em_cicadas_plaza", "kind": "cicadas", "pos": r3(F2(120, 20), 5.0), "label": "I"})
@@ -1543,6 +1543,9 @@ def build_boundaries():
               "works": True, "note": "W§2.3: road works across Pref Rd 2 north-east (props with site pref2ne)"})
     B.append({"id": "bnd_carpark", "polyline": [r2(F2(58, 70.2)), r2(F2(106, 70.2))], "kind": "barrier",
               "height": 1.2, "note": "museum car-park fence"})
+    B.append({"id": "bnd_roofs_mlse", "polyline": [[24.3, 58.95], [28.1, 54.9]], "kind": "invisible", "height": 8.5,
+              "note": "R4F-1: between the flats b_mlse_03 and b_mlse_04, 2.2 m off the lane: closes the way from the outside stairs over the roofs into the "
+                      "closed front yards (check_ways_back.py)"})
     return B
 
 
