@@ -5286,7 +5286,7 @@
     0.92
    ],
    "range": 5.5,
-   "intensity": 1.5,
+   "intensity": 1.25,
    "mode": "Mixed",
    "scenes": [
     "evening",
@@ -5300,7 +5300,7 @@
     "bounceIntensity": 0.0
    },
    "night_open": {
-    "intensity": 0.975,
+    "intensity": 0.812,
     "bounceIntensity": 5.5
    }
   },

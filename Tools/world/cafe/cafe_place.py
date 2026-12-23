@@ -382,8 +382,8 @@ def lights():
     night_mixed = {"bounceIntensity": 0.0}
     add("mixed_1", 0.8, 4.1, 1.6, K3500, 4.5, 0.8, mode="Mixed", scenes=ALL, switch=1, night=night_mixed)
     # review C2-B M7: the back of house paid for the front glow (mixed_2 1.0 -> 0.8, mixed_3 0.9 -> 0.7)
-    # FR-352/353: 0.8 -> 1.5 (range 4.5 -> 5.5) and 0.7 -> 1.1: a kitchen in use is the brightest room of a shop; what a person does there has to be seen
-    add("mixed_2", 1.8, 12.2, 2.35, K5000, 5.5, 1.5, mode="Mixed", scenes=ALL, switch=2, night=night_mixed)
+    # FR-352/353: 0.8 -> 1.25 (range 4.5 -> 5.5) and 0.7 -> 1.1: a kitchen in use is the brightest room of a shop; what a person does there has to be seen
+    add("mixed_2", 1.8, 12.2, 2.35, K5000, 5.5, 1.25, mode="Mixed", scenes=ALL, switch=2, night=night_mixed)
     add("mixed_3", 6.3, 12.2, 2.35, K5000, 3.8, 1.1, mode="Mixed", scenes=ALL, switch=3, night=night_mixed)
     # corridor motion-sensor light (review D5): Realtime, small range, hard shadows (no bleed through the thin partitions). On in
     # the open scenes; off at night until the game's sensor logic (a MotionLight component, requested from the lead) switches it,
