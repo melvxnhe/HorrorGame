@@ -1,4 +1,23 @@
 {
+ "IW_Car_DashLight": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Transit_TaxiDigits/Transit_TaxiDigits_Color.png",
+  "color": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.6,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
  "IW_Taxi_Body": {
   "albedo": "Assets/Iwatsuki/Art/Textures/Streets_CarGrime/Streets_CarGrime_Color.png",
   "color": [
@@ -98,139 +117,6 @@
    1.0
   ]
  },
- "IW_Taxi_DriverCap": {
-  "albedo": null,
-  "color": [
-   0.08,
-   0.09,
-   0.15
-  ],
-  "cutout": false,
-  "emission": null,
-  "emissionTex": null,
-  "metallic": 0.0,
-  "night_only_emission": false,
-  "normal": null,
-  "smoothness": 0.3,
-  "tiling": [
-   1.0,
-   1.0
-  ]
- },
- "IW_Taxi_DriverHair": {
-  "albedo": null,
-  "color": [
-   0.05,
-   0.045,
-   0.04
-  ],
-  "cutout": false,
-  "emission": null,
-  "emissionTex": null,
-  "metallic": 0.0,
-  "night_only_emission": false,
-  "normal": null,
-  "smoothness": 0.3,
-  "tiling": [
-   1.0,
-   1.0
-  ]
- },
- "IW_Taxi_DriverShirt": {
-  "albedo": null,
-  "color": [
-   0.86,
-   0.87,
-   0.86
-  ],
-  "cutout": false,
-  "emission": null,
-  "emissionTex": null,
-  "metallic": 0.0,
-  "night_only_emission": false,
-  "normal": null,
-  "smoothness": 0.2,
-  "tiling": [
-   1.0,
-   1.0
-  ]
- },
- "IW_Taxi_DriverShoe": {
-  "albedo": null,
-  "color": [
-   0.03,
-   0.03,
-   0.03
-  ],
-  "cutout": false,
-  "emission": null,
-  "emissionTex": null,
-  "metallic": 0.0,
-  "night_only_emission": false,
-  "normal": null,
-  "smoothness": 0.5,
-  "tiling": [
-   1.0,
-   1.0
-  ]
- },
- "IW_Taxi_DriverSkin": {
-  "albedo": null,
-  "color": [
-   0.72,
-   0.56,
-   0.45
-  ],
-  "cutout": false,
-  "emission": null,
-  "emissionTex": null,
-  "metallic": 0.0,
-  "night_only_emission": false,
-  "normal": null,
-  "smoothness": 0.3,
-  "tiling": [
-   1.0,
-   1.0
-  ]
- },
- "IW_Taxi_DriverTrousers": {
-  "albedo": null,
-  "color": [
-   0.09,
-   0.09,
-   0.11
-  ],
-  "cutout": false,
-  "emission": null,
-  "emissionTex": null,
-  "metallic": 0.0,
-  "night_only_emission": false,
-  "normal": null,
-  "smoothness": 0.2,
-  "tiling": [
-   1.0,
-   1.0
-  ]
- },
- "IW_Taxi_DriverVest": {
-  "albedo": null,
-  "color": [
-   0.07,
-   0.08,
-   0.13
-  ],
-  "cutout": false,
-  "emission": null,
-  "emissionTex": null,
-  "metallic": 0.0,
-  "night_only_emission": false,
-  "normal": null,
-  "smoothness": 0.2,
-  "tiling": [
-   1.0,
-   1.0
-  ]
- },
  "IW_Taxi_Floor": {
   "albedo": null,
   "color": [
@@ -272,9 +158,9 @@
  "IW_Taxi_Lace": {
   "albedo": "Assets/Iwatsuki/Art/Textures/Transit_TaxiLace/Transit_TaxiLace_Color.png",
   "color": [
-   1.0,
-   1.0,
-   1.0
+   0.74,
+   0.735,
+   0.71
   ],
   "cutout": true,
   "emission": null,
@@ -282,7 +168,7 @@
   "metallic": 0.0,
   "night_only_emission": false,
   "normal": null,
-  "smoothness": 0.1,
+  "smoothness": 0.05,
   "tiling": [
    1.0,
    1.0
@@ -351,23 +237,23 @@
   "transparent": 0.1
  },
  "IW_Taxi_PayScreen": {
-  "albedo": null,
+  "albedo": "Assets/Iwatsuki/Art/Textures/Transit_TaxiDigits/Transit_TaxiDigits_Color.png",
   "color": [
-   0.32,
-   0.46,
-   0.62
+   1.0,
+   1.0,
+   1.0
   ],
   "cutout": false,
   "emission": [
-   0.3,
-   0.48,
-   0.68
+   0.62,
+   0.62,
+   0.62
   ],
-  "emissionTex": null,
+  "emissionTex": "Assets/Iwatsuki/Art/Textures/Transit_TaxiDigits/Transit_TaxiDigits_Emission.png",
   "metallic": 0.0,
   "night_only_emission": false,
   "normal": null,
-  "smoothness": 0.9,
+  "smoothness": 0.8,
   "tiling": [
    1.0,
    1.0
@@ -376,15 +262,15 @@
  "IW_Taxi_RoofSign": {
   "albedo": "Assets/Iwatsuki/Art/Textures/Transit_TaxiRoof/Transit_TaxiRoof_Color.png",
   "color": [
-   1.0,
-   1.0,
-   1.0
+   0.8,
+   0.8,
+   0.8
   ],
   "cutout": false,
   "emission": [
-   1.0,
-   1.0,
-   1.0
+   0.38,
+   0.37,
+   0.35
   ],
   "emissionTex": "Assets/Iwatsuki/Art/Textures/Transit_TaxiRoof/Transit_TaxiRoof_Emission.png",
   "metallic": 0.0,

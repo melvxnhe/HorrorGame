@@ -7,7 +7,7 @@ Writes Assets/Iwatsuki/Art/Traffic/:
                       moving variants: objects Body_LOD0 / Body_LOD1 (no wheels, mirrors open, front wheels straight),
                       Body_LOD2 (two boxes: paint below the belt, dark glass above), WheelL_LOD0 / WheelR_LOD0 / WheelL_LOD1 /
                       WheelR_LOD1 (one wheel per side, origin on the axle; the Unity prefab builder places each at both axles),
-                      Driver_LOD0 (dark head-and-shoulders silhouette on the RIGHT front seat, seen through the glass).
+                      Driver_LOD0 (a seated figure of Tools/world/people on the RIGHT front seat, hands on the wheel).
   Veh_Bicycle.fbx     a mamachari (step-through frame, basket, chain guard, fenders, carrier, kickstand), wheels and crank as
                       separate objects, and an own low-poly rider: Rider_Body (static, hands on the grips), Rider_ThighL/R and
                       Rider_ShinL/R (origins at hip and knee, hanging straight down: the run-time IK turns them to the pedals).
@@ -30,6 +30,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 BL = os.path.normpath(os.path.join(HERE, "..", "blender"))
 sys.path.insert(0, BL)
 sys.path.insert(0, os.path.join(BL, "..", "textures"))
+sys.path.insert(0, os.path.join(HERE, "..", "people"))
 import bpy  # noqa: E402,F401
 import bmesh  # noqa: E402
 from mathutils import Matrix, Vector  # noqa: E402
@@ -37,39 +38,41 @@ from mathutils import Matrix, Vector  # noqa: E402
 import wlib  # noqa: E402
 import streets_lib as S  # noqa: E402
 import streets_cars as C  # noqa: E402
+import people as PE  # noqa: E402
 
 ROOT = os.path.normpath(os.path.join(HERE, "..", "..", ".."))
 OUT = os.path.join(ROOT, "Assets", "Iwatsuki", "Art", "Traffic")
 
 # ------------------------------------------------------------------------------------------------ materials (new names)
-DRIVER = "IW_Veh_Driver"
 FRAME, METAL, DARK, SEAT = "IW_Veh_BikeFrame", "IW_Veh_BikeMetal", "IW_Veh_BikeDark", "IW_Veh_Seat"
 SCOOT = "IW_Veh_ScooterBody"
-SKIN, HAIR, TOP, PANTS, HELMET, SHOE = ("IW_Veh_RiderSkin", "IW_Veh_RiderHair", "IW_Veh_RiderTop", "IW_Veh_RiderPants",
-                                        "IW_Veh_RiderHelmet", "IW_Veh_RiderShoe")
-S.reg(DRIVER, (0.035, 0.035, 0.04), smooth=0.2)
 S.reg(FRAME, (0.62, 0.63, 0.64), smooth=0.6, metal=0.3)
 S.reg(METAL, (0.55, 0.56, 0.57), smooth=0.7, metal=0.8)
 S.reg(DARK, (0.04, 0.04, 0.045), smooth=0.3)
 S.reg(SEAT, (0.06, 0.055, 0.05), smooth=0.4)
 S.reg(SCOOT, (0.86, 0.86, 0.83), smooth=0.75, metal=0.1)
-S.reg(SKIN, (0.72, 0.56, 0.45), smooth=0.3)
-S.reg(HAIR, (0.05, 0.04, 0.035), smooth=0.3)
-S.reg(TOP, (0.35, 0.38, 0.42), smooth=0.15)
-S.reg(PANTS, (0.12, 0.13, 0.16), smooth=0.15)
-S.reg(HELMET, (0.85, 0.85, 0.82), smooth=0.8)
-S.reg(SHOE, (0.08, 0.08, 0.08), smooth=0.3)
 HEAD, TAIL = C.HEAD, C.TAIL
 
 # FBX name -> (U1 body type, options). Mirrors open, wheels straight (a moving car); wheel styles as the parked variants.
 BODIES = {
-    "Veh_KeiTall": ("kei_tall", {}),
-    "Veh_KeiHeight": ("kei_height", {"wheel": "alloy"}),
-    "Veh_KeiVan": ("kei_van", {}),
-    "Veh_KeiTruck": ("kei_truck", {}),
-    "Veh_Minivan": ("minivan", {}),
-    "Veh_Hatch": ("hatch", {}),
+    "Veh_KeiTall": ("kei_tall", {"plate": "kei_0"}),
+    "Veh_KeiHeight": ("kei_height", {"wheel": "alloy", "plate": "kei_3"}),
+    "Veh_KeiVan": ("kei_van", {"plate": "kei_5"}),
+    "Veh_KeiTruck": ("kei_truck", {"plate": "kei_4"}),
+    "Veh_Minivan": ("minivan", {"plate": "white_0"}),
+    "Veh_Hatch": ("hatch", {"plate": "white_5"}),
 }
+
+
+def lamp_disc(m, c, n, r, segs, mat, cell):
+    """Round lamp lens with one cell of the lamp atlas (a plain disc shows the whole atlas)."""
+    a, up = Vector(n).normalized(), Vector((0, 0, 1))
+    x = up.cross(a).normalized()
+    y = a.cross(x)
+    u0, v0, u1, v1 = C.uvr(cell, C.CT.LAMPS)
+    t = [2 * math.pi * i / segs for i in range(segs)]
+    m.face([Vector(c) + x * (r * math.cos(b)) + y * (r * math.sin(b)) for b in t], mat,
+           [(u0 + (u1 - u0) * (0.5 + 0.48 * math.cos(b)), v0 + (v1 - v0) * (0.5 + 0.48 * math.sin(b))) for b in t])
 
 
 def vs(p):
@@ -144,20 +147,19 @@ def body_lod2(c, name):
     return m.to_object(name)
 
 
+# who drives what (Tools/world/people/people.py): pose, and where its steering wheel is seen from the seat point
+DRIVERS = {"kei_tall": "drive_m", "kei_height": "drive_f", "kei_van": "drive_o", "kei_truck": "drive_o", "minivan": "drive_m", "hatch": "drive_f"}
+POSE_WHEEL = {"drive_m": (-0.50, 0.38), "drive_f": (-0.48, 0.38), "drive_o": (-0.42, 0.34)}
+
+
 def driver(c):
-    """Head-and-shoulders silhouette on the right front seat (RHD), facing forward."""
-    m = C.CarMB()
-    sp = c.sp
-    x = -0.33                                    # right seat (Blender -X = the car's right)
-    y = c.Y(sp["seat_f"]) + 0.12
-    z = sp["seat_z"]
-    m.rbox((x, y, z + 0.30), (0.42, 0.24, 0.46), 0.08, DRIVER)                # torso
-    m.rbox((x, y - 0.02, z + 0.60), (0.46, 0.20, 0.12), 0.05, DRIVER)        # shoulders
-    m.cyl((x, y - 0.01, z + 0.62), (x, y - 0.01, z + 0.70), 0.055, 8, DRIVER)  # neck
-    m.rbox((x, y - 0.02, z + 0.80), (0.17, 0.21, 0.23), 0.075, DRIVER, segs=2)  # head
-    for sg in (1, -1):                                                       # forearms to the wheel
-        m.cyl((x + sg * 0.21, y - 0.02, z + 0.42), (x + sg * 0.17, y - 0.42, z + 0.50), 0.045, 6, DRIVER)
-    return m.to_object("Driver_LOD0")
+    """The driver on the right front seat (RHD). The seat is set so that the hands lie on this car's wheel."""
+    pose = DRIVERS[c.k]
+    wd, wz, _ = c.sp["wheel_pos"]
+    dy, dz = POSE_WHEEL[pose]
+    z = min(max(wz - dz, c.sp["seat_z"] - 0.03), c.sp["seat_z"] + 0.05)
+    ob = PE.add("Driver_LOD0", pose, (-0.33, c.Y(wd) - dy, z))
+    return PE.instrument_light(ob, (-0.33, c.Y(wd) - 0.20, wz + 0.03))
 
 
 def build_car(name, kind, opts):
@@ -223,17 +225,23 @@ def spoke_wheel(m, cen, r_tyre, w, r_rim, spokes, hub_r=0.03):
         S.MB.lathe(m, tuple(c + Vector((w * 0.35, 0, 0))), [(r_rim - 0.01, 0.0), (r_rim * 0.5, -0.02), (0.0, -0.03)], 16, METAL, axis=ax)
 
 
-def limb(m, p0, p1, r0, r1, mat, sides=8):
-    m.cyl(p0, p1, r0, sides, mat, r1=r1, cap0=True, cap1=True)
-
-
-def head(m, c, r, hair=True, helmet=False):
-    m.rbox(c, (r * 1.7, r * 1.95, r * 2.1), r * 0.8, SKIN, segs=3)
-    cx, cy, cz = c
-    if helmet:
-        m.rbox((cx, cy + 0.01, cz + r * 0.45), (r * 2.05, r * 2.3, r * 1.4), r * 0.7, HELMET, segs=3)
-    elif hair:
-        m.rbox((cx, cy + 0.015, cz + r * 0.42), (r * 1.85, r * 2.05, r * 1.35), r * 0.65, HAIR, segs=3)
+def rider_legs(seat):
+    """Thighs and shins of the pose "cycle" as four objects with their origins at hip and knee, legs hanging straight. Each piece keeps a little of its
+    neighbour, so the bent knee and the hip stay closed. -> objects, joints (vehicle space), thigh length, shin length (knee to the sole)"""
+    J = PE.joints("cycle")
+    cen, _ = PE.centres("cycle")
+    z = PE.load("cycle")
+    trousers = z["C"][z["T"].astype(int)][:, :, 1].mean(1) < 128          # the hem of the shirt stays with the body
+    obs, joints = [], {}
+    seat = Vector(seat)
+    for sg, side, k in ((1, "L", "l"), (-1, "R", "r")):
+        h, kn, an = (Vector(J[n + k]) for n in ("thigh_", "calf_", "foot_"))
+        on = ((cen[:, 0] > 0) == (sg > 0)) & (cen[:, 2] < h.z + 0.02) & (abs(cen[:, 1] - h.y) < 0.24) & trousers      # not the hands in front
+        obs.append(PE.add("Rider_Thigh%s_LOD0" % side, "cycle", seat, keep=on & (cen[:, 2] > kn.z - 0.05), origin=seat + h))
+        obs.append(PE.add("Rider_Shin%s_LOD0" % side, "cycle", seat, keep=on & (cen[:, 2] < kn.z + 0.05), origin=seat + kn))
+        thigh, shin = (h - kn).length, (kn - an).length + 0.075
+        joints[side] = {"hip": vs(seat + h), "pedalX": round(-(sg * 0.14), 4)}
+    return obs, joints, thigh, shin
 
 
 def bicycle():
@@ -292,10 +300,10 @@ def bicycle():
             a = math.radians(a0 + (a1 - a0) * k / 12)
             pts.append(Vector((0, y + math.cos(a) * (r_t + 0.035), zA + math.sin(a) * (r_t + 0.035))))
         m.tube(pts, 0.026, 6, METAL)
-    m.cyl(Vector((0.06, yR - 0.05, 0.22)), Vector((0.10, yR + 0.08, 0.02)), 0.009, 5, METAL)   # kickstand (folded up-ish)
+    m.cyl(Vector((0.06, yR + 0.02, 0.27)), Vector((0.085, yR + 0.27, 0.215)), 0.009, 5, METAL)  # kickstand, folded up for the ride
     m.rbox((0, yF - 0.13, 0.62), (0.07, 0.08, 0.07), 0.02, METAL)                         # hub-dynamo lamp
-    m.disc((0, yF - 0.172, 0.62), (0, -1, 0), 0.026, 10, HEAD)
-    m.disc((0, yR + 0.27, 0.70), (0, 1, 0), 0.025, 8, TAIL)                                # rear reflector / lamp
+    lamp_disc(m, (0, yF - 0.172, 0.62), (0, -1, 0), 0.026, 10, HEAD, "proj")
+    lamp_disc(m, (0, yR + 0.27, 0.70), (0, 1, 0), 0.025, 8, TAIL, "tail_red")                                # rear reflector / lamp
     obs.append(m.to_object("Frame_LOD0"))
     # crank + pedals (spins about the bottom bracket; the run-time sets its angle)
     m = C.CarMB()
@@ -306,42 +314,20 @@ def bicycle():
         m.rbox(p + Vector((sg * 0.05, 0, 0)), (0.09, 0.06, 0.02), 0.006, DARK)
     S.MB.lathe(m, tuple(bb + Vector((-0.075, 0, 0))), [(0.10, 0.0), (0.10, 0.006)], 16, METAL, axis=(1, 0, 0))   # chainring
     obs.append(set_origin(m.to_object("Crank_LOD0"), bb))
-    # rider: hips above the saddle, hands on the grips
-    hip = seat_top + Vector((0, 0.06, 0.10))
-    m = C.CarMB()
-    sh = Vector((0, -0.02, 1.36))
-    m.rbox((0, hip.y - 0.02, hip.z + 0.03), (0.34, 0.22, 0.16), 0.06, PANTS, segs=2)          # pelvis
-    m.rbox((0, (hip.y + sh.y) / 2 - 0.02, (hip.z + sh.z) / 2 + 0.02), (0.36, 0.22, sh.z - hip.z), 0.07, TOP, segs=2,
-           R=Matrix.Rotation(math.radians(-10), 3, "X"))                                    # torso, leaning forward a little
-    m.cyl(sh + Vector((0, 0, 0.02)), sh + Vector((0, 0, 0.10)), 0.05, 8, SKIN)              # neck
-    head(m, (0, sh.y - 0.02, sh.z + 0.21), 0.105)
-    for sg in (1, -1):
-        s = sh + Vector((sg * 0.19, 0.02, -0.04))
-        e = Vector((sg * 0.26, -0.16, 1.13))
-        g = Vector((sg * 0.29, -0.10, 1.03))
-        limb(m, s, e, 0.05, 0.042, TOP)
-        limb(m, e, g, 0.04, 0.032, SKIN)
-        m.rbox(g + Vector((0, -0.02, 0)), (0.06, 0.09, 0.05), 0.02, SKIN)
-    obs.append(m.to_object("Rider_Body_LOD0"))
-    thigh, shin = 0.44, 0.47
-    joints = {}
-    for sg, side in ((1, "L"), (-1, "R")):
-        h = hip + Vector((sg * 0.10, 0, 0))
-        m = C.CarMB()
-        limb(m, h, h - Vector((0, 0, thigh)), 0.07, 0.055, PANTS)
-        obs.append(set_origin(m.to_object("Rider_Thigh%s_LOD0" % side), h))
-        k = h - Vector((0, 0, thigh))
-        m = C.CarMB()
-        limb(m, k, k - Vector((0, 0, shin - 0.04)), 0.05, 0.04, PANTS)
-        m.rbox(k - Vector((0, 0.04, shin - 0.02)), (0.09, 0.24, 0.07), 0.02, SHOE)        # shoe, toe forward (-Y)
-        obs.append(set_origin(m.to_object("Rider_Shin%s_LOD0" % side), k))
-        joints[side] = {"hip": vs(h), "pedalX": round(-(sg * 0.14), 4)}
+    # the rider (Tools/world/people, pose "cycle"): on the saddle, hands on the grips, legs hanging straight. Thigh and shin are cut off at hip and
+    # knee and turned by the run-time IK; each piece keeps a little of its neighbour, so the bent knee and the hip stay closed.
+    seat = Vector((0, 0.28, 0.86))
+    J = PE.joints("cycle")
+    cen, _ = PE.centres("cycle")
+    obs.append(PE.add("Rider_Body_LOD0", "cycle", seat, keep=cen[:, 2] > J["thigh_l"][2] - 0.13))
+    legs, joints, thigh, shin = rider_legs(seat)
+    obs += legs
     path = os.path.join(OUT, "Veh_Bicycle.fbx")
     tris = S.export(obs, path)
     wlib.log("traffic", "Veh_Bicycle", tris, "tris")
     return {"kind": "bicycle", "length": 1.82, "width": 0.60, "height": 1.65, "wheelRadius": r_t, "wheelbase": yR - yF,
             "wheels": [{"name": "WheelF_LOD0", "pos": vs((0, yF, zA)), "front": True}, {"name": "WheelR_LOD0", "pos": vs((0, yR, zA)), "front": False}],
-            "crank": {"pos": vs(bb), "length": crank}, "thigh": thigh, "shin": shin - 0.04 + 0.03, "legs": joints,
+            "crank": {"pos": vs(bb), "length": crank}, "thigh": round(thigh, 4), "shin": round(shin, 4), "legs": joints,
             "lamps": {"head": vs((0, yF - 0.17, 0.62)), "tail": vs((0, yR + 0.27, 0.70))}}
 
 
@@ -363,41 +349,22 @@ def scooter():
     m.rbox((0, yF - 0.02, r_t + 0.08), (0.15, 0.40, 0.07), 0.03, SCOOT, segs=2)
     m.rbox((0, 0.40, 0.52), (0.36, 0.78, 0.40), 0.12, SCOOT, segs=2)
     m.rbox((0, 0.33, 0.76), (0.30, 0.62, 0.10), 0.05, SEAT, segs=2)
-    m.rbox((0, 0.80, 0.56), (0.24, 0.06, 0.10), 0.02, TAIL)
+    m.rbox((0, 0.80, 0.56), (0.25, 0.06, 0.11), 0.02, DARK)
+    m.panel((0, 0.832, 0.56), (-1, 0, 0), (0, 0, 1), 0.215, 0.078, TAIL, uv=C.uvr("tail_red", C.CT.LAMPS))
     m.rbox((0, 0.70, 0.40), (0.18, 0.40, 0.08), 0.02, DARK)                      # under-tray / muffler side
     m.cyl(Vector((-0.12, 0.40, 0.25)), Vector((-0.12, 0.85, 0.30)), 0.035, 8, METAL, cap1=True)   # muffler (right)
     m.cyl(Vector((0, -0.56, 0.36)), Vector((0, yF, r_t)), 0.03, 6, DARK)          # front fork
     m.cyl(Vector((0, -0.52, 0.80)), Vector((0, -0.46, 1.00)), 0.03, 6, DARK)      # steering column
     m.rbox((0, -0.46, 1.02), (0.36, 0.16, 0.12), 0.04, SCOOT, segs=2)            # bar cover
-    m.disc((0, -0.545, 1.02), (0, -1, 0), 0.05, 12, HEAD)
+    lamp_disc(m, (0, -0.545, 1.02), (0, -1, 0), 0.05, 12, HEAD, "head_clear")
     for sg in (1, -1):
         m.cyl(Vector((sg * 0.16, -0.46, 1.03)), Vector((sg * 0.33, -0.42, 1.03)), 0.017, 8, DARK, cap1=True)
         m.cyl(Vector((sg * 0.15, -0.46, 1.06)), Vector((sg * 0.22, -0.48, 1.30)), 0.006, 4, METAL)      # mirror stalk
         m.rbox((sg * 0.23, -0.48, 1.32), (0.10, 0.02, 0.07), 0.015, DARK)
         m.rbox((sg * 0.17, -0.56, 0.96), (0.05, 0.02, 0.03), 0.008, HEAD)                                   # front indicators
     obs.append(m.to_object("Frame_LOD0"))
-    # rider seated, hands on the grips, feet on the floorboard
-    m = C.CarMB()
-    hip = Vector((0, 0.20, 0.90))
-    sh = Vector((0, 0.10, 1.42))
-    m.rbox((0, hip.y, hip.z), (0.34, 0.26, 0.16), 0.06, PANTS, segs=2)
-    m.rbox((0, (hip.y + sh.y) / 2, (hip.z + sh.z) / 2 + 0.02), (0.38, 0.23, sh.z - hip.z), 0.07, TOP, segs=2,
-           R=Matrix.Rotation(math.radians(-6), 3, "X"))
-    m.cyl(sh + Vector((0, 0, 0.02)), sh + Vector((0, 0, 0.10)), 0.05, 8, SKIN)
-    head(m, (0, sh.y - 0.02, sh.z + 0.21), 0.105, helmet=True)
-    for sg in (1, -1):
-        s = sh + Vector((sg * 0.20, 0.02, -0.04))
-        e = Vector((sg * 0.28, -0.12, 1.18))
-        g = Vector((sg * 0.30, -0.42, 1.04))
-        limb(m, s, e, 0.05, 0.042, TOP)
-        limb(m, e, g, 0.04, 0.032, SKIN)
-        h = hip + Vector((sg * 0.10, 0, 0))
-        k = Vector((sg * 0.13, -0.24, 0.80))
-        a = Vector((sg * 0.12, -0.24, 0.40))
-        limb(m, h, k, 0.07, 0.055, PANTS)
-        limb(m, k, a, 0.05, 0.04, PANTS)
-        m.rbox(a + Vector((0, -0.06, -0.03)), (0.09, 0.24, 0.07), 0.02, SHOE)
-    obs.append(m.to_object("Rider_Body_LOD0"))
+    # the rider (Tools/world/people, pose "scoot"): hands on the grips, feet on the floorboard, half helmet
+    obs.append(PE.add("Rider_Body_LOD0", "scoot", (0, 0.20, 0.81)))
     path = os.path.join(OUT, "Veh_Scooter.fbx")
     tris = S.export(obs, path)
     wlib.log("traffic", "Veh_Scooter", tris, "tris")

@@ -36,7 +36,7 @@ sys.path.insert(0, os.path.normpath(os.path.join(HERE, "..", "traffic")))
 import vehicles_build as V  # noqa: E402  (registers the traffic materials too; harmless, we use our own names)
 from mathutils import Matrix, Vector  # noqa: E402
 
-S, C, wlib = V.S, V.C, V.wlib
+S, C, wlib, PE = V.S, V.C, V.wlib, V.PE
 ROOT = os.path.normpath(os.path.join(HERE, "..", "..", ".."))
 OUT = os.path.join(ROOT, "Assets", "Game", "Art", "Bike")
 
@@ -52,16 +52,12 @@ MATS = {
     "IW_BK_Reflector": ((0.45, 0.03, 0.02), 0.80, 0.0, None),
     "IW_BK_Lock": ((0.08, 0.08, 0.09), 0.60, 0.5, None),
     "IW_BK_Bell": ((0.62, 0.60, 0.52), 0.80, 0.9, None),
-    "IW_BK_Skin": ((0.72, 0.56, 0.45), 0.30, 0.0, None),
-    "IW_BK_Pants": ((0.12, 0.13, 0.16), 0.15, 0.0, None),
-    "IW_BK_Shoe": ((0.09, 0.09, 0.09), 0.30, 0.0, None),
 }
 LENS_ON_EMISSION = (1.8, 1.7, 1.45)
 for n, (col, sm, me, em) in MATS.items():
     S.reg(n, col, smooth=sm, metal=me)
-FRAME, METAL, DARK, SEAT, LAMPB, LENS, REFL, LOCK, BELL, SKIN, PANTS, SHOE = (
-    "IW_BK_Frame", "IW_BK_Metal", "IW_BK_Dark", "IW_BK_Seat", "IW_BK_LampBody", "IW_BK_LampLens", "IW_BK_Reflector", "IW_BK_Lock", "IW_BK_Bell", "IW_BK_Skin",
-    "IW_BK_Pants", "IW_BK_Shoe")
+FRAME, METAL, DARK, SEAT, LAMPB, LENS, REFL, LOCK, BELL = (
+    "IW_BK_Frame", "IW_BK_Metal", "IW_BK_Dark", "IW_BK_Seat", "IW_BK_LampBody", "IW_BK_LampLens", "IW_BK_Reflector", "IW_BK_Lock", "IW_BK_Bell")
 
 # ------------------------------------------------------------------------------------------------ numbers (Blender space)
 R_T, W_T = 0.343, 0.036                 # 27 x 1 3/8 tyre: outer diameter about 0.686 m
@@ -237,38 +233,21 @@ def stand():
 
 
 def forearms():
-    """Forearm and hand on each grip. Short sleeves (mid-August): skin from the elbow."""
+    """The player's own arms on the bar (Tools/world/people, pose "fp_bike": hands round the grips, short sleeves in mid-August)."""
     obs, elbows = [], {}
     for sg, side in ((1, "L"), (-1, "R")):
         e = Vector((sg * 0.25, 0.02, 1.14))
-        g = Vector((sg * 0.292, -0.095, 1.035))
-        m = C.CarMB()
-        V.limb(m, e, g + Vector((0, 0.03, 0.02)), 0.038, 0.029, SKIN)
-        m.rbox(g + Vector((0, -0.005, 0.012)), (0.05, 0.095, 0.05), 0.02, SKIN, segs=2)              # fist round the grip
-        for k in range(4):
-            m.cyl(g + Vector((sg * 0.0, -0.035 + 0.023 * k, -0.02)), g + Vector((sg * -0.02, -0.035 + 0.023 * k, -0.035)), 0.009, 5, SKIN, cap0=True)
-        m.cyl(g + Vector((sg * -0.02, -0.04, 0.025)), g + Vector((sg * -0.03, -0.07, 0.02)), 0.009, 5, SKIN, cap0=True)   # thumb
-        obs.append(V.set_origin(m.to_object("Forearm%s_LOD0" % side), e))
+        obs.append(PE.add("Forearm%s_LOD0" % side, "fp_bike", ARM_SEAT, keep=PE.arm_keep("fp_bike", ARM_SEAT, sg, EYE, HEAD_BOT, steer_axis()), origin=e))
         elbows[side] = e
     return obs, elbows
 
 
+ARM_SEAT = Vector((0, 0.28, 0.77))      # seat point of the arms' pose (people_prepare.py P_fp_bike)
+
+
 def legs():
-    hip0 = SEAT_TOP + Vector((0, 0.06, 0.10))
-    thigh, shin = 0.44, 0.47
-    obs, joints = [], {}
-    for sg, side in ((1, "L"), (-1, "R")):
-        h = hip0 + Vector((sg * 0.10, 0, 0))
-        m = C.CarMB()
-        V.limb(m, h, h - Vector((0, 0, thigh)), 0.07, 0.055, PANTS)
-        obs.append(V.set_origin(m.to_object("Rider_Thigh%s_LOD0" % side), h))
-        k = h - Vector((0, 0, thigh))
-        m = C.CarMB()
-        V.limb(m, k, k - Vector((0, 0, shin - 0.04)), 0.05, 0.04, PANTS)
-        m.rbox(k - Vector((0, 0.04, shin - 0.02)), (0.09, 0.24, 0.07), 0.02, SHOE)
-        obs.append(V.set_origin(m.to_object("Rider_Shin%s_LOD0" % side), k))
-        joints[side] = {"hip": V.vs(h), "pedalX": round(-(sg * 0.14), 4)}
-    return obs, joints, thigh, shin - 0.04 + 0.03
+    """The player's own legs (Tools/world/people, the cyclist's legs), cut at hip and knee and turned by the run-time IK like the traffic cyclist's."""
+    return V.rider_legs(SEAT_TOP + Vector((0, 0.06, 0)))
 
 
 def near_check(objs, axis):

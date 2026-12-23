@@ -227,6 +227,7 @@ namespace Game.EditorTools
         {
             Material m;
             if (cache.TryGetValue(name, out m)) return m;
+            if (name.StartsWith(IwWorldBuilder.FigurePrefix)) return cache[name] = IwWorldBuilder.FigureMaterial(name);      // the rider's own arms and legs (FR-330)
             string path = BikeMatDir + "/" + name + ".mat";
             m = AssetDatabase.LoadAssetAtPath<Material>(path);
             if (m == null) { m = new Material(Shader.Find("Standard")); AssetDatabase.CreateAsset(m, path); }

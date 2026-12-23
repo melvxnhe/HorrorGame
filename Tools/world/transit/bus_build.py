@@ -37,6 +37,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.normpath(os.path.join(HERE, "..", "traffic")))
 import vehicles_build as V  # noqa: E402  (helpers vs / set_origin / lamp_centres; registers the traffic materials, harmless)
+import cabin_light as CL  # noqa: E402
+import people as PE  # noqa: E402
 import bpy  # noqa: E402
 from mathutils import Matrix, Vector  # noqa: E402
 
@@ -117,23 +119,10 @@ BTN_LIT = breg("IW_Bus_StopButton_Lit", (1.0, 0.40, 0.25), smooth=0.7, emission=
 BTNH = breg("IW_Bus_ButtonHousing", (0.95, 0.82, 0.22), smooth=0.5)
 LAMPC = breg("IW_Bus_CeilingLamp", (0.96, 0.96, 0.93), smooth=0.6, emission=[0.80, 0.82, 0.80])
 MIRROR = breg("IW_Bus_Mirror", (0.80, 0.82, 0.85), smooth=0.95, metal=1.0)
-# figures (own low-poly people; summer clothes; the driver in a short-sleeved uniform, cap and white gloves)
-SKIN_A = breg("IW_Bus_SkinA", (0.74, 0.58, 0.47), smooth=0.3)
-SKIN_B = breg("IW_Bus_SkinB", (0.66, 0.50, 0.40), smooth=0.3)
-HAIR = breg("IW_Bus_Hair", (0.05, 0.04, 0.035), smooth=0.3)
-HAIR_G = breg("IW_Bus_HairGrey", (0.58, 0.57, 0.55), smooth=0.3)
-U_SHIRT = breg("IW_Bus_UniformShirt", (0.66, 0.76, 0.88), smooth=0.2)
-U_NAVY = breg("IW_Bus_UniformNavy", (0.10, 0.12, 0.20), smooth=0.2)
-GLOVE = breg("IW_Bus_Glove", (0.93, 0.93, 0.91), smooth=0.2)
-CL_WHITE = breg("IW_Bus_ClothWhite", (0.88, 0.88, 0.86), smooth=0.15)
-CL_DENIM = breg("IW_Bus_ClothDenim", (0.25, 0.32, 0.45), smooth=0.15)
-CL_BEIGE = breg("IW_Bus_ClothBeige", (0.78, 0.70, 0.57), smooth=0.15)
-CL_GREY = breg("IW_Bus_ClothGrey", (0.34, 0.35, 0.37), smooth=0.15)
-CL_SAGE = breg("IW_Bus_ClothSage", (0.52, 0.60, 0.48), smooth=0.15)
-CL_NAVY = breg("IW_Bus_ClothNavy", (0.14, 0.17, 0.28), smooth=0.15)
-SHOE = breg("IW_Bus_Shoe", (0.08, 0.08, 0.08), smooth=0.3)
+# what the figures (Tools/world/people) carry
 BAG = breg("IW_Bus_Bag", (0.45, 0.30, 0.20), smooth=0.35)
 PHONE = breg("IW_Bus_Phone", (0.05, 0.05, 0.06), smooth=0.8)
+PHONE_LIT = breg("IW_Bus_PhoneScreen", (0.10, 0.11, 0.12), smooth=0.8, emission=[0.50, 0.55, 0.60])
 HEAD, TAIL, DET, GLASS_LOD = C.HEAD, C.TAIL, C.DET, C.GLASS_LOD     # shared car names (streets registry)
 GRIME_MATS = {CREAM, TEALM, ORANGEM, ROOFM}
 
@@ -442,7 +431,7 @@ def exterior(m, lod):
     # number plates (IW_Car_Detail atlas)
     for y, out, z in ((-HL - 0.092, -1, 0.40), (HL + 0.006, 1, 0.80)):
         right = (1, 0, 0) if out < 0 else (-1, 0, 0)
-        m.panel_n((0, y, z), right, (0, 0, 1), 0.33, 0.165, DET, uv=C.uvr("plate_white"))
+        m.panel_n((0, y, z), right, (0, 0, 1), 0.33, 0.165, DET, uv=C.uvr("plate_green_1") if out < 0 else C.Car.rear_plate_uv(C.uvr("plate_green_1")))
     # headlamps: wide cluster in a black surround at the lower front corners (indicator at the outer end)
     for sg in (1, -1):
         cx = sg * 0.66
@@ -681,8 +670,11 @@ def interior(m):
     for sg in (1, -1):
         x = sg * 0.70
         m.box((x, 0.05, CEIL - 0.013), (0.12, 5.7, 0.026), INTW, top=False, bottom=False)
-        m.poly([(x - 0.05, -2.80, CEIL - 0.027), (x + 0.05, -2.80, CEIL - 0.027), (x + 0.05, 2.90, CEIL - 0.027), (x - 0.05, 2.90, CEIL - 0.027)],
+        # lit from behind the driver's partition to the rear bench: the lamp over the driver stays dark while driving (no glare in the windscreen)
+        m.poly([(x - 0.05, -2.05, CEIL - 0.027), (x + 0.05, -2.05, CEIL - 0.027), (x + 0.05, 2.90, CEIL - 0.027), (x - 0.05, 2.90, CEIL - 0.027)],
                LAMPC, out=(0, 0, -1))
+        m.poly([(x - 0.05, -2.80, CEIL - 0.027), (x + 0.05, -2.80, CEIL - 0.027), (x + 0.05, -2.07, CEIL - 0.027), (x - 0.05, -2.07, CEIL - 0.027)],
+               STRAP, out=(0, 0, -1))
         # side air ducts along the top of the windows
         m.box((sg * (xw - 0.07), 0.05, CEIL - 0.06), (0.14, 6.3, 0.12), INTW, top=False, bottom=True,
               mats={"left": INTW if sg > 0 else None, "right": None if sg > 0 else INTW, "front": INTW, "back": INTW, "bottom": INTW})
@@ -833,94 +825,60 @@ def farebox(objs):
            {"object": "ICReader_LOD0", "pos": vs(IC_POS + n * 0.0185), "normal": vs(n)}
 
 
-# ------------------------------------------------------------------------------------------------ figures (own low-poly people)
-def figure(name, hip, yaw, floor_z, mats, pose="lap", head_yaw=0.0, head_pitch=0.0, hair="short", hands_world=None, cap=False,
-           skirt=False):
-    """Seated person: hip = cushion point under the pelvis, local frame faces -Y, rotated by yaw. mats = dict skin, hair, top, legs,
-    shoe, hand (gloves). Short sleeves. Origin = hip."""
+# ------------------------------------------------------------------------------------------------ figures (Tools/world/people)
+def figures(objs):
+    """Driver (hands at ten to two, cap, white gloves) and three passengers: an old woman with her bag, a young man over his phone, a woman looking
+    out of the window. Origin of each = its seat point."""
+    x, y, zc, _ = DRIVER_SEAT
+    hip = (x, y + 0.06, zc)
+    drv = PE.add("Driver_LOD0", "busman", hip)
     m = BMB()
-    R = rz(yaw)
-    hp = Vector(hip)
-
-    def P(x, y, z):
-        return R @ Vector((x, y, z)) + hp
-    sk, top, legs, shoe = mats["skin"], mats["top"], mats["legs"], mats["shoe"]
-    hand = mats.get("hand", sk)
-    hf = floor_z - hp.z
-    m.rbox(P(0, 0.0, 0.09), (0.34, 0.25, 0.16), 0.06, legs, R=R, segs=2)
-    for sx in (1, -1):
-        hj, kn = P(sx * 0.095, 0.0, 0.09), P(sx * 0.105, -0.42, 0.11)
-        V.limb(m, hj, kn, 0.075, 0.058, legs)
-        an = P(sx * 0.11, -0.48, hf + 0.09)
-        V.limb(m, kn, an, 0.052, 0.04, sk if skirt else legs)
-        m.rbox(P(sx * 0.11, -0.55, hf + 0.04), (0.09, 0.24, 0.075), 0.025, shoe, R=R)
-    if skirt:
-        m.rbox(P(0, -0.20, 0.10), (0.36, 0.40, 0.08), 0.03, legs, R=R)
-    tr = R @ rx(-6)
-    m.rbox(P(0, 0.05, 0.36), (0.36, 0.22, 0.46), 0.07, top, R=tr, segs=2)
-    m.rbox(P(0, 0.07, 0.56), (0.42, 0.20, 0.09), 0.04, top, R=tr)
-    m.cyl(P(0, 0.08, 0.59), P(0, 0.08, 0.67), 0.05, 8, sk)
-    hr = 0.105
-    hc = P(0, 0.075, 0.765)
-    HR = R @ rz(head_yaw) @ rx(-head_pitch)
-    m.rbox(hc, (hr * 1.7, hr * 1.95, hr * 2.1), hr * 0.8, sk, R=HR, segs=2)
-    hm = mats["hair"]
-    if cap:
-        m.rbox(hc + HR @ Vector((0, 0.01, hr * 0.62)), (hr * 1.95, hr * 2.15, hr * 0.9), hr * 0.4, hm, R=HR, segs=2)
-        m.rbox(hc + HR @ Vector((0, -hr * 1.05, hr * 0.50)), (hr * 1.6, hr * 0.9, 0.012), 0.005, hm, R=HR @ rx(-12))
-    else:
-        m.rbox(hc + HR @ Vector((0, 0.015, hr * 0.42)), (hr * 1.85, hr * 2.05, hr * 1.35), hr * 0.65, hm, R=HR, segs=2)
-        if hair == "bob":
-            m.rbox(hc + HR @ Vector((0, 0.04, -hr * 0.15)), (hr * 1.9, hr * 1.7, hr * 1.4), hr * 0.5, hm, R=HR, segs=2)
-        elif hair == "perm":
-            m.rbox(hc + HR @ Vector((0, 0.02, hr * 0.3)), (hr * 2.05, hr * 2.15, hr * 1.6), hr * 0.75, hm, R=HR, segs=2)
-    for sx in (1, -1):
-        sh = P(sx * 0.19, 0.07, 0.55)
-        if hands_world is not None:
-            hw_ = Vector(hands_world[0 if sx > 0 else 1])
-            el = (sh + hw_) / 2 + Vector((0, 0, -0.10)) + R @ Vector((sx * 0.06, 0.0, 0.0))
-        elif pose == "phone":
-            el, hw_ = P(sx * 0.21, -0.05, 0.31), P(sx * 0.045, -0.27, 0.42)
-        elif pose == "bag":
-            el, hw_ = P(sx * 0.22, -0.04, 0.30), P(sx * 0.10, -0.27, 0.30)
-        else:
-            el, hw_ = P(sx * 0.22, -0.02, 0.32), P(sx * 0.13, -0.25, 0.19)
-        mid = sh.lerp(el, 0.45)
-        V.limb(m, sh, mid, 0.052, 0.048, top)
-        V.limb(m, mid, el, 0.042, 0.038, sk)
-        V.limb(m, el, hw_, 0.037, 0.03, sk)
-        m.rbox(hw_ + (hw_ - el).normalized() * 0.04, (0.055, 0.085, 0.045), 0.018, hand, R=R)
-    if pose == "phone":
-        m.rbox(P(0, -0.30, 0.45), (0.075, 0.01, 0.15), 0.006, PHONE, R=R @ rx(-55))
-    elif pose == "bag":
-        m.rbox(P(0, -0.24, 0.27), (0.34, 0.13, 0.22), 0.03, BAG, R=R)
-        m.tube([P(-0.08, -0.24, 0.38), P(-0.05, -0.24, 0.46), P(0.05, -0.24, 0.46), P(0.08, -0.24, 0.38)], 0.008, 5, BAG)
-    ob = V.set_origin(m.to_object(name), hp)
-    return ob
-
-
-def figures(objs, seats_info):
-    # driver: hands at ten-to-two on the wheel rim
-    u = Vector((1, 0, 0))
-    v = WHEEL_N.cross(u)
-    hands = []
-    for sx in (1, -1):        # +X = the driver's left hand; -v = twelve o'clock on the rim seen from the seat
-        hands.append(WHEEL_C + (-v * math.cos(math.radians(55)) + u * sx * math.sin(math.radians(55))) * WHEEL_RAD)
-    x, y, zc, pz = DRIVER_SEAT
-    drv = figure("Driver_LOD0", (x, y + 0.06, zc), 0.0, pz, {"skin": SKIN_A, "hair": U_NAVY, "top": U_SHIRT, "legs": U_NAVY, "shoe": SHOE,
-                                                             "hand": GLOVE}, hands_world=hands, cap=True, head_pitch=4.0)
-    objs.append(drv)
+    PE.belt(m, drv, hip, DASH)
+    objs.append(PE.merge(drv, m.to_object("Belt_worn")))
     sd = {s[0]: s for s in SEATS}
-    pas = [("Passenger_0", "bus_2", {"skin": SKIN_B, "hair": HAIR_G, "top": CL_BEIGE, "legs": CL_GREY, "shoe": SHOE}, "bag", 0.0, 6.0, "perm", False),
-           ("Passenger_1", "bus_5", {"skin": SKIN_A, "hair": HAIR, "top": CL_WHITE, "legs": CL_DENIM, "shoe": SHOE}, "phone", 0.0, 30.0, "short", False),
-           ("Passenger_2", "bus_8", {"skin": SKIN_A, "hair": HAIR, "top": CL_SAGE, "legs": CL_NAVY, "shoe": SHOE}, "lap", 38.0, -4.0, "bob", True)]
     out = []
-    for name, sid, mats, pose, hy, hpch, hair, skirt in pas:
+    for name, sid, pose in (("Passenger_0", "bus_2", "bus_bag"), ("Passenger_1", "bus_5", "bus_phone"), ("Passenger_2", "bus_8", "bus_f")):
         _, sx, sy, zc, yaw, fz, pri, kind = sd[sid]
-        hip = rz(yaw) @ Vector((0, 0.06, 0)) + Vector((sx, sy, zc))
-        objs.append(figure(name, hip, yaw, fz, mats, pose=pose, head_yaw=hy, head_pitch=hpch, hair=hair, skirt=skirt))
+        R = rz(yaw)
+        hp = R @ Vector((0, 0.06, 0)) + Vector((sx, sy, zc))
+        ob = PE.add(name, pose, hp, yaw)
+
+        def P(a, b, c):
+            return R @ Vector((a, b, c)) + hp
+        m = BMB()
+        if pose == "bus_phone":
+            c = P(0.030, -0.410, 0.355)
+            rr = R @ rx(-38)                                       # the screen looks up at his face
+            m.rbox(c, (0.074, 0.009, 0.150), 0.004, PHONE, R=rr)
+            m.panel_n(c + rr @ Vector((0, 0.0052, 0)), rr @ Vector((-1, 0, 0)), rr @ Vector((0, 0, 1)), 0.066, 0.138, PHONE_LIT)
+        elif pose == "bus_bag":
+            m.rbox(P(0, -0.27, 0.215), (0.32, 0.12, 0.20), 0.035, BAG, R=R @ rx(-4), segs=3)
+            m.rbox(P(0, -0.27, 0.318), (0.25, 0.018, 0.012), 0.005, FRAMEM, R=R)            # metal clasp
+            for o in (0.045, -0.045):                                                       # two handles, fallen to the sides
+                m.tube([P(-0.085, -0.27 + o, 0.30), P(-0.075, -0.27 + o * 1.5, 0.345), P(0.0, -0.27 + o * 1.9, 0.362), P(0.075, -0.27 + o * 1.5, 0.345),
+                        P(0.085, -0.27 + o, 0.30)], 0.006, 6, BAG)
+        if len(m.bm.faces):
+            ob = PE.merge(ob, m.to_object("Carried"))
+        objs.append(ob)
         out.append({"name": name, "seat": sid})
-    return {"object": "Driver_LOD0", "hip": vs((x, y + 0.06, zc))}, out
+    return {"object": "Driver_LOD0", "hip": vs(hip)}, out
+
+
+# the materials that stand in the light of the ceiling lamps (shader Iwatsuki/Cabin, looks/vehicles.json; the figures get it too)
+CABIN_MATS = {INTW, HEADL, FLOORM, STEPE, POLE, STRAP, SEAT_STD, SEAT_PRI, SHELL, FRAMEM, DASH, FARE, INTDEC, BTN, BTNH, TRIM, BAG, PHONE}
+
+
+def cabin_light(objs, b0):
+    """FR-331: the ceiling lamps light the cabin. Baked into vertex blue, corners every 0.55 m on the large panels."""
+    CL.split_large(b0, {FLOORM, HEADL, INTW}, 0.55)
+    CL.split_large(b0, {POLE}, 0.85)                             # a pole has corners only in the floor and the ceiling, where no light comes
+    bpy.context.view_layer.update()
+    lod0 = [o for o in objs if not o.name.endswith(("LOD1", "LOD2")) and not o.name.startswith("Wheel")]
+    bvh = CL.soup(lod0, skip={GLASS, LAMPC, DEST, NEXT})
+    lamps = CL.lamp_points(b0, LAMPC, 0.5)
+    st = CL.bake(lod0, bvh, lamps, CABIN_MATS, gain=1.8, inside=lambda p: abs(p.x) < HW - 0.02 and abs(p.y) < HL - 0.06 and FLOOR - 0.03 < p.z < CEIL + 0.02,
+                 dim=lambda p: 0.42 + 0.58 * min(max((p.y + 2.75) / 0.9, 0.0), 1.0))         # the front lamp is off at night: no glare for the driver
+    print("[bus] cabin light: %d lamp points; mean / max per object %s" % (len(lamps), st))
 
 
 # ------------------------------------------------------------------------------------------------ LODs, wheels
@@ -1086,7 +1044,7 @@ def main():
     signs = sign_quads(objs)
     buttons = stop_buttons(objs)
     fb, ic = farebox(objs)
-    drv, pas = figures(objs, None)
+    drv, pas = figures(objs)
 
     # ---- checks
     cabin = [(0.3, -2.0, 1.5), (0.0, 0.0, 1.5), (0.2, 1.2, 1.6), (0.0, 2.4, 1.6), (-0.3, -0.8, 1.2)]
@@ -1175,6 +1133,7 @@ def main():
     info["lods"] = {"Body_LOD0": wlib.tri_count([b0]), "Body_LOD1": wlib.tri_count([b1]), "Body_LOD2": wlib.tri_count([b2])}
     info["checks"] = {"frontFaceLOD0": wc0, "frontFaceLOD1": wc1}
 
+    cabin_light(objs, b0)
     path = os.path.join(OUT, "Veh_Bus.fbx")
     S.export(objs, path)
     with open(os.path.join(OUT, "Bus.json"), "w", encoding="utf-8") as f:

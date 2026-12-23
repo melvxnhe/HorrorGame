@@ -37,7 +37,7 @@ sys.path.insert(0, os.path.normpath(os.path.join(HERE, "..", "traffic")))
 import vehicles_build as V  # noqa: E402  (registers the traffic materials too; harmless, we use our own names)
 from mathutils import Matrix, Vector  # noqa: E402
 
-S, C, wlib = V.S, V.C, V.wlib
+S, C, wlib, PE = V.S, V.C, V.wlib, V.PE
 bpy = V.bpy
 ROOT = os.path.normpath(os.path.join(HERE, "..", "..", ".."))
 OUT = os.path.join(ROOT, "Assets", "Game", "Art", "Share")
@@ -61,12 +61,10 @@ MATS = {
     "IW_SH_Tail": ((0.45, 0.03, 0.03), 0.80, 0.0),        # tail lamp / reflector
     "IW_SH_Amber": ((0.70, 0.38, 0.05), 0.80, 0.0),       # indicators
     "IW_SH_Mirror": ((0.60, 0.62, 0.65), 0.95, 1.0),
-    "IW_SH_Skin": ((0.72, 0.56, 0.45), 0.30, 0.0),
-    "IW_SH_Sleeve": ((0.13, 0.14, 0.16), 0.15, 0.0),      # neutral dark sleeve
 }
 for _n, (_c, _sm, _me) in MATS.items():
     S.reg(_n, _c, smooth=_sm, metal=_me)
-(BODY, VIOLET, DARK, TYRE, METAL, SEAT, PLATE, LENS, SPEED, BAR, SCREEN, LED, TAIL, AMBER, MIRROR, SKIN, SLEEVE) = MATS.keys()
+(BODY, VIOLET, DARK, TYRE, METAL, SEAT, PLATE, LENS, SPEED, BAR, SCREEN, LED, TAIL, AMBER, MIRROR) = MATS.keys()
 
 # ------------------------------------------------------------------------------------------------ numbers (Blender space)
 R_T, W_T, R_RIM = 0.178, 0.062, 0.118   # 14 in solid tyre: outer diameter 0.356 m
@@ -81,7 +79,6 @@ EYE = Vector((0, 0.18, 1.45))           # seated eye height 1.45 m (PLAN.md "Han
 NEAR_MIN = 0.35
 STEER_MAX = 35.0
 STAND_UP_DEG = 80.0                     # about vehicle x (Unity, + swings the foot back), like the bike's stand
-SLEEVE_FRAC = 0.55                      # sleeve from the elbow over this share of the forearm, then skin
 
 
 def axis_pt(z):
@@ -331,25 +328,11 @@ def battery_bars(disp, sn):
 
 
 def forearms():
-    """Forearm and hand on each grip; sleeve (neutral dark) from the elbow, then skin, hand round the grip."""
+    """The player's own arms on the bar (Tools/world/people, pose "fp_share": hands round the grips, thumb by the throttle, short sleeves)."""
     obs, elbows = [], {}
     for sg, side in ((1, "L"), (-1, "R")):
         e = Vector((sg * 0.27, 0.03, 1.09))
-        g = Vector((sg * 0.222, -0.211, BAR_Z + 0.002))                         # grip centre under the palm
-        wr = g + Vector((sg * 0.008, 0.045, 0.03))                             # wrist, behind and above the grip
-        s = e + (wr - e) * SLEEVE_FRAC
-        m = C.CarMB()
-        V.limb(m, e, s, 0.045, 0.040, SLEEVE, sides=10)
-        m.cyl(s - (wr - e).normalized() * 0.004, s + (wr - e).normalized() * 0.006, 0.042, 10, SLEEVE, cap0=True)   # cuff lip
-        V.limb(m, s, wr, 0.034, 0.028, SKIN, sides=10)
-        m.rbox(g + Vector((0, 0.012, 0.018)), (0.088, 0.055, 0.04), 0.016, SKIN, segs=2)          # back of the hand on top
-        for k in range(4):                                                     # fingers wrap round the front of the grip
-            x = g.x + sg * (-0.03 + 0.02 * k)
-            m.tube([Vector((x, -0.205, BAR_Z + 0.022)), Vector((x, -0.232, BAR_Z + 0.012)), Vector((x, -0.236, BAR_Z - 0.01)),
-                    Vector((x, -0.218, BAR_Z - 0.022))], 0.0085, 5, SKIN, closed_ends=True)
-        tb = g + Vector((-sg * 0.05, 0.008, 0.016))                            # thumb on the inner side (throttle on the right)
-        m.cyl(g + Vector((-sg * 0.03, 0.02, 0.012)), tb, 0.009, 5, SKIN, cap1=True)
-        obs.append(V.set_origin(m.to_object("Forearm%s_LOD0" % side), e))
+        obs.append(PE.add("Forearm%s_LOD0" % side, "fp_share", (0, 0.28, 0.70), keep=PE.arm_keep("fp_share", (0, 0.28, 0.70), sg, EYE, HEAD_BOT, HEAD_TOP - HEAD_BOT), origin=e))
         elbows[side] = e
     return obs, elbows
 

@@ -39,6 +39,21 @@
   },
   {
    "match": [
+    "IW_Car_Detail"
+   ],
+   "set": {
+    "shader": "Iwatsuki/Paint",
+    "props": {
+     "_MirrorFront": 0.02,
+     "_MirrorEdge": 0.35,
+     "_MirrorPower": 4,
+     "_Dirt": 0.45,
+     "_DirtHeight": 0.6
+    }
+   }
+  },
+  {
+   "match": [
     "IW_Car_GlassLOD"
    ],
    "set": {
@@ -183,6 +198,52 @@
      "_MirrorFront": 0.07,
      "_MirrorEdge": 0.8,
      "_MirrorPower": 4
+    }
+   }
+  },
+  {
+   "match": [
+    "IW_Bus_IntWall",
+    "IW_Bus_Headliner",
+    "IW_Bus_Floor",
+    "IW_Bus_StepEdge",
+    "IW_Bus_Pole",
+    "IW_Bus_Strap",
+    "IW_Bus_SeatStd",
+    "IW_Bus_SeatPriority",
+    "IW_Bus_SeatShell",
+    "IW_Bus_Frame",
+    "IW_Bus_Dash",
+    "IW_Bus_FareBox",
+    "IW_Bus_InteriorDecal",
+    "IW_Bus_StopButton",
+    "IW_Bus_ButtonHousing",
+    "IW_Bus_Trim",
+    "IW_Bus_Bag",
+    "IW_Bus_Phone"
+   ],
+   "set": {
+    "shader": "Iwatsuki/Cabin",
+    "props": {
+     "_CabinLight": [
+      0.62,
+      0.61,
+      0.56
+     ]
+    }
+   }
+  },
+  {
+   "match": [
+    "IW_People_*"
+   ],
+   "set": {
+    "props": {
+     "_CabinLight": [
+      0.62,
+      0.61,
+      0.56
+     ]
     }
    }
   }

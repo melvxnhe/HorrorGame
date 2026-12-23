@@ -33,6 +33,7 @@ from mathutils import Matrix, Vector  # noqa: E402
 import streets_lib as S  # noqa: E402
 from streets_lib import MB  # noqa: E402
 import streets_cars_textures as CT  # noqa: E402  (atlas rects only; Pillow is imported lazily there)
+import car_dress  # noqa: E402
 
 # ------------------------------------------------------------------------------------------------ materials (registry)
 BODY, GLASS, PRIV, TRIM = "IW_Car_Body", "IW_Car_Glass", "IW_Car_GlassPrivacy", "IW_Car_Trim"
@@ -1171,14 +1172,27 @@ class Car:
         over = fr.get("intake") and fr["plate_z"] < fr["intake"][2]
         self.plate("f", fr["plate_z"], boff + 0.006, base=0.0 if over else None)
 
+    def plate_cell(self):
+        """Atlas cell of this car's number plate (textures/streets_cars_textures.py PLATES)."""
+        return "plate_" + self.o.get("plate", "kei_0" if self.sp["kei"] else "white_0")
+
+    @staticmethod
+    def rear_plate_uv(uv):
+        """The rear plate sits one texture width to the right (the texture repeats): the lit-lamp material lights only faces with u > 1
+        (IwPaint.shader IW_LAMP), so the plate lamp needs no material of its own (FR-333)."""
+        return (uv[0] + 1.0, uv[1], uv[2] + 1.0, uv[3])
+
     def plate(self, end, z0, off, base=None):
-        key = "plate_kei" if self.sp["kei"] else "plate_white"
+        key = self.plate_cell()
+        puv = uvr(key, f=0.01)
+        if end == "r":
+            puv = self.rear_plate_uv(puv)
         # seen from behind +s runs to the viewer's left: flip u at the rear or the plate reads mirrored (round 2 fix)
         if self.lod:
-            self.pad(end, -0.165, 0.165, z0, z0 + 0.165, off + 0.002, DET, uvr(key, f=0.01), ns=2, nz=1, sides=None,
+            self.pad(end, -0.165, 0.165, z0, z0 + 0.165, off + 0.002, DET, puv, ns=2, nz=1, sides=None,
                      flip_u=(end == "r"))
             return
-        self.pad(end, -0.165, 0.165, z0, z0 + 0.165, off + 0.004, DET, uvr(key, f=0.01), ns=4, nz=1, base=off - 0.004,
+        self.pad(end, -0.165, 0.165, z0, z0 + 0.165, off + 0.004, DET, puv, ns=4, nz=1, base=off - 0.004,
                  flip_u=(end == "r"))
         self.pad(end, -0.175, 0.175, z0 - 0.01, z0 + 0.175, off, TRIM, uvr("black"), ns=4, nz=1,
                  base=(off - 0.01) if base is None else base)
@@ -1597,7 +1611,7 @@ class Car:
             m.panel((sg * 0.56, yl + 0.002, 0.52), (-1, 0, 0), (0, 0, 1), 0.24, 0.12, TAIL, uv=uvr("tail_truck", CT.LAMPS))
         m.box((0, yl - 0.02, 0.36), (1.0, 0.05, 0.06), TRIM, bottom=True)
         m.box((0.28, yl - 0.02, 0.48), (0.36, 0.02, 0.2), TRIM, bottom=True)
-        m.panel((0.28, yl + 0.0, 0.48), (-1, 0, 0), (0, 0, 1), 0.33, 0.165, DET, uv=uvr("plate_kei", f=0.01))
+        m.panel((0.28, yl + 0.0, 0.48), (-1, 0, 0), (0, 0, 1), 0.33, 0.165, DET, uv=self.rear_plate_uv(uvr(self.plate_cell(), f=0.01)))
         # cab back panel below the cab rear window and the fuel tank under the bed
         m.box((-0.45, self.Y(dA + 0.5), 0.42), (0.18, 0.5, 0.2), TRIM, bottom=True)
 
@@ -1612,6 +1626,7 @@ class Car:
         self.wheels()
         self.interior()
         self.underbody()
+        car_dress.dress(self, sys.modules[__name__])
         if self.k == "kei_truck":
             self.truck_bed()
             if self.o.get("rack"):
@@ -1622,16 +1637,16 @@ class Car:
 # ------------------------------------------------------------------------------------------------ kit and layout hooks
 # FBX name -> (body type, options). Variants: wheel style, mirrors folded on lock (R1.6 #7), front wheels turned (R1.2).
 VARIANTS = {
-    "Prop_KeiCar": ("kei_tall", {}),
-    "Prop_KeiCar_T2": ("kei_tall", {"wheel": "alloy", "folded": True, "steer": 12.0}),
-    "Prop_KeiCar_B": ("kei_height", {}),
-    "Prop_KeiCar_B2": ("kei_height", {"wheel": "alloy", "folded": True, "steer": -10.0}),
-    "Prop_KeiCar_Van": ("kei_van", {}),
-    "Prop_KeiCar_Truck": ("kei_truck", {"steer": 8.0, "rack": True}),
-    "Prop_Minivan": ("minivan", {"folded": True}),
-    "Prop_Minivan_2": ("minivan", {"wheel": "hubcap", "steer": -12.0}),
-    "Prop_Car_Hatch": ("hatch", {}),
-    "Prop_Car_Hatch2": ("hatch", {"wheel": "alloy", "folded": True, "steer": 10.0}),
+    "Prop_KeiCar": ("kei_tall", {"shade": True, "plate": "kei_1"}),
+    "Prop_KeiCar_T2": ("kei_tall", {"wheel": "alloy", "folded": True, "steer": 12.0, "plate": "kei_2"}),
+    "Prop_KeiCar_B": ("kei_height", {"plate": "kei_3"}),
+    "Prop_KeiCar_B2": ("kei_height", {"wheel": "alloy", "folded": True, "steer": -10.0, "plate": "kei_4"}),
+    "Prop_KeiCar_Van": ("kei_van", {"plate": "kei_5"}),
+    "Prop_KeiCar_Truck": ("kei_truck", {"steer": 8.0, "rack": True, "plate": "kei_2"}),
+    "Prop_Minivan": ("minivan", {"folded": True, "shade": True, "plate": "white_1"}),
+    "Prop_Minivan_2": ("minivan", {"wheel": "hubcap", "steer": -12.0, "plate": "white_2"}),
+    "Prop_Car_Hatch": ("hatch", {"plate": "white_3"}),
+    "Prop_Car_Hatch2": ("hatch", {"wheel": "alloy", "folded": True, "steer": 10.0, "plate": "white_4"}),
 }
 
 

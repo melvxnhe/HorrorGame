@@ -33,17 +33,17 @@
  "legs": {
   "L": {
    "hip": [
-    -0.1,
-    0.97,
-    -0.28
+    -0.1072,
+    0.938,
+    -0.261
    ],
    "pedalX": -0.14
   },
   "R": {
    "hip": [
-    0.1,
-    0.97,
-    -0.28
+    0.1072,
+    0.938,
+    -0.261
    ],
    "pedalX": 0.14
   }
@@ -145,15 +145,6 @@
    "metallic": 0.8,
    "smoothness": 0.7
   },
-  "IW_BK_Pants": {
-   "color": [
-    0.12,
-    0.13,
-    0.16
-   ],
-   "metallic": 0.0,
-   "smoothness": 0.15
-  },
   "IW_BK_Reflector": {
    "color": [
     0.45,
@@ -171,29 +162,11 @@
    ],
    "metallic": 0.0,
    "smoothness": 0.4
-  },
-  "IW_BK_Shoe": {
-   "color": [
-    0.09,
-    0.09,
-    0.09
-   ],
-   "metallic": 0.0,
-   "smoothness": 0.3
-  },
-  "IW_BK_Skin": {
-   "color": [
-    0.72,
-    0.56,
-    0.45
-   ],
-   "metallic": 0.0,
-   "smoothness": 0.3
   }
  },
- "nearestFirstPerson": 0.379,
+ "nearestFirstPerson": 0.37,
  "note": "Tools/world/bike/bike_build.py: the player's mamachari. Vehicle space (x right, y up, z forward, origin = footprint centre on the ground). Generated: do not edit.",
- "shin": 0.45999999999999996,
+ "shin": 0.49080742634726,
  "stand": {
   "name": "Stand_LOD0",
   "pos": [
@@ -216,8 +189,8 @@
    0.47
   ]
  },
- "thigh": 0.44,
- "tris": 4177,
+ "thigh": 0.4475559107031859,
+ "tris": 7569,
  "wheelRadius": 0.343,
  "wheelbase": 1.08,
  "wheels": [
