@@ -38,6 +38,7 @@ namespace Iwatsuki
         {
             Current = this;
             if (bell != null && bellVolume < 0f) bellVolume = bell.volume;
+            FtfAudioDevice.Keep(bell);
             // cache one material array per arrow renderer (all arrows on one renderer share it)
             arrowMats = new Material[arrows.Length][];
             for (int i = 0; i < arrows.Length; i++) if (arrows[i].renderer != null) arrowMats[i] = arrows[i].renderer.sharedMaterials;

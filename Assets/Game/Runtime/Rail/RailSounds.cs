@@ -38,7 +38,7 @@ namespace Game
                 var s = go.AddComponent<AudioSource>();
                 s.playOnAwake = false; s.spatialBlend = 1f; s.rolloffMode = AudioRolloffMode.Logarithmic;
                 s.minDistance = 2f; s.maxDistance = 200f; s.dopplerLevel = 0f; s.priority = 140;
-                pool[i] = s;
+                pool[i] = FtfAudioDevice.Keep(s);
             }
         }
         void OnDestroy() { if (I == this) I = null; }
@@ -102,7 +102,7 @@ namespace Game
             s.clip = i >= 0 && i < clips.Length ? clips[i] : null;
             s.volume = 0f; s.outputAudioMixerGroup = Group(group);
             if (s.clip != null) s.Play();
-            return s;
+            return FtfAudioDevice.Keep(s);
         }
         /// <summary>Linear gain of an id (for loop owners that scale their own volume).</summary>
         public float GainOf(string id) { return Gain(IndexOf(id)); }

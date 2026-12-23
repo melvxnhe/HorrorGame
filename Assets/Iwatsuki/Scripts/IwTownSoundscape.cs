@@ -211,14 +211,14 @@ namespace Iwatsuki
             {
                 var src = bellAnchor.gameObject.AddComponent<AudioSource>();
                 Setup3D(src, gPos, profile.bellMinDistance, profile.bellMaxDistance, 24); src.loop = false; src.clip = profile.bellClip;
-                bell = new Voice { src = src, anchor = bellAnchor };
+                bell = new Voice { src = FtfAudioDevice.Keep(src), anchor = bellAnchor };
             }
             else Debug.LogWarning("IwTownSoundscape: no bell anchor (layout emitter em_bell)");
             {
                 var go = new GameObject("Chime"); go.transform.SetParent(transform, false);
                 var src = go.AddComponent<AudioSource>();
                 Setup2D(src, gBeds, 24); src.loop = false; src.clip = profile.chimeClip;
-                chime = new Voice { src = src };
+                chime = new Voice { src = FtfAudioDevice.Keep(src) };
             }
 
             int nb = profile.bellTimes != null ? profile.bellTimes.Length : 0, nc = profile.chimeTimes != null ? profile.chimeTimes.Length : 0;

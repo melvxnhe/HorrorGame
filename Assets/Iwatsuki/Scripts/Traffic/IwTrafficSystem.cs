@@ -194,7 +194,7 @@ namespace Iwatsuki
                 var s = go.AddComponent<AudioSource>();
                 if (vehiclePreset != null) vehiclePreset.Apply(s); else { s.spatialBlend = 1f; s.minDistance = 7f; s.maxDistance = 500f; s.dopplerLevel = 1f; }
                 s.outputAudioMixerGroup = group; s.loop = true; s.playOnAwake = false; s.volume = 0f;
-                voices[i] = s; voiceVeh[i] = -1;
+                voices[i] = FtfAudioDevice.Keep(s); voiceVeh[i] = -1;
             }
             var o = new GameObject("TrafficOneShot"); o.transform.SetParent(transform, false);
             oneShot = o.AddComponent<AudioSource>();
@@ -208,6 +208,7 @@ namespace Iwatsuki
             var all = new AudioSource[LoopVoices + 1];
             for (int i = 0; i < LoopVoices; i++) all[i] = voices[i];
             all[LoopVoices] = roadVoice;
+            FtfAudioDevice.Keep(roadVoice);
             guard = new IwDopplerGuard(all);
         }
 

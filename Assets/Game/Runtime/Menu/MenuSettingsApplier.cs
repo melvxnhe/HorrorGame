@@ -69,7 +69,7 @@ namespace Game
         {
             Current = this;
             focused = MenuController.WindowFocused();                 // a scene that loads behind another window: OnApplicationFocus comes on a change only (R3F-3)
-            GameSettings.Changed += OnChanged;
+            GameSettings.Changed += OnChanged; FtfAudioDevice.Changed += OnDevice;
             FillResolutions();
             FillMicDevices();
             ApplyAll(true);
@@ -86,7 +86,7 @@ namespace Game
 
         void OnDisable()
         {
-            GameSettings.Changed -= OnChanged;
+            GameSettings.Changed -= OnChanged; FtfAudioDevice.Changed -= OnDevice;
             if (Current == this) Current = null;
         }
 
@@ -100,6 +100,7 @@ namespace Game
         }
 
         void OnChanged() { ApplyAll(false); }
+        void OnDevice(double shift) { for (int i = 0; i < written.Length; i++) written[i] = float.NaN; }      // a new mixer: every volume again (LateUpdate)
 
         /// <summary>Applies every setting; `force` re-applies groups that did not change.</summary>
         public void ApplyAll(bool force)
@@ -262,7 +263,7 @@ namespace Game
 
         void ApplySubtitles(GameSettings s, bool force)
         {
-            string key = s.subtitles + "/" + (int)s.subtitleSize + "/" + s.subtitleBox + "/" + s.subtitleBoxOpacity.ToString("0.00") + "/" + s.subtitleSans + "/" + s.subtitleWhite;
+            string key = s.subtitles + "/" + (int)s.subtitleSize + "/" + s.subtitleBox + "/" + s.subtitleBoxOpacity.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) + "/" + s.subtitleSans + "/" + s.subtitleWhite;
             if (!force && key == lastSubs) return;
             lastSubs = key;
             if (subtitles.Count == 0) RescanSubtitles();

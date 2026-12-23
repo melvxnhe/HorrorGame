@@ -141,7 +141,7 @@ namespace Iwatsuki
                 var s = go.AddComponent<AudioSource>();
                 s.playOnAwake = false; s.spatialBlend = 1f; s.rolloffMode = AudioRolloffMode.Logarithmic; s.dopplerLevel = 0f;
                 s.minDistance = File.global.minDistance; s.maxDistance = File.global.maxDistance; s.outputAudioMixerGroup = group;
-                voices[k] = new Voice { src = s };
+                voices[k] = new Voice { src = FtfAudioDevice.Keep(s) };
             }
             nextAllowed = 5f;
         }
