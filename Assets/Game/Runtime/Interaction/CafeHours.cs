@@ -43,6 +43,7 @@ namespace Game
         [Tooltip("Lamps that are not only baked: brightness and on / off in each café.")] public Lamp[] lamps = new Lamp[0];
         [Tooltip("Doors, drawers, switches ... that stand in both.")] public Thing[] things = new Thing[0];
         public ReflectionProbe[] probes = new ReflectionProbe[0];
+        [Tooltip("The lamps mirrored in stone, brass and glass.")] public IwRoomLamps lampImages;
         public LightSwitch[] switches = new LightSwitch[0];
         public MotionLight[] sensors = new MotionLight[0];
         [Tooltip("Weeds and pots round the café that keep a grid of the light probes.")] public LightProbeProxyVolume[] plants = new LightProbeProxyVolume[0];
@@ -205,6 +206,7 @@ namespace Game
                 if (slots[i].index < mats.Length) mats[slots[i].index] = open ? slots[i].open : slots[i].closed;
             }
             foreach (var l in lamps) if (l.light != null) { l.light.intensity = open ? l.open : l.closed; l.light.enabled = open ? l.openOn : l.closedOn; }
+            if (lampImages != null) lampImages.Show(open);
         }
 
         /// <summary>The baked light of one state: pages, light probes, reflection probes. Without an open bake the café opens in the dark light of the

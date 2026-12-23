@@ -58,6 +58,7 @@ namespace Game.EditorTools
             public readonly List<Renderer> chunkRenderers = new List<Renderer>();
             public readonly List<CafeHours.Lamp> lamps = new List<CafeHours.Lamp>();
             public readonly List<CafeHours.Thing> things = new List<CafeHours.Thing>();
+            public Iwatsuki.IwRoomLamps lampImages;                                            // GameAssembler.CafeLamps.cs
         }
 
         static partial void StepCafe(Ctx c)
@@ -82,6 +83,7 @@ namespace Game.EditorTools
             foreach (var o in J.A(doc, "props") ?? new List<object>()) CafeProp(s, J.O(o));
             foreach (var o in J.A(doc, "interactables") ?? new List<object>()) CafeInteractable(s, J.O(o));
             CafeProbes(s, doc);
+            s.lampImages = CafeLampImages(s, doc);
             CafeLeftovers(s);
             CafeIndoorZone(s, doc);
             CafeNight(s, doc);
@@ -397,6 +399,8 @@ namespace Game.EditorTools
                 foreach (var r in t.GetComponentsInChildren<MeshRenderer>(true))
                 {
                     string on = r.gameObject.name; s.chunkRenderers.Add(r);
+                    // FR-350: the shaders draw the lamps where they hang; in the reflection probe they would stand a second time, on the wall behind them
+                    if (on == CafeLampBodies) GameObjectUtility.SetStaticEditorFlags(r.gameObject, GameObjectUtility.GetStaticEditorFlags(r.gameObject) & ~StaticEditorFlags.ReflectionProbeStatic);
                     if (on.StartsWith("Small_", StringComparison.Ordinal))
                     {
                         var mc = r.GetComponent<MeshCollider>();
@@ -469,14 +473,16 @@ namespace Game.EditorTools
             IwEditorUtil.EnsureFolder(CafeGlassDir);
             var m = AssetDatabase.LoadAssetAtPath<Material>(CafeGlassMatPath);
             bool create = m == null;
-            if (create) m = new Material(Shader.Find("Standard"));
+            var pane = Shader.Find("IW/InteriorGlass");                             // FR-351: the lit room in its own windows
+            if (create) m = new Material(pane); else if (m.shader != pane) m.shader = pane;
             m.name = "Cafe_GlassClear";
             Color col = reg != null && reg.HasProperty("_Color") ? reg.GetColor("_Color") : new Color(0.55f, 0.62f, 0.64f);
             col.a = 0.08f;                                                          // IN-2: at 0.18 the window hid half of the room (and its light) from the street
             m.SetColor("_Color", col);
-            m.SetFloat("_Glossiness", 0.92f);
-            m.SetFloat("_Metallic", 0.1f);
+            m.SetFloat("_Glossiness", 0.95f);
+            m.SetFloat("_Metallic", 0f);
             m.SetFloat("_Mode", 3f);
+            m.SetFloat("_Mirror", 1f); m.SetFloat("_Lamps", 1f); CafeGlassRoom(m);
             m.SetOverrideTag("RenderType", "Transparent");
             m.SetInt("_SrcBlend", (int)BlendMode.One);
             m.SetInt("_DstBlend", (int)BlendMode.OneMinusSrcAlpha);

@@ -74,7 +74,7 @@ namespace Game.EditorTools
             var h = go.AddComponent<CafeHours>();
             h.closedOnly = s.closedOnly.ToArray(); h.openOnly = s.openOnly.ToArray();
             h.lamps = s.lamps.ToArray(); h.things = s.things.ToArray();
-            h.probes = s.probes.GetComponentsInChildren<ReflectionProbe>(true);
+            h.probes = s.probes.GetComponentsInChildren<ReflectionProbe>(true); h.lampImages = s.lampImages;
             h.switches = s.inter.GetComponentsInChildren<LightSwitch>(true);
             h.sensors = s.lights.GetComponentsInChildren<MotionLight>(true);
             CafeZoneToHours(s);

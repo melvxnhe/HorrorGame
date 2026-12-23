@@ -6,7 +6,9 @@
 //               directed; nothing where light comes from everywhere
 //   mirror      the reflection probe of the room drawn onto the turned box of the room (_RoomCentre, _RoomHalf, _RoomAxis: Unity's own box
 //               projection knows no turned rooms and is left out here), and only as bright as the place itself is lit (_MirrorFullAt), so no dark corner shines
+//   _LAMPS      the lamps of the room in polished things, each at its place (IwRoomLamps.cginc; graphics loop r2, FR-350)
 //   _SHEEN      velvet: the pile lights up at flat angles
+//   _GlossVary  joints, scratches and worn places of a texture shine less than the rest of it
 //   vertex colour x albedo: grooves, worn edges, tinted things (1 = nothing)
 // Not a grade, no light of its own: with _BakedSpec = _Mirror = _Sheen = 0 the picture is Standard's.
 Shader "IW/Interior"
@@ -22,12 +24,15 @@ Shader "IW/Interior"
         _Cutoff ("Alpha cutoff", Range(0,1)) = 0.5
         [HDR] _EmissionColor ("Emission", Color) = (0,0,0,1)
         _EmissionMap ("Emission map", 2D) = "white" {}
+        _GlossVary ("Smoothness follows the albedo's brightness", Range(0,3)) = 0
+        _GlossMiddle ("Brightness that keeps the smoothness", Range(0,1)) = 0.5
         [Header(Baked light)]
         _BakedSpec ("Highlight of baked light", Range(0,4)) = 1
         _Mirror ("Room mirrored (1 = as strong as in Standard; above 2 a haze of the room covers the stone)", Range(0,2)) = 1
         _MirrorFullAt ("Baked light at which it mirrors fully", Range(0.01,1)) = 0.25
         _Sheen ("_SHEEN: velvet", Range(0,2)) = 0
         _SheenColor ("Sheen colour", Color) = (1,1,1,1)
+        _Lamps ("_LAMPS: pictures of the lamps", Range(0,2)) = 1
         [Header(Room box in the world)]
         _RoomCentre ("Centre", Vector) = (0,0,0,0)
         _RoomHalf ("Half size, 0 = no box", Vector) = (0,0,0,0)
@@ -45,18 +50,20 @@ Shader "IW/Interior"
 
         CGPROGRAM
         #pragma surface surf Interior fullforwardshadows nodynlightmap nofog noinstancing exclude_path:deferred exclude_path:prepass
-        #pragma target 3.0
+        #pragma target 3.5
         #pragma shader_feature_local _NORMALMAP
         #pragma shader_feature_local _ALPHATEST_ON
         #pragma shader_feature_local _EMISSION
         #pragma shader_feature_local _SHEEN
+        #pragma shader_feature_local _LAMPS
         #pragma shader_feature_local _GLOSSYREFLECTIONS_OFF
         #include "UnityPBSLighting.cginc"
+        #include "IwRoomLamps.cginc"
 
         sampler2D _MainTex, _BumpMap, _EmissionMap;
         fixed4 _Color, _SheenColor;
         half4 _EmissionColor;
-        half _BumpScale, _Glossiness, _Metallic, _Cutoff, _BakedSpec, _Mirror, _MirrorFullAt, _Sheen;
+        half _BumpScale, _Glossiness, _Metallic, _Cutoff, _BakedSpec, _Mirror, _MirrorFullAt, _Sheen, _Lamps, _GlossVary, _GlossMiddle;
         float4 _RoomCentre, _RoomHalf, _RoomAxis;
 
         struct Input
@@ -102,7 +109,8 @@ Shader "IW/Interior"
                             gi.indirect.specular = lerp(Unity_GlossyEnvironment(UNITY_PASS_TEXCUBE_SAMPLER(unity_SpecCube1, unity_SpecCube0), data.probeHDR[1], g), gi.indirect.specular, data.boxMin[0].w);
                     #endif
                 #endif
-                gi.indirect.specular *= _Mirror * saturate(dot(gi.indirect.diffuse, half3(0.3h, 0.59h, 0.11h)) / _MirrorFullAt);
+                half lit = saturate(dot(gi.indirect.diffuse, half3(0.3h, 0.59h, 0.11h)) / _MirrorFullAt);
+                gi.indirect.specular *= _Mirror * lit;
                 #if defined(LIGHTMAP_ON) && defined(DIRLIGHTMAP_COMBINED)
                     float3 dir = UNITY_SAMPLE_TEX2D_SAMPLER(unity_LightmapInd, unity_Lightmap, data.lightmapUV.xy).xyz * 2 - 1;
                     half3 col = DecodeLightmap(UNITY_SAMPLE_TEX2D(unity_Lightmap, data.lightmapUV.xy));
@@ -123,18 +131,23 @@ Shader "IW/Interior"
                 float spec = rough * rsqrt(max(0.1, lh * lh) * (rough * 4 + 2)) / (nh * nh * (rough * rough - 1) + 1.00001);
                 // indirect.specular is multiplied with the Fresnel term of the surface afterwards
                 gi.indirect.specular += _BakedSpec * min(spec, 6) * saturate(dot(s.Normal, l)) * focus * col;
+                #ifdef _LAMPS
+                    // in the shade of a table there is no lamp to see
+                    gi.indirect.specular += _Lamps * (0.25 + 0.75 * lit) * IwRoomLamps(data.worldPos, s.Normal, data.worldViewDir, s.Smoothness);
+                #endif
             #endif
         }
 
         void surf (Input IN, inout SurfaceOutputStandard o)
         {
-            fixed4 c = tex2D(_MainTex, IN.uv_MainTex) * _Color;
+            fixed4 t = tex2D(_MainTex, IN.uv_MainTex), c = t * _Color;
             #ifdef _ALPHATEST_ON
                 clip(c.a - _Cutoff);
             #endif
             o.Albedo = min(c.rgb * IN.color.rgb, 0.95h);
             o.Metallic = _Metallic;
-            o.Smoothness = _Glossiness;
+            o.Smoothness = clamp(_Glossiness + _GlossVary * (dot(t.rgb, fixed3(0.3, 0.59, 0.11)) - _GlossMiddle), 0.05, 0.96);     // joints and scratches are dull
+            o.Smoothness = _GlossVary > 0 ? o.Smoothness : _Glossiness;
             #ifdef _NORMALMAP
                 o.Normal = UnpackScaleNormal(tex2D(_BumpMap, IN.uv_MainTex), _BumpScale);
             #endif
