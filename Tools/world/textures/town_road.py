@@ -248,7 +248,7 @@ def lids():
     # ---- cast iron: a height picture (white = raised), rust and sand in the hollows, bright where shoes and tyres rub
     S = 2
 
-    def cast(cell, draw, paint_=None):
+    def cast(cell, draw, paint_=None, coat=0.85):
         u0, v0, u1, v1 = LID_CELLS[cell]
         a, b, sz = int((1 - v1) * N), int(u0 * N), int((u1 - u0) * N)
         im = Image.new("L", (sz * S, sz * S), 0)
@@ -264,7 +264,7 @@ def lids():
         iron = iron + (np.array([0.36, 0.325, 0.265]) * (1 + 0.15 * f)[..., None] - iron) * sand[..., None]
         if paint_ is not None:
             keep = smooth(1.0, 0.3, 0.35 * md + 0.2 * f + 1.05 * up) 
-            iron = iron + (np.array(paint_) * (1 + 0.05 * f)[..., None] - iron) * (0.85 * keep)[..., None]
+            iron = iron + (np.array(paint_) * (1 + 0.05 * f)[..., None] - iron) * (coat * keep)[..., None]
         col[w] = iron
         h[w] = 0.0030 * ndi.gaussian_filter(k, 1.0) + 0.00025 * f + 0.0002 * md
 
@@ -317,7 +317,7 @@ def lids():
     cast("sewer", sewer)
     cast("valve", round_lid("仕切弁", 0.17))
     cast("stop", round_lid("止水栓", 0.19), (0.20, 0.265, 0.36))
-    cast("hydrant", plate("消火栓", 0.22, 9), (0.74, 0.55, 0.11))
+    cast("hydrant", plate("消火栓", 0.22, 9), (0.60, 0.45, 0.13), 0.62)
     cast("meter", plate("量水器", 0.20, 7), (0.30, 0.33, 0.36))
     save(col, "TownRoad_Lids_Color")
     bump(h, face, 1.2, "TownRoad_Lids", 0.6, 0.9)

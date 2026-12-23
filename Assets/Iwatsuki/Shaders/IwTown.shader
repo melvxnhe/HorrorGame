@@ -100,7 +100,7 @@ Shader "IW/Town"
                     float3 d = wp - _WorldSpaceCameraPos;
                     d.y = abs(d.y) + 0.06 * length(d.xz);           // mirrored in level ground, a little above the roofs of the far houses
                     d.xz = float2(d.x * _IwSkyTurn.y - d.z * _IwSkyTurn.x, d.x * _IwSkyTurn.x + d.z * _IwSkyTurn.y);
-                    o.sky = UNITY_SAMPLE_TEXCUBE_LOD(_IwSkyCube, d, 0.62 * _IwSkyMirror.z).rgb * (_IwSkyMirror.x * _SkySheen);
+                    o.sky = UNITY_SAMPLE_TEXCUBE_LOD(_IwSkyCube, d, 0.62 * _IwSkyMirror.z).rgb * (_IwSkyMirror.x * _SkySheen / max(_IwSkyMirror.y, 1e-3));
                 #endif
             #endif
         }
@@ -116,7 +116,7 @@ Shader "IW/Town"
             // the highlight of Unity's BRDF2 in Gamma space: V * D * F of a GGX lobe, no square root and no power
             half TownLobe (float3 n, float3 l, float3 v, half r)
             {
-                float3 h = Unity_SafeNormalize(l + v);
+                float3 h = normalize(l + v);
                 float nh = saturate(dot(n, h));
                 return r / (max(0.32h, saturate(dot(l, h))) * (1.5h + r) * (nh * nh * (r * r - 1.0) + 1.00001));
             }
@@ -127,9 +127,9 @@ Shader "IW/Town"
             #ifdef _TOWN_WALL
                 return LightingStandard(TownStd(s), viewDir, gi);
             #else
-                half om = unity_ColorSpaceDielectricSpec.a * (1.0h - s.Metallic), r = 1.0h - s.Smoothness;
-                half3 diff = s.Albedo * om, spec = lerp(unity_ColorSpaceDielectricSpec.rgb, s.Albedo, s.Metallic);
-                half3 c = (diff + spec * TownLobe(s.Normal, gi.light.dir, viewDir, max(r * r, 0.02h))) * gi.light.color * saturate(dot(s.Normal, gi.light.dir));
+                half r = 1.0h - s.Smoothness;                                  // nothing on the ground is metal: _Metallic is not read here
+                half3 diff = s.Albedo * unity_ColorSpaceDielectricSpec.a;
+                half3 c = (diff + unity_ColorSpaceDielectricSpec.r * TownLobe(s.Normal, gi.light.dir, viewDir, r * r)) * gi.light.color * saturate(dot(s.Normal, gi.light.dir));
                 return half4(c + gi.indirect.diffuse * diff + gi.indirect.specular, s.Alpha);      // indirect.specular is finished in LightingTown_GI
             #endif
         }
@@ -152,23 +152,21 @@ Shader "IW/Town"
             #elif defined(UNITY_PASS_FORWARDBASE)
                 half nv = 1.0h - saturate(dot(s.Normal, data.worldViewDir)), rough = 1.0h - s.Smoothness;
                 half graze = nv * nv; graze *= graze;
-                half3 spec = lerp(unity_ColorSpaceDielectricSpec.rgb, s.Albedo, s.Metallic), sum = 0;
+                gi.indirect.specular = s.Sky * (graze * min(gi.indirect.diffuse.g, _IwSkyMirror.y));     // the sky counts where it can be seen: it follows the baked light, like the mirrors of IwSkyMirror.cginc
                 #if defined(LIGHTMAP_ON) && defined(DIRLIGHTMAP_COMBINED)
                     half4 dir = UNITY_SAMPLE_TEX2D_SAMPLER(unity_LightmapInd, unity_Lightmap, data.lightmapUV.xy);      // the same read as in UnityGI_Base
                     half3 to = dir.xyz - 0.5h;
                     // n.l times the share of the light that has a direction, in one product (no normalisation of the length needed)
                     half directed = saturate(dot(s.Normal, to) * 2.0h / max(dir.w, 1e-4h));
-                    sum = spec * (0.75h * directed * TownLobe(s.Normal, normalize(to), data.worldViewDir, max(rough * rough, 0.02h)));
+                    gi.indirect.specular += gi.indirect.diffuse * (0.166h * directed * TownLobe(s.Normal, normalize(to), data.worldViewDir, rough * rough));      // 0.75 x the 0.221 of a dielectric
                     gi.indirect.diffuse *= 1.0h - 0.24h * directed;      // what is mirrored is not scattered: the ground as a whole keeps its brightness
                 #endif
-                // the sky counts where it can be seen: like the mirrors of IwSkyMirror.cginc it follows the baked light
-                gi.indirect.specular = gi.indirect.diffuse * sum + s.Sky * (graze * saturate(dot(gi.indirect.diffuse, half3(0.3h, 0.59h, 0.11h)) / max(_IwSkyMirror.y, 1e-3h)));
                 #ifndef _GLOSSYREFLECTIONS_OFF
                     UNITY_BRANCH
                     if (max(unity_SpecCube0_HDR.x, unity_SpecCube1_HDR.x) > 0)
                     {
                         UNITY_GLOSSY_ENV_FROM_SURFACE(g, s, data);
-                        gi.indirect.specular += UnityGI_IndirectSpecular(data, s.Occlusion, g) * ((1.0h - 0.28h * rough * rough * rough) * lerp(spec, saturate(s.Smoothness + 0.22h), graze));
+                        gi.indirect.specular += UnityGI_IndirectSpecular(data, s.Occlusion, g) * ((1.0h - 0.28h * rough * rough * rough) * lerp(unity_ColorSpaceDielectricSpec.r, saturate(s.Smoothness + 0.22h), graze));
                     }
                 #endif
             #endif
