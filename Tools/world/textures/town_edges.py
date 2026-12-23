@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """town_edges.py - TownGround_EdgeAtlas: what has drifted over the borders of the ground (graphics loop r1, GR-9 / GR-11), 1024 x 1024 with alpha,
 eight cells of 512 x 256 (1.2 x 0.6 m). The lower edge of a cell lies on the side the stuff comes from. Cells, row by row from the top:
-  gravel | soil fan          soil with stones | dry leaves (drift along an edge)
+  gravel | soil fan with a few stones          four upright grass tufts (P2, round 2) | dry leaves (drift along an edge)
   leaves (scattered) | moss  creeping grass | crape myrtle petals
 Deterministic. Run: nice /home/user/bpyvenv/bin/python Tools/world/textures/town_edges.py   (10 s)"""
 import math
@@ -12,6 +12,7 @@ from PIL import Image, ImageDraw
 from scipy import ndimage as ndi
 
 from town_wear import tile_band, rank01
+from town_road import rubble
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", ".."))
 OUT = os.path.join(ROOT, "Assets/Iwatsuki/Art/Textures/TownGround/TownGround_EdgeAtlas_Color.png")
@@ -37,6 +38,21 @@ def solid(col, a):
     return np.dstack([col, a])
 
 
+def chips(seed, share, bias, sizes=((0.024, 0.004), (0.019, 0.008), (0.014, 0.012))):
+    """broken stone, each piece whole or not there at all; a dark rim on the side away from the light of the texture (none: the light is the scene's)"""
+    h, r, deep = rubble(seed, sizes, 1.2, W, tilt=0.42)
+    h, r, deep = h[:H], r[:H], deep[:H]
+    _, k = np.unique(np.round(r[..., 0] * 1e7).astype(np.int64), return_inverse=True)
+    k = k.reshape(H, W)
+    near = ndi.mean(reach() + 0.30 * (field(seed + 3, 4, 30) - 0.5), k, np.arange(k.max() + 1))[k]
+    on = (near > bias + (1 - bias) * r[..., 3] ** share) & (deep < 0.80)
+    on = on & (ndi.uniform_filter(on.astype(np.float32), 3) > 0.45)
+    t = 0.47 + 0.17 * (r[..., 1] - 0.5) * 2
+    warm = 0.02 + 0.10 * (r[..., 2] - 0.3)
+    c = np.stack([t * (1 + warm), t, t * (1 - warm)], -1) * (1 - 0.55 * np.clip(deep * 1.3 - 0.25, 0, 1))[..., None] * 255
+    return solid(c.astype(np.float32), on * 255.0)
+
+
 def soil(seed, stones):
     r, n, f = reach(), field(seed), field(seed + 1, 30, 200, 0.8)
     a = (r + 0.42 * n + 0.22 * f > 0.92).astype(np.float32)
@@ -44,29 +60,28 @@ def soil(seed, stones):
     c = np.array([88, 74, 55], np.float32) * (0.80 + 0.30 * n + 0.22 * f)[..., None]
     out = solid(c, a * 255)
     if stones:
-        out = scatter(out, seed + 5, 260, lambda g: g.uniform(3, 7), lambda g: np.array([134, 129, 118]) * g.uniform(0.7, 1.15), 0.35)
+        p = chips(seed + 5, 0.12, 0.42)
+        k = (p[..., 3] > 127)[..., None]
+        out = np.where(k, p, out)
     return out
 
 
-def scatter(img, seed, count, size, colour, bias, squash=0.75):
-    """stones: small lit ellipses, denser where the reach is large"""
+def tufts(seed):
+    """four grass tufts seen from the side, 0.3 m wide and up to 0.24 m high each: blades from one root, some dry, some bent over"""
     g = np.random.default_rng(seed)
-    im = Image.fromarray(np.clip(img, 0, 255).astype(np.uint8), "RGBA").resize((W * SS, H * SS), Image.BILINEAR)
+    im = Image.new("RGBA", (W * SS, H * SS), (60, 72, 34, 0))
     d = ImageDraw.Draw(im)
-    r = reach()
-    k = 0
-    while k < count:
-        x, y = g.uniform(6, W - 6), g.uniform(6, H - 3)
-        if r[int(y), int(x)] < bias + g.random() * 0.75:
-            continue
-        k += 1
-        s, c = size(g), colour(g)
-        t = g.uniform(0, math.pi)
-        pts = [(x + math.cos(q + t) * s * g.uniform(0.85, 1.1), y + math.sin(q + t) * s * squash * g.uniform(0.85, 1.1)) for q in np.linspace(0, 2 * math.pi, 8)[:-1]]
-        sh = [((px + 1.0) * SS, (py + 1.6) * SS) for px, py in pts]
-        d.polygon(sh, fill=(38, 34, 28, 255))
-        d.polygon([(px * SS, py * SS) for px, py in pts], fill=tuple(int(min(255, v)) for v in c) + (255,))
-        d.polygon([((x + (px - x) * 0.55 - s * 0.12) * SS, (y + (py - y) * 0.55 - s * 0.16) * SS) for px, py in pts], fill=tuple(int(min(255, v * 1.13)) for v in c) + (255,))
+    for q in range(4):
+        x0 = (q + 0.5) * W / 4
+        for _ in range(int(g.integers(26, 38))):
+            lean, L, w = g.normal(0, 0.42), g.uniform(70, 225) * (1.0, 0.8, 0.95, 0.6)[q], g.uniform(2.6, 4.6)
+            sag = g.uniform(0.1, 0.75) * (1 if lean > 0 else -1)
+            c = np.array([[86, 102, 48], [70, 88, 38], [96, 108, 58], [134, 122, 74]][g.integers(4)]) * g.uniform(0.72, 1.12)
+            x = x0 + g.normal(0, 9)
+            p = [(x0 + 60 * math.tanh((x - x0 + math.sin(lean) * L * t + sag * L * 0.30 * t * t) / 72), H - 1 - math.cos(lean) * L * t * (1 - 0.28 * abs(sag) * t)) for t in np.linspace(0, 1, 7)]
+            for a, b, t in zip(p, p[1:], np.linspace(1, 0.35, 6)):
+                shade = 0.62 + 0.45 * (1 - (a[1] / H))                                   # darker at the root
+                d.line([(a[0] * SS, a[1] * SS), (b[0] * SS, b[1] * SS)], fill=tuple(int(min(255, v * shade)) for v in c) + (255,), width=max(1, int(w * t * SS)))
     return np.asarray(im.resize((W, H), Image.LANCZOS), np.float32)
 
 
@@ -142,9 +157,7 @@ def bleed(cell):
 def main():
     dry = [(122, 88, 46), (104, 70, 36), (140, 108, 60), (88, 62, 38), (112, 104, 58)]
     pink = [(196, 112, 140), (178, 92, 122), (206, 140, 158), (150, 96, 104)]
-    clear = np.dstack([np.full((H, W, 3), 96.0, np.float32), np.zeros((H, W), np.float32)])
-    cells = [scatter(clear, 3, 640, lambda g: g.uniform(2.6, 6.5), lambda g: np.array([132, 127, 117]) * g.uniform(0.68, 1.2), 0.12), soil(20, False),
-             soil(30, True), leaves(41, 210, dry, 27, 0.10),
+    cells = [chips(3, 0.75, 0.10), soil(20, True), tufts(30), leaves(41, 210, dry, 27, 0.10),
              leaves(43, 60, dry, 30, 0.0), moss(50),
              grass(60), leaves(70, 330, pink, 8.5, 0.0, 0.8)]
     out = np.zeros((1024, 1024, 4), np.float32)

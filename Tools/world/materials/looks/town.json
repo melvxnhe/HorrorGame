@@ -26,7 +26,9 @@
     "IW_Nature_Yard",
     "IW_Nature_ConcretePad",
     "IW_Nature_TreeGrate",
-    "IW_Rail_Ballast"
+    "IW_Rail_Ballast",
+    "IW_Rail_CrossingPanel",
+    "IW_Rail_Sleeper"
    ],
    "set": {
     "shader": "IW/Town",
@@ -45,18 +47,24 @@
     "IW_Lot_Asphalt"
    ],
    "set": {
-    "bumpScale": 0.45,
+    "bumpScale": 1.0,
     "keywords": [
      "_TOWN_ASPHALT"
     ],
     "props": {
      "_Tone": 1.65,
      "_Mottle": 0.3,
-     "_Crack": 0.55,
+     "_Crack": 0.85,
      "_Dust": 0.85,
      "_Moss": 0.6,
      "_Gloss": 0.5
-    }
+    },
+    "albedo": "Assets/Iwatsuki/Art/Textures/TownRoad/TownRoad_Asphalt_Color.png",
+    "normal": "Assets/Iwatsuki/Art/Textures/TownRoad/TownRoad_Asphalt_Normal.png",
+    "tiling": [
+     0.5,
+     0.5
+    ]
    }
   },
   {
@@ -68,7 +76,7 @@
     "IW_Road_Manhole"
    ],
    "set": {
-    "bumpScale": 0.45,
+    "bumpScale": 0.6,
     "props": {
      "_Tone": 1.15,
      "_Mottle": 0.22,
@@ -78,17 +86,43 @@
    }
   },
   {
-   "note": "old bitumen of seams and patch edges is grey, not black: black hairlines read as drawn (FR-256)",
+   "note": "young asphalt",
+   "match": [
+    "IW_Road_Patch",
+    "IW_Road_Trench"
+   ],
+   "set": {
+    "albedo": "Assets/Iwatsuki/Art/Textures/TownRoad/TownRoad_AsphaltNew_Color.png",
+    "normal": "Assets/Iwatsuki/Art/Textures/TownRoad/TownRoad_Asphalt_Normal.png",
+    "tiling": [
+     0.5,
+     0.5
+    ],
+    "color": [
+     0.88,
+     0.88,
+     0.88
+    ]
+   }
+  },
+  {
+   "note": "old bitumen of seams and patch edges: a crumbled grey skin, not a drawn black line (FR-256, P2)",
    "match": [
     "IW_Road_CrackSeal"
    ],
    "set": {
     "color": [
-     0.115,
-     0.115,
-     0.12
+     0.185,
+     0.185,
+     0.19
     ],
-    "smoothness": 0.3
+    "smoothness": 0.3,
+    "cutout": true,
+    "albedo": "Assets/Iwatsuki/Art/Textures/TownRoad/TownRoad_Seal_Color.png",
+    "tiling": [
+     1,
+     1
+    ]
    }
   },
   {
@@ -103,11 +137,88 @@
     "props": {
      "_Tone": 0.9,
      "_Mottle": 0.18,
-     "_Fade": 0.85,
+     "_Fade": 0.77,
      "_Dust": 0.55,
      "_Moss": 0.4,
      "_Gloss": 0.1
     }
+   }
+  },
+  {
+   "note": "lines and bars",
+   "match": [
+    "IW_Mark_White",
+    "IW_Mark_Orange",
+    "IW_Mark_Green",
+    "IW_Mark_Ochre"
+   ],
+   "set": {
+    "albedo": "Assets/Iwatsuki/Art/Textures/TownRoad/TownRoad_Paint_Color.png",
+    "tiling": [
+     0.5,
+     0.5
+    ]
+   }
+  },
+  {
+   "note": "cast and poured concrete: sand, pores, hairlines (P2)",
+   "match": [
+    "IW_Kerb_Concrete",
+    "IW_Gutter_Apron",
+    "IW_Lot_Concrete",
+    "IW_Lot_PadConcrete",
+    "IW_Nature_ConcretePad",
+    "IW_Bldg_ConcretePad"
+   ],
+   "set": {
+    "albedo": "Assets/Iwatsuki/Art/Textures/TownRoad/TownRoad_Concrete_Color.png",
+    "normal": "Assets/Iwatsuki/Art/Textures/TownRoad/TownRoad_Concrete_Normal.png",
+    "tiling": [
+     0.5,
+     0.5
+    ]
+   }
+  },
+  {
+   "note": "pavement flags 30 x 30 cm and red-grey block paving (P2)",
+   "match": [
+    "IW_Pave_Concrete"
+   ],
+   "set": {
+    "albedo": "Assets/Iwatsuki/Art/Textures/TownRoad/TownRoad_Slabs_Color.png",
+    "normal": "Assets/Iwatsuki/Art/Textures/TownRoad/TownRoad_Slabs_Normal.png",
+    "tiling": [
+     0.416667,
+     0.416667
+    ]
+   }
+  },
+  {
+   "match": [
+    "IW_Pave_RedGrey"
+   ],
+   "set": {
+    "albedo": "Assets/Iwatsuki/Art/Textures/TownRoad/TownRoad_Blocks_Color.png",
+    "normal": "Assets/Iwatsuki/Art/Textures/TownRoad/TownRoad_Blocks_Normal.png",
+    "tiling": [
+     0.5,
+     0.5
+    ]
+   }
+  },
+  {
+   "note": "gutter lids and iron lids share one atlas (streets_world.py knows the cells)",
+   "match": [
+    "IW_Gutter_Lid",
+    "IW_Road_Manhole"
+   ],
+   "set": {
+    "albedo": "Assets/Iwatsuki/Art/Textures/TownRoad/TownRoad_Lids_Color.png",
+    "normal": "Assets/Iwatsuki/Art/Textures/TownRoad/TownRoad_Lids_Normal.png",
+    "tiling": [
+     1,
+     1
+    ]
    }
   },
   {
@@ -234,7 +345,110 @@
     "IW_Nature_Gravel"
    ],
    "set": {
-    "normal": "Assets/Iwatsuki/Art/Textures/TownGround/TownGround_Gravel_Normal.png"
+    "normal": "Assets/Iwatsuki/Art/Textures/TownRoad/TownRoad_Gravel_Normal.png",
+    "albedo": "Assets/Iwatsuki/Art/Textures/TownRoad/TownRoad_Gravel_Color.png",
+    "tiling": [
+     0.666667,
+     0.666667
+    ]
+   }
+  },
+  {
+   "match": [
+    "IW_Rail_Ballast"
+   ],
+   "set": {
+    "albedo": "Assets/Iwatsuki/Art/Textures/TownRoad/TownRoad_Ballast_Color.png",
+    "normal": "Assets/Iwatsuki/Art/Textures/TownRoad/TownRoad_Ballast_Normal.png",
+    "tiling": [
+     0.5,
+     0.5
+    ]
+   }
+  },
+  {
+   "note": "sleepers and crossing panels are the same cast concrete, the panels dark with rubber and oil (P2)",
+   "match": [
+    "IW_Rail_Sleeper",
+    "IW_Rail_CrossingPanel"
+   ],
+   "set": {
+    "albedo": "Assets/Iwatsuki/Art/Textures/TownRoad/TownRoad_Concrete_Color.png",
+    "normal": "Assets/Iwatsuki/Art/Textures/TownRoad/TownRoad_Concrete_Normal.png",
+    "tiling": [
+     0.5,
+     0.5
+    ],
+    "props": {
+     "_Tone": 1.4,
+     "_Mottle": 0.36,
+     "_Dust": 0.6,
+     "_Moss": 0.3,
+     "_Gloss": 0.2
+    }
+   }
+  },
+  {
+   "match": [
+    "IW_Rail_CrossingPanel"
+   ],
+   "set": {
+    "color": [
+     0.4,
+     0.395,
+     0.385
+    ]
+   }
+  },
+  {
+   "match": [
+    "IW_Rail_Sleeper"
+   ],
+   "set": {
+    "color": [
+     0.55,
+     0.53,
+     0.5
+    ]
+   }
+  },
+  {
+   "note": "bare earth behind fences and beside houses: the yard texture in the colour of the old one, whose streaks were 4 m long (P2)",
+   "match": [
+    "IW_Ground_Base",
+    "IW_Lot_Dirt"
+   ],
+   "set": {
+    "albedo": "Assets/Iwatsuki/Art/Textures/TownGround/TownGround_Yard_Color.png",
+    "normal": "Assets/Iwatsuki/Art/Textures/TownGround/TownGround_Yard_Normal.png",
+    "tiling": [
+     0.333333,
+     0.333333
+    ]
+   }
+  },
+  {
+   "match": [
+    "IW_Ground_Base"
+   ],
+   "set": {
+    "color": [
+     0.735,
+     0.696,
+     0.653
+    ]
+   }
+  },
+  {
+   "match": [
+    "IW_Lot_Dirt"
+   ],
+   "set": {
+    "color": [
+     0.896,
+     0.849,
+     0.796
+    ]
    }
   },
   {
@@ -243,11 +457,11 @@
     "IW_Pave_PlazaStone"
    ],
    "set": {
-    "albedo": "Assets/Iwatsuki/Art/Textures/TownGround/TownGround_Plaza_Color.png",
-    "normal": "Assets/Iwatsuki/Art/Textures/TownGround/TownGround_Plaza_Normal.png",
+    "albedo": "Assets/Iwatsuki/Art/Textures/TownRoad/TownRoad_Plaza_Color.png",
+    "normal": "Assets/Iwatsuki/Art/Textures/TownRoad/TownRoad_Plaza_Normal.png",
     "tiling": [
-     0.138889,
-     0.138889
+     0.277778,
+     0.277778
     ],
     "smoothness": 0.3,
     "props": {
@@ -278,11 +492,11 @@
     "IW_Pave_PlazaBand"
    ],
    "set": {
-    "albedo": "Assets/Iwatsuki/Art/Textures/TownGround/TownGround_Plaza_Color.png",
-    "normal": "Assets/Iwatsuki/Art/Textures/TownGround/TownGround_Plaza_Normal.png",
+    "albedo": "Assets/Iwatsuki/Art/Textures/TownRoad/TownRoad_Plaza_Color.png",
+    "normal": "Assets/Iwatsuki/Art/Textures/TownRoad/TownRoad_Plaza_Normal.png",
     "tiling": [
-     0.138889,
-     0.138889
+     0.277778,
+     0.277778
     ],
     "smoothness": 0.36,
     "props": {

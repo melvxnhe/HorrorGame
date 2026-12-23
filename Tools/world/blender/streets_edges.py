@@ -2,9 +2,11 @@
 GR-9 / GR-11; DECISIONS FR-185), so that asphalt, paving and yards do not meet in ruler lines. Flat cut-out pieces of the atlas
 TownGround_EdgeAtlas (Tools/world/textures/town_edges.py), draped 5 mm over the highest surface under them. One material, one mesh per 60 m cell,
 no collider, no shadow (object name "..._decal").
-  1 borders  60 % of the borders of soft with hard ground
+  1 borders  80 % of the borders of soft with hard ground
   2 feet     what collects at the foot of block walls on the road side
   3 leaves   drifts in the gutter beside trees, single leaves under them, petals round the crape myrtles
+  P2 (graphics round 2): the pieces are low heaps now, not decals: up to 35 mm high near the border, falling to the ground on both sides, and the
+             grassy ones carry upright tufts of 6 to 16 cm. From eye height nothing changes but the light; along the street they stand up.
   4 strips   (graphics loop r1, integration; FR-230) where the base plate shows between pavement and house, beside a car park or behind a kerb:
              tiles of its own material 4 mm above it, so that the shop light has texels to fall on. The plate itself has one texel per 7 m.
 
@@ -33,10 +35,13 @@ X0, Z0, RES = -90.0, -95.0, 0.125                    # as town_wear.py
 MASK = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "textures", "town_ground_mask.png")
 SOIL, ROAD, PAVE, LOT, HOUSE = range(5)
 # atlas cells: (column, row from the top)
-GRAVEL, FAN, STONY, DRIFT, SCATTER, MOSS, GRASS, PETALS = [(k % 2, k // 2) for k in range(8)]
+GRAVEL, FAN, TUFTS, DRIFT, SCATTER, MOSS, GRASS, PETALS = [(k % 2, k // 2) for k in range(8)]
 LIFT = 0.005
-BY_USE = {"yard": (GRAVEL, GRAVEL, STONY, MOSS, GRASS), "garden": (GRASS, GRASS, FAN, MOSS), "vegetable_plot": (FAN, FAN, STONY, GRASS),
-          "empty_lot": (GRASS, STONY, FAN, GRAVEL), None: (GRAVEL, STONY, MOSS, FAN, GRASS)}
+BY_USE = {"yard": (GRAVEL, GRAVEL, FAN, MOSS, GRASS), "garden": (GRASS, GRASS, FAN, MOSS), "vegetable_plot": (FAN, FAN, FAN, GRASS),
+          "empty_lot": (GRASS, FAN, FAN, GRAVEL), None: (GRAVEL, FAN, MOSS, FAN, GRASS)}
+# height of the heap (m); the profile across it: share of the depth, share of the height. `back` = how far it runs over the border
+HEAP = {GRAVEL: 0.030, FAN: 0.035, DRIFT: 0.028, MOSS: 0.014, GRASS: 0.012}
+PROFILE = ((0.0, 0.62), (0.22, 1.0), (0.58, 0.42), (1.0, 0.0))
 GROUND = ("Streets_Roads_", "Streets_GroundBase", "Streets_Ground_Lots", "Streets_Markings", "Nature_Ground")
 TREES = ("street_tree", "crape_myrtle", "cherry", "ginkgo", "broadleaf", "weeping_willow")
 
@@ -119,19 +124,19 @@ def strips(g, cls, core, lay):
     return m
 
 
-def drape(m, g, c, along, away, length, depth, cell, flip, stats):
+def drape(m, g, c, along, away, length, depth, cell, flip, stats, back=False):
     """one piece: `c` middle of its thick edge, `along` the border, `away` from where the stuff comes. Shallower where it would lie on paint or
-    over a kerb."""
+    over a kerb. back: nothing stands behind it (no wall, no kerb), so the heap falls off on that side as well."""
     for k in (1.0, 0.6, 0.36):
-        why = _drape(m, g, c, along, away, length, depth * k, cell, flip, stats)
+        why = _drape(m, g, c, along, away, length, depth * k, cell, flip, stats, back)
         if why is None:
             return True
     stats[why] = stats.get(why, 0) + 1
     return False
 
 
-def _drape(m, g, c, along, away, length, depth, cell, flip, stats):
-    nu, nv = 3, 2
+def _drape(m, g, c, along, away, length, depth, cell, flip, stats, back):
+    nu, nv = 3, 3
     ku, kv = 9, 6
     dense = {}
     paint = 0
@@ -141,44 +146,92 @@ def _drape(m, g, c, along, away, length, depth, cell, flip, stats):
             h = g.top(p.x, p.y)
             if h is None:
                 return "no ground"
-            dense[i, j] = h[0]
+            dense[i / ku, j / kv] = h[0]
             paint += h[1]
     if paint > 0.15 * len(dense):
         return "on paint"
-    z = {(a, b): dense[a * 3, b * 3] for a in range(nu + 1) for b in range(nv + 1)}
+    cu, cv = [a / nu for a in range(nu + 1)], [q[0] for q in PROFILE]
+
+    def at(u, v):                                      # weights of the four grid points round (u, v)
+        a = min(int(u * nu + 1e-6), nu - 1)
+        b = max(k for k in range(nv) if cv[k] <= v + 1e-6)
+        fu, fv = u * nu - a, (v - cv[b]) / (cv[b + 1] - cv[b])
+        return {(a, b): (1 - fu) * (1 - fv), (a + 1, b): fu * (1 - fv), (a, b + 1): (1 - fu) * fv, (a + 1, b + 1): fu * fv}
+
+    def near(u, v):
+        return dense[round(u * ku) / ku, round(v * kv) / kv]
+    z = {(a, b): near(cu[a], cv[b]) for a in range(nu + 1) for b in range(nv + 1)}
     for _ in range(3):                                 # lift the grid where a lid or a kerb would stand through
-        for (i, j), h in dense.items():
-            fa, fb = i / 3, j / 3
-            a, b = min(int(fa), nu - 1), min(int(fb), nv - 1)
-            u, v = fa - a, fb - b
-            w = {(a, b): (1 - u) * (1 - v), (a + 1, b): u * (1 - v), (a, b + 1): (1 - u) * v, (a + 1, b + 1): u * v}
+        for (u, v), h in dense.items():
+            w = at(u, v)
             lack = h - sum(z[k] * q for k, q in w.items())
             if lack > 0.0015:
-                s = sum(q * q for q in w.values())
+                t = sum(q * q for q in w.values())
                 for k, q in w.items():
-                    z[k] += lack * q / s
+                    z[k] += lack * q / t
     if max(z.values()) - min(z.values()) > 0.11:       # over a whole kerb: it would hang in the air
         return "step"
+    r = random.Random("heap:%.2f:%.2f" % (c.x, c.y))
+    top = HEAP.get(cell, 0.0) * r.uniform(0.7, 1.15) * min(1.0, depth / 0.30)
+    hill = [0.12, r.uniform(0.75, 1.1), r.uniform(0.75, 1.1), 0.12]
 
     def P(a, b):
-        p = c + along * (a / nu - 0.5) * length + away * (b / nv) * depth
-        return (p.x, p.y, z[a, b] + LIFT)
+        p = c + along * (cu[a] - 0.5) * length + away * cv[b] * depth
+        return (p.x, p.y, z[a, b] + LIFT + top * hill[a] * PROFILE[b][1])
 
     def UV(a, b):
-        u = a / nu
-        return ((cell[0] + (1 - u if flip else u)) / 2, 1 - (cell[1] + 1 - b / nv) / 4)
+        u = cu[a]
+        return ((cell[0] + (1 - u if flip else u)) / 2, 1 - (cell[1] + 1 - cv[b]) / 4)
+
+    grid = {}                                          # one vertex per place: the light runs over the heap without facets
+
+    def face(pts, uv):
+        e = Vector(pts[1]) - Vector(pts[0])
+        f = Vector(pts[3]) - Vector(pts[0])
+        if e.cross(f).z < 0:
+            pts, uv = pts[::-1], uv[::-1]
+        for q in pts:
+            if q not in grid:
+                grid[q] = m.bm.verts.new(q)
+        m.face(None, MAT, uv, smooth=True, verts=[grid[q] for q in pts])
     for a in range(nu):
         for b in range(nv):
             q = [(a, b), (a + 1, b), (a + 1, b + 1), (a, b + 1)]
-            pts = [P(*k) for k in q]
-            uv = [UV(*k) for k in q]
-            e = Vector(pts[1]) - Vector(pts[0])
-            f = Vector(pts[3]) - Vector(pts[0])
-            if e.cross(f).z < 0:
-                pts, uv = pts[::-1], uv[::-1]
-            m.face(pts, MAT, uv)
+            face([P(*k) for k in q], [UV(*k) for k in q])
+    if back and top > 0.006:                           # the side towards the soft ground, down to the surface under it
+        for a in range(nu):
+            q0, q1 = P(a, 0), P(a + 1, 0)
+            lo = []
+            for q in (q0, q1):
+                p = Vector((q[0], q[1])) - away * 0.09
+                h = g.top(p.x, p.y)
+                lo.append((p.x, p.y, min(q[2], (h[0] if h else q[2] - top) + 0.001)))
+            (ua, va), (ub, _) = UV(a, 0), UV(a + 1, 0)
+            va += 0.012
+            face([q0, q1, lo[1], lo[0]], [(ua, va), (ub, va), (ub, va + 0.03), (ua, va + 0.03)])
+    if cell == GRASS or (cell in (MOSS, FAN) and r.random() < 0.35):
+        for _ in range(r.randint(2, 5) if cell == GRASS else 1):
+            tuft(m, g, c + along * r.uniform(-0.36, 0.36) * length + away * (0.03 + 0.45 * r.random() ** 2 * depth), r)
+            stats["tufts"] = stats.get("tufts", 0) + 1
     stats["pieces"] = stats.get("pieces", 0) + 1
     return None
+
+
+def tuft(m, g, p, r):
+    """two crossed cards, seen from both sides (8 triangles)"""
+    h = g.top(p.x, p.y)
+    if h is None or h[1]:
+        return
+    hgt, k, t0 = r.uniform(0.06, 0.16), r.randrange(4), r.uniform(0, math.pi)
+    w = hgt * 1.25
+    for t in (t0, t0 + r.uniform(1.2, 1.9)):
+        d, lean = Vector((math.cos(t), math.sin(t))) * (w / 2), Vector((r.uniform(-0.25, 0.25), r.uniform(-0.25, 0.25))) * hgt
+        a, b = p - d, p + d
+        q = [(a.x, a.y, h[0]), (b.x, b.y, h[0]), (b.x + lean.x, b.y + lean.y, h[0] + hgt), (a.x + lean.x, a.y + lean.y, h[0] + hgt)]
+        u0, v0 = (TUFTS[0] + k / 4) / 2, 1 - (TUFTS[1] + 1) / 4
+        uv = [(u0 + 0.002, v0 + 0.001), (u0 + 0.123, v0 + 0.001), (u0 + 0.123, v0 + 0.245), (u0 + 0.002, v0 + 0.245)]
+        m.face(q, MAT, uv)
+        m.face(q[::-1], MAT, uv[::-1])
 
 
 def build(out_dir=None):
@@ -239,7 +292,7 @@ def build(out_dir=None):
         p = Vector((X0 + (i + 0.5) * RES, Z0 + (j + 0.5) * RES))
         if not free(p, 1.05):
             continue
-        if rng.random() > 0.62:
+        if rng.random() > 0.80:
             continue
         q = p - away * 0.4
         jj, ii = int((q.y - Z0) / RES), int((q.x - X0) / RES)
@@ -248,7 +301,7 @@ def build(out_dir=None):
         if cell in (MOSS,):
             depth *= 0.6
         t = Vector((-away.y, away.x))
-        drape(m, g, p - away * rng.uniform(0.03, 0.10), t, away, length, depth, cell, rng.random() < 0.5, stats)
+        drape(m, g, p - away * rng.uniform(0.03, 0.10), t, away, length, depth, cell, rng.random() < 0.5, stats, back=True)
     n1 = stats.get("pieces", 0)
 
     # ---- 2. the feet of the block walls
@@ -277,7 +330,7 @@ def build(out_dir=None):
                     if not free(p + n * 0.1, 0.9):
                         stats["feet full"] = stats.get("feet full", 0) + 1
                         continue
-                    cell = r.choice((MOSS, GRAVEL, GRASS, STONY, MOSS, FAN))
+                    cell = r.choice((MOSS, GRAVEL, GRASS, FAN, MOSS, FAN))
                     if drape(m, g, p + n * (half - 0.01), t, n, r.uniform(0.8, 1.3), r.uniform(0.16, 0.34), cell, r.random() < 0.5, stats):
                         stats["feet"] = stats.get("feet", 0) + 1
     n1 = stats.get("pieces", 0)

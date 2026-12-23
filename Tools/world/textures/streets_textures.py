@@ -499,18 +499,21 @@ def tex_drains():
 
 
 # ---------------------------------------------------------------- road markings (cutout, paint on transparent)
-def wear_glyphs(img, seed):
-    """U1 round 2 (review Streets 3, RESEARCH 3.3): worn road text: ragged eroded alpha edge, asphalt specks through the paint, a few
-    abraded patches (cut-out alpha, so the road shows through)."""
+def wear_glyphs(img, seed, size):
+    """Worn road text. Graphics round 2 (P2): the cut-out edge is the stencil's edge, only a little frayed; what the wheels take is decided by
+    IW/Town, grain by grain. Alpha therefore holds two things: under 0.5 = no paint, 0.5 to 1 = how long the paint sticks at this point (the
+    same order as on the lines, TownRoad_Paint_Color.png of town_road.py, 2 m tile). size = (width, length) of the quad in metres."""
     a = np.asarray(img).astype(np.float64) / 255.0
     al = a[..., 3]
-    bl = np.asarray(Image.fromarray((al * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(3.0))).astype(np.float64) / 255.0
-    edge = 0.5 + 0.22 * pnoise(seed + ":e", 3.0) + 0.1 * pnoise(seed + ":e2", 10.0)
-    wear = pnoise(seed + ":w", 90.0)
-    speck = pnoise(seed + ":s", 1.6)
-    keep = (bl > edge) & ~((speck > 2.0 - 0.5 * np.clip(wear, 0, 2)) & (al > 0.5)) & ~(wear + 0.35 * pnoise(seed + ":p", 12.0) > 1.75)
-    al2 = np.where(keep, al, 0.0)
-    rgb = a[..., :3] * (0.97 + 0.03 * np.clip(pnoise(seed + ":c", 20.0), -1, 1))[..., None]
+    bl = np.asarray(Image.fromarray((al * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(2.0))).astype(np.float64) / 255.0
+    keep = bl > 0.5 + 0.14 * pnoise(seed + ":e", 5.0) + 0.10 * pnoise(seed + ":e2", 14.0)
+    coat = np.asarray(Image.open(os.path.join(OUT, "TownRoad", "TownRoad_Paint_Color.png")), np.float64) / 255.0
+    n = coat.shape[0]
+    k = 3                                                         # samples per texel and direction
+    y, x = (np.mgrid[0:N * k, 0:N * k] + 0.5) / (N * k)
+    c = coat[(y * size[1] / 2.0 * n).astype(int) % n, (x * size[0] / 2.0 * n).astype(int) % n].reshape(N, k, N, k, 4).mean((1, 3))
+    al2 = np.where(keep, 0.53 + 0.47 * c[..., 3], np.minimum(bl, 0.35))
+    rgb = np.where(al[..., None] > 0.02, a[..., :3], a[al > 0.5][:, :3].mean(0)) * (c[..., :3] / 0.95)
     return rgba(rgb, al2)
 
 
@@ -548,11 +551,11 @@ def tex_markings():
             bb = tile.getbbox() or (0, 0, 600, 600)
             g = tile.crop(bb).resize((int(GLYPH_W * PXM), int((cell - 0.12) * PXM)), Image.LANCZOS)
             img.alpha_composite(g, (int((qw - GLYPH_W) / 2 * PXM), int((k * cell + 0.06) * PXM)))
-        save(name, wear_glyphs(img.resize((N, N), Image.LANCZOS), name))
+        save(name, wear_glyphs(img.resize((N, N), Image.LANCZOS), name, (qw, ql)))
     # 122 route number: digits side by side across the lane, stretched along the driving direction; quad 1.8 x 3.6 m
     img = Image.new("RGBA", (900, 600), (0, 0, 0, 0))
     ImageDraw.Draw(img).text((450, 300), "122", fill=white, font=font(520), anchor="mm")
-    save("Mark_122", wear_glyphs(img.resize((N, N), Image.LANCZOS), "Mark_122"))
+    save("Mark_122", wear_glyphs(img.resize((N, N), Image.LANCZOS), "Mark_122", (1.8, 3.6)))
     # blue bicycle arrow (Pref Rd 2, W§2.2): arrow + bicycle pictogram, quad 0.9 m wide x 2.4 m long, arrow points to v = 1
     img = Image.new("RGBA", (400, 1066), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
@@ -565,7 +568,7 @@ def tex_markings():
     d.line([(180, 680), (260, 680), (290, 780)], fill=blue, width=20)
     d.line([(180, 680), (165, 640)], fill=blue, width=20)
     d.line([(260, 680), (270, 630)], fill=blue, width=20)
-    save("Mark_BikeArrow", wear_glyphs(img.resize((N, N), Image.LANCZOS), "Mark_BikeArrow"))
+    save("Mark_BikeArrow", wear_glyphs(img.resize((N, N), Image.LANCZOS), "Mark_BikeArrow", (0.9, 2.4)))
     tex_paint_wear()
 
 

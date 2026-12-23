@@ -378,8 +378,8 @@ class MB:
             self.face(None, mat, None, verts=list(reversed(rings[0])))
             self.face(None, mat, None, verts=rings[-1])
 
-    def disc(self, center, normal, r, sides, mat, up=(0, 0, 1), uv_full=True, depth=0.0, rim_mat=None, rot=0.0):
-        """Flat disc facing `normal`; UV 0-1 across the disc (texture upright along `up`). depth>0 adds a rim behind."""
+    def disc(self, center, normal, r, sides, mat, up=(0, 0, 1), uv_full=True, depth=0.0, rim_mat=None, rot=0.0, cell=(0, 0, 1, 1)):
+        """Flat disc facing `normal`; UV `cell` (u0, v0, u1, v1) across the disc (texture upright along `up`). depth>0 adds a rim behind."""
         c, nrm = Vector(center), Vector(normal).normalized()
         upv = Vector(up)
         x = upv.cross(nrm)
@@ -394,7 +394,8 @@ class MB:
         for i in range(sides):
             t = 2 * math.pi * i / sides + rot
             ring.append(c + (x * math.cos(t) + y * math.sin(t)) * r)
-            uvs.append((0.5 + 0.5 * math.cos(t), 0.5 + 0.5 * math.sin(t)))
+            uvs.append((cell[0] + (cell[2] - cell[0]) * (0.5 + 0.495 * math.cos(t)), cell[1] + (cell[3] - cell[1]) * (0.5 + 0.495 * math.sin(t))) if cell != (0, 0, 1, 1)
+                       else (0.5 + 0.5 * math.cos(t), 0.5 + 0.5 * math.sin(t)))
         self.face(ring, mat, uvs)
         if depth > 0:
             back = [p - nrm * depth for p in ring]
