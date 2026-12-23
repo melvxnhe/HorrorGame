@@ -393,15 +393,28 @@ def machines():
             x = 8 + k * 78; c.rect(x, 290, x + 72, 350, (250, 250, 250), radius=6); c.rect(x, 338, x + 72, 350, tint); c.text(x + 36, 315, t + "円", 23, (20, 40, 90), bold=True)
         add("station", sid, c, 0.80, 0.60, 0.7)
 
-    # money panel under the page 0.80 x 0.30
+    # machines that nobody can use (critic, round 3, point 20: not three times the same page): the whole page, without the game's window (StationBuilder.Deck.cs MachineBody)
+    W, H = 480, 360
+    c = Canvas(W, H, (9, 11, 15))                                              # out of order: the page is off, a sheet of paper is stuck over it with tape, somebody wrote it in a hurry
+    for k in range(H // 6): c.rect(0, k * 6, W, k * 6 + 1, (13, 15, 20))
+    c.text(20, 22, "E-21", 14, (170, 60, 46), bold=True, anchor="lm"); m = c.img.copy(); sh = Canvas(W, H, PAPER); sh.text(W / 2, 92, "故 障 中", 72, (176, 30, 26), bold=True); sh.text(W / 2, 162, "となりの機械を", 34, INK, bold=True); sh.text(W / 2, 206, "ご利用ください", 34, INK, bold=True); sh.text(W / 2, 256, "Out of order", 24, (70, 72, 78)); sh.text(W - 52, 306, "駅係員", 20, INK, bold=True, anchor="rm")
+    q = printed(sh, 31, 1.3).img.resize((sh.img.width * 74 // 100, sh.img.height * 74 // 100), Image.LANCZOS).convert("RGBA").rotate(2.6, expand=True, resample=Image.BICUBIC); x0, y0 = c.s(W * 0.13), c.s(30); sd = Image.new("RGBA", q.size, (0, 0, 0, 170)); m.paste(sd, (x0 + 14, y0 + 18), q.getchannel("A")); m.paste(q, (x0, y0), q)
+    c.img = m; c.d = ImageDraw.Draw(c.img)
+    for x, y, a in ((78, 56, -40), (404, 40, 48), (74, 290, 42), (424, 276, -44)):
+        dx, dy = math.cos(math.radians(a)) * 24, math.sin(math.radians(a)) * 24; nx, ny = -dy * 0.36, dx * 0.36; c.poly([(x - dx - nx, y - dy - ny), (x + dx - nx, y + dy - ny), (x + dx + nx, y + dy + ny), (x - dx + nx, y - dy + ny)], (196, 186, 150))
+    add("station", "tm_broken", c, 0.80, 0.60, 0.02, [(8, 14, 100, 30, 0.8)], k=0.62)
+
+    c = Canvas(W, H, (6, 9, 15)); c.rect(0, 0, W, 3, (12, 16, 24)); c.text(W / 2, 150, "ただいま休止中です", 27, (74, 96, 132), bold=True); c.text(W / 2, 184, "Closed", 15, (54, 70, 98)); c.text(W - 14, 344, "05:00 -", 13, (54, 70, 98), anchor="rm"); add("station", "tm_sleep", c, 0.80, 0.60, 0.7, k=0.4)      # asleep: the light of the tube behind the page is off
+
+    # money panel under the page 0.80 x 0.30; "_off": no lamp is lit
     W, H = 480, 180
-    c = Canvas(W, H, (58, 60, 66))
-    for x0, y0, x1, y1, t, col in [(16, 22, 168, 96, "紙幣", (90, 210, 130)), (188, 22, 262, 96, "硬貨", (90, 210, 130)), (282, 22, 464, 96, "ICカード", (90, 150, 250))]:
-        c.rect(x0, y0, x1, y1, (196, 200, 204), radius=6); c.rect(x0 + 5, y0 + 5, x1 - 5, y1 - 5, (24, 25, 28), radius=4); c.rect(x0 + 14, y0 + 34, x1 - 14, y0 + 46, col); c.text((x0 + x1) / 2, y0 + 18, t, 14, WHITE, bold=True)
-    c.rect(16, 118, 300, 168, (18, 18, 20), radius=6); c.text(158, 143, "取り出し口", 16, (150, 154, 160))
-    for k in range(6):
-        c.ellipse(326 + k * 23, 134, 342 + k * 23, 150, (70, 230, 120))
-    add("station", "tm_money", c, 0.80, 0.30, 0.2, [(21, 48, 163, 74, 1.0), (193, 48, 257, 74, 1.0), (287, 48, 459, 74, 1.0), (320, 128, 464, 156, 1.0)])
+    for sid, on in (("tm_money", True), ("tm_money_off", False)):
+        c = Canvas(W, H, (58, 60, 66))
+        for x0, y0, x1, y1, t, col in [(16, 22, 168, 96, "紙幣", (90, 210, 130)), (188, 22, 262, 96, "硬貨", (90, 210, 130)), (282, 22, 464, 96, "ICカード", (90, 150, 250))]:
+            c.rect(x0, y0, x1, y1, (196, 200, 204), radius=6); c.rect(x0 + 5, y0 + 5, x1 - 5, y1 - 5, (24, 25, 28), radius=4); c.rect(x0 + 14, y0 + 34, x1 - 14, y0 + 46, col if on else (40, 44, 46)); c.text((x0 + x1) / 2, y0 + 18, t, 14, WHITE if on else (120, 122, 126), bold=True)
+        c.rect(16, 118, 300, 168, (18, 18, 20), radius=6); c.text(158, 143, "取り出し口", 16, (150, 154, 160))
+        for k in range(6): c.ellipse(326 + k * 23, 134, 342 + k * 23, 150, (70, 230, 120) if on else (36, 48, 40) if k else (220, 60, 40))
+        add("station", sid, c, 0.80, 0.30, 0.2 if on else 0.0, [(21, 48, 163, 74, 1.0), (193, 48, 257, 74, 1.0), (287, 48, 459, 74, 1.0), (320, 128, 464, 156, 1.0)] if on else [(324, 130, 344, 154, 1.0)], k=1.0 if on else 0.42)
 
 
 # ------------------------------------------------------------------ small things
