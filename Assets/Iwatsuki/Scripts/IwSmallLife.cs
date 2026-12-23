@@ -5,6 +5,7 @@
 //   * the menu picture stays quiet: everything under `live` is off while the menu rig is the active one;
 //   * the old tubes: a short stutter every half minute or so, only while somebody is near, at most three dark moments a second, none at all with
 //     the option "Reduce screen effects" (photosensitivity, C-4).
+// It also tells the shaders how far the quality level lets small things reach (_IwLifeReach), so that they fade out before their LODGroup ends them on Low.
 // No light, no allocation after Awake.
 using System;
 using System.Collections.Generic;
@@ -35,8 +36,9 @@ namespace Iwatsuki
         public List<Tube> tubes = new List<Tube>();
         [Tooltip("Tubes farther from the eye than this do not stutter (m).")] public float tubeReach = 60f;
 
-        static readonly int DipId = Shader.PropertyToID("_Dip");
+        static readonly int DipId = Shader.PropertyToID("_Dip"), ReachId = Shader.PropertyToID("_IwLifeReach");
         MaterialPropertyBlock mpb;
+        float reach;
 
         void Awake()
         {
@@ -46,6 +48,7 @@ namespace Iwatsuki
 
         void OnEnable()
         {
+            reach = 0f;
             if (switcher == null) return;
             switcher.RigChanged += OnRig;
             OnRig(null, switcher.Active);
@@ -57,12 +60,13 @@ namespace Iwatsuki
 
         void Update()
         {
+            float far = Mathf.Min(1f, QualitySettings.lodBias); if (far != reach) { reach = far; Shader.SetGlobalFloat(ReachId, far); }      // 0.5 on Low (MenuSettingsApplier)
             if (tubes.Count == 0 || live == null || !live.activeSelf) return;
             var rig = switcher != null ? switcher.Active : null; if (rig == null) return;
-            float t = Time.time; bool calm = FtfRecipeLook.ReduceScreenEffects; Vector3 eye = rig.transform.position;
+            float t = Time.time; bool calm = FtfRecipeLook.ReduceScreenEffects || (rig.Cam.depthTextureMode & DepthTextureMode.Depth) == 0; Vector3 eye = rig.transform.position;      // the box reads the depth picture; AO asks for it
             for (int i = 0; i < tubes.Count; i++)
             {
-                var u = tubes[i]; if (u.box == null || t < u.until && !(calm && u.dark)) continue;
+                var u = tubes[i]; if (u.box == null || t < u.until && !(calm && u.dip > 0f)) continue;
                 Step(u, t, !calm && (u.box.transform.position - eye).sqrMagnitude < tubeReach * tubeReach);
                 u.box.enabled = u.dip > 0f; mpb.SetFloat(DipId, u.dip);
                 if (u.dip > 0f) u.box.SetPropertyBlock(mpb);
@@ -100,7 +104,7 @@ namespace Iwatsuki
             var r = u.rng;
             if (u.dark)
             {
-                u.dark = false; u.left--;
+                u.dark = false; u.left = may ? u.left - 1 : 0;
                 u.dip = u.left > 0 ? 0.12f * (float)r.NextDouble() : 0f;                                     // between two dark moments it burns a little weak
                 u.until = t + (u.left > 0 ? 0.32f + 0.55f * (float)(r.NextDouble() * r.NextDouble()) : u.minPause + (u.maxPause - u.minPause) * (float)r.NextDouble());
                 return;

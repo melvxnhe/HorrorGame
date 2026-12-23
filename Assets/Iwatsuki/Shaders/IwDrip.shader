@@ -29,6 +29,7 @@ Shader "Iwatsuki/Drip"
             #include "IwSmallLife.cginc"
             #include "IwSkyMirror.cginc"
             half _Dark, _Mirror; float _FadeNear, _FadeFar;
+            inline float LifeFade (float d) { return saturate((_FadeFar - d / LifeReach()) / max(_FadeFar - _FadeNear, 0.01)); }
             struct appdata { float4 vertex : POSITION; float3 normal : NORMAL; float2 local : TEXCOORD0; float4 par : TEXCOORD1; float4 run : TEXCOORD2; };
             struct v2f { float4 pos : SV_POSITION; float4 local : TEXCOORD0; float4 run : TEXCOORD1; float3 rel : TEXCOORD2; half3 light : TEXCOORD3; float since : TEXCOORD4; };
 
@@ -42,7 +43,7 @@ Shader "Iwatsuki/Drip"
                 {
                     o.since = now >= fall ? now - fall : now + P - fall;                                 // seconds since the last drop broke
                     o.rel = w - _WorldSpaceCameraPos;
-                    o.local = float4(v.local, 1, saturate((_FadeFar - length(o.rel)) / max(_FadeFar - _FadeNear, 0.01)));
+                    o.local = float4(v.local, 1, LifeFade(length(o.rel)));
                     o.pos = mul(UNITY_MATRIX_VP, float4(w, 1));
                     return o;
                 }
@@ -54,7 +55,7 @@ Shader "Iwatsuki/Drip"
                 float2 u2 = up.xy / max(length(up.xy), 0.05);
                 vp.xy += float2(u2.y, -u2.x) * (v.local.x * wide * thin * grown) + u2 * (v.local.y * max(len, 1.0 / ppm) * grown);
                 o.pos = mul(UNITY_MATRIX_P, float4(vp, 1));
-                o.local = float4(v.local, 0, saturate((_FadeFar - d) / max(_FadeFar - _FadeNear, 0.01)) / thin);
+                o.local = float4(v.local, 0, LifeFade(d) / thin);
                 return o;
             }
 

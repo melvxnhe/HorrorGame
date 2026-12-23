@@ -29,6 +29,7 @@ Shader "Iwatsuki/Sitter"
             #pragma target 3.0
             #include "IwSmallLife.cginc"
             sampler2D _MainTex; fixed4 _Through; float _FadeNear, _FadeFar;
+            inline float LifeFade (float d) { return saturate((_FadeFar - d / LifeReach()) / max(_FadeFar - _FadeNear, 0.01)); }
             struct appdata { float4 vertex : POSITION; float3 normal : NORMAL; float4 tangent : TANGENT; float2 own : TEXCOORD0; float2 uv : TEXCOORD1; float4 par : TEXCOORD2; };
             struct v2f { float4 pos : SV_POSITION; float2 uv : TEXCOORD0; half4 light : TEXCOORD1; };
 
@@ -58,7 +59,7 @@ Shader "Iwatsuki/Sitter"
                 B *= sign(B.y + 1e-4);
                 float3 w = mul(unity_ObjectToWorld, float4(v.vertex.xyz, 1)).xyz + T * q.x + B * q.y;
                 o.pos = mul(UNITY_MATRIX_VP, float4(w, 1)); o.uv = v.uv;
-                o.light = half4(LifeProbe(N) + _Through.rgb, saturate((_FadeFar - distance(w, _WorldSpaceCameraPos)) / max(_FadeFar - _FadeNear, 0.01)));
+                o.light = half4(LifeProbe(N) + _Through.rgb, LifeFade(distance(w, _WorldSpaceCameraPos)));
                 return o;
             }
             fixed4 frag (v2f i) : SV_Target { fixed4 c = tex2D(_MainTex, i.uv); return fixed4(c.rgb * i.light.rgb, c.a * i.light.a); }

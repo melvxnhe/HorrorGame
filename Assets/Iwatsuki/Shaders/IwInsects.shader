@@ -31,6 +31,7 @@ Shader "Iwatsuki/Insects"
             #include "IwSmallLife.cginc"
             sampler2D _MainTex;
             fixed4 _LampColor; half _Bright, _Dip; float _FadeNear, _FadeFar;
+            inline float LifeFade (float d) { return saturate((_FadeFar - d / LifeReach()) / max(_FadeFar - _FadeNear, 0.01)); }
             struct appdata { float4 vertex : POSITION; float4 corner : TEXCOORD0; float4 seed : TEXCOORD1; float4 range : TEXCOORD2; };
             struct v2f { float4 pos : SV_POSITION; float3 uv : TEXCOORD0; half4 col : COLOR; };
 
@@ -64,7 +65,7 @@ Shader "Iwatsuki/Insects"
                 float d = distance(w, _WorldSpaceCameraPos);
                 float size = v.seed.y, ppm = PixelsPerMetre(d), px = 2 * size * ppm, least = moth ? 2.6 : 1.8;
                 float grow = max(1, least / max(px, 1e-4));
-                float cover = 1 / pow(grow, 0.85) * saturate((_FadeFar - d) / max(_FadeFar - _FadeNear, 0.01));
+                float cover = 1 / pow(grow, 0.85) * LifeFade(d);
                 float3 vp = mul(UNITY_MATRIX_V, float4(w, 1)).xyz, vq = mul(UNITY_MATRIX_V, float4(home + q, 1)).xyz;
                 float2 up = vq.xy - vp.xy; up /= max(length(up), 1e-5);
                 float2 c = v.corner.xy;

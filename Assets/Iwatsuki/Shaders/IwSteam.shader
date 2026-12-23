@@ -25,6 +25,7 @@ Shader "Iwatsuki/Steam"
             #pragma target 3.0
             #include "IwSmallLife.cginc"
             fixed4 _LampColor; half _Cover; float _FadeNear, _FadeFar;
+            inline float LifeFade (float d) { return saturate((_FadeFar - d / LifeReach()) / max(_FadeFar - _FadeNear, 0.01)); }
             struct appdata { float4 vertex : POSITION; float2 corner : TEXCOORD0; float4 seed : TEXCOORD1; float4 blow : TEXCOORD2; };
             struct v2f { float4 pos : SV_POSITION; float4 uv : TEXCOORD0; half4 col : COLOR; };
             v2f vert (appdata v)
@@ -36,7 +37,7 @@ Shader "Iwatsuki/Steam"
                 float d = distance(w, _WorldSpaceCameraPos), size = lerp(v.blow.z, v.blow.w, sqrt(u)) * (0.8 + 0.4 * s);
                 float3 vp = mul(UNITY_MATRIX_V, float4(w, 1)).xyz; vp.xy += v.corner * size;
                 o.pos = mul(UNITY_MATRIX_P, float4(vp, 1)); o.uv = float4(v.corner, s * 30, u);
-                half a = _Cover * saturate(u * 7) * (1 - u) * (1 - u) * saturate((_FadeFar - d) / max(_FadeFar - _FadeNear, 0.01)) * saturate((d - 0.6) * 1.5) * (0.55 + 0.9 * s2);
+                half a = _Cover * saturate(u * 7) * (1 - u) * (1 - u) * LifeFade(d) * saturate((d - 0.6) * 1.5) * (0.55 + 0.9 * s2);
                 o.col = half4(_LampColor.rgb * (1 - 0.6 * u) + LifeProbe(float3(0, 1, 0)), a);
                 return o;
             }

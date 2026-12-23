@@ -12,6 +12,10 @@ inline float LifeTime () { return _IwWind.w > 0 ? _IwWind.w : 37.4; }
 inline float LifeWind () { return _IwWind.w > 0 ? _IwWind.z : 0.55; }
 inline float2 LifeWindDir () { return _IwWind.w > 0 ? _IwWind.xy : float2(-0.83, 0.56); }
 
+// Small things fade out before their LODGroup ends them; quality Low halves its distances (QualitySettings.lodBias), IwSmallLife.cs passes the share on.
+float _IwLifeReach;
+inline float LifeReach () { return _IwLifeReach > 0 ? _IwLifeReach : 1; }
+
 inline float Hash1 (float n) { return frac(sin(n * 12.9898) * 43758.5453); }
 inline float2 Hash2 (float n) { return frac(sin(float2(n * 12.9898, n * 78.233 + 3.1)) * float2(43758.5453, 24634.6345)); }
 

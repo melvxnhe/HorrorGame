@@ -1,6 +1,7 @@
 // IwSmallLifeTests.cs  -  edit-mode checks of the small life of the town (graphics loop r2, P10; DECISIONS FR-380..FR-389): the data file names only lamps and
 // props that exist; the old tubes never flash faster than allowed and not at all with "Reduce screen effects"; the shaders compile and cast no
-// shadow; the moving cloth keeps the triangles of its model; in the built scenes nothing small casts a shadow, collides, is static or is on in the menu.
+// shadow; the moving cloth keeps the triangles of its model; in the built scenes nothing small casts a shadow, collides, is static or is on in the menu,
+// the component allocates nothing per frame, and what belongs to an open shop is gone when its shutters are down.
 // Run: Tools/unity/run_method.sh Iwatsuki.EditorTools.IwSmallLifeTests.RunBatch    (exit 0 = no FAIL; saves nothing)
 using System;
 using System.Collections.Generic;
@@ -62,6 +63,8 @@ namespace Iwatsuki.EditorTools
             Check("old tube: rare", dark / (Hours * 180f * 20f) < 0.03f && bursts > 100, (100f * dark / (Hours * 180f * 20f)).ToString("F2") + " % of the time dark, " + bursts + " stutters in " + Hours * 60f + " min");
             var q = new IwSmallLife.Tube { seed = 5 }; IwSmallLife.Reset(q, 0f); bool any = false; for (int i = 0; i < 500; i++) { IwSmallLife.Step(q, q.until, false); any |= q.dark || q.dip > 0f; }
             Check("old tube: steady with 'Reduce screen effects' or far away", !any, any ? "stutters" : "500 steps, never dark");
+            q = new IwSmallLife.Tube { seed = 5 }; IwSmallLife.Reset(q, 0f); IwSmallLife.Step(q, q.until, true); bool dark1 = q.dark; IwSmallLife.Step(q, q.until, false);
+            Check("old tube: the option ends a stutter at once", dark1 && !q.dark && q.dip == 0f && q.left == 0, "dip " + q.dip);
         }
 
         static readonly string[] Names = { "Cloth", "Hidden", "Insects", "Sitter", "Birds", "Drip", "Steam", "TvGlow", "LampDip", "Rotor" };
@@ -90,6 +93,23 @@ namespace Iwatsuki.EditorTools
             Check("meshes of moving cloth", n >= 3 && wrong.Count == 0, n + " meshes" + (wrong.Count > 0 ? "; wrong: " + string.Join(", ", wrong.ToArray()) : ""));
         }
 
+        /// <summary>IwSmallLife.Update as the game calls it, 20000 times beside a tube that changes its state every time: no garbage; the option and a camera
+        /// without a depth picture keep it lit.</summary>
+        static void Runs(IwSmallLife c, string at)
+        {
+            var any = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance; var u = c.tubes[0]; if (c.switcher == null) return;
+            var rig = c.switcher.rigs.FirstOrDefault(r => r != null && r.name != IwSmallLife.MenuRigName); if (rig == null) { Check(at + "a walking rig to test with", false, ""); return; }
+            typeof(FtfRigSwitcher).GetField("active", any).SetValue(c.switcher, rig); typeof(IwSmallLife).GetMethod("Awake", any).Invoke(c, null); rig.transform.position = u.box.transform.position + Vector3.back * 5f;
+            var update = (Action)Delegate.CreateDelegate(typeof(Action), c, typeof(IwSmallLife).GetMethod("Update", any)); var cam = rig.Cam; var mode = cam.depthTextureMode; bool option = FtfRecipeLook.ReduceScreenEffects;
+            FtfRecipeLook.ReduceScreenEffects = false; cam.depthTextureMode = DepthTextureMode.Depth; int dark = 0; for (int i = 0; i < 100; i++) { u.until = -1f; update(); }
+            GC.Collect(); long before = GC.GetTotalMemory(false); for (int i = 0; i < 20000; i++) { u.until = -1f; update(); if (u.box.enabled) dark++; } long more = GC.GetTotalMemory(false) - before;
+            Check(at + "nothing allocated per frame", more < 20000 && dark > 1000, more + " bytes in 20000 calls, " + dark + " of them with a dimmed tube");
+            for (int i = 0; i < 50 && !u.dark; i++) { u.until = -1f; update(); } bool was = u.box.enabled && u.dark; FtfRecipeLook.ReduceScreenEffects = true; update(); bool calm = !u.box.enabled;
+            FtfRecipeLook.ReduceScreenEffects = false; for (int i = 0; i < 50 && !u.dark; i++) { u.until = -1f; update(); } was &= u.box.enabled; cam.depthTextureMode = DepthTextureMode.None; update();
+            Check(at + "the option and a camera without a depth picture light the tube at once", was && calm && !u.box.enabled, "MenuSettings reduceScreenEffects, quality levels without AO");
+            FtfRecipeLook.ReduceScreenEffects = option; cam.depthTextureMode = mode; IwSmallLife.Reset(u, 0f);
+        }
+
         static float FacesAgainstNormal(Mesh m)
         {
             var v = m.vertices; var n = m.normals; var t = m.triangles; int bad = 0;
@@ -115,7 +135,10 @@ namespace Iwatsuki.EditorTools
             var turned = c.GetComponentsInChildren<MeshRenderer>(true).Where(r => r.sharedMaterial != null && r.sharedMaterial.shader.name == "Iwatsuki/Cloth" && FacesAgainstNormal(r.GetComponent<MeshFilter>().sharedMesh) > 0.02f).Select(r => r.name).ToArray();
             Check(at + "cloth: faces look where their normals look (else the light of the lamps falls on the back)", turned.Length == 0, turned.Length == 0 ? "all" : string.Join(", ", turned));
             var still = UnityEngine.Object.FindObjectsByType<MeshRenderer>(FindObjectsInactive.Include, FindObjectsSortMode.None).Where(r => r.sharedMaterials.Any(m => m != null && m.shader.name == "Iwatsuki/Hidden")).ToList();
-            Check(at + "chunks with a hidden slot keep their lightmap", still.Count == 0 || still.All(r => r.lightmapIndex >= 0 && r.lightmapIndex < 65000), still.Count + " chunks");
+            bool baked = LightmapSettings.lightmaps.Length > 0;
+            Check(at + "chunks with a hidden slot keep their lightmap", !baked || still.All(r => r.lightmapIndex >= 0 && r.lightmapIndex < 65000), still.Count + " chunks" + (baked ? "" : " (scene not baked)"));
+            Check(at + "the noodle shop's curtain hangs only while the shop is open", all.Any(r => r.name == "noren_kaneko") != ts.night && all.Any(r => r.name.StartsWith("Steam_", StringComparison.Ordinal)) != ts.night, ts.night ? "shutters down, curtain in, fan still" : "curtain out, fan runs");
+            if (c.tubes.Count > 0) Runs(c, at);
             if (c.switcher != null)
             {
                 var menu = c.switcher.GetComponentsInChildren<FtfViewpointRig>(true).Concat(UnityEngine.Object.FindObjectsByType<FtfViewpointRig>(FindObjectsInactive.Include, FindObjectsSortMode.None)).FirstOrDefault(r => r.name == IwSmallLife.MenuRigName);

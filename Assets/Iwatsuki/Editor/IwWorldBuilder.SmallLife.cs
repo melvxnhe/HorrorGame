@@ -421,7 +421,7 @@ namespace Iwatsuki.EditorTools
                 }
                 string tex = J.S(d, "picture");
                 var mat = LifeMat("Curtain_" + tex, ClothShader, m => { m.mainTexture = LifeTex(f, "Noren_" + tex); m.SetFloat("_Cull", 0f); m.SetFloat("_Trans", 0.5f); m.SetFloat("_Swing", 0.9f); });
-                var r = LifeObject(f, f.cloth, id, at, o.Make(new Bounds(new Vector3(0f, -drop * 0.5f, 0f), new Vector3(w + 0.6f, drop + 0.4f, w + 0.6f))), mat, 60f, true); r.receiveShadows = true;
+                var r = LifeObject(f, f.cloth, id, at, o.Make(new Bounds(new Vector3(0f, -drop * 0.5f, 0f), new Vector3(w + 0.6f, drop + 0.4f, w + 0.6f))), mat, 90f, true); r.receiveShadows = true;
                 var rod = new LifeMesh(); Tube6(rod, right * (w * 0.5f + 0.07f) + n * 0.02f, right * -(w * 0.5f + 0.07f) + n * 0.02f, 0.014f);
                 foreach (int s in new[] { -1, 1 }) Tube6(rod, right * (s * (w * 0.5f + 0.03f)) + n * 0.02f, right * (s * (w * 0.5f + 0.03f)) - n * J.F(d, "arm", 0.08f), 0.008f);
                 var rm = RegistryMaterial(J.S(d, "rod", "IW_Bldg_SteelDark")); if (rm == null) { Warn(f.res, "small life: rod material missing"); rm = mat; }
@@ -625,6 +625,7 @@ namespace Iwatsuki.EditorTools
             foreach (var d in f.List("vents"))
             {
                 string id = J.S(d, "id"); var at = J.V3(J.Get(d, "pos")).Value; var n = Facing(J.F(d, "facing")); var rot = Quaternion.LookRotation(n, Vector3.up); float s = J.F(d, "size", 0.34f); bool fan = J.B(d, "fan", true);
+                var when = J.A(d, "runs"); bool runs = when == null || when.OfType<string>().Contains(f.ts.name.ToLowerInvariant()); string mode = !runs ? "_Off" : f.ts.night ? "_Night" : f.ts.day ? "_Day" : "";
                 if (fan)
                 {
                     // frame with a round mouth, lit from inside
@@ -638,7 +639,7 @@ namespace Iwatsuki.EditorTools
                     }
                     foreach (var e in new[] { Vector3.up, Vector3.down, Vector3.left, Vector3.right }) { var q = Vector3.Cross(e, Vector3.forward) * half; Face(fr, rot, e, e * half - q, e * half + q, e * half + q + Vector3.forward * deep, e * half - q + Vector3.forward * deep); }
                     LifeObject(f, f.live, "Vent_" + id, at, fr.Make(new Bounds(Vector3.zero, Vector3.one * s * 1.6f)), RegistryMaterial("IW_Bldg_ACBody"), 45f, true);
-                    var lit = LifeMat("VentLight", "Unlit/Color", m => m.color = f.ts.day ? new Color(0.10f, 0.09f, 0.08f) : new Color(0.62f, 0.44f, 0.25f) * (f.ts.night ? 0.62f : 1f)); var back = new LifeMesh(); int b0 = back.Add(Vector3.zero, Vector4.zero, Vector4.zero, Vector4.zero);
+                    var lit = LifeMat("VentLight" + mode, "Unlit/Color", m => m.color = !runs ? new Color(0.012f, 0.012f, 0.014f) : f.ts.day ? new Color(0.10f, 0.09f, 0.08f) : new Color(0.62f, 0.44f, 0.25f) * (f.ts.night ? 0.62f : 1f)); var back = new LifeMesh(); int b0 = back.Add(Vector3.zero, Vector4.zero, Vector4.zero, Vector4.zero);
                     for (int i = 0; i <= N; i++) { float a = i * 2f * Mathf.PI / N; back.Add(rot * (new Vector3(Mathf.Cos(a), Mathf.Sin(a), 0f) * r), Vector4.zero, Vector4.zero, Vector4.zero); if (i > 0) back.Tri(b0, b0 + i + 1, b0 + i); }
                     LifeObject(f, f.live, "VentLight_" + id, at + n * 0.012f, back.Make(new Bounds(Vector3.zero, Vector3.one * s * 1.2f)), lit, 45f);
                     // five broad blades with a twist
@@ -651,13 +652,13 @@ namespace Iwatsuki.EditorTools
                         bl.Tri(k, k + 1, k + 4); bl.Tri(k, k + 4, k + 5); bl.Tri(k + 1, k + 2, k + 3); bl.Tri(k + 1, k + 3, k + 4);
                     }
                     int h0 = bl.v.Count; for (int i = 0; i <= 8; i++) { float a = i * Mathf.PI / 4f; bl.v.Add(new Vector3(Mathf.Cos(a), Mathf.Sin(a), 0f) * R1 * 0.26f + Vector3.forward * 0.03f); bl.n.Add(Vector3.forward); bl.a.Add(Vector4.zero); bl.col.Add(Color.black); if (i > 1) bl.Tri(h0, h0 + i, h0 + i - 1); }
-                    var ro = LifeObject(f, f.live, "Blades_" + id, at + n * 0.055f, bl.Make(new Bounds(Vector3.zero, Vector3.one * s * 1.2f)), LifeMat("Blades", "Iwatsuki/Rotor", m => { m.SetFloat("_Turns", J.F(d, "turns", 1.5f)); m.SetColor("_Back", new Color(0.05f, 0.035f, 0.02f)); }), 45f, true);
+                    var ro = LifeObject(f, f.live, "Blades_" + id, at + n * 0.055f, bl.Make(new Bounds(Vector3.zero, Vector3.one * s * 1.2f)), LifeMat("Blades" + mode, "Iwatsuki/Rotor", m => { m.SetFloat("_Turns", runs ? J.F(d, "turns", 1.5f) : 0f); m.SetColor("_Back", runs && !f.ts.day ? new Color(0.05f, 0.035f, 0.02f) : Color.black); }), 45f, true);
                     ro.transform.rotation = rot; f.Count("ventilators");
                 }
-                if (!J.B(d, "steam", true)) continue;
+                if (!runs || !J.B(d, "steam", true)) continue;
                 var o = new LifeMesh(); var rng = Seeded(id); int puffs = J.I(d, "puffs", 7);
                 for (int i = 0; i < puffs; i++) o.Quad(Vector3.zero, Vector2.zero, new Vector4((float)rng.NextDouble(), (float)i / puffs, J.F(d, "seconds", 5.5f), J.F(d, "climb", 1.7f)), new Vector4(n.x, n.z, s * 0.30f, s * 1.5f));
-                var sm = LifeMat("Steam_" + J.S(d, "light", "warm") + (f.ts.night ? "_Night" : f.ts.day ? "_Day" : ""), "Iwatsuki/Steam", m => { m.SetColor("_LampColor", f.ts.day ? Color.black : LampTint(J.S(d, "light", "warm")) * (f.ts.night ? 0.22f : 0.36f)); m.SetFloat("_Cover", J.F(d, "cover", 0.2f)); });
+                var sm = LifeMat("Steam_" + J.S(d, "light", "warm") + mode, "Iwatsuki/Steam", m => { m.SetColor("_LampColor", f.ts.day ? Color.black : LampTint(J.S(d, "light", "warm")) * (f.ts.night ? 0.22f : 0.36f)); m.SetFloat("_Cover", J.F(d, "cover", 0.2f)); });
                 LifeObject(f, f.live, "Steam_" + id, at + n * 0.12f, o.Make(new Bounds(Vector3.up * 0.9f, new Vector3(3f, 3.2f, 3f))), sm, 40f, true); f.Count("steam");
             }
         }

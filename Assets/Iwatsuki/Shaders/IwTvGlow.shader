@@ -33,7 +33,7 @@ Shader "Iwatsuki/TvGlow"
                 float s = v.par.z, t = LifeTime() + s * 100, c = t / 4.1 + 0.18 * sin(t * 0.61 + s) + 0.06 * sin(t * 1.7), k = floor(c);      // never runs back: the slope stays above 0
                 half3 l = lerp(Shot(k - 1, s), Shot(k, s), saturate((c - k) * 30));
                 l *= 0.93 + 0.05 * sin(t * 3.3 + s * 9) + 0.03 * sin(t * 7.9);           // people move in the picture
-                o.shot = half4(l * (v.par.w * _Bright * saturate((_FadeFar - distance(w, _WorldSpaceCameraPos)) * 0.1)), 0.35 * sin(k * 2.4 + s));
+                o.shot = half4(l * (v.par.w * _Bright * saturate((_FadeFar - distance(w, _WorldSpaceCameraPos) / LifeReach()) * 0.1)), 0.35 * sin(k * 2.4 + s));
                 return o;
             }
             fixed4 frag (v2f i) : SV_Target
