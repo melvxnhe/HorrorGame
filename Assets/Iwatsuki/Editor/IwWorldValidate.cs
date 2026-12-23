@@ -217,6 +217,13 @@ namespace Iwatsuki.EditorTools
             Check(n + "the sun or moon of the sky stands where the light comes from (C4G-1)", RenderSettings.sun != null && RenderSettings.skybox != null &&
                   IwWorldBuilder.SkySunOk(RenderSettings.skybox, ts, Quaternion.LookRotation(-RenderSettings.sun.transform.forward).eulerAngles.y, out off, out where), where);
 
+            if (ts.day)
+            {
+                var glow = UnityEngine.Object.FindObjectsByType<Renderer>(FindObjectsInactive.Include, FindObjectsSortMode.None).Where(r => IwEditorUtil.PathOf(r.transform).StartsWith(IwWorldBuilder.WorldRootName + "/", StringComparison.Ordinal)).SelectMany(r => r.sharedMaterials.Where(m => m != null).Select(m => new { r, m, clean = IwMaterialBuilder.CleanName(m.name) }))
+                    .Where(x => IwWorldConfig.DayDarkWindows.Any(w => x.clean == w || x.clean == w + "_Day") || IwWorldConfig.DayNoEmissionPrefixes.Any(q => x.clean.StartsWith(q, StringComparison.Ordinal)) && x.m.IsKeywordEnabled("_EMISSION")).ToList();
+                Check(n + "no window, lamp or lamp-lit board is lit by day (C4G-4, C4G-7)", glow.Count == 0, glow.Count + (glow.Count > 0 ? " slots: " + string.Join(", ", glow.Select(x => x.r.name + " " + x.m.name).Distinct().Take(6).ToArray()) : " slots"));
+            }
+
             // ---- bake state
             var maps = LightmapSettings.lightmaps;
             if (maps == null || maps.Length == 0) Warn(n + "not baked yet (no lightmaps): run IwWorldBuilder.Bake" + ts.name + "Batch");

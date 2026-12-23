@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""make_skies.py  -  the town's own skies: dusk (mid-August, 18:40, ten minutes after sunset) and night, plus the small cubes that glass and car
-paint mirror. Deterministic: same input, same bytes. Needs numpy and Pillow.
+"""make_skies.py  -  the town's own skies: dusk (mid-August, 18:40, ten minutes after sunset), night and day (a photograph, turned to the sun of the day
+scene), each with the edge of the town along the horizon, plus the small cubes that glass and car paint mirror. Deterministic: same input, same bytes.
+Needs numpy and Pillow.
 
-  python3 Tools/world/sky/make_skies.py                       writes Assets/Iwatsuki/Art/Skies/iw_{dusk,night}_sky.exr and iw_{dusk,night,day}_refl.exr
+  python3 Tools/world/sky/make_skies.py                       writes Assets/Iwatsuki/Art/Skies/iw_{dusk,night,day}_{sky,refl}.exr
   python3 Tools/world/sky/make_skies.py --preview <dir>       also PNGs as the player sees them (game camera, gain, 16:9, no grain and smear)
   python3 Tools/world/sky/make_skies.py --check               the painted bearings against IwWorldConfig (exit 1 when they differ)
   python3 -I Tools/world/sky/make_skies.py --extract <hdr>    makes src/clouds.png again from the 4K photograph (only when the source changes)
@@ -13,8 +14,7 @@ below, in 8-bit values of the finished picture), the shapes of the clouds are re
 clouds in Poly Haven "Evening Road 01 (Pure Sky)", CC0 (CREDITS.md). Its sun stood where ours went down, so the lit edges lie on the right side.
 The night has clouds of its own since round 3 (cloud_deck, FR-441): no photograph in it.
 
-Layout of every picture: equirectangular, north (+Z) in the centre, azimuth grows to the right, so with _Rotation 0 a bearing in the picture is the
-bearing in the town. Gamma project: the arrays here hold what the camera sees before the look's gain (x1.3 dusk, x2.0 night). Unity's importer puts the sRGB curve on
+Layout of every picture: equirectangular, north (+Z) in the centre, azimuth grows to the right: a bearing in the picture is the bearing in the town. Gamma project: the arrays here hold what the camera sees before the look's gain (x1.3 dusk, x2.0 night). Unity's importer puts the sRGB curve on
 every HDR picture of a Gamma project, so write_exr() stores the linear value and the painted number comes out again (measured, r1)."""
 import argparse
 import os

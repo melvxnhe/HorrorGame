@@ -302,6 +302,10 @@ namespace Iwatsuki.EditorTools
                 {
                     var m = mats[i]; if (m == null) continue;
                     string n = IwMaterialBuilder.CleanName(m.name);
+                    if (n.EndsWith("_Day", StringComparison.Ordinal))                       // a scene that has them already (relight): made again from the registry's
+                    {
+                        n = n.Substring(0, n.Length - 4); var own = RegistryMaterial(n); if (own == null) continue; m = own;
+                    }
                     if (!IwWorldConfig.DayNoEmissionPrefixes.Any(p => n.StartsWith(p, StringComparison.Ordinal))) continue;
                     if (dark != null && IwWorldConfig.DayDarkWindows.Contains(n)) { mats[i] = dark; changed = true; panes++; continue; }
                     Material d;

@@ -83,6 +83,7 @@ namespace Iwatsuki.EditorTools
                 }
                 em.Apply(ts.night); EditorUtility.SetDirty(em);
             }
+            if (ts.day) ApplyDayMaterials(world);                           // else the relit day has the lit windows and lamps of the evening, and bakes their light
 
             BuildSky(ts, lighting);
             foreach (var n in new[] { LampsRootName, SourcesRootName }) { var t = lighting.Find(n); if (t != null) UnityEngine.Object.DestroyImmediate(t.gameObject); }
