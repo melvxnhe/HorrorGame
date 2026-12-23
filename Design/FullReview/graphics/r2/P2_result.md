@@ -52,6 +52,7 @@ Checks: `check_clearance.py` PASS (0 hits), `check_walkable.py` PASS (0 failing)
 - The ballast at the crossing was only judged in my preview, with extra light.
 - Far from a lamp the evening ground is so dark that little of the new surface shows (plaza, lots, `st_curve`). That is the light, not the ground.
 - The red-grey pavers repeat every 2 m; the figure is gone but a trained eye finds it by day.
+- Draws and triangles were counted over the whole town, not per fixed view (`IwDrawCount` was not run). The +2 % limit is most at risk in the views along the railway (+14 k triangles, +18 pairs).
 - Frame time cannot be measured here.
 
 ## What the integrator must run, in this order
