@@ -15,6 +15,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using FtfLook.EditorTools;
 using Iwatsuki.EditorTools;
 using TMPro;
@@ -347,6 +348,10 @@ namespace Game.EditorTools
                       authors.Count + " authors" + (missing.Count > 0 ? ", missing: " + string.Join(", ", missing) : ""));
                 Check("FR 02-18 credits " + kv.Key + ": no placeholder", kv.Value.IndexOf('[') < 0, "");
             }
+            // what the game shows and no more: the people and the clouds of the evening sky, not the furniture and skies of the Look Lab (Tools/check_credits.py holds every row)
+            var absent = new[] { "Glasshouse Sunset", "Rogland Clear Night", "Kirill Sannikov" }.Where(MenuTexts.CreditsBody.Contains).Concat(
+                new[] { "MakeHuman", "Evening Road 01 (Pure Sky)", "Kloofendal 48d Partly Cloudy (Pure Sky)" }.Where(x => !MenuTexts.CreditsBody.Contains(x))).ToArray();
+            Check("R5H-3 credits: the page names the works the game uses, and none that only the Look Lab has", absent.Length == 0, string.Join(", ", absent));
 
             // what an old scene has stored in the page must not be what the player reads
             var p = mc.Page("credits"); var body = p.Find("body");

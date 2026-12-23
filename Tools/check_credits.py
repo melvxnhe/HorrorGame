@@ -14,7 +14,9 @@ What must be true:
            author, licence with its version, the source link, "edited" (the licence asks for all of them), and the link of the
            licence text. A row with NC or ND fails (CLAUDE.md phase B rule 7).
   fonts    every font file has the complete SIL OFL 1.1 text next to it or one folder up, and its copyright holder is in credits.txt.
-  text     credits.txt has its five blocks and no e-mail address.
+  works    of the CC0 works with an author of their own (Poly Haven, MakeHuman) credits.txt names the ones the game uses, and none
+           that only the Look Lab has: a row whose files all lie in Assets/LookLab/ is not in the game (R5H-3).
+  text     credits.txt has its five blocks and no e-mail address, and neither text that ships has a path of our machine (R5H-2).
 Standard library only.
 """
 import fnmatch
@@ -141,6 +143,24 @@ def check_cc_by(md, player):
     return out, n
 
 
+def check_works(md, player):
+    out = []
+    has = lambda x: re.search(r"(?<!\w)" + re.escape(x) + r"(?!\w)", player)
+    used, lab = set(), set()
+    for cells in rows(md):
+        if len(cells) < 6 or not re.search(r"polyhaven\.com/a/|makehuman|/add-ons/mpfb", cells[1]):
+            continue
+        names = {a.strip() for a in cells[2].split(" (")[0].split(",")}
+        names.add(cells[0].split(" (Poly Haven")[0] if "polyhaven" in cells[1] else "MakeHuman")
+        paths = re.findall(r"`((?:Assets|Tools)/[^`]+)`", cells[5])
+        (lab if paths and all(p.startswith("Assets/LookLab/") for p in paths) else used).update(names)
+    out += [f"works: {PLAYER} does not name {x}" for x in sorted(used) if not has(x)]
+    out += [f"works: {PLAYER} names {x}, which only the Look Lab uses" for x in sorted(lab - used) if has(x)]
+    if not used:
+        out.append("works: no Poly Haven or MakeHuman row of the game found in CREDITS.md (the table changed: fix this check)")
+    return out
+
+
 def licence_for(font):
     """The OFL file of a font: next to it (the one that starts with the font's family name when there are several) or one folder up."""
     d = os.path.dirname(font)
@@ -174,17 +194,19 @@ def check_fonts(files, player, texts):
     return out, n
 
 
-def check_text(player):
+def check_text(md, player):
     out = [] if player.strip() else [f"text: {PLAYER} is missing or empty"]
     out += [f"text: {PLAYER} has no block {b}" for b in BLOCKS if player and b not in player.split("\n")]
     out += [f"text: {PLAYER} holds an e-mail address" for _ in re.findall(r"[\w.]+@[\w.]+", player)[:1]]
+    for rel, t in ((CREDITS, md), (PLAYER, player)):                # both are shipped (GameBuild.Licences)
+        out += [f"text: {rel}:{i}: a path of our machine ({m.group(0)}...)" for i, line in enumerate(t.split("\n"), 1) for m in [re.search(r"/home/\w*|/Users/\w*|/root/|[A-Z]:\\\w+", line)] if m]
     return out
 
 
 def run(md, player, files, texts=read):
     cc, n_cc = check_cc_by(md, player)
     fo, n_fo = check_fonts(files, player, texts)
-    return check_files(md, files) + cc + fo + check_text(player), n_cc, n_fo
+    return check_files(md, files) + cc + fo + check_works(md, player) + check_text(md, player), n_cc, n_fo
 
 
 def selftest():
@@ -205,6 +227,11 @@ def selftest():
         ("a CC BY-NC row", "cc-by:", (md + "\n| x | https://x | y | CC BY-NC 4.0 | - | - |", player, files, read)),
         ("a font without its licence text", "fonts:", (md, player, files, cut)),
         ("no credits.txt", "text:", (md, "", files, read)),
+        ("a sky of the Look Lab on the player's page", "works:", (md, player + '\n"Glasshouse Sunset"', files, read)),
+        ("an author of its furniture", "works:", (md, player + "\nby Amin.", files, read)),
+        ("the people without MakeHuman", "works:", (md, player.replace("MakeHuman", "someone"), files, read)),
+        ("the clouds of the evening sky not named", "works:", (md, player.replace("Evening Road 01", "a road"), files, read)),
+        ("a command with a path of our machine", "text:", (md + "\n| x | `/home/me/venv/bin/python -I Tools/x.py` | y | Own | - | - |", player, files, read)),
     ]
     bad = run(md, player, files)[0]
     print("selftest: the real files pass:", "yes" if not bad else "NO")

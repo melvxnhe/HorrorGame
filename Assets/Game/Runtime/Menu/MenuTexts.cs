@@ -71,7 +71,7 @@ namespace Game
         public const string CreditsFallback =
             "Made with Unity (Built-in render pipeline), Post Processing v2, Input System and TextMesh Pro.\n\n" +
             "Picture: our own camcorder look, written for this game.\n" +
-            "Textures, models and skies: ambientCG and Poly Haven (CC0).\n" +
+            "Textures, people and skies: with material from ambientCG, MakeHuman and Poly Haven (CC0).\n" +
             "Fonts: Inter, VT323, Libre Baskerville, Noto Sans CJK JP, BIZ UDPGothic, Klee One (SIL Open Font License 1.1).\n" +
             "Sounds: our own synthesis, CC0 recordings from Freesound, and some voices and effects generated with ElevenLabs.\n" +
             "Cicada recordings, edited: Timur Kalininsky (iNaturalist 342841041, 242775973), Yoshihiro Tokue (iNaturalist 382684717), " +

@@ -44,7 +44,7 @@ namespace Game
         public float crouchHeight = 1.2f;
         [Tooltip("Seconds for the eye to move between standing and crouched.")] public float crouchSeconds = 0.25f;
         public float crouchSpeedFactor = 0.6f;
-        [Tooltip("Speed factor while the phone is in hand (Town life M1, DECISIONS TL-8: Melvin chose the normal walking speed). Sprint is off while the phone is in hand.")]
+        [Tooltip("Speed factor while the phone is in hand (Town life M1, DECISIONS TL-8: the owner chose the normal walking speed). Sprint is off while the phone is in hand.")]
         public float inHandSpeedFactor = 1f;
 
         [Header("Look")]

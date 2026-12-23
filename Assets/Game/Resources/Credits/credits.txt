@@ -61,14 +61,14 @@ TEXTURES AND MODELS
 
 Surface textures from ambientCG (ambientcg.com), CC0 1.0.
 
-Furniture, lamps and plants from Poly Haven (polyhaven.com), CC0 1.0, by Kirill Sannikov, Vibrant Nordic, Amin, Ethan Place, Yann Kervran, Kuutti Siitonen, James Ray Cock, Rob Tuytel and Rico Cilliers.
+People made from MakeHuman data (makehumancommunity.org), CC0 1.0, reshaped, posed and painted for this game: bodies by Data Collection AB, Joel Palmius and Jonas Hauquier, skins, hair and clothes by the MakeHuman team and contributors, namuhekam and toigo.
 
 The town, the café, the station, trains, cars, bus, taxi, bicycle, scooter, plants, signs and papers are our own models and textures, made for this game.
 
 
 PHOTOS AND DATA
 
-Skies from Poly Haven (polyhaven.com), CC0 1.0: "Glasshouse Sunset" by Jarod Guest and Greg Zaal, "Rogland Clear Night" by Greg Zaal, "Kloofendal 48d Partly Cloudy (Pure Sky)" by Greg Zaal and Jarod Guest.
+Skies from Poly Haven (polyhaven.com), CC0 1.0: "Kloofendal 48d Partly Cloudy (Pure Sky)" by Greg Zaal and Jarod Guest by day; the clouds of "Evening Road 01 (Pure Sky)" by Jarod Guest and Sergej Majboroda in our own evening sky.
 
 The pictures in the phone are views of the game's own town. The phone's map is drawn from our own plan of it.
 
