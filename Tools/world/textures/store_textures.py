@@ -8,7 +8,7 @@ import math
 import os
 
 import numpy as np
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
 import buildings_textures as bt
 import shop_textures as st
@@ -26,31 +26,39 @@ def cell(name, w, h):
 def mix(a, b, t): return tuple(int(a[i] * (1 - t) + b[i] * t) for i in range(3))
 
 
-def lip(d, w, y, h, r, step):
-    """Shelf edge with its price tags."""
-    d.rectangle([0, y, w, y + h], fill=(226, 228, 228)); d.rectangle([0, y + h, w, y + h * 1.5], fill=(120, 122, 124))
-    x = step * 0.3
-    while x < w:
-        d.rectangle([x, y + h * 0.08, x + step * 0.5, y + h * 0.92], fill=(250, 250, 244) if r.random() < 0.8 else (246, 220, 70))
-        d.rectangle([x + step * 0.22, y + h * 0.42, x + step * 0.46, y + h * 0.78], fill=(196, 40, 40)); d.line([x + step * 0.05, y + h * 0.28, x + step * 0.4, y + h * 0.28], fill=(90, 90, 90), width=2)
-        x += step * r.uniform(0.9, 1.15)
+def lip(d, w, y, h, r, blocks):
+    """Shelf edge: one white price strip, a tag at the start and in the middle of every block, one offer per shelf."""
+    d.rectangle([0, y, w, y + h], fill=(236, 238, 238)); d.rectangle([0, y + h, w, y + h * 1.5], fill=(120, 122, 124)); offer = int(r.integers(len(blocks)))
+    for k, (x0, x1, pw) in enumerate(blocks):
+        for t in (x0 + pw * 0.15, (x0 + x1) / 2):
+            q = min(pw * 0.8, h * 2.6); d.rectangle([t, y + h * 0.10, t + q, y + h * 0.90], fill=(250, 250, 246), outline=(196, 198, 198))
+            d.line([t + q * 0.12, y + h * 0.34, t + q * 0.6, y + h * 0.34], fill=(120, 120, 120), width=2); d.rectangle([t + q * 0.45, y + h * 0.52, t + q * 0.88, y + h * 0.80], fill=(70, 70, 74))
+        if k == offer: d.rectangle([x0 + pw * 1.3, y + h * 0.04, x0 + pw * 2.5, y + h * 0.96], fill=(246, 214, 66)); d.rectangle([x0 + pw * 1.6, y + h * 0.34, x0 + pw * 2.2, y + h * 0.72], fill=(196, 40, 40))
 
 
-def shelves(w, h, rows, draw, seed, back=(206, 208, 206), step=0.075):
+def shelves(w, h, rows, draw, seed, goods, back=(206, 208, 206), step=0.075, blocks=2, shade=0.42):
+    """Goods as a shop fills its shelves (critic R3 point 17, FR-444): every board carries `blocks` blocks of 6 to 12 EQUAL packs, block above block in a
+    related colour (goods: one list of (colour, second colour) per column, one entry per board); on every board one pack is taken (the next one stands in
+    the shade behind it) and one place is sold out. One pack drawn by one seed, so a block really is ten times the same bottle."""
     r = np.random.default_rng(seed); im = Image.new("RGB", (w, h), back); d = ImageDraw.Draw(im); q = h / rows; e = q * 0.11
+    cut = [0.0] + [i / blocks for i in range(1, blocks)] + [1.0]
     for k in range(rows):
         y0, y1 = k * q, (k + 1) * q - e
         for i in range(int(y1 - y0)):                       # shade under the board above
-            t = i / (y1 - y0); d.line([0, y0 + i, w, y0 + i], fill=tuple(int(c * (0.42 + 0.50 * min(1, t * 2.2))) for c in back))
-        x = 0.0
-        while x < w - 2:
-            c = PAL[int(r.integers(len(PAL)))]; c2 = PAL[int(r.integers(len(PAL)))]
-            n = int(r.integers(2, 5)); pw = w * step * r.uniform(0.75, 1.15); hh = (y1 - y0) * r.uniform(0.66, 0.90)
-            for i in range(n):
-                if x + pw > w + pw * 0.3: break
-                draw(d, x, y1, pw * 0.95, hh, c, c2, r); x += pw
-            x += w * 0.004
-        lip(d, w, y1, e * 0.72, r, w * step)
+            t = i / (y1 - y0); d.line([0, y0 + i, w, y0 + i], fill=tuple(int(c * (shade + (0.92 - shade) * min(1, t * 2.2))) for c in back))
+        places, spans = [], []
+        for b in range(blocks):
+            bx0, bx1 = w * cut[b], w * cut[b + 1]; n = max(6, min(12, int(round((bx1 - bx0) / (w * step * r.uniform(0.86, 1.14)))))); pw = (bx1 - bx0 - w * 0.008) / n
+            c, c2 = goods[b % len(goods)][k % len(goods[b % len(goods)])]; hh = (y1 - y0) * r.uniform(0.70, 0.90); s = int(r.integers(1 << 30)); spans.append((bx0, bx1, pw))
+            places += [(bx0 + w * 0.004 + i * pw, pw, hh, c, c2, s) for i in range(n)]
+        gone, empty = r.choice(len(places), 2, replace=False)
+        for i, (x, pw, hh, c, c2, s) in enumerate(places):
+            if i == empty: continue
+            if i == gone:                                       # the second row, a hand's width further back in the shade
+                at = (int(x), int(y0), int(x + pw), int(y1)); old = im.crop(at); draw(d, x + pw * 0.06, y1 - e * 0.35, pw * 0.84, hh * 0.92, c, c2, np.random.default_rng(s)); new = im.crop(at)
+                im.paste(new.point(lambda v: int(v * 0.58)), at[:2], ImageChops.difference(old, new).convert("L").point(lambda v: 255 if v else 0)); continue
+            draw(d, x, y1, pw * 0.95, hh, c, c2, np.random.default_rng(s))
+        lip(d, w, y1, e * 0.72, r, spans)
     return im
 
 
@@ -94,22 +102,34 @@ def fresh(d, x, y, w, h, c, c2, r):
         d.rectangle([x, y - h * 0.62, x + w * 0.97, y], fill=(40, 34, 32)); d.rectangle([x + w * 0.05, y - h * 0.58, x + w * 0.52, y - h * 0.12], fill=(244, 242, 234)); d.ellipse([x + w * 0.24, y - h * 0.40, x + w * 0.34, y - h * 0.28], fill=(190, 40, 44)); d.rectangle([x + w * 0.56, y - h * 0.58, x + w * 0.92, y - h * 0.36], fill=(200, 130, 60)); d.rectangle([x + w * 0.56, y - h * 0.33, x + w * 0.92, y - h * 0.12], fill=(110, 156, 72)); d.rectangle([x, y - h * 0.62, x + w * 0.97, y - h * 0.55], fill=mix(c, (255, 255, 255), 0.1))
 
 
-CELLS["snack"] = (320, 192, lambda w, h: shelves(w, h, 4, bag, 201, step=0.085))
-CELLS["cups"] = (320, 192, lambda w, h: shelves(w, h, 5, cup, 202, step=0.068))
-CELLS["daily"] = (320, 192, lambda w, h: shelves(w, h, 4, box, 203, step=0.052))
+RED, ORANGE, YELLOW, GREEN, BLUE, VIOLET, PINK, CREAM, BROWN, AQUA = PAL
+GOODS = {                                                       # block columns, board by board from the top: neighbours above each other are related
+    "snack": [[(YELLOW, RED), (YELLOW, GREEN), (ORANGE, YELLOW), (ORANGE, CREAM)], [(GREEN, YELLOW), (GREEN, CREAM), (BLUE, YELLOW), (BLUE, CREAM)]],
+    "cups": [[(RED, YELLOW), (RED, CREAM), (ORANGE, YELLOW), (ORANGE, GREEN), (BROWN, ORANGE)], [(BLUE, CREAM), (AQUA, CREAM), (GREEN, YELLOW), (GREEN, CREAM), (YELLOW, RED)]],
+    "daily": [[(CREAM, BLUE), (AQUA, CREAM), (BLUE, CREAM), (BLUE, AQUA)], [(CREAM, GREEN), (GREEN, CREAM), (GREEN, YELLOW), (CREAM, AQUA)], [(PINK, CREAM), (PINK, VIOLET), (VIOLET, CREAM), (CREAM, PINK)]],
+    "cooler": [[(YELLOW, GREEN), (GREEN, ORANGE), (RED, GREEN), (ORANGE, RED), (BLUE, CREAM)], [(BLUE, YELLOW), (RED, YELLOW), (GREEN, RED), (BROWN, GREEN), (RED, GREEN)]],
+    "fridge": [[(GREEN, CREAM), (GREEN, YELLOW), ((150, 176, 90), CREAM), (BROWN, ORANGE), (BROWN, YELLOW)], [((150, 204, 226), BLUE), (AQUA, CREAM), (BLUE, CREAM), (BLUE, YELLOW), ((60, 74, 120), CREAM)],
+               [(ORANGE, YELLOW), (YELLOW, ORANGE), (RED, CREAM), (RED, YELLOW), ((150, 50, 60), CREAM)]],
+}
+CELLS["snack"] = (320, 192, lambda w, h: shelves(w, h, 4, bag, 201, GOODS["snack"], step=0.085))
+CELLS["cups"] = (320, 192, lambda w, h: shelves(w, h, 5, cup, 202, GOODS["cups"], step=0.068))
+CELLS["daily"] = (320, 192, lambda w, h: shelves(w, h, 4, box, 203, GOODS["daily"], step=0.052, blocks=3))
 
 
 @cell("cooler", 384, 224)
 def _cooler(w, h):
-    im = shelves(w, h, 5, fresh, 204, back=(226, 232, 234), step=0.062); a = np.asarray(im, float); y = np.linspace(0, 1, h)[:, None, None]
+    im = shelves(w, h, 5, fresh, 204, GOODS["cooler"], back=(226, 232, 234), step=0.062); a = np.asarray(im, float); y = np.linspace(0, 1, h)[:, None, None]
     return Image.fromarray(np.clip(a * (1.10 - 0.18 * y) + np.array([4, 6, 8.0]), 0, 255).astype(np.uint8))
+
+
+FRIDGE = 1.04                                                   # luma of the cell 147 before, 180 now (x1.2)
 
 
 @cell("fridge", 384, 320)
 def _fridge(w, h):
-    """Three glass doors of the drinks fridge, light tubes behind the door posts."""
-    im = shelves(w, h, 5, drink, 205, back=(216, 228, 232), step=0.045); a = np.asarray(im, float); x = np.arange(w) / w
-    t = np.abs(((x * 3) % 1) - 0.5) * 2; a *= (0.86 + 0.34 * t ** 3)[None, :, None]; im = Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)); d = ImageDraw.Draw(im)
+    """Three glass doors of the drinks fridge, light tubes behind the door posts: colder and a fifth brighter than the room (critic R3 point 17)."""
+    im = shelves(w, h, 5, drink, 205, GOODS["fridge"], back=(214, 230, 240), step=0.045, blocks=3, shade=0.62); a = np.asarray(im, float); x = np.arange(w) / w
+    t = np.abs(((x * 3) % 1) - 0.5) * 2; a = (a * (0.96 + 0.30 * t ** 3)[None, :, None] + 14) * np.array([FRIDGE * 0.95, FRIDGE * 1.0, FRIDGE * 1.06]); im = Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)); d = ImageDraw.Draw(im)
     for k in range(4):
         X = w * k / 3; d.rectangle([X - w * 0.012, 0, X + w * 0.012, h], fill=(92, 96, 100))
         if k < 3: d.rectangle([X + w * 0.022, h * 0.36, X + w * 0.030, h * 0.66], fill=(210, 214, 216)); d.line([X + w * 0.08, h * 0.02, X + w * 0.20, h * 0.98], fill=(236, 242, 244), width=2)
@@ -167,7 +187,8 @@ def _packets(w, h):
     r = np.random.default_rng(207); im = Image.new("RGB", (w, h), (92, 94, 96)); d = ImageDraw.Draw(im)
     for j in range(6):
         for i in range(24):
-            c = PAL[int(r.integers(len(PAL)))]; x, y = w * i / 24, h * j / 6
+            if i % 4 == 0: c = PAL[(2 * j + 3 * (i // 4) + int(r.integers(2))) % len(PAL)]       # four equal packets side by side
+            x, y = w * i / 24, h * j / 6
             d.rectangle([x + 2, y + h * 0.018, x + w / 24 - 2, y + h * 0.135], fill=mix(c, (240, 240, 236), 0.35)); d.rectangle([x + 2, y + h * 0.018, x + w / 24 - 2, y + h * 0.055], fill=c)
         d.rectangle([0, h * (j + 0.84) / 6, w, h * (j + 0.98) / 6], fill=(214, 216, 214))
     return im
