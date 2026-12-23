@@ -258,3 +258,32 @@ Written by `Tools/fr_ledger.py` from `findings/`, `verify/`, `packages/` and `le
 | R3F-6 | 4 | Idea: the scooter app writes '1,2 km' on a German Windows, every other text '1.2 km' | fixed (FIX5, FR-405) |
 | R3F-7 | 4 | Idea: if the settings file cannot be written the player never learns it | fixed (FIX5, FR-406) |
 | R3F-8 | 4 | Idea: Alt+Tab may raise the phone, Alt+Enter may press the focused menu row | fixed (FIX5, FR-407); the owner checks it on Windows |
+| R4B-1 | 4 | IwMeshTrim's table says the window shader never reads tangents; it does (latent, no mesh is hit today) | fixed (Q8) |
+| R4B-2 | 4 | In the player the texture coordinates of streets, kerbs and walls are rounded to 16 bits; far from the origin the textures shift and stretch, and no Editor picture shows it | fixed (Q8, FR-502) |
+| R4F-1 | 2 | No way out: from the outside stairs of the flats on the mound lane the player walks onto the neighbours' roofs and drops into closed front yards | fixed (Q1, FR-430..439: parapets, boundary, check_ways_back.py) |
+| R4L-1 | 3 | Closed café: the lamp body of the corridor's motion sensor stays black while its light burns | fixed (Q7) |
+| R4L-2 | 4 | Day town: the two bulkhead lamps in the café's yard glow without giving light | fixed (Q7) |
+| R4L-3 | 4 | A quick bake or a bake with trial values in the real evening or day town passes every gate and can be shipped | fixed (Q8) |
+| R4V-1 | 2 | From the saddle the player sees his own arms as hollow stumps with a torn sleeve ring floating round them | fixed (Q4, FR-460..) |
+| R4V-2 | 2 | The knees of the cyclist and of the player on the bicycle end in torn spikes | fixed (Q4) |
+| R4V-3 | 3 | The bus passenger with the phone puts his elbow through the outer wall of the bus | fixed (Q4) |
+| R4V-4 | 3 | The woman on the rear bus seat stands with her shins through the platform, the tips of her shoes come out of its front | fixed (Q4) |
+| R4V-5 | 4 | Bats of the lane fly through houses | fixed (Q4) |
+| R4V-6 | 2 | The shrine's timber is inside out: tie beam of the torii, posts, sills, rails, steps, roof edge of the hall and the frame of the offertory box are pitch black | fixed (Q3, FR-450; winding.py guards it) |
+| R4R-1 | 2 | A glowing line of sky runs along the foot of both railway fences, over the whole line, in all four station scenes | fixed (Q6, FR-480..) |
+| R4R-2 | 3 | Evening stations get the night pattern of the ceiling tubes: about half of the canopy tubes are dark (both times share one mesh file) | fixed (Q6) |
+| R4R-3 | 3 | The printed timetables on the platforms and in the halls show invented times that contradict the boards and the trains | fixed (Q5; station_art.py --check) |
+| R4R-4 | 4 | The new destination displays on the train always say 普通 Local, also on the four section express trains | fixed (Q5: the display shows the destination only) |
+| R4M-1 | 3 | After a scene change the phone's dock marks Messages although another app is open | fixed (Q8) |
+| R4M-2 | 4 | The Feed's dark top edge is never on the phone | fixed (Q8) |
+| R4M-3 | 4 | The test of the 'Settings are not saved' line does not test a sub page | fixed (Q8) |
+| R4A-1 | 4 | Four of the six air conditioner outdoor units are silent | fixed (Q1) |
+| R4A-2 | 4 | The joints of a second train cut the faint tail of the departure melody at Iwatsuki station | fixed (Q8) |
+| R4S-1 | 2 | The whole-town rebuild stops at the clearance check: umbrella stand pr_p4_020 (P4) against the new porch step of b_rrd_02 (P3) | fixed (Q1) |
+| R4S-2 | 2 | P6's garden shrubs and ivy stand in the gates, on car pads and where there is no wall: P6 took a wall line without its openings | fixed (Q3, FR-451) |
+| R4S-3 | 3 | Stretched lettering behind two shop windows | fixed (Q1) |
+| R4S-4 | 4 | The hall behind lit door glass looks like a person | fixed (Q1) |
+| R4S-5 | 4 | Notice 'today's business is over' hangs on shutters in the morning | fixed (Q1) |
+| R4S-6 | 3 | A concrete car pad lies half across the lane at its bend | fixed (Q1) |
+| R4T-1 | 3 | An oncoming car that swings out for a bicycle drives through the car that passes the standing bus | fixed (Q8) |
+| R4T-2 | 4 | The soak rows about the timetable bus depend on the colour a traffic light has by chance | fixed (Q8) |
