@@ -222,6 +222,20 @@ class MB:
                 l = (keys[l[0]], l[1])
             self.L.append(l)
 
+    def take(self, mats):
+        """Moves the faces of these materials into a new MB (corner normals, colours and strips go with them)."""
+        out = MB(); idx = {i for i, m in enumerate(self.mats) if m in mats}; keep = []
+        for i, f in enumerate(self.F):
+            if self.MI[i] not in idx:
+                keep.append(i); continue
+            b = len(out.V); out.V.extend(self.V[v] for v in f); out.F.append(tuple(range(b, b + len(f))))
+            for a, c in ((out.UV, self.UV), (out.N, self.N), (out.C, self.C), (out.L, self.L)):
+                a.append(c[i])
+            out.MI.append(out._m(self.mats[self.MI[i]]))
+        for name in ("F", "UV", "MI", "N", "C", "L"):
+            a = getattr(self, name); setattr(self, name, [a[i] for i in keep])
+        return out
+
     def recolour(self, table):
         """Material -> (shared material, tint): one draw call for things that differ in colour only (the shader IW/Interior multiplies the vertex colour)."""
         for i in range(len(self.F)):

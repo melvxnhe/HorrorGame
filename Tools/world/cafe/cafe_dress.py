@@ -113,8 +113,11 @@ def register(bar, s):
     sign_quad(bar, (2.361, 2.6, 1.225), "+x", 0.16, 0.052, "IW_Cafe_DisplayVFD", cellr("extra", "vfd_customer"))
     rbox(bar, 1.66, 1.84, 2.55, 2.70, 0.92, 1.03, "IW_Cafe_PlasticWhite", b=0.012, skip="z")
     box(bar, 1.68, 1.82, 2.553, 2.57, 1.029, 1.031, BLACK, skip="z")
-    sweep(s, [(0.0, 0.0), (0.012, 0.03), (0.004, 0.06), (-0.018, 0.075)], 1.7, 1.8, lambda u, d, z: (u, 2.562 - d, 1.03 + z), PAPER, ends=False)
-    sweep(s, [(0.0, 0.0), (0.012, 0.03), (0.004, 0.06), (-0.018, 0.075)], 1.7, 1.8, lambda u, d, z: (u, 2.5615 - d, 1.03 + z), PAPER, ends=False, flip=True)
+    u0, v0, u1, v1 = cellr("small", "slip_2"); prof = [(0.0, 0.0), (0.010, 0.035), (0.004, 0.07), (-0.022, 0.095)]     # the last slip, printed side to the staff
+    for k in range(3):
+        (d0, h0), (d1, h1) = prof[k], prof[k + 1]; a, b = v0 + (v1 - v0) * k / 3, v0 + (v1 - v0) * (k + 1) / 3
+        q = [(1.705, 2.562 + d0, 1.03 + h0), (1.795, 2.562 + d0, 1.03 + h0), (1.795, 2.562 + d1, 1.03 + h1), (1.705, 2.562 + d1, 1.03 + h1)]
+        s.poly_n(q, (0, 1, 0), SMALL, uv=[(u1, a), (u0, a), (u0, b), (u1, b)]); s.poly_n(q, (0, -1, 0), PAPER)
 
 
 def change_machine(bar):
@@ -234,19 +237,60 @@ def back_bar(bar, s):
         cyl(s, 0.45, 4.72 + k * 0.12, z, z + 0.07 + k * 0.02, 0.046, "IW_Cafe_PlasticWhite", n=10)          # lids
         lathe(s, (0.45, 5.12 + k * 0.095, z), [(0.036, 0), (0.044, 0.09)], "IW_Cafe_Cardboard", n=8)        # sleeves
     cloth(s, 0.5, 5.75, z, 0.2, 0.14, "IW_Cafe_FabricGreen", 0.1)
-    for k in range(11):                                                                                    # open shelves on the slat wall
-        y = 1.4 + k * 0.51
-        m = CER if k % 5 else "IW_Cafe_CeramicBrown"
-        cup(s, 0.35, y, 1.78, m, r=0.044, h=0.07, n=6, saucer=False, inner=None, handle=0.5 * k, lite=True)
-        if k % 4 != 3:
-            tumbler(s, 0.35, y + 0.1, 2.28, r=0.036, h=0.11, n=6, lite=True)
-        else:
-            lathe(s, (0.35, y + 0.1, 2.28), [(0.055, 0), (0.06, 0.12), (0.045, 0.165)], "IW_Cafe_BeanJar", n=8)
-            lathe(s, (0.35, y + 0.1, 2.445), [(0.05, 0), (0.05, 0.022), (0, 0.022)], WOOD, n=8, creases=(1,))
+    shelf_goods(s)
     # order slips on their rail over the work side of the ledge
     box(s, 2.092, 2.099, 4.85, 5.5, 0.985, 1.005, STEEL, skip="X")
     for k in range(4):
         quad(s, (2.091, 4.95 + k * 0.13, 0.945), "-x", 0.07, 0.1, "slip_%d" % (k + 1))
+
+
+def shelf_goods(s):
+    """The two long shelves on the slat wall (FR-355): things in groups with gaps between them, as people put them away; before, one cup every
+    half metre. Cups upside down in short stacks, beans to take home, jars, tins, a crate, a plant that hangs down."""
+    from cafe_geo import cellr
+    from cafe_work import wrap
+    lo, hi = 1.78, 2.28
+
+    def bag(x, y, z, k, lean=0.0, w=0.085, h=0.165, d=0.055):
+        u0, v0, u1, v1 = cellr("small", "bag_%d" % k); f = lambda t: (u0 + (u1 - u0) * (0.03 + 0.94 * t[0]), v0 + (v1 - v0) * (0.02 + 0.96 * t[1])); hw, zt = w / 2, z + h * 0.86
+        fr = [(x + d / 2, y - hw, z), (x + d / 2, y + hw, z), (x + d / 2 - lean, y + hw, zt), (x + d / 2 - lean, y - hw, zt)]; ba = [(p[0] - d, p[1], p[2]) for p in fr]; e = [(x - lean, y - hw, z + h), (x - lean, y + hw, z + h)]
+        s.poly_n(fr, (1, 0, 0), SMALL, uv=[f(t) for t in ((1, 0), (0, 0), (0, 0.86), (1, 0.86))]); s.poly_n([fr[3], fr[2], e[1], e[0]], (1, 0, 0.6), SMALL, uv=[f(t) for t in ((1, 0.86), (0, 0.86), (0, 1), (1, 1))])
+        for a, b, n in ((0, 3, (0, -1, 0)), (1, 2, (0, 1, 0))):
+            s.poly_n([fr[a], ba[a], ba[b], fr[b]], n, SMALL, uv=[f(t) for t in ((0.02, 0.05), (0.1, 0.05), (0.1, 0.8), (0.02, 0.8))], col=[(0.8, 0.8, 0.8)] * 4); s.poly_n([fr[b], ba[b], e[a and 1]], n, SMALL, uv=[f(t) for t in ((0.02, 0.8), (0.1, 0.8), (0.06, 0.95))], col=[(0.8, 0.8, 0.8)] * 3)
+
+    def stack(x, y, z, n, m, r=0.042, h=0.062, step=0.028):
+        prof = []
+        for k in range(n):
+            prof += [(r, k * step), (r * 0.96, k * step + (step if k < n - 1 else h * 0.55))]
+        lathe(s, (x, y, z), prof + [(r * 0.6, (n - 1) * step + h), (0, (n - 1) * step + h)], m, n=9, creases=tuple(range(1, 2 * n - 1)))
+
+    def jar(x, y, z, r, h):
+        lathe(s, (x, y, z), [(r * 0.94, 0), (r, h * 0.72), (r * 0.75, h)], "IW_Cafe_BeanJar", n=9); lathe(s, (x, y, z + h), [(r * 0.84, 0), (r * 0.84, 0.022), (0, 0.022)], WOOD, n=9, creases=(1,))
+
+    def tin(x, y, z, a):
+        lathe(s, (x, y, z), [(0.043, 0), (0.043, 0.115), (0.0405, 0.118), (0.0405, 0.135), (0, 0.135)], STEEL, n=9, creases=(1, 2, 3)); wrap(s, x, y, z + 0.008, z + 0.108, 0.0438, "tin_label", n=9, a0=a)
+    WHITE_, BROWN_ = CER, "IW_Cafe_CeramicBrown"
+    # lower shelf
+    for (y, x, n, m) in ((1.36, 0.36, 3, WHITE_), (1.47, 0.35, 2, WHITE_), (1.58, 0.37, 3, WHITE_), (1.42, 0.26, 3, WHITE_), (1.53, 0.26, 3, WHITE_), (3.98, 0.35, 2, BROWN_), (4.09, 0.36, 3, BROWN_), (4.20, 0.35, 1, BROWN_), (6.42, 0.36, 3, WHITE_), (6.53, 0.35, 3, WHITE_), (6.64, 0.36, 2, WHITE_), (6.86, 0.35, 1, BROWN_)):
+        stack(x, y, lo, n, m)
+    for (y, k, l) in ((2.12, 1, 0.0), (2.215, 1, 0.004), (2.31, 1, 0.0), (2.42, 2, 0.012), (2.515, 2, 0.0), (4.72, 3, 0.0), (4.815, 3, 0.008), (4.91, 2, 0.0)):
+        bag(0.375, y, lo, k, l)
+    for (y, r, h) in ((2.98, 0.06, 0.18), (3.12, 0.06, 0.18), (3.26, 0.06, 0.18), (5.55, 0.07, 0.15)):
+        jar(0.35, y, lo, r, h)
+    for k in range(2):                                                                                     # saucers
+        lathe(s, (0.35, 5.80 + 0.17 * k, lo), [(0.045, 0), (0.074, 0.012), (0.074, 0.05 + 0.03 * k), (0.045, 0.045 + 0.03 * k), (0, 0.045 + 0.03 * k)], WHITE_, n=12, creases=(1, 2))
+    # upper shelf: glasses in fives, tins, a crate with bags, the big server nobody uses
+    for y0 in (1.62, 5.02):
+        for k in range(5):
+            tumbler(s, 0.36 - 0.075 * (k % 2), y0 + 0.055 * k, hi, r=0.034, h=0.11, n=6, lite=True)
+    for (y, a) in ((2.5, 3.5), (2.6, 2.8), (2.7, 3.5), (6.2, 2.8), (6.3, 3.5)):
+        tin(0.36, y, hi, a)
+    jar(0.34, 4.42, hi, 0.075, 0.2)
+    for (a, b, c0, c1) in ((0.24, 0.25, 3.3, 3.74), (0.43, 0.44, 3.3, 3.74), (0.25, 0.43, 3.3, 3.31), (0.25, 0.43, 3.73, 3.74)):
+        box(s, a, b, c0, c1, hi, hi + 0.13, "IW_Cafe_OakLight", skip="z")
+    for k in range(4):
+        bag(0.34, 3.365 + k * 0.1, hi + 0.045, (1, 2, 1, 3)[k], 0.0)
+    lathe(s, (0.34, 6.75, hi), [(0.055, 0), (0.07, 0.11), (0.062, 0.11)], BROWN_, n=9, creases=(1,)); plant(s, 0.35, 6.75, hi + 0.1, 0.2, 9, 0.09)
 
 
 # ================================================================================================ the siphon corner (hero of the room)
@@ -427,14 +471,14 @@ def sofa(mb, x, y, length, back):
 
 def stool(fl, x, y, leather):
     """High stool: domed seat with a brass band, slim column, foot ring, disc foot."""
-    m = LEATHER if leather else BLACK; n = 12 if leather else 9
-    lathe(fl, (x, y, 0.66), [(0.165, 0), (0.18, 0.012), (0.176, 0.045), (0.0, 0.064)], m, n=n)
+    m = LEATHER if leather else BLACK; n = 14
+    lathe(fl, (x, y, 0.66), [(0.165, 0), (0.18, 0.012), (0.174, 0.045), (0.11, 0.06), (0.0, 0.065)], m, n=n)
     if leather:
         lathe(fl, (x, y, 0.66), [(0.181, 0.008), (0.1815, 0.022)], BRASS, n=n)
     cyl(fl, x, y, 0.03, 0.66, 0.022, STEEL if leather else BLACK, n=6, caps=(False, False))
     lathe(fl, (x, y, 0), [(0.2, 0), (0.2, 0.01), (0.03, 0.035)], BLACK, n=10, creases=(1,))
     m2 = BRASS if leather else BLACK
-    tube(fl, arc((x, y, 0.3), 0.16, 0, 320, 9, plane="xy"), 0.009, m2, n=3, closed=True)
+    tube(fl, arc((x, y, 0.3), 0.16, 0, 330, 11, plane="xy"), 0.009, m2, n=3, closed=True)
     rod(fl, (x - 0.16, y, 0.3), (x + 0.16, y, 0.3), 0.006, m2, n=3)
 
 
@@ -649,6 +693,23 @@ def dado(cl):
             box(cl, x, x + sx * 0.005, y, y + sy * 0.035, 0.0, 1.25, STEEL, skip="z")
 
 
+def egg_trays(s, x, y, z):
+    """Three pulp trays in a stack, eggs in the top one, four of them used: a row of cups with peaks between them."""
+    from cafe_work import CLOTH, paint
+    nx, ny, st = 5, 4, 0.052; w, d, z1 = nx * st + 0.012, ny * st + 0.012, z + 0.036
+    with paint(s, (0.60, 0.55, 0.47)):
+        for q in range(3):
+            z0 = z + 0.012 * q
+            rbox(s, x + 0.004 * q, x + w, y, y + d - 0.003 * q, z0 + 0.003, z0 + 0.012, CLOTH, b=0.003, skip="z")
+        for i in range(nx - 1):
+            for j in range(ny - 1):
+                lathe(s, (x + 0.006 + (i + 1) * st, y + 0.006 + (j + 1) * st, z1), [(0.013, 0), (0, 0.025)], CLOTH, n=4)
+    for i in range(nx):
+        for j in range(ny):
+            if (i, j) not in ((4, 3), (3, 3), (4, 2), (2, 3)):
+                lathe(s, (x + 0.006 + (i + 0.5) * st, y + 0.006 + (j + 0.5) * st, z1 + 0.002), [(0.0225, 0.010), (0.019, 0.032), (0, 0.046)], "IW_Cafe_CeramicCream", n=7)
+
+
 def kitchen(bk, s):
     """A working kitchen: pans on hooks, plates, a board with bread, eggs, a pot on the range, cloths on its rail, the insect lamp."""
     k0 = YS + C.PART_T / 2
@@ -657,7 +718,7 @@ def kitchen(bk, s):
     for k, (x, r) in enumerate(((2.62, 0.10), (2.84, 0.085), (3.03, 0.075))):
         yy = k0 + 0.635
         rod(s, (x, yy, 1.785), (x, yy, 1.58), 0.007, BLACK, n=5)
-        lathe(s, (x, yy, 1.58 - r), [(r * 0.8, 0.02), (r, -0.02)], BLACK, n=12, axis="y"); lathe(s, (x, yy, 1.58 - r), [(r, -0.02), (r * 0.82, 0.018), (0, 0.018)], STEEL, n=12, axis="y", inside=True)
+        lathe(s, (x, yy, 1.58 - r), [(0, -0.02), (r * 0.8, -0.02), (r, 0.02)], BLACK, n=14, axis="y", creases=(1,)); lathe(s, (x, yy, 1.58 - r), [(r, 0.02), (r * 0.8, -0.016), (0, -0.016)], STEEL, n=14, axis="y")
     for k, x in enumerate((3.14, 3.2)):
         rod(s, (x, k0 + 0.63, 1.785), (x, k0 + 0.63, 1.55), 0.004, STEEL, n=4)
         if k:
@@ -673,9 +734,8 @@ def kitchen(bk, s):
     for x in (2.7, 2.8, 2.98, 3.08):
         lathe(bk, (x, k0 + 0.605, 0.79), [(0.018, 0), (0.016, 0.022), (0, 0.022)], BLACK, n=8, axis="y")
     # cold table by the pass: plates, board with a loaf, eggs
-    for k in range(6):
-        lathe(s, (1.18, k0 + 0.2, 0.88 + k * 0.013), [(0.07, 0), (0.115, 0.014)], CER, n=14)
-    lathe(s, (1.18, k0 + 0.2, 0.88 + 5 * 0.013), [(0.113, 0.014), (0.07, 0.006), (0, 0.006)], CER, n=14)
+    lathe(s, (1.18, k0 + 0.2, 0.88), [(0.07, 0)] + [p for k in range(5) for p in ((0.115, 0.014 + k * 0.013), (0.095, 0.011 + k * 0.013))] + [(0.115, 0.014 + 5 * 0.013)], CER, n=14, creases=tuple(range(1, 11)))
+    lathe(s, (1.18, k0 + 0.2, 0.88 + 5 * 0.013), [(0.115, 0.014), (0.07, 0.006), (0, 0.006)], CER, n=14)
     for k in range(4):
         lathe(s, (1.38, k0 + 0.17, 0.88 + k * 0.017), [(0.03, 0), (0.06, 0.03)], CER, n=10)
     lathe(s, (1.38, k0 + 0.17, 0.931), [(0.06, 0.03), (0.03, 0.006), (0, 0.006)], CER, n=10)
@@ -683,16 +743,11 @@ def kitchen(bk, s):
     for k in range(2):
         rbox(s, 1.48 + k * 0.02 + (0.17 if k else 0), 1.63 + (0.05 if k else 0), k0 + 0.35, k0 + 0.45, 0.9, 1.0 if not k else 0.996, "IW_Cafe_Crust", b=0.02, skip="z")
     rbox(s, 1.7, 1.712, k0 + 0.34, k0 + 0.45, 0.9, 0.99, CREAM, b=0.004, skip="z"); box(s, 1.46, 1.68, k0 + 0.50, k0 + 0.52, 0.9, 0.904, STEEL, skip="z"); rbox(s, 1.68, 1.78, k0 + 0.498, k0 + 0.522, 0.9, 0.915, BLACK, b=0.004, skip="z")
-    for q in range(2):
-        rbox(s, 1.08, 1.36, k0 + 0.36 - q * 0.0, k0 + 0.56, 0.88 + q * 0.055, 0.93 + q * 0.055, "IW_Cafe_Cardboard", b=0.01, skip="z")
-    for i in range(3):
-        for j in range(4):
-            if (i, j) not in ((0, 3), (1, 3)):
-                sphere(s, 1.13 + j * 0.065, k0 + 0.4 + i * 0.06, 0.985, 0.021, "IW_Cafe_CeramicCream", n=5, m=4, zcut=(0.0, 1.0))
+    egg_trays(s, 1.09, k0 + 0.35, 0.88)
     # one cup in the sink (it stays by night), sponge and detergent
-    cup(s, 2.36, Y1 - 0.3, 0.853, CER, saucer=False, fill=CER, level=0.2, handle=0.8)
+    cup(s, 2.36, Y1 - 0.3, 0.583, CER, saucer=False, fill=CER, level=0.2, handle=0.8)
     lathe(s, (2.1, Y1 - 0.07, 0.86), [(0.03, 0), (0.03, 0.12), (0.012, 0.15), (0.012, 0.17), (0, 0.17)], "IW_Cafe_FoodYellow", n=8, creases=(1,)); rbox(s, 2.2, 2.29, Y1 - 0.1, Y1 - 0.04, 0.86, 0.885, "IW_Cafe_FoodGreen", b=0.005, skip="z")
-    tube(bk, [(2.75, Y1 - 0.06, 0.85), (2.75, Y1 - 0.06, 1.15), (2.75, Y1 - 0.12, 1.2), (2.75, Y1 - 0.22, 1.19), (2.75, Y1 - 0.25, 1.13)], 0.012, STEEL, n=8)
+    tube(bk, [(2.35, Y1 - 0.06, 0.85), (2.35, Y1 - 0.06, 1.15), (2.35, Y1 - 0.12, 1.2), (2.35, Y1 - 0.22, 1.19), (2.35, Y1 - 0.25, 1.13)], 0.012, STEEL, n=8)
     # insect lamp on the kitchen wall above the sink's side (IN-5): two violet tubes behind bars, on all night
     x, z = 3.0, 2.2
     rbox(bk, x - 0.17, x + 0.17, Y1 - 0.07, Y1, z - 0.09, z + 0.09, BLACK, b=0.008, skip="Y")
@@ -728,21 +783,15 @@ def staff_room(bk, s):
 def yard(o, zg):
     """Behind the café: a bulkhead lamp over the back door, a rain pipe with its stain, beer crates beside the stocker, mop and bucket under the stair."""
     Y = C.DEPTH
-    x, z = 4.12, 2.32
-    lathe(o, (x, Y, z), [(0.075, 0), (0.075, 0.03), (0.066, 0.034)], BLACK, n=10, axis="y", creases=(1,))
-    lathe(o, (x, Y + 0.03, z), [(0.064, 0), (0.06, 0.035), (0.035, 0.065), (0, 0.075)], "IW_Cafe_LightWarm", n=10, axis="y")
-    # rain pipe, brackets, shoe, and the stain it left on the plaster
+    z = 2.32
+    for x in (4.12, 7.95):                                                                                  # over the door; over the meters (FR-354)
+        lathe(o, (x, Y, z), [(0.075, 0), (0.075, 0.03), (0.066, 0.034)], BLACK, n=10, axis="y", creases=(1,))
+        lathe(o, (x, Y + 0.03, z), [(0.064, 0), (0.06, 0.035), (0.035, 0.065), (0, 0.075)], "IW_Cafe_LightWarm", n=10, axis="y")
+    # rain pipe, brackets, shoe (its stain was a sheet 2 mm in front of the plaster: the bake left it black, FR-354)
     px = 9.75
     tube(o, [(px, Y + 0.05, 6.9), (px, Y + 0.05, zg + 0.25), (px, Y + 0.09, zg + 0.12), (px, Y + 0.17, zg + 0.07)], 0.038, "IW_Cafe_AluFrame", n=8)
     for zz in (0.8, 2.4, 4.3, 6.0):
         box(o, px - 0.055, px + 0.055, Y, Y + 0.095, zz, zz + 0.03, "IW_Cafe_SteelGrey", skip="y")
-    n, m, w, h = 6, 5, 0.9, 1.7
-    f = lambda i, k: 1.0 - 0.42 * math.sin(math.pi * i / n) ** 1.5 * (1.0 - k / m) ** 0.8 * (1.0 if 0 < i < n and k < m else 0.0)
-    for i in range(n):
-        for k in range(m):
-            xa, xb, za, zb = px - w / 2 + w * i / n, px - w / 2 + w * (i + 1) / n, h * k / m, h * (k + 1) / m
-            c = [(f(a, b),) * 2 + (f(a, b) * 0.985,) for a, b in ((i, k), (i + 1, k), (i + 1, k + 1), (i, k + 1))]
-            o.poly_n([(xa, Y + 0.002, za), (xb, Y + 0.002, za), (xb, Y + 0.002, zb), (xa, Y + 0.002, zb)], (0, 1, 0), "IW_Cafe_ExtStain", col=c)
     # beer crates (own colours, no brand), two stacks between the stocker and the stair
     for (cx, cy, cnt) in ((5.95, 15.3, 3), (5.45, 15.29, 2)):
         for k in range(cnt):

@@ -1588,6 +1588,11 @@ namespace Game.EditorTools
             h.slots = new[] { new CafeHours.Slot { renderer = fix.GetComponent<Renderer>(), index = 0, closed = dark, open = lit } };
             h.lamps = new[] { new CafeHours.Lamp { light = lamp, closed = 0.8f, open = 0.5f, closedOn = true, openOn = true } };
             h.things = new[] { both(door, "", ""), both(front, "l=1", "l=0"), both(till, "o=1", "o=0"), both(sw, "on=0", "on=1") };
+            // FR-350: the lamps mirrored in stone and brass: one with a switch, one of the open café, one that is left on after closing
+            var img = thing("LampImages", Vector3.zero).AddComponent<Iwatsuki.IwRoomLamps>(); h.lampImages = img; img.open = false;
+            img.lamps = new[] { new Iwatsuki.IwRoomLamps.Lamp { name = "switched", follow = lamp, open = true, closed = true }, new Iwatsuki.IwRoomLamps.Lamp { name = "shop", open = true }, new Iwatsuki.IwRoomLamps.Lamp { name = "left on", closed = true } };
+            var before = typeof(Iwatsuki.IwRoomLamps).GetMethod("Look", BindingFlags.Instance | BindingFlags.NonPublic);
+            Func<int> mirrored = () => { before.Invoke(img, new object[] { null }); return img.Shown == (int)Shader.GetGlobalFloat("_IwLampCount") ? img.Shown : -1; };      // as before every picture
             var s = r.save; string key0 = r.game.sceneKey; var glow = new MaterialPropertyBlock();
             Func<string> look = () => (h.IsOpen ? "open" : "closed") + " shutter " + shutter.activeSelf + " chair " + chair.activeSelf + " front " + front.CaptureState() + " till " + till.CaptureState() + " switch " + sw.CaptureState() + " staff " + door.CaptureState().Substring(0, 3) + " lamp " + lamp.enabled + " " + lamp.intensity.ToString("0.0");
             const string Closed = "closed shutter True chair False front l=1 till o=1 switch on=0 staff o=0 lamp False 0.8", Open = "open shutter False chair True front l=0 till o=0 switch on=1 staff o=0 lamp True 0.5";
@@ -1605,6 +1610,8 @@ namespace Game.EditorTools
                 h.Show(CafeHours.OpenAt(GameState.Data.clockMinutes), true); s.NoteStartStates();
                 fix.GetComponent<Renderer>().GetPropertyBlock(glow);
                 Check("FR CN: the open café: no shutters, chairs down, doors unlocked, till shut, lights on", look() == Open && fix.GetComponent<Renderer>().sharedMaterial == lit && glow.GetColor("_EmissionColor").r > 0.4f, look() + ", glow " + glow.GetColor("_EmissionColor"));
+                int litNow = mirrored(); sw.RestoreState("on=0"); int offNow = mirrored(); sw.RestoreState("on=1");
+                Check("FR-350: open café: the mirrored lamps follow the wall switch", litNow == 2 && offNow == 1 && mirrored() == 2, "on " + litNow + ", off " + offNow);
 
                 door.RestoreState("o=1;l=0;s=1"); clock(21 * 60 + 50); r.player.Teleport(room, 0f, 0f);
                 var at2150 = s.Capture(SaveKind.Manual, 1, "Café");
@@ -1618,6 +1625,8 @@ namespace Game.EditorTools
                 r.game.SetMode(GameMode.Paused); bool paused = stand(far, away, 20); r.game.SetMode(GameMode.Playing);
                 Check("FR CN: ... nor behind the pause menu", paused, look());
                 Check("FR CN: far away and nobody looks: closed, dark and locked, doors as the closed café has them", !stand(far, away, 6) && look() == Closed && fix.GetComponent<Renderer>().sharedMaterial == dark, look());
+                litNow = mirrored(); sw.RestoreState("on=1"); offNow = mirrored(); sw.RestoreState("on=0");
+                Check("FR-350: after closing time only the lamps that are left on are mirrored, and the switch brings its own back", litNow == 1 && offNow == 2 && mirrored() == 1, "dark " + litNow + ", switch on " + offNow);
                 door.RestoreState("o=1;l=0;s=-1"); var shut = s.Capture(SaveKind.Manual, 3, "Street"); door.RestoreState("o=0;l=0;s=1");
 
                 s.ApplyInPlace(at2150);

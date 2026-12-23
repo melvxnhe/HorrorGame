@@ -37,6 +37,7 @@ OPEN = ["evening", "night_open", "day"]
 # keeps 0.1 of the bounce instead of 0.55 (IwWorldConfig indirectIntensity): the lamps give this share, their bounce is multiplied back.
 LATE = 0.65                 # also the emission of the lit materials (cafe_materials.py, <Name>_Late)
 LATE_BOUNCE = 5.5
+LATE_WHITE = {"mixed_2": 0.43, "mixed_3": 0.39, "corridor": 0.28}   # P7: small white rooms give the bounce back several times: at 0.65 the kitchen stood at 120 of 255 and burnt out (evening 74), staff room 80 (45), corridor 97 (53)
 LATE_BOUNCE_OUT = 2.0       # lamps outside: the street has the weak bounce of the night, at 5.5 the pavement lit the whole upper wall
 
 
@@ -352,6 +353,7 @@ def lights():
     for k, (x, z) in enumerate(((2.1, 2.5), (5.4, 2.5), (9.95, 2.9))):
         add("head_%d" % (k + 1), x, -0.3, z, K2700, 6.0, 2.2, kind="Spot", spot=aim(0, -0.3, z, 0, -1.6, 0.0, 120.0), shadows="None")
     add("back_lamp", (C.BACK_DOOR_X0 + C.BACK_DOOR_X1) / 2, C.DEPTH + 0.2, 2.3, K2700, 4.0, 0.8, scenes=["evening", "night_open"])      # IN-9
+    add("yard_lamp", 7.95, C.DEPTH + 0.22, 2.2, K2700, 4.6, 0.6, scenes=["evening", "night_open"], radius=0.05)      # FR-354: over the meters, where the crew sits
     # review C2-B m6: the fascia sign box's spill on the upper tile (the front faces SE, away from the dusk sun, so only the ambient lit
     # the mosaic and it read brown). Two small Baked points just above the fascia, open scenes only.
     for k, x in enumerate((3.5, 8.5)):
@@ -365,10 +367,13 @@ def lights():
         add("day_front_%d" % (k + 1), x, 0.45, 1.75, DAYSKY, 9.0, 0.9, scenes=["day"], kind="Area", spot=aim(x, 0.45, 1.75, x, 4.5, 0.6, 0.0), size=[3.0, 1.3])
     add("day_side", 11.55, 4.4, 1.75, DAYSKY, 9.0, 0.9, scenes=["day"], kind="Area", spot=aim(11.55, 4.4, 1.75, 7.8, 4.4, 0.6, 0.0), size=[4.2, 1.3])
     add("exit_front", 10.9, 2.0, 2.78, GREEN, 3.5, 0.3, scenes=ALL, night=dark(intensity=0.5))
-    add("exit_back", 4.15, Y1 - 0.15, 2.2, GREEN, 3.5, 0.15, scenes=ALL, night={"bounceIntensity": 2.5, "intensity": 0.26})     # the walls are close: more turned the corridor into a green box
+    add("corridor", 4.15, 12.2, 2.3, K3500, 3.4, 0.4, shadows="None")                       # FR-353: the lamp's glow on the walls; its cone alone left everything above the dado to the exit sign
+    add("exit_back", 4.15, Y1 - 0.15, 2.2, GREEN, 3.5, 0.11, scenes=ALL, night={"bounceIntensity": 2.5, "intensity": 0.26})     # the walls are close: more turned the corridor into a green box
     # IN-5: the closed café has small lights of its own. The street lamp through the pipe grille of the side window lays long bars over floor and
     # tables; the pastry case hums on standby; the monitor of the cameras; the insect lamp in the kitchen.
-    add("night_street", 14.6, 4.5, 4.4, [1.0, 0.80, 0.56], 13.0, 1.5, kind="Spot", spot=aim(14.6, 4.5, 4.4, 8.5, 4.5, 0.0, 62.0), scenes=["night"], radius=0.04, night=dark())
+    # FR-356: three narrow cones that fit the opening (z 0.12 to 3.0, seen from the lamp 28 to 59 degrees down). One wide cone also lit the wall above it.
+    for k, y in enumerate((3.05, 4.5, 5.95)):
+        add("night_street_%d" % (k + 1), 14.6, y, 4.4, [1.0, 0.80, 0.56], 13.0, 1.6, kind="Spot", spot=aim(14.6, y, 4.4, 12.0, y, 1.93, 31.0), scenes=["night"], radius=0.04, night=dark())
     add("night_pastry", 2.05, 1.6, 1.4, [0.80, 0.90, 1.0], 3.2, 0.5, scenes=["night"], shadows="None", night=dark())
     add("night_monitor", 7.2, 11.3, 1.05, [0.55, 0.70, 1.0], 3.0, 0.24, scenes=["night"], night={"bounceIntensity": 2.5})
     add("night_insect", 3.0, Y1 - 0.2, 2.2, [0.58, 0.52, 1.0], 3.0, 0.26, scenes=["night"], night=dark())
@@ -378,8 +383,9 @@ def lights():
     night_mixed = {"bounceIntensity": 0.0}
     add("mixed_1", 0.8, 4.1, 1.6, K3500, 4.5, 0.8, mode="Mixed", scenes=ALL, switch=1, night=night_mixed)
     # review C2-B M7: the back of house paid for the front glow (mixed_2 1.0 -> 0.8, mixed_3 0.9 -> 0.7)
-    add("mixed_2", 1.8, 12.2, 2.35, K5000, 4.5, 0.8, mode="Mixed", scenes=ALL, switch=2, night=night_mixed)
-    add("mixed_3", 6.3, 12.2, 2.35, K5000, 3.8, 0.7, mode="Mixed", scenes=ALL, switch=3, night=night_mixed)
+    # FR-352/353: 0.8 -> 1.25 (range 4.5 -> 5.5) and 0.7 -> 1.1: a kitchen in use is the brightest room of a shop; what a person does there has to be seen
+    add("mixed_2", 1.8, 12.2, 2.35, K5000, 5.5, 1.25, mode="Mixed", scenes=ALL, switch=2, night=night_mixed)
+    add("mixed_3", 6.3, 12.2, 2.35, K5000, 3.8, 1.1, mode="Mixed", scenes=ALL, switch=3, night=night_mixed)
     # corridor motion-sensor light (review D5): Realtime, small range, hard shadows (no bleed through the thin partitions). On in
     # the open scenes; off at night until the game's sensor logic (a MotionLight component, requested from the lead) switches it,
     # e.g. 1-2 s after the player enters the trigger box below.
@@ -389,11 +395,64 @@ def lights():
                  "note": "corridor x 3.60-4.70, y 10.66-13.80 (size is local x, height, local y; rotate by the café facing)"})
     for d in L:
         if "night_open" in d["scenes"]:
-            d["night_open"] = {"intensity": round(d["intensity"] * LATE, 3)}
+            d["night_open"] = {"intensity": round(d["intensity"] * LATE_WHITE.get(d["id"], LATE), 3)}
             if d["mode"] != "Realtime":
                 outside = d["local"][1] < 0.0 or d["local"][1] > 14.0
                 d["night_open"]["bounceIntensity"] = LATE_BOUNCE_OUT if outside else LATE_BOUNCE
     return L
+
+
+# ================================================================================================ pictures of the lamps
+def lamp_images():
+    """The lamp bodies for the shaders of polished things and window glass (IwRoomLamps.cginc; graphics loop r2, FR-350): where cafe_geo / cafe_dress draw
+    them, how bright they look (Gamma, before the picture's gain), and the rooms from which they can be seen. They light nothing. At most 40 per state.
+    follow: the light (`lights()` id) that has to burn; cone: a can that shines straight down is a bright spot only for what lies in its beam."""
+    out = []
+    guest, kitchen = (0.0, 0.0, 12.05, YS), (0.1, YS, C.X_KITCHEN_E, 14.1)
+    corridor, staff, wc = (C.X_KITCHEN_E, YS, C.X_CORR_E, 14.1), (C.X_CORR_E, YS, C.X_STAFF_E, 14.1), (C.X_STAFF_E, YS, 11.9, 14.1)
+
+    def add(id_, x, y, z, radius, color, bright, box=guest, tube=None, cone=180.0, scenes=OPEN, follow=None):
+        d = {"id": id_, "pos": U(x, y, z), "radius": radius, "color": [round(c * bright, 3) for c in color], "scenes": scenes, "box": [round(v, 3) for v in box]}
+        if tube:
+            d["tube"] = wvec(*tube)
+        if cone < 180.0:
+            d["cone"] = cone
+        if follow:
+            d["follow"] = follow
+        out.append(d)
+
+    for k, (x, y, angle, inten) in enumerate(C.DOWN):
+        add("down_%02d" % (k + 1), x, y, 2.949, 0.055, K2700, 4.5, cone=angle + 14.0)
+    add("pickup", 2.25, 6.1, 2.0, 0.11, K2700, 3.2, cone=150.0)
+    for k, y in enumerate((7.8, 8.6, 9.4)):
+        add("siphon_%d" % (k + 1), 2.2, y, 1.97, 0.09, K2700, 3.0)
+    for k, x in enumerate(C.BOOTH_X):
+        add("booth_%d" % (k + 1), x, C.BOOTH_Y, 1.62, 0.16, K2400, 2.4)
+    for k, (x, y) in enumerate(C.BANQ_TABLES):
+        add("banquette_%d" % (k + 1), x, y, 1.67, 0.10, K2400, 2.6)
+    for k, y in enumerate((2.8, 4.5, 6.2)):
+        add("window_%d" % (k + 1), 11.45, y, 2.2, 0.035, K2700, 3.0, tube=(0.0, 0.58, 0.0))
+    add("floorlamp", 11.55, 10.3, 1.52, 0.17, K2400, 2.0)
+    # the LED line under the ledge: seen from the floor and the panels in front of the counter only
+    add("counter_line", 2.44, 4.1, 1.02, 0.009, K2400, 1.6, box=(2.44, 0.0, 6.0, YS), tube=(0.0, 3.08, 0.0))
+    add("bar_strip", 0.42, 4.1, 1.744, 0.012, K3500, 3.0, box=(0.0, 0.9, 2.44, 7.3), tube=(0.0, 2.6, 0.0), scenes=ALL, follow="mixed_1")
+    add("vestibule", 11.0, 1.0, 2.57, 0.06, K2700, 4.0, box=(10.1, 0.0, 12.05, 1.9), cone=130.0)
+    # back of house: panels as short thick tubes
+    for k, (x, y) in enumerate(((1.25, 11.55), (2.45, 12.9))):
+        add("kitchen_%d" % (k + 1), x, y, C.CEIL_LOW - 0.02, 0.2, K5000, 2.2, box=kitchen, tube=(0.12, 0.0, 0.0), scenes=ALL, follow="mixed_2")
+    add("staff", 6.3, 12.2, C.CEIL_LOW - 0.02, 0.2, K5000, 2.0, box=staff, tube=(0.12, 0.0, 0.0), scenes=ALL, follow="mixed_3")
+    add("corr_sensor", 4.15, 12.2, C.CEIL_LOW - 0.07, 0.11, K3500, 2.4, box=corridor, scenes=ALL, follow="cafe_corr_sensor")
+    for k, (x, y) in enumerate(TOILET_LIGHTS):
+        add("toilet_%d" % (k + 1), x, y, C.CEIL_LOW - 0.01, 0.08, K3000, 3.0, box=wc)
+    # what is left on after closing time, long and thin in the wet floor
+    add("exit_front", 10.9, 1.95, 2.81, 0.09, [0.12, 0.85, 0.42], 1.5, box=(0.0, 1.9, 12.05, YS), tube=(0.2, 0.0, 0.0), scenes=ALL)
+    add("exit_back", 4.15, Y1 - 0.02, 2.2, 0.09, [0.12, 0.85, 0.42], 1.2, box=corridor, tube=(0.2, 0.0, 0.0), scenes=ALL)
+    add("insect", 3.0, Y1 - 0.082, 2.2, 0.02, [0.40, 0.33, 1.0], 1.6, box=kitchen, tube=(0.15, 0.0, 0.0), scenes=ALL)
+    add("pastry_standby", 2.36, 1.6, 1.40, 0.012, [0.80, 0.90, 1.0], 0.9, tube=(0.0, 0.45, 0.0), scenes=["night"])
+    for st in ALL:
+        n = sum(st in d["scenes"] for d in out)
+        assert n <= 40, "%d lamp pictures in state %s, the shader has room for 40" % (n, st)
+    return out
 
 
 # ================================================================================================ probes
@@ -412,7 +471,7 @@ def reflection_probes():
                                           ("back", (0.2, 11.8, 7.2, 10.6, 2.5), (6.0, 8.9, 1.3)),
                                           ("service", (0.2, 11.8, 10.6, 13.8, 2.5), (1.8, 12.2, 1.3))):
         c, s = _aabb(x0, x1, y0, y1, 0.0, z1)
-        out.append({"id": "cafe_probe_" + id_, "pos": U(*at), "boxCenter": c, "boxSize": s, "boxProjection": False, "resolution": 128,
+        out.append({"id": "cafe_probe_" + id_, "pos": U(*at), "boxCenter": c, "boxSize": s, "boxProjection": False, "resolution": 128 if id_ == "service" else 256,
                     "note": "world-aligned AABB of the rotated room (the café is at 145 degrees), so box projection stays off"})
     return out
 
@@ -456,6 +515,9 @@ def content():
         "interactables": interactables(),
         "props": props(),
         "lights": lights(),
+        "lampImages": lamp_images(),
+        "lampLate": LATE,                                                         # the lamps look weaker in the open café of the night scene, as their materials do
+        "lampFrame": [round(v, 4) for v in (*C.to_world(0.0, 0.0), *C.SW)],      # the axes of the plan: origin (world x, z), direction of x
         "reflectionProbes": reflection_probes(),
         "lightProbes": light_probes(),
         "savePoint": "cafe_save_bench",

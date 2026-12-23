@@ -58,6 +58,7 @@ namespace Game.EditorTools
             public readonly List<Renderer> chunkRenderers = new List<Renderer>();
             public readonly List<CafeHours.Lamp> lamps = new List<CafeHours.Lamp>();
             public readonly List<CafeHours.Thing> things = new List<CafeHours.Thing>();
+            public Iwatsuki.IwRoomLamps lampImages;                                            // GameAssembler.CafeLamps.cs
         }
 
         static partial void StepCafe(Ctx c)
@@ -82,6 +83,7 @@ namespace Game.EditorTools
             foreach (var o in J.A(doc, "props") ?? new List<object>()) CafeProp(s, J.O(o));
             foreach (var o in J.A(doc, "interactables") ?? new List<object>()) CafeInteractable(s, J.O(o));
             CafeProbes(s, doc);
+            s.lampImages = CafeLampImages(s, doc);
             CafeLeftovers(s);
             CafeIndoorZone(s, doc);
             CafeNight(s, doc);
@@ -398,6 +400,8 @@ namespace Game.EditorTools
                 foreach (var r in t.GetComponentsInChildren<MeshRenderer>(true))
                 {
                     string on = r.gameObject.name; s.chunkRenderers.Add(r);
+                    // FR-350: the shaders draw the lamps where they hang; in the reflection probe they would stand a second time, on the wall behind them
+                    if (on == CafeLampBodies) GameObjectUtility.SetStaticEditorFlags(r.gameObject, GameObjectUtility.GetStaticEditorFlags(r.gameObject) & ~StaticEditorFlags.ReflectionProbeStatic);
                     if (on.StartsWith("Small_", StringComparison.Ordinal))
                     {
                         var mc = r.GetComponent<MeshCollider>();
@@ -429,13 +433,17 @@ namespace Game.EditorTools
                 c.Check("cafe: every exported chunk object has a renderer", missingObjs.Count == 0, missingObjs.Count == 0 ? "all" : string.Join(", ", missingObjs.ToArray()));
             c.Check("cafe: every chunk object has its lightmap page from cafe.json (IN-4)", noPage.Count == 0, noPage.Count == 0 ? scaled + " objects, " + (texels / 1000f).ToString("0") + " thousand texels" : "none for " + string.Join(", ", noPage.ToArray()));
             c.Log("cafe: chunks " + found + (absent.Count > 0 ? ", not in this scene: " + string.Join(", ", absent.ToArray()) : "") + ", " + stripped +
-                  " Small_* colliders removed, " + small + " Small_* objects end at " + CafeSmallDraw + " m, glass slots " + (glassSlots + glassAlready) + " (" + glassSlots + " swapped now, " + glassAlready + " already clear) " +
+                  " Small_* colliders removed, " + small + " Small_* objects end at 5.6 to " + CafeSmallDraw + " m, glass slots " + (glassSlots + glassAlready) + " (" + glassSlots + " swapped now, " + glassAlready + " already clear) " +
                   (s.glass != null ? "-> " + CafeGlassMatPath : "(registry glass)"));
         }
 
         /// <summary>Metres (at a field of view of 60) from the middle of a Small_* object up to which it is drawn: cups, plates and jars are two or
         /// three pixels then, behind the shop window. So the detail of the room costs the street nothing (critic r1: street views must not grow).</summary>
         const float CafeSmallDraw = 30f;
+
+        /// <summary>The kitchen, the staff room and the yard are behind walls and doors for everybody who stands farther away (FR-352, FR-354).
+        /// The lowest quality halves these distances (lodBias 0.5): then they still reach from the middle of a room to its corners.</summary>
+        static float CafeSmallEnd(string name) { return name == "Small_Back" ? 6.8f : name == "Small_Staff" ? 5.6f : name == "Small_Yard" ? 13f : CafeSmallDraw; }
 
         /// <summary>One-level LODGroup that ends a Small_* object at CafeSmallDraw. True when it is in place.</summary>
         static bool CafeSmallDistance(Renderer r)
@@ -445,7 +453,7 @@ namespace Game.EditorTools
             g.fadeMode = LODFadeMode.None;
             g.SetLODs(new[] { new LOD(0.01f, new[] { r }) });
             g.RecalculateBounds();
-            float height = g.size / (2f * CafeSmallDraw * Mathf.Tan(30f * Mathf.Deg2Rad));       // share of the picture height at that distance
+            float height = g.size / (2f * CafeSmallEnd(r.name) * Mathf.Tan(30f * Mathf.Deg2Rad));       // share of the picture height at that distance
             g.SetLODs(new[] { new LOD(Mathf.Clamp(height, 0.005f, 0.95f), new[] { r }) });
             return g.size > 0f;
         }
@@ -470,14 +478,16 @@ namespace Game.EditorTools
             IwEditorUtil.EnsureFolder(CafeGlassDir);
             var m = AssetDatabase.LoadAssetAtPath<Material>(CafeGlassMatPath);
             bool create = m == null;
-            if (create) m = new Material(Shader.Find("Standard"));
+            var pane = Shader.Find("IW/InteriorGlass");                             // FR-351: the lit room in its own windows
+            if (create) m = new Material(pane); else if (m.shader != pane) m.shader = pane;
             m.name = "Cafe_GlassClear";
             Color col = reg != null && reg.HasProperty("_Color") ? reg.GetColor("_Color") : new Color(0.55f, 0.62f, 0.64f);
             col.a = 0.08f;                                                          // IN-2: at 0.18 the window hid half of the room (and its light) from the street
             m.SetColor("_Color", col);
-            m.SetFloat("_Glossiness", 0.92f);
-            m.SetFloat("_Metallic", 0.1f);
+            m.SetFloat("_Glossiness", 0.95f);
+            m.SetFloat("_Metallic", 0f);
             m.SetFloat("_Mode", 3f);
+            m.SetFloat("_Mirror", 1f); m.SetFloat("_Lamps", 1f); CafeGlassRoom(m);
             m.SetOverrideTag("RenderType", "Transparent");
             m.SetInt("_SrcBlend", (int)BlendMode.One);
             m.SetInt("_DstBlend", (int)BlendMode.OneMinusSrcAlpha);
