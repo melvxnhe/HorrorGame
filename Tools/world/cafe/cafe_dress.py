@@ -471,14 +471,14 @@ def sofa(mb, x, y, length, back):
 
 def stool(fl, x, y, leather):
     """High stool: domed seat with a brass band, slim column, foot ring, disc foot."""
-    m = LEATHER if leather else BLACK; n = 12 if leather else 9
-    lathe(fl, (x, y, 0.66), [(0.165, 0), (0.18, 0.012), (0.176, 0.045), (0.0, 0.064)], m, n=n)
+    m = LEATHER if leather else BLACK; n = 16
+    lathe(fl, (x, y, 0.66), [(0.165, 0), (0.18, 0.012), (0.174, 0.045), (0.11, 0.06), (0.0, 0.065)], m, n=n)
     if leather:
         lathe(fl, (x, y, 0.66), [(0.181, 0.008), (0.1815, 0.022)], BRASS, n=n)
     cyl(fl, x, y, 0.03, 0.66, 0.022, STEEL if leather else BLACK, n=6, caps=(False, False))
-    lathe(fl, (x, y, 0), [(0.2, 0), (0.2, 0.01), (0.03, 0.035)], BLACK, n=10, creases=(1,))
+    lathe(fl, (x, y, 0), [(0.2, 0), (0.2, 0.01), (0.03, 0.035)], BLACK, n=14, creases=(1,))
     m2 = BRASS if leather else BLACK
-    tube(fl, arc((x, y, 0.3), 0.16, 0, 320, 9, plane="xy"), 0.009, m2, n=3, closed=True)
+    tube(fl, arc((x, y, 0.3), 0.16, 0, 335, 14, plane="xy"), 0.009, m2, n=3, closed=True)
     rod(fl, (x - 0.16, y, 0.3), (x + 0.16, y, 0.3), 0.006, m2, n=3)
 
 
