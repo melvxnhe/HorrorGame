@@ -4,10 +4,8 @@ Contract for everyone who builds the outdoor game world. Brief: `Tools/world/bri
 project's world design prompt; "W§" = its sections, e.g. "W§3.5"). Labels [V] verified / [M] measured / [I] inferred are the brief's.
 CLAUDE.md hard rules stay in force (Built-in, Gamma, Forward, FtfLook post stack unchanged, no fog, no flashlight, free assets only,
 CREDITS.md for every external asset, nothing taken from Fears to Fathom). Deviations from the brief get a DECISIONS.md row `W<n>`.
-Updated 2026-12-23 for phase FR (full review and graphics loop round 1; DECISIONS FR rows). The order in which everything is built:
+Updated 2026-12-23 for phase FR (full review, graphics loop rounds 1 and 2; DECISIONS FR rows). The order in which everything is built:
 `Tools/rebuild_all.sh --list`; which steps it leaves out: HANDOVER.md "Rebuild".
-
-> **PLACEHOLDER, graphics round 2:** packages P1 to P10 change generators, shaders and materials again (2026-12-23). Add what changes in this contract when they are merged.
 
 ## Decided by the human (2026-12-08)
 
@@ -29,6 +27,8 @@ Tools/world/blender/*.py  (bpy 5.3)  -> Assets/Iwatsuki/Art/World/<Chunk>.fbx   
                                      -> Assets/Iwatsuki/Art/Kit/<Piece>.fbx            (reusable props placed by the layout)
 Tools/world/textures/town_wear.py    -> where the ground is worn, dusty or mossy, painted from the layout and the lanes: again after a layout change
 Tools/world/blender/streets_edges.py -> Streets_Edges.fbx: soil, moss and leaves over the borders of the ground; LAST, it needs the finished chunks
+Tools/world/blender/light_build.py   -> Light_Fittings.fbx and materials/light.json: the fittings of the small lamps lamp_g2_* of the layout
+Tools/world/people/people_prepare.py -> Tools/world/people/src/*.npz and Art/People/: the figures in cars, bus, taxi (from MakeHuman CC0 data; only for new figures)
 Tools/world/sky/make_skies.py        -> Assets/Iwatsuki/Art/Skies/: the town's own dusk and night sky and what glass mirrors
 Tools/world/materials/<owner>.json   -> material registry, merged by the Unity builder
 Tools/world/materials/looks/*.json   -> looks laid over the registry (shader, dirt, mirror ...); no generator writes them, so they are never lost
@@ -42,9 +42,19 @@ Python texture/layout scripts: the same venv (numpy, Pillow). Japanese text: Not
 Every script is deterministic (fixed seeds) and idempotent: re-running it rewrites its own outputs only. FBX files get new time stamps:
 `Tools/world/blender/fbx_diff.py <old> <new>` says whether a mesh really changed; restore the files that did not.
 
-Helpers of the generators (phase FR): `ground_uv2.py` (lightmap UVs of flat ground), `backdrop_kit.py` (outline of far houses), `shop_rooms.py`
-(rooms behind shop windows), `nature_trees.py`, `nature_mound.py`, `nature_verge.py`, `nature_ground.py`. Small props the layout names:
-`streets_kit.py --instances` after every change of the layout's props. Only the words on banners: `build_layout.py --banners`.
+Helpers of the generators (phase FR; none of them runs alone unless it says so in its head):
+
+| Called by | Helpers |
+|---|---|
+| `buildings.py` | `entrances.py` (doors, porches), `shop_rooms.py` (rooms behind shop windows, the store), `backdrop_kit.py` (outline of far houses); pictures: `door_textures.py`, `store_textures.py`, `shop_textures.py`, `win_things.py` |
+| `streets_build.py` | `streets_vending.py`, `streets_poles.py`, `streets_small.py`, `streets_ao.py` (corner shade for `Iwatsuki/Prop`), `car_dress.py`, `ground_uv2.py` (lightmap UVs of flat ground) |
+| `nature_build.py` | `nature_trees.py`, `nature_mound.py`, `nature_shrine.py`, `nature_verge.py`, `nature_border.py`, `nature_ground.py`; picture: `nature_shrine_textures.py` |
+| vehicles, bus, taxi, ride body | `Tools/world/people/people.py` (puts a figure into a seat), `cabin_light.py` (light of the cabin lamps in the vertex colour) |
+| café | `cafe_work.py` (kitchen, staff room, yard), `item_paper.py` (paper of the pocket items) |
+
+Small props the layout names: `streets_kit.py --instances` after every change of the layout's props. One part of the committed layout can be written alone, the rest
+stays as it is (a full run of `build_layout.py` drops the café and needs `cafe_layout.py` after it): words on banners `build_layout.py --banners`, clutter at wall
+feet `build_layout.py --small` (`fill_small.py`, ids `pr_p4_*`), small lamps `lights_r2.py` (`lamp_g2_*`), garden trees at lamps `plants_r2.py` (`v_g2_*`).
 
 ## Coordinates (one rule for everything)
 
@@ -64,17 +74,35 @@ Helpers of the generators (phase FR): `ground_uv2.py` (lightmap UVs of flat grou
 
 ## Materials
 
-- Built-in pipeline. Standard shader, or one of our own in `Assets/Iwatsuki/Shaders/`: `IW/Town` (roads, ground, walls), `IW/Foliage` (leaves, grass),
-  `IW/Interior` (café), `Iwatsuki/Window`, `Iwatsuki/Shop Room`, `Iwatsuki/Shop Pane`, `Iwatsuki/Paint`, `Iwatsuki/Clear Glass`, `Iwatsuki/Sky` and
-  three for shadow and light on the ground. A material with holes needs a shader that can cut out (FR-250). Textures 1024² (2048² only for large surfaces), bilinear, mipmaps, aniso forced (§10.3 step 3).
+- Built-in pipeline. Standard shader, or one of our own in `Assets/Iwatsuki/Shaders/`. A material with holes needs a shader that can cut out (FR-250).
+
+| Shader | For |
+|---|---|
+| `IW/Town` | roads, ground, walls (painted wear map, dirt, moss, highlight of baked lamps) |
+| `IW/Foliage` | leaves, grass, trees |
+| `Iwatsuki/Prop` | painted things that stand still: dirt by world position, so never on anything that moves (FR-322) |
+| `Iwatsuki/Paint`, `Iwatsuki/Clear Glass` | car paint, chrome, lamps; glass one looks through |
+| `Iwatsuki/Cabin`, `Iwatsuki/Person` | inside of vehicles; people in them (FR-331) |
+| `Iwatsuki/Window`, `Iwatsuki/Shop Room`, `Iwatsuki/Shop Pane` | house windows with a room behind them, shop rooms, their panes |
+| `IW/Interior`, `IW/InteriorGlass` | café: polished things and window glass, with the pictures of its lamps (FR-350) |
+| `Iwatsuki/Sky`, `Iwatsuki/ContactShadow`, `Iwatsuki/LightPool`, `Iwatsuki/Road Glow` | sky; shadow and light on the ground |
+| `Iwatsuki/Cloth`, `Iwatsuki/Insects`, `Iwatsuki/Sitter`, `Iwatsuki/Birds`, `Iwatsuki/Drip`, `Iwatsuki/Rotor`, `Iwatsuki/Steam`, `Iwatsuki/TvGlow`, `Iwatsuki/LampDip` | small life (FR-380 on) |
+| `Iwatsuki/Hidden` | a slot that draws nothing |
+
+- Textures 1024² (2048² only for large surfaces), bilinear, mipmaps, aniso forced (§10.3 step 3).
+- One paint for the houses: a material of `buildings.py` that is only a colour becomes a cell of `IW_Bldg_Parts` (FR-316). To add one: an entry in the
+  registry as usual; `write_parts()` paints it. A name that only C# asks for goes into `KEEP`, or the registry loses it.
+- `looks/*.json`: one file per subject (`town`, `walls`, `props`, `vehicles`, `glass`, `metal`, `cloth`, `night`); later rules win.
 - Blender material names = Unity material names, prefix `IW_` (e.g. `IW_Asphalt`, `IW_RoofTile_Grey`). Each owner lists its materials in
   `Tools/world/materials/<owner>.json`: `{"IW_Name": {"color": [r,g,b], "albedo": "Assets/.../X_Color.png" | null, "normal": ... | null,
   "smoothness": 0.1, "metallic": 0, "emission": [r,g,b] | null, "emissionTex": ... | null, "tiling": [1,1], "cutout": false, "night_only_emission": false}}`.
   Optional since phase FR: `"shader"`, `"props"`, `"keywords"`, `"bumpScale"`, `"reflections"`, `"night_emission"` (the head of `IwMaterialBuilder.cs`
   explains each). Colours are sRGB 0-1 (Gamma project). A name is owned by exactly one file. Existing Look Lab textures (ambientCG, already in CREDITS.md,
   `Assets/LookLab/Art/Textures/`) may be referenced by path, e.g. Asphalt033, Grass004, Metal009, PaintedPlaster017.
-- UVs in metres for tiling surfaces (1 UV unit = 1 m unless `tiling` says otherwise). Lightmap UVs: flat ground, café and shop rooms bring their own; buildings, walls, poles and stations get
+- UVs in metres for tiling surfaces (1 UV unit = 1 m unless `tiling` says otherwise). Lightmap UVs: flat ground and café bring their own; buildings, walls, poles and stations get
   them from `IwLightmapUv` in the import; only the rest from Unity (FR-181, FR-186).
+- Layers (`IwDrawDistance`): 8 Vehicle, 9 SmallProp (under 2 m), 10 LowProp (under 0.65 m, plants under 0.65 m too). LowProp is drawn half as far as SmallProp, but never
+  less than 60 m: High 100 m, Medium and Low 60 m. The kit builder sets the layer; a thing that glows or has LODs stays on Default.
 - Emission above about 0.5 blooms (vending machines, store sign, signal lenses, crossing lights, lit windows, W§8).
 
 ## Folders and owners (do not write outside your own; read anything)
@@ -95,8 +123,9 @@ Nobody but the lead runs `git commit`, `git checkout`, `git stash` or `git reset
 - Playable core about 280 x 200 m (W§2.3), backdrop ring low detail. Whole world under about 1.5 M triangles; one chunk FBX under 150 k.
 - Chunks are split by area so lightmaps and culling stay sane (e.g. `Streets_R122`, `Bldg_R122_North`).
 - Lightmap density: by chunk and by distance to the walk routes, pages 1024 (`IwWorldBuilder.LightmapScale.cs`, FR-182).
-- All textures of the registries together stay under 290 MB (now 282; `IwMaterialBuilder` checks it).
-- A new chunk or prop must not make a fixed view more than 5 % heavier (`IwDrawCount.CountBatch`, `Tools/game/render_census.sh`).
+- All textures of the registries together stay under 290 MB (`IwMaterialBuilder` checks it). `PLACEHOLDER(FR-final)`: the sum after the merge of graphics round 2; the packages
+  measured 275 to 288 MB, each one alone.
+- A new chunk or prop must not make a fixed view more than 5 % heavier; graphics round 2 worked with 2 % (`IwDrawCount.CountBatch`, `Tools/game/render_census.sh`).
 - Mixed lights: at most 4 overlapping anywhere (§10.3 step 6); street lamps Baked except the few the layout marks `mixed: true`.
 
 ## Naming in the world (W§5a), checked by the verifier
@@ -133,18 +162,28 @@ buildings   [{id, type: A|B|C|D|E|F|G|H|I_station|bell_tower|..., zone: core|bac
 walls       [{id, polyline, kind: block|block_fence|chainlink|board|guardrail|steel_fence|low_stone|hoarding, height, label}]
 poles       [{id, pos: [x,z], height, crossarms, transformer: bool, lamp: lamp id | null, guard_sleeve: bool, plates: [text]}]
 wires       [{id, from: pole id, to: pole id | [x,y,z] (service drop to a house), count, sag}]
-lamps       [{id, pos: [x,y,z], kind: pole_arm|lantern3|security|port_post, facing, color: cool|warm, mixed: bool,
-              range, intensity, pole: pole id | null}]
+lamps       [{id, pos: [x,y,z], kind: pole_arm|lantern3|security|port_post|votive|eave_bulb|canopy|canopy_eve|park_post|relay_mast,
+              facing, color: cool|warm, mixed: bool, range, intensity, pole: pole id | null, bare?: true}]
+              the last six kinds: one weak light in a fitting of its own (light_build.py); bare = the fitting belongs to somebody else
 props       [{id, kit: Prop_<Name>, pos: [x,y,z], facing, variant, text?, label}]   vending machines, signals, signs, mirrors,
               bicycles, cars, cones, bollards, post box, garbage point, AC units, gas cylinders, meters, planters, P sign, pay machine...
 vegetation  [{id, kind: juniper_column|pine_niwaki|weeping_willow|ginkgo|cherry|broadleaf|bamboo|shrub|weeds|grass_patch|hedge|
-              potted, pos: [x,z], height, radius, facing, variant}]
+              potted|potted_cluster|tall_weeds|flower_bed|garden_mix|garden_tree|street_tree|crape_myrtle|sunflower|crop_row|vine_wall|
+              green_curtain, pos: [x,z], height, radius, facing, variant}]
 emitters    [{id, kind: bell|crossing_bell|train_line|vending_hum|transformer_hum|ac_unit|traffic_line|cicadas|crows, pos: [x,y,z],
-              polyline?}]            sound sources of W§7: bell, crossing bell, cicadas and the train line are used by the town sound and the trains
+              polyline?}]            sound sources of W§7. Used: bell, crossing bell, cicadas, train line; vending_hum, transformer_hum and ac_unit by
+              IwTownHums (FR-413). Not used: traffic_line (the cars have their own sound) and crows
 spawns      [{id, pos: [x,y,z], facing, pitch, note}]   "start" = first position of a new game, on the south pavement of Route 122 (FR-93); "origin" (P0, facing 49),
               "west", "mound", "plaza", "crossing" are for pictures and tests
 boundaries  [{id, polyline, kind: invisible|barrier|hoarding|crossing_closed|road_closed, height}]   keep the player in the core
-walk_route  [[x,z], ...]    a walking route through the core for capture sets (W§10 step 1)
+walk_route  [[x,z], ...]    a walking route through the core for capture sets (W§10 step 1); walk_route_2: the second one
 ```
+
+## Small life (`Assets/Iwatsuki/Layout/iwatsuki_smalllife.json`; graphics round 2, FR-380..FR-389)
+
+What moves a little without being part of the story: cloth, insects at lamps, sitters on lit panes, drips, a kitchen fan, televisions behind curtains, an old
+tube, bats. Written by hand, not by a generator; its `note` explains the fields. `IwWorldBuilder.SmallLife.cs` places it, the tests are `IwSmallLifeTests`. No sound.
+Nearly all of it moves in the shaders on the clock of `IwWind.cs`; it stands still while the game is paused and in still captures. `IwSmallLife` only hides it behind
+the menu picture and lets the old tube stutter (never with "Reduce screen effects").
 
 Owner previews live in `Captures/world/<owner>_*.png` (bldg_, streets_, nature_); the lead's in `Captures/world/preview_*`.
