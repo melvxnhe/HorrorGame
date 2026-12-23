@@ -203,7 +203,7 @@ namespace Iwatsuki.EditorTools
             m.SetTexture("_Tex", cube);
             m.SetTexture("_ReflTex", SkyCube(res, refl));
             m.SetFloat("_Exposure", exposure); m.SetFloat("_Rotation", rotation); m.SetColor("_Tint", IwWorldConfig.SkyTint);
-            m.SetFloat("_ReflStrength", strength); m.SetFloat("_ReflFullAt", fullAt); m.SetFloat("_LightAzimuth", lightAzimuth);
+            m.SetFloat("_ReflStrength", strength); m.SetFloat("_ReflFullAt", fullAt); m.SetFloat("_LightAzimuth", lightAzimuth); m.SetFloat("_Night", matPath == IwWorldConfig.SkyNightMat ? 1f : 0f);
             if (isNew) AssetDatabase.CreateAsset(m, matPath); else EditorUtility.SetDirty(m);
         }
 

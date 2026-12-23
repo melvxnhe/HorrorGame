@@ -13,6 +13,7 @@ Shader "Iwatsuki/Sky"
         _ReflStrength ("Mirror strength", Range(0, 4)) = 1
         _ReflFullAt ("Baked light for the full mirror", Range(0.01, 1)) = 0.1
         _LightAzimuth ("Bearing of the directional light this sky was made for", Range(0, 360)) = 0
+        [Toggle] _Night ("Sky of the night (public halls have half of their lamps off, IwWindow.shader)", Float) = 0
     }
     SubShader
     {

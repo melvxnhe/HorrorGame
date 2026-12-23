@@ -10,7 +10,7 @@
 #include "UnityPBSLighting.cginc"
 
 UNITY_DECLARE_TEXCUBE(_IwSkyCube);
-half4 _IwSkyMirror;      // x strength (0 = no sky set), y baked light (Gamma luma) at which the mirror is at full strength, z mip count - 1
+half4 _IwSkyMirror;      // x strength (0 = no sky set), y baked light (Gamma luma) at which the mirror is at full strength, z mip count - 1, w 1 = the sky of the night
 float4 _IwSkyTurn;       // x sin, y cos of the turn of the sky in this scene (the rail scenes are not laid out to the north)
 
 half _MirrorFront, _MirrorEdge, _MirrorPower;

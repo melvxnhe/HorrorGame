@@ -15,6 +15,7 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import phone_box  # noqa: E402
 import streets_textures as T  # noqa: E402
 from streets_textures import N, canvas, font, fbm, pnoise, rgba, save, text_fit, to_img  # noqa: E402
 
@@ -119,14 +120,8 @@ def sign_bus():
 
 
 def sign_phone():
-    # header band of the booth, one face (repeated on 4 sides): 公衆電話 on light grey-green; emission = the text panel at night
-    img = canvas(1000, 250, (215, 222, 218))
-    d = ImageDraw.Draw(img)
-    d.rectangle((0, 0, 1000, 250), outline=(120, 135, 128), width=10)
-    text_fit(d, (60, 20, 940, 230), "公衆電話", (40, 105, 75), 170)
-    save("Fill_PhoneHeader", img)
-    em = img.convert("RGB").point(lambda v: int(v * 0.75))
-    save("Fill_PhoneHeader", em, "Emission")
+    # header band of the booth and everything printed inside it, one atlas (FR-440)
+    phone_box.main()
 
 
 def sign_small():

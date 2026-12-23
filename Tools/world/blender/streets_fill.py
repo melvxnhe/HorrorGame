@@ -25,6 +25,9 @@ from streets_lib import MB  # noqa: E402
 import wlib  # noqa: E402
 from mathutils import Vector  # noqa: E402
 
+sys.path.insert(1, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "textures"))
+import phone_box as PB  # noqa: E402
+
 TX = lambda n, k="Color": S.tex("Fill_" + n, k)  # noqa: E731
 W1 = (1.0, 1.0, 1.0)
 FILL_MATS = []
@@ -89,13 +92,12 @@ reg("IW_Fill_BenchFrame", (0.45, 0.46, 0.46), smooth=0.35, metal=0.3)
 reg("IW_Fill_BusSign", W1, TX("BusSign"), smooth=0.4, pv=(0.85, 0.85, 0.8))
 reg("IW_Fill_BusTimetable", W1, TX("BusTimetable"), smooth=0.5, pv=(0.85, 0.88, 0.85))
 reg("IW_Fill_BusBase", (0.48, 0.49, 0.49), smooth=0.3, metal=0.2)
-reg("IW_Fill_BoothFrame", (0.6, 0.62, 0.62), smooth=0.45, metal=0.3)
-reg("IW_Fill_BoothGlass", (0.7, 0.75, 0.76), smooth=0.92, transparent=0.22)
-# phone-booth header: lit text panel at night only (W§8; no Light component, PLAN U2 "Brightness")
+reg("IW_Fill_BoothFrame", (0.46, 0.48, 0.48), smooth=0.45, metal=0.3)
+reg("IW_Fill_BoothGlass", (0.05, 0.06, 0.06), smooth=0.92, transparent=0.12)          # FR-440: dark tint; the lamp made milk of 0.7 and still a veil of 0.22
+# phone box: header band and everything inside it, one atlas (textures/phone_box.py, FR-440); lit parts at night only (W§8; no Light component, PLAN U2 "Brightness")
 reg("IW_Fill_BoothHeader", W1, TX("PhoneHeader"), smooth=0.5, emission=[1.0, 1.0, 1.0], emissionTex=TX("PhoneHeader", "Emission"),
     night=True, pv=(0.8, 0.84, 0.82))
 reg("IW_Fill_BoothLight", (0.95, 0.96, 0.95), smooth=0.5, emission=[0.85, 0.9, 0.88], night=True)
-reg("IW_Fill_Phone", (0.42, 0.6, 0.5), smooth=0.55)
 reg("IW_Fill_Smoking", W1, TX("Smoking"), smooth=0.4, pv=(0.8, 0.85, 0.9))
 reg("IW_Fill_Ash", (0.25, 0.24, 0.23), smooth=0.1)
 reg("IW_Fill_Clock", W1, TX("Clock"), smooth=0.7, pv=(0.92, 0.92, 0.9))
@@ -957,50 +959,197 @@ def bus_stop():
     return m
 
 
+def card_phone(m, o, tilt=0.21):
+    """Green card telephone (FR-440) on the wall behind it: o = middle of its foot at the wall; it looks to -Y. A body with a sloping face, twelve keys, card slot
+    with a lip, tray for the coins, grey handset on its two hooks at the left, a steel cord that hangs over the edge of the shelf. Materials "P:<paint>" and
+    "C:<cell>" are places in the atlas of textures/phone_box.py (atlas_uvs)."""
+    ox, oy, oz = o
+    W, H, D = 0.30, 0.36, 0.17                                                        # width, height, depth at the foot
+    ct, st = math.cos(tilt), math.sin(tilt)
+    F0 = Vector((ox - W / 2, oy - D, oz + 0.025))                                     # lower left corner of the sloping face
+    X, U, Nn = Vector((1, 0, 0)), Vector((0, st, ct)), Vector((0, -ct, st))
+    P = lambda x, u, n=0.0: F0 + X * x + U * u + Nn * n  # noqa: E731                 face frame, metres: right, up the slope, out of it
+    L = 0.335                                                                         # length of the slope
+    top = P(0, L)
+    extrude_x(m, [(oy, oz), (oy - D + 0.012, oz), (oy - D, oz + 0.025), (top.y, top.z), (top.y + 0.02, top.z + 0.018), (oy, top.z + 0.022)], ox - W / 2, ox + W / 2, "P:green")
+    fx, fw, fh = 0.093, 0.195, 0.32                                                   # the printed face right of the handset
+    def cell(x0, y0, x1, y1, n, mat="C:face"):                                        # part of the face picture (mm, y down), n metres above it
+        u0, v0, u1, v1 = PB.uv("face", (x0 / 195, y0 / 320, x1 / 195, y1 / 320))
+        pts = [P(fx + x / 1000, 0.007 + fh - y / 1000, n) for x, y in ((x0, y1), (x1, y1), (x1, y0), (x0, y0))]
+        m.face(pts, mat, [(u0, v0), (u1, v0), (u1, v1), (u0, v1)])
+        return pts
+    def key(x0, y0, x1, y1, h, side, ins=0.0012):                                     # box on the face with its own piece of the picture on top
+        t = cell(x0 + ins * 1000, y0 + ins * 1000, x1 - ins * 1000, y1 - ins * 1000, h)
+        b = [P(fx + x / 1000, 0.007 + fh - y / 1000, 0.0) for x, y in ((x0, y1), (x1, y1), (x1, y0), (x0, y0))]
+        for i in range(4):
+            j = (i + 1) % 4
+            m.face([b[i], b[j], t[j], t[i]], side)
+    cell(0, 0, 195, 320, 0.0015)
+    for x, y, w, h in PB.KEYS:
+        key(x, y, x + w, y + h, 0.007, "P:back")
+    key(122, 186, 187, 212, 0.006, "P:red")
+    key(122, 156, 187, 180, 0.005, "P:back")
+    for y0, y1 in ((66, 71), (77, 82)):                                            # lips of the card slot
+        b = [P(fx + x / 1000, 0.007 + fh - y / 1000, n) for x, y, n in ((125, y1, .0015), (184, y1, .0015), (184, y0, .0015), (125, y0, .0015))]
+        k = 0 if y0 == 66 else 3
+        r = [b[0].lerp(b[3], 0.75 if k == 0 else 0.25) + Nn * 0.008, b[1].lerp(b[2], 0.75 if k == 0 else 0.25) + Nn * 0.008]
+        ft(m, [b[0], b[1], r[1], r[0]], "P:steel", Nn - U)
+        ft(m, [r[0], r[1], b[2], b[3]], "P:steel", Nn + U)
+    a, b_ = P(fx + .124, 0.007 + fh - .300), P(fx + .185, 0.007 + fh - .300)       # tray for the coins
+    for p0, p1 in ((a, b_),):
+        ft(m, [p0, p1, p1 + Nn * .016, p0 + Nn * .016], "P:green", -U)
+        ft(m, [p0 + U * .004, p1 + U * .004, p1 + Nn * .016 + U * .004, p0 + Nn * .016 + U * .004], "P:deep", U)
+        ft(m, [p0 + Nn * .016, p1 + Nn * .016, p1 + Nn * .016 + U * .004, p0 + Nn * .016 + U * .004], "P:steel", Nn)
+    # trough and hooks at the left, handset on them
+    ft(m, [P(.008, .012, .0015), P(.084, .012, .0015), P(.084, .325, .0015), P(.008, .325, .0015)], "P:deep", Nn)
+    hx = 0.046
+    for u in (.118, .238):
+        beam(m, P(hx - .024, u, .012), P(hx + .024, u, .012), .012, .02, "P:black", up=Nn)
+    prof = [(.052, .040, .017, .012), (.078, .052, .016, .012), (.125, .058, .015, .011), (.215, .058, .015, .011), (.262, .052, .016, .012), (.288, .040, .017, .012)]
+    rings = []
+    for u, n, a, b in prof:
+        rings.append([P(hx + a * math.cos(t), u, n + b * math.sin(t)) for t in [2 * math.pi * i / 10 for i in range(10)]])
+    loft_auto(m, rings, "P:hand")
+    for u in (.056, .284):
+        m.cyl(P(hx, u, .012), P(hx, u, .050), .029, 12, "P:hand", r1=.024, cap0=False, cap1=True)
+    # armoured cord: out of the mouthpiece, over the edge of the shelf, back into the foot of the body
+    a = P(hx, .030, .032)
+    K = [a, a + Vector((-.004, -.018, -.045)), Vector((ox - .115, oy - D - .075, oz - .06)), Vector((ox - .085, oy - D - .082, oz - .19)), Vector((ox - .030, oy - D - .080, oz - .235)),
+         Vector((ox + .020, oy - D - .082, oz - .175)), Vector((ox + .034, oy - D - .070, oz - .03)), Vector((ox + .036, oy - D - .030, oz + .018)), Vector((ox + .036, oy - D + .010, oz + .022))]
+    pts = []
+    for i in range(len(K) - 1):                                                   # Catmull-Rom through them
+        p0, p1, p2, p3 = K[max(i - 1, 0)], K[i], K[i + 1], K[min(i + 2, len(K) - 1)]
+        for t in (0, 0.5):
+            pts.append(0.5 * (2 * p1 + (p2 - p0) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t * t + (3 * p1 - p0 - 3 * p2 + p3) * t ** 3))
+    m.tube(pts + [K[-1]], 0.0052, 5, "P:steel")
+
+
+def atlas_uvs(m, mat):
+    """Faces painted "P:<paint>" get the middle of that paint in the atlas, "C:<cell>" keep the UVs they have; both wear `mat` afterwards."""
+    names = list(m.mats)
+    i = m.mi(mat)
+    for f in m.bm.faces:
+        n = names[f.material_index]
+        if n[:2] == "P:":
+            for l in f.loops:
+                l[m.uv].uv = PB.paint_uv(n[2:])
+        if n[:2] in ("P:", "C:"):
+            f.material_index = i
+    keep = [n for n in m.mats if n[:2] not in ("P:", "C:")]
+    order = {m.mats.index(n): k for k, n in enumerate(keep)}
+    for f in m.bm.faces:
+        f.material_index = order[f.material_index]
+    m.mats[:] = keep
+
+
 def phone_booth():
-    """Public phone booth (公衆電話): plinth, four aluminium corner posts, grey glass on all sides (transparent), solid kick panels, a
-    folding door in front with a handle bar, the header band 公衆電話 on four faces (lit at night only), a roof cap, a ceiling light
-    panel (night only), a shelf with a grey-green phone and a directory shelf."""
+    """Public phone box (公衆電話): plinth, four aluminium corner posts, glass on all sides, kick panels, a folding door in front with a handle bar, the header
+    band 公衆電話 on four faces, a roof cap, a ceiling light. Inside (FR-440): a steel board with the green card telephone, a shelf, telephone books on a second one,
+    how-to card, plates and stickers, a dirty floor, dead insects in the lamp cover: everything out of one atlas. The telephone hangs right of the middle, so
+    that the door's stile does not stand in front of it."""
     m = MB()
-    Fr, Gl = "IW_Fill_BoothFrame", "IW_Fill_BoothGlass"
+    Fr, Gl, At = "IW_Fill_BoothFrame", "IW_Fill_BoothGlass", "IW_Fill_BoothHeader"
     h = 0.45
     S.bev_box(m, (0, 0, 0.03), (0.92, 0.92, 0.06), "IW_Kerb_Concrete", bev=0.01)
     for x in (-h + 0.025, h - 0.025):
         for y in (-h + 0.025, h - 0.025):
             S.bev_box(m, (x, y, 0.06 + 0.945), (0.05, 0.05, 1.89), Fr, bev=0.006)
     zg0, zg1 = 0.36, 1.92
+
+    def pic(c, right, up, w, hh, cell, box=None):
+        m.panel(c, right, up, w, hh, "C:" + cell, uv=PB.uv(cell, box))
     for k in range(4):
         a = math.pi / 2 * k
         c, s = math.cos(a), math.sin(a)
         R = lambda x, y, z: (x * c - y * s, x * s + y * c, z)  # noqa: E731
         yy = -h + 0.025
-        # kick panel + glass + rails
+        # kick panel (with its dirty inside) + glass + rails
         obox(m, R(0, yy, 0.21), (c, s, 0), (-s, c, 0), (0.84, 0.02, 0.3), Fr)
+        pic(R(0, yy + 0.0115, 0.21), (-c, -s, 0), (0, 0, 1), 0.8, 0.29, "kick")
         m.quad2(R(-0.4, yy, zg0), R(0.4, yy, zg0), R(0.4, yy, zg1), R(-0.4, yy, zg1), Gl, two_sided=True)
         obox(m, R(0, yy, zg0), (c, s, 0), (-s, c, 0), (0.84, 0.03, 0.03), Fr)
         if k == 0:
             obox(m, R(0, yy, 1.14), (c, s, 0), (-s, c, 0), (0.025, 0.03, 1.56), Fr)          # door meeting stiles
-            obox(m, R(0.08, yy - 0.03, 1.1), (c, s, 0), (-s, c, 0), (0.02, 0.02, 0.5), "IW_Prop_Chrome")
+            obox(m, R(-0.06, yy - 0.03, 1.1), (c, s, 0), (-s, c, 0), (0.02, 0.02, 0.5), "IW_Prop_Chrome")
     S.bev_box(m, (0, 0, 2.035), (0.9, 0.9, 0.17), Fr, bev=0.01, top=False)
     for k in range(4):
         a = math.pi / 2 * k
         c, s = math.cos(a), math.sin(a)
-        R = lambda x, y, z: (x * c - y * s, x * s + y * c, z)  # noqa: E731
-        y = -0.4535
-        m.face([R(-0.4, y, 1.97), R(0.4, y, 1.97), R(0.4, y, 2.1), R(-0.4, y, 2.1)], "IW_Fill_BoothHeader", [(0, 0), (1, 0), (1, 1), (0, 1)])
+        pic((0.4535 * s, -0.4535 * c, 2.035), (c, s, 0), (0, 0, 1), 0.8, 0.13, "header")
     S.bev_box(m, (0, 0, 2.14), (0.95, 0.95, 0.04), Fr, bev=0.01, bev_bottom=True, bottom=True)
-    ft(m, [(-0.3, -0.3, 1.945), (-0.3, 0.3, 1.945), (0.3, 0.3, 1.945), (0.3, -0.3, 1.945)], "IW_Fill_BoothLight", (0, 0, -1))
+    ft(m, [(-0.3, -0.3, 1.945), (-0.3, 0.3, 1.945), (0.3, 0.3, 1.945), (0.3, -0.3, 1.945)], "IW_Fill_BoothLight", (0, 0, -1))      # the baked lamp stands under this
     ft(m, [(-0.42, -0.42, 1.952), (-0.42, 0.42, 1.952), (0.42, 0.42, 1.952), (0.42, -0.42, 1.952)], Fr, (0, 0, -1))
-    # inside: shelf, phone, directory shelf
-    S.bev_box(m, (0, 0.33, 0.86), (0.5, 0.2, 0.025), Fr, bev=0.005, bottom=True)
-    S.bev_box(m, (0, 0.36, 0.875 + 0.15), (0.22, 0.16, 0.3), "IW_Fill_Phone", bev=0.02)
-    if lod() == 0:
-        S.bev_box(m, (0.0, 0.27, 1.16), (0.2, 0.05, 0.05), "IW_Fill_Phone", bev=0.015, bottom=True)
-        m.tube([(0.1, 0.28, 1.14), (0.14, 0.3, 1.0), (0.12, 0.3, 0.9)], 0.005, 4, "IW_Prop_PlasticBlack")
-        S.bev_box(m, (0, 0.33, 0.6), (0.4, 0.18, 0.02), Fr, bev=0.004, bottom=True)
-        S.bev_box(m, (-0.08, 0.34, 0.65), (0.2, 0.14, 0.07), "IW_Fill_BoardWhite", bev=0.004)
+    # inside: lamp cover, floor, board with telephone, shelf, books, papers
+    pic((0, 0, 1.941), (1, 0, 0), (0, -1, 0), 0.6, 0.6, "lamp")
+    pic((0, 0, 0.0615), (1, 0, 0), (0, 1, 0), 0.8, 0.8, "floor")
+    yb, zs, px = 0.385, 0.88, 0.19
+    S.bev_box(m, (0.04, yb + 0.012, 1.16), (0.68, 0.02, 0.86), "P:board", bev=0.004, bottom=True)
+    # its front in pieces, so the lamp fades over it (booth_light)
+    for i in range(4):
+        for j in range(4):
+            x0, x1, z0, z1 = -0.296 + 0.168 * i, -0.128 + 0.168 * i, 0.892 + 0.174 * j, 1.066 + 0.174 * j
+            m.face([(x0, yb + 0.0008, z0), (x1, yb + 0.0008, z0), (x1, yb + 0.0008, z1), (x0, yb + 0.0008, z1)], "P:board")
+    S.bev_box(m, (0.04, yb - 0.115, zs - 0.0125), (0.68, 0.23, 0.025), "P:shelf", bev=0.004, bottom=True)
+    card_phone(m, (px, yb, zs))
+    pic((px, yb - 0.001, 1.39), (1, 0, 0), (0, 0, 1), 0.2, 0.06, "place")
+    pic((-0.165, yb - 0.001, 1.34), (1, 0, 0), (0, 0, 1), 0.15, 0.21, "card")
+    pic((-0.165, yb - 0.001, 1.165), (1, 0, 0), (0, 0, 1), 0.09, 0.064, "sticker")
+    # shelf for the books: two thick ones lie on each other, a little askew, a thin one on top
+    S.bev_box(m, (-0.03, yb - 0.10, 0.56), (0.54, 0.2, 0.02), "P:shelf", bev=0.004, bottom=True)
+    z = 0.571
+    for i, (th, dx, rot) in enumerate(((0.046, -0.13, 0.05), (0.042, -0.12, -0.09), (0.012, -0.10, 0.16))):
+        co, si = math.cos(rot), math.sin(rot)
+        Q = lambda x, y, zz: Vector((dx + x * co - y * si, yb - 0.115 + x * si + y * co, zz))  # noqa: E731,B023
+        w, d = (0.105, 0.085) if i < 2 else (0.09, 0.07)
+        u0, v0, u1, v1 = PB.uv("spine%d" % i)
+        m.face([Q(-w, -d, z), Q(w, -d, z), Q(w, -d, z + th), Q(-w, -d, z + th)], "C:spine", [(u0, v0), (u1, v0), (u1, v1), (u0, v1)])
+        u0, v0, u1, v1 = PB.uv("pages")
+        for pts in ([Q(w, -d, z), Q(w, d, z), Q(w, d, z + th), Q(w, -d, z + th)], [Q(-w, d, z), Q(-w, -d, z), Q(-w, -d, z + th), Q(-w, d, z + th)]):
+            m.face(pts, "C:pages", [(u0, v0), (u1, v0), (u1, v1), (u0, v1)])
+        lift = 0.012 if i == 1 else 0.0                                                  # a dog-eared corner
+        u0, v0, u1, v1 = PB.uv("cover")
+        if i == 1:
+            m.face([Q(-w, -d, z + th), Q(w, -d, z + th + lift), Q(w, d, z + th), Q(-w, d, z + th)], "C:cover", [(u0, v0), (u1, v0), (u1, v1), (u0, v1)])
+        else:
+            m.face([Q(-w, -d, z + th), Q(w, -d, z + th), Q(w, d, z + th), Q(-w, d, z + th)], "P:paper" if i else "C:cover", [(u0, v0), (u1, v0), (u1, v1), (u0, v1)])
+        z += th + 0.001
+    pic((-0.27, -h + 0.0225, 1.62), (1, 0, 0), (0, 0, 1), 0.09, 0.06, "nobill")           # on the door
+    atlas_uvs(m, At)
     contact_shadow(m, -0.46, 0.46, -0.46, 0.46, reach=0.15)
     return m
+
+
+def booth_light(ob):
+    """The lamp of the box in its vertex colours (R of streets_ao, read by Iwatsuki/Prop). Kit pieces stand in the light of one probe, which shines on the inside
+    and the outside alike; here what the ceiling panel reaches is bright, what lies under a shelf is dim and what looks away from the box is dark, so the posts
+    stand as bars in front of a lit room."""
+    import streets_ao
+    from mathutils.bvhtree import BVHTree
+    streets_ao.bake(ob)
+    me = ob.data
+    if me.color_attributes.get("Col") is None:
+        return
+    at = me.color_attributes["Col"].data
+    clear = {i for i, mt in enumerate(me.materials) if mt and mt.name.split(".")[0] in ("IW_Fill_BoothGlass", "IW_Contact_Shadow", "IW_Fill_BoothLight")}
+    tree = BVHTree.FromPolygons([v.co.copy() for v in me.vertices], [tuple(p.vertices) for p in me.polygons if p.material_index not in clear])
+    lamps = [Vector((x, y, 1.93)) for x in (-0.2, 0.2) for y in (-0.2, 0.2)]
+    for p in me.polygons:
+        if p.material_index in clear:
+            continue
+        n, c = p.normal, p.center
+        inside = max(abs(c.x), abs(c.y)) < 0.447 and 0.05 < c.z < 1.96 and (n.x * c.x + n.y * c.y < 0.02 or max(abs(c.x), abs(c.y)) < 0.4)
+        for li in p.loop_indices:
+            v = me.vertices[me.loops[li].vertex_index].co
+            o = v + (c - v) * 0.06 + n * 0.003
+            e = 0.0
+            for q in lamps if inside else ():
+                d = q - o
+                r = d.length
+                if n.dot(d) > 0 and tree.ray_cast(o, d / r, r - 0.02)[0] is None:
+                    e += n.dot(d) / r / (0.35 + r * r) / 4
+            r, g, b, a = at[li].color_srgb
+            k = min(1.0, 0.52 + 1.35 * e) if inside else 0.5
+            at[li].color_srgb = (r * k, g, b, a)
 
 
 def smoking_stand():
@@ -1254,9 +1403,10 @@ class FillKit:
     """Kit builder: to_objects(name) -> [<name>] or, when LOD0 > limit tris, [<name>_LOD0, <name>_LOD1] (LOD1 <= 30 % of LOD0: the
     builder at LOD 1, decimated further if needed). .mats = IW_ material names used."""
 
-    def __init__(self, fn, limit=1000):
+    def __init__(self, fn, limit=1000, after=None):
         self.fn = fn
         self.limit = limit
+        self.after = after                                   # called with every finished object
         self.mats = []
         self.lod_tris = None
 
@@ -1268,6 +1418,8 @@ class FillKit:
         self.mats = list(m0.mats)
         if t0 <= self.limit:
             self.lod_tris = (t0, None)
+            if self.after:
+                self.after(o0)
             return [o0]
         o0.name = name + "_LOD0"
         o0.data.name = name + "_LOD0"
@@ -1289,6 +1441,8 @@ class FillKit:
             me.name = name + "_LOD1"
             t1 = wlib.tri_count([o1])
         self.lod_tris = (t0, t1)
+        for o in (o0, o1) if self.after else ():
+            self.after(o)
         return [o0, o1]
 
     def to_object(self, name):
@@ -1369,14 +1523,16 @@ DEFS = {
     "Prop_BicycleRack_Plaza": bicycle_rack_plaza,
 }
 KITS = set(DEFS)
+AFTER = {"Prop_PhoneBooth": booth_light}                    # vertex colours of its own on top of streets_ao
 
 
 # P4 (FR-322): the many small ones get a second level too (seen beyond 8 to 17 m); below 1000 triangles the others stay as they are
 LIMIT = dict.fromkeys(("Prop_WaterBarrel", "Prop_Shed", "Prop_Shed_B", "Prop_HoseReel", "Prop_Crates", "Prop_TrashBin_B", "Prop_ShopRack"), 400)
+LIMIT["Prop_PhoneBooth"] = 3000                              # one in the town, 1.2 k triangles: no second level, thinning tears the atlas apart
 
 
 def kit_defs():
-    return {n: (lambda f=f, n=n: FillKit(f, LIMIT.get(n, 1000))) for n, f in DEFS.items()}
+    return {n: (lambda f=f, n=n: FillKit(f, LIMIT.get(n, 1000), AFTER.get(n))) for n, f in DEFS.items()}
 
 
 # per-layout-prop variants (streets_kit.plan_instances): colour by p["color"] (or p["variant"]), text by p["text"] (or variant)

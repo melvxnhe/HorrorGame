@@ -4,8 +4,10 @@
 //            walls, floor, a round ceiling lamp, a door or a cupboard, side curtains and sometimes lace in front. Colour and brightness come from the
 //            mean of the atlas cell, so the atlas stays in charge of both. Blinds, paper screens and frosted panes keep the atlas picture.
 //            On most sills something stands or hangs 6 cm behind the glass (FR-313): 16 silhouettes in the alpha channel of the colour atlas (textures/win_things.py).
+//            Half of them are seen the other way round, and the cat has one window in a field of 11 x 11 m, never two in one house (FR-443).
 //   IW_SHOP  a lit shop or convenience store front: shelves 3.4 m and 1.5 m behind the glass (the goods of the emission picture), ceiling with strip lamps, floor.
-//   IW_HALL  a glass wall with UVs in metres (CivicGlassLit): a deep hall with rows of ceiling lamps.
+//   IW_HALL  a glass wall with UVs in metres (CivicGlassLit): a deep hall with rows of ceiling lamps, doors, boards, and what stands in it as cut-outs in two planes
+//            (FR-442): benches, plants, a counter behind its closed screen, leaflets, columns, a glass case with a doll. At night half of the lamps are off.
 // The light bake sees the flat emission picture (Meta pass), so window spill and night swaps stay as they were.
 Shader "Iwatsuki/Window"
 {
@@ -100,6 +102,61 @@ Shader "Iwatsuki/Window"
             half3 g = tex2Dgrad(_EmissionMap, u, gx * k, gy * k).rgb; return g * (0.3 + 0.8 * g);
         }
 
+        #ifdef IW_HALL
+        inline float Hall01(float n) { return frac(sin(n * 12.9898 + 4.1) * 437.585); }
+        // is the lamp over this 3 m bay burning? row = 0, 1, 2 from the glass. All by day and in the evening, a little under half at night
+        inline half HallLamp(float bay, float row) { return step(0.58 * _IwSkyMirror.w, Hall01(bay * 1.7 + row * 5.3 + 2)); }
+
+        // 3.5 m behind the glass: round columns every 6 m; between them a counter behind its closed screen, a rack of leaflets, a glass case with a doll
+        half3 HallFar(half3 h, float ax, float y, half amb)
+        {
+            float bay = floor(ax / 3), x = ax - bay * 3 - 1.5, q = Hall01(bay + 71), e = abs(x);
+            half lum = amb * (0.7 + 0.3 * HallLamp(bay, 1));
+            if (q < 0.16 && e < 1.42 && y < 2.5)
+                h = (y < 1.0 ? half3(0.30, 0.21, 0.14) * (frac(x * 2.2) < 0.06 ? 0.75 : 1) : y < 1.06 ? half3(0.62, 0.56, 0.47) : half3(0.36, 0.36, 0.34) * (0.72 + 0.28 * frac(y * 9))) * (0.62 * lum);
+            else if (q >= 0.16 && q < 0.40 && e < 0.52 && y < 1.62 && y > 0.12)
+            {
+                float2 k = floor(float2(x * 4.8, y * 2.6)), r = float2(x * 4.8, y * 2.6) - k; float c = Hall01(k.x * 5 + k.y * 3 + bay);
+                bool leaf = abs(r.x - 0.5) < 0.42 && r.y < 0.74 && c > 0.15;
+                h = (leaf ? half3(0.35 + 0.45 * c, 0.42 + 0.3 * frac(c * 5), 0.30 + 0.45 * frac(c * 9)) : half3(0.16, 0.15, 0.14)) * (0.5 * lum);
+            }
+            else if (q >= 0.40 && q < 0.52 && e < 0.46 && y < 1.72)
+            {
+                float v = y - 0.90, w = v < 0.10 ? 0.34 - v * 0.5 : v < 0.30 ? 0.27 - 0.35 * v : 0.36 - 0.68 * v; bool lord = Hall01(bay + 90) > 0.5;
+                h = half3(0.44, 0.33, 0.17) * (0.45 + 0.55 * saturate(v * 1.5));                    // the case has a lamp of its own, it burns at night too
+                if (v < 0.46 && e < w)
+                {
+                    bool gold = (e < 0.10 - v * 0.16 && v < 0.36) || (v > 0.24 && abs(e - (0.44 - v) * 0.30) < 0.012);
+                    h = gold ? half3(0.46, 0.36, 0.20) : (lord ? half3(0.06, 0.07, 0.10) : half3(0.34, 0.05, 0.06)) * (frac(e * 9 + v * 4) < 0.22 ? 0.55 : 1);
+                }
+                float2 hd = float2(x * x, v - 0.505);
+                if (hd.x * 1.15 + (v - 0.53) * (v - 0.53) < 0.0085 || (lord && e < 0.018 && v > 0.55 && v < 0.72)) h = 0.03;
+                if (hd.x * 1.3 + hd.y * hd.y < 0.0046 && v < 0.55 - hd.x * 3) h = half3(0.74, 0.68, 0.60);
+                if (e > 0.43 || v < 0 || abs(v - 0.79) < 0.03) h = half3(0.10, 0.07, 0.05);
+            }
+            float d = abs(ax - floor(ax / 6 + 0.5) * 6);
+            if (d < 0.26) h = half3(0.60, 0.56, 0.50) * ((0.16 + 0.42 * sqrt(saturate(1 - d * d / 0.068))) * lum * (0.75 + 0.06 * y) * (y < 0.14 ? 0.35 : 1));
+            return h;
+        }
+
+        // 1.9 m behind the glass: benches with their backs to the street, a pot plant, a yellow sign on a wet floor
+        half3 HallNear(half3 h, float ax, float y, half amb)
+        {
+            float bay = floor(ax / 3), x = ax - bay * 3 - 1.5, q = Hall01(bay + 11), w = Hall01(bay + 53), e = abs(x + 0.3);
+            half lum = amb * (0.65 + 0.35 * HallLamp(bay, 0));
+            if (q < 0.62 && e < 1.05 && ((y > 0.36 && y < 0.47) || (y > 0.52 && y < 0.86 && abs(frac((x + 0.3) / 0.7 + 0.5) - 0.5) < 0.475) || (abs(e - 0.82) < 0.03 && y < 0.40)))
+                h = (w > 0.5 ? half3(0.16, 0.27, 0.26) : half3(0.30, 0.17, 0.11)) * ((y > 0.83 || (y > 0.435 && y < 0.47) ? 1.28 : 0.56) * lum);
+            if (q > 0.93 && y < 0.62 && abs(x + 0.5) < 0.03 + 0.17 * (1 - y / 0.62)) h = half3(0.72, 0.56, 0.06) * (0.8 * lum);
+            if (w > 0.78)
+            {
+                float p = abs(x - 1.1), t = (y - 1.02) / 0.66;
+                if (y < 0.40 && p < 0.15 + 0.05 * y) h = half3(0.24, 0.22, 0.20) * (0.6 * lum);
+                if (y > 0.36 && p < 0.40 * sqrt(saturate(1 - t * t)) * (0.72 + 0.28 * sin(y * 41 + x * 23))) h = half3(0.07, 0.15, 0.06) * ((0.55 + 0.9 * saturate(y - 0.6)) * lum);
+            }
+            return h;
+        }
+        #endif
+
         void surf (Input IN, inout SurfaceOutputIwMirror o)
         {
             float2 uv = IN.uv_MainTex;
@@ -143,10 +200,15 @@ Shader "Iwatsuki/Window"
                 half far = saturate((max(length(ddx(q * S)), length(ddy(q * S))) - 0.07) * 12);
                 // the things on the sill: one of 12 (low window) or 4 (sash down to the floor); near the border between two choices they fade out, so nothing flickers
                 float2 g = q + d.xy / d.z * 0.06 / max(S, 0.05); g.x *= S.x / (sill < 0.5 ? 1.7 : 1.6);
-                half pk = frac(h1 * 2.9 + h3 * 2.3 + cell.x * 0.37) * (sill < 0.5 ? 4 : 12), pf = frac(pk); pk = floor(pk) + (sill < 0.5 ? 12 : 0);
+                float ph = frac(dot(c, float3(0.91, 0.37, 0.83)) + cell.x * 0.37) * (sill < 0.5 ? 4 : 12), pk = floor(ph) + (sill < 0.5 ? 12 : 0);
+                half fl = frac(dot(c, float3(0.67, 0.23, 0.49))), pf = min(min(frac(ph), 1 - frac(ph)), 4 * min(abs(fl - 0.5), min(fl, 1 - fl)));
+                float2 fc = (c.xz + float2(0, 2)) / 11; float3 cf = float3((frac(fc) - 0.5) * 11, c.y - (frac(dot(floor(fc), float2(0.38, 0.62))) < 0.5 ? 2.0 : 4.7));
+                half cd = 1.6 - length(cf);                                                              // the cat's window: the one near the middle of its field, on one floor
+                if (sill > 0.5) { pk = cd > 0 ? 3 : pk == 3 ? 0 : pk; pf = cd > 0 ? cd : min(pf, -cd); }
+                half inside = step(g.x, 0.99) * step(0.01, g.x); g.x = fl < 0.5 ? g.x : 1 - g.x;
                 float2 tc = float2(fmod(pk, 4), 3 - floor(pk * 0.25)); float2 gx = ddx(uv), gy = ddy(uv);
                 half thing = 1 - tex2Dgrad(_MainTex, (tc + clamp(g, 0.012, 0.988)) * 0.25, gx, gy).a;
-                thing *= step(0.8, S.y) * step(g.x, 0.99) * step(0.01, g.x) * saturate(min(pf, 1 - pf) * 20);
+                thing *= step(0.8, S.y) * inside * saturate(pf * 20);
                 room *= 1 - 0.86 * thing;
                 half pane01 = saturate(max(flatEm.r, flatEm.g) * 30);                                    // the sash itself is black in the emission picture
                 o.Albedo *= lerp(1, 0.12, pane01 * (1 - far));
@@ -175,24 +237,39 @@ Shader "Iwatsuki/Window"
             #ifdef IW_HALL
             {
                 float2 m = uv * float2(lt, lb);                                                         // metres along the wall and up
-                float3 R = float3(1e4, 3.5, 6.5); float y = m.y - floor(m.y / R.y) * R.y;
+                float3 R = float3(1e4, 4.3, 6.5); float y = m.y - floor(m.y / R.y) * R.y;
                 float3 inv = 1 / (abs(d) + 1e-4) * (d < 0 ? -1 : 1);
                 float ty = ((d.y > 0 ? R.y : 0) - y) * inv.y, tz = R.z * inv.z, t = min(ty, tz);
                 float3 p = float3(m.x, y, 0) + d * t; half3 h;
                 float2 g = float2(frac(p.x / 3) * 3 - 1.5, frac(p.z / 2.1) * 2.1 - 1.05);
-                if (t == tz)
+                half amb = 1 - 0.42 * _IwSkyMirror.w, on = HallLamp(floor(p.x / 3), floor(min(p.z, 6.2) / 2.1));
+                if (t == tz)                                                                             // back wall: panelling, every 6 m perhaps a double door, a board with sheets
                 {
-                    half3 a = frac(p.x / 6) < 0.16 && p.y < 2.1 ? half3(0.30, 0.22, 0.16) : half3(0.72, 0.67, 0.58);
-                    a = abs(frac(p.x / 6 + 0.45) - 0.5) < 0.10 && abs(p.y - 1.6) < 0.45 ? half3(0.34, 0.40, 0.38) : a;
-                    h = a * (0.34 + 0.16 * p.y / R.y + 0.14 * exp(-g.x * g.x * 1.5) * saturate(p.y / R.y * 2 - 1));
+                    float k = floor(p.x / 6), r = Hall01(k), s = Hall01(k + 37), bx = p.x - k * 6, dx = bx - 0.7 - 1.2 * s, wx = bx - 3.6 - 1.3 * r;
+                    half3 a = p.y < 0.92 ? half3(0.50, 0.43, 0.35) : p.y < 0.98 ? half3(0.30, 0.25, 0.20) : half3(0.72, 0.67, 0.58);
+                    if (r > 0.42 && abs(dx) < 0.92 && p.y < 2.12) a = abs(abs(dx) - 0.46) < 0.44 ? half3(0.30, 0.22, 0.16) : half3(0.12, 0.10, 0.09);
+                    if (s > 0.3 && abs(wx) < 0.45 + 0.5 * s && abs(p.y - 1.62) < 0.34 + 0.2 * r)
+                    {
+                        float2 c1 = floor(float2(wx * 3.1, p.y * 2.4)), c2 = float2(wx * 3.1, p.y * 2.4) - c1 - 0.5; float n = Hall01(c1.x + 7 * c1.y + k * 3);
+                        a = n > 0.45 && abs(c2.x) < 0.36 && abs(c2.y) < 0.38 ? half3(0.80, 0.77, 0.68) * (0.6 + 0.5 * n) : half3(0.26, 0.33, 0.29);
+                    }
+                    h = a * (amb * (0.34 + 0.16 * p.y / R.y) + 0.16 * on * exp(-g.x * g.x * 1.5) * saturate(p.y / R.y * 2 - 1));
+                    if (r > 0.7 && abs(dx) < 0.24 && abs(p.y - 2.42) < 0.095) h = abs(dx + 0.1) < 0.05 && abs(p.y - 2.42) < 0.06 ? half3(0.75, 0.95, 0.80) : half3(0.05, 0.62, 0.30);      // way out
                 }
-                else if (d.y > 0) h = half3(0.42, 0.40, 0.36) * (0.55 + 0.5 * exp(-dot(g, g) * 2.5)) + half3(1.7, 1.55, 1.3) * (1 - smoothstep(0.12, 0.17, length(g)));
-                else h = half3(0.34, 0.30, 0.25) * (0.30 + 0.55 * exp(-dot(g, g) * 1.6));
-                h *= exp(-t * 0.035);
+                else if (d.y > 0) h = half3(0.42, 0.40, 0.36) * (0.55 * amb + 0.5 * on * exp(-dot(g, g) * 2.5)) + lerp(half3(0.10, 0.10, 0.09), half3(1.7, 1.55, 1.3), on) * (1 - smoothstep(0.12, 0.17, length(g)));
+                else
+                {
+                    float k = floor(p.x / 3);                                                             // with the shade under the benches
+                    h = half3(0.34, 0.30, 0.25) * (0.30 * amb + 0.55 * on * exp(-dot(g, g) * 1.6)) * (1 - 0.55 * step(Hall01(k + 11), 0.62) * saturate(1.25 - abs(p.x - k * 3 - 1.2)) * saturate(1.5 - abs(p.z - 1.9) * 3));
+                }
+                h *= exp(-t * 0.02);
+                float3 q2 = float3(m.x, y, 0) + d * (3.5 / d.z), q1 = float3(m.x, y, 0) + d * (1.9 / d.z);
+                if (q2.y > 0 && q2.y < R.y) h = HallFar(h, q2.x, q2.y, amb);
+                if (q1.y > 0 && q1.y < 1.72) h = HallNear(h, q1.x, q1.y, amb);
                 half far = saturate((max(length(ddx(m)), length(ddy(m))) - 0.10) * 8);
                 half frame = step(min(frac(uv.x * 2), 1 - frac(uv.x * 2)), 0.012);                       // the mullions of the picture, 1.5 m apart
                 o.Albedo *= lerp(0.25, 1, frame);
-                flatEm = lerp(h * _RoomGain, half3(0.32, 0.30, 0.26) * _RoomGain, far) * (1 - frame);
+                flatEm = lerp(h * _RoomGain, half3(0.32, 0.30, 0.26) * (_RoomGain * amb), far) * (1 - frame);
             }
             #endif
             #endif

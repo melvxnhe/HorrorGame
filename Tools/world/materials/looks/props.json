@@ -12,7 +12,6 @@
     "IW_Fill_RackGrey",
     "IW_Fill_BenchFrame",
     "IW_Fill_BusBase",
-    "IW_Fill_Phone",
     "IW_Prop_PostRed",
     "IW_Prop_Orange",
     "IW_Prop_Yellow",
@@ -83,6 +82,33 @@
      "_LampStreak": 1.4
     },
     "smoothness": 0.8
+   }
+  },
+  {
+   "note": "phone box (FR-440): posts, board, telephone and papers; the baked corners make the inside darker than the lamp",
+   "match": [
+    "IW_Fill_BoothFrame",
+    "IW_Fill_BoothHeader"
+   ],
+   "set": {
+    "shader": "Iwatsuki/Prop",
+    "props": {
+     "_TownNoise": "Assets/Iwatsuki/Art/Textures/Town/Town_Noise.png",
+     "_Wear": 0.22,
+     "_Foot": 0.3,
+     "_Dust": 0.35,
+     "_Chip": 0.3,
+     "_ChipColor": [
+      0.4,
+      0.4,
+      0.38
+     ],
+     "_Rust": 0.0,
+     "_MirrorFront": 0.02,
+     "_MirrorEdge": 0.3,
+     "_MirrorPower": 3,
+     "_LampStreak": 0.5
+    }
    }
   },
   {

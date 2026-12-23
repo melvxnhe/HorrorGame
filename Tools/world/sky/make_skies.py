@@ -11,6 +11,7 @@ Why own skies: the Look Lab's two photographs, seen outdoors, showed a glasshous
 plain, and their light came from another side than the sun (graphics loop round 1: LI-1, LI-2, ST-1, GR-2). The colours here are painted (ramps
 below, in 8-bit values of the finished picture), the shapes of the clouds are real: src/clouds.png holds the opacity (R) and the relief (G) of the
 clouds in Poly Haven "Evening Road 01 (Pure Sky)", CC0 (CREDITS.md). Its sun stood where ours went down, so the lit edges lie on the right side.
+The night has clouds of its own since round 3 (cloud_deck, FR-441): no photograph in it.
 
 Layout of every picture: equirectangular, north (+Z) in the centre, azimuth grows to the right, so with _Rotation 0 a bearing in the picture is the
 bearing in the town. Gamma project: the arrays here hold what the camera sees before the look's gain (x1.3 dusk, x2.0 night). Unity's importer puts the sRGB curve on
@@ -183,11 +184,49 @@ def below(img, up, el, k):
         img[i] = h * max(k, 1 - (1 - k) * min(1, -el[i] / 6))
 
 
-# Night: the big city's light stands low in the south (Tokyo, bearing 172), a smaller one in the west-south-west (Omiya, 245). The rest of the
-# horizon is only a little lighter than the zenith, but always lighter than a roof, so roofs, poles and wires keep an outline.
-CITY = [(0, (41, 36, 32)), (3, (37, 33, 31)), (8, (28, 27, 28)), (16, (20, 20, 24)), (30, (13, 14, 19)), (50, (9, 10, 15)), (90, (7, 8, 12))]
-RURAL = [(0, (27, 29, 34)), (4, (25, 27, 32)), (10, (20, 22, 28)), (20, (14, 16, 22)), (35, (10, 12, 17)), (55, (8, 9, 14)), (90, (7, 8, 12))]
+# Night: the big city's light stands low in the south (Tokyo, bearing 172), a smaller one in the west-south-west (Omiya, 245). Low broken cloud (FR-441) is
+# lit from below by the towns, dirty orange-grey over the city, dull grey in the north; between the clouds the air is nearly black. The lowest degrees are haze:
+# always lighter than a roof, so roofs, poles and wires keep an outline.
+HAZE_CITY = [(0, (72, 55, 40)), (2.5, (63, 49, 38)), (6, (44, 36, 30)), (12, (22, 19, 18)), (20, (8, 8, 10)), (40, (3, 4, 7)), (90, (2, 3, 6))]
+HAZE_RURAL = [(0, (28, 28, 30)), (3, (25, 25, 28)), (7, (16, 17, 21)), (13, (7, 8, 12)), (22, (3, 4, 7)), (90, (2, 3, 6))]
+UNDER_CITY, UNDER_RURAL = np.array([62., 48., 37.]), np.array([29., 28., 29.])            # undersides of thick cloud, 10 degrees up
 MOON_AZ, MOON_EL = 120.0, 25.0     # IwWorldConfig.Night.sunAzimuth / sunElevation
+# What the sky gives must not move with its pattern: finished mean of 0-32 degrees (what a walking player sees) for eight bearings from north over east, and of
+# 32-90 degrees; 8 bit, as painted in round 1. night() scales itself to them, so the walk mean and what glass mirrors stay.
+NIGHT_LOW = [(17.50, 19.31, 24.65), (17.87, 19.48, 24.55), (20.87, 21.92, 26.39), (24.36, 24.25, 27.48), (24.63, 23.60, 25.72), (24.01, 23.06, 25.24), (21.09, 21.32, 24.81), (18.10, 19.62, 24.60)]
+NIGHT_HIGH = (9.27, 10.40, 15.08)
+
+
+def perlin(x, y, seed):
+    """Gradient noise, about -0.7 to 0.7, period 256 cells."""
+    g = np.random.default_rng(seed).uniform(0, 2 * np.pi, (256, 256)).astype(np.float32)
+    gx, gy = np.cos(g), np.sin(g)
+    xi, yi = np.floor(x), np.floor(y)
+    fx, fy = (x - xi).astype(np.float32), (y - yi).astype(np.float32)
+    i, j = xi.astype(np.int64) & 255, yi.astype(np.int64) & 255
+    u, v = fx * fx * fx * (fx * (fx * 6 - 15) + 10), fy * fy * fy * (fy * (fy * 6 - 15) + 10)
+    at = lambda di, dj: gx[(j + dj) & 255, (i + di) & 255] * (fx - di) + gy[(j + dj) & 255, (i + di) & 255] * (fy - dj)  # noqa: E731
+    return (at(0, 0) * (1 - u) + at(1, 0) * u) * (1 - v) + (at(0, 1) * (1 - u) + at(1, 1) * u) * v
+
+
+def cloud_deck(Az, E, height=1.1, seed=442):
+    """A layer of broken cloud `height` km above a round earth, seen from below: (thickness 0-1, mottling of the underside -1..1). It lies in the plane, so the
+    clouds grow flat and close towards the horizon as real ones do. Octaves finer than a pixel is deep fade out."""
+    e, er = np.radians(np.maximum(E, .15)), 6371.0
+    s = np.sqrt((er * np.sin(e)) ** 2 + 2 * er * height + height ** 2) - er * np.sin(e)              # km to the layer
+    g = s * np.cos(e)
+    deep = np.maximum(s / np.maximum(np.sin(e), .02), s) * np.radians(180 / H)                         # km one pixel covers along the view
+    a = np.radians(Az - 28)                                                                             # the wind: rolls lie along 28 degrees
+    x, y = g * np.sin(a) + 40.3, (g * np.cos(a)) * .62 + 17.9
+    wx, wy = perlin(x / 2.6, y / 2.6, seed + 1), perlin(x / 2.6 + 9, y / 2.6 + 4, seed + 2)
+    x, y = x + 1.0 * wx, y + 1.0 * wy
+    f = np.zeros_like(x); m = np.zeros_like(x)
+    for i, (lam, amp) in enumerate(((3.4, .80), (1.7, .64), (.9, .40), (.42, .25), (.2, .15), (.095, .09))):
+        n = perlin(x / lam + 31 * i, y / lam + 17 * i, seed + 10 + i) * amp * (1 - smooth(deep / lam, .22, .7))
+        f += n
+        if i >= 2:
+            m += n
+    return smooth(f, -.27, .22), np.clip(m * 2.6, -1, 1)
 
 
 def night():
@@ -195,37 +234,65 @@ def night():
     up = el > 0
     Az, E = np.meshgrid(az, el[up])
     g = np.clip(np.exp(-(daz(Az, 172) / 50) ** 2 / 2) + .6 * np.exp(-(daz(Az, 245) / 26) ** 2 / 2), 0, 1)[..., None]
-    sky = ramp(E, RURAL) * (1 - g) + ramp(E, CITY) * g
-    a, r = clouds(150.0)
-    a, r = a[:, ::-1], r[:, ::-1]                                            # mirrored: not the evening's clouds again
-    a = smooth(a, .15, 1) * smooth(E, 1, 7) * .85
-    # clouds: lit from below by the towns (more over the city), dark where they are thick and the towns are far
-    under = np.exp(-E / 24)[..., None]
-    lit = np.clip(.5 + r * .55, 0, 1)[..., None]
-    c = sky * (.80 + .22 * lit) + np.array([9., 7.5, 6.5]) * (g * .9 + .28) * under * (.35 + .65 * lit)
-    # the moon behind thin cloud: a pale spot without an edge and a wide, weak halo
+    air = ramp(E, HAZE_RURAL) * (1 - g) + ramp(E, HAZE_CITY) * g
+    a, r = cloud_deck(Az, E)
+    a, r = a[..., None], r[..., None]
+    # undersides: brightest where the cloud is thick and the towns are near; far cloud sinks into the haze
+    under = (UNDER_RURAL * (1 - g) + UNDER_CITY * g) * (.30 + .70 * np.exp(-np.maximum(E - 8, 0) / 30))[..., None]
+    c = under * (.55 + .45 * a) * (1 + .34 * r)
+    k = a * (.92 * smooth(E, 1.5, 9))[..., None]
+    # the moon: a disc behind the edge of a cloud, its light in the thin parts round it
     d = np.degrees(np.arccos(np.clip(np.sin(np.radians(E)) * np.sin(np.radians(MOON_EL)) + np.cos(np.radians(E)) * np.cos(np.radians(MOON_EL)) * np.cos(np.radians(daz(Az, MOON_AZ))), -1, 1)))[..., None]
-    halo = np.array([15., 17., 20.]) * np.exp(-(d / 9)) + np.array([17., 19., 22.]) * np.exp(-(d / 2.6) ** 1.3)
-    veil = 1 - .45 * (a[..., None] * (1 - lit))
-    a = a[..., None]
+    halo = np.array([15., 17., 20.]) * np.exp(-(d / 9)) + np.array([26., 29., 33.]) * np.exp(-(d / 2.8) ** 1.3)
+    thin = 4 * a * (1 - a)
+    halo = halo * (.55 + .9 * thin) * (1 - .55 * smooth(a, .55, 1)) + np.array([30., 33., 36.]) * thin * np.exp(-(d / 7))
     img = np.zeros((H, W, 3))
-    img[up] = (sky * (1 - a) + c * a) + halo * veil + np.array([118., 122., 118.]) * smooth(-d, -.52, -.26) * (1 - .5 * a)
-    # a few stars in the gaps, none in the haze
+    img[up] = air * (1 - k) + c * k + halo + np.array([150., 154., 148.]) * smooth(-d, -.52, -.26) * (1 - .75 * k)
+    # a few stars in the holes, none in the haze
     rng = np.random.default_rng(1840)
     n = 0
     while n < 46:
         x, y = int(rng.integers(0, W)), int((90 - np.degrees(np.arcsin(rng.uniform(np.sin(np.radians(25)), .98)))) / 180 * H)
         b = 14 + 34 * rng.random() ** 2.2
-        if a[y, x, 0] > .25 or d[y, x, 0] < 14:
+        if a[y, x, 0] > .12 or d[y, x, 0] < 14:
             continue
-        k = np.array([1, .97, .9]) if rng.random() < .3 else np.array([.88, .94, 1])
+        t = np.array([1, .97, .9]) if rng.random() < .3 else np.array([.88, .94, 1])
         wx = max(1, int(round(1 / np.cos(np.radians(el[y])))))                 # round on the dome, not in the picture
         for dy in (0, 1):
             for dx in range(wx + 1):
-                img[y + dy, (x + dx) % W] += b * k * (.7 if dy or dx else 1)
+                img[y + dy, (x + dx) % W] += b * t * (.7 if dy or dx else 1)
         n += 1
+    img[up] = hold_mean(img[up], az, el[up])
     below(img, up, el, .4)
     return img / 255 / GAIN["night"]
+
+
+def sky_means(a, az, el):
+    """(eight bearings, low), (high): solid-angle means of 0-32 and 32-90 degrees; a bearing takes +-60 degrees round it, faded out."""
+    w = np.cos(np.radians(el)); lo = el < 32
+    low = (a[lo] * w[lo][:, None, None]).sum(0) / w[lo].sum()
+    k = np.stack([np.clip(np.cos(np.radians(np.clip(daz(az, 45 * i) * 1.5, -90, 90))), 0, 1) for i in range(8)])
+    return k @ low / k.sum(1, keepdims=True), (a[~lo] * w[~lo][:, None, None]).sum((0, 1)) / w[~lo].sum() / len(az)
+
+
+def hold_mean(a, az, el):
+    """Scales the picture slowly over the bearings until its brightness has the means NIGHT_LOW and NIGHT_HIGH; the colour goes half of the way, so that the
+    clouds over the city may be warmer than round 1's."""
+    luma = np.array([.299, .587, .114])
+
+    def towards(want, has):
+        l = (want @ luma) / (has @ luma)
+        q = np.sqrt(want / has * l[..., None])
+        return q * ((want @ luma) / ((has * q) @ luma))[..., None]
+    low0, high0 = sky_means(a, az, el)
+    low1, high1 = low0 * towards(np.array(NIGHT_LOW), low0), high0 * towards(np.array(NIGHT_HIGH), high0)
+    t = smooth(el, 22, 42)[:, None, None]
+    for _ in range(6):
+        low, high = sky_means(a, az, el)
+        q = low1 / low
+        f = np.stack([np.interp((az % 360) / 45, np.arange(9), np.append(q[:, c], q[0, c])) for c in range(3)], -1)[None]
+        a = a * (f * (1 - t) + high1 / high * t)
+    return a
 
 
 OUTPUTS = {"dusk": dusk, "night": night}
