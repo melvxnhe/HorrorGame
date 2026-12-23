@@ -41,7 +41,7 @@ SUITES=(
   "railsmoke|no|bash Tools/game/rail_smoke.sh"
   "townsmoke|no|bash Tools/game/town_smoke.sh"
 )
-RESULT='[0-9]+ (PASS|FAIL|issues)|ALL PASS|FAILED: |FTF-(CHECK|RESULT).*(PASS|FAIL|done)|compile_check: |BAKE-LINKS total|RAIL-SMOKE|FTF-SMOKE total|controls as intended'
+RESULT='[0-9]+ (PASS|FAIL|issues)|ALL PASS|FAILED: |not a full run|FTF-(CHECK|RESULT).*(PASS|FAIL|done)|compile_check: |BAKE-LINKS total|RAIL-SMOKE|FTF-SMOKE total|controls as intended'
 
 ALL=0; ONLY=""; SKIP=""; OUT=""
 while [ $# -gt 0 ]; do case "$1" in

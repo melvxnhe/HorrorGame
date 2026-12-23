@@ -3,9 +3,9 @@
 # tests, the game's own foley clips, the level table and mix check of the whole game, the clips of town, taxi and bus, the bake links of the
 # generated scenes, the prop list of the streets generator, the people in the vehicles, the unit tests that run outside the Editor, the guard
 # over Unity logs, the rebuild order, the zip script, the ledger.
-# Usage: Tools/verify_all.sh            (about 4 minutes; exit 0 only if every step that could run passes)
-# A step that has nothing to work with (LFS pointers instead of files, no bpy, no Editor for its compiler) says NOT CHECKED and is named in
-# the last line: a fresh clone needs git lfs pull and Tools/setup_env.sh for a full run.
+# Usage: Tools/verify_all.sh            (about 4 minutes; exit 0 only if every step ran and passed, 1 = a step failed, 2 = not a full run)
+# A step that has nothing to work with (LFS pointers instead of files, no bpy, no Editor for its compiler) says NOT CHECKED and is named
+# at the end: a fresh clone needs git lfs pull and Tools/setup_env.sh for a full run.
 # PY=/path/to/python overrides the interpreter (default: the audio venv if present, else python3;
 # needs numpy, scipy, soundfile, Pillow).
 set -uo pipefail
@@ -76,5 +76,6 @@ step zip_split python3 Tools/unity/zip_split.py --selftest                 # pac
 step ledger python3 Tools/fr_ledger.py --check
 echo
 [ "${#SKIPPED[@]}" -eq 0 ] || echo "NOT CHECKED: ${SKIPPED[*]}"
-if [ "${#FAILED[@]}" -eq 0 ]; then echo "verify_all: ALL PASS$([ "${#SKIPPED[@]}" -eq 0 ] || echo " of those that could run, ${#SKIPPED[@]} NOT CHECKED")"; exit 0; fi
-echo "verify_all: FAILED: ${FAILED[*]}"; exit 1
+[ "${#FAILED[@]}" -eq 0 ] || { echo "verify_all: FAILED: ${FAILED[*]}"; exit 1; }
+[ "${#SKIPPED[@]}" -eq 0 ] || { echo "verify_all: not a full run: ${#SKIPPED[@]} steps NOT CHECKED, the others PASS"; exit 2; }
+echo "verify_all: ALL PASS"
