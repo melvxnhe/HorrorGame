@@ -80552,6 +80552,266 @@
    "label": "I",
    "site": "cafe",
    "note": "side passage gate post; the gate leaf is the café kit Cafe_SideGate (cafe.json)"
+  },
+  {
+   "id": "pr_p4_001",
+   "kit": "Prop_CatBottles",
+   "pos": [
+    38.479,
+    0.0,
+    74.619
+   ],
+   "facing": 317.0,
+   "variant": 0,
+   "label": "I",
+   "p4": true
+  },
+  {
+   "id": "pr_p4_002",
+   "kit": "Prop_CatBottles_B",
+   "pos": [
+    24.686,
+    0.0,
+    61.742
+   ],
+   "facing": 317.0,
+   "variant": 1,
+   "label": "I",
+   "p4": true
+  },
+  {
+   "id": "pr_p4_003",
+   "kit": "Prop_CatBottles_B",
+   "pos": [
+    44.294,
+    0.0,
+    86.618
+   ],
+   "facing": 137.0,
+   "variant": 2,
+   "label": "I",
+   "p4": true
+  },
+  {
+   "id": "pr_p4_004",
+   "kit": "Prop_CatBottles",
+   "pos": [
+    55.589,
+    0.0,
+    107.561
+   ],
+   "facing": 47.0,
+   "variant": 3,
+   "label": "I",
+   "p4": true
+  },
+  {
+   "id": "pr_p4_005",
+   "kit": "Prop_CatBottles_B",
+   "pos": [
+    66.608,
+    0.0,
+    105.736
+   ],
+   "facing": 227.0,
+   "variant": 0,
+   "label": "I",
+   "p4": true
+  },
+  {
+   "id": "pr_p4_006",
+   "kit": "Prop_CatBottles",
+   "pos": [
+    18.521,
+    0.0,
+    64.251
+   ],
+   "facing": 137.0,
+   "variant": 1,
+   "label": "I",
+   "p4": true
+  },
+  {
+   "id": "pr_p4_007",
+   "kit": "Prop_CatBottles",
+   "pos": [
+    258.208,
+    0.0,
+    -32.495
+   ],
+   "facing": 325.0,
+   "variant": 2,
+   "label": "I",
+   "p4": true
+  },
+  {
+   "id": "pr_p4_008",
+   "kit": "Prop_CatBottles_B",
+   "pos": [
+    266.404,
+    0.0,
+    -26.773
+   ],
+   "facing": 325.0,
+   "variant": 3,
+   "label": "I",
+   "p4": true
+  },
+  {
+   "id": "pr_p4_009",
+   "kit": "Prop_CatBottles",
+   "pos": [
+    -30.152,
+    0.0,
+    19.15
+   ],
+   "facing": 270.0,
+   "variant": 0,
+   "label": "I",
+   "p4": true
+  },
+  {
+   "id": "pr_p4_010",
+   "kit": "Prop_BucketCorner",
+   "pos": [
+    -32.156,
+    0.0,
+    52.014
+   ],
+   "facing": 273.47,
+   "variant": 1,
+   "label": "I",
+   "p4": true
+  },
+  {
+   "id": "pr_p4_011",
+   "kit": "Prop_BucketCorner",
+   "pos": [
+    49.074,
+    0.0,
+    91.165
+   ],
+   "facing": 137.0,
+   "variant": 2,
+   "label": "I",
+   "p4": true
+  },
+  {
+   "id": "pr_p4_012",
+   "kit": "Prop_BucketCorner",
+   "pos": [
+    51.505,
+    0.0,
+    123.056
+   ],
+   "facing": 227.0,
+   "variant": 3,
+   "label": "I",
+   "p4": true
+  },
+  {
+   "id": "pr_p4_013",
+   "kit": "Prop_BucketCorner",
+   "pos": [
+    57.154,
+    0.0,
+    102.655
+   ],
+   "facing": 137.0,
+   "variant": 0,
+   "label": "I",
+   "p4": true
+  },
+  {
+   "id": "pr_p4_014",
+   "kit": "Prop_BucketCorner",
+   "pos": [
+    278.49,
+    0.0,
+    -25.385
+   ],
+   "facing": 325.0,
+   "variant": 1,
+   "label": "I",
+   "p4": true
+  },
+  {
+   "id": "pr_p4_015",
+   "kit": "Prop_BoxStack",
+   "pos": [
+    47.601,
+    0.0,
+    89.673
+   ],
+   "facing": 137.0,
+   "variant": 2,
+   "label": "I",
+   "p4": true
+  },
+  {
+   "id": "pr_p4_016",
+   "kit": "Prop_BoxStack",
+   "pos": [
+    -43.586,
+    0.0,
+    26.49
+   ],
+   "facing": 101.23,
+   "variant": 3,
+   "label": "I",
+   "p4": true
+  },
+  {
+   "id": "pr_p4_017",
+   "kit": "Prop_BoxStack",
+   "pos": [
+    -32.174,
+    0.0,
+    53.099
+   ],
+   "facing": 273.47,
+   "variant": 0,
+   "label": "I",
+   "p4": true
+  },
+  {
+   "id": "pr_p4_018",
+   "kit": "Prop_UmbrellaStand",
+   "pos": [
+    241.339,
+    0.0,
+    -45.761
+   ],
+   "facing": 325.0,
+   "variant": 1,
+   "label": "I",
+   "p4": true
+  },
+  {
+   "id": "pr_p4_019",
+   "kit": "Prop_UmbrellaStand",
+   "pos": [
+    252.009,
+    0.0,
+    -37.411
+   ],
+   "facing": 325.0,
+   "variant": 2,
+   "label": "I",
+   "p4": true
+  },
+  {
+   "id": "pr_p4_020",
+   "kit": "Prop_UmbrellaStand",
+   "pos": [
+    40.709,
+    0.0,
+    117.265
+   ],
+   "facing": 317.0,
+   "variant": 3,
+   "label": "I",
+   "p4": true
   }
  ],
  "vegetation": [

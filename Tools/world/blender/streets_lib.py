@@ -116,6 +116,7 @@ reg("IW_Pole_Concrete", (0.92, 0.92, 0.9), tex("Concrete"), tex("Concrete", "Nor
 reg("IW_Pole_Steel", (0.5, 0.51, 0.5), smooth=0.3, metal=0.4)
 reg("IW_Pole_Insulator", (0.82, 0.82, 0.8), smooth=0.6)
 reg("IW_Pole_Transformer", (0.55, 0.57, 0.57), smooth=0.3, metal=0.3)
+reg("IW_Pole_Things", W, tex("PoleThings"), smooth=0.25, pv=(0.7, 0.7, 0.66))      # adverts, sheets, notices, plates on poles and walls (P4)
 reg("IW_Pole_Plates", W, tex("PolePlates"), smooth=0.3, pv=(0.7, 0.7, 0.7))
 reg("IW_Wire", (0.03, 0.03, 0.03), smooth=0.3)
 # U1 (RESEARCH 2.8): telecom cables (grey-black, thicker), closures, guy wire with its yellow guard, porcelain insulators
@@ -164,10 +165,13 @@ reg("IW_Sign_Store", W, tex("Sign_Store"), smooth=0.4, emission=[1.0, 1.0, 1.0],
     pv=(0.8, 0.85, 0.8))
 # kit: vending machines (W§5: lit inside)
 for nm, body in (("Red", (0.75, 0.12, 0.14)), ("BlueWhite", (0.16, 0.35, 0.7)), ("White", (0.88, 0.88, 0.86))):
-    reg("IW_Vend_Front_" + nm, W, tex("Vend_" + nm), smooth=0.6, emission=[0.56, 0.61, 0.67],      # LI-5: was 1, 1, 1 = one white plate
-        emissionTex=tex("Vend_" + nm, "Emission"), pv=(0.85, 0.85, 0.85))
+    # what lights the street (IwWorldBuilder.LightSources.cs): the milk plate behind the goods and the header band; nearly no albedo, so the light thrown
+    # back on the machine's face does not bleach it (graphics loop r2, FR-320; same mean glow as the old front)
+    reg("IW_Vend_Front_" + nm, (0.6, 0.6, 0.6), tex("Vend_Kit"), smooth=0.6, emission=[0.59, 0.63, 0.68], emissionTex=tex("Vend_Kit", "Emission"), pv=(0.85, 0.85, 0.85))
     reg("IW_Vend_Body_" + nm, body, smooth=0.45)
 # U1 (RESEARCH 3.5): clear front panel over the recessed display, dark outlet flap, louvres, recycle bins
+reg("IW_Vend_Kit", W, tex("Vend_Kit"), smooth=0.45, emission=[0.56, 0.58, 0.6], emissionTex=tex("Vend_Kit", "Emission"), pv=(0.6, 0.6, 0.6))      # everything printed on a machine
+reg("IW_Vend_Goods", (2.6, 2.6, 2.6), tex("Vend_Kit"), smooth=0.6, pv=(0.4, 0.5, 0.3))      # bottles and cans outside the machine (the picture holds them at 0.3)
 reg("IW_Vend_Glass", (0.75, 0.8, 0.82), smooth=0.92, metal=0.1)
 REG["IW_Vend_Glass"]["transparent"] = 0.12
 reg("IW_Vend_Dark", (0.04, 0.04, 0.045), smooth=0.5)

@@ -1134,17 +1134,10 @@ def shop_rack():
             if lod() == 0:
                 m.panel(tuple(c - Y * 0.096 + Z * 0.01), (1, 0, 0), tuple(Z), 0.08, 0.05, "IW_Fill_BoardWhite")
             k += 1
-    # potted plant on the top tier (right)
+    # potted plants on the top tier (right)
     if lod() == 0:
-        p = Vector((0.38, 0.19, 1.0))
-        m.lathe(tuple(p), [(0.07, 0.0), (0.09, 0.14), (0.095, 0.15)], 10, "IW_Fill_Pot", cap_top=True)
-        rings = []
-        for i in range(6):
-            u = i / 5
-            rr = max(0.01, 0.14 * math.sin(math.pi * (0.15 + 0.85 * u)) ** 0.7)
-            rings.append([(p.x + rr * (1 + 0.15 * math.sin(3 * j + i)) * math.cos(2 * math.pi * j / 10),
-                           p.y + rr * (1 + 0.15 * math.cos(2 * j)) * math.sin(2 * math.pi * j / 10), p.z + 0.14 + 0.26 * u) for j in range(10)])
-        loft_auto(m, rings, "IW_Prop_Foliage", cap0=False, cap1=True)
+        import streets_small                                    # P4: was a green ball on a pot
+        streets_small.pots(m, (0.36, 0.18, 0.985), "rack")
     contact_shadow(m, -0.6, 0.6, -0.22, 0.22, reach=0.12)
     return m
 
@@ -1258,11 +1251,12 @@ def water_barrel(colour="Blue"):
 
 # ------------------------------------------------------------------------------------------------ kit hook (streets_kit.build)
 class FillKit:
-    """Kit builder: to_objects(name) -> [<name>] or, when LOD0 > 1000 tris, [<name>_LOD0, <name>_LOD1] (LOD1 <= 30 % of LOD0: the
+    """Kit builder: to_objects(name) -> [<name>] or, when LOD0 > limit tris, [<name>_LOD0, <name>_LOD1] (LOD1 <= 30 % of LOD0: the
     builder at LOD 1, decimated further if needed). .mats = IW_ material names used."""
 
-    def __init__(self, fn):
+    def __init__(self, fn, limit=1000):
         self.fn = fn
+        self.limit = limit
         self.mats = []
         self.lod_tris = None
 
@@ -1272,7 +1266,7 @@ class FillKit:
         o0 = m0.to_object(name)
         t0 = wlib.tri_count([o0])
         self.mats = list(m0.mats)
-        if t0 <= 1000:
+        if t0 <= self.limit:
             self.lod_tris = (t0, None)
             return [o0]
         o0.name = name + "_LOD0"
@@ -1377,8 +1371,12 @@ DEFS = {
 KITS = set(DEFS)
 
 
+# P4 (FR-322): the many small ones get a second level too (seen beyond 8 to 17 m); below 1000 triangles the others stay as they are
+LIMIT = dict.fromkeys(("Prop_WaterBarrel", "Prop_Shed", "Prop_Shed_B", "Prop_HoseReel", "Prop_Crates", "Prop_TrashBin_B", "Prop_ShopRack"), 400)
+
+
 def kit_defs():
-    return {n: (lambda f=f: FillKit(f)) for n, f in DEFS.items()}
+    return {n: (lambda f=f, n=n: FillKit(f, LIMIT.get(n, 1000))) for n, f in DEFS.items()}
 
 
 # per-layout-prop variants (streets_kit.plan_instances): colour by p["color"] (or p["variant"]), text by p["text"] (or variant)

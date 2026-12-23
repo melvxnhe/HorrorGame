@@ -817,45 +817,6 @@ def tex_signs(layout):
     save("Sign_PostBox", img)
 
 
-def tex_vending():
-    """Vending machine fronts (W§5: lit inside), three colourways; emission on the display and the button row."""
-    for name, body, seed in (("Vend_Red", (190, 30, 35), "vr"), ("Vend_BlueWhite", (40, 90, 180), "vb"), ("Vend_White", (225, 225, 220), "vw")):
-        r = rng(seed)
-        W, H = 1000, 1830  # 1.0 x 1.83 m face
-        img = canvas(W, H, body)
-        em = canvas(W, H, (0, 0, 0))
-        d, de = ImageDraw.Draw(img), ImageDraw.Draw(em)
-        # display window with three shelves of dummies
-        d.rectangle((60, 90, 940, 1000), fill=(235, 240, 245))
-        de.rectangle((60, 90, 940, 1000), fill=(200, 205, 210))
-        for row in range(3):
-            y0 = 120 + row * 295
-            for k in range(8):
-                x0 = 80 + k * 107
-                c = tuple(int(v) for v in r.integers(40, 240, 3))
-                shape = r.random()
-                if shape < 0.5:   # can
-                    d.rectangle((x0 + 15, y0 + 70, x0 + 85, y0 + 200), fill=c)
-                    d.rectangle((x0 + 15, y0 + 110, x0 + 85, y0 + 140), fill=(250, 250, 250))
-                else:             # PET bottle
-                    d.rectangle((x0 + 20, y0 + 40, x0 + 80, y0 + 200), fill=c)
-                    d.rectangle((x0 + 38, y0 + 10, x0 + 62, y0 + 40), fill=(240, 240, 240))
-                de.rectangle((x0 + 15, y0 + 30, x0 + 85, y0 + 200), fill=(170, 170, 170))
-                # price tag + button (generic: つめた～い = cold)
-                d.rectangle((x0 + 10, y0 + 215, x0 + 90, y0 + 245), fill=(30, 90, 200))
-                d.rectangle((x0 + 25, y0 + 250, x0 + 75, y0 + 272), fill=(250, 250, 250))
-                de.rectangle((x0 + 10, y0 + 215, x0 + 90, y0 + 272), fill=(230, 230, 230))
-        text_fit(d, (60, 20, 940, 85), "つめた～い", (250, 250, 250) if name != "Vend_White" else (30, 90, 200), 60)
-        # coin / note panel and take-out slot
-        d.rectangle((640, 1060, 940, 1380), fill=(60, 60, 64))
-        d.rectangle((680, 1100, 900, 1170), fill=(20, 40, 30))
-        de.rectangle((680, 1100, 900, 1170), fill=(60, 140, 90))
-        d.rectangle((60, 1060, 600, 1380), fill=tuple(int(v * 0.85) for v in body))
-        d.rectangle((120, 1520, 880, 1760), fill=(25, 25, 25))
-        save(name, img)
-        save(name, em, "Emission")
-
-
 def tex_signals():
     # pedestrian signal faces (W§5): red standing figure, green walking figure. Off = same texture without emission.
     for name, col, walk in (("PedSig_Red", (230, 40, 30), False), ("PedSig_Green", (40, 200, 170), True)):
@@ -932,7 +893,6 @@ def main():
     tex_drains()
     tex_markings()
     tex_signs(layout)
-    tex_vending()
     tex_signals()
     tex_pole_plates(layout)
     tex_misc()

@@ -1857,6 +1857,8 @@ def main():
     fr_names()
     fr_signs()
     fr_banners(PROPS)
+    import fill_small                   # graphics round 2, P4: bottles, buckets, boxes, umbrella stands at the wall foot (own ids pr_p4_*)
+    fill_small.apply(PROPS)
     v2_lamps()
     walk = build_walk_route()
     walk2 = build_walk_route_2()
@@ -1957,5 +1959,16 @@ def banners_only():
     return 0
 
 
+def small_only():
+    """--small: writes the pr_p4_* pieces of fill_small.py into the committed layout, for the same reason."""
+    import fill_small
+    with open(OUT_JSON, encoding="utf-8") as f:
+        layout = json.load(f)
+    fill_small.apply(layout["props"])
+    with open(OUT_JSON, "w", encoding="utf-8") as f:
+        json.dump(layout, f, ensure_ascii=False, indent=1)
+    return 0
+
+
 if __name__ == "__main__":
-    sys.exit(banners_only() if "--banners" in sys.argv else main())
+    sys.exit(banners_only() if "--banners" in sys.argv else small_only() if "--small" in sys.argv else main())

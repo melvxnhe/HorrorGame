@@ -3,7 +3,8 @@
  "rules": [
   {
    "match": [
-    "IW_Vend_Front_*"
+    "IW_Vend_Front_*",
+    "IW_Vend_Kit"
    ],
    "set": {
     "night_emission": 0.6

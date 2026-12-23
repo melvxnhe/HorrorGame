@@ -25,6 +25,9 @@ import streets_lib as S  # noqa: E402
 from streets_lib import MB  # noqa: E402
 import wlib  # noqa: E402
 import streets_cars  # noqa: E402
+import streets_ao  # noqa: E402
+import streets_small as SM  # noqa: E402
+import streets_vending as V  # noqa: E402
 import streets_fill  # noqa: E402   fill pass U2 props (Tools/world/fill/PLAN.md 'streets')
 from mathutils import Vector  # noqa: E402
 
@@ -320,125 +323,6 @@ def contact_shadow(m, x0, x1, y0, y1, reach=0.22, z=0.004):
                "IW_Contact_Shadow", [(0, 1), (L / 2, 1), (L / 2, 0), (0, 0)])
 
 
-def vending(front="Red", bins=0):
-    """Drink vending machine (RESEARCH 3.5, U1): 1.0 x 0.74 x 1.83 m cabinet with chamfered edges on a set-back plinth, a separate
-    100 mm door slab with the lit display recessed 70 mm behind a clear panel in three stepped rows (cans + sloped button strips),
-    raised coin / note panel, recessed dark product outlet with a smoked flap, side louvres, top cap, contact shadow.
-    UVs reuse the front atlas (1000 x 1830 px = 1.0 x 1.83 m: z = 1.83 - y / 1000). bins = +1 / -1 adds two recycle bins on +X / -X."""
-    m = MB()
-    FR, BD = "IW_Vend_Front_" + front, "IW_Vend_Body_" + front
-    W, D, H = 1.0, 0.74, 1.83
-    y0, yd = -D / 2, -D / 2 + 0.1          # door front, cabinet front
-
-    def UV(x, z):
-        return (x + 0.5, z / H)
-
-    def frontq(xa, xb, za, zb, mat, y=y0, uv=True):
-        m.face([(xa, y, za), (xb, y, za), (xb, y, zb), (xa, y, zb)], mat,
-               [UV(xa, za), UV(xb, za), UV(xb, zb), UV(xa, zb)] if uv else None)
-    # plinth (set back 20 mm) and the cabinet (chamfered vertical edges, dark front behind the door gap)
-    m.box((0, 0.01, 0.035), (W - 0.04, D - 0.06, 0.07), "IW_Prop_PlasticBlack")
-    out = chamfer_rect(-W / 2, W / 2, yd, D / 2, 0.015)
-    prism_z(m, out, 0.07, H, BD, top=True, side_mats=["IW_Vend_Dark"] + [BD] * 7)
-    m.box((0, 0.0, H + 0.02), (W + 0.02, D + 0.01, 0.04), BD, bottom=True)
-    # door slab: sides / top / bottom in body colour, inset 10 mm from the cabinet sides
-    xl, xr, zb, zt = -W / 2 + 0.01, W / 2 - 0.01, 0.08, H - 0.03
-    for (pa, pb) in (((xl, yd, zb), (xl, y0, zb)), ((xr, y0, zb), (xr, yd, zb))):
-        m.face([pa, pb, (pb[0], pb[1], zt), (pa[0], pa[1], zt)], BD, None)
-    m.face([(xl, y0, zt), (xr, y0, zt), (xr, yd, zt), (xl, yd, zt)], BD, None)
-    m.face([(xl, yd, zb), (xr, yd, zb), (xr, y0, zb), (xl, y0, zb)], BD, None)
-    # door front bands (display opening x -0.44..0.44, z 0.83..1.74; outlet x -0.3..0.3, z 0.16..0.36)
-    dx, dz0, dz1 = 0.44, 0.83, 1.74
-    frontq(xl, xr, dz1, zt, FR)                         # lit header band つめた～い (atlas y 20-85)
-    frontq(xl, -dx, dz0, dz1, BD, uv=False)
-    frontq(dx, xr, dz0, dz1, BD, uv=False)
-    frontq(xl, xr, 0.36, dz0, BD, uv=False)
-    frontq(xl, -0.3, 0.16, 0.36, BD, uv=False)
-    frontq(0.3, xr, 0.16, 0.36, BD, uv=False)
-    frontq(xl, xr, zb, 0.16, BD, uv=False)
-    # display box: white reveals, clear panel 10 mm behind the door face, three stepped rows
-    yg, yb = y0 + 0.012, y0 + 0.08
-    for (pa, pb) in (((-dx, y0, dz0), (-dx, yb, dz0)), ((dx, yb, dz0), (dx, y0, dz0))):
-        m.face([pa, pb, (pb[0], pb[1], dz1), (pa[0], pa[1], dz1)], "IW_Prop_PlasticWhite", None)
-    m.face([(-dx, yb, dz1), (dx, yb, dz1), (dx, y0, dz1), (-dx, y0, dz1)], "IW_Prop_PlasticWhite", None)
-    m.face([(-dx, y0, dz0), (dx, y0, dz0), (dx, yb, dz0), (-dx, yb, dz0)], "IW_Prop_PlasticWhite", None)
-    m.face([(-dx, yg, dz0), (dx, yg, dz0), (dx, yg, dz1), (-dx, yg, dz1)], "IW_Vend_Glass", None)
-    zpx = lambda ypx: H - ypx / 1000.0  # noqa: E731
-    top_z = dz1
-    for row in range(3):
-        r0 = 120 + row * 295
-        zc_top, zc_bot = zpx(r0), zpx(r0 + 210)          # cans
-        zs_back, zs_front = zc_bot, zpx(r0 + 280)         # button strip, sloped forward
-        frontq(-dx, dx, zc_bot, top_z, FR, y=yb)
-        ys = yg + 0.02
-        m.face([(-dx, ys, zs_front), (dx, ys, zs_front), (dx, yb, zs_back), (-dx, yb, zs_back)], FR,
-               [UV(-dx, zpx(r0 + 275)), UV(dx, zpx(r0 + 275)), UV(dx, zpx(r0 + 210)), UV(-dx, zpx(r0 + 210))])
-        nxt = zpx(r0 + 295) if row < 2 else dz0
-        m.face([(-dx, ys, nxt), (dx, ys, nxt), (dx, ys, zs_front), (-dx, ys, zs_front)], "IW_Prop_PlasticWhite", None)
-        m.face([(-dx, yb, nxt), (dx, yb, nxt), (dx, ys, nxt), (-dx, ys, nxt)], "IW_Prop_PlasticWhite", None)
-        top_z = nxt
-    # coin / note panel (atlas x 640-940, y 1060-1380), raised 25 mm, with a coin-return cup
-    cx0, cx1, cz0, cz1 = 0.14, 0.44, zpx(1380), zpx(1060)
-    yc = y0 - 0.025
-    m.face([(cx0, yc, cz0), (cx1, yc, cz0), (cx1, yc, cz1), (cx0, yc, cz1)], FR, [UV(cx0, cz0), UV(cx1, cz0), UV(cx1, cz1), UV(cx0, cz1)])
-    for (pa, pb) in (((cx0, y0, cz0), (cx0, yc, cz0)), ((cx1, yc, cz0), (cx1, y0, cz0))):
-        m.face([pa, pb, (pb[0], pb[1], cz1), (pa[0], pa[1], cz1)], "IW_Prop_SteelDark", None)
-    m.face([(cx0, yc, cz1), (cx1, yc, cz1), (cx1, y0, cz1), (cx0, y0, cz1)], "IW_Prop_SteelDark", None)
-    m.face([(cx0, y0, cz0), (cx1, y0, cz0), (cx1, yc, cz0), (cx0, yc, cz0)], "IW_Prop_SteelDark", None)
-    m.box((0.29, y0 - 0.02, 0.4), (0.12, 0.04, 0.06), "IW_Prop_SteelDark", bottom=True)
-    # selection placard (atlas x 60-600, y 1060-1380), 5 mm proud
-    px0, px1 = -0.44, 0.1
-    m.face([(px0, y0 - 0.005, cz0), (px1, y0 - 0.005, cz0), (px1, y0 - 0.005, cz1), (px0, y0 - 0.005, cz1)], FR,
-           [UV(px0, cz0), UV(px1, cz0), UV(px1, cz1), UV(px0, cz1)])
-    # product outlet: dark pocket 140 mm deep with a smoked flap hinged at the top
-    ox, oz0, oz1, od = 0.3, 0.16, 0.36, 0.14
-    for (pa, pb) in (((-ox, y0, oz0), (-ox, y0 + od, oz0)), ((ox, y0 + od, oz0), (ox, y0, oz0))):
-        m.face([pa, pb, (pb[0], pb[1], oz1), (pa[0], pa[1], oz1)], "IW_Vend_Dark", None)
-    m.face([(-ox, y0 + od, oz1), (ox, y0 + od, oz1), (ox, y0, oz1), (-ox, y0, oz1)], "IW_Vend_Dark", None)
-    m.face([(-ox, y0, oz0), (ox, y0, oz0), (ox, y0 + od, oz0), (-ox, y0 + od, oz0)], "IW_Vend_Dark", None)
-    m.face([(-ox, y0 + od, oz0), (ox, y0 + od, oz0), (ox, y0 + od, oz1), (-ox, y0 + od, oz1)], "IW_Vend_Dark", None)
-    m.face([(-ox + 0.01, y0 + 0.02, oz1 - 0.01), (ox - 0.01, y0 + 0.02, oz1 - 0.01), (ox - 0.01, y0 + 0.09, oz0 + 0.03),
-            (-ox + 0.01, y0 + 0.09, oz0 + 0.03)][::-1], "IW_Car_Glass", None)
-    # side louvres low at the back (both sides): dark backing + 7 slats
-    for sg in (-1, 1):
-        x = sg * (W / 2 + 0.002)
-        q = [(x, 0.12, 0.12), (x, 0.34, 0.12), (x, 0.34, 0.44), (x, 0.12, 0.44)]
-        m.face(q if sg > 0 else q[::-1], "IW_Vend_Dark", None)
-        for k in range(7):
-            z = 0.14 + k * 0.044
-            m.box((sg * (W / 2 + 0.008), 0.23, z), (0.012, 0.22, 0.012), BD)
-    # anti-tip bracket to the wall behind
-    m.box((0, D / 2 + 0.02, H - 0.1), (0.3, 0.04, 0.03), "IW_Prop_SteelGrey")
-    contact_shadow(m, -W / 2 + 0.02, W / 2 - 0.02, -D / 2 + 0.03, D / 2 - 0.01)
-    if bins:
-        for k in range(2):
-            recycle_bin(m, bins * (W / 2 + 0.24 + 0.4 * k), -D / 2 + 0.22)
-    return m
-
-
-def recycle_bin(m, x, y):
-    """Recycle bin beside the machines (RESEARCH 3.5): 0.36 x 0.36 x 0.86, blue body, white sloped lid with two round holes."""
-    w = 0.36
-    prism_z(m, chamfer_rect(x - w / 2, x + w / 2, y - w / 2, y + w / 2, 0.02), 0.0, 0.72, "IW_Vend_BinBlue")
-    yf, yb = y - w / 2 - 0.01, y + w / 2 + 0.01
-    zf, zb = 0.78, 0.88
-    P = [(x - w / 2 - 0.01, yf, 0.72), (x + w / 2 + 0.01, yf, 0.72), (x + w / 2 + 0.01, yf, zf), (x - w / 2 - 0.01, yf, zf)]
-    m.face(P, "IW_Prop_PlasticWhite", None)
-    m.face([(x - w / 2 - 0.01, yf, zf), (x + w / 2 + 0.01, yf, zf), (x + w / 2 + 0.01, yb, zb), (x - w / 2 - 0.01, yb, zb)],
-           "IW_Prop_PlasticWhite", None)
-    m.face([(x + w / 2 + 0.01, yb, 0.72), (x - w / 2 - 0.01, yb, 0.72), (x - w / 2 - 0.01, yb, zb), (x + w / 2 + 0.01, yb, zb)],
-           "IW_Prop_PlasticWhite", None)
-    for sx in (-1, 1):
-        xs = x + sx * (w / 2 + 0.01)
-        q = [(xs, yf, 0.72), (xs, yb, 0.72), (xs, yb, zb), (xs, yf, zf)]
-        m.face(q if sx > 0 else q[::-1], "IW_Prop_PlasticWhite", None)
-    slope = Vector((0, -(zb - zf), (yb - yf))).normalized()
-    for k in (-1, 1):
-        c = Vector((x + k * 0.085, (yf + yb) / 2, (zf + zb) / 2 + 0.002))
-        m.disc(c, slope, 0.055, 12, "IW_Vend_Dark", up=(0, 1, 0))
-    contact_shadow(m, x - w / 2, x + w / 2, y - w / 2, y + w / 2, reach=0.15)
-
-
 def store_pole_sign(height=8.0):
     """Tall lit pole sign of the invented chain ともしびマート (W§3.3, NAMES.md)."""
     m = MB()
@@ -665,18 +549,6 @@ def orange_post():
     return m
 
 
-def stone_bollard():
-    m = MB()
-    s, H = 0.22, 0.72
-    m.box((0, 0, H / 2), (s, s, H), "IW_Prop_Granite", top=False)
-    h = s / 2
-    apex = (0, 0, H + 0.08)
-    q = [(-h, -h, H), (h, -h, H), (h, h, H), (-h, h, H)]
-    for i in range(4):
-        m.face([q[i], q[(i + 1) % 4], apex], "IW_Prop_Granite")
-    return m
-
-
 class PlanterMB(MB):
     """Granite trough + the plants of the nature owner (nature_trees.planter_plants) joined into one mesh with their normals and vertex colours."""
     collider = {"center": [0.0, 0.365, 0.0], "size": [1.2, 0.73, 0.45]}      # as before GR-6: trough and shrubs, not the loose shoots
@@ -747,17 +619,6 @@ def planter():
         za, zc = zs(i / nx), zs((i + 1) / nx)
         m.face([(a, y0, za), (c, y0, zc), (c, y1, zc), (a, y1, za)], "IW_Lot_Soil")
     contact_shadow(m, -0.6, 0.6, -0.225, 0.225, reach=0.15)
-    return m
-
-
-def ac_unit():
-    m = MB()
-    m.box((0, 0, 0.36), (0.8, 0.29, 0.56), "IW_Prop_PlasticWhite")
-    for x in (-0.3, 0.3):
-        m.box((x, 0, 0.04), (0.06, 0.32, 0.08), "IW_Prop_SteelDark")
-    m.disc((-0.12, -0.147, 0.37), (0, -1, 0), 0.2, 12, "IW_Prop_PlasticBlack")
-    m.box((0.28, -0.146, 0.37), (0.16, 0.005, 0.44), "IW_Prop_SteelDark")
-    m.tube([(0.32, 0.15, 0.3), (0.32, 0.3, 0.3), (0.32, 0.3, 1.2)], 0.025, 4, "IW_Prop_Beige")
     return m
 
 
@@ -853,23 +714,8 @@ def bicycle_rack(slots=6):
     return m
 
 
-def bicycle_shelter(bikes=0):
-    m = MB()
-    n = max(bikes, 5)
-    L = n * 0.6 + 0.6
-    nposts = int(L // 2.2) + 2
-    for k in range(nposts):
-        x = -L / 2 + 0.1 + k * (L - 0.2) / (nposts - 1)
-        m.box((x, 0.85, 1.1), (0.08, 0.08, 2.2), "IW_Prop_SteelGrey")
-        m.tube([(x, 0.85, 2.15), (x, 0.0, 2.1), (x, -0.95, 1.98)], 0.03, 4, "IW_Prop_SteelGrey")
-    roof = [(-L / 2, -1.0, 1.98), (L / 2, -1.0, 1.98), (L / 2, 0.9, 2.2), (-L / 2, 0.9, 2.2)]
-    m.quad2(*[(x, y, z + 0.04) for x, y, z in roof], "IW_Prop_Roof", two_sided=True)
-    m.box((0, -1.0, 1.98), (L, 0.06, 0.08), "IW_Prop_SteelGrey")
-    m.box((0, 0.9, 2.2), (L, 0.06, 0.08), "IW_Prop_SteelGrey")
-    for k in range(bikes):
-        x = -L / 2 + 0.6 + k * 0.6
-        bicycle(m, at=(x, 0.0), rot=math.pi, lite=True)
-    return m
+def shelter(bikes):
+    return streets_fill.FillKit(lambda: SM.bicycle_shelter(bikes, bicycle))
 
 
 def sliding_gate(width=3.0):
@@ -904,45 +750,6 @@ def chain_barrier(width=6.0):
     return m
 
 
-def stop_sign():
-    """止まれ regulatory sign (W§5, review 2026-12-09): red inverted equilateral triangle, side 0.8 m, centre 2.45 m, on a 2.95 m pole;
-    the triangle is real geometry (front IW_Sign_Stop with its texture UVs, back IW_Sign_Back)."""
-    m = MB()
-    r, H, zc, side = 0.035, 2.95, 2.45, 0.8      # lower apex at 1.99 m (walk under it on a pavement)
-    m.cyl((0, 0, 0), (0, 0, H), r, 6, "IW_Prop_SteelGrey")
-    h = side * math.sqrt(3) / 2
-    y = -r - 0.02
-    top = zc + h / 3                    # centroid at zc
-    pts = [(-side / 2, y, top), (side / 2, y, top), (0.0, y, top - h)]
-    # texture: triangle spans the full width, top edge at v = 0.5 + h_px / 2 (square canvas, triangle centred vertically)
-    hv = math.sqrt(3) / 2
-    v_top, v_bot = 0.5 + hv / 2, 0.5 - hv / 2
-    m.face([pts[2], pts[1], pts[0]], "IW_Sign_Stop", [(0.5, v_bot), (1.0, v_top), (0.0, v_top)])
-    back = [(p[0], y + 0.012, p[2]) for p in pts]
-    m.face(back, "IW_Sign_Back", None)
-    for i in range(3):
-        j = (i + 1) % 3
-        m.face([pts[i], pts[j], back[j], back[i]], "IW_Sign_Back", None)
-    m.box((0, -r / 2 - 0.01, zc + 0.12), (0.06, r + 0.02, 0.04), "IW_Prop_SteelGrey")
-    m.box((0, -r / 2 - 0.01, zc - 0.12), (0.06, r + 0.02, 0.04), "IW_Prop_SteelGrey")
-    return m
-
-
-def roadworks_barrier(width=1.8):
-    """Road-works barrier (W§2.3 'visibly closed' main-road ends, review 2026-12-09): two yellow-black striped boards on two posts
-    with black rubber feet, an amber flasher lamp on the left post. Front = -Y (towards the core)."""
-    m = MB()
-    for x in (-width / 2 + 0.1, width / 2 - 0.1):
-        m.box((x, 0.0, 0.04), (0.14, 0.55, 0.08), "IW_Prop_PlasticBlack")
-        m.box((x, 0.0, 0.52), (0.05, 0.05, 0.96), "IW_Prop_PlasticWhite")
-    for z in (0.86, 0.46):
-        m.box((0.0, -0.035, z), (width, 0.02, 0.2), "IW_Stripe_YB")
-    x = -width / 2 + 0.1
-    m.box((x, -0.02, 1.1), (0.16, 0.1, 0.18), "IW_Prop_PlasticBlack")
-    m.disc((x, -0.072, 1.1), (0, -1, 0), 0.065, 12, "IW_Roadworks_Lamp", depth=0.0)
-    return m
-
-
 def roadworks_sign():
     """Road-closed stand (通行止め) for the road works: A-frame legs, the sign board, an amber flasher on top."""
     m = MB()
@@ -961,11 +768,11 @@ def kit_defs():
     """kit name -> builder. Every `kit` in layout.props must be here."""
     return {
         **streets_cars.kit_defs(),          # cars: Tools/world/blender/streets_cars.py (upgrade 2026-12-09, vehicles owner)
+        **SM.kit_defs(),                    # rebuilt small pieces and clutter: Tools/world/blender/streets_small.py (P4)
         **streets_fill.kit_defs(),          # U2 fill props: Tools/world/blender/streets_fill.py (sheds, bins, benches, signs, ...)
         "Prop_Bicycle": lambda: bicycle(),
-        "Prop_VendingMachine": lambda: vending("Red"),
-        "Prop_VendingMachine_BinsR": lambda: vending("Red", bins=1),     # U1: group end with two recycle bins on kit +X
-        "Prop_VendingMachine_BinsL": lambda: vending("Red", bins=-1),
+        # drinks machines: Tools/world/blender/streets_vending.py; three layouts (red, blue, white), with bins on kit +X / -X at the end of a row (U1)
+        **{V.fbx_name(c, b): (lambda c=c, b=b: V.VendKit(c, b)) for c, b in ((0, 0), (0, 1), (0, -1), (1, 0), (1, 1), (2, 0), (2, 1))},
         "Prop_TrafficSignalArm": lambda: traffic_signal_arm(5.25, 1),
         "Prop_PedSignal": ped_signal,
         "Prop_CurveMirror": lambda: curve_mirror(1),
@@ -988,19 +795,15 @@ def kit_defs():
         "Prop_ChainBarrier": lambda: chain_barrier(6.0),
         "Prop_Cone": cone,
         "Prop_OrangePost": orange_post,
-        "Prop_StoneBollard": stone_bollard,
         "Prop_Planter": planter,
-        "Prop_ACUnit": ac_unit,
         "Prop_GasCylinder": lambda: gas_cylinders(2),
         "Prop_WaterHeater": water_heater,
         "Prop_NoticeBoard": lambda: two_post_board(1.2, 0.8, 1.4, "IW_Sign_Notice"),
         "Prop_InfoBoard": lambda: two_post_board(1.4, 1.0, 1.35, "IW_Sign_Info0", post_mat="IW_Lamp_Post_Green"),
         "Prop_ParkingSignWhite": parking_sign_white,
         "Prop_BicycleRack": lambda: bicycle_rack(6),
-        "Prop_BicycleShelter": lambda: bicycle_shelter(0),
-        "Prop_SignStop": stop_sign,
+        "Prop_BicycleShelter": lambda: shelter(0),
         "Prop_DetourBoard": detour_board,
-        "Prop_RoadworksBarrier": roadworks_barrier,
         "Prop_RoadworksSign": roadworks_sign,
     }
 
@@ -1080,12 +883,11 @@ def plan_instances(L, defs):
         elif k == "Prop_Bicycle":
             mats["IW_Bike_Frame"] = "IW_Bike_Frame_%d" % (p.get("variant", 0) % len(S.BIKE_COLOURS))
         elif k == "Prop_VendingMachine":
-            c = {"red": "Red", "blue_white": "BlueWhite", "white": "White"}.get(p.get("color", "red"), "Red")
-            if c != "Red":
-                mats = {"IW_Vend_Front_Red": "IW_Vend_Front_" + c, "IW_Vend_Body_Red": "IW_Vend_Body_" + c}
+            c = {"red": 0, "blue_white": 1, "white": 2}.get(p.get("color", "red"), 0)
             side = vend_bin_side(L, p)
-            if side:
-                fbx = "Prop_VendingMachine_BinsR" if side > 0 else "Prop_VendingMachine_BinsL"
+            fbx = V.fbx_name(c, side)
+            if fbx not in defs:
+                extra[fbx] = (lambda c=c, b=side: V.VendKit(c, b))
         elif k == "Prop_GarbageNet" and p.get("net_color") == "blue":
             mats["IW_Prop_NetGreen"] = "IW_Prop_NetBlue"
         elif k == "Prop_CurveMirror" and p.get("mirrors", 1) == 2:
@@ -1108,7 +910,7 @@ def plan_instances(L, defs):
             if b:
                 fbx = "Prop_BicycleShelter_B%d" % b
                 if fbx not in defs:
-                    extra[fbx] = (lambda b=b: bicycle_shelter(b))
+                    extra[fbx] = (lambda b=b: shelter(b))
         elif k == "Prop_SignRound":
             t = p.get("text", "")
             if t in ("40", "30"):
@@ -1179,6 +981,7 @@ def build(only=None):
     colliders = {}
     if only and os.path.exists(cpath):
         colliders = json.load(open(cpath, encoding="utf-8")).get("colliders", {})
+    moving = set(streets_cars.kit_defs()) | {"Prop_Bicycle", "Prop_Scooter"}          # paint of its own (Iwatsuki/Paint), no baked corners
     for name in sorted(allb):
         if only and name not in only:
             continue
@@ -1190,13 +993,18 @@ def build(only=None):
             obs = m.to_objects(name)
             ob = obs[0]
             mats_used.update(m.mats)
-            colliders[name] = getattr(m, "collider", None) or footprint_collider(ob)    # cars: body box without mirrors (review NIT 8)
+            if name not in moving:
+                for o in obs:
+                    streets_ao.bake(o)
+            colliders[name] = None if getattr(m, "no_collider", False) else getattr(m, "collider", None) or SM.COLLIDERS.get(name) or footprint_collider(ob)    # cars: body box without mirrors (review NIT 8)
             S.export(obs, os.path.join(KIT, name + ".fbx"))
             tris[name] = wlib.tri_count([ob])
             wlib.log("kit", name, tris[name], "tris (LOD0),", [wlib.tri_count([o]) for o in obs[1:]], "lower LODs")
             continue
         ob = m.to_object(name)
         mats_used.update(m.mats)
+        if name not in moving:
+            streets_ao.bake(ob)
         colliders[name] = footprint_collider(ob)
         tris[name] = S.export([ob], os.path.join(KIT, name + ".fbx"))
         wlib.log("kit", name, tris[name], "tris")

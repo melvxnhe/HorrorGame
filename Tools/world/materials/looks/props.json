@@ -1,0 +1,227 @@
+{
+ "note": "Things of the street that stand still (graphics loop r2, P4; DECISIONS FR-322; shader Iwatsuki/Prop): wear from the town's noise picture by world position, corners from the vertex colours of Tools/world/blender/streets_ao.py. Not for things that move: those keep Iwatsuki/Paint. Laid over metal.json; later rules win.",
+ "rules": [
+  {
+   "note": "painted steel that stands still: blotches, run-off, dust on top, chipped chamfers with rust under them",
+   "match": [
+    "IW_Fill_Shed*",
+    "IW_Fill_Utility*",
+    "IW_Fill_Mailbox*",
+    "IW_Fill_FireRed",
+    "IW_Fill_FrameGreen",
+    "IW_Fill_RackGrey",
+    "IW_Fill_BenchFrame",
+    "IW_Fill_BusBase",
+    "IW_Fill_Phone",
+    "IW_Prop_PostRed",
+    "IW_Prop_Orange",
+    "IW_Prop_Yellow",
+    "IW_Prop_Beige",
+    "IW_Prop_Roof",
+    "IW_Signal_Housing",
+    "IW_Pole_Transformer",
+    "IW_Pole_Steel",
+    "IW_Pole_Closure"
+   ],
+   "set": {
+    "shader": "Iwatsuki/Prop",
+    "props": {
+     "_TownNoise": "Assets/Iwatsuki/Art/Textures/Town/Town_Noise.png",
+     "_Wear": 0.4,
+     "_Foot": 0.35,
+     "_Dust": 0.55,
+     "_Chip": 0.5,
+     "_Rust": 0.22,
+     "_MirrorFront": 0.02,
+     "_MirrorEdge": 0.3,
+     "_MirrorPower": 3,
+     "_LampStreak": 0.6
+    }
+   }
+  },
+  {
+   "note": "drinks machines and zinc cans: cleaner, polished, dirt only low down",
+   "match": [
+    "IW_Vend_Body_*",
+    "IW_Vend_Dark",
+    "IW_Small_Zinc"
+   ],
+   "set": {
+    "shader": "Iwatsuki/Prop",
+    "props": {
+     "_TownNoise": "Assets/Iwatsuki/Art/Textures/Town/Town_Noise.png",
+     "_Wear": 0.22,
+     "_Foot": 0.4,
+     "_Dust": 0.5,
+     "_Chip": 0.4,
+     "_Rust": 0.0,
+     "_MirrorFront": 0.03,
+     "_MirrorEdge": 0.42,
+     "_MirrorPower": 3,
+     "_LampStreak": 0.6
+    },
+    "smoothness": 0.55
+   }
+  },
+  {
+   "note": "clear bottles and umbrellas of vinyl: dark in the middle, all light at the edges, hardly any dirt",
+   "match": [
+    "IW_Small_Pet"
+   ],
+   "set": {
+    "shader": "Iwatsuki/Prop",
+    "props": {
+     "_TownNoise": "Assets/Iwatsuki/Art/Textures/Town/Town_Noise.png",
+     "_Wear": 0.08,
+     "_Foot": 0.1,
+     "_Dust": 0.25,
+     "_Chip": 0.0,
+     "_Rust": 0.0,
+     "_MirrorFront": 0.05,
+     "_MirrorEdge": 0.75,
+     "_MirrorPower": 2.5,
+     "_LampStreak": 1.4
+    },
+    "smoothness": 0.8
+   }
+  },
+  {
+   "note": "plastic: dull, no rust, worn edges paler",
+   "match": [
+    "IW_Vend_BinBlue",
+    "IW_Fill_Bin*",
+    "IW_Fill_Barrel*",
+    "IW_Fill_Hose*",
+    "IW_Fill_Pot",
+    "IW_Fill_BoardWhite",
+    "IW_Fill_NoboriBase",
+    "IW_Prop_ConeRed",
+    "IW_Pole_GuyGuard",
+    "IW_Small_Foam"
+   ],
+   "set": {
+    "shader": "Iwatsuki/Prop",
+    "props": {
+     "_TownNoise": "Assets/Iwatsuki/Art/Textures/Town/Town_Noise.png",
+     "_Wear": 0.24,
+     "_Foot": 0.3,
+     "_Dust": 0.6,
+     "_Chip": 0.3,
+     "_ChipColor": [
+      0.55,
+      0.54,
+      0.5
+     ],
+     "_Rust": 0.0,
+     "_MirrorFront": 0.01,
+     "_MirrorEdge": 0.16,
+     "_MirrorPower": 3,
+     "_LampStreak": 0.5
+    }
+   }
+  },
+  {
+   "note": "stone and concrete feet",
+   "match": [
+    "IW_Prop_Granite"
+   ],
+   "set": {
+    "shader": "Iwatsuki/Prop",
+    "props": {
+     "_TownNoise": "Assets/Iwatsuki/Art/Textures/Town/Town_Noise.png",
+     "_Wear": 0.6,
+     "_Foot": 0.4,
+     "_Dust": 0.6,
+     "_Chip": 0.2,
+     "_ChipColor": [
+      0.62,
+      0.6,
+      0.56
+     ],
+     "_Rust": 0.0,
+     "_MirrorFront": 0.0,
+     "_MirrorEdge": 0.05,
+     "_MirrorPower": 3,
+     "_LampStreak": 0.2
+    }
+   }
+  },
+  {
+   "note": "boards outdoors: grey dust in the grain, dark ends",
+   "match": [
+    "IW_Fill_BenchWood",
+    "IW_Fill_WoodPallet",
+    "IW_Fill_WoodGrey",
+    "IW_Fill_Cardboard"
+   ],
+   "set": {
+    "shader": "Iwatsuki/Prop",
+    "props": {
+     "_TownNoise": "Assets/Iwatsuki/Art/Textures/Town/Town_Noise.png",
+     "_Wear": 0.42,
+     "_Foot": 0.35,
+     "_Dust": 0.5,
+     "_Chip": 0.3,
+     "_ChipColor": [
+      0.5,
+      0.42,
+      0.32
+     ],
+     "_Rust": 0.0,
+     "_MirrorFront": 0.0,
+     "_MirrorEdge": 0.08,
+     "_MirrorPower": 3,
+     "_LampStreak": 0.3
+    }
+   }
+  },
+  {
+   "note": "printed plates and signs: bleached, streaked, a little rust from the edge",
+   "match": [
+    "IW_Fill_ABoard",
+    "IW_Fill_Warn",
+    "IW_Fill_Hydrant",
+    "IW_Fill_FireExt",
+    "IW_Fill_BusSign",
+    "IW_Fill_BusTimetable",
+    "IW_Fill_Smoking",
+    "IW_Fill_SaleSign_*",
+    "IW_Sign_Stop",
+    "IW_Sign_Round*",
+    "IW_Sign_Dir*",
+    "IW_Sign_Info*",
+    "IW_Sign_Notice",
+    "IW_Sign_P",
+    "IW_Sign_PostBox",
+    "IW_Sign_Vertical",
+    "IW_Sign_Garbage",
+    "IW_Sign_Detour",
+    "IW_Sign_CrossingWarn",
+    "IW_Sign_ParkingWhite",
+    "IW_Sign_RoadClosed",
+    "IW_Sign_Address*",
+    "IW_Sign_Back",
+    "IW_Pole_Plates",
+    "IW_Pole_Things",
+    "IW_Stripe_YB",
+    "IW_Stripe_RW",
+    "IW_Vend_Goods"
+   ],
+   "set": {
+    "shader": "Iwatsuki/Prop",
+    "props": {
+     "_TownNoise": "Assets/Iwatsuki/Art/Textures/Town/Town_Noise.png",
+     "_Wear": 0.3,
+     "_Foot": 0.35,
+     "_Dust": 0.4,
+     "_Chip": 0.2,
+     "_Rust": 0.1,
+     "_MirrorFront": 0.01,
+     "_MirrorEdge": 0.2,
+     "_MirrorPower": 3,
+     "_LampStreak": 0.4
+    }
+   }
+  }
+ ]
+}
