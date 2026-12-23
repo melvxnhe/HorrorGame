@@ -153,7 +153,7 @@ namespace Iwatsuki.EditorTools
             if (sources != null)
                 foreach (var l in sources.GetComponentsInChildren<Light>(true))
                 {
-                    var c = l.transform.position; if (c.y > 6f || l.name.StartsWith("Src_Window", StringComparison.Ordinal)) continue;         // a window's weak light: the road grid is enough
+                    var c = l.transform.position; if (c.y > 6f) continue;
                     if (l.type == LightType.Rectangle)
                     {
                         var n = Vector3.ProjectOnPlane(l.transform.forward, Vector3.up).normalized; var r = Vector3.Cross(Vector3.up, n);

@@ -42,10 +42,12 @@ namespace Iwatsuki.EditorTools
                 {
                     var run = IwJson.O(o); string name = IwJson.S(run, "name"); labName = IwJson.S(run, "lab");
                     var ts = IwWorldConfig.All.First(t => string.Equals(t.name, IwJson.S(run, "time"), StringComparison.OrdinalIgnoreCase));
+                    var sky = new Vector2(IwWorldConfig.SkyDuskExposure, IwWorldConfig.SkyNightExposure);
                     var back = new List<Action>(); var sw = System.Diagnostics.Stopwatch.StartNew();
                     try
                     {
                         foreach (var kv in IwJson.O(IwJson.Get(run, "balance")) ?? new Dictionary<string, object>()) back.Add(LabValue(ts, kv.Key, Convert.ToString(kv.Value, CultureInfo.InvariantCulture)));
+                        if (IwWorldConfig.SkyDuskExposure != sky.x || IwWorldConfig.SkyNightExposure != sky.y) { EnsureSkies(new Result()); back.Add(() => EnsureSkies(new Result())); }     // the materials take it, no bake
                         bool town = string.IsNullOrEmpty(labName);
                         if (!town) { labAreas = LabAreas(IwJson.S(labs, labName)); if (!File.Exists(LabScene(ts))) MakeLab(ts); }
                         if (!IwJson.B(run, "keep") && !Relight(ts, true)) Debug.LogError("FTF-BUILD lab " + name + ": not clean, pictures are taken all the same");
