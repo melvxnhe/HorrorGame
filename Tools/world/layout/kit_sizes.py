@@ -45,6 +45,8 @@ KIT_SIZE = {
     "Prop_Nobori": (0.45, 0.4, 2.6), "Prop_Nobori_B": (0.45, 0.4, 2.6),
     "Prop_ABoard": (0.5, 0.4, 0.9),
     "Prop_ShopRack": (1.2, 0.5, 1.1),
+    "Prop_CatBottles": (0.82, 0.24, 0.3), "Prop_CatBottles_B": (0.6, 0.22, 0.3), "Prop_BucketCorner": (1.02, 0.35, 1.22),      # P4: fill_small.py
+    "Prop_BoxStack": (1.3, 0.52, 0.6), "Prop_UmbrellaStand": (0.66, 0.44, 1.0),
     "Prop_WheelStop": (1.6, 0.15, 0.12),
     "Prop_SaleSign": (1.2, 0.1, 1.6),
     "Prop_RopeFence": (3.0, 0.1, 0.7),
