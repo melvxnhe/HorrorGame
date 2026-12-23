@@ -6,14 +6,14 @@
         "row0": 128,
         "rows": 128,
         "z0": 12.0,
-        "z1": 80.0
+        "z1": 44.0
       },
       {
         "name": "far_r",
         "row0": 384,
         "rows": 128,
         "z0": 12.0,
-        "z1": 80.0
+        "z1": 44.0
       },
       {
         "name": "near_l",
@@ -41,26 +41,30 @@
   "groundY": -0.2,
   "layers": [
     {
-      "alpha": false,
+      "alpha": true,
       "evening": "scenery_far_evening.png",
-      "groundRow": 412.16,
-      "heightM": 40.0,
-      "heightPx": 512,
+      "groundRow": 240.0,
+      "heightM": 12.8,
+      "heightPx": 256,
       "id": "far",
+      "madeForZ": 41.0,
       "markers": [],
-      "metresPerTile": 320.0,
+      "metresPerTile": 204.8,
       "night": "scenery_far_night.png",
+      "parallax": 0.16667,
       "widthPx": 4096,
-      "y0": -8.0
+      "y0": -1.0
     },
     {
       "alpha": true,
-      "groundRow": 496.0,
-      "heightM": 25.6,
-      "heightPx": 512,
+      "groundRow": 362.67,
+      "heightM": 14.4,
+      "heightPx": 384,
       "id": "mid",
+      "madeForZ": 27.0,
       "markers": [],
-      "metresPerTile": 204.8,
+      "metresPerTile": 153.6,
+      "parallax": 1.0,
       "tiles": [
         {
           "evening": "scenery_mid_0_evening.png",
@@ -73,6 +77,10 @@
         {
           "evening": "scenery_mid_2_evening.png",
           "night": "scenery_mid_2_night.png"
+        },
+        {
+          "evening": "scenery_mid_3_evening.png",
+          "night": "scenery_mid_3_night.png"
         }
       ],
       "widthPx": 4096,
@@ -80,18 +88,20 @@
     },
     {
       "alpha": true,
-      "groundRow": 502.4,
-      "heightM": 16.0,
-      "heightPx": 512,
+      "groundRow": 371.2,
+      "heightM": 9.0,
+      "heightPx": 384,
       "id": "near_l",
+      "madeForZ": 9.0,
       "markers": [
         {
           "name": "signal",
-          "tile": 4,
-          "u": 0.5
+          "tile": 6,
+          "u": 0.0
         }
       ],
-      "metresPerTile": 128.0,
+      "metresPerTile": 96.0,
+      "parallax": 1.0,
       "tiles": [
         {
           "evening": "scenery_near_l_0_evening.png",
@@ -116,6 +126,14 @@
         {
           "evening": "scenery_near_l_5_evening.png",
           "night": "scenery_near_l_5_night.png"
+        },
+        {
+          "evening": "scenery_near_l_6_evening.png",
+          "night": "scenery_near_l_6_night.png"
+        },
+        {
+          "evening": "scenery_near_l_7_evening.png",
+          "night": "scenery_near_l_7_night.png"
         }
       ],
       "widthPx": 4096,
@@ -123,18 +141,20 @@
     },
     {
       "alpha": true,
-      "groundRow": 502.4,
-      "heightM": 16.0,
-      "heightPx": 512,
+      "groundRow": 371.2,
+      "heightM": 9.0,
+      "heightPx": 384,
       "id": "near_r",
+      "madeForZ": 6.5,
       "markers": [
         {
           "name": "crossing",
-          "tile": 2,
+          "tile": 3,
           "u": 0.5
         }
       ],
-      "metresPerTile": 128.0,
+      "metresPerTile": 96.0,
+      "parallax": 1.0,
       "tiles": [
         {
           "evening": "scenery_near_r_0_evening.png",
@@ -146,13 +166,13 @@
         },
         {
           "evening": "scenery_near_r_2_evening.png",
-          "eveningB": "scenery_near_r_2b_evening.png",
-          "night": "scenery_near_r_2_night.png",
-          "nightB": "scenery_near_r_2b_night.png"
+          "night": "scenery_near_r_2_night.png"
         },
         {
           "evening": "scenery_near_r_3_evening.png",
-          "night": "scenery_near_r_3_night.png"
+          "eveningB": "scenery_near_r_3b_evening.png",
+          "night": "scenery_near_r_3_night.png",
+          "nightB": "scenery_near_r_3b_night.png"
         },
         {
           "evening": "scenery_near_r_4_evening.png",
@@ -161,6 +181,14 @@
         {
           "evening": "scenery_near_r_5_evening.png",
           "night": "scenery_near_r_5_night.png"
+        },
+        {
+          "evening": "scenery_near_r_6_evening.png",
+          "night": "scenery_near_r_6_night.png"
+        },
+        {
+          "evening": "scenery_near_r_7_evening.png",
+          "night": "scenery_near_r_7_night.png"
         }
       ],
       "widthPx": 4096,
