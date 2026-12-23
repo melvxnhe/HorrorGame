@@ -85,7 +85,7 @@ namespace Iwatsuki.EditorTools
         {
             var files = Directory.GetFiles(IwWorldConfig.Root + "/Editor", "IwWorldBuilder*.cs").Select(f => f.Replace('\\', '/')).ToList();
             foreach (var n in new[] { "IwWorldConfig.cs", "IwMaterialBuilder.cs", "IwLayout.cs" }) files.Add(IwWorldConfig.Root + "/Editor/" + n);
-            files.Add(IwWorldConfig.LayoutPath); files.Add(LanesJsonPath); files.Add(TransitLayoutPath);
+            files.Add(IwWorldConfig.LayoutPath); files.Add(LanesJsonPath); files.Add(TransitLayoutPath); files.Add(SmallLifePath);
             return files;
         }
 
@@ -148,6 +148,7 @@ namespace Iwatsuki.EditorTools
             BuildProbes(res, ts, L);
             BuildRuntime(res, scene, ts, L, em);
             BuildGroundFx(res, ts, L, world);                 // contact shadows, light of the signals (IwWorldBuilder.LightPools.cs)
+            BuildSmallLife(res, ts, L, world);                // cloth in the wind, insects, a dripping hose (IwWorldBuilder.SmallLife.cs)
 
             ApplyLightingSettings(ts);
             FtfProjectSetup.ApplySceneDefaults(scene);

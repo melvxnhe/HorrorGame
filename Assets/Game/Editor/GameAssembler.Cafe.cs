@@ -615,6 +615,7 @@ namespace Game.EditorTools
             }
             else if (kit == "Cafe_ABoard" || kit == "Cafe_CautionSign" || kit.StartsWith("Cafe_Nobori", StringComparison.Ordinal))
                 CafeBox(go, false);
+            if (kit.StartsWith("Cafe_Nobori", StringComparison.Ordinal) || kit == "Cafe_KoriFlag") Iwatsuki.EditorTools.IwWorldBuilder.CafeCloth(go, kit);      // they move in the wind (FR-381)
             // plaques, wet strips, switch fixtures, wind chime, ice flag: no collider
         }
 

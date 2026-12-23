@@ -1,0 +1,59 @@
+{
+ "note": "Small life of the town (graphics loop r2, P10; DECISIONS FR-380..FR-389; IwWorldBuilder.SmallLife.cs). It means nothing: no story, no sound. Lists: 'scenes' = evening, night, day (default evening + night). Positions in metres (x east, y up, z north), angles as yaw. Every item has its own seed, made from its id.",
+ "kit_cloth": [
+  {"kit": "Prop_Nobori", "slots": ["IW_Fill_Nobori_"], "kind": "Flag"},
+  {"kit": "Prop_LaundryPole", "slots": ["IW_Fill_Towel", "IW_Fill_Shirt"], "kind": "Hang"},
+  {"kit": "Prop_BlueSheet", "slots": ["IW_Fill_Tarp"], "kind": "Tarp"}
+ ],
+ "chunk_cloth": [
+  {"slots": "IW_Bldg_ScaffoldNet", "kind": "Sheet", "reach": 45, "cell": 60, "end": 0, "texels": 6, "through": 0.7, "swing": 1.0},
+  {"slots": "IW_Bldg_Cloth", "kind": "Hang", "reach": 16, "end": 110, "through": 0.55, "swing": 0.8}
+ ],
+ "insects": [
+  {"at": "lamp_lane_mound_R02", "midges": 18, "moths": 3},
+  {"at": "lamp_sec_lane_mound_R03", "midges": 20, "moths": 2},
+  {"at": "lamp_sec_rail_road_R03", "midges": 14, "moths": 1},
+  {"at": "lamp_sec_p6_cross_L01", "midges": 16, "moths": 2},
+  {"at": "lamp_p6_cross_L02", "midges": 12, "moths": 1},
+  {"at": "lamp_r122_R00", "midges": 18, "moths": 2, "lamp_above": 0.4},
+  {"at": "lamp_rail_road_R02", "midges": 18, "moths": 2, "lamp_above": 0.4},
+  {"at": "lamp_rail_road_R04", "midges": 14, "moths": 2, "lamp_above": 0.4},
+  {"at": "lamp_lane_a_L00", "midges": 12, "moths": 2},
+  {"at": "lamp_pref2_lantern_L00", "midges": 10, "moths": 1, "range": [0.5, 0.35, 0.5]},
+  {"at": "lamp_pref2_lantern_L03", "midges": 12, "moths": 2, "range": [0.5, 0.35, 0.5]},
+  {"at": "lamp_pref2_lantern_R05", "midges": 10, "moths": 1, "range": [0.5, 0.35, 0.5]},
+  {"at": "pr_vendingmachine_004", "midges": 22, "moths": 2, "light": "machine", "range": [1.3, 0.6, 0.3], "reach": 1.4, "higher": 0.25, "out": 0.3},
+  {"at": "pr_vendingmachine_006", "midges": 14, "moths": 2, "light": "machine", "range": [0.7, 0.6, 0.35], "reach": 1.2, "higher": 0.25, "out": 0.3},
+  {"at": "pr_vendingmachine_008", "midges": 14, "moths": 1, "light": "machine", "range": [0.5, 0.6, 0.45], "reach": 1.2, "higher": 0.25, "out": 0.3}
+ ],
+ "sitters": [
+  {"at": "pr_vendingmachine_004", "who": [{"kind": "moth_brown", "x": 0.62, "y": 0.86, "turn": 20}, {"kind": "moth_pale", "x": -0.35, "y": 0.70, "turn": -35, "size": 0.034}, {"kind": "lacewing", "x": 0.15, "y": 0.30, "turn": 70, "size": 0.026}]},
+  {"at": "pr_vendingmachine_003", "who": [{"kind": "gecko", "x": -0.35, "y": 0.62, "size": 0.13}]},
+  {"at": "pr_vendingmachine_006", "who": [{"kind": "moth_dark", "x": -0.55, "y": 0.80, "turn": 10}, {"kind": "lacewing", "x": 0.4, "y": 0.45, "turn": -50, "size": 0.026}]},
+  {"at": "pr_vendingmachine_008", "who": [{"kind": "moth_pale", "x": 0.5, "y": 0.75, "turn": -15, "size": 0.036}]},
+  {"at": "pr_phonebooth_001", "material": "IW_Fill_BoothHeader", "who": [{"kind": "moth_brown", "x": 0.55, "y": 0.2, "turn": 30}]}
+ ],
+ "curtains": [
+  {"id": "noren_kaneko", "scenes": ["evening", "day"], "note": "Noodle shop: hangs outside while the shop is open. At night its shutters are down and the curtain is taken in.", "picture": "Soba", "pos": [184.856, 2.22, -63.435], "facing": 145, "width": 1.70, "drop": 0.74, "panels": 4, "arm": 0.12}
+ ],
+ "vents": [
+  {"id": "vent_kaneko", "scenes": ["evening", "night", "day"], "runs": ["evening", "day"], "note": "Kitchen fan of the noodle shop, in the blank strip between shop front and first floor. It runs, is lit and steams while the shop is open; at night it stands still.", "pos": [187.97, 3.62, -61.065], "facing": 145, "size": 0.42, "turns": 1.4, "seconds": 5.5, "climb": 1.9, "puffs": 7, "cover": 0.2, "light": "warm"}
+ ],
+ "drips": [
+  {"id": "drip_asanagi", "note": "Flats over the cafe front with the scaffold: hose of the unit on the first balcony, drops between deck and sign.", "pos": [-31.76, 2.76, 43.30], "ground": 0.1, "every": 2.6, "radius": 0.20, "run": 0.9, "runs_to": 270, "hose": true, "hose_from": [-31.60, 2.94, 43.30]},
+  {"id": "drip_kaneko", "note": "Unit on the second-floor balcony of the noodle shop; lift: the sandy strip at the wall lies over the paving.", "pos": [186.845, 6.16, -63.214], "ground": 0.1, "lift": 0.028, "every": 4.3, "radius": 0.24, "run": 0.7, "runs_to": 145, "hose": true, "hose_from": [186.66, 6.34, -62.95]}
+ ],
+ "televisions": [
+  {"id": "tv_mound_lane", "windows": [[41.50, 4.21, 71.88], [40.91, 4.21, 71.28]]},
+  {"id": "tv_pref2", "windows": [[271.35, 4.66, -28.11], [272.0, 4.66, -27.61]]},
+  {"id": "tv_rail_road", "windows": [[-43.29, 4.63, 45.18], [-43.27, 4.63, 44.28]], "bright": 0.8}
+ ],
+ "tubes": [
+  {"lamp": "lamp_sec_lane_mound_R03", "seed": 5, "reach": 7, "share": 0.86, "min_pause": 22, "max_pause": 70}
+ ],
+ "bats": [
+  {"id": "bats_moat", "scenes": ["evening"], "pos": [-14, 9.5, 24], "range": [16, 3.0, 13], "count": 3},
+  {"id": "bats_lane", "scenes": ["evening"], "pos": [41, 8.5, 80], "range": [13, 2.6, 13], "count": 2}
+ ],
+ "crows": []
+}

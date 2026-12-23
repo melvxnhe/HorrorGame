@@ -1,0 +1,17 @@
+{
+ "note": "Cloth that hangs in the wind (graphics loop r2, P10; FR-381; shader Iwatsuki/Cloth, points moved by IwWorldBuilder.SmallLife.cs). Light falls through it. Without the movement data in the mesh it stands still.",
+ "rules": [
+  {
+   "match": ["IW_Fill_Nobori_0", "IW_Fill_Nobori_1", "IW_Fill_Nobori_2", "IW_Fill_Nobori_3", "IW_Fill_Nobori_4", "IW_Fill_Nobori_5", "IW_Fill_Nobori_6", "IW_Fill_Nobori_7"],
+   "set": {"shader": "Iwatsuki/Cloth", "props": {"_Trans": 0.75, "_Weave": 0.35}}
+  },
+  {
+   "match": ["IW_Fill_Towel*", "IW_Fill_Shirt*"],
+   "set": {"shader": "Iwatsuki/Cloth", "props": {"_Trans": 0.5, "_Weave": 0.8}}
+  },
+  {
+   "match": ["IW_Fill_Tarp"],
+   "set": {"shader": "Iwatsuki/Cloth", "props": {"_Trans": 0.15, "_Weave": 0.6, "_Sheen": 0.5}}
+  }
+ ]
+}
