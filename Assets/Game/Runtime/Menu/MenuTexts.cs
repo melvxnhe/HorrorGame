@@ -102,6 +102,8 @@ namespace Game
             return pad ? Key("A", "Select") + Gap + Key("B", "Back") + Gap + Key("Left / Right", "Load / Delete")
                        : Key("Enter", "Select") + "    " + Key("Esc", "Back") + "    " + Key("Left / Right, right click", "Load / Delete");
         }
+        /// <summary>In place of the keys on the options pages while the settings file cannot be written (R3F-7).</summary>
+        public const string SettingsNotSaved = "Settings are not saved: disk full or folder write-protected.";
         public static string ReadHint(bool pad) { return pad ? Key("B", "Back") + Gap + Key("Up / Down", "Scroll") : Key("Esc", "Back") + Gap + Key("Up / Down, mouse wheel", "Scroll"); }
 
         // ---- dates (in-game) -------------------------------------------------------------------------------------------------------

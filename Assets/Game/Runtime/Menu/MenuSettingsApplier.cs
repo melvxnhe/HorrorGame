@@ -10,7 +10,8 @@
 //     let FtfUiAudio add a user offset itself). MusicVol also carries `musicOffsetDb`, which MenuController ramps for the menu drone
 //     (-40 dB -> 0 over 3 s at boot, to silence over 1 s when the game starts, RM C.1 / C.3).
 //     T1 / T2 toggles go to FtfUiAudio.Current (incomingMessageSound, titleCardBedFade, rigSwitchDuckDb -12 / 0, A106). Mono = a
-//     MenuMonoDownmix on the AudioListener. Mute when unfocused = AudioListener.volume 0 while the window has no focus.
+//     MenuMonoDownmix on the AudioListener. Mute when unfocused = AudioListener.volume 0 while the window has no focus, also in a scene that
+//     loads without it.
 //   * Subtitles: size / font / colour / box on every FtfSubtitle of the scene (FtfLook untouched: the text component is restyled, a
 //     MenuSubtitleBox sibling is added); title-card typing speed on every FtfTitleCard.
 //   * Microphone: the game's FtfMicInput opens / closes with "Use microphone", device and threshold (sensitivityDb = -10 - threshold,
@@ -67,7 +68,8 @@ namespace Game
         void OnEnable()
         {
             Current = this;
-            GameSettings.Changed += OnChanged;
+            focused = MenuController.WindowFocused();                 // a scene that loads behind another window: OnApplicationFocus comes on a change only (R3F-3)
+            GameSettings.Changed += OnChanged; FtfAudioDevice.Changed += OnDevice;
             FillResolutions();
             FillMicDevices();
             ApplyAll(true);
@@ -84,7 +86,7 @@ namespace Game
 
         void OnDisable()
         {
-            GameSettings.Changed -= OnChanged;
+            GameSettings.Changed -= OnChanged; FtfAudioDevice.Changed -= OnDevice;
             if (Current == this) Current = null;
         }
 
@@ -98,6 +100,7 @@ namespace Game
         }
 
         void OnChanged() { ApplyAll(false); }
+        void OnDevice(double shift) { for (int i = 0; i < written.Length; i++) written[i] = float.NaN; }      // a new mixer: every volume again (LateUpdate)
 
         /// <summary>Applies every setting; `force` re-applies groups that did not change.</summary>
         public void ApplyAll(bool force)
@@ -260,7 +263,7 @@ namespace Game
 
         void ApplySubtitles(GameSettings s, bool force)
         {
-            string key = s.subtitles + "/" + (int)s.subtitleSize + "/" + s.subtitleBox + "/" + s.subtitleBoxOpacity.ToString("0.00") + "/" + s.subtitleSans + "/" + s.subtitleWhite;
+            string key = s.subtitles + "/" + (int)s.subtitleSize + "/" + s.subtitleBox + "/" + s.subtitleBoxOpacity.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) + "/" + s.subtitleSans + "/" + s.subtitleWhite;
             if (!force && key == lastSubs) return;
             lastSubs = key;
             if (subtitles.Count == 0) RescanSubtitles();

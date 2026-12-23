@@ -58,6 +58,14 @@ public class FtfStingDirector : MonoBehaviour
     FtfAudioPlayer P { get { return player != null ? player : FtfAudioPlayer.Current; } }
     double Lead { get { return FtfAudioPlayer.BlockSeconds * scheduleLeadBlocks; } }
 
+    void OnEnable() { FtfAudioDevice.Changed += OnDevice; }
+    void OnDisable() { FtfAudioDevice.Changed -= OnDevice; }
+    void OnDevice(double shift)                                                          // a new DSP clock: the same times on it
+    {
+        kDspPress += shift; kDspSting += shift;
+        if (knockAt >= 0) knockAt += shift; if (doorAt >= 0) doorAt += shift;
+    }
+
     void Note(string s) { LastEvent = s; }
 
     bool Busy(FtfAudioPlayer.Handle h, string what)

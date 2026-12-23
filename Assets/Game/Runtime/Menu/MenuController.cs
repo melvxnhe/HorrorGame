@@ -113,7 +113,7 @@ namespace Game
         InputAction aNav, aSubmit, aCancel, aScroll;
         bool busy, firstLaunchActive, cardAdvance, settingsDirty, pausePending, overlayOpenLastFrame, warnedSting, loadFromPause, micFromFirstLaunch;
         float dirtyAt, noticeOpenedAt, prevTimeScale = 1f, navRepeatV, navRepeatH;
-        int lastV, lastH, ignoreInputUntilFrame;
+        int lastV, lastH, ignoreInputUntilFrame; bool navRead;
         FtfStingDirector stings;
         float deathSeenAt = -1f, revertAt = -1f, noticeUntil = -1f, displayPendingAt = -1f;
         int revertShown = -1, keepResW, keepResH, keepWindowMode;
@@ -320,11 +320,30 @@ namespace Game
                           : (!string.IsNullOrEmpty(rebinder.Notice) && Time.unscaledTime < noticeUntil) ? rebinder.Notice
                           : t != null && t.Reading && t.MaxScroll > 1f ? MenuTexts.ReadHint(hintPad)
                           : t != null && t.pageId == "load" && saves.Count > 0 ? MenuTexts.LoadHint(hintPad)
+                          : t != null && GameSettings.SaveFailed && (t.pageId == "options" || Array.IndexOf(MenuSettingsTable.Pages, t.pageId) >= 0) ? MenuTexts.SettingsNotSaved
                           : MenuTexts.NavHint(hintPad);
         }
 
         // ================================================================================================================ input
         void Update()
+        {
+            navRead = false;
+            Tick();
+            if (!navRead) { var d = ReadNav(); lastV = d.y; lastH = d.x; navRepeatV = navRepeatH = float.PositiveInfinity; }      // no page listens
+        }
+
+        /// <summary>The direction held on the arrow keys, W A S D, stick or d-pad: x right, y down. It is read in every frame, also in play: one that is
+        /// held when a page opens (the player was walking) is no key press for that page and neither moves the focus nor repeats until it has been
+        /// let go (R3F-4); a stick lets go below a quarter then, not each time it trembles round the half.</summary>
+        Vector2Int ReadNav()
+        {
+            Vector2 v = aNav != null ? aNav.ReadValue<Vector2>() : Vector2.zero;
+            if (GameInput.Move != null) { var m = GameInput.Move.ReadValue<Vector2>(); if (m.sqrMagnitude > v.sqrMagnitude) v = m; }
+            float tv = lastV != 0 && float.IsPositiveInfinity(navRepeatV) ? 0.25f : 0.5f, th = lastH != 0 && float.IsPositiveInfinity(navRepeatH) ? 0.25f : 0.5f;
+            return new Vector2Int(v.x > th ? 1 : v.x < -th ? -1 : 0, v.y > tv ? -1 : v.y < -tv ? 1 : 0);
+        }
+
+        void Tick()
         {
             if (rebinder.Active) { rebinder.Tick(); ignoreInputUntilFrame = Time.frameCount + 1; return; }
             if (noticeUntil > 0f && Time.unscaledTime >= noticeUntil) { noticeUntil = -1f; rebinder.ClearNotice(); UpdateLayers(); }
@@ -355,10 +374,7 @@ namespace Game
             if (firstLaunchActive && Top.pageId == "fl_notice") TickNotice();
 
             // navigation with repeat (0.4 s, then every 0.1 s)
-            Vector2 v = aNav != null ? aNav.ReadValue<Vector2>() : Vector2.zero;
-            if (GameInput.Move != null) { var m = GameInput.Move.ReadValue<Vector2>(); if (m.sqrMagnitude > v.sqrMagnitude) v = m; }
-            int dv = v.y > 0.5f ? -1 : v.y < -0.5f ? 1 : 0;
-            int dh = v.x > 0.5f ? 1 : v.x < -0.5f ? -1 : 0;
+            var nav = ReadNav(); int dv = nav.y, dh = nav.x; navRead = true;
             float now = Time.unscaledTime;
             if (dv != lastV) { lastV = dv; navRepeatV = now + 0.4f; if (dv != 0) Top.Move(dv); }
             else if (dv != 0 && now >= navRepeatV) { navRepeatV = now + 0.1f; Top.Move(dv); }
@@ -367,7 +383,7 @@ namespace Game
             if (Top == null) return;
 
             if (aScroll != null) { var s = aScroll.ReadValue<Vector2>(); if (Mathf.Abs(s.y) > 0.01f) Top.Scroll(s.y); }
-            if (aSubmit != null && aSubmit.WasPressedThisFrame()) { Top.Submit(); return; }
+            if (aSubmit != null && aSubmit.WasPressedThisFrame() && !GameInput.WindowsKey) { Top.Submit(); return; }
             bool back = (aCancel != null && aCancel.WasPressedThisFrame()) || (GameInput.Pause != null && GameInput.Pause.WasPressedThisFrame());
             if (back && Top != null) Top.Cancel();
         }
@@ -483,7 +499,7 @@ namespace Game
             AskKeepDisplay();
         }
 
-        void SaveSettingsNow() { settingsDirty = false; GameSettings.Save(); }
+        void SaveSettingsNow() { settingsDirty = false; GameSettings.Save(); UpdateHint(); }
 
         void RefreshPreview()
         {
@@ -550,7 +566,7 @@ namespace Game
                     it.valueText = () => rebinder.ActiveId == d.id ? "..." : MenuRebinder.Label(d);
                     it.onSubmit = () => { if (rebinder.Begin(d, () => { ctl.RefreshValues(); noticeUntil = string.IsNullOrEmpty(rebinder.Notice) ? -1f : Time.unscaledTime + 4f; UpdateLayers(); })) { it.Refresh(); UpdateLayers(); } };
                 }
-                Bind(ctl, "reset_bindings", () => { GameInput.ResetOverrides(); ctl.RefreshValues(); });
+                Bind(ctl, "reset_bindings", () => { GameInput.ResetOverrides(); ctl.RefreshValues(); UpdateHint(); });
             }
 
             var load = Page("load");

@@ -482,7 +482,7 @@ namespace Game
             lookYaw = RideMath.Recentre(prof, lookYaw, lookIdle, v, dt, s.bikeLookRecentre);
 
             // ---- phone request (Tab while moving: brake to a stop, then the phone comes up)
-            if (root != null && !phoneUp && GameInput.Phone != null && GameInput.Phone.WasPressedThisFrame() && Mathf.Abs(v) > 0.05f && root.Live) phoneWanted = true;
+            if (root != null && !phoneUp && GameInput.Phone != null && GameInput.Phone.WasPressedThisFrame() && !GameInput.WindowsKey && Mathf.Abs(v) > 0.05f && root.Live) phoneWanted = true;
             if (phoneRequested) { phoneRequested = false; if (Mathf.Abs(v) > 0.05f) phoneWanted = true; }
             if (phoneWanted) { pedal = 0f; brake = 1f; }
 

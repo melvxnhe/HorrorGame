@@ -68,7 +68,7 @@ public class FtfAmbienceController : MonoBehaviour
         if (preset != null) preset.Apply(s);
         s.outputAudioMixerGroup = G(group);
         s.clip = clip; s.loop = loop; s.playOnAwake = false; s.volume = 0f;
-        return s;
+        return FtfAudioDevice.Keep(s);
     }
 
     GameObject Child(string name, Vector3? worldPos)

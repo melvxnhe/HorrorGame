@@ -55,6 +55,7 @@ namespace Game.EditorTools
             StationScenes();
             RidesAndWaiting(tt);
             FirstHour(tt);                                                       // FR S
+            OverFour();                                                          // review round 3
             GameState.NewGame("evening", 18 * 60 + 40);
             Debug.Log("FTF-CHECK rail total: " + passes + " PASS, " + fails + " FAIL");
             return fails == 0;
@@ -716,6 +717,37 @@ namespace Game.EditorTools
             finally { UnityEngine.Object.DestroyImmediate(eg); }
 
             StationSounds();
+        }
+
+        /// <summary>R3F-5: the player stands on the platform over 04:00, where the service day (and the clock of the platform trains) starts again: a
+        /// train that stops then stays and leaves in time, and the first train of the new day comes.</summary>
+        static void OverFour()
+        {
+            const System.Reflection.BindingFlags own = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+            var go = new GameObject("rail_test_four"); var body = new GameObject("train"); body.transform.SetParent(go.transform, false);
+            float clock0 = GameState.Data.clockMinutes;
+            try
+            {
+                var pt = go.AddComponent<PlatformTrain>(); pt.train = body; pt.announce = false;
+                Action<string, object> put = (f, v) => typeof(PlatformTrain).GetField(f, own).SetValue(pt, v);
+                put("inited", true); put("lamps", new Renderer[0]);
+                var stops = (System.Collections.IList)typeof(PlatformTrain).GetField("stops", own).GetValue(pt); var stop = typeof(PlatformTrain).GetNestedType("StopRef", System.Reflection.BindingFlags.NonPublic);
+                foreach (var at in new[] { new[] { 1, Hm(3, 59) + 30.0, 60.0 }, new[] { 2, Hm(5, 5), 30.0 } })
+                {
+                    var o = Activator.CreateInstance(stop);
+                    stop.GetField("run").SetValue(o, (int)at[0]); stop.GetField("arr").SetValue(o, at[1]); stop.GetField("dep").SetValue(o, at[1] + at[2]); stops.Add(o);
+                }
+                var step = typeof(PlatformTrain).GetMethod("Step", own); string seen = ""; const float dt = 0.1f;
+                for (int i = 0; i < 67 * 600; i++)                                         // 3:58:50 to 5:05:50
+                {
+                    double sec = 3 * 3600 + 58 * 60 + 50 + i * (double)dt; GameState.Data.clockMinutes = (float)(sec / 60.0);
+                    step.Invoke(pt, new object[] { dt });
+                    string now = pt.CurrentRun + pt.State.ToString()[0].ToString(); if (seen.EndsWith(now, StringComparison.Ordinal)) continue;
+                    seen += " " + RailTimetable.Hhmm(sec) + " " + now;
+                }
+                Check("R3F-5: over 04:00 a standing train stays and leaves, and the first train of the day comes", seen == " 03:58 -1N 03:58 1A 03:59 1S 04:00 1L 04:01 -1N 05:04 2A 05:05 2S 05:05 2L", seen);
+            }
+            finally { GameState.Data.clockMinutes = clock0; UnityEngine.Object.DestroyImmediate(go); }
         }
 
         static void StationSounds()

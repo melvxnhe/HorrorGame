@@ -335,7 +335,7 @@ namespace Game
             GameInput.Ensure();
             var st = root.PhoneMode;
             bool allowed = root.PhoneAllowed;
-            if (GameRoot.InputConsumedThisFrame) return;                               // C1-A #5 / C2-A #2: that press resumed the game
+            if (GameRoot.InputConsumedThisFrame || GameInput.WindowsKey) return;       // C1-A #5 / C2-A #2: that press resumed the game; R3F-8: it was Alt+Tab
             if (!allowed && st != PhoneState.Down) { root.SetPhone(PhoneState.Down); focusFromHold = false; return; }
             bool focusDown = GameInput.PhoneFocus != null && GameInput.PhoneFocus.WasPressedThisFrame();
             switch (st)

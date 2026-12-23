@@ -121,12 +121,15 @@ namespace Game
             catch (Exception) { return null; }
         }
 
+        /// <summary>The last Save could not write the file (disk full, folder write-protected): the options pages say so (R3F-7).</summary>
+        public static bool SaveFailed { get; private set; }
+
         /// <summary>Writes the current settings (temp file, then replace) and raises Changed.</summary>
         public static void Save()
         {
             var s = Current; s.Clamp();
-            try { AtomicFile.WriteAllText(FilePath, JsonUtility.ToJson(s, true)); }
-            catch (Exception e) { Debug.LogWarning("GameSettings: could not save: " + e.Message); }
+            try { AtomicFile.WriteAllText(FilePath, JsonUtility.ToJson(s, true)); SaveFailed = false; }
+            catch (Exception e) { SaveFailed = true; Debug.LogWarning("GameSettings: could not save: " + e.Message); }
             NotifyChanged();
         }
 

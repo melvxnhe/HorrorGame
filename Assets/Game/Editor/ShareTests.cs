@@ -9,6 +9,11 @@
 //                                          rental, skipped time, steering column, view while snapping). Exit 0 = no FAIL.
 // Run: Tools/unity/run_method.sh Game.EditorTools.ShareTests.RunBatch
 using System;
+using System.Globalization;
+using System.IO;
+using System.Reflection;
+using System.Text;
+using System.Text.RegularExpressions;
 using UnityEditor;
 using UnityEngine;
 
@@ -45,6 +50,7 @@ namespace Game.EditorTools
                 TestContent();
                 TestModel();
                 TestInputAndZones();
+                TestOtherLanguage();                                             // review round 3
                 var b = RideTests.BuildBench();
                 SetStatic(typeof(GameRoot), "I", b.rig.game);
                 SetStatic(typeof(SaveSystem), "Instance", b.rig.save);
@@ -66,6 +72,28 @@ namespace Game.EditorTools
             }
             Debug.Log("FTF-CHECK share total: " + passes + " PASS, " + fails + " FAIL");
             return fails == 0;
+        }
+
+        /// <summary>R3F-6: Windows set to German writes a decimal comma; the game's English texts keep the point. And no other code of the game writes
+        /// or reads a number in the player's language (the tools and overlays of the developers may).</summary>
+        static void TestOtherLanguage()
+        {
+            var was = CultureInfo.CurrentCulture; var sb = new StringBuilder(); string german;
+            try
+            {
+                CultureInfo.CurrentCulture = new CultureInfo("de-DE"); german = 1.2f.ToString("0.0");
+                typeof(ShareApp).GetMethod("AppendMetres", BindingFlags.Static | BindingFlags.NonPublic).Invoke(null, new object[] { sb, 1240 });
+            }
+            finally { CultureInfo.CurrentCulture = was; }
+            Check("R3F-6: 1240 m on a German Windows", german == "1,2" && sb.ToString() == "1.2 km", german + " -> " + sb);
+            var own = new Regex("\\.ToString\\(\"[^\"]*\\.[0#]+[^\"]*\"\\)|\\.ToString\\(\"[FNRG][0-9]*\"\\)|(float|double)\\.(Try)?Parse\\([^,)]*(, out [^,)]*)?\\)"); string found = ""; int files = 0;
+            foreach (var dir in new[] { "Assets/Game/Runtime", "Assets/Iwatsuki/Scripts" })
+                foreach (var f in Directory.GetFiles(dir, "*.cs", SearchOption.AllDirectories))
+                {
+                    string n = Path.GetFileNameWithoutExtension(f); if (n.StartsWith("Perf", StringComparison.Ordinal) || n.Contains("Smoke") || n.Contains("DevCommands")) continue;
+                    files++; foreach (Match m in own.Matches(File.ReadAllText(f))) found += n + ": " + m.Value + "; ";
+                }
+            Check("R3F-6: every decimal number is written and read with a point", files > 100 && found == "", files + " files " + found);
         }
 
         // ================================================================== dev console (BUILD_PROMPT 9.1)

@@ -134,6 +134,11 @@ public class FtfAudioSourcePreset : UnityEngine.ScriptableObject
     public void Apply(UnityEngine.AudioSource s) { s.spatialBlend = 0f; s.priority = 32; s.volume = 1f; s.spatialize = false; s.playOnAwake = false; }
 }
 public class FtfAmbienceController : UnityEngine.MonoBehaviour { public float bedOffset; public int bedOffsetSets; public void SetBedOffset(float db) { bedOffset = db; bedOffsetSets++; } }   // FR E: the bed cut indoors
+public static class FtfAudioDevice
+{
+    public static UnityEngine.AudioSource Keep(UnityEngine.AudioSource s) { return s; }
+}
+
 public static class FtfAudioEventLog
 {
     public static bool Active;
