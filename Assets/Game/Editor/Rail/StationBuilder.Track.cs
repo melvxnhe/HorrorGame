@@ -261,7 +261,7 @@ namespace Game.EditorTools
 
             // ---- track signs hanging from the canopies (pairs facing both ways along the platform)
             float sy = CanopyY - 0.75f;
-            foreach (float x in new[] { StairBottomX + 3f, -30f })
+            foreach (float x in new[] { StairBottomX + 3f, -32.5f })                             // halfway between two canopy lamps: at -30 the plate hung in the lamp itself and laid a dark band over the platform (FR-670)
             {
                 HangingPair(mb, "track_1", "track_1", V3(x, sy, P1Mid), Vector3.right, CanopyY - 0.35f);
                 HangingPair(mb, "track_2", "track_2", V3(x, sy, IslandMid - 2.2f), Vector3.right, CanopyY);

@@ -23,7 +23,7 @@ namespace Game.EditorTools
 
         static int GlowLights(Transform root)
         {
-            foreach (var g in s_glows) MakeLight(root, g.name, LightType.Rectangle, g.at, g.rot, g.color, g.strength, 0f, LightmapBakeType.Baked).areaSize = g.size;
+            foreach (var g in s_glows) MakeLight(root, g.name, LightType.Rectangle, g.at, g.rot, g.color, g.strength, Cfg.GlowRange, LightmapBakeType.Baked).areaSize = g.size;
             return s_glows.Count;
         }
 
@@ -63,7 +63,7 @@ namespace Game.EditorTools
             {
                 if (!p.on) continue;
                 var l = MakeLight(root, "Area_" + F2(p.at.x) + "_" + F2(p.at.z), LightType.Rectangle, p.at + V3(0f, -0.05f, 0f), Quaternion.Euler(90f, p.alongX ? 90f : 0f, 0f),
-                                  Iwatsuki.EditorTools.IwWorldConfig.CoolLamp, intensity, 0f, LightmapBakeType.Baked);
+                                  Iwatsuki.EditorTools.IwWorldConfig.CoolLamp, intensity, Cfg.PanelRange, LightmapBakeType.Baked);
                 l.areaSize = Cfg.ConcourseAreaSize; n++;
             }
             return n;

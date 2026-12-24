@@ -247,7 +247,7 @@ namespace Game.EditorTools
             StationSpace(go.transform);
             go.AddComponent<MeshFilter>().sharedMesh = mesh;
             var r = go.AddComponent<MeshRenderer>();
-            var mats = new List<Material>(); foreach (var k in mb.Keys) mats.Add(M(k));
+            var mats = new List<Material>(); foreach (var k in mb.Keys) mats.Add(M(GroundKey(mb.name, k)));
             r.sharedMaterials = mats.ToArray();
             r.shadowCastingMode = ShadowCastingMode.On;
             double area = mb.Area();
@@ -371,6 +371,15 @@ namespace Game.EditorTools
             public string art, normal, gloss; public float bump = 0.3f;             // pictures of Station/Art (station_art.py): colour, relief, smoothness in the alpha (x smooth)
             public bool glossAlpha;                                                  // the alpha of the colour picture is its smoothness (x smooth)
             public Texture2D glow; public Vector2 offset;                            // emission picture of its own; texture offset in repeats
+            public string look, wearMap; public Vector4 wearRect;                    // ground of the town (IW/Town): "Paving", "Asphalt", "Paint", "Kerb"; the plaza's own wear map and its world rectangle
+
+            /// <summary>One of the town's ground pictures (Textures/TownRoad), `metres` per repeat, worn by the wear map of Iwatsuki's plaza (HWear: of Higashi's).</summary>
+            public MatSpec Worn(string picture, float metres, string how, bool relief = true)
+            {
+                texAsset = TownTex("TownRoad", picture + "_Color"); normalAsset = relief ? TownTex("TownRoad", picture + "_Normal") : null;
+                tile = metres; look = how; wearMap = "PlazaWear_Iwatsuki"; wearRect = Cfg.WearRect; return this;
+            }
+            public MatSpec HWear() { var m = (MatSpec)MemberwiseClone(); m.wearMap = "PlazaWear_Higashi"; m.wearRect = Cfg.HWearRect; return m; }
 
             public MatSpec Art(string colour, float metres, string normalMap = null, string glossMap = null, float strength = 0.3f, float floorY = 0f)
             {
@@ -460,17 +469,20 @@ namespace Game.EditorTools
             t["WindowLit"] = E(0.9f, 0.8f, 0.6f, warm * 0.9f, false);
             t["WindowCool"] = E(0.85f, 0.9f, 0.95f, cool * 0.6f, false);
             // plaza
-            t["Paving"] = new MatSpec { color = new Color(1.05f, 1.03f, 1.0f), smooth = 0.24f, texAsset = TownTex("Streets_PlazaStone", "Color"), normalAsset = TownTex("Streets_PlazaStone", "Normal"), tile = 7.2f };      // ground of the town, shared: no memory of its own
-            t["Kerb"] = S(0.66f, 0.66f, 0.64f, 0.15f, 0f, "Concrete", 1.5f);
-            t["Asphalt"] = new MatSpec { smooth = 0.16f, texAsset = TownTex("Streets_Asphalt2", "Color"), normalAsset = TownTex("Streets_Asphalt2", "Normal"), tile = 8f };
-            t["RoadLine"] = S(0.85f, 0.85f, 0.82f, 0.2f);
+            // the ground is the town's own (shader, pictures, scale), worn by a map of each plaza (Tools/world/station/plaza_wear.py): wheel lanes, patches,
+            // drip lines, dirt in the corners. The old pictures at double size, clean from edge to edge, looked like a test scene beside the street (C7D-2, FR-672)
+            t["Paving"] = S(1.12f, 1.10f, 1.08f, 0.30f).Worn("Plaza", 3.6f, "Paving");
+            t["Kerb"] = S(1f, 1f, 0.98f, 0.12f).Worn("Concrete", 2f, "Kerb");
+            t["Asphalt"] = S(0.90f, 0.90f, 0.90f, 0.12f).Worn("Asphalt", 2f, "Asphalt");
+            t["RoadLine"] = S(0.982f, 0.982f, 0.949f, 0.25f).Worn("Paint", 2f, "Paint", false);
+            foreach (var k in new[] { "Paving", "Kerb", "Asphalt", "RoadLine" }) t["Hi_" + k] = t[k].HWear();
             t["Ground"] = S(0.24f, 0.24f, 0.19f, 0.05f, 0f, "Ground", 6f);
-            t["Soil"] = S(0.22f, 0.17f, 0.12f, 0.05f, 0f, "Ground", 2f);
+            t["Soil"] = new MatSpec { color = new Color(0.85f, 0.85f, 0.85f), smooth = 0.05f, texAsset = TownTex("TownGround", "Soil_Color"), normalAsset = TownTex("TownGround", "Soil_Normal"), tile = 2f };
             t["Shrub"] = S(0.62f, 0.72f, 0.60f, 0.1f).Art("T_Leaves_Color", 0.9f);
             t["PoleGreen"] = S(0.12f, 0.30f, 0.20f, 0.4f, 0.1f);
             t["PoleGrey"] = S(0.55f, 0.56f, 0.57f, 0.4f, 0.15f);
             t["ShelterRoof"] = S(0.74f, 0.77f, 0.80f, 0.4f, 0.3f);
-            t["KobanWall"] = S(0.50f, 0.42f, 0.34f, 0.15f, 0f, "Concrete", 2f);
+            t["KobanWall"] = new MatSpec { color = new Color(1f, 1.05f, 1.08f), smooth = 0.25f, texAsset = TownTex("Bldg_BrickTile", "Color"), normalAsset = TownTex("Bldg_BrickTile", "Normal"), tile = 2f };      // small brown tiles, as on the houses of the town
             foreach (var w in new[] { new KeyValuePair<string, Color>("SilWallA", new Color(0.62f, 0.56f, 0.47f)), new KeyValuePair<string, Color>("SilWallB", new Color(0.50f, 0.51f, 0.53f)) })      // houses round the station: the facades of the town
                 t[w.Key] = new MatSpec { color = w.Value, smooth = 0.1f, texAsset = TownTex("Bldg_Facade", "Color"), glow = TownTex("Bldg_Facade", s_night ? "EmissionNight" : "Emission"), emissive = true, emission = new Color(0.90f, 0.86f, 0.78f) * (s_night ? 1.7f : 1.2f) };
             t["Silhouette2"] = S(0.36f, 0.34f, 0.31f, 0.1f, 0f, "Concrete", 6f);
@@ -479,6 +491,14 @@ namespace Game.EditorTools
         }
 
         static Dictionary<string, MatSpec> s_matTable;
+
+        /// <summary>The two plazas share the ground's keys, not its wear: batches of Higashi ("Hi_...") take the twin with their own map.</summary>
+        static string GroundKey(string batch, string key)
+        {
+            MatSpec s; return batch.StartsWith("Hi_", StringComparison.Ordinal) && s_matTable.TryGetValue(key, out s) && s.look != null && s_matTable.ContainsKey("Hi_" + key) ? "Hi_" + key : key;
+        }
+        /// <summary>A key with a wear map keeps its own material (FlatColours would paint it as a plain patch of the atlas).</summary>
+        static bool IsWorn(string key) { MatSpec s; return s_matTable.TryGetValue(key, out s) && s.look != null; }
 
         /// <summary>Material by key; created / overwritten on first use in a build. Emissive keys get a "_Night" twin (Cfg.NightLight).</summary>
         static Material M(string key)
@@ -495,8 +515,8 @@ namespace Game.EditorTools
 
         static Material WriteMaterial(string path, string name, MatSpec s, float emissionScale)
         {
-            var shader = Shader.Find("Standard");
-            var m = new Material(shader) { name = name };
+            var town = s.look != null ? Shader.Find("IW/Town") : null; if (s.look != null && town == null) Warn("no shader IW/Town: " + name + " is plain");
+            var m = new Material(town != null ? town : Shader.Find("Standard")) { name = name };
             m.SetColor("_Color", new Color(s.color.r, s.color.g, s.color.b, s.alpha));
             m.SetFloat("_Glossiness", s.smooth);
             m.SetFloat("_Metallic", s.metal);
@@ -539,12 +559,26 @@ namespace Game.EditorTools
                 m.SetColor("_EmissionColor", Color.black);
                 m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.EmissiveIsBlack;
             }
+            if (town != null) Wear(m, s);
             m.enableInstancing = false; RailAssets.Wrote(path, m);
             var old = AssetDatabase.LoadAssetAtPath<Material>(path);
             if (old != null) { EditorUtility.CopySerialized(m, old); UnityEngine.Object.DestroyImmediate(m); EditorUtility.SetDirty(old); return old; }
             AssetDatabase.CreateAsset(m, path);
             s_materialsWritten++;
             return m;
+        }
+
+        /// <summary>The town's look of a ground (values: Tools/world town.json, materials IW_Pave_PlazaStone, IW_Road_Asphalt, IW_Mark_White, IW_Kerb_Concrete). Tone 1: the
+        /// plaza maps hold the change as it is. No mirrored sky: its cube is set by the town's sky alone and could be anybody's here.</summary>
+        static void Wear(Material m, MatSpec s)
+        {
+            bool asphalt = s.look == "Asphalt", paint = s.look == "Paint", kerb = s.look == "Kerb";
+            m.SetTexture("_TownMap", ArtTex(s.wearMap)); m.SetTexture("_TownNoise", TownTex("Town", "Noise")); m.SetVector("_TownRect", s.wearRect);
+            m.SetFloat("_Tone", 1f); m.SetFloat("_SkySheen", 0f);
+            m.SetFloat("_Mottle", asphalt ? 0.30f : paint ? 0.18f : kerb ? 0.20f : 0.24f);
+            m.SetFloat("_Dust", asphalt ? 0.85f : paint ? 0.55f : 0.80f); m.SetFloat("_Moss", asphalt ? 0.60f : paint ? 0.40f : 0.85f);
+            m.SetFloat("_Crack", asphalt ? 0.85f : 0f); m.SetFloat("_Fade", paint ? 0.77f : 0f); m.SetFloat("_Gloss", paint ? 0.1f : 0.5f);
+            if (asphalt) m.EnableKeyword("_TOWN_ASPHALT"); if (paint) m.EnableKeyword("_TOWN_PAINT");
         }
 
         /// <summary>A material of its own for a runtime-driven quad (display, lamp, screen): Instances/&lt;name&gt;.mat.</summary>

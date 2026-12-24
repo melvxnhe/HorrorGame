@@ -20,7 +20,7 @@ namespace Game.EditorTools
             var ti = (TextureImporter)assetImporter; string file = Path.GetFileNameWithoutExtension(assetPath);
             bool normal = file.EndsWith("_Normal", StringComparison.Ordinal), gloss = file.EndsWith("_Gloss", StringComparison.Ordinal), tiles = file.StartsWith("T_", StringComparison.Ordinal);
             ti.textureType = normal ? TextureImporterType.NormalMap : TextureImporterType.Default;
-            ti.sRGBTexture = !normal && !gloss; ti.alphaSource = gloss || file == "T_HallWall_Color" || file == "BikeCards" ? TextureImporterAlphaSource.FromInput : TextureImporterAlphaSource.None;
+            ti.sRGBTexture = !normal && !gloss; ti.alphaSource = gloss || file == "T_HallWall_Color" || file == "BikeCards" || file.StartsWith("PlazaWear", StringComparison.Ordinal) ? TextureImporterAlphaSource.FromInput : TextureImporterAlphaSource.None;
             ti.filterMode = tiles ? FilterMode.Bilinear : FilterMode.Trilinear; ti.mipmapEnabled = true; ti.wrapMode = tiles ? TextureWrapMode.Repeat : TextureWrapMode.Clamp;
             if (file == "BikeCards") { ti.mipMapsPreserveCoverage = true; ti.alphaTestReferenceValue = 0.5f; }                // spokes and tubes stay as wide in the distance
             ti.anisoLevel = 4; ti.maxTextureSize = 2048; ti.isReadable = file == "CarArt";
@@ -87,7 +87,7 @@ namespace Game.EditorTools
         /// colour of the material tables into the atlas. One draw call for the frames, posts and boxes of a mesh instead of one per colour.</summary>
         static void FlatColours(MB mb)
         {
-            var flat = mb.Keys.Where(k => s_art.ContainsKey("sw_" + k)).ToArray();
+            var flat = mb.Keys.Where(k => s_art.ContainsKey("sw_" + k) && !IsWorn(k)).ToArray();
             if (flat.Length + (mb.Keys.Contains("ArtFlat") ? 1 : 0) < 2) return;                       // nothing to win
             foreach (var k in flat) mb.Recolour(k, "ArtFlat", s_art["sw_" + k].uv.center);
         }

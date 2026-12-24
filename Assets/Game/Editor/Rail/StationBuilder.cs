@@ -93,6 +93,9 @@ namespace Game.EditorTools
             // CLAUDE.md: baked area lights 0.2. That is the report's flat; the light baker works in linear light, where 0.2 is 3 %, and the halls stayed near
             // black (IN-1). 1 = a panel gives as much light as it looks; the small station has less of it
             public const float ConcourseAreaIntensity = 1.0f, HConcourseAreaIntensity = 1.1f;
+            /// <summary>World rectangle (x, z, width, depth) of the two wear maps: as in Tools/world/station/plaza_wear.py.</summary>
+            public static readonly Vector4 WearRect = new Vector4(-32f, -94f, 64f, 48f), HWearRect = new Vector4(-20f, -48f, 92f, 128f);
+            public const float PanelRange = 20f, GlowRange = 30f;                     // Baked rectangles: hall panels and their floor bounce, lit pictures (FR-671)
             public const float HallBounceIntensity = 0.10f;                            // floor back to the ceiling (HallBounce)
             public static readonly Vector2 ConcourseAreaSize = new Vector2(1.2f, 1.72f);   // CLAUDE.md 1.2 x 0.75-1.72 m
             public const float StairLightIntensity = 1.2f, StairLightRange = 5.0f;

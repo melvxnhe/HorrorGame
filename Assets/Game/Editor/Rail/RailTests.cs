@@ -565,7 +565,7 @@ namespace Game.EditorTools
                     {
                         Physics.SyncTransforms();
                         Lamps(scene, at, evening, time == "night");
-                        Tubes(scene, at); FencesClosed(scene, at, hi); SkyLight(scene, at); TimeTwins(scene, at, time == "night"); TownKits(scene, at, id); ClosedMachines(scene, at, hi); OwnMaps(scene, at, id); SolidThings(scene, at, hi);
+                        Tubes(scene, at); PlatesAndLamps(scene, at); FencesClosed(scene, at, hi); SkyLight(scene, at); TimeTwins(scene, at, time == "night"); TownKits(scene, at, id); ClosedMachines(scene, at, hi); OwnMaps(scene, at, id); SolidThings(scene, at, hi);
                         foreach (var s in streets) StreetStairs(scene, at, s);
                         Boards(scene, at);
                         if (!hi) Entrance(scene, at);
@@ -620,6 +620,25 @@ namespace Game.EditorTools
                 Check(at + ": lamps and burning tubes of " + r.name + " belong together", mine.Count > 3 && lit.Count > 0 && dark <= mine.Count * (park ? 0f : 0.2f) && alone <= lit.Count * (park ? 0f : 0.3f),
                       mine.Count + " lamps, " + dark + " under a dark tube; " + lit.Count / 6 + " burning tubes, " + alone / 6 + " without a lamp");                 // some: no lamp beside a departure board, no tube over a stair; the other time's tubes give 50 and 60 %
             }
+        }
+
+        /// <summary>C7D-1: no lamp of the canopies hangs in or right beside a plate (7 cm over one it laid a dark band of 2 m over the whole platform and into
+        /// the train's light anchors); C7E-2: no rectangle light ends at Unity's 10 m, the baker cuts them hard there.</summary>
+        static void PlatesAndLamps(Scene scene, string at)
+        {
+            var lights = All<Light>(scene).ToList(); var lamps = lights.Where(l => l.name.StartsWith("Canopy_")).ToList(); var bad = new List<string>(); int plates = 0;
+            foreach (var r in All<MeshRenderer>(scene).Where(x => x.name.Contains("Sign_") && (x.name.Contains("track_") || x.name.EndsWith("platform_exit"))))      // one mesh per picture: a triangle is half a plate
+            {
+                var mesh = r.GetComponent<MeshFilter>().sharedMesh; if (mesh == null || !mesh.isReadable) continue; var v = mesh.vertices; var t = mesh.triangles;
+                for (int i = 0; i + 2 < t.Length; i += 3)
+                {
+                    var c = r.transform.TransformPoint((v[t[i]] + v[t[i + 1]] + v[t[i + 2]]) / 3f); plates++;
+                    foreach (var l in lamps) { var d = l.transform.position - c; if (Mathf.Abs(d.x) < 0.6f && Mathf.Abs(d.z) < 1.5f && Mathf.Abs(d.y) < 1.2f) bad.Add(r.name + " at x " + c.x.ToString("0.0") + " / " + l.name); }
+                }
+            }
+            Check(at + ": no canopy lamp hangs in a hanging sign", plates > 7 && lamps.Count > 3 && bad.Count == 0, plates / 2 + " faces, " + lamps.Count + " lamps" + (bad.Count > 0 ? "; " + string.Join(", ", bad.Take(4)) : ""));
+            var rects = lights.Where(l => l.type == LightType.Rectangle).ToList(); int near = rects.Count(l => l.range < 15f);
+            Check(at + ": rectangle lights reach further than Unity's 10 m", rects.Count > 0 && near == 0, rects.Count + " rectangles, " + near + " cut short");
         }
 
         /// <summary>R4R-1: whoever looks down at the foot of the railway fences sees ground, not sky: an upward face under every point 0.6 m to both sides.</summary>
