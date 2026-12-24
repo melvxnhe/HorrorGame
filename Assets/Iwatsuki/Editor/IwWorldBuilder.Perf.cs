@@ -171,7 +171,7 @@ namespace Iwatsuki.EditorTools
                     if (chunk.GetComponentsInChildren<MeshRenderer>(true).Any(r => PlantLightProblem(r) != null)) { SetPlantLight(chunk.name, chunk.gameObject); changed = true; }
                     if (changed) chunks++;
                 }
-                foreach (var g in scene.GetRootGameObjects()) if (g.name == WorldRootName) { Physics.SyncTransforms(); chunks += SetMachineLights(g.transform); }     // IwWorldBuilder.Plants.cs
+                foreach (var g in scene.GetRootGameObjects()) if (g.name == WorldRootName) { Physics.SyncTransforms(); chunks += SetMachineLights(g.transform) + SetTreeLights(g.transform); }     // IwWorldBuilder.Plants.cs
                 if (ts.reflectionIntensity <= 0f)
                     foreach (var p in UnityEngine.Object.FindObjectsByType<ReflectionProbe>(FindObjectsInactive.Include, FindObjectsSortMode.None))
                         if (p.transform.parent != null && p.transform.parent.name == ProbesRootName && p.transform.root == p.transform.parent && p.intensity <= 0f) { UnityEngine.Object.DestroyImmediate(p.gameObject); probes++; }

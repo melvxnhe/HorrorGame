@@ -136,6 +136,40 @@ namespace Iwatsuki.EditorTools
             return root.GetComponentsInChildren<MeshRenderer>(true).Where(r => r.name != VolumeEnd).All(r => r.lightProbeUsage == LightProbeUsage.UseProxyVolume && r.GetComponent<LightProbeProxyVolume>() != null && r.transform.Find(VolumeEnd) != null);
         }
 
+        /// <summary>A street tree has one light for its whole crown, the probe value of its middle. Beside a phone box or a drinks machine that is the light of the box: the
+        /// crown was evenly green up to its top, 4 m over the only lamp (C6A-2, FR-650). Such a tree gets a volume of 4 x 8 x 4 points: 8 KB of texture, filled once at load.
+        /// Two trees in the town; no other tree has a lit thing lower than its leaves within TreeLit metres. Returns how many were changed.</summary>
+        static int SetTreeLights(Transform world)
+        {
+            int n = 0;
+            foreach (var r in TreesOverLight(world).Where(r => TreeLightProblem(r) != null))
+            {
+                var v = r.GetComponent<LightProbeProxyVolume>(); if (v == null) v = r.gameObject.AddComponent<LightProbeProxyVolume>();
+                v.boundingBoxMode = LightProbeProxyVolume.BoundingBoxMode.AutomaticWorld; v.resolutionMode = LightProbeProxyVolume.ResolutionMode.Custom;
+                v.probePositionMode = LightProbeProxyVolume.ProbePositionMode.CellCenter; v.refreshMode = LightProbeProxyVolume.RefreshMode.Automatic;
+                v.gridResolutionX = 4; v.gridResolutionY = 8; v.gridResolutionZ = 4;
+                r.lightProbeUsage = LightProbeUsage.UseProxyVolume; Record(r); Record(v); n++;
+            }
+            return n;
+        }
+        const float TreeLit = 4f;
+        static readonly string[] LowLit = { "pr_phonebooth", "pr_vendingmachine" };
+        /// <summary>The renderers of the street trees whose trunk stands within TreeLit metres of a phone box or a drinks machine.</summary>
+        public static List<MeshRenderer> TreesOverLight(Transform world)
+        {
+            var kit = world != null ? world.Find("Kit") : null; var veg = world != null ? world.Find("Vegetation") : null; var all = new List<MeshRenderer>(); if (kit == null || veg == null) return all;
+            var low = kit.Cast<Transform>().Where(t => LowLit.Any(k => t.name.StartsWith(k, StringComparison.Ordinal))).Select(t => t.position).ToList();
+            foreach (Transform t in veg)
+                if (t.name.StartsWith("v_street_tree", StringComparison.Ordinal) && low.Any(p => new Vector2(p.x - t.position.x, p.z - t.position.z).magnitude < TreeLit)) all.AddRange(t.GetComponentsInChildren<MeshRenderer>(true));
+            return all;
+        }
+        /// <summary>What is wrong with the light of a tree of TreesOverLight; null = nothing (IwWorldValidate).</summary>
+        public static string TreeLightProblem(MeshRenderer r)
+        {
+            var v = r.GetComponent<LightProbeProxyVolume>();
+            return v != null && r.lightProbeUsage == LightProbeUsage.UseProxyVolume && v.boundingBoxMode == LightProbeProxyVolume.BoundingBoxMode.AutomaticWorld && v.gridResolutionY == 8 ? null : r.transform.root.name + "/" + r.name + " without a volume";
+        }
+
         /// <summary>Probes over the steps, the forecourt and the ground beside them, in a group of its own. The road grid ends at the foot of the mound, so the
         /// rope, the paper and the ferns up there took the light of the lane. Places come from the colliders: every 1.1 m where the shrine or the mound
         /// lies under open air, three heights. Called at the end of PlaceLightProbes, so a relight does it too.</summary>

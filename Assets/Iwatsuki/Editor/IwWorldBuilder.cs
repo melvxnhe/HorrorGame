@@ -180,12 +180,15 @@ namespace Iwatsuki.EditorTools
             SkyMat(res, sh, IwWorldConfig.SkyNightMat, IwWorldConfig.SkyHdrNight, IwWorldConfig.SkyNightExposure, IwWorldConfig.SkyReflNight, IwWorldConfig.ReflNight, IwWorldConfig.ReflFullAtNight, IwWorldConfig.Night.sunAzimuth);
             SkyMat(res, sh, IwWorldConfig.SkyDayMat, IwWorldConfig.SkyHdrDay, IwWorldConfig.SkyDayExposure, IwWorldConfig.SkyReflDay, IwWorldConfig.ReflDay, IwWorldConfig.ReflFullAtDay, IwWorldConfig.Day.sunAzimuth);
             AssetDatabase.SaveAssets();
-            // C5E-1: a dark pane that mirrors the sky as bright as it is, head on, is a blank sheet. Its share x the strength of the mirror, against the brightness of the drawn sky
+            // C5E-1, R8-3: a dark pane that mirrors the sky as bright as it is, head on, is a blank sheet. The material's share x the largest share a single pane takes of it (Iwatsuki/Window) x
+            // the strength of the mirror, against the brightness of the drawn sky
+            float most = LargestPaneShare();
+            Check(res, "Iwatsuki/Window: largest share of a pane read from the shader", most > 0f, F(most));
             foreach (var g in new[] { "IW_Window_Dark", "IW_Bldg_CivicGlass", "IW_Bldg_ShopGlass" })
             {
                 var pane = AssetDatabase.LoadAssetAtPath<Material>(IwWorldConfig.MaterialsDir + "/" + g + ".mat"); if (pane == null || !pane.HasProperty("_MirrorFront")) continue;      // the materials come later in a first build
-                float atDusk = pane.GetFloat("_MirrorFront") * IwWorldConfig.ReflDusk / IwWorldConfig.SkyDuskExposure, atNight = pane.GetFloat("_MirrorFront") * IwWorldConfig.ReflNight / IwWorldConfig.SkyNightExposure;
-                Check(res, g + " shows what is behind it, not only the sky", atDusk < 0.6f && atNight < 0.6f, "head on it mirrors " + F(atDusk) + " of the evening sky, " + F(atNight) + " of the night sky (0.6 at most)");
+                float atDusk = most * pane.GetFloat("_MirrorFront") * IwWorldConfig.ReflDusk / IwWorldConfig.SkyDuskExposure, atNight = most * pane.GetFloat("_MirrorFront") * IwWorldConfig.ReflNight / IwWorldConfig.SkyNightExposure;
+                Check(res, g + " shows what is behind it, not only the sky", atDusk <= 1f && atNight <= 1f, "head on its brightest pane mirrors " + F(atDusk) + " of the evening sky, " + F(atNight) + " of the night sky (1 at most)");
             }
             // the turn of the sky: none in the town, the station's 43 degrees for a sun turned by as much (RailScenes.AddSun)
             float own = IwSky.TurnFor(IwWorldConfig.Evening.SunForward, IwWorldConfig.Evening.sunAzimuth), rail = IwSky.TurnFor(Quaternion.Euler(0f, 43f, 0f) * IwWorldConfig.Night.SunForward, IwWorldConfig.Night.sunAzimuth);
@@ -200,6 +203,16 @@ namespace Iwatsuki.EditorTools
             Check(res, "the drawn sky turns with the light of the rail scenes", follows && !SkySunOk(night, IwWorldConfig.Night, IwWorldConfig.Night.sunAzimuth, out off, out _), what);
             Shader.SetGlobalVector("_IwSkyTurn", turn); IwSky.Apply();
             Debug.Log("FTF-BUILD skies: " + IwWorldConfig.SkyDuskMat + ", " + IwWorldConfig.SkyNightMat + ", " + IwWorldConfig.SkyDayMat + " (Tools/world/sky/make_skies.py)");
+        }
+
+        /// <summary>The largest share of the mirror a pane of Iwatsuki/Window takes, from the line of the shader that deals the shares out (`half share = ...`); 0 = line not found.</summary>
+        static float LargestPaneShare()
+        {
+            var sh = Shader.Find("Iwatsuki/Window"); if (sh == null) return 0f;
+            var m = System.Text.RegularExpressions.Regex.Match(File.ReadAllText(AssetDatabase.GetAssetPath(sh)), @"half share = lerp\(([0-9.]+), ([0-9.]+), Wave\(.*?\)\) \+ ([0-9.]+) \* smoothstep\(");
+            if (!m.Success) return 0f;
+            var n = new float[3]; for (int i = 0; i < 3; i++) n[i] = float.Parse(m.Groups[i + 1].Value, System.Globalization.CultureInfo.InvariantCulture);
+            return Mathf.Max(n[0], n[1]) + n[2];
         }
 
         /// <summary>Bearing and height of the brightest spot of the sky as the camera draws it (the sun, the moon, at dusk a lit cloud): 24 small pictures round the

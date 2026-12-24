@@ -26,6 +26,8 @@ namespace Iwatsuki.EditorTools
             Row("Streets_Ground_Lots", 3.5f, 1.75f, 0.6f),
             Row("Nature_Ground", 2.5f, 1.25f, 0.6f),
             Row("Streets_Walls", 3f, 2f, 0.75f),
+            Row("Streets_Poles", 1.5f, 1.5f, 0.75f),                    // shafts: tall, thin charts with wide gaps between them; without a row nothing made up for the gaps and a shaft got one texel per 2 m (FR-648)
+            Row("Streets_Lamps", 1.5f, 1.5f, 0.75f),
             Row("Nature_Shrine", 10f, 10f, 10f),                        // steps, stones, hall: 150 m2 that are looked at from a metre away (FR-340)
             Row("Nature_Mound", 3f, 2f, 0.75f),
             Row("Bldg_", 2.5f, 1.25f, 0.6f),

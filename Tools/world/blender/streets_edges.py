@@ -46,7 +46,7 @@ BY_USE = {"yard": (GRAVEL, GRAVEL, FAN, MOSS, GRASS), "garden": (GRASS, GRASS, F
 HEAP = {GRAVEL: 0.030, FAN: 0.035, DRIFT: 0.028, MOSS: 0.014, GRASS: 0.012}
 PROFILE = ((0.0, 0.62), (0.22, 1.0), (0.58, 0.42), (1.0, 0.0))
 GROUND = ("Streets_Roads_", "Streets_GroundBase", "Streets_Ground_Lots", "Streets_Markings", "Nature_Ground")
-PAGE_GAP = 1.3                                       # m between two pieces on the light page: three texels at 2.4 per metre. At 0.6 m a lit piece shone into its neighbour from another street
+PAGE_GAP = 1.3                                       # m between two pieces or strips on the light page: three texels at 2.4 per metre. At 0.6 m a lit piece shone into its neighbour from another street
 TREES = ("street_tree", "crape_myrtle", "cherry", "ginkgo", "broadleaf", "weeping_willow")
 
 
@@ -448,36 +448,45 @@ def plan():
 
 
 def check_light(objs):
-    """Faults of the light on the pieces: corners of tufts whose shading normal is not up (C5B-2), and pieces of different places that lie so close on the light
-    page that one shines into the other (C5A-3): two faces less than 1.2 m apart on the page must be neighbours in the town as well."""
+    """Faults of the light on the pieces and strips: corners of tufts whose shading normal is not up (C5B-2), and pieces of different places that lie so close on the
+    light page that one shines into the other (C5A-3, C6A-1): two points on outlines less than 1.2 m apart on the page must be neighbours in the town as well."""
     dark, near = 0, []
     for ob in objs:
         me = ob.data
         n, nf = len(me.loops), len(me.polygons)
         uv, page, nor = np.empty(n * 2, np.float32), np.empty(n * 2, np.float32), np.empty(n * 3, np.float32)
-        me.uv_layers[0].data.foreach_get("uv", uv)
         me.uv_layers[ground_uv2.LAYER].data.foreach_get("uv", page)
-        me.corner_normals.foreach_get("vector", nor)
-        up = nor.reshape(-1, 3) @ np.array(ob.matrix_world.to_3x3().normalized())[2]
-        dark += int((up[is_tuft(uv.reshape(-1, 2))] < 0.99).sum())
-        page, town, flat = page.reshape(-1, 2), np.empty((nf, 2)), np.empty((nf, 3))
-        for i, p in enumerate(me.polygons):
+        if ob.name.startswith("Streets_Edges"):
+            me.uv_layers[0].data.foreach_get("uv", uv)
+            me.corner_normals.foreach_get("vector", nor)
+            up = nor.reshape(-1, 3) @ np.array(ob.matrix_world.to_3x3().normalized())[2]
+            dark += int((up[is_tuft(uv.reshape(-1, 2))] < 0.99).sum())
+        page, edge, scale = page.reshape(-1, 2), [], []
+        for p in me.polygons:                                          # its sides: page and town at both ends
             k = list(p.loop_indices)
-            a, b, c = page[k[0]], page[k[1]], page[k[2]]
-            v = [ob.matrix_world @ me.vertices[q].co for q in p.vertices]
-            flat[i] = (*page[k].mean(0), abs((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])) / 2)
-            town[i] = np.mean([q[:2] for q in v], 0)
-            if flat[i, 2] > 1e-9:
-                flat[i, 2] = abs((v[1].x - v[0].x) * (v[2].y - v[0].y) - (v[1].y - v[0].y) * (v[2].x - v[0].x)) / 2 / flat[i, 2]
-        big = flat[:, 2] > 1e-9
-        if not big.any():
+            q = np.column_stack([page[k], [(ob.matrix_world @ me.vertices[v].co)[:2] for v in p.vertices]])
+            e = np.roll(q, -1, 0) - q
+            edge.append(np.column_stack([q, e]))
+            on_page = np.abs(e[0, 0] * e[1, 1] - e[0, 1] * e[1, 0])
+            if on_page > 2e-9:
+                scale.append(np.abs(e[0, 2] * e[1, 3] - e[0, 3] * e[1, 2]) / on_page)
+        if not scale:
             continue
-        metre = math.sqrt(np.median(flat[big, 2]))                     # of one page
-        for i, j in cKDTree(flat[:, :2] * metre).query_pairs(1.2):
-            if math.dist(town[i], town[j]) > 2.5:
-                near.append((ob.name, *town[i]))
+        metre = math.sqrt(np.median(scale))                            # of one page
+        edge = np.concatenate(edge)
+        edge[:, [0, 1, 4, 5]] *= metre
+        k = np.maximum(1, np.ceil(np.hypot(edge[:, 4], edge[:, 5]) / 0.4).astype(int))      # a point every 0.4 m
+        at = np.repeat(np.arange(len(edge)), k)
+        t = (np.arange(len(at)) - np.repeat(np.cumsum(k) - k, k)) / k[at]
+        pts = edge[at, :4] + edge[at, 4:] * t[:, None]
+        _, one = np.unique(np.round(pts, 2), axis=0, return_index=True)
+        pts = pts[one]
+        ij = cKDTree(pts[:, :2]).query_pairs(1.2, output_type="ndarray")
+        far = np.hypot(*(pts[ij[:, 0], 2:] - pts[ij[:, 1], 2:]).T) > 2.5
+        near += [(ob.name, *pts[i, 2:]) for i in np.unique(ij[far])]
     places = sorted({(a, round(x), round(y)) for a, x, y in near})
-    wlib.log("light of the pieces: %d corners of tufts turned away from the sky; %d places too close to another one on the light page" % (dark, len(places)), places[:4])
+    wlib.log("light of the pieces and strips: %d corners of tufts turned away from the sky; %d places too close to another one on the light page (strips %d)" % (
+        dark, len(places), sum("strip" in q[0] for q in places)), places[:4])
     return dark > 0 or len(places) > 0
 
 
@@ -500,7 +509,7 @@ def check():
     size = np.bincount(lab.ravel())[1:] * res * res
     worst = [(X0 + c[1] * res, Z0 + c[0] * res, size[k]) for k in np.argsort(-size)[:5] for c in [ndi.center_of_mass(lab == k + 1)]]
     wlib.log("ground closed: %.2f m2 of base plate in sight without a tile, %d places" % (size.sum(), n), "".join("; %.1f, %.1f: %.2f m2" % w for w in worst))
-    bad = check_light([o for o in bpy.data.objects if o.type == "MESH" and o.name.startswith("Streets_Edges")])
+    bad = check_light([o for o in bpy.data.objects if o.type == "MESH"])
     return 1 if size.sum() > 0.05 or bad else 0
 
 
@@ -648,7 +657,7 @@ def build(out_dir=None):
     cells = wlib.split_cells(ob)
     for o in cells:
         light_from_ground(o)
-    objs = ground_uv2.add(cells, gap=PAGE_GAP) + ground_uv2.add(wlib.split_cells(strips(g, cls, core, lay, feet).to_object("Streets_Ground_Lots_strip_decal")), 8.0)
+    objs = ground_uv2.add(cells, gap=PAGE_GAP) + ground_uv2.add(wlib.split_cells(strips(g, cls, core, lay, feet).to_object("Streets_Ground_Lots_strip_decal")), 8.0, gap=PAGE_GAP)
     path = os.path.join(out_dir or wlib.WORLD_DIR, "Streets_Edges.fbx")
     tris = S.export(objs, path)
     wlib.log("chunk Streets_Edges", tris, "tris,", len(objs), "objects")

@@ -142,7 +142,7 @@ namespace Iwatsuki.EditorTools
             Action<string> note = n => { log.Add(n + " " + (set.pts.Count - last)); last = set.pts.Count; };
             var world = root.gameObject.scene.GetRootGameObjects().FirstOrDefault(g => g.name == WorldRootName);
 
-            if (world != null) SetMachineLights(world.transform);                          // IwWorldBuilder.Plants.cs; here because it asks the colliders too
+            if (world != null) { SetMachineLights(world.transform); int trees = SetTreeLights(world.transform); if (trees > 0) Debug.Log("FTF-BUILD trees over a low light with a volume of their own: " + trees); }      // IwWorldBuilder.Plants.cs; here because the first asks the colliders too
             var lights = L.lamps.Select(l => new Vector2(l.pos.x, l.pos.z)).ToList();       // what throws a pool on the ground
 
             // 1. where the light changes: lamps, windows, machines

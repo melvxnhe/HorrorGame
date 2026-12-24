@@ -334,6 +334,9 @@ namespace Iwatsuki.EditorTools
             var machines = UnityEngine.SceneManagement.SceneManager.GetActiveScene().GetRootGameObjects().Where(g => g.name == IwWorldBuilder.WorldRootName).SelectMany(g => IwWorldBuilder.Machines(g.transform)).ToList();
             var free = machines.Where(IwWorldBuilder.BackIsFree).ToList(); var glow = free.Where(m => !IwWorldBuilder.HasMachineLight(m)).Select(m => m.name).ToList();
             Check(n + "vending machines with a back that can be seen have a light of their own there (FR-553)", glow.Count == 0, free.Count + " of " + machines.Count + " stand free" + (glow.Count > 0 ? ", without: " + string.Join(", ", glow.ToArray()) + " (IwWorldBuilder.PatchPerfBatch)" : ""));
+            var trees = UnityEngine.SceneManagement.SceneManager.GetActiveScene().GetRootGameObjects().Where(g => g.name == IwWorldBuilder.WorldRootName).SelectMany(g => IwWorldBuilder.TreesOverLight(g.transform)).ToList();
+            var even = trees.Select(IwWorldBuilder.TreeLightProblem).Where(w => w != null).ToList();
+            Check(n + "street trees beside a phone box or a drinks machine are lit from below, not evenly (FR-650)", trees.Count > 0 && even.Count == 0, trees.Count + " renderers" + (even.Count > 0 ? ", " + string.Join(", ", even.ToArray()) + " (IwWorldBuilder.PatchPerfBatch)" : ""));
             int idle = UnityEngine.Object.FindObjectsByType<ReflectionProbe>(FindObjectsInactive.Include, FindObjectsSortMode.None).Count(p => p.intensity <= 0f);
             Check(n + "no reflection probe with intensity 0", idle == 0, idle);
         }

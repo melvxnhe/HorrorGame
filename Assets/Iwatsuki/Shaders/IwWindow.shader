@@ -188,7 +188,7 @@ Shader "Iwatsuki/Window"
                 float2 hs = opp.xz / 8.7, hk = floor(hs); half h = frac(sin(dot(hk, float2(12.9898, 78.233))) * 437.585);
                 half roof = 4.6 + 4.4 * h + (frac(h * 7.3) > 0.45 ? 1.7 * (1 - abs(2 * (hs.x - hk.x) - 1)) : 0);
                 half open = smoothstep(-0.03 * _Across, 0.03 * _Across, opp.y - roof);
-                half share = lerp(0.55, 1.15, Wave(c, float3(2.3, 4.1, 1.9), 1.3)) + 1.5 * smoothstep(0.93, 0.97, Wave(c, float3(-1.1, 2.9, 3.3), 0.4));
+                half share = lerp(0.55, 1.15, Wave(c, float3(2.3, 4.1, 1.9), 1.3)) + 0.9 * smoothstep(0.93, 0.97, Wave(c, float3(-1.1, 2.9, 3.3), 0.4));
                 o.Mirror = min(share * lerp(0.4, 1, open), 1 / max(IwMirrorShare(saturate(-dot(v, n2))), 0.01));
             }
             #endif

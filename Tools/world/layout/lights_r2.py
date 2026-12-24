@@ -36,6 +36,9 @@ WALLS = {                    # graphics round 3 (FR-438): house walls that were 
     "junipers": ((12.030, 2.02, 10.012), 191.2, "wall_box", 4.5, 1.6),        # beside the house door behind the junipers
     "home_side": ((34.850, 2.38, 86.247), 227.0, "wall_box", 4.5, 1.6),       # the side of the house with the blue roof, over the empty lot
     "flats_mlse": ((48.923, 2.25, 79.053), 317.0, "wall_box", 4.5, 1.6),      # flats on the mound lane, under the first corridor
+    # メゾン若葉 (b_mlse_03), under its first corridor, for the last stretch of the first walk, the darkest of all (walk_023; the next pool is 28 m away). Weak, and 3.7 m to the right of the
+    # middle: there the posts of the bicycle shelter stand black before a dim brick wall, and none of them hides the lamp (FR-651)
+    "flats_wakaba": ((22.446, 2.25, 54.061), 317.0, "wall_box", 4.5, 0.8),
     # flats of the eighties: the end wall to the south. Between two planks of the stair landing (seen whole from st_railroad and walk_004; at 2.5 the roof of the bicycle shelter hides it, at
     # 3.05 to 3.25 a plank cuts it) and half a metre out of the pale wall, which burnt to white (FR-576)
     "flats_gable": ((-27.300, 2.95, 34.600), 180.0, "wall_box", 5.0, 1.0, {"reach": 0.44}),
@@ -145,6 +148,7 @@ def run(lamps, buildings, mound):
     """Puts the entries at the end of `lamps` (old ones of this file go)."""
     lamps[:] = [q for q in lamps if not q["id"].startswith(PREFIX)] + make(buildings, mound)
     for q in lamps:
+        q.pop("fill", None)                     # a lamp taken out of FILL gets its own light back
         if q["id"] in FILL:
             q["fill"] = FILL[q["id"]]
     lost = set(FILL) - {q["id"] for q in lamps}

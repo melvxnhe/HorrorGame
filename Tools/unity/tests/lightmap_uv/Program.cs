@@ -1,17 +1,19 @@
 // lightmap_uv: no light from one chart into the next (C5A-4, DECISIONS FR-613). The picture reads one texel beyond the edge of a chart and the baker spreads
 // every chart by one, so two charts need two texels between them at the density of TexelTable (IwWorldBuilder.LightmapScale.cs), which this reads from the source.
+// Every file GapFor names needs a row there: without one nothing makes up for the larger page, and the poles had 0.9 texels where this test said 2.5 (R8-2, FR-648).
 using System; using System.Collections.Generic; using System.Globalization; using System.IO; using System.Linq; using System.Text.RegularExpressions; using UnityEngine;
 
 namespace Iwatsuki.EditorTools
 {
-    /// <summary>Stands in for the world builder: the first number of the first row of its table that fits.</summary>
+    /// <summary>Stands in for the world builder: the first number of the first row of its table that fits, 0 when none does.</summary>
     static class IwWorldBuilder
     {
         public static string source;
-        public static float NearDensity(string file)
+        public static float NearDensity(string file) { float d = Row(file); return d > 0f ? d : 1.5f; }
+        public static float Row(string file)
         {
             foreach (Match m in Regex.Matches(source, "Row\\(\"([A-Za-z_]+)\", ([0-9.]+)f")) if (file.StartsWith(m.Groups[1].Value, StringComparison.Ordinal)) return float.Parse(m.Groups[2].Value, CultureInfo.InvariantCulture);
-            return 1.5f;
+            return 0f;
         }
     }
 
@@ -33,8 +35,13 @@ namespace Iwatsuki.EditorTools
         static int Main(string[] a)
         {
             IwWorldBuilder.source = File.ReadAllText(a[0]); int bad = 0;
-            foreach (string file in new[] { "Bldg_LanesC", "Streets_Walls", "Streets_Poles", "Streets_Lamps", "Streets_Railway", "Nature_Mound", "Nature_Shrine" })
+            // the files as GapFor lists them (houses far off have 2 m at a coarse density: nobody comes near)
+            string gapFor = Regex.Match(File.ReadAllText(a[1]), "float GapFor\\(.*?\\n        \\}", RegexOptions.Singleline).Value;
+            var files = Regex.Matches(gapFor, "\"([A-Z][A-Za-z]*_[A-Za-z_]*)\"").Cast<Match>().Select(m => m.Groups[1].Value).Where(f => f != "Bldg_Backdrop").Distinct().ToList();
+            if (files.Count < 7) { Console.WriteLine("FAIL GapFor: " + files.Count + " files found in the source, 7 or more expected"); bad++; }
+            foreach (string file in files)
             {
+                if (IwWorldBuilder.Row(file) <= 0f) { Console.WriteLine("FAIL " + file + ": no row in TexelTable, so its density is not made up for the gaps on its page"); bad++; continue; }
                 var p = new List<Vector3>(); var t = new List<int>(); House(new System.Random(7), p, t); IwLightmapUv.Stats st; float gap = IwLightmapUv.GapFor(file);
                 var uv = IwLightmapUv.Layout(p.ToArray(), t.ToArray(), gap, out st); var box = new List<Rect>();
                 for (int i = 0; i < uv.Length; i += 6)
