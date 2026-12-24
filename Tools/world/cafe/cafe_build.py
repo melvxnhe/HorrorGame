@@ -33,6 +33,7 @@ import bpy  # noqa: E402
 import wlib  # noqa: E402
 import cafe_common as C  # noqa: E402
 import cafe_lib as L  # noqa: E402
+import cafe_lightmap  # noqa: E402
 import cafe_geo as G  # noqa: E402
 import cafe_kits as K  # noqa: E402
 import cafe_materials as CM  # noqa: E402
@@ -104,17 +105,20 @@ def build_chunks(coll):
     finally:
         L.TRACK = None
     check_groups(groups, made)
-    out = {}
+    out, quilts = {}, []
     for chunk, objs in groups.items():
         out[chunk] = []
         for name, mb in objs.items():
             if not mb.F:
                 continue
+            quilts += ["%s: %d facets of %s near %s" % (name, *q) for q in cafe_lightmap.patchwork(mb, L.newell, density, name)] if name != "Small_Rims" else []
             mb.recolour(CM.shared())
             ob = mb.to_object(name, world=True, collection=coll, lightmap=density)
             out[chunk].append(ob)
             LIGHTMAP[name] = {"side": mb.lm["side"], "charts": mb.lm["charts"], **uv2_area(ob)}
-    log("lightmap: %d thousand texels: %s" % (sum(d["side"] ** 2 for d in LIGHTMAP.values()) / 1000,
+    if quilts:
+        raise SystemExit("bent surfaces with one lightmap texel per facet, give them one strip (cafe_lightmap.patchwork, FR-631):\n  " + "\n  ".join(quilts))
+    log("lightmap: no patchwork; %d thousand texels: %s" % (sum(d["side"] ** 2 for d in LIGHTMAP.values()) / 1000,
                                               ", ".join("%s %d^2 (%d charts)" % (k, d["side"], d["charts"]) for k, d in LIGHTMAP.items())))
     return out
 

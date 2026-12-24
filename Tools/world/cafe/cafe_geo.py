@@ -8,7 +8,7 @@ for ~10 texels/m), `Ext_*` exterior, `Floor_*` one footstep surface each (IwWorl
 import math
 
 import cafe_common as C
-from cafe_shapes import disc, lathe  # noqa: E402
+from cafe_shapes import disc, lathe, wall_clock  # noqa: E402
 from cafe_lib import MB, box, cyl, sphere, wall_with_holes, rod, slab
 
 WT, PT = C.WALL_T, C.PART_T
@@ -859,14 +859,8 @@ def props():
     # the summer festival poster taped inside the banquette glass, facing the street (review G2)
     sign_quad(fl, (7.3, 0.067, 1.35), "-y", 0.3, 0.4, "IW_Cafe_Extra", cellr("extra", "festival"))
     paper_back(fl, (7.3, 0.0675, 1.35), 0.3, 0.4)
-    for (c, ax) in (((X0 + 0.02, 4.2, 2.6), "+x"), ((9.0, YS - 0.07, 2.2), "-y")):     # wall clocks (front one lowered to 2.6, A3)
-        cx, cy, cz = c
-        if ax == "+x":
-            cyl(fl, cy, cz, cx, cx + 0.04, 0.16, "IW_Cafe_SteelBlack", n=14, axis="x")
-            sign_quad(fl, (cx + 0.041, cy, cz), "+x", 0.28, 0.28, "IW_Cafe_Paper", cellr("paper", "clock"))
-        else:
-            cyl(fl, cx, cz, cy - 0.04, cy, 0.16, "IW_Cafe_Brass", n=14, axis="y")
-            sign_quad(fl, (cx, cy - 0.041, cz), "-y", 0.28, 0.28, "IW_Cafe_Paper", cellr("paper", "clock"))
+    for k in ("bar", "guests"):                                                       # wall clocks (front one lowered to 2.6, A3)
+        wall_clock(fl, *C.CLOCKS[k])
     # wall signs in the guest area; the permit, fire-manager and food-hygiene plates in the 風除室 where guests see them (review B9, B8)
     sign_quad(fl, (4.15, YS - 0.061, 2.2), "-y", 0.6, 0.15, "IW_Cafe_SignsFlat", cellr("signs", "staff_only"))
     sign_quad(fl, (X1 - 0.008, 0.55, 1.52), "-x", 0.32, 0.37, "IW_Cafe_SignsFlat", cellr("signs", "permit"))
@@ -907,8 +901,7 @@ def props():
     sign_quad(bk, (3.47, 11.33, 1.72), "-x", 0.36, 0.09, "IW_Cafe_SignsFlat", cellr("signs", "handwash"))
     sign_quad(bk, (1.042, 11.22, 1.2), "+x", 0.21, 0.30, "IW_Cafe_Paper", cellr("paper", "fridge_log"))      # it hung in front of the window
     sign_quad(bk, (2.25, YS + 0.07, 2.3), "+y", 0.4, 0.1, "IW_Cafe_SignsFlat", cellr("signs", "gas_check"))
-    cyl(bk, 1.8, YS + 0.07, 2.15, 2.19, 0.13, "IW_Cafe_SteelBlack", n=12, axis="y")
-    sign_quad(bk, (1.8, YS + 0.111, 2.17), "+y", 0.24, 0.24, "IW_Cafe_Paper", cellr("paper", "clock"))
+    wall_clock(bk, *C.CLOCKS["kitchen"])
     extinguisher(bk, 3.36, 10.79)                                                      # kitchen extinguisher by the range (B6)
     sign_quad(bk, (3.475, 10.79, 0.95), "-x", 0.24, 0.12, "IW_Cafe_SignsFlat", cellr("signs", "fire_ext"))
     split_ac(bk, 0.2, 11.0, 11.8, 2.1, "x")                                            # wall split AC above the fridge (B1)

@@ -2173,6 +2173,72 @@
    ]
   }
  ],
+ "clocks": [
+  {
+   "id": "clock_bar",
+   "local": [
+    0.25,
+    4.2,
+    2.6
+   ],
+   "pos": [
+    241.0262,
+    2.78,
+    -18.7736
+   ],
+   "facing": 235.0,
+   "face": 0.147,
+   "drawTo": 24.0
+  },
+  {
+   "id": "clock_guests",
+   "local": [
+    9.0,
+    10.52,
+    2.2
+   ],
+   "pos": [
+    230.2336,
+    2.38,
+    -18.6154
+   ],
+   "facing": 145.0,
+   "face": 0.147,
+   "drawTo": 24.0
+  },
+  {
+   "id": "clock_kitchen",
+   "local": [
+    1.8,
+    10.68,
+    2.17
+   ],
+   "pos": [
+    236.0397,
+    2.35,
+    -14.3546
+   ],
+   "facing": 325.0,
+   "face": 0.127,
+   "drawTo": 6.8
+  },
+  {
+   "id": "clock_staff",
+   "local": [
+    5.9,
+    10.68,
+    1.98
+   ],
+   "pos": [
+    232.6812,
+    2.16,
+    -16.7062
+   ],
+   "facing": 325.0,
+   "face": 0.137,
+   "drawTo": 5.6
+  }
+ ],
  "lights": [
   {
    "id": "down_01",
@@ -5420,7 +5486,7 @@
     0.92
    ],
    "range": 5.5,
-   "intensity": 1.25,
+   "intensity": 1.05,
    "mode": "Mixed",
    "scenes": [
     "evening",
@@ -5432,10 +5498,10 @@
    "shadows": "Soft",
    "night": {
     "bounceIntensity": 0.0,
-    "intensity": 0.812
+    "intensity": 0.683
    },
    "night_open": {
-    "intensity": 0.537,
+    "intensity": 0.452,
     "bounceIntensity": 5.5
    }
   },
@@ -5458,7 +5524,7 @@
     0.92
    ],
    "range": 3.8,
-   "intensity": 1.1,
+   "intensity": 0.92,
    "mode": "Mixed",
    "scenes": [
     "evening",
@@ -5470,10 +5536,10 @@
    "shadows": "Soft",
    "night": {
     "bounceIntensity": 0.0,
-    "intensity": 0.715
+    "intensity": 0.598
    },
    "night_open": {
-    "intensity": 0.429,
+    "intensity": 0.359,
     "bounceIntensity": 5.5
    }
   },
@@ -7896,10 +7962,10 @@
    "uv": 0.211754
   },
   "Small_Bar": {
-   "side": 186,
-   "charts": 1026,
-   "area": 8.7826,
-   "uv": 0.183611
+   "side": 183,
+   "charts": 984,
+   "area": 8.9036,
+   "uv": 0.189859
   },
   "Small_Rims": {
    "side": 20,
@@ -7908,10 +7974,10 @@
    "uv": 0.031787
   },
   "Int_FloorProps": {
-   "side": 350,
+   "side": 343,
    "charts": 2079,
-   "area": 94.6321,
-   "uv": 0.234409
+   "area": 94.3293,
+   "uv": 0.243422
   },
   "Int_Lamps": {
    "side": 70,
@@ -7926,28 +7992,28 @@
    "uv": 0.11423
   },
   "Small_Open": {
-   "side": 108,
-   "charts": 413,
+   "side": 103,
+   "charts": 358,
    "area": 2.0705,
-   "uv": 0.139885
+   "uv": 0.151889
   },
   "Int_BackProps": {
    "side": 141,
    "charts": 719,
-   "area": 24.6878,
-   "uv": 0.181162
+   "area": 24.6006,
+   "uv": 0.180464
   },
   "Small_Back": {
-   "side": 146,
-   "charts": 950,
+   "side": 143,
+   "charts": 892,
    "area": 11.4514,
-   "uv": 0.112446
+   "uv": 0.116456
   },
   "Small_Staff": {
-   "side": 103,
-   "charts": 492,
+   "side": 101,
+   "charts": 459,
    "area": 3.2743,
-   "uv": 0.095794
+   "uv": 0.096979
   },
   "Ext_Outside": {
    "side": 150,

@@ -294,6 +294,20 @@ def props():
     return pr
 
 
+CLOCK_ENDS = {"bar": 24.0, "guests": 24.0, "kitchen": 6.8, "staff": 5.6}        # metres up to which the hands are drawn; behind walls as the Small_* things there
+
+
+def clocks():
+    """The hands of the wall clocks (C5D-6, FR-633): the middle of the face, the way it looks (compass bearing), the radius of the face. GameAssembler.CafeClocks
+    puts two thin bars there and Game.StationClock turns them to the game's clock, in every state of the café."""
+    out = []
+    for id_, (at, axis, r, *_) in C.CLOCKS.items():
+        s = 1 if axis[0] == "+" else -1; d = (s, 0) if axis[1] == "x" else (0, s)
+        p = [round(at[0] + d[0] * C.CLOCK_FACE, 4), round(at[1] + d[1] * C.CLOCK_FACE, 4), at[2]]
+        out.append({"id": "clock_" + id_, "local": p, "pos": U(*p), "facing": round(B(*d), 3), "face": round(r - C.CLOCK_RIM, 4), "drawTo": CLOCK_ENDS[id_]})
+    return out
+
+
 # ================================================================================================ lights
 TOILET_LIGHTS = [(9.0, 11.2), (10.7, 11.2), (8.78, 12.8), (10.7, 12.8)]
 
@@ -406,8 +420,10 @@ def lights():
     add("mixed_1", 0.8, 4.1, 1.6, K3500, 4.5, 0.8, mode="Mixed", scenes=ALL, switch=1, night=night_mixed(0.8))
     # review C2-B M7: the back of house paid for the front glow (mixed_2 1.0 -> 0.8, mixed_3 0.9 -> 0.7)
     # FR-352/353: 0.8 -> 1.25 (range 4.5 -> 5.5) and 0.7 -> 1.1: a kitchen in use is the brightest room of a shop; what a person does there has to be seen
-    add("mixed_2", 1.8, 12.2, 2.35, K5000, 5.5, 1.25, mode="Mixed", scenes=ALL, switch=2, night=night_mixed(1.25))
-    add("mixed_3", 6.3, 12.2, 2.35, K5000, 3.8, 1.1, mode="Mixed", scenes=ALL, switch=3, night=night_mixed(1.1))
+    # C5D-2 (FR-629): those two were tuned on quick bakes. The full bake gives a small white room a fifth more bounce: in_kitchen 87 of 255 and in_staff 54
+    # in the evening (wanted: 74 and 45), and the hatch was the brightest thing behind the siphon bar. 1.25 -> 1.05, 1.1 -> 0.92
+    add("mixed_2", 1.8, 12.2, 2.35, K5000, 5.5, 1.05, mode="Mixed", scenes=ALL, switch=2, night=night_mixed(1.05))
+    add("mixed_3", 6.3, 12.2, 2.35, K5000, 3.8, 0.92, mode="Mixed", scenes=ALL, switch=3, night=night_mixed(0.92))
     # corridor motion-sensor light (review D5): Realtime, small range, hard shadows (no bleed through the thin partitions). On in
     # the open scenes; off at night until the game's sensor logic (a MotionLight component, requested from the lead) switches it,
     # e.g. 1-2 s after the player enters the trigger box below.
@@ -545,6 +561,7 @@ def content():
         "chunkObjectScenes": {"Small_Open": OPEN},               # IN-14: things in use; gone when the café is closed
         "interactables": interactables(),
         "props": props(),
+        "clocks": clocks(),
         "lights": lights(),
         "lampImages": lamp_images(),
         "lampLate": LATE,                                                         # the lamps look weaker in the open café of the night scene, as their materials do

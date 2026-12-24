@@ -2,6 +2,8 @@
 a coffee bar. All with smooth normals, metric UVs and lightmap strips (cafe_lib.MB, cafe_lightmap.py). Own shapes, no downloads."""
 import math
 
+import cafe_common as C
+import cafe_lib
 from cafe_lib import MB, RIMS, add, box, cross, cyl, dot, lm_key, mul, norm, sub
 
 PI2 = 2 * math.pi
@@ -56,6 +58,27 @@ def lathe(mb, c, prof, mat, n=16, axis="z", a0=0.0, a1=PI2, inside=False, uvr=No
             am = (b0 + b1) / 2
             out = D(am, *seg[s][:2])
             mb.poly_n([pts[k] for k in keep], out, mats[s] if mats else mat, uv=[uv[k] for k in keep], nrm=[nrm[k] for k in keep], lm=(key, [uv[k] for k in keep]))
+
+
+def wall_clock(mb, c, axis, r, mat, tint=None, n=24):
+    """A round wall clock (C5D-6, FR-633): a case with a raised rim, the face cut round out of its square picture, the pin of the hands. c = its middle on
+    the wall, axis = the way it looks ('+x', '+y', '-y' in the plan). The hands are not here: they turn."""
+    from cafe_geo import cellr
+    s, a = (1 if axis[0] == "+" else -1), axis[1]
+    if cafe_lib.RECORD is not None:                             # the wall-hung overlap test of cafe_clearance
+        cafe_lib.RECORD.append(("quad", id(mb), (c, axis, 2 * r, 2 * r), mat))
+    mb.tint = tint
+    lathe(mb, c, [(q, s * h) for q, h in ((r, 0.0), (r, 0.028), (r - 0.005, 0.034), (r - 0.011, 0.034), (r - 0.014, C.CLOCK_FACE))], mat, n=n, axis=a, inside=s < 0, creases=(3,))
+    mb.tint = None
+    u0, v0, u1, v1 = cellr("paper", "clock"); f = r - C.CLOCK_RIM
+    right = {"+x": -1, "+y": 1, "-y": -1}[axis]                # the plan is mirrored in the world (cafe_lib): what lies to the right of somebody who looks at the clock
+    pts, uv = [], []
+    for i in range(n):
+        p, q = math.cos(PI2 * i / n), math.sin(PI2 * i / n); d = s * C.CLOCK_FACE
+        pts.append(add(c, (d, p * f, q * f) if a == "x" else (p * f, d, q * f)))
+        uv.append(((u0 + u1) / 2 + right * p * 0.472 * (u1 - u0), (v0 + v1) / 2 + q * 0.472 * (v1 - v0)))
+    mb.poly_n(pts, (s, 0, 0) if a == "x" else (0, s, 0), "IW_Cafe_Paper", uv=uv)
+    lathe(mb, add(c, (s * C.CLOCK_FACE, 0, 0) if a == "x" else (0, s * C.CLOCK_FACE, 0)), [(0.007, 0.0), (0.007, s * 0.0105), (0.0, s * 0.012)], "IW_Cafe_PlasticBlack", n=8, axis=a, inside=s < 0, creases=(1,))
 
 
 def disc(mb, c, r, mat, n=16, up=1, uv01=False):
