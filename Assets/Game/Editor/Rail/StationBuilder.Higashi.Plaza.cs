@@ -46,7 +46,7 @@ namespace Game.EditorTools
             float Y = RailLayout.PlazaY;
             shafts.Cyl(V3(p.x, baseY, p.y), 0.09f, 6.0f - (baseY - Y), 10, "PoleGrey");
             shafts.BoxMM(V3(p.x - 0.14f, baseY, p.y - 0.14f), V3(p.x + 0.14f, baseY + 0.6f, p.y + 0.14f), "PoleGrey");
-            PoleHead(props, p, HPoleCentre(p), Y + 6f, "PoleGrey");
+            if (HLampOut(p)) HDeadHead(props, p, HPoleCentre(p), Y + 6f, "PoleGrey"); else PoleHead(props, p, HPoleCentre(p), Y + 6f, "PoleGrey");
             if (pc != null) ColMM(pc, "Pole_" + F2(p.x) + "_" + F2(p.y), V3(p.x - 0.15f, baseY, p.y - 0.15f), V3(p.x + 0.15f, baseY + 3f, p.y + 0.15f));
         }
 
@@ -105,7 +105,9 @@ namespace Game.EditorTools
             if (h > 5f)
                 for (float a = a0 + 1.0f; a + 1.4f < a1 - 0.6f; a += 2.6f)
                 {
-                    panel(a, a + 1.4f, Y + 3.9f, Y + 5.3f, rg.Next() < 0.3f ? "WindowLit" : (rg.Next() < 0.2f ? "WindowCool" : "GlassDark"), 0.02f);
+                    string pane = rg.Next() < 0.3f ? "WindowLit" : (rg.Next() < 0.2f ? "WindowCool" : "GlassDark"); if (mb.Night && Hash(Mathf.RoundToInt(a * 10f), seed, 41) < 0.6f) pane = "GlassDark";      // at night two of three are dark (FR-687)
+                    if (pane == "GlassDark") panel(a, a + 1.4f, Y + 3.9f, Y + 5.3f, pane, 0.02f); else LitWindow(mb, alongX, face + o * 0.02f, o, a, a + 1.4f, Y + 3.9f, Y + 5.3f, HomeCells[Mathf.FloorToInt(Hash(Mathf.RoundToInt(a * 10f), seed, 42) * HomeCells.Length)], pane == "WindowLit" ? "Hi_WinWarm" : "Hi_WinCool");
+                    SillMarks(alongX, face, o, a, a + 1.4f, Y + 3.82f, (uint)(seed * 100 + Mathf.RoundToInt(a)));
                     panel(a - 0.08f, a + 1.48f, Y + 3.82f, Y + 3.9f, "WinFrame", 0.10f); panel(a - 0.06f, a + 1.46f, Y + 5.3f, Y + 5.36f, "WinFrame", 0.05f);      // sill, head, middle post, rail
                     panel(a + 0.67f, a + 0.73f, Y + 3.9f, Y + 5.3f, "WinFrame", 0.05f); panel(a, a + 1.4f, Y + 4.40f, Y + 4.44f, "WinFrame", 0.05f);
                 }
@@ -198,6 +200,7 @@ namespace Game.EditorTools
                 foreach (float p in new[] { p0 + 0.3f, p1 - 0.3f })
                     BoxAP(mb, alongX, a - 0.05f, a + 0.05f, p - 0.05f, p + 0.05f, Y, Y + rh, "PoleGrey", FNoBottom);
             BoxAP(mb, alongX, a0, a1, p0, p1, Y + rh, Y + rh + 0.06f, "ShelterRoof");
+            foreach (var l in HBikeLamps) if (r.Contains(l.x, l.y, 0f)) { bool on = mb.Night ? l.z > 0f : true; mb.BoxMM(V3(l.x - 0.62f, Y + rh - 0.07f, l.y - 0.06f), V3(l.x + 0.62f, Y + rh, l.y + 0.06f), on ? "LedPanel" : "LedOff", FAll & ~FYP); }      // the tubes over the lamps of HBuildLights
             mb.QuadN(V3(r.x0, Y + 0.003f, r.z0), V3(r.x0, Y + 0.003f, r.z1), V3(r.x1, Y + 0.003f, r.z1), V3(r.x1, Y + 0.003f, r.z0), Vector3.up, "Asphalt");
             var rg = new Rng((uint)(seed * 40503u + 7u));
             int rows = Mathf.Max(1, Mathf.FloorToInt((p1 - p0 - 0.6f) / 2.6f));
@@ -207,7 +210,7 @@ namespace Game.EditorTools
                 BoxAP(mb, alongX, a0 + 0.3f, a1 - 0.3f, pc - 0.02f, pc + 0.02f, Y + 0.25f, Y + 0.3f, "Stainless");
                 for (float a = a0 + 0.6f; a < a1 - 0.6f; a += 0.6f)
                 {
-                    if (rg.Next() < 0.3f) continue;
+                    if (rg.Next() < Mathf.Lerp(0.30f, 0.95f, (alongX ? a - a0 : a1 - a) / (a1 - a0))) continue;      // full at the station end, nearly empty at the other (FR-687)
                     // across the rack, most of them nose first; the rack holds the front wheel, so the rear ends stand unevenly
                     bool back = rg.Next() < 0.12f; float off = rg.Range(-0.10f, 0.14f); var at = alongX ? V3(a, Y, pc + off) : V3(pc + off, Y, a);
                     BikeCard(bikes, at, Yaw((alongX ? 0f : 90f) + (back ? 180f : 0f) + rg.Range(-7f, 7f)) * Quaternion.Euler(0f, 0f, rg.Range(-7f, 7f)), (int)(rg.Next() * 4f) % 4);
@@ -280,7 +283,7 @@ namespace Game.EditorTools
                 props.BoxMM(V3(kx.x - 0.1f, kh, kz0 - 0.1f), V3(kx.y + 0.1f, kh + 0.5f, kz1 + 0.1f), "WallWhite", FNoBottom);
                 float kc = (kx.x + kx.y) * 0.5f;
                 props.BoxMM(V3(kc - 0.8f, Y, kz0 - 0.03f), V3(kc + 0.6f, Y + 2.3f, kz0), "GlassDark", FZN | FXN | FXP | FYP);
-                props.BoxMM(V3(kx.x + 0.4f, Y + 0.9f, kz0 - 0.03f), V3(kc - 1.2f, Y + 2.2f, kz0), "WindowCool", FZN);
+                LitWindow(props, true, kz0 - 0.03f, -1f, kx.x + 0.4f, kc - 1.2f, Y + 0.9f, Y + 2.2f, 10, "Hi_WinCool");
                 for (int w = 0; w < 2; w++)
                     props.BoxMM(V3(kx.x + 0.6f + w * 2.3f, 3.9f, kz0 - 0.03f), V3(kx.x + 2.0f + w * 2.3f, 5.5f, kz0), "GlassDark", FZN | FXN | FXP | FYP | FYN);
                 props.BoxMM(V3(kc - 1.3f, Y + 2.6f, kz0 - 1.0f), V3(kc + 1.1f, Y + 2.72f, kz0), "SteelWhite");
@@ -499,7 +502,8 @@ namespace Game.EditorTools
             asphalt(sLeft, sx1, ss.x, ss.y);
             dashes(sLeft, sx1, (ss.x + ss.y) * 0.5f, true);
             walk(sLeft, sx1 - 1f, ss.x - 2f, ss.x);
-            asphalt(lc0, lc1, -260f, -fz - 0.3f);
+            var lit = HCrossingRoadZ; asphalt(lc0, lc1, -260f, lit.x);
+            var pool = new MB("Hi_CrossingRoad"); pool.BoxMM(V3(lc0, ry - 0.15f, lit.x), V3(lc1, ry, lit.y), "Asphalt", FYP); Emit(pool, parent);      // under the only lamp out there: texels of its own (FR-687)
             asphalt(lc0, lc1, fz + 0.3f, 260f);
             road.BoxMM(V3(lc0, Cfg.FormationY, -fz - 0.3f), V3(lc1, -0.03f, fz + 0.3f), "Asphalt", FYP | FXN | FXP);     // crossing deck between the rails' heads
             dashes(-258f, 258f, (lc0 + lc1) * 0.5f, false);
@@ -605,8 +609,8 @@ namespace Game.EditorTools
                     for (float wx = r.x0 + 1.2f; wx + 1.6f < r.x1 - 0.8f; wx += 3.4f)
                     {
                         float hv = Hash(Mathf.RoundToInt(wx * 10f), Mathf.RoundToInt(fy * 10f), 600 + b);
-                        if (hv > 0.38f) continue;
-                        bwin.QuadN(V3(wx, fy, r.z1 + 0.02f), V3(wx, fy + 1.4f, r.z1 + 0.02f), V3(wx + 1.6f, fy + 1.4f, r.z1 + 0.02f), V3(wx + 1.6f, fy, r.z1 + 0.02f), Vector3.forward, hv < 0.27f ? "WindowLit" : "WindowCool");
+                        if (hv > (bwin.Night ? 0.14f : 0.38f)) continue;                      // at night one window in seven (FR-687)
+                        LitWindow(bwin, true, r.z1 + 0.02f, 1f, wx, wx + 1.6f, fy, fy + 1.4f, HomeCells[Mathf.FloorToInt(Hash(Mathf.RoundToInt(wx * 10f), Mathf.RoundToInt(fy * 10f), 640 + b) * HomeCells.Length)], Hash(Mathf.RoundToInt(fy * 10f), Mathf.RoundToInt(wx * 10f), 660 + b) < 0.7f ? "Hi_WinWarm" : "Hi_WinCool");
                         bwn++;
                     }
             }

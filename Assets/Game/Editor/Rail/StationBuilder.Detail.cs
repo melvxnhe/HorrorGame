@@ -104,9 +104,10 @@ namespace Game.EditorTools
         /// <summary>Window in a wall facing +z: steel frame with a sill, two sashes, a lit room behind about every second one.</summary>
         static void FacadeWindow(MB mb, float x0, float x1, float y0, float y1, float z)
         {
-            string pane = Hash(Mathf.RoundToInt(x0 * 10f), Mathf.RoundToInt(y0 * 10f), 77) < (mb.Night ? 0.25f : 0.55f) ? "WindowCool" : "GlassDark"; float xm = (x0 + x1) * 0.5f;
+            int hx = Mathf.RoundToInt(x0 * 10f), hy = Mathf.RoundToInt(y0 * 10f); bool lit = Hash(hx, hy, 77) < (mb.Night ? 0.25f : 0.55f); float xm = (x0 + x1) * 0.5f;
             mb.BoxMM(V3(x0 - 0.06f, y0 - 0.06f, z), V3(x1 + 0.06f, y1 + 0.06f, z + 0.05f), "WinFrame", FXN | FXP | FYN | FYP | FZP); mb.BoxMM(V3(x0 - 0.10f, y0 - 0.11f, z), V3(x1 + 0.10f, y0 - 0.06f, z + 0.12f), "WinFrame", FNoBottom);
-            mb.BoxMM(V3(x0, y0, z), V3(xm - 0.025f, y1, z + 0.055f), pane, FZP); mb.BoxMM(V3(xm + 0.025f, y0, z), V3(x1, y1, z + 0.055f), pane, FZP);
+            if (lit) { LitWindow(mb, true, z + 0.055f, 1f, x0, x1, y0, y1, OfficeCells[Mathf.FloorToInt(Hash(hx, hy, 78) * OfficeCells.Length)], "Hi_WinCool"); return; }      // blinds, frosted glass (FR-689)
+            mb.BoxMM(V3(x0, y0, z), V3(xm - 0.025f, y1, z + 0.055f), "GlassDark", FZP); mb.BoxMM(V3(xm + 0.025f, y0, z), V3(x1, y1, z + 0.055f), "GlassDark", FZP);
         }
 
         // ================================================================== track

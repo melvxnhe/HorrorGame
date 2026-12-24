@@ -1,6 +1,6 @@
 # c7hig: Higashi-Iwatsuki (critics' round 7)
 
-Status: in work. Branch `fr/c7hig` (local), DECISIONS FR-680 to FR-689. No Unity, no bake here.
+Status: built, proven offline, committed. The look needs the new bake. Branch `fr/c7hig` (local), DECISIONS FR-680 to FR-689. No Unity, no bake here.
 Proof tool: the real `StationBuilder*.cs` compiled against a small stand-in for Unity and run in 6 s (`gen.sh`, scratch folder `/home/user/fr_work/scratch/c7hig`). Against the meshes in the main tree it gives the same corners (2e-5 m) for all 104 meshes, 80 of them with the same light UVs, 24 with another order of the charts.
 
 ## Findings
@@ -31,3 +31,35 @@ Proof tool: the real `StationBuilder*.cs` compiled against a small stand-in for 
 ### C7E-7: patch on the back wall of the closed shop
 
 Left as the critic says. The room is now baked with 8 texels per metre, its edge gets softer or goes.
+
+## Beyond the findings (FR-686 to FR-689)
+
+New file `StationBuilder.Higashi.Wear.cs` (called by `BuildHigashi` after the surroundings); hooks in `.Higashi.cs`, `.Higashi.Plaza.cs`, `.Higashi.Lights.cs`.
+
+| What | Proof (offline run, evening and night) |
+|---|---|
+| Weeds: 7 meshes `Hi_Green_*` | 1,345 clumps, every foot on ground, those where people walk at most 0.23 m; platform ends stay 1.5 m clear of the train |
+| Marks, vents, pipes, ivy: `Hi_Marks`, `Hi_WearThings` | uv2 0..1, normals ok, 1.2 cm and more off the wall |
+| Dead lamps, half-lit bicycle roofs, dark windows, lamp at the crossing | 204 lamps evening (204), 178 night (180); Mixed overlap 3 as before |
+| Telephone box (-15.95, 48.4), dead drinks machine (13.22, 75.58) | collider each, seen in the preview |
+| Window pictures `Hi_WinWarm`, `Hi_WinCool` | preview: curtains and blinds read at 10 m, no blazing panes |
+
+Cost: evening 60,825 -> 61,343 triangles (+0.9 %), night 61,155 (+0.5 %); fewer parked bicycles pay for most of the weeds. 104 -> 117 station meshes plus 7 town kits. No new texture file; `Bldg_WinLit` (its light map is 2048, as the town uses it) and `Bldg_WallMarks` are now loaded at Higashi too.
+Iwatsuki: same 43,588 triangles, same lamps, same materials; only light UVs of thin pieces moved in 20 meshes (FR-682), and `WindowCool` is darker.
+
+Not proven here: the colours after the bake, and the look of `IW/Foliage` under these probes (preview with Cycles, no Unity). Frame time not measured.
+
+## For the integrator
+
+Lines in files of others: `StationBuilder.Kit.cs` (two `Apply` calls, `WindowCool`), `StationBuilder.Deck.cs` (`StationFront`, two arguments), `StationBuilder.Detail.cs` (`yMax`, `FacadeWindow`, only Higashi uses it), `RailTests.cs` (one line), `IwLightmapUv.cs` (`inset`).
+
+1. Material import of the town first: `IW_Bldg_WallMarks.mat` must exist (it is in the main tree, but not in git). Without it the station has no wall marks and the log says so.
+2. `RailScenes.BuildHigashiBatch` and `BuildIwatsukiBatch` (both change), then the bake of the rail scenes.
+3. `RailTests.RunBatch`.
+4. `Assets/Iwatsuki/Station/Meshes/Station/Station_Hi_LineFences.asset` (+ `.meta`) is not used any more (four meshes instead).
+
+Look at after the bake:
+
+- Night: `railing_bikes` and `taxi_rank` (houses darker than the sky, streets dark, telephone box alone), the north shops (red lamp, one lit room), the east end of the platform (lamp over the crossing).
+- Evening: `fence_foot` and `north_plaza` (marks and ivy not too strong), `dark_shop` (no orange on the blind), `shop_windows` (goods visible, posters not glowing).
+- If too dark: the weeds and houses follow `LightFrom` / `HFarLight` (one place each), the crossing `Crossing_Lamp` (2.4), the entrances `HCfg.EntranceNight`.
