@@ -253,7 +253,8 @@ namespace Game.EditorTools
             Debug.Log("FTF-BAKE start " + Path.GetFileNameWithoutExtension(path) + ": " + ls.lightmapResolution + " texels/unit, page " + ls.lightmapMaxSize + ", cores " + SystemInfo.processorCount);
             Lightmapping.Clear();
             var sw = Stopwatch.StartNew();
-            bool ok = Lightmapping.Bake();
+            bool ok; IwMaterialBuilder.MarksForBake(true);                                     // FR-731
+            try { ok = Lightmapping.Bake(); } finally { IwMaterialBuilder.MarksForBake(false); }
             sw.Stop();
             Debug.Log("FTF-BAKE Lightmapping.Bake() returned " + ok + " after " + sw.Elapsed.TotalSeconds.ToString("F1", CultureInfo.InvariantCulture) + " s");
             if (!ok) return false;

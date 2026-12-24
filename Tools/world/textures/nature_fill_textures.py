@@ -402,8 +402,8 @@ def g_tallweed(rng):
             L = rng.uniform(0.03, 0.09) * QW
             ex, ey = tx + math.cos(a) * L, ty + 30 + math.sin(a) * L * 0.8
             d.line([(tx, ty + 40), (ex, ey)], fill=(120, 130, 80, 255), width=3)
-            d.ellipse([ex - 9, ey - 9, ex + 9, ey + 9], fill=_c(rng, (0.62, 0.64, 0.45), 0.04, 0.9, 1.05))
-    return im
+            d.ellipse([ex - 9, ey - 9, ex + 9, ey + 9], fill=_c(rng, (0.43, 0.49, 0.36), 0.04, 0.85, 1.05))         # August: heads still green (FR-734)
+    return _recolour(im, (0.92, 1.0, 1.08))
 
 
 def g_tallgrass(rng):
@@ -424,7 +424,7 @@ def g_tallgrass(rng):
     NT.Q = QW
     NT._foxtails(d, rng, 10, (0.3, 0.7), (0.75, 0.97), droop=0.8)
     NT.Q = global_q
-    return im
+    return _recolour(im, (0.92, 1.0, 1.08))
 
 
 # ---------------------------------------------------------------- walls and curtains
@@ -460,7 +460,7 @@ def g_mg_curtain(rng):
 
     def leaf(x, y):
         R = rng.uniform(0.045, 0.07) * QW
-        d.polygon(heart(x, y, R, rng.uniform(0, 6.28)), fill=_c(rng, (0.24, 0.38, 0.14), 0.04, 0.8, 1.15))
+        d.polygon(heart(x, y, R, rng.uniform(0, 6.28)), fill=_c(rng, (0.24, 0.335, 0.14), 0.04, 0.8, 1.15))
     _climber_patch(d, rng, leaf, 260, None)
     for k in range(24):    # funnel flowers, blue-violet and pink, white throat
         x, y = QW * rng.uniform(0.08, 0.92), QW * rng.uniform(0.08, 0.92)
@@ -477,7 +477,7 @@ def g_goya_curtain(rng):
     def leaf(x, y):
         R = rng.uniform(0.05, 0.08) * QW
         d.polygon(lobed(x, y, R, -math.pi / 2 + rng.uniform(-1, 1), lobes=5, depth=0.7, spread=4.6, n=80),
-                  fill=_c(rng, (0.26, 0.41, 0.15), 0.04, 0.8, 1.12))
+                  fill=_c(rng, (0.26, 0.36, 0.15), 0.04, 0.8, 1.12))         # C7K-3: the leaf green of the other plants
     _climber_patch(d, rng, leaf, 230, None)
     for k in range(4):   # warty bitter gourds
         x, y = QW * rng.uniform(0.2, 0.8), QW * rng.uniform(0.2, 0.7)

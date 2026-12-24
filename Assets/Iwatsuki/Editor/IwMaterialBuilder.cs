@@ -104,6 +104,22 @@ namespace Iwatsuki.EditorTools
         [MenuItem("Tools/Iwatsuki/Build Materials")]
         public static void BuildMenu() { Build(); }
 
+        /// <summary>FR-731: marks on walls are drawn with the solid things (last of them, 2500). What is drawn later than that gets no shadow of the sun or of a lamp in
+        /// the Built-in pipeline, so a repair in the shade of a tree stood there in full sun (spawn_mound by day: 109 of 255, the wall in the sun 108, the wall round it 50 to 70).</summary>
+        const string MarksName = "WallMarks";
+        const int MarksQueue = (int)UnityEngine.Rendering.RenderQueue.GeometryLast;
+
+        /// <summary>The light baker sees the marks as before, as something one looks through (queue 3000): call with true before Lightmapping.Bake and with false after it.</summary>
+        public static void MarksForBake(bool baking)
+        {
+            foreach (var guid in AssetDatabase.FindAssets(MarksName + " t:Material", new[] { IwWorldConfig.MaterialsDir }))
+            {
+                var m = AssetDatabase.LoadAssetAtPath<Material>(AssetDatabase.GUIDToAssetPath(guid));
+                if (m == null || !m.name.EndsWith(MarksName, StringComparison.Ordinal)) continue;
+                m.renderQueue = baking ? (int)UnityEngine.Rendering.RenderQueue.Transparent : MarksQueue; EditorUtility.SetDirty(m);
+            }
+        }
+
         /// <summary>Writes every registry material. False when a registry problem was found (FAIL lines); missing textures only WARN.</summary>
         public static bool Build()
         {
@@ -225,7 +241,8 @@ namespace Iwatsuki.EditorTools
                 var c = m.GetColor("_Color"); c.a = Mathf.Clamp01(s.transparent); m.SetColor("_Color", c);
                 m.SetFloat("_Mode", decal ? 2f : 3f); m.SetOverrideTag("RenderType", "Transparent");
                 m.SetInt("_SrcBlend", (int)(decal ? UnityEngine.Rendering.BlendMode.SrcAlpha : UnityEngine.Rendering.BlendMode.One)); m.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha); m.SetInt("_ZWrite", 0);
-                m.EnableKeyword(decal ? "_ALPHABLEND_ON" : "_ALPHAPREMULTIPLY_ON"); m.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
+                m.EnableKeyword(decal ? "_ALPHABLEND_ON" : "_ALPHAPREMULTIPLY_ON");
+                m.renderQueue = decal && name.EndsWith(MarksName, StringComparison.Ordinal) ? MarksQueue : (int)UnityEngine.Rendering.RenderQueue.Transparent;
             }
             else if (s.cutout)
             {

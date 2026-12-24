@@ -93,7 +93,8 @@ namespace Iwatsuki.EditorTools
             Lightmapping.Clear();
             var sw = System.Diagnostics.Stopwatch.StartNew(); bool ok;
             UnityEngine.Experimental.GlobalIllumination.Lightmapping.SetDelegate(HandOver);     // IwWorldBakeLights.cs: soft street lamps
-            try { ok = Lightmapping.Bake(); } finally { UnityEngine.Experimental.GlobalIllumination.Lightmapping.ResetDelegate(); }
+            IwMaterialBuilder.MarksForBake(true);                                              // FR-731
+            try { ok = Lightmapping.Bake(); } finally { UnityEngine.Experimental.GlobalIllumination.Lightmapping.ResetDelegate(); IwMaterialBuilder.MarksForBake(false); }
             Debug.Log("FTF-BAKE Lightmapping.Bake() returned " + ok + " after " + sw.Elapsed.TotalSeconds.ToString("F1", CultureInfo.InvariantCulture) + " s" + what);
             return ok;
         }
