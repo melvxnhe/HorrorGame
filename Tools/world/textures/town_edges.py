@@ -102,6 +102,8 @@ def leaves(seed, count, palette, length, bias, pw=0.42, sizes=(0.7, 1.25), nests
             q = np.maximum(q, (1.0 if k == 0 else g.uniform(0.45, 0.9)) * np.exp(-(((xx - cx) / (1.6 * s)) ** 2 + ((yy - cy) / s) ** 2)))
         r = np.clip(q, 0, 1) * np.clip(6 * reach(), 0, 1)
     if mould:
+        if not nests:                                                                    # the lower border can lie free on the paving: ragged, 6 to 40 rows short of the cell's end (FR-753)
+            r = r * np.clip((np.arange(H)[::-1][:, None] - 6 - 34 * field(seed + 11, 5, 60, 1.2)) / 10, 0, 1)
         n = field(seed + 9, 5, 60, 1.2)
         a = ndi.gaussian_filter((r + 0.95 * (n - 0.5) > 1 - mould).astype(np.float32), 1.0) > 0.5
         f = field(seed + 10, 30, 220, 0.6)
