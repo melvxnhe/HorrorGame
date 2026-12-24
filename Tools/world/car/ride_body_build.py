@@ -14,7 +14,7 @@ Writes Assets/Iwatsuki/Art/Traffic/:
                                        glove box opening left), steering wheel, centre mirror, driver visor, seats with headrests,
                                        rear bench, door card details (handles, armrests, window switches), belt and buckle at the
                                        front left
-                           Driver_Seated   own low-poly seated driver on the RIGHT front seat, hands on the wheel, belt worn
+                           Driver_Seated   seated driver (Tools/world/people) on the RIGHT front seat, hands on the wheel, belt worn
                            Glass_FL    front-left door glass (outer + inner face), origin at its centre, slides down local -y
                            Visor_FL    passenger sun visor, origin on its hinge line (along x)
                            GloveLid    glove box lid, origin on its lower hinge line (along x)
@@ -44,6 +44,7 @@ from mathutils import Matrix, Vector  # noqa: E402
 import wlib  # noqa: E402
 import streets_lib as S  # noqa: E402
 import streets_cars as C  # noqa: E402
+import people as PE  # noqa: E402
 
 ROOT = os.path.normpath(os.path.join(HERE, "..", "..", ".."))
 OUT = os.path.join(ROOT, "Assets", "Iwatsuki", "Art", "Traffic")
@@ -67,8 +68,9 @@ for _n, (_c, _s, _m, _e) in CAB_MATS.items():
 DASH, DARK, TRIMC, HEADL, SEAT, CARPET, MIRROR, LIGHT, ROOFL = list(CAB_MATS)
 METAL = VB.METAL                                    # IW_Veh_BikeMetal (buckle tongue, knob caps, handle levers)
 GLASS, PRIV = C.GLASS, C.PRIV
-SKIN, HAIR, TOP, PANTS, SHOE = VB.SKIN, VB.HAIR, VB.TOP, VB.PANTS, VB.SHOE
 
+with open(os.path.join(ROOT, "Assets", "Iwatsuki", "Art", "Textures", "Transit_TaxiDashSign", "taxi_atlas.json"), encoding="utf-8") as _f:
+    DASH_CELLS = json.load(_f)["cells"]             # the instruments share the taxi's digit atlas (taxi_textures.py writes it)
 ZF = 0.35                                           # cabin floor (streets_cars interior: zfl + 0.2)
 FL_WINDOW = 1                                       # index of the front door glass in TYPES["kei_tall"]["windows"]
 WINDOW_DROP = 0.62                                  # m: the glass top ends about 2 cm above the sill (fully down)
@@ -270,6 +272,12 @@ class Cabin:
         parts["GloveLid"] = (lid, hinge)
         self.glove = (cen + nrm * 0.012, (x1 - x0, zt - zbt))
 
+    @staticmethod
+    def cell(lights, pts, name):
+        """A small display that faces the back of the car: pts lower Blender -x corner, +x, up; Blender -x is on the reader's right."""
+        u0, v0, u1, v1 = DASH_CELLS[name]
+        lights.poly(pts, LIGHT, [(u1, v0), (u0, v0), (u0, v1), (u1, v1)], out=(0, 1, 0))
+
     def meter_and_stack(self, lights, eye_driver):
         m, P = self.m, self.P
         xm = -0.33
@@ -279,21 +287,29 @@ class Cabin:
             m.rbox(P(xm + s * 0.19, 1.02, 1.09), (0.026, 0.15, 0.11), 0.01, DASH)
         m.poly([P(xm - 0.18, 0.955, 1.035), P(xm + 0.18, 0.955, 1.035), P(xm + 0.18, 0.965, 1.14), P(xm - 0.18, 0.965, 1.14)],
                DARK, out=(0, 1, 0))
-        for s in (1, -1):
+        for s in (1, -1):                                                                        # speed left, revolutions right (seen by the driver)
             c = P(xm + s * 0.08, 0.966, 1.088) + Vector((0, 0.002, 0))
             nrm = (Vector(eye_driver) - c).normalized()
-            lights.disc(c + nrm * 0.003, nrm, 0.045, 16, LIGHT)
+            up = (Vector((0, 0, 1)) - nrm * nrm.z).normalized()
+            rt = up.cross(nrm)
+            u0, v0, u1, v1 = DASH_CELLS["ride_dial0" if s > 0 else "ride_dial1"]
+            ring = [(math.cos(2 * math.pi * i / 16), math.sin(2 * math.pi * i / 16)) for i in range(16)]
+            lights.poly([c + nrm * 0.003 + (rt * x + up * z) * 0.045 for x, z in ring], LIGHT,
+                        [(u0 + (u1 - u0) * (x + 1) / 2, v0 + (v1 - v0) * (z + 1) / 2) for x, z in ring], out=nrm)
             m.disc(c + nrm * 0.006, nrm, 0.009, 8, DARK)                  # needle hub
-            tip = c + nrm * 0.006 + Matrix.Rotation(math.radians(35 * s), 3, nrm) @ (Vector((0, 0, 1)) - nrm * nrm.z).normalized() * 0.036
-            m.cyl(c + nrm * 0.006, tip, 0.0025, 3, DARK, cap1=False)       # needle
-        lights.rbox(P(xm, 0.968, 1.06), (0.05, 0.004, 0.018), 0.001, LIGHT)  # odometer strip
+            d = Matrix.Rotation(math.radians(56 if s > 0 else 81), 3, nrm) @ up               # 40 km/h, 1500 rpm: fits a slow drive, does not shout in a stop
+            w = d.cross(nrm) * 0.0013
+            lu, lv = (DASH_CELLS["ride_lamp"][0] + DASH_CELLS["ride_lamp"][2]) / 2, (DASH_CELLS["ride_lamp"][1] + DASH_CELLS["ride_lamp"][3]) / 2
+            lights.poly([c + nrm * 0.005 - w, c + nrm * 0.005 + w, c + nrm * 0.005 + d * 0.037 + w * 0.5, c + nrm * 0.005 + d * 0.037 - w * 0.5],
+                        LIGHT, [(lu, lv)] * 4, out=nrm)                    # needle
+        self.cell(lights, [P(xm - 0.025, 0.971, 1.051), P(xm + 0.025, 0.971, 1.051), P(xm + 0.025, 0.971, 1.069), P(xm - 0.025, 0.971, 1.069)], "ride_odo")
         # centre stack (protrudes 4.5 cm from the dash face), radio, climate knobs, vents, dash shifter
         m.rbox(P(0, 1.10, 0.775), (0.26, 0.13, 0.44), 0.015, DASH)
         m.rbox(P(0, 1.06, (ZF + 0.56) / 2), (0.22, 0.12, 0.56 - ZF), 0.01, DARK)
         dface = 1.165
         m.rbox(P(0, dface + 0.006, 0.89), (0.20, 0.012, 0.10), 0.005, DARK)                     # radio bezel
-        lights.poly([P(-0.055, dface + 0.0125, 0.89), P(0.055, dface + 0.0125, 0.89), P(0.055, dface + 0.0125, 0.92),
-                     P(-0.055, dface + 0.0125, 0.92)], LIGHT, out=(0, 1, 0))                    # radio display
+        self.cell(lights, [P(-0.055, dface + 0.0125, 0.89), P(0.055, dface + 0.0125, 0.89), P(0.055, dface + 0.0125, 0.92),
+                           P(-0.055, dface + 0.0125, 0.92)], "ride_radio")                      # radio display
         for x in (-0.075, 0.075):
             m.cyl(P(x, dface + 0.012, 0.87), P(x, dface + 0.032, 0.87), 0.016, 10, DASH, cap_mat=METAL)   # radio knobs
         for x in (-0.03, 0.0, 0.03):
@@ -444,35 +460,13 @@ class Cabin:
 
     # ---------------------------------------------------------------- driver
     def driver(self):
-        """Own low-poly seated driver on the right front seat (Blender x = -0.33), leaning a little forward, hands at ten to two."""
+        """The driver on the right front seat (Tools/world/people, pose "ride"), hands at ten to two, belt worn."""
+        hip = self.P(-0.33, 1.80, 0.64)
+        ob = PE.add("Driver_Seated", "ride", hip, origin=(0, 0, 0))
         m = C.CarMB()
-        P = self.P
-        xd = -0.33
-        m.rbox(P(xd, 1.80, 0.735), (0.36, 0.28, 0.17), 0.06, PANTS, segs=2)                       # pelvis
-        m.rbox(P(xd, 1.86, 1.00), (0.36, 0.22, 0.44), 0.07, TOP, segs=2, R=rot_x(-7))            # torso
-        m.rbox(P(xd, 1.885, 1.185), (0.43, 0.19, 0.12), 0.05, TOP, segs=2)                       # shoulders
-        m.cyl(P(xd, 1.89, 1.23), P(xd, 1.88, 1.31), 0.05, 8, SKIN)                              # neck
-        VB.head(m, tuple(P(xd, 1.875, 1.385)), 0.105)
-        c, u, up, nrm, r = self.wheel
-        for s in (1, -1):
-            sh = P(xd + s * 0.20, 1.89, 1.17)
-            g = c + u * (s * math.sin(math.radians(60)) * r) + up * (math.cos(math.radians(60)) * r) + nrm * 0.02
-            el = (sh + g) / 2 + Vector((s * 0.07, 0, -0.09))
-            VB.limb(m, sh, el, 0.05, 0.042, TOP)
-            VB.limb(m, el, g, 0.038, 0.03, SKIN)
-            m.rbox(g, (0.05, 0.095, 0.09), 0.022, SKIN, R=rot_x(math.degrees(0.45)))
-            h = P(xd + s * 0.10, 1.77, 0.70)
-            k = P(xd + s * 0.12, 1.36, 0.745)
-            a = P(xd + s * 0.12, 1.05, 0.44)
-            VB.limb(m, h, k, 0.075, 0.058, PANTS)
-            VB.limb(m, k, a, 0.055, 0.042, PANTS)
-            m.rbox(a + Vector((0, -0.06, -0.035)), (0.09, 0.24, 0.075), 0.02, SHOE, R=rot_x(-22))
-        # worn belt: shoulder strap from the right (outboard) shoulder across the chest, lap strap
-        pts = [P(xd - 0.17, 1.782, 1.20), P(xd - 0.02, 1.738, 1.00), P(xd + 0.17, 1.70, 0.80)]
-        for a, b in zip(pts, pts[1:]):
-            self.strip(m, a, b, 0.046, Vector((0, 1, 0)), DARK)
-        self.strip(m, P(xd - 0.19, 1.67, 0.80), P(xd + 0.19, 1.67, 0.80), 0.046, Vector((0, 0, 1)), DARK)
-        return m
+        PE.belt(m, ob, hip, DARK)
+        PE.instrument_light(ob, (hip[0], hip[1] - 0.68, hip[2] + 0.44))
+        return PE.merge(ob, m.to_object("Belt_worn"))
 
     # ---------------------------------------------------------------- all of it
     def build(self, eyes):
@@ -565,7 +559,7 @@ def main():
     cab = Cabin(c0)
     parts = cab.build(eyes)
     cabin_ob = cab.m.to_object("Cabin_LOD0")
-    driver_ob = cab.driver().to_object("Driver_Seated")
+    driver_ob = cab.driver()
     pobs = [glass]
     pivots = {"Glass_FL": VB.vs(glass.location)}
     for name in ("Visor_FL", "GloveLid", "DashLights", "RoofLamp"):

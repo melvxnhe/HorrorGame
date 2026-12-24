@@ -420,20 +420,6 @@
     "IW_Bike_Frame": "IW_Bike_Frame_5"
    }
   },
-  "pr_bicycle_058": {
-   "fbx": "Assets/Iwatsuki/Art/Kit/Prop_Bicycle.fbx",
-   "kit": "Prop_Bicycle",
-   "materials": {
-    "IW_Bike_Frame": "IW_Bike_Frame_0"
-   }
-  },
-  "pr_bicycle_059": {
-   "fbx": "Assets/Iwatsuki/Art/Kit/Prop_Bicycle.fbx",
-   "kit": "Prop_Bicycle",
-   "materials": {
-    "IW_Bike_Frame": "IW_Bike_Frame_1"
-   }
-  },
   "pr_bicycle_060": {
    "fbx": "Assets/Iwatsuki/Art/Kit/Prop_Bicycle.fbx",
    "kit": "Prop_Bicycle",
@@ -548,6 +534,20 @@
    "fbx": "Assets/Iwatsuki/Art/Kit/Prop_BicycleShelter_B6.fbx",
    "kit": "Prop_BicycleShelter",
    "materials": {}
+  },
+  "pr_cafe_bike_1": {
+   "fbx": "Assets/Iwatsuki/Art/Kit/Prop_Bicycle.fbx",
+   "kit": "Prop_Bicycle",
+   "materials": {
+    "IW_Bike_Frame": "IW_Bike_Frame_1"
+   }
+  },
+  "pr_cafe_bike_2": {
+   "fbx": "Assets/Iwatsuki/Art/Kit/Prop_Bicycle.fbx",
+   "kit": "Prop_Bicycle",
+   "materials": {
+    "IW_Bike_Frame": "IW_Bike_Frame_4"
+   }
   },
   "pr_carport_002": {
    "fbx": "Assets/Iwatsuki/Art/Kit/Prop_Carport.fbx",
@@ -867,13 +867,6 @@
     "IW_Car_Body": "IW_Car_Body_Black"
    }
   },
-  "pr_keicar_032": {
-   "fbx": "Assets/Iwatsuki/Art/Kit/Prop_KeiCar.fbx",
-   "kit": "Prop_KeiCar",
-   "materials": {
-    "IW_Car_Body": "IW_Car_Body_PaleGreen"
-   }
-  },
   "pr_keicar_033": {
    "fbx": "Assets/Iwatsuki/Art/Kit/Prop_KeiCar_B.fbx",
    "kit": "Prop_KeiCar",
@@ -1131,13 +1124,6 @@
    "kit": "Prop_Mailbox",
    "materials": {
     "IW_Fill_Mailbox": "IW_Fill_MailboxIvory"
-   }
-  },
-  "pr_mailbox_018": {
-   "fbx": "Assets/Iwatsuki/Art/Kit/Prop_Mailbox.fbx",
-   "kit": "Prop_Mailbox",
-   "materials": {
-    "IW_Fill_Mailbox": "IW_Fill_MailboxBrown"
    }
   },
   "pr_mailbox_019": {
@@ -1427,11 +1413,11 @@
     "IW_Car_Body": "IW_Car_Body_PinkBeige"
    }
   },
-  "pr_nobori_002": {
+  "pr_nobori_003": {
    "fbx": "Assets/Iwatsuki/Art/Kit/Prop_Nobori.fbx",
    "kit": "Prop_Nobori",
    "materials": {
-    "IW_Fill_Nobori_0": "IW_Fill_Nobori_3"
+    "IW_Fill_Nobori_0": "IW_Fill_Nobori_7"
    }
   },
   "pr_nobori_004": {
@@ -1448,13 +1434,6 @@
     "IW_Fill_Nobori_0": "IW_Fill_Nobori_3"
    }
   },
-  "pr_nobori_006": {
-   "fbx": "Assets/Iwatsuki/Art/Kit/Prop_Nobori.fbx",
-   "kit": "Prop_Nobori",
-   "materials": {
-    "IW_Fill_Nobori_0": "IW_Fill_Nobori_2"
-   }
-  },
   "pr_nobori_008": {
    "fbx": "Assets/Iwatsuki/Art/Kit/Prop_Nobori.fbx",
    "kit": "Prop_Nobori",
@@ -1462,32 +1441,18 @@
     "IW_Fill_Nobori_0": "IW_Fill_Nobori_3"
    }
   },
-  "pr_nobori_009": {
-   "fbx": "Assets/Iwatsuki/Art/Kit/Prop_Nobori.fbx",
-   "kit": "Prop_Nobori",
-   "materials": {
-    "IW_Fill_Nobori_0": "IW_Fill_Nobori_2"
-   }
-  },
   "pr_nobori_010": {
    "fbx": "Assets/Iwatsuki/Art/Kit/Prop_Nobori.fbx",
    "kit": "Prop_Nobori",
    "materials": {
-    "IW_Fill_Nobori_0": "IW_Fill_Nobori_2"
+    "IW_Fill_Nobori_0": "IW_Fill_Nobori_3"
    }
   },
   "pr_nobori_011": {
    "fbx": "Assets/Iwatsuki/Art/Kit/Prop_Nobori.fbx",
    "kit": "Prop_Nobori",
    "materials": {
-    "IW_Fill_Nobori_0": "IW_Fill_Nobori_1"
-   }
-  },
-  "pr_nobori_014": {
-   "fbx": "Assets/Iwatsuki/Art/Kit/Prop_Nobori.fbx",
-   "kit": "Prop_Nobori",
-   "materials": {
-    "IW_Fill_Nobori_0": "IW_Fill_Nobori_2"
+    "IW_Fill_Nobori_0": "IW_Fill_Nobori_6"
    }
   },
   "pr_nobori_015": {
@@ -1501,7 +1466,7 @@
    "fbx": "Assets/Iwatsuki/Art/Kit/Prop_Nobori.fbx",
    "kit": "Prop_Nobori",
    "materials": {
-    "IW_Fill_Nobori_0": "IW_Fill_Nobori_3"
+    "IW_Fill_Nobori_0": "IW_Fill_Nobori_1"
    }
   },
   "pr_nobori_017": {
@@ -1529,28 +1494,14 @@
    "fbx": "Assets/Iwatsuki/Art/Kit/Prop_Nobori.fbx",
    "kit": "Prop_Nobori",
    "materials": {
-    "IW_Fill_Nobori_0": "IW_Fill_Nobori_2"
-   }
-  },
-  "pr_nobori_022": {
-   "fbx": "Assets/Iwatsuki/Art/Kit/Prop_Nobori.fbx",
-   "kit": "Prop_Nobori",
-   "materials": {
-    "IW_Fill_Nobori_0": "IW_Fill_Nobori_1"
-   }
-  },
-  "pr_nobori_b_001": {
-   "fbx": "Assets/Iwatsuki/Art/Kit/Prop_Nobori_B.fbx",
-   "kit": "Prop_Nobori_B",
-   "materials": {
-    "IW_Fill_Nobori_1": "IW_Fill_Nobori_2"
+    "IW_Fill_Nobori_0": "IW_Fill_Nobori_4"
    }
   },
   "pr_nobori_b_002": {
    "fbx": "Assets/Iwatsuki/Art/Kit/Prop_Nobori_B.fbx",
    "kit": "Prop_Nobori_B",
    "materials": {
-    "IW_Fill_Nobori_1": "IW_Fill_Nobori_2"
+    "IW_Fill_Nobori_1": "IW_Fill_Nobori_4"
    }
   },
   "pr_nobori_b_003": {
@@ -1567,11 +1518,32 @@
     "IW_Fill_Nobori_1": "IW_Fill_Nobori_3"
    }
   },
+  "pr_nobori_b_005": {
+   "fbx": "Assets/Iwatsuki/Art/Kit/Prop_Nobori_B.fbx",
+   "kit": "Prop_Nobori_B",
+   "materials": {
+    "IW_Fill_Nobori_1": "IW_Fill_Nobori_4"
+   }
+  },
+  "pr_nobori_b_006": {
+   "fbx": "Assets/Iwatsuki/Art/Kit/Prop_Nobori_B.fbx",
+   "kit": "Prop_Nobori_B",
+   "materials": {
+    "IW_Fill_Nobori_1": "IW_Fill_Nobori_0"
+   }
+  },
+  "pr_nobori_b_007": {
+   "fbx": "Assets/Iwatsuki/Art/Kit/Prop_Nobori_B.fbx",
+   "kit": "Prop_Nobori_B",
+   "materials": {
+    "IW_Fill_Nobori_1": "IW_Fill_Nobori_5"
+   }
+  },
   "pr_nobori_b_008": {
    "fbx": "Assets/Iwatsuki/Art/Kit/Prop_Nobori_B.fbx",
    "kit": "Prop_Nobori_B",
    "materials": {
-    "IW_Fill_Nobori_1": "IW_Fill_Nobori_2"
+    "IW_Fill_Nobori_1": "IW_Fill_Nobori_0"
    }
   },
   "pr_nobori_b_009": {
@@ -1585,14 +1557,35 @@
    "fbx": "Assets/Iwatsuki/Art/Kit/Prop_Nobori_B.fbx",
    "kit": "Prop_Nobori_B",
    "materials": {
-    "IW_Fill_Nobori_1": "IW_Fill_Nobori_2"
+    "IW_Fill_Nobori_1": "IW_Fill_Nobori_4"
    }
   },
   "pr_nobori_b_011": {
    "fbx": "Assets/Iwatsuki/Art/Kit/Prop_Nobori_B.fbx",
    "kit": "Prop_Nobori_B",
    "materials": {
-    "IW_Fill_Nobori_1": "IW_Fill_Nobori_2"
+    "IW_Fill_Nobori_1": "IW_Fill_Nobori_0"
+   }
+  },
+  "pr_nobori_b_012": {
+   "fbx": "Assets/Iwatsuki/Art/Kit/Prop_Nobori_B.fbx",
+   "kit": "Prop_Nobori_B",
+   "materials": {
+    "IW_Fill_Nobori_1": "IW_Fill_Nobori_0"
+   }
+  },
+  "pr_p4_plaza_2": {
+   "fbx": "Assets/Iwatsuki/Art/Kit/Prop_TrashBin.fbx",
+   "kit": "Prop_TrashBin",
+   "materials": {
+    "IW_Fill_BinBlue": "IW_Fill_BinGreen"
+   }
+  },
+  "pr_p4_plaza_6": {
+   "fbx": "Assets/Iwatsuki/Art/Kit/Prop_TrashBin.fbx",
+   "kit": "Prop_TrashBin",
+   "materials": {
+    "IW_Fill_BinBlue": "IW_Fill_BinGrey"
    }
   },
   "pr_salesign_002": {
@@ -1729,13 +1722,6 @@
    }
   },
   "pr_shed_025": {
-   "fbx": "Assets/Iwatsuki/Art/Kit/Prop_Shed.fbx",
-   "kit": "Prop_Shed",
-   "materials": {
-    "IW_Fill_ShedBeige": "IW_Fill_ShedGreen"
-   }
-  },
-  "pr_shed_026": {
    "fbx": "Assets/Iwatsuki/Art/Kit/Prop_Shed.fbx",
    "kit": "Prop_Shed",
    "materials": {
@@ -1959,44 +1945,29 @@
    }
   },
   "pr_vendingmachine_001": {
-   "fbx": "Assets/Iwatsuki/Art/Kit/Prop_VendingMachine_BinsR.fbx",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Prop_VendingMachine_B_BinsR.fbx",
    "kit": "Prop_VendingMachine",
-   "materials": {
-    "IW_Vend_Body_Red": "IW_Vend_Body_BlueWhite",
-    "IW_Vend_Front_Red": "IW_Vend_Front_BlueWhite"
-   }
+   "materials": {}
   },
   "pr_vendingmachine_004": {
-   "fbx": "Assets/Iwatsuki/Art/Kit/Prop_VendingMachine.fbx",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Prop_VendingMachine_B.fbx",
    "kit": "Prop_VendingMachine",
-   "materials": {
-    "IW_Vend_Body_Red": "IW_Vend_Body_BlueWhite",
-    "IW_Vend_Front_Red": "IW_Vend_Front_BlueWhite"
-   }
+   "materials": {}
   },
   "pr_vendingmachine_005": {
-   "fbx": "Assets/Iwatsuki/Art/Kit/Prop_VendingMachine_BinsR.fbx",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Prop_VendingMachine_C_BinsR.fbx",
    "kit": "Prop_VendingMachine",
-   "materials": {
-    "IW_Vend_Body_Red": "IW_Vend_Body_White",
-    "IW_Vend_Front_Red": "IW_Vend_Front_White"
-   }
+   "materials": {}
   },
   "pr_vendingmachine_007": {
-   "fbx": "Assets/Iwatsuki/Art/Kit/Prop_VendingMachine.fbx",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Prop_VendingMachine_B.fbx",
    "kit": "Prop_VendingMachine",
-   "materials": {
-    "IW_Vend_Body_Red": "IW_Vend_Body_BlueWhite",
-    "IW_Vend_Front_Red": "IW_Vend_Front_BlueWhite"
-   }
+   "materials": {}
   },
   "pr_vendingmachine_008": {
-   "fbx": "Assets/Iwatsuki/Art/Kit/Prop_VendingMachine_BinsR.fbx",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Prop_VendingMachine_C_BinsR.fbx",
    "kit": "Prop_VendingMachine",
-   "materials": {
-    "IW_Vend_Body_Red": "IW_Vend_Body_White",
-    "IW_Vend_Front_Red": "IW_Vend_Front_White"
-   }
+   "materials": {}
   },
   "pr_waterbarrel_003": {
    "fbx": "Assets/Iwatsuki/Art/Kit/Prop_WaterBarrel.fbx",

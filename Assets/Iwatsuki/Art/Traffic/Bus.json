@@ -755,7 +755,7 @@
   "object": "Driver_LOD0",
   "hip": [
    0.55,
-   1.14,
+   0.93,
    2.6
   ]
  },
@@ -770,7 +770,7 @@
   },
   {
    "name": "Passenger_2",
-   "seat": "bus_8"
+   "seat": "bus_7"
   }
  ],
  "lods": {

@@ -26,7 +26,15 @@ namespace Game.EditorTools
             public readonly List<Vector2> uv = new List<Vector2>();
             public readonly List<string> order = new List<string>();
             readonly Dictionary<string, List<int>> sub = new Dictionary<string, List<int>>();
+            /// <summary>Vertices that are laid out elsewhere for the lightmap: the steps of a flight, unrolled into one flat strip (Flight).</summary>
+            public readonly Dictionary<int, Vector3> unrolled = new Dictionary<int, Vector3>();
+            public int strips;
+            bool byTime;
             public MB(string name) { this.name = name; }
+            /// <summary>Whether it is night, for geometry that is not the same in the evening: whoever asks here gives the batch a mesh asset of its own at
+            /// night (Emit). Geometry never reads s_night itself: both scenes would share one file, and the one built last would win (R4R-2, FR-481).</summary>
+            public bool Night { get { byTime = true; return s_night; } }
+            public string Asset { get { return "Station_" + name + (byTime && s_night ? "_Night" : ""); } }
             public bool Empty { get { return v.Count == 0; } }
             public IEnumerable<string> Keys { get { return order; } }
             public List<int> Tris(string mat)
@@ -34,6 +42,14 @@ namespace Game.EditorTools
                 List<int> t;
                 if (!sub.TryGetValue(mat, out t)) { t = new List<int>(); sub[mat] = t; order.Add(mat); }
                 return t;
+            }
+
+            /// <summary>Gives the faces of one material to another one, with a single point of its picture as their colour.</summary>
+            public void Recolour(string from, string to, Vector2 at)
+            {
+                List<int> t; if (!sub.TryGetValue(from, out t)) return;
+                foreach (int i in t) uv[i] = at;
+                sub.Remove(from); order.Remove(from); Tris(to).AddRange(t);
             }
 
             static Vector2 Proj(Vector3 p, Vector3 nrm)
@@ -66,6 +82,24 @@ namespace Game.EditorTools
                 if (Vector3.Dot(cr, want) < 0f) { var tmp = p1; p1 = p3; p3 = tmp; cr = -cr; }
                 var nrm = cr.normalized;
                 QuadUV(p0, p1, p2, p3, Proj(p0, nrm), Proj(p1, nrm), Proj(p2, nrm), Proj(p3, nrm), mat);
+            }
+
+            /// <summary>Quad facing `want` with explicit UVs (metres, or 0..1 for a picture).</summary>
+            public void QuadW(Vector3 p0, Vector3 p1, Vector3 p2, Vector3 p3, Vector2 u0, Vector2 u1, Vector2 u2, Vector2 u3, Vector3 want, string mat)
+            {
+                if (Vector3.Dot(Vector3.Cross(p1 - p0, p2 - p0), want) < 0f) { var t = p1; p1 = p3; p3 = t; var q = u1; u1 = u3; u3 = q; }
+                QuadUV(p0, p1, p2, p3, u0, u1, u2, u3, mat);
+            }
+
+            /// <summary>Quad (or triangle: p3 = p2) with a normal of its own at every corner: rounded edges and shells. World-projected UVs.</summary>
+            public void QuadS(Vector3 p0, Vector3 p1, Vector3 p2, Vector3 p3, Vector3 n0, Vector3 n1, Vector3 n2, Vector3 n3, string mat)
+            {
+                var want = n0 + n1 + n2 + n3; var cr = Vector3.Cross(p1 - p0, p2 - p0); if (cr.sqrMagnitude < 1e-14f) cr = Vector3.Cross(p2 - p0, p3 - p0); if (cr.sqrMagnitude < 1e-14f) return;
+                if (Vector3.Dot(cr, want) < 0f) { var t = p1; p1 = p3; p3 = t; t = n1; n1 = n3; n3 = t; cr = -cr; }
+                var f = cr.normalized; int b = v.Count; v.Add(p0); v.Add(p1); v.Add(p2); v.Add(p3); n.Add(n0.normalized); n.Add(n1.normalized); n.Add(n2.normalized); n.Add(n3.normalized);
+                uv.Add(Proj(p0, f)); uv.Add(Proj(p1, f)); uv.Add(Proj(p2, f)); uv.Add(Proj(p3, f)); var l = Tris(mat);
+                if ((p1 - p2).sqrMagnitude > 1e-12f && (p0 - p1).sqrMagnitude > 1e-12f) { l.Add(b); l.Add(b + 1); l.Add(b + 2); }
+                if ((p2 - p3).sqrMagnitude > 1e-12f && (p3 - p0).sqrMagnitude > 1e-12f) { l.Add(b); l.Add(b + 2); l.Add(b + 3); }
             }
 
             public void TriN(Vector3 a, Vector3 b, Vector3 c, Vector3 want, string mat)
@@ -175,8 +209,19 @@ namespace Game.EditorTools
                 m.RecalculateTangents();
                 if (lightmapUV)
                 {
-                    UnwrapParam p; UnwrapParam.SetDefaults(out p);                 // lightmap UVs (CONTRACT "Static geometry")
-                    Unwrapping.GenerateSecondaryUVSet(m, p);
+                    // lightmap UVs (CONTRACT "Static geometry"): whole walls and floors as one chart; Unity's unwrap gave every facet its own (V3's finding)
+                    if (unrolled.Count == 0) Iwatsuki.EditorTools.IwLightmapUv.Apply(m, Matrix4x4.identity, 2f / Cfg.AssumedTexelsPerUnit, 1f / Cfg.AssumedTexelsPerUnit);
+                    else
+                    {
+                        // the layout reads the positions: give it the unrolled strips and carry the real positions and normals along in the other channels
+                        var pos = m.vertices; var lay = m.vertices; var real = new List<Vector4>(); float low = m.bounds.min.y;
+                        foreach (var q in n) real.Add(new Vector4(q.x, q.y, q.z, 1f));
+                        foreach (var q in unrolled) lay[q.Key] = new Vector3(q.Value.x, low + q.Value.y, q.Value.z);
+                        m.vertices = lay; m.normals = pos; m.SetTangents(real);
+                        Iwatsuki.EditorTools.IwLightmapUv.Apply(m, Matrix4x4.identity, 2f / Cfg.AssumedTexelsPerUnit, 1f / Cfg.AssumedTexelsPerUnit);
+                        pos = m.normals; var back = m.tangents; var nor = new Vector3[back.Length]; for (int i = 0; i < nor.Length; i++) nor[i] = back[i];
+                        m.vertices = pos; m.normals = nor; m.RecalculateBounds(); m.RecalculateTangents();
+                    }
                 }
                 return m;
             }
@@ -195,13 +240,14 @@ namespace Game.EditorTools
         {
             if (mb == null || mb.Empty) return null;
             string nm = goName ?? mb.name;
-            var mesh = SaveMesh(mb.ToMesh("Station_" + mb.name, lit == Lit.Lightmap), "Station_" + mb.name);
+            if (lit != Lit.Dynamic) FlatColours(mb);
+            var mesh = SaveMesh(mb.ToMesh(mb.Asset, lit == Lit.Lightmap), mb.Asset);
             var go = new GameObject(nm);
             go.transform.SetParent(parent, false);
             StationSpace(go.transform);
             go.AddComponent<MeshFilter>().sharedMesh = mesh;
             var r = go.AddComponent<MeshRenderer>();
-            var mats = new List<Material>(); foreach (var k in mb.Keys) mats.Add(M(k));
+            var mats = new List<Material>(); foreach (var k in mb.Keys) mats.Add(M(GroundKey(mb.name, k)));
             r.sharedMaterials = mats.ToArray();
             r.shadowCastingMode = ShadowCastingMode.On;
             double area = mb.Area();
@@ -246,12 +292,15 @@ namespace Game.EditorTools
 
         static Mesh SaveMesh(Mesh m, string name)
         {
-            string path = MeshDir + "/" + name + ".asset";
+            string path = MeshDir + "/" + name + ".asset"; RailAssets.Wrote(path, m);
             var old = AssetDatabase.LoadAssetAtPath<Mesh>(path);
-            if (old != null) { EditorUtility.CopySerialized(m, old); UnityEngine.Object.DestroyImmediate(m); EditorUtility.SetDirty(old); return old; }
+            if (old != null) { CopyMesh(m, old); UnityEngine.Object.DestroyImmediate(m); EditorUtility.SetDirty(old); return old; }
             AssetDatabase.CreateAsset(m, path);
             return m;
         }
+
+        /// <summary>Writes a mesh over an old asset (same GUID); why not EditorUtility.CopySerialized: IwEditorUtil.CopyMesh.</summary>
+        public static void CopyMesh(Mesh from, Mesh to) { Iwatsuki.EditorTools.IwEditorUtil.CopyMesh(from, to); }
 
         // ================================================================== plain helpers
 
@@ -316,9 +365,27 @@ namespace Game.EditorTools
         {
             public Color color = Color.white; public float smooth = 0.2f, metal = 0f;
             public string tex; public float tile = 1f;                              // procedural texture key, metres per texture repeat
-            public Texture2D texAsset;                                              // explicit texture (signs); UVs 0..1 then
+            public Texture2D texAsset, normalAsset;                                              // explicit texture (signs); UVs 0..1 then
             public bool emissive; public Color emission = Color.black; public bool bakedEmissive;
             public float alpha = 1f; public bool cutout;
+            public string art, normal, gloss; public float bump = 0.3f;             // pictures of Station/Art (station_art.py): colour, relief, smoothness in the alpha (x smooth)
+            public bool glossAlpha;                                                  // the alpha of the colour picture is its smoothness (x smooth)
+            public Texture2D glow; public Vector2 offset;                            // emission picture of its own; texture offset in repeats
+            public string look, wearMap; public Vector4 wearRect;                    // ground of the town (IW/Town): "Paving", "Asphalt", "Paint", "Kerb"; the plaza's own wear map and its world rectangle
+
+            /// <summary>One of the town's ground pictures (Textures/TownRoad), `metres` per repeat, worn by the wear map of Iwatsuki's plaza (HWear: of Higashi's).</summary>
+            public MatSpec Worn(string picture, float metres, string how, bool relief = true)
+            {
+                texAsset = TownTex("TownRoad", picture + "_Color"); normalAsset = relief ? TownTex("TownRoad", picture + "_Normal") : null;
+                tile = metres; look = how; wearMap = "PlazaWear_Iwatsuki"; wearRect = Cfg.WearRect; return this;
+            }
+            public MatSpec HWear() { var m = (MatSpec)MemberwiseClone(); m.wearMap = "PlazaWear_Higashi"; m.wearRect = Cfg.HWearRect; return m; }
+
+            public MatSpec Art(string colour, float metres, string normalMap = null, string glossMap = null, float strength = 0.3f, float floorY = 0f)
+            {
+                art = colour; tile = metres; normal = normalMap; gloss = glossMap; bump = strength; tex = null;
+                offset = new Vector2(0f, -floorY / metres); return this;            // v = 0 of the picture stands on floorY
+            }
         }
 
         static MatSpec S(float r, float g, float b, float smooth = 0.2f, float metal = 0f, string tex = null, float tile = 1f)
@@ -335,87 +402,112 @@ namespace Game.EditorTools
         {
             var cool = Iwatsuki.EditorTools.IwWorldConfig.CoolLamp; var warm = Iwatsuki.EditorTools.IwWorldConfig.WarmLamp;
             var t = new Dictionary<string, MatSpec>();
-            // track bed
-            t["Ballast"] = S(0.40f, 0.38f, 0.35f, 0.05f, 0f, "Ballast", 1.2f);
-            t["Formation"] = S(0.30f, 0.28f, 0.26f, 0.05f, 0f, "Ballast", 2.5f);
-            t["Sleeper"] = S(0.58f, 0.57f, 0.54f, 0.1f, 0f, "Concrete", 1.5f);
-            t["Rail"] = S(0.30f, 0.26f, 0.23f, 0.3f, 0.5f);
-            t["RailHead"] = S(0.62f, 0.62f, 0.62f, 0.7f, 0.9f);
-            t["Steel"] = S(0.30f, 0.31f, 0.32f, 0.35f, 0.5f);
+            // track bed: stones, sleepers and fastenings are one picture (UVs of their own: StationBuilder.Detail.cs TrackBed)
+            t["Track"] = S(1f, 1f, 1f, 0.12f).Art("T_Track_Color", 1f, "T_Track_Normal", null, 1f);
+            t["Rail"] = S(0.27f, 0.185f, 0.135f, 0.25f, 0.1f);
+            t["RailHead"] = S(0.66f, 0.67f, 0.68f, 0.82f, 0.35f);
+            // metals (IN-3): a baked lamp gives no highlight and metallic takes the diffuse part away, so steel went black. Metallic stays at 0.35
+            // and below; the light and dark of steel is in the picture (T_Steel: broad steps from top to bottom, brushing)
+            t["Steel"] = S(0.32f, 0.33f, 0.34f, 0.35f, 0.15f);
+            t["Trough"] = S(0.46f, 0.455f, 0.44f, 0.2f);
             t["Wire"] = S(0.20f, 0.17f, 0.14f, 0.3f, 0.6f);
             // platforms
-            t["PlatformTop"] = S(0.56f, 0.56f, 0.54f, 0.12f, 0f, "Concrete", 2.5f);
-            t["PlatformFace"] = S(0.36f, 0.36f, 0.35f, 0.08f, 0f, "Concrete", 2.5f);
+            t["PlatformTop"] = S(0.62f, 0.62f, 0.60f, 0.9f).Art("T_Platform_Color", 5f, "T_Platform_Normal", "T_Platform_Gloss", 0.4f);
+            t["PlatformFace"] = S(1f, 1f, 1f, 0.08f).Art("T_PlatFace_Color", 1f);          // UVs of its own: PlatformSide
+            t["Edge"] = S(0.92f, 0.92f, 0.92f, 0.32f).Art("T_Edge_Color", 1f, "T_Edge_Normal", null, 1f);     // UVs of its own: EdgeStrips
             t["EdgeWhite"] = S(0.86f, 0.86f, 0.83f, 0.25f);
             t["Tactile"] = S(0.88f, 0.70f, 0.10f, 0.25f, 0f, "Tactile", 0.3f);
             t["TactileLine"] = S(0.88f, 0.70f, 0.10f, 0.25f, 0f, "Tactile", 0.3f);        // guide strips (explicit UVs: v along the walking direction)
             t["SteelWhite"] = S(0.84f, 0.85f, 0.84f, 0.3f, 0.2f);
-            t["CanopyUnder"] = S(0.78f, 0.79f, 0.79f, 0.2f, 0.1f);
+            t["CanopyUnder"] = S(0.92f, 0.93f, 0.93f, 0.3f).Art("T_Canopy_Color", 2.4f, "T_Canopy_Normal", null, 1f);
             t["ColumnBlue"] = S(0.10f, 0.22f, 0.52f, 0.35f, 0.1f);
             t["ColumnGreen"] = S(0.12f, 0.46f, 0.24f, 0.35f, 0.1f);
-            t["Stainless"] = S(0.72f, 0.73f, 0.74f, 0.65f, 0.85f);
-            t["FenceGrey"] = S(0.40f, 0.42f, 0.41f, 0.3f, 0.4f);
-            t["FenceMesh"] = new MatSpec { color = new Color(0.45f, 0.47f, 0.46f), smooth = 0.3f, metal = 0.4f, tex = "Mesh", tile = 0.5f, cutout = true };
+            t["Stainless"] = S(0.68f, 0.69f, 0.70f, 0.55f, 0.3f).Art("T_Steel_Color", 1.05f, floorY: RailLayout.ConcourseY);
+            t["FenceGrey"] = S(0.40f, 0.42f, 0.41f, 0.3f, 0.15f);
+            t["FenceMesh"] = new MatSpec { color = new Color(0.45f, 0.47f, 0.46f), smooth = 0.3f, metal = 0.15f, tex = "Mesh", tile = 0.5f, cutout = true };
             t["BenchSeat"] = S(0.18f, 0.36f, 0.62f, 0.45f);
             t["BoardBox"] = S(0.06f, 0.06f, 0.07f, 0.35f, 0.2f);
             t["SignPlate"] = S(0.16f, 0.16f, 0.17f, 0.3f, 0.2f);
             t["SignMissing"] = S(0.50f, 0.50f, 0.50f, 0.2f);
             // deck
-            t["WallWhite"] = S(0.88f, 0.87f, 0.84f, 0.15f, 0f, "Concrete", 4f);
-            t["WallInner"] = S(0.90f, 0.89f, 0.86f, 0.2f);
+            t["WallWhite"] = S(0.86f, 0.85f, 0.82f, 0.15f).Art("T_Render_Color", 4f, "T_Render_Normal");
+            t["WallInner"] = S(0.94f, 0.94f, 0.93f, 0.85f).Art("T_HallWall_Color", 3.2f, "T_HallWall_Normal", null, 0.8f, RailLayout.ConcourseY); t["WallInner"].glossAlpha = true;
+            t["GateGlass"] = S(0.045f, 0.05f, 0.06f, 0.88f, 0.05f);                 // the black top of a gate
             t["WallBand"] = S(0.10f, 0.10f, 0.11f, 0.2f);
-            t["Skirting"] = S(0.42f, 0.42f, 0.43f, 0.3f);
-            t["FloorTile"] = S(0.70f, 0.70f, 0.68f, 0.4f, 0f, "Tile", 1.2f);
-            t["Ceiling"] = S(0.86f, 0.86f, 0.85f, 0.1f, 0f, "Ceiling", 1.2f);
+            t["Skirting"] = S(0.27f, 0.27f, 0.285f, 0.35f);
+            t["FloorTile"] = S(0.74f, 0.74f, 0.72f, 1.0f).Art("T_HallFloor_Color", 2.4f, "T_HallFloor_Normal", "T_HallFloor_Gloss", 0.6f);
+            t["Ceiling"] = S(0.94f, 0.94f, 0.93f, 0.1f).Art("T_HallCeil_Color", 1.2f);
             t["RoofTile"] = S(0.18f, 0.19f, 0.21f, 0.25f, 0.1f, "RoofTile", 2f);
             t["DeckUnder"] = S(0.62f, 0.62f, 0.60f, 0.1f, 0f, "Concrete", 4f);
             t["Glass"] = new MatSpec { color = new Color(0.55f, 0.62f, 0.66f), smooth = 0.92f, alpha = 0.28f };
             t["GlassDark"] = S(0.07f, 0.09f, 0.11f, 0.9f, 0.1f);
-            t["DoorPanel"] = S(0.55f, 0.57f, 0.60f, 0.5f, 0.6f);
-            t["Shutter"] = S(0.56f, 0.57f, 0.58f, 0.3f, 0.4f, "Ribs", 0.6f);
-            t["Locker"] = S(0.62f, 0.68f, 0.72f, 0.35f, 0.3f);
-            t["GateBody"] = S(0.76f, 0.77f, 0.79f, 0.55f, 0.6f);
+            t["DoorPanel"] = S(0.58f, 0.60f, 0.63f, 0.5f, 0.1f).Art("T_Steel_Color", 2.1f, floorY: RailLayout.ConcourseY);
+            t["Shutter"] = S(0.56f, 0.57f, 0.58f, 0.3f, 0.1f, "Ribs", 0.6f);
+            t["Locker"] = S(0.62f, 0.68f, 0.72f, 0.4f, 0.05f).Art("T_Steel_Color", 1.8f, floorY: RailLayout.ConcourseY);
+            t["GateBody"] = S(0.72f, 0.73f, 0.75f, 0.55f, 0.2f).Art("T_Steel_Color", 0.95f, floorY: RailLayout.ConcourseY);
             t["GateTop"] = S(0.17f, 0.17f, 0.19f, 0.45f, 0.1f);
             t["GatePink"] = S(0.84f, 0.42f, 0.58f, 0.4f);
             t["GateReader"] = new MatSpec { color = new Color(0.20f, 0.42f, 0.85f), smooth = 0.6f, emissive = true, emission = new Color(0.04f, 0.10f, 0.28f) };
             t["GateFlap"] = S(0.86f, 0.52f, 0.64f, 0.55f);
-            t["MachineBody"] = S(0.80f, 0.80f, 0.78f, 0.4f, 0.2f);
+            t["MachineBody"] = S(0.74f, 0.75f, 0.76f, 0.45f, 0.1f).Art("T_Steel_Color", 1.85f, floorY: RailLayout.ConcourseY);
             t["MachineDark"] = S(0.12f, 0.12f, 0.13f, 0.4f, 0.1f);
             t["Desk"] = S(0.45f, 0.36f, 0.26f, 0.3f);
             t["BellRed"] = S(0.75f, 0.08f, 0.06f, 0.5f);
-            t["EscalatorSteel"] = S(0.42f, 0.42f, 0.44f, 0.4f, 0.7f);
+            t["EscalatorSteel"] = S(0.52f, 0.52f, 0.54f, 0.45f, 0.25f).Art("T_Steel_Color", 0.8f);
             t["HandrailBlack"] = S(0.05f, 0.05f, 0.05f, 0.5f);
-            // emissive (lights exist next to them: EmissiveIsBlack, no double light in the bake)
-            t["LedPanel"] = E(0.95f, 0.97f, 1.0f, cool * 1.4f, false);
-            t["LampHead"] = E(0.95f, 0.97f, 1.0f, cool * 1.6f, false);
-            t["ShopLit"] = E(0.92f, 0.92f, 0.88f, new Color(0.85f, 0.86f, 0.82f), true);
-            t["VendFront"] = new MatSpec { color = Color.white, smooth = 0.6f, tex = "Vend", tile = 1f, emissive = true, emission = new Color(0.9f, 0.9f, 0.88f), bakedEmissive = true };
+            // emissive (lights exist next to them: not baked, no double light in the bake). The gain (x1.3) turns 0.8 and more into white; the
+            // bloom starts at 0.5 (threshold 1.0, soft knee 0.5), so the large ceiling panels stay just above 1 and only the small lamp heads glow
+            t["LedPanel"] = E(0.95f, 0.97f, 1.0f, cool * 1.1f, false);
+            t["GateLine"] = E(0.5f, 0.75f, 0.95f, new Color(0.20f, 0.62f, 0.95f), false);     // thin light line along the gates
+            t["LampHead"] = E(0.95f, 0.97f, 1.0f, cool * 1.4f, false);
+            t["FrameSteel"] = S(0.46f, 0.47f, 0.49f, 0.5f, 0.15f); t["BinSteel"] = S(0.60f, 0.61f, 0.63f, 0.45f, 0.1f).Art("T_Steel_Color", 0.95f);
+            t["KioskWall"] = S(0.16f, 0.36f, 0.30f, 0.35f); t["WinFrame"] = S(0.44f, 0.45f, 0.47f, 0.5f, 0.15f);
+            t["LampWeak"] = E(0.95f, 0.97f, 1.0f, cool * 0.6f, false);               // fittings right over the eye (shelters, stairs)
+            t["LedOff"] = S(0.62f, 0.64f, 0.66f, 0.3f);
+            ArtMaterials(t);
             t["KobanRed"] = E(1.0f, 0.15f, 0.08f, new Color(1.6f, 0.12f, 0.05f), true);
             t["WindowLit"] = E(0.9f, 0.8f, 0.6f, warm * 0.9f, false);
-            t["WindowCool"] = E(0.85f, 0.9f, 0.95f, cool * 0.6f, false);
+            t["WindowCool"] = E(0.85f, 0.9f, 0.95f, cool * 0.33f, false);          // an office with its lamps on, not a lamp: 0.6 came out white (FR-684)
             // plaza
-            t["Paving"] = S(0.60f, 0.58f, 0.54f, 0.15f, 0f, "Paving", 1.6f);
-            t["Kerb"] = S(0.66f, 0.66f, 0.64f, 0.15f, 0f, "Concrete", 1.5f);
-            t["Asphalt"] = S(0.22f, 0.22f, 0.23f, 0.2f, 0f, "Asphalt", 4f);
-            t["RoadLine"] = S(0.85f, 0.85f, 0.82f, 0.2f);
+            // the ground is the town's own (shader, pictures, scale), worn by a map of each plaza (Tools/world/station/plaza_wear.py): wheel lanes, patches,
+            // drip lines, dirt in the corners. The old pictures at double size, clean from edge to edge, looked like a test scene beside the street (C7D-2, FR-672)
+            t["Paving"] = S(1.12f, 1.10f, 1.08f, 0.30f).Worn("Plaza", 3.6f, "Paving");
+            t["Kerb"] = S(1f, 1f, 0.98f, 0.12f).Worn("Concrete", 2f, "Kerb");
+            t["Asphalt"] = S(0.90f, 0.90f, 0.90f, 0.12f).Worn("Asphalt", 2f, "Asphalt");
+            t["RoadLine"] = S(0.982f, 0.982f, 0.949f, 0.25f).Worn("Paint", 2f, "Paint", false);
+            t["Gutter"] = S(0.80f, 0.80f, 0.78f, 0.12f).Worn("Concrete", 2f, "Kerb");
+            t["Lid"] = new MatSpec { color = new Color(1.15f, 1.15f, 1.15f), smooth = 0.35f, metal = 0.15f, texAsset = TownTex("TownRoad", "Lids_Color"), normalAsset = TownTex("TownRoad", "Lids_Normal") };
+            foreach (var k in new[] { "Paving", "Kerb", "Asphalt", "RoadLine" }) t["Hi_" + k] = t[k].HWear();
             t["Ground"] = S(0.24f, 0.24f, 0.19f, 0.05f, 0f, "Ground", 6f);
-            t["Soil"] = S(0.22f, 0.17f, 0.12f, 0.05f, 0f, "Ground", 2f);
-            t["Shrub"] = S(0.11f, 0.24f, 0.09f, 0.1f, 0f, "Ground", 1.2f);
-            t["PoleGreen"] = S(0.12f, 0.30f, 0.20f, 0.4f, 0.4f);
-            t["PoleGrey"] = S(0.55f, 0.56f, 0.57f, 0.4f, 0.5f);
+            t["Soil"] = new MatSpec { color = new Color(0.85f, 0.85f, 0.85f), smooth = 0.05f, texAsset = TownTex("TownGround", "Soil_Color"), normalAsset = TownTex("TownGround", "Soil_Normal"), tile = 2f };
+            t["Shrub"] = S(0.62f, 0.72f, 0.60f, 0.1f).Art("T_Leaves_Color", 0.9f);
+            t["PoleGreen"] = S(0.12f, 0.30f, 0.20f, 0.4f, 0.1f);
+            t["PoleGrey"] = S(0.55f, 0.56f, 0.57f, 0.4f, 0.15f);
+            t["PoleConcrete"] = new MatSpec { color = new Color(0.72f, 0.72f, 0.70f), smooth = 0.1f, texAsset = TownTex("TownRoad", "Concrete_Color"), tile = 2f };
+            t["Cable"] = S(0.03f, 0.03f, 0.03f, 0.3f);
+            t["Weeds"] = new MatSpec { color = Color.white, smooth = 0.1f, texAsset = TownTex("Nature_WeedAtlas", "Color"), cutout = true };
+            t["Hi_BikeCard"] = new MatSpec { color = Color.white, smooth = 0.25f, texAsset = ArtTex("BikeCards"), cutout = true }; t["Hi_BikeDark"] = S(0.10f, 0.10f, 0.11f, 0.4f, 0.15f);      // the parked bicycles of both stations (BikeCard)
+            t["Hi_BikeBasket"] = new MatSpec { color = new Color(0.55f, 0.56f, 0.57f), smooth = 0.3f, metal = 0.15f, tex = "Mesh", tile = 0.16f, cutout = true };
             t["ShelterRoof"] = S(0.74f, 0.77f, 0.80f, 0.4f, 0.3f);
-            t["VendRed"] = S(0.62f, 0.09f, 0.09f, 0.5f, 0.2f);
-            t["VendBlue"] = S(0.10f, 0.26f, 0.60f, 0.5f, 0.2f);
-            t["KobanWall"] = S(0.50f, 0.42f, 0.34f, 0.15f, 0f, "Concrete", 2f);
-            t["Silhouette"] = S(0.15f, 0.15f, 0.16f, 0.1f, 0f, "Concrete", 6f);
-            t["Silhouette2"] = S(0.20f, 0.19f, 0.18f, 0.1f, 0f, "Concrete", 6f);
+            t["KobanWall"] = new MatSpec { color = new Color(1f, 1.05f, 1.08f), smooth = 0.25f, texAsset = TownTex("Bldg_BrickTile", "Color"), normalAsset = TownTex("Bldg_BrickTile", "Normal"), tile = 2f };      // small brown tiles, as on the houses of the town
+            foreach (var w in new[] { new KeyValuePair<string, Color>("SilWallA", new Color(0.62f, 0.56f, 0.47f)), new KeyValuePair<string, Color>("SilWallB", new Color(0.50f, 0.51f, 0.53f)) })      // houses round the station: the facades of the town
+                t[w.Key] = new MatSpec { color = w.Value, smooth = 0.1f, texAsset = TownTex("Bldg_Facade", "Color"), glow = TownTex("Bldg_Facade", s_night ? "EmissionNight" : "Emission"), emissive = true, emission = new Color(0.90f, 0.86f, 0.78f) * (s_night ? 1.7f : 1.2f) };
+            t["Silhouette2"] = S(0.36f, 0.34f, 0.31f, 0.1f, 0f, "Concrete", 6f);
             t["SilRoof"] = S(0.10f, 0.10f, 0.11f, 0.15f, 0f, "RoofTile", 3f);
             return t;
         }
 
         static Dictionary<string, MatSpec> s_matTable;
 
-        /// <summary>Material by key; created / overwritten on first use in a build. Emissive keys get a "_Night" twin (Cfg.NightEmission).</summary>
+        /// <summary>The two plazas share the ground's keys, not its wear: batches of Higashi ("Hi_...") take the twin with their own map.</summary>
+        static string GroundKey(string batch, string key)
+        {
+            MatSpec s; return batch.StartsWith("Hi_", StringComparison.Ordinal) && s_matTable.TryGetValue(key, out s) && s.look != null && s_matTable.ContainsKey("Hi_" + key) ? "Hi_" + key : key;
+        }
+        /// <summary>A key with a wear map keeps its own material (FlatColours would paint it as a plain patch of the atlas).</summary>
+        static bool IsWorn(string key) { MatSpec s; return s_matTable.TryGetValue(key, out s) && s.look != null; }
+
+        /// <summary>Material by key; created / overwritten on first use in a build. Emissive keys get a "_Night" twin (Cfg.NightLight).</summary>
         static Material M(string key)
         {
             Material m;
@@ -423,22 +515,26 @@ namespace Game.EditorTools
             MatSpec spec;
             if (!s_matTable.TryGetValue(key, out spec)) { Warn("unknown material key " + key + ": grey"); spec = S(0.5f, 0.5f, 0.5f); }
             string name = "Station_" + key + (spec.emissive && s_night ? "_Night" : "");
-            m = WriteMaterial(MatDir + "/" + name + ".mat", name, spec, spec.emissive && s_night ? Cfg.NightEmission : 1f);
+            m = WriteMaterial(MatDir + "/" + name + ".mat", name, spec, spec.emissive && s_night ? Cfg.NightLight : 1f);
             s_mats[key] = m;
             return m;
         }
 
         static Material WriteMaterial(string path, string name, MatSpec s, float emissionScale)
         {
-            var shader = Shader.Find("Standard");
-            var m = new Material(shader) { name = name };
+            var town = s.look != null ? Shader.Find("IW/Town") : null; if (s.look != null && town == null) Warn("no shader IW/Town: " + name + " is plain");
+            var m = new Material(town != null ? town : Shader.Find("Standard")) { name = name };
             m.SetColor("_Color", new Color(s.color.r, s.color.g, s.color.b, s.alpha));
             m.SetFloat("_Glossiness", s.smooth);
             m.SetFloat("_Metallic", s.metal);
-            Texture2D tex = s.texAsset != null ? s.texAsset : (s.tex != null ? ProcTex(s.tex) : null);
+            Texture2D tex = s.texAsset != null ? s.texAsset : s.art != null ? ArtTex(s.art) : (s.tex != null ? ProcTex(s.tex) : null);
             m.SetTexture("_MainTex", tex);
             float tiling = 1f / Mathf.Max(0.01f, s.tile);                          // world UVs are metres; sign quads use 0..1 with tile 1
-            m.SetTextureScale("_MainTex", new Vector2(tiling, tiling));
+            m.SetTextureScale("_MainTex", new Vector2(tiling, tiling)); m.SetTextureOffset("_MainTex", s.offset);
+            if (s.normalAsset != null) { m.SetTexture("_BumpMap", s.normalAsset); m.SetFloat("_BumpScale", 1f); m.EnableKeyword("_NORMALMAP"); }
+            if (s.normal != null) { m.SetTexture("_BumpMap", ArtTex(s.normal)); m.SetFloat("_BumpScale", s.bump); m.EnableKeyword("_NORMALMAP"); }
+            if (s.gloss != null) { m.SetTexture("_MetallicGlossMap", ArtTex(s.gloss)); m.SetFloat("_GlossMapScale", s.smooth); m.EnableKeyword("_METALLICGLOSSMAP"); }
+            if (s.glossAlpha) { m.SetFloat("_SmoothnessTextureChannel", 1f); m.SetFloat("_GlossMapScale", s.smooth); m.EnableKeyword("_SMOOTHNESS_TEXTURE_ALBEDO_CHANNEL_A"); }
             if (s.cutout)
             {
                 m.SetFloat("_Mode", 1f); m.SetOverrideTag("RenderType", "TransparentCutout");
@@ -461,20 +557,35 @@ namespace Game.EditorTools
             {
                 m.EnableKeyword("_EMISSION");
                 m.SetColor("_EmissionColor", s.emission * emissionScale);
-                if (s.texAsset != null || s.tex == "Vend") m.SetTexture("_EmissionMap", tex);
-                m.globalIlluminationFlags = s.bakedEmissive ? MaterialGlobalIlluminationFlags.BakedEmissive : MaterialGlobalIlluminationFlags.EmissiveIsBlack;
+                if (s.texAsset != null) m.SetTexture("_EmissionMap", s.glow != null ? s.glow : tex);
+                // None (not EmissiveIsBlack): the Standard shader reads EmissiveIsBlack as "emission off" and drops _EMISSION (DECISIONS TL-22)
+                m.globalIlluminationFlags = s.bakedEmissive ? MaterialGlobalIlluminationFlags.BakedEmissive : MaterialGlobalIlluminationFlags.None;
             }
             else
             {
                 m.SetColor("_EmissionColor", Color.black);
                 m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.EmissiveIsBlack;
             }
-            m.enableInstancing = false;
+            if (town != null) Wear(m, s);
+            m.enableInstancing = false; RailAssets.Wrote(path, m);
             var old = AssetDatabase.LoadAssetAtPath<Material>(path);
             if (old != null) { EditorUtility.CopySerialized(m, old); UnityEngine.Object.DestroyImmediate(m); EditorUtility.SetDirty(old); return old; }
             AssetDatabase.CreateAsset(m, path);
             s_materialsWritten++;
             return m;
+        }
+
+        /// <summary>The town's look of a ground (values: Tools/world town.json, materials IW_Pave_PlazaStone, IW_Road_Asphalt, IW_Mark_White, IW_Kerb_Concrete). Tone 1: the
+        /// plaza maps hold the change as it is. No mirrored sky: its cube is set by the town's sky alone and could be anybody's here.</summary>
+        static void Wear(Material m, MatSpec s)
+        {
+            bool asphalt = s.look == "Asphalt", paint = s.look == "Paint", kerb = s.look == "Kerb";
+            m.SetTexture("_TownMap", ArtTex(s.wearMap)); m.SetTexture("_TownNoise", TownTex("Town", "Noise")); m.SetVector("_TownRect", s.wearRect);
+            m.SetFloat("_Tone", 1f); m.SetFloat("_SkySheen", 0f);
+            m.SetFloat("_Mottle", asphalt ? 0.30f : paint ? 0.18f : kerb ? 0.20f : 0.24f);
+            m.SetFloat("_Dust", asphalt ? 0.85f : paint ? 0.55f : 0.80f); m.SetFloat("_Moss", asphalt ? 0.60f : paint ? 0.40f : 0.85f);
+            m.SetFloat("_Crack", asphalt ? 0.85f : 0f); m.SetFloat("_Fade", paint ? 0.77f : 0f); m.SetFloat("_Gloss", paint ? 0.1f : 0.5f);
+            if (asphalt) m.EnableKeyword("_TOWN_ASPHALT"); if (paint) m.EnableKeyword("_TOWN_PAINT");
         }
 
         /// <summary>A material of its own for a runtime-driven quad (display, lamp, screen): Instances/&lt;name&gt;.mat.</summary>
@@ -489,7 +600,15 @@ namespace Game.EditorTools
         const int TexSize = 256;
         const string TexVersion = "v1";
 
-        static Texture2D ProcTex(string key)
+/// <summary>A texture of the town (Assets/Iwatsuki/Art/Textures/&lt;set&gt;/&lt;set&gt;_&lt;kind&gt;.png).</summary>
+        static Texture2D TownTex(string set, string kind)
+        {
+            string path = "Assets/Iwatsuki/Art/Textures/" + set + "/" + set + "_" + kind + ".png"; var t = AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+            if (t == null) Warn("no texture " + path);
+            return t;
+        }
+
+                static Texture2D ProcTex(string key)
         {
             Texture2D t;
             if (s_tex.TryGetValue(key, out t)) return t;
@@ -530,7 +649,7 @@ namespace Game.EditorTools
                                (byte)Mathf.Clamp(Mathf.RoundToInt(b * 255f), 0, 255), (byte)Mathf.Clamp(Mathf.RoundToInt(a * 255f), 0, 255));
         }
 
-        /// <summary>Greyscale detail textures (tinted by the material colour) and two coloured ones (Vend, Tactile).</summary>
+        /// <summary>Greyscale detail textures (tinted by the material colour) and one coloured (Tactile).</summary>
         static Color32 TexPixel(string key, int x, int y)
         {
             switch (key)
@@ -585,20 +704,6 @@ namespace Game.EditorTools
                     int cs = TexSize / 5; float dx = (x % cs) - cs * 0.5f, dy = (y % cs) - cs * 0.5f; float r = Mathf.Sqrt(dx * dx + dy * dy) / (cs * 0.5f);
                     float shade = r < 0.55f ? 1.0f - 0.25f * (dx + dy) / cs : 0.88f;
                     return C(shade, shade, shade);
-                }
-                case "Vend":
-                {
-                    // vending machine front: 4 rows of small coloured bottles over a white backlit panel, dark lower third (pick-up slot)
-                    float v = y / (float)TexSize, u = x / (float)TexSize;
-                    if (v < 0.30f) return C(0.10f, 0.10f, 0.12f);
-                    int row = (int)((v - 0.30f) / 0.70f * 5f); int col = (int)(u * 8f);
-                    float lv = ((v - 0.30f) / 0.70f * 5f) % 1f, lu = (u * 8f) % 1f;
-                    if (row >= 4) return C(0.95f, 0.95f, 0.95f);
-                    bool bottle = lu > 0.25f && lu < 0.75f && lv > 0.2f && lv < 0.85f;
-                    if (!bottle) return C(0.92f, 0.93f, 0.95f);
-                    float hue = Hash(col, row, 81);
-                    var c = Color.HSVToRGB(hue, 0.65f, 0.85f);
-                    return C(c.r, c.g, c.b);
                 }
             }
             return G(1f);

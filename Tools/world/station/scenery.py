@@ -1,997 +1,233 @@
 #!/usr/bin/env python3
-"""scenery.py - window scenery strips for the train ride cruise scene (Design/Train/CONTRACT.md, "Helper 2").
+"""scenery.py - window scenery of the train ride (Design/Train/CONTRACT.md, "Helper 2"; graphics round 3, critic 2).
 
-    python3 -I Tools/world/station/scenery.py [--out Assets/Iwatsuki/Station/Scenery] [--preview DIR]
+    /home/user/bpyvenv/bin/python Tools/world/station/scenery.py [--only near_r,mid] [--tod evening] [--jobs 0:4] [--scale 0.25 --samples 4 --out DIR]
+    /home/user/bpyvenv/bin/python Tools/world/station/scenery.py --json            # only scenery.json and the ground
+    python3 Tools/world/station/scenery_view.py ...                                # what the passenger sees (frames, strips, checks)
 
-Writes long horizontally tileable PNG strips of a Saitama suburb seen from a Tobu Urban Park Line train, in an evening (dusk,
-18:40 in August, a few lit windows) and a night version, plus scenery.json (the geometry CarriageBuilder needs to put each
-strip on a quad: metres per tile, height in metres, bottom y, ground row, markers).
+Writes the pictures and scenery.json (the geometry CarriageBuilder needs: metres per tile, height in metres, bottom y, markers). The pictures are renders of the
+town's own models (scenery_world.py; no photograph, no other source), lit by the town's own sky, in the evening and at night from the same scenes.
 
-Layers (all tile seamlessly left-right; u runs along the track):
-    far     4096 x 512  opaque   sky gradient + distant skyline (low-rise, a few towers, pylons, tree lines)   320 m per tile
-    mid     4096 x 512  alpha    houses with tiled roofs, apartment blocks, warehouses, trees, bamboo, poles   204.8 m per tile
-    near_l  4096 x 512  alpha    trackside on the double-track side: railway fence, poles + wires, signal      128 m per tile
-    near_r  4096 x 512  alpha    trackside on the other side: fence, block walls, poles, a level crossing      128 m per tile
-    ground  1024 x 512  opaque   4 bands seen from above: near/far for each side (ballast, the other track's   32 m per tile
-                                 sleepers, cable trough, weeds; fields and lanes further out)
-
-Deterministic: fixed seeds (random.Random), no timestamps; the same Pillow version gives the same bytes.
-Own drawing only: every shape is drawn here; no photos, no downloaded art, no logos or business names (W5a).
-Drawn at 2x and reduced with a Lanczos filter in premultiplied alpha; transparent pixels get the colour of their nearest
-opaque neighbours (no dark fringes under bilinear filtering and alpha test).
-The colours are painted "as lit" (the strips are emissive in Unity, CarriageBuilder), dim like the town's dusk sky.
-"""
+Layers (all loop without a joint: every tile is a window into one long scene; what crosses a cut is drawn in both):
+    far         1 x 4096 x 256   the plain 90 to 700 m away: rice, hamlets, blocks of flats, pylons      204.8 m of strip = 1229 m of land (parallax 1/6)
+    mid         4 x 4096 x 384   houses, flats, a works, fields, 27 to 80 m away                          153.6 m per tile, loop 614.4 m
+    near_l/_r   8 x 4096 x 384   the back yards beside the fence, the block signal / the level crossing   96 m per tile, loop 768 m
+    ground      1024 x 512       four bands seen from above: ballast, the other track, weeds, grass       32 m per tile
+All but the ground have alpha; there is no sky in them: the skybox of the platforms shows through (scenery.json: far has alpha = true).
+The colours are "as lit"; the pictures of the evening are divided by 0.85 here. The train shows both at x 1 (CarriageBuilder.SceneryEmission*), so its dusk is 1.18 times
+as bright as the render (FR-694).
+Whole set: 44 renders of 1.6 million pixels, about 1.5 to 2 minutes each. Same Blender, same machine type: same pictures (fixed seeds)."""
 import argparse
 import json
-import math
 import os
-import random
+import sys
 
 import numpy as np
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import Image
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.normpath(os.path.join(HERE, "..", "..", ".."))
 DEFAULT_OUT = os.path.join(ROOT, "Assets", "Iwatsuki", "Station", "Scenery")
+sys.path.insert(0, HERE)
 
-SS = 2              # supersampling factor
-GROUND_Y = -0.20    # world y of the ground / ballast top beside the line (rail top = 0, RailLayout.RailTopY)
+GROUND_Y = -0.20            # world y of the ground beside the line (rail top = 0, RailLayout.RailTopY)
+EVENING, NIGHT = "evening", "night"
+EMISSION = {EVENING: 0.85, NIGHT: 1.0}          # what the pictures are divided by; what they are shown with: CarriageBuilder.SceneryEmission*
 
-# Layer geometry (CarriageBuilder reads these from scenery.json; change them here only).
+# tile, height, y0 = metres of strip; dist = distance of the strip from the car's middle the perspective is made for (CarriageBuilder NearZ*, MidZ*, FarZ*);
+# sx = metres of land per metre of strip; look = scene bearing of the picture's depth (0 = +z of the car): where the red of the west stands behind or before it
 LAYERS = {
-    "far":    dict(w=4096, h=512, tile=320.0, height=40.0, y0=-8.0, alpha=False),
-    "mid":    dict(w=4096, h=512, tile=204.8, height=25.6, y0=-1.0, alpha=True),
-    "near_l": dict(w=4096, h=512, tile=128.0, height=16.0, y0=-0.5, alpha=True),
-    "near_r": dict(w=4096, h=512, tile=128.0, height=16.0, y0=-0.5, alpha=True),
+    "far":    dict(w=4096, h=256, tile=204.8, height=12.8, y0=-1.0, dist=41.0, sx=6.0, look=0),
+    "mid":    dict(w=4096, h=384, tile=153.6, height=14.4, y0=-1.0, dist=27.0, tiles=4, look=220),
+    "near_l": dict(w=4096, h=384, tile=96.0, height=9.0, y0=-0.5, dist=9.0, tiles=8, look=0),
+    "near_r": dict(w=4096, h=384, tile=96.0, height=9.0, y0=-0.5, dist=6.5, tiles=8, look=180),
 }
+CROSSING_X, SIGNAL_X = 336.0, 576.0             # near_r: the level crossing; near_l: the block signal (scenery_world.line_near)
+MARGIN = 32                                     # px rendered beyond a cut and thrown away: the denoiser and the edge colours meet across it
 GROUND = dict(w=1024, h=512, tile=32.0)
 # ground bands: (first row, rows, z from, z to) for the rows of the ground texture (row 0 = top = v 1)
-GROUND_BANDS = {"near_l": (0, 128, 1.6, 12.0), "far_l": (128, 128, 12.0, 80.0),
-                "near_r": (256, 128, 1.6, 12.0), "far_r": (384, 128, 12.0, 80.0)}
-OTHER_TRACK_Z = 3.8      # the other track of the double line, on the +z (L) side (track centres 3.8 m apart)
-GAUGE_HALF = 0.5335      # 1067 mm gauge
+GROUND_BANDS = {"near_l": (0, 128, 1.6, 12.0), "far_l": (128, 128, 12.0, 44.0), "near_r": (256, 128, 1.6, 12.0), "far_r": (384, 128, 12.0, 44.0)}
+OTHER_TRACK_Z = 3.8                             # the other track of the double line, on the +z (L) side
 
-EVENING, NIGHT = "evening", "night"
 
+# ----------------------------------------------------------------------------------------------------- pictures
 
-# ----------------------------------------------------------------------------------------------------- colour helpers
+def srgb(v):
+    return np.where(v <= 0.0031308, v * 12.92, 1.055 * np.maximum(v, 1e-9) ** (1 / 2.4) - 0.055)
 
-def clamp8(v):
-    return int(max(0, min(255, round(v))))
 
+def dilate(rgb, a):
+    """Where nothing stands, the colour of the nearest edge (no dark rim under bilinear filtering and in the smaller mips)."""
+    from scipy import ndimage
+    solid = a > 0.02
+    if solid.all() or not solid.any():
+        return rgb
+    i = ndimage.distance_transform_edt(~solid, return_distances=False, return_indices=True)
+    return rgb[i[0], i[1]]
 
-def mix(a, b, t):
-    return tuple(clamp8(a[i] + (b[i] - a[i]) * t) for i in range(3))
 
+def grade(a, tod, gain=1.0):
+    """Linear premultiplied render -> 8-bit straight alpha, as the strip's emission wants it."""
+    al = np.clip(a[..., 3], 0, 1)
+    rgb = srgb(np.clip(a[..., :3] / np.maximum(al, 1e-3)[..., None], 0, None) * gain) / EMISSION[tod]
+    rgb = dilate(np.clip(rgb, 0, 1), al)
+    return Image.fromarray((np.dstack([rgb, al]) * 255 + 0.5).astype(np.uint8), "RGBA")
 
-def shade(rgb, tod, k=1.0):
-    """Daylight colour -> colour as lit at the time of day (the strips are emissive, so the lighting is painted in)."""
-    if tod == EVENING:
-        m = (0.50, 0.44, 0.48)       # dusk: dim, a little mauve (sun 2-3 deg below the horizon, sky light only)
-    else:
-        m = (0.075, 0.085, 0.12)     # night: very dark, blue
-    return tuple(clamp8(rgb[i] * m[i] * k) for i in range(3))
 
+# A lamp on a pole before a white wall: seen from 300 m the whole wall is one pale sheet, a paper bag in the row of dark houses (C7F-4). The walls keep their light round the
+# lamp and lose it with the distance: file -> (x0, x1, y0, y1 of the wall, x, y of the lamp in pixels, reach in pixels, share that is left far away)
+PALE = {"scenery_far_night.png": ((177.5, 207.5, 160, 204.5, 204, 171, 8.0, 0.26), (216.5, 244, 168, 204.5, 206, 171, 16.0, 0.34), (372.5, 399.5, 158, 201, 377, 170, 8.0, 0.32),
+                                   (141.5, 170, 166, 203, 151, 171, 8.0, 0.36), (548, 593, 160, 205, 570.5, 171, 9.0, 0.34), (1384.5, 1415, 155, 207, 1383, 170, 8.0, 0.36))}      # the second three: C8T-3
 
-def jitter(rgb, rng, amt=10):
-    return tuple(clamp8(c + rng.uniform(-amt, amt)) for c in rgb)
 
+def tame(im, name):
+    """The walls of PALE (whole pictures only; once per render, a second time would darken them again)."""
+    if name not in PALE or im.size[0] != 4096: return im
+    a = np.asarray(im).astype(np.float32); y, x = np.mgrid[0:a.shape[0], 0:a.shape[1]].astype(np.float32); lum = a[..., :3] @ np.float32([.299, .587, .114])
+    for x0, x1, y0, y1, lx, ly, reach, left in PALE[name]:
+        inside = np.clip(np.minimum.reduce([x - x0 + 1, x1 - x, y - y0 + 1, y1 - y]), 0, 1); d = np.hypot(x - lx, (y - ly) * 0.8)
+        k = np.maximum(left + (1 - left) * np.exp(-(d / reach) ** 2), np.clip((lum - 185) / 40, 0, 1) * (d < reach * 0.9))      # the lamp itself stays
+        k = np.maximum(k, np.minimum(14 / np.maximum(lum, 1), 1))                               # nothing gets darker than the ground and the neighbours, so no frame round the wall
+        a[..., :3] *= (1 - inside * (1 - k))[..., None]
+    return Image.fromarray((a + 0.5).astype(np.uint8), "RGBA")
 
-def rgba(rgb, a=255):
-    return (rgb[0], rgb[1], rgb[2], a)
 
+# How much of the true light the strips show: (evening, night). The evening's sky light is right as it is; at night a camera sees less than the painted sky gives
+EXPOSURE = {"far": (0.85, 1.6), "mid": (1.6, 2.2), "near_l": (1.6, 2.2), "near_r": (1.6, 2.2)}         # evening, night
 
-LIT_WARM = [(255, 214, 150), (250, 200, 130), (255, 226, 170)]
-LIT_COOL = [(225, 238, 255), (210, 228, 250)]
 
+def tile_name(layer, k, tod, phase=0):
+    return "scenery_%s_%d%s_%s.png" % (layer, k, "b" if phase else "", tod)
 
-def lit_colour(rng, tod):
-    c = rng.choice(LIT_WARM) if rng.random() < 0.62 else rng.choice(LIT_COOL)
-    k = 0.78 if tod == EVENING else 0.92
-    return tuple(clamp8(x * k) for x in c)
 
+def marker_tile(layer):
+    return int({"near_r": CROSSING_X, "near_l": SIGNAL_X}[layer] // LAYERS[layer]["tile"])
 
-# ----------------------------------------------------------------------------------------------------- the painter
 
-class Painter:
-    """Draws in metres onto one tile: x = metres along the tile (wraps), h = metres above the ground line."""
+def jobs():
+    """(layer, tile, phase, time of day, file name) of every render."""
+    for tod in (EVENING, NIGHT):
+        for lay in ("mid", "near_r", "near_l"):
+            for k in range(LAYERS[lay]["tiles"]):
+                yield lay, k, 0, tod, tile_name(lay, k, tod)
+                if lay == "near_r" and k == marker_tile(lay):
+                    yield lay, k, 1, tod, tile_name(lay, k, tod, 1)
+        yield "far", 0, 0, tod, "scenery_far_%s.png" % tod
 
-    def __init__(self, w, h, ppm, top_world, bg=(0, 0, 0, 0)):
-        self.W, self.H = w, h
-        self.w, self.h = w * SS, h * SS
-        self.ppm = ppm * SS
-        self.top = top_world
-        self.tile_m = w / ppm
-        self.img = Image.new("RGBA", (self.w, self.h), bg)
-        self.d = ImageDraw.Draw(self.img)
-        self.glow = Image.new("RGBA", (self.w, self.h), (0, 0, 0, 0))
-        self.gd = ImageDraw.Draw(self.glow)
 
-    def px(self, x):
-        return x * self.ppm
+def render(job, samples, scale, tmp, share=1.0, n=1):
+    """n pictures side by side, from the one of `job` on: one scene, one render. Returns a list."""
+    import bpy
+    import scenery_world as W
+    lay, k, phase, tod, _ = job
+    sp = LAYERS[lay]; w, h = int(sp["w"] * scale), int(sp["h"] * scale); m = 0 if lay == "far" else int(MARGIN * scale)
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    W.setup(samples, int((n * w + 2 * m) * share), int(h * share))
+    models = W.Models(tod == NIGHT)
+    loop, sx = sp["tile"] * sp.get("tiles", 1) * sp.get("sx", 1.0), sp.get("sx", 1.0)
+    st = W.Stage(models, loop, k * sp["tile"] * sx, (k + n) * sp["tile"] * sx, 12 if sx == 1 else 60, tod)
+    W.line_mid(st) if lay == "mid" else W.line_far(st) if lay == "far" else W.line_near(st, lay[-1], phase)
+    st.S.build()
+    W.set_world(tod, sp["look"]); W.set_camera(sp, k, m * sp["tile"] / w, n)
+    a = W.shoot(os.path.join(tmp, "scn_%d.exr" % os.getpid()))
+    if models.mats.missing: print("  WARN materials not in the registry:", sorted(models.mats.missing))
+    if share != 1.0: a = np.clip(np.dstack([np.asarray(Image.fromarray(a[..., c]).resize((n * w + 2 * m, h), Image.BICUBIC)) for c in range(4)]), 0, None)      # with its margins, so the joints stay right
+    return [a[:, m + i * w:m + (i + 1) * w] for i in range(n)]
 
-    def py(self, hh):
-        return (self.top - (GROUND_Y + hh)) * self.ppm
 
-    def _offsets(self, x0, x1):
-        a, b = self.px(x0), self.px(x1)
-        return [o for o in (-self.w, 0, self.w) if b + o >= -2 and a + o <= self.w + 2]
-
-    def rect(self, x0, x1, h0, h1, col, layer=None):
-        d = layer or self.d
-        if x1 < x0:
-            x0, x1 = x1, x0
-        for o in self._offsets(x0, x1):
-            d.rectangle([self.px(x0) + o, self.py(h1), self.px(x1) + o - 1, self.py(h0) - 1], fill=col)
-
-    def poly(self, pts, col, layer=None):
-        d = layer or self.d
-        xs = [p[0] for p in pts]
-        for o in self._offsets(min(xs), max(xs)):
-            d.polygon([(self.px(x) + o, self.py(hh)) for x, hh in pts], fill=col)
-
-    def line(self, pts, col, width_m, layer=None):
-        d = layer or self.d
-        wpx = max(1, int(round(width_m * self.ppm)))
-        xs = [p[0] for p in pts]
-        for o in self._offsets(min(xs), max(xs)):
-            d.line([(self.px(x) + o, self.py(hh)) for x, hh in pts], fill=col, width=wpx)
-
-    def ellipse(self, cx, ch, rx, rh, col, layer=None):
-        d = layer or self.d
-        for o in self._offsets(cx - rx, cx + rx):
-            d.ellipse([self.px(cx - rx) + o, self.py(ch + rh), self.px(cx + rx) + o, self.py(ch - rh)], fill=col)
-
-    def glow_dot(self, x, hh, r_m, rgb, strength=1.0):
-        """A soft light halo (lamps, lit signals) on the glow layer; blurred and added in finish()."""
-        for i in range(6, 0, -1):
-            r = r_m * i / 6.0
-            a = clamp8(255 * strength * (1.0 - i / 7.0) ** 1.6)
-            self.ellipse(x, hh, r, r, (rgb[0], rgb[1], rgb[2], a), layer=self.gd)
-
-    def finish(self, opaque):
-        g = self.glow.filter(ImageFilter.GaussianBlur(radius=max(2, int(self.ppm * 0.25))))
-        img = Image.alpha_composite(self.img, g) if opaque else _add_glow_alpha(self.img, g)
-        small = img.convert("RGBa").resize((self.W, self.H), Image.LANCZOS).convert("RGBA")
-        if opaque:
-            return small.convert("RGB")
-        return dilate_colour(small)
-
-
-def _add_glow_alpha(img, g):
-    """Glow over a strip with alpha: adds light where there is geometry, and a faint halo with alpha in the air."""
-    a = np.asarray(img).astype(np.float32) / 255.0
-    b = np.asarray(g).astype(np.float32) / 255.0
-    ga = b[..., 3:4]
-    rgb = a[..., :3] + b[..., :3] * ga * 0.85
-    alpha = np.maximum(a[..., 3:4], np.clip(ga * 1.6, 0, 1) * (ga > 0.35))
-    out = np.concatenate([np.clip(rgb, 0, 1), alpha], axis=-1)
-    return Image.fromarray((out * 255 + 0.5).astype(np.uint8), "RGBA")
-
-
-def dilate_colour(img):
-    """Transparent pixels take the colour of the nearest opaque ones (blur of premultiplied colour / blur of alpha)."""
-    arr = np.asarray(img).astype(np.float32)
-    a = arr[..., 3] / 255.0
-    out = arr.copy()
-    need = a < 0.999
-    pre = Image.fromarray(np.dstack([arr[..., :3] * a[..., None], a[..., None] * 255]).clip(0, 255).astype(np.uint8), "RGBA")
-    filled = np.zeros(a.shape, bool)
-    for r in (1, 3, 8, 20, 48):
-        bl = np.asarray(pre.filter(ImageFilter.BoxBlur(r))).astype(np.float32)
-        ba = bl[..., 3] / 255.0
-        ok = (ba > 1e-3) & need & ~filled
-        out[..., :3][ok] = (bl[..., :3][ok] / ba[ok][:, None]).clip(0, 255)
-        filled |= ok
-    keep = a >= 0.999
-    out[..., :3][keep] = arr[..., :3][keep]
-    return Image.fromarray(out.round().astype(np.uint8), "RGBA")
-
-
-# ----------------------------------------------------------------------------------------------------- building blocks
-
-WALLS = [(222, 210, 188), (232, 226, 210), (205, 200, 192), (198, 182, 160), (236, 232, 222), (180, 172, 160), (214, 196, 170), (190, 196, 198)]
-ROOFS = [(58, 64, 78), (70, 72, 76), (88, 62, 50), (44, 48, 56), (96, 98, 100), (62, 74, 92)]
-TREE_G = [(46, 70, 40), (38, 60, 36), (56, 80, 44), (42, 66, 48)]
-
-
-def local_rng(x, h, salt=0):
-    """Per-object generator keyed on its position: lighting choices never shift the layout generator, so the evening and the
-    night strip show the same buildings (and the night's lit windows include the evening's)."""
-    return random.Random(int(round(x * 1000)) * 7919 + int(round(h * 1000)) * 104729 + salt)
-
-
-def window(p, x, h, w, hh, tod, rng, lit_p, frame=(150, 150, 150), curtain=True):
-    """A sliding window: frame, glass (sky reflection or lit), sometimes a curtain."""
-    p.rect(x - 0.06, x + w + 0.06, h - 0.06, h + hh + 0.06, rgba(shade(frame, tod)))
-    rng = local_rng(x, h)
-    lit = rng.random() < lit_p
-    if lit:
-        c = lit_colour(rng, tod)
-        p.rect(x, x + w, h, h + hh, rgba(c))
-        if curtain and rng.random() < 0.6:
-            cc = tuple(clamp8(v * rng.uniform(0.55, 0.8)) for v in c)
-            side = rng.random() < 0.5
-            cw = w * rng.uniform(0.25, 0.5)
-            p.rect(x if side else x + w - cw, x + cw if side else x + w, h, h + hh, rgba(cc))
-        if tod == NIGHT:
-            p.glow_dot(x + w / 2, h + hh / 2, max(w, hh) * 0.9, c, 0.22)
-    else:
-        top = (92, 104, 132) if tod == EVENING else (14, 16, 24)
-        bot = (60, 66, 84) if tod == EVENING else (8, 9, 14)
-        p.rect(x, x + w, h, h + hh * 0.5, rgba(bot))
-        p.rect(x, x + w, h + hh * 0.5, h + hh, rgba(top))
-    p.rect(x + w / 2 - 0.03, x + w / 2 + 0.03, h, h + hh, rgba(shade(frame, tod)))
-    return lit
-
-
-def hip_roof(p, x0, x1, h_eave, rise, col, tod, ov=0.45, tile_rows=True):
-    inset = min(rise * 1.1, (x1 - x0) * 0.35)
-    pts = [(x0 - ov, h_eave), (x1 + ov, h_eave), (x1 - inset, h_eave + rise), (x0 + inset, h_eave + rise)]
-    p.poly(pts, rgba(shade(col, tod)))
-    if tile_rows:
-        dark = rgba(shade(col, tod, 0.72))
-        n = int(rise / 0.28)
-        for i in range(1, n):
-            t = i / n
-            hh = h_eave + rise * t
-            xl = (x0 - ov) + (x0 + inset - (x0 - ov)) * t
-            xr = (x1 + ov) + (x1 - inset - (x1 + ov)) * t
-            p.line([(xl, hh), (xr, hh)], dark, 0.035)
-    p.rect(x0 - ov, x1 + ov, h_eave - 0.12, h_eave, rgba(shade(col, tod, 0.6)))     # eave shadow line
-    p.line([(x0 + inset, h_eave + rise), (x1 - inset, h_eave + rise)], rgba(shade(col, tod, 1.25)), 0.08)   # ridge
-
-
-def gable_roof(p, x0, x1, h_eave, rise, col, tod, ov=0.35):
-    cx = (x0 + x1) / 2
-    p.poly([(x0 - ov, h_eave - 0.1), (x1 + ov, h_eave - 0.1), (cx, h_eave + rise)], rgba(shade(col, tod)))
-    p.poly([(x0 + 0.1, h_eave), (x1 - 0.1, h_eave), (cx, h_eave + rise - 0.25)], rgba(shade(col, tod, 0.7)))
-
-
-def house(p, x, w, tod, rng, lit_p, front=True):
-    """Two-storey detached house (戸建て) seen from the side: siding walls, hip or gable roof with tiles, windows, balcony."""
-    wall = jitter(rng.choice(WALLS), rng, 8)
-    roof = jitter(rng.choice(ROOFS), rng, 6)
-    floors = 2 if rng.random() < 0.85 else 1
-    fh = 2.85
-    top = floors * fh + 0.3
-    p.rect(x, x + w, 0, top, rgba(shade(wall, tod)))
-    # siding lines
-    sl = rgba(shade(wall, tod, 0.9))
-    hh = 0.3
-    while hh < top:
-        p.line([(x, hh), (x + w, hh)], sl, 0.02)
-        hh += 0.42
-    p.rect(x, x + w, 0, 0.4, rgba(shade((120, 118, 114), tod)))       # foundation
-    lits = 0
-    for f in range(floors):
-        nwin = max(1, int(w / 2.6))
-        slots = sorted(rng.sample(range(nwin), max(1, nwin - rng.randint(0, 1))))
-        for s in slots:
-            ww = rng.choice([0.8, 1.2, 1.65])
-            wx = x + (s + 0.5) * w / nwin - ww / 2
-            wh = 1.1 if ww > 1 else 0.9
-            if f == 0 and rng.random() < 0.3:
-                wh = 1.8
-            lits += window(p, wx, f * fh + (0.5 if wh > 1.5 else 1.0), ww, wh, tod, rng, lit_p)
-        if f == 1 and rng.random() < 0.55:      # balcony with railing and sometimes laundry
-            bx0 = x + rng.uniform(0.3, w * 0.3)
-            bx1 = min(x + w - 0.3, bx0 + rng.uniform(2.5, 4.5))
-            p.rect(bx0, bx1, fh + 0.05, fh + 1.1, rgba(shade((205, 205, 200), tod, 0.95)))
-            for i in range(int((bx1 - bx0) / 0.12)):
-                p.line([(bx0 + i * 0.12, fh + 0.1), (bx0 + i * 0.12, fh + 1.05)], rgba(shade((150, 150, 150), tod)), 0.02)
-            if rng.random() < 0.5:
-                lx = bx0 + 0.3
-                while lx < bx1 - 0.4:
-                    c = jitter(rng.choice([(230, 230, 225), (120, 150, 190), (200, 120, 120), (220, 210, 150)]), rng, 20)
-                    p.rect(lx, lx + rng.uniform(0.3, 0.55), fh + 1.0, fh + 1.65, rgba(shade(c, tod)))
-                    lx += rng.uniform(0.45, 0.8)
-    if rng.random() < 0.6:      # outdoor AC unit
-        ax = x + rng.uniform(0.3, w - 1.0)
-        p.rect(ax, ax + 0.8, 0.4, 1.0, rgba(shade((200, 200, 196), tod)))
-        p.ellipse(ax + 0.45, 0.7, 0.22, 0.22, rgba(shade((90, 90, 90), tod)))
-    if rng.random() < 0.6:
-        hip_roof(p, x, x + w, top, rng.uniform(1.4, 2.2), roof, tod)
-    else:
-        gable_roof(p, x, x + w, top, rng.uniform(1.6, 2.4), roof, tod)
-    return top
-
-
-def apartment(p, x, w, tod, rng, lit_p):
-    """Apartment block (マンション): balcony side with railings, unit windows, flat roof with parapet and a tank house."""
-    floors = rng.randint(3, 6)
-    fh = 2.9
-    top = floors * fh + 0.6
-    wall = jitter(rng.choice([(226, 222, 212), (210, 200, 186), (196, 190, 180), (232, 228, 220), (180, 150, 128)]), rng, 6)
-    p.rect(x, x + w, 0, top, rgba(shade(wall, tod)))
-    unit = rng.uniform(3.4, 4.2)
-    n = max(2, int(w / unit))
-    unit = w / n
-    rail = shade((236, 236, 232), tod, 0.95)
-    for f in range(floors):
-        y = f * fh + 0.5
-        for u in range(n):
-            ux = x + u * unit
-            window(p, ux + 0.45, y + 0.15, unit - 0.9, 1.9, tod, rng, lit_p * (0.8 if f == 0 else 1.0), frame=(170, 170, 170))
-        if f > 0 or rng.random() < 0.5:
-            p.rect(x, x + w, y, y + 1.05, rgba(rail))                      # balcony slab front / railing panel
-            p.line([(x, y + 1.05), (x + w, y + 1.05)], rgba(shade(wall, tod, 0.7)), 0.05)
-            for u in range(1, n):
-                p.rect(x + u * unit - 0.08, x + u * unit + 0.08, y, y + 2.4, rgba(shade(wall, tod, 0.85)))
-    p.rect(x - 0.1, x + w + 0.1, top - 0.1, top + 0.9, rgba(shade(wall, tod, 0.92)))    # parapet
-    tx = x + rng.uniform(1, max(1.5, w - 5))
-    p.rect(tx, tx + 3.5, top + 0.9, top + 3.0, rgba(shade(wall, tod, 0.88)))           # stair / tank house
-    if rng.random() < 0.6:
-        p.rect(tx + 0.4, tx + 2.6, top + 3.0, top + 4.2, rgba(shade((170, 176, 186), tod)))   # water tank
-    # stair core at one end with corridor lights
-    sx = x + w if rng.random() < 0.5 else x - 2.4
-    p.rect(sx, sx + 2.4, 0, top + 0.6, rgba(shade(wall, tod, 0.8)))
-    for f in range(floors):
-        lamp = (255, 236, 190)
-        on = tod == NIGHT or local_rng(sx, f).random() < 0.7
-        if on:
-            p.rect(sx + 0.9, sx + 1.5, f * fh + 2.1, f * fh + 2.3, rgba(tuple(clamp8(v * (0.9 if tod == NIGHT else 0.7)) for v in lamp)))
-            if tod == NIGHT:
-                p.glow_dot(sx + 1.2, f * fh + 2.2, 1.6, lamp, 0.25)
-    return top
-
-
-def warehouse(p, x, w, tod, rng, lit_p):
-    hgt = rng.uniform(6, 9)
-    col = jitter(rng.choice([(170, 176, 180), (150, 160, 168), (190, 186, 176), (120, 140, 150)]), rng, 8)
-    p.rect(x, x + w, 0, hgt, rgba(shade(col, tod)))
-    dark = rgba(shade(col, tod, 0.82))
-    xx = x
-    while xx < x + w:
-        p.line([(xx, 0.3), (xx, hgt)], dark, 0.04)
-        xx += 0.35
-    p.poly([(x - 0.3, hgt), (x + w + 0.3, hgt), (x + w, hgt + 1.0), (x, hgt + 1.0)], rgba(shade((110, 116, 120), tod)))
-    for i in range(rng.randint(1, 3)):
-        sx = x + rng.uniform(0.5, w - 4.5)
-        p.rect(sx, sx + 4, 0, 4.2, rgba(shade((140, 144, 146), tod)))
-        for j in range(14):
-            p.line([(sx, j * 0.3), (sx + 4, j * 0.3)], rgba(shade((110, 112, 114), tod)), 0.03)
-    for i in range(int(w / 6)):
-        window(p, x + 1 + i * 6, hgt - 2.0, 2.0, 0.8, tod, rng, lit_p * 0.5, curtain=False)
-    return hgt
-
-
-def tree(p, x, hgt, tod, rng, width=None):
-    w = width or hgt * rng.uniform(0.5, 0.8)
-    trunk = shade((70, 56, 44), tod)
-    p.rect(x - 0.12, x + 0.12, 0, hgt * 0.45, rgba(trunk))
-    g = jitter(rng.choice(TREE_G), rng, 8)
-    for i in range(14):
-        cx = x + rng.uniform(-w / 2, w / 2) * 0.8
-        ch = hgt * rng.uniform(0.45, 0.85)
-        r = w * rng.uniform(0.22, 0.38)
-        p.ellipse(cx, ch, r, r * rng.uniform(0.8, 1.1), rgba(shade(g, tod, rng.uniform(0.75, 1.1))))
-    for i in range(6):      # light top highlights (sky light from above)
-        cx = x + rng.uniform(-w / 3, w / 3)
-        ch = hgt * rng.uniform(0.7, 0.92)
-        r = w * rng.uniform(0.12, 0.22)
-        p.ellipse(cx, ch, r, r * 0.8, rgba(shade(g, tod, 1.25)))
-
-
-def bamboo(p, x, w, hgt, tod, rng):
-    """Bamboo grove (竹林): pale stalks, a dense feathery mass that droops at the edges."""
-    g = (78, 104, 52)
-    for i in range(int(w * 4)):
-        bx = x + rng.uniform(0, w)
-        bh = hgt * rng.uniform(0.75, 1.0)
-        p.line([(bx, 0), (bx + rng.uniform(-0.3, 0.3), bh)], rgba(shade((120, 136, 84), tod)), 0.06)
-    for i in range(int(w * 45)):
-        t = rng.random()
-        cx = x + rng.uniform(-0.8, w + 0.8)
-        edge = min(cx - x, x + w - cx) / max(1.0, w * 0.5)
-        ch = hgt * (0.25 + 0.73 * rng.random() ** 0.6) * (0.6 + 0.4 * min(1.0, max(0.0, edge + 0.4)))
-        p.ellipse(cx, ch, rng.uniform(0.5, 1.2), rng.uniform(0.3, 0.75), rgba(shade(jitter(g, rng, 12), tod, 0.7 + 0.5 * t)))
-
-
-def hedge(p, x0, x1, hgt, tod, rng):
-    g = rng.choice(TREE_G)
-    p.rect(x0, x1, 0, hgt * 0.8, rgba(shade(g, tod, 0.8)))
-    xx = x0
-    while xx < x1:
-        r = rng.uniform(0.3, 0.6)
-        p.ellipse(xx, hgt * 0.8, r, r * 0.7, rgba(shade(g, tod, rng.uniform(0.8, 1.1))))
-        xx += r
-    return hgt
-
-
-def block_wall(p, x0, x1, hgt, tod):
-    col = (168, 166, 160)
-    p.rect(x0, x1, 0, hgt, rgba(shade(col, tod)))
-    dark = rgba(shade(col, tod, 0.82))
-    hh = 0.2
-    while hh < hgt:
-        p.line([(x0, hh), (x1, hh)], dark, 0.015)
-        hh += 0.2
-    xx = x0
-    while xx < x1:
-        p.line([(xx, 0), (xx, hgt)], dark, 0.012)
-        xx += 0.4
-    p.rect(x0, x1, hgt - 0.06, hgt, rgba(shade((140, 140, 136), tod)))
-
-
-def mesh_fence(p, x0, x1, tod, hgt=1.5, green=True):
-    """Railway boundary fence: posts every 2 m, wire mesh (drawn as a light grid)."""
-    post = rgba(shade((88, 110, 84) if green else (130, 130, 130), tod))
-    mesh = rgba(shade((110, 136, 104) if green else (150, 150, 150), tod), 150)
-    xx = x0
-    while xx <= x1:
-        p.rect(xx - 0.04, xx + 0.04, 0, hgt, post)
-        xx += 2.0
-    p.line([(x0, hgt), (x1, hgt)], post, 0.04)
-    p.line([(x0, 0.1), (x1, 0.1)], post, 0.03)
-    step = 0.15
-    xx = x0
-    while xx < x1:
-        p.line([(xx, 0.1), (xx + hgt * 0.5, hgt)], mesh, 0.012)
-        p.line([(xx + hgt * 0.5, 0.1), (xx, hgt)], mesh, 0.012)
-        xx += step
-
-
-def weeds(p, x0, x1, hgt, tod, rng, density=14):
-    g = [(70, 96, 50), (88, 110, 58), (60, 84, 48), (104, 118, 70)]
-    for i in range(int((x1 - x0) * density)):
-        bx = rng.uniform(x0, x1)
-        bh = hgt * rng.uniform(0.3, 1.0)
-        c = rgba(shade(rng.choice(g), tod, rng.uniform(0.8, 1.15)))
-        p.line([(bx, 0), (bx + rng.uniform(-0.15, 0.15), bh)], c, 0.03)
-
-
-def utility_pole(p, x, hgt, tod, rng, lamp=False, transformer=None):
-    """Concrete utility pole (電柱): tapering shaft, crossarms with insulators, optional transformer can and street lamp.
-    Returns the wire attachment heights."""
-    col = shade((150, 150, 146), tod)
-    p.poly([(x - 0.17, 0), (x + 0.17, 0), (x + 0.10, hgt), (x - 0.10, hgt)], rgba(col))
-    p.line([(x + 0.09, 0), (x + 0.06, hgt)], rgba(shade((175, 175, 170), tod)), 0.03)
-    arms = []
-    for k, (ah, aw) in enumerate([(hgt - 0.5, 1.9), (hgt - 1.4, 1.5)]):
-        p.rect(x - aw / 2, x + aw / 2, ah - 0.06, ah + 0.06, rgba(shade((110, 110, 108), tod)))
-        for ix in (-aw / 2 + 0.15, -aw / 4, aw / 4, aw / 2 - 0.15):
-            p.rect(x + ix - 0.04, x + ix + 0.04, ah + 0.06, ah + 0.22, rgba(shade((200, 196, 186), tod)))
-        arms.append(ah + 0.2)
-    low = hgt - 3.6
-    p.rect(x - 0.3, x + 0.3, low - 0.05, low + 0.05, rgba(shade((90, 90, 90), tod)))
-    arms.append(low)
-    arms.append(low - 0.9)          # telecom cable
-    if transformer if transformer is not None else rng.random() < 0.35:
-        p.rect(x + 0.18, x + 0.68, hgt - 3.0, hgt - 2.1, rgba(shade((140, 146, 150), tod)))
-        p.rect(x + 0.18, x + 0.68, hgt - 2.15, hgt - 2.05, rgba(shade((100, 104, 108), tod)))
-    if lamp:
-        lh = 6.2
-        p.line([(x, lh), (x + 1.1, lh + 0.25)], rgba(shade((120, 120, 120), tod)), 0.05)
-        p.rect(x + 0.9, x + 1.4, lh + 0.08, lh + 0.25, rgba(shade((90, 90, 90), tod)))
-        on = (240, 246, 255)
-        p.rect(x + 0.95, x + 1.35, lh + 0.02, lh + 0.08, rgba(on if tod == NIGHT else mix(shade((200, 200, 200), tod), on, 0.6)))
-        p.glow_dot(x + 1.15, lh - 0.2, 2.6, on, 0.55 if tod == NIGHT else 0.25)
-    return arms
-
-
-def wires(p, x0, x1, heights0, heights1, tod, sag=0.55):
-    col = rgba(shade((40, 40, 42), tod, 1.0 if tod == NIGHT else 0.8))
-    for h0, h1 in zip(heights0, heights1):
-        pts = []
-        n = 24
-        for i in range(n + 1):
-            t = i / n
-            pts.append((x0 + (x1 - x0) * t, h0 + (h1 - h0) * t - sag * 4 * t * (1 - t)))
-        p.line(pts, col, 0.025)
-
-
-def pole_run(p, rng, tod, spacing, hgt, start=None, lamp_p=0.3):
-    """Utility poles along the tile with wires between them (wrapping round the tile edge)."""
-    T = p.tile_m
-    n = max(2, int(round(T / spacing)))
-    base = start if start is not None else rng.uniform(0, T / n)
-    xs = [base + i * T / n + rng.uniform(-2.0, 2.0) for i in range(n)]
-    tops = []
-    for x in xs:
-        tops.append(utility_pole(p, x, hgt + rng.uniform(-0.6, 0.6), tod, rng, lamp=rng.random() < lamp_p))
-    for i in range(n):
-        x0, x1 = xs[i], xs[(i + 1) % n] + (T if i == n - 1 else 0)
-        wires(p, x0, x1, tops[i], tops[(i + 1) % n], tod)
-    return xs
-
-
-def vending_machine(p, x, tod, rng):
-    body = jitter(rng.choice([(200, 40, 40), (40, 90, 170), (230, 230, 230), (60, 140, 80)]), rng, 10)
-    p.rect(x, x + 1.0, 0, 1.83, rgba(shade(body, tod)))
-    glow = (235, 240, 250)
-    k = 0.85 if tod == NIGHT else 0.6
-    p.rect(x + 0.08, x + 0.92, 1.05, 1.7, rgba(tuple(clamp8(v * k) for v in glow)))
-    for r in range(3):
-        for c in range(6):
-            cc = jitter(rng.choice([(200, 60, 50), (60, 120, 200), (230, 200, 80), (90, 170, 90), (240, 240, 240)]), rng, 20)
-            p.rect(x + 0.12 + c * 0.13, x + 0.2 + c * 0.13, 1.12 + r * 0.19, 1.26 + r * 0.19, rgba(tuple(clamp8(v * k) for v in cc)))
-    p.rect(x + 0.08, x + 0.92, 0.2, 0.45, rgba(shade((30, 30, 30), tod)))
-    p.glow_dot(x + 0.5, 1.3, 1.6, glow, 0.5 if tod == NIGHT else 0.2)
-
-
-def curve_mirror(p, x, tod):
-    p.line([(x, 0), (x, 2.8)], rgba(shade((230, 120, 40), tod)), 0.07)
-    p.ellipse(x, 3.1, 0.35, 0.35, rgba(shade((230, 120, 40), tod)))
-    p.ellipse(x, 3.1, 0.28, 0.28, rgba(shade((120, 130, 150), tod, 1.2)))
-
-
-def level_crossing(p, x, tod, rng):
-    """A road crossing the line (seen side-on): asphalt gap in the fence, crossing signal posts with red lamps, crossbuck,
-    raised barrier arms, a warning sign post. Returns the crossing centre (metres along the tile)."""
-    road_w = 6.0
-    p.rect(x - road_w / 2, x + road_w / 2, 0, 0.12, rgba(shade((70, 70, 72), tod)))     # road surface edge
-    for side in (-1, 1):
-        px_ = x + side * (road_w / 2 + 0.4)
-        # post with black/yellow stripes at the base
-        p.rect(px_ - 0.07, px_ + 0.07, 0, 3.6, rgba(shade((230, 230, 225), tod)))
-        for i in range(6):
-            col = (20, 20, 20) if i % 2 == 0 else (240, 200, 20)
-            p.rect(px_ - 0.08, px_ + 0.08, i * 0.25, (i + 1) * 0.25, rgba(shade(col, tod)))
-        # crossbuck (X) in yellow and black
-        cy = 3.35
-        for s in (-1, 1):
-            p.line([(px_ - 0.55, cy - 0.4 * s), (px_ + 0.55, cy + 0.4 * s)], rgba(shade((20, 20, 20), tod)), 0.16)
-            p.line([(px_ - 0.5, cy - 0.37 * s), (px_ + 0.5, cy + 0.37 * s)], rgba(shade((240, 200, 20), tod)), 0.09)
-        # twin red lamps on a black board (one lit: a frozen moment of the alternating flash)
-        p.rect(px_ - 0.55, px_ + 0.55, 2.45, 2.95, rgba(shade((20, 20, 22), tod)))
-        for k, lx in enumerate((px_ - 0.3, px_ + 0.3)):
-            on = k == (0 if side < 0 else 1)
-            lc = (255, 40, 30) if on else (90, 20, 18)
-            p.ellipse(lx, 2.7, 0.17, 0.17, rgba(lc if on else shade(lc, tod, 1.6)))
-            if on:
-                p.glow_dot(lx, 2.7, 1.2, (255, 50, 30), 0.6 if tod == NIGHT else 0.35)
-        p.rect(px_ - 0.25, px_ + 0.25, 3.75, 4.05, rgba(shade((20, 20, 20), tod)))        # arrow indicator box
-        # barrier machine and the raised arm (yellow/black stripes)
-        p.rect(px_ + side * 0.3 - 0.2, px_ + side * 0.3 + 0.2, 0, 1.2, rgba(shade((230, 200, 30), tod)))
-        ax = px_ + side * 0.3
-        for i in range(10):
-            col = (240, 200, 20) if i % 2 == 0 else (20, 20, 20)
-            p.rect(ax - 0.05, ax + 0.05, 1.0 + i * 0.4, 1.4 + i * 0.4, rgba(shade(col, tod)))
-    # the road going away: kerb lines and a white stop line
-    p.rect(x - road_w / 2, x + road_w / 2, 0.0, 0.05, rgba(shade((210, 210, 205), tod)))
-    return x
-
-
-def railway_signal(p, x, tod):
-    """Automatic block signal on a mast: black head with lamps, the green one lit."""
-    p.rect(x - 0.08, x + 0.08, 0, 5.0, rgba(shade((140, 140, 140), tod)))
-    p.rect(x - 0.35, x + 0.35, 4.0, 5.6, rgba(shade((22, 22, 22), tod)))
-    for k, (hh, c) in enumerate([(5.25, (60, 230, 120)), (4.8, (255, 180, 40)), (4.35, (255, 50, 40))]):
-        on = k == 0
-        p.ellipse(x, hh, 0.17, 0.17, rgba(c if on else shade(c, tod, 0.6)))
-        if on:
-            p.glow_dot(x, hh, 1.0, c, 0.6 if tod == NIGHT else 0.3)
-    p.rect(x - 0.5, x + 0.5, 5.6, 5.7, rgba(shade((22, 22, 22), tod)))
-
-
-# ----------------------------------------------------------------------------------------------------- layers
-
-def layer_painter(spec):
-    ppm = spec["w"] / spec["tile"]
-    top = spec["y0"] + spec["height"]
-    return Painter(spec["w"], spec["h"], ppm, top)
-
-
-def sky(p, tod, horizon_h, rng):
-    """Vertical gradient over the whole far tile; clouds; stars at night."""
-    hz = p.py(horizon_h)
-    if tod == EVENING:
-        stops = [(0.0, (26, 32, 66)), (0.45, (62, 58, 98)), (0.75, (128, 88, 104)), (0.92, (176, 112, 92)), (1.0, (196, 130, 96))]
-    else:
-        stops = [(0.0, (3, 4, 10)), (0.6, (8, 10, 20)), (0.9, (20, 20, 30)), (1.0, (34, 28, 32))]
-    arr = np.zeros((p.h, p.w, 4), np.uint8)
-    for yy in range(p.h):
-        t = min(1.0, max(0.0, yy / max(1.0, hz)))
-        for i in range(len(stops) - 1):
-            if stops[i][0] <= t <= stops[i + 1][0]:
-                tt = (t - stops[i][0]) / (stops[i + 1][0] - stops[i][0])
-                c = mix(stops[i][1], stops[i + 1][1], tt)
-                break
-        arr[yy, :, :3] = c
-        arr[yy, :, 3] = 255
-    p.img.paste(Image.fromarray(arr, "RGBA"))
-    p.d = ImageDraw.Draw(p.img)
-    # long thin clouds lit from below (evening) / barely visible (night)
-    for i in range(26):
-        cx = rng.uniform(0, p.tile_m)
-        ch = rng.uniform(horizon_h + 4, horizon_h + 26)
-        w = rng.uniform(15, 60)
-        hgt = rng.uniform(0.5, 1.6)
-        if tod == EVENING:
-            base = (150, 100, 110) if ch < horizon_h + 14 else (82, 70, 104)
-            under = (200, 128, 104)
-        else:
-            base, under = (14, 15, 24), (22, 20, 26)
-        p.ellipse(cx, ch, w / 2, hgt, rgba(base, 200))
-        p.ellipse(cx + w * 0.05, ch - hgt * 0.4, w * 0.4, hgt * 0.45, rgba(under, 180))
-    if tod == NIGHT:
-        for i in range(220):
-            x = rng.uniform(0, p.tile_m)
-            hh = rng.uniform(horizon_h + 8, 32)
-            b = rng.randint(60, 150)
-            r = rng.uniform(0.05, 0.09)
-            p.ellipse(x, hh, r, r, (b, b, clamp8(b * 1.1), 255))
-
-
-def pylon(p, x, hgt, tod):
-    """Steel lattice transmission tower (far away: thin lines)."""
-    col = rgba(shade((90, 94, 100), tod, 1.3 if tod == EVENING else 1.0))
-    bw = hgt * 0.16
-    p.line([(x - bw, 0), (x - bw * 0.15, hgt)], col, 0.18)
-    p.line([(x + bw, 0), (x + bw * 0.15, hgt)], col, 0.18)
-    n = 7
-    for i in range(n):
-        h0, h1 = hgt * i / n, hgt * (i + 1) / n
-        w0, w1 = bw * (1 - 0.85 * i / n), bw * (1 - 0.85 * (i + 1) / n)
-        p.line([(x - w0, h0), (x + w1, h1)], col, 0.08)
-        p.line([(x + w0, h0), (x - w1, h1)], col, 0.08)
-    for ah, aw in ((hgt * 0.72, bw * 1.6), (hgt * 0.86, bw * 1.3), (hgt * 0.98, bw * 1.0)):
-        p.line([(x - aw, ah), (x + aw, ah)], col, 0.14)
-    if tod == NIGHT:
-        p.ellipse(x, hgt + 0.3, 0.25, 0.25, (230, 40, 30, 255))
-        p.glow_dot(x, hgt + 0.3, 1.4, (255, 40, 30), 0.5)
-    return [hgt * 0.72, hgt * 0.86, hgt * 0.98]
-
-
-def build_far(tod, seed=6106):
-    spec = LAYERS["far"]
-    p = layer_painter(spec)
-    rng = random.Random(seed)
-    base_h = 1.4                       # where distant ground meets the skyline (just below eye height, see CarriageBuilder)
-    sky(p, tod, base_h, random.Random(seed + 1))
-    T = p.tile_m
-    haze = (112, 104, 128) if tod == EVENING else (16, 17, 24)
-
-    def far_col(rgb, depth):        # atmospheric perspective: further = closer to the haze colour
-        c = shade(rgb, tod, 1.0)
-        return mix(c, haze, depth)
-
-    # distant hills of trees (lowest, haziest)
-    x = 0.0
-    while x < T:
-        w = rng.uniform(20, 60)
-        hgt = rng.uniform(3, 7)
-        for k in range(int(w / 2)):
-            cx = x + rng.uniform(0, w)
-            p.ellipse(cx, base_h + hgt * 0.5, rng.uniform(2, 5), hgt * rng.uniform(0.5, 0.9), rgba(far_col((60, 80, 56), 0.65)))
-        x += w + rng.uniform(5, 30)
-    # skyline: two rows of low-rise blocks (back row hazier) with a few taller buildings
-    for row, (depth0, gap_p) in enumerate(((0.55, 0.75), (0.35, 0.55))):
-        x = rng.uniform(0, 6)
-        while x < T:
-            w = rng.uniform(5, 18)
-            if x + w > T:
-                break
-            tall = rng.random() < (0.10 if row == 0 else 0.06)
-            hgt = rng.uniform(14, 28) if tall else (rng.uniform(5, 12) if row == 0 else rng.uniform(3, 8))
-            depth = depth0 + rng.uniform(-0.05, 0.08)
-            col = far_col(jitter((170, 168, 164), rng, 18), depth)
-            p.rect(x, x + w, 0, base_h + hgt, rgba(col))
-            if rng.random() < 0.4:
-                p.rect(x + w * 0.3, x + w * 0.5, base_h + hgt, base_h + hgt + 1.5, rgba(col))
-            if row == 1 and rng.random() < 0.5:      # pitched roofs on the nearer low row
-                p.poly([(x - 0.3, base_h + hgt), (x + w + 0.3, base_h + hgt), (x + w * 0.5, base_h + hgt + w * 0.18)], rgba(far_col((70, 72, 80), depth)))
-            rows = int(hgt / 3)
-            for r in range(rows):
-                for c in range(int(w / 2.2)):
-                    wx = x + 0.8 + c * 2.2
-                    wh = base_h + 1.2 + r * 3
-                    if wh + 0.8 > base_h + hgt:
-                        continue
-                    lr = local_rng(wx, wh, 3 + row)
-                    u = lr.random()
-                    if u < (0.12 if tod == EVENING else 0.3):
-                        lc = mix(lit_colour(lr, tod), haze, 0.25 if row == 1 else 0.4)
-                        p.rect(wx, wx + 0.9, wh, wh + 0.7, rgba(lc))
-                    elif tod == EVENING and u < 0.6:
-                        p.rect(wx, wx + 0.9, wh, wh + 0.7, rgba(mix(col, (90, 96, 124), 0.5)))
-            if tall and tod == NIGHT:
-                p.ellipse(x + w / 2, base_h + hgt + 0.4, 0.3, 0.3, (240, 50, 40, 255))
-                p.glow_dot(x + w / 2, base_h + hgt + 0.4, 1.5, (255, 50, 40), 0.5)
-            x += w + (rng.uniform(0, 3) if rng.random() < gap_p else rng.uniform(8, 30))
-    wt = rng.uniform(0, T)
-    p.rect(wt - 0.6, wt + 0.6, 0, base_h + 18, rgba(far_col((160, 160, 156), 0.45)))
-    p.ellipse(wt, base_h + 20, 4.0, 2.6, rgba(far_col((176, 176, 170), 0.45)))
-    # transmission line across the tile: 3 pylons, wires wrap
-    xs = [rng.uniform(0, T / 3) + i * T / 3 for i in range(3)]
-    tops = [pylon(p, x, base_h + 26 + rng.uniform(-2, 2), tod) for x in xs]
-    for i in range(3):
-        x0, x1 = xs[i], xs[(i + 1) % 3] + (T if i == 2 else 0)
-        wires(p, x0, x1, [t + base_h * 0 for t in tops[i]], tops[(i + 1) % 3], tod, sag=3.0)
-    # nearer tree line and roofs at the bottom (dark band that meets the mid layer)
-    x = 0.0
-    while x < T:
-        if rng.random() < 0.45:
-            for k in range(rng.randint(2, 6)):
-                cx = x + rng.uniform(0, 8)
-                p.ellipse(cx, base_h + rng.uniform(0.5, 2.0), rng.uniform(1.5, 4), rng.uniform(1.2, 3.0), rgba(far_col(jitter((50, 70, 46), rng, 8), 0.3)))
-        x += rng.uniform(8, 20)
-    p.rect(0, T, -12, base_h + 0.4, rgba(far_col((60, 72, 52), 0.35)))
-    if tod == NIGHT:     # far street lamps along roads
-        for i in range(90):
-            x = rng.uniform(0, T)
-            p.ellipse(x, base_h + rng.uniform(0.3, 1.5), 0.12, 0.12, (220, 200, 160, 255))
-            p.glow_dot(x, base_h + 1.0, 0.7, (240, 210, 160), 0.3)
-    return p.finish(opaque=True)
-
-
-def build_mid(tod, seed=6206):
-    spec = LAYERS["mid"]
-    p = layer_painter(spec)
-    rng = random.Random(seed)
-    T = p.tile_m
-    lit_p = 0.32 if tod == EVENING else 0.52
-    # background trees first, then buildings, then foreground hedges / poles
-    x = 0.0
-    while x < T:
-        if rng.random() < 0.35:
-            tree(p, x, rng.uniform(7, 12), tod, rng)
-        x += rng.uniform(4, 14)
-    x = 2.0
-    while x < T - 4:
-        r = rng.random()
-        if r < 0.58:
-            w = rng.uniform(7, 10.5)
-            if x + w > T - 1:
-                break
-            house(p, x, w, tod, rng, lit_p)
-            x += w + rng.uniform(0.8, 2.5)
-        elif r < 0.68:
-            w = rng.uniform(16, 30)
-            if x + w + 2.5 > T - 1:
-                x += 3
-                continue
-            apartment(p, x, w, tod, rng, lit_p)
-            x += w + rng.uniform(4, 8)
-        elif r < 0.73:
-            w = rng.uniform(14, 26)
-            if x + w > T - 1:
-                x += 3
-                continue
-            warehouse(p, x, w, tod, rng, lit_p)
-            x += w + rng.uniform(2, 6)
-        elif r < 0.79:
-            w = rng.uniform(8, 18)
-            bamboo(p, x, w, rng.uniform(8, 12), tod, rng)
-            x += w + rng.uniform(1, 4)
-        elif r < 0.88:
-            gap = rng.uniform(10, 24)               # field gap: a few low things only
-            if rng.random() < 0.5:
-                tree(p, x + gap * 0.5, rng.uniform(5, 9), tod, rng)
-            x += gap
-        else:
-            for k in range(rng.randint(2, 4)):
-                tree(p, x + k * 3.5, rng.uniform(6, 10), tod, rng)
-            x += 14
-    # foreground: hedges, block walls, small sheds, vending machine, lamps
-    x = 0.0
-    while x < T:
-        r = rng.random()
-        w = rng.uniform(4, 12)
-        if r < 0.3:
-            hedge(p, x, x + w, rng.uniform(1.0, 1.6), tod, rng)
-        elif r < 0.5:
-            block_wall(p, x, x + w, 1.2, tod)
-        elif r < 0.53:
-            vending_machine(p, x + 0.5, tod, rng)
-        x += w + rng.uniform(2, 10)
-    pole_run(p, rng, tod, 34.0, 10.5, lamp_p=0.45)
-    return p.finish(opaque=False)
-
-
-def build_near(tod, side, seed):
-    spec = LAYERS["near_" + side]
-    p = layer_painter(spec)
-    rng = random.Random(seed)
-    T = p.tile_m
-    lit_p = 0.32 if tod == EVENING else 0.52
-    markers = {}
-    crossing_x = None
-    if side == "r":
-        crossing_x = rng.uniform(T * 0.55, T * 0.75)
-    # a few close house backs, sheds and trees behind the fence
-    x = 1.0
-    while x < T - 3:
-        if crossing_x is not None and abs(x - crossing_x) < 9:
-            x = crossing_x + 9
-            continue
-        r = rng.random()
-        if r < 0.28:
-            w = rng.uniform(7, 10)
-            if x + w > T - 1 or (crossing_x is not None and x < crossing_x < x + w + 8):
-                x += 4
-                continue
-            house(p, x, w, tod, rng, lit_p)
-            x += w + rng.uniform(3, 8)
-        elif r < 0.45:
-            tree(p, x + 2, rng.uniform(5, 8), tod, rng)
-            x += rng.uniform(5, 9)
-        elif r < 0.52 and side == "l":
-            bamboo(p, x, 6, 9, tod, rng)
-            x += 8
-        elif r < 0.6:
-            block_wall(p, x, x + rng.uniform(4, 9), 1.3, tod)
-            x += rng.uniform(6, 11)
-        else:
-            x += rng.uniform(6, 16)                     # open: you see the mid layer through it
-    # trackside: weeds, the railway fence, poles and wires
-    weeds(p, 0, T, 0.6, tod, rng)
-    xx = 0.0
-    while xx < T:
-        seg = rng.uniform(14, 40)
-        x1 = min(T, xx + seg)
-        if crossing_x is not None and xx < crossing_x + 4.5 and x1 > crossing_x - 4.5:
-            if xx < crossing_x - 4.5:
-                mesh_fence(p, xx, crossing_x - 4.5, tod)
-            xx = crossing_x + 4.5
-            continue
-        if rng.random() < 0.25:
-            # concrete panel fence section
-            col = (176, 174, 168)
-            p.rect(xx, x1, 0, 1.5, rgba(shade(col, tod)))
-            s = xx
-            while s < x1:
-                p.line([(s, 0), (s, 1.5)], rgba(shade(col, tod, 0.8)), 0.03)
-                s += 2.0
-        else:
-            mesh_fence(p, xx, x1, tod)
-        xx = x1
-    if crossing_x is not None:
-        level_crossing(p, crossing_x, tod, rng)
-        markers["crossing"] = crossing_x / T
-    else:
-        sx = rng.uniform(T * 0.2, T * 0.4)
-        railway_signal(p, sx, tod)
-        markers["signal"] = sx / T
-        vending_machine(p, rng.uniform(T * 0.6, T * 0.8), tod, rng)
-        curve_mirror(p, rng.uniform(T * 0.05, T * 0.15), tod)
-    pole_run(p, rng, tod, 32.0, 11.5, lamp_p=0.35)
-    weeds(p, 0, T, 0.35, tod, rng, density=6)
-    return p.finish(opaque=False), markers
-
+# ----------------------------------------------------------------------------------------------------- ground
 
 def build_ground(tod, seed=6406):
-    """Ground seen from the window: 4 bands (see GROUND_BANDS), x along the track (32 px per m), rows across."""
+    """Ground beside the line from above. Nothing here has a place along the track (stripes that run with it, and fine grain), so the short tile cannot be seen to repeat."""
     W, H = GROUND["w"], GROUND["h"]
-    ppm_x = W / GROUND["tile"]
-    rng = np.random.default_rng(seed)
-    prng = random.Random(seed)
-    img = np.zeros((H, W, 3), np.float32)
-    xs = np.arange(W) / ppm_x                       # metres along the tile
+    r = np.random.RandomState(seed); xs = np.arange(W) * GROUND["tile"] / W
+    f = np.abs(np.fft.fftfreq(W) * W)[None, :]
+    def noise(n, lo, hi, fy):
+        """Tiling along x: a band of lo..hi periods per tile, fy = correlation across (rows)."""
+        q = np.fft.ifft(np.fft.fft(r.randn(n, W), axis=1) * ((f >= lo) & (f < hi)), axis=1).real
+        if fy > 1: q = np.apply_along_axis(lambda c: np.convolve(np.pad(c, fy, mode="reflect"), np.ones(fy) / fy, "same")[fy:-fy], 0, q)
+        return q / q.std()
+    # colours in daylight; the light is that of a flat piece of ground in the renders (FLAT, measured in the mid layer)
+    ballast, weeds, dirt, concrete, sleeper, rust = (np.array(c, float) for c in ((0.36, 0.33, 0.30), (0.20, 0.24, 0.12), (0.33, 0.29, 0.23), (0.50, 0.49, 0.46), (0.40, 0.38, 0.35), (0.30, 0.20, 0.13)))
+    img = np.zeros((H, W, 3))
+    for name, (r0, n, z0, z1) in GROUND_BANDS.items():
+        z = z0 + (np.arange(n) + 0.5) / n * (z1 - z0); left = name.endswith("_l"); near = name.startswith("near")
+        fine, mid = noise(n, 60, 512, 1), noise(n, 10, 60, 3 if near else 2)
+        edge = z[:, None] + 0.12 * mid                                              # every border wanders
+        k = lambda a, b: np.clip((edge - a) / (b - a), 0, 1)[..., None]
+        c = np.tile(ballast * 0.92 + rust * 0.08, (n, W, 1))
+        end = 5.6 if left else 2.9
+        c = c + (weeds - c) * k(end - 0.25, end + 0.35); c = c + (dirt * 0.8 - c) * k(9.5, 12.0) * 0.55
+        c *= (1 + 0.20 * fine * (1 if near else 0.6) + 0.12 * mid)[..., None]
+        if near:
+            t0 = 5.25 if left else 2.75                                             # cable trough with its lids
+            m = (np.abs(z - t0 - 0.2) < 0.21)[:, None] & np.ones((1, W), bool); lid = np.mod(xs, 1.0)[None, :] < 0.03
+            c = np.where(m[..., None], (concrete * (1 + 0.05 * fine)[..., None]) * np.where(lid, 0.45, 0.9)[..., None], c)
+            if left:                                                                # sleepers of the other track, 53 per tile
+                s = (np.abs(z - OTHER_TRACK_Z) < 1.05)[:, None] & (np.mod(xs, 32.0 / 53) < 0.24)[None, :]
+                c = np.where(s[..., None], sleeper * (1 + 0.08 * fine)[..., None], c)
+        img[r0:r0 + n] = np.clip(c, 0, 1)
+    lin = np.where(img <= 0.04045, img / 12.92, ((img + 0.055) / 1.055) ** 2.4) * np.array(FLAT[tod])
+    return Image.fromarray((np.clip(srgb(lin) / EMISSION[tod], 0, 1) * 255 + 0.5).astype(np.uint8), "RGB")
 
-    def noise(shape, scale_px, amp):
-        """Value noise, seamless along x (the grid wraps), bilinear between grid points."""
-        n, w = shape
-        gh, gw = max(2, n // scale_px + 2), max(2, w // scale_px)
-        g = rng.random((gh, gw)).astype(np.float32)
-        fx = np.arange(w) / float(scale_px) % gw
-        i0 = np.floor(fx).astype(int) % gw
-        i1 = (i0 + 1) % gw
-        tx = (fx - np.floor(fx))[None, :]
-        fy = np.arange(n) / float(scale_px)
-        j0 = np.minimum(np.floor(fy).astype(int), gh - 2)
-        ty = (fy - j0)[:, None]
-        top = g[j0][:, i0] * (1 - tx) + g[j0][:, i1] * tx
-        bot = g[j0 + 1][:, i0] * (1 - tx) + g[j0 + 1][:, i1] * tx
-        return ((top * (1 - ty) + bot * ty) - 0.5) * 2 * amp
 
-    def band(name):
-        r0, n, z0, z1 = GROUND_BANDS[name]
-        zs = z0 + (np.arange(n) + 0.5) / n * (z1 - z0)
-        return r0, n, zs
+FLAT = {EVENING: (0.042, 0.028, 0.025), NIGHT: (0.0026, 0.0028, 0.0035)}         # linear light on level ground under the open sky (irradiance / pi)
 
-    ballast = np.array((118, 112, 104), np.float32)
-    weeds_c = np.array((70, 92, 52), np.float32)
-    trough = np.array((168, 166, 160), np.float32)
-    soil = np.array((92, 80, 64), np.float32)
-    paddy = np.array((76, 110, 58), np.float32)
-    lane = np.array((80, 80, 82), np.float32)
 
-    def fill_near(name, other_track):
-        r0, n, zs = band(name)
-        fine = noise((n, W), 2, 22) + noise((n, W), 7, 12)
-        for i, z in enumerate(zs):
-            if z < 2.45:
-                c = ballast
-            elif z < 2.7:
-                c = ballast * 0.9 + weeds_c * 0.1
-            elif other_track and z < 5.2:
-                c = ballast * 0.95
-            elif other_track and z < 5.75:
-                c = trough
-            elif (not other_track) and 2.8 < z < 3.3:
-                c = trough
-            else:
-                c = weeds_c * (0.9 + 0.2 * math.sin(z * 1.7))
-            img[r0 + i] = c[None, :] + fine[i][:, None]
-        # the other track's concrete sleepers, 2.1 m long, every ~0.6 m along x (53 per 32 m tile so they tile)
-        if other_track:
-            per = GROUND["tile"] / 53.0
-            on_x = (np.mod(xs, per) < 0.24)
-            for i, z in enumerate(zs):
-                if abs(z - OTHER_TRACK_Z) < 1.05:
-                    img[r0 + i][on_x] = np.array((150, 148, 142), np.float32) + fine[i][on_x][:, None] * 0.5
-            for i, z in enumerate(zs):            # trough joints every 2 m
-                if 5.2 <= z < 5.75:
-                    img[r0 + i][np.mod(xs, 2.0) < 0.04] *= 0.7
+# ----------------------------------------------------------------------------------------------------- scenery.json
+
+def write_json(out):
+    meta = {"note": "written by Tools/world/station/scenery.py; read by CarriageBuilder (Assets/Game/Editor/Rail)", "groundY": GROUND_Y, "layers": []}
+    marks = {"near_l": ("signal", SIGNAL_X), "near_r": ("crossing", CROSSING_X)}
+    for k, s in LAYERS.items():
+        d = {"id": k, "widthPx": s["w"], "heightPx": s["h"], "metresPerTile": s["tile"], "heightM": s["height"], "y0": s["y0"], "alpha": True,
+             "groundRow": round((s["y0"] + s["height"] - GROUND_Y) * s["w"] / s["tile"], 2), "madeForZ": s["dist"], "parallax": round(1 / s.get("sx", 1.0), 5), "markers": []}
+        if "tiles" in s:
+            d["tiles"] = [{"evening": tile_name(k, i, EVENING), "night": tile_name(k, i, NIGHT)} for i in range(s["tiles"])]
         else:
-            for i, z in enumerate(zs):
-                if 2.8 < z < 3.3:
-                    img[r0 + i][np.mod(xs, 2.0) < 0.04] *= 0.7
+            d["evening"], d["night"] = "scenery_%s_evening.png" % k, "scenery_%s_night.png" % k
+        if k in marks:
+            name, x = marks[k]
+            d["markers"].append({"name": name, "tile": int(x // s["tile"]), "u": round(x % s["tile"] / s["tile"], 6)})
+        if k == "near_r":                                   # the second picture of the flashing lamps
+            t = d["tiles"][marker_tile(k)]
+            t["eveningB"], t["nightB"] = tile_name(k, marker_tile(k), EVENING, 1), tile_name(k, marker_tile(k), NIGHT, 1)
+        meta["layers"].append(d)
+    meta["ground"] = {"id": "ground", "evening": "scenery_ground_evening.png", "night": "scenery_ground_night.png",
+                      "widthPx": GROUND["w"], "heightPx": GROUND["h"], "metresPerTile": GROUND["tile"],
+                      "bands": [{"name": n, "row0": b[0], "rows": b[1], "z0": b[2], "z1": b[3]} for n, b in sorted(GROUND_BANDS.items())], "otherTrackZ": OTHER_TRACK_Z}
+    with open(os.path.join(out, "scenery.json"), "w", encoding="utf-8") as f:
+        json.dump(meta, f, indent=2, sort_keys=True); f.write("\n")
+    for tod in (EVENING, NIGHT):
+        build_ground(tod).save(os.path.join(out, "scenery_ground_%s.png" % tod), optimize=True)
+    print("wrote scenery.json and the ground")
 
-    def fill_far(name, s):
-        r0, n, zs = band(name)
-        fine = noise((n, W), 3, 18) + noise((n, W), 16, 10)
-        # field patches along x: boundaries every 6-20 m, kinds alternate (paddy, soil, weeds, lane)
-        kinds = []
-        x = 0.0
-        while x < GROUND["tile"]:
-            w = prng.uniform(6, 20)
-            kinds.append((x, x + w, prng.choice([paddy, paddy, weeds_c, soil])))
-            x += w
-        kinds[-1] = (kinds[-1][0], GROUND["tile"], kinds[-1][2])
-        lane_z = prng.uniform(18, 30) if s == "l" else prng.uniform(14, 22)
-        for i, z in enumerate(zs):
-            row = np.zeros((W, 3), np.float32)
-            for a, b, c in kinds:
-                m = (xs >= a) & (xs < b)
-                row[m] = c
-            if abs(z - lane_z) < 1.8:
-                row[:] = lane
-            img[r0 + i] = row + fine[i][:, None]
-            img[r0 + i] *= 0.94 + 0.06 * math.sin(z * 9.0)     # paddy rows: stripes along x, a faint modulation across z
-
-    fill_near("near_l", True)
-    fill_far("far_l", "l")
-    fill_near("near_r", False)
-    fill_far("far_r", "r")
-    out = img.copy()
-    m = (0.50, 0.44, 0.48) if tod == EVENING else (0.075, 0.085, 0.12)
-    out *= np.array(m, np.float32)[None, None, :]
-    return Image.fromarray(np.clip(out, 0, 255).round().astype(np.uint8), "RGB")
-
-
-# ----------------------------------------------------------------------------------------------------- main
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default=DEFAULT_OUT)
-    ap.add_argument("--preview", default=None, help="also write half-size previews here")
+    ap.add_argument("--only", help="layers (far, mid, near_l, near_r) or file names, comma-separated")
+    ap.add_argument("--tod", choices=(EVENING, NIGHT))
+    ap.add_argument("--samples", type=int, default=6, help="per pixel; denoised, so 5 or 6 are enough"); ap.add_argument("--scale", type=float, default=1.0, help="0.25 = a quick look")
+    ap.add_argument("--render", type=float, default=1.0, help="0.7 = render at 70 %% of the size and enlarge: half the time")
+    ap.add_argument("--group", type=int, default=4, help="pictures of a loop rendered in one go: reading the models takes longer than the light")
+    ap.add_argument("--json", action="store_true"); ap.add_argument("--keep", action="store_true", help="also keep the linear renders (.npy, 16 bit) beside the pictures")
+    ap.add_argument("--missing", action="store_true", help="only pictures that are not there yet")
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
-    meta = {"note": "written by Tools/world/station/scenery.py; read by CarriageBuilder (Assets/Game/Editor/Rail)", "groundY": GROUND_Y,
-            "layers": []}
-    near_markers = {}
-    for tod in (EVENING, NIGHT):
-        imgs = {"far": build_far(tod), "mid": build_mid(tod)}
-        imgs["near_l"], ml = build_near(tod, "l", 6306)
-        imgs["near_r"], mr = build_near(tod, "r", 6307)
-        near_markers = {"near_l": ml, "near_r": mr}
-        imgs["ground"] = build_ground(tod)
-        for k, im in imgs.items():
-            fn = "scenery_%s_%s.png" % (k, tod)
-            im.save(os.path.join(a.out, fn), optimize=True)
-            if a.preview:
-                os.makedirs(a.preview, exist_ok=True)
-                im.resize((im.width // 2, im.height // 2), Image.LANCZOS).save(os.path.join(a.preview, fn))
-            print("wrote", fn, im.size, im.mode)
-    for k, s in LAYERS.items():
-        ppm = s["w"] / s["tile"]
-        meta["layers"].append({
-            "id": k, "evening": "scenery_%s_evening.png" % k, "night": "scenery_%s_night.png" % k,
-            "widthPx": s["w"], "heightPx": s["h"], "metresPerTile": s["tile"], "heightM": s["height"], "y0": s["y0"],
-            "alpha": s["alpha"], "groundRow": round((s["y0"] + s["height"] - GROUND_Y) * ppm, 2),
-            "markers": [{"name": n, "u": round(u, 6)} for n, u in sorted(near_markers.get(k, {}).items())],
-        })
-    meta["ground"] = {"id": "ground", "evening": "scenery_ground_evening.png", "night": "scenery_ground_night.png",
-                      "widthPx": GROUND["w"], "heightPx": GROUND["h"], "metresPerTile": GROUND["tile"],
-                      "bands": [{"name": n, "row0": b[0], "rows": b[1], "z0": b[2], "z1": b[3]} for n, b in sorted(GROUND_BANDS.items())],
-                      "otherTrackZ": OTHER_TRACK_Z}
-    with open(os.path.join(a.out, "scenery.json"), "w", encoding="utf-8") as f:
-        json.dump(meta, f, indent=2, sort_keys=True)
-        f.write("\n")
-    print("wrote scenery.json")
+    write_json(a.out)
+    if a.json: return
+    only = a.only.split(",") if a.only else None
+    todo = [j for j in jobs() if not ((only and j[0] not in only and j[4] not in only) or (a.tod and j[3] != a.tod) or (a.missing and os.path.exists(os.path.join(a.out, j[4]))))]
+    todo.sort(key=lambda j: (j[3] == NIGHT, j[2]))              # the second picture of the crossing after the long rows
+    while todo:
+        run = [todo.pop(0)]
+        while todo and len(run) < a.group and todo[0][0] == run[0][0] and todo[0][1] == run[-1][1] + 1 and todo[0][2:4] == run[0][2:4]: run.append(todo.pop(0))
+        for (lay, k, phase, tod, fn), px in zip(run, render(run[0], a.samples, a.scale, "/tmp", a.render, len(run))):
+            path = os.path.join(a.out, fn)
+            if a.keep: np.save(path[:-4] + ".npy", px.astype(np.float16))
+            im = tame(grade(px, tod, EXPOSURE[lay][tod == NIGHT]), fn); im.save(path, optimize=True)
+            print("wrote", fn, im.size, flush=True)
 
 
 if __name__ == "__main__":

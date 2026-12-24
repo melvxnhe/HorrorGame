@@ -1,0 +1,334 @@
+[
+ {
+  "id": "06-1",
+  "severity": 2,
+  "kind": "bug",
+  "title": "On every departure board in both stations the destination is printed over the last digit of the departure time, so the time cannot be read",
+  "files": [
+   "Assets/Game/Runtime/Rail/DepartureBoard.cs:84-100",
+   "Assets/Game/Editor/Rail/RailWiring.cs:78-97",
+   "Assets/Game/Editor/Rail/RailWiring.cs:238",
+   "Captures/rail/Iwatsuki_Station_Evening/views/Iwatsuki_Station_Evening_board_free_960x540.png",
+   "Captures/rail/Higashi_Station_Evening/views/Higashi_Station_Evening_board_free_960x540.png"
+  ],
+  "scenario": "Player stands in front of the board -> reads the next train -> sees '18:5' with the first character of the destination on top of the minute; in the English phase the destination also runs into the car count and '6 cars' into the track number -> each column should be readable on its own.",
+  "evidence": "Columns are fixed at <pos> 0/24/44/76/92 % while the font size is auto-fitted to the box (autosize ignores overlaps made by <pos>). Measured with the project's BIZ UDPGothic font: concourse board (4 rows, 1.50 m wide, em about 0.113 m): the time column is 2.67 em wide, '18:54' needs 3.22 em; destination column 4.27 em, 'Kashiwa' 4.54, 'Nanakodai' 5.81, 'Takayanagi Last' 8.87; car column 2.13 em, '6 cars' 3.42. Platform boards (2 rows, em about 0.158 m) are worse: the time needs 0.51 m in a 0.30 m column. The board_free captures of both stations show it.",
+  "player_effect": "The boards look broken and the player cannot plan a trip with them.",
+  "fix": "Compose(): new column positions (for example type 0, time 21, destination 42, cars 76, track 94 %) together with a fixed font size of at most width/23 for four rows and width/20 for two (ScreenText gets a fontSizeMax argument), short forms in English ('6c' or no car column on the platform boards), 'Last' in the type column instead of behind the destination. Add an edit-mode test that measures every column with GetPreferredValues for all destinations of the timetable in both languages.",
+  "effort": "S",
+  "risk": "Smaller text on the concourse board: check that it can still be read from the gates.",
+  "needs_unity": true,
+  "confidence": 0.95
+ },
+ {
+  "id": "06-2",
+  "severity": 2,
+  "kind": "visual",
+  "title": "All station lamps, LED ceiling panels, lit windows and gate / machine screens are dark: their emission is switched off in the material files",
+  "files": [
+   "Assets/Game/Editor/Rail/StationBuilder.Kit.cs:460-471",
+   "Assets/Game/Editor/Rail/StationBuilder.Kit.cs:481-485",
+   "Assets/Game/Editor/Rail/StationBuilder.Kit.cs:388-395",
+   "Assets/Game/Editor/Rail/CarriageBuilder.Materials.cs:204-209",
+   "Captures/rail/Iwatsuki_Station_Evening/views/Iwatsuki_Station_Evening_passage_gates_960x540.png"
+  ],
+  "scenario": "Player walks into either station in the evening or at night -> ceiling panels, lamp heads on the plaza poles and lit windows are flat grey although light falls from them -> they should glow.",
+  "evidence": "WriteMaterial enables _EMISSION and then sets EmissiveIsBlack for every material that is not bakedEmissive. The Standard shader GUI reads that flag as 'emission off' and removes the keyword; the project already knows this (note at CarriageBuilder.Materials.cs:207, where None is used). Scan of all .mat files: Station_LedPanel, _LampHead, _WindowLit, _WindowCool, _GateReader (each also _Night), TicketMachine_*, FareAdjust and the display instances have an emission colour above 0 but m_LightmapFlags 4 and an empty m_ValidKeywords. Out of 240 emissive materials in the project only the station ones miss the keyword. Mean luma of the concourse captures: 23-32 of 255.",
+  "player_effect": "The station looks unlit and unfinished: light without a source, dead lamps, dark windows.",
+  "fix": "StationBuilder.Kit.cs:465: MaterialGlobalIlluminationFlags.None instead of EmissiveIsBlack for emissive, not baked materials (None adds nothing to the bake, so no re-bake is needed). Rebuild the station materials, capture again, then tune the emission colours of LedPanel / LampHead so the bloom (threshold 1.0) stays small. Add a check to the rail tests: every material with _EmissionColor above black has _EMISSION.",
+  "effort": "S",
+  "risk": "Panels at 1.4-1.6 x the cool colour may bloom strongly; measure the mean luma after the change.",
+  "needs_unity": false,
+  "confidence": 0.95
+ },
+ {
+  "id": "06-3",
+  "severity": 2,
+  "kind": "visual",
+  "title": "The ride shows the same 128 m of scenery 24 times, with the same level crossing every 5.8 seconds",
+  "files": [
+   "Assets/Game/Editor/Rail/CarriageBuilder.Cruise.cs:110",
+   "Assets/Game/Editor/Rail/CarriageBuilder.Cruise.cs:198-199",
+   "Assets/Game/Runtime/Rail/RideController.cs:203",
+   "Assets/Game/Runtime/Rail/RailLayout.cs:154-156",
+   "Tools/world/station/scenery.py:519-553"
+  ],
+  "scenario": "Player rides 岩槻 -> 東岩槻 and looks out of the window -> the same fence, houses and level crossing return every 5.8 s for two and a half minutes; the crossing has its red lamp lit and its barrier arms up while the train passes -> about 2.4 km of changing town with at most two or three crossings, arms down.",
+  "evidence": "near_l / near_r are 128 m per tile at parallax 1. Integrating v = min(0.611 t, 22.2, 0.75 left) over the 180 s run gives 3,264 m in all and 3,083 m in the carriage scene: 24.1 repeats of the near strips, 15 of mid (204.8 m), 4.8 of far (parallax 0.5). The visible quad is 140 m wide, more than one tile, so two copies can be in view together. near_r contains the one crossing, near_l the one signal. The distance is also 36 % longer than the real 2.4 km (RailNames.Km) because VMax is 80 km/h for a 180 s run. scenery.py:545-550 draws the arms vertical while l.539-543 lights a lamp.",
+  "player_effect": "The one longer quiet scene of the trip looks like a short loop; the repeating crossing is impossible to miss.",
+  "fix": "Take the crossing and the signal out of the tile and place them as separate quads at one to three fixed distances along the run (arms lowered, both lamps blinking); render 3 or 4 different near tiles and swap them by distance (offset / 128) with a fixed order per direction; set the cruise speed so that the distance is 2.4 km (about 15.3 m/s top speed with the present acceleration).",
+  "effort": "M",
+  "risk": "Each 4096 x 512 near texture adds memory; the swap must happen outside the visible half width of 70 m. A lower top speed also changes the running sound (CabinSound).",
+  "needs_unity": false,
+  "confidence": 0.95
+ },
+ {
+  "id": "06-4",
+  "severity": 2,
+  "kind": "bug",
+  "title": "In the stations and in the carriage the phone map shows the player at a wrong place in the middle of town and plans routes from there",
+  "files": [
+   "Assets/Game/Runtime/Phone/MapApp.cs:225-226",
+   "Assets/Game/Runtime/Phone/MapApp.cs:248-261",
+   "Assets/Game/Runtime/Phone/MapApp.cs:302-327",
+   "Assets/Game/Runtime/Core/GameScenes.cs:47"
+  ],
+  "scenario": "Player stands on the 岩槻 station forecourt (scene position 0, -76) -> opens the map -> the arrow stands beside the convenience store about 240 m from the 'Station' pin, and a route to home starts there; at 東岩槻 and in the train the map also shows 岩槻 -> the arrow should stand at the station, or the map should say that there is no position.",
+  "evidence": "PlayerPose returns the raw x / z of the player. Each station scene has its own origin (platform centre), but the town map uses the town scene's coordinates, where the station place is (-235.65, -114.15). Neither MapApp nor PhoneController asks GameScenes.IsTown. The share-scooter app takes its distances from the same position.",
+  "player_effect": "A player who looks up the way home at the station gets a wrong position and a wrong route.",
+  "fix": "Add one function 'TownPosition(out pos)' for the phone: town scene = the player's position; 岩槻 station = the position of the station place; 東岩槻 and carriage = none. MapApp then draws the arrow at the station pin, plans the route from there, and without a position hides arrow and route. Use the same function in the share app and in the feed.",
+  "effort": "S",
+  "risk": "Code that calls PlayerPose for other purposes (compass heading) must keep the camera yaw.",
+  "needs_unity": false,
+  "confidence": 0.95
+ },
+ {
+  "id": "06-5",
+  "severity": 2,
+  "kind": "bug",
+  "title": "A player who stays seated until the train arrives stands up as a crouching figure and walks on at 0.9 m/s until C is pressed",
+  "files": [
+   "Assets/Game/Runtime/Rail/TrainSeat.cs:27",
+   "Assets/Game/Runtime/Rail/RideController.cs:113-125",
+   "Assets/Game/Runtime/Rail/RideController.cs:225-229",
+   "Assets/Game/Runtime/Player/GamePlayer.cs:215",
+   "Assets/Game/Runtime/Player/GamePlayer.cs:223",
+   "Assets/Game/Runtime/Player/GamePlayer.cs:387"
+  ],
+  "scenario": "Player boards, sits down in the carriage and stays seated until 東岩槻 -> the station scene loads, the doors open, control returns -> eye height 1.05 m and 60 % speed, with no hint why -> the player should stand.",
+  "evidence": "Sitting uses SetCrouched(true). Cruise calls RailTravel.Go while seated, Capture stores crouched = true, RestoreFrom crouches the player again in the station. TrainSeat.Stand runs only on unload, after the capture. The pull-in's Unlock gives the controller back but never stands the player up; Teleport does not touch the crouch state. Crouch is a toggle by default, so nothing ends it.",
+  "player_effect": "The most natural way to ride (sit down and look out) ends with the player creeping along the platform.",
+  "fix": "TrainSeat: public static bool AnySeated. RideController.Cruise: when it is true, set d.crouched = false in the prepare callbacks of Go (l.225 and in RideBack), and let the pull-in start standing at the seat's aisle position. Cover it in RailSmoke: sit, arrive, expect Crouched == false.",
+  "effort": "S",
+  "risk": "The arrival position must be free for a standing capsule (aisle, not the seat).",
+  "needs_unity": true,
+  "confidence": 0.9
+ },
+ {
+  "id": "06-6",
+  "severity": 3,
+  "kind": "bug",
+  "title": "Place triggers and 'discovered' places of the town fire inside the station scenes",
+  "files": [
+   "Assets/Game/Runtime/Phone/PhoneController.cs:518",
+   "Assets/Game/Runtime/Phone/PlaceTriggers.cs:89-90",
+   "Assets/Game/Runtime/Phone/MapApp.cs:234-245",
+   "Assets/Game/Runtime/Phone/FeedApp.cs:175-180"
+  ],
+  "scenario": "Player arrives on the 岩槻 forecourt and walks straight to the stairs -> flag visited.konbini is set and the beat 'place:konbini' is sent, although the player never was there; on the 東岩槻 north forecourt the same happens for the mound -> no town trigger should run outside the town scenes.",
+  "evidence": "PlaceHooks.Tick gets the station scene's x / z. The convenience store trigger is at (10.8, -57.5), radius 12; the walk from SpawnFromTown (0, -76) north passes it at 10.8 m. The mound trigger (12, 84), radius 22, overlaps the 東岩槻 north forecourt (x -17..33, z 40..76). With the map open, Discover (30 m) also marks the store, home and the shrine. No content uses these flags yet, so nothing visible happens today.",
+  "player_effect": "Nothing today; as soon as story beats hang on these places they start in the wrong place, and existing saves already hold the wrong flags.",
+  "fix": "PhoneController.cs:518 and MapApp.Discover: only when GameScenes.IsTown(GameRoot.I.sceneKey). Same guard for FeedApp.PromoteNear, or use the town position function of 06-4.",
+  "effort": "S",
+  "risk": "None known.",
+  "needs_unity": false,
+  "confidence": 0.95
+ },
+ {
+  "id": "06-7",
+  "severity": 3,
+  "kind": "bug",
+  "title": "After 'Wait for the next train' the arrival chime and announcement can be missing",
+  "files": [
+   "Assets/Game/Runtime/Rail/BenchWait.cs:15",
+   "Assets/Game/Runtime/Rail/BenchWait.cs:142",
+   "Assets/Game/Runtime/Rail/PlatformTrain.cs:359-364",
+   "Assets/Game/Runtime/Core/GameClock.cs:10-14"
+  ],
+  "scenario": "Player sits on a bench and skips the wait -> the clock jumps to exactly 60 s before the train -> the train comes without chime and announcement -> decision R-13 says the player should hear the announcement.",
+  "evidence": "The jump target is arr - 60 s and the announcement is due at arr - 60 s. After a jump PlatformTrain skips every stop whose announcement time is already past ('arr - approachBefore < now'). GameClock adds this frame's time to the clock; if it runs before PlatformTrain, now is a few ms past the due time. In a simulation of both orders the announcement was lost in 100 % of the skips with GameClock first and in 0 % with PlatformTrain first. Neither script has an execution order, so Unity decides. To confirm in Unity: rail scene, sit, press E, then check that 'approach_chime' plays; or log nextAnnounce in the frame after the jump.",
+  "player_effect": "The train rolls in silently after the skip, or not, depending on the build.",
+  "fix": "leadSeconds = 66 in BenchWait (and in the scenes, the value is serialized), or in PlatformTrain.cs:362 count a stop as missed only when it is more than 5 s late, as l.369 already does.",
+  "effort": "S",
+  "risk": "None; six seconds more to wait.",
+  "needs_unity": true,
+  "confidence": 0.8
+ },
+ {
+  "id": "06-8",
+  "severity": 3,
+  "kind": "design",
+  "title": "At 東岩槻 the bench skip stops at a train in the wrong direction in 40 % of cases",
+  "files": [
+   "Assets/Game/Runtime/Rail/BenchWait.cs:131-132",
+   "Assets/Game/Runtime/Rail/BenchWait.cs:151"
+  ],
+  "scenario": "Player rode to 東岩槻, wants to go back, sits down on the island platform and skips -> 40 % of the time the next train is the one to Kashiwa, on the other side -> the player has to sit through it and skip again, or boards the wrong train -> the skip should offer the direction the player wants.",
+  "evidence": "The island serves tracks 1 and 2, and PlatformTracksAt returns both. Simulation over all evening arrival times: mean wait for the train back 259 s without the bench (90 % under 500 s, longest 760 s) and 87 s with it (90 % under 152 s, longest 162 s); the first skip goes to the wrong direction in 40 % of cases. At 岩槻, where the platform fixes the direction, it is 58 s on average and 80 s at most.",
+  "player_effect": "The way back takes longer than it needs to and can lead the player the wrong way.",
+  "fix": "Take only the track the chosen seat faces (seats are back to back: the sign of seat.forward.z gives the side), and put the destination in the prompt: 'E  Wait for the train to Omiya'.",
+  "effort": "S",
+  "risk": "Benches with seats on one side only need the direction from the platform sign; check both stations' seat anchors.",
+  "needs_unity": false,
+  "confidence": 0.85
+ },
+ {
+  "id": "06-9",
+  "severity": 3,
+  "kind": "bug",
+  "title": "A gate shuts again after a paid tap when the player takes a small step back, and the card then counts as inside",
+  "files": [
+   "Assets/Game/Runtime/Rail/TicketGate.cs:132",
+   "Assets/Game/Runtime/Rail/TicketGate.cs:140-143",
+   "Assets/Game/Editor/Rail/RailWiring.cs:163",
+   "Assets/Game/Runtime/Rail/StaffWindow.cs"
+  ],
+  "scenario": "Player taps the reader, the lane opens, the player steps back or sideways to line up with the lane -> the lane closes at once -> a second tap is refused with 'Ask at the staff window' -> decision R-4 says an open lane stays open for 4 s.",
+  "evidence": "The lane counts as passed when the player was in the zone and has left it ('passInLane && !inLane'), whichever side they left by. The zone starts 0.5 m in front of the cabinets and is 0.525 m wide to each side, so standing at the reader is already inside it. The entry is stored at the tap, so the second tap gives AlreadyInside, at the exit NotEntered. The staff window clears it free of charge when there was no ride.",
+  "player_effect": "A harmless sidestep at the gate costs a walk to the staff window.",
+  "fix": "Count as passed only when the player leaves on the far side: 'through = passInLane && !inLane && lx * openDir > 0' (for openBoth: any side other than the one they came from); otherwise keep the lane open until openUntil.",
+  "effort": "S",
+  "risk": "openUntil must still close the lane when nobody passes (l.143 does).",
+  "needs_unity": true,
+  "confidence": 0.85
+ },
+ {
+  "id": "06-10",
+  "severity": 3,
+  "kind": "bug",
+  "title": "If the scene change at the end of the ride is refused, the player stays in the carriage for good",
+  "files": [
+   "Assets/Game/Runtime/Rail/RideController.cs:225-229"
+  ],
+  "scenario": "Ride reaches its end while another load is running (or no save system exists) -> RailTravel.Go returns false -> the coroutine ends, busy stays true, the scenery keeps its last speed -> the player should reach a station.",
+  "evidence": "Review R2 #2 asked for the return value of Go to be handled. It is handled in PullOut (l.161-166) and RideBack (l.264-283), but Cruise ignores it and does 'yield break'.",
+  "player_effect": "Very rare; the only way out is the pause menu.",
+  "fix": "Repeat until it is accepted: 'while (!RailTravel.Go(...)) yield return null;', with Fallback after about 5 s.",
+  "effort": "S",
+  "risk": "None.",
+  "needs_unity": false,
+  "confidence": 0.9
+ },
+ {
+  "id": "06-11",
+  "severity": 3,
+  "kind": "bug",
+  "title": "The middle handrail of the wide street stairs is not solid; at 岩槻 it stands exactly on the player's straight way in",
+  "files": [
+   "Assets/Game/Editor/Rail/StationBuilder.Deck.cs:522-542",
+   "Assets/Game/Runtime/Rail/RailLayout.cs:66-67"
+  ],
+  "scenario": "Player arrives on the forecourt and walks straight ahead up the stairs -> passes through the steel rail and its posts for the whole flight, camera inside the rail -> the rail should stop the player or not stand there.",
+  "evidence": "Stairs() adds a third rail at the centre when the width is 4 m or more, as mesh only (Beam and BoxMM, no ColMM). The 岩槻 stairs are centred on x = 0 and SpawnFromTown is (0, -76) facing north. The 東岩槻 street stairs (6.2 m and 4.2 m wide) are built the same way.",
+  "player_effect": "The very first thing the player does at the station is walk through a handrail.",
+  "fix": "Add a thin box collider per flight and landing along the centre rail (0.08 m wide, 0.95 m high) and move SpawnFromTown to x = 1.2 so the straight way is one of the two lanes.",
+  "effort": "S",
+  "risk": "The colliders need a rebuild of the station scenes (no re-bake); keep at least 1.2 m on each side for the 0.3 m capsule.",
+  "needs_unity": false,
+  "confidence": 0.9
+ },
+ {
+  "id": "06-12",
+  "severity": 3,
+  "kind": "visual",
+  "title": "Between the roof and the side walls of all four street stairs there is an open wedge, up to 0.28 m high, through which the sky shows",
+  "files": [
+   "Assets/Game/Editor/Rail/StationBuilder.Deck.cs:637-667",
+   "Assets/Game/Editor/Rail/StationBuilder.Higashi.Deck.cs:559-574",
+   "Captures/rail/Iwatsuki_Station_Evening/views/Iwatsuki_Station_Evening_east_stairs_960x540.png"
+  ],
+  "scenario": "Player walks down a street stairs in the evening and looks at the upper wall edge -> a red sky stripe that widens towards the street -> wall and roof should meet.",
+  "evidence": "The wall's top edge runs from CeilY + 0.25 to lowTop + 0.25 over the run ending at zb, the roof runs between the same heights but 0.6 m further, so it is flatter. Computed gap: 0 m at the top, 0.05 / 0.11 / 0.16 / 0.22 / 0.28 m after 3 / 6 / 9 / 12 / 15 m. The east_stairs capture shows the red wedge.",
+  "player_effect": "The stairwell looks badly put together, most visibly against a red evening sky.",
+  "fix": "Compute yLow at zb and extend the roof along the same slope: slope = (lowTop - CeilY) / |zb - zt|, aLow.y = lowTop + 0.25 + slope * 0.6. Same change in both files.",
+  "effort": "S",
+  "risk": "The eave drops a few centimetres at the street end; headroom there is 3.4 m. The station shadows change slightly until the next bake.",
+  "needs_unity": false,
+  "confidence": 0.95
+ },
+ {
+  "id": "06-13",
+  "severity": 3,
+  "kind": "visual",
+  "title": "The 岩槻 forecourt is nearly black and has no lit station name, so an arriving player does not see where the entrance is",
+  "files": [
+   "Assets/Game/Editor/Rail/StationBuilder.Plaza.cs",
+   "Assets/Game/Editor/Rail/StationBuilder.Kit.cs:390",
+   "Captures/rail/Iwatsuki_Station_Night/views/Iwatsuki_Station_Night_plaza_960x540.png",
+   "Captures/rail/Iwatsuki_Station_Evening/views/Iwatsuki_Station_Evening_plaza_960x540.png"
+  ],
+  "scenario": "Player walks from the town to the station at night -> stands in front of a dark building without a sign, a lamp pole in the line of sight -> the lit entrance and the station name should lead the way in.",
+  "evidence": "Mean luma of the plaza view 25.7 (evening) and 11.5 (night, 24 % of the pixels below 8). No sign quad faces the forecourt. Decision R-23 moved this to 'the next station pass'; this is that pass. Part of it is 06-2: the lamp heads and windows are off.",
+  "player_effect": "First impression of the station is a dark block; it is unclear where to go.",
+  "fix": "After 06-2: a lit 岩槻駅 sign with the Tobu-style east entrance line over the stairs (own drawing, text as on the platform signs, no logo), a warm light in the stairwell opening, and the lamp pole moved out of the line x = 0.",
+  "effort": "M",
+  "risk": "New lights need a re-bake; keep at most 4 overlapping Mixed lights (R-15).",
+  "needs_unity": false,
+  "confidence": 0.8
+ },
+ {
+  "id": "06-14",
+  "severity": 3,
+  "kind": "bug",
+  "title": "Turning back at once after arriving on the 岩槻 forecourt does nothing at the town edge",
+  "files": [
+   "Assets/Game/Runtime/Rail/StationEdge.cs:16-23",
+   "Assets/Game/Runtime/Rail/RailLayout.cs:66"
+  ],
+  "scenario": "Player arrives from the town by mistake, turns round and runs back -> enters the edge zone within 1.5 s -> nothing happens, and staying there does not help either -> the player should get back to town.",
+  "evidence": "The trigger is armed 1.5 s after the scene start and only OnTriggerEnter is used. SpawnFromTown is 2.2 m from the edge; at sprint speed the player is there after about 1.1 s. An enter that comes too early is ignored and never repeated until the player leaves the zone and comes in again.",
+  "player_effect": "It looks as if the way back to town were blocked.",
+  "fix": "Handle OnTriggerStay as well (same checks), so the change happens as soon as the zone is armed.",
+  "effort": "S",
+  "risk": "A spawn point inside the zone would send the player back at once: the spawn is outside, keep it so.",
+  "needs_unity": true,
+  "confidence": 0.75
+ },
+ {
+  "id": "06-15",
+  "severity": 3,
+  "kind": "visual",
+  "title": "Platforms are as bright at night as in the evening, or brighter",
+  "files": [
+   "Assets/Game/Editor/Rail/StationBuilder.Lights.cs",
+   "Assets/Game/Editor/Rail/StationBuilder.Higashi.Lights.cs",
+   "Captures/rail/Higashi_Station_Night",
+   "Captures/rail/Higashi_Station_Evening"
+  ],
+  "scenario": "Player goes to the platform at night -> the picture is brighter than at dusk -> it should be lit but darker than in the evening.",
+  "evidence": "The lights are the same in both bakes, while the night picture gain is x2.0 against x1.3. Mean luma: 東岩槻 island 53.9 at night (empty) against 44.8 in the evening (with train); 岩槻 island 38.0 against 34.4. The look target for night walking is about 12.5 and for the evening 23-24. Decision R-17 corrected exactly this ratio, but for the carriage only.",
+  "player_effect": "Night at the station feels like a lit shop and not like night.",
+  "fix": "Multiply the night intensity of the Mixed and baked station lamps by 1.3 / 2.0 as in R-17, and a little lower at the platform ends. Do this together with 06-2, because glowing panels add brightness. Re-bake both night scenes and compare.",
+  "effort": "M",
+  "risk": "Re-bake of two scenes (about 6 minutes each); the walkways must stay readable.",
+  "needs_unity": true,
+  "confidence": 0.7
+ },
+ {
+  "id": "06-16",
+  "severity": 3,
+  "kind": "test",
+  "title": "No test uses a gate, a door, the bench skip, a seat or a board the way a player does",
+  "files": [
+   "Assets/Game/Runtime/Rail/RailSmoke.cs",
+   "Assets/Game/Editor/Rail/RailTests.cs",
+   "Tools/game/rail_smoke.sh"
+  ],
+  "scenario": "A change breaks the gate lane, the board columns or the bench -> all rail tests stay green -> they should fail.",
+  "evidence": "RailSmoke calls IcCard.Enter / Exit directly and teleports the player into the car. The findings 06-1, 06-2, 06-5, 06-7 and 06-9 were all possible with green tests.",
+  "player_effect": "None directly; faults reach the player unnoticed.",
+  "fix": "RailSmoke: tap the reader through Interact, walk through the lane, step back once, sit on a bench and skip, check that the announcement was raised, walk through the car door, sit, arrive, check Crouched == false. RailTests: column widths of the boards, _EMISSION on emissive materials, no town trigger in a rail scene.",
+  "effort": "M",
+  "risk": "Longer smoke run (one more trip, about 4 minutes).",
+  "needs_unity": true,
+  "confidence": 0.95
+ },
+ {
+  "id": "06-17",
+  "severity": 4,
+  "kind": "design",
+  "title": "Nothing tells the player that the wait can be skipped",
+  "files": [
+   "Assets/Game/Runtime/Rail/BenchWait.cs:22",
+   "Assets/Game/Runtime/Rail/BenchWait.cs:142"
+  ],
+  "scenario": "New game at 18:40, player goes straight to the station -> stands on the platform at about 18:43-18:44, the next train to 東岩槻 comes at 18:47 -> waits 3 to 4 real minutes, unless they happen to sit down.",
+  "evidence": "Computed from the timetable and the walking distances (about 1 minute to the portal, 75-80 s from the forecourt to the platform). Evening average at 岩槻: 260 s without the bench, 500 s for one player in ten, at most 760 s; with the bench 58 s, at most 80 s. The skip exists only behind the prompt 'Sit'.",
+  "player_effect": "Up to 12 minutes of empty waiting for a player who does not try the bench.",
+  "fix": "When the player has stood on a platform for 10 s and the next train on it is more than 2 minutes away, show one toast per visit: 'Next train 18:47. Sit down to wait.'",
+  "effort": "S",
+  "risk": "None; once per visit only.",
+  "needs_unity": false,
+  "confidence": 0.8
+ }
+]

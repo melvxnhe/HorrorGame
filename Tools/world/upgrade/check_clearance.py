@@ -10,7 +10,12 @@ eaves, door canopies, porch steps, yard walls, *_detail), Streets_Walls and Stre
          9.99 = not clear within 0.5 m. Thin / overhead props (curve mirrors, signal arms, signs) are tested with their full mesh,
          so a mirror head in a door canopy or an arm in an eave counts.
   box    its Prop_Colliders.json box (the Unity collider) clipped against the same triangles, depth as for cars.
-Street lamps (Streets_Lamps, grouped per layout lamp) get the mesh test against the buildings only (their pole is their mount).
+Street lamps (Streets_Lamps, grouped per layout lamp) get the mesh test against the buildings only (their pole is their mount),
+the small lamps (Light_Fittings) against buildings, walls and poles.
+Prop against prop (FR-542): the LOD0 meshes of every two props whose boxes touch, and of every prop and small lamp, contact
+shadows left out, same depth steps. PAIR_WANTED lists the kits that touch on purpose and how deep they may, PAIR_KNOWN the pairs further than 40 m from both walk routes that were left as they are; everything else deeper than 2 cm is a hit. Plants are not
+tested against props (leaves brush things), only as trunks and pots against cars. The repair is a
+line in PROP_NUDGE_PAIRS of build_layout.py. --pairs-only runs this test alone (half a minute).
 --suggest also searches, per prop with a hit, the smallest nudge (front / left in the prop's frame, 5 cm grid, plus yaw steps)
 that clears the mesh with >= 2 cm to spare and the box, on the same ground, out of other props / cars / plants, a yard bicycle
 without crossing a wall and a yard prop not into the carriageway; it prints PROP_NUDGE lines for build_layout.py.
@@ -51,7 +56,7 @@ The per-car line `fix` is the smallest single nudge that clears ALL its mesh / p
 U2 (fill pass): a kit with no exported collider yet (the new U2 kits while the streets owner builds them) gets its box from
 Tools/world/layout/kit_sizes.KIT_SIZE (PLAN.md sizes), so its box test runs before the FBX exists; the mesh test needs the FBX.
 Wheel stops are skipped like lock plates; tall weeds and wall vines like weeds.
-Runs in about 25 s for every car, prop and lamp (imports the Bldg_*, Streets_* and Nature_Ground chunks; no render); exit 1 on
+Runs in one to two minutes for every car, prop and lamp (imports the Bldg_*, Streets_* and Nature_Ground chunks; no render); exit 1 on
 any car, prop or lamp hit.
 """
 import argparse
@@ -96,9 +101,9 @@ def log(*a):
 
 
 def import_fbx(path):
-    before = set(bpy.data.objects)
+    before = {o.as_pointer() for o in bpy.data.objects}              # a set of the objects themselves took 0.35 s a file
     bpy.ops.import_scene.fbx(filepath=path)
-    return [o for o in bpy.data.objects if o not in before]
+    return [o for o in bpy.data.objects if o.as_pointer() not in before]
 
 
 def obstacle_class(name):
@@ -575,6 +580,7 @@ TURNABLE = ("Prop_Bicycle", "Prop_GasCylinder", "Prop_WaterHeater", "Prop_ACUnit
             "Prop_OrangePost", "Prop_StoneBollard")
 # props that stand square to the wall / street they belong to (no yaw step)
 SQUARE = ("Prop_BicycleShelter", "Prop_VendingMachine", "Prop_NoticeBoard", "Prop_InfoBoard", "Prop_PayMachine", "Prop_PostBox")
+IN_CEILING, CEILING_TOL = ("Light_Fittings_Canopy", "Light_Fittings_Eave", "Light_Fittings_StoreCanopy", "Light_Fittings_Pilotis"), 0.2      # small lamps let into a ceiling / hanging from an eave: their mount is in it
 ON_WALL = ("Prop_WaterHeater", "Prop_GasCylinder", "Prop_ACUnit")      # square to the wall, or turned 90 / 180 deg to another
 PATH_Z = 0.7            # --suggest: height of the old -> new straight line that must not cross a wall
 VOX = 0.025             # --suggest: voxel size of the surface prefilter (exact triangle test after it)
@@ -597,17 +603,23 @@ class KitMesh:
 
     def __init__(self, path):
         objs = import_fbx(path)
-        tris = []
+        tris, solid = [], []
         for o in objs:
             if o.type != "MESH":
                 continue
             m = _LOD_RE.search(o.name)
             if m and m.group(1) != "0":
                 continue
-            tris.append(mesh_tris(o))
+            t = mesh_tris(o)
+            tris.append(t)
+            flat = [k for k, mt in enumerate(o.data.materials) if mt and "Contact_Shadow" in mt.name]
+            mi = np.empty(len(t), dtype=np.int32)
+            o.data.loop_triangles.foreach_get("material_index", mi)
+            solid.append(t[~np.isin(mi, flat)])
         for o in objs:
             bpy.data.objects.remove(o)
         self.tris = np.concatenate(tris) if tris else np.zeros((0, 3, 3))
+        self.solid = np.concatenate(solid) if solid else np.zeros((0, 3, 3))      # without the painted contact shadow (run_pairs)
 
 
 _kitmesh = {}
@@ -916,6 +928,72 @@ class PropSuggest:
         return None
 
 
+# kits that stand in or on each other on purpose, and how deep (SEP_STEPS)
+PAIR_WANTED = {
+    ("Prop_Bicycle", "Prop_BicycleRack"): 0.35,          # the front wheel stands between the hoops, over the rail
+    ("Prop_RopeFence", "Prop_RopeFence"): 0.05,          # two panels share a post
+    ("Prop_GatePost", "Prop_SlidingGate"): 0.1,          # the leaf runs into the slot of its post
+    ("Prop_InfoBoard", "lamp fitting"): 0.2,             # the lamp over the town map is screwed to the board's little roof (FR-579)
+}
+# more than 40 m from both walk routes, found by the first run (R5S-2) and left; a new pair is a hit wherever it stands
+PAIR_KNOWN = {
+    ("pr_mailbox_036", "pr_mailbox_037"),                # 120 m: two letter boxes 0.14 m apart
+    ("pr_crates_006", "pr_nobori_010"),                  # 95 m: banner in the crates
+    ("pr_bicycle_033", "pr_hosereel_020"),               # 92 m: tyre at the hose reel
+    ("pr_vendingmachine_001", "pr_vendingmachine_002"),  # 57 m: side walls 0.08 m in each other
+    ("pr_nobori_004", "pr_orangepost_002"),              # 45 m: banner foot at a post
+}
+
+
+def pair_depth(A, B):
+    """Smallest move (SEP_STEPS, SEP_DIRS) that clears mesh A of mesh B, 0.0 when they do not cross, 9.99 when none does."""
+    tb = bvh_of(B)
+    if not bvh_of(A).overlap(tb):
+        return 0.0
+    for st in SEP_STEPS:
+        for d in SEP_DIRS:
+            if not bvh_of(A + np.array(d) * st).overlap(tb):
+                return st
+    return 9.99
+
+
+def run_pairs(W, L, instances, only):
+    """Props against props and against the small lamps (Light_Fittings): the same rows as run_props."""
+    t0 = time.time()
+    P = []                                               # (id, kit, triangles)
+    for p in L["props"]:
+        fbx = None if p["kit"] in PROP_SKIP else resolve_fbx(p, instances)
+        if fbx and len(kit_mesh(fbx).solid):
+            x, y, z = p["pos"]
+            P.append((p["id"], p["kit"], kit_mesh(fbx).solid @ prop_rot(float(p.get("facing", 0.0))).T + np.array([x, z, W.snap(x, z, y)])))
+    np_ = len(P)
+    P += [(o.name, "lamp fitting", mesh_tris(o)) for o in bpy.data.objects if o.type == "MESH" and o.name.startswith("Light_Fittings")]
+    lo = np.array([t.min(axis=(0, 1)) for _, _, t in P])
+    hi = np.array([t.max(axis=(0, 1)) for _, _, t in P])
+    rows, wanted, known, ntest = [], 0, 0, 0
+    for i in range(np_):
+        for j in np.nonzero(np.all(lo[i + 1:] <= hi[i], axis=1) & np.all(hi[i + 1:] >= lo[i], axis=1))[0] + i + 1:
+            a, b = sorted((P[i], P[j]), key=lambda q: (q[1], q[0]))
+            if only and a[0] not in only and b[0] not in only:
+                continue
+            ntest += 1
+            d = pair_depth(a[2], b[2])
+            if d <= PEN_TOL:
+                continue
+            if d <= PAIR_WANTED.get((a[1], b[1]), 0.0):
+                wanted += 1
+            elif tuple(sorted((a[0], b[0]))) in PAIR_KNOWN:
+                known += 1
+            else:
+                rows.append((a[0], a[1], "pair", "%s (%s)" % (b[0], b[1]), d, ""))
+    print()
+    for r in rows:
+        print("%-24s %-26s %-5s %-62s %6.2f" % (r[0], r[1][:26], r[2], r[3][:62], r[4]))
+    print("[clearance] props against props: %d props, %d lamp fittings, %d pairs near each other, %d wanted, %d known, %d hits (%.0f s)"
+          % (np_, len(P) - np_, ntest, wanted, known, len(rows), time.time() - t0))
+    return rows
+
+
 def run_props(args, W, L, instances, colliders, cars, others, segs, only):
     """Every non-car kit prop: LOD0 mesh and collider box against buildings (incl. eaves, canopies, *_detail), yard and street
     walls, poles; and every street lamp's mesh against the buildings. Returns the hit rows."""
@@ -953,6 +1031,12 @@ def run_props(args, W, L, instances, colliders, cars, others, segs, only):
             if r and r[0] > PEN_TOL:
                 top = sorted(r[1].items(), key=lambda kv: -kv[1])
                 rows.append((lp["id"], "lamp " + lp.get("kind", ""), "mesh", "%s (%d pairs)" % top[0], r[0], ""))
+        for o in [o for o in bpy.data.objects if o.type == "MESH" and o.name.startswith("Light_Fittings")]:
+            nl += 1
+            r = mesh_clash(W, mesh_tris(o), -99.0)
+            if r and r[0] > (CEILING_TOL if o.name.startswith(IN_CEILING) else PEN_TOL):
+                top = sorted(r[1].items(), key=lambda kv: -kv[1])
+                rows.append((o.name, "lamp fitting", "mesh", "%s (%d pairs)" % top[0], r[0], ""))
     print()
     print("%-24s %-26s %-5s %-62s %6s  %s" % ("prop", "kit", "kind", "obstacle", "depth", "box: nudge to clear (F/R/L/Rt, m)"))
     print("-" * 150)
@@ -979,6 +1063,10 @@ def run(args):
     instances = json.load(open(inst_path, encoding="utf-8")).get("instances", {}) if os.path.exists(inst_path) else {}
     W = World()
     only = set(s for s in args.ids.split(",") if s)
+    if args.pairs_only:
+        rows = run_pairs(W, L, instances, only)
+        print("[clearance]", "FAIL" if rows else "PASS")
+        return 1 if rows else 0
 
     def coll_for(p):
         fbx = resolve_fbx(p, instances)
@@ -1078,7 +1166,7 @@ def run(args):
             print("  %-16s smallest single nudge for its mesh/prop hits: %s %.2f m" % (cid, f[0], f[1]))
     n_checked = len(results)
     print("[clearance] %d cars checked, %d hits on %d cars (%.0f s)" % (n_checked, len(rows), len(cars_hit), time.time() - t0))
-    prows = [] if args.cars_only else run_props(args, W, L, instances, colliders, cars, others, segs, only)
+    prows = [] if args.cars_only else run_props(args, W, L, instances, colliders, cars, others, segs, only) + run_pairs(W, L, instances, only)
     if args.json:
         results["_props"] = [{"id": r[0], "kit": r[1], "kind": r[2], "what": r[3], "depth": round(r[4], 3)} for r in prows]
         with open(args.json, "w", encoding="utf-8") as f:
@@ -1104,6 +1192,7 @@ def main():
     ap.add_argument("--prop-side", type=float, default=1.0, help="--suggest: max prop move towards its left / right (m)")
     ap.add_argument("--cars-only", action="store_true", help="only the parked cars (round-2 check)")
     ap.add_argument("--props-only", action="store_true", help="only the other kit props and the lamps")
+    ap.add_argument("--pairs-only", action="store_true", help="only props against props and small lamps")
     ap.add_argument("--as-piece", default="", help="comma list id=Piece (e.g. pr_minivan_007=Prop_Car_Hatch): check a car as that piece")
     args = ap.parse_args(argv)
     for kv in (s for s in args.as_piece.split(",") if s):

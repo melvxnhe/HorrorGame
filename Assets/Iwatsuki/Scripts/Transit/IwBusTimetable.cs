@@ -14,7 +14,7 @@ namespace Iwatsuki
         [Serializable] public class Fares { public int cash_min, cash_max, ic_min, ic_max, core_cash, core_ic; }
         [Serializable] public class File
         {
-            public string note, source, route_ja, public_name_ja; public string[] termini_ja;
+            public string note, source, route_ja, public_name_ja; public string[] termini_ja, termini_en, last_core_stop;
             public Service service; public Fares fares; public float dwellSeconds; public StopRow[] stops;
         }
 
@@ -34,6 +34,13 @@ namespace Iwatsuki
         }
 
         public string Terminus(int dir) { return file.termini_ja != null && dir >= 0 && dir < file.termini_ja.Length ? file.termini_ja[dir] : ""; }
+
+        /// <summary>The terminus as the phone writes it (English UI, DECISIONS C-52 / FR-101).</summary>
+        public string TerminusEn(int dir) { return file.termini_en != null && dir >= 0 && dir < file.termini_en.Length && !string.IsNullOrEmpty(file.termini_en[dir]) ? file.termini_en[dir] : Terminus(dir); }
+
+        /// <summary>Can the player get on here in this direction? Not at the last stop of the direction inside the town: everyone gets
+        /// off there (IwBusSystem LastCorePole, BusDirector).</summary>
+        public bool Boardable(string stopId, int dir) { var l = file.last_core_stop; return l == null || dir < 0 || dir >= l.Length || l[dir] != stopId; }
 
         public StopRow Stop(string id)
         {

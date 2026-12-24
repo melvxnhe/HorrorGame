@@ -46,6 +46,7 @@ namespace Game.EditorTools
             // ---- UI (share.json first: the のりば label, letter and accent come from ShareContent.Current)
             var shareJson = AssetDatabase.LoadAssetAtPath<TextAsset>(ShareJsonPath);
             ShareContent.Load(shareJson != null ? shareJson.text : null);
+            pc.night = c.night;
             PhoneUiBuilder.Build(pc);
             c.Check("phone: canvas and four apps built (Noriba at index 3, key 4)", pc.canvas != null && pc.apps != null && pc.apps.Length == 4 && pc.apps[3] is ShareApp,
                 pc.apps != null ? pc.apps.Length : 0);
@@ -74,10 +75,11 @@ namespace Game.EditorTools
             var mapApp = pc.GetComponentInChildren<MapApp>(true);
             if (mapApp != null)
             {
-                mapApp.mapDay = AssetDatabase.LoadAssetAtPath<Texture2D>(PhoneMapDir + "/map_day.png");
-                mapApp.mapNight = AssetDatabase.LoadAssetAtPath<Texture2D>(PhoneMapDir + "/map_night.png");
+                // only the picture of the scene's time: a reference to the other one would load it, too (22 MB)
+                var picture = AssetDatabase.LoadAssetAtPath<Texture2D>(PhoneMapDir + (c.night ? "/map_night.png" : "/map_day.png"));
+                mapApp.mapDay = c.night ? null : picture; mapApp.mapNight = c.night ? picture : null;
                 mapApp.night = c.night;
-                c.Check("phone: map pictures present", mapApp.mapDay != null && mapApp.mapNight != null, (mapApp.mapDay != null) + "/" + (mapApp.mapNight != null));
+                c.Check("phone: map picture of the scene's time present, the other one not loaded", picture != null && (mapApp.mapDay == null) != (mapApp.mapNight == null), picture != null ? picture.name : "missing");
                 mapApp.busTimetable = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Iwatsuki/Layout/iwatsuki_buses.json");     // transit B1
                 c.Check("phone: bus timetable wired (transit B1)", mapApp.busTimetable != null && mapApp.busStrip != null, (mapApp.busTimetable != null) + "/" + (mapApp.busStrip != null));
             }

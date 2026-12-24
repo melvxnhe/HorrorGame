@@ -14,7 +14,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 69
+  m_StaticEditorFlags: 85
   m_IsActive: 1
 --- !u!4 &7963645178816863993
 Transform:
@@ -46,7 +46,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 69
+  m_StaticEditorFlags: 85
   m_IsActive: 1
 --- !u!4 &6345798726811264436
 Transform:
@@ -129,8 +129,12 @@ PrefabInstance:
       value: Cafe_Chair_Plywood
       objectReference: {fileID: 0}
     - target: {fileID: 919132149155446097, guid: b646a1a5fee1833b890d8c604ce31066, type: 3}
+      propertyPath: m_Layer
+      value: 9
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: b646a1a5fee1833b890d8c604ce31066, type: 3}
       propertyPath: m_StaticEditorFlags
-      value: 69
+      value: 85
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []

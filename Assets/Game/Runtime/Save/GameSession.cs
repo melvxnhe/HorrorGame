@@ -18,7 +18,11 @@ namespace Game
 
         /// <summary>A save is waiting for its scene (true from the load request until the new scene's SaveSystem applied it).</summary>
         public static bool HasPending { get { return pending != null; } }
+        /// <summary>That save, only to look at (the café in the night town needs its clock before the first frame, FR-262); null = none.</summary>
+        public static SaveData Pending { get { return pending; } }
         public static bool IsLoading { get; private set; }
+        /// <summary>How black this object's own fade is now, 0..1 (WorldSound).</summary>
+        public static float Black { get { return instance != null && instance.fade != null ? instance.fade.Alpha : 0f; } }
         /// <summary>(scene path) when an async load starts.</summary>
         public static event Action<string> Loading;
         /// <summary>(the applied save) after the new scene's SaveSystem restored it.</summary>
@@ -58,15 +62,16 @@ namespace Game
             var h = Loaded; if (h != null) h(d);
         }
 
-        /// <summary>Loads `scenePath` (must be in the build settings) and applies `data` there.</summary>
-        public void LoadAndApply(string scenePath, SaveData data)
+        /// <summary>Loads `scenePath` (must be in the build settings) and applies `data` there. When that cannot start, the game goes back to
+        /// `back` in the old scene (01-15).</summary>
+        public void LoadAndApply(string scenePath, SaveData data, GameMode back = GameMode.Playing)
         {
             if (IsLoading) { Debug.LogWarning("GameSession: a load is already running"); return; }
             pending = data; applied = false;
-            StartCoroutine(Run(scenePath));
+            StartCoroutine(Run(scenePath, back));
         }
 
-        IEnumerator Run(string scenePath)
+        IEnumerator Run(string scenePath, GameMode back)
         {
             IsLoading = true;
             var h = Loading; if (h != null) h(scenePath);
@@ -74,11 +79,14 @@ namespace Game
             fade.Alpha = 1f;
             AsyncOperation op = null;
             int index = SceneUtility.GetBuildIndexByScenePath(scenePath);
-            if (index >= 0) op = SceneManager.LoadSceneAsync(index, LoadSceneMode.Single);
+            if (index >= 0) { SceneLoadLog.Begin(); op = SceneManager.LoadSceneAsync(index, LoadSceneMode.Single); }
             if (op == null)
             {
                 Debug.LogError("GameSession: scene not in the build settings: " + scenePath);
-                pending = null; IsLoading = false; fade.Alpha = 0f; yield break;
+                pending = null; IsLoading = false; fade.Alpha = 0f;
+                var r = GameRoot.I;
+                if (r != null && (r.Mode == GameMode.Loading || r.Mode == GameMode.Scripted)) r.SetMode(back == GameMode.Loading || back == GameMode.Boot ? GameMode.Playing : back);
+                yield break;
             }
             while (!op.isDone) yield return null;
             for (int i = 0; i < 120 && !applied; i++) yield return null;    // the new SaveSystem applies it in Start

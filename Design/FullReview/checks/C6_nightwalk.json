@@ -1,0 +1,88 @@
+{
+ "group": "night walks: walk 000-023, walk2 000-016 (41 pictures, all opened at 2x, beside chainQ of 23 December 18:34 and 21 pictures of r0). Coarse bake of dd9aa8c5",
+ "status": "done",
+ "brightness": {
+  "walk": 12.12,
+  "walk2": 13.57,
+  "both": 12.72,
+  "target": "12.5 +- 0.5",
+  "verdict": "walk PASS; walk2 alone FAIL by 0.57; both routes together PASS (0.22 over). Before (chainQ): 11.84 / 13.24. The whole gain comes from two lamps: walk_008 6.3 -> 12.3 (mound foot), walk2_012 9.5 -> 14.7 (town map)",
+  "after the next build": "c5lamps calculates +0.09 for the three new lamps; darker panes (FR-618) take a little away. No lever needed if both routes are judged together, as FR-611 does"
+ },
+ "repaired": [
+  "C4B-1 (glowing shrubs): yes in all seven places. walk2_002 patch 19.5 -> 7.3 of 255 (now the lit porch shows behind it); walk_018 and walk_017 no green shrub on the wall any more; walk_019, walk_022, walk_023 no yellow bush",
+  "C4B-2 (end of the world behind the plaza): yes. walk2_010 (515-555,140-160) sky 23.3 -> roofs 7.5, one lit window among them",
+  "C4B-3 (dogwood beside the phone box): no visible change, 19.4 -> 18.9; see C6A-2",
+  "C4B-4 (town map): yes, the best repair of the group: walk2_012 has a goal, map and lines can be read, leaves in the pool",
+  "C4B-5 (car in the dark, walk_021): accepted, unchanged",
+  "C4B better for walk_007: yes, by another way: van, bamboo and pavement behind the pole are lit by lamp_g2_wall_mound_foot. Keep strength 1.4 at night (pavement 33, bamboo 18 of 255, not burnt)",
+  "FR-576 (lamp on the end wall of the flats, walk_004): yes, the fitting shows, no burnt wall",
+  "FR-581 (laundry pole, walk_019): gone"
+ ],
+ "faults": [
+  {
+   "id": "C6A-1",
+   "severity": 2,
+   "view": "walk2_009 (275-325,305-360) and (415-465,243-272)",
+   "where": "two pale pieces on the dark ground 3 to 5 m before the player: 22.9 and 24.8 of 255 beside 8. Right one: Streets_Edges_decal_c15_10 at (324.3, 5.4). Left one: Streets_Ground_Lots_strip_decal_c15_10 at (324.8, 8.0), the strip in the crack between two grounds",
+   "cause": "Light of a lit piece from another street that lies beside it on the light page. FR-638 repairs the right one only: Tools/world/blender/streets_edges.py line 651 gives gap=PAGE_GAP (1.3 m) to the edge pieces, but the strips in the same line still go through ground_uv2.add(..., 8.0) with the default GAP 0.6 m = 1.4 texels at 2.4 per metre. This left strip has 1.17 m to its neighbour (348.8, 52.2), so it may be right again in the full bake; others are nearer: 31 strip faces within 10 m of a walk have a lit stranger closer than 0.85 m (2 texels), worst (-16.8, 82.2) and (-29.8, 60.2), the latter 1.3 m from the walk in its darkest stretch.",
+   "fix": "streets_edges.py line 651: ground_uv2.add(wlib.split_cells(strips(...)...), 8.0, gap=PAGE_GAP); let --check look at the strips too. Cost: at 0.6 m the pages of all strips hold 32,000 m2 = about 0.19 million texels; with 1.3 m perhaps twice that",
+   "needs": "mesh + bake",
+   "confidence": "high for the code and the count (UVs of the built FBX, scratch/c6_nightwalk/strip2.py, strip3.py; which piece is lit is estimated from the lamps of the layout); medium that a given strip shows in the full bake"
+  },
+  {
+   "id": "C6A-2",
+   "severity": 3,
+   "view": "walk2_015 (440-640,0-140), walk2_012 (0-78,65-140)",
+   "where": "dogwood v_street_tree_011 beside the phone box: crown 23.2 of 255 at the top, 21.0 in the middle, 18.6 at the lowest leaves, although the only light (the box, 2.3 m high) stands below it. In walk2_012, without the box in the picture, an evenly green ball beside black trees",
+   "cause": "The crown is one renderer with one probe value, taken by a probe beside the box (C4B-3). `_Inside` 0.20 (FR-560) cannot give a direction. PlantChunks in Assets/Iwatsuki/Editor/IwWorldBuilder.Plants.cs names the mound trees and weeds only, street trees get no light volume",
+   "fix": "IwWorldBuilder.Plants.cs: give a street tree with a low lit source (phone box, vending machine) within 4 m of its trunk a LightProbeProxyVolume, AutomaticWorld, 4 x 8 x 4, UseProxyVolume. The probes at crown height hold 1 to 6 (measured in round 4), so the top goes dark and the leaves over the box stay lit. Only this tree is needed",
+   "needs": "code, no bake",
+   "confidence": "high for the cause, medium for the fix (not rendered)"
+  }
+ ],
+ "expected_gone": [
+  "walk_012 (494-513,243-258): a pale splinter at the foot of the mound wall, 0.6 m long, in full darkness. Streets_Edges_decal_c10_11 at (13.4, 98.3): the fault of FR-638, was there before. Look again after the full bake",
+  "walk_020 (100-170,275-305): reddish patch on the forecourt (14/9/6 beside 17/18/12). Coarse bake: on the page of Nature_Ground_c10_11 it lies 1.6 m from ground under lamp_g2_wall_home_side, that is 1.6 texels now and more in the full bake. Not there in the evening pictures",
+  "Dark windows are blank lilac sheets, brighter than their wall: walk_004 22.4 beside 16.5, walk_016 21.3 beside 13.7. FR-618 is right at night too: it halves the mirror (0.95 -> 0.47 of the night sky), the pane falls to about 11 to 12, under the wall. No other value needed"
+ ],
+ "worse": [
+  "nothing against 23 December. Against r0 only walk2_000: right third nearly black, the front of the doll shop cannot be made out (accepted in round 4)"
+ ],
+ "better": [
+  {
+   "view": "walk_023 (also walk_022)",
+   "change": "The weakest picture: mean 4.5, 75 % under 6, brightest 0.5 % at 20, next pool 28 m away; on the left stand 17 m of flats (b_mlse_03, メゾン若葉) that nobody sees. One corridor lamp that burns all night: Tools/world/layout/lights_r2.py, same table as flats_mlse: \"flats_wakaba\": ((20.252, 2.25, 52.015), 317.0, \"wall_box\", 4.5, 0.8). Brick wall behind it, slab 0.5 m above, free line from walk_023 (pixel 185,138; 14.6 m) and from walk_022. Seen at a flat angle: a dim strip of brick, two doors, the railing. Mean about +0.05 on the route",
+   "needs": "layout + mesh + bake; validate_layout.py; watch the probe budget (night 14,037 of 14,500 before the three new lamps)",
+   "confidence": "position proved by rays, picture not rendered"
+  }
+ ],
+ "not_faults": [
+  "walk_009, 011, 012: the right 35 to 45 % of the picture is only grain (3.6 of 255): the mound wall between two poles, wanted (FR-176). It works because the next pool is in sight each time",
+  "walk_007: the yellow strip before the pole is the cover of the guy wire, not half a pole",
+  "walk2_002: pale dots in the garden wall are the holes of the pierced blocks with the lit porch behind",
+  "walk_022: orange crescent under the willow-like tree is a lit porch behind its leaves",
+  "Lamps repeat along Prefectural Road 2 every 25 m, as in the real street; on the first walk every pool now has an object of its own"
+ ],
+ "way_to_walk": "40 of 41 pictures have a pool, a lit window or a lit thing ahead that is worth walking to. The one without is walk_023",
+ "good": [
+  "walk_007",
+  "walk_008 (bamboo stems and flower bed at the edge of the dark)",
+  "walk_010",
+  "walk_016",
+  "walk_018",
+  "walk_021",
+  "walk2_001",
+  "walk2_002",
+  "walk2_008",
+  "walk2_010 (horizon)",
+  "walk2_012",
+  "walk2_013"
+ ],
+ "score": {
+  "r0": 4,
+  "g1": "no walk pictures",
+  "chainQ (23 December)": 7,
+  "now": 8.5
+ }
+}

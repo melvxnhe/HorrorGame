@@ -16,8 +16,8 @@ Model (same rules as IwTownSoundscape / IwTownSoundProfile):
                  faded linearly to 0 between cull_fade_start x max_distance and max_distance.
   bell         3D mono, gain = bell.db + 20 log10(min(1, min_distance / d)) (Unity logarithmic roll-off), M-max of the whole clip.
   chime        2D stereo, gain = chime.db, M-max.
-  scene        auto: the scene that holds that clock time when the game runs on from a scene start (day 10:00, evening 18:40,
-                 night 23:30): 10:00-18:39 day, 18:40-23:29 evening, 23:30-09:59 night.
+  hum          3D mono at a place, gain = db + 20 log10(min(1, min_distance / d)), faded linearly to 0 from 0.7 x max_distance (IwTownHums.Edge).
+  scene        auto: the scene the game loads at that clock time (FR-2): 04:50-16:29 day, 16:30-19:19 evening, 19:20-04:49 night.
 Levels: short-term loudness (3 s) median over 20 s, momentary max (audiometrics, the phase B meter). Anchor R_E = -31.1 LUFS.
 Not modelled: the 4 Hz update and slew (steady state only), mixer snapshots (Play = 0 dB), distance to the walls.
 """
@@ -37,7 +37,7 @@ FS = tl.FS
 R_E = tl.R_E
 SILENT = -80.0
 MAX_VOICES, HOTSPOTS = 7, 2
-TIMES = "04:40,06:00,08:00,10:00,12:00,14:00,16:00,17:00,18:00,18:40,19:00,19:30,21:00,23:30"
+TIMES = "02:00,04:40,06:00,08:00,10:00,12:00,14:00,16:00,17:00,18:00,18:40,19:00,19:30,20:00,22:00,23:30"
 WIN_S = 20.0
 
 # lead targets (DECISIONS T-rows), relative to R_E
@@ -48,6 +48,13 @@ T_SPOT_10 = R_E + 3.0
 T_SPOT_60_MAX = R_E - 10.0
 T_BELL_300 = (R_E + 8.0, 2.0)
 T_CHIME = (R_E + 6.0, 2.0)
+R_N = -39.6  # night loud bed (S§0)
+T_NIGHT = (R_N + 2.0, R_N + 4.0)  # the cricket bed, FR-59
+# machines in the street (FR-413), each alone: at 2 m plain at night and under the evening bed; at 10 m 8 dB or more under the cricket bed.
+# A transformer hangs 10.5 m up its pole: 9 m from an ear under it, and 10 m along the street
+T_HUM_2 = (R_N - 6.0, R_N + 5.0)
+T_HUM_10 = R_N - 6.0
+T_DUSK = ("17:58", "19:30", R_E - 8.5, R_E - 0.5)  # from New Game into the night: insects all the time, no hole and no jump (FR-412)
 
 
 def minutes(s):
@@ -84,9 +91,9 @@ def activity(keys, m):
 
 def scene_for(m):
     m = m % 1440.0
-    if 600 <= m < 18 * 60 + 40:
+    if 4 * 60 + 50 <= m < 16 * 60 + 30:
         return "day"
-    if 18 * 60 + 40 <= m < 23 * 60 + 30:
+    if 16 * 60 + 30 <= m < 19 * 60 + 20:
         return "evening"
     return "night"
 
@@ -186,6 +193,17 @@ class Town:
         return tl.m_max(self.stereo(self.clip(c["clip"]), c["db"]))
 
 
+    def hum(self, h, dist):
+        mx = h["max_distance"]
+        edge = min(1.0, max(0.0, (mx - dist) / (0.3 * mx)))
+        if edge <= 0:
+            return -np.inf
+        g = h["db"] + 20 * np.log10(min(1.0, h["min_distance"] / dist) * edge)
+        x = self.clip(h["clip"])
+        # the loudest 20 s: a drinks machine's compressor runs only part of the loop
+        return max(tl.st_median(self.stereo(np.roll(x, -int(o * FS), axis=0)[:int(WIN_S * FS)], g)) for o in range(0, int(len(x) / FS), 5))
+
+
 def fmt(v):
     return "  off " if not np.isfinite(v) else "%6.1f" % v
 
@@ -245,9 +263,24 @@ def targets(t, rows, scene_mode):
     print("  beds 10:00 = R_E+2 (%.1f): %s (%+.1f)" % (R_E + 2, fmt(v), v - (R_E + 2)))
     v, lead = bed("18:40")
     print("  beds 18:40 = R_E-2 (%.1f), higurashi leads: %s (%+.1f), leader %s" % (R_E - 2, fmt(v), v - (R_E - 2), lead))
-    for ts in ("19:30", "23:30"):
-        v, _ = bed(ts)
-        print("  beds %s silent: %s" % (ts, "yes" if not np.isfinite(v) else "NO (%.1f)" % v))
+    for ts in ("22:00", "02:00"):
+        mix, parts = t.bed_mix(minutes(ts), sc(ts))
+        v = tl.st_median(mix) if parts else -np.inf
+        print("  beds %s crickets only, R_N+2..+4 (%.1f..%.1f): %s  %s" % (ts, T_NIGHT[0], T_NIGHT[1], fmt(v),
+              "yes" if list(parts) == ["crickets"] and T_NIGHT[0] <= v <= T_NIGHT[1] else "NO, playing " + ",".join(parts)))
+    lo, hi, least, most, step, before = np.inf, -np.inf, "", "", 0.0, None
+    for m in range(minutes(T_DUSK[0]), minutes(T_DUSK[1]) + 1, 2):
+        mix, parts = t.bed_mix(m, scene_for(m) if scene_mode == "auto" else scene_mode)
+        v = tl.st_median(mix) if parts else -99.0
+        now = "%02d:%02d" % (m // 60, m % 60)
+        if v < lo:
+            lo, least = v, now
+        if v > hi:
+            hi, most = v, now
+        step, before = max(step, abs(v - before) if before is not None else 0.0), v
+    print("  beds %s-%s never silent, %.1f..%.1f: %s at %s to %s at %s, at most %.1f dB in 2 minutes  %s" % (
+        T_DUSK[0], T_DUSK[1], T_DUSK[2], T_DUSK[3], fmt(lo), least, fmt(hi), most, step,
+        "yes" if lo >= T_DUSK[2] and hi <= T_DUSK[3] and step <= 3.0 else "NO"))
     m = minutes("04:40")
     for s_ in ("night", "evening"):
         mix, parts = t.bed_mix(m, s_)
@@ -262,6 +295,11 @@ def targets(t, rows, scene_mode):
     print("  bell M-max 300 m = R_E+8+-2 (%.1f): %s (%+.1f)" % (R_E + 8, fmt(b), b - (R_E + 8)))
     c = t.chime()
     print("  chime M-max = R_E+6+-2 (%.1f): %s (%+.1f)" % (R_E + 6, fmt(c), c - (R_E + 6)))
+    for h in t.j.get("hums", []):
+        near, far = (9, 14) if h["id"] == "transformer_hum" else (2, 10)
+        a, b = t.hum(h, near), t.hum(h, far)
+        print("  %s at %.1f m %.1f..%.1f: %s (R_N %+.1f);  at %.0f m < %.1f: %s  %s" % (h["id"], near, T_HUM_2[0], T_HUM_2[1], fmt(a), a - R_N, far, T_HUM_10, fmt(b),
+              "yes" if T_HUM_2[0] <= a <= T_HUM_2[1] and b < T_HUM_10 else "NO"))
 
 
 def calibrate(t, scene_mode, rel):

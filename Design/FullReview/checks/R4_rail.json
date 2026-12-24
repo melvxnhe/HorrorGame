@@ -1,0 +1,58 @@
+{
+ "area": "rail (P8, stations, train)",
+ "verdict": "needs fix",
+ "findings": [
+  {
+   "id": "R4R-1",
+   "severity": 2,
+   "title": "A glowing line of sky runs along the foot of both railway fences, over the whole line, in all four station scenes",
+   "scenario": "The player stands on a platform (or sits in the train while it leaves or comes in) and looks across the track to the fence: at its foot runs an orange-red line in the evening (the sky seen through the ground), from one end of the station to the other.",
+   "evidence": "Retaining face of the track: before P8 a box z-0.3..z with a top face (0b6b8fdc StationBuilder.Track.cs / Higashi.Platform.cs: BoxMM(... CorridorZ0 - 0.3f .. , \"PlatformFace\", FZP | FYP)). P8 replaced it by PlatformSide(), an upright face only (StationBuilder.Track.cs:29, StationBuilder.Higashi.Platform.cs:30). The outer ground still begins 0.3 m further out (StationBuilder.Plaza.cs:288, StationBuilder.Higashi.Plaza.cs:445). Rays straight down through the built meshes of wt/p8 (scratch/r4_rail/slit.py): no surface at z = -10.05..-10.25 and 10.05..10.25 (Higashi), 13.05..13.25 (Iwatsuki) at every x tested from -200 to 200. Seen in the package's own picture graphics/r2/P8/after/Iwatsuki_Station_Evening_island_empty.jpg (right side), not in before/; zoom: scratch/r4_rail/slit_iw.png.",
+   "fix": "In BuildTracks and BuildHTracks add the lost top strip next to the PlatformSide calls: a quad at Cfg.GroundY from the wall to 0.3 m outside (both sides), material PlatformFace or Ground. Rebuild + bake of the four station scenes (the running rebuild has the old code).",
+   "confidence": "proven"
+  },
+  {
+   "id": "R4R-2",
+   "severity": 3,
+   "title": "Evening stations get the night pattern of the ceiling tubes: about half of the canopy tubes are dark (both times share one mesh file)",
+   "scenario": "Full station rebuild (evening, then night, as RailScenes.Times does). The player stands on a platform in the evening (16:30-19:19, and by day too, which uses the evening scene): every second group of canopy tubes is dark although the baked light on the floor comes from all of them; also 8 instead of 11 of 12 tubes in the bike park and 2 instead of 4 of 11 lit staff windows at Higashi. In the build of P8 it is the other way round for Iwatsuki: the night scene shows 68/80 lit tubes, but only every second light group is baked.",
+   "evidence": "StationBuilder.Kit.cs:239 saves each batch as \"Station_\"+mb.name for both times; SaveMesh (:288-295) overwrites the asset, both scenes point to it, so the time built last wins. Content that depends on night: Detail.cs:213 CanopyGroup, :218-228 TubeFitting, :107 FacadeWindow, Plaza.cs:38-47 BikeParkTubes. Lit canopy tubes counted in P8's built meshes and in a rerun of the generator logic (scratch/r4_rail/night_mesh.py, v2.py): wanted evening / night of all = Iwatsuki P1 68/38 of 72, island 80/44 of 84, Higashi 84/46 of 88. Found: wt/p8 Iwatsuki night scene 68/80 (evening mesh), Higashi evening scene 46 (night mesh). Lightmap UVs are not harmed (0.0 % of canopy area, 0.2 % of Hi_DeckShell moves). No test compares lit tubes with lamps.",
+   "fix": "StationBuilder.Kit.cs Emit: add \"_Night\" to the mesh name when night (at least for Canopy_P1, Canopy_Island, Hi_Canopy, Hi_DeckShell, PlazaProps). Then rebuild and bake the four station scenes. Test: number of LedPanel quads in the canopy mesh of each scene against the canopy lamps of the same scene.",
+   "confidence": "proven"
+  },
+  {
+   "id": "R4R-3",
+   "severity": 3,
+   "title": "The printed timetables on the platforms and in the halls show invented times that contradict the boards and the trains",
+   "scenario": "The player reads the lit 電車時刻表 case on platform 1 of Iwatsuki (or on an island, or in a hall) to see when the last train goes: weekday 0時 01 21 41. The board beside it and the game's timetable say 0:16 and 0:28 for Omiya: he waits for a train at 0:41 that never comes. First train 5:01 on the poster, 5:16 (west) and 5:36 (east) in the game. The sheet names no station and no direction.",
+   "evidence": "Tools/world/station/station_art.py:276-290 draws random minutes (rng(11), 3 / 4 / 6 trains an hour), new in phase FR (commit 9c6f8f1c, not on origin/main). Against Assets/Iwatsuki/Layout/iwatsuki_trains.json: of 85 printed weekday times only 15 (east) and 14 (west) are real departures at Iwatsuki; the game has 146 / 147 trains, about 7-8 an hour by day. The same sheet hangs at StationBuilder.Furniture.cs:238, 246, 269 (Iwatsuki: Case_P1, Case_Island, hall) and :301, 312 (Higashi). 0.9 m wide at 400 px/m, own light: figures are about 20 px high at 1.5 m on a 1080p screen, so it can be read. Crop: scratch/r4_rail/tt.png.",
+   "fix": "station_art.py boards(): draw the sheet from iwatsuki_trains.json, one per station, columns 大宮方面 / 春日部・柏方面 instead of weekday / holiday (the game runs the weekday table every day); Higashi = +3 min east, -3 min west; up to 13 times an hour need smaller figures or a second line. Furniture.cs: \"h_timetable\" at :301 and :312. Test: printed minutes = JSON. Or, as the smallest step, a sheet without times (e.g. the route map) in the five places.",
+   "confidence": "proven"
+  },
+  {
+   "id": "R4R-4",
+   "severity": 4,
+   "title": "The new destination displays on the train always say 普通 Local, also on the four section express trains",
+   "scenario": "At 16:22 or 16:52 (Kashiwa) or 9:19 / 9:39 (Omiya) the board says 区間急行 in red and the announcement says it too; the train that comes in shows 普通 Local on its front and sides.",
+   "evidence": "station_art.py:600 (fixed picture dest_led), used by CarriageBuilder.Front.cs FrontQuad(... \"dest_led\") and SideSkin Picture(... \"dest_led\"); DepartureBoard.cs:74/:133 and RailNames.cs:69 show 区間急行 for those runs. New since P8 (before there was no display). 4 of 293 trains.",
+   "fix": "Leave it as it is, or draw dest_led without the type of train (a neutral amber line, no text) in station_art.py. No bake needed.",
+   "confidence": "proven"
+  }
+ ],
+ "unsure": [
+  "Soft black patches at the foot of the walls in Iwatsuki_Station_Night n_bench and n_kiosk (P8 puts them down to its quick bake): look at these two views after the full bake.",
+  "Whether the slit of R4R-1 also lets light through in the bake (a light line on the outer ground): compare the lightmap beside the fence before and after the fix."
+ ],
+ "checked_ok": [
+  "RailTests, the two changed night rules: right. Lamp rule: only Canopy_ and BikePark_ lamps may be missing, fewer than a third, the others still x 0.65. Emission rule: of 40 pairs with a night twin only Station_SilWallA/B (town facades with a night picture of their own) pass by the exception; the other 38 are x 0.65. But no test compares lit tubes with lamps (R4R-2).",
+  "Colliders of the four station scenes and the train scene: identical to the build before P8 (1157 / 1146 / 135). Visible floors unchanged; no fall-through, no new geometry in walkable space without a collider.",
+  "Interaction points of gates, ticket machines, fare machine, staff window, benches and seats: not moved.",
+  "Runtime rail code read in full: service day from 04:00, wrap at 04:00 and midnight, delays, last train, passed stop, waiting on a bench, clock at scene changes, saves on a platform and in the train, doors and locked parts of the ride, rescue from the track bed.",
+  "iwatsuki_trains.json unchanged against origin/main; the script only corrects the reading 七里 = Nanasato.",
+  "Signs: 岩槻 / 東岩槻 / 七里 Nanasato / 豊春 Toyoharu / 八木崎 Yagisaki / 大宮公園 Omiya-koen, station numbers TD-01..TD-10, fare charts (157/160, 178/180, 209/210, 241/250) agree with RailNames. No real company, brand or staff name on signs, posters, car pictures.",
+  "Trains: shadow flags of every part as on origin/main (body, interior, door leaves cast; glass, straps, lamps, screens, scenery do not).",
+  "Scenery: joins of the 3 + 6 + 6 tiles fit in evening and night (scratch/r4_rail/join.png); loops of 768 m near and 614 m middle; a tile is put behind the car at least 200 m away, out of sight.",
+  "Halls: ceiling panels that are off do not depend on the time of day, panels and area lights use the same list."
+ ],
+ "note": "R4R-1, R4R-2 and R4R-3 change the generator of the station scenes: the rebuild that runs now has the old code, so the four station scenes need a build and a bake after the fix."
+}

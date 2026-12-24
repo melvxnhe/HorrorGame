@@ -1,0 +1,42 @@
+{
+ "package": "B",
+ "verdict": "accept",
+ "findings": [
+  {
+   "id": "B-C1",
+   "severity": 4,
+   "title": "CREDITS.md still counts 36 station sign pictures; there are 40",
+   "files": [
+    "CREDITS.md:228"
+   ],
+   "scenario": "No effect in the game. The credits list does not name the new entrance sign front_iwatsuki.",
+   "evidence": "40 PNGs in Assets/Iwatsuki/Station/Signs, the row says '36 PNGs' (merged tree, and package X's tree at 712f22bf). B asked K for it; it is not in X's numbered list. Own drawings, so no licence problem.",
+   "fix": "Row 228: 40 PNGs, add the entrance sign."
+  }
+ ],
+ "state": {
+  "06-1": "done",
+  "06-2": "done in code; needs the station rebuild and bake",
+  "06-9": "done",
+  "06-11": "done in code; needs the rebuild",
+  "06-12": "done in code; needs the rebuild and bake",
+  "06-13": "done in code; needs the rebuild and bake (no picture of it exists yet)",
+  "06-15": "done in code; needs the rebuild and bake",
+  "06-16": "done as code (edit-mode part); RailTests not run in the editor yet",
+  "13-7": "done",
+  "13-9": "partly: the yen format helper only, as planned; who really takes money is a question for the human",
+  "14-2": "done",
+  "14-14": "done",
+  "02-14": "done"
+ },
+ "checked_offline": [
+  "Own state search with the real IcCard and the window rules re-written from the source: 73,004 states, 0 stuck; without the two staff rules 270 stuck",
+  "TicketGate.Watch, 144 simulated walks at 30 and 144 fps, 0.7 / 1.5 / 3 m/s, both directions, with and without a step back: it never closes on the player or after a step back, always closes behind him"
+ ],
+ "must_run_in_unity": [
+  "RailScenes.BuildIwatsukiBatch and BuildHigashiBatch (or BuildAllBatch), both times of day, with bake",
+  "RailTests.RunBatch after the build: 0 FAIL (board columns with the real font, centre rails, roofs, entrance, lamps, subtitle stack)",
+  "Tools/game/rail_smoke.sh",
+  "RailCapture views plaza, east_stairs, north_stairs, board_free (00:15) evening and night + look_check.py: night platforms darker than evening, station name readable"
+ ]
+}

@@ -1,0 +1,166 @@
+{
+ "group": "night: the 24 views of q4 (coarse bake of 2026-12-24 01:13), plus the 6 spawn views and the 41 night walk pictures",
+ "status": "complete: every view seen at full size beside q3, the views of the focus list also beside g1. Measurements are R/G/B of 255 in the 960x540 pictures.",
+ "repaired": [
+  "C4E-5 (FR-585): yes. in_corridor back door 14/16/8 -> 5/16/8 (green), strip at its jamb gone; in_yard door 12/15/8 -> 18/15/11 (warm like the wall beside it). A sister of the fault is left: C6B-1",
+  "C4E-6 (FR-585): yes. in_staff board 2/3/5 -> 10/15/22, four sheets visible, lockers visible too",
+  "C4E-7 (FR-587): yes. Pane of the staff door in in_booths 46/45/37 -> 3/3/2; gone in in_tables too",
+  "FR-589 exit sign over the back door: yes, it stands there and is the goal of the picture; too bright: C6B-3",
+  "C4F-1 (FR-555): yes. No tuft on the guard rail in st_mound_wall, li_gap, spawn_mound, walk_010 to walk_013",
+  "C4F-2 (FR-564): yes. No bracket on the sign of li_store nor on the pane of gr_vending",
+  "C4F-3: yes. No laundry pole in walk_019",
+  "C4F-4 (FR-556): yes. st_pref2_long porch is back (16/19/6 -> 46/33/20), st_lane_corner hedge 22/30/12 -> 15/15/13",
+  "C4F-5 (FR-570): yes. li_lantern, st_pref2_long, walk2_001/004/006: blocks can be read, mean the same (84/50/35)",
+  "C4F-6 (FR-562): yes. spawn_west 207/103/54 -> 79/63/48; li_home 121/59/26 -> 69/28/11, no orange frame",
+  "C4F-7 (FR-582): yes. gr_parked_cars bumper 12/12/9 -> 16/16/13 on a road of 7",
+  "C4F-8 (FR-576): yes. st_start brightest 178 -> 105, mean 42 -> 33; the 182 left in spawn_start is the lamp itself",
+  "FR-580 store canopy: yes, a row of tubes, no hard line on the asphalt (65 at the glass, 47, 26 in front)",
+  "C4C-3 (FR-557), C4D-1 (FR-559): yes. gr_shrine_steps and li_junction are free of the leaves",
+  "C4B-1, C4B-2, C4B-4: yes (walk2_002, walk2_009/010, walk2_012). C4B-3: no real change, dogwood in walk2_012 15/22/8 (was 16/24/8), the _Inside value 0.20 does not show there; harmless",
+  "C4F 'unsure' store sign: still there, and its cause is now known better: C6B-4",
+  "C4F 'worse' zebra of li_junction / st_junction, left half: still 15/17/17 against 24/30/32 in g1, and NOT an effect of the coarse bake: the full evening bake g3 has the same step (54 -> 41, brightest 113 -> 57). Paint wear or less light, cause open; right half is as before. Acceptable, severity 4",
+  "C4F 'worse' wall in li_gap 650-700,200-280: still 16 against 33 in g1; FR-624 is not in this picture"
+ ],
+ "faults": [
+  {
+   "id": "C6B-1",
+   "severity": 2,
+   "view": "Iwatsuki_Night_night_WalkingDark_in_corridor_960x540.png",
+   "where": "door leaf to the staff room, x 15-288 y 0-540: 2/2/1, that is grain on nothing, on a WHITE door beside a wall of 9/30/12; g1 2/8/4, r0 9/12/9. It fills 30 % of the picture. At its edge x 288-299 y 365-540 a neutral strip, 13/13/9, where everything else is green (new: not in q3)",
+   "cause": "Leaf: calculated. Cafe_Door_Plain is one renderer with one probe point in the plane of the partition (local 4.76, 11.975, 1.0). In the café's own probe set 58 % of its light comes from the probe (5.10, 12.20, 1.3) IN the staff room, which cannot see the exit lamp; the corridor face then gets 0.003 of the lamp instead of 0.024 (8 times too little). Same fault as C4E-5, other door. Strip: likely the reveal of the partition behind the leaf's free edge (y 12.40), as at the back door before FR-585, where the texel was 0.5 m long and the full bake would not have removed it.",
+   "fix": "As FR-585: cafe_kits.py door_plain(halves=...) like door_back, used for a kit of its own for this door (Cafe_Door_WC stays); cafe_place.py:99 cafe_door_staffroom probeSides 0.2; light_probes(): columns (4.56, 11.975) and (4.96, 11.975) at z 0.5, 1.3, 1.95; cafe_geo.py: stops on the frame as at the back door (line 146 ff). Aim: leaf 5/13/6 or so, panels just visible; it may stay darker than the wall. Without the mesh only the anchor could move to the corridor side, but then the staff-room side of the door turns green.",
+   "needs": "mesh (kit) + layout + bake (probes)",
+   "confidence": "blackness measured; leaf calculated with a simple lamp falloff and second-order harmonics, not baked; strip likely"
+  },
+  {
+   "id": "C6B-2",
+   "severity": 2,
+   "view": "Iwatsuki_Night_night_WalkingDark_in_behindbar_960x540.png; in the game everything that moves behind the bar, at every time of day",
+   "where": "milk fridge door x 470-520 y 370-540: face 11/11/12 in q3 -> 3/3/5, only its narrow end x 462-469 is lit (16/16/13): an upright pale line without a cause",
+   "cause": "Side effect of FR-608, proven on the probe list: BURIED (cafe_place.py) took away all probes at x 0.6 and 2.1, z 0.5 for y 0.6 to 9.3, and none was set in the free aisle between them. The lowest probes there are now at z 1.3. The fridge door (1.56, 4.19, 0.4) lies outside the café's probe set. A hand behind the bar at (1.25, 4.2, 0.9) takes 50 % of its light from the probe at the shop window (0.6, 0.6, 1.3) and 28 % from the kitchen (0.6, 12.2, 0.5), 8 m away behind a wall. That is where the player works.",
+   "fix": "cafe_place.py light_probes(), list of own columns: add (1.25, y, 0.5) for y in (2.05, 3.5, 4.95, 6.4, 7.85, 9.3). Calculated: the fridge door then takes 83 %, the hand 50 % of its light from the aisle itself. cafe_faces.py checks that none of them stands in a solid (limit 35 % back faces).",
+   "needs": "layout + bake (6 probes), no mesh",
+   "confidence": "proven for the probe set (Delaunay of light_probes() with and without BURIED); darkness measured; how hands look is not shown in any picture"
+  },
+  {
+   "id": "C6B-3",
+   "severity": 3,
+   "view": "Iwatsuki_Night_night_WalkingDark_in_corridor_960x540.png",
+   "where": "exit sign x 427-530 y 123-159: doorway and running man are one white blob (234/255/251) with a WHITE halo to the left (39/46/34); green field 155/255/216 with the letters, clipped",
+   "cause": "IW_Cafe_SignsAlways (cafe_materials.py:155) has emission 1.0 and no _Night entry. The night gain is 2.0, not 1.3; the other signs got a night state for exactly this (rule of FR-20, ST-12: IW_Bldg_SignBandLit_Night 0.65 of the evening), this one was left out as 'always lit'.",
+   "fix": "cafe_materials.py after line 155, an entry of its own: M(\"IW_Cafe_SignsAlways_Night\", same as the day one, emission=(0.55, 0.55, 0.55), emissionTex=T(\"Signs\", \"Emission\")). NOT night_off=True / night_em: that path drops the emission picture (line 81). CafeAssignMaterials and the chunk swap take a _Night entry by its name, the open night café falls back to it. Correct the header line 8 ('no _Night entry'). Calculated: field 22/165/88, doorway and letters white but under the bloom threshold: 非常口 and the man readable, halo gone. The green light in the corridor comes from the lamp exit_back and stays. The front sign (10.9, 1.90) profits too.",
+   "needs": "materials, no bake",
+   "confidence": "picture values measured, cause from the registry; 0.55 calculated"
+  },
+  {
+   "id": "C6B-4",
+   "severity": 3,
+   "view": "Iwatsuki_Night_night_WalkingDark_li_store_960x540.png",
+   "where": "sign band, field with the name x 540-798 y 103-165: a darker rectangle with two hard upright edges",
+   "cause": "Both quads have the same colour and emission picture (checked row by row in the atlas). The field is darker by the same 14 to 17 of 255 in every row, so it is baked light: band (d 0.305) and field (d 0.311) are two layers with light map pieces of their own (buildings.py:3390-3400). In q3 the same 16; in the full bake g1 the sign was the other way round (field 1 to 9 brighter), so the full bake will not reliably hide it.",
+   "fix": "buildings.py:3391 and 3399: field and band beside each other in ONE plane (d 0.305) instead of one over the other: band from -0.2 to W/2-2th, field, band from W/2+2th to W+0.2. IwLightmapUv puts large pieces of one plane that lie side by side on one sheet, 'never one over the other' (its header, lines 6 and Layout), so the field has a sheet of its own today and would share one then. No version step needed, Bldg_ is built anew.",
+   "needs": "mesh + bake",
+   "confidence": "proven: row by row in the picture, atlas and light map rule in the code; the result is not baked"
+  },
+  {
+   "id": "C6B-5",
+   "severity": 3,
+   "view": "Iwatsuki_Night_night_WalkingDark_in_booths_960x540.png",
+   "where": "x 30-57 y 402-425: a warm bright box (95/75/44) floats in the black; q3 15/14/8, g1 20/16/11",
+   "cause": "It is the sugar pot of the third booth (local 8.59, 10.12). None of the café's night lamps I checked reaches it (the street cones pass 33 degrees off, half angle 15.5), and the table under it is 3/2/2: so its light map piece most likely reads a lit neighbour. Not proven; can be the coarse bake.",
+   "fix": "Look at this pixel box FIRST after the full bake: over 30 of 255 is the fault. Then sugar_pot() of the booths (cafe_geo.py:757) gets one light map strip as in FR-631.",
+   "needs": "nothing now; mesh + bake if it stays",
+   "confidence": "object and brightness certain, cause likely"
+  },
+  {
+   "id": "C6B-6",
+   "severity": 4,
+   "view": "Iwatsuki_Night_night_WalkingDark_st_shop_doll_960x540.png, gr_shrine_steps",
+   "where": "st_shop_doll shutter x 440-515 y 120-240: olive, green : red 0.67, below 0.58 (q3 0.53 to 0.59); gr_shrine_steps wall of b_mound_boxhouse: hard hue edge at y 375, 0.61 above, 0.55 below",
+   "cause": "One lamp lights each wall, so the hue should be one. The edge lies at a border between light map pieces and moves from bake to bake (q3 0.62 / 0.60). In the full evening bake g3 the same wall has 0.64 above and below. So: most likely the coarse bake.",
+   "fix": "None. Measure after the full bake: above and below may differ by 0.02 at most.",
+   "needs": "nothing now",
+   "confidence": "measured; coarse bake likely"
+  }
+ ],
+ "already_repaired_but_look_at_night": [
+  "FR-619: needed at night too. st_shop_doll x 90-175 y 0-80: the white wall round the lit window is as bright as the window (45/37/28 against 50/39/24; q3 6/4/2). With RIM 0.32 I expect 25 to 30: right",
+  "FR-620: st_pref2_long x 200-235 y 203-222: cream window with blue light under it: will be right",
+  "FR-623: black riser gr_shrine_steps y 262-271 (14/8/5 between 31) is still in these pictures: will be right",
+  "FR-638: walk2_009 shows TWO pale pieces (640x360: 385-425,225-250 and 260-300,290-355). The finding named one: look at both",
+  "FR-611 lowers the dusk sky only. Night walks now: walk 12.12, walk2 13.57, mean of the routes 12.85 (coarse bake). The three new lamps FR-625, 626, 627 come on top and nobody has counted them for the night; the limit is 13.0. Measure first after the full bake; the lever without a bake is the exposure of the night sky",
+  "FR-612, 618, 621, 633, 635: I expect nothing wrong at night"
+ ],
+ "worse": [
+  {
+   "view": "in_corridor",
+   "against": "g1",
+   "why": "only the staff-room door: black instead of dark green (C6B-1). The view as a whole is now better than g1"
+  },
+  {
+   "view": "in_behindbar",
+   "against": "g1 and q3",
+   "why": "fridge door black, pale line (C6B-2)"
+  },
+  {
+   "view": "in_booths",
+   "against": "g1",
+   "why": "glowing sugar pot (C6B-5), if the full bake keeps it"
+  }
+ ],
+ "better": [
+  {
+   "view": "in_yard",
+   "change": "The lamp body is 148/126/82, the wall beside it 18/12/7, and the right half of the picture is one flat brown sheet (15/11/7): the lamp lights nothing one can see. BACK_LAMP_SHUT 0.26 -> 0.38 (cafe_place.py): with the falloff of FR-623 about x 1.5 in the picture near the lamp (wall 18 -> 27), door and lamp belong together, the far end stays black. Needs the bake; estimate, not tried."
+  },
+  {
+   "view": "in_corridor",
+   "change": "C6B-3, then C6B-1"
+  },
+  {
+   "view": "li_store",
+   "change": "C6B-4"
+  },
+  {
+   "view": "li_plaza",
+   "change": "Good now: bench, planter and bin stand dark before the lit hall. Nothing more."
+  },
+  {
+   "view": "li_gap, li_junction",
+   "change": "nothing before the full bake"
+  }
+ ],
+ "focus": {
+  "in_corridor": "frightening AND readable: one green sign, one door, a red dot; the best interior at night. C6B-1 and C6B-3 stand between it and perfect",
+  "in_staff": "yes: monitor light, board and lockers can be read, corner and doorway stay black. Leave it",
+  "in_yard": "readable, not frightening: too even (see better)",
+  "exit sign": "right place, right text, too bright (C6B-3)",
+  "vending machines": "right: bottles readable, not burnt, light on the pavement fits",
+  "lamp glow cards": "right on lanterns, bulbs and security lamps; no card cuts a wall or shows an edge",
+  "moon and stars": "moon at the top edge of li_plaza with light on the clouds, right; no star can be seen in any of the 30 views, which fits the closed clouds. No banding, no seam in the sky",
+  "colours": "no impossible colour left in the streets; ivy in spawn_mound is still too green (FR-639 repairs it)"
+ },
+ "good": [
+  "gr_shrine_steps (torii with paper streamers, lit leaves: best picture of the game at night)",
+  "in_corridor",
+  "in_staff",
+  "st_pref2_long (porch back)",
+  "li_lantern (paving)",
+  "li_store (canopy lights, sign without cables)",
+  "st_lane_corner",
+  "li_plaza (bench group)",
+  "gr_bikes (bicycles stand in the rack at different angles)",
+  "li_junction and st_junction (tree gone)",
+  "spawn_plaza (warm pool under the map lamp)",
+  "spawn_west",
+  "li_home",
+  "gr_parked_cars",
+  "li_lamp (lit crowns over the wall)"
+ ],
+ "score": {
+  "r0": 3.0,
+  "g1": 5.5,
+  "q3": 7.5,
+  "now": 8.5
+ }
+}

@@ -1,0 +1,75 @@
+{
+ "package": "J",
+ "verdict": "accept",
+ "findings": [
+  {
+   "id": "J-C1",
+   "severity": 3,
+   "title": "After a trip that skips time the first waiting message chimes twice: once under the black loading screen, once again 3 s after arrival",
+   "files": [
+    "Assets/Game/Runtime/Phone/PhoneController.cs:268",
+    "Assets/Game/Runtime/Phone/MessengerModel.cs:283-315",
+    "Assets/Game/Runtime/Rail/RailTravel.cs:29-46",
+    "Assets/Game/Runtime/Save/GameSession.cs:70-93"
+   ],
+   "scenario": "In the first minutes of play Haru's 'are you working tonight??' (70 s after the start) is still waiting. The player takes a taxi to Iwatsuki Station (2 minutes skipped; the same with the night taxi from Higashi-Iwatsuki and the way back from an unbuilt stop). RailTravel.Go skips the time (the message is now due in 3 s), captures the save and starts the load. The old scene keeps running in mode Scripted for the 0.6 s fade and the whole asynchronous load, so its messenger delivers the message there (sound heard, banner under the black). The new scene starts from the captured save, where it still waits, and delivers it again.",
+   "evidence": "UpdateInner ticks the messages in Playing and Scripted unless Frozen; RailTravel sets Scripted, nothing sets Frozen, and GameSession.Run yields every frame until op.isDone. Run with the real MessengerModel and messages.json (dotnet, /home/user/fr_work/scratch/check_J/prog): 45 s played, skip 120 s, scene load of 2.5 s or more: 'old 3.0s haru_02 | NEW 3.0s haru_02'; load of 8 s: haru_02 and tencho_08 both twice. Skip 0 in the same cases: nothing arrives in the old scene, so it is FR-105's fixed 3 s that makes the double regular; before it needed a message that fell due by chance during the load. The save is right (one entry, 4000 random runs with ticks, skips, answers, save/load copies: no double, no wrong unread count, no refused answer). The real load times are not known here: FTF-LOAD lines in the player log show them (limit 2.4 s).",
+   "fix": "PhoneController.UpdateInner line 268: tick the messages only while !GameSession.IsLoading (RailTravel.Busy). IsLoading is false again when the new scene has applied the save. Check: with IsLoading set a pending message of 0.1 s stays pending."
+  },
+  {
+   "id": "J-C2",
+   "severity": 3,
+   "title": "On the bike and the scooter the Up arrow does not scroll the phone, it puts it away and pedals; the arrow keys have no check at all",
+   "files": [
+    "Assets/Game/Runtime/Phone/PhoneController.cs:339-355",
+    "Assets/Game/Runtime/Ride/BikeRider.cs:445,462",
+    "Tools/game/make_inputactions.py (map Ride, Pedal and Brake)"
+   ],
+   "scenario": "The player stands still on the bike or a rental scooter, Tab, phone in the hand, messages open, no mouse wheel. Down moves the highlight. Up moves it one step and in the same frame the phone goes down and the bike starts to roll. FR-109: 'Arrow up / down do what the wheel does while the phone is in the hand; not when the player bound Move to them'.",
+   "evidence": "WalksWith looks at GameInput.Move only. The Ride map binds Pedal to <Keyboard>/upArrow by default. GamePlayer.Tick passes MoveAllowed, which is true with the phone in hand, so Ride() reads pedal = 1 and line 462 (phoneUp && pedal > 0.1) calls SetPhone(Down). J_result.md says there is no check because 'the project has no virtual keyboard in tests'; RailSmoke.Press has one (InputSystem.QueueStateEvent, RailSmoke.cs:70-76).",
+   "fix": "BikeRider.Ride: while phoneUp ignore a pedal that comes from the arrow keys (GameInput.RidePedal.activeControl is upArrowKey); W and the trigger still put the phone away. Or leave both arrows out while GameRoot.Riding and say so in FR-109. Add one step with the arrows to a play-mode test."
+  },
+  {
+   "id": "J-C3",
+   "severity": 3,
+   "title": "The open map makes garbage every frame in the station scenes",
+   "files": [
+    "Assets/Game/Runtime/Phone/MapApp.cs:287-289",
+    "Assets/Game/Runtime/Core/GameScenes.cs:56-62"
+   ],
+   "scenario": "Player in Iwatsuki or Higashi-Iwatsuki station with the map in the hand while walking.",
+   "evidence": "MapApp.Tick -> Locate -> GameScenes.StationOf(key) every frame: two Substring calls, measured 96 bytes per call (dotnet, /home/user/fr_work/scratch/check_J/prog, Alloc). About 6 KB/s at 60 frames, 14 KB/s at 144. Small, but the build brief and MapLocation's own header rule it out ('allocates nothing after the constructor'). Town and train scenes: none.",
+   "fix": "Compare without a cut string: a static bool IsStationOf(key, station) with string.CompareOrdinal(key, 3, station, 0, station.Length), or keep the station id while the key is the same reference."
+  }
+ ],
+ "state": {
+  "03-2": "done (needs the re-assembly): boxes 22 high against a line of 18.2",
+  "03-3": "done. Checked with the real MapLocation and walk graph: dot, bearing and railway are right, no route outside the town, the destination comes back. On the station plaza (arrival point) the dot lies up to 30 m below the picture's edge, on ground of the same colour: looks fine in a mock-up",
+  "06-4": "done, as 03-3",
+  "13-4": "done, as 03-3",
+  "03-4": "done: 118 m from P0, 369 m from the station edge to the cafe, way free in the merged layout too (13 tests OK, package I's detour board is 2.3 m off the line); rebuilt data in the main tree identical to the committed one",
+  "13-5": "done (parts 1 and 2)",
+  "03-5": "done",
+  "06-6": "done, as 03-5",
+  "03-7": "done",
+  "03-8": "done",
+  "03-9": "partly: messages follow the skipped time in the right order, but see J-C1 for a skip that ends in a scene change",
+  "03-10": "done",
+  "03-11": "done",
+  "03-12": "done in the merged tree except on the bike (J-C2): package F bound V to 'hold the phone up', so Tab, arrows, Enter and V + arrows reach everything. The rest J left open does not matter any more",
+  "03-13": "done: 245 of 372 units at 16, one direction",
+  "13-16": "done, as 03-13",
+  "03-14": "done (option a): the longest label is 209 units, names fit their card",
+  "03-16": "done in code (needs the re-assembly and the lean captures)",
+  "03-V1": "done in code, as 03-16; ph_screen.png imports with border 48 like its neighbours",
+  "03-17": "done (needs the re-assembly)",
+  "03-18": "done (option a): the longest handle with its time is 196 of 322 units",
+  "13-8": "done (parts 1 and 2)"
+ },
+ "must_run_in_unity": [
+  "GameAssembler.AssembleAllBatch, then PhoneTests.RunBatch: 0 FAIL",
+  "Tools/game/ui_stress.sh: phone_* pages. The apps are nested canvases under the new stencil Mask: nothing blank, rounded corners, no 'vanished' text, no wedge in phone_inhand_lean_l / _r",
+  "rail_smoke or a play test with a message waiting: FTF-LOAD times in the log, and whether a message sounds during the black (J-C1)",
+  "By hand, keyboard only: Tab, arrows, Enter, V + arrows on foot, on a bench, as a passenger and on the standing bike (J-C2)"
+ ]
+}

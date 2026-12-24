@@ -4,6 +4,7 @@
 // directly. State lives in a ShareSave (SaveData.share), so saving is a copy. Times are play seconds (GameState.Data.playSeconds).
 // Failure states are real app states: not signed up, no free scooter, battery too low, unlock failed, port full.
 // Story hooks (all off by default): SetStock, SetBlockedSlots, SetBattery, SetUnlockFails; events RideStarted, RideEnded, PortEntered.
+// Skipped town time (bench, train, taxi: GameState.SkipMinutes) counts for the meter, a reservation and the chargers (Skip; FR-33).
 // No allocation in the per-frame paths (Tick, Drive, SpeedCap); lists are walked by index.
 using System;
 using UnityEngine;
@@ -49,7 +50,7 @@ namespace Game
                     d.vehicles.Add(new ShareVehicleSave { id = content.fleet[f].id, port = port.id, slot = s, battery = Mathf.Clamp01(content.fleet[f].battery) });
             }
             for (; f < content.fleet.Count; f++) d.vehicles.Add(new ShareVehicleSave { id = content.fleet[f].id, offline = true, battery = Mathf.Clamp01(content.fleet[f].battery) });
-            Data = d;
+            Data = d; lastTick = -1;
             RaiseChanged();
         }
 
@@ -57,7 +58,7 @@ namespace Game
         public void Adopt(ShareSave d)
         {
             if (d == null || !d.placed) { NewGame(); return; }
-            Data = d;
+            Data = d; lastTick = -1;                                              // the saved play time is not charging time (04-9)
             if (Data.vehicles == null) Data.vehicles = new System.Collections.Generic.List<ShareVehicleSave>();
             if (Data.ports == null) Data.ports = new System.Collections.Generic.List<SharePortSave>();
             if (Data.receipts == null) Data.receipts = new System.Collections.Generic.List<ShareReceipt>();
@@ -260,10 +261,30 @@ namespace Game
         }
         double lastTick = -1;
 
+        /// <summary>Town time was skipped: the meter and the reservation move on by it and docked scooters charge, so a receipt's minutes fit
+        /// its clock times (04-15, FR-33).</summary>
+        public void Skip(float minutes) { Skip(Data, minutes, content); RaiseChanged(); }
+
+        /// <summary>The same on a stored state, for scenes without the rental service (the station, the train).</summary>
+        public static void Skip(ShareSave d, float minutes, ShareContent c)
+        {
+            if (d == null || !(minutes > 0f)) return;
+            if (!string.IsNullOrEmpty(d.rentalVehicle)) d.rentalStart -= minutes * 60.0;
+            if (!string.IsNullOrEmpty(d.reservedVehicle)) d.reservedUntil -= minutes * 60.0;
+            for (int i = 0; d.vehicles != null && i < d.vehicles.Count; i++)
+            {
+                var v = d.vehicles[i];
+                if (!v.offline && v.slot >= 0) v.battery = Mathf.Min(1f, v.battery + minutes * c.chargePerMinute);
+            }
+        }
+
         /// <summary>The rental's battery is empty: it cannot be ridden to a port (review R1 #2).</summary>
         public bool Stranded { get { var v = Rental; return v != null && v.battery <= 0f; } }
 
-        /// <summary>Ends a stranded rental where it stands: the operator collects the scooter (offline), receipt to "pickup".</summary>
+        /// <summary>A receipt's toPort when the operator collects the scooter from the street.</summary>
+        public const string Pickup = "pickup";
+
+        /// <summary>Ends a stranded rental where it stands: the operator collects the scooter (offline), receipt to Pickup.</summary>
         public ShareReceipt EndStranded(double now, string clock, bool photo)
         {
             if (!Stranded) return null;
@@ -271,7 +292,7 @@ namespace Game
             float min = Minutes(now);
             var rc = new ShareReceipt
             {
-                number = ++Data.receiptCounter, vehicle = v.id, fromPort = Data.rentalFromPort, toPort = "pickup",
+                number = ++Data.receiptCounter, vehicle = v.id, fromPort = Data.rentalFromPort, toPort = Pickup,
                 startClock = Data.rentalStartClock, endClock = clock ?? "", minutes = min, meters = Data.rentalMeters, yen = Fare(min), photo = photo
             };
             v.port = ""; v.slot = -1; v.offline = true;

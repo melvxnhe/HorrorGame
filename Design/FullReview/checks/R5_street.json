@@ -1,0 +1,46 @@
+{
+ "area": "Q1 + Q3 (street)",
+ "verdict": "needs fix",
+ "findings": [
+  {
+   "id": "R5S-1",
+   "severity": 2,
+   "title": "The new lamp under the willow turns the flower ring into a ring of embers; the tree itself stays almost black",
+   "scenario": "Second walk route past and over the museum plaza, evening and night: a saturated orange-red ring glows on the dark paving round the tree (seen from the pavement of Prefectural Road 2 on), the hanging strands above it hardly get lighter.",
+   "evidence": "The trial bake of the merged town shows it: /home/user/fr_work/chainC2/lab/Evening/Iwatsuki_Evening/walk2/*walk2_008, _009, _010, _013 and chainC/lab/Night/.../walk2_010 (joined: scratch/r5_street/w2_ev.png, willow_crops.png). Measured in walk2_010 (640x360): ring up to RGB 199/82/29, 164 pixels with R > 120 in a picture of mean 20.6; same place before round 3: max 39/24/22. Night: 140/62/22 at mean 10.9. Cause: the layout entry has kind 'votive' = POINT light (IwWorldBuilder.Lighting.cs:122, angle 0; built scene: Type 2, intensity 2.91, range 7), 0.34 m over the ground inside the ring; 'fitting' and 'aim' are read by light_build.py only, so the 'spot aimed 62 degrees up into the strands' shines to all sides, first of all on the red flowers 1.7 to 2.4 m away.",
+   "fix": "IwWorldBuilder.Lighting.cs LampKind: case \"ground_spot\": Spot, angle about 100 to 110, tilt = 90 + 62 = 152, size 0.05, colour BulbLamp, scale smallLampScale; lights_r2.py and the layout entry: kind \"ground_spot\" instead of \"votive\" (light_build.BUILD has that name already; check_walkable and the 4-lamp rule do not change). The lower edge of the cone is then 7 to 12 degrees over the horizon: trunk and strands yes, flowers and paving no. Quicker: take the entry out again.",
+   "needs": "world build + bake (one Mixed lamp: shadow mask and bounce)",
+   "confidence": "proven"
+  },
+  {
+   "id": "R5S-2",
+   "severity": 3,
+   "title": "Older, in no ledger: props stand inside each other, one of them beside the cafe: a bicycle right through a flower box; twin letter boxes; two sheds",
+   "scenario": "Shop with the yellow sign, next door to the cafe (243.6, -23.8): the frame of a bicycle comes out of the middle of the flower box. In front of the flats on the mound lane (12.3, 47.9) two letter boxes 7 cm apart stick in each other, with a bicycle through their post. Garden at (43.9, 47.6): two sheds 41 cm in each other.",
+   "evidence": "Layout: pr_bicycle_058 [243.53, -23.83] and pr_planter_003 [243.65, -23.83]: 2790 crossing triangle pairs; pr_mailbox_017 / _018: 202 pairs (and pr_bicycle_020); pr_shed_b_003 / pr_shed_026: 562 pairs, 25 m off the route. Both are in the built evening scene at these places. Pictures from the kit meshes: scratch/r5_street/ov.png. check_clearance.py tests props against houses, walls and poles only, cars against props, never prop against prop (run_props), so its '0 hits' says nothing about this. Rope fences and racked bicycles overlap on purpose; scratch/r5_street/pm.py lists all pairs.",
+   "fix": "build_layout.py PROP_GONE += pr_bicycle_058, pr_mailbox_018, pr_shed_026 (and out of the committed JSON), pr_bicycle_020 0.5 m aside; a prop-against-prop test in check_clearance.py run_props with a list of wanted pairs (rack / bicycle, rope fence, gate / post)",
+   "needs": "world build",
+   "confidence": "proven"
+  }
+ ],
+ "unsure": [
+  "b_plaza_canopy, IW_Bldg_Parts at 2.6 m height: 496 of 1.06 million view rays (96 eyes on both walk routes) meet the back of an edge strip from below; the metal of the canopy roof lies behind it, so probably nothing is seen. Older than round 3. Decides it: a capture under the plaza canopy looking up at the edge.",
+  "Check scripts, no fault today but gaps to know: check_clearance.py does not test the lamp_g2_* fittings (Light_Fittings; tested by hand here: clean), nor prop against prop or plant (R5S-2). check_ways_back.py walks a body of 0.30 m without the skin of the CharacterController (default 0.08, not set in code); repeated here with 0.35 and 0.40, same result.",
+  "R4S-3, R4S-4 (sheets in the agency window, bottle cabinet): read in code and seen in the result pictures of Q1, not in a Unity picture. Decides it: the walk2 captures after the bake."
+ ],
+ "checked_ok": [
+  "Layout JSON old/new: no duplicate ids; new are 7 lamps, 3 plaza props, bnd_roofs_mlse, 4 em_ac_*; gone pr_keicar_032; pr_p4_020 moved; nothing else changed.",
+  "Prop against prop: 81 overlapping pairs before and after, none is new.",
+  "pr_p4_plaza_1..3: touch nothing, bench 3.5 m from the next one, trees 4.7 m or more, 7 to 9.5 m off walk route 2, spawn 'plaza' 4.2 m away and not looking at them; in the built evening scene they stand on the plaza floor.",
+  "Mixed lamps: 7 in the layout, at most 2 overlap (limit 4); the willow lamp overlaps none.",
+  "Six lamp_g2_wall_*: on their walls (0.06 m, arm lamp 0.90 m), nothing in front, no cut into other parts except the mount.",
+  "check_clearance.py on the merged meshes PASS (75 cars, 710 props, 44 lamps, 0 hits); check_walkable.py PASS (0 failing stations); check_lanes.py PASS.",
+  "R4F-1 cured: check_ways_back.py --at 28 58 PASS with the boundary and also without it (the parapets alone do it). Stairs of b_mlse_03 and _07 go up and back, also with a body of 0.35 and 0.40 m.",
+  "New boundary bnd_roofs_mlse: takes 1.2 m2 of reachable ground, 2.2 m off the lane; nobody is shut in or out. With 0.35 m in 9 of 10 test windows of the town no closed yard (the tenth, at 0 / -75, had no start point and was not walked); only strips up to 1.7 m2 on the steep banks of the mound, which come from the wider test body.",
+  "R4S-1: stand moved, 0 hits, duplicate in kit_sizes gone. R4S-5: closed notice present. R4S-6: pad of b_lal_00 ends at the gutter, pr_keicar_032 is in PROP_GONE.",
+  "R4S-2: 13 openings with plants in them before, now 2 with leaf edges only (b_mlse_05 5 triangles, b_p6l_04 7), none hanging in the opening.",
+  "R4A-1: six AC emitters equal the six Prop_ACUnit places, IwTownSoundProfile.asset has the same positions.",
+  "Winding: 96 eyes along both routes, 1.06 million rays to 22 m: no hole in ground, railway bed, fence wall or houses.",
+  "Window rims: shader reads _EmissionColor, name begins with IW_Window_Lit, so ApplyDayMaterials turns them off by day; not lightmap static; in the later trial pictures they look like light on the wall, no red halo."
+ ]
+}

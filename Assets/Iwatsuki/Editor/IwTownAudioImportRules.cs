@@ -1,7 +1,9 @@
 // IwTownAudioImportRules.cs  -  import settings of the town sound clips under Assets/Iwatsuki/Audio/Town/ (phase T, Design/TownAudio/PLAN.md
-// "Performance rules"; S§9.2 pattern of FtfAudioImportRules). All: Vorbis, 48 kHz override, ambisonic off.
-//   *Bell* / *Chime*   one-shots: Streaming when longer than 10 s, else Decompress On Load; the bell plays 3D, so Force To Mono
-//   everything else    cicada loops: Compressed In Memory; *_Hotspot* (3D) Force To Mono, beds keep the channels they were made with
+// "Performance rules"; S§9.2 pattern of FtfAudioImportRules) and of the other clip folders in TownDirs and ShortLongDirs. All: Vorbis,
+// 48 kHz override, preload on (without it Play() reads and decodes the file in that frame), ambisonic off.
+//   *Bell* / *Chime*   one-shots: Streaming when longer than 10 s, else Decompress On Load; authored mono or stereo as needed
+//   ShortLongDirs      taxi, bus, station, doors, phone, cafe (finding 11-8): under 4 s Decompress On Load, longer Compressed In Memory
+//   everything else    loops: Compressed In Memory; hotspots are authored mono, beds stereo
 // Own postprocessor (not IwImportRules) so that its version can change without re-importing every FBX and texture of the world.
 // Re-import after a rule change: Tools/unity/run_method.sh Iwatsuki.EditorTools.IwTownAudioImportRules.ReimportBatch
 using System;
@@ -13,14 +15,24 @@ namespace Iwatsuki.EditorTools
 {
     public class IwTownAudioImportRules : AssetPostprocessor
     {
-        public const int Version = 2;   // 2: forceToMono off (normalize trap)
+        public const int Version = 3;   // 2: forceToMono off (normalize trap); 3: ShortLongDirs (FR, 11-8)
         public override uint GetVersion() { return (uint)Version; }
 
-        static bool Ours(string path) { var p = path.Replace('\\', '/'); return p.StartsWith(IwWorldBuilder.TownAudioDir + "/", StringComparison.Ordinal) || p.StartsWith(IwWorldBuilder.BeatsDir + "/", StringComparison.Ordinal) || p.StartsWith(IwWorldBuilder.TrafficAudioDir + "/", StringComparison.Ordinal) || p.StartsWith(IwWorldBuilder.TrainAudioDir + "/", StringComparison.Ordinal); }   // + Living Iwatsuki beats, traffic and trains
+        public const double ShortSeconds = 4.0;
+        static readonly string[] TownDirs = { IwWorldBuilder.TownAudioDir, IwWorldBuilder.BeatsDir, IwWorldBuilder.TrafficAudioDir, IwWorldBuilder.TrainAudioDir };   // + Living Iwatsuki beats, traffic and trains
+        static readonly string[] ShortLongDirs = { IwWorldBuilder.TransitAudioDir, "Assets/Iwatsuki/Station/Audio", "Assets/Game/Resources/Audio/Interaction", "Assets/Game/Audio/Cafe" };
+
+        static bool In(string[] dirs, string path)
+        {
+            string p = path.Replace('\\', '/');
+            foreach (var d in dirs) if (p.StartsWith(d + "/", StringComparison.Ordinal)) return true;
+            return false;
+        }
 
         void OnPreprocessAudio()
         {
-            if (!Ours(assetPath)) return;
+            bool shortLong = In(ShortLongDirs, assetPath);
+            if (!shortLong && !In(TownDirs, assetPath)) return;
             var imp = assetImporter as AudioImporter;
             if (imp == null) return;
             string f = Path.GetFileNameWithoutExtension(assetPath);
@@ -34,6 +46,11 @@ namespace Iwatsuki.EditorTools
             {
                 s.loadType = seconds > 10.0 ? AudioClipLoadType.Streaming : AudioClipLoadType.DecompressOnLoad;
                 imp.forceToMono = false; imp.loadInBackground = false;   // see below: the clips are authored mono / stereo as needed
+            }
+            else if (shortLong && seconds > 0.0 && seconds < ShortSeconds)
+            {
+                s.loadType = AudioClipLoadType.DecompressOnLoad;
+                imp.forceToMono = false; imp.loadInBackground = false;
             }
             else
             {
@@ -52,9 +69,11 @@ namespace Iwatsuki.EditorTools
             try
             {
                 int n = 0;
-                if (Directory.Exists(IwWorldBuilder.TownAudioDir))
-                    foreach (var guid in AssetDatabase.FindAssets("t:AudioClip", new[] { IwWorldBuilder.TownAudioDir }))
-                    { AssetDatabase.ImportAsset(AssetDatabase.GUIDToAssetPath(guid), ImportAssetOptions.ForceUpdate); n++; }
+                foreach (var dirs in new[] { TownDirs, ShortLongDirs })
+                    foreach (var dir in dirs)
+                        if (Directory.Exists(dir))
+                            foreach (var guid in AssetDatabase.FindAssets("t:AudioClip", new[] { dir }))
+                            { AssetDatabase.ImportAsset(AssetDatabase.GUIDToAssetPath(guid), ImportAssetOptions.ForceUpdate); n++; }
                 Debug.Log("FTF-BUILD IwTownAudioImportRules: re-imported " + n + " clips");
                 code = 0;
             }

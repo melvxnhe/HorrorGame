@@ -41,7 +41,7 @@ Find a port in the phone app -> first ride only: age check and rules quiz -> res
 |---|---|---|---|
 | A: coin park by the origin | `lot_origin_coinpark` | (24.5, 9.3) | 3 |
 | B: Route 122 coin park | `lot_r122s_13` | (179.1, -46.3) | 2 |
-| C: civic car park | `lot_civic_carpark` | (328.1, -41.6) | 1 |
+| C: Prefectural Road 2 coin park (was the civic car park `lot_civic_carpark`, which is behind the world boundary: DECISIONS FR-30) | `lot_p2nw_05` | (286.1, 19.0) | 1 |
 | Station (list only) | off the core | (-236, -114) | none, full |
 
 No-ride zones added for scooters: plaza P8 and the hall forecourt (the bike's zones stay: shrine stairs, mound, café).

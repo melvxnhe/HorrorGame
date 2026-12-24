@@ -8,6 +8,7 @@ for ~10 texels/m), `Ext_*` exterior, `Floor_*` one footstep surface each (IwWorl
 import math
 
 import cafe_common as C
+from cafe_shapes import disc, lathe, wall_clock  # noqa: E402
 from cafe_lib import MB, box, cyl, sphere, wall_with_holes, rod, slab
 
 WT, PT = C.WALL_T, C.PART_T
@@ -20,13 +21,16 @@ ATLAS = {}                           # filled by cafe_build from Cafe_Atlas_inde
 # fails the build when one is missing or empty, when a chunk exports an object not listed here, or when a filled MB made by
 # shell() / props() / outside() reaches no chunk. The list also goes into cafe.json "chunkObjects" for GameAssembler.CafeChunks.
 EXPECTED_OBJECTS = {
-    "Cafe_Shell": ["Floor_Tile", "Floor_Checker", "Floor_Service", "Floor_Wood", "Floor_Carpet", "Ext_Shell", "Int_Walls",
+    "Cafe_Shell": ["Floor_Tile", "Floor_Checker", "Floor_Service", "Floor_Wood", "Floor_Carpet", "Ext_Shell", "Ext_Decals", "Int_Walls",
                    "Int_Partitions", "Int_Cladding", "Int_Ceiling", "Int_Joinery"],
-    "Cafe_Props_Bar": ["Int_BarProps", "Small_Bar"],
-    "Cafe_Props_Floor": ["Int_FloorProps", "Small_Floor"],
-    "Cafe_Props_Back": ["Int_BackProps", "Small_Back"],
-    "Cafe_Outside": ["Ext_Outside"],
+    "Cafe_Props_Bar": ["Int_BarProps", "Small_Bar", "Small_Rims"],
+    "Cafe_Props_Floor": ["Int_FloorProps", "Int_Lamps", "Small_Floor", "Small_Open"],
+    "Cafe_Props_Back": ["Int_BackProps", "Small_Back", "Small_Staff"],
+    "Cafe_Outside": ["Ext_Outside", "Small_Yard"],
 }
+
+
+LAMP_BODIES = ("IW_Cafe_LightWarm", "IW_Cafe_LightGlobe", "IW_Cafe_LightAmber", "IW_Cafe_LightLinear")
 
 
 def cellr(atlas, name):
@@ -139,6 +143,10 @@ def shell():
     # back-door threshold (the 0.2 m wall depth had no floor: a slot into the slab, cafe_faces) and the kitchen window's frame
     # with frosted ribbed glass (the hole was open to the yard)
     box(iw, C.BACK_DOOR_X0, C.BACK_DOOR_X1, Y1, C.DEPTH, -0.02, 0.0, "IW_Cafe_Stainless", skip="z")
+    # the stops the leaf shuts against (its inner face is y 13.875), on the corridor side: the reveal behind them has texels of half a metre that hold the lamp
+    # over the door and stood as a warm strip beside the shut door (C4E-5, FR-585)
+    for (a, b, c0, c1) in ((C.BACK_DOOR_X0, C.BACK_DOOR_X0 + 0.022, 0.0, 2.05), (C.BACK_DOOR_X1 - 0.04, C.BACK_DOOR_X1, 0.0, 2.05), (C.BACK_DOOR_X0 + 0.022, C.BACK_DOOR_X1 - 0.04, 2.028, 2.05)):
+        box(iw, a, b, Y1 - 0.004, Y1 + 0.072, c0, c1, "IW_Cafe_SteelGrey", skip="z" if c0 < 1.0 else "Z")
     kx0, kx1, kz0, kz1 = 1.8, 2.6, 1.5, 2.1
     for (a, b, c0, c1) in ((kx0, kx1, kz0, kz0 + 0.04), (kx0, kx1, kz1 - 0.04, kz1), (kx0, kx0 + 0.04, kz0, kz1), (kx1 - 0.04, kx1, kz0, kz1),
                            ((kx0 + kx1) / 2 - 0.015, (kx0 + kx1) / 2 + 0.015, kz0, kz1)):
@@ -206,7 +214,11 @@ def shell():
     box(ext, 2.6, 3.2, 12.5, 13.1, C.ROOF + 0.55, C.ROOF + 0.6, "IW_Cafe_Stainless")
     box(ext, 2.75, 3.05, 12.65, 12.95, C.ROOF + 0.6, C.ROOF + 0.75, "IW_Cafe_Duct", skip="z")
     box(ext, 5.0, 5.8, 9.0, 9.8, C.ROOF, C.ROOF + 0.35, "IW_Cafe_SteelGrey", skip="z")
+    import cafe_facade
+    dec = MB()
+    cafe_facade.window_life(ext); cafe_facade.upper_floor(ext, dec)                  # critic r3 4 (FR-494)
     o["Ext_Shell"] = ext
+    o["Ext_Decals"] = dec                                                             # rain, rust, soot: no collider (the name)
     # review C2-B X1: the interior faces of the outer walls (NE, SW, back), the front bulkhead and the front exit sign. They were
     # built into `iw` but never exported, so Unity (back-face culling) showed the yard and the sky through the back rooms' walls.
     # cafe_build.check_exported() now fails the build if an expected object (EXPECTED_OBJECTS) or a filled MB is not exported.
@@ -217,11 +229,17 @@ def shell():
     # y = 10.6 line: pass window, staff door, toilets doorway
     wall_with_holes(ip, "x", YS, X0, X1, 0, C.CEIL_LOW, [(0.9, 1.8, 1.05, 1.55), (C.STAFF_DOOR_X0, C.STAFF_DOOR_X1, 0, 2.05), (9.7, 10.5, 0, 2.1)], PT,
                     "IW_Cafe_PlasterCream", "IW_Cafe_KitchenPanel", top=False)
+    # brush seal over the staff door's leaf (top 2.04, opening 2.05): the exit sign of the corridor shone through the gap into the front room (FR-589)
+    box(ip, C.STAFF_DOOR_X0, C.STAFF_DOOR_X1, YS - 0.015, YS + 0.015, 2.0395, 2.05, "IW_Cafe_Rubber", skip="xXZ")
     # kitchen | corridor | staff room | toilets
     # review D1: kitchen and staff-room doors at y 11.55-12.40, past the staff door's swing (cafe_common)
     side_door = [(C.Y_SIDE_DOOR0, C.Y_SIDE_DOOR1, 0, 2.05)]
     wall_with_holes(ip, "y", C.X_KITCHEN_E, YS + PT / 2, Y1, 0, C.CEIL_LOW, side_door, PT, "IW_Cafe_KitchenPanel", "IW_Cafe_PaintWhite", top=False)
     wall_with_holes(ip, "y", C.X_CORR_E, YS + PT / 2, Y1, 0, C.CEIL_LOW, side_door, PT, "IW_Cafe_PaintWhite", "IW_Cafe_PaintWhite", top=False)
+    # the stops the staff-room door shuts against (its corridor face is x 4.74): the side of the opening behind them stood as a pale line beside the dark leaf, and
+    # one saw past the hinge (C6B-1, FR-641). On the corridor side, the leaf swings into the staff room; 8 mm clear of its lever
+    for (a, b, c0, c1) in ((C.Y_SIDE_DOOR0, C.Y_SIDE_DOOR0 + 0.024, 0.0, 2.05), (C.Y_SIDE_DOOR1 - 0.024, C.Y_SIDE_DOOR1, 0.0, 2.05), (C.Y_SIDE_DOOR0 + 0.024, C.Y_SIDE_DOOR1 - 0.024, 2.026, 2.05)):
+        box(ip, C.X_CORR1 - 0.004, C.X_CORR_E - 0.0215, a, b, c0, c1, "IW_Cafe_SteelGrey", skip="z" if c0 < 1.0 else "Z")
     # top track of the kitchen's sliding door on the corridor face (the leaf parks towards the back door side, +y)
     box(ip, C.X_CORR0, C.X_CORR0 + 0.07, C.Y_SIDE_DOOR0 - 0.05, C.Y_SIDE_DOOR1 + 0.9, 2.06, 2.13, "IW_Cafe_AluFrame")
     wall_with_holes(ip, "y", C.X_STAFF_E, YS + PT / 2, Y1, 0, C.CEIL_LOW, [], PT, "IW_Cafe_PaintWhite", "IW_Cafe_ToiletTile", top=False)
@@ -270,7 +288,10 @@ def shell():
     box(cl, X0, X0 + 0.03, 1.0, 7.2, 0.9, 2.9, "IW_Cafe_Slats", skip="x")
     # kitchen: white panel walls (already), stainless splashback behind the range and sink
     box(cl, 2.55, 3.40, YS + 0.06, YS + 0.08, 0.85, 1.6, "IW_Cafe_Stainless", skip="y")
-    box(cl, 2.05, 3.45, Y1 - 0.02, Y1, 0.85, 1.5, "IW_Cafe_Stainless", skip="Y")
+    import cafe_dress as D
+    import cafe_work as W
+    W.kitchen_tiles(cl)                                                              # FR-352
+    D.dado(cl)                                                                       # IN-9: washable paint in the back rooms
     o["Int_Cladding"] = cl
 
     # ---------------------------------------------------------------- ceilings
@@ -317,7 +338,7 @@ def upper_window(mb, side, a0, a1, z0, z1, lit):
     m = (a0 + a1) / 2
     B(m - 0.02, m + 0.02, 0.03, 0.08, z0, z1, "IW_Cafe_AluFrame")
     B(a0 + t, a1 - t, 0.05, 0.055, z0 + t, z1 - t, "IW_Cafe_Glass", skip="")
-    B(a0 + t, a1 - t, 0.14, 0.15, z0 + t, z1 - t, "IW_Cafe_WindowLit" if lit else "IW_Cafe_Blind", skip="")
+    B(a0 + t, a1 - t, 0.151, 0.155, z0 + t, z1 - t, "IW_Cafe_Blind")                 # closes the hole; what is seen stands before it (cafe_facade.window_life)
     # sill and reveals
     B(a0 - 0.05, a1 + 0.05, -0.06, 0.02, z0 - 0.04, z0, "IW_Cafe_AluFrame")
     B(a0, a1, 0.08, 0.2, z0, z0 + 0.001, "IW_Cafe_ExtPlaster")
@@ -381,19 +402,18 @@ def samples(mb):
         for x in (xa + 0.02, xb - 0.02):
             box(mb, x - 0.01, x + 0.01, 0.5, 0.56, 0.8, z, "IW_Cafe_Brass")
     def plate(x, y, z, r=0.1):
-        cyl(mb, x, y, z, z + 0.015, r, "IW_Cafe_Ceramic", n=14)
+        cyl(mb, x, y, z, z + 0.015, r, "IW_Cafe_Ceramic", n=14, caps=(False, True))
         return z + 0.015
     def glass(x, y, z, liquid, top="IW_Cafe_FoodCream", h=0.16, cherry=True):
-        cyl(mb, x, y, z, z + h, 0.032, "IW_Cafe_Glass", n=8, r1=0.042)
-        cyl(mb, x, y, z + 0.01, z + h - 0.02, 0.029, liquid, n=8, r1=0.038)
+        cyl(mb, x, y, z, z + h, 0.032, "IW_Cafe_Glass", n=8, r1=0.042, caps=(False, top is None))
+        cyl(mb, x, y, z + 0.01, z + h - 0.02, 0.029, liquid, n=8, r1=0.038, caps=(False, True))
         if top:
-            sphere(mb, x, y, z + h + 0.005, 0.03, top, n=8, m=4)
+            sphere(mb, x, y, z + h + 0.005, 0.03, top, n=8, m=4, zcut=(0.0, 1.0))
         if cherry:
             sphere(mb, x + 0.01, y - 0.015, z + h + 0.04, 0.008, "IW_Cafe_FoodRed", n=6, m=3)
-        cyl(mb, x - 0.015, y + 0.01, z + h - 0.02, z + h + 0.07, 0.003, "IW_Cafe_FoodRed", n=4)       # straw
+        cyl(mb, x - 0.015, y + 0.01, z + h - 0.02, z + h + 0.07, 0.003, "IW_Cafe_FoodRed", n=4, caps=(False, True))       # straw
     def card(x, y, z, k):
         sign_quad(mb, (x, y, z + 0.028), "-y", 0.1, 0.05, "IW_Cafe_MenuFlat", cellr("menu", "card_%d" % k))
-        box(mb, x - 0.05, x + 0.05, y, y + 0.004, z, z + 0.003, "IW_Cafe_Glass", skip="")
     # deck (z 0.8): Napolitan, hot cake, pizza toast, morning set
     z, y = 0.8, 0.28
     t = plate(8.12, y, z); cyl(mb, 8.12, y, t, t + 0.04, 0.08, "IW_Cafe_FoodRed", n=10, r1=0.04); card(8.12, 0.115, z, 1)
@@ -446,6 +466,7 @@ def ac_unit(mb, x, y, z, along="x"):
 
 # ================================================================================================ joinery
 def joinery():
+    import cafe_dress as D
     j = MB()
     # ---------------- bar strip (CD§3: back bar 0.2-0.65 h 0.85, aisle 0.65-1.6, counter 1.6-2.4)
     box(j, X0, 0.65, 1.0, YS - 0.06, 0, 0.82, "IW_Cafe_WalnutPlain", skip="z", mats={"X": "IW_Cafe_OakLight"})
@@ -462,6 +483,7 @@ def joinery():
     box(j, 2.1, 2.42, 1.0, 7.2, 0.88, 1.03, "IW_Cafe_SteelBlack")
     box(j, 2.08, 2.46, 0.98, 7.2, 1.03, 1.07, "IW_Cafe_StoneBlack")
     box(j, 2.4, 2.43, 1.0, 7.2, 0.0, 0.1, "IW_Cafe_SteelBlack")                     # kick
+    D.counter_light(j)
     # siphon counter (kissaten, y 7.2-9.7): walnut front, green stone top at 1.0, brass foot rail
     box(j, 1.6, 2.4, 7.2, 9.7, 0, 0.96, "IW_Cafe_WalnutPlain", skip="z", mats={"X": "IW_Cafe_Walnut"})
     box(j, 1.56, 2.5, 7.2, 9.72, 0.96, 1.0, "IW_Cafe_StoneGreen")
@@ -495,8 +517,7 @@ def joinery():
         box(j, 2.98, 2.982, 6.56 + k * 0.2, 6.7 + k * 0.2, 0.62, 0.68, "IW_Cafe_PlasticBlack")
     # ---------------- front banquette (x 3.0-7.8, against the glass): seat 0.45, depth 0.5, back to 0.9
     box(j, 3.0, 7.8, Y0 + 0.02, 0.65, 0, 0.42, "IW_Cafe_WalnutPlain", skip="z")
-    box(j, 3.0, 7.8, Y0 + 0.02, 0.67, 0.42, 0.47, "IW_Cafe_Velvet")
-    box(j, 3.0, 7.8, Y0 + 0.02, 0.22, 0.47, 0.9, "IW_Cafe_Velvet")
+    D.bench(j, 3.0, 7.8, Y0 + 0.02, 0.67, "y", z_seat=0.458, z_top=0.9, n=16)          # channels, rolled top, piping (IN-11), inside the old boxes
     box(j, 2.95, 3.0, Y0 + 0.02, 0.67, 0, 0.9, "IW_Cafe_WalnutPlain")
     box(j, 7.8, 7.85, Y0 + 0.02, 0.67, 0, 0.9, "IW_Cafe_WalnutPlain")
     # ---------------- window counter (x 11.35-11.8, y 2.0-7.0) at 1.0 m, light oak, black brackets
@@ -510,26 +531,13 @@ def joinery():
     for b in range(3):
         x0 = 4.75 + b * 1.6
         for (bx0, bx1, back_side) in ((x0, x0 + 0.5, "x"), (x0 + 1.1, x0 + 1.6, "X")):
-            box(j, bx0, bx1, 8.7, YS - 0.06, 0, 0.4, "IW_Cafe_WalnutPlain", skip="z")
-            box(j, bx0, bx1, 8.7, YS - 0.06, 0.4, 0.46, "IW_Cafe_Velvet")
-            bk0, bk1 = (bx0, bx0 + 0.12) if back_side == "x" else (bx1 - 0.12, bx1)
-            box(j, bk0, bk1, 8.7, YS - 0.06, 0.46, 1.15, "IW_Cafe_Velvet")
-            box(j, bk0 - 0.005 if back_side == "x" else bk0, bk1 + (0.005 if back_side == "X" else 0), 8.68, YS - 0.06, 1.15, 1.2, "IW_Cafe_WalnutPlain")
-            box(j, bx0, bx1, 8.66, 8.7, 0, 1.2 if True else 0.46, "IW_Cafe_WalnutPlain")
+            box(j, bx0, bx1, 8.7, YS - 0.06, 0, 0.38, "IW_Cafe_WalnutPlain", skip="z")
+            D.bench(j, bx0, bx1, 8.7, YS - 0.06, back_side)                          # IN-11
+            D.end_panel(j, j, bx0, bx1, 8.66, 1.2, back_side, number=b + 1 if back_side == "x" else None)
     # ---------------- kitchen fit-out (x 0.2-3.48, y 10.66-13.8)
     k0 = YS + PT / 2
-    box(j, 1.05, 2.55, k0, k0 + 0.6, 0, 0.85, "IW_Cafe_Stainless", skip="z")         # cold table
-    box(j, 1.04, 2.56, k0, k0 + 0.62, 0.85, 0.88, "IW_Cafe_Stainless")
-    box(j, 2.6, 3.2, k0, k0 + 0.6, 0, 0.85, "IW_Cafe_Stainless", skip="z")           # 2-burner range
-    for x in (2.75, 3.05):
-        cyl(j, x, k0 + 0.3, 0.85, 0.88, 0.09, "IW_Cafe_PlasticBlack", n=10)
-    box(j, 2.5, 3.3, k0, k0 + 0.6, 1.8, 2.2, "IW_Cafe_Stainless")                    # hood
-    box(j, 2.8, 3.0, k0, k0 + 0.3, 2.2, C.CEIL_LOW, "IW_Cafe_Stainless", skip="Z")
-    box(j, 2.05, 3.45, Y1 - 0.6, Y1, 0, 0.85, "IW_Cafe_Stainless", skip="z")         # 3-bowl sink (bowls as dark insets)
-    for k in range(3):
-        x = 2.15 + k * 0.45
-        box(j, x, x + 0.4, Y1 - 0.5, Y1 - 0.12, 0.851, 0.852, "IW_Cafe_Duct")
-    box(j, 1.45, 2.05, Y1 - 0.6, Y1, 0, 1.4, "IW_Cafe_Stainless")                    # door-type dishwasher
+    import cafe_work as W
+    W.kitchen_furniture(j)                                                           # cold table, range, hood, sink, dishwasher (FR-352)
     box(j, X0, 1.0, 10.8, 12.0, 0, 1.9, "IW_Cafe_Stainless", skip="X")               # 2-door fridge carcass (front = kit doors)
     box(j, 0.98, 1.0, 10.8, 12.0, 0.0, 0.05, "IW_Cafe_Stainless")
     # face frame round the two kit doors (z 0.06-1.82, y 10.82-11.98): the open front showed the carcass from inside (cafe_faces)
@@ -594,9 +602,10 @@ def oshibori(mb, mb_s, x0, x1, y0, y1, z, face="+x"):
             box(mb_s, x0 + 0.05 + k * 0.06, x0 + 0.1 + k * 0.06, y0 + 0.03, y1 - 0.04, z + 0.06, z + 0.11, "IW_Cafe_CupPaper")
 
 
-def sugar_pot(mb, x, y, z):
-    cyl(mb, x, y, z, z + 0.06, 0.04, "IW_Cafe_Ceramic", n=10, r1=0.045)
-    cyl(mb, x, y, z + 0.06, z + 0.07, 0.047, "IW_Cafe_Ceramic", n=10, r1=0.02)
+def sugar_pot(mb, x, y, z, n=12):
+    """Glazed pot with a lid and a knob. n = 20 where a guest sits before it (FR-588: ten corners beside round cups)."""
+    lathe(mb, (x, y, z), [(0.036, 0.0), (0.043, 0.012), (0.046, 0.036), (0.043, 0.058)], "IW_Cafe_Ceramic", n=n)
+    lathe(mb, (x, y, z), [(0.047, 0.058), (0.047, 0.063), (0.03, 0.072), (0.006, 0.075)] + ([(0.011, 0.082), (0.007, 0.088), (0.0, 0.089)] if n > 12 else [(0.01, 0.084), (0.0, 0.088)]), "IW_Cafe_Ceramic", n=n, creases=(1, 3))
 
 
 def napkin_holder(mb, x, y, z, along="x"):
@@ -646,57 +655,30 @@ def wc(mb, x, y, face):
 # ================================================================================================ fixed props (CD§8)
 def props():
     """Chunks Cafe_Props_Bar, Cafe_Props_Floor, Cafe_Props_Back: {chunk: {object: MB}}. Small things go to Small_* objects."""
+    import cafe_dress as D
     bar, bar_s = MB(), MB()
     zt = 0.92                      # staff work top
-    # pastry case (y 1.1-2.1) on the ledge side
-    box(bar, 1.75, 2.35, 1.1, 2.1, zt, zt + 0.08, "IW_Cafe_SteelBlack")
-    box(bar, 1.76, 2.34, 1.11, 2.09, zt + 0.08, zt + 0.55, "IW_Cafe_Glass", skip="")
-    box(bar, 1.77, 2.33, 1.12, 2.08, zt + 0.5, zt + 0.51, "IW_Cafe_PastryLight", skip="")
-    for k in range(6):
-        sphere(bar_s, 1.95 + (k % 2) * 0.2, 1.25 + (k // 2) * 0.3, zt + 0.12, 0.05, "IW_Cafe_FoodBrown" if k % 3 else "IW_Cafe_FoodCream", n=8, m=4, zcut=(0, 1))
-    # register + card terminal (y 2.4-2.8), facing the guest (+x); order-here sign hangs above
-    box(bar, 2.12, 2.42, 2.35, 2.85, 1.07, 1.12, "IW_Cafe_PlasticBlack")
-    box(bar, 2.15, 2.4, 2.4, 2.8, 1.12, 1.36, "IW_Cafe_PlasticBlack")
-    # customer display (review C2-B M4): a dim VFD with digits, dark at night (was a bright LEDGreen slab)
-    box(bar, 2.39, 2.41, 2.52, 2.68, 1.28, 1.34, "IW_Cafe_PlasticBlack")
-    sign_quad(bar, (2.411, 2.6, 1.31), "+x", 0.15, 0.055, "IW_Cafe_DisplayVFD", cellr("extra", "vfd_customer"))
-    box(bar, 2.0, 2.15, 2.44, 2.76, 1.36, 1.39, "IW_Cafe_PlasticBlack")                  # staff touch screen on a stem
-    box(bar, 1.97, 2.0, 2.44, 2.76, 1.34, 1.58, "IW_Cafe_PlasticBlack")
-    # staff touch screen (review C2-B M2): a dim order-grid screen material, dark at night (was the showcase tube, a 255 slab)
-    sign_quad(bar, (1.969, 2.6, 1.46), "-x", 0.28, 0.2, "IW_Cafe_ScreenPOS", cellr("extra", "pos"))
+    D.pastry_case(bar, bar_s)                                                          # IN-12
+    D.register(bar, bar_s)
+    import cafe_work as W
+    W.till(bar_s)                                                                     # FR-355
     # auto change machine (自動釣銭機, review B3): coin tray and note slot facing the guest; card terminal; receipt printer (staff side)
-    box(bar, 2.1, 2.44, 2.92, 3.22, 1.07, 1.40, "IW_Cafe_SteelGrey")
-    box(bar, 2.44, 2.445, 2.98, 3.16, 1.30, 1.34, "IW_Cafe_PlasticBlack")            # note slot
-    box(bar, 2.38, 2.445, 2.99, 3.15, 1.10, 1.16, "IW_Cafe_Stainless")              # coin tray
-    box(bar, 2.44, 2.442, 3.0, 3.14, 1.19, 1.26, "IW_Cafe_PlasticBlack")            # small display (review C2-B M4: VFD)
-    sign_quad(bar, (2.443, 3.07, 1.225), "+x", 0.13, 0.065, "IW_Cafe_DisplayVFD", cellr("extra", "vfd_change"))
+    D.change_machine(bar)
     box(bar, 2.26, 2.42, 2.2, 2.32, 1.07, 1.10, "IW_Cafe_PlasticBlack")              # card terminal
     sign_quad(bar, (2.35, 2.26, 1.1005), "+z", 0.1, 0.08, "IW_Cafe_ScreenPOS", cellr("extra", "card_screen"))   # (review C2-B M2)
-    box(bar, 1.65, 1.85, 2.55, 2.75, zt, zt + 0.13, "IW_Cafe_PlasticWhite")         # receipt printer
     # allergen chart on a small acrylic stand on the ledge (review B8, extra atlas)
     box(bar, 2.3, 2.4, 3.3, 3.46, 1.07, 1.075, "IW_Cafe_Glass", skip="")
     sign_quad(bar, (2.35, 3.38, 1.19), "+x", 0.15, 0.212, "IW_Cafe_Extra", cellr("extra", "allergen"))
     sign_quad(bar, (2.4, 2.6, 2.05), "+x", 0.6, 0.15, "IW_Cafe_SignsLit", cellr("signs", "order_here"))
     box(bar, 2.38, 2.41, 2.3, 2.9, 1.97, 2.13, "IW_Cafe_SteelBlack")
     # grinders x2, espresso machine 2-group (y 3.6-4.42), knock box, ice bin, blender, pick-up
-    for y in (3.25, 3.48):
-        box(bar, 1.75, 2.05, y - 0.1, y + 0.1, zt, zt + 0.45, "IW_Cafe_SteelBlack")
-        cyl(bar, 1.9, y, zt + 0.45, zt + 0.62, 0.06, "IW_Cafe_Glass", n=8, r1=0.08)
-    box(bar, 1.7, 2.1, 3.6, 4.42, zt, zt + 0.42, "IW_Cafe_Stainless")
-    box(bar, 1.68, 1.72, 3.62, 4.40, zt + 0.08, zt + 0.42, "IW_Cafe_SteelBlack")
-    for y in (3.8, 4.22):
-        cyl(bar, 1.66, y, zt + 0.22, zt + 0.26, 0.035, "IW_Cafe_Stainless", n=8)
-        box(bar, 1.5, 1.68, y - 0.02, y + 0.02, zt + 0.2, zt + 0.22, "IW_Cafe_PlasticBlack")   # portafilter handles
-    box(bar, 1.66, 1.69, 3.68, 3.72, zt + 0.32, zt + 0.34, "IW_Cafe_LEDRed")
-    box(bar, 1.7, 2.1, 3.6, 4.42, zt + 0.42, zt + 0.5, "IW_Cafe_Stainless")
-    for k in range(6):                                                                  # cups on the cup warmer (review B3)
-        cyl(bar_s, 1.8 + (k % 2) * 0.16, 3.72 + (k // 2) * 0.28, zt + 0.5, zt + 0.56, 0.035, "IW_Cafe_Ceramic", n=8, r1=0.04)
-    box(bar_s, 1.74, 1.96, 4.43, 4.53, zt, zt + 0.012, "IW_Cafe_Rubber")              # tamper mat + tamper
-    cyl(bar_s, 1.85, 4.48, zt + 0.012, zt + 0.07, 0.028, "IW_Cafe_Stainless", n=8)
-    box(bar, 1.75, 1.95, 4.55, 4.72, zt, zt + 0.12, "IW_Cafe_PlasticBlack")          # knock box
+    for y in (3.25, 3.45):
+        D.grinder(bar, bar_s, y)
+    D.espresso(bar, bar_s)
     box(bar, 1.65, 2.05, 5.1, 5.55, zt - 0.01, zt + 0.001, "IW_Cafe_Duct")           # ice bin lid line
     box(bar, 1.75, 1.95, 5.75, 5.97, zt, zt + 0.15, "IW_Cafe_SteelBlack")            # blender
-    cyl(bar, 1.85, 5.86, zt + 0.15, zt + 0.42, 0.07, "IW_Cafe_Glass", n=8, r1=0.085)
+    cyl(bar_s, 1.85, 5.86, zt + 0.15, zt + 0.40, 0.055, "IW_Cafe_GlassSmall", n=10, r1=0.072, caps=(False, False))
+    cyl(bar_s, 1.85, 5.86, zt + 0.40, zt + 0.42, 0.074, "IW_Cafe_SteelBlack", n=10)
     # pick-up 0.6 m nearer the register (review A5: the return station takes the bar end)
     box(bar, 2.12, 2.42, 5.8, 6.4, 1.07, 1.075, "IW_Cafe_Stainless")                # pick-up plate
     cyl(bar, 2.25, 6.1, 2.2, C.CEIL_FRONT, 0.004, "IW_Cafe_SteelBlack", n=4)
@@ -717,31 +699,9 @@ def props():
     box(bar, 0.27, 0.36, 6.59, 6.61, 1.1, 1.12, "IW_Cafe_Stainless")
     cyl(bar_s, 0.27, 6.8, 0.86, 1.02, 0.025, "IW_Cafe_PlasticWhite", n=6)
     box(bar, 0.23, 0.33, 6.48, 6.72, 1.22, 1.46, "IW_Cafe_PlasticWhite")
-    # lids and sleeves beside the paper-cup stacks (review B3)
-    box(bar, 0.28, 0.52, 5.42, 5.62, 0.86, 1.02, "IW_Cafe_PlasticBlack")
-    box(bar_s, 0.3, 0.5, 5.66, 5.84, 0.86, 0.93, "IW_Cafe_Cardboard")
     # おしぼり warmer on the back bar (review B4)
     oshibori(bar, bar_s, 0.25, 0.58, 7.32, 7.66, 0.86)
-    # water pitchers (review B4)
-    for y in (8.95, 9.12):
-        cyl(bar_s, 0.45, y, 0.86, 1.08, 0.055, "IW_Cafe_Stainless", n=10, r1=0.05)
-        box(bar_s, 0.37, 0.4, y - 0.01, y + 0.01, 0.9, 1.04, "IW_Cafe_Stainless")
-    # back bar: batch brewer, hot-water tower, syrup rack, cup stacks, bean hoppers
-    box(bar, 0.25, 0.6, 2.0, 2.5, 0.86, 1.46, "IW_Cafe_Stainless")
-    box(bar, 0.25, 0.6, 2.7, 2.95, 0.86, 1.36, "IW_Cafe_Stainless")
-    box(bar, 0.3, 0.6, 1.2, 1.6, 0.86, 1.16, "IW_Cafe_SteelBlack")
-    for k in range(5):
-        cyl(bar_s, 0.45, 1.25 + k * 0.07, 0.86, 1.15, 0.025, "IW_Cafe_Glass", n=6)
-    for k in range(9):
-        y = 3.2 + k * 0.25
-        cyl(bar_s, 0.4, y, 0.86, 0.86 + 0.25 + (k % 3) * 0.05, 0.045, "IW_Cafe_CupPaper" if k % 2 else "IW_Cafe_Ceramic", n=8)
-    for k in range(14):                                                               # ceramic cups on the open shelves
-        y = 1.4 + k * 0.4
-        cyl(bar_s, 0.35, y, 1.78, 1.86, 0.04, "IW_Cafe_Ceramic", n=8)
-        cyl(bar_s, 0.35, y + 0.15, 2.28, 2.38, 0.035, "IW_Cafe_Glass", n=8)
-    # milk jugs, tamper
-    for y in (4.9, 5.0):
-        cyl(bar_s, 1.85, y, zt, zt + 0.11, 0.04, "IW_Cafe_Stainless", n=8, r1=0.035)
+    D.back_bar(bar, bar_s)
     # menu boards above the bar (4 x 1.2 x 0.6, lit), facing the queue (+x)
     for k, nm in enumerate(("board_coffee", "board_other", "board_food", "board_morning")):
         y = 1.6 + k * 1.35
@@ -760,66 +720,31 @@ def props():
     box(bar, 2.62, 2.66, 1.47, 1.67, 1.07, 1.37, "IW_Cafe_SteelBlack")              # board between the two menus (open edges, cafe_faces)
     sign_quad(bar, (2.619, 1.57, 1.22), "-x", 0.2, 0.3, "IW_Cafe_MenuFlat", cellr("menu", "photo_1"))
     sign_quad(bar, (2.661, 1.57, 1.22), "+x", 0.2, 0.3, "IW_Cafe_MenuFlat", cellr("menu", "photo_2"))
-    # siphon corner: 3 siphons on halogen heaters, nel-drip stand, kettles, bean jars, old brass scale
-    for y in (7.8, 8.4, 9.0):
-        box(bar, 1.75, 1.9, y - 0.12, y + 0.12, 1.0, 1.1, "IW_Cafe_SteelBlack")
-        cyl(bar, 1.82, y, 1.1, 1.105, 0.05, "IW_Cafe_HeaterGlow", n=10)
-        sphere(bar_s, 1.82, y, 1.17, 0.06, "IW_Cafe_Glass", n=8, m=5)
-        sphere(bar_s, 1.82, y, 1.165, 0.05, "IW_Cafe_Coffee", n=8, m=5)                # coffee in the lower bulb (review C2-B m4)
-        cyl(bar_s, 1.82, y, 1.22, 1.42, 0.035, "IW_Cafe_Glass", n=8)
-        box(bar_s, 1.875, 1.885, y - 0.015, y + 0.015, 1.1, 1.45, "IW_Cafe_Brass")    # upright 1 x 3 cm (was 2 x 8, read as a post)
-    box(bar, 0.3, 0.6, 9.3, 9.9, 0.86, 1.3, "IW_Cafe_WalnutPlain")                  # nel-drip stand
-    for y in (9.45, 9.75):
-        cyl(bar_s, 0.45, y, 1.3, 1.36, 0.06, "IW_Cafe_Ceramic", n=8, r1=0.03)
-    for y in (8.3, 8.6):
-        cyl(bar_s, 0.45, y, 0.86, 1.0, 0.07, "IW_Cafe_Stainless", n=8, r1=0.05)       # drip kettles
-    for k in range(8):
-        cyl(bar_s, 0.3, 7.6 + k * 0.32, 1.44, 1.62, 0.06, "IW_Cafe_Glass", n=8)
-        cyl(bar_s, 0.3, 7.6 + k * 0.32, 1.44, 1.56, 0.055, "IW_Cafe_BeanJar", n=8)
-    # the kissaten cup wall (review B4): 28 mismatched cups and saucers on the 1.85 and 2.15 shelves
-    cups = ("IW_Cafe_CeramicCream", "IW_Cafe_CeramicCobalt", "IW_Cafe_Ceramic", "IW_Cafe_CeramicGreen", "IW_Cafe_CeramicBrown")
-    for row, z in enumerate((1.89, 2.19)):
-        for k in range(14):
-            y = 7.55 + k * 0.195 + row * 0.07
-            m = cups[(k * 3 + row * 2) % len(cups)]
-            cyl(bar_s, 0.32, y, z, z + 0.012, 0.07, m, n=10)
-            cyl(bar_s, 0.32, y, z + 0.012, z + 0.075, 0.036, m, n=8, r1=0.042)
-            box(bar_s, 0.355, 0.375, y - 0.005, y + 0.005, z + 0.03, z + 0.06, m)
-    box(bar, 2.1, 2.35, 7.25, 7.45, 1.0, 1.08, "IW_Cafe_Brass")                       # old brass scale (moved, phone took its spot)
-    # pink rotary phone on the siphon counter (review B7, generic, no logo)
-    box(bar, 2.08, 2.32, 9.42, 9.64, 1.0, 1.09, "IW_Cafe_PhonePink")
-    box(bar, 2.1, 2.3, 9.44, 9.62, 1.09, 1.11, "IW_Cafe_PhonePink")
-    cyl(bar, 2.2, 1.12, 9.38, 9.68, 0.022, "IW_Cafe_PhonePink", n=8, axis="y")
-    for y in (9.39, 9.67):
-        cyl(bar, 2.2, y, 1.1, 1.14, 0.035, "IW_Cafe_PhonePink", n=8)
-    cyl(bar, 9.53, 1.045, 2.32, 2.33, 0.04, "IW_Cafe_PlasticWhite", n=12, axis="x")
+    # rims and reflections of the glass balls stand a few mm before them: in the bake they would black the balls out (FR-495), GameAssembler keeps them out of it
+    rims = MB()
+    D.siphon_corner(bar, bar_s, rims)                                                   # IN-10
+    D.telephone(bar, 2.2, 9.53, 1.0, turn=-14.0)                                        # on the siphon counter (review B7, FR-588)
     # table items on the siphon counter (review B3)
     for y in (7.9, 9.1):
-        sugar_pot(bar_s, 2.38, y, 1.0)
+        sugar_pot(bar_s, 2.38, y, 1.0, n=20)
     # siphon-counter pendants (3 small glass, 2700 K)
     for y in (7.8, 8.6, 9.4):
-        cyl(bar, 2.2, y, 2.05, C.CEIL_LOW, 0.004, "IW_Cafe_SteelBlack", n=4)
-        sphere(bar, 2.2, y, 1.97, 0.09, "IW_Cafe_LightGlobe", n=10, m=6)          # opal globe (review C2-B M3)
-    o = {"Cafe_Props_Bar": {"Int_BarProps": bar, "Small_Bar": bar_s}}
+        D.globe(bar, rims, 2.2, y, 1.97, 0.09, C.CEIL_LOW)                                # opal globe (review C2-B M3)
+    o = {"Cafe_Props_Bar": {"Int_BarProps": bar, "Small_Bar": bar_s, "Small_Rims": rims}}
 
     # ---------------- floor: tables, stools, sofa corner, condiments, lamps, plants, prints, clock
     fl, fl_s = MB(), MB()
     def table2(x, y, top="IW_Cafe_OakLight", w=0.6, d=0.6, h=0.72, pedestal=False, stems=(0.0,)):
-        box(fl, x - w / 2, x + w / 2, y - d / 2, y + d / 2, h - 0.03, h, top)
         if pedestal:
-            for dy in stems:
-                cyl(fl, x, y + dy, 0, 0.03, 0.25, "IW_Cafe_SteelBlack", n=10)
-                cyl(fl, x, y + dy, 0.03, h - 0.03, 0.04, "IW_Cafe_SteelBlack", n=8)
+            D.booth_table(fl, x, y, h)
         else:
-            for (dx, dy) in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
-                box(fl, x + dx * (w / 2 - 0.05) - 0.015, x + dx * (w / 2 - 0.05) + 0.015, y + dy * (d / 2 - 0.05) - 0.015,
-                    y + dy * (d / 2 - 0.05) + 0.015, 0, h - 0.03, "IW_Cafe_SteelBlack")
+            D.two_top(fl, x, y, w, d, h, top)
     zt = 0.72
     for (x, y) in C.TWO_TOPS:                                                         # chain two-tops (review D8: y 3.4 / 5.6)
         table2(x, y)
         table_pop(fl_s, x + 0.2, y, zt, "+y")                                         # table-top items (review B3)
         napkin_holder(fl_s, x + 0.2, y + 0.14, zt)
-        cyl(fl_s, x + 0.2, y - 0.14, zt, zt + 0.07, 0.03, "IW_Cafe_Glass", n=8)
+        cyl(fl_s, x + 0.2, y - 0.14, zt, zt + 0.07, 0.03, "IW_Cafe_GlassDark", n=8, caps=(False, True))
         for k in range(5):
             box(fl_s, x + 0.19 + (k % 3) * 0.008, x + 0.197 + (k % 3) * 0.008, y - 0.15 + k * 0.004, y - 0.145 + k * 0.004, zt + 0.02, zt + 0.12, "IW_Cafe_CupPaper")
     table2(*C.FOUR_TOP, w=0.75, d=1.2)
@@ -839,39 +764,36 @@ def props():
         sign_quad(fl_s, (x + 0.01, C.BOOTH_Y + 0.525, zt + 0.09), "-y", 0.1, 0.15, "IW_Cafe_MenuFlat", cellr("menu", "booklet"))
     # high stools: window counter x6, siphon counter x4 (review D9: seat 0.72, foot ring 0.30)
     for (x, y) in [(11.0, 3.0 + k * 0.75) for k in range(6)] + [(2.78, 7.6 + k * 0.6) for k in range(4)]:
-        cyl(fl, x, y, 0.68, 0.72, 0.18, "IW_Cafe_SteelBlack" if x > 5 else "IW_Cafe_Leather", n=12)
-        cyl(fl, x, y, 0.03, 0.68, 0.025, "IW_Cafe_SteelBlack", n=6)
-        cyl(fl, x, y, 0.0, 0.03, 0.2, "IW_Cafe_SteelBlack", n=12)
-        cyl(fl, x, y, 0.29, 0.31, 0.17, "IW_Cafe_SteelBlack", n=12, caps=(False, False))
+        D.stool(fl, x, y, x < 5)
     for y in (3.25, 4.75, 6.25):                                                       # window counter: sugar + napkins
         sugar_pot(fl_s, 11.65, y, 1.0)
         napkin_holder(fl_s, 11.65, y + 0.14, 1.0, along="y")
     # sofa corner: leather 2-seat sofa against the SW wall (back on the wall side, review fix), 2 armchairs, low table, floor lamp
-    sofa(fl, 11.4, 8.9, 1.4, "X")
-    sofa(fl, 10.85, 7.68, 0.72, "y")
-    sofa(fl, 10.85, 10.15, 0.72, "Y")
+    D.sofa(fl, 11.4, 8.9, 1.4, "X")
+    D.sofa(fl, 10.85, 7.68, 0.72, "y")
+    D.sofa(fl, 10.85, 10.15, 0.72, "Y")
     box(fl, 10.55, 10.95, 8.4, 9.4, 0.38, 0.42, "IW_Cafe_WalnutPlain")
     for (dx, dy) in ((0.57, 8.45), (0.93, 8.45), (0.93, 9.35), (0.57, 9.35)):
         box(fl, 10.0 + dx - 0.015, 10.0 + dx + 0.015, dy - 0.015, dy + 0.015, 0, 0.38, "IW_Cafe_WalnutPlain")
     bud_vase(fl_s, 10.75, 8.62, 0.42)
-    cyl(fl, 11.55, 10.3, 0, 0.03, 0.16, "IW_Cafe_Brass", n=10)
-    cyl(fl, 11.55, 10.3, 0.03, 1.4, 0.012, "IW_Cafe_Brass", n=6)
-    cyl(fl, 11.55, 10.3, 1.4, 1.65, 0.2, "IW_Cafe_LightGlobe", n=12, r1=0.12)        # shade (review C2-B M3)
+    D.lathe(fl, (11.55, 10.3, 0), [(0.16, 0), (0.16, 0.012), (0.03, 0.03), (0.012, 0.06), (0.012, 1.4)], "IW_Cafe_Brass", n=12, creases=(1,))
+    cyl(fl, 11.55, 10.3, 1.4, 1.65, 0.2, "IW_Cafe_LightGlobe", n=16, r1=0.12, caps=(False, False))        # shade (review C2-B M3)
+    D.lathe(fl, (11.55, 10.3, 1.4), [(0.119, 0.25), (0.199, 0.0)], "IW_Cafe_LightGlobe", n=16, inside=True)
     # TV in the sofa corner (review B7): high-school baseball, a static emissive frame (extra atlas 'tv'), no channel logo
     box(fl, 10.88, 11.67, YS - 0.13, YS - 0.06, 1.70, 2.17, "IW_Cafe_PlasticBlack")
     sign_quad(fl, (11.275, YS - 0.131, 1.935), "-y", 0.75, 0.42, "IW_Cafe_TV", cellr("extra", "tv"))
     # booth pendants (stained glass, 2400 K) over the long tables, and brass sconces
-    for x in C.BOOTH_X:
-        cyl(fl, x, C.BOOTH_Y, 1.85, C.CEIL_LOW - 0.18, 0.004, "IW_Cafe_SteelBlack", n=4)
-        cyl(fl, x, C.BOOTH_Y, 1.55, 1.85, 0.19, "IW_Cafe_LightAmber", n=8, r1=0.06)
-        cyl(fl, x, C.BOOTH_Y, 1.85, 1.88, 0.06, "IW_Cafe_Brass", n=8)
+    for k, x in enumerate(C.BOOTH_X):
+        D.amber_shade(fl, x, C.BOOTH_Y, 1.55, 1.83, 0.19, C.CEIL_LOW, lit=k != C.DEAD_BOOTH)
     for x in (6.35, 7.95):
         box(fl, x - 0.05, x + 0.05, YS - 0.1, YS - 0.06, 1.55, 1.75, "IW_Cafe_Brass")
-        cyl(fl, x, YS - 0.18, 1.72, 1.86, 0.05, "IW_Cafe_LightAmber", n=8, r1=0.07)
+        cyl(fl, x, YS - 0.18, 1.72, 1.86, 0.05, "IW_Cafe_LightAmber", n=12, r1=0.07, caps=(False, False))
+        D.tube(fl, [(x, YS - 0.1, 1.62), (x, YS - 0.18, 1.62), (x, YS - 0.18, 1.725)], 0.008, "IW_Cafe_Brass", n=6)
     # banquette pendants (review C2-B M7): three small opal cones over the window tables, the lamps a passer-by sees through the glass
     for (x, y) in C.BANQ_TABLES:
         cyl(fl, x, y, 1.78, C.CEIL_FRONT, 0.004, "IW_Cafe_SteelBlack", n=4)
-        cyl(fl, x, y, 1.62, 1.78, 0.13, "IW_Cafe_LightGlobe", n=12, r1=0.05)
+        cyl(fl, x, y, 1.62, 1.78, 0.13, "IW_Cafe_LightGlobe", n=16, r1=0.05, caps=(False, False))
+        D.lathe(fl, (x, y, 1.62), [(0.049, 0.16), (0.129, 0.0)], "IW_Cafe_LightGlobe", n=16, inside=True)
         cyl(fl, x, y, 1.78, 1.80, 0.05, "IW_Cafe_Brass", n=8)
     # window-counter linear pendants (3), main-floor downlights (12 cans)
     for y in (2.8, 4.5, 6.2):
@@ -880,8 +802,8 @@ def props():
         for dy in (-0.5, 0.5):
             cyl(fl, 11.45, y + dy, 2.26, C.CEIL_FRONT, 0.003, "IW_Cafe_SteelBlack", n=4)
     for (x, y) in DOWNLIGHTS:
-        cyl(fl, x, y, 2.95, C.CEIL_FRONT, 0.065, "IW_Cafe_SteelBlack", n=10)
-        cyl(fl, x, y, 2.949, 2.95, 0.055, "IW_Cafe_LightWarm", n=10)
+        cyl(fl, x, y, 2.95, C.CEIL_FRONT, 0.065, "IW_Cafe_SteelBlack", n=10, caps=(True, False))
+        disc(fl, (x, y, 2.949), 0.055, "IW_Cafe_LightWarm", n=10, up=-1)
     # 風除室 downlight (review D5)
     cyl(fl, 11.0, 1.0, 2.57, 2.58, 0.06, "IW_Cafe_LightWarm", n=10)
     # ceiling services (review B1, D6): AC cassettes, detectors with a red LED, speakers, emergency lights, dome cameras
@@ -906,7 +828,7 @@ def props():
     sign_quad(fl, (9.5, 7.095, 1.5), "-y", 0.36, 0.09, "IW_Cafe_SignsFlat", cellr("signs", "self_water"))
     sign_quad(fl, (10.2, 7.095, 1.5), "-y", 0.36, 0.09, "IW_Cafe_SignsFlat", cellr("signs", "wifi"))
     for k in range(6):
-        cyl(fl_s, 9.5 + k * 0.07, 6.8, 0.95, 1.05, 0.03, "IW_Cafe_Glass", n=6)
+        D.tumbler(fl_s, 9.5 + k * 0.075, 6.82 - (k % 2) * 0.05, 0.95, n=8, lite=True)
     oshibori(fl, fl_s, 9.95, 10.3, 6.68, 6.98, 0.95, face="-y")
     box(fl, 10.6, 10.67, 6.66, 7.1, 0.4, 0.88, "IW_Cafe_WalnutPlain", skip="x")      # newspaper pocket on the end panel
     for k in range(3):
@@ -924,12 +846,11 @@ def props():
     # (review D1: the plant at (3.35, 10.25) blocked the bar -> staff door way, the one at (11.6, 1.95) the inner door's front;
     #  the latter is now a small pot on the window counter's end)
     cyl(fl, 11.6, 2.12, 1.0, 1.1, 0.06, "IW_Cafe_Ceramic", n=10, r1=0.07)
-    sphere(fl, 11.6, 2.12, 1.17, 0.085, "IW_Cafe_Leaf", n=8, m=5)
+    D.plant(fl_s, 11.6, 2.12, 1.09, 0.2, 9, 0.09)
     for (x, y, r) in ((9.7, 0.4, 0.32), (2.68, 0.5, 0.25)):
         cyl(fl, x, y, 0, 0.35, 0.16, "IW_Cafe_Ceramic", n=10, r1=0.18)
         cyl(fl, x, y, 0.33, 0.34, 0.16, "IW_Cafe_Soil", n=10)
-        sphere(fl, x, y, 0.85, r, "IW_Cafe_Leaf", n=8, m=5)
-        cyl(fl, x, y, 0.34, 0.6, 0.02, "IW_Cafe_FoodBrown", n=5)
+        D.plant(fl_s, x, y, 0.34, 0.95 if r > 0.3 else 0.75, 22 if r > 0.3 else 16, r * 0.75)
     # framed pictures, each one different (review G2): 3 prints, the 1979 opening photo, a coffee-origin map
     for (c, ax, w, h, mat, atlas, nm) in (((11.79, 7.5, 1.6), "-x", 0.45, 0.45, "IW_Cafe_Paper", "paper", "print_1"),
                                           ((11.79, 9.9, 1.6), "-x", 0.45, 0.45, "IW_Cafe_Paper", "paper", "print_2"),
@@ -937,17 +858,13 @@ def props():
                                           ((11.79, 8.7, 1.65), "-x", 0.52, 0.39, "IW_Cafe_Extra", "extra", "sepia_photo"),
                                           ((8.8, YS - 0.07, 1.72), "-y", 0.48, 0.36, "IW_Cafe_Extra", "extra", "origin_map")):
         framed(fl, c, ax, w, h, mat, cellr(atlas, nm))
+    import cafe_work as W
+    W.half_curtain(fl)                                                                # FR-357
     # the summer festival poster taped inside the banquette glass, facing the street (review G2)
     sign_quad(fl, (7.3, 0.067, 1.35), "-y", 0.3, 0.4, "IW_Cafe_Extra", cellr("extra", "festival"))
     paper_back(fl, (7.3, 0.0675, 1.35), 0.3, 0.4)
-    for (c, ax) in (((X0 + 0.02, 4.2, 2.6), "+x"), ((9.0, YS - 0.07, 2.2), "-y")):     # wall clocks (front one lowered to 2.6, A3)
-        cx, cy, cz = c
-        if ax == "+x":
-            cyl(fl, cy, cz, cx, cx + 0.04, 0.16, "IW_Cafe_SteelBlack", n=14, axis="x")
-            sign_quad(fl, (cx + 0.041, cy, cz), "+x", 0.28, 0.28, "IW_Cafe_Paper", cellr("paper", "clock"))
-        else:
-            cyl(fl, cx, cz, cy - 0.04, cy, 0.16, "IW_Cafe_Brass", n=14, axis="y")
-            sign_quad(fl, (cx, cy - 0.041, cz), "-y", 0.28, 0.28, "IW_Cafe_Paper", cellr("paper", "clock"))
+    for k in ("bar", "guests"):                                                       # wall clocks (front one lowered to 2.6, A3)
+        wall_clock(fl, *C.CLOCKS[k])
     # wall signs in the guest area; the permit, fire-manager and food-hygiene plates in the 風除室 where guests see them (review B9, B8)
     sign_quad(fl, (4.15, YS - 0.061, 2.2), "-y", 0.6, 0.15, "IW_Cafe_SignsFlat", cellr("signs", "staff_only"))
     sign_quad(fl, (X1 - 0.008, 0.55, 1.52), "-x", 0.32, 0.37, "IW_Cafe_SignsFlat", cellr("signs", "permit"))
@@ -958,8 +875,13 @@ def props():
     sign_quad(fl, (10.188, 1.3, 0.95), "-x", 0.24, 0.12, "IW_Cafe_SignsFlat", cellr("signs", "fire_ext"))   # a sticker on the glass (M6)
     # queue-lane floor stickers (review C2-B m5: the bare dark triangles read as stray shapes): cream round stickers with a brown
     # arrow towards the pick-up and 「お並びください」, extra atlas 'queue_arrow'
-    for y in (2.2, 3.4, 4.6, 5.8):
-        sign_quad(fl, (3.1, y, 0.002), "+z", 0.3, 0.3, "IW_Cafe_Extra", cellr("extra", "queue_arrow"))
+    # Walked on for years, a shade darker than the tile: new and cream they were the brightest thing on the floor (FR-722). Cut round, or the tint would show the cell's corners
+    fl.tint = (0.76, 0.73, 0.68); u0, v0, u1, v1 = cellr("extra", "queue_arrow")
+    ring = [(math.cos(k * math.pi / 12), math.sin(k * math.pi / 12)) for k in range(24)]
+    for y in (2.2, 3.4, 4.6, 5.8):                         # left and right as sign_quad: the café frame is mirrored in the world
+        fl.poly_n([(3.1 + 0.14 * a, y + 0.14 * b, 0.002) for a, b in ring], (0, 0, 1), "IW_Cafe_Extra",
+                  uv=[(u0 + (0.5 - 0.4667 * a) * (u1 - u0), v0 + (0.5 + 0.4667 * b) * (v1 - v0)) for a, b in ring])
+    fl.tint = None
     # toilet lobby: in-use indicators, toilet signs
     sign_quad(fl, (8.65, C.Y_TOILET_LOBBY - 0.061, 2.2), "-y", 0.4, 0.1, "IW_Cafe_SignsFlat", cellr("signs", "toilet_wc"))
     sign_quad(fl, (10.65, C.Y_TOILET_LOBBY - 0.061, 2.2), "-y", 0.5, 0.125, "IW_Cafe_SignsFlat", cellr("signs", "toilet_acc"))
@@ -967,16 +889,15 @@ def props():
     sign_quad(fl, (11.3, C.Y_TOILET_LOBBY - 0.061, 1.5), "-y", 0.16, 0.04, "IW_Cafe_SignsLit", cellr("signs", "vacant"))
     for (x, y) in TOILET_LIGHTS:
         cyl(fl, x, y, C.CEIL_LOW - 0.01, C.CEIL_LOW, 0.08, "IW_Cafe_LightWarm", n=10)
-    o["Cafe_Props_Floor"] = {"Int_FloorProps": fl, "Small_Floor": fl_s}
+    # the lamp bodies on their own (FR-350): the reflection probes leave them out, the shaders draw their pictures (cafe_place.lamp_images)
+    lamps = fl.take(LAMP_BODIES); lamps.extend(bar.take(LAMP_BODIES))
+    o["Cafe_Props_Floor"] = {"Int_FloorProps": fl, "Int_Lamps": lamps, "Small_Floor": fl_s, "Small_Open": D.in_use()}
 
     # ---------------- back: kitchen, staff room, corridor
-    bk, bk_s = MB(), MB()
+    bk, bk_s, st_s = MB(), MB(), MB()
     k0 = YS + PT / 2
     # kitchen (review D3): the toaster beside the pass window, the microwave on a wall shelf, one bin clear of the pantry door
-    box(bk, 1.9, 2.35, k0 + 0.1, k0 + 0.45, 0.88, 1.18, "IW_Cafe_SteelBlack")       # toaster oven
-    box(bk, 1.92, 2.3, k0 + 0.45, k0 + 0.451, 0.92, 1.1, "IW_Cafe_HeaterGlow")
-    box(bk, 2.0, 2.48, k0 + 0.02, k0 + 0.36, 1.63, 1.92, "IW_Cafe_PlasticWhite")    # microwave on its shelf
-    box(bk, 2.03, 2.33, k0 + 0.36, k0 + 0.365, 1.67, 1.87, "IW_Cafe_PlasticBlack")
+    # (both in cafe_work.py since graphics loop r2)
     cyl(bk, 3.2, 12.92, 0, 0.65, 0.2, "IW_Cafe_PlasticWhite", n=10)                  # trash with lid
     cyl(bk, 3.2, 12.92, 0.65, 0.68, 0.21, "IW_Cafe_PlasticBlack", n=10)
     for z in (0.33, 0.83, 1.33):                                                        # pantry contents
@@ -984,19 +905,17 @@ def props():
             box(bk_s, 0.25 + k * 0.27, 0.48 + k * 0.27, 13.45, 13.75, z, z + 0.25 + (k % 2) * 0.1, "IW_Cafe_Cardboard")
     for k in range(5):
         cyl(bk_s, 0.27 + k * 0.05, 12.4, 1.53, 1.75, 0.02, "IW_Cafe_Glass", n=6)        # syrup bottles on the wall shelf
-    box(bk, 0.98, 1.02, 11.0, 11.05, 1.5, 1.7, "IW_Cafe_PlasticWhite")                # thermometer
-    sign_quad(bk, (1.03, 11.6, 1.6), "+x", 0.4, 0.1, "IW_Cafe_SignsFlat", cellr("signs", "fridge_temp"))
+    box(bk, 1.041, 1.055, 11.0, 11.05, 1.5, 1.7, "IW_Cafe_PlasticWhite")              # thermometer, on the fridge's leaf (front at x 1.04; it and the papers were inside it, FR-584)
     sign_quad(bk, (3.47, 12.6, 1.5), "-x", 0.2, 0.3, "IW_Cafe_Paper", cellr("paper", "handwash_poster"))
     sign_quad(bk, (3.47, 11.33, 1.72), "-x", 0.36, 0.09, "IW_Cafe_SignsFlat", cellr("signs", "handwash"))
-    sign_quad(bk, (2.0, Y1 - 0.01, 1.7), "-y", 0.21, 0.30, "IW_Cafe_Paper", cellr("paper", "fridge_log"))
+    sign_quad(bk, (1.042, 11.22, 1.2), "+x", 0.21, 0.30, "IW_Cafe_Paper", cellr("paper", "fridge_log"))      # it hung in front of the window
     sign_quad(bk, (2.25, YS + 0.07, 2.3), "+y", 0.4, 0.1, "IW_Cafe_SignsFlat", cellr("signs", "gas_check"))
-    cyl(bk, 1.8, YS + 0.07, 2.15, 2.19, 0.13, "IW_Cafe_SteelBlack", n=12, axis="y")
-    sign_quad(bk, (1.8, YS + 0.111, 2.17), "+y", 0.24, 0.24, "IW_Cafe_Paper", cellr("paper", "clock"))
+    wall_clock(bk, *C.CLOCKS["kitchen"])
     extinguisher(bk, 3.36, 10.79)                                                      # kitchen extinguisher by the range (B6)
     sign_quad(bk, (3.475, 10.79, 0.95), "-x", 0.24, 0.12, "IW_Cafe_SignsFlat", cellr("signs", "fire_ext"))
     split_ac(bk, 0.2, 11.0, 11.8, 2.1, "x")                                            # wall split AC above the fridge (B1)
     # corridor (review D1): nothing stands on the floor or hangs into the 1.10 m; its extinguisher is in the staff room by the door
-    sign_quad(bk, (4.15, Y1 - 0.01, 2.2), "-y", 0.6, 0.21, "IW_Cafe_SignsAlways", cellr("signs", "exit"))
+    sign_quad(bk, (4.15, Y1 - 0.061, 2.205), "-y", 0.58, 0.2, "IW_Cafe_SignsAlways", cellr("signs", "exit"))      # on its box as the one in front: it was behind it, a green plate (FR-589)
     box(bk, 3.85, 4.45, Y1 - 0.06, Y1 - 0.011, 2.1, 2.31, "IW_Cafe_ExitGreen")
     sign_quad(bk, (4.15, YS + 0.061, 2.2), "+y", 0.4, 0.1, "IW_Cafe_SignsFlat", cellr("signs", "staff_only_en"))
     ymid = (C.Y_SIDE_DOOR0 + C.Y_SIDE_DOOR1) / 2
@@ -1014,7 +933,7 @@ def props():
     box(bk, xw + 0.14, xw + 0.141, 10.8, 10.92, 1.33, 1.4, "IW_Cafe_LEDGreen")
     box(bk, xw, xw + 0.04, 11.04, 11.44, 1.0, 1.6, "IW_Cafe_SteelGrey")                # card rack
     for k in range(6):
-        box(bk_s, xw + 0.04, xw + 0.05, 11.07 + k * 0.06, 11.11 + k * 0.06, 1.35, 1.55, "IW_Cafe_Paper")
+        box(st_s, xw + 0.04, xw + 0.05, 11.07 + k * 0.06, 11.11 + k * 0.06, 1.35, 1.55, "IW_Cafe_Paper")
     sign_quad(bk, (xw + 0.001, 13.4, 1.75), "+x", 0.25, 0.354, "IW_Cafe_Extra", cellr("extra", "uniform"))
     box(bk, 4.93, 5.37, k0, k0 + 0.008, 1.08, 1.82, "IW_Cafe_SteelGrey")              # mirror on the front wall: backing plate
     box(bk, 4.95, 5.35, k0 + 0.008, k0 + 0.011, 1.1, 1.8, "IW_Cafe_Mirror")           # and the glass on its face
@@ -1028,8 +947,8 @@ def props():
     sign_quad(bk, (7.225, k0 + 0.101, 0.9), "+y", 0.4, 0.3, "IW_Cafe_Monitor", cellr("extra", "cctv"))
     box(bk, 7.15, 7.3, k0 + 0.1, k0 + 0.2, 0.73, 0.75, "IW_Cafe_PlasticBlack")
     box(bk, 6.7, 6.9, k0 + 0.1, k0 + 0.3, 0.73, 0.85, "IW_Cafe_PlasticWhite")        # receipt printer
-    box(bk_s, 6.95, 7.3, k0 + 0.3, k0 + 0.55, 0.73, 0.76, "IW_Cafe_FoodGreen")        # ledger
-    box(bk_s, 6.62, 6.9, k0 + 0.33, k0 + 0.55, 0.73, 0.735, "IW_Cafe_CupPaper")       # 連絡ノート
+    box(st_s, 6.95, 7.3, k0 + 0.3, k0 + 0.55, 0.73, 0.76, "IW_Cafe_FoodGreen")        # ledger
+    box(st_s, 6.62, 6.9, k0 + 0.33, k0 + 0.55, 0.73, 0.735, "IW_Cafe_CupPaper")       # 連絡ノート
     box(bk, 6.75, 7.2, k0 + 0.05, k0 + 0.5, 0, 0.5, "IW_Cafe_SteelGrey")             # floor safe
     box(bk, 6.74, 6.75, k0 + 0.1, k0 + 0.3, 0.3, 0.42, "IW_Cafe_PlasticBlack")
     split_ac(bk, 6.7, k0, 7.5, 2.1, "y")                                               # split AC above the desk (B1)
@@ -1041,14 +960,16 @@ def props():
     cyl(bk, 5.75, 11.0, 0, 0.02, 0.2, "IW_Cafe_SteelBlack", n=8)
     for a in range(4):
         rod(bk, (5.75, 11.0, 1.68), (5.75 + 0.12 * math.cos(a * 1.571), 11.0 + 0.12 * math.sin(a * 1.571), 1.74), 0.008, "IW_Cafe_SteelBlack", n=4)
-    box(bk_s, 5.64, 5.86, 10.86, 10.9, 1.2, 1.66, "IW_Cafe_FabricBrown")             # an apron on the hook
+    import cafe_work as W
+    D.kitchen(bk, bk_s); W.kitchen(bk, bk_s)                                             # IN-14, FR-352
+    D.staff_room(bk, st_s); W.staff_room(bk, st_s); W.corridor(bk, st_s)                                       # IN-14, FR-353
     rod(bk, (5.93, 11.13, 0.01), (5.8, 11.05, 0.9), 0.012, "IW_Cafe_PlasticBlack", n=6)   # forgotten umbrella, leaning on the rack (D3)
     rod(bk, (5.905, 11.115, 0.18), (5.82, 11.065, 0.78), 0.04, "IW_Cafe_FabricGreen", n=8)
     box(bk, 6.0, 6.6, Y1 - 0.45, Y1 - 0.05, 1.8, 2.1, "IW_Cafe_Cardboard")            # box of spare aprons
     box(bk, 6.7, 7.5, Y1 - 0.45, Y1 - 0.05, 1.8, 2.25, "IW_Cafe_Cardboard")
     detector(bk, 6.0, 12.9, C.CEIL_LOW)
     detector(bk, 2.0, 12.4, C.CEIL_LOW)
-    o["Cafe_Props_Back"] = {"Int_BackProps": bk, "Small_Back": bk_s}
+    o["Cafe_Props_Back"] = {"Int_BackProps": bk, "Small_Back": bk_s, "Small_Staff": st_s}   # two rooms: each ends where nobody sees it any more
     return o
 
 
@@ -1078,13 +999,13 @@ def cassette(mb, x, y, zc, size, hung=0.0):
 
 
 def detector(mb, x, y, z):
-    cyl(mb, x, y, z - 0.035, z, 0.05, "IW_Cafe_PlasticWhite", n=10)
+    cyl(mb, x, y, z - 0.035, z, 0.05, "IW_Cafe_PlasticWhite", n=10, caps=(True, False))
     box(mb, x + 0.02, x + 0.028, y - 0.004, y + 0.004, z - 0.037, z - 0.035, "IW_Cafe_LEDRed")
 
 
 def speaker(mb, x, y, z):
-    cyl(mb, x, y, z - 0.01, z, 0.1, "IW_Cafe_PlasticWhite", n=12)
-    cyl(mb, x, y, z - 0.012, z - 0.01, 0.075, "IW_Cafe_SteelGrey", n=12)
+    cyl(mb, x, y, z - 0.01, z, 0.1, "IW_Cafe_PlasticWhite", n=12, caps=(True, False))
+    disc(mb, (x, y, z - 0.012), 0.075, "IW_Cafe_SteelGrey", n=12, up=-1)
 
 
 def emergency_light(mb, x, y, z):
@@ -1112,31 +1033,7 @@ def split_ac(mb, a0, b0, b1, z, axis):
         box(mb, b1 - 0.1, b1 - 0.08, b0 + 0.24, b0 + 0.242, z + 0.2, z + 0.21, "IW_Cafe_LEDGreen")
 
 
-def sofa(mb, x, y, length, back):
-    """Brown leather-look sofa / armchair. back: which side the backrest is on ('x' = -x side ... 'Y' = +y side)."""
-    d = 0.75
-    if back in ("x", "X"):
-        x0, x1 = x - d / 2, x + d / 2
-        y0, y1 = y - length / 2, y + length / 2
-    else:
-        x0, x1 = x - length / 2, x + length / 2
-        y0, y1 = y - d / 2, y + d / 2
-    box(mb, x0, x1, y0, y1, 0.08, 0.42, "IW_Cafe_Leather")
-    for (a, b, c, e) in ((x0, x1, y0, y0 + 0.12), (x0, x1, y1 - 0.12, y1)) if back in ("x", "X") else ((x0, x0 + 0.12, y0, y1), (x1 - 0.12, x1, y0, y1)):
-        box(mb, a, b, c, e, 0.08, 0.62, "IW_Cafe_Leather")
-    if back == "x":
-        box(mb, x0, x0 + 0.18, y0, y1, 0.42, 0.85, "IW_Cafe_Leather")
-    elif back == "X":
-        box(mb, x1 - 0.18, x1, y0, y1, 0.42, 0.85, "IW_Cafe_Leather")
-    elif back == "y":
-        box(mb, x0, x1, y0, y0 + 0.18, 0.42, 0.85, "IW_Cafe_Leather")
-    else:
-        box(mb, x0, x1, y1 - 0.18, y1, 0.42, 0.85, "IW_Cafe_Leather")
-    for (a, b) in ((x0 + 0.05, y0 + 0.05), (x1 - 0.05, y0 + 0.05), (x1 - 0.05, y1 - 0.05), (x0 + 0.05, y1 - 0.05)):
-        cyl(mb, a, b, 0, 0.08, 0.02, "IW_Cafe_WalnutPlain", n=6)
-
-
-DOWNLIGHTS = [(x, y) for y in (1.0, 3.2, 5.4) for x in (3.6, 5.8, 8.0)] + [(10.1, 3.2), (10.1, 5.4), (6.9, 6.8)]
+DOWNLIGHTS = C.DOWNLIGHTS
 TOILET_LIGHTS = [(9.0, 11.2), (10.7, 11.2), (8.78, 12.8), (10.7, 12.8)]
 
 
@@ -1165,10 +1062,12 @@ def outside():
     box(o, sx0 + 0.1, sx1 - 0.1, sy0 - 0.03, sy0, zg + 0.7, zg + 0.74, "IW_Cafe_SteelBlack")                  # lid handle bar
     sign_quad(o, ((sx0 + sx1) / 2, sy0 - 0.031, zg + 0.5), "-y", 0.6, 0.15, "IW_Cafe_SignsFlat", cellr("signs", "garbage"))
     # outdoor sink (the mop sink, moved out of the corridor, review D1) and the bucket, under the stair, NE of the back door
-    box(o, 2.9, 3.5, 14.04, 14.5, zg, zg + 0.5, "IW_Cafe_Stainless", skip="z")
-    box(o, 2.95, 3.45, 14.08, 14.46, zg + 0.499, zg + 0.501, "IW_Cafe_Duct")
+    import cafe_work as W
+    W.mop_sink(o, zg)
     cyl(o, 3.2, 14.06, zg + 0.5, zg + 0.85, 0.012, "IW_Cafe_Stainless", n=6)
-    cyl(o, 2.6, 14.3, zg, zg + 0.3, 0.15, "IW_Cafe_SafetyYellow", n=10)
+    import cafe_dress as D
+    D.yard(o, zg)                                                                        # IN-9
+    small = MB(); W.yard(o, small, zg)                                                   # FR-354
     stair(o, zg)
     # AC outdoor units on brackets on the SW wall (CD§4) + gas meter + piping
     for y in (8.6, 9.6):
@@ -1186,7 +1085,7 @@ def outside():
     box(o, sx - 0.22, sx + 0.22, sy - 0.1, sy + 0.1, 0.35, 1.25, "IW_Cafe_WalnutPlain", skip="yY")
     sign_quad(o, (sx, sy - 0.101, 0.8), "-y", 0.44, 0.88, "IW_Cafe_SignsLit", cellr("signs", "stand"))
     sign_quad(o, (sx, sy + 0.101, 0.8), "+y", 0.44, 0.88, "IW_Cafe_SignsLit", cellr("signs", "stand"))
-    return {"Cafe_Outside": {"Ext_Outside": o}}
+    return {"Cafe_Outside": {"Ext_Outside": o, "Small_Yard": small}}
 
 
 def stair(o, zg):

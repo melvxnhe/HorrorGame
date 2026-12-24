@@ -1,0 +1,101 @@
+{
+ "group": "C9A evening outside",
+ "repaired": [
+  "FR-706 glowing weeds, spawn_mound and walk_010: yes. 43.4 -> 33.4, p99 126 -> 104; the relay lamp is now seen beside them",
+  "FR-704 st_backdrop_row: yes. Barrier, posts and the red-on-white closed-road sign can be read",
+  "FR-708 bench lamp of the plaza, walk2_010: yes. Bench, planter and bin stand clear in the light, lamp in the picture",
+  "FR-732 leaf litter: partly. No dot screen any more, but the drift now has a dead straight edge in gr_plaza_trees (C9A-1); spawn_plaza, walk2_012 good",
+  "FR-700 gr_willow trunk: yes. Foot of the trunk mean 4.1 -> 28.6 of 255, light runs unbroken from the soil to the crown, no hard wedge; bark ridges readable (FR-749)",
+  "FR-701 gr_mound_foot grove: yes. Right half 22.9 -> 11.3, left 13.4 -> 9.0; the lamp is now in the picture on the front wall of the house (930, 148), its wall not burnt",
+  "FR-702 spawn_mound, walk_010 wall: yes. The arch on the retaining wall is gone, light falls off softly (wall sd 19.1 -> 12.2)",
+  "FR-730/731 spawn_mound pale patch with cut edge: yes, no patch visible in the evening",
+  "FR-703 rims of the near pools: yes (spawn_crossing, walk_001, walk_010: no hard rim)",
+  "FR-704 spawn_crossing barrier: yes. Boards, posts and the closed-road sign readable, 15.4 -> 20.6",
+  "FR-705 li_vending white upper wall: yes. 111 (p99 255) -> 43 (p99 94)",
+  "FR-715 li_vending row hovers: yes, slab under the row",
+  "FR-718 li_vending dark block: yes, letterbox post stands back, side of the red machine free",
+  "FR-711 gr_shrine_gate: yes. Risers and borders with even stone, papers on the rope, rail end turned down into its post",
+  "FR-712 gr_shrine_steps: yes. Pipes on the steel wall, window with one black frame, no askew pale sash",
+  "FR-712 st_lane_corner pink front: yes, run marks under the eaves break it up",
+  "FR-714 st_r122_long: yes, name of the school near the viewer, no empty white bar",
+  "FR-716 st_scaffold_cafe, walk_005: yes, blue strip and blue line gone",
+  "FR-717 li_shopfront, st_shop_doll: yes, lamp hangs before the dark beam",
+  "FR-713 st_railroad net: partly. No speckle pattern any more (136 -> 82, sd 41 -> 19), but still a pale sheet with a few black dots near the lamp, not the dark green net that was planned"
+ ],
+ "faults": [
+  {
+   "id": "C9A-1",
+   "severity": 3,
+   "view": "gr_plaza_trees",
+   "where": "box (551,383)-(786,471), leaf drift lying free on the plaza (CRESCENT, middle (362.5, 15.5))",
+   "cause": "FR-732 filled the drift cell with dark broken leaf down to its lower border: 75 % of the lowest texel row of the cell is opaque. The generator lays the drift with that border free on the paving (streets_edges.py line 399 and 429-433), so the outer side ends in a straight cut about 115 px long; before, the loose leaves hid it (g4: ragged). Reads as a brown mat. Heap 25.8 -> 21.3 of 255 on paving of 51. By day it will show more: look at the day picture of the same view",
+   "fix": "Tools/world/textures/town_edges.py, leaves(), start of 'if mould:' for the drift (not nests): thin r towards the lower border with noise, e.g. d = np.arange(H)[::-1][:, None]; r = r * np.clip((d - 6 - 34 * field(seed + 11, 5, 60, 1.2)) / 10, 0, 1); and rim y maximum H - 26 instead of H - 12. Costs a gap of 3 to 7 cm where the drift lies against a kerb. Run town_edges.py, reimport the picture (values proposed, not tried)",
+   "needs": "materials (one texture), no bake",
+   "confidence": "cause high (texels counted, code read), fix medium"
+  },
+  {
+   "id": "C9A-2",
+   "severity": 4,
+   "view": "st_railroad, walk_004",
+   "where": "(572,20)-(596,170), scaffold net under the lamp",
+   "cause": "some eight larger holes of the net are left as black dots; sheet still pale (81 of 255) because the lamp hangs 2.9 m from it",
+   "fix": "none; reads as a torn sheet",
+   "needs": "nothing",
+   "confidence": "high"
+  },
+  {
+   "id": "C9A-3",
+   "severity": 4,
+   "view": "st_scaffold_cafe",
+   "where": "(0,95)-(35,170), lettered board behind the net at the left edge",
+   "cause": "the net is dense now and covers the letters, only white fragments show through; before it was a dot screen, also unreadable",
+   "fix": "none",
+   "needs": "nothing",
+   "confidence": "medium"
+  },
+  {
+   "id": "C9A-4",
+   "severity": 4,
+   "view": "walk_020, walk_006",
+   "where": "walk_020 (525,230)-(630,310) low things at the house foot; walk_006 (585,40)-(612,285) thin post",
+   "cause": "now nearly black, before faintly grey; probably another light probe since FR-710 and the new bake, not proven",
+   "fix": "none; seen only with the picture made three times brighter (walk_020) or as a plausible dark post before a lit wall (walk_006)",
+   "needs": "nothing",
+   "confidence": "low on the cause"
+  }
+ ],
+ "worse": [
+  "gr_plaza_trees: outer edge of the leaf drift (C9A-1). Nothing else is worse than g4 in the 24 views and 41 walk pictures; a block search over all pairs for areas that went black or much brighter found only intended changes and C9A-4"
+ ],
+ "good": [
+  "gr_willow",
+  "spawn_mound",
+  "gr_mound_foot",
+  "st_backdrop_row",
+  "li_vending",
+  "gr_shrine_gate",
+  "gr_shrine_steps",
+  "st_scaffold_cafe",
+  "st_r122_long",
+  "walk2_010"
+ ],
+ "verdict": "accept; no new bake. One small texture repair (C9A-1) is worth doing before the tests, it is not a reason to stop.",
+ "score": {
+  "g4": 8.0,
+  "now": 8.7
+ },
+ "walk_means": {
+  "tool": "Tools/walk_mean.py",
+  "route1": "22.42 -> 21.89",
+  "route2": "24.55 -> 24.58",
+  "mean of both routes": "23.48 -> 23.24 (target 23.5 +- 0.5: inside; calculated 23.36)",
+  "largest": "walk_010 -3.9 (calculated -2.2), walk_008 -2.7, walk_011 -1.4, walk_004 -1.3, walk2_010 +1.0",
+  "note": "route 1 alone fails the soft check walk_evening in rebuild_all.sh (21.89, limit 23.0); it failed before too (22.42)"
+ },
+ "not_seen": "shotevening made 24 views (18 of the list, 6 spawns). No evening picture of: gr_lane_lot, gr_rail_verge, gr_bikes, gr_parked_cars, gr_vending, gr_junipers, li_axis, li_junction, li_shopwalk, li_lantern, li_lamp, li_gap, st_start, st_origin_fronts, st_junction, st_curve, st_mound_wall, st_lane_tomare, st_lane_dark, st_pref2_long. So NOT judged in the evening: wheel stops (FR-710, gr_parked_cars), rim across the road in st_lane_tomare (FR-703), yellow weeds in gr_lane_lot (FR-734; walk_021 looks unchanged). Of these the night list has gr_parked_cars, gr_vending, li_lamp, li_gap, li_junction; the day list gr_parked_cars, gr_lane_lot, li_axis, st_start.",
+ "looked_at_and_right": [
+  "st_lane_corner: straight far edge of the light pool = joint to darker asphalt, the day picture shows the same line; not light",
+  "gr_willow, spawn_plaza: back of the white drinks machine by the hall (pr_vendingmachine_008) is dimmer (94 -> 52); it no longer glows from behind, its lit front is unchanged (walk2_007)",
+  "st_lane_corner: the wall mark is a faint dark stain now, no beige blotch"
+ ]
+}

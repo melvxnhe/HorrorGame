@@ -1,0 +1,42 @@
+{
+ "area": "Q7 and everything about the café (open / closed night, day, curtains, sensor lamp, switches, doors, props, bake states, assembler steps)",
+ "verdict": "accept",
+ "findings": [
+  {
+   "id": "R5C-1",
+   "severity": 4,
+   "title": "The corridor's sensor lamp of the closed café still burns at the evening's strength (FR-497 left it out)",
+   "scenario": "Night, café closed, the player lets himself in through the back door and walks the corridor: the sensor lamp comes on 1.54 times as strong as the same lamp in the open café two hours earlier, while its own body glows at the lowered late value (0.65).",
+   "evidence": "Assets/Game/Content/cafe.json light cafe_corr_sensor: intensity 0.7, night {enabled:false} without an intensity, night_open 0.455. GameAssembler.CafeNight.cs CafeNightLamp then stores closed = 0.7. The switch lamps got 0.52 / 0.812 / 0.715 (evening x 0.65) by FR-497, this one did not. The night picture gain is x2.0 against x1.3 (ratio 0.65).",
+   "fix": "Tools/world/cafe/cafe_place.py, add(\"cafe_corr_sensor\", ...): night={\"enabled\": False, \"intensity\": 0.455}; run cafe_layout.py, assemble again. The lamp is Realtime: no bake.",
+   "needs": "assembly",
+   "confidence": "proven"
+  },
+  {
+   "id": "R5C-2",
+   "severity": 4,
+   "title": "Lamp bodies and mirrored lamps in the closed café keep the evening's brightness when a wall switch is turned on",
+   "scenario": "Night, café closed, the player turns on the light in the kitchen or staff room: the light on the walls is right (FR-497), but the tube itself, and its picture in the mirrors and glass, is 1.54 times as bright as in the open café.",
+   "evidence": "Tools/world/materials/cafe.json: IW_Cafe_LightCool (0.9/0.87/0.82) and IW_Cafe_LightStrip (1.2/1.04/0.88) have no _Night variant, only _Late (x0.65), so the closed slot wears the evening material and LightSwitch.ReadEmission takes its emission from there; IwRoomLamps.Refresh: look = open ? openLook : 1f (openLook = 0.65).",
+   "fix": "GameAssembler.CafeNight.cs: closed slot of a fixture that follows a switch = its _Late material; IwRoomLamps.Refresh: the same 0.65 for the closed night.",
+   "needs": "assembly",
+   "confidence": "proven"
+  }
+ ],
+ "unsure": [
+  "Look of the finished front with the full bake (upper wall marks 'Ext_Decals', a transparent sheet 12 mm before the wall that takes part in the bake; slats of the front curtains): only seen in the coarse lab bake (chainC/lab walk2_000, about 20 m away), nothing wrong there. Decider: night picture of the front, closed and open, after bake_night.",
+  "The open night state was not baked yet when this was checked (assembly of 16:31 warns 'no open light baked yet'), so agreement of the two page layouts is proven only by the code (same objects in both bakes, LightLayout.Differences refuses others). Decider: 'café' lines of bake_night and GameSceneChecks after it."
+ ],
+ "checked_ok": [
+  "Lock in / lock out: closing never happens with the player inside, on the threshold (< 0.6 m), nearer than 25 m or with a line of sight in the last 2 s, only then or behind a black picture; so inside, doorway, yard, held item, open phone or menu at 22:00 leave the café open. Saving inside after 22:00 keeps it open. Yard gate is never locked; the back door key lies in an unlocked locker and the pockets always have room for it (6 of 6 other items; the Pasmo is not counted).",
+  "Loads at 21:59 and 22:01, an evening save read after 19:20, a closed-café save read at 04:50 or later: each ends in the right scene and state; ClearSpot moves a player out of a thing that stands there now.",
+  "Door left open or lights switched by hand before closing: doors, drawers and switches have a state of their own for the closed and the open café (Rescope), so the closed café starts locked and dark, the open one keeps the player's settings.",
+  "R4L-1 (sensor lamp body) and R4L-2 (day lamps): right in the code and PASS in the merged assembly log (1 of 1 seen to burn; 3 of 3 dark by day).",
+  "FR-497 for the four lamps on wall switches: 0.52 / 0.812 / 0.715 are evening x 0.65; only the corridor's sensor lamp was missed (R5C-1) and the lamp bodies (R5C-2).",
+  "Merge / batch against material swaps: CafeHours swaps sharedMaterials slot by slot on renderers that keep their slot count; the shadow merge and mesh trim of the build work on separate caster children and on data that all variants share. All 38 _Night / _Late variants with a base differ from it only in emission, emission picture and (heater, night) colour, so no vertex data is trimmed that a variant needs.",
+  "Lightmaps: curtains and posts carry their own lightmap UVs and pages; things of one state are moved 500 m down for the other state's bake and stay on the pages; back door and back lamp are the same in both; painted name is probe-lit dark paint outside the bake.",
+  "A second assembly keeps baked props by name and file ID, throws out props that are gone (the old one-piece front shutter) or changed model.",
+  "Merged world build and assembly of 2026-12-23 16:30: 0 FAIL, all café lines PASS (5 chunks, 32 / 23 state things, 25 doors / drawers / switches, 40 / 9 mirrored lamps, 38 unique ids). Nothing refers to the old front shutter any more; curtains meet the post flanges, no post at the door.",
+  "The lamp mask is in the built materials (_LAMPS on 29 café materials in the merged tree); nobody can sit on a café chair (no such code), so that case does not exist; check_secrets OK."
+ ]
+}

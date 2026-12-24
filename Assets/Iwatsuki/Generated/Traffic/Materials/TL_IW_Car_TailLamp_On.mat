@@ -8,10 +8,11 @@ Material:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_Name: TL_IW_Car_TailLamp_On
-  m_Shader: {fileID: 46, guid: 0000000000000000f000000000000000, type: 0}
+  m_Shader: {fileID: 4800000, guid: 5688fd7282ba4363a8483be714d66b65, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
   m_ValidKeywords:
+  - IW_LAMP
   - _EMISSION
   - _NORMALMAP
   m_InvalidKeywords: []
@@ -42,7 +43,7 @@ Material:
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _EmissionMap:
-        m_Texture: {fileID: 2800000, guid: 634681f6449f2c320876cb9885247aaf, type: 3}
+        m_Texture: {fileID: 2800000, guid: 9f57d169a0a53192cb2a963f70dc01d8, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _MainTex:
@@ -66,11 +67,20 @@ Material:
     - _BumpScale: 1
     - _Cutoff: 0.5
     - _DetailNormalMapScale: 1
+    - _Dirt: 0.3
+    - _DirtHeight: 0.55
     - _DstBlend: 0
     - _GlossMapScale: 1
     - _Glossiness: 0.9
     - _GlossyReflections: 1
+    - _Lamp: 1
+    - _LampLine: 0
+    - _LampStreak: 1
+    - _Metal: 0
     - _Metallic: 0
+    - _MirrorEdge: 0.8
+    - _MirrorFront: 0.12
+    - _MirrorPower: 4
     - _Mode: 0
     - _OcclusionStrength: 1
     - _Parallax: 0.02
@@ -81,6 +91,7 @@ Material:
     - _ZWrite: 1
     m_Colors:
     - _Color: {r: 1, g: 1, b: 1, a: 1}
-    - _EmissionColor: {r: 0.9, g: 0.04, b: 0.03, a: 1}
+    - _EmissionColor: {r: 2.4, g: 0.12, b: 0.07, a: 1}
+    - _LampMix: {r: 1, g: 0, b: 0, a: 0}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

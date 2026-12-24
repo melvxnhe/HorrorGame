@@ -1,0 +1,77 @@
+{
+ "verdict": "repair first",
+ "checked_ok": [
+  "Merge: slits() (c5fence) and PAGE_GAP / light_from_ground (c5plants) in streets_edges.py fit: the soil pieces are made before the split into cells, so they get the wide gap and upright tufts too; slits() draws no number from the shared random series. On the merged Streets_Edges.fbx of the mesh chain: 45,496 triangles as c5fence said, PageFactor at most 2.48 (limit 4), about 30 k texels against 13 k, and the step ground_closed (streets_edges.py --check) passed.",
+  "Layout: lights_r2.run() gives exactly the committed 75 lamps; validate_layout.py OK; `fill` is read with default 1 and works only on kinds that have a second light; the small kinds have 0.",
+  "FR-623: range 9 m ends beyond the farthest corner of the wall (8.3 m); no_arch() fails on the old values.",
+  "FR-610: strap and shaft have the same corners (both at 90 degrees + rz + k x 25.7); pole_clamp has no rot, but its 8 mm lift clears a shaft up to 0.31 m radius.",
+  "FR-620: the four reads of the 16 x 16 mip lie on texel borders, so each is the mean of 2 x 2 texels; together exactly the cell's own 4 x 4 block.",
+  "Window shader: roofs opposite use world height; the 103 houses in c5lamps' dump all stand between -0.08 and 0 m; none of the station, train or Look Lab scenes refers to the five main window materials; by day _Within is 0 (3 - 20 x 0.25 < 0). No texture read more on dark panes, three more on lit rooms.",
+  "ReflDusk 2.05: the lamp line on car paint is still at its full value (saturate(2.05 x 0.5) = 1).",
+  "Clock: turning direction and reading are right in Unity's axes, 24:00 and later too; one float compare per frame, no allocation, hands move once a minute; time comes from GameState, so old saves need nothing; hands take probes, cast no shadow, are not in the bake; the station clocks keep their code.",
+  "Capture hook: evening and day now go past the old early return, without a café it only writes a log line.",
+  "GameplayTests clock rows can fail: they compare the hands with the clock at 11 times, and the test sets a hand wrong to see that it is not turned within a minute.",
+  "lightmap_uv run by me: 7 PASS now, 7 FAIL with the old IwLightmapUv.cs. So it can fail; it is only blind to files without a row (R8-2), where it prints 2.50 texels for the poles and the mesh has 0.93.",
+  "IwWorldLab: lets go of the light data before the cut. Order of steps: materials before sky_materials, so the new check reads the new glass.",
+  "Night lamps of the café: 0.65 x 1.05 = 0.683, 0.65 x 0.92 = 0.598 in cafe.json and LIGHTING.md.",
+  "check_docs 0 FAIL, ledger --check PASS (415 rows). WORLD.md, HANDOVER.md, HUMAN_TODO.md and Tools/world/README.md name nothing that this change made wrong.",
+  "Together, evening (estimate from the builders' measured parts, no picture): 23.83 - 0.46 (glass) + 0.07 (lamps) + under 0.1 (fence) = about 23.45, inside 23.0 to 24.0.",
+  "Together, night (estimate): 12.4 coarse + 0.09 (lamps) - 0.16 to -0.31 (glass: evening loss scaled by the night sky, 8.7 to 16.5 of 255 against 28.4) = 12.2 to 12.3, inside 12.0 to 13.0 but with only 0.2 to spare below. Measure it first after the bake; the way up without a bake is SkyNightExposure (+10 % = about +0.15)."
+ ],
+ "not_tested": [
+  "No Unity run and no picture of the merged state: how the five things look side by side is judged from numbers only.",
+  "Night mean and in_kitchen / in_staff levels need the full bake."
+ ],
+ "findings": [
+  {
+   "id": "R8-1",
+   "severity": 2,
+   "file": "Tools/world/blender/window_rims.py:87 (flush); Tools/world/blender/check_houses.py:53",
+   "needs": "generator",
+   "what": "The new light on the frame of a lit window (FR-619) is built once for EVERY wall that lies in the line of the window, not only for the one that holds it. A house whose front has two wall pictures (panel below, siding above) gets all five faces twice in the same place, and the shader adds (Blend One One): 39 windows in the evening and 20 at night have twice the light on sill, jambs, head and ledge. This is a bright frame round some windows again, which C5E-4 was to remove. check_houses.py skips exactly these faces: on the new houses it just printed 'rims: PASS ... at most 0.10 of white'.",
+   "proof": "scratch/r8/rimdup2.py on the houses the mesh chain wrote at 01:15 (c5int): 195 of 835 frame faces lit in the evening are there twice, 100 of 430 at night; the two copies carry two materials (e.g. LitRim_Siding + LitRim_Panel). Windows doubled: RailRoad 14, MoundLane 12, Pref2 7, BackLanes 2, BackLanes_2 2, R122_South 2. rimlight.py: brightest frame face 0.20 of white alone, 0.40 as built. fixtest.py: one wall picture 5 faces, two pictures one over the other 10, with the window wholly in the lower wall. _ring() is right because it cuts to the wall (us, zs against w.L, w.z0, w.z1); _reveal() has no such cut.",
+   "fix": "In flush(): call _reveal only for the one wall with 0 <= (a0+a1)/2+s <= w.L and w.z0 <= (z0+z1)/2 <= w.z1 (none: the first in line), once per opening. In check_houses.rims(): before the `continue`, count frame faces with the same four corners and the same time of day; more than one = FAIL. Then buildings.py again. The glow objects have no lightmap, so the houses' light pages stay valid and no bake is needed for this.",
+   "title": "The new light on the frame of a lit window (FR-619) is built once for EVERY wall that lies in the line of the window, not only for the one that holds it"
+  },
+  {
+   "id": "R8-2",
+   "severity": 2,
+   "file": "Assets/Iwatsuki/Editor/IwLightmapUv.cs:28; Assets/Iwatsuki/Editor/IwWorldBuilder.LightmapScale.cs:17-33; Tools/unity/tests/lightmap_uv/Program.cs:12",
+   "needs": "code + bake",
+   "what": "FR-613 makes the light on the electric poles coarser and does not give them the gap it promises. Streets_Poles and Streets_Lamps have no row in TexelTable. GapFor therefore takes the scene's 1.5 texels per metre = a gap of 1.67 m (before 0.5), but SetLightmapScale skips files without a row, so PageFactor never makes up for the larger page. The new test uses the nominal 1.5 and prints PASS for both files.",
+   "proof": "scratch/r8/uv (the real IwLightmapUv.Layout on the new FBX of c5int): poles 1067 m2 on a page of 3161 -> 8147 m2, density 0.93 -> 0.56 texels per metre, shafts alone 0.80 -> 0.50 (one texel per 2 m of height); the gap is 0.93 texels (shafts 0.84), not 2.5: still under the one texel the picture reads over the edge. Lamps 1.89 -> 1.06, gap 1.76. The model is right: in c5lamps' dump of the last full bake the shafts have 0.77 texels per metre (realdens.py), the model says 0.80; walls with a row have 3.00 as wanted.",
+   "fix": "Two rows in TexelTable before the bake: Row(\"Streets_Poles\", 1.5f, 1.5f, 0.75f), Row(\"Streets_Lamps\", 1.5f, 1.5f, 0.75f). PageFactor then applies (needed at most 1.5/0.41 = 3.7, limit 4); at most 18 k texels for all poles, 1 k for the lamps. The gap in metres stays, so no new import. In the test: fail when a file of GapFor has no row in the table. LIGHTING.md 14.4 \"a new kind goes into GapFor\": add \"and needs a row in TexelTable\".",
+   "title": "FR-613 makes the light on the electric poles coarser and does not give them the gap it promises"
+  },
+  {
+   "id": "R8-3",
+   "severity": 3,
+   "file": "Assets/Iwatsuki/Shaders/IwWindow.shader:191-192; Assets/Iwatsuki/Editor/IwWorldBuilder.cs:183-189",
+   "needs": "code",
+   "what": "The check \"a dark pane mirrors at most 0.6 of the sky head on\" (FR-618) tests only the material's number. The shader multiplies it by a share per pane of 0.55 to 1.15, plus 1.5 for one pane in seven, up to 2.65. That one in seven is brighter than the old blank sheet the critic named (0.82), and many are brighter than the sky they mirror, which no glass can be.",
+   "proof": "scratch/r8/pane.py, the shader's own formula for 200,000 upper panes, head on, open sky: house panes evening 13.0 % over 0.82 and 5.0 % over 1.0 (most 1.09), night 10.2 % over 1.0 (most 1.25); hall glass evening 13.3 % over 1.0 (most 1.34), night 13.9 % (most 1.54). The check reports 0.41 / 0.47 / 0.50 / 0.58 for the same materials.",
+   "fix": "1.5 -> 0.9 in the shader: the brightest pane is then 0.13 x 2.05 x 3.15 = 0.84 of the evening sky (hall 1.03; there 0.13 instead of 0.16 or a cap). Let the check multiply by the largest share (constant beside the shader's number) and allow 1.0. No bake.",
+   "title": "The check \"a dark pane mirrors at most 0.6 of the sky head on\" (FR-618) tests only the material's number"
+  },
+  {
+   "id": "R8-4",
+   "severity": 4,
+   "file": "LIGHTING.md:427; Tools/world/materials/looks/glass.json:2",
+   "needs": "code",
+   "what": "Two papers do not match the code. LIGHTING.md still says kitchen (`mixed_2`) 1.25 and staff room (`mixed_3`) 1.1; the next paragraph already has the new night values 0.68 and 0.598. The note in glass.json says the panes mirror 0.3 of the sky head on and \"about its full brightness\" along the surface.",
+   "proof": "cafe_place.py:425-426 and cafe.json have 1.05 and 0.92 (FR-629). 0.13 x 2.05 / 0.65 = 0.41, 0.65 x 2.05 / 0.65 = 2.05. check_docs.py says 0 FAIL: it does not read these numbers.",
+   "fix": "1.05 and 0.92 in LIGHTING.md; 0.4 and \"twice\" in the note.",
+   "title": "Two papers do not match the code"
+  },
+  {
+   "id": "R8-5",
+   "severity": 4,
+   "file": "Tools/world/layout/lights_r2.py:147",
+   "needs": "generator",
+   "what": "run() sets `fill` but never takes it away. c5lamps' result file names FILL = {} as the way back; with lights_r2.py run alone on the committed layout, as its header describes, the 1.4 stays without a message.",
+   "proof": "Called run() on the committed layout: equal to the file with FILL as it is; with FILL = {} lamp_sec_rail_road_R03 still has its fill.",
+   "fix": "q.pop(\"fill\", None) for every lamp before the loop over FILL.",
+   "title": "run() sets `fill` but never takes it away"
+  }
+ ]
+}

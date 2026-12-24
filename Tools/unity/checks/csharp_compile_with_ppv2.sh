@@ -14,7 +14,7 @@ PP="$(ls -d "$ROOT"/Library/PackageCache/com.unity.postprocessing@*/PostProcessi
 [ -d "$PP" ] || { echo "PPv2 source not found under $ROOT/Library/PackageCache (open the project once)"; exit 2; }
 echo "== PPv2 3.5.4 Runtime"
 $DOTNET $CSC -nologo -noconfig -nostdlib -target:library -langversion:9 -nowarn:0618,0649,0414 -define:"$DEFS" $REFS -out:$OUT/Unity.Postprocessing.Runtime.dll $(find $PP -name '*.cs') 2>&1 | tail -5; echo "exit ${PIPESTATUS[0]}"
-FT="$ROOT/Assets/FtfLook/Runtime"   # FtfLook.UI is its own assembly (compile_check_pkg.sh)
+FT="$ROOT/Assets/FtfLook/Runtime"   # FtfLook.UI is its own assembly (all assemblies: Tools/game/compile_check.sh)
 echo "== FtfLook with PPv2 (FTF_HAS_PPV2)"
 $DOTNET $CSC -nologo -noconfig -nostdlib -target:library -langversion:9 -warnaserror- -define:"$DEFS;FTF_HAS_PPV2" $REFS -r:$OUT/Unity.Postprocessing.Runtime.dll -out:$OUT/FtfLook.dll $(find "$FT" -name '*.cs' -not -path '*/Runtime/UI/*') 2>&1 | tail -20; echo "exit ${PIPESTATUS[0]}"
 echo "== FtfLook without PPv2"

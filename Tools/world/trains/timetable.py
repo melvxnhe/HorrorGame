@@ -68,13 +68,13 @@ EAST_ARR = """05:36 05:51
 #     23:52 高柳, 0:22 七光台, 0:36 七光台, 0:49 春日部; every other eastbound train runs to 柏; every westbound train to 大宮.
 #   - weekday 区間急行: Omiya-bound 9:19 and 9:39, Kashiwa-bound 16:22 and 16:52 (departures); weekday daytime 急行 (twice an hour
 #     10:15-16:54 / 9:49-15:52) are not listed train by train in the note, so they stay 各駅停車 here (DECISIONS R-2).
-#   - ride times: Iwatsuki -> Higashi-Iwatsuki 3 min, Iwatsuki -> Shichiri 3 min (local); dwell at the small stops 30 s like Iwatsuki.
+#   - ride times: Iwatsuki -> Higashi-Iwatsuki 3 min, Iwatsuki -> Nanasato 3 min (local); dwell at the small stops 30 s like Iwatsuki.
 # Tracks at Iwatsuki: 1 = side platform, to Omiya (westbound); 3 = island, to Kashiwa (eastbound); 2 = middle track of the island, used
 # by trains that wait for an express (Saturday pattern, not in the weekday table) - so every weekday train here is on 1 or 3.
 DEST_EAST_MARKED = {"18:55": "nanakodai", "19:18": "nodashi", "19:50": "nanakodai", "20:57": "nodashi", "22:50": "kasukabe",
                     "23:52": "takayanagi", "00:22": "nanakodai", "00:36": "nanakodai", "00:49": "kasukabe"}
 RAPID = {(1, "09:19"): "section_rapid", (1, "09:39"): "section_rapid", (0, "16:22"): "section_rapid", (0, "16:52"): "section_rapid"}
-RIDE_NEXT_MIN = 3.0          # Iwatsuki <-> Higashi-Iwatsuki and Iwatsuki <-> Shichiri, local
+RIDE_NEXT_MIN = 3.0          # Iwatsuki <-> Higashi-Iwatsuki and Iwatsuki <-> Nanasato, local
 
 
 def minutes(s):
@@ -108,13 +108,13 @@ def main():
                     if 0 <= (km - m) % 1440 <= 1:
                         dest = v
                 t["dest"] = dest
-                # next stop east (Higashi-Iwatsuki): arrives RIDE_NEXT_MIN after leaving Iwatsuki; previous stop west (Shichiri) left
+                # next stop east (Higashi-Iwatsuki): arrives RIDE_NEXT_MIN after leaving Iwatsuki; previous stop west (Nanasato) left
                 # RIDE_NEXT_MIN before it reached Iwatsuki
                 t["nextArr"] = round(RIDE_NEXT_MIN, 3)
                 t["prevDep"] = round(-RIDE_NEXT_MIN, 3)
             else:
                 t["dest"] = "omiya"
-                t["nextArr"] = round(RIDE_NEXT_MIN, 3)      # Shichiri, after leaving Iwatsuki
+                t["nextArr"] = round(RIDE_NEXT_MIN, 3)      # Nanasato, after leaving Iwatsuki
                 t["prevDep"] = round(-RIDE_NEXT_MIN, 3)     # Higashi-Iwatsuki, before reaching Iwatsuki
             trains.append(t)
     trains.sort(key=lambda t: (t["event"], t["dir"]))

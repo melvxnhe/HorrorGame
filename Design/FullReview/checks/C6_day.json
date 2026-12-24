@@ -1,0 +1,90 @@
+{
+ "group": "day: the 11 views and the 6 spawn views of q4 (coarse bake of 2026-12-24 01:37)",
+ "status": "complete: all 17 seen at full size beside q3 and r0 (g1 has no day pictures). Numbers are R/G/B or luma of 255 in the 960x540 pictures.",
+ "repaired": [
+  "C4G-1 (FR-591): yes. No view shows the sun itself; brightest clouds stand at bearings 231 to 246 (spawn_crossing, spawn_plaza), the sun disc in the 14 probes at 244 / 45, pole shadows in st_junction run to bearing 65.4 and 66.3, bollard in li_pref2 62 (wanted 65). c4sky's own picture at yaw 245 shows the sun",
+  "C4G-2 (FR-554/555): mostly. li_axis weeds: darkest pixel 2 -> 11, 3 -> 14, 7 -> 15 on ground 52 to 56; they read as small green tufts. Black scraps are left in st_lane_corner: those are Streets_Edges tufts (IW_Ground_Edges, found in the mesh at (60.7,104.2) and (60.1,104.9)), 5/8/21 on ground 56. FR-637 (normals up) should cure them; not in these pictures",
+  "C4G-3 (FR-586): yes. in_window: the tubes over the sky are a faint band, the balls faint; the street is the light of the picture",
+  "C4G-4 (FR-594): yes. No orange or blue pane in any view",
+  "C4G-5 (FR-597): yes. Step at the cube edges (bearings 45 and 315, 6 views) under 3 levels, no line; it was 10 to 13",
+  "C4G-6 (FR-561 to 575): yes. The two brown triangles in st_lane_corner are gone, a soil bed with clean edges lies there",
+  "C4G-7 (FR-594): in the code; not in view",
+  "C4G-8 = C4D-1 (FR-559): yes. st_junction is free, signal and poles can be read",
+  "better 1, sky (FR-592): yes. Sky brighter than the road in every view (st_junction 211/226/249 against 133), clouds white, blue deep on the side away from the sun (spawn_origin 80/99/143)",
+  "better 2, shade (FR-593): yes. Cream wall li_axis 48 -> 69, road in the shade there 54 -> 78, grey wall st_junction 53 -> 70, brick house st_junction 26 -> 39, under 50 of 255: li_axis 39 -> 18 %, gr_parked_cars 50 -> 38 %, gr_lane_lot 61 -> 55 %",
+  "C4B-2 horizon (FR-595): yes, closed skyline in all street views",
+  "probes: FTF-CHECK 'no black light probes' PASS, 22 of 8980 (0.25 %), single places at trunks, parked cars and eaves, no line of them; no effect found in the 17 views. 0 shadowmask pages, 14 of 14 reflection probes"
+ ],
+ "questions": {
+  "sunBounce 1 or 1.3": "Leave it at 1. Shade on road and walls is now 0.5 to 0.6 of the sunlit value beside it (78 / 125 in li_axis, 67 / 141 in st_lane_corner): deep and readable. The one dark place, the charcoal house and the wood behind gr_lane_lot (26 and 19 to 25), does not answer to it: c4sky measured 24 -> 25 for bounce 0 -> 1. More bounce would only take the hardness from the streets.",
+  "exposure": "White walls 192/188/179 (spawn_origin), 211/191/159 (gr_plaza_trees), white house in st_lane_corner 147, none clipped. Only the plaza towards the sun is too bright: C6C-1.",
+  "FR-618 by day": "No fault expected. The lit-room part (_Within) is switched off by day in the shader; c5glass's day picture of st_junction shows dark panes with curtains. Fence FR-612 by day: seen in c5fence's pictures, silver-grey, good; the brown fence in spawn_mound and spawn_crossing (31/29/26) is the old one."
+ },
+ "faults": [
+  {
+   "id": "C6C-1",
+   "severity": 3,
+   "view": "Iwatsuki_Day_day_WalkingLit_spawn_plaza_960x540.png; every walk towards the south-west by day",
+   "where": "(100-300,400-520) sunlit setts 240/238/231, 16 % of them pure white, as bright as the clouds; (0-150,340-390) the SHADE of the canopy 124/128/134. q3: 202 and 80. Shade that looks away from the sun is 111 to 115 there",
+   "cause": "The reflection probes of the day hold the bare sun disc. Read from ReflectionProbe-0 to -14.exr of this bake: brightest texel 20017 (sky around it 0.3 to 0.8), at bearing 244 / 45 degrees, 43 to 66 % of all light in the probe; the probes committed before had 3073. IW/Town reads the probe blurred, so ground gets a wide glare towards the sun, also in the shade, because a probe knows no shadow. The real sun light already makes its own highlight in the same shader (TownLobe). Calculated for smoothness 0.3 as IW_Pave_PlazaStone has: +37 to +43 levels with the disc, +20 without it. New with FR-591: make_skies.py day() lets the photograph through up to 6e4; for the glass mirror the same script cuts at 1.6 (line 495), for the sky picture, which the probes photograph, it does not.",
+   "fix": "Tools/world/sky/make_skies.py day(), after np.roll: a = np.minimum(a, 12) (picture value; x 0.8 exposure = 9.6, still pure white with a halo on screen; the probe glare falls to 22, almost as good as no sun at all). Write iw_day_sky.exr anew, then the day bake. Tested with the script's own functions: 186 pixels are cut, the sun is still found at 245.05 / 47.6 (before 244.97 / 47.9), so make_skies.py --check holds. Leave IwWorldConfig.Day.reflectionIntensity at 0.5. Look once at the sun itself afterwards (yaw 245, pitch -20): the halo must still dazzle; if not, 25 instead of 12 (glare 24). Alternative without touching the sky: rp.hdr = false in IwWorldBuilder.Probes.cs (cuts at 1), but then the probe files may get another file type.",
+   "needs": "sky picture (script) + day bake (which comes anyway)",
+   "confidence": "disc in the probes proven; size of the glare calculated and in step with the measured difference; that the engine blurs the probe before it applies the gamma curve is inferred from the pictures"
+  },
+  {
+   "id": "C6C-2",
+   "severity": 3,
+   "view": "Iwatsuki_Day_day_WalkingLit_gr_plaza_trees_960x540.png",
+   "where": "(440-545,395-450), (515-560,345-362), (180-370,385-460): soft dark spots on the sunlit setts, about two thirds of the brightness of the ground beside them",
+   "cause": "Proven: the painted spills of FR-573, Tools/world/textures/town_wear.py SPILLS ((361.5,15.7), (363.4,17.0), (360.6,17.3)); the same spots stand in the full evening bake g3. In the evening they are stains. At noon, beside hard black shadows, a soft grey spot without an edge reads as the shadow of something that is not there. The small one (363.4,17.0) is the worst.",
+   "fix": "town_wear.py plaza_wear(): softness of the spill blobs 0.55 -> 0.2 (a dried spill has an edge) and k = k - 0.48 * wet -> 0.34 * wet for the spills (wheel marks as they are); drop (363.4, 17.0). Check li_plaza and gr_plaza_trees at night and in the evening: the plaza must not turn even again (FR-573).",
+   "needs": "texture (Town_WearMap.png), no bake",
+   "confidence": "cause proven by position; strength is taste"
+  }
+ ],
+ "worse": [
+  {
+   "view": "Iwatsuki_Day_day_WalkingLit_spawn_plaza_960x540.png",
+   "what": "pavers towards the sun washed out, C6C-1; everything else in the view is better than q3 and r0"
+  },
+  {
+   "view": "Iwatsuki_Day_day_WalkingLit_gr_plaza_trees_960x540.png",
+   "what": "spots on the setts, C6C-2; sunlit crowns darker than r0 (better 1)"
+  }
+ ],
+ "better": [
+  {
+   "view": "Iwatsuki_Day_day_WalkingLit_gr_plaza_trees_960x540.png, Iwatsuki_Day_day_WalkingLit_li_pref2_960x540.png, Iwatsuki_Day_day_WalkingLit_gr_lane_lot_960x540.png",
+   "change": "Leaves in full sun are dull for an August noon: brightest sixth of the right crown 81/93/49, of the left 112/121/65, beside sunlit ground of 140 and walls of 190 to 210 (r0: 138/149/93). IwFoliage.shader, line 118: x 1.3 on the sun term, inside #ifdef DIRECTIONAL. By day this is the only scene with a run-time directional light (dusk and night are Baked), so evening and night cannot move.",
+   "needs": "code, no bake",
+   "confidence": "measured; 1.3 is an estimate, look at spawn_mound (against the light) afterwards"
+  },
+  {
+   "view": "Iwatsuki_Day_day_WalkingLit_in_tables_960x540.png",
+   "change": "The café by day is the evening café with a paler floor (floor 163/127/101 against 149/107/68, whole picture 72/54/39 against 63/43/25). Give the ceiling spots nearest to the window front a 'day' override of 0.6 x their intensity in cafe.json 'lights' (the overrides exist; cafe_place.py writes them): the daylight from the windows then shows on tables and floor, the back room stays warm.",
+   "needs": "layout + day bake",
+   "confidence": "measured; gain estimated"
+  }
+ ],
+ "good": [
+  "Iwatsuki_Day_day_WalkingLit_li_axis_960x540.png and st_start: the largest step. Hard shadow edge on the road, shade one can read, white clouds behind the wires, no black scraps",
+  "Iwatsuki_Day_day_WalkingLit_st_junction_960x540.png: clean view, signals readable, long pole shadows, empty crossing in the glare: this is the empty August noon",
+  "Iwatsuki_Day_day_WalkingLit_st_lane_corner_960x540.png: lane with laundry, wall with the old patch, car, soil bed",
+  "Iwatsuki_Day_day_WalkingLit_in_window_960x540.png: dark frame, bright street, sun on the floor",
+  "Iwatsuki_Day_day_WalkingLit_gr_parked_cars_960x540.png: hall with depth, bumper in the shade readable (43 -> 50), plate and dirt",
+  "Iwatsuki_Day_day_WalkingLit_li_pref2_960x540.png: sky, shop, wire shadows on the bricks",
+  "Iwatsuki_Day_day_WalkingLit_st_scaffold_cafe_960x540.png: café behind the scaffold; the pale patches on the balcony are laundry in the sun (dark in the evening), no lamp",
+  "Iwatsuki_Day_day_WalkingLit_spawn_crossing_960x540.png, spawn_west, spawn_origin, spawn_mound: harsh, clear, empty"
+ ],
+ "checked_no_fault": [
+  "no light leaks at the foot of walls, no seams between light map pieces in the 17 views (coarse bake)",
+  "no lamp or window glows by day outside shops, signs, vending and signals",
+  "dark clocks, menu boards, kitchen: not judged, repairs FR-629 to FR-635 not in these pictures"
+ ],
+ "score": {
+  "r0": 4,
+  "g1": "no day pictures",
+  "q3": 6,
+  "now": 8
+ }
+}

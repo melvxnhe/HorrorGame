@@ -1,0 +1,25 @@
+{
+ "area": "flow: the game as a new player lives it, over the whole code (tree b63d6f2d)",
+ "verdict": "accept",
+ "findings": [],
+ "unsure": [
+  "R3F-3 rest, only on Windows: start the build with 'Mute when the window is not focused' on (it is the default) and listen in the menu, then switch away and back. By the code the new check in MenuSettingsApplier.LateUpdate (line 243) cures it.",
+  "Shrine mound, x 14.4..16.3 z 82.0..82.3, height 4.1..4.5: check_ways_back.py calls this 0.3 m2 edge a place without a way back, below its own limit of 0.5 m2. By the mesh it is the upper lip of the steep bank (47 degrees above, 65 to 73 below) with no wall and no collider in front, so the player should slide down to the lane; the walk model cannot follow a slope that steep. Decided by: walk off that edge in the engine."
+ ],
+ "checked_ok": [
+  "Method: read to the end (code and content files), small scripts, the way-back walk on the merged art. No Unity, no player: nothing here was seen or heard in the running game.",
+  "R4F-1 on the merged art (FBX files of the main checkout, layout of this tree; the FBX files of this tree are LFS pointers): check_ways_back.py over the whole town, 17 windows: PASS, 0 closed places of 0.5 m2 or more, all seven outside stairs up and back.",
+  "R4M-1 (dock marks the app), R4M-2 (feed shade), R4A-2 (RailSounds.Free), R4L-1 (sensor lamp: MotionLight with CafeHours open, close, load), R3F-3 follow-up, IwTownSoundscape order -50: read at the edges, right.",
+  "FR-488 ticket machines: the broken and the sleeping one have no Screen, so RailWiring gives them no FareMachine and no prompt; machine 0 works in both stations.",
+  "New things in the way: plaza bench, bin and planter stand 1.8 m or more from each other and 3.5 m from any older piece, none at a scooter port; the trees, cars and bicycles of the Higashi plazas leave the stairs, both spawns and the taxi pole free by their boxes in the builder.",
+  "First start: defaults for display, quality, sound, microphone; display keep or revert; no save -> no Continue; New Game 17:58, card, play, first autosave.",
+  "Continue and Load, in place and into another scene, scene chosen by the clock at load; damaged and newer saves; autosave rotation; save on 'Return to title' and 'Quit game', refused during rides.",
+  "First hints: each can be reached, ends, and names the player's own key or pad button; no fixed key name in player texts except the dock digits (R5U-1 of the screens checker).",
+  "Phone: timed messages, choices, thread list, no double delivery across trips; feed ages on later days; map in town, both stations and train.",
+  "Taking, reading, putting back, pockets (also 8 rows, reopening after a look), drawers, sliding and automatic doors, a load inside the wind lobby of the closed cafe; nothing can be taken twice across the evening, night and day scenes.",
+  "Bike and rental scooter: get on and off, no-ride zones, parking search, pushing, phone while riding, pause, save and load while riding or parked, sign-up, reserve, temporary stop, return, empty battery.",
+  "Taxi and bus: hail, call, cancel, patience, board, destination list also when paused or with the phone up, stop here, pay by card, cash or short of money, stuck escape, load, pause and quit in each phase; bus days, holidays and clock jumps.",
+  "Rail: gates, machines, staff window, bench skip over midnight and 04:00, train doors, seat and standing up, arrival, load during a ride, save beside a standing train, boards after the last train.",
+  "Texts: every '(placeholder)' mark in items.json and cafe.json is stripped before the player sees it."
+ ]
+}

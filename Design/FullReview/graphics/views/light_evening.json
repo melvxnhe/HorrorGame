@@ -1,0 +1,10 @@
+[
+ {"set": "gfx", "name": "li_axis", "pos": [0.0, 1.75, -3.3], "yaw": 290, "pitch": 2},
+ {"set": "gfx", "name": "li_junction", "pos": [-23.56, 1.59, 4.69], "yaw": 281, "pitch": 4},
+ {"set": "gfx", "name": "li_shopfront", "pos": [239.2, 1.75, -41.0], "yaw": 122, "pitch": 8},
+ {"set": "gfx", "name": "li_shopwalk", "pos": [235.57, 1.746, -45.42], "yaw": 55, "pitch": 5},
+ {"set": "gfx", "name": "li_lantern", "pos": [314.27, 1.746, 9.554], "yaw": 56, "pitch": 5},
+ {"set": "gfx", "name": "li_lamp", "pos": [-14.5, 1.6, 76.1], "yaw": 47, "pitch": 3},
+ {"set": "gfx", "name": "li_gap", "pos": [13.0, 1.6, 101.7], "yaw": 47, "pitch": 3},
+ {"set": "gfx", "name": "li_vending", "pos": [78.3, 1.6, -10.6], "yaw": 57, "pitch": 4}
+]

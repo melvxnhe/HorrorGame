@@ -1,0 +1,310 @@
+[
+ {
+  "id": "11-1",
+  "verdict": "confirmed",
+  "severity": 1,
+  "same_as": "14-1",
+  "evidence": "MenuTexts.cs:57 'Sounds: our own synthesis. Voices and some effects were generated with ElevenLabs.'; :59 'The full list with sources and licences is in CREDITS.md next to the game.' CREDITS.md:147, 148, 150-154 are seven CC BY recordings (cicadas). Their clips are referenced by Assets/Iwatsuki/Audio/Town/IwTownSoundProfile.asset, which the three town scenes use. GameBuild.Build (GameBuild.cs:55-90) calls BuildPlayer and writes a report under Builds/; it copies no text file. I listed every zip in /mnt/project-files/builds: none contains CREDITS.md or a licence text.",
+  "fix": "See 14-1 (one fix for the credits page and the build).",
+  "test": "See 14-1.",
+  "rebake": false,
+  "files": [
+   "see 14-1"
+  ],
+  "effort": "M",
+  "note": "14-1 leads; 02-1 is the same defect seen from the menu."
+ },
+ {
+  "id": "11-2",
+  "verdict": "confirmed",
+  "severity": 2,
+  "same_as": null,
+  "evidence": "RailSounds.cs:23 `gains` is empty ('empty = 1'), RailWiring.Sounds (RailWiring.cs:125-142) fills only ids and clips, and all six rail scenes serialize `gains: []`, `master: 1`. TicketGate.cs:193 plays PlayAt(id, reader, Props, 0.8, 1.0). Measured M max of the clips: gate_low -4.7, gate_error -7.9, gate_ok -11.3 LUFS. With volume 0.8 at 1.1 m that is -7.4 / -10.6 / -14.0 LUFS, or R_E +23.7 / +20.5 / +17.1. The big sting is about -8.5 (S6.1: -8 +-1). The alarm repeats every AlarmCooldown while the player stands in the lane (TicketGate.cs:145-150).",
+  "fix": "Code only, no scene change: in RailSounds.Gain(int i), when `gains` has no entry for i, return a value from a static id table instead of 1: gate_low 0.22 (-13 dB), gate_error 0.35 (-9 dB), gate_ok 0.50 (-6 dB), everything else 1. A filled `gains` still wins. Results: gate_low -20.5, gate_error -19.7, gate_ok -20.0 LUFS, about R_E +11. Fix the field's tooltip ('empty = the table in code').",
+  "test": "RailTests: for every id in sounds.json the table gives a value in (0, 1], and the three gate ids give the values above. Level line in the mix check of 11-17: M max of volume x gain x clip at 1.1 m <= R_E +13. By ear: H42.",
+  "rebake": false,
+  "files": [
+   "Assets/Game/Runtime/Rail/RailSounds.cs",
+   "Assets/Game/Editor/Rail/RailTests.cs",
+   "AUDIO_LOG.md"
+  ],
+  "effort": "S",
+  "note": "RailSounds.cs is also edited by 11-6 and 11-7: one builder. Do not lower the clips themselves (rail_audio.py), PlatformTrain and the machines share the file set."
+ },
+ {
+  "id": "11-3",
+  "verdict": "confirmed_changed",
+  "severity": 2,
+  "same_as": null,
+  "evidence": "IwTrainSystem.cs:50 rollGain 1, motorGain 0.6 (same values serialized in the three town scenes); :506-511 volume per voice; clatter volume Clamp01(0.3 + v/VMax) at the end of the bogie loop in Events(); bell volume 0.9, min distance 6 m (IwWorldBuilder.Trains.cs:228-240). Own offline mix of the committed clips with the code's volumes, distances and pan law, 12 phases, player at the barrier (2.7 m from the near track), side-on: at 22.2 m/s true peak +2.5 to +3.4 dBTP, median +1.8; at 17 m/s +2.1; at 12 m/s +1.9; M max -10.6 LUFS. Facing the track it is -0.1 to -0.5 dBTP. The limit is -1.0 dBTP and there is no limiter by design (audio rule 8).",
+  "fix": "The reviewer's trims (roll 0.65, motor 0.4, clatter x0.6, bell 0.7) land at -0.9 to -1.4 dBTP, so they do not hold the limit in every phase. Use: rollGain 0.6, motorGain 0.35, new field clackGain 0.5 multiplied into the Clack(...) volume, bell volume 0.6. That gives -2.1 to -2.8 dBTP and M max -15.6 LUFS (R_E +15.5). Then run Iwatsuki.EditorTools.IwWorldBuilder.PatchTrainsBatch for the three town scenes: the values are serialized, so changing the C# defaults alone does nothing.",
+  "test": "IwTrainTests: rollGain + motorGain + clackGain and the bell volume equal the four values in the scene. Offline crossing mix (11-17; prototype /home/user/fr_work/scratch/v5/crossing.py): true peak <= -1.5 dBTP over 12 phases and both facings.",
+  "rebake": false,
+  "files": [
+   "Assets/Iwatsuki/Scripts/Trains/IwTrainSystem.cs",
+   "generator: Assets/Iwatsuki/Editor/IwWorldBuilder.Trains.cs (bell volume)",
+   "scenes (3): Assets/Iwatsuki/Scenes/Iwatsuki_{Evening,Night,Day}.unity",
+   "AUDIO_LOG.md",
+   "DECISIONS.md"
+  ],
+  "effort": "S",
+  "note": "Offline model, not a player render: distances and Unity's rolloff are modelled, so confirm once with a real render. The horn is not part of a normal pass (only with the player on the track). Same file as 11-11: do both, then patch the scenes once."
+ },
+ {
+  "id": "11-4",
+  "verdict": "confirmed",
+  "severity": 2,
+  "same_as": null,
+  "evidence": "Interactable.cs:24-25 declares Feedback; no file in Assets subscribes. Evening scene: 14 DoorHinged, 2 DoorSliding, 2 AutoDoor, 4 Drawer, 3 LightSwitch, 3 PickupItem (Night 4, Day 2); the rail scenes have none. AutoDoor is not an Interactable and raises nothing. The event also carries ride, taxi and car strings ('sit', 'use', ...), so a listener must filter by component type.",
+  "fix": "New Game.InteractionAudio, created at runtime by GameRoot (no scene change): subscribe to Interactable.Feedback, choose the clip by (component type, string), play from a pool of four 3D sources, group Props, min distance 1 m. Only DoorHinged, DoorSliding, Drawer, LightSwitch and PickupItem; ignore every other type, because rides, taxi, bus and bike have their own sounds. AutoDoor gets its own static event (opened / closed) that the same component hears. Clips from Resources or from a ScriptableObject under Assets/Game/Resources. About 12 own-synthesis clips: hinged open, close, locked rattle; sliding open, close; auto door open, close; drawer open, close; switch; pick up; put back. Target R_E +5 to +8 LUFS M max at 1 m, true peak <= -3 dBTP. RestoreState stays silent as today.",
+  "test": "GameplayTests: open, close, locked, switch, take each start exactly one source; RestoreState starts none; a ride's 'sit' starts none.",
+  "rebake": false,
+  "files": [
+   "Assets/Game/Runtime/Interaction/InteractionAudio.cs (new)",
+   "Assets/Game/Runtime/Interaction/AutoDoor.cs",
+   "Assets/Game/Runtime/Core/GameRoot.cs",
+   "Tools/audio_synth/ (new generator script for the 12 clips)",
+   "Assets/Game/Audio/Interaction/ (new clips + import rule with preload on)",
+   "Assets/Game/Editor/GameplayTests.cs",
+   "CREDITS.md",
+   "AUDIO_LOG.md",
+   "DECISIONS.md"
+  ],
+  "effort": "M",
+  "note": "Same defect as 01-2; this one leads. 01-2's verdict wires the component through GameAssembler and the nine scenes; the runtime route avoids the re-assembly (and the lost cafe bake of 15-1). No ElevenLabs without Melvin's go."
+ },
+ {
+  "id": "11-5",
+  "verdict": "confirmed",
+  "severity": 2,
+  "same_as": null,
+  "evidence": "The town scenes have one IwIndoorZone each (the cafe) and no FtfAudioZone; IwTownSoundscape.cs:249-267 applies the zone only to the cicada / bell / chime layer. FtfAmbienceController has no indoor input (TargetDb(), line 147, knows only quiet and forced), humAnchor is {fileID: 0} (IwWorldBuilder.Runtime.cs:180). Traffic, beat and train voices do not look at the zone either. DECISIONS T-9 left the bed alone as 'outside this phase', and HANDOVER lists it as a known limit, so it is open work, not a decision to keep it. The train carriage already does the same thing with RailTravel.CarriageBedOffsetDb = -10 (R-21).",
+  "fix": "(1) FtfAmbienceController: new public SetBedOffset(float db), added in TargetDb() and ramped with profile.rampSeconds; 0 by default, so the Look Lab renders stay identical. (2) IwIndoorZone: new field bedOffsetDb = 0. GameAssembler.CafeIndoorZone sets -12. IwTownSoundscape's 4 Hz tick passes the offset of the zone the listener is in (0 outside). The car, taxi and bus cabin zones stay at 0, their level is already tuned (CR-8). (3) The traffic, beat and train systems multiply their voice volume by the same ramped factor (level only, no filter: audio rule 8). (4) Cafe room: FtfRoomHum loop at the ceiling AC plus one fridge loop behind the counter, own synthesis, R_E -8 LUFS, group Positional, built inside CafeIndoorZone so that the existing PatchCafeIndoorZoneBatch installs it. Run that batch; no full re-assembly.",
+  "test": "FtfAudio check (Tools/unity/tests/audio_math): offset 0 leaves BedTargetDb unchanged, -12 lowers it by 12 and ramps in 0.75 s. IwTownSoundscape test: listener inside / outside the cafe zone. Render at a cafe seat: bed 10-14 dB below the street spot.",
+  "rebake": false,
+  "files": [
+   "Assets/FtfAudio/Runtime/FtfAmbienceController.cs",
+   "Assets/Iwatsuki/Scripts/IwIndoorZone.cs",
+   "Assets/Iwatsuki/Scripts/IwTownSoundscape.cs",
+   "Assets/Iwatsuki/Scripts/Traffic/IwTrafficSystem.cs",
+   "Assets/Iwatsuki/Scripts/IwBeatDirector.cs",
+   "Assets/Iwatsuki/Scripts/Trains/IwTrainSystem.cs",
+   "generator: Assets/Game/Editor/GameAssembler.Cafe.cs (CafeIndoorZone)",
+   "scenes (3): Assets/Iwatsuki/Scenes/Iwatsuki_{Evening,Night,Day}.unity",
+   "CREDITS.md",
+   "AUDIO_LOG.md",
+   "DECISIONS.md"
+  ],
+  "effort": "M",
+  "note": "Needs a DECISIONS row that replaces the T-9 limit. 11-7 uses the same SetBedOffset: build this first. RideParking, NoRideZone and PhoneController also read IwIndoorZone; a new field does not touch them."
+ },
+ {
+  "id": "11-6",
+  "verdict": "confirmed",
+  "severity": 2,
+  "same_as": null,
+  "evidence": "RideController.cs:377-378 Loop(\"cabin_roll\" / \"cabin_motor\", car, Positional, 6f). RailSounds.Loop sets spatialBlend 1 and leaves spread at 0. Design/Train/SOUNDS.md:22 describes cabin_roll as a stereo 2D room bed. At a bench near a car end the source at the car's centre is about 78 degrees to the side, so nearly all of it is in one ear, and it swings with every head turn.",
+  "fix": "RideController.StartSounds: after each Loop call set spatialBlend = 0 (both loops). In 2D the full stereo clip plays without distance loss: cabin_roll alone would be -20.1 LUFS at volume 1 (R_E +11), so multiply its volume in CabinSound by 0.63 (-4 dB). Leave joint_clack 3D. No scene change.",
+  "test": "RailTests: after StartSounds both sources have spatialBlend 0. Offline or render check: left / right difference < 1 dB at a bench, facing forward and turned 90 degrees. By ear: H42.",
+  "rebake": false,
+  "files": [
+   "Assets/Game/Runtime/Rail/RideController.cs",
+   "Assets/Game/Editor/Rail/RailTests.cs",
+   "AUDIO_LOG.md"
+  ],
+  "effort": "S",
+  "note": "The 78 degrees use the reviewer's seat positions; I checked the arithmetic, not every seat. After 11-2 GainOf(\"cabin_roll\") still returns 1."
+ },
+ {
+  "id": "11-7",
+  "verdict": "confirmed",
+  "severity": 3,
+  "same_as": null,
+  "evidence": "concourse_room and platform_hum are in Assets/Iwatsuki/Station/Audio/sounds.json and in the wired id list, but no C# file names either id. The station scenes have an FtfAmbienceController and no indoor zone, so the hall has the plain outdoor bed.",
+  "fix": "A small runtime component on the station root, StationRoom (added by RailSounds.Start when GameScenes.StationOf(scene key) is a station, so no scene change): inside the concourse box (from RailLayout) play concourse_room as a 2D loop (spatialBlend 0) and call FtfAmbienceController.SetBedOffset(-8); on the platforms play platform_hum from two or three points as 3D loops with min distance 4 m; ramp 0.75 s between the two. Levels: concourse_room R_E -4, platform_hum R_E -8 LUFS.",
+  "test": "RailTests: every id in sounds.json is named in at least one runtime .cs file (would have caught this). Listener in the hall / on the platform gives the right loop.",
+  "rebake": false,
+  "files": [
+   "Assets/Game/Runtime/Rail/StationRoom.cs (new)",
+   "Assets/Game/Runtime/Rail/RailSounds.cs",
+   "Assets/Game/Editor/Rail/RailTests.cs",
+   "AUDIO_LOG.md",
+   "DECISIONS.md"
+  ],
+  "effort": "M",
+  "note": "After 11-5 (bed offset) and with 11-6: RailSounds.Loop is always 3D, add an optional parameter `float spatial = 1f` there and use it in both. The levels are my proposal, to be judged by ear."
+ },
+ {
+  "id": "11-8",
+  "verdict": "confirmed",
+  "severity": 3,
+  "same_as": null,
+  "evidence": "All 23 .wav.meta in Assets/Iwatsuki/Audio/Transit and all 17 in Assets/Iwatsuki/Station/Audio have loadType 0, preloadAudioData 0, loadInBackground 0; every other audio folder preloads. IwTownAudioImportRules.Ours() (line 19) covers Town, Beats, Traffic and Trains only.",
+  "fix": "IwTownAudioImportRules: add IwWorldBuilder.TransitAudioDir and \"Assets/Iwatsuki/Station/Audio\" to Ours(); for those two folders, clips under 4 s get DecompressOnLoad, preload on, loadInBackground off; longer ones CompressedInMemory, preload on, loadInBackground on. Keep forceToMono off (T-11). The existing name rule sends every file with 'Bell' or 'Chime' in the name to the first branch, which is right for Bus_Stop_Chime and Bus_Door_Chime. Raise Version 2 -> 3 so the clips re-import by themselves. ReimportBatch handles TownAudioDir only: extend it to all folders of Ours().",
+  "test": "New check in IwTransitTests (or a line in Tools/verify_all.sh): no .wav.meta under Assets has preloadAudioData: 0.",
+  "rebake": false,
+  "files": [
+   "Assets/Iwatsuki/Editor/IwTownAudioImportRules.cs",
+   "Assets/Iwatsuki/Audio/Transit/*.wav.meta",
+   "Assets/Iwatsuki/Station/Audio/*.wav.meta"
+  ],
+  "effort": "S",
+  "note": "Raising Version re-imports the town, beat, traffic and train clips too (their metas should stay equal: check the diff)."
+ },
+ {
+  "id": "11-9",
+  "verdict": "confirmed",
+  "severity": 3,
+  "same_as": "14-13",
+  "evidence": "grep over CREDITS.md: no hit for Audio/Bike, Audio/Share, Audio/Transit, nor for the clip prefixes Bike_, Share_, Taxi_, Bus_.",
+  "fix": "See 14-13.",
+  "test": "See 14-13.",
+  "rebake": false,
+  "files": [
+   "CREDITS.md"
+  ],
+  "effort": "S",
+  "note": "14-13 leads (it also covers art, map and phone)."
+ },
+ {
+  "id": "11-10",
+  "verdict": "confirmed_changed",
+  "severity": 3,
+  "same_as": null,
+  "evidence": "Clip M max plus the dB in code (TransitAudio.cs:32-33, CarCabinAudio.cs:29, IwBusSystem.cs:72 and :536; the serialized values in the three town scenes equal the defaults). Car door -14.3 - 6 = -20.3 LUFS, taxi door -25.4 - 6 = -31.4 (R_E -0.3). Indicator: car -39.0, taxi -46.5. Taxi AC -25.2 - 24 = -49, not audible. Bus with fxGain 1 and 7 m min distance: door open -21.5, door chime -13.5 (R_E +17.6), air brake -18.2, kneel -18.6.",
+  "fix": "A powered sliding door is softer than a slammed kei door, so do not match them exactly. TransitAudio: doorCloseDb -6 -> 0 (true peak stays at -4 dBTP, M max -25.4 = R_E +5.7, no new clip), indicatorDb -16 -> -8, acDb -24 -> -14. IwBusSystem: fxGain 1 -> 0.5, and new field chimeGain 0.35 used instead of fxGain for Play(b, doorChime) (-22.6 LUFS, R_E +8.5): give Play an optional gain parameter. The values are serialized: IwBusSystem through IwWorldBuilder.PatchTransitBatch, TransitAudio through GameAssembler.Transit, i.e. in the one re-assembly of the town scenes or a small patch batch like PatchTownRailBatch.",
+  "test": "TransitGameTests: the wired component has the new values. Level lines in 11-17. By ear: H45.",
+  "rebake": false,
+  "files": [
+   "Assets/Game/Runtime/Transit/TransitAudio.cs",
+   "Assets/Iwatsuki/Scripts/Transit/IwBusSystem.cs",
+   "scenes (3): Assets/Iwatsuki/Scenes/Iwatsuki_{Evening,Night,Day}.unity",
+   "AUDIO_LOG.md"
+  ],
+  "effort": "S",
+  "note": "TX-21 calls the levels first values. The bus half cannot be heard in the shipped game until 05-1 / 13-1 is decided."
+ },
+ {
+  "id": "11-11",
+  "verdict": "confirmed",
+  "severity": 3,
+  "same_as": null,
+  "evidence": "IwTrainSystem.cs:509-511: motor volume = motorGain * (v > 0.3 ? 0.25 + 0.75 * effort : 0); effort comes from the piecewise constant acceleration of IwTrainPlan.D, so it goes from 0.6 to 0.15 in one frame and to 0 below 0.3 m/s. PlatformTrain.cs:420: 0.6 to 0.12 in one frame. Hard loop start / stop: the Run() helper in BikeAudio.cs:73-79 (Stop() as soon as the volume is 0) exists four times: BikeAudio, ShareAudio, TransitAudio, CarCabinAudio.",
+  "fix": "Both train spots: compute the target volume as today, then volume = Mathf.MoveTowards(volume, target, 1.5f * dt) (IwTrainSystem already has Fade()). In the four Run() helpers: when the wanted volume is 0, move the volume to 0 at 14 per second (about 70 ms) and call Stop() only at 0; when starting, begin at volume 0 and move up at the same rate. Put it once in a shared static helper (BikeAudio.Run made internal static, the others call it).",
+  "test": "IwTrainTests: across the end of acceleration the motor volume changes by at most 1.5 * dt per tick. RideTests: a loop told to stop is still playing in the next frame and stopped after 0.1 s.",
+  "rebake": false,
+  "files": [
+   "Assets/Iwatsuki/Scripts/Trains/IwTrainSystem.cs",
+   "Assets/Game/Runtime/Rail/PlatformTrain.cs",
+   "Assets/Game/Runtime/Ride/BikeAudio.cs",
+   "Assets/Game/Runtime/Share/ShareAudio.cs",
+   "Assets/Game/Runtime/Transit/TransitAudio.cs",
+   "Assets/Game/Runtime/Car/CarCabinAudio.cs"
+  ],
+  "effort": "S",
+  "note": "Code only, no scene change. In IwTrainSystem do not smooth when the voice hops to another train (guard.JumpAll branch)."
+ },
+ {
+  "id": "11-12",
+  "verdict": "rejected",
+  "severity": 4,
+  "same_as": null,
+  "evidence": "Intended. Getting off the rental scooter is the temporary stop and locks it: ShareSystem.OnRidden(off) calls Model.SetTemporaryStop(true), and Design/Scooter/BUILD_PROMPT.md 6.7 says that getting off away from a port is a temporary stop with the scooter locked and the meter running. The beep on dismount (ShareAudio.cs:97) is that lock; the beep at the end of the rental (:95) confirms the return. SC-9 lists the lock sound.",
+  "fix": "None.",
+  "test": "None.",
+  "rebake": false,
+  "files": [],
+  "effort": "S",
+  "note": "No DECISIONS row says it in so many words; the source is the build prompt. The real gap, that nothing tells the player the meter keeps running, is 04-13."
+ },
+ {
+  "id": "11-13",
+  "verdict": "confirmed",
+  "severity": 3,
+  "same_as": "07-9",
+  "evidence": "IwBeatDirector.cs Check(): wasInside[i] = inside is set before the test `quiet || full || now < nextAllowed`, so an entry during the pause, while three voices sound or while the bell rings uses up the entry edge; the beat cannot fire until the player leaves and comes back.",
+  "fix": "In Check(), keep the edge until it was really tried: if entered and (fired >= 0 || quiet || full || now < nextAllowed), set wasInside[i] = false and continue. A beat that is not Eligible or loses the chance roll still uses up the edge as today. See 07-9 for the category rule in the same function.",
+  "test": "IwBeatTests: enter a zone 1 s before nextAllowed, stay inside, the beat fires within one tick after it.",
+  "rebake": false,
+  "files": [
+   "Assets/Iwatsuki/Scripts/IwBeatDirector.cs",
+   "Assets/Iwatsuki/Editor/IwBeatTests.cs"
+  ],
+  "effort": "S",
+  "note": "07-9 leads. The existing IwBeatTests that expect one entry edge must stay green."
+ },
+ {
+  "id": "11-14",
+  "verdict": "question",
+  "severity": 3,
+  "same_as": null,
+  "evidence": "True: PhoneController.PlayMessageSound (about line 616-626) is the only audio call in the phone code. But the spec wants the texting window silent (S6.1; CLAUDE.md audio table 'title card and texting window silent') and audio rule 8 forbids a typing sound, so the silence in the chat is partly intended.",
+  "fix": "Question for Melvin: 'Should the phone make small handling sounds?' (a) yes, but only a soft cloth sound when it is raised or lowered and a quiet tap on app buttons; the chat stays silent [recommended]; (b) as (a), plus a sound when a message is sent; (c) leave it silent. With (a): three own-synthesis clips, group UI, R_E +2 to +4 LUFS, called from PhoneController's raise / lower and the shared button handler.",
+  "test": "PhoneTests: raise and lower start one source each; opening and typing in the chat starts none.",
+  "rebake": false,
+  "files": [
+   "Assets/Game/Runtime/Phone/PhoneController.cs",
+   "Assets/Game/Audio/ (3 new clips)",
+   "CREDITS.md",
+   "DECISIONS.md"
+  ],
+  "effort": "S",
+  "note": "Build only after the answer."
+ },
+ {
+  "id": "11-15",
+  "verdict": "confirmed_changed",
+  "severity": 4,
+  "same_as": null,
+  "evidence": "FtfAudioMixerBuilder.cs:62-63: PreScare mutes Beds, Underscore, Positional, Located3D; Death also Footsteps. Props is in neither, and CarCabinAudio, BikeAudio, ShareAudio and TransitAudio all use group = \"Props\" for loops and one-shots. So engine, tyre, wind and radio loops would play through the silence before a scare. Traffic, trains and the bus body are on Positional and are muted.",
+  "fix": "Severity 3 -> 4: nothing in the game triggers a sting or the death stack today. Fix before the first scare is built: in the four classes add `const string LoopGroup = \"Positional\"` and use it only for the looping sources; one-shots stay on Props. A constant, not a serialized field, so no scene change. Add a DECISIONS row. Side effect to accept: the ambience slider and the bed fade T1 then also move the ride loops.",
+  "test": "RideTests, ShareTests, CarRideTests, TransitGameTests: every looping source has the Positional group, the one-shot source Props.",
+  "rebake": false,
+  "files": [
+   "Assets/Game/Runtime/Car/CarCabinAudio.cs",
+   "Assets/Game/Runtime/Ride/BikeAudio.cs",
+   "Assets/Game/Runtime/Share/ShareAudio.cs",
+   "Assets/Game/Runtime/Transit/TransitAudio.cs",
+   "DECISIONS.md"
+  ],
+  "effort": "S",
+  "note": "Same four files as 11-11: build together."
+ },
+ {
+  "id": "11-16",
+  "verdict": "question",
+  "severity": 4,
+  "same_as": null,
+  "evidence": "True: the town layer is silent from about 19:20 to 04:20 (T-4), and the night bed holds almost nothing above 1 kHz (centroid 152 Hz, energy above 1 kHz -18 dB). An August night in Saitama has crickets. But it is new sound content that changes the mood of the night, and the night town cannot be reached in the shipped game at the moment (13-2, 01-4).",
+  "fix": "Question for Melvin: 'Should the night town have crickets?' (a) yes, a quiet even cricket bed from 19:30 to 04:30 as part of the town sound layer, about R_N +2 to +4 LUFS [recommended]; (b) yes, but only near gardens and the shrine; (c) no, the dead silence is wanted. It must be a steady bed: timer-driven single sounds are forbidden (audio rule 8).",
+  "test": "IwTownSoundscape test: volume over the day is 0 at 12:00, full at 22:00. Night render: the bed stays at R_N + 2 to 4 LUFS with the crickets on.",
+  "rebake": false,
+  "files": [
+   "Assets/Iwatsuki/Scripts/IwTownSoundProfile.cs",
+   "Assets/Iwatsuki/Scripts/IwTownSoundscape.cs",
+   "Assets/Iwatsuki/Audio/Town/IwTownSoundProfile.asset",
+   "Tools/town_audio/",
+   "CREDITS.md",
+   "DECISIONS.md"
+  ],
+  "effort": "M",
+  "note": "Build only after the answer, and after the night town is reachable."
+ },
+ {
+  "id": "11-17",
+  "verdict": "confirmed",
+  "severity": 4,
+  "same_as": null,
+  "evidence": "Only Tools/bike_audio/simulate.py and Tools/town_audio/simulate.py mix several sounds; town and transit have a per-clip check.py; car, scooter, transit, station, trains and beats have no level check of what the player hears. That is how 11-2, 11-3 and 11-10 got through.",
+  "fix": "New Tools/audio_levels.py (numpy, soundfile, pyloudnorm) with one JSON table Tools/audio_levels.json: per sound the clip, volume or dB, min distance, listening distance, allowed M max range relative to R_E, and the C# file and field the value comes from. The script measures the clips, applies gain and rolloff, checks the range and checks by text search that the C# value still equals the table. Second part: the level crossing mix (12 phases, two facings, true peak <= -1.0 dBTP), from /home/user/fr_work/scratch/v5/crossing.py with fewer phases so that it stays under 30 s. Call it from Tools/verify_all.sh.",
+  "test": "The script itself: FAIL on today's values for gate_low and the crossing, PASS after 11-2, 11-3, 11-10.",
+  "rebake": false,
+  "files": [
+   "Tools/audio_levels.py (new)",
+   "Tools/audio_levels.json (new)",
+   "Tools/verify_all.sh"
+  ],
+  "effort": "M",
+  "note": "Write it first: it is the proof for 11-2, 11-3, 11-6 and 11-10."
+ }
+]

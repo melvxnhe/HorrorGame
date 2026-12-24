@@ -34,10 +34,17 @@ namespace Game
         }
 
         public static bool HasItem(string id) { return Data.pockets.Contains(id); }
-        public static bool PocketsFull { get { return Data.pockets.Count >= PocketLimit; } }
+        /// <summary>The player's own papers (the PASMO, the taxi receipt): the game puts them into the pockets by itself, so they are listed
+        /// but take none of the 6 places for found things (13-17, 01-8).</summary>
+        public static bool IsOwn(string id) { return id == IcCard.ItemId || id == TaxiReceiptId; }
+        public const string TaxiReceiptId = "taxi_receipt";
+        public const int OwnItems = 2;
+        /// <summary>Found things in the pockets (own papers not counted).</summary>
+        public static int FoundCount { get { int n = 0; var p = Data.pockets; for (int i = 0; i < p.Count; i++) if (!IsOwn(p[i])) n++; return n; } }
+        public static bool PocketsFull { get { return FoundCount >= PocketLimit; } }
         public static bool AddItem(string id)
         {
-            if (string.IsNullOrEmpty(id) || Data.pockets.Contains(id) || PocketsFull) return false;
+            if (string.IsNullOrEmpty(id) || Data.pockets.Contains(id) || (PocketsFull && !IsOwn(id))) return false;
             Data.pockets.Add(id); var h = PocketsChanged; if (h != null) h(); return true;
         }
         public static bool RemoveItem(string id)
@@ -57,6 +64,17 @@ namespace Game
             fineClock += (double)realSeconds * gameMinutesPerSecond;
             Data.clockMinutes = (float)fineClock;
             fineSeen = Data.clockMinutes;
+        }
+
+        /// <summary>Raised when hours are skipped (bench, passed stop, night taxi): the skipped game minutes. Phone messages, reservations and
+        /// the scooter meter listen, so waiting things come due (03-9, 04-15).</summary>
+        public static event Action<float> Skipped;
+        /// <summary>Moves the clock forward by `minutes` in one step and tells the listeners. A backward or zero skip does nothing.</summary>
+        public static void SkipMinutes(float minutes)
+        {
+            if (!(minutes > 0f)) return;
+            Data.clockMinutes += minutes;
+            var h = Skipped; if (h != null) h(minutes);
         }
 
         static double fineClock;

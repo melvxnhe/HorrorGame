@@ -15,16 +15,16 @@ object, its Toggle, whose origin is the rocker pivot so LightSwitch.toggle can r
 import math
 
 import cafe_geo as G
-from cafe_lib import MB, box, cyl, sphere
+from cafe_lib import MB, box, cyl, lm_key, norm, sphere
 
 
 def _sign(mb, center, axis, w, h, mat, atlas, cell):
     G.sign_quad(mb, center, axis, w, h, mat, G.cellr(atlas, cell), flip=True)    # kit frame is not mirrored
 
 
-def _lever(mb, x, z, t, both=True, mat="IW_Cafe_Stainless"):
+def _lever(mb, x, z, t, both=True, mat="IW_Cafe_Stainless", sides=None):
     """Lever handle at (x, z) on a leaf of thickness t, the lever pointing back towards the hinge (-X)."""
-    for s in ((-1, 1) if both else (-1,)):
+    for s in sides or ((-1, 1) if both else (-1,)):
         y0 = s * t / 2
         y1 = y0 + s * 0.06
         box(mb, x - 0.025, x + 0.025, min(y0, y0 + s * 0.008), max(y0, y0 + s * 0.008), z - 0.035, z + 0.035, mat)    # rose
@@ -56,44 +56,54 @@ def door_staff():
     return {"Cafe_Door_Staff": (m, (0, 0, 0))}
 
 
-def door_plain(w=0.83, h=2.03, name="Cafe_Door_Plain", mat="IW_Cafe_PaintWhite", sign=None, indicator=False):
-    m = MB(); t = 0.04
-    box(m, 0, w, -t / 2, t / 2, 0, h, mat)
+def door_plain(w=0.83, h=2.03, name="Cafe_Door_Plain", mat="IW_Cafe_PaintWhite", sign=None, indicator=False, halves=False):
+    """White leaf with applied panels. halves: the +Y half with its panels and its lever is an object of its own, Side_In, a child of the other half, so the leaf
+    turns as one while each face takes the light of its own room (as door_back; C6B-1, FR-641)."""
+    m = MB(); t = 0.04; side = {-1: m, 1: MB() if halves else m}
+    if halves:
+        box(m, 0, w, -t / 2, 0, 0, h, mat, skip="Y"); box(side[1], 0, w, 0, t / 2, 0, h, mat, skip="y")
+    else:
+        box(m, 0, w, -t / 2, t / 2, 0, h, mat)
     for s in (-1, 1):                                  # shallow applied panels
         y = s * t / 2
         for (z0, z1) in ((0.25, 0.95), (1.15, 1.85)):
             for (a, b, c, d) in ((0.1, w - 0.1, z0, z0 + 0.02), (0.1, w - 0.1, z1 - 0.02, z1), (0.1, 0.12, z0, z1), (w - 0.12, w - 0.1, z0, z1)):
-                box(m, a, b, min(y, y + s * 0.006), max(y, y + s * 0.006), c, d, mat)
-    _lever(m, w - 0.07, 1.0, t)
+                box(side[s], a, b, min(y, y + s * 0.006), max(y, y + s * 0.006), c, d, mat)
+        _lever(side[s], w - 0.07, 1.0, t, sides=(s,))
     if sign:
         _sign(m, (w / 2, -t / 2 - 0.007, 1.55), "-y", 0.16, 0.16, "IW_Cafe_SignsFlat", "signs", sign)
     if indicator:                                      # 使用中 / 空き indicator above the lever (outer side)
         _sign(m, (w - 0.07, -t / 2 - 0.007, 1.13), "-y", 0.07, 0.035, "IW_Cafe_SignsFlat", "signs", "vacant")
-    return {name: (m, (0, 0, 0))}
+    return {name: (m, (0, 0, 0)), **({"Side_In": (side[1], (0, 0, 0))} if halves else {})}
 
 
-def door_back(inside=-1, name="Cafe_Door_Back", sign="back_door", w=0.86):
+def door_back(inside=-1, name="Cafe_Door_Back", sign="back_door", w=0.86, halves=False):
     """Steel door: grey leaf, keyhole outside, thumb-turn, closer arm and sign inside. inside = -1: the inside is the kit front (-Y);
-    +1: the inside is +Y (the back door since review D1 hangs on its NE jamb, so its front faces the yard)."""
+    +1: the inside is +Y (the back door since review D1 hangs on its NE jamb, so its front faces the yard).
+    halves: the +Y half of the leaf and what sits on it is an object of its own, Side_In: outside and inside hang on different light probes (FR-585)."""
     m = MB(); h, t = 2.03, 0.05
-    s_in = inside
-    box(m, 0, w, -t / 2, t / 2, 0, h, "IW_Cafe_SteelGrey")
+    s_in = inside; side = {-1: m, 1: MB() if halves else m}
+    if halves:
+        box(m, 0, w, -t / 2, 0, 0, h, "IW_Cafe_SteelGrey", skip="Y"); box(side[1], 0, w, 0, t / 2, 0, h, "IW_Cafe_SteelGrey", skip="y")
+    else:
+        box(m, 0, w, -t / 2, t / 2, 0, h, "IW_Cafe_SteelGrey")
     for s in (-1, 1):
-        box(m, 0.04, w - 0.04, min(s * t / 2, s * (t / 2 + 0.003)), max(s * t / 2, s * (t / 2 + 0.003)), 0.06, 0.08, "IW_Cafe_SteelGrey")
-    _lever(m, w - 0.07, 1.0, t, mat="IW_Cafe_SteelBlack")
+        box(side[s], 0.04, w - 0.04, min(s * t / 2, s * (t / 2 + 0.003)), max(s * t / 2, s * (t / 2 + 0.003)), 0.06, 0.08, "IW_Cafe_SteelGrey")
+        _lever(side[s], w - 0.07, 1.0, t, sides=(s,), mat="IW_Cafe_SteelBlack")
+    mi, mo = side[s_in], side[-s_in]
     def Y(a, b):                                       # a y-range on the inside (a, b measured outwards from the leaf face)
         return (min(s_in * a, s_in * b), max(s_in * a, s_in * b))
     y0, y1 = Y(t / 2, t / 2 + 0.012)
-    cyl(m, w - 0.07, 1.15, y0, y1, 0.018, "IW_Cafe_Brass", n=8, axis="y")                       # thumb-turn rose (inside)
+    cyl(mi, w - 0.07, 1.15, y0, y1, 0.018, "IW_Cafe_Brass", n=8, axis="y")                      # thumb-turn rose (inside)
     y0, y1 = Y(t / 2 + 0.012, t / 2 + 0.028)
-    box(m, w - 0.075, w - 0.065, y0, y1, 1.13, 1.17, "IW_Cafe_Brass")
+    box(mi, w - 0.075, w - 0.065, y0, y1, 1.13, 1.17, "IW_Cafe_Brass")
     y0, y1 = Y(-t / 2, -t / 2 - 0.006)
-    cyl(m, w - 0.07, 1.15, y0, y1, 0.016, "IW_Cafe_Brass", n=8, axis="y")                       # cylinder (outside)
+    cyl(mo, w - 0.07, 1.15, y0, y1, 0.016, "IW_Cafe_Brass", n=8, axis="y")                      # cylinder (outside)
     y0, y1 = Y(t / 2, t / 2 + 0.04)
-    box(m, 0.02, 0.2, y0, y1, 1.8, 1.86, "IW_Cafe_SteelBlack")                                   # door closer arm (inside)
+    box(mi, 0.02, 0.2, y0, y1, 1.8, 1.86, "IW_Cafe_SteelBlack")                                  # door closer arm (inside)
     if sign:
-        _sign(m, (w / 2, s_in * (t / 2 + 0.002), 1.5), "-y" if s_in < 0 else "+y", 0.3, 0.075, "IW_Cafe_SignsFlat", "signs", sign)
-    return {name: (m, (0, 0, 0))}
+        _sign(mi, (w / 2, s_in * (t / 2 + 0.002), 1.5), "-y" if s_in < 0 else "+y", 0.3, 0.075, "IW_Cafe_SignsFlat", "signs", sign)
+    return {name: (m, (0, 0, 0)), **({"Side_In": (side[1], (0, 0, 0))} if halves else {})}
 
 
 def door_slide_kitchen():
@@ -148,13 +158,16 @@ def locker_door(blank=False):
     return {"Cafe_Locker_Door" + ("_Blank" if blank else ""): (m, (0, 0, 0))}
 
 
-def fridge_door(w, h, name):
+def fridge_door(w, h, name, left=False):
+    """left: the leaf hung on the other side (its handle at x = 0, no plate: the fridge log hangs there; C4E-2, FR-584)."""
     m = MB(); t = 0.04
     box(m, 0, w, -t / 2, t / 2, 0, h, "IW_Cafe_Stainless")
     box(m, 0.01, w - 0.01, t / 2, t / 2 + 0.01, 0.02, h - 0.02, "IW_Cafe_Rubber")             # gasket (inside face)
     if h > 1.0:
-        box(m, w - 0.06, w - 0.035, -t / 2 - 0.05, -t / 2, 0.7, 1.4, "IW_Cafe_Stainless")    # vertical bar handle
-        _sign(m, (w / 2, -t / 2 - 0.002, 1.55), "-y", 0.2, 0.05, "IW_Cafe_SignsFlat", "signs", "fridge_temp")
+        hx = 0.035 if left else w - 0.06
+        box(m, hx, hx + 0.025, -t / 2 - 0.05, -t / 2, 0.7, 1.4, "IW_Cafe_Stainless")         # vertical bar handle
+        if not left:
+            _sign(m, (w / 2, -t / 2 - 0.002, 1.55), "-y", 0.2, 0.05, "IW_Cafe_SignsFlat", "signs", "fridge_temp")
     else:
         box(m, 0.08, w - 0.08, -t / 2 - 0.04, -t / 2, h - 0.08, h - 0.055, "IW_Cafe_Stainless")
     return {name: (m, (0, 0, 0))}
@@ -320,39 +333,25 @@ def bench():
 
 
 def chair_bentwood():
-    """Bentwood café chair: round seat 0.42 at 0.46, splayed round legs, leg ring, hoop back to 0.88 at the back (+Y)."""
-    m = MB(); mat = "IW_Cafe_WalnutPlain"
-    cyl(m, 0, 0, 0.43, 0.46, 0.21, mat, n=16)
-    cyl(m, 0, 0, 0.415, 0.43, 0.2, mat, n=16, caps=(True, False))
-    for a in (45, 135, 225, 315):
-        x, y = math.cos(math.radians(a)) * 0.15, math.sin(math.radians(a)) * 0.15
-        cyl(m, x * 1.15, y * 1.15, 0.0, 0.415, 0.014, mat, n=6, r1=0.016)
-    for k in range(10):                                   # leg ring
-        a0, a1 = 2 * math.pi * k / 10, 2 * math.pi * (k + 1) / 10
-        r = 0.16
-        p0, p1 = (math.cos(a0) * r, math.sin(a0) * r), (math.cos(a1) * r, math.sin(a1) * r)
-        cx, cy = (p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2
-        L = math.hypot(p1[0] - p0[0], p1[1] - p0[1])
-        if abs(p1[0] - p0[0]) > abs(p1[1] - p0[1]):
-            box(m, cx - L / 2, cx + L / 2, cy - 0.007, cy + 0.007, 0.2, 0.212, mat)
-        else:
-            box(m, cx - 0.007, cx + 0.007, cy - L / 2, cy + L / 2, 0.2, 0.212, mat)
-    # back: two posts and a hoop in the XZ plane at y = 0.19
-    yb = 0.19
-    for x in (-0.15, 0.15):
-        cyl(m, x, yb, 0.46, 0.7, 0.012, mat, n=6)
-    n = 9; r = 0.15; zc = 0.7
-    pts = [(-r * math.cos(math.pi * k / (n - 1)), zc + r * math.sin(math.pi * k / (n - 1))) for k in range(n)]
-    for (xa, za), (xb, zb) in zip(pts, pts[1:]):
-        # thin quad strip segment (bent rod), 0.024 thick
-        dx, dz = xb - xa, zb - za
-        L = math.hypot(dx, dz); nx, nz = -dz / L * 0.012, dx / L * 0.012
-        q = [(xa - nx, yb, za - nz), (xb - nx, yb, zb - nz), (xb + nx, yb, zb + nz), (xa + nx, yb, za + nz)]
-        for dy in (-0.012, 0.012):
-            m.poly_n([(p[0], p[1] + dy, p[2]) for p in q], (0, 1 if dy > 0 else -1, 0), mat)
-        m.poly_n([(xa + nx, yb - 0.012, za + nz), (xb + nx, yb - 0.012, zb + nz), (xb + nx, yb + 0.012, zb + nz), (xa + nx, yb + 0.012, za + nz)], (nx, 0, nz), mat)
-        m.poly_n([(xa - nx, yb - 0.012, za - nz), (xb - nx, yb - 0.012, zb - nz), (xb - nx, yb + 0.012, zb - nz), (xa - nx, yb + 0.012, za - nz)], (-nx, 0, -nz), mat)
-    box(m, -0.1, 0.1, yb - 0.01, yb + 0.01, 0.62, 0.66, mat)
+    """Bentwood café chair: dished round seat 0.42 at 0.46 with a cane-coloured panel, splayed round legs, leg ring, and a back of two bent rods
+    running down into the back legs, top at 0.88 at the back (+Y). Warm mid-brown, so it stands out from the dark floor (IN-14)."""
+    from cafe_shapes import arc, lathe, tube
+    m = MB(); mat = "IW_Cafe_OakLight"
+    m.tint = (0.74, 0.50, 0.33)
+    lathe(m, (0, 0, 0), [(0.19, 0.425), (0.21, 0.435), (0.21, 0.455), (0.196, 0.463), (0.17, 0.457)], mat, n=12)
+    m.tint = (1.0, 0.86, 0.62)
+    m.poly_n([(0.17 * math.cos(k * math.pi / 6), 0.17 * math.sin(k * math.pi / 6), 0.457) for k in range(12)], (0, 0, 1), mat)
+    m.tint = (0.35, 0.24, 0.16)
+    m.poly_n([(0.19 * math.cos(k * math.pi / 6), 0.19 * math.sin(k * math.pi / 6), 0.425) for k in range(12)], (0, 0, -1), mat)
+    m.tint = (0.74, 0.50, 0.33)
+    for a in (-50, -130):                                                                # front legs
+        c, s = math.cos(math.radians(a)), math.sin(math.radians(a))
+        tube(m, [(c * 0.205, s * 0.205, 0.0), (c * 0.165, s * 0.165, 0.43)], 0.016, mat, n=5, rs=[0.013, 0.017], caps=False)
+    tube(m, arc((0, 0, 0.2), 0.155, 0, 324, 10, plane="xy"), 0.009, mat, n=3, closed=True)                      # leg ring
+    r, zc = 0.165, 0.70                                                                  # back legs and hoop in one bent rod
+    pts = [(-0.175, 0.20, 0.0), (-0.165, 0.165, 0.42)] + [(-r * math.cos(math.radians(a)), 0.19 + 0.02 * math.sin(math.radians(a)), zc + (0.88 - zc - 0.018) * math.sin(math.radians(a))) for a in range(0, 181, 20)] + [(0.165, 0.165, 0.42), (0.175, 0.20, 0.0)]
+    tube(m, pts, 0.018, mat, n=5, rs=[0.013] + [0.018] * (len(pts) - 2) + [0.013], caps=False)
+    tube(m, [(-0.09, 0.175, 0.45)] + [(-0.09 * math.cos(math.radians(a)), 0.19 + 0.01 * math.sin(math.radians(a)), 0.68 + 0.115 * math.sin(math.radians(a))) for a in range(0, 181, 30)] + [(0.09, 0.175, 0.45)], 0.011, mat, n=5, caps=False)
     return {"Cafe_Chair_Bentwood": (m, (0, 0, 0))}
 
 
@@ -503,15 +502,127 @@ def plaque(cell, name):
     return {name: (m, (0, 0, 0))}
 
 
-def shutter(w, h, name):
-    """Roll shutter curtain (night): galvanised slats (Shutter texture), bottom bar; origin bottom centre, front -Y = outside."""
+CURTAIN_W, CURTAIN_H = 3.80, 3.055          # one curtain of the front shutter: from post to post, up into the shutter box (its underside is at 3.05)
+MARKS = {}                                  # cells of the wall marks atlas (Bldg_WallMarks): paper notices, rust and soot runs
+
+
+def marks(name):
+    if not MARKS:
+        import json
+        import os
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "Assets", "Iwatsuki", "Art", "Textures", "Bldg_WallMarks", "Bldg_WallMarks_index.json"), encoding="utf-8") as f:
+            MARKS.update(json.load(f))
+    return MARKS[name]
+
+
+def roll_curtain(name, seed, dents, lift=0.0, papers=(), slot=None):
+    """One of the three curtains of the front shutter by night (critic r3 4, FR-493): slats in the texture, bent by a few dents, dirty towards the
+    ground; a bottom bar that hangs `lift` metres higher at its right end; lock plate; optional letter slot and papers.
+    dents: (x, z, radius, depth). papers: (x, z, w, h, cell) - they take the place of the slats behind them, in the same plane: a sheet hung in
+    front came out of the bake with a black slab behind it. Origin bottom centre, front -Y = outside. The back is flat: only slats."""
+    import random
+    r = random.Random(seed)
+    m = MB(); w, h, y0 = CURTAIN_W, CURTAIN_H, -0.01
+    G_, B_ = "IW_Cafe_SteelGrey", "IW_Cafe_Shutter"
+    xs = {-w / 2 + w * i / 9 for i in range(10)}; zs = {0.07, 0.32, 0.6, 0.95, 1.35, 1.8, 2.3, h}
+    for (px, pz, pw, ph, _) in papers:
+        xs = {x for x in xs if abs(x - px) > pw / 2 + 0.08} | {px - pw / 2, px + pw / 2}
+        zs = {z for z in zs if abs(z - pz) > ph / 2 + 0.05} | {pz - ph / 2, pz + ph / 2}
+    xs, zs = sorted(xs | {-w / 2, w / 2}), sorted(zs | {0.07, h})
+
+    def rise(x):
+        return lift * (x + w / 2) / w
+
+    def Y(x, z):
+        if any(abs(x - p[0]) < p[2] / 2 + 0.02 and abs(z - p[1]) < p[3] / 2 + 0.02 for p in papers):
+            return y0
+        return y0 + sum(d * math.exp(-((x - a) ** 2 + ((z - c) * 1.3) ** 2) / (q * q)) for a, c, q, d in dents)
+
+    def N(x, z):
+        e = 0.05
+        return norm(((Y(x + e, z) - Y(x - e, z)) / e, -1.0, (Y(x, z + e) - Y(x, z - e)) / e))
+    run = {x: r.uniform(0.80, 1.0) for x in xs}                     # rain runs: darker from top to bottom
+
+    def dirt(x, z):
+        low = max(0.0, 1.0 - z / 0.9)
+        k = run[x] * (1.0 - 0.38 * low * low) * (0.90 if z > 2.9 else 1.0)
+        return (k, k * (1.0 - 0.05 * low), k * (1.0 - 0.11 * low))
+    key = lm_key()
+    for i in range(len(xs) - 1):
+        for j in range(len(zs) - 1):
+            q = [(xs[i], zs[j]), (xs[i + 1], zs[j]), (xs[i + 1], zs[j + 1]), (xs[i], zs[j + 1])]
+            pts = [(x, Y(x, z), z + (rise(x) if z < 0.1 else 0.0)) for x, z in q]
+            mx, mz = (xs[i] + xs[i + 1]) / 2, (zs[j] + zs[j + 1]) / 2
+            p = next((p for p in papers if abs(mx - p[0]) < p[2] / 2 and abs(mz - p[1]) < p[3] / 2), None)
+            if p:
+                u0, v0, u1, v1 = marks(p[4]); f = 0.02
+                uv = [(u0 + (u1 - u0) * (f + (1 - 2 * f) * ((x - p[0]) / p[2] + 0.5)), v0 + (v1 - v0) * (f + (1 - 2 * f) * ((z - p[1]) / p[3] + 0.5))) for x, z in q]
+                m.poly_n(pts, (0, -1, 0), "IW_Cafe_Notice", uv=uv, lm=(key, q))
+            else:
+                m.poly_n(pts, (0, -1, 0), B_, uv=[(x + seed * 0.31, z) for x, z in q], nrm=[N(x, z) for x, z in q], col=[dirt(x, z) for x, z in q], lm=(key, q))
+    m.poly_n([(-w / 2, 0.012, 0.05), (w / 2, 0.012, 0.05), (w / 2, 0.012, h), (-w / 2, 0.012, h)], (0, 1, 0), B_, col=[(0.8, 0.8, 0.8)] * 4)
+    # bottom bar: a T profile, its lower lip knocked about
+    bar = [(-w / 2, 0.0), (-w * 0.17, 0.004), (w * 0.12, 0.0), (w / 2, 0.0)]
+    for (a, da), (b, db) in zip(bar[:-1], bar[1:]):
+        for (ya, yb, n) in ((-0.026, -0.026, (0, -1, 0)), (0.02, 0.02, (0, 1, 0)), (-0.026, 0.02, (0, 0, 1)), (-0.026, 0.02, (0, 0, -1))):
+            za, zb = rise(a) + da, rise(b) + db
+            lo, hi = (za, zb), (za + 0.072 - da, zb + 0.072 - db)
+            if n[2] == 0:
+                q = [(a, ya, lo[0]), (b, ya, lo[1]), (b, ya, hi[1]), (a, ya, hi[0])]
+            else:
+                e = hi if n[2] > 0 else lo
+                q = [(a, ya, e[0]), (b, ya, e[1]), (b, yb, e[1]), (a, yb, e[0])]
+            m.poly_n(q, n, G_, col=[(0.72, 0.70, 0.67)] * 4)
+    # lock plate with its cylinder in the middle, a pull in the bar at both sides
+    m.tint = (0.50, 0.49, 0.47)
+    box(m, -0.085, 0.085, -0.022, y0, 0.20, 0.31, G_, skip="Y")
+    m.tint = (0.16, 0.16, 0.17)
+    cyl(m, 0.0, 0.255, -0.027, -0.022, 0.014, G_, n=8, axis="y")
+    for x in (-w * 0.36, w * 0.36):
+        z = rise(x)
+        box(m, x - 0.075, x + 0.075, -0.0285, -0.026, z + 0.022, z + 0.052, G_, skip="Y")
+    if slot:
+        x, z = slot                                                  # letter slot: frame, dark flap
+        m.tint = (0.62, 0.61, 0.58); box(m, x - 0.16, x + 0.16, -0.020, y0, z - 0.045, z + 0.045, G_, skip="Y")
+        m.tint = (0.10, 0.10, 0.11); box(m, x - 0.135, x + 0.135, -0.0225, -0.020, z - 0.022, z + 0.022, G_, skip="Y")
+    m.tint = None
+    return {name: (m, (0, 0, 0))}
+
+
+def painted_name():
+    """The shop's name painted on the middle curtain: letters cut out of a sheet 11 mm in front of the slats. A thing of its own, outside the bake (lit by the
+    light probes like the plaque): a sheet that near would take the bake from the slats behind it. Dark paint, so its light hardly counts. Origin as the curtain's."""
     m = MB()
-    m.poly_n([(-w / 2, -0.01, 0.06), (w / 2, -0.01, 0.06), (w / 2, -0.01, h), (-w / 2, -0.01, h)], (0, -1, 0), "IW_Cafe_Shutter")
-    m.poly_n([(-w / 2, 0.01, 0.06), (w / 2, 0.01, 0.06), (w / 2, 0.01, h), (-w / 2, 0.01, h)], (0, 1, 0), "IW_Cafe_Shutter")
+    _sign(m, (0.0, -0.021, 1.85), "-y", 2.1, 0.525, "IW_Cafe_ShutterPaint", "vinyl", "glass_name")
+    return {"Cafe_PaintedName": (m, (0, 0, 0))}
+
+
+def roll_post():
+    """Post between two curtains (\u4e2d\u67f1): stands there by night only, is lifted out when the shop opens. Origin on the floor, curtains run in its two grooves."""
+    m = MB(); G_ = "IW_Cafe_SteelGrey"
+    m.tint = (0.86, 0.85, 0.82)
+    for (a, b) in ((-0.050, -0.030), (0.030, 0.050)):                # two flanges and the web set back: seen from the street a groove of shadow
+        box(m, a, b, -0.045, 0.030, 0.0, CURTAIN_H, G_, skip="zZ")
+    box(m, -0.030, 0.030, -0.030, 0.030, 0.0, CURTAIN_H, G_, skip="zZxX")
+    m.tint = (0.5, 0.49, 0.47)
+    box(m, -0.08, 0.08, -0.060, 0.030, 0.0, 0.012, G_, skip="z")     # foot plate and the drop bolt
+    cyl(m, 0.0, -0.036, 0.012, 0.24, 0.008, G_, n=6)
+    box(m, -0.012, 0.012, -0.060, -0.036, 0.17, 0.185, G_)
+    m.tint = None
+    return {"Cafe_RollPost": (m, (0, 0, 0))}
+
+
+def grille(w, h, name):
+    """Pipe grille (パイプシャッター) of the side window by night (IN-5): pipes and link bars as a cutout, so the street lamp comes through; solid
+    bottom bar and guide rails as the front shutter. The box collider of the prop stays the same."""
+    m = MB()
+    z0 = 0.06
+    q = [(-w / 2, 0.0, z0), (w / 2, 0.0, z0), (w / 2, 0.0, h), (-w / 2, 0.0, h)]
+    uv = [(p[0] + w / 2, p[2]) for p in q]
+    m.poly_n(q, (0, -1, 0), "IW_Cafe_Grille", uv=uv)
+    m.poly_n([(p[0], 0.004, p[2]) for p in q], (0, 1, 0), "IW_Cafe_Grille", uv=uv)
     box(m, -w / 2, w / 2, -0.025, 0.025, 0.0, 0.06, "IW_Cafe_SteelGrey")
-    for x in (-w / 2 + 0.6, w / 2 - 0.6):
-        box(m, x - 0.06, x + 0.06, -0.03, -0.025, 0.015, 0.045, "IW_Cafe_SteelBlack")    # lock tabs
-    box(m, -w / 2 - 0.04, -w / 2, -0.04, 0.04, 0.0, h, "IW_Cafe_SteelGrey")           # guide rails
+    box(m, -w / 2 - 0.04, -w / 2, -0.04, 0.04, 0.0, h, "IW_Cafe_SteelGrey")
     box(m, w / 2, w / 2 + 0.04, -0.04, 0.04, 0.0, h, "IW_Cafe_SteelGrey")
     return {name: (m, (0, 0, 0))}
 
@@ -556,9 +667,9 @@ def all_kits():
     """Kit name -> {object name: (MB, location)}. The kit name is the FBX file name."""
     k = {}
     k["Cafe_Door_Staff"] = door_staff()
-    k["Cafe_Door_Plain"] = door_plain()
+    k["Cafe_Door_Plain"] = door_plain(halves=True)                           # only the staff-room door
     k["Cafe_Door_WC"] = door_plain(w=0.68, name="Cafe_Door_WC", mat="IW_Cafe_PaintWhite", sign="toilet_wc", indicator=True)
-    k["Cafe_Door_Back"] = door_back(inside=1, w=0.96)                  # review D1: 1.0 m opening
+    k["Cafe_Door_Back"] = door_back(inside=1, w=0.96, halves=True)           # review D1: 1.0 m opening
     k["Cafe_Door_Upper"] = door_back(inside=-1, name="Cafe_Door_Upper", sign=None)
     k["Cafe_Door_Slide"] = door_slide_kitchen()
     k["Cafe_Fixture_Sensor"] = fixture_sensor()
@@ -573,6 +684,7 @@ def all_kits():
     # review C2-B m2: 0.57 -> 0.58, so the two kitchen fridge doors (hinges at y 10.82 and 11.98) meet at y 11.40 and the lit
     # interior no longer shows as a full-height seam
     k["Cafe_Fridge_Door_Tall"] = fridge_door(0.58, 1.76, "Cafe_Fridge_Door_Tall")
+    k["Cafe_Fridge_Door_Tall_L"] = fridge_door(0.58, 1.76, "Cafe_Fridge_Door_Tall_L", left=True)
     k["Cafe_AutoDoor_Leaf"] = auto_leaf()
     k["Cafe_Door_Inner"] = inner_leaf()
     k["Cafe_Door_WCSlide"] = wc_slide()
@@ -597,8 +709,14 @@ def all_kits():
     k["Cafe_ABoard"] = aboard()
     k["Cafe_Plaque_Open"] = plaque("plaque_open", "Cafe_Plaque_Open")
     k["Cafe_Plaque_Closed"] = plaque("plaque_closed", "Cafe_Plaque_Closed")
-    k["Cafe_Shutter_Front"] = shutter(11.6, 2.98, "Cafe_Shutter_Front")
-    k["Cafe_Shutter_Side"] = shutter(5.0, 2.95, "Cafe_Shutter_Side")
+    # the front shutter in three curtains with posts (FR-493). Not called Cafe_Shutter*: those get their lightmap UVs from Unity (IwImportRules)
+    k["Cafe_RollCurtain_1"] = roll_curtain("Cafe_RollCurtain_1", 1, [(-1.1, 0.75, 0.45, 0.014), (0.9, 0.45, 0.30, 0.016)], lift=0.012)
+    k["Cafe_RollCurtain_2"] = roll_curtain("Cafe_RollCurtain_2", 2, [(1.2, 0.55, 0.50, 0.017), (-1.35, 1.0, 0.35, 0.010)])
+    k["Cafe_RollCurtain_3"] = roll_curtain("Cafe_RollCurtain_3", 3, [(1.45, 0.50, 0.35, 0.015), (0.2, 0.7, 0.4, 0.010)], lift=0.016,
+                                           papers=[(-1.05, 1.55, 0.42, 0.29, "n_closed")], slot=(-1.05, 1.02))
+    k["Cafe_RollPost"] = roll_post()
+    k["Cafe_PaintedName"] = painted_name()
+    k["Cafe_Shutter_Side"] = grille(5.0, 2.95, "Cafe_Shutter_Side")
     k["Cafe_CautionSign"] = caution_sign()
     k["Cafe_WetStrip_Decal"] = wet_strip()
     return k

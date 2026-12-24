@@ -414,7 +414,12 @@ def wire_check(zmin=5.75):
                 mw = o.matrix_world
                 vs = [mw @ v.co for v in o.data.vertices]
                 ps = [q.vertices[:] for q in o.data.polygons]
-                d[o.name.split(".")[0]] = (BVHTree.FromPolygons(vs, ps), vs, ps)
+                k = wlib.cell_base(o.name)                      # FR-91: the cells of one mesh are tested as one mesh again
+                if k in d:
+                    n0 = len(d[k][1])
+                    vs, ps = d[k][1] + vs, d[k][2] + [[i + n0 for i in q] for q in ps]
+                d[k] = (None, vs, ps)
+    d = {k: (BVHTree.FromPolygons(vs, ps), vs, ps) for k, (_, vs, ps) in d.items()}
     for s in ("Streets_Wires", "Streets_Poles_detail", "Streets_Poles"):
         t, vs, ps = d[s]
         high, low = [], []

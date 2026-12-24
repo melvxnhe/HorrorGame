@@ -127,7 +127,7 @@ Everything goes under `GameRuntime/Cafe/{Interactables, Props, Lights, Probes}` 
     - `cafe_staff_notice`: keepable, itemId `staff_notice`, transcript copied from items.json.
   - PickupItems:
     - `cafe_apron` (apron) and `cafe_keyring` (back_door_key).
-    - `cafe_order_slip` (order_slip; evening and night).
+    - `cafe_order_slip` (order_slip; night only since R2P-6).
     - `cafe_receipt` (receipt; night only).
   - All English transcripts are our own placeholders.
 - **Props, by scene:**

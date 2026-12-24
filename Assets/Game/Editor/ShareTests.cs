@@ -4,9 +4,16 @@
 //                                          round trip), share.json, the Mode / App4 inputs, motor-only zones, and the scooter on the
 //                                          ride bench driven by GamePlayer.Tick: prompts, rent and get on, top speed 5.56 holds, pavement
 //                                          mode cap and stop-only switch, empty battery = no drive, temporary stop and resume, return
-//                                          in a slot, save / load while riding, 0 B per riding tick. Exit 0 = no FAIL.
+//                                          in a slot, save / load while riding, 0 B per riding tick, and the full-review block
+//                                          TestReview (getting off between docked scooters, the way out of a slot, the lines of a
+//                                          rental, skipped time, steering column, view while snapping). Exit 0 = no FAIL.
 // Run: Tools/unity/run_method.sh Game.EditorTools.ShareTests.RunBatch
 using System;
+using System.Globalization;
+using System.IO;
+using System.Reflection;
+using System.Text;
+using System.Text.RegularExpressions;
 using UnityEditor;
 using UnityEngine;
 
@@ -43,6 +50,7 @@ namespace Game.EditorTools
                 TestContent();
                 TestModel();
                 TestInputAndZones();
+                TestOtherLanguage();                                             // review round 3
                 var b = RideTests.BuildBench();
                 SetStatic(typeof(GameRoot), "I", b.rig.game);
                 SetStatic(typeof(SaveSystem), "Instance", b.rig.save);
@@ -51,6 +59,10 @@ namespace Game.EditorTools
                 var sys = BuildTestShare(b);
                 TestRiding(b, sys);
                 TestDevCommands(sys);
+                TestReview(b, sys);
+                TestSignsAndParked(sys);
+                TestSeams(b, sys);                                               // FR S
+                TestArms(b, sys);                                                // R5V-1
             }
             finally
             {
@@ -61,6 +73,28 @@ namespace Game.EditorTools
             }
             Debug.Log("FTF-CHECK share total: " + passes + " PASS, " + fails + " FAIL");
             return fails == 0;
+        }
+
+        /// <summary>R3F-6: Windows set to German writes a decimal comma; the game's English texts keep the point. And no other code of the game writes
+        /// or reads a number in the player's language (the tools and overlays of the developers may).</summary>
+        static void TestOtherLanguage()
+        {
+            var was = CultureInfo.CurrentCulture; var sb = new StringBuilder(); string german;
+            try
+            {
+                CultureInfo.CurrentCulture = new CultureInfo("de-DE"); german = 1.2f.ToString("0.0");
+                typeof(ShareApp).GetMethod("AppendMetres", BindingFlags.Static | BindingFlags.NonPublic).Invoke(null, new object[] { sb, 1240 });
+            }
+            finally { CultureInfo.CurrentCulture = was; }
+            Check("R3F-6: 1240 m on a German Windows", german == "1,2" && sb.ToString() == "1.2 km", german + " -> " + sb);
+            var own = new Regex("\\.ToString\\(\"[^\"]*\\.[0#]+[^\"]*\"\\)|\\.ToString\\(\"[FNRG][0-9]*\"\\)|(float|double)\\.(Try)?Parse\\([^,)]*(, out [^,)]*)?\\)"); string found = ""; int files = 0;
+            foreach (var dir in new[] { "Assets/Game/Runtime", "Assets/Iwatsuki/Scripts" })
+                foreach (var f in Directory.GetFiles(dir, "*.cs", SearchOption.AllDirectories))
+                {
+                    string n = Path.GetFileNameWithoutExtension(f); if (n.StartsWith("Perf", StringComparison.Ordinal) || n.Contains("Smoke") || n.Contains("DevCommands")) continue;
+                    files++; foreach (Match m in own.Matches(File.ReadAllText(f))) found += n + ": " + m.Value + "; ";
+                }
+            Check("R3F-6: every decimal number is written and read with a point", files > 100 && found == "", files + " files " + found);
         }
 
         // ================================================================== dev console (BUILD_PROMPT 9.1)
@@ -112,6 +146,17 @@ namespace Game.EditorTools
             Check("content: fare 200 yen / 15 min, cap 4000 / 12 h, drain 2.5 %/km, low 10 %", c.fareYen == 200 && c.fareBlockMinutes == 15 && c.capYen == 4000 && c.capHours == 12
                 && Near(c.drainPerKm, 0.025f, 1e-5f) && Near(c.lowBattery, 0.1f, 1e-5f), "ok");
             Check("content: two motor-only zones (plaza P8, hall forecourt)", c.zones.Count == 2 && c.zones.TrueForAll(z => z.motorOnly && z.outline != null && z.outline.Length == 8), c.zones.Count);
+            var pc = c.Port("port_c"); var def = ShareContent.Default().Port("port_c");
+            Check("content: port C is in the coin park on Pref. Road 2, inside the playable core (03-1); the built-in default says the same", pc.lot == "lot_p2nw_05" && Near(pc.x, 286.12f, 0.01f) && Near(pc.z, 19.03f, 0.01f)
+                && def.x == pc.x && def.z == pc.z && def.yaw == pc.yaw && def.label == pc.label, pc.lot + " " + pc.x + ", " + pc.z);
+            var graph = new WalkGraph(PhoneContent.Parse<WalkGraphFile>(AssetDatabase.LoadAssetAtPath<TextAsset>(GameAssembler.PhoneContentDir + "/walkgraph.json")));
+            string far = null;
+            foreach (var q in c.ports) if (!q.listOnly) { float d = graph.SnapTo(new Vector2(q.x, q.z)).distance; if (d > 25f) far = q.id + " " + d.ToString("0.0") + " m"; }
+            Check("content: every core port is within 25 m of the phone's walk graph, so a route ends there (03-1)", far == null, far ?? "ok");
+            Check("content: the station row routes to the map's station place (03-6)", c.Port("port_station").place == "station" && c.Port("port_a").place == "", c.Port("port_station").place);
+            var dp = ShareContent.EScooterDefault();
+            Check("content: calm bends, rear probe and walking back at 1.0 m/s, the same in the built-in default", p.sideAccel == 3.3f && p.steerRateFast == 60f && p.steerFastSpeed == 3f && p.probeBack == 0.47f && p.walkBackSpeed == 1f
+                && dp.sideAccel == p.sideAccel && dp.steerRateFast == p.steerRateFast && dp.steerFastSpeed == p.steerFastSpeed && dp.probeBack == p.probeBack && dp.walkBackSpeed == p.walkBackSpeed, p.sideAccel + "/" + p.probeBack + "/" + p.walkBackSpeed);
             Check("content: no real brand in the operator name", c.operatorName == "のりば", c.operatorName);
         }
 
@@ -196,7 +241,21 @@ namespace Game.EditorTools
             Check("model: docked scooters charge 1 %/min (10 min = +10 %)", Near(m4.Vehicle(c0).battery - cb, 0.10f, 0.002f), (m4.Vehicle(c0).battery - cb).ToString("0.000"));
             m4.Rent(c0, 700.0, "19:00"); m4.SetBattery(c0, 0f);
             var st = m4.EndStranded(700.0 + 5 * 60, "19:05", false);
-            Check("model: an empty battery ends the ride where it stands (operator pickup, scooter offline)", st != null && st.toPort == "pickup" && !m4.HasRental && m4.Vehicle(c0).offline && st.yen == 200, st != null ? st.toPort : "null");
+            Check("model: an empty battery ends the ride where it stands (operator pickup, scooter offline)", st != null && st.toPort == ShareModel.Pickup && !m4.HasRental && m4.Vehicle(c0).offline && st.yen == 200, st != null ? st.toPort : "null");
+            // a load is not charging time (04-9)
+            var m5 = new ShareModel(c);
+            m5.Tick(0.0);
+            m5.SetBattery(c0, 0.40f);
+            m5.Adopt(JsonUtility.FromJson<ShareSave>(JsonUtility.ToJson(m5.Data)));
+            m5.Tick(6000.0); float afterLoad = m5.Vehicle(c0).battery; m5.Tick(6060.0);
+            Check("model: the play time of a loaded save does not charge docked scooters (04-9)", Near(afterLoad, 0.40f, 1e-4f) && Near(m5.Vehicle(c0).battery, 0.41f, 1e-4f), afterLoad + " / " + m5.Vehicle(c0).battery);
+            // skipped town time (04-15)
+            m5.SignUp(true); m5.Rent(a0, 7000.0, "18:10");
+            m5.SetBattery(c0, 0.40f); m5.Skip(40f);
+            var sk = m5.Return("port_a", 0, 7060.0, "18:51", true);
+            Check("model: 1 min of play and 40 skipped min are 41 min and 600 yen on the receipt; docked scooters charged (04-15)", sk != null && Near(sk.minutes, 41f, 0.01f) && sk.yen == 600 && Near(m5.Vehicle(c0).battery, 0.80f, 1e-3f), sk != null ? sk.minutes + " min " + sk.yen + " yen" : "null");
+            m5.Reserve(a1, 8000.0); m5.Skip(29f); m5.Tick(8000.0); bool held = m5.Data.reservedVehicle == a1; m5.Skip(2f); m5.Tick(8000.0);
+            Check("model: a reservation runs out over skipped time too", held && m5.Data.reservedVehicle == "", held + " / " + m5.Data.reservedVehicle);
             var m3 = new ShareModel(c); m3.Adopt(new ShareSave());
             Check("model: an unplaced save (older file) gives the start stock", m3.FreeVehicles("port_a", false) == 3 && !m3.HasRental, m3.FreeVehicles("port_a", false));
         }
@@ -256,6 +315,204 @@ namespace Game.EditorTools
             r.useScripted = true; r.scriptedPedal = throttle; r.scriptedBrake = brake; r.scriptedSteer = 0f; r.scriptedHard = false;
             int n = Mathf.RoundToInt(seconds / 0.02f);
             for (int i = 0; i < n; i++) p.Tick(0.02f);
+        }
+
+        // ================================================================== full review, package C (findings 01-5, 04-1..04-15, 11-15)
+
+        static string Off(GamePlayer p, BikeRider r)
+        {
+            string why = r.TryDismount();
+            for (int i = 0; i < 40 && r.Active && why == null; i++) p.Tick(0.02f);
+            Physics.SyncTransforms();
+            return why;
+        }
+
+        static void TestReview(RideTests.Bench b, ShareSystem sys)
+        {
+            var r = b.rider; var p = b.rig.player; var c = sys.Content;
+            GameState.NewGame("evening", 18 * 60 + 40);
+            var m = sys.Model;
+            var port = sys.Port("port_a");
+            var s = sys.Scooter(m.Docked("port_a", 1).id);                       // the middle one: docked neighbours left and right
+            Check("prompt: a refusal has no key in front (04-14)", s.Locked && !s.PromptHasKey, s.Prompt);
+            m.SignUp(true);
+            Check("prompt: Rent has the key", !s.Locked && s.PromptHasKey, s.Prompt);
+            Check("mount lines: crouched or no room is not answered with the line for getting off (01-5)", sys.MountLine("crouched") != BikeContent.Current.promptNoRoom && sys.MountLine("no room") != BikeContent.Current.promptNoRoom, sys.MountLine("no room"));
+
+            // rent in the slot while crouched, full throttle at the rail: it stands, the line says how to back out, and that works (04-2, 04-6)
+            p.Teleport(s.transform.position - s.transform.forward * 1.4f, 0f, 0f);
+            p.SetCrouched(true, true);
+            s.Interact(b.rig.it);
+            for (int i = 0; i < 40; i++) p.Tick(0.02f);
+            Check("rent: crouched in the open works, the player stands up", r.State == RideState.Riding && r.Bike == s, r.State);
+            Vector3 feet = p.transform.position;
+            Drive(p, r, 1f, 0f, 1f);
+            Vector3 way = p.transform.position - feet; way.y = 0f;
+            Check("slot: throttle for 1 s moves less than 2 cm and the prompt names the brake key", way.magnitude < 0.02f && r.PromptLine != null && r.PromptLine.EndsWith(BikeContent.Current.promptBackOut), (way.magnitude * 100f).ToString("0.0") + " cm, " + (r.PromptLine ?? "no line"));
+
+            // getting off in the slot: neither onto nor into a neighbour (04-1)
+            string why = Off(p, r);
+            Check("slot: getting off between two docked scooters ends on the ground, free", why == null && !r.Active && p.transform.position.y < 0.2f && RideTests.Free(p, s.transform), (why ?? "ok") + " " + p.transform.position.ToString("0.00"));
+            Check("slot: the line sends the player to the app", r.PromptLine == c.promptInSlot, r.PromptLine ?? "none");
+            r.Mount(s, true);
+            feet = p.transform.position;
+            Drive(p, r, 0f, 1f, 2f);
+            way = p.transform.position - feet; way.y = 0f;
+            Check("slot: holding the brake for 2 s backs out at least 1 m", way.magnitude >= 1f, way.magnitude.ToString("0.00") + " m");
+            Drive(p, r, 0f, 0f, 0.5f);
+
+            // off away from a port: the meter runs (04-13)
+            r.ForceDismount(null, true);
+            s.Park(new Vector3(-35f, 0.02f, 36f), 90f); Physics.SyncTransforms();
+            r.Mount(s, true);
+            Drive(p, r, 0f, 0f, 5f);                                             // earlier lines are over
+            why = Off(p, r);
+            Check("stop: off away from a port says that the meter keeps running", why == null && r.PromptLine == c.promptMeterRuns, r.PromptLine ?? "none");
+            r.Mount(s, true);
+            Check("mount: getting on again within the 4 s takes the line of the stop away", r.PromptLine == null, r.PromptLine ?? "none");
+            // a low battery is told once per rental, an empty one once
+            Drive(p, r, 0f, 0f, 5f);
+            m.SetBattery(s.vehicleId, 0.11f);
+            string l0 = r.PromptLine; m.Drive(1000f); string l1 = r.PromptLine;                // 0.11 -> 0.085
+            Drive(p, r, 0f, 0f, 4f);
+            m.Drive(100f); m.SetBattery(s.vehicleId, 0.07f); string l2 = r.PromptLine;
+            m.SetBattery(s.vehicleId, 0f); string l3 = r.PromptLine;
+            Check("battery: one line when it gets low, none again, one when it is empty", l0 == null && l1 == c.promptLowBattery && l2 == null && l3 == c.promptEmpty, (l0 ?? "-") + " / " + (l1 ?? "-") + " / " + (l2 ?? "-") + " / " + (l3 ?? "-"));
+            // off with an empty battery: the line says that the ride may end here, not that the meter keeps running (R2G-2)
+            Drive(p, r, 0f, 0f, 5f);
+            why = Off(p, r);
+            Check("stop: off with an empty battery says that the ride can end here (R2G-2)", why == null && r.PromptLine == c.promptStranded && sys.CanReturnNow && !sys.InFreeSlot, (why ?? "off") + ", " + (r.PromptLine ?? "none"));
+            r.Mount(s, true);
+            m.SetBattery(s.vehicleId, 0.8f);
+            using (var h = new RideTests.HintBench(b.rig))                       // the keys of the first rental ride, the pavement mode among them (R2P-5)
+            {
+                h.Run(0.3f); string keys = b.rig.it.hud.prompt.text;
+                Check("hint: the first rental ride names its keys with the pavement mode (R2P-5)", h.hints.Showing == (int)FirstHints.Hint.RideScooter && keys.Contains(GameInput.KeyLabel(GameInput.RideMode) + "  " + c.promptPavementOn)
+                    && keys.Contains(GameInput.KeyLabel(GameInput.RideBell) + "  Bell") && !keys.Contains("Faster"), keys);
+            }
+
+            // the steering column shows the real steering angle (04-10)
+            var f = typeof(BikeRider).GetField("steer", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+            float a5 = -1f, a20 = -1f;
+            if (s.steer != null)
+            {
+                Quaternion rest = s.steer.localRotation;
+                f.SetValue(r, 5f); for (int i = 0; i < 25; i++) s.Follow(s.transform.position, 90f, 0f, 0f, false, 0.02f);
+                a5 = Quaternion.Angle(rest, s.steer.localRotation);
+                f.SetValue(r, 20f); for (int i = 0; i < 25; i++) s.Follow(s.transform.position, 90f, 0f, 0f, false, 0.02f);
+                a20 = Quaternion.Angle(rest, s.steer.localRotation);
+                f.SetValue(r, 0f);
+            }
+            Check("steering column: 5 deg shows as 5, 20 as 20", Near(a5, 5f, 0.5f) && Near(a20, 20f, 0.5f), a5.ToString("0.0") + " / " + a20.ToString("0.0"));
+
+            // getting off 30 deg off the slot: the view keeps its direction while the scooter turns in (04-5)
+            r.ForceDismount(null, true);
+            var slot = port.slots[m.FirstFreeSlot("port_a")];
+            s.Park(slot.position - slot.forward * 0.3f, slot.eulerAngles.y + 30f); Physics.SyncTransforms();
+            r.Mount(s, true); Drive(p, r, 0f, 0f, 0.1f);
+            float view = p.head.eulerAngles.y, last = s.Yaw, turn = 0f, off = 0f;
+            why = r.TryDismount();
+            for (int i = 0; i < 40; i++)
+            {
+                if (r.Active) p.Tick(0.02f);
+                turn = Mathf.Max(turn, Mathf.Abs(Mathf.DeltaAngle(last, s.Yaw))); last = s.Yaw;
+                off = Mathf.Max(off, Mathf.Abs(Mathf.DeltaAngle(view, p.head.eulerAngles.y)));
+            }
+            Check("snap: 30 deg off, the view stays within 0.1 deg and the scooter turns in smoothly", why == null && !r.Active && off < 0.1f && turn < 10f && turn > 0.5f && Near(Mathf.DeltaAngle(s.Yaw, slot.eulerAngles.y), 0f, 0.1f),
+                (why ?? "ok") + " view " + off.ToString("0.00") + ", scooter " + turn.ToString("0.0") + " deg per tick");
+
+            // skipped town time through GameState (04-15): the live service, then the stored state of a scene without one
+            SetStatic(typeof(ShareSystem), "I", sys);
+            ShareSystem.HookSkips(); ShareSystem.HookSkips();                    // hooked once, however often it is called
+            float before = m.Minutes(GameState.Data.playSeconds);
+            GameState.SkipMinutes(40f);
+            float after = m.Minutes(GameState.Data.playSeconds);
+            SetStatic(typeof(ShareSystem), "I", null);
+            GameState.Data.share = JsonUtility.FromJson<ShareSave>(JsonUtility.ToJson(m.Data));
+            double start = GameState.Data.share.rentalStart;
+            GameState.SkipMinutes(10f);
+            Check("skipped time: the meter counts it once, in the town and on the station", Near(after - before, 40f, 0.01f) && Near((float)(start - GameState.Data.share.rentalStart), 600f, 0.1f) && Near(m.Minutes(GameState.Data.playSeconds), after, 0.01f),
+                (after - before).ToString("0.0") + " min, " + (start - GameState.Data.share.rentalStart).ToString("0") + " s");
+            GameState.Data.share = new ShareSave();
+
+            // a load and a new game take the player off without a line
+            r.Mount(s, true); Drive(p, r, 0f, 0f, 5f);
+            GameState.NewGame("evening", 18 * 60 + 40);
+            Check("new game: off the scooter without a rental line", !r.Active && r.PromptLine == null, r.PromptLine ?? "none");
+
+            string d; bool ok = RideTests.LoopGroupsOk(sys.gameObject, typeof(ShareAudio), out d);
+            Check("audio: the scooter's loops are on Positional, one-shots on Props (11-15)", ok, d);
+            r.useScripted = false;
+        }
+
+        /// <summary>The port signs and number plates (04-4) and the merged scooter for the ones parked further away (12-9).</summary>
+        static void TestSignsAndParked(ShareSystem sys)
+        {
+            Check("signs: no TextMesh (unlit, seen through walls) in the rental service", sys.GetComponentsInChildren<TextMesh>(true).Length == 0, sys.GetComponentsInChildren<TextMesh>(true).Length);
+            var seen = new System.Collections.Generic.HashSet<Vector2>();
+            foreach (var port in sys.ports)
+            {
+                Transform f = port.transform.Find("Sign_Front"), k = port.transform.Find("Sign_Back"), plate = port.transform.Find("Sign_Plate"), post = port.transform.Find("Sign_Post");
+                bool both = f != null && k != null && plate != null && post != null;
+                Check("signs: " + port.portId + " has a picture on both faces", both, both ? "ok" : "missing");
+                if (!both) continue;
+                // a quad shows its picture the right way round to a viewer who looks along its +Z with its +X to the right
+                Check("signs: " + port.portId + " reads the right way round from the slots and from behind", Vector3.Dot(f.forward, port.transform.forward) > 0.999f && Vector3.Dot(f.right, port.transform.right) > 0.999f
+                    && Vector3.Dot(k.forward, -port.transform.forward) > 0.999f && Vector3.Dot(k.up, port.transform.up) > 0.999f, f.localEulerAngles + " " + k.localEulerAngles);
+                var pb = post.GetComponent<Renderer>().bounds; var sb = plate.GetComponent<Renderer>().bounds;
+                Check("signs: " + port.portId + " post ends under the plate, both pictures in front of its faces", pb.max.y <= sb.min.y + 0.001f && f.localPosition.z < plate.localPosition.z - plate.localScale.z * 0.5f && k.localPosition.z > plate.localPosition.z + plate.localScale.z * 0.5f,
+                    pb.max.y.ToString("0.000") + " / " + sb.min.y.ToString("0.000"));
+                Check("signs: " + port.portId + " material is lit, depth-tested and does not glow", SignMat(f, seen), f.GetComponent<Renderer>().sharedMaterial);
+            }
+            foreach (var s in sys.scooters)
+                Check("number plate: " + s.vehicleId + " has its own picture, read from behind", s.plate != null && SignMat(s.plate.transform, seen) && Vector3.Dot(s.plate.transform.forward, s.transform.forward) > 0.999f, s.plate);
+
+            ShareScooter t = null; foreach (var s in sys.scooters) if (!s.Hidden && !s.Ridden && !s.RentedByPlayer) { t = s; break; }
+            if (t == null || t.parked == null) { Debug.Log("FTF-CHECK share parked: SKIP (own model missing)"); return; }
+            Vector3 at = t.transform.position; var q0 = t.transform.rotation;
+            t.transform.rotation = Quaternion.identity;                          // boxes of turned parts are bigger than the parts
+            if (t.wheelF != null) t.wheelF.localRotation = Quaternion.identity;
+            if (t.wheelR != null) t.wheelR.localRotation = Quaternion.identity;
+            t.ShowFor(at + Vector3.forward * 10f);
+            int parts, tris; Bounds pbx; int mats; Census(t, out parts, out tris, out pbx, out mats);
+            Check("parked: 10 m away the merged mesh stands in for every part; lock LED, number and the dark patch on the ground stay", t.parked.enabled && parts == 0 && t.lockLed.enabled && t.plate.enabled && t.contact != null && t.contact.enabled, parts + " parts still drawn");
+            var mesh = t.parked.GetComponent<MeshFilter>().sharedMesh;
+            var uvs = new System.Collections.Generic.HashSet<float>(); foreach (var u in mesh.uv) uvs.Add(u.x);
+            Check("parked: the merged mesh has all triangles and one palette entry per material", mesh.GetIndexCount(0) / 3 == tris && mesh.subMeshCount == 1 && uvs.Count == mats, mesh.GetIndexCount(0) / 3 + " of " + tris + " tris, " + uvs.Count + " of " + mats + " materials");
+            var mb = t.parked.bounds;
+            Check("parked: the merged mesh stands where the parts stand", (mb.center - pbx.center).magnitude < 0.03f && (mb.size - pbx.size).magnitude < 0.05f, mb + " / " + pbx);
+            t.ShowFor(at + Vector3.forward * 5f);
+            Census(t, out parts, out tris, out pbx, out mats);
+            Check("parked: 5 m away the parts are back", !t.parked.enabled && parts > 10, parts);
+            t.ShowFor(at + Vector3.forward * 10f); t.SetShown(false);
+            Census(t, out parts, out tris, out pbx, out mats);
+            Check("parked: a hidden scooter shows nothing", !t.parked.enabled && parts == 0 && !t.lockLed.enabled && !t.plate.enabled, parts);
+            t.SetShown(true); t.ShowFor(at);
+            t.transform.rotation = q0;
+        }
+
+        /// <summary>Lit (Standard), opaque, hardly emissive, and a part of the atlas that no other sign or plate uses.</summary>
+        static bool SignMat(Transform quad, System.Collections.Generic.HashSet<Vector2> seen)
+        {
+            var m = quad.GetComponent<Renderer>().sharedMaterial;
+            return m != null && m.shader.name == "Standard" && m.renderQueue <= 2500 && m.mainTexture != null && m.GetColor("_EmissionColor").maxColorComponent <= 0.1f && seen.Add(m.mainTextureOffset);
+        }
+
+        /// <summary>The scooter's parts without the rider, the glow, the LED, the number and the merged mesh: how many are drawn, and the
+        /// triangles, bounds and materials of all of them.</summary>
+        static void Census(ShareScooter s, out int drawn, out int tris, out Bounds bounds, out int mats)
+        {
+            drawn = tris = 0; bounds = new Bounds(); bool any = false; var set = new System.Collections.Generic.HashSet<string>();
+            foreach (var r in s.GetComponentsInChildren<MeshRenderer>(true))
+            {
+                if (r == s.parked || r == s.lockLed || r == s.plate || r == s.contact || r.gameObject == s.roadGlow || Array.IndexOf(s.riderParts, r) >= 0) continue;
+                if (r.enabled) drawn++;
+                var mesh = r.GetComponent<MeshFilter>().sharedMesh;
+                for (int i = 0; i < mesh.subMeshCount; i++) tris += (int)(mesh.GetIndexCount(i) / 3);
+                foreach (var m in r.sharedMaterials) set.Add(Array.IndexOf(s.batteryBars, r) >= 0 ? "bar" : m.name);
+                if (any) bounds.Encapsulate(r.bounds); else { bounds = r.bounds; any = true; }
+            }
+            mats = set.Count;
         }
 
         static void TestRiding(RideTests.Bench b, ShareSystem sys)
@@ -365,6 +622,90 @@ namespace Game.EditorTools
             b.rig.game.SetPhone(PhoneState.Down);
             Check("rent: refused to get on (phone up) = no rental, the reason on the scooter's prompt", !m.HasRental && !r.Active && s3.Locked, s3.Prompt);
             r.useScripted = false;
+        }
+
+        // ---- R5V-1
+        /// <summary>The rider's arms on the scooter, the bar turned by its own Follow; the same measures as on the bike.</summary>
+        static void TestArms(RideTests.Bench b, ShareSystem sys)
+        {
+            var r = b.rider; ShareScooter s = null;
+            foreach (var x in sys.scooters) if (!x.Hidden && !x.Ridden && !x.RentedByPlayer) { s = x; break; }
+            if (s == null || s.parked == null) { Check("arms: the scooter's own model is there (R5V-1)", false, GameAssembler.ShareModelPath); return; }
+            if (r.Active) r.ForceDismount(null, true);
+            Vector3 at = s.transform.position; float yaw = s.Yaw;
+            var steer = typeof(BikeRider).GetField("steer", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+            Func<int> drawn = () => { int n = 0; foreach (var x in s.riderParts) if (x.enabled) n++; return n; };
+            try
+            {
+                s.Park(new Vector3(-35f, 0.02f, 36f), 90f); Physics.SyncTransforms();
+                int parked = drawn(); r.Mount(s, true); int ridden = drawn();
+                Action<float> turn = deg => { steer.SetValue(r, deg); s.Follow(new Vector3(-35f, 0.02f, 36f), 90f, 14f, 0f, false, 1f); };      // 1 s: the bar follows with 120 deg/s
+                string seen, bad = RideTests.ArmsWrong(s.arms, s.steer, -s.Profile.seatBack, turn, out seen);
+                Check("arms: scooter, bar from lock to lock: hands on the grips, shoulders still, elbows bend (R5V-1)", bad == "", bad + seen);
+                turn(-35f); r.ForceDismount(null, true); int off = drawn();
+                bool fresh = s.arms.sides.Length == 2; foreach (var a in s.arms.sides) fresh &= (a.upper.localPosition - a.shoulder).magnitude < 1e-4f;
+                Check("arms: drawn only while riding, at the straight bar again once parked (R5V-1)", parked == 0 && ridden == 6 && off == 0 && fresh, parked + " / " + ridden + " / " + off + ", " + fresh);
+            }
+            finally
+            {
+                if (r.Active) r.ForceDismount(null, true);
+                s.Park(at, yaw); Physics.SyncTransforms();
+            }
+        }
+
+        // ---- FR S
+        /// <summary>13-18, the rental scooter: a load of a save made on foot in every state of the ride ends ride and rental; the timed autosave
+        /// on the way; a rental over midnight.</summary>
+        static void TestSeams(RideTests.Bench b, ShareSystem sys)
+        {
+            var r = b.rider; var p = b.rig.player; var m = sys.Model; var save = b.rig.save; var set = GameSettings.Current;
+            string dir0 = SaveSystem.DirectoryOverride; int min0 = set.autosaveMinutes;
+            string dir = System.IO.Path.GetFullPath("Temp/share_seams"); System.IO.Directory.CreateDirectory(dir);
+            try
+            {
+                SaveSystem.DirectoryOverride = dir; SaveSystem.InvalidateInfoCache();
+                if (r.Active) r.ForceDismount(null, true);
+                GameState.NewGame("evening", 23 * 60 + 58);
+                m.SignUp(true);
+                var s = sys.Scooter(m.Docked("port_a", 0).id); Vector3 dock = s.transform.position;
+                var before = save.Capture(SaveKind.Manual, 3, "Seam before the rental");
+                m.Rent(s.vehicleId, GameState.Data.playSeconds, GameState.ClockText());
+                string bad = RideTests.LoadWhileRiding(b.rig, r, s, new Vector3(-35f, 0.02f, 36f), 90f);
+                Check("seam: a load while getting on, riding or getting off puts the renter back on foot where he was saved (13-18)", bad == "", bad == "" ? "3 states" : bad);
+                Check("seam: ... the rental of that save still runs", m.HasRental && m.Data.rentalVehicle == s.vehicleId && !m.Data.riding, m.Data.rentalVehicle + ", riding " + m.Data.riding);
+
+                s.Park(new Vector3(-35f, 0.02f, 36f), 90f); Physics.SyncTransforms();                // out of the slot the save had it in
+                r.Mount(s, true); Drive(p, r, 1f, 0f, 2f);
+                set.autosaveMinutes = 5; save.TickAutosaveTimer(5f * 60f + 1f); set.autosaveMinutes = min0;
+                var d = SaveSystem.Read(SaveKind.Auto, 0);
+                Check("seam: the timed autosave comes due while riding: written with the ride, which goes on (13-18)", d != null && d.share.riding && d.share.rentalVehicle == s.vehicleId && r.State == RideState.Riding && r.Speed > 1f && !save.AutosavePending,
+                    (d != null ? d.share.rentalVehicle + " riding " + d.share.riding : "no file") + ", " + r.State + " " + r.Speed.ToString("0.0"));
+
+                // 23:58 -> 00:18: the clock counts on, the meter counts the minutes, the receipt says when
+                float min = m.Minutes(GameState.Data.playSeconds);
+                SetStatic(typeof(ShareSystem), "I", sys); ShareSystem.HookSkips();
+                GameState.SkipMinutes(20f);
+                float after = m.Minutes(GameState.Data.playSeconds);
+                r.ForceDismount(null, true);
+                var rc = m.Return("port_a", m.FirstFreeSlot("port_a"), GameState.Data.playSeconds, GameState.ClockText(), true);
+                Check("seam: a rental over midnight costs its minutes and the receipt has both times (13-18)", Near(after - min, 20f, 0.01f) && rc != null && rc.minutes >= 20f && rc.yen == m.Fare(rc.minutes) && rc.startClock == "23:58" && rc.endClock == "00:18",
+                    (after - min).ToString("0.0") + " min, " + (rc != null ? rc.startClock + " to " + rc.endClock + ", " + rc.yen + " yen" : "no receipt"));
+
+                // the save from before the rental, loaded on the scooter
+                sys.Sync();
+                m.Rent(s.vehicleId, GameState.Data.playSeconds, GameState.ClockText());
+                s.Park(new Vector3(-35f, 0.02f, 36f), 90f); Physics.SyncTransforms();
+                r.Mount(s, true); Drive(p, r, 1f, 0f, 1f);
+                save.ApplyInPlace(before);
+                Check("seam: a save from before the rental: no rental, the scooter in its slot, the player on foot (13-18)", !m.HasRental && !r.Active && !b.rig.game.Riding && (s.transform.position - dock).magnitude < 0.02f && m.Data.receipts.Count == 0,
+                    "rental " + m.HasRental + ", " + r.State + ", " + (s.transform.position - dock).magnitude.ToString("0.00") + " m from the slot, " + m.Data.receipts.Count + " receipts");
+            }
+            finally
+            {
+                SaveSystem.DirectoryOverride = dir0; SaveSystem.InvalidateInfoCache(); set.autosaveMinutes = min0;
+                if (r.Active) r.ForceDismount(null, true);
+                r.useScripted = false;
+            }
         }
     }
 }

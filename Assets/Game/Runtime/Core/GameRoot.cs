@@ -59,6 +59,9 @@ namespace Game
         public bool LookAllowed { get { return Live && phone != PhoneState.Use && !inspecting && !pocketsOpen && !uiModal && !DevConsoleOpen; } }
         public bool MoveAllowed { get { return Live && phone != PhoneState.Use && !inspecting && !pocketsOpen && !uiModal && !DevConsoleOpen; } }
         public bool InteractAllowed { get { return Live && phone == PhoneState.Down && !inspecting && !pocketsOpen && !uiModal && !DevConsoleOpen && !Riding; } }
+        /// <summary>The phone is in the hand and nothing else is open: things and rides show their prompt, and a use puts the phone away
+        /// first (Interactor.UsePressed, FR-240). Not while the phone is in use: every key belongs to it then.</summary>
+        public bool InteractFromPhone { get { return Live && phone == PhoneState.InHand && !inspecting && !pocketsOpen && !uiModal && !DevConsoleOpen && !Riding; } }
         public bool PhoneAllowed { get { return Live && !inspecting && !pocketsOpen && !uiModal && !PhoneLocked && !DevConsoleOpen && !RidePocketsPhone && !(InCar && !CarPhoneAllowed) && !CarTransition; } }
         /// <summary>The player is on the bike (Design/Bike, BikeRider): the Interactor and the pockets are off (E gets off the bike).</summary>
         public bool Riding { get; set; }
@@ -80,6 +83,13 @@ namespace Game
         /// <summary>The world stands still on a card (death card, review C1-A #13): the clock and the message timers do not tick.
         /// Cleared by every mode change.</summary>
         public bool Frozen { get; set; }
+        /// <summary>The picture is black for a trip without a get-in / get-out fade: the wait on a bench, the card after a train ride. Set after
+        /// the change to Scripted; cleared by every mode change.</summary>
+        public bool Blackout { get; set; }
+        /// <summary>The picture is, or is going, black for a trip: a scene change, the fade of a taxi, bus or car, the bench, the card. The
+        /// phone's messages wait for the picture (J-C1): the scene that fades out still runs while the next one loads from the save made
+        /// before, so what it delivered would come a second time.</summary>
+        public bool TripBlack { get { return Blackout || CarTransition || GameSession.IsLoading; } }
         /// <summary>Cursor visible and free (menus, phone in use, inspect, modal UI, the dev console).</summary>
         public bool WantsCursor { get { return mode == GameMode.Menu || mode == GameMode.Paused || phone == PhoneState.Use || inspecting || pocketsOpen || uiModal || DevConsoleOpen; } }
 
@@ -94,6 +104,12 @@ namespace Game
             Iwatsuki.IwBeatDirector.BeatFired += beatFlag;           // Living Iwatsuki M2: a place beat's flag becomes a story flag
             Iwatsuki.IwBeatDirector.Suppressed = BeatsQuiet(mode);
             Iwatsuki.IwTrafficSystem.Suppressed = BeatsQuiet(mode);
+            if (Application.isPlaying)                                // helpers without wiring: no scene has to be built again for them
+            {
+                UnityEngine.InputSystem.InputSystem.onDeviceChange += DeviceChanged;
+                if (GetComponent<InteractionAudio>() == null) gameObject.AddComponent<InteractionAudio>();
+                if (GetComponent<FirstHints>() == null) gameObject.AddComponent<FirstHints>();
+            }
         }
 
         // place beats (Living Iwatsuki M2): quiet outside free play (boot, loading, scripted scenes, the death card)
@@ -104,6 +120,7 @@ namespace Game
         {
             if (I != this) return;                                   // a disabled second root owns nothing
             I = null;
+            UnityEngine.InputSystem.InputSystem.onDeviceChange -= DeviceChanged;
             GameState.Reset -= TownClockJumped;
             Iwatsuki.IwTownClock.Uninstall(townClock); if (Iwatsuki.IwCalendar.DayIndexSource == townDay) Iwatsuki.IwCalendar.DayIndexSource = null;              // back to the world's default clock (only our own delegate); clears the hold
             Iwatsuki.IwBeatDirector.BeatFired -= beatFlag; Iwatsuki.IwBeatDirector.Suppressed = false; Iwatsuki.IwTrafficSystem.Suppressed = false;
@@ -138,7 +155,7 @@ namespace Game
         public void SetMode(GameMode next)
         {
             if (next == mode) return;
-            var prev = mode; mode = next; Frozen = false;
+            var prev = mode; mode = next; Frozen = false; Blackout = false;
             if (I == this) { Iwatsuki.IwTownClock.Hold(HoldsTownClock(next)); Iwatsuki.IwBeatDirector.Suppressed = BeatsQuiet(next); Iwatsuki.IwTrafficSystem.Suppressed = BeatsQuiet(next); }
             if (next == GameMode.Playing && Application.isPlaying) ResumedFrame = Time.frameCount;
             if (next != GameMode.Playing && next != GameMode.Paused) { phone = PhoneState.Down; inspecting = false; pocketsOpen = false; }
@@ -178,6 +195,13 @@ namespace Game
         {
             if (focus) ApplyCursor();
             else if (mode == GameMode.Playing && GameSettings.Current.pauseOnFocusLoss) { var h = FocusLost; if (h != null) h(); }
+        }
+
+        /// <summary>The gamepad in use is gone (cable, battery): the pause menu opens, as when the window loses the focus (FR-665).</summary>
+        void DeviceChanged(UnityEngine.InputSystem.InputDevice d, UnityEngine.InputSystem.InputDeviceChange c)
+        {
+            bool gone = c == UnityEngine.InputSystem.InputDeviceChange.Disconnected || c == UnityEngine.InputSystem.InputDeviceChange.Removed;
+            if (gone && d is UnityEngine.InputSystem.Gamepad && GameInput.PadLost()) OnApplicationFocus(false);
         }
 
         /// <summary>Raised when the window loses focus during play; the menu system opens the pause menu (RM C.6).</summary>

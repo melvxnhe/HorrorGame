@@ -19,36 +19,20 @@ namespace Game.EditorTools
             var parent = Node(geo, "Track").transform;
             float x0All = RailLayout.LineX0, x1All = RailLayout.LineX1, zS = -HL.FenceZ, zN = HL.FenceZ;
             int chunks = Mathf.CeilToInt((x1All - x0All) / Cfg.TrackChunk - 1e-4f);
-            float railOff = Cfg.Gauge * 0.5f + 0.0325f;
-            var ballast = new List<Vector2> { new Vector2(-1.95f, Cfg.FormationY), new Vector2(-1.40f, -0.22f), new Vector2(1.40f, -0.22f), new Vector2(1.95f, Cfg.FormationY) };
             int sleepers = 0, portals = 0;
             for (int c = 0; c < chunks; c++)
             {
                 float x0 = x0All + c * Cfg.TrackChunk, x1 = Mathf.Min(x0 + Cfg.TrackChunk, x1All);
                 var mb = new MB("Hi_Track_" + c.ToString("00"));
-                // formation between the line fences, retaining faces up to the outside ground
-                mb.BoxMM(V3(x0, Cfg.FormationY - 0.1f, zS), V3(x1, Cfg.FormationY, zN), "Formation", FYP);
-                mb.BoxMM(V3(x0, Cfg.FormationY, zS - 0.3f), V3(x1, Cfg.GroundY, zS), "PlatformFace", FZP | FYP);
-                mb.BoxMM(V3(x0, Cfg.FormationY, zN), V3(x1, Cfg.GroundY, zN + 0.3f), "PlatformFace", FZN | FYP);
+                // stones beside the tracks and, beyond the platform, between them; retaining faces up to the outside ground
+                Stones(mb, x0, x1, zS, HL.TrackZ(1) - 1.95f); Stones(mb, x0, x1, HL.TrackZ(2) + 1.95f, zN);
+                foreach (var g in new[] { new Vector2(x0, Mathf.Min(x1, HL.PlatformX0)), new Vector2(Mathf.Max(x0, HL.PlatformX1), x1) }) if (g.y > g.x) Stones(mb, g.x, g.y, HL.TrackZ(1) + 1.95f, HL.TrackZ(2) - 1.95f);
+                FenceFoot(mb, x0, x1, zS, 1f); FenceFoot(mb, x0, x1, zN, -1f);
+                TrackSide(mb, x0, x1, zN - 0.7f, new[] { HL.TrackZ(1), HL.TrackZ(2) });
                 for (int t = 1; t <= 2; t++)
                 {
                     float z = HL.TrackZ(t);
-                    mb.Prism(ballast, V3(0f, 0f, z), Vector3.forward, Vector3.up, Vector3.right, x0, x1, "Ballast", false);
-                    int k0 = Mathf.CeilToInt((x0 - x0All) / Cfg.SleeperPitch - 0.5f), k1 = Mathf.CeilToInt((x1 - x0All) / Cfg.SleeperPitch - 0.5f);
-                    for (int k = k0; k < k1; k++)
-                    {
-                        float x = x0All + (k + 0.5f) * Cfg.SleeperPitch;
-                        mb.BoxMM(V3(x - 0.12f, -0.32f, z - 1.0f), V3(x + 0.12f, -0.153f, z + 1.0f), "Sleeper", FNoBottom);
-                        sleepers++;
-                    }
-                    for (int s = -1; s <= 1; s += 2)
-                    {
-                        float zc = z + s * railOff;
-                        mb.BoxMM(V3(x0, -0.153f, zc - 0.065f), V3(x1, -0.123f, zc + 0.065f), "Rail", FYP | FZN | FZP);
-                        mb.BoxMM(V3(x0, -0.123f, zc - 0.008f), V3(x1, -0.040f, zc + 0.008f), "Rail", FZN | FZP);
-                        mb.BoxMM(V3(x0, -0.040f, zc - 0.0325f), V3(x1, 0f, zc + 0.0325f), "Rail", FZN | FZP);
-                        mb.BoxMM(V3(x0, -0.040f, zc - 0.0325f), V3(x1, 0f, zc + 0.0325f), "RailHead", FYP);
-                    }
+                    sleepers += TrackBed(mb, x0, x1, z, HL.PlatformX1 + 4f);
                     mb.BoxMM(V3(x0, Cfg.ContactWireY - 0.008f, z - 0.008f), V3(x1, Cfg.ContactWireY + 0.008f, z + 0.008f), "Wire", FAll & ~(FXN | FXP));
                     mb.BoxMM(V3(x0, Cfg.MessengerY - 0.01f, z - 0.01f), V3(x1, Cfg.MessengerY + 0.01f, z + 0.01f), "Wire", FAll & ~(FXN | FXP));
                 }
@@ -88,9 +72,7 @@ namespace Game.EditorTools
             var fence = new MB("Hi_PlatformFences");
             var min = V3(X0, Cfg.FormationY, iz.x); var max = V3(X1, PTop, iz.y);
             mb.BoxMM(min, max, "PlatformTop", FYP);
-            mb.BoxMM(min, max, "PlatformFace", FXN | FXP | FZN | FZP);
-            mb.BoxMM(V3(X0, PTop - 0.18f, iz.x - 0.02f), V3(X1, PTop, iz.x), "PlatformTop", FZN | FYN);       // coping lips
-            mb.BoxMM(V3(X0, PTop - 0.18f, iz.y), V3(X1, PTop, iz.y + 0.02f), "PlatformTop", FZP | FYN);
+            PlatformSides(mb, X0, X1, iz.x, iz.y);
             ColMM(pc, "Platform_Island", min, max);
             ColMM(pc, "End_Island_W", V3(X0 - 0.3f, PTop, iz.x - 0.3f), V3(X0, PTop + 3f, iz.y + 0.3f));
             ColMM(pc, "End_Island_E", V3(X1, PTop, iz.x - 0.3f), V3(X1 + 0.3f, PTop + 3f, iz.y + 0.3f));
@@ -106,10 +88,7 @@ namespace Game.EditorTools
             int carMarks = 0;
             foreach (var e in HEdges)
             {
-                float zw = e.z + e.inward * Cfg.WhiteBand;
-                float zt0 = e.z + e.inward * Cfg.TactileFrom, zt1 = e.z + e.inward * Cfg.TactileTo;
-                marks.QuadN(V3(X0, PTop + 0.003f, e.z), V3(X0, PTop + 0.003f, zw), V3(X1, PTop + 0.003f, zw), V3(X1, PTop + 0.003f, e.z), Vector3.up, "EdgeWhite");
-                marks.QuadN(V3(X0, PTop + 0.004f, zt0), V3(X0, PTop + 0.004f, zt1), V3(X1, PTop + 0.004f, zt1), V3(X1, PTop + 0.004f, zt0), Vector3.up, "Tactile");
+                EdgeStrips(marks, X0, X1, e.z, e.inward);
                 for (int i = 0; i < RailLayout.CarsPerTrain; i++)
                     foreach (float dx in RailLayout.DoorX)
                     {
@@ -191,20 +170,13 @@ namespace Game.EditorTools
             xa = X0;
             foreach (var h in holes) { if (h.x0 - 0.3f > xa) mb.BoxMM(V3(xa, y0 - 0.35f, mid - 0.15f), V3(h.x0 - 0.3f, y0, mid + 0.15f), "SteelWhite"); xa = h.x1 + 0.3f; }
             mb.BoxMM(V3(xa, y0 - 0.35f, mid - 0.15f), V3(X1, y0, mid + 0.15f), "SteelWhite");
-            // cross beams every 5 m (exposed steel, research §3 photo 2008)
-            for (float x = X0 + 2.5f; x < X1; x += 5f)
-            {
-                if (HInStairX(x, 0.4f)) continue;
-                mb.BoxMM(V3(x - 0.08f, y0 - 0.25f, cz0), V3(x + 0.08f, y0, cz1), "SteelWhite", FAll & ~FYP);
-            }
+            CanopySteel(mb, X0, X1, cz0, cz1, y0, mid, HInStairX);        // cross beams every 5 m (exposed steel, research §3 photo 2008)
             // columns: blue foot, light-blue band, white shaft (research §3)
             int columns = 0;
             foreach (float x in HColumnX())
             {
                 float h = 0.175f;
-                mb.BoxMM(V3(x - h, PTop, mid - h), V3(x + h, PTop + 1.0f, mid + h), "ColumnBlue", FNoBottom);
-                mb.BoxMM(V3(x - h, PTop + 1.0f, mid - h), V3(x + h, PTop + 1.2f, mid + h), "Hi_ColumnLightBlue", FXN | FXP | FZN | FZP);
-                mb.BoxMM(V3(x - h, PTop + 1.2f, mid - h), V3(x + h, y0 - 0.35f, mid + h), "SteelWhite", FXN | FXP | FZN | FZP);
+                CanopyColumn(mb, x, mid, PTop + 1.0f, PTop + 1.2f, y0 - 0.35f, "ColumnBlue", "Hi_ColumnLightBlue");
                 ColMM(cc, "Island_Col_" + columns, V3(x - h, PTop, mid - h), V3(x + h, y0, mid + h));
                 columns++;
             }
@@ -215,8 +187,7 @@ namespace Game.EditorTools
                 foreach (float z in new[] { mid - off, mid + off })
                 {
                     if (HInStairFoot(x, z, 0.8f)) continue;
-                    mb.BoxMM(V3(x - 0.6f, y0 - 0.06f, z - 0.07f), V3(x + 0.6f, y0, z + 0.07f), "SteelWhite", FXN | FXP | FZN | FZP);
-                    mb.BoxMM(V3(x - 0.58f, y0 - 0.065f, z - 0.05f), V3(x + 0.58f, y0 - 0.06f, z + 0.05f), "LedPanel", FYN);
+                    TubeFitting(mb, x, z, y0, CanopyGroup(CanopyGroupAt(x, X0), mb.Night) > 0f);
                     fixtures++;
                 }
             Emit(mb, parent);
@@ -300,7 +271,7 @@ namespace Game.EditorTools
             // emergency-stop button posts (red / white, research §3), unlit props
             foreach (var ep in new[] { V3(-46f, PTop, mid + 0.9f), V3(-24f, PTop, mid + 1.5f), V3(50f, PTop, mid - 0.9f) })
             {
-                mb.BoxMM(ep - V3(0.08f, 0f, 0.08f), ep + V3(0.08f, 1.3f, 0.08f), "WallInner");
+                mb.BoxMM(ep - V3(0.08f, 0f, 0.08f), ep + V3(0.08f, 1.3f, 0.08f), "SteelWhite");
                 mb.BoxMM(ep + V3(-0.1f, 1.3f, -0.1f), ep + V3(0.1f, 1.55f, 0.1f), "BellRed");
                 ColMM(cols, "EStop_" + F2(ep.x), ep - V3(0.1f, 0f, 0.1f), ep + V3(0.1f, 1.55f, 0.1f));
             }

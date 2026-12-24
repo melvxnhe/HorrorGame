@@ -1,0 +1,144 @@
+{
+ "field": "Runtime code as a whole, by ways of playing nobody has traced yet: wrong order, very fast / slow / twice, other devices, focus, system language, 20 and 240 fps, long sessions, full or read-only disk, old saves, pad only, mouse only",
+ "method": "Code read in /home/user/fr_work/wt/chk (nothing written there, no Unity started). Checked against LEDGER, findings, verify, packages, /checks/*.json and DECISIONS before reporting. One small simulation (scratch/r3_flow/c3.py). No finding was seen in a running game; those that need it say what to run.",
+ "findings": [
+  {
+   "id": "R3F-1",
+   "severity": 2,
+   "title": "With Interact on a side button of the mouse no item can be taken: 'Keep' ignores every mouse button",
+   "files": [
+    "Assets/Game/Runtime/Interaction/InspectView.cs:346",
+    "Assets/Game/Runtime/Interaction/InspectView.cs:258",
+    "Assets/Game/Runtime/Interaction/InspectView.cs:264",
+    "Assets/Game/Runtime/Menu/MenuRebinder.cs:194",
+    "Assets/Game/Runtime/Menu/MenuSettingsTable.cs:191",
+    "Assets/Game/Runtime/Interaction/PickupItem.cs:40"
+   ],
+   "scenario": "Player without a pad: Options > Controls > Interact, press the back or forward button of the mouse. The rebinder accepts it, it replaces E; the left button stays bound as well. Open locker 3 in the cafe, look at the back door key. The line says '<button>  Keep'. Neither the side button, the left button nor E keeps it; only 'Put back' works. The same for all five cafe items (staff_notice, apron, back_door_key, order_slip, receipt), so the back door stays locked in every game with this binding.",
+   "evidence": "InspectView.cs:346 keeps only if Interact.activeControl.device is not a Mouse. Interact has three bindings (E, left button, pad A); the rebind row replaces the keyboard one (PrimaryIndex), so without a pad only mouse controls are left. The rebinder excludes only position, delta, scroll and the pad (194-200); ResolveConflicts refuses the left, right and middle button for Interact (Drag, PhoneFocus and Phone hold them without a row), but nothing in the Player map holds the two side buttons, so these are taken without a notice. Every PickupItem opens this view first (inspectFirst is true by default, GameAssembler.Cafe.cs:687; no cafe.json item turns it off). Second, smaller case with default keys: E does nothing while the left button is held to turn the item, because both belong to one Button action and the Input System drops a second control of the same strength (InputActionState.IsConflictingInput returns true), so WasPressedThisFrame stays false. GameUiList.cs:63 has the same test but there a click works by itself.",
+   "fix": "Do not test the device but the control: keep when any control of Interact other than one that Drag uses was pressed this frame (loop over Interact.controls with ButtonControl.wasPressedThisFrame, as GameInput.PressedBesidePhone does). That also repairs E while turning. MenuTests / GameplayTests row: Interact on <Mouse>/backButton, press it in the view, item in the pockets.",
+   "needs_unity": false,
+   "confidence": 0.95
+  },
+  {
+   "id": "R3F-2",
+   "severity": 2,
+   "title": "Plugging in headphones (or any change of the output device) silences the town bed, the room hum and the menu drone until the next scene load (to confirm on Windows)",
+   "files": [
+    "Assets/FtfAudio/Runtime/FtfAmbienceController.cs:143",
+    "Assets/FtfAudio/Runtime/FtfAmbienceController.cs:133",
+    "Assets/FtfAudio/Runtime/FtfUiAudio.cs:141",
+    "Assets/Game/Runtime/Rail/RailSounds.cs:104",
+    "Assets/Iwatsuki/Scripts/Traffic/IwTrafficSystem.cs:607",
+    "Assets/Iwatsuki/Scripts/Trains/IwLevelCrossing.cs:57"
+   ],
+   "scenario": "First start: the notice card says 'Best played with headphones.' The player plugs in a USB or Bluetooth headset, Windows makes it the default device. The menu drone stops and does not come back. Or in the evening town: the headset's battery dies, the sound goes to the speakers; from then on steps, bikes and the bell sound over dead silence, because the bed is not started again.",
+   "evidence": "There is no handler for AudioSettings.OnAudioConfigurationChanged in Assets (0 hits). Unity raises it when the default output device changes (UnityEngine.AudioModule.xml names a USB headset and an HDMI monitor) and sources that played have to be started again by the game; the project notes the same for AudioSettings.Reset (MenuMonoDownmix.cs:4 'stops every playing source'). Loops started once and never looked at again: bed (bedStarted stays true, line 141 returns), room hum, menu drone, all RailSounds loops (cabin, platform train, station hall and hum), a traffic voice until it changes its vehicle, the crossing bell until the next train. Loops that test isPlaying and heal themselves: TransitAudio.Run (bike, scooter, car, taxi), IwTownSoundscape, IwBusSystem, IwTrainSystem, the road voice. Not proven here: that the shipped Unity version stops the sources on Windows.",
+   "fix": "One small component (FtfAudioRoot is the place) that listens to OnAudioConfigurationChanged and restarts every loop that should be playing: list the looping sources that were playing in the last frame, or let each owner test 'should play && !isPlaying && !AudioListener.pause' in its Update. Apply the current mixer snapshot and the volume parameters again after it.",
+   "needs_unity": true,
+   "run": "Windows build, evening town, option 'Mute when unfocused' off: stand still, plug a USB headset in and out, listen for the bed. Then the same in the main menu and in the station hall. In the Editor: AudioSettings.Reset(AudioSettings.GetConfiguration()) in play mode and read isPlaying of the bed source.",
+   "confidence": 0.75
+  },
+  {
+   "id": "R3F-3",
+   "severity": 3,
+   "title": "'Mute when the window is not focused' does not hold when a scene loads in the background",
+   "files": [
+    "Assets/Game/Runtime/Menu/MenuSettingsApplier.cs:45",
+    "Assets/Game/Runtime/Menu/MenuSettingsApplier.cs:113",
+    "Assets/Game/Runtime/Menu/MenuSettingsApplier.cs:247"
+   ],
+   "scenario": "Pause > Return to title (or Continue, or a train ride), alt-tab away while the card shows. The new scene comes up behind the other window and plays: in the main menu the drone goes on without end, in the town the bed until the pause menu opens (with 'Pause when unfocused' off: without end). Both options are on by default.",
+   "evidence": "Each scene has a new applier with `focused = true`; OnEnable runs ApplyAll, which sets AudioListener.volume = 1 although the old applier had set 0. OnApplicationFocus is sent on a change only, and the focus was lost before this object existed. 01-11 repaired the pause for the same case, not the sound.",
+   "fix": "Set focused = Application.isFocused at the start of OnEnable (true in batch mode, as WindowFocused() in MenuController does).",
+   "needs_unity": true,
+   "run": "Windows build: Return to title, alt-tab during the card, listen.",
+   "confidence": 0.8
+  },
+  {
+   "id": "R3F-4",
+   "severity": 3,
+   "title": "Pausing while walking forward puts the cursor on 'Quit game' and lets it run through the list",
+   "files": [
+    "Assets/Game/Runtime/Menu/MenuController.cs:363",
+    "Assets/Game/Runtime/Menu/MenuController.cs:365",
+    "Assets/Game/Runtime/Menu/MenuController.cs:1028",
+    "Assets/Game/Runtime/Menu/MenuPage.cs:205"
+   ],
+   "scenario": "Walk with W (or the left stick) held and press Esc / Start. The pause menu opens on Resume; in the next frame the focus is on 'Quit game', and after 0.4 s it runs upwards ten times a second with the hover sound until the key is let go. A pad player who presses A at once to go on gets the question whether to quit.",
+   "evidence": "The menu reads GameInput.Move beside UI Navigate. lastV is only written in this block, which is skipped while playing (return in the Playing branch), so it is still 0 when the page opens: dv = -1 != lastV -> Top.Move(-1), and Move wraps from the first row (resume) to the last (quit; order in MenuBuilder.cs:379). Leaving asks first, so nothing is lost.",
+   "fix": "When a page opens from play (OpenPause), take the direction that is held now as lastV / lastH and set navRepeat to infinity until the input has been neutral once. MenuTests row: W held, open the pause, focus stays on resume.",
+   "needs_unity": false,
+   "confidence": 0.9
+  },
+  {
+   "id": "R3F-5",
+   "severity": 4,
+   "title": "Idea: a platform that is open over 04:00 gets no more trains",
+   "files": [
+    "Assets/Game/Runtime/Rail/PlatformTrain.cs:182",
+    "Assets/Game/Runtime/Rail/PlatformTrain.cs:281"
+   ],
+   "scenario": "Stand in a station scene from before 04:00 until the first train after 05:00 without the bench. The boards count down, no train comes. The clock runs in real time, so this takes more than an hour; the bench and every scene load repair it.",
+   "evidence": "RailStation.Now falls from 100 800 to 14 400 s; Step wraps only the difference, tLocal goes on at 100 800 and more, and Select compares tLocal with arrival times. Port of lines 179-184 and 281 (scratch/r3_flow/c3.py): from 03:58 the 05:05 train does not appear (tLocal 105 180, Now 18 780); loaded at 04:01 it does; with tLocal moved by a day it does.",
+   "fix": "In line 182 also move tLocal (and forcedDelay, prevTe) by the same day.",
+   "needs_unity": false,
+   "confidence": 0.95
+  },
+  {
+   "id": "R3F-6",
+   "severity": 4,
+   "title": "Idea: the scooter app writes '1,2 km' on a German Windows, every other text '1.2 km'",
+   "files": [
+    "Assets/Game/Runtime/Share/ShareApp.cs:875"
+   ],
+   "scenario": "German Windows, ride a rental scooter for more than 1 km, look at the ride's distance: '1,2 km'; the map app shows '2.4 km'.",
+   "evidence": "The only number a player sees that is formatted without CultureInfo.InvariantCulture (grep over the runtime code; the others are dev overlays).",
+   "fix": "Add CultureInfo.InvariantCulture.",
+   "needs_unity": false,
+   "confidence": 0.95
+  },
+  {
+   "id": "R3F-7",
+   "severity": 4,
+   "title": "Idea: if the settings file cannot be written the player never learns it",
+   "files": [
+    "Assets/Game/Runtime/Core/GameSettings.cs:129",
+    "Assets/Game/Runtime/Menu/MenuController.cs:745"
+   ],
+   "scenario": "Full disk or a write-protected save folder: all options look saved, and at every start the notice, brightness and subtitle cards come again and the options are back to default.",
+   "evidence": "Save() catches the exception and writes a log line only; nothing reads the result.",
+   "fix": "Let Save return a bool and show one line in the options ('Settings could not be saved: <reason>').",
+   "needs_unity": false,
+   "confidence": 0.9
+  },
+  {
+   "id": "R3F-8",
+   "severity": 4,
+   "title": "Idea: Alt+Tab may raise the phone, Alt+Enter may press the focused menu row",
+   "files": [
+    "Assets/Game/Runtime/Phone/PhoneController.cs:309",
+    "Assets/Game/Runtime/Menu/MenuController.cs:370",
+    "ProjectSettings/ProjectSettings.asset:113"
+   ],
+   "scenario": "Phone is on Tab, Submit on Enter, and no code looks at Alt. If Windows still hands the key to the game, leaving with Alt+Tab ends with the phone up behind the pause menu, and Alt+Enter in the main menu switches full screen (allowFullscreenSwitch 1) and starts 'Continue' at once; the window mode row then shows the old mode.",
+   "evidence": "grep: no use of altKey in the runtime code. Whether the keys arrive depends on Windows.",
+   "fix": "Ignore Phone and Submit while Alt is held.",
+   "needs_unity": true,
+   "run": "Windows build: Alt+Tab with the phone away, come back, Resume; Alt+Enter on 'Continue'.",
+   "confidence": 0.5
+  }
+ ],
+ "looked_at": [
+  "Read: Game/Runtime Core, Save, Player; Menu (controller, page, row, settings applier and table, rebinder, save bridge, microphone test); Phone (controller, map, messenger, feed, walk graph, place triggers, map location, audio); Interaction (interactor, HUD, item view, pockets, pickups, hints, lists, doors, drawer, cafe hours); Rail (rides, trains, bench, gates, machines, staff, taxi stand, timetable, travel, room tone, subtitles); Ride (rider, bike, parking, no-ride zones, kerb, vehicle, audio); Share (model, system, scooter, app); Transit (taxi, bus, menu, hotspot, maths); Car (passenger, director, cabin audio)",
+  "Iwatsuki: IwTownClock, IwCalendar, IwBusTimetable, IwBusSystem, IwTrainSystem, IwLevelCrossing, IwTownSoundscape, IwBeatDirector, IwTrafficSystem (frame loop, spawn, sound)",
+  "FtfLook / FtfAudio: head bob, rig switcher, fade, title card, typewriter, subtitle, ambience, UI audio, stings, footsteps, microphone",
+  "Followed and found sound: old saves (missing parts are filled, version still 1, the build always uses the product name Iwatsuki, so the folder is the same), loads into every vehicle and station (the scene is always loaded again), comma and Turkish i in saves, bindings and tables, two midnights for clock, date, receipts, buses, trains and bell, float time and growing lists over four hours, battery and charging at 240 fps, head bob and ride steps at 20 and 240 fps, focus loss in fades (pause), presses that count twice in the item view, pockets, save picker and taxi list, doors and drawers pressed again in motion, money dead ends at gates and machines",
+  "Input System source (InputActionState.IsConflictingInput) for two buttons of one action"
+ ],
+ "not_looked_at": [
+  "IwTrafficSim, IwRoutePlanner, IwSignalController, the rigs, IwTrainPlan (other reviewers' fields)",
+  "Game/Runtime/UI and Perf, dev commands, MenuBuilder, MenuTexts, MenuSubtitleBox, PhoneData, PhoneRouteLine, PhoneUiBuilder, LightSwitch, MotionLight, InteractionAudio, ItemDatabase, Inspectable, SceneryStrip, RailNames, RideMath, RideProfile, BikeViewmodel, ShareContent, SharePort, ShareAudio, CarMath, CarRideContent, CarCabinControl, FtfFovKick, FtfViewpointRig, FtfLookExtras, FtfVehicleSpawner, FtfVoicePlayer: only searched by grep; Editor code only the lines quoted",
+  "Nothing was run in Unity or on Windows: device change, focus and Alt keys are read from code and documentation only"
+ ]
+}

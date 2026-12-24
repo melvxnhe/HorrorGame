@@ -17,7 +17,11 @@ MonoBehaviour:
     against the lead''s T-row targets (R_E = -31.1 LUFS); activity curves and times
     from the lead (RESEARCH R1, R2, R3). Clips: Tools/town_audio/process.py and synth.py
     (README there). Bed loops -23 LUFS-I, hotspot loops -23 LUFS-I, so base_db sets
-    the mix. Schema: Assets/Iwatsuki/Editor/IwWorldBuilder.Town.cs header.'
+    the mix. Crickets (FR-59): a steady night bed 19:25-04:10 at R_N + 3 (R_N = -39.6),
+    own synthesis (Tools/audio_synth/game_foley.py). Dusk (FR-412): curves are linear
+    in dB, so a ramp to -80 is silent after its first quarter: every fade-out has
+    a key near -24 before the -80, and the crickets start while the last cicadas
+    still sing. Schema: Assets/Iwatsuki/Editor/IwWorldBuilder.Town.cs header.'
   species:
   - id: aburazemi
     displayName: "\u30A2\u30D6\u30E9\u30BC\u30DF Graptopsaltria nigrofuscata"
@@ -34,7 +38,8 @@ MonoBehaviour:
     - {x: 900, y: 0}
     - {x: 1080, y: -3}
     - {x: 1125, y: -9}
-    - {x: 1150, y: -80}
+    - {x: 1145, y: -22}
+    - {x: 1152, y: -80}
     baseDb: -8.1
     eveningDb: 0
     nightDb: -6
@@ -71,6 +76,8 @@ MonoBehaviour:
     - {x: 600, y: -10}
     - {x: 840, y: 0}
     - {x: 1050, y: -3}
+    - {x: 1095, y: -6}
+    - {x: 1112, y: -24}
     - {x: 1120, y: -80}
     baseDb: -9.1
     eveningDb: 0
@@ -89,9 +96,12 @@ MonoBehaviour:
     - {x: 280, y: 0}
     - {x: 305, y: -80}
     - {x: 1090, y: -80}
+    - {x: 1093, y: -24}
     - {x: 1115, y: 0}
     - {x: 1145, y: 0}
-    - {x: 1160, y: -80}
+    - {x: 1155, y: -8}
+    - {x: 1161, y: -24}
+    - {x: 1165, y: -80}
     baseDb: -11.6
     eveningDb: 0
     nightDb: -3
@@ -110,10 +120,34 @@ MonoBehaviour:
     - {x: 720, y: -14}
     - {x: 840, y: -14}
     - {x: 960, y: -8}
+    - {x: 1110, y: -11}
+    - {x: 1123, y: -24}
     - {x: 1130, y: -80}
     baseDb: -11.1
     eveningDb: 0
     nightDb: -6
+    dayDb: 0
+    atHotspots: 0
+    hotspotDb: 0
+  - id: crickets
+    displayName: "\u30A8\u30F3\u30DE\u30B3\u30AA\u30ED\u30AE \u307B\u304B Teleogryllus
+      emma"
+    clips:
+    - {fileID: 8300000, guid: 9959946c2622eb372d7ff5fa29638c8c, type: 3}
+    hotspotClip: {fileID: 0}
+    activity:
+    - {x: 0, y: 0}
+    - {x: 250, y: 0}
+    - {x: 270, y: -20}
+    - {x: 280, y: -80}
+    - {x: 1120, y: -80}
+    - {x: 1124, y: -24}
+    - {x: 1145, y: -9}
+    - {x: 1157, y: -2.5}
+    - {x: 1165, y: 0}
+    baseDb: -13.6
+    eveningDb: 0
+    nightDb: 0
     dayDb: 0
     atHotspots: 0
     hotspotDb: 0
@@ -135,6 +169,95 @@ MonoBehaviour:
   chimeTimes:
   - 1020
   chimeDb: -15.4
+  hums:
+  - id: vending_hum
+    clip: {fileID: 8300000, guid: 86b98d136fca4438b5cb05ca4f32eeb6, type: 3}
+    db: -6.8
+    minDistance: 1
+    maxDistance: 14
+  - id: ac_unit
+    clip: {fileID: 8300000, guid: 64e109d873f44522810bd410ae139de0, type: 3}
+    db: -8
+    minDistance: 1
+    maxDistance: 14
+  - id: transformer_hum
+    clip: {fileID: 8300000, guid: 61737aa0431b4325b7b07011a16d15dc, type: 3}
+    db: -10
+    minDistance: 4
+    maxDistance: 18
+  humSpots:
+  - id: em_vending_vm_hall
+    hum: 0
+    pos: {x: 321.28, y: 1, z: 7.58}
+  - id: em_vending_vm_pref2_recess
+    hum: 0
+    pos: {x: 335.88, y: 1, z: 42.9}
+  - id: em_vending_vm_r122
+    hum: 0
+    pos: {x: 82.34, y: 1, z: -8.03}
+  - id: em_vending_vm_store
+    hum: 0
+    pos: {x: 21.93, y: 1, z: -52.62}
+  - id: em_ac_00
+    hum: 1
+    pos: {x: 112.77, y: 0, z: -9.41}
+  - id: em_ac_01
+    hum: 1
+    pos: {x: 267.23, y: 0, z: -33.85}
+  - id: em_ac_02
+    hum: 1
+    pos: {x: -14.57, y: 0, z: 39.05}
+  - id: em_ac_03
+    hum: 1
+    pos: {x: -13.93, y: 0, z: -23.61}
+  - id: em_ac_04
+    hum: 1
+    pos: {x: 61.67, y: 0, z: -52.82}
+  - id: em_ac_05
+    hum: 1
+    pos: {x: 80.86, y: 0, z: -75.98}
+  - id: em_cafe_ac_side
+    hum: 1
+    pos: {x: 228.4432, y: 2.78, z: -21.7246}
+  - id: em_cafe_ac_roof
+    hum: 1
+    pos: {x: 229.9171, y: 7.78, z: -16.4199}
+  - id: em_cafe_ac_front
+    hum: 1
+    pos: {x: 238.4122, y: 4.68, z: -26.0242}
+  - id: em_tr_r122_L00
+    hum: 2
+    pos: {x: -31.13, y: 10.5, z: 13.79}
+  - id: em_tr_r122_L01
+    hum: 2
+    pos: {x: 0.4, y: 10.5, z: 7.53}
+  - id: em_tr_r122_R00
+    hum: 2
+    pos: {x: -16.43, y: 10.5, z: 0.52}
+  - id: em_tr_r122_R06
+    hum: 2
+    pos: {x: 197.03, y: 10.5, z: -41.85}
+  - id: em_tr_rail_road_R01
+    hum: 2
+    pos: {x: -28.88, y: 10.5, z: 60.41}
+  - id: em_tr_lane_mound_R01
+    hum: 2
+    pos: {x: 6.92, y: 10.5, z: 45.33}
+  - id: em_tr_lane_mound_R02
+    hum: 2
+    pos: {x: 28.92, y: 10.5, z: 65.84}
+  hushEnabled: 0
+  hushSpecies: crickets
+  hushChance: 0.25
+  hushRestSeconds: 480
+  hushFadeOut: 1.5
+  hushQuietMin: 8
+  hushQuietMax: 20
+  hushFadeIn: 6
+  hushPlaces:
+  - {x: 6, y: 94, z: 14}
+  - {x: 81.6, y: 85.3, z: 12}
+  - {x: -50, y: -61, z: 12}
   gainSlewDbPerSecond: 20
   sceneFadeInSeconds: 3
   fadeInFromDb: -40

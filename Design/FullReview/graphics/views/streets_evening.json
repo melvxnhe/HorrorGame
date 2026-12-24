@@ -1,0 +1,156 @@
+[
+ {
+  "set": "gfx",
+  "name": "st_start",
+  "pos": [
+   0.0,
+   1.72,
+   -3.3
+  ],
+  "yaw": 290,
+  "pitch": 2
+ },
+ {
+  "set": "gfx",
+  "name": "st_origin_fronts",
+  "pos": [
+   0.0,
+   1.59,
+   0.0
+  ],
+  "yaw": 49,
+  "pitch": 0
+ },
+ {
+  "set": "gfx",
+  "name": "st_junction",
+  "pos": [
+   -23.559,
+   1.59,
+   4.686
+  ],
+  "yaw": 281.2,
+  "pitch": 5
+ },
+ {
+  "set": "gfx",
+  "name": "st_railroad",
+  "pos": [
+   -35.8,
+   1.57,
+   19.587
+  ],
+  "yaw": 0,
+  "pitch": 3
+ },
+ {
+  "set": "gfx",
+  "name": "st_scaffold_cafe",
+  "pos": [
+   -35.8,
+   1.57,
+   37.0
+  ],
+  "yaw": 62,
+  "pitch": -4
+ },
+ {
+  "set": "gfx",
+  "name": "st_curve",
+  "pos": [
+   -35.8,
+   1.57,
+   43.587
+  ],
+  "yaw": 0,
+  "pitch": 3
+ },
+ {
+  "set": "gfx",
+  "name": "st_mound_wall",
+  "pos": [
+   -9.453,
+   1.57,
+   80.783
+  ],
+  "yaw": 47,
+  "pitch": 5
+ },
+ {
+  "set": "gfx",
+  "name": "st_backdrop_row",
+  "pos": [
+   43.5,
+   1.6,
+   126.3
+  ],
+  "yaw": 317,
+  "pitch": -3
+ },
+ {
+  "set": "gfx",
+  "name": "st_lane_tomare",
+  "pos": [
+   42.903,
+   1.56,
+   125.415
+  ],
+  "yaw": 137,
+  "pitch": 5
+ },
+ {
+  "set": "gfx",
+  "name": "st_lane_corner",
+  "pos": [
+   58.872,
+   1.56,
+   107.512
+  ],
+  "yaw": 140.4,
+  "pitch": 4
+ },
+ {
+  "set": "gfx",
+  "name": "st_lane_dark",
+  "pos": [
+   52.379,
+   1.556,
+   90.036
+  ],
+  "yaw": 227,
+  "pitch": 3
+ },
+ {
+  "set": "gfx",
+  "name": "st_shop_doll",
+  "pos": [
+   240.5,
+   1.746,
+   -42.0
+  ],
+  "yaw": 112,
+  "pitch": 6
+ },
+ {
+  "set": "gfx",
+  "name": "st_pref2_long",
+  "pos": [
+   255.229,
+   1.746,
+   -31.653
+  ],
+  "yaw": 55,
+  "pitch": 3
+ },
+ {
+  "set": "gfx",
+  "name": "st_r122_long",
+  "pos": [
+   153.13,
+   1.6,
+   -34.57
+  ],
+  "yaw": 291,
+  "pitch": 4
+ }
+]

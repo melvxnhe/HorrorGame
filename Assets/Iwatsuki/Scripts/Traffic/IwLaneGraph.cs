@@ -11,7 +11,7 @@ namespace Iwatsuki
     public enum TlStopKind { Signal = 0, Stop = 1, Yield = 2, Rail = 3 }
     public enum TlPortalKind { Source = 0, Sink = 1, Lot = 2 }
     public enum TlBox { Car = 0, Kei = 1, Bike = 2 }
-    public enum TlTurn { Straight = 0, Left = 1, Right = 2 }
+    public enum TlTurn { Straight = 0, Left = 1, Right = 2, Round = 3 }   // Round: back down the same road (FR-50)
 
     [Serializable] public struct TlStop { public float s; public TlStopKind kind; public int signal; public int group; }
 

@@ -3,7 +3,7 @@
 // Views: Tools/world/station/shots.json, an array of {scene, set, name, pos [x,y,z], yaw, pitch, clock "HH:MM" (optional)}; scene is a
 // rail scene file name (e.g. "Iwatsuki_Station_Evening"). With a clock the game clock is set and every PlatformTrain is stepped to it,
 // so a timetabled train stands at the platform in the picture. Output: Captures/rail/<scene>/<set>/.
-// Entry: Game.EditorTools.RailCapture.CaptureBatch [-railRes 960x540] [-railOnly <substr>]
+// Entry: Game.EditorTools.RailCapture.CaptureBatch [-railRes 960x540] [-railOnly <substr>] [-iwSince <seconds since 1970> (IwCaptureMemory.Made)]
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -23,7 +23,8 @@ namespace Game.EditorTools
     {
         public const string ShotsPath = "Tools/world/station/shots.json";
         public const string OutDir = "Captures/rail";
-        const int FinalFrame = 1000, Warmups = 3;
+        const int FinalFrame = 1000;
+        static int Warmups = 3;                                                // the first picture of a run; then 1 (IwWorldCapture)
         const float FinalTime = 1000f / 60f, Fov = 60f;
 
         [Serializable] class ShotJ { public string scene, set, name, clock; public float[] pos; public float yaw, pitch; }
@@ -49,13 +50,19 @@ namespace Game.EditorTools
             int W = 960, H = 540;
             var res = Arg("-railRes");
             if (res != null) { var p = res.Split('x'); W = int.Parse(p[0]); H = int.Parse(p[1]); }
-            string only = Arg("-railOnly");
+            return Capture(W, H, Arg("-railOnly"));
+        }
+
+        /// <summary>The shots of shots.json whose file name contains one of `only` ("a,b"; null = all).</summary>
+        public static bool Capture(int W, int H, string only)
+        {
             if (!File.Exists(ShotsPath)) { Debug.LogError("FTF-CAPTURE no " + ShotsPath); return false; }
             var list = JsonUtility.FromJson<ShotsJ>("{\"items\":" + File.ReadAllText(ShotsPath) + "}");
             string commit = IwEditorUtil.GitCommit();
-            int n = 0, bad = 0;
+            int n = 0, bad = 0, kept = 0;
             foreach (var group in list.items.Where(s => s != null && s.pos != null && s.pos.Length == 3).GroupBy(s => s.scene))
             {
+                if (only != null && !group.Any(s => only.Split(',').Any((group.Key + "_" + s.name + "_").Contains))) continue;
                 string path = RailScenes.Dir + "/" + group.Key + ".unity";
                 if (!File.Exists(path)) { Debug.LogWarning("FTF-CAPTURE scene missing: " + path); continue; }
                 bool night = group.Key.EndsWith("_Night", StringComparison.Ordinal);
@@ -71,28 +78,31 @@ namespace Game.EditorTools
                 lookCam.Apply(preset);
                 cam.fieldOfView = Fov;
                 var rt = new RenderTexture(W, H, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.Linear) { name = "RailCaptureRT", antiAliasing = 1 };
-                rt.Create();
+                rt.Create(); int taken = 0; IwCaptureMemory.Free("scene open");
                 foreach (var s in group)
                 {
                     string file = group.Key + "_" + s.name + "_" + W + "x" + H;
-                    if (only != null && !file.Contains(only)) continue;
+                    if (only != null && !only.Split(',').Any(file.Contains)) continue;                       // -railOnly a,b: any of them
                     PoseClock(string.IsNullOrEmpty(s.clock) ? (night ? "23:30" : "18:50") : s.clock);    // boards show the timetable at this clock (review R1 flow #24)
+                    IwEditorUtil.FillProbeVolumes();                                                         // the trains moved: their light volumes as the running game fills them (FR-690)
                     string dir = Path.Combine(OutDir, group.Key, string.IsNullOrEmpty(s.set) ? "views" : s.set);
-                    Directory.CreateDirectory(dir);
+                    Directory.CreateDirectory(dir); string json = Path.Combine(dir, file + ".json");
+                    if (IwCaptureMemory.Made(json)) { n++; kept++; continue; }
                     var pos = new Vector3(s.pos[0], s.pos[1], s.pos[2]); var rot = Quaternion.Euler(s.pitch, s.yaw, 0f);
                     cam.transform.SetPositionAndRotation(pos, rot);
                     var tex = Render(cam, look, rt, W, H);
                     double mean = MeanLuma(tex);
                     File.WriteAllBytes(Path.Combine(dir, file + ".png"), tex.EncodeToPNG());
-                    File.WriteAllText(Path.Combine(dir, file + ".json"), Sidecar(group.Key, night, state, W, H, commit, mean, pos, rot, s));
+                    File.WriteAllText(json, Sidecar(group.Key, night, state, W, H, commit, mean, pos, rot, s));
                     UnityEngine.Object.DestroyImmediate(tex);
-                    n++; bool ok = mean > 0.05; if (!ok) bad++;
-                    Debug.Log("FTF-CAPTURE " + (ok ? "ok " : "BAD ") + file + " meanLuma=" + F(mean));
+                    if (taken++ == 0) IwCaptureMemory.Free("first picture");
+                    n++; bool ok = mean > 0.05; if (!ok) { bad++; IwCaptureMemory.Unmake(json); }
+                    Debug.Log("FTF-CAPTURE " + (ok ? "ok " : "BAD ") + file + " meanLuma=" + F(mean) + Count(cam) + " [" + IwCaptureMemory.Megabytes("VmRSS") + " MB]");
                 }
                 look.useFixedClock = false;
                 rt.Release(); UnityEngine.Object.DestroyImmediate(rt);
             }
-            Debug.Log("FTF-CAPTURE done: " + n + " captures, " + bad + " bad, out=" + OutDir);
+            Debug.Log("FTF-CAPTURE done: " + n + " captures, " + bad + " bad, " + (kept > 0 ? kept + " of them made before the run was killed, " : "") + "out=" + OutDir);
             return bad == 0 && n > 0;
         }
 
@@ -105,6 +115,7 @@ namespace Game.EditorTools
             var step = typeof(PlatformTrain).GetMethod("Step", BindingFlags.Instance | BindingFlags.NonPublic);
             var st = UnityEngine.Object.FindFirstObjectByType<RailStation>();
             if (st != null) { var aw = typeof(RailStation).GetMethod("Awake", BindingFlags.Instance | BindingFlags.NonPublic); if (aw != null) aw.Invoke(st, null); }
+            foreach (var c in UnityEngine.Object.FindObjectsByType<StationClock>(FindObjectsSortMode.None)) c.Show(Mathf.Floor(minutes));
             foreach (var pt in UnityEngine.Object.FindObjectsByType<PlatformTrain>(FindObjectsSortMode.None))
             {
                 pt.Init();
@@ -137,7 +148,30 @@ namespace Game.EditorTools
                     RenderTexture.active = prev;
                 }
             }
+            Warmups = 1;
             return tex;
+        }
+
+        /// <summary>Triangles and draws (renderer x material slot) in the picture, nothing hidden by walls: the measure of IwDrawCount for the town.
+        /// Of a thing with levels of detail only the one that is drawn from here (the kits of the town); sceneTris = all levels.</summary>
+        static string Count(Camera cam)
+        {
+            var idle = new HashSet<Renderer>();
+            foreach (var g in UnityEngine.Object.FindObjectsByType<LODGroup>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
+            {
+                var s = g.transform.lossyScale; float d = Mathf.Max(0.01f, Vector3.Distance(cam.transform.position, g.transform.TransformPoint(g.localReferencePoint)));
+                float h = g.size * Mathf.Max(Mathf.Abs(s.x), Mathf.Abs(s.y), Mathf.Abs(s.z)) * QualitySettings.lodBias / (2f * d * Mathf.Tan(cam.fieldOfView * 0.5f * Mathf.Deg2Rad));
+                bool taken = false; foreach (var l in g.GetLODs()) { bool on = !taken && h >= l.screenRelativeTransitionHeight; taken |= on; if (!on) foreach (var r in l.renderers) if (r != null) idle.Add(r); }
+            }
+            var planes = GeometryUtility.CalculateFrustumPlanes(cam); long tris = 0, draws = 0, all = 0;
+            foreach (var r in UnityEngine.Object.FindObjectsByType<MeshRenderer>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
+            {
+                var mf = r.GetComponent<MeshFilter>(); if (!r.enabled || mf == null || mf.sharedMesh == null) continue;
+                long t = 0; for (int i = 0; i < mf.sharedMesh.subMeshCount; i++) t += (long)mf.sharedMesh.GetIndexCount(i) / 3;
+                all += t; if (idle.Contains(r) || !GeometryUtility.TestPlanesAABB(planes, r.bounds)) continue;
+                tris += t; draws += r.sharedMaterials.Length;
+            }
+            return " tris=" + tris + " draws=" + draws + " sceneTris=" + all;
         }
 
         static double MeanLuma(Texture2D t)

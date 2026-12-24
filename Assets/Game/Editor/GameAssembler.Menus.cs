@@ -1,7 +1,7 @@
 // GameAssembler.Menus.cs  -  the Menus step of the game assembler (Phase C, PLAN C5; owner: menus). Generator code only: everything is
 // rebuilt under GameRuntime on every run (GameAssembler deletes the root first).
 //   * Evening scene (GameRoot.hostsMainMenu, PLAN 1 #3): the Menu rig (FtfRig_Menu prefab: FOV 47.3, Menu preset, no PPv2, §8.1, §10.5)
-//     at GameRuntime/MenuRig with the backdrop glide (MenuPoseFinder: Route 122 west of P7, looking east at the café), added to the scene's
+//     at GameRuntime/MenuRig with the backdrop glide (MenuPoseFinder: across Prefectural Road 2 from the café, FR-370), added to the scene's
 //     FtfRigSwitcher as its START rig so the game boots into the menu (MenuController.Awake re-points the start rig when a load arrives).
 //   * Every scene: FtfUiAudio (menu drone + Menu snapshot at the rig swap, hover / click, T1 / T2; S§6.1, A103) when the scene has none,
 //     the menus (MenuBuilder: main menu, options, load, extras, pause, first-launch cards, dialog, subtitle preview, calibration,
@@ -70,8 +70,7 @@ namespace Game.EditorTools
                       " euler " + pose.eulerB.ToString("F1") + ", " + pose.distance.ToString("F1") + " m to the café aim " + pose.aim.ToString("F1") + (pose.note.Length > 0 ? " (" + pose.note + ")" : ""));
             }
             CheckPose(c, pose);
-            if (pose.found && pose.where.Contains("fallback")) c.Warn("menu pose uses the Prefectural Road 2 fallback: no Route 122 pavement spot sees the café (" + pose.where + ")");
-            if (pose.found && pose.clearA < 3) c.Warn("menu pose: the café is partly hidden (" + pose.clearA + "/4 view rays clear); judge by capture");
+            if (pose.found && (pose.clearA < 5 || pose.near > 0)) c.Warn("menu pose: " + pose.clearA + "/5 view rays to the café's front clear, " + pose.near + " rays hit something near the camera; judge by capture");
 
             go.SetActive(false);                                                       // the walking rig stays active in the saved scene
             if (!c.switcher.rigs.Contains(rig)) c.switcher.rigs.Add(rig);
@@ -84,14 +83,15 @@ namespace Game.EditorTools
         /// <summary>Pose checks shared with MenuTests (FTF-CHECK lines through `check`).</summary>
         public static void CheckPose(Ctx c, MenuPoseFinder.Pose p)
         {
-            c.Check("menu pose found (Route 122 west of P7, looking east at the café)", p.found, p.found ? p.where : p.note);
+            c.Check("menu pose found (across Prefectural Road 2 from the café)", p.found, p.found ? p.where : p.note);
             if (!p.found) return;
-            c.Check("menu pose 25-40 m from the café", p.distance >= MenuPoseFinder.MinDistance && p.distance <= MenuPoseFinder.MaxDistance, p.distance.ToString("F1") + " m");
+            c.Check("menu pose 14-30 m from the café", p.distance >= MenuPoseFinder.MinDistance && p.distance <= MenuPoseFinder.MaxDistance, p.distance.ToString("F1") + " m");
             c.Check("menu pose eye 1.6 m above the pavement", Mathf.Abs(p.posA.y - p.feetA.y - MenuPoseFinder.EyeHeight) < 0.01f, (p.posA.y - p.feetA.y).ToString("F2"));
             c.Check("menu pose not inside a building or prop (capsule overlap A / B)", !p.overlapA && !p.overlapB, p.overlapA + "/" + p.overlapB);
             c.Check("menu glide translation < 1.5 m", Vector3.Distance(p.posA, p.posB) < 1.5f, Vector3.Distance(p.posA, p.posB).ToString("F2"));
             c.Check("menu glide yaw < 8 deg, no roll", MenuPoseFinder.YawDelta(p) < 8f && p.eulerA.z == 0f && p.eulerB.z == 0f, MenuPoseFinder.YawDelta(p).ToString("F1"));
-            c.Check("menu pose sees the café (>= 2 of 4 view rays clear)", p.clearA >= 2, p.clearA + "/4 A, " + p.clearB + "/4 B");
+            c.Check("menu pose sees the café's front (>= 4 of 5 view rays clear, start and end)", p.clearA >= MenuPoseFinder.MinClear && p.clearB >= MenuPoseFinder.MinClear, p.clearA + "/5 A, " + p.clearB + "/5 B");
+            c.Check("menu pose: nothing within 5 m in the picture (<= 4 of 190 rays)", p.near <= 4, p.near);
         }
 
         // ------------------------------------------------------------------ FtfUiAudio (S§6.1)
@@ -166,6 +166,8 @@ namespace Game.EditorTools
             var noRow = new List<string>();
             foreach (var d in MenuSettingsTable.All) { var p = mc.Page(d.page); if (p == null || p.Find(d.id) == null) noRow.Add(d.id); }
             c.Check("every setting has an options row", noRow.Count == 0, noRow.Count == 0 ? MenuSettingsTable.All.Count + " rows" : string.Join(", ", noRow));
+            var first = mc.Page("fl_notice");
+            c.Check("the first card has the option against the flicker (R2P-9)", first != null && first.Find("reduceScreenEffects") != null, "fl_notice");
             c.Check("options canvas is Screen Space - Overlay (crisp, proposed DECISIONS row)", mc.overlayCanvas != null && mc.overlayCanvas.renderMode == RenderMode.ScreenSpaceOverlay, mc.overlayCanvas != null ? mc.overlayCanvas.renderMode.ToString() : "null");
             if (c.game.hostsMainMenu)
             {

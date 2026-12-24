@@ -1,0 +1,68 @@
+[
+ {
+  "set": "gfx",
+  "name": "st_start",
+  "pos": [
+   0.0,
+   1.72,
+   -3.3
+  ],
+  "yaw": 290,
+  "pitch": 2
+ },
+ {
+  "set": "gfx",
+  "name": "st_junction",
+  "pos": [
+   -23.559,
+   1.59,
+   4.686
+  ],
+  "yaw": 281.2,
+  "pitch": 5
+ },
+ {
+  "set": "gfx",
+  "name": "st_mound_wall",
+  "pos": [
+   -9.453,
+   1.57,
+   80.783
+  ],
+  "yaw": 47,
+  "pitch": 5
+ },
+ {
+  "set": "gfx",
+  "name": "st_lane_corner",
+  "pos": [
+   58.872,
+   1.56,
+   107.512
+  ],
+  "yaw": 140.4,
+  "pitch": 4
+ },
+ {
+  "set": "gfx",
+  "name": "st_shop_doll",
+  "pos": [
+   240.5,
+   1.746,
+   -42.0
+  ],
+  "yaw": 112,
+  "pitch": 6
+ },
+ {
+  "set": "gfx",
+  "name": "st_pref2_long",
+  "pos": [
+   255.229,
+   1.746,
+   -31.653
+  ],
+  "yaw": 55,
+  "pitch": 3
+ }
+]

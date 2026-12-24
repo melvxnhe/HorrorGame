@@ -1,0 +1,240 @@
+{
+ "group": "higashi: Higashi_Station_Evening_* and Higashi_Station_Night_* (27 pictures, g4/rail; all 27 of g4 and all 12 of g1 opened at full size, 8 of the 10 r0 pictures on a contact sheet)",
+ "state": "final",
+ "score": {
+  "r0": 3.5,
+  "g1": 5,
+  "now": 6.5,
+  "note": "opinion; 7.5 is within reach with C7E-2, -3 and -5 (no bake)"
+ },
+ "mean_luma_r0_g1_g4": {
+  "Evening": {
+   "board_free": [
+    39.6,
+    60.7,
+    63.4
+   ],
+   "gates_free_side": [
+    37.5,
+    63.3,
+    66.9
+   ],
+   "island_train": [
+    46.3,
+    53.7,
+    53.9
+   ],
+   "north_plaza": [
+    42.0,
+    43.4,
+    51.0
+   ],
+   "north_stairs": [
+    46.3,
+    36.5,
+    37.4
+   ],
+   "paid_concourse": [
+    40.8,
+    55.8,
+    59.0
+   ],
+   "south_forecourt": [
+    35.7,
+    46.6,
+    52.3
+   ]
+  },
+  "Night": {
+   "gates_free_side": [
+    null,
+    51.2,
+    57.3
+   ],
+   "island_empty": [
+    35.9,
+    42.5,
+    42.1
+   ],
+   "north_plaza": [
+    32.3,
+    27.5,
+    38.8
+   ],
+   "north_stairs": [
+    25.8,
+    21.4,
+    27.6
+   ],
+   "south_forecourt": [
+    null,
+    34.4,
+    42.4
+   ]
+  }
+ },
+ "repaired": [
+  "R4R-1 (sky line under the fences): yes; no line in fence_foot E/N, n_edge N, island_train E",
+  "R4R-2 (tubes evening full, night every second group out): yes; platform_mid N and island_empty N show it, and it is the best change for the mood",
+  "Critic 9 (salmon patches in the concourse, red streaks on stair walls and steps): yes; gone in paid_concourse E, north_stairs E, north_plaza E",
+  "Critic 10 (drinks machines): yes; vending E/N readable, goods and prices in place",
+  "Critic 12 (empty plazas, dead shop fronts): partly; rooms, trees, cars and bikes are there, but C7E-4, C7E-6, C7E-7 are left inside the rooms",
+  "Violet/green patch at the gates (g1 gates_free_side px 100-180 x 280-330): yes; gone",
+  "FR-486 (platform brightness back to round 1): yes for the platforms (island_train 53.7 -> 53.9, island_empty 42.5 -> 42.1); the plazas went up with the entrance lamps (north_plaza E +18 %, N +41 %)",
+  "R5_rail (blotches of light in the shop rooms, 'look again after the full bake'): no; still there (C7E-4, C7E-6, C7E-7)",
+  "Q6 open point (reddish spot on the hall floor, gates_free_side left): no fault; the floor point (26.5, 7.5, -2.6) mirrors the west window at (23.7, 8.75, -5.3) with the lit houses behind it"
+ ],
+ "faults": [
+  {
+   "id": "C7E-1",
+   "severity": 2,
+   "view": "Higashi_Station_Night_near_Higashi_Station_Night_railing_bikes_960x540.png (also platform_mid, island_empty, north_shops, n_edge, fence_foot at night)",
+   "where": "the houses 72-190 m away behind the tracks, objects Hi_Silhouettes_NW/SW/NE/SE: walls glow like lit paper",
+   "cause": "Luma 46-48 (north_shops 36) against sky 18-21; near houses of the same material (SilWallB, lightmapped, 40 m) 10; g1 at the same spot 19.7. At Iwatsuki the same houses are dark. The four meshes are probe-lit (Assets/Game/Editor/Rail/StationBuilder.Higashi.Plaza.cs, 'foreach (var k in silKeys) Emit(sil[k], parent, Lit.Probe)'); their bounds centres (+-145, 5.6, +-137) lie outside the probe hull, so Unity extrapolates from the plaza corner probes under the pole lamps: probe (5, 5, -45) 0.150 and (-16, 2.8, 72.5) 0.064 at night against 0.0024 at the far track probes.",
+   "fix": "In StationBuilder.Higashi.Plaza.cs after Emit(sil[k]): MeshRenderer.probeAnchor = an empty at (sign(x)*150, 3.8, sign(z)*6) (pattern: StationBuilder.Lights.cs:185, CarriageBuilder.cs:103); the same in the scenes Higashi_Station_Evening and _Night. The probes there read 0.009 evening and 0.0024 night. Then the houses are dark with a few lit windows, as at Iwatsuki.",
+   "needs": "code (scene setting on 4 renderers), no bake",
+   "confidence": "high: probe values read from LightingData, luma measured; the effect of the anchor itself not tested (no Unity allowed)"
+  },
+  {
+   "id": "C7E-2",
+   "severity": 2,
+   "view": "Higashi_Station_Evening_views_Higashi_Station_Evening_island_train_960x540.png ; Higashi_Station_Night_views_Higashi_Station_Night_island_empty_960x540.png",
+   "where": "px 870-960 x 90-380, dark building wall on the other side of track 2 (Hi_DeckShell, z 10.6): a disc of light with a visible edge, 16 -> 37.5 in the evening, 8 -> 29 at night within about 25 px",
+   "cause": "The edge is a sphere of 10.56-10.61 m round Glow_Vending_Island_1 (31.35, 2.32, 0.87), measured at 9 heights and both times: the baked rectangle light is cut off at its default range 10. Assets/Game/Editor/Rail/StationBuilder.Lights.cs:51 'if (type != LightType.Rectangle) l.range = range;' skips exactly these lights; all Glow_* rectangles (StationBuilder.Furniture.cs:24-28) have it. Someone who arrives and looks straight across track 2 at (28, y, 1.5) has the whole disc (centre x 31.4, radius 4.3 m) in the middle of the view. Already so in g1, not in r0.",
+   "fix": "Set the range for Rectangle lights as well, 25-30 m, or Glow_Vending_Island_1 strength 3.0 -> about 1.2 (night 1.95 -> 0.8), then bake both Higashi scenes (file times of the last bake: about 16 min each). Do not start a bake for this alone; take it with the next one. Iwatsuki uses the same line, so look there too.",
+   "needs": "bake",
+   "confidence": "high for the cause"
+  },
+  {
+   "id": "C7E-3",
+   "severity": 3,
+   "view": "Higashi_Station_Night_near_Higashi_Station_Night_fence_foot_960x540.png ; Higashi_Station_Evening_near_Higashi_Station_Evening_fence_foot_960x540.png",
+   "where": "px 0-170 x 330-480: pavement slab beside the car park is a hard pale rectangle, 47.5 at night (53.6 evening) against 15.6 (27.1) for the plaza paving with the same texture and 12.5 (20.8) for the asphalt",
+   "cause": "Hi_Roads is one probe-lit mesh of 406 x 520 m, bounds centre (-57, -0.2, 0): it reads the light of the island platform under the roof (up light 0.051 at night, outdoors 0.0036-0.004). Assets/Game/Editor/Rail/StationBuilder.Higashi.Plaza.cs:473 and :500.",
+   "fix": "probeAnchor of Hi_Roads = an empty at (-16, 1.6, 59) (dim plaza probe) or (-150, 0.8, 6), in the builder and both scenes. Same action as C7E-1.",
+   "needs": "code (scene setting on 1 renderer), no bake",
+   "confidence": "high for the cause, effect not tested"
+  },
+  {
+   "id": "C7E-4",
+   "severity": 3,
+   "view": "Higashi_Station_Evening_near_Higashi_Station_Evening_dark_shop_960x540.png",
+   "where": "px 0-195 x 110-213 (blind) and 170-580 x 125-165 (window head): orange sheet 79/61/45 with a hard lower edge beside 31/30/31, in the shop that is closed for good; at night a bright strip on the carton, px 235-290 x 383-390",
+   "cause": "The six upper slats and the head frame of Hi_NorthRooms all have uv2 v = 0.8182, the last line of the ceiling chart (0.7755-0.8189); 2 texels above it starts the chart of the lit cafe counter (0.8326-0.8548), whose light bleeds in. The lower slats hang on another chart (v 0.998) and are right.",
+   "fix": "Move uv2.y of these followers (v > 0.81 and < 0.8189) down by 1 texel (0.0072) into the ceiling chart in Assets/Iwatsuki/Station/Meshes/Station/Station_Hi_NorthRooms.asset, and in the builder keep followers at least 1 texel inside their sheet.",
+   "needs": "mesh, no bake",
+   "confidence": "high for the cause"
+  },
+  {
+   "id": "C7E-5",
+   "severity": 3,
+   "view": "Higashi_Station_Evening_views_Higashi_Station_Evening_paid_concourse_960x540.png",
+   "where": "px 735-880 x 297-380: a tiled wedge stands free in the hall beside stairs B, 1.1 m high at its top, visible from the north only (its twin only from the south); not in g1",
+   "cause": "Assets/Game/Editor/Rail/StationBuilder.Higashi.Deck.cs:480 calls StairDado for Hi_Stair_B on both sides with h = 1.20 (StationBuilder.Detail.cs:336-352), but the walls of this stair end at SlabBottom (lines 483-486), so the top of the tiles stands above the deck without a wall behind it.",
+   "fix": "Clamp the dado vertices with y > DeckY to DeckY - 0.02 in Station_Hi_Stair_B.asset (vertex count and uv2 stay, so the lightmap stays valid) and in SlopedDado by an optional yMax for this stair.",
+   "needs": "mesh, no bake",
+   "confidence": "high"
+  },
+  {
+   "id": "C7E-6",
+   "severity": 3,
+   "view": "Higashi_Station_Evening_near_Higashi_Station_Evening_shop_windows_960x540.png ; Higashi_Station_Night_near_Higashi_Station_Night_shop_windows_960x540.png",
+   "where": "px 580-960 x 215-365: poster black, goods in the low display dark brown/black with orange and white edges, like a dark figure behind the glass, although the room is lit",
+   "cause": "Baked light on the display front (z 77.54) jumps 45 to 1 along one shelf: 0.007 at x -3.90, 0.31/0.37/0.42 at x -3.34, 0.43/0.21/0.07 (orange) at x -1.65; the back shelf (z 80.39) has 0.66-0.91. Poster (z 76.07) 0.03. The ceiling rectangle shines straight down past these faces, and at 5 texels/m the neighbour charts bleed in.",
+   "fix": "A version of ArtFlat with its atlas also as emission map at 0.2-0.3 (night 0.12-0.18) for submesh 3 of Hi_NorthRooms and Hi_SouthRooms, not in the closed shop (own submesh or keep its shelf empty as it is).",
+   "needs": "materials, no bake",
+   "confidence": "high for the numbers (evening map read), medium for the size of the gain"
+  },
+  {
+   "id": "C7E-7",
+   "severity": 4,
+   "view": "Higashi_Station_Evening_near_Higashi_Station_Evening_dark_shop_960x540.png ; Higashi_Station_Night_near_Higashi_Station_Night_dark_shop_960x540.png",
+   "where": "px 200-380 x 240-370: patch with a diagonal edge on the back wall (z 78.6), 0.027 against 0.001 beside it",
+   "cause": "Probably light of the plaza that falls in through the window (the diagonal is the edge of the opening), soft and coarse at 5 texels/m; not proven which lamp.",
+   "fix": "Leave it. It reads as light from the street once C7E-4 is gone.",
+   "needs": "bake",
+   "confidence": "medium"
+  },
+  {
+   "id": "C7E-8",
+   "severity": 3,
+   "view": "Higashi_Station_Evening_views_Higashi_Station_Evening_north_plaza_960x540.png ; Higashi_Station_Evening_near_Higashi_Station_Evening_railing_bikes_960x540.png",
+   "where": "px 718-752 x 65-105: upper back windows of the station are the brightest thing of the north side, 232/225/221, 37 % of the pixels above 240; the name board has mean 94",
+   "cause": "Flat emissive colour without texture: Assets/Game/Editor/Rail/StationBuilder.Kit.cs:461 WindowCool = E(0.85, 0.9, 0.95, cool * 0.6) -> 0.52-0.60 (night 0.34-0.39); the filter gain lifts it to white.",
+   "fix": "cool * 0.6f -> cool * 0.33f in Kit.cs:461 and the same values in Station_WindowCool.mat (0.28/0.31/0.33) and _Night.mat (0.18/0.20/0.21).",
+   "needs": "materials, no bake",
+   "confidence": "high for the cause; taste for the value"
+  },
+  {
+   "id": "C7E-9",
+   "severity": 4,
+   "view": "Higashi_Station_Evening_views_Higashi_Station_Evening_north_stairs_960x540.png ; north_plaza, south_forecourt E/N",
+   "where": "stair entrances: orange walls, no lamp to be seen",
+   "cause": "The fitting (WindowLit box, PlazaY + 3.40..3.58, StationBuilder.Deck.cs:695-707) is hidden behind the gutter of FR-367 (PlazaY + 3.14..3.44, StationBuilder.Higashi.Deck.cs about line 560); the light itself is at y 3.2.",
+   "fix": "Move the vertices of the fitting down by 0.20 m (3.20..3.38).",
+   "needs": "mesh, no bake",
+   "confidence": "high for the cause"
+  }
+ ],
+ "worse": [
+  {
+   "view": "Higashi_Station_Night_views_Higashi_Station_Night_island_empty_960x540.png",
+   "what": "far houses 19.7 (g1) -> 46.5",
+   "why": "C7E-1; so since round 2 (48.0 before package Q6, 46.2 after it). This is the one change that works against 'emptier and stranger': the night looks like a lit film set behind the tracks."
+  },
+  {
+   "view": "Higashi_Station_Evening_views_Higashi_Station_Evening_paid_concourse_960x540.png",
+   "what": "free-standing tiled wedge",
+   "why": "C7E-5, came with the tile dado"
+  },
+  {
+   "view": "Higashi_Station_Night_views_Higashi_Station_Night_north_plaza_960x540.png ; north_stairs N",
+   "what": "27.5 -> 38.8 and 21.4 -> 27.6, now warm orange",
+   "why": "Opinion: the baked entrance lamp makes the place homely and like Iwatsuki; g1 was colder and emptier. The lamp is baked, so leave it now; for a later bake: night Entrance_North/South from 1.2 to about 0.6 and a cooler colour."
+  }
+ ],
+ "better": [
+  {
+   "rank": 1,
+   "view": "Higashi_Station_Night_near_Higashi_Station_Night_railing_bikes_960x540.png",
+   "what": "probeAnchor for the four Hi_Silhouettes_* and Hi_Roads (C7E-1 and C7E-3 in one step)",
+   "gain": "Six night views at once: black houses with a few lit windows, dark roads. Largest gain for 'emptier and stranger'.",
+   "needs": "code, no bake"
+  },
+  {
+   "rank": 2,
+   "view": "Higashi_Station_Evening_views_Higashi_Station_Evening_paid_concourse_960x540.png",
+   "what": "clamp the dado of stairs B to the deck (C7E-5)",
+   "gain": "The only thing in the hall that looks like a mistake goes.",
+   "needs": "mesh, no bake"
+  },
+  {
+   "rank": 3,
+   "view": "Higashi_Station_Evening_views_Higashi_Station_Evening_north_plaza_960x540.png",
+   "what": "WindowCool down to about half (C7E-8)",
+   "gain": "The eye goes to the stairs and the name board, the office above looks left on, not festive.",
+   "needs": "materials, no bake"
+  }
+ ],
+ "good": [
+  "Higashi_Station_Night_near_Higashi_Station_Night_platform_mid_960x540.png (best picture of the group: half the tubes out, long dark platform)",
+  "Higashi_Station_Night_views_Higashi_Station_Night_island_empty_960x540.png (canopy, apart from C7E-1/-2)",
+  "Higashi_Station_Evening_views_Higashi_Station_Evening_gates_free_side_960x540.png",
+  "Higashi_Station_Evening_views_Higashi_Station_Evening_board_free_960x540.png",
+  "Higashi_Station_Evening_views_Higashi_Station_Evening_south_forecourt_960x540.png",
+  "Higashi_Station_Evening_near_Higashi_Station_Evening_vending_960x540.png",
+  "Higashi_Station_Night_near_Higashi_Station_Night_vending_960x540.png"
+ ],
+ "checked_no_fault": [
+  "Board, clock, car marks, name boards readable and not mirrored",
+  "Gold line on the stair wall in vending = planned trim",
+  "Dark shape behind the red machine = shadow of the machine",
+  "Black roof overhang in fence_foot = underside of the main roof",
+  "Stripes in the office windows come from the filter"
+ ],
+ "not_done": [
+  "No Unity run: no fix was tried",
+  "Reflection probe pictures not decoded",
+  "2 r0 night pictures (north_plaza, north_stairs) only measured, not opened"
+ ]
+}

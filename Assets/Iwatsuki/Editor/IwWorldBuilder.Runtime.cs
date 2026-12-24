@@ -1,6 +1,6 @@
 // IwWorldBuilder.Runtime.cs  -  the run-time part of a world scene, under ONE root "IwatsukiRuntime" (rebuilt with the scene):
 //   Player   IwWalker + CharacterController + FtfFootsteps (one step per FtfHeadBob.Stepped, CLAUDE.md audio rule 4), at the layout spawn
-//            "origin" (P0, facing 49); Head (pitch, 1.6 m) -> FtfRig_Walking prefab (FOV 60, +5 sprint kick, head bob, WalkingLit / WalkingDark)
+//            "start" (FR 07-1, on the pavement beside P0); Head (pitch, 1.6 m) -> FtfRig_Walking prefab (FOV 60, +5 sprint kick, head bob, WalkingLit / WalkingDark)
 //   FtfPostVolume prefab (AO 0.47 + bloom 3.26, unchanged package asset), assigned to the rig's FtfLookCamera.postVolume
 //   RigSwitcher (FtfRigSwitcher with the walking rig, FtfScreenFade)   TimeOfDay (IwTimeOfDay: night flag -> dark preset + night bob, emissives)
 //   AudioListener: the ONE listener of the scene, never on a camera or rig, with FtfListenerFollower following the switcher (audio rule 3, S§10.2)
@@ -68,9 +68,10 @@ namespace Iwatsuki.EditorTools
             Physics.SyncTransforms();
             var root = new GameObject(RuntimeRootName);
             SceneManager.MoveGameObjectToScene(root, scene);
+            Stamp(root, SourceFiles());                                               // GameSceneChecks refuses a world built by older code (FR-134)
 
-            // ---- player at the spawn "origin" (W§3.1 / W§10: P0 facing 49)
-            var spawn = L.FindSpawn("origin");
+            // ---- player at the spawn "start" (FR 07-1: on the pavement; "origin", the W§3.1 view, lies on a driving line; without "start" the first spawn = "origin")
+            var spawn = L.FindSpawn("start");
             if (spawn == null) { Warn(res, "layout has no spawns: player at the origin facing 49"); spawn = new IwLayout.Spawn { id = "origin", pos = Vector3.zero, facing = 49f }; }
             var player = new GameObject("Player"); player.transform.SetParent(root.transform, false);
             var cc = player.AddComponent<CharacterController>();

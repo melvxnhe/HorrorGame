@@ -57,17 +57,18 @@ namespace Iwatsuki
         static float AccelTime(float d) { float da = VMax * VMax / (2f * Accel); return d <= da ? Mathf.Sqrt(2f * d / Accel) : VMax / Accel + (d - da) / VMax; }
         static float BrakeTime(float d) { float db = VMax * VMax / (2f * Brake); return d <= db ? Mathf.Sqrt(2f * d / Brake) : VMax / Brake + (d - db) / VMax; }
 
-        /// <summary>Signed distance of the centre from the platform along the direction of travel, and the speed (>= 0), at time t.</summary>
-        public static float D(ref Train tr, float t, out float v, out float a)
+        /// <summary>Signed distance of the centre from the platform along the direction of travel, and the speed (>= 0), at time t. A float holds
+        /// the seconds of an evening only in steps of 8 ms, a train at speed would judder on a fast screen: t is a double (FR-662).</summary>
+        public static float D(ref Train tr, double t, out float v, out float a)
         {
             if (t < tr.tA)
             {
-                float tau = tr.tA - t, tb = VMax / Brake;
+                float tau = (float)(tr.tA - t), tb = VMax / Brake;
                 v = tau <= tb ? Brake * tau : VMax; a = tau <= tb ? -Brake : 0f;
                 return -BrakeDist(tau);
             }
             if (t <= tr.tD) { v = 0f; a = 0f; return 0f; }
-            float s = t - tr.tD, ta = VMax / Accel;
+            float s = (float)(t - tr.tD), ta = VMax / Accel;
             v = s <= ta ? Accel * s : VMax; a = s <= ta ? Accel : 0f;
             return AccelDist(s);
         }

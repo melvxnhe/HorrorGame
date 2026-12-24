@@ -1,0 +1,97 @@
+{
+ "area": "R7 the whole branch before the pull request: fr/int 04f73b39 against origin/main e4d504a0 (sources; generated scenes, materials and FBX come later)",
+ "verdict": "accept",
+ "verdict_note": "No severity 1 or 2. R7-1 should be done before the generated files are committed: afterwards the text stays in the history for good.",
+ "findings": [
+  {
+   "id": "R7-1",
+   "severity": 3,
+   "title": "The generated light meshes go into git as plain text, not into LFS",
+   "scenario": "Every full rebuild adds up to about 18 MB of YAML text to the history of main. The same kind of file is under LFS in Station/Meshes and Generated/Far.",
+   "evidence": "git check-attr filter = unspecified for all of Assets/Iwatsuki/Generated/Light/*.asset. At HEAD: ContactShadows_Day/Evening/Night 2.24 MB each, Breath_Evening/Night 1.02 MB each. Waiting in /home/user/HorrorGame: SmallLife_Evening/Night/Day 3.24 / 3.17 / 2.98 MB. .gitattributes:9 covers only Generated/Far.",
+   "fix": "One line in .gitattributes: 'Assets/Iwatsuki/Generated/Light/*.asset filter=lfs diff=lfs merge=lfs -text', then 'git add --renormalize Assets/Iwatsuki/Generated/Light', before the commit of the generated files.",
+   "needs": "nothing",
+   "confidence": "proven"
+  },
+  {
+   "id": "R7-2",
+   "severity": 4,
+   "title": "21 materials of the old bus passengers and the old taxi driver are left over",
+   "scenario": "They no longer belong to anything and stay in the project.",
+   "evidence": "Assets/Iwatsuki/Materials/IW_Bus_{ClothBeige,ClothDenim,ClothGrey,ClothNavy,ClothSage,ClothWhite,Glove,Hair,HairGrey,Shoe,SkinA,SkinB,UniformNavy,UniformShirt}.mat and IW_Taxi_Driver{Cap,Hair,Shirt,Shoe,Skin,Trousers,Vest}.mat. On main they are named in transit_bus.json, transit_taxi.json and the build scripts; at HEAD no registry, code or text asset names them. In the real FBX, prefabs and scenes of /home/user/HorrorGame only 5 of the 21 names were searched: no hit.",
+   "fix": "After the assembly search all 21 names and GUIDs once in the real files, then git rm the .mat and .meta.",
+   "needs": "nothing",
+   "confidence": "likely"
+  },
+  {
+   "id": "R7-3",
+   "severity": 4,
+   "title": "Two project settings changed without a DECISIONS row",
+   "scenario": "A reader of the diff finds bakeCollisionMeshes 0 -> 1 and enableFrameTimingStats 0 -> 1 and no reason for them.",
+   "evidence": "ProjectSettings/ProjectSettings.asset:99 and :160 (commit 6198b9e4); no hit for either name in DECISIONS.md or HANDOVER.md. The other changed settings have rows (FR-82, 83, 87, 271). R5_rules calls both harmless, I agree.",
+   "fix": "One sentence in FR-87.",
+   "needs": "nothing",
+   "confidence": "proven"
+  },
+  {
+   "id": "R7-4",
+   "severity": 4,
+   "title": "A save of main made in the café after 22:00 in the evening town wakes in the closed, dark café",
+   "scenario": "On main the evening café never closes and the save bench is inside. The same save opens here with the shop shut, lamps off, curtains down. The player can get out: the key is in the unlocked locker 3, it opens the back door, the side gate is unlocked. Nothing is lost.",
+   "evidence": "CafeHours.Wanted keeps the café open after 22:00 for a player inside only with the state 'night:cafe_hours' = 'open'; only saves of the new version write it (CaptureOpen). SaveSystem.Migrate has no line for it, though it has one of the same kind for droneNight. Read in the code, not played.",
+   "fix": "In SaveSystem.Migrate: a town save that is not the night town and has no 'night:cafe_hours' state gets 'open'. Can also be left.",
+   "needs": "code only",
+   "confidence": "likely"
+  },
+  {
+   "id": "R7-5",
+   "severity": 4,
+   "title": "An applied patch file is still in the papers",
+   "scenario": "Somebody could apply it a second time; Q6_result.md:53 already warns about that.",
+   "evidence": "Design/FullReview/graphics/r3/Q5_cruise.patch; Q5_result.md:79 still offers it with git apply; checks/R5_merge.json:50 says its content is in the merged code.",
+   "fix": "Delete the patch, change the two sentences in Q5_result.md and Q6_result.md.",
+   "needs": "nothing",
+   "confidence": "proven"
+  },
+  {
+   "id": "R7-6",
+   "severity": 4,
+   "title": "The owner's first name stands in three new code comments and in many papers",
+   "scenario": "Matters only if the repository is ever made public. Nothing of it is in a file the game ships as text.",
+   "evidence": "New comments: CafeHours.cs:2, GameScenes.cs:39, MenuSettingsApplier.cs:177. 79 files at HEAD, 38 on main. No e-mail address or surname outside docs/.",
+   "fix": "'the owner' in the three comments; the papers can stay while the repository is private.",
+   "needs": "code only",
+   "confidence": "proven"
+  }
+ ],
+ "texts_changed": {
+  "messages.json": "unchanged",
+  "interface only": "menus, save and leave boxes, first hints, map lines, prompts and receipts of taxi, bus, rail and scooter, credits page",
+  "content files": "feed 'postedAgo' became dates 12 to 15 August 2025; newspaper 'Tuesday 11 August' became 'Monday'; 'cafe' became 'café'; 'Tap it'; new port labels; bus termini 'Funai 1-chome', 'Jionji Kannon'; place beats moved, not reworded; a new game starts 17:58 instead of 18:40 (FR-1)",
+  "world textures": "Japanese signs with invented names (16 changed shop and flat names), posters, vending machines, phone box, station notices, café papers",
+  "near the story": [
+   "Tools/world/cafe/cafe_items.py:63-66: the staff notice (after closing let nobody in, whoever comes and whatever name they give) is now also painted in Japanese on the paper. The English text is on main already as a placeholder.",
+   "Tools/world/cafe/cafe_items.py:102: the receipt with 13 items is painted; the text is on main already."
+  ],
+  "result": "No new statement about story or characters. The contradictions between the café papers are HUMAN_TODO Q1 already."
+ },
+ "unsure": [
+  "D3D11: recorded compiles exist only for Town / Interior (FIX4), WindowRim (Q1), Window / Sky / Prop (Q2). IwSky (30ec9089), IwWindowRim (80b1e5da) and IwWindow (2b239e54) changed after that; for IwPaint and IwSkyMirror and for Cloth, Person, Cabin, Sitter, Steam, TvGlow, Drip, Insects, Birds, Rotor, LampDip, InteriorGlass, Hidden, Scenery, ContactShadow, LightPool, RoadGlow, PaintGlass, ShopPane, ShopRoom, Foliage I found no record. I compiled nothing (no Unity). A shader error shows as magenta on Windows only. Decided by a Windows build through log_guard.sh, or a shader-only compile after the bake.",
+  "One spot to harden: IwInteriorGlass.shader calls IwRoomLamps (ddx / ddy of the normal, IwRoomLamps.cginc) inside the per-pixel 'if (inside)'. fxc normally flattens it; computing the value before the if removes the doubt.",
+  "Whether the autosave picture (AsyncGPUReadback) is upright on D3D11: package G names it already, only a Windows run shows it.",
+  "After the new bakes: lightmap pages or probe files of the old bake that LightingData no longer uses may stay in the scene folders; compare before the commit."
+ ],
+ "checked_ok": [
+  "check_secrets.py OK (11560 files); commits only by noreply@anthropic.com",
+  "no binary outside LFS at HEAD (6.4 MB of old .npz blobs stay in the history); no junk file types; no commented-out blocks or open TODO; every added tool is used somewhere; no reference to a deleted script",
+  "no machine path in Assets, Packages or ProjectSettings; in Tools only the documented venv defaults. 56 papers under Design/FullReview name the scratch folder /home/user/fr_work as where a proof was made: harmless history",
+  "test runners start only with command-line flags; dev console and TownSmoke only in Editor and development builds",
+  "docs/ tree identical (90bd29d4); FtfRecipeLook.shader / .cs, FtfRecipeCommon.hlsl, FtfRecipeExtras.shader, FtfLook presets and prefabs not in the diff",
+  "FtfLook and FtfAudio name neither LookLab, Iwatsuki nor Game; asmdefs unchanged; their changes are small, general and off by default",
+  "nothing from 'What not to add' in the added code; fog 0 and one AudioListener in all 9 game scenes (scenes as committed now)",
+  "check_credits.py OK (1101 files, 7 CC BY works, 9 fonts); check_docs.py 0 FAIL; no FR row twice, every FR number named in code or papers has a row",
+  "manifest: only com.unity.modules.umbra is new (FR-155)",
+  "saves: same company, product and folder, save version unchanged, missing lists and fields are filled, settings and keys only gained fields; all 36 café ids kept, the only id gone is SensorZone_cafe_corr_sensor (ignored); a load goes to the town of the save's clock, ClearSpot moves the player up to 2.1 m off anything solid. Read, not played",
+  "Windows: no file names that differ only in case, no illegal names, longest path 132, .bat with CRLF, no culture trap found in player texts, file writes through AtomicFile. Shaders: no StructuredBuffer, SV_VertexID, GrabPass or own depth reads; most read to the end, not all"
+ ]
+}

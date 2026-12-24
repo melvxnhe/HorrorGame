@@ -60,7 +60,7 @@ namespace Game.EditorTools
     public static partial class StationBuilder
     {
         /// <summary>Layout choices of the Higashi build (positions come from RailLayout.Higashi; these fill what the research leaves open).</summary>
-        static class HCfg
+        public static class HCfg
         {
             public const float StairWallT = 0.12f;                 // platform stair enclosure walls
             public const float StairBWellRun = 7f;                 // 2F floor opening over stairs B from its top (headroom >= 2.1 m beyond it)
@@ -89,6 +89,8 @@ namespace Game.EditorTools
             public static readonly Vector2 SBikeZ = new Vector2(-42f, -13f);
             public static readonly Vector2 SouthStreetZ = new Vector2(-19f, -12f);        // narrow street along track 1 west of the plaza
             public const float SouthStreetX1 = 4f;
+            public const float EntranceLampY = 2.96f, EntranceNight = 0.5f;      // fitting under the gutter of the stair roof (its lower edge: 3.14); at night half as bright and cold (FR-683)
+            public const float RoomLightmapScale = 1.6f;           // shop rooms: 8 texels per metre, a shelf front is 6 to 10 texels high (FR-682)
         }
 
         /// <summary>Axis-aligned rectangle in plan (x0..x1, z0..z1).</summary>
@@ -159,7 +161,7 @@ namespace Game.EditorTools
         // ================================================================== entry
 
         /// <summary>Builds the static Higashi-Iwatsuki station under one child "Station" of `parent` and returns it (CONTRACT "Helper 1",
-        /// anchors as StationNames / StationNames.Higashi). `night` only changes emissive intensities (Cfg.NightEmission). Deterministic.</summary>
+        /// anchors as StationNames / StationNames.Higashi). `night` only scales the lamps and the emissive materials (Cfg.NightLight). Deterministic.</summary>
         public static GameObject BuildHigashi(Transform parent, bool night, List<string> log)
         {
             s_log = log ?? new List<string>();
@@ -183,6 +185,7 @@ namespace Game.EditorTools
             var geo = Node(s_station, StationNames.Geometry).transform;
             var cols = Node(s_station, StationNames.Colliders).transform;
             var signs = Node(s_station, StationNames.Signs).transform;
+            s_kits = Node(geo, StationRoom.Kits).transform;                               // StationBuilder.TownKit.cs
             LoadSigns();
             HRegisterPendingSigns();
 
@@ -190,14 +193,17 @@ namespace Game.EditorTools
             HBuildPlatform(geo, cols);
             HBuildCanopy(geo, cols);
             HBuildPlatformFurniture(geo, cols);
+            s_marks = new MB("Hi_Marks");
             HBuildDeck(geo, cols);               // StationBuilder.Higashi.Deck.cs
             HBuildGates(geo, cols);
             HBuildMachines(geo);
             HBuildConcourseBoards(geo);
             HBuildStairs(geo, cols);
+            HBuildFurniture(geo, cols);          // StationBuilder.Furniture.cs
             HBuildNorthPlaza(geo, cols);         // StationBuilder.Higashi.Plaza.cs
             HBuildSouthPlaza(geo, cols);
             HBuildSurroundings(geo, cols);
+            HBuildWear(geo, cols);               // StationBuilder.Higashi.Wear.cs
             HBuildAnchors();                     // StationBuilder.Higashi.Lights.cs
             HBuildLights();
             HBuildProbes();
@@ -218,7 +224,7 @@ namespace Game.EditorTools
         {
             var t = s_matTable;
             t["Hi_ColumnLightBlue"] = S(0.36f, 0.62f, 0.86f, 0.35f, 0.1f);      // research §3 (2008 photo): blue column foot with a light-blue band
-            t["Hi_TrimGold"] = S(0.76f, 0.58f, 0.27f, 0.45f, 0.5f);           // research §2 "Look": white panels with thin gold / orange trim lines
+            t["Hi_TrimGold"] = S(0.76f, 0.58f, 0.27f, 0.45f, 0.2f);           // research §2 "Look": white panels with thin gold / orange trim lines
             t["Hi_CrossYellow"] = S(0.90f, 0.72f, 0.08f, 0.35f);
             t["Hi_CrossBlack"] = S(0.05f, 0.05f, 0.05f, 0.3f);
             t["Hi_CrossLamp"] = S(0.32f, 0.04f, 0.03f, 0.7f);                  // crossing lamps, unlit (the crossing is scenery)
@@ -227,9 +233,17 @@ namespace Game.EditorTools
             t["Hi_CarBody2"] = S(0.50f, 0.10f, 0.09f, 0.6f, 0.3f);
             t["Hi_CarBody3"] = S(0.30f, 0.34f, 0.40f, 0.6f, 0.3f);
             t["Hi_CarGlass"] = S(0.05f, 0.06f, 0.07f, 0.85f, 0.1f);
-            t["Hi_BikeDark"] = S(0.10f, 0.10f, 0.11f, 0.4f, 0.4f);
+            t["Hi_BikeDark"] = S(0.10f, 0.10f, 0.11f, 0.4f, 0.15f);
+            t["Hi_BikeCard"] = new MatSpec { color = Color.white, smooth = 0.25f, texAsset = ArtTex("BikeCards"), cutout = true };   // Tools/world/station/bike_card.py
+            t["Hi_BikeBasket"] = new MatSpec { color = new Color(0.55f, 0.56f, 0.57f), smooth = 0.3f, metal = 0.15f, tex = "Mesh", tile = 0.16f, cutout = true };
+            t["Hi_CafeWall"] = S(0.60f, 0.49f, 0.37f, 0.12f, 0f, "Concrete", 3f); t["Hi_CafeWood"] = S(0.34f, 0.21f, 0.12f, 0.35f); t["Hi_Carton"] = S(0.55f, 0.42f, 0.27f, 0.12f);
             t["Hi_CafeBlue"] = S(0.12f, 0.17f, 0.30f, 0.2f, 0f, "Concrete", 3f);  // research §2: café in a dark-blue gabled house (no name)
             t["Hi_ShopWall"] = S(0.74f, 0.72f, 0.67f, 0.15f, 0f, "Concrete", 3f);
+            t["Hi_WinWarm"] = new MatSpec { color = new Color(0.5f, 0.5f, 0.5f), smooth = 0.6f, texAsset = TownTex("Bldg_WinLit", "Color"), glow = TownTex("Bldg_WinLit", "Emission"), emissive = true, emission = new Color(0.95f, 0.88f, 0.76f) };      // the town's rooms with a light on (FR-689)
+            t["Hi_WinCool"] = new MatSpec { color = new Color(0.45f, 0.48f, 0.5f), smooth = 0.6f, texAsset = TownTex("Bldg_WinLit", "Color"), glow = TownTex("Bldg_WinLit", "Emission"), emissive = true, emission = new Color(0.62f, 0.80f, 0.98f) };
+            t["Hi_VendOff"] = new MatSpec { color = new Color(0.6f, 0.6f, 0.6f), smooth = 0.4f, texAsset = TownTex("Streets_Vend_Kit", "Color") };      // the drinks machine that is off for good: the town's picture of goods and buttons without its light, behind a pane that is dull with dust (FR-746)
+            t["Hi_VendPane"] = new MatSpec { color = new Color(0.42f, 0.41f, 0.38f), smooth = 0.4f, alpha = 0.22f };
+            t["Hi_Goods"] = new MatSpec { color = new Color(0.68f, 0.68f, 0.68f), smooth = 0.35f, texAsset = ArtTex("StationArt"), emissive = true, emission = Color.white * 0.26f, glow = ArtTex("StationArt") };      // the goods and posters of a shop with its lights on: the lamp under the ceiling passes the upright fronts (FR-685)
             t["Hi_Estate"] = S(0.46f, 0.45f, 0.42f, 0.1f, 0f, "Concrete", 6f);     // long estate blocks (団地), lighter than the far silhouettes
         }
 
@@ -258,7 +272,7 @@ namespace Game.EditorTools
                 mb.v.AddRange(src.v); mb.n.AddRange(src.n); mb.uv.AddRange(src.uv);
                 foreach (var k in src.Keys) mb.Tris(k).AddRange(src.Tris(k));
                 quads += mb.v.Count / 4;
-                Emit(mb, parent, Lit.Lightmap, 1f, "Sign_" + kv.Key);
+                Unmirrored(Emit(mb, parent, Lit.Lightmap, 1f, "Sign_" + kv.Key), kv.Key);
             }
             Log("signs: " + s_signBatches.Count + " sign ids, " + quads + " quads (" + s_signWarned.Count + " as grey placeholders)");
         }

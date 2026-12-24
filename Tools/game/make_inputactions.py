@@ -45,15 +45,18 @@ b = wasd(m,'Move') + [
     # right mouse / the pad's left trigger brings the phone up close (Focus = the old Use state).
     bind(m,'PhoneScroll','<Mouse>/scroll/y'), bind(m,'PhoneScroll','<Gamepad>/dpad/y',groups='Gamepad'),
     bind(m,'PhoneSelect','<Mouse>/leftButton'), bind(m,'PhoneSelect','<Keyboard>/enter'), bind(m,'PhoneSelect','<Gamepad>/buttonSouth',groups='Gamepad'),
-    bind(m,'PhoneFocus','<Mouse>/rightButton'), bind(m,'PhoneFocus','<Gamepad>/leftTrigger',groups='Gamepad'),
+    # V holds it as well, for players without a mouse button to spare (03-12); the Controls row changes V, the right button stays (02-11).
+    bind(m,'PhoneFocus','<Mouse>/rightButton'), bind(m,'PhoneFocus','<Keyboard>/v'), bind(m,'PhoneFocus','<Gamepad>/leftTrigger',groups='Gamepad'),
 ]
 maps.append({"name": m, "id": uid(m), "actions": acts, "bindings": b})
 # Bike (Design/Bike/BUILD_PROMPT.md 6.8, DECISIONS BK-10): the Ride map is read only while the player is on the bike (BikeRider);
 # Look, Phone and Pause stay in the Player map (one binding each, shared). Pedal / Brake are axes so the pad triggers pedal and brake
 # by how far they are pulled; the keys give 1. Bell is not middle mouse (that is Phone).
+# Stick: the pad's left stick up pedals and down brakes too, as it walks (R2P-5, FR-245). An action of its own, not more bindings of
+# Pedal / Brake: of two pad controls on one action only the one pushed further counts, before BikeRider's wide dead zone.
 m = 'Ride'
 acts = [act(m,'Pedal','Value','Axis'), act(m,'Brake','Value','Axis'), act(m,'Steer','Value','Axis'), act(m,'PedalHard'), act(m,'Bell'),
-        act(m,'Dismount'), act(m,'Mode')]
+        act(m,'Dismount'), act(m,'Mode'), act(m,'Stick','Value','Axis')]
 b = [bind(m,'Pedal','<Keyboard>/w'), bind(m,'Pedal','<Keyboard>/upArrow'), bind(m,'Pedal','<Gamepad>/rightTrigger',groups='Gamepad'),
      bind(m,'Brake','<Keyboard>/s'), bind(m,'Brake','<Keyboard>/downArrow'), bind(m,'Brake','<Gamepad>/leftTrigger',groups='Gamepad'),
      bind(m,'Steer','1DAxis',name='Keys',comp=True,groups=''),
@@ -65,7 +68,8 @@ b = [bind(m,'Pedal','<Keyboard>/w'), bind(m,'Pedal','<Keyboard>/upArrow'), bind(
      bind(m,'Bell','<Keyboard>/f'), bind(m,'Bell','<Mouse>/backButton'), bind(m,'Bell','<Gamepad>/rightShoulder',groups='Gamepad'),
      bind(m,'Dismount','<Keyboard>/e'), bind(m,'Dismount','<Gamepad>/buttonSouth',groups='Gamepad'),
      # Rental e-scooter (Design/Scooter/BUILD_PROMPT.md SC1): pavement mode 6 km/h on/off, only while stopped. The bike ignores it.
-     bind(m,'Mode','<Keyboard>/m'), bind(m,'Mode','<Gamepad>/dpad/down',groups='Gamepad')]
+     bind(m,'Mode','<Keyboard>/m'), bind(m,'Mode','<Gamepad>/dpad/down',groups='Gamepad'),
+     bind(m,'Stick','<Gamepad>/leftStick/y',groups='Gamepad')]
 maps.append({"name": m, "id": uid(m), "actions": acts, "bindings": b})
 m = 'UI'
 acts = [act(m,'Navigate','PassThrough','Vector2'), act(m,'Submit'), act(m,'Cancel'), act(m,'Point','PassThrough','Vector2'),

@@ -1,0 +1,47 @@
+{
+ "area": "build and speed",
+ "verdict": "accept",
+ "findings": [
+  {
+   "id": "R4B-1",
+   "severity": 4,
+   "title": "IwMeshTrim's table says the window shader never reads tangents; it does (latent, no mesh is hit today)",
+   "scenario": "No picture is wrong now. The first house, wall or prop whose mesh has a window material and no material with a normal map loses its tangents in the player only (the Editor stays right); the pane's normal is then built from a zero tangent, so its reflection and light are wrong.",
+   "evidence": "IwMeshTrim.cs:24 { \"Iwatsuki/Window\", false }; IwWindow.shader:108 and :117 write o.Normal in tangent space without a keyword, so the surface compiler builds the tangent frame from v.tangent. IwWorldValidate.cs:501 looks only for the words tangent / UnpackNormal / UnpackScaleNormal and passes. Luck of today: all 155 window meshes of the rebuilt Art/World and Art/Kit FBX carry a wall material with a normal map (script scratch/r4_build/win_lost.py).",
+   "fix": "Take Iwatsuki/Window out of IwMeshTrim.Shaders (its meshes stay whole; costs nothing, all 155 keep them already) and let CheckTrim also match o\\.Normal\\s*= outside of #ifdef _NORMALMAP.",
+   "confidence": "proven"
+  },
+  {
+   "id": "R4B-2",
+   "severity": 4,
+   "title": "In the player the texture coordinates of streets, kerbs and walls are rounded to 16 bits; far from the origin the textures shift and stretch, and no Editor picture shows it",
+   "scenario": "The street files use metres from the town's origin as texture coordinates. On Prefectural Road 2 and at the bell plaza (x 256 to 393) a 16-bit coordinate has steps of 25 cm, at x 128 to 256 of 12.5 cm. Small pieces suffer: the concrete of gutters and kerbs is stretched or smeared, thin faces show streaks. Large faces (paving, asphalt, long walls) only shift by up to 12 cm and stay regular. In my simple before / after pictures the difference is hard to see on walls and kerbs, so this is polish.",
+   "evidence": "ProjectSettings VertexChannelCompressionMask 4054 has bit 16 (TexCoord0). Read in the finished player (ov/f3 data.unity3d, level0): all static batches have uv0 as Float16, uv1 as Float32; 89,045 of 6.17 million corners have a coordinate of 256 or more; three corners at x 361.239 / 361.345 / 361.339 all carry 361.25. From the rebuilt FBX, share of the area stretched by more than 25 %: IW_Gutter_Apron on Pref2 82 % of 218 m2, IW_Kerb_Concrete 14 to 21 %, IW_Nature_Stone 27 %, IW_Wall_Block 5 % of 3076 m2, IW_Pave_RedGrey and asphalt 0 %. Pictures: scratch/r4_build/kerbA.png, kerbB.png, wall_261.png (top full, bottom 16 bit; base colour only, not Unity). The mask is old (2026-12-02); FR-420 met the same rounding, but only for the holes in shadows.",
+   "fix": "ProjectSettings: VertexChannelCompressionMask 4054 -> 4038 (TexCoord0 stays full). Cost: 4 bytes per corner, about 25 MB per town scene before compression, half of what FR-426 saved. Or accept it with a DECISIONS row. Without that cost: let the street generators take whole texture repeats off the coordinates per chunk.",
+   "confidence": "proven (rounding, area); how much it shows in the game's own picture was judged on a simulation only"
+  }
+ ],
+ "unsure": [
+  {
+   "what": "Can a player lose the sun shadows of its houses? Generated/Casters is not in git. If ShadowCasters.asset is missing while Library is kept (copied Library, deleted folder), or if the casters go A -> B -> A between two kinds of build, Prepare writes meshes with new ids, but IwShadowMerge.Print holds only mesh names (content hashes). The print is then equal and GameBuild uses the cache, whose scenes point at the old ids.",
+   "check": "Build Linux -ftfDev, delete Assets/Iwatsuki/Generated/Casters, build again, compare one evening picture. Cheap guard without the test: Prepare reports that it wrote the asset, and GameBuild then builds with CleanBuildCache. If it is true: severity 2.",
+   "confidence": "likely in code, Unity's side not tested"
+  },
+  {
+   "what": "The new shaders of graphics round 2 other than Town, Interior and those of P2 (Cloth, Prop, Person, Cabin, Sitter, Steam, TvGlow, Drip, Insects, Birds, Rotor, LampDip, InteriorGlass, Hidden): I found no record of a D3D11 compile and I saw no D3D11 trap when reading them. If one fails, little would tell: log_guard.sh knows 'Script error' but not 'Shader error in', and GameBuild returns only sum.result.",
+   "check": "First Windows build of the rebuilt tree: grep 'Shader error in' in its log. Guard: add that text to FTF_LOG_BAD in Tools/unity/log_guard.sh."
+  }
+ ],
+ "checked_ok": [
+  "Main question, every shader against IwMeshTrim: Prop, Hidden, Person, Cloth, Drip, Insects, Birds, Steam, TvGlow, Sitter, Rotor, Cabin, LampDip, InteriorGlass, LightPool, ContactShadow, Road Glow are not in the table, so their meshes keep everything; Town, Interior and Paint read tangents only with _NORMALMAP; none of the nine reads the second coordinates itself. Only Iwatsuki/Window differs (R4B-1): 155 of 155 window meshes keep their tangents.",
+  "Material changes at run time (CafeHours, IwNightEmissives, signals, crossing): no twin needs a normal map that the built one lacks (mats.py over all materials; 4 pairs differ, there the built night material has the normal map).",
+  "Shadow children: no run-time code switches off a static renderer under Chunks or Kit that the merge gives a caster; things of the open cafe are inactive during the merge and cast for themselves. Colliders keep the untrimmed mesh; no run-time code reads vertices.",
+  "Clean clone: 3970 metas, no double GUID, no asset without meta; every texture named in the registries and layouts is in git; no FBX material without a registry entry; rebuild_all --check 0 FAIL (131 tools), --selftest 0 FAIL. Hole like light_build.py: none found besides the repaired one.",
+  "Main tree at the time of reading: IW_Vend_Front_BlueWhite / Red / White and IW_Bldg_StoreGlass still point at deleted textures; their registry entries are right, so the materials step of the rebuild has to rewrite them (look once after it).",
+  "Hard rules: Unity 6000.3.29f1 per brief, PPv2 3.5.4, Built-in, Gamma, Forward; the only new package is the built-in module umbra (occlusion). Key scan and credits check OK.",
+  "Windows: no names that differ only in case, no reserved names, no path over 170 characters; no number read with the system's culture; new Unity-made meshes (contact shadows, far versions) keep full precision.",
+  "Frame time: no search over all objects and no new string or list per frame in the changed run-time code; the text keys in MenuSettingsApplier are built on a settings change only.",
+  "Not done: no Unity, no player, no Windows card, no frame time; verify_all.sh and test_all.sh were read, not run (audio_levels.py cannot run in wt/chk, which leaves out docs/)."
+ ],
+ "note": "Two findings, both severity 4; nothing found that has to be repaired before the next build. Tree wt/chk (af738f49), read only; the FBX files were read in the main tree after their rebuild, the player data in ov/f3 (Linux, 2026-12-23 11:32)."
+}

@@ -1,0 +1,337 @@
+{
+ "field": "First-time player and playtester (review round 2)",
+ "method": "Read and traced in the code and content of /home/user/fr_work/wt/chk; the game was not started and no test was run. Smoke numbers are quoted from T_result.md.",
+ "timeline": [
+  {
+   "minute": "KB 0:00",
+   "player_does": "Starts the exe. No settings file, no save.",
+   "game_answers": "Black, drone fades in. Card 1 (photosensitivity, headphones), Continue after 5 s.",
+   "problem": "The card names an option (Reduce screen effects) that cannot be reached yet: R2P-9."
+  },
+  {
+   "minute": "KB 0:10",
+   "player_does": "Continue, brightness, subtitles.",
+   "game_answers": "Card 2 shows the menu picture with the full look behind it, card 3 the subtitle choice. Then the main menu: New Game, Options, Extras, Quit.",
+   "problem": "Clear and short. Continue / Load are hidden without a save, which is right."
+  },
+  {
+   "minute": "KB 0:40",
+   "player_does": "New Game.",
+   "game_answers": "Fade, date and place typed on black, control after a 1.2 s hold, first autosave. Clock 17:58, Fri 15 Aug.",
+   "problem": "Date and place are Japanese in an otherwise English UI (question 5)."
+  },
+  {
+   "minute": "KB 0:50",
+   "player_does": "Looks round, walks.",
+   "game_answers": "'W A S D  Walk   Shift  Faster' until he has walked.",
+   "problem": "None. He faces a shuttered garage and an empty street; the first message is what gives a direction."
+  },
+  {
+   "minute": "KB 1:10",
+   "player_does": "Phone buzzes; Tab.",
+   "game_answers": "'Tab  Phone', then 'Hold RMB  Use the phone', then '3  Map'. The manager: early crew leaves 21:00, you lock up 22:00; back-door code, shutter key, sticking switch.",
+   "problem": "The only task the game gives rests on three things that do not exist in the world: R2P-4."
+  },
+  {
+   "minute": "KB 1:40",
+   "player_does": "Answers in Focus, reads Haru, opens the feed.",
+   "game_answers": "Replies work. Feed: a night clip 'last train already went by', posted 40m ago, at 17:59.",
+   "problem": "R2P-7."
+  },
+  {
+   "minute": "KB 2:00",
+   "player_does": "Walks with the phone in hand (18:00 bell).",
+   "game_answers": "The bell of the town rings on time. Doors, bikes and vending machines show no dot, no line; E is dead.",
+   "problem": "R2P-1."
+  },
+  {
+   "minute": "KB 2:30",
+   "player_does": "Opens the map in the hand, clicks 'Destination'.",
+   "game_answers": "Nothing. The hint about Focus was shown once for 12 s and is used up.",
+   "problem": "R2P-8."
+  },
+  {
+   "minute": "KB 4:00",
+   "player_does": "Message from an unknown number: the side gate of the shop is open again.",
+   "game_answers": "The gate is unlocked but its leaf stands closed.",
+   "problem": "Question 6."
+  },
+  {
+   "minute": "KB 5-8",
+   "player_does": "Reaches the cafe (about 240 m), walks in.",
+   "game_answers": "Front doors open. At 18:05 a slip 'Written at 20:12' lies at the pick-up. Staff room: 'Rest and save'. Locker 3: back-door key.",
+   "problem": "R2P-6. The save point is explained only here: R2P-3."
+  },
+  {
+   "minute": "KB 19 (18:17)",
+   "player_does": "Wants the bus he saw on the map.",
+   "game_answers": "Last bus of the day, 18:17 at the museum pole, one stop to Honcho 3-chome, about a minute.",
+   "problem": "Next service is Monday morning. The map says so when asked (known, D_result). With the phone in hand there is no 'Get on' and the bus stands 20 s: R2P-1."
+  },
+  {
+   "minute": "KB 20-30 (18:20-18:30)",
+   "player_does": "Rents a scooter in Noriba, rides.",
+   "game_answers": "Quiz, unlock, 'S  Back out' at the rail, lamps on from 18:20. Sunset 18:32.",
+   "problem": "Bell, faster and pavement mode are never shown, though the quiz asks about pavement mode: R2P-5. Amounts are written with the yen sign here, 'yen' elsewhere: R2P-10."
+  },
+  {
+   "minute": "KB 30-38",
+   "player_does": "Calls a taxi in the map app, lets go of the right button.",
+   "game_answers": "'Taxi on its way: the green pin on your map'. He follows the pin with the phone in hand. The taxi stops, the door opens.",
+   "problem": "No line, E dead, after its patience 'The taxi has left': R2P-1, the worst case of it."
+  },
+  {
+   "minute": "KB 40-45",
+   "player_does": "Pause, Quit.",
+   "game_answers": "'Unsaved progress since the last save (14 min ago (Autosave)) will be lost.'",
+   "problem": "The timer stood still while the phone was in the hand: R2P-2. No save on quit, no word where to save: R2P-3. Brackets: R2P-11."
+  },
+  {
+   "minute": "later 19:20",
+   "player_does": "Stays outdoors, or comes back from the station.",
+   "game_answers": "Outdoors the light stays (FR-2). After any scene load: night town, cafe dark, front doors locked.",
+   "problem": "The manager said crew until 21:00, lock-up 22:00. He stands at 'Locked' with a door code nobody asks for: R2P-4, question 1."
+  },
+  {
+   "minute": "later, last train",
+   "player_does": "Misses the last train.",
+   "game_answers": "Platform bench skips to the morning, taxi stand, staff window let him out.",
+   "problem": "No dead end found, also without money or battery."
+  },
+  {
+   "minute": "later, midnight",
+   "player_does": "Walks on.",
+   "game_answers": "Clock and date go on (smoke step 'midnight' 12 / 0 in T_result).",
+   "problem": "Only the platform bench lets time pass; 'Rest a while and save?' does not: question 4."
+  },
+  {
+   "minute": "next morning (Sat)",
+   "player_does": "Comes out at 05:00-08:00.",
+   "game_answers": "Day town after a load, cafe open from 04:50, no buses at the weekend.",
+   "problem": "The shift has passed without a word. That is the owner's story; nothing to fix now."
+  },
+  {
+   "minute": "PAD 0:00-1:00",
+   "player_does": "The same with a gamepad.",
+   "game_answers": "Cards, menu, hints and prompts change to pad names at once.",
+   "problem": "None."
+  },
+  {
+   "minute": "PAD 1:10-5",
+   "player_does": "Y phone, hold LT, LB / RB apps, d-pad scroll.",
+   "game_answers": "Works, the amber frame shows the choice.",
+   "problem": "Same as with the keyboard: R2P-1, R2P-8."
+  },
+  {
+   "minute": "PAD 20",
+   "player_does": "Gets on the bike, pushes the left stick forward.",
+   "game_answers": "Nothing moves. The only line is 'A  Get off'. RT pedals, LT brakes.",
+   "problem": "R2P-5: many will get off again and think that the bike is broken."
+  },
+  {
+   "minute": "PAD 40",
+   "player_does": "Pause, quit.",
+   "game_answers": "As with the keyboard.",
+   "problem": "R2P-2, R2P-3."
+  }
+ ],
+ "findings": [
+  {
+   "id": "R2P-1",
+   "severity": 2,
+   "title": "With the phone in the hand nothing in the world can be used, and nothing says so: no dot, no line, E is dead",
+   "files": [
+    "Assets/Game/Runtime/Core/GameRoot.cs:61",
+    "Assets/Game/Runtime/Interaction/Interactor.cs:119",
+    "Assets/Game/Runtime/Interaction/Interactor.cs:121",
+    "Assets/Game/Runtime/Transit/TransitCommon.cs:77",
+    "Assets/Game/Runtime/Transit/BusDirector.cs:462",
+    "Assets/Game/Runtime/Transit/TaxiDirector.cs:1099",
+    "Assets/Game/Runtime/Phone/PhoneController.cs:326",
+    "Assets/Game/Content/bike.json:41"
+   ],
+   "scenario": "Call a taxi in the map app (Focus) and let go of the right button: the phone goes back to the hand, not to the pocket. The toast says 'the green pin on your map', so the player walks with the map up. The taxi stops and opens its door. No prompt appears, E does nothing. After its patience (90 s or more, 5 min at the door) comes 'The taxi has left'. Same at the last bus (20 s stop), at doors, bikes, benches and gates.",
+   "evidence": "InteractAllowed asks for PhoneState.Down. Interactor sets the target to null and hides the ride prompt when it is false; PromptPressed and the bus branch check the same gate. The text 'Put the phone away first' exists (bike.json:41) but cannot appear on foot, because no target is found. 'Interact off in hand' is a decision (TL-8) and FR 13-11 took the misleading ride prompts away; what is missing is the sign that tells the player what to do.",
+   "fix": "In InHand keep probing, and for a target or a ride prompt show '<Phone key>  Put the phone away' (key from KeyLabel). Or, one press less: E on the keyboard lowers the phone and uses the target (not LMB / pad A, which belong to the phone). Test: phone in hand, taxi at the pick-up: a line is shown; phone down: 'Get in'."
+  },
+  {
+   "id": "R2P-2",
+   "severity": 2,
+   "title": "The timed autosave stands still while the phone is in the hand",
+   "files": [
+    "Assets/Game/Runtime/Save/SaveSystem.cs:618",
+    "Assets/Game/Runtime/Save/SaveSystem.cs:562"
+   ],
+   "scenario": "Play 40 minutes, half of them with the map in the hand, default 'every 10 min'. The timer counts only the other half, so the last autosave can be 20 real minutes old when the player quits or the game crashes.",
+   "evidence": "TickAutosaveTimer returns when PhoneMode != Down. The save itself is allowed in hand (CanAutosaveNow tests != Use). The rule comes from C-16 (2026-12-11), three days before the phone in the hand existed (TL-8).",
+   "fix": "Line 618: test PhoneMode == PhoneState.Use, and update the comment and C-16. Test: 10 minutes in InHand give one autosave."
+  },
+  {
+   "id": "R2P-3",
+   "severity": 2,
+   "title": "Quitting loses everything since the last save, and nothing tells the player where or how to save",
+   "files": [
+    "Assets/Game/Runtime/Menu/MenuController.cs:588",
+    "Assets/Game/Runtime/Menu/MenuController.cs:589",
+    "Assets/Game/Runtime/Interaction/FirstHints.cs:104",
+    "Assets/Game/Runtime/Transit/BusDirector.cs:362",
+    "Assets/Game/Runtime/Transit/TaxiDirector.cs:927"
+   ],
+   "scenario": "The player looks round the town for 9 minutes and never enters the cafe, then chooses Quit. The box says that progress will be lost. There is no save entry in the pause menu and no word that the cafe staff room is the save point; the only choices are lose it or go on.",
+   "evidence": "Return to title and Quit only show UnsavedLine. The save hint appears only indoors within 18 m of the save point. Autosaves: New Game, timer, bus, taxi, car ride; none after a train trip (no call in Runtime/Rail), a bike or a scooter ride.",
+   "fix": "Autosave on 'Return to title' and 'Quit' when CanAutosaveNow is true apart from the pause itself, and say so in the box. If the owner wants the loss as tension: name the save point in the box and on the pause page. In both cases add an autosave after arriving from a train trip. (Question 2.)"
+  },
+  {
+   "id": "R2P-4",
+   "severity": 2,
+   "title": "The first messages give a door code, a shutter key and a sticking switch; none of them exists, and after 19:20 the cafe is locked",
+   "files": [
+    "Assets/Game/Content/messages.json:18",
+    "Assets/Game/Content/messages.json:19",
+    "Assets/Game/Content/messages.json:27",
+    "Assets/Game/Content/cafe.json:106",
+    "Assets/Game/Content/cafe.json:500",
+    "Assets/Game/Content/cafe.json:542",
+    "Assets/Game/Runtime/Interaction/DoorHinged.cs:37",
+    "Assets/Game/Runtime/Interaction/LightSwitch.cs:43",
+    "Tools/world/cafe/cafe_geo.py:919",
+    "Assets/Game/Runtime/Core/GameScenes.cs:42"
+   ],
+   "scenario": "Follow the only task the game gives. Take a train first and come back at 19:30: the cafe is dark, the front doors are locked, although the crew is there until 21:00. At the back door: 'Locked', no place for the code just received. Inside earlier: locker 3 holds the back-door key, not a shutter key; the switch works on the first press.",
+   "evidence": "Night overrides in cafe.json lock both automatic front doors. Flag knows_backdoor_code is set by messages.json:19 and read nowhere. The back door opens only with the item back_door_key. The keypad is a model without use, and it hangs inside the corridor. items.json has no shutter key. 14-15 covers only contradicting names and hours, not these promises.",
+   "fix": "Owner's decision, no text proposed here (questions 1 and 3). Small code option: the back door also opens when knows_backdoor_code is set ('Unlock'). Otherwise the messages must name only what exists."
+  },
+  {
+   "id": "R2P-5",
+   "severity": 2,
+   "title": "Pad: on the bike and scooter the left stick forward does nothing, and no line ever names the riding keys",
+   "files": [
+    "Assets/Game/Resources/GameControls.inputactions:709",
+    "Assets/Game/Runtime/Ride/BikeRider.cs:590",
+    "Assets/Game/Runtime/Interaction/FirstHints.cs:18"
+   ],
+   "scenario": "Pad player gets on the bike and pushes the stick that made him walk. Nothing moves; the screen says only 'A  Get off'. Keyboard players find W, but not the bell (F), faster (Shift) or the pavement mode (M) that the rental quiz asks about.",
+   "evidence": "Ride map on the pad: Pedal = right trigger, Brake = left trigger, Steer = left stick x only. The only standing prompt is promptGetOff. Verify 04-13 left the key line to the tutorial question 13-6; the six hints made there (FR-73) have none for riding.",
+   "fix": "One key line of about 6 s on the first ride per vehicle type, once per save, through FirstHints: pedal, brake, faster, bell; scooter also pavement mode; names from KeyLabel. Optional: left stick up = pedal, down = brake. This stays below 'Slow down to get off' and 'Back out'."
+  },
+  {
+   "id": "R2P-6",
+   "severity": 3,
+   "title": "An order slip 'Written at 20:12' lies in the cafe at 18:05",
+   "files": [
+    "Assets/Game/Content/cafe.json:989",
+    "Assets/Game/Content/items.json:27"
+   ],
+   "scenario": "New Game, straight to the cafe, take the slip at the pick-up.",
+   "evidence": "cafe_order_slip has scenes evening and night. Its own note says 'written 20:12: not in the day scene', but the evening scene starts at 16:30. 14-15 mentions the slip only against the 19:00 closing time.",
+   "fix": "Scenes: night only (loads from 19:20), or a time before 17:58 on the slip and in its picture. A running late evening scene stays the exception."
+  },
+  {
+   "id": "R2P-7",
+   "severity": 3,
+   "title": "The feed's 'posted ago' is fixed text, now visible, and contradicts the clock",
+   "files": [
+    "Assets/Game/Content/feed.json:33",
+    "Assets/Game/Content/feed.json:30",
+    "Assets/Game/Content/feed.json:36",
+    "Assets/Game/Runtime/Phone/FeedApp.cs:239"
+   ],
+   "scenario": "Open Sukima at 17:59: a night picture 'last train already went by', 40m ago. Two more night pictures are 6h and 4h old. Four hours later the ages are the same.",
+   "evidence": "FR-107 put postedAgo beside the handle; the values were never shown before. Trains run until about midnight, sunset is 18:32.",
+   "fix": "Night clips '1d' or older (sk_night_store already has 1d), or compute the age from a posted time on the game clock."
+  },
+  {
+   "id": "R2P-8",
+   "severity": 3,
+   "title": "The map in the hand shows a button that does nothing",
+   "files": [
+    "Assets/Game/Runtime/Phone/MapApp.cs:119",
+    "Assets/Game/Runtime/Phone/MapApp.cs:130",
+    "Assets/Game/Runtime/Phone/MapApp.cs:356",
+    "Assets/Game/Runtime/Phone/PhoneApp.cs:46",
+    "Assets/Game/Runtime/Interaction/FirstHints.cs:88"
+   ],
+   "scenario": "Tab, 3: card 'Choose a destination', button 'Destination'. Left click or pad A: no reaction, no sound. The hint 'Hold RMB  Use the phone' ends for good after 12 s, often before the map is opened.",
+   "evidence": "MapApp overrides WalkScroll only; WalkSelect is the empty base method. In the messenger and the feed the same button works in the hand.",
+   "fix": "While in hand, card text 'Hold <PhoneFocus key> to choose' from KeyLabel; or WalkSelect opens Focus with the list."
+  },
+  {
+   "id": "R2P-9",
+   "severity": 3,
+   "title": "The photosensitivity card points to an option that cannot be reached before the effect is on the screen",
+   "files": [
+    "Assets/Game/Runtime/Menu/MenuTexts.cs:24",
+    "Assets/Game/Runtime/Menu/MenuController.cs:294",
+    "Assets/Game/Runtime/Menu/MenuBuilder.cs:427",
+    "Assets/Game/Runtime/Core/GameSettings.cs:34"
+   ],
+   "scenario": "First start, a player who needs the option reads card 1. He can only press Continue. Card 2 already shows the menu picture with grain, tearing and flicker.",
+   "evidence": "cardBlack is off on fl_brightness, reduceScreenEffects is false by default, card 1 has only a Continue button.",
+   "fix": "Put the existing toggle 'Reduce screen effects' on card 1. Not seen on a screen by me: read from the code."
+  },
+  {
+   "id": "R2P-10",
+   "severity": 3,
+   "title": "Money and port names are written in several ways",
+   "files": [
+    "Assets/Game/Runtime/Share/ShareApp.cs:407",
+    "Assets/Game/Runtime/Share/ShareApp.cs:671",
+    "Assets/Game/Runtime/Share/ShareApp.cs:733",
+    "Assets/Game/Runtime/Share/ShareApp.cs:806",
+    "Assets/Game/Content/share.json:19",
+    "Assets/Game/Content/share.json:21",
+    "Assets/Game/Content/share.json:23"
+   ],
+   "scenario": "Rent a scooter, then take the taxi and the train: the yen sign with '200' in Noriba, '1,300 yen' everywhere else. The three ports are 'Coin park by Route 122 (west)', 'Route 122 coin park (east)' and 'Coin park on Pref. Road 2'.",
+   "evidence": "Noriba appends the yen sign itself; the rest uses IcCard.YenEn.",
+   "fix": "Use IcCard.YenEn in Noriba; one pattern for the three port names."
+  },
+  {
+   "id": "R2P-11",
+   "severity": 3,
+   "title": "The quit box prints brackets inside brackets",
+   "files": [
+    "Assets/Game/Runtime/Menu/MenuTexts.cs:43",
+    "Assets/Game/Runtime/Save/SaveSystem.cs:340"
+   ],
+   "scenario": "Pause, Quit: 'Unsaved progress since the last save (4 min ago (Autosave)) will be lost.'",
+   "evidence": "UnsavedLine puts LabelFor in brackets; LabelFor already ends with '(Autosave)'.",
+   "fix": "'Progress since the last save, 4 min ago (Autosave), will be lost.'"
+  },
+  {
+   "id": "R2P-12",
+   "severity": 3,
+   "title": "The town-life playtest paper no longer fits the game",
+   "files": [
+    "Design/TownLife/PLAYTEST.md:12",
+    "Design/TownLife/PLAYTEST.md:23",
+    "Design/TownLife/PLAYTEST.md:72"
+   ],
+   "scenario": "The owner follows the paper: 'The game starts at 18:40'; it starts at 17:58. 'Type clock 19:30, or load the night scene from the menu' gives no night town: the menu has no such entry and the clock changes the light only at the next load.",
+   "evidence": "FR-1 (17:58) and FR-2 (scene by clock at loads). The verify files name line 72 for the old state; the paper was not changed.",
+   "fix": "17:58 in lines 12 and 23; line 72: set the clock to 19:30, then cause a load (station and back)."
+  },
+  {
+   "id": "R2P-13",
+   "severity": 4,
+   "title": "Play time has two formats",
+   "files": [
+    "Assets/Game/Runtime/Save/SaveSystem.cs:52",
+    "Assets/Game/Runtime/Menu/MenuTexts.cs:129"
+   ],
+   "scenario": "Save picker '0:42 played', load page '42 min'.",
+   "evidence": "Two own formatters.",
+   "fix": "Use MenuTexts.PlayTime in both, or the same format string."
+  }
+ ],
+ "questions_for_the_owner": [
+  "What should the cafe do between 19:00 and 22:00? The manager promises crew until 21:00 and lock-up at 22:00; the game locks and darkens it at the first scene load after 19:20. Recommendation: move the dark cafe to 22:00, leave the night light of the town at 19:20.",
+  "Should quitting save? Recommendation: yes, autosave on title and quit, and after a train trip. If the loss is wanted as tension, name the save point in the box.",
+  "Door code, shutter key and sticking switch are promises of the first two minutes. Keep them? Recommendation: until the story is written, let the known code open the back door, and take out the shutter key and the switch.",
+  "How may a player let time pass in town? Only the platform bench does it; 'Rest a while and save?' sounds as if it did, but the clock stays. Recommendation: say only 'Save?' for now; decide on real resting together with question 1.",
+  "Dates and places on the title card, the load page and the save picker are Japanese, everything else is English. Recommendation: keep the title card (mood), use English on the load page and in the picker.",
+  "The unknown number says that the side gate is open again; it is unlocked but stands closed. Recommendation: put the leaf ajar when that message arrives, or leave it if the doubt is wanted.",
+  "With the phone in the hand: only a line 'put the phone away', or should E do it and use the thing at once? Recommendation: E does both on the keyboard, the line stays for the pad.",
+  "A New Game has 19 minutes until the last bus, which rides one stop; the next runs on Monday. Is that enough for the bus work to be seen? Recommendation: leave the real timetable, and accept that most players first meet the bus on another day."
+ ]
+}

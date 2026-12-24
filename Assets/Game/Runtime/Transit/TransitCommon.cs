@@ -22,15 +22,34 @@ namespace Game
 
         public static IEnumerator WaitUnscaled(float s) { for (float t = 0f; t < s; t += Mathf.Min(Time.unscaledDeltaTime, 0.1f)) yield return null; }
 
-        /// <summary>Around a get-in / get-out fade (as CarRideDirector.BeginScripted): phone down, CarTransition, mode Scripted.</summary>
+        /// <summary>Around a get-in / get-out / skip fade of the taxi, the bus and the car: phone down, CarTransition, mode Scripted. Gives back
+        /// only the Scripted mode it took itself (review CR-R1 #1, FR-45): a death card, the save ritual or a story scene that was already
+        /// running, or that a load put there, keeps its mode.</summary>
         public static void BeginScripted(bool on)
         {
             var root = GameRoot.I;
             if (root == null) return;
             root.CarTransition = on;
-            if (on) { if (root.PhoneMode != PhoneState.Down) root.SetPhone(PhoneState.Down); if (root.Mode == GameMode.Playing) root.SetMode(GameMode.Scripted); }
-            else if (root.Mode == GameMode.Scripted) root.SetMode(GameMode.Playing);
+            if (on)
+            {
+                if (root.PhoneMode != PhoneState.Down) root.SetPhone(PhoneState.Down);
+                if (root.Mode == GameMode.Playing) { root.SetMode(GameMode.Scripted); tookScripted = root; }
+            }
+            else
+            {
+                if (tookScripted == root && root.Mode == GameMode.Scripted) root.SetMode(GameMode.Playing);
+                tookScripted = null;
+            }
         }
+        static GameRoot tookScripted;           // the root whose Playing became Scripted here (a root of an unloaded scene never matches)
+
+        /// <summary>A save was applied while a fade ran (GameState.Reset): the mode now belongs to the load, nothing is given back.</summary>
+        public static void ForgetScripted() { tookScripted = null; }
+
+        /// <summary>One short line for the player (GameHud toast): why something cannot be done, what a ride cost.</summary>
+        public static void Tell(string line) { LastLine = line; var h = GameHud.I; if (h != null) h.Toast(line); }
+        /// <summary>The last line told (tests).</summary>
+        public static string LastLine { get; private set; }
 
         /// <summary>A stuck-ride escape (a fade, or a silent jump) may start now (review R2 #2): free play (mode Playing: not paused, not in
         /// a menu, not loading, not scripted), no get-in / get-out fade (CarTransition), no modal UI or dev console, no frozen card, and the
@@ -50,18 +69,18 @@ namespace Game
 
         public static Transform PlayerTransform() { var r = GameRoot.I; return r != null && r.Player != null ? r.Player.transform : null; }
 
-        /// <summary>The interact key was pressed for a ride prompt this frame: nothing targeted, interaction allowed, not the resume press.</summary>
+        /// <summary>The interact key was pressed for a ride prompt this frame: nothing targeted, interaction allowed, not the resume press.
+        /// With the phone in the hand the press puts it away first (Interactor.UsePressed, FR-240).</summary>
         public static bool PromptPressed(Interactor ip)
         {
-            var r = GameRoot.I;
-            if (ip == null || ip.Current != null || GameInput.Interact == null) return false;
-            if (r != null && !r.InteractAllowed) return false;
-            if (GameRoot.InputConsumedThisFrame) return false;
-            if (SimulatedPressFrame == Time.frameCount) return true;
-            return GameInput.Interact.WasPressedThisFrame();
+            return ip != null && ip.Current == null && Interactor.UsePressed();
         }
 
-        /// <summary>Tests only: PromptPressed reports a press in this frame (after every guard of the real press). -1 = none.</summary>
+        /// <summary>A ride prompt with a key may show now: a use is possible, also with the phone in the hand.</summary>
+        public static bool PromptAllowed { get { var r = GameRoot.I; return r != null && (r.InteractAllowed || r.InteractFromPhone); } }
+
+        /// <summary>Tests only: Interactor.UsePressed (so PromptPressed too) reports a press of E in this frame, after every guard of the real
+        /// press. -1 = none.</summary>
         public static int SimulatedPressFrame = -1;
 
         static readonly Collider[] overlap = new Collider[16];

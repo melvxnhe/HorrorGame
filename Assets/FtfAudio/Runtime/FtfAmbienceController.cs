@@ -68,7 +68,7 @@ public class FtfAmbienceController : MonoBehaviour
         if (preset != null) preset.Apply(s);
         s.outputAudioMixerGroup = G(group);
         s.clip = clip; s.loop = loop; s.playOnAwake = false; s.volume = 0f;
-        return s;
+        return FtfAudioDevice.Keep(s);
     }
 
     GameObject Child(string name, Vector3? worldPos)
@@ -144,7 +144,20 @@ public class FtfAmbienceController : MonoBehaviour
         FtfAudioEventLog.Log("bed", bedSrc.clip.name, ramp.Db, 1f, null, profile.bedsGroup, "", "play t=" + F(SinceBegin) + " fadeIn " + F(profile.fadeInSeconds) + " s");
     }
 
-    float TargetDb() { return inQuiet != forced ? profile.bedLoudDb + quietOffset : profile.bedLoudDb; }
+    float TargetDb() { return (inQuiet != forced ? profile.bedLoudDb + quietOffset : profile.bedLoudDb) + bedOffset; }
+
+    /// <summary>Extra bed level in dB on top of the zone level (0 = unchanged, so every Look Lab render stays identical). The game's town
+    /// layer passes the offset of the building the listener is in; the change ramps like a zone change (S§4.2, 0.75 s linear in dB).</summary>
+    public void SetBedOffset(float db)
+    {
+        if (float.IsNaN(db) || Mathf.Approximately(db, bedOffset)) return;
+        bedOffset = db;
+        if (ramp == null || profile == null) return;                  // Start() reads TargetDb() with the offset in it
+        ramp.RetargetFromCurrent(TargetDb(), profile.rampSeconds);
+        FtfAudioEventLog.Mark("bedoffset", F(db) + " dB, target " + F(ramp.Target) + " dB");
+    }
+    public float BedOffset { get { return bedOffset; } }
+    float bedOffset;
 
     /// <summary>Listener position the zones are tested against: the follower, else the single enabled AudioListener.</summary>
     public Vector3 ListenerPosition()
@@ -174,7 +187,7 @@ public class FtfAmbienceController : MonoBehaviour
     {
         forced = !forced;
         if (ramp != null) ramp.RetargetFromCurrent(TargetDb(), profile.rampSeconds);
-        FtfAudioEventLog.Mark("level", (forced ? "forced " : "released ") + (TargetDb() < profile.bedLoudDb ? "quiet" : "loud") + " target " + F(TargetDb()) + " dB");
+        FtfAudioEventLog.Mark("level", (forced ? "forced " : "released ") + (inQuiet != forced ? "quiet" : "loud") + " target " + F(TargetDb()) + " dB");
     }
 
     /// <summary>Render flag "cars off" (S§11.1). Off also removes cars already on the road.</summary>

@@ -1,0 +1,13 @@
+[
+ {"set": "gfx", "name": "gr_lane_lot", "pos": [38.0, 1.56, 76.6], "yaw": 290, "pitch": 0},
+ {"set": "gfx", "name": "gr_shrine_steps", "pos": [23.0, 1.55, 77.7], "yaw": 317, "pitch": -14},
+ {"set": "gfx", "name": "gr_shrine_gate", "pos": [19.53, 4.21, 81.42], "yaw": 317, "pitch": -12},
+ {"set": "gfx", "name": "gr_mound_foot", "pos": [-25.5, 1.57, 65.8], "yaw": 78, "pitch": 2},
+ {"set": "gfx", "name": "gr_rail_verge", "pos": [-9.2, 1.57, 81.0], "yaw": 22, "pitch": 7},
+ {"set": "gfx", "name": "gr_plaza_trees", "pos": [359.8, 1.54, 14.2], "yaw": 45, "pitch": 9},
+ {"set": "gfx", "name": "gr_willow", "pos": [344.6, 1.54, 5.2], "yaw": 306, "pitch": 7},
+ {"set": "gfx", "name": "gr_bikes", "pos": [331.4, 1.54, 9.2], "yaw": 350, "pitch": 13},
+ {"set": "gfx", "name": "gr_parked_cars", "pos": [326.2, 1.54, -37.2], "yaw": 312, "pitch": 9},
+ {"set": "gfx", "name": "gr_vending", "pos": [79.0, 1.59, -12.5], "yaw": 38, "pitch": 4},
+ {"set": "gfx", "name": "gr_junipers", "pos": [2.5, 1.59, 3.2], "yaw": 66, "pitch": 3}
+]

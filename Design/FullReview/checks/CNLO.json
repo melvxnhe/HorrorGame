@@ -1,0 +1,116 @@
+{
+ "package": "CNLO",
+ "verdict": "fix",
+ "findings": [
+  {
+   "id": "CL-1",
+   "severity": 2,
+   "title": "CN: after 22:00 the café goes dark while the player can still see it, in the first half second of a taxi fade",
+   "files": [
+    "Assets/Game/Runtime/Interaction/CafeHours.cs:130",
+    "Assets/Game/Runtime/Interaction/CafeHours.cs:59",
+    "Assets/Game/Runtime/Core/GameRoot.cs:92",
+    "Assets/Game/Runtime/Transit/TransitCommon.cs:32",
+    "Assets/Game/Runtime/Transit/TaxiDirector.cs:653",
+    "Assets/Game/Runtime/Transit/TaxiDirector.cs:916",
+    "Assets/Game/Editor/GameplayTests.cs:1634"
+   ],
+   "scenario": "22:05, the café is still open because the player was in it or near it. He gets into a taxi in front of it (BoardRoutine), or arrives there by taxi and gets out (AlightRoutine). BeginScripted(true) sets CarTransition, and only then does the 1 s fade-out start. TripBlack is true at once, so the next Tick (every 0.5 s) skips Seen() and the 2 s of waiting and calls Show(closed). Lights, shutters and chairs jump while the picture is still 50 to 100 % visible. Point 2 of the brief and FR-264 say nobody may see the change.",
+   "evidence": "Traced in code. GameRoot.TripBlack = Blackout || CarTransition || IsLoading, so it means 'is or is going black'. TransitCommon.FadeTo raises Alpha linearly over FadeOut = 1 s; Every = 0.5 s, so the first Tick falls at an alpha between 0 and 0.5. The edit-mode test sets Blackout = true with no fade and calls Tick once, so it passes with this fault. Buses are not affected (the last one leaves the town stops at 18:18) and the car lifts are disabled; the same path would hit the lifts once they are switched on.",
+   "fix": "Take the short cut only when the picture is really black (fade alpha >= 1, or TripBlack for longer than FadeOut), and ask every frame while TripBlack: Hold is 0.5 s, as long as one tick, so a tick can miss it. Add a test that runs a real fade and asserts IsOpen while alpha < 1."
+  },
+  {
+   "id": "CL-2",
+   "severity": 3,
+   "title": "CN: the sight test treats the invisible boundary boxes as walls, so the café can close in front of a player who looks at it from behind the south-west road works",
+   "files": [
+    "Assets/Game/Runtime/Interaction/CafeHours.cs:170",
+    "Assets/Iwatsuki/Editor/IwWorldBuilder.Kit.cs:416",
+    "Assets/Iwatsuki/Scripts/Traffic/IwTrafficSystem.cs:330"
+   ],
+   "scenario": "22:00, the player stands on the closed stretch of Pref Rd 2 south-west of the café, 40 to 90 m away, and looks at the lit front. Physics.Linecast(..., ~0) hits the 4 m high box of bnd_pref2_sw, which nothing draws. All 12 points count as hidden and after 2 s the café goes dark in plain view.",
+   "evidence": "Simulation outside Unity with the world meshes, their colliders and the boundary boxes of the layout, on a 2 m grid of the ground a walk test reaches, eyes at 1.6 and 1.05 m (kit props and vehicles left out): from 2538 positions some of the café is really visible; for 422 of them the code says 'unseen'. 395 of the 422 are caused by boundary boxes, 393 of those behind bnd_pref2_sw, with up to 72 of 87 sample points in view. The other 27 are mostly grazing or partial views, so the 12 points are well chosen. The walk test gets there through a gap of about 3 m between the west end of the box (205.8, -48.3) and a garden fence (203.0, -50.3); the kit colliders of the shed, bin and barrier there leave it open. That gap is older than CN and was not tried in the game. No drivable lane crosses the box.",
+   "fix": "Skip hits without a renderer (or under World/Boundaries), as IwTrafficSystem.Hides already does for the traffic. Separately: close the gap beside the road works if nobody should get there."
+  },
+  {
+   "id": "CL-3",
+   "severity": 3,
+   "title": "CN: a save made in the evening scene inside the café at 22:00 or later loads into the closed, dark, locked café",
+   "files": [
+    "Assets/Game/Runtime/Interaction/CafeHours.cs:98",
+    "Assets/Game/Runtime/Interaction/CafeHours.cs:101",
+    "Assets/Game/Runtime/Core/GameScenes.cs:46"
+   ],
+   "scenario": "The player stays in the evening scene past 19:20 without a load (FR-260 allows it), saves at 22:05 inside the open café, and loads. The clock picks the night scene. Its Wanted(SaveData) looks for 'night:cafe_hours' == 'open', which the evening scene never writes, so the café is closed round him. FR-264's own reason is that this must not happen.",
+   "evidence": "Traced in code. Rare: about 2 h 40 of game time without a load. No soft lock: the staff room holds the key of the back door (cafe.json 'cafe_keyring' gives back_door_key).",
+   "fix": "In Wanted(SaveData) treat a player inside the zone as 'open' when the save comes from the evening scene, or let the evening scene write the open state."
+  },
+  {
+   "id": "CL-4",
+   "severity": 3,
+   "title": "CN: two rules for 'inside': the running game keeps the café open for a player on the threshold, a load of the same moment closes it",
+   "files": [
+    "Assets/Game/Runtime/Interaction/CafeHours.cs:140",
+    "Assets/Game/Runtime/Interaction/CafeHours.cs:101"
+   ],
+   "scenario": "22:05, the player stands in the doorway up to 0.6 m outside the zone. Tick uses Outside(at) < 0.6 and keeps the café open. He saves and loads: Wanted(SaveData) uses zone.Contains(playerPos), which is false, so the café is dark and locked in front of him.",
+   "evidence": "Read in code: lines 140 and 101 use different tests. The tests save only from the middle of the room.",
+   "fix": "Use Inside(d.playerPos) in Wanted(SaveData) as well."
+  },
+  {
+   "id": "CL-5",
+   "severity": 3,
+   "title": "LO: on Low graphics benches, bins, bicycle racks and wheel stops now vanish at 30 m (60 m before)",
+   "files": [
+    "Assets/Iwatsuki/Scripts/IwDrawDistance.cs:18",
+    "Assets/Game/Runtime/Menu/MenuSettingsApplier.cs:171",
+    "Assets/Game/Runtime/Menu/MenuSettingsApplier.cs:185"
+   ],
+   "scenario": "Graphics on Low, the player walks along a street: things up to 0.65 m high appear 30 m in front of him. On Medium it is 60 m.",
+   "evidence": "PropDistances[0].y = 60 m times LowShare 0.5 = 30 m. By calculation (60 degree view, 1080 rows) 0.65 m is about 20 rows there; the reason in FR-271 (6 rows) holds only for the 100 m of the default quality. 29 kit pieces are on the layer.",
+   "fix": "Give the layer a floor, for example Max(DrawDistance * LowShare, 60), or apply the half only at the default quality."
+  },
+  {
+   "id": "CL-6",
+   "severity": 3,
+   "title": "LO: an incremental build can keep old shadow casters, because only a number somebody must remember to raise guards against it",
+   "files": [
+    "Assets/Iwatsuki/Editor/IwShadowMerge.cs:19",
+    "Assets/Iwatsuki/Editor/IwShadowMerge.cs:117",
+    "Assets/Iwatsuki/Editor/IwWorldBuilder.Perf.cs:43",
+    "Assets/Game/Editor/GameBuild.cs:98"
+   ],
+   "scenario": "Somebody changes IwWorldBuilder.IsOpaque (used by the merge, in another file) and builds again without raising BuildCallbackVersion(3). The scenes may be reused with the old casters: a shadow that no longer fits the house.",
+   "evidence": "Read in code: the version sits on IwShadowMerge only, the comment there says 'raise it with every change', and GameBuild passes no CleanBuildCache. Whether Unity rebuilds the scene after a pure mesh or material change was not tested.",
+   "fix": "BuildOptions.CleanBuildCache for release builds; or a gate that compares a hash of the merge inputs."
+  }
+ ],
+ "state": {
+  "CN verdict": "fix (CL-1; CL-2 to CL-4 are small and can go with it)",
+  "LO verdict": "accept (CL-5 and CL-6 are minor)",
+  "CN 1 open 19:20 to 22:00": "done in code: 19:20 and 21:59 open, 22:00 and 04:49 closed; dev clock backwards, pause, phone map and old saves traced without a fault",
+  "CN 2 nobody sees the change": "partly: holds for players on foot in the town; not in a taxi fade (CL-1), not behind the south-west road works (CL-2)",
+  "CN 3 saves, locks, items": "partly: 21:50 and 22:05 inside are right; CL-3 and CL-4 are the gaps. Toilet, kitchen, corridor and staff room lie in the zone; the yard is outside it, but nothing changes within 25 m",
+  "CN 4 evening and day unchanged": "done as far as code shows; the menu background is the evening scene. Pictures not compared by me",
+  "CN 5 one constant for the hour": "done: CafeHours.ClosesAt",
+  "CN 6 cost and light data": "partly: the builder's bake logs show 0 renderers with a different page or rectangle; the last log line I found has 8 page files of its own, 10.0 MB. Behaviour in a real Direct3D 11 player : I found no log of such a test",
+  "LO FR-270 occluders": "no fault found in code: only opaque submeshes, fences and panes left out. Not measured by me",
+  "LO FR-271 low props": "partly: CL-5",
+  "LO FR-272 / FR-273 far versions": "no fault found; at the default quality they start about 38 m away or more, on Low the shop rooms already at about 22 m",
+  "LO FR-274 merged casters": "no fault found: LOD ends are respected, café shutters and chairs are not merged, and I saw no runtime script that switches off a merged static thing",
+  "LO +100 MB, can the three scenes share the meshes": "yes. Logged casters 42.8 + 42.7 + 42.8 MB; one set saves about 85 MB raw, my estimate 60 to 65 MB in the player. Work, my estimate: about 40 lines, 2 to 3 hours with tests (write the meshes as assets with a content hash before the build; OnProcessScene uses them)",
+  "method": "code reading plus three small programs outside Unity (sight, walk and taxi routes). No Unity run by me; bake, test and build results are the builders' logs"
+ },
+ "must_run_in_unity": [
+  "CL-1 after the fix: 22:05, taxi in and out in front of the café, frames of the fade-out: the café stays lit until the picture is black",
+  "CL-2: walk from Route 122 past (204, -48) round the road works, look at the café at 22:00",
+  "Full night bake: the log must say 0 renderers differ; read the line 'second light: ... texels that differ'. A page under 0.05 % is shared with the closed café: up to 524 texels of a 1024 page, so check that no light page with a small real glow is among them",
+  "Windows / Direct3D 11 player at night with the open café: graphics High-Low-High, fullscreen switch, alt-tab: does the open light stay",
+  "Café from across the street and at the counter on the full bake, both states, against the evening",
+  "IwWorldCapture -iwCullCheck on both walk sets, plus eyes crouched, on the bike and at 2.1 m, at fences and shop panes",
+  "Day and evening pictures with and without -iwShadowMerge",
+  "Low graphics at night: draw count of the café's three Mixed lamps. The merged casters have no baked light of their own and may count as moving things in Shadowmask mode (guess, not shown)",
+  "Player memory: are the caster meshes kept readable (new Mesh, never UploadMeshData(true)), about 43 MB per town scene (guess, not shown)",
+  "One clean and one incremental build after a mesh or material change: same casters?"
+ ]
+}

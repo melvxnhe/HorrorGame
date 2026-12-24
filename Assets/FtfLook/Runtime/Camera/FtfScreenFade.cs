@@ -7,6 +7,7 @@
 // a sorting-order fight with the game's own canvases; IMGUI needs no reference. Cost: nothing while alpha is 0 (OnGUI returns
 // before touching the GUI); one quad while fading.
 // Screen captures of a camera into a RenderTexture (LookCapture) do not include IMGUI, so captures never contain the fade.
+using System.Collections.Generic;
 using UnityEngine;
 
 [DisallowMultipleComponent]
@@ -17,7 +18,31 @@ public class FtfScreenFade : MonoBehaviour
     [Range(0, 1)] [SerializeField] float alpha;
 
     /// <summary>0 = clear, 1 = fully black. Linear alpha as in the original.</summary>
-    public float Alpha { get { return alpha; } set { alpha = Mathf.Clamp01(value); } }
+    public float Alpha
+    {
+        get { return alpha; }
+        set
+        {
+            alpha = Mathf.Clamp01(value);
+            if (alpha >= 1f != full) { full = !full; if (full) covering.Add(this); else covering.Remove(this); }
+        }
+    }
+
+    bool full;
+    static readonly List<FtfScreenFade> covering = new List<FtfScreenFade>(4);
+    /// <summary>One of the fades covers the whole picture now: nothing of the world can be seen (not while one is on its way there).</summary>
+    public static bool AnyFull
+    {
+        get
+        {
+            for (int i = covering.Count - 1; i >= 0; i--)
+            {
+                var f = covering[i];
+                if (f == null) covering.RemoveAt(i); else if (f.enabled && f.gameObject.activeInHierarchy) return true;
+            }
+            return false;
+        }
+    }
 
     void OnGUI()
     {

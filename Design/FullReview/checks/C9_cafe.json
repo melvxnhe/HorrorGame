@@ -1,0 +1,76 @@
+{
+ "group": "C9B evening, cafe (6 views, g6 against g4, light page of 10:33 read directly)",
+ "verdict": "accept; no lamp value has to change before the night bake: SOFT_CONE 1.25, SOFT_INNER 0.3, DEAD_BOOTH 0 stay",
+ "means_g4_g6": {
+  "in_front": [
+   40.6,
+   36.9
+  ],
+  "in_booths": [
+   50.0,
+   44.4
+  ],
+  "in_queue": [
+   53.8,
+   46.2
+  ],
+  "in_tables": [
+   47.6,
+   42.5
+  ],
+  "in_kitchen": [
+   71.8,
+   72.8
+  ],
+  "st_scaffold_cafe": [
+   27.2,
+   24.7
+  ]
+ },
+ "repaired": [
+  "FR-720 petals: yes. Light page of the floor: the circles and lens shapes are gone. Middle of the room, displayed (page ** 1/2.2): median 0.431 -> 0.386, p90 0.553 -> 0.468; open floor between the tables 0.55-0.57 -> 0.41-0.47. Soft dips only; the darkest open spot (local 8.9, 2.6, near the entrance, no lamp over it) 0.36 -> 0.29, no edge. Not too dark: tables, chairs and joints read in in_front and in_tables. SOFT_CONE 1.4 is not needed and would give back the even, cosy floor.",
+  "FR-727 dead booth lamp: yes. in_booths: dull stained-glass shade with its pattern, cord and cap still visible, (204,164,83) -> (77,49,24); in_queue: dark shade in front of the picture. Reads as a lamp that is out, the staff door behind it falls into the dark. Best change of the group.",
+  "FR-721 green on the floor of in_front: yes. (115,105,66) -> (105,84,55), same hue as the tile beside it.",
+  "FR-722 queue floor: yes for sheen and jumps (the bright tile at the left is gone, floor beside the arrows about -18 %), arrows no longer the brightest thing; partly because one arrow is now greenish (C9B-1).",
+  "FR-728 kitchen pan: yes. The burnt-out spot is gone; dark iron.",
+  "st_scaffold_cafe pale blue strip over the fascia (2 judges): yes, gone; dark band there now, sign and upper windows unchanged."
+ ],
+ "faults": [
+  {
+   "id": "C9B-1",
+   "severity": 3,
+   "view": "in_queue_evening",
+   "where": "x 253-298, y 432-449: the farther arrow sticker, local (3.1, 5.8)",
+   "cause": "Olive green now, about (165,145,70), the nearer one (170,125,75); in g4 both cream. Not proven. Ruled out: vertex colour (all four stickers 0.539/0.491/0.418), texture cell (the same), lamp pictures (exit_front is night only), and the source EXR (no green chart of 4 x 4 texels in pages 0 and 1). What is left: the block compression of the light page on a chart of only 4 x 4 texels, or its direction page.",
+   "fix": "Leave it, or check the same sticker in the open cafe at night and by day first. If it is green there too: lay the four stickers out with a denser chart in cafe_lightmap.py density() at the NEXT bake that is needed anyway. Do not stop or repeat a bake for it.",
+   "needs": "bake (not worth one of its own)",
+   "confidence": "seen: high; cause: low"
+  },
+  {
+   "id": "C9B-2",
+   "severity": 4,
+   "view": "in_booths_evening",
+   "where": "x 526-600, y 445, local (6.6, 8.0): dark patch in the aisle with one straight lower edge",
+   "cause": "Luma 42 -> 61 over about 10 rows (g4: 54 -> 65). The edge was there before; it is stronger because the dead booth lamp no longer fills the strip. Probably the shadow line of a booth end under the next pendant (not traced).",
+   "fix": "none; reads as furniture shadow",
+   "needs": "-",
+   "confidence": "seen: high; cause: medium"
+  }
+ ],
+ "worse": [
+  "Only the one green sticker (C9B-1). Everything else is equal or better."
+ ],
+ "good": [
+  "in_booths",
+  "in_front",
+  "in_tables",
+  "in_queue (light)",
+  "in_kitchen",
+  "st_scaffold_cafe"
+ ],
+ "not_seen": "in_behindbar, in_boothtable, in_siphon, in_sofa, in_staff, in_street have no evening picture in g6; not judged",
+ "score": {
+  "g4": 7.5,
+  "now": 8.5
+ }
+}

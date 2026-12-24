@@ -1,0 +1,14 @@
+{
+ "note": "Glowing faces with a picture that the night gain (x2.0, evening x1.3) washed out to white: the night scene gets a twin <Name>_Night with this share of the emission (FR-235).",
+ "rules": [
+  {
+   "match": [
+    "IW_Vend_Front_*",
+    "IW_Vend_Kit"
+   ],
+   "set": {
+    "night_emission": 0.6
+   }
+  }
+ ]
+}

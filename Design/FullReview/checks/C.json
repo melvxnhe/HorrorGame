@@ -1,0 +1,42 @@
+{
+ "package": "C",
+ "verdict": "accept",
+ "findings": [],
+ "state": {
+  "01-5": "done",
+  "02-15": "done (rider lines); the SmoothedLook join is on X's list",
+  "03-1": "done: port C 12 m from the walk graph; assembler and ShareTests check it",
+  "03-6": "done: in the merged tree the place 'station' is routable, so Route on the row gives a walking route",
+  "04-1": "done",
+  "04-2": "done",
+  "04-3": "done",
+  "04-4": "done in code, atlas looked at (readable, all 3 ports and 8 numbers present); look in the scene not judged",
+  "04-5": "done",
+  "04-6": "done",
+  "04-7": "done",
+  "04-8": "done: rerun with the real RideKerb at 30/60/144 fps with 20 % frame-time jitter, 40 phases each: a 0.15 m kerb counts once up at 0.6-5.8 m/s and once down from 1.5 m/s on; ramps of 8-16 deg give at most one extra landing jolt, and only at 8.3 m/s",
+  "04-9": "done",
+  "04-10": "done",
+  "04-11": "done: rerun with the real RideMath: a 0.1-3 s steer tap at 1-5.8 m/s gives the same heading (within 0.2 deg) and at most 0.15 m difference to the side at 30, 60 and 144 fps; sideways force never above 3.3 m/s2",
+  "04-12": "done (the car / taxi / bus case has no check, traced by reading)",
+  "04-13": "done",
+  "04-14": "done",
+  "04-15": "done",
+  "04-16": "done (the foot-down sound has no check)",
+  "04-17": "partly: shot files only, riding views need a play-mode capture",
+  "04-V1": "done as shot files, not captured yet",
+  "11-11": "done (C part)",
+  "11-15": "done (C part)",
+  "12-9": "done in code; whether the change at 6 m can be seen is not judged"
+ },
+ "must_run_in_unity": [
+  "Game.EditorTools.RideTests.RunBatch",
+  "Game.EditorTools.RideTests.RunPlayBatch",
+  "Game.EditorTools.ShareTests.RunBatch",
+  "Game.EditorTools.PhoneTests.RunBatch",
+  "Game.EditorTools.GameAssembler.AssembleAllBatch (lines 'can be reached on foot', 'has its sign', no sign WARN; commit Art/Share/Generated and the SH_* materials)",
+  "captures with IW_EXTRA_SHOTS=Tools/world/share/port_shots.json in the three towns, then look_check.py",
+  "bike and scooter audio render (loops moved to Positional)",
+  "play check: ride away, brake, dismount, load a save while riding, New Game while riding"
+ ]
+}

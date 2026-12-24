@@ -4,12 +4,13 @@
 // footsteps, phone allowed, no saving, the Interactor limited to the bus):
 //   get on     at a bus standing at a pole with its doors open (IwBusSystem.BusAt): "Get on" on Hotspot_BusBoard -> HoldDoors(true) -> fade
 //              (§8.1 grammar) -> a free bus_n seat no passenger figure uses (IwBusRig.SeatTaken; seats 4-6 first, 12.1) -> HoldDoors(false);
-//   tap card   "Tap card" on Hotspot_BusIC: Bus_IC_Beep, the boarding pole is recorded (12.1);
+//   tap card   "Tap card" on Hotspot_BusIC, with the IC card in the pockets: Bus_IC_Beep, the boarding pole is recorded (12.1);
 //   stop       a stop button "Press" -> IwBusSystem.RequestStop (lamps on and Bus_Stop_Chime on the Iwatsuki side, 12.2);
-//   get off    at a pole with the doors open: "Get off" on Hotspot_BusExit -> 178 yen IC if tapped, else 180 cash (Bus_Coins) -> fade -> put down
-//              on the pole's pavement -> autosave "Bus" (12.2). Getting off where one got on before the bus left costs nothing.
+//   get off    at a pole with the doors open: "Get off" on Hotspot_BusExit -> 178 yen from the IC card if tapped and it holds that much, else 180 in
+//              coins (Bus_Coins; real money, a player who is short gets off all the same, FR-44) -> fade -> put down on the pole's pavement ->
+//              autosave "Bus" (12.2). Getting off where one got on before the bus left costs nothing.
 //   last pole  at the last core pole of the run the player must get off (the bus leaves the town area, answer 7): the doors are held until
-//              they do.
+//              they do. Someone standing at such a bus reads "This bus ends here" (FR-44): it opens its doors there and takes nobody.
 //   stuck      a bus that makes no progress while the player sits in it (IwRide.Stuck, CR-9; the Iwatsuki side only skips unseen buses) is
 //              moved to its next pole behind a fade (review R1 #3): the player is never kept in a bus that cannot go on. Only in free play,
 //              never under the pause menu, a modal UI or another fade (review R2 #2).
@@ -67,7 +68,7 @@ namespace Game
         public bool Seated { get { var p = Passenger(); return bus != null && p != null && p.Active && p.Ride == bus.Ride; } }
         public string PromptNow { get; private set; }
 
-        public const string PGetOn = "Get on", PTap = "Tap card", PPress = "Press stop button", PGetOff = "Get off";
+        public const string PGetOn = "Get on", PTap = "Tap card", PPress = "Press stop button", PGetOff = "Get off", PEnds = "This bus ends here";
 
         void Awake() { EnsureInit(); }
 
@@ -196,6 +197,7 @@ namespace Game
             bool wasBusy = busy;
             StopAllCoroutines(); busy = false;
             if (fade != null) fade.Alpha = 0f;
+            TransitCommon.ForgetScripted();
             var sys = IwBusSystem.Current;
             if (boarding != null && sys != null) sys.HoldDoors(boarding, false);
             boarding = null;
@@ -208,6 +210,7 @@ namespace Game
         {
             if (bus != null && bus.Ride != null) bus.Ride.Ended -= onRideEnded;
             if (bus != null && bus.Rig != null) bus.Rig.SetBodySolid(true);
+            if (bus != null && sound != null) sound.StopBus();
             bus = null; seat = null; boardPole = null; tapped = false; departed = false; mustGetOff = false;
             phase = BusPhase.Idle; busy = false;
             var root = GameRoot.I; if (root != null) root.CarTransition = false;
@@ -230,7 +233,7 @@ namespace Game
                     var b = BusOf(h.bus);
                     return Waiting(b) && PickSeat(b.Rig) >= 0;
                 }
-                case TransitHotspotKind.BusIc: return Seated && h.bus == bus.Rig && !tapped;
+                case TransitHotspotKind.BusIc: return Seated && h.bus == bus.Rig && !tapped && IcCard.HasCard;
                 case TransitHotspotKind.BusButton: return Seated && h.bus == bus.Rig && !bus.StopRequested && bus.AtPole == null;
                 case TransitHotspotKind.BusExit: return Seated && h.bus == bus.Rig && bus.AtPole != null && bus.DoorsOpen;
                 default: return false;
@@ -280,6 +283,7 @@ namespace Game
             bus = b; seat = s; boardPole = b.AtPole; tapped = false; departed = false; mustGetOff = false;
             phase = BusPhase.Seated;
             b.Ride.Ended += onRideEnded;
+            if (sound != null) sound.BeginBus(b.Ride);
             Say("boarded");
             return true;
         }
@@ -287,7 +291,7 @@ namespace Game
         /// <summary>Taps the IC card on the reader (Bus_IC_Beep; the boarding pole is already recorded).</summary>
         public bool Tap()
         {
-            if (!Seated || tapped) return false;
+            if (!Seated || tapped || !IcCard.HasCard) return false;
             tapped = true;
             if (sound != null) sound.Shot(TransitSound.BusIcBeep, bus.Rig.icHotspot != null ? bus.Rig.icHotspot.transform.position : bus.Rig.transform.position);
             Say("tapped");
@@ -312,23 +316,30 @@ namespace Game
             return true;
         }
 
-        /// <summary>Pays the fare for getting off at pole (12.2): 0 when the bus never left the boarding pole, else IC or cash. Returns it.</summary>
+        /// <summary>Pays the fare for getting off at pole (12.2): 0 when the bus never left the boarding pole, else from the IC card or in coins
+        /// (TransitMath.TakeBusFare). Returns the yen paid; TellFare says it.</summary>
         public int PayNow(IwBusStop pole)
         {
-            int fare = TransitMath.BusExitFare(departed || pole != boardPole, tapped, Timetable());
-            lastFare = fare; lastIc = tapped;
+            bool rode = departed || pole != boardPole, ic = false;
+            int fare = rode ? TransitMath.TakeBusFare(tapped, Timetable(), out ic) : 0;
+            lastFare = fare; lastIc = ic;
+            fareLine = rode ? TransitMath.FareLine(fare, ic, tapped, Timetable()) : null;
             if (fare > 0)
             {
-                TransitMath.RecordBusPayment(fare, tapped, StopName(boardPole), StopName(pole), GameState.Data.dayIndex, IwTownClock.MinuteOfDay);
+                TransitMath.RecordBusPayment(fare, ic, StopName(boardPole), StopName(pole), IwCalendar.DayIndex, IwTownClock.MinuteOfDay);
                 if (sound != null && bus != null && bus.Rig != null)
                 {
                     var at = bus.Rig.exitHotspot != null ? bus.Rig.exitHotspot.transform.position : bus.Rig.transform.position;
-                    sound.Shot(tapped ? TransitSound.BusIcBeep : TransitSound.BusCoins, at);
+                    sound.Shot(ic ? TransitSound.BusIcBeep : TransitSound.BusCoins, at);
                 }
                 Say("paid");
             }
             return fare;
         }
+
+        string fareLine;
+        /// <summary>The toast about the fare, once the picture is back.</summary>
+        void TellFare() { if (fareLine != null) TransitCommon.Tell(fareLine); fareLine = null; }
 
         IEnumerator AlightRoutine(IwBusStop pole, bool forced)
         {
@@ -345,6 +356,7 @@ namespace Game
             Clear();
             busy = true;
             TransitCommon.BeginScripted(false);
+            TellFare();
             yield return TransitCommon.FadeTo(fade, 0f, TransitCommon.FadeIn);
             busy = false;
             Say("alighted");
@@ -393,6 +405,7 @@ namespace Game
             PutDownAt(pole);
             var sys = IwBusSystem.Current; if (sys != null) sys.HoldDoors(b, false);
             Clear();
+            TellFare();
             return fare;
         }
 
@@ -448,21 +461,24 @@ namespace Game
             {
                 var taxi = TaxiDirector.Current;
                 bool taxiPrompt = taxi != null && taxi.PromptNow != null;                   // one ride prompt at a time: the taxi's hail wins
-                if (phase == BusPhase.Idle && !taxiPrompt && !p.Active && !PlayerOnBike() && GameRoot.I != null && GameRoot.I.InteractAllowed)
+                if (phase == BusPhase.Idle && !taxiPrompt && !p.Active && !PlayerOnBike() && TransitCommon.PromptAllowed)
                 {
-                    var b = NearWaitingBus(p.transform.position);
+                    bool ends;
+                    var b = NearWaitingBus(p.transform.position, out ends);
                     if (b != null)
                     {
                         prompt = PGetOn;
                         if (TransitCommon.PromptPressed(ip)) StartCoroutine(BoardRoutine(b));
                     }
+                    else if (ends) prompt = PEnds;
                 }
                 else if (phase == BusPhase.Seated && Seated)
                 {
                     // R1 #13: just on, at the boarding pole, the card comes first (board in the middle, tap on boarding); "Get off" after it
-                    if (!tapped && !departed && bus.AtPole == boardPole) { prompt = PTap; if (TransitCommon.PromptPressed(ip)) Tap(); }
+                    bool card = !tapped && IcCard.HasCard;
+                    if (card && !departed && bus.AtPole == boardPole) { prompt = PTap; if (TransitCommon.PromptPressed(ip)) Tap(); }
                     else if (bus.AtPole != null && bus.DoorsOpen) { prompt = PGetOff; if (TransitCommon.PromptPressed(ip)) GetOff(); }
-                    else if (!tapped) { prompt = PTap; if (TransitCommon.PromptPressed(ip)) Tap(); }
+                    else if (card) { prompt = PTap; if (TransitCommon.PromptPressed(ip)) Tap(); }
                     else if (!bus.StopRequested && bus.AtPole == null) { prompt = PPress; if (TransitCommon.PromptPressed(ip)) PressStop(); }
                 }
             }
@@ -473,25 +489,30 @@ namespace Game
             // re-sent every frame (SetRidePrompt does nothing when unchanged): the taxi or the bike may have taken the slot (R1 #5)
             if (prompt != null)
             {
-                if (ip != null) ip.SetRidePrompt(prompt, true);
+                if (ip != null) ip.SetRidePrompt(prompt, !ReferenceEquals(prompt, PEnds));                // a line without a key
                 ownPrompt = true; PromptNow = prompt;
             }
             else ClearPrompt();
         }
 
-        /// <summary>A bus waiting at a pole whose middle door (board hotspot, board point) is within boardReach of the player.</summary>
-        IwBusSystem.Bus NearWaitingBus(Vector3 at)
+        /// <summary>A bus waiting at a pole whose middle door (board hotspot, board point) is within boardReach of the player. ends: none, but
+        /// one stands there with open doors at its last pole (13-8).</summary>
+        IwBusSystem.Bus NearWaitingBus(Vector3 at, out bool ends)
         {
+            ends = false;
             var sys = IwBusSystem.Current;
             if (sys == null) return null;
             int n = sys.ActiveCount;
             for (int i = 0; i < n; i++)
             {
                 var b = sys.ActiveBus(i);
-                if (!Waiting(b) || PickSeat(b.Rig) < 0) continue;
+                bool last = b.AtPole != null && b.DoorsOpen && b.Rig != null && b.AtPole == b.LastCorePole;
+                if (!last && (!Waiting(b) || PickSeat(b.Rig) < 0)) continue;
                 Vector3 door = b.Rig.boardHotspot != null ? b.Rig.boardHotspot.transform.position : b.Rig.boardPoint != null ? b.Rig.boardPoint.position : b.Rig.transform.position;
                 float dx = door.x - at.x, dz = door.z - at.z;
-                if (dx * dx + dz * dz <= boardReach * boardReach) return b;
+                if (dx * dx + dz * dz > boardReach * boardReach) continue;
+                if (!last) return b;
+                ends = true;
             }
             return null;
         }

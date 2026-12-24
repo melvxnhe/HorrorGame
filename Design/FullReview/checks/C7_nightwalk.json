@@ -1,0 +1,109 @@
+{
+ "group": "night walks on the last full bake (chainH, 10b465d4): walk 000-023, walk2 000-016; all 41 opened at 2x beside the coarse bake of round 6 (chainN) and boosted; 16 of them beside r0",
+ "status": "done",
+ "brightness": {
+  "walk": 12.19,
+  "walk2": 13.24,
+  "both": 12.72,
+  "target": "12.5 +- 0.5",
+  "verdict": "PASS together. Own count with Rec.709 weights: 12.24 / 13.09 / 12.59. No frame moved by more than 1.6 against the coarse bake (walk2_015 14.5 -> 13.0: the tree; walk_013 16.7 -> 18.0: the wall lamp)"
+ },
+ "repaired": [
+  "C6A-1 (two pale pieces, walk2_009): yes, both gone. Left 18.7 -> 9.9 of 255 (p95 43 -> 13), right 19.3 -> 9.4 (p95 52 -> 13), ground between them 14.2. The hall front behind no longer shines either",
+  "C6A-2 (dogwood, walk2_015): yes. Top 22.7 -> 7.5, middle 22.9 -> 7.8, lowest leaves 18.4 -> 11.4 (p95 21): dark on top, lit over the box. walk2_012 green ball 19.2 -> 8.2",
+  "C6A better (walk_023, lamp of the flats): yes. Small lamp, strip of ceiling, wall and post: 2.1 -> 13.0 there (p95 31). The picture stays the darkest (mean 4.55, 77 % under 6), but it has something to look at now",
+  "expected_gone, splinter walk_012 (494-513,243-258): gone, p95 20.8 -> 4.9",
+  "expected_gone, reddish patch walk_020 (100-170,275-305): gone",
+  "expected_gone, blank lilac panes: gone. walk_016 shows curtains (13 beside a wall of 15); walk_004 (84-126,60-92) is now a curtain with a little light from the hall behind it (35, FR-618 _Within), reads as a room",
+  "C4B-1 to C4B-4, better walk_007 / walk_008, FR-576, FR-581: still good on the full bake",
+  "FR-613 / FR-648 pole shafts: yes. walk_007 pole is a black shape before the lit bamboo (before: a pale pole and a yellow bar without a lamp); walk_015 and walk_014 the lamp lights its own pole",
+  "FR-616 cracks: mostly. walk2_005, 006, 015 no black line along the pavement any more; rests see C7G-3 and C7G-4",
+  "FR-621 mound wall (walk_010, 013): yes, concrete, no curtain. FR-624: wall in walk_013 14.0 -> 20.7",
+  "FR-623 (walk_021 house wall): yes, no round edge of light",
+  "FR-625 rent sign (walk_002, 003): yes, 12 -> 28, the first crossing has a goal",
+  "FR-626 bench (walk2_012): yes, 6.6 -> 40 round the bench; with the map the best picture of the walk"
+ ],
+ "faults": [
+  {
+   "id": "C7G-1",
+   "severity": 3,
+   "view": "walk_013 (evening walk_013 too)",
+   "where": "(543-557,95-155) and (548-565,0-50): two black bars on the lit pole. They are the white number plate and the blue address plate of pole_rail_road_R03 (19.37, 1.75 / 2.45, 105.65)",
+   "cause": "The white plate has 2 of 255 beside concrete of 24. The plates are in the mesh of the small parts (Tools/world/blender/streets_world.py:2340, md.panel), and IwLightmapUv gives such small parts no texels: they read the light of the nearest chart in the SAME mesh. The shaft is in another mesh, so the plate reads the back of a cable pipe, 7 cm wide, that looks away from the lamp (n.n 0.03, 0.37 m away). Worked out with a port of IwLightmapUv.Layout (scratch/c7_nightwalk/lmuv.py, plate_count.py): 48 of the 106 plates in the town read a face that looks elsewhere. Along the two walks only these two are visibly black; the 10 plates on the 5 other poles that come near enough are 15 to 49",
+   "fix": "streets_world.py:2340: m.panel instead of md.panel (mesh of the shaft, as the paper sheets in streets_poles.dress do). Then every plate lies 2 cm from a shaft chart that looks the same way (n.n 0.97 to 1.00 in the cells looked at)",
+   "needs": "mesh + bake. NOT possible without a bake, tested: the main direction of the shaft mesh turns by up to 46 degrees when the plates come in, and all its charts move",
+   "confidence": "cause high (values, UV rule ported), fix not rendered"
+  },
+  {
+   "id": "C7G-2",
+   "severity": 3,
+   "view": "walk_006 (= C7A-5 of the evening)",
+   "where": "(588-612,0-285): scaffold tube at (-32.6, 47.2) is a pale line from top to foot, 24 of 255 beside 3; before 5",
+   "cause": "Same rule: the tube is 5 cm wide, has no texels, and all four sides read the chart of a scaffold net at (-32.65, 4.63, 48.1). No lamp of the layout reaches the tube (nearest cool one 15 m off with range 12; the warm one 5.1 m off with range 5). Why that net is lit is not proven. Its neighbours in walk_005 went the other way, pale -> black",
+   "fix": "None for this release: it reads as a galvanised tube that catches light. Next bake: leave the nets out of the hosts, or give the tubes one chart per side",
+   "needs": "mesh + bake",
+   "confidence": "high for the host, open for the net's light"
+  },
+  {
+   "id": "C7G-3",
+   "severity": 3,
+   "view": "walk2_003 (evening too)",
+   "where": "(465-600,262-360): black strip 0.6 m wide and over 3 m long between pavement and the drive of b_p2se_10: 3.7 of 255 beside 12.5 and 22 (evening 5.5 beside 24 and 34)",
+   "cause": "Open crack down to Streets_Ground_Lots_strip at -0.08 (pavement +0.15, drive +0.02), near (269.3, -24.7) to (270.4, -24.0). FR-616 fills only cracks up to about 0.4 m: streets_edges.py slits(), opening with radius 3 cells of 6 cm. Was there before the last bake (2.5)",
+   "fix": "Next bake: allow wider cracks at drives, or let the drive (Nature_Ground_c14_09) reach the pavement. Until then it reads as an open gutter, which such streets have, only that a car could not cross it",
+   "needs": "mesh + bake",
+   "confidence": "high"
+  },
+  {
+   "id": "C7G-4",
+   "severity": 4,
+   "view": "walk2_008, walk2_014",
+   "where": "walk2_008 (485-515,290-315), 1 m long, 10 of 255 beside 23; walk2_014 (460-530,299-304), a line 2 px high, 2.3 beside 10",
+   "cause": "Rests of the same crack between two pieces of washed-in soil of FR-616 at (318.5, 9.8) and (344.9, 28.6)",
+   "fix": "none for its own sake",
+   "needs": "mesh + bake",
+   "confidence": "high"
+  },
+  {
+   "id": "C7G-5",
+   "severity": 4,
+   "view": "walk_005 (= C7A-2 of the evening)",
+   "where": "(480-640,45-120): pale blue band over the warm sign of the cafe, new against the coarse bake",
+   "cause": "Edge of the balcony slab in the light of lamp_rail_road_R00; the light is right (proof in C7A-2)",
+   "fix": "none",
+   "needs": "bake",
+   "confidence": "taken over from C7A-2"
+  }
+ ],
+ "worse": [
+  "against the coarse bake: only C7G-1 and C7G-2 (thin parts)",
+  "against r0: nothing new. walk2_000: the right third is nearly black, the front of the doll shop cannot be made out (accepted in rounds 4 and 6)"
+ ],
+ "better": [],
+ "better_note": "Nothing that is small, needs no bake and is worth the risk after the last bake. Leave the night as it is",
+ "not_faults": [
+  "walk_013 / walk_016 straight edges at the lower border: repair patch and stop line",
+  "walk2_004 and walk2_016 blue patches on the road: painted bicycle arrows",
+  "walk_023 (105-210,318-360): concrete gutter and a road repair at the edge of the pool of lamp_lane_mound_R02 behind the player",
+  "walk2_002: the garden wall is dark now; the warm light on it in the coarse bake was a leak (both full evening bakes show none)",
+  "walk_009, 011, 012: right half only grain, wanted (FR-176), next pool in sight each time"
+ ],
+ "way_to_walk": "All 41 pictures have a pool, a lit window or a lamp ahead. Apart from C7G-1 and C7G-2 no wrong light; no blotches, no seams between lightmap pieces, nothing that floats or is doubled",
+ "good": [
+  "walk2_012",
+  "walk2_009",
+  "walk2_015",
+  "walk_023",
+  "walk_002 and walk_003",
+  "walk_010",
+  "walk_013 (wall)",
+  "walk_021",
+  "walk_007"
+ ],
+ "score": {
+  "r0": 4,
+  "g1": "no walk pictures",
+  "round 6 (coarse)": 8.5,
+  "now": 9
+ }
+}

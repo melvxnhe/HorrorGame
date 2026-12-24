@@ -21,6 +21,7 @@ import nature_lib as NL  # noqa: E402
 import nature_kit  # noqa: E402
 import nature_mound  # noqa: E402
 import nature_ground  # noqa: E402
+import nature_verge  # noqa: E402
 
 CHUNK_BUDGET = 300000          # U1 (PLAN.md budgets, DECISIONS U1-1): world chunk FBX <= 300 k
 KIT_BUDGET = 8000              # one kit piece (U1)
@@ -56,6 +57,8 @@ def main():
         return main_u2()
     py = sys.executable
     subprocess.check_call([py, os.path.join(wlib.REPO, "Tools", "world", "textures", "nature_textures.py")])
+    subprocess.check_call([py, os.path.join(wlib.REPO, "Tools", "world", "textures", "nature_wild_textures.py")])
+    subprocess.check_call([py, os.path.join(wlib.REPO, "Tools", "world", "textures", "nature_shrine_textures.py")])
     NL.write_registry()
     lay = wlib.load_layout()
     kit = nature_kit.build_kit()
@@ -67,8 +70,10 @@ def main():
     r, baked = nature_mound.build_mound_trees(lay, M)
     trunks = r.pop("trunks")
     chunks["Nature_MoundTrees"] = r
+    chunks["Nature_Shrine"] = nature_mound.build_shrine(M, trunks)
     chunks["Nature_Ground"] = nature_ground.build_ground(lay)
     chunks["Nature_Weeds"] = nature_ground.build_weeds(lay, M)
+    chunks["Nature_WeedsVerge"] = nature_verge.build(lay)
     for k, v in chunks.items():
         assert v["tris"] < CHUNK_BUDGET, (k, v)
     total = sum(v["tris"] for v in chunks.values())

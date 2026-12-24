@@ -1,0 +1,8 @@
+{
+  "scene": "Iwatsuki_Day", "timeOfDay": "day", "cameraState": "WalkingLit",
+  "resolution": [960, 540],
+  "gitCommit": "2d841e83-dirty", "capturedUtc": "2026-12-24T16:01:05Z",
+  "camera": {"pos": [0, 1.736, -3.3], "euler": [0, 290, 0], "fov": 60},
+  "skip": ["bleed", "luma"],
+  "notes": "spawn 'start' facing 290 pitch 0; FR 07-1: a new game starts here, on the south pavement of Route 122 beside the Street View spot, looking down the street to the crossroads P1. `origin` lies on a driving line: captures and tests only; (b) skipped: no sharp flat-surround edge in a street view (checked in the grey-box); fixed clock frame 1000; measured mean luma 84.386; RT capture"
+}

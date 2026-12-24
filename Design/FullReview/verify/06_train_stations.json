@@ -1,0 +1,314 @@
+[
+ {
+  "id": "06-1",
+  "verdict": "confirmed",
+  "severity": 2,
+  "same_as": null,
+  "evidence": "DepartureBoard.cs:84-100 sets the columns with <pos=..%>; RailWiring.cs:78-97 and 238 build the text with auto-size (min 0.02, max 6). TMP auto-size does not see overlaps made by <pos>. All 14 board screens in the scene files have a text box of 1.504 x 0.451 m, so 4 rows give 1 em = 0.113 m. The time column (24-44 %) is then 2.67 em wide, but '18:54' measures 3.22 em and '23:59' 3.35 em in the shipped font. Both board_free captures show the destination over the last minute digit.",
+  "fix": "In DepartureBoard.Compose use one column set per language, with 'last' in the type column (終電 / Last), not behind the destination, and '6c' instead of '6 cars' in English. Needed row width is about 14.1 em in Japanese (1 em at most 0.106 m) and 17.4 em in English (at most 0.086 m). Give the board text a fontSizeMax that matches (3D TMP: font size = em in metres x 10, so about 1.06 and 0.86) and set it per language. Do not shrink to width/23 as the finding says: that nearly halves the letters.",
+  "test": "RailTests (edit mode): for every destination, type and last-train flag of the timetable, in both languages, GetPreferredValues of each column is at most the column width minus 0.3 em. Then the two board_free captures again.",
+  "rebake": false,
+  "files": [
+   "Assets/Game/Runtime/Rail/DepartureBoard.cs",
+   "Assets/Game/Editor/Rail/RailWiring.cs (generator)",
+   "Assets/Game/Editor/Rail/RailTests.cs",
+   "Assets/Iwatsuki/Scenes/Station/Iwatsuki_Station_Evening.unity (scene)",
+   "Assets/Iwatsuki/Scenes/Station/Iwatsuki_Station_Night.unity (scene)",
+   "Assets/Iwatsuki/Scenes/Station/Higashi_Station_Evening.unity (scene)",
+   "Assets/Iwatsuki/Scenes/Station/Higashi_Station_Night.unity (scene)"
+  ],
+  "effort": "S",
+  "note": "Boards are not static: the scenes need a re-wire, no bake. 14-2 changes the name 七里 (Nanasato) that these boards print: measure after it."
+ },
+ {
+  "id": "06-2",
+  "verdict": "confirmed",
+  "severity": 2,
+  "same_as": null,
+  "evidence": "StationBuilder.Kit.cs:465 gives emissive, not baked materials MaterialGlobalIlluminationFlags.EmissiveIsBlack, and the Standard shader then drops _EMISSION (the same trap as DECISIONS TL-22; CarriageBuilder.Materials.cs:207 already uses None). Scan of all .mat files: 240 have an emission colour, 55 lack _EMISSION, all 55 are in Assets/Iwatsuki/Station/Materials/Station/ (LedPanel, LampHead, WindowLit, WindowCool, GateReader, boards, machine screens, each also _Night), all with m_LightmapFlags 4 and no valid keyword. All four station scenes use them.",
+  "fix": "Kit.cs:465: use MaterialGlobalIlluminationFlags.None for emissive materials that are not baked. Fix the 55 existing files with one editor pass (flag None + EnableKeyword _EMISSION). Then tune LedPanel and LampHead so bloom (threshold 1.0, gain 1.3 evening / 2.0 night) stays small. None adds nothing to the bake.",
+  "test": "RailTests: every material under Assets/Iwatsuki/Station/Materials with _EmissionColor above black has _EMISSION enabled. Captures of passage_gates and both islands, look_check, LOOK_LOG row.",
+  "rebake": false,
+  "files": [
+   "Assets/Game/Editor/Rail/StationBuilder.Kit.cs (generator)",
+   "Assets/Iwatsuki/Station/Materials/Station/*.mat (55 files, incl. Instances/)",
+   "Assets/Game/Editor/Rail/RailTests.cs",
+   "LOOK_LOG.md"
+  ],
+  "effort": "S",
+  "note": "Do this first of all station look items: 06-13 and 06-15 must be judged with the panels lit."
+ },
+ {
+  "id": "06-3",
+  "verdict": "confirmed_changed",
+  "severity": 2,
+  "same_as": null,
+  "evidence": "RideController.cs:203 with RailLayout.VMax 22.2 m/s over 180 s gives 3,264 m, 3,083 m of it in the carriage scene; the near tile is 128 m (scenery.py), so it repeats 24.1 times, every 5.8 s at speed. near_r holds the only crossing (arms vertical, one red lamp lit, scenery.py:519-553), near_l the only signal. RailNames gives 2.4 km for the leg.",
+  "fix": "The finding's 'swap the texture outside the view' cannot work: one quad of 140 m with one texture fills the whole window (CarriageBuilder.Cruise.cs:110, 198-199). Instead build 6 near tiles per side as separate 128 m quads with 6 rendered textures and move them with the mechanism SceneryStrip already has for the flickers (flickers / flickerWrap, wrap 6 x 128 = 768 m, metresPerTile 0). Only one of the six near_r tiles gets the crossing (arms horizontal, both lamps lit), one near_l tile the signal: about 3 crossings in 2.4 km. Take the top speed of the ride from the leg's km and time (2.4 km in 180 s = 15.25 m/s) in RideController; leave RailLayout.VMax alone, PlatformTrain.cs:242 and 258-259 use it for arriving trains.",
+  "test": "RailTests: integrated ride distance = RailNames.Km within 3 %; the crossing tile passes at most 4 times per ride. Video strip or 12 stills over one ride.",
+  "rebake": false,
+  "files": [
+   "Tools/world/station/scenery.py (generator, new PNGs and scenery.json)",
+   "Assets/Game/Editor/Rail/CarriageBuilder.Cruise.cs (generator)",
+   "Assets/Game/Runtime/Rail/RideController.cs",
+   "Assets/Game/Runtime/Rail/SceneryStrip.cs",
+   "Assets/Game/Runtime/Rail/RailLayout.cs",
+   "Assets/Game/Editor/Rail/RailTests.cs",
+   "Assets/Iwatsuki/Scenes/Station/Train_Interior_Evening.unity (scene)",
+   "Assets/Iwatsuki/Scenes/Station/Train_Interior_Night.unity (scene)"
+  ],
+  "effort": "M",
+  "note": "Scenery is not static: carriage scenes are rebuilt, no bake of their light is needed for this. RideController also scales the cabin sound by speed / VMax: at 15 m/s the rolling sound gets quieter, so set it together with 11-6 / 11-11. RideController.cs is also changed by 01-1, 06-5, 06-10: one builder."
+ },
+ {
+  "id": "06-4",
+  "verdict": "confirmed",
+  "severity": 2,
+  "same_as": "03-3",
+  "evidence": "MapApp.PlayerPose (248-261) returns the raw x / z of the player with no IsTown check. The stations have their own coordinates: the arrival point (0,-76) is drawn 21 m from the konbini and 239 m from the station pin of places.json (-235.65,-114.15). Routes start there too (302-327).",
+  "fix": "One helper for the phone, TownPosition(out Vector3): town scene = the player; 岩槻 station = the station place of places.json (pin position for the arrow, its routeX / routeZ for route starts); 東岩槻 and carriage = none. MapApp hides the arrow and the route when there is none.",
+  "test": "PhoneTests: with sceneKey of each of the six rail scenes, TownPosition returns the station place or none, never the raw position.",
+  "rebake": false,
+  "files": [
+   "Assets/Game/Runtime/Phone/MapApp.cs",
+   "Assets/Game/Runtime/Core/GameScenes.cs",
+   "Assets/Game/Editor/PhoneTests.cs"
+  ],
+  "effort": "S",
+  "note": "Same defect as 03-3 and 13-4; 03-3 leads. The share app is not in the rail scenes today (StepShare is town only), so that part of the finding does not apply yet; 02-2 rebuilds these scenes with the share app, then ShareApp needs the helper as well."
+ },
+ {
+  "id": "06-5",
+  "verdict": "confirmed",
+  "severity": 2,
+  "same_as": null,
+  "evidence": "TrainSeat.cs:27 calls SetCrouched(true) on sitting. RideController.Cruise calls RailTravel.Go while the player still sits, GamePlayer.CaptureInto (215) stores crouched, RestoreFrom (223) crouches the player in the station scene. TrainSeat.OnDisable stands him up only after the capture. Nothing in PullIn stands him up. With 'hold to crouch' on, GamePlayer.cs:347-350 stands him up, so it shows with the default toggle only.",
+  "fix": "Add 'seated' to the prepare callback of RailTravel.Go in Cruise and RideBack: when TrainSeat.AnySeated is true, set d.crouched = false and clamp the saved local z in the car to the aisle (about +-0.45 m) so the player stands free of the bench.",
+  "test": "RailSmoke: sit, let the train arrive, expect Crouched == false, eye height standing, and a 2 m walk at full speed.",
+  "rebake": false,
+  "files": [
+   "Assets/Game/Runtime/Rail/RideController.cs",
+   "Assets/Game/Runtime/Rail/RailSmoke.cs"
+  ],
+  "effort": "S",
+  "note": "TrainSeat.AnySeated exists already (TrainSeat.cs:14)."
+ },
+ {
+  "id": "06-6",
+  "verdict": "confirmed",
+  "severity": 3,
+  "same_as": "03-5",
+  "evidence": "PhoneController.cs:518 ticks PlaceTriggers with the raw position in every scene. The station's walking line x = 0 passes the konbini trigger (10.8,-57.5) r 12 at 10.8 m, the platforms reach the mound trigger (12,84) r 22; MapApp.Discover (234-245) has a 30 m radius. No story content uses visited.* or nearPlace today, so only wrong 'discovered' places result.",
+  "fix": "Guard PlaceTriggers.Tick, MapApp.Discover and FeedApp.PromoteNear with GameScenes.IsTown(GameRoot.I.sceneKey), or feed them the TownPosition helper of 06-4 / 03-3.",
+  "test": "PhoneTests: tick at (0,-57) with the station scene key: no visited flag, no discovered place.",
+  "rebake": false,
+  "files": [
+   "Assets/Game/Runtime/Phone/PhoneController.cs",
+   "Assets/Game/Runtime/Phone/MapApp.cs",
+   "Assets/Game/Runtime/Phone/FeedApp.cs",
+   "Assets/Game/Editor/PhoneTests.cs"
+  ],
+  "effort": "S",
+  "note": "03-5 leads. One package with 03-3 / 06-4."
+ },
+ {
+  "id": "06-7",
+  "verdict": "confirmed",
+  "severity": 3,
+  "same_as": null,
+  "evidence": "BenchWait jumps to arrival - leadSeconds (60) and PlatformTrain.cs:359-364 skips every stop with arr - approachBefore (60) < now. All times are half minutes, so both sides are exactly equal at the jump. If GameClock updates before PlatformTrain in that frame, now is one frame later and chime and announcement are lost, every time; in the other order they always play. Neither script has an execution order, so the build decides.",
+  "fix": "PlatformTrain.cs:362: `arr - approachBefore + 5.0 < now` (the same 5 s tolerance line 369 uses). Keep leadSeconds at 60 (R-13).",
+  "test": "RailTests: set the clock to arr - 60 s + 0.02 s after a jump, step PlatformTrain once, expect the approach event. Unity check of today's state: RailSmoke bench skip, log whether the approach announcement was raised.",
+  "rebake": false,
+  "files": [
+   "Assets/Game/Runtime/Rail/PlatformTrain.cs",
+   "Assets/Game/Editor/Rail/RailTests.cs"
+  ],
+  "effort": "S",
+  "note": "Code only, no scene change (that is why it is better than leadSeconds = 66, which is serialized in the scenes)."
+ },
+ {
+  "id": "06-8",
+  "verdict": "confirmed_changed",
+  "severity": 3,
+  "same_as": null,
+  "evidence": "BenchWait.cs:131-132, 151 takes the next train of any track of the platform. DECISIONS R-13 says this on purpose ('the 東岩槻 island bench waits for tracks 1 and 2'). My count over all arrival times 05:00-24:00: the first train at 東岩槻 goes east in 49-54 % of cases (finding: 40 %). Waiting only for the westbound train takes about 5.3 min on average, 90 % under about 10 min, at most about 17 min, all skipped by the jump.",
+  "fix": "Take the track the chosen seat faces (seats are back to back: sign of seat.forward.z). If no run uses that track (岩槻 island, seat to the unused track 2), fall back to today's PlatformTracksAt. Name the train in the prompt: 'Wait for the train to Omiya'. New FR row that amends R-13.",
+  "test": "RailTests: for every bench seat in both stations the chosen track has runs, and the two sides of the 東岩槻 island give different directions. RailSmoke: sit facing west track, skip, the arriving train's direction matches the prompt.",
+  "rebake": false,
+  "files": [
+   "Assets/Game/Runtime/Rail/BenchWait.cs",
+   "Assets/Game/Runtime/Rail/RailSmoke.cs",
+   "Assets/Game/Editor/Rail/RailTests.cs",
+   "DECISIONS.md (FR row, amends R-13)"
+  ],
+  "effort": "S",
+  "note": "BenchWait.cs is also changed by 01-9 / 13-14, 13-3 and 01-7: one builder. With 14-2 the prompt text uses the corrected names."
+ },
+ {
+  "id": "06-9",
+  "verdict": "confirmed",
+  "severity": 3,
+  "same_as": null,
+  "evidence": "TicketGate.cs:132 defines the lane as |z| < 0.525 and |x| < 1.4; lines 140-143 set through = passInLane && !inLane, whichever side the player leaves on. The reader is at lane-local x -+0.6, reachable from outside (reach 2.0 m), so a tap, half a step in and a step back closes the gate; the second tap answers 'already inside' because the card is entered.",
+  "fix": "Remember the sign of lane-local x when passInLane first becomes true; count as passed only when the player leaves with the opposite sign (openBoth the same way). openUntil still closes an unused gate.",
+  "test": "RailSmoke through Interact: tap, step in 0.5 m, step back out, gate still open; walk through, gate closes. RailTests: the same with a fake position sequence.",
+  "rebake": false,
+  "files": [
+   "Assets/Game/Runtime/Rail/TicketGate.cs",
+   "Assets/Game/Runtime/Rail/RailSmoke.cs",
+   "Assets/Game/Editor/Rail/RailTests.cs"
+  ],
+  "effort": "S",
+  "note": ""
+ },
+ {
+  "id": "06-10",
+  "verdict": "confirmed_changed",
+  "severity": 3,
+  "same_as": null,
+  "evidence": "RideController.cs:225-229 ignores the result of RailTravel.Go in Cruise; PullOut and RideBack handle it. Today Go refuses only while another load is running (which replaces the scene anyway) or without a SaveSystem (never in shipped scenes), so the player cannot reach it now. The guard planned in 01-1 (Go returns false in Loading / Menu) makes a refusal a normal case.",
+  "fix": "In Cruise: retry each frame while Mode is Playing or Scripted, up to 5 s, then call the existing Fallback, set the strip speed to 0 and busy = false. When the mode is Loading or Menu, stop without fallback (01-1's ModeChanged handler).",
+  "test": "RailSmoke or edit test with a stubbed refusal: Cruise ends in Fallback after 5 s and the player can move.",
+  "rebake": false,
+  "files": [
+   "Assets/Game/Runtime/Rail/RideController.cs",
+   "Assets/Game/Runtime/Rail/RailSmoke.cs"
+  ],
+  "effort": "S",
+  "note": "Must go in the same package as 01-1."
+ },
+ {
+  "id": "06-11",
+  "verdict": "confirmed",
+  "severity": 3,
+  "same_as": null,
+  "evidence": "StationBuilder.Deck.cs:522-542 (StairSet) adds the centre rail (stairs 4 m or wider) as mesh only. 岩槻 street stairs run x -3..3, rail at x = 0, and RailLayout.cs:66-67 spawns the player at (0,0,-76) facing along x = 0: the straight way goes through the rail. The 東岩槻 street stairs (6.2 and 4.2 m) have the same open rail.",
+  "fix": "Add one thin box collider per flight and landing along the centre rail (0.08 m wide, 0.95 m high, sloped with the flight) in StairSet, and set SpawnFromTown to x = 1.2.",
+  "test": "RailSmoke: walk straight up from SpawnFromTown to the concourse without a stop. RailTests: a capsule cast across the rail at mid flight hits.",
+  "rebake": false,
+  "files": [
+   "Assets/Game/Editor/Rail/StationBuilder.Deck.cs (generator)",
+   "Assets/Game/Runtime/Rail/RailLayout.cs",
+   "Assets/Game/Runtime/Rail/RailSmoke.cs",
+   "Assets/Iwatsuki/Scenes/Station/Iwatsuki_Station_Evening.unity (scene)",
+   "Assets/Iwatsuki/Scenes/Station/Iwatsuki_Station_Night.unity (scene)",
+   "Assets/Iwatsuki/Scenes/Station/Higashi_Station_Evening.unity (scene)",
+   "Assets/Iwatsuki/Scenes/Station/Higashi_Station_Night.unity (scene)"
+  ],
+  "effort": "S",
+  "note": "The colliders change no light, but the station scenes are only made as a whole (RailScenes.Build*Batch), so take it into the one station rebuild + bake of 06-12 / 06-13 / 06-15."
+ },
+ {
+  "id": "06-12",
+  "verdict": "confirmed",
+  "severity": 3,
+  "same_as": null,
+  "evidence": "StationBuilder.Deck.cs:637-667 and StationBuilder.Higashi.Deck.cs:559-574: the roof runs 0.6 m further than the side walls but ends at the same height as the wall top, so its slope is flatter than the walls. CeilY 10.7, lowTop 3.4 over 15 m: wedge 0 to 0.28 m. The east_stairs capture shows sky through it.",
+  "fix": "Extend the roof on the walls' slope: aLow.y = lowTop + 0.25 - (CeilY - lowTop) / |zb - zt| * 0.6. The same line in both files.",
+  "test": "Capture east_stairs in all four scenes; RailTests: roof underside minus wall top is at most 0.02 m + overlap at 5 points along each stair.",
+  "rebake": true,
+  "files": [
+   "Assets/Game/Editor/Rail/StationBuilder.Deck.cs (generator)",
+   "Assets/Game/Editor/Rail/StationBuilder.Higashi.Deck.cs (generator)",
+   "Assets/Iwatsuki/Scenes/Station/Iwatsuki_Station_Evening.unity (scene)",
+   "Assets/Iwatsuki/Scenes/Station/Iwatsuki_Station_Night.unity (scene)",
+   "Assets/Iwatsuki/Scenes/Station/Higashi_Station_Evening.unity (scene)",
+   "Assets/Iwatsuki/Scenes/Station/Higashi_Station_Night.unity (scene)",
+   "station lightmaps of all four scenes"
+  ],
+  "effort": "S",
+  "note": "Leads the one combined station rebuild + bake."
+ },
+ {
+  "id": "06-13",
+  "verdict": "confirmed",
+  "severity": 3,
+  "same_as": null,
+  "evidence": "Mean luma of the plaza capture: 24.9 evening, 11.6 night with 28 % of the pixels under 8. StationBuilder.Plaza.cs has no station name towards the forecourt (only bus stop, taxi and kōban signs). Lamp pole Plaza_6 stands at (0,-63), on the player's line x = 0. DECISIONS R-23 deferred the sign to 'the next station pass'; this is that pass.",
+  "fix": "After 06-2: a lit 岩槻駅 / Iwatsuki Station sign over the street stairs (drawn by signs.py like the platform signs, no logo), one warm baked lamp in the stair opening, pole Plaza_6 moved to x = 2.5.",
+  "test": "Capture plaza evening and night: the name reads at 960 x 540 from SpawnFromTown, night plaza luma about 12-16. LOOK_LOG row.",
+  "rebake": true,
+  "files": [
+   "Tools/world/station/signs.py (generator)",
+   "Assets/Iwatsuki/Station/Signs/ (new PNG)",
+   "Assets/Game/Editor/Rail/StationBuilder.Plaza.cs (generator)",
+   "Assets/Game/Editor/Rail/StationBuilder.Signs.cs (generator)",
+   "Assets/Iwatsuki/Scenes/Station/Iwatsuki_Station_Evening.unity (scene)",
+   "Assets/Iwatsuki/Scenes/Station/Iwatsuki_Station_Night.unity (scene)",
+   "DECISIONS.md (FR row, closes the R-23 item)"
+  ],
+  "effort": "M",
+  "note": "Belongs to 13-5 (the station is hard to find). Judge after 06-2."
+ },
+ {
+  "id": "06-14",
+  "verdict": "confirmed_changed",
+  "severity": 3,
+  "same_as": null,
+  "evidence": "StationEdge.cs:16-23 arms 1.5 s after Start and reacts to OnTriggerEnter only. SpawnFromTown is 2.2 m (capsule edge) from the band at z = -78.5. Sprinting (2.0 m/s) or walking backwards (1.5 m/s) reaches it after 1.1-1.5 s, so the window is only about 0.1-0.4 s, during the fade in. Stepping out and in again works.",
+  "fix": "Remember 'player inside' in OnTriggerEnter / OnTriggerExit and check it in Update: when armed, inside and Mode is Playing, travel. This also covers entering while a menu or script is active; OnTriggerStay each physics step is not needed.",
+  "test": "RailSmoke: teleport into the band 0.5 s after arrival, expect the town load after arming.",
+  "rebake": false,
+  "files": [
+   "Assets/Game/Runtime/Rail/StationEdge.cs",
+   "Assets/Game/Runtime/Rail/RailSmoke.cs"
+  ],
+  "effort": "S",
+  "note": ""
+ },
+ {
+  "id": "06-15",
+  "verdict": "confirmed_changed",
+  "severity": 3,
+  "same_as": null,
+  "evidence": "StationBuilder.Lights.cs:4 and StationBuilder.Higashi.Lights.cs:5 say it: `night` does not change any light; only gain (1.3 to 2.0) and the emission factor change. Mean luma of the captures: 東岩槻 island night 54.4 (no train) against evening 45.1 (with train); 岩槻 island 38.3 against 34.3. The carriage at night is 47-58, so the platform is as bright as the car, against R-17 (the car is the bright place).",
+  "fix": "Multiply the night intensity of the Mixed and baked station lamps by 0.65 (= 1.3 / 2.0, the R-17 rule) through one constant in Cfg (StationBuilder.cs:91-97), used in both Lights files. No extra darkening at the platform ends (the finding's second part): that is taste, look at it after 06-2. New FR row.",
+  "test": "Captures of both islands evening / night after 06-2 and the bake: night luma below evening, below the carriage. LOOK_LOG row.",
+  "rebake": true,
+  "files": [
+   "Assets/Game/Editor/Rail/StationBuilder.cs (generator)",
+   "Assets/Game/Editor/Rail/StationBuilder.Lights.cs (generator)",
+   "Assets/Game/Editor/Rail/StationBuilder.Higashi.Lights.cs (generator)",
+   "Assets/Iwatsuki/Scenes/Station/Iwatsuki_Station_Night.unity (scene)",
+   "Assets/Iwatsuki/Scenes/Station/Higashi_Station_Night.unity (scene)",
+   "night station lightmaps",
+   "DECISIONS.md (FR row)",
+   "LOOK_LOG.md"
+  ],
+  "effort": "S",
+  "note": "Order: 06-2, then this. The lit panels add brightness, so 0.65 may have to go a little lower."
+ },
+ {
+  "id": "06-16",
+  "verdict": "confirmed",
+  "severity": 3,
+  "same_as": null,
+  "evidence": "RailSmoke.cs calls IcCard.Enter / Exit directly (105-123), teleports the player into the car (163) and uses BenchWait.SkipTarget only (252). RailTests covers pure logic and Facing. EdgeRideTests covers only the edge zone. So 06-1, 06-2, 06-5, 06-7, 06-9 all pass today's tests.",
+  "fix": "Add the steps named in the 'test' fields of 06-1, 06-2, 06-5, 06-7, 06-8, 06-9, 06-11, 06-14 to RailSmoke (player input through Interactor and movement) and RailTests (edit mode). No new test tool.",
+  "test": "The new steps fail on today's code and pass after the fixes.",
+  "rebake": false,
+  "files": [
+   "Assets/Game/Runtime/Rail/RailSmoke.cs",
+   "Assets/Game/Editor/Rail/RailTests.cs",
+   "Tools/game/rail_smoke.sh"
+  ],
+  "effort": "M",
+  "note": "Not a package of its own: each fix brings its test; this item closes when all are in. Related: 13-18, 15-2."
+ },
+ {
+  "id": "06-17",
+  "verdict": "confirmed_changed",
+  "severity": 4,
+  "same_as": null,
+  "evidence": "BenchWait.cs:22 has the verb 'Sit'; the prompt to wait for the next train appears only after sitting (142). At 18:40 the next departures at 岩槻 are 18:45 west and 18:47:30 east, so a player who does not sit stands 5-8 real minutes.",
+  "fix": "Smallest fix: DefaultVerb 'Sit and wait' on platform benches. No toast: the boards show the next train, and 06-8 puts the destination in the prompt.",
+  "test": "RailTests: the platform bench prompt contains 'wait'. The scenes keep the default (check that the verb is not serialized as an override).",
+  "rebake": false,
+  "files": [
+   "Assets/Game/Runtime/Rail/BenchWait.cs"
+  ],
+  "effort": "S",
+  "note": "If Melvin wants a hint as well, one toast per visit after 10 s on a platform is the option; 13-10 (toast time) first."
+ }
+]

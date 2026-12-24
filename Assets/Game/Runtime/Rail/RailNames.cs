@@ -1,8 +1,8 @@
 // RailNames.cs  -  stations of the Tobu Urban Park Line that the train ride knows, their signs and the fares between them
 // (Design/Train/BUILD_PROMPT.md R1; research /mnt/project-files/travel/train/research_notes/station_and_line.md).
-// Real facts: station numbers and km from Omiya (W-NODA): Omiya 0.0, Shichiri 5.6, Iwatsuki 8.5, Higashi-Iwatsuki 10.9,
+// Real facts: station numbers and km from Omiya (W-NODA): Omiya 0.0, Nanasato 5.6, Iwatsuki 8.5, Higashi-Iwatsuki 10.9,
 // Toyoharu 12.2, Kasukabe 15.2. Fares from Iwatsuki (Yahoo route search 2026-12-18, ticket / IC): Omiya 210 / 209, Kasukabe 180 / 178,
-// Higashi-Iwatsuki 160 / 157, Shichiri 160 / 157. The band edges between those four fares are an estimate (DECISIONS R-3).
+// Higashi-Iwatsuki 160 / 157, Nanasato 160 / 157. The band edges between those four fares are an estimate (DECISIONS R-3).
 // Only Iwatsuki and Higashi-Iwatsuki are built as scenes (R-1); the others exist as names on boards, the LCD and the fare chart.
 // Story-neutral: no business names, no Tobu logo (W§5a).
 using System;
@@ -11,6 +11,7 @@ namespace Game
 {
     public static class RailNames
     {
+        // "shichiri" is only the key of 七里 (Nanasato), another reading of the same kanji: saves may hold it, so it stays (FR 14-2)
         public const string Iwatsuki = "iwatsuki", Higashi = "higashi_iwatsuki", Shichiri = "shichiri", Toyoharu = "toyoharu";
 
         [Serializable]
@@ -30,7 +31,7 @@ namespace Game
             new Station("kitaomiya",  "北大宮",   "きたおおみや", "Kita-Omiya",       "TD-02", 1.2f,  false),
             new Station("omiyakoen",  "大宮公園", "おおみやこうえん", "Omiya-koen",   "TD-03", 2.2f,  false),
             new Station("owada",      "大和田",   "おおわだ",     "Owada",            "TD-04", 4.0f,  false),
-            new Station(Shichiri,     "七里",     "ななさと",     "Shichiri",         "TD-05", 5.6f,  false),
+            new Station(Shichiri,     "七里",     "ななさと",     "Nanasato",         "TD-05", 5.6f,  false),
             new Station(Iwatsuki,     "岩槻",     "いわつき",     "Iwatsuki",         "TD-06", 8.5f,  true),
             new Station(Higashi,      "東岩槻",   "ひがしいわつき", "Higashi-Iwatsuki", "TD-07", 10.9f, true),
             new Station(Toyoharu,     "豊春",     "とよはる",     "Toyoharu",         "TD-08", 12.2f, false),

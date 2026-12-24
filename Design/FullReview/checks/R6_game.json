@@ -1,0 +1,48 @@
+{
+ "area": "game: café, game code and tests of c4test, papers, restore_cafe_ids / check_docs / verify_all / rebuild_all, day materials and relight",
+ "verdict": "accept",
+ "findings": [
+  {
+   "id": "R6G-1",
+   "severity": 3,
+   "title": "LIGHTING.md 14.2 still gives the willow lamp and the lamp kinds of before c4lamps; check_docs passes all the same",
+   "scenario": "A new session tunes the willow by the paper and writes the burnt trunk back.",
+   "evidence": "LIGHTING.md 14.2: 'aimed 62 degrees up, intensity 3.0 in the layout. The lower edge of its cone is 10 degrees over the horizon'. Layout lamp_g2_plaza_willow: aim 55, intensity 2.2; cone 104 degrees (IwWorldBuilder.Lighting.cs, LampKind ground_spot), so the lower edge is 55 - 52 = 3 degrees. The list of kinds lacks board_arm and soffit_row (one of each in the layout), and says wall_box is a point 0.24 m before the fitting: two of the five have reach 0.44.",
+   "fix": "Three phrases in LIGHTING.md 14.2 and one row 'willow' (aim, intensity) in numbers() of Tools/check_docs.py. At the same time the known leftovers of the merge: '(not written yet)' x 7 in Design/FullReview/graphics/VISUAL_LOG.md 217-223, 'Seven packages repair them' and 'Merge the c4* packages' in HANDOVER.md.",
+   "needs": "nothing",
+   "confidence": "proven"
+  },
+  {
+   "id": "R6G-2",
+   "severity": 4,
+   "title": "check_houses.py (light round windows, black plates, cable hooks) runs only after the bakes",
+   "scenario": "A later change of a house puts a hook on a window: a full rebuild finds it in verify_all in stage tests, after four hours of light that then has to be made again.",
+   "evidence": "Tools/rebuild_all.sh steps(): ground_closed, clearance and ways_back stand in stage meshes, check_houses is started only by verify_all.sh:58 (suite offline, stage tests). It needs the finished FBX only and takes 4 s, not a minute as its head says. Run now on the new models of the main tree (Bldg_*, Streets_Wires, props of 22:32 to 22:35): PASS, 1885 pieces, at most 0.24; 8 plates; 158 brackets. So nothing to fear for this bake.",
+   "fix": "One line after ground_closed: meshes|houses|run|$BPY Tools/world/blender/check_houses.py",
+   "needs": "nothing",
+   "confidence": "proven"
+  }
+ ],
+ "unsure": [
+  {
+   "title": "22 old café light probes stand inside furniture (not from this change, bake content)",
+   "evidence": "Local x, y, z and rays that meet a back face first: (0.6, 0.6, 0.5) 57/60; (2.1, 0.6, 0.5) 52/60; (8.1, 0.6, 1.3) 60/60; (0.6, 2.05, 0.5) 40/60; (0.6, 2.05, 1.3) 52/60; (2.1, 2.05, 0.5) 40/60; (2.1, 2.05, 1.3) 33/60; (0.6, 3.5, 0.5) 41/60; (2.1, 3.5, 0.5) 31/60; (0.6, 4.95, 0.5) 41/60; (2.1, 4.95, 0.5) 29/60; (0.6, 6.4, 0.5) 39/60; (2.1, 6.4, 0.5) 38/60; (0.6, 7.85, 0.5) 36/60; (2.1, 7.85, 0.5) 39/60; (11.1, 7.85, 0.5) 55/60; (0.6, 9.3, 0.5) 43/60; (2.1, 9.3, 0.5) 42/60; (0.6, 13.65, 0.5) 56/60; (0.6, 13.65, 1.3) 29/60; (2.1, 13.65, 0.5) 22/60; (5.1, 13.65, 0.5) 45/60. Same points in 7476e293. A buried probe usually bakes dark and darkens moving or probe-lit things near it. IwWorldBuilder.BlackProbes leaves the café group out on purpose, and cafe_faces.py tests only the light of wall things, so nothing would report it. In the lab pictures I saw no dark thing that I can trace to them.",
+   "decides": "Can be decided BEFORE the bake: the points are the same in the old baked scenes, so read bakedProbes of LightProbes_Cafe there (Unity, one short batch call) at these points against their neighbours. If they are below 5 % of the median: leave them out in light_probes() of cafe_place.py before the assembly. Severity 3 at most; without an answer no reason to hold the bake."
+  }
+ ],
+ "checked_ok": [
+  "BAKE: all 231 café light probes against the café's triangles: the 12 new ones stand free (0.077 m or more from every face, 0 to 11 of 60 rays on back faces). 219 old ones are unchanged; the 6 that are gone are the old columns beside the back door (local y 13.4 and 14.5), replaced on purpose by 13.71 and 14.11",
+  "BAKE: back door: halves at y -0.085..0 and 0..0.085 of the kit, so the sign test in CafeProbeSides finds one front and one back; anchors 0.21 m out stand beside the probe columns at 13.71 / 14.11; exit lamp (13.65, z 2.2) and yard lamp (14.2, z 2.3) lie behind their probes as seen from the leaf; exit lamp 9 cm before the sign's box, not in it; both halves get ContributeGI and stay on probes",
+  "BAKE: day scene, sun Mixed and Baked Indirect: the three café switch lamps (mixed_1 to 3) are Soft shadow in cafe.json, no code reads a shadowmask channel by day, validator, bake check, bake links (sun now counted) and stations (own LightingSettings) fit; the night scene keeps Shadowmask for both café states",
+  "BAKE: café Mixed lamps 3, lamp values, scenes and modes unchanged; the six chunks with new geometry have their lightmap entries",
+  "committed cafe.json = output of cafe_place.py (only the generated transcripts, chunkObjects and lightmap come from the build), registry cafe.json = cafe_materials.py, every kit named in cafe.json has a generator; the café step of the chain draws the sign pictures again, so picture and script agree",
+  "cafe_faces.py (one-sided faces, fridge fronts, probe light of wall things) and cafe_clearance.py: OK",
+  "lab pictures of c4cafe looked at: corridor evening and closed night, yard, closed front, kitchen, siphon counter, staff room, street evening: every repair shows",
+  "day materials: WinDark and WinLit sheets have the same cells, so the swapped window keeps its place; the window rims go black through _EmissionColor and draw nothing; IW_Bldg_SignSpot in the list; order in world build and relight is before the light sources; relight: DeleteAsset of a _Day material in use would leave a missing material, but each _Day material without a night twin sits on one object only, which relight renews first (counted in the day scene)",
+  "Fade / glass split: only materials with a picture change; Veils stops the material step on a new pair",
+  "key names: OwnKey takes the second binding only when the player bound it, composites and pad bindings left out; every text that stores a key listens to GameSettings.Changed; dock names tested against the round corner",
+  "restore_cafe_ids.py --check: nine scenes, 1293 of 1293 linked; the painted name is left out for the right reason, wet strips are in",
+  "check_docs 0 FAIL, fr_ledger --check PASS, rebuild_all --check 0 FAIL and --selftest 0 FAIL, streets_kit --check PASS, town_road --check fine, check_secrets OK, unit suites ui_timing and camera_feel PASS",
+  "chain F: order right (wear map before the edges, café after the houses, edges last, assembly before the bakes), no texture step missing (café, houses and nature draw theirs in their own step; road, pole and sky pictures are committed); no merge marks, no double FR row"
+ ]
+}

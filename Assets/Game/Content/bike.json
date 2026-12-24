@@ -6,10 +6,10 @@
             "cruiseSpeed": 4.5, "hardSpeed": 5.8, "topSpeed": 0.0, "pavementSpeed": 0.0,
             "accel": 1.2, "assistAccel": 0.0, "assistUntil": 3.0, "brakeDecel": 3.5, "walkBackSpeed": 1.0, "hillUp": 0.6, "hillDown": 0.3,
             "wheelbase": 1.08, "steerMaxLow": 35.0, "steerMaxHigh": 10.0, "steerLowSpeed": 1.5, "steerHighSpeed": 5.8,
-            "steerRateOut": 120.0, "steerRateBack": 180.0, "leanCap": 25.0, "leanTau": 0.25,
+            "steerRateOut": 120.0, "steerRateBack": 180.0, "sideAccel": 3.3, "steerRateFast": 60.0, "steerFastSpeed": 3.0, "leanCap": 25.0, "leanTau": 0.25,
             "cameraRollShare": 0.3, "cameraRollCap": 5.0, "fovGain": 4.0,
             "recentreAfter": 1.5, "recentreSpeed": 2.0, "recentreRate": 60.0, "lookYawLimit": 110.0, "pitchUp": 60.0, "pitchDown": 70.0,
-            "radius": 0.32, "stepOffset": 0.17, "slopeLimit": 22.0, "probeRadius": 0.25, "probeAhead": 0.95, "probeUp": 0.5,
+            "radius": 0.32, "stepOffset": 0.17, "slopeLimit": 22.0, "probeRadius": 0.25, "probeAhead": 0.95, "probeUp": 0.5, "probeBack": 0.73,
             "joltDepth": 0.02, "joltSeconds": 0.15, "mountSeconds": 0.5, "dismountMaxSpeed": 1.5, "pushSpeed": 1.2, "seatBack": 0.15
         },
         {
@@ -17,10 +17,10 @@
             "cruiseSpeed": 4.9, "hardSpeed": 6.4, "topSpeed": 0.0, "pavementSpeed": 0.0,
             "accel": 1.2, "assistAccel": 2.0, "assistUntil": 3.0, "brakeDecel": 3.5, "walkBackSpeed": 1.0, "hillUp": 0.25, "hillDown": 0.3,
             "wheelbase": 1.08, "steerMaxLow": 35.0, "steerMaxHigh": 10.0, "steerLowSpeed": 1.5, "steerHighSpeed": 6.4,
-            "steerRateOut": 120.0, "steerRateBack": 180.0, "leanCap": 25.0, "leanTau": 0.25,
+            "steerRateOut": 120.0, "steerRateBack": 180.0, "sideAccel": 3.3, "steerRateFast": 60.0, "steerFastSpeed": 3.0, "leanCap": 25.0, "leanTau": 0.25,
             "cameraRollShare": 0.3, "cameraRollCap": 5.0, "fovGain": 4.0,
             "recentreAfter": 1.5, "recentreSpeed": 2.0, "recentreRate": 60.0, "lookYawLimit": 110.0, "pitchUp": 60.0, "pitchDown": 70.0,
-            "radius": 0.32, "stepOffset": 0.17, "slopeLimit": 22.0, "probeRadius": 0.25, "probeAhead": 0.95, "probeUp": 0.5,
+            "radius": 0.32, "stepOffset": 0.17, "slopeLimit": 22.0, "probeRadius": 0.25, "probeAhead": 0.95, "probeUp": 0.5, "probeBack": 0.73,
             "joltDepth": 0.02, "joltSeconds": 0.15, "mountSeconds": 0.5, "dismountMaxSpeed": 1.5, "pushSpeed": 1.2, "seatBack": 0.15
         }
     ],
@@ -38,5 +38,6 @@
     "promptRide": "Ride", "promptGetOff": "Get off", "promptSlowDown": "Slow down to get off", "promptNoRoom": "No room to get off",
     "promptLock": "Lock", "promptUnlock": "Unlock", "promptLocked": "Locked", "promptFlat": "Flat tyre: push",
     "promptChainOff": "Chain is off: push", "promptCantPark": "Can't park here", "promptNoRide": "No riding here",
-    "promptPush": "Push", "promptLetGo": "Let go"
+    "promptPush": "Push", "promptLetGo": "Let go", "promptNoRoomOn": "No room to get on", "promptPhoneUp": "Put the phone away first",
+    "promptBackOut": "Back out"
 }

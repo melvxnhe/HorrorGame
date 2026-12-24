@@ -8,7 +8,7 @@ Material:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_Name: Sky_Dusk
-  m_Shader: {fileID: 103, guid: 0000000000000000f000000000000000, type: 0}
+  m_Shader: {fileID: 4800000, guid: ed13f4000db94315b1b0379ff06ce4f8, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
   m_ValidKeywords: []
@@ -23,15 +23,23 @@ Material:
   m_SavedProperties:
     serializedVersion: 3
     m_TexEnvs:
+    - _ReflTex:
+        m_Texture: {fileID: 8900000, guid: 9850fade0343f2fc8a041975ec567521, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
     - _Tex:
-        m_Texture: {fileID: 8900000, guid: a3aca920136e245c7bcad8ecc0c00be3, type: 3}
+        m_Texture: {fileID: 8900000, guid: 049a1478c2389713ba3123ce6b262e54, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
-    - _Exposure: 0.17
-    - _Rotation: 180
+    - _Exposure: 0.65
+    - _LightAzimuth: 287
+    - _Night: 0
+    - _ReflFullAt: 0.06
+    - _ReflStrength: 2.05
+    - _Rotation: 0
     m_Colors:
-    - _Tint: {r: 0.58, g: 0.32, b: 0.24, a: 0.5}
+    - _Tint: {r: 0.5, g: 0.5, b: 0.5, a: 0.5}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

@@ -1,0 +1,63 @@
+{
+ "package": "E",
+ "verdict": "fix",
+ "findings": [
+  {
+   "id": "E-C1",
+   "severity": 2,
+   "title": "Look away for a quarter of a second and a car waiting at the red light is gone",
+   "files": [
+    "Assets/Iwatsuki/Scripts/Traffic/IwTrafficSystem.cs:346-350"
+   ],
+   "scenario": "The player stands on the pavement 40-60 m from a red light, sees the queue, flicks the view to the side and back. One of the waiting cars or bicycles has disappeared. FR-53 says vehicles go only after 0.5 s without a break out of sight, and E's tester note says 'Turn round quickly: no car appears or is gone'.",
+   "evidence": "Only the 'wantsDespawn' line uses hiddenFor > HiddenHold. The stuck guard (!vis && f.v < 0.1f && f.age > 120f && d > 40f) and the over-target line (!vis && d > 80f) still remove in the first frame out of the picture, and every car at a red light stands still. Measured with the real scripts outside Unity (E's own soak town, 18:40, 30 min per place, a 0.25 s look to the side every 10 s; /home/user/fr_work/scratch/check_E/h/Glance.cs): P7 seen from the west 7 cars gone in 180 glances, P1 from the east 7, P1 from the rail road 7, P7 from Prefectural Road 2 0. 20 of the 21 were not marked for removal; all were 41-67 m away and older than 120 s. No car appeared after a glance. The lines are older than E, the claim is new. The soak turns the camera steadily and only counts vehicles that are in the picture in the frame they go, so it cannot see this.",
+   "fix": "Use hiddenFor in both lines, a few seconds rather than 0.5 (e.g. > 5 s), and leave vehicles that wait at a red light, at the crossing or in a queue behind one out of the stuck guard. Add the glance to IwTrafficSoak: a car in plain view before a 0.25 s look to the side is still there after it."
+  },
+  {
+   "id": "E-C2",
+   "severity": 3,
+   "title": "Fences one can see through, and the café window, count as hiding: cars now start in plain view behind them",
+   "files": [
+    "Assets/Iwatsuki/Scripts/Traffic/IwTrafficSystem.cs:301-316 (Hidden, Blocked)",
+    "Assets/Iwatsuki/Scripts/Traffic/IwTrafficSystem.cs:393-401 (TrySpawn)",
+    "Assets/Iwatsuki/Editor/IwWorldBuilder.cs:336-346 (MeshColliders)",
+    "Assets/Iwatsuki/Editor/IwTrafficSoak.cs (Town.Free)"
+   ],
+   "scenario": "At the north-west corner of junction P1 the player looks over Route 122 through a chain-link or aluminium fence. A car appears on the empty road 61 m away. From the pavement on the other side a car 45 m away disappears the same way. Before E no vehicle ever started inside the picture (the old TrySpawn refused every visible place).",
+   "evidence": "Blocked() counts every collider except vehicles and World/Boundaries. The street wall chunks get a MeshCollider whatever their material, and they contain cutout fences (chain-link, steel and aluminium bars: 159 segments in the layout). Measured with the real scripts at eight places, 30 min each, camera turning (scratch/check_E/h/Fence.cs): 38 vehicles appeared and 5 went in plain view through such a fence, 22 of them at the P1 corner. The soak's own count in the same runs is 0, because its view test (Town.Free) treats fences as solid too. Cross-check with the real meshes (scratch/check_E/fence.py): 270 of 43,583 pairs of viewpoint and lane point at 60-140 m are hidden by see-through material only. The café window has a collider as well and is clear in the game (Cafe_GlassClear): from the front window some points of Prefectural Road 2 at 60-66 m are hidden by glass only.",
+   "fix": "Let only chunks that may hide things count: H's IsOccluder (IwWorldBuilder.Perf.cs:36) already knows which are opaque; the builder can hand IwTrafficSystem that list of colliders. The smaller fix is to accept only building chunks for a start inside the picture. In the soak let Town.Free look through chainlink, aluminium_fence and steel_fence."
+  },
+  {
+   "id": "E-C3",
+   "severity": 3,
+   "title": "Inside the café the bus is as loud as in the street",
+   "files": [
+    "Assets/Iwatsuki/Scripts/Transit/IwBusSystem.cs:560-583"
+   ],
+   "scenario": "The player sits in the café. Cars, trains, bell and beats are 12 dB quieter. The town bus stops at the red light of junction P7, 18 or 27 m from the middle of the room, depending on the direction, and its diesel idles at street level.",
+   "evidence": "IwBusSystem.Sound sets s.volume = idleGain * idleLevel[i], and Play uses PlayOneShot(c, fxGain); neither takes IwTownSoundscape.OutsideGain. A search shows its users: beats, trains, crossing, traffic voices, nothing in Transit. Sound runs whenever the bus stands (f.v < 0.5), not only at stops, and the route between the two stops (Honcho 3-chome x 146, museum x 300) passes P7 at (229, -43); the café centre is (234.7, -19.8). FR-58 says 'the whole street', and E's HANDOVER line says every street source must multiply by it. Neither E's asks nor X's list names the bus.",
+   "fix": "Multiply idle volume and one-shot gain by OutsideGain while the player is not on the bus, and add one row to the indoor check."
+  }
+ ],
+ "state": {
+  "07-2": "done",
+  "07-3": "partly: the pole and boundary cases are fixed, but standing cars still go after a glance (E-C1) and see-through fences count as hiding (E-C2)",
+  "07-4": "done",
+  "07-7": "done",
+  "07-8": "done",
+  "07-9": "done",
+  "07-11": "done",
+  "07-12": "done",
+  "07-13": "done (the soak misses the two cases in E-C1 and E-C2)",
+  "11-3": "done (computed levels; nobody has heard them)",
+  "11-5": "partly: the bus is not lowered (E-C3)",
+  "11-11": "done (trains)",
+  "11-16": "done (computed; Melvin judges by ear)"
+ },
+ "must_run_in_unity": [
+  "IwTrafficTests (with the soak), IwTrainTests, IwBeatTests, IwTransitTests, CarRideTests, TransitGameTests",
+  "After the full BuildAllBatch: the scenes hold the new gains (roll 0.6, motor 0.35, clatter 0.5, bell 0.6), IndoorZone with -12 dB, RoomFridge and RoomAir",
+  "Frame cost of the sight rays (up to 27 per try at a start inside the picture, 30 tries a frame while the street refills)",
+  "Listening: the crossing with a train, the café door, a load inside the café, night crickets"
+ ]
+}

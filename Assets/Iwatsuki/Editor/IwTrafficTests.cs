@@ -86,6 +86,7 @@ namespace Iwatsuki.EditorTools
                 SignalPhases(g, sc);
                 RedLightQueue(g);
                 StopSign(g);
+                StopLanes(g);                                              // FR H
                 PlayerBrake(g);
                 RiderLeader(g);
                 RiderPass(g);
@@ -99,6 +100,10 @@ namespace Iwatsuki.EditorTools
                 PinnedRide(g, sc, true);
                 SystemRides(g);
                 NoAllocRide(g, sc);
+                Func<Type, int> order = t => { var o = (DefaultExecutionOrder)Attribute.GetCustomAttribute(t, typeof(DefaultExecutionOrder)); return o != null ? o.order : 0; };
+                Check("sound: the ear is compared with the cabin's zone before the vehicles move (both from the last frame)", order(typeof(IwTownSoundscape)) < Math.Min(order(typeof(IwTrafficSystem)), order(typeof(IwBusSystem))) && order(typeof(IwTimeOfDay)) < order(typeof(IwTownSoundscape)),
+                      "time of day " + order(typeof(IwTimeOfDay)) + ", street sound " + order(typeof(IwTownSoundscape)) + ", traffic " + order(typeof(IwTrafficSystem)) + ", bus " + order(typeof(IwBusSystem)));
+                IwTrafficSoak.Run(g, Check);                       // what the player sees (07-13)
             }
             finally { UnityEngine.Object.DestroyImmediate(sgo); }
             return Finish();
@@ -227,7 +232,7 @@ namespace Iwatsuki.EditorTools
         static void StopSign(IwLaneGraph g)
         {
             int k = FirstLaneWithStop(g, TlStopKind.Stop, 20f);
-            if (k < 0) { Debug.Log("FTF-CHECK traffic stop sign: N/A no 止まれ lane"); return; }
+            if (k < 0) return;                                                       // StopLanes fails on it
             var lane = g.segs[k];
             var sim = new IwTrafficSim(g) { Light = (s, gr) => 0 };
             var f = sim.Spawn(IwTrafficSim.VType.KeiTall, k, Mathf.Max(0f, lane.length - 40f), 5f, 5f);
@@ -1210,7 +1215,7 @@ namespace Iwatsuki.EditorTools
                     {
                         sys.listener = far.transform;
                         var args = new object[] { Dt };
-                        for (int i = 0; i < 100; i++) { sys.StepForTests(Dt); manage.Invoke(sys, args); }
+                        for (int i = 0; i < 300; i++) { sys.StepForTests(Dt); manage.Invoke(sys, args); }        // 6 s: twice AwayHold
                         Check("rides: the system never removes a pinned car (view 7 km away: an ordinary car there is removed, the ride stays)", !fo.active && fp.active && fp.pinned && mr.State != IwRideState.Ended,
                               "ordinary active " + fo.active + ", ride active " + fp.active + " pinned " + fp.pinned);
                         sys.listener = null;
@@ -1274,6 +1279,19 @@ namespace Iwatsuki.EditorTools
             long bytes = GC.GetAllocatedBytesForCurrentThread() - before;
             Check("no allocation per step with a pinned car driving through its stops (dwell, exit mark, last stop) in traffic", bytes == 0 && arrivals >= 1,
                   bytes + " B in 6000 steps, " + arrivals + " stop arrivals, stop index " + f.stopIdx + ", " + sim.ActiveCount + " vehicles");
+        }
+
+        // ---- FR H
+        /// <summary>15-12: StopSign needs a 止まれ lane. Both ends of lane_a have one: a lane file without them is a FAIL.</summary>
+        static void StopLanes(IwLaneGraph g)
+        {
+            foreach (var id in new[] { "e05_lane_a_bc", "e06_lane_a_fc" })
+            {
+                int k = Array.FindIndex(g.segs, s => s.id == id);
+                Check("stop sign: lane " + id + " ends at a 止まれ line", k >= 0 && g.segs[k].stops.Any(st => st.kind == TlStopKind.Stop && st.s >= g.segs[k].length - 0.5f),
+                      k < 0 ? "no such lane" : g.segs[k].length.ToString("0.0") + " m");
+            }
+            Check("stop sign: there is a lane long enough to drive the stop", FirstLaneWithStop(g, TlStopKind.Stop, 20f) >= 0, "20 m");
         }
     }
 }

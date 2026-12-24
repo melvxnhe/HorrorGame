@@ -95,7 +95,22 @@ class CommittedGraph(unittest.TestCase):
         lim = {"car": 4.4, "kei": 3.5}
         for c in self.G["connectors"] + self.G["lanes"]:
             if c["cls"] == "car":
-                self.assertGreaterEqual(c["minRadius"], lim[c["box"]], c["id"])
+                self.assertGreaterEqual(c["minRadius"], 3.4 if c.get("turn") == "round" else lim[c["box"]], c["id"])
+
+    def test_turns_are_driven_at_the_speed_of_their_bend(self):
+        # faster than this the nose of a vehicle swings visibly too fast (FR-51)
+        for c in self.G["connectors"]:
+            if c["turn"] in ("left", "right", "round"):
+                self.assertLessEqual(c["speed"] ** 2 / c["minRadius"], 3.5 + 0.15, c["id"])
+
+    def test_no_road_ends_at_the_closed_crossing_for_small_vehicles(self):
+        # FR-50: whoever drives up to the closure turns round there; full-size cars do not
+        cfg = json.load(open(bl.CONFIG, encoding="utf-8"))
+        rounds = [c for c in self.G["connectors"] if c["turn"] == "round"]
+        self.assertEqual(len(rounds), len(cfg["turn_rounds"]))
+        for c in rounds:
+            self.assertEqual(c["box"], "kei")
+            self.assertEqual(c["from"].rsplit("_", 1)[0], c["to"].rsplit("_", 1)[0])
 
     def test_every_lane_has_a_way_out(self):
         nxt = {}

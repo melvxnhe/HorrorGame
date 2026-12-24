@@ -1,0 +1,838 @@
+{
+ "notes": [
+  "Scores 1-10. Pictures judged: cafe = committed captures with the correct bake (the lamp-bake fault in base/shots is not counted); rail = Captures/rail, taken before package B, so plaza, stairs, light panels and window scenery must be scored again.",
+  "Dark dots on the cafe floor: proved by decoding the lightmaps. In the committed evening bake (875e8571, Lightmap-0) the cafe floor chart itself is smooth, but a regular lattice of dark texels, every 3 texels, of another object lies over it. In the bake of 2026-12-22 02:59 the cafe floor is clean and the same lattice lies over the town ground on Lightmap-0. The object is not identified yet.",
+  "Night cafe: orange floor strips = the wet-floor strips wet_1 to wet_3 (positions match), lit by light probes. The flat grey aisle and service floors have hard edges per object: cause not checked, look at it first in IN-5.",
+  "The orange letters in the train are the LCD texts (RideWiring.cs line 50), not the straps.",
+  "Order = gain per effort. Effort S: IN-1, 2, 3, 4, 6, 7, 9. IN-2 to 5 share one town bake, IN-1, 3 and 8 one station bake, IN-6, 7 and 13 one train bake.",
+  "Proposals that need a rule changed: none.",
+  "References used: https://www.tetsudo.com/report/487/ (Tobu 80000 series: living-room theme, warm fabric, living-room floor), https://san-tatsu.jp/articles/58044/ (old kissaten: thick wooden pillars and beams, stained-glass lamp shades, repainted plaster, pink telephone)."
+ ],
+ "scores": [
+  {
+   "view": "evening/cafe_front_floor",
+   "light": 5,
+   "materials": 4,
+   "form": 5,
+   "density": 4,
+   "composition": 6,
+   "believability": 5,
+   "note": "Best cafe picture: lamps, menu boards and pale floor make depth. But the counter is one black block, the tables are all empty and equal, tables and stools throw no shadow. Dark dots on the floor are foreign lightmap texels, not noise."
+  },
+  {
+   "view": "evening/cafe_lobby_in",
+   "light": 5,
+   "materials": 4,
+   "form": 5,
+   "density": 5,
+   "composition": 6,
+   "believability": 5,
+   "note": "Good warm glimpse through two panes. The room behind stays brown-black, no bright target for the eye."
+  },
+  {
+   "view": "evening/cafe_queue_bar",
+   "light": 4,
+   "materials": 3,
+   "form": 3,
+   "density": 4,
+   "composition": 5,
+   "believability": 4,
+   "note": "The place where the player works most: register, change machine and pastry case are dark boxes; the counter front has no light at all; the cup stacks are the only readable things."
+  },
+  {
+   "view": "evening/cafe_behind_bar",
+   "light": 5,
+   "materials": 3,
+   "form": 3,
+   "density": 4,
+   "composition": 6,
+   "believability": 4,
+   "note": "Slat wall with light from below is good. Machines are black boxes, cups are untapered cylinders without a rim, the work top is empty."
+  },
+  {
+   "view": "evening/cafe_booths",
+   "light": 6,
+   "materials": 4,
+   "form": 4,
+   "density": 4,
+   "composition": 7,
+   "believability": 6,
+   "note": "Strong composition, best mood. Booth backs are flat green slabs, the lamps throw almost no pool on table and wall."
+  },
+  {
+   "view": "evening/cafe_siphon",
+   "light": 5,
+   "materials": 3,
+   "form": 2,
+   "density": 4,
+   "composition": 5,
+   "believability": 4,
+   "note": "Lamp globes are visible polygons, the siphons are black sticks, the stone top shows contour lines like a map. This is the shop's signature corner."
+  },
+  {
+   "view": "evening/cafe_corridor",
+   "light": 4,
+   "materials": 2,
+   "form": 4,
+   "density": 2,
+   "composition": 4,
+   "believability": 3,
+   "note": "Wall plaster reads as cave rock at this distance; green lamp on it makes it worse."
+  },
+  {
+   "view": "evening/cafe_corridor_switches",
+   "light": 3,
+   "materials": 2,
+   "form": 4,
+   "density": 2,
+   "composition": 4,
+   "believability": 3,
+   "note": "Same cave wall; no dado, no bump guard, nothing at the switches."
+  },
+  {
+   "view": "evening/cafe_staff_room",
+   "light": 4,
+   "materials": 3,
+   "form": 4,
+   "density": 3,
+   "composition": 4,
+   "believability": 4,
+   "note": "Grey room with a locker row. No person has ever changed clothes here."
+  },
+  {
+   "view": "evening/cafe_staff_west_wall",
+   "light": 4,
+   "materials": 3,
+   "form": 4,
+   "density": 3,
+   "composition": 4,
+   "believability": 4,
+   "note": "Flat grey wall, flat door, small dark papers."
+  },
+  {
+   "view": "evening/cafe_kitchen",
+   "light": 5,
+   "materials": 3,
+   "form": 4,
+   "density": 3,
+   "composition": 4,
+   "believability": 4,
+   "note": "Readable and cooler than the shop, good contrast. But steel is matt grey, no pans, dishes or cloths; the toaster is a black box with an orange edge."
+  },
+  {
+   "view": "evening/cafe_exit_front",
+   "light": 5,
+   "materials": 4,
+   "form": 5,
+   "density": 4,
+   "composition": 6,
+   "believability": 6,
+   "note": "Street seen through the glass at dusk works well."
+  },
+  {
+   "view": "evening/cafe_ext_front",
+   "light": 3,
+   "materials": 4,
+   "form": 5,
+   "density": 5,
+   "composition": 5,
+   "believability": 4,
+   "note": "A cafe at dusk should be the lantern of the street. The shop window (median 26) is darker than the plain wall above it (38); only the logo and the small box sign are lit."
+  },
+  {
+   "view": "evening/cafe_showcase_street",
+   "light": 4,
+   "materials": 4,
+   "form": 4,
+   "density": 4,
+   "composition": 5,
+   "believability": 5,
+   "note": "The lit sign is strong, but the showcase food behind it is dark and unreadable."
+  },
+  {
+   "view": "evening/cafe_yard_backdoor",
+   "light": 3,
+   "materials": 3,
+   "form": 4,
+   "density": 3,
+   "composition": 5,
+   "believability": 4,
+   "note": "Right half is one black wall. No lamp over the back door."
+  },
+  {
+   "view": "night/cafe_front_floor",
+   "light": 1,
+   "materials": 2,
+   "form": 3,
+   "density": 3,
+   "composition": 2,
+   "believability": 2,
+   "note": "Mean 3.2 of 255. Nothing is readable except two orange strips on the floor: these are the wet-floor strips, lit by probes that carry the street lamp colour."
+  },
+  {
+   "view": "night/cafe_queue_bar",
+   "light": 1,
+   "materials": 1,
+   "form": 2,
+   "density": 2,
+   "composition": 2,
+   "believability": 2,
+   "note": "Mean 2.8. Black picture with a grey sheet of paper."
+  },
+  {
+   "view": "night/cafe_behind_bar",
+   "light": 1,
+   "materials": 1,
+   "form": 2,
+   "density": 2,
+   "composition": 2,
+   "believability": 2,
+   "note": "Mean 2.8. One red LED and a flat grey floor strip with hard edges."
+  },
+  {
+   "view": "night/cafe_booths",
+   "light": 1,
+   "materials": 1,
+   "form": 2,
+   "density": 2,
+   "composition": 2,
+   "believability": 2,
+   "note": "Mean 3.5. Only a grey floor strip: the lamps, booths and beams are gone."
+  },
+  {
+   "view": "night/cafe_siphon",
+   "light": 1,
+   "materials": 1,
+   "form": 2,
+   "density": 2,
+   "composition": 2,
+   "believability": 2,
+   "note": "Mean 2.8. Black."
+  },
+  {
+   "view": "night/cafe_lobby_in",
+   "light": 1,
+   "materials": 2,
+   "form": 3,
+   "density": 2,
+   "composition": 3,
+   "believability": 2,
+   "note": "Mean 4.2."
+  },
+  {
+   "view": "night/cafe_exit_front",
+   "light": 3,
+   "materials": 3,
+   "form": 4,
+   "density": 3,
+   "composition": 5,
+   "believability": 4,
+   "note": "The green exit sign on the glass is the right idea and the only night picture of the shop with a motive."
+  },
+  {
+   "view": "night/cafe_corridor",
+   "light": 5,
+   "materials": 3,
+   "form": 4,
+   "density": 3,
+   "composition": 6,
+   "believability": 6,
+   "note": "Best night picture: one source, one colour, a door as target."
+  },
+  {
+   "view": "night/cafe_corridor_switches",
+   "light": 4,
+   "materials": 2,
+   "form": 4,
+   "density": 2,
+   "composition": 4,
+   "believability": 4,
+   "note": "Green light on the cave wall."
+  },
+  {
+   "view": "night/cafe_staff_room",
+   "light": 2,
+   "materials": 2,
+   "form": 3,
+   "density": 3,
+   "composition": 3,
+   "believability": 3,
+   "note": "The monitor is lit but throws no light; lockers and papers glow flat grey against black."
+  },
+  {
+   "view": "night/cafe_staff_west_wall",
+   "light": 2,
+   "materials": 2,
+   "form": 3,
+   "density": 2,
+   "composition": 3,
+   "believability": 3,
+   "note": "Flat grey cut-outs on black."
+  },
+  {
+   "view": "night/cafe_kitchen",
+   "light": 2,
+   "materials": 2,
+   "form": 3,
+   "density": 2,
+   "composition": 3,
+   "believability": 3,
+   "note": "Mean 5.6. White edges on black, no source visible."
+  },
+  {
+   "view": "night/cafe_ext_front",
+   "light": 3,
+   "materials": 3,
+   "form": 4,
+   "density": 4,
+   "composition": 5,
+   "believability": 4,
+   "note": "Closed front under street light; the shutter is one brown sheet without slat shading."
+  },
+  {
+   "view": "night/cafe_showcase_street",
+   "light": 2,
+   "materials": 2,
+   "form": 2,
+   "density": 2,
+   "composition": 2,
+   "believability": 3,
+   "note": "Flat brown sheet."
+  },
+  {
+   "view": "night/cafe_yard_backdoor",
+   "light": 5,
+   "materials": 3,
+   "form": 4,
+   "density": 4,
+   "composition": 6,
+   "believability": 5,
+   "note": "Moonlight, stairs and shadow give a real picture; the turquoise wall is one empty area."
+  },
+  {
+   "view": "rail/Iwatsuki_Evening/plaza",
+   "light": 3,
+   "materials": 3,
+   "form": 4,
+   "density": 3,
+   "composition": 5,
+   "believability": 4,
+   "note": "Fine sky, but everything below it is one black band. Older than package B: judge again."
+  },
+  {
+   "view": "rail/Iwatsuki_Evening/east_stairs",
+   "light": 3,
+   "materials": 3,
+   "form": 4,
+   "density": 2,
+   "composition": 6,
+   "believability": 4,
+   "note": "Strong symmetrical shape, nothing on it: no sign, no poster, no lit fixture. Older than package B."
+  },
+  {
+   "view": "rail/Iwatsuki_Evening/passage_gates",
+   "light": 2,
+   "materials": 3,
+   "form": 4,
+   "density": 2,
+   "composition": 4,
+   "believability": 2,
+   "note": "A Japanese concourse is the brightest place of a small town. Here it is a brown cellar with one white blob on the ceiling."
+  },
+  {
+   "view": "rail/Iwatsuki_Evening/board_free",
+   "light": 2,
+   "materials": 3,
+   "form": 4,
+   "density": 2,
+   "composition": 4,
+   "believability": 3,
+   "note": "Board and signs are good. Gate cabinets are brown stubs without arrows."
+  },
+  {
+   "view": "rail/Iwatsuki_Evening/paid_concourse",
+   "light": 2,
+   "materials": 3,
+   "form": 3,
+   "density": 1,
+   "composition": 4,
+   "believability": 2,
+   "note": "60 % of the picture is empty black floor and wall."
+  },
+  {
+   "view": "rail/Iwatsuki_Evening/ticket_machines",
+   "light": 2,
+   "materials": 3,
+   "form": 3,
+   "density": 3,
+   "composition": 4,
+   "believability": 2,
+   "note": "White fare board burns out above three dark boxes; the screens of machines in use are black."
+  },
+  {
+   "view": "rail/Iwatsuki_Evening/p1_train",
+   "light": 5,
+   "materials": 4,
+   "form": 5,
+   "density": 4,
+   "composition": 7,
+   "believability": 6,
+   "note": "Best station picture: lit train, sign, yellow line, red sky. The ceiling tubes were unlit (fixed by B)."
+  },
+  {
+   "view": "rail/Iwatsuki_Evening/island_train",
+   "light": 5,
+   "materials": 4,
+   "form": 4,
+   "density": 4,
+   "composition": 6,
+   "believability": 6,
+   "note": "Good depth; the white station sign burns out."
+  },
+  {
+   "view": "rail/Iwatsuki_Evening/island_empty",
+   "light": 5,
+   "materials": 4,
+   "form": 5,
+   "density": 3,
+   "composition": 7,
+   "believability": 6,
+   "note": "Clear stage-like composition, very clean and empty."
+  },
+  {
+   "view": "rail/Iwatsuki_Night/plaza",
+   "light": 2,
+   "materials": 2,
+   "form": 3,
+   "density": 3,
+   "composition": 3,
+   "believability": 3,
+   "note": "Mean 11.5, no pool of light in the whole square. Older than package B."
+  },
+  {
+   "view": "rail/Iwatsuki_Night/passage_gates",
+   "light": 2,
+   "materials": 3,
+   "form": 4,
+   "density": 2,
+   "composition": 4,
+   "believability": 3,
+   "note": "As in the evening."
+  },
+  {
+   "view": "rail/Iwatsuki_Night/island_empty",
+   "light": 6,
+   "materials": 4,
+   "form": 5,
+   "density": 3,
+   "composition": 7,
+   "believability": 7,
+   "note": "Best night station picture."
+  },
+  {
+   "view": "rail/Higashi_Evening/north_plaza",
+   "light": 5,
+   "materials": 4,
+   "form": 4,
+   "density": 3,
+   "composition": 6,
+   "believability": 5,
+   "note": "Dusk red on the wall is beautiful; the vending machines are two white rectangles."
+  },
+  {
+   "view": "rail/Higashi_Evening/south_forecourt",
+   "light": 4,
+   "materials": 3,
+   "form": 4,
+   "density": 3,
+   "composition": 5,
+   "believability": 5,
+   "note": "Stairs read well, the ground is one empty grey area."
+  },
+  {
+   "view": "rail/Higashi_Evening/gates_free_side",
+   "light": 3,
+   "materials": 3,
+   "form": 4,
+   "density": 2,
+   "composition": 4,
+   "believability": 3,
+   "note": "Ceiling blob, dark gates, bare walls."
+  },
+  {
+   "view": "rail/Higashi_Evening/board_free",
+   "light": 3,
+   "materials": 3,
+   "form": 4,
+   "density": 2,
+   "composition": 4,
+   "believability": 3,
+   "note": "As above."
+  },
+  {
+   "view": "rail/Higashi_Evening/paid_concourse",
+   "light": 2,
+   "materials": 3,
+   "form": 3,
+   "density": 1,
+   "composition": 3,
+   "believability": 2,
+   "note": "Nearly black hall with a few signs."
+  },
+  {
+   "view": "rail/Higashi_Evening/island_train",
+   "light": 5,
+   "materials": 4,
+   "form": 4,
+   "density": 3,
+   "composition": 6,
+   "believability": 6,
+   "note": "Good; ceiling light and yellow line lead the eye. Empty platform."
+  },
+  {
+   "view": "rail/Higashi_Night/north_plaza",
+   "light": 4,
+   "materials": 3,
+   "form": 4,
+   "density": 3,
+   "composition": 5,
+   "believability": 5,
+   "note": "Blue moonlight works; vending machines burn out."
+  },
+  {
+   "view": "rail/Higashi_Night/island_empty",
+   "light": 6,
+   "materials": 4,
+   "form": 4,
+   "density": 3,
+   "composition": 6,
+   "believability": 6,
+   "note": "Good night platform."
+  },
+  {
+   "view": "rail/Train_Evening/aisle",
+   "light": 4,
+   "materials": 3,
+   "form": 5,
+   "density": 3,
+   "composition": 6,
+   "believability": 4,
+   "note": "Two burnt-out LED bars over a grey car. In reality walls, ceiling and floor are the bright thing. Seats have no fabric, advert frames are empty."
+  },
+  {
+   "view": "rail/Train_Evening/window_seat",
+   "light": 3,
+   "materials": 2,
+   "form": 3,
+   "density": 2,
+   "composition": 4,
+   "believability": 3,
+   "note": "The view of the whole ride. The wall under the window is black, the LCD text at the edges is burning orange. The window picture is older than package B."
+  },
+  {
+   "view": "rail/Train_Night/aisle",
+   "light": 4,
+   "materials": 3,
+   "form": 5,
+   "density": 3,
+   "composition": 6,
+   "believability": 4,
+   "note": "As in the evening; the windows show no reflection of the car."
+  },
+  {
+   "view": "rail/Train_Night/window_seat",
+   "light": 3,
+   "materials": 2,
+   "form": 3,
+   "density": 2,
+   "composition": 4,
+   "believability": 2,
+   "note": "A lit train at night has mirror windows. Here the glass is clear and the car is grey."
+  }
+ ],
+ "changes": [
+  {
+   "id": "IN-1",
+   "place": "station (both), evening and night",
+   "title": "Concourse with real ceiling light instead of one blob",
+   "where": "StationBuilder.cs Cfg (ConcourseArea*, Mixed*), StationBuilder.Lights.cs and Higashi.Lights.cs (area rows, gate lights), StationBuilder.Kit.cs FloorTile / Ceiling",
+   "what": "1) Baked area lights: keep intensity 0.2 (key number), but two continuous rows at about 2.2 m pitch instead of one every 4 to 4.5 m (about 4 times the emitting area), each exactly under a visible LED panel of package B. 2) The Mixed gate points sit 0.4 m under the ceiling and burn the white blob: make them Spots, 115 degrees, facing down, 0.05 m under the ceiling, intensity 0.8, range 4.6, max 4 overlapping as now. 3) FloorTile smoothness 0.4 -> 0.65, concourse probe 128 -> 256 with the box projection it has: the LED rows then lie as long soft streaks on the floor. 4) Night keeps the x0.65 rule. Target passage_gates: median 24 -> 55 to 65, floor lighter than the walls, no ceiling pixel above 200 except the panels. If the mean gets too high, take light from the ends of the passage, never from the gates.",
+   "why": "The player comes from the dark street into the brightest room of the town; that contrast is what makes the walk back at night work. Now the hall is darker than the street.",
+   "gain": 5,
+   "cost": "0 triangles, 0 draw calls (baked); a few minutes of bake per scene; 1 probe at 256 px",
+   "risk": "The board and signs lose contrast against a brighter wall: check their legibility. Fare board emission has to go down (IN-8).",
+   "effort": "S",
+   "views": [
+    "passage_enter",
+    "passage_gates",
+    "ticket_machines",
+    "gates_free_side",
+    "paid_concourse"
+   ]
+  },
+  {
+   "id": "IN-2",
+   "place": "cafe, evening",
+   "title": "Counter front, menu boards and shop window as the lantern of the street",
+   "where": "cafe_geo.py joinery (counter x 1.6-2.4, ledge) and _props pendants over BANQ_TABLES; cafe_place.py lights; GameAssembler.Cafe.cs CafeGlassMaterial",
+   "what": "1) Warm LED line under the ledge (emissive strip 0.02 x 6.2 m) and 4 baked spots washing down the slats, 0.7, 100 degrees, range 1.6: the slats become a rhythm of light and shadow. 2) The three pendants over the banquette glow but have no light entry: add points (3.7 / 5.2 / 6.7, 0.98, 1.45), (1,0.72,0.45), 0.7, range 2.6. 3) Menu boards: one baked area 0.2 below them onto the ledge. 4) Towards the street: track spots on the banquette wall and the plants, showcase 0.6 -> 1.2, glass alpha 0.18 -> 0.08, and three baked spots outside at the window head (warm, 0.8, range 4, down and outwards) as the light that falls out onto the pavement. Target cafe_ext_front: median of the glass area 26 -> 60; today it is darker than the wall above it (38).",
+   "why": "Highest value for two groups of pictures: the counter is the dark middle of every room picture, and the cafe is the landmark of the street at dusk.",
+   "gain": 5,
+   "cost": "+1 emissive strip, about 12 baked lights, 0 draw calls",
+   "risk": "The street walk mean changes a little (rule 23.5 +- 0.5): measure walk_mean after the bake.",
+   "effort": "S",
+   "views": [
+    "in_street",
+    "in_tables",
+    "in_queue",
+    "in_front"
+   ]
+  },
+  {
+   "id": "IN-3",
+   "place": "cafe, station, train",
+   "title": "Metals that do not go black",
+   "where": "cafe_materials.py lines 78-81 and Duct; StationBuilder.Kit.cs GateBody, Stainless, DoorPanel, EscalatorSteel; CarriageBuilder.Materials.cs CellDefs (Stainless inside, SteelRail, DoorInner, LuggageRack)",
+   "what": "Baked lamps give no highlight, and metallic 0.6 to 0.9 removes the diffuse part, so steel only shows a dark 128 px probe. Set metallic to 0.25-0.35 and put the metal look into the albedo: cafe Stainless 0.85 -> metallic 0.3, colour (0.66,0.67,0.68), smoothness 0.55; Brass 0.9 -> 0.35, colour (0.74,0.52,0.24); SteelBlack (0.07) metallic 0.6 -> 0.0, colour 0.11, smoothness 0.45; GateBody 0.6 -> 0.2; SteelRail 0.85 -> 0.35; DoorInner 0.6 -> 0.15. For the large steel faces (counter top, fridge, sink, gate sides, doors) a 256 px albedo with a broad vertical light-dark gradient (0.75 to 1.0) and horizontal brushing: vertical steps survive the bleed.",
+   "why": "Fridge, espresso machine, sink, gates, grab poles and door leaves are the hero objects and read as black or brown boxes. One table per place, visible in more than half of the pictures.",
+   "gain": 4,
+   "cost": "0 triangles, 0 draw calls, 1 to 2 textures 256 px",
+   "risk": "Too bright steel in the kitchen: keep the albedo below 0.7.",
+   "effort": "S",
+   "views": [
+    "in_queue",
+    "in_behindbar",
+    "in_kitchen",
+    "passage_gates",
+    "aisle"
+   ]
+  },
+  {
+   "id": "IN-4",
+   "place": "cafe (evening, day); also the whole town bake",
+   "title": "Own lightmap page, finer floor and contact shadows",
+   "where": "IwWorldBuilder.SetStatic (every world chunk is lightmapped), GameAssembler.Cafe.cs line 362-395, cafe_place.py down_* and track_* (shadows None), cafe.json floorScaleInLightmap",
+   "what": "1) Find the renderer with charts below one texel whose lightmap rect covers a whole page (list lightmapIndex + lightmapScaleOffset of all renderers; candidates are chunks of thin parts such as poles, wires, rails) and set it to ReceiveGI.LightProbes. 2) Give the five Cafe_* chunks a LightmapParameters asset with their own bakedLightmapTag, so no other object can share their page. 3) floorScaleInLightmap 6.67 -> 13.3 (nominal 20 texels per m; measured now about 5.5). 4) down_01..12 and track_1..4: shadows Soft, radius 0.03. They were switched off because of the dots, but the dots are foreign texels, not shadow noise. 5) FTF-CHECK: no renderer's rect may contain texels of another one.",
+   "why": "Soft dark pools under tables, stools and chairs fix them to the floor; now everything floats. The dots looked like dirt on the pale tiles in every front picture.",
+   "gain": 4,
+   "cost": "0 triangles, 0 draw calls; at most one more 512 page (about 1 MB with direction map); bake longer",
+   "risk": "The downlight pools get darker: raise down_* by about 10 %. The bake of today 02:59 has the dots no longer on the cafe floor but on the town ground (page 0): look at the street pictures.",
+   "effort": "S",
+   "views": [
+    "in_tables",
+    "in_front",
+    "in_booths",
+    "in_queue"
+   ]
+  },
+  {
+   "id": "IN-5",
+   "place": "cafe, night",
+   "title": "The closed cafe gets four small lights of its own",
+   "where": "cafe_place.py lights with scenes:['night'], cafe_kits.py shutter(), GameAssembler.Cafe.cs CafeProp (wet strips), cafe_place.py light probe positions",
+   "what": "World indirect at night is 0.1, so each lamp needs bounceIntensity about 5. a) Side shutter becomes a grille curtain (rods as cutout texture, same collider): street light falls in from outside: baked Spot at local (14.6, 4.5, 4.4) aimed at (8.5, 4.5, 0), colour of the street lamps, 60 degrees, soft shadow: window posts and the upturned chairs throw long bars over floor and tables. b) Pastry case on standby: PastryLight emission at 30 %, baked point (2.05, 1.6, 1.4) cold white 0.25, range 2.5: outlines the register and the counter edge. c) Staff-room monitor: baked point (7.2, 11.3, 1.05), (0.55,0.7,1), 0.35, range 3. d) Kitchen: small blue-violet insect lamp on the wall (common in Japanese kitchens), emissive tube plus baked point 0.3, range 3. e) exit_front and exit_back 0.3 -> 0.5. f) Wet strips take part in the bake like the shutters (now lit by probes with street colour: two orange rectangles on the floor); interior probes stay 0.4 m inside the glass. Target: mean 8 to 12 with half of the pixels still at true black. Mixed switch lamps stay off as now.",
+   "why": "Six night pictures of the shop have a mean of 2.8 to 4.2 of 255: the player sees nothing, and black without a shape is not frightening. Silhouettes against small sources are.",
+   "gain": 5,
+   "cost": "about 6 baked lights; grille +1 material; 0 realtime lights",
+   "risk": "Must not look open: keep the front shutter solid. The grille shows the street from inside, so check draw calls at in_tables night. No light may point at anything as a hint.",
+   "effort": "M",
+   "views": [
+    "in_tables",
+    "in_behindbar",
+    "in_booths",
+    "in_staff"
+   ]
+  },
+  {
+   "id": "IN-6",
+   "place": "train, night (weak also at dusk)",
+   "title": "Mirror windows in the lit car",
+   "where": "CarriageBuilder.Materials.cs Car_Glass; CarriageBuilder.Cruise.cs BuildCruiseProbes (probe 128 px, box projection is on)",
+   "what": "Step 1 (S): night material for the panes with metallic about 0.3, white base and smoothness 0.97, tint alpha 0.10; interior probe 128 -> 512 px. The box-projected probe then shows the LED lines, seats and poles in the glass at about 30 % strength, 8 to 10 % at dusk. Step 2 (M, only if step 1 looks blurred): a second Interior renderer with z mirrored at the pane, additive, stencilled to the panes, only for the side the camera faces. Lights outside stay visible through it.",
+   "why": "Everybody knows this picture from a night train. It fills the black windows of the ride, doubles the depth of the car and costs almost nothing.",
+   "gain": 4,
+   "cost": "Step 1: 0 draw calls, 1 cubemap 512 px (about 1.5 MB compressed). Step 2: +1 draw call and the interior triangles for one side",
+   "risk": "The player has no reflection: keep the strength at 30 % or less so that nobody looks for it.",
+   "effort": "S",
+   "views": [
+    "seat_eye",
+    "window_seat",
+    "door_lcd",
+    "aisle"
+   ]
+  },
+  {
+   "id": "IN-7",
+   "place": "train",
+   "title": "A bright car instead of two burnt-out bars",
+   "where": "CarriageBuilder.Materials.cs LedEmissionBaked; CarriageBuilder.Cruise.cs AreaCount, Mixed*; CarriageBuilder.cs ri.scaleInLightmap; RideWiring.cs line 50 (LCD colour)",
+   "what": "1) LED emission 1.5-1.6 -> 1.05: still white after the gain, but without the wide halo and blue fringe. 2) Two rows of baked area lights under the two strips (0.3 m wide, 0.2) instead of one row in the middle, so light reaches the seat backs and the wall under the windows. 3) Mixed points stay as they are. 4) Interior scaleInLightmap 1 -> 3 (5 -> 15 texels per m, roughly 57,000 texels, fits one page): shadows under seats, racks and partitions. 5) LCD: own route-diagram picture, white-blue screen with dark text at emission 0.6, instead of orange letters on black. Target: mean stays at 50 to 58 (R-17), median 31 -> 50 at window_seat, share of pixels above 250 below 3 %.",
+   "why": "The LED bars and the letters take all the brightness; seats, floor and end walls, which the player looks at for a minute, stay near black.",
+   "gain": 4,
+   "cost": "0 triangles, 0 draw calls, lightmap page stays 512, 1 texture 512x256 for the LCD",
+   "risk": "R-17 took the mean down on purpose: move light, do not add it.",
+   "effort": "S",
+   "views": [
+    "aisle",
+    "seat_eye",
+    "bench",
+    "door_lcd"
+   ]
+  },
+  {
+   "id": "IN-8",
+   "place": "station (both)",
+   "title": "Gates and ticket machines that are switched on",
+   "where": "StationBuilder.Deck.cs lines 340-352 and 421-428, Higashi.Deck.cs same parts; Kit.cs GateReader; TicketGate.cs LampIdle stays",
+   "what": "Per gate lane: an extra quad on each cabinet end, 0.16 x 0.16 m, green arrow or red no-entry bar (own picture), emission 1.0, next to the message lamp which stays black when idle. Readers: emission x4 with a white ring. Idle displays: dark blue 0.10-0.15 instead of 0.01-0.05. Ticket machines: a drawn touch-screen page (own layout: big fare buttons in a grid, IC charge button), emission 0.7; coin and note slots as light frames, a white shelf edge, one row of small green lamps. Fare board emission so that the white stays at 200 to 220 (now 255). Baked points 0.25, range 1.5 in front of the screens.",
+   "why": "At the smeared picture's resolution a gate is recognised by its row of green arrows and blue readers, a machine by its lit screen. Without them they are concrete stubs and wardrobes.",
+   "gain": 4,
+   "cost": "+2 quads per lane, 1 shared 512 atlas, so +1 to 2 draw calls in the gate view",
+   "risk": "Small bright quads bleed to the right: at least 0.15 m wide. Names used by RailWiring must stay.",
+   "effort": "M",
+   "views": [
+    "passage_gates",
+    "ticket_machines",
+    "gates_free_side"
+   ]
+  },
+  {
+   "id": "IN-9",
+   "place": "cafe service side: corridor, staff room, kitchen, yard",
+   "title": "Smooth painted walls, dado and a lamp at the back door",
+   "where": "cafe_materials.py PaintWhite / PlasterCream; IwMaterialBuilder.cs line 141 (_BumpScale is 1 for all); cafe_geo.py corridor and staff walls; cafe_place.py",
+   "what": "1) New registry field 'bump': 0.25 for the painted walls and tiling 0.5 -> 0.8 (the relief is as deep as rock now). 2) Dado to 1.1 m in a darker washable paint (grey-green) with a 4 cm line, scuff band at 0.2 to 0.4 m and hand marks at switches and doors (vertex tint or one 512 decal texture), corner guards of steel. 3) Yard: bulkhead lamp over the back door (visible, warm, evening 0.8, range 4, off at night), drain stain under the gutter, beer crates and a mop bucket at the stairs.",
+   "why": "The corridor is walked in every shift and is the night route; with green light on it the wall looks like a cave.",
+   "gain": 3,
+   "cost": "about 300 triangles, 1 texture 512",
+   "risk": "none known; 'bump' must default to 1 so that the town does not change",
+   "effort": "S",
+   "views": [
+    "in_corridor",
+    "in_staff",
+    "in_yard",
+    "in_kitchen"
+   ]
+  },
+  {
+   "id": "IN-10",
+   "place": "cafe, evening",
+   "title": "Siphon counter: round lamps, glass bulbs, real stone",
+   "where": "cafe_geo.py siphon pendants (sphere r 0.09, n=10, m=6) and siphons; tools textures cafe.py StoneGreen / StoneBlack / Marble; cafe_place.py siphon_1-3",
+   "what": "Globes n=24, m=14 with a brass cap and rod. Siphon: lower bulb r 0.065 (n=16) half filled with dark amber coffee that is slightly emissive (0.35,0.12,0.03), clear upper funnel as an open cone with a bright rim ring, brass-coloured stand, handle; heater as a round burner with an orange disc, plus one baked point per siphon (1,0.5,0.2), 0.25, range 0.8 on the stone. Stone: replace the thin contour lines by cloudy patches in two or three greens with few wide veins (2 to 4 cm), smoothness 0.7. Three cups with saucers, a wooden bamboo stick jar, a folded cloth.",
+   "why": "The signature corner of an old kissaten. Polygons are visible in the lamps, the brightest things of the picture.",
+   "gain": 4,
+   "cost": "about +3,500 triangles (globes 3 x 670), 0 to 1 draw call",
+   "risk": "Transparent glass on glass: draw the bulbs opaque dark amber and only the funnel transparent.",
+   "effort": "M",
+   "views": [
+    "in_siphon",
+    "in_booths"
+   ]
+  },
+  {
+   "id": "IN-11",
+   "place": "cafe",
+   "title": "Booths with buttoned velvet and a pool of light",
+   "where": "cafe_geo.py lines 509-519 (benches as boxes), 834-840 (tables), 863-867 (lamps); textures/cafe.py Velvet; cafe_place.py booth_1-3",
+   "what": "Back 0.46 to 1.15 m as 5 vertical channels per bench (half-round, 3 cm deep, 8 segments) with one row of buttons in the upper third, rolled top 6 cm in radius, seat cushion with rounded front and a piping line; walnut end panel 1.2 m high gets a curved top corner and a brass number plate. Velvet albedo mean 0.13 -> 0.20 with a lighter top edge (nap): vertical gradient, so it survives the bleed. booth_n: 0.8 -> 1.3, z 1.5 -> 1.42, range 2.8, so the marble table is the bright spot and the wall gets a scallop. Lamps n=8 -> 16.",
+   "why": "Booths fill a third of the two best room pictures and are flat boxes. Channels give vertical folds of light and shadow, the strongest sign of velvet.",
+   "gain": 4,
+   "cost": "about +6,000 triangles for 6 benches, 0 draw calls (same chunk and material)",
+   "risk": "Collision stays on the old boxes. Lightmap area of the chunk grows: check the page count.",
+   "effort": "M",
+   "views": [
+    "in_booths",
+    "in_boothtable",
+    "in_front"
+   ]
+  },
+  {
+   "id": "IN-12",
+   "place": "cafe",
+   "title": "Bar equipment with silhouettes",
+   "where": "cafe_geo.py lines 651-712: pastry case, register, change machine, grinders, espresso machine, cup stacks, blender",
+   "what": "Espresso machine: body with bevelled top, cup rail with 8 cups, two groups with black portafilters, steam wands, drip tray, red and white lamps; steel side facing the guest with the shop bird as a plate. Grinders: hopper as a clear cone filled with beans, chute, dosing fork. Register: thin tablet on a stand turned to the guest plus printer with paper. Pastry case: light line on, two shelves, 10 pieces with real shapes (slice of cheesecake, cream soda jelly, toast sandwich, roll cake) and price tags. Cups: tapered, white rim, lids and sleeves. Tamper mat, two cloths, milk jugs, order slips on a rail.",
+   "why": "This is the workplace and the picture the player sees longest. At smear level only outlines count: round hoppers, cup row, steam wands.",
+   "gain": 4,
+   "cost": "about +8,000 triangles, 0 to 2 draw calls (same materials)",
+   "risk": "Interactive parts (drawer, slip, receipt positions) must stay where they are.",
+   "effort": "M",
+   "views": [
+    "in_queue",
+    "in_behindbar",
+    "in_tables"
+   ]
+  },
+  {
+   "id": "IN-13",
+   "place": "train",
+   "title": "Seat fabric, floor, adverts and stickers",
+   "where": "CarriageBuilder.Materials.cs atlas (right lower quarter and left half below row 4 are free), CarriageBuilder.Mesh.cs lines 461, 494-499, 536-556",
+   "what": "Every part has one flat colour cell. Use the free 256 px areas: moquette tile 128 px per seat (blue with a lighter blue-green pattern of 3 to 5 cm, darker seat edges; brown-orange for priority seats), floor 128 px (warm grey with chips and a 0.8 m wide lighter aisle, yellow edge at the doors), 6 own adverts for the wall frames and 4 double-sided hanging adverts at the ceiling (0.5 x 0.36 m, invented shops, summer festival without date or story), door stickers (hand warning, car number), priority-seat pictogram, a used newspaper on a rack. Seat backs get 7 shallow seat hollows.",
+   "why": "The car is the only room of the game with no texture at all except the end walls. Hanging adverts give the long tunnel view its rhythm. Tobu's newer cars are described as a living room: warm fabric, wood-look floor.",
+   "gain": 4,
+   "cost": "about +600 triangles, 0 draw calls (same atlas), atlas 512 -> 1024 if the adverts are to be readable",
+   "risk": "No real brands; texts in Japanese, short. Moving trains share the mesh: fine.",
+   "effort": "M",
+   "views": [
+    "seat_eye",
+    "bench",
+    "aisle",
+    "end_wall"
+   ]
+  },
+  {
+   "id": "IN-14",
+   "place": "cafe",
+   "title": "Somebody was just here",
+   "where": "cafe_geo.py props (floor, back), cafe_kits.py chairs, cafe_place.py props per scene",
+   "what": "Evening: 3 of the 12 tables in use or not cleared: cup with coffee ring, plate with crumbs, water glass, oshibori, creased menu, an iced coffee with straw; a tray with dishes on the return shelf, one chair pulled out 25 cm and turned 20 degrees, an umbrella and a paper bag at a bench, a jacket on the sofa, newspaper open. Kitchen: pans on hooks, stacked plates, cloths over the oven rail, egg cartons, cutting board with bread. Staff room: apron on a hook, plastic bottle, bag, phone charger, slippers under the bench, calendar. Chair backs: bentwood hoop from 1.2 to 1.8 cm radius and lighter wood, they vanish in the smear and look like stools. Night: everything cleared except one cup in the sink.",
+   "why": "All tables are identical and untouched. Things of 10 to 30 cm with clear light-dark contrast survive the filter.",
+   "gain": 4,
+   "cost": "about +5,000 triangles in existing chunks, chairs +0 draw calls",
+   "risk": "No story meaning: no names, no blood, no broken things. The pulled chair must not narrow the guest path (cafe_clearance.py).",
+   "effort": "M",
+   "views": [
+    "in_tables",
+    "in_boothtable",
+    "in_sofa",
+    "in_kitchen",
+    "in_staff"
+   ]
+  },
+  {
+   "id": "IN-15",
+   "place": "things in the hand, all scenes",
+   "title": "Real models for the seven pocket items",
+   "where": "Assets/Game/Content/items.json (inspectModel is empty for all 7), InspectView.OpenItem (falls back to CreatePrimitive Cube 12 x 2 x 8 cm)",
+   "what": "Taking an item out of the pocket in a scene where its original does not stand shows a plain white cube. The IC card and the taxi receipt have no original anywhere, so always a cube. Build 7 small prefabs in Resources: brass key with a worn plastic tag, apron folded with the stitched name, order slip with handwriting and a coffee stain, creased staff notice, thermal receipts with curl (own print layout, the taxi receipt with its text), IC card with own design and rounded corners. 300 to 800 triangles each, one 1024 atlas. The view is 0.35 m from the eye, so here fine detail counts.",
+   "why": "Full-screen close-up of a placeholder; the cheapest 'unfinished' impression to remove.",
+   "gain": 3,
+   "cost": "7 prefabs, 1 atlas 1024, nothing in the normal views",
+   "risk": "Texts must match items.json. No real card brand.",
+   "effort": "M",
+   "views": [
+    "no fixed view: add one play-mode picture per item"
+   ]
+  },
+  {
+   "id": "IN-16",
+   "place": "station (both)",
+   "title": "Platform and hall furniture, lit frames",
+   "where": "StationBuilder.Track.cs, Higashi.Platform.cs, Deck.cs (Vending exists in Plaza.cs and HVending), Kit.cs MatSpec (no normal maps)",
+   "what": "Per platform: 2 vending machines back to back under the canopy (own fronts, emission 0.9 -> 0.55 so that bottles stay readable; the plaza ones burn out as well), a round double-sided clock (follows the game clock), timetable case with lit frame, three-part recycling bin, 4 lit poster frames (own designs, among them festival, manners, doll town), fire extinguisher box, a stand-up kiosk with closed shutter. Concourse: poster wall opposite the gates, route map, umbrella stand, plant boxes, notice board. Tiles and concrete with normal maps (bump 0.3) and a dirt band at the wall foot, gum spots and wet mop traces on the platform.",
+   "why": "Platforms have the best light of the field and nothing in it. Lit frames also place light on the empty walls.",
+   "gain": 3,
+   "cost": "about +9,000 triangles per station, +3 to 5 draw calls with one shared atlas (check the +5 % limit at island_train)",
+   "risk": "Obstacles on the platform must stay out of the walking lane and the passenger paths.",
+   "effort": "L",
+   "views": [
+    "p1_train",
+    "island_empty",
+    "passage_enter",
+    "paid_concourse"
+   ]
+  }
+ ]
+}

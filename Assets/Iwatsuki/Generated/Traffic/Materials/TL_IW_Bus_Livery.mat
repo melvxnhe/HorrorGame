@@ -66,11 +66,18 @@ Material:
     - _BumpScale: 1
     - _Cutoff: 0.5
     - _DetailNormalMapScale: 1
+    - _Dirt: 0.75
+    - _DirtHeight: 0.6
     - _DstBlend: 0
     - _GlossMapScale: 1
     - _Glossiness: 0.6
     - _GlossyReflections: 1
+    - _LampStreak: 1
+    - _Metal: 0
     - _Metallic: 0
+    - _MirrorEdge: 0.6
+    - _MirrorFront: 0.05
+    - _MirrorPower: 4
     - _Mode: 1
     - _OcclusionStrength: 1
     - _Parallax: 0.02

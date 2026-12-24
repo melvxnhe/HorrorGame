@@ -30,10 +30,12 @@ namespace Game
         // ---- scene, clock and player
         public string scene = "evening";          // evening | night | day (GameRoot.sceneKey)
         public int dayIndex;                      // in-game day (0 = 15 August, the story's first day; placeholder)
-        public float clockMinutes = 18 * 60 + 40; // in-game clock, minutes after midnight (evening scene = 18:40)
+        public const float StartClock = 17 * 60 + 58;     // New Game: the 18:00 bell rings, the last bus (18:17) can be caught (DECISIONS FR-1)
+        public float clockMinutes = StartClock;   // in-game clock, absolute minutes after the midnight before day `dayIndex` (runs past 1440)
         public Vector3 playerPos;
         public float playerYaw, playerPitch;
         public bool crouched;
+        public int droneNight = -1;               // game night (NightNow) whose opening drone was heard (SceneAmbience, FR-417); -1 = none
 
         // ---- story
         public List<FlagEntry> flags = new List<FlagEntry>();
@@ -59,6 +61,11 @@ namespace Game
         public TransitSave transit = new TransitSave();   // last taxi / bus fare (Design/Transit 10.5, 12.2); older saves read the default
 
         // ---- helpers
+        /// <summary>Calendar day of the clock now: dayIndex plus the midnights the clock has passed. The clock itself is never normalised
+        /// (timetables and rides compare absolute minutes).</summary>
+        public int DayNow { get { return dayIndex + Mathf.FloorToInt(clockMinutes / 1440f); } }
+        /// <summary>Game night of the clock now: the day its evening belongs to; the hours after midnight still count to the evening before.</summary>
+        public int NightNow { get { return dayIndex + Mathf.FloorToInt((clockMinutes - 720f) / 1440f); } }
         public int GetFlag(string key, int fallback = 0)
         {
             foreach (var f in flags) if (f.key == key) return f.value;
@@ -79,13 +86,14 @@ namespace Game
             foreach (var o in objects) if (o.id == id) { o.state = state; return; }
             objects.Add(new ObjectState { id = id, state = state });
         }
+        /// <summary>Calendar date of the clock now (01-7, 14-5): past midnight it is the next day, after 31 August it is September.</summary>
+        public DateTime DateNow { get { return Iwatsuki.IwCalendar.Date(DayNow); } }
         /// <summary>"8月15日 (金) 21:40" style in-game date and time for the load page and the Continue line.</summary>
         public string ClockLabel()
         {
             int m = Mathf.FloorToInt(clockMinutes) % (24 * 60); if (m < 0) m += 24 * 60;
-            int day = 15 + dayIndex;
-            string[] wd = { "金", "土", "日", "月", "火", "水", "木" };      // 15 Aug of the story is a Friday (placeholder)
-            return "8月" + day + "日 (" + wd[((dayIndex % 7) + 7) % 7] + ") " + (m / 60).ToString("00") + ":" + (m % 60).ToString("00");
+            var date = DateNow;
+            return date.Month + "月" + date.Day + "日 (" + "日月火水木金土"[(int)date.DayOfWeek] + ") " + (m / 60).ToString("00") + ":" + (m % 60).ToString("00");
         }
     }
 
@@ -108,7 +116,7 @@ namespace Game
         public Vector3 rideLocal;                 // player feet in car-local coordinates (RailLayout car axes)
         public float rideYaw;                     // player yaw relative to the car
         public float rideKm;                      // km ridden since the card entered (riding past and back, R-5)
-        public string townTime = "";              // town time (evening | night | day) the player left for the station; "" = same as the station
+        public string townTime = "";              // not used any more: every load asks the clock (FR-16); kept for the save format
         public string arriveAt = "";              // RailSpawn id the next scene places the player at ("" = the saved position)
         public string arriveNote = "";            // a line to show after arriving ("taxi"; RailSpawn shows it once and clears it)
     }

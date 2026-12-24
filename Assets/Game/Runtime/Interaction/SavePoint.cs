@@ -1,5 +1,5 @@
 // SavePoint.cs  -  a diegetic save point (Phase C, PLAN C4; RESEARCH_MENUS C.4: the café staff-room bench now, the futon later;
-// prompt "Rest"). Opens the save-slot picker of the SaveSystem. Not usable during a scripted sequence (it shows nothing then).
+// prompt "Rest and save", 13-6). Opens the save-slot picker of the SaveSystem. Not usable during a scripted sequence (it shows nothing then).
 using UnityEngine;
 
 namespace Game
@@ -9,7 +9,7 @@ namespace Game
     {
         [Tooltip("Place name written into the save header and shown on the load page.")] public string placeName = "Café staff room";
 
-        protected override string DefaultVerb { get { return "Rest"; } }
+        protected override string DefaultVerb { get { return "Rest and save"; } }
         public override bool CanInteract
         {
             get

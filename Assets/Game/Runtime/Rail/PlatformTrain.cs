@@ -48,6 +48,8 @@ namespace Game
         Renderer[] lamps; bool[] lampHead, lampPos;
         AudioSource roll, motor;
         Transform listener;
+        LightProbeProxyVolume[] volumes = new LightProbeProxyVolume[0]; float litAt = float.MaxValue;      // light of the platform on the cars (FR-690)
+        Renderer[] spill = new Renderer[0]; MaterialPropertyBlock spillBlock; float spillDoor = -1f;        // light of the cars on the platform (FR-692)
 
         bool inited, timeInit, paused, reopened, wasJump;
         double tLocal;                            // smoothed service seconds
@@ -109,6 +111,9 @@ namespace Game
                     }
             }
             lamps = lampList.ToArray(); lampHead = head.ToArray(); lampPos = pos.ToArray();
+            volumes = train.GetComponentsInChildren<LightProbeProxyVolume>(true); var sp = new List<Renderer>();
+            foreach (var c in cars) { var t = c.Find("Spill"); var r = t != null ? t.GetComponent<Renderer>() : null; if (r != null) sp.Add(r); }
+            spill = sp.ToArray();
             var snd = RailSounds.I;
             if (snd != null) { roll = snd.Loop("cabin_roll", transform, RailGroup.Positional, 6f); motor = snd.Loop("cabin_motor", transform, RailGroup.Positional, 5f); }
             var al = FindFirstObjectByType<AudioListener>(); listener = al != null ? al.transform : null;
@@ -179,14 +184,17 @@ namespace Game
             double now = RailStation.Now;
             if (!timeInit) { tLocal = now; timeInit = true; wasJump = true; }
             double diff = now - tLocal;
-            if (diff > Day * 0.5) diff -= Day; else if (diff < -Day * 0.5) diff += Day;   // the 04:00 wrap of service time
+            // the 04:00 wrap of service time: the smoothed clock goes over with it, else no train of the new day would ever be due (R3F-5). Everything
+            // that is counted from it moves as well, so a train that stands here then stays as it is.
+            double wrap = diff > Day * 0.5 ? Day : diff < -Day * 0.5 ? -Day : 0.0;
+            if (wrap != 0.0) { tLocal += wrap; delay += wrap; forcedDelay += wrap; diff -= wrap; }
             if (Math.Abs(diff) > 1.0) { tLocal = now; wasJump = Math.Abs(diff) > 5.0; }
             else { tLocal += dt; tLocal += (diff - dt) * (1.0 - Math.Exp(-dt / 0.5)); }   // diff is wrapped (review R1 code #13)
             if (paused && cur >= 0) AddDelay(dt);
 
             Select(wasJump);
             Announcements();
-            if (cur < 0) { State = Phase.None; speed = 0f; Loops(0f, 0f); prevTe = double.NaN; wasJump = false; return; }
+            if (cur < 0) { State = Phase.None; speed = 0f; Loops(0f, 0f, float.MaxValue); prevTe = double.NaN; wasJump = false; return; }
 
             var s = stops[cur];
             double te = Te;
@@ -196,6 +204,7 @@ namespace Game
             xc = sign * x; speed = v;
             train.transform.localPosition = new Vector3(xc, RailLayout.RailTopY, St != null ? St.TrackZ(track) : RailLayout.TrackZ(track));
             State = te < s.arr ? Phase.Approaching : te < s.dep ? Phase.Stopped : Phase.Leaving;
+            RefillLight();
 
             // door schedule and its sounds
             double openAt = s.arr + openAfter, closeAt = s.dep - closeBefore, melodyAt = s.dep - melodyBefore;
@@ -204,7 +213,7 @@ namespace Game
             {
                 if (Crossed(s.arr)) RailHooks.RaiseTrainArrived(St != null ? St.stationId : "", track, s.run);
                 if (Crossed(openAt)) { DoorSound("door_open"); DoorSound("door_chime"); }
-                if (Crossed(melodyAt) && s.dep - s.arr > melodyBefore + 4f) SpeakerSound("depart_melody", 0.8f);
+                if (Crossed(melodyAt) && s.dep - s.arr > melodyBefore + 4f) SpeakerSound("depart_melody", 0.6f);
                 if (Crossed(closeAt))
                 {
                     if (!reopened && PlayerInDoorway()) { reopened = true; AddDelay(4.0); te = Te; }
@@ -219,15 +228,15 @@ namespace Game
                     RailHooks.RaiseTrainDeparted(St != null ? St.stationId : "", track, s.run);
                     var h = Departing; if (h != null) h(this);
                 }
-                if (prevTe < s.arr - 2.0 && te >= s.arr - 2.0 && v > 0.5f) TrainSound("brake_squeal", 0.6f);
+                if (prevTe < s.arr - 2.0 && te >= s.arr - 2.0 && v > 0.5f) TrainSound("brake_squeal", 0.4f);
             }
             float want = te >= openAt && te < closeAt ? 1f : 0f;
             if (jump) door = want; else door = Mathf.MoveTowards(door, want, dt / Mathf.Max(0.1f, doorSeconds));
             ApplyDoors();
 
             // joints: two clacks per car length at speed (one per bogie pair), at the nearest car
-            if (v > 2f) { clackT -= dt * v; if (clackT <= 0f) { clackT += RailLayout.CarLength * 0.5f; TrainSound("joint_clack", Mathf.Clamp01(v / 15f) * 0.6f); } }
-            Loops(v, a);
+            if (v > 2f) { clackT -= dt * v; if (clackT <= 0f) { clackT += RailLayout.CarLength * 0.5f; JointSound(Mathf.Clamp01(v / 15f) * 0.6f); } }
+            Loops(v, a, jump ? float.MaxValue : dt);
             prevTe = te; wasJump = false;
         }
 
@@ -302,7 +311,24 @@ namespace Game
             }
             int moving = s.dir == 0 ? 1 : -1;                 // head lamps at the end the train moves towards
             for (int i = 0; i < lamps.Length; i++) { bool front = (moving > 0) == lampPos[i]; lamps[i].enabled = lampHead[i] ? front : !front; }
-            door = 0f; ApplyDoors(); clackT = 0f;
+            door = 0f; ApplyDoors(); clackT = 0f; litAt = float.MaxValue;
+        }
+
+        /// <summary>The volumes hold the light of the place where they were filled: again after every 0.3 m, at speed twenty times a second (128 points a car, no light, no shadow).</summary>
+        void RefillLight()
+        {
+            if (Mathf.Abs(xc - litAt) <= Mathf.Max(0.3f, speed * 0.05f)) return; litAt = xc;
+            foreach (var v in volumes) if (v != null && v.isActiveAndEnabled) v.Update();
+        }
+
+        /// <summary>Open doors (0..1) let more light out; beyond the ends of the platform there is no ground for it to lie on.</summary>
+        void SpillLight(float open)
+        {
+            if (spill.Length == 0 || Mathf.Abs(open - spillDoor) < 0.004f) return; spillDoor = open;
+            bool hi = St != null && St.IsHigashi; if (spillBlock == null) spillBlock = new MaterialPropertyBlock();
+            spillBlock.SetFloat("_Door", open);
+            spillBlock.SetVector("_Clip", hi ? new Vector4(RailLayout.Higashi.PlatformX0, RailLayout.Higashi.PlatformX1, 0f, 0f) : new Vector4(RailLayout.PlatformX0, RailLayout.PlatformX1, 0f, 0f));
+            foreach (var r in spill) r.SetPropertyBlock(spillBlock);
         }
 
         void ApplyDoors()
@@ -317,6 +343,7 @@ namespace Game
                     if (blocks[c][i] != null) blocks[c][i].enabled = door < 0.6f;
                 }
             SetEdge(door > 0.01f && cur >= 0);
+            SpillLight(k);
         }
 
         bool edgeOpen = true;
@@ -359,15 +386,16 @@ namespace Game
             if (wasJump || nextAnnounce >= stops.Count || nextAnnounce < 0)
             {
                 nextAnnounce = 0;
-                while (nextAnnounce < stops.Count && stops[nextAnnounce].arr - approachBefore < now) nextAnnounce++;
+                while (nextAnnounce < stops.Count && AnnounceMissed(stops[nextAnnounce].arr, approachBefore, now)) nextAnnounce++;
                 return;
             }
             var s = stops[nextAnnounce];
             if (now >= s.arr - approachBefore)
             {
                 nextAnnounce++;
-                if (now > s.arr - approachBefore + 5.0) return;       // came too late (e.g. after a pause)
-                SpeakerSound("approach_chime", 0.8f);
+                if (AnnounceMissed(s.arr, approachBefore, now)) return;       // came too late (e.g. after a pause)
+                LastAnnouncedRun = s.run;
+                SpeakerSound("approach_chime", 0.6f);
                 if (PlayerOnPlatforms())
                 {
                     string ja = "まもなく、" + track + "番線に、" + RailNames.TypeAnnounceJa(s.type) + "、" + RailNames.DestJa(s.dest) + "行きが参ります。危ないですから黄色い線の内側までお下がりください。";
@@ -376,6 +404,12 @@ namespace Game
                 }
             }
         }
+
+        /// <summary>Too late to announce a train: more than 5 s after its moment. The grace also counts after a jump of the clock: the bench
+        /// skip lands on that very moment, and rounding decided whether anybody heard the announcement (finding 06-7).</summary>
+        public static bool AnnounceMissed(double arr, double before, double now) { return now > arr - before + 5.0; }
+        /// <summary>Timetable run of the last approach announcement of this track, -1 = none yet (smoke run).</summary>
+        public int LastAnnouncedRun { get; private set; } = -1;
 
         static void Subtitle(string ja, string en, float seconds) { if (RailSubtitle.I != null) RailSubtitle.I.Show(ja, en, seconds); }
 
@@ -387,6 +421,8 @@ namespace Game
             float x = Mathf.Clamp(l.x, xc - half, xc + half);
             return new Vector3(x, RailLayout.RailTopY + 1.2f, St != null ? St.TrackZ(track) : RailLayout.TrackZ(track));
         }
+        readonly RailJoints joints = new RailJoints(417);
+        void JointSound(float vol) { var h = joints.Next(); var s = RailSounds.I; if (s != null) s.PlayJoint(h, NearestOnTrain(), vol, 5f); }      // each clack another bogie: no gaps
         void TrainSound(string id, float vol) { var s = RailSounds.I; if (s != null) s.PlayAt(id, NearestOnTrain(), RailGroup.Positional, vol, 5f); }
         void DoorSound(string id)
         {
@@ -411,13 +447,14 @@ namespace Game
             for (int i = 0; i < speakers.Length; i++) { if (speakers[i] == null) continue; float d = (speakers[i].position - l).sqrMagnitude; if (d < bd) { bd = d; best = speakers[i]; } }
             s.PlayAt(id, best != null ? best.position : transform.position, RailGroup.Positional, vol, 5f);
         }
-        void Loops(float v, float a)
+        const float MotorFade = 1.5f;                              // 1/s: the motor fades in a third of a second when the train starts or stops (11-11)
+        void Loops(float v, float a, float dt)
         {
             if (roll == null && motor == null) return;
             Vector3 p = NearestOnTrain();
             float on = Visible ? 1f : 0f;
             if (roll != null) { roll.transform.position = p; roll.volume = on * Mathf.Clamp01(v / 18f) * 0.9f * RailSounds.I.GainOf("cabin_roll"); roll.pitch = 0.8f + Mathf.Clamp01(v / 22f) * 0.4f; }
-            if (motor != null) { motor.transform.position = p; motor.volume = on * (a > 0.01f && v > 0.3f ? 0.6f : 0.12f * Mathf.Clamp01(v / 5f)) * RailSounds.I.GainOf("cabin_motor"); motor.pitch = 0.3f + Mathf.Clamp01(v / 22f) * 1.3f; }
+            if (motor != null) { motor.transform.position = p; motor.volume = Mathf.MoveTowards(motor.volume, on * (a > 0.01f && v > 0.3f ? 0.6f : 0.12f * Mathf.Clamp01(v / 5f)) * RailSounds.I.GainOf("cabin_motor"), MotorFade * dt); motor.pitch = 0.3f + Mathf.Clamp01(v / 22f) * 1.3f; }
         }
     }
 }

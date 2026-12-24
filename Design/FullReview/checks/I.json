@@ -1,0 +1,69 @@
+{
+ "package": "I",
+ "verdict": "accept",
+ "findings": [
+  {
+   "id": "I-C1",
+   "severity": 3,
+   "title": "Prop_Instances.json in the merged tree is stale: the two bicycles at the café get the default frame colour",
+   "files": [
+    "Assets/Iwatsuki/Art/Kit/Prop_Instances.json"
+   ],
+   "scenario": "Player walks past the café: both parked bicycles have the same default frame colour instead of colours 1 and 4.",
+   "evidence": "At 128bff52 the file lists pr_bicycle_059, which the layout no longer has, and has no entry for pr_cafe_bike_1 / pr_cafe_bike_2, which the layout has. The Unity world build of 22 Dec 00:08 reports it three times (once per scene): 'FTF-CHECK WARN Prop_Instances.json lists 1 ids that are not layout props (ignored)'. I_result says 'The next streets run writes the right file ... Take it'; the merge did not.",
+   "fix": "Write the file with the streets generator (streets_kit.plan_instances), commit it, run the world build again before the bakes and captures. Kit props are not static, so no bake depends on it."
+  },
+  {
+   "id": "I-C2",
+   "severity": 4,
+   "title": "I_result understates the change of Streets_Markings",
+   "files": [
+    "Design/FullReview/packages/I_result.md (row 12-1)"
+   ],
+   "scenario": "Someone who looks for the cause of a changed capture reads that the road markings differ 'only by the stop lines'.",
+   "evidence": "fbx_diff on the committed files, old against merged: 45,792 of 91,426 triangles of Streets_Markings are gone and 45,766 are new (45,522 differ in position only), because the paint wear of five roads was rolled again. The row 07-6 says that wear moved, the row 12-1 does not. Not visible in play: in a top view at 4 px/m the painted pixels go from 36,474 to 36,437, and the visible differences are the 7 stop lines and some manholes, patches and trenches near them.",
+   "fix": "Correct the sentence. No work on the mesh."
+  },
+  {
+   "id": "I-C3",
+   "severity": 4,
+   "title": "The Unity check for 07-1 reads the layout, not the player",
+   "files": [
+    "Assets/Game/Editor/GameplayTests.cs (TestStartAndPapers)",
+    "Assets/Iwatsuki/Editor/IwWorldBuilder.Runtime.cs:73"
+   ],
+   "scenario": "A later change of the world builder places the Player on 'origin' again (the driving line). The gameplay tests stay green.",
+   "evidence": "TestStartAndPapers takes layout.spawns 'start' and measures its distance to the lane graph; it never looks at the Player object of a scene or at the spawn name the builder uses. It does fail on the old layout, which has no 'start'. Today's result is right: the built evening scene holds the Player at (0, 0.186, -3.3), yaw 290, 3.07 m from the nearest driving line.",
+   "fix": "Measure the Player's position in the three town scenes (IwWorldValidate has them open) against the lane graph."
+  }
+ ],
+ "state": {
+  "07-1": "done (Player in the built evening scene is on the pavement, 3.07 m from the nearest driving line; check gap in I-C3)",
+  "07-6": "done (all 7 stop lines at P1 and P7 on the arriving half, looked at; validate_layout.py fails with 14 errors on the old layout and passes on the new one)",
+  "12-1": "done in the meshes (28 -> 334 meshes, 1.748 -> 1.751 million vertices, faces of the split meshes identical); the gain in the render census is not measured yet",
+  "13-5": "done, part (3) (board stands at the gap, text upright, arrow points to the gap; does not narrow it)",
+  "14-3": "done (rota, newspaper, festival, calendar and transcripts agree with August 2025)",
+  "14-6": "done (readable, no overlap)",
+  "14-7": "done",
+  "14-9": "done (久禮田印房; I did not search the new names on the web, the builder's search was fuzzy: a person should look before a release)",
+  "14-10": "done (no name stands twice)",
+  "14-11": "done (現地 under 売地 stays, as the verify entry says)"
+ },
+ "checked": [
+  "build_layout.py + cafe_layout.py from scratch: layout JSON byte-identical, VALIDATION OK",
+  "Texture generators (streets signs, building signs, all of cafe.py) from scratch: textures and index files byte-identical",
+  "check_clearance.py, check_walkable.py, check_lanes.py on the merged data: PASS (0 car hits, 0 prop hits, 0 blocked stations)",
+  "Signs and papers looked at one by one: Japanese correct and plausible, no real brand seen, no story hint",
+  "Not run: building, street and nature meshes were compared as files, not generated again from scratch"
+ ],
+ "must_run_in_unity": [
+  "1. After I-C1: world build, then the three bakes. Look at the light on the split meshes (new lightmap packing)",
+  "2. IwWorldValidate.ValidateBatch, GameplayTests.RunBatch, IwTrafficTests.RunBatch",
+  "3. Captures, look_check.py, walk_mean.py, one LOOK_LOG row",
+  "4. Render census (12-6) before and after at the lanterns on Prefectural Road 2 and at P7: triangles should at least halve",
+  "5. New Game: the first picture is the pavement and the street down to P1; no car passes through the player",
+  "6. P1 and P7: cars wait behind the new stop lines on their own half",
+  "7. South of P1: the board reads the right way round, the gap leads on to the station",
+  "8. Walk Route 122 from the café to P1 in the evening: no hole or dark seam every 60 m, nothing pops at the edge of the view"
+ ]
+}

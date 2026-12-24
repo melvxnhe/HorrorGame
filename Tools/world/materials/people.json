@@ -1,0 +1,170 @@
+{
+ "IW_People_busman": {
+  "albedo": "Assets/Iwatsuki/Art/People/People_busman_Albedo.png",
+  "color": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "cutoff": 0.45,
+  "cutout": true,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "props": {
+   "_PackMap": "Assets/Iwatsuki/Art/People/People_busman_Pack.png"
+  },
+  "shader": "Iwatsuki/Person",
+  "smoothness": 0.22,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_People_elder": {
+  "albedo": "Assets/Iwatsuki/Art/People/People_elder_Albedo.png",
+  "color": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "cutoff": 0.45,
+  "cutout": true,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "props": {
+   "_PackMap": "Assets/Iwatsuki/Art/People/People_elder_Pack.png"
+  },
+  "shader": "Iwatsuki/Person",
+  "smoothness": 0.22,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_People_man": {
+  "albedo": "Assets/Iwatsuki/Art/People/People_man_Albedo.png",
+  "color": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "cutoff": 0.45,
+  "cutout": true,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "props": {
+   "_PackMap": "Assets/Iwatsuki/Art/People/People_man_Pack.png"
+  },
+  "shader": "Iwatsuki/Person",
+  "smoothness": 0.22,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_People_taxi": {
+  "albedo": "Assets/Iwatsuki/Art/People/People_taxi_Albedo.png",
+  "color": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "cutoff": 0.45,
+  "cutout": true,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "props": {
+   "_PackMap": "Assets/Iwatsuki/Art/People/People_taxi_Pack.png"
+  },
+  "shader": "Iwatsuki/Person",
+  "smoothness": 0.22,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_People_woman": {
+  "albedo": "Assets/Iwatsuki/Art/People/People_woman_Albedo.png",
+  "color": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "cutoff": 0.45,
+  "cutout": true,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "props": {
+   "_PackMap": "Assets/Iwatsuki/Art/People/People_woman_Pack.png"
+  },
+  "shader": "Iwatsuki/Person",
+  "smoothness": 0.22,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_People_worker": {
+  "albedo": "Assets/Iwatsuki/Art/People/People_worker_Albedo.png",
+  "color": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "cutoff": 0.45,
+  "cutout": true,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "props": {
+   "_PackMap": "Assets/Iwatsuki/Art/People/People_worker_Pack.png"
+  },
+  "shader": "Iwatsuki/Person",
+  "smoothness": 0.22,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_People_youth": {
+  "albedo": "Assets/Iwatsuki/Art/People/People_youth_Albedo.png",
+  "color": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "cutoff": 0.45,
+  "cutout": true,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "props": {
+   "_PackMap": "Assets/Iwatsuki/Art/People/People_youth_Pack.png"
+  },
+  "shader": "Iwatsuki/Person",
+  "smoothness": 0.22,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ }
+}

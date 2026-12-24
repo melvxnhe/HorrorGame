@@ -1,0 +1,85 @@
+Made with Unity.
+
+The full list with every source, and the licence texts of the fonts, are in the Licences folder next to the game.
+
+
+SOUNDS
+
+Cicada recordings, used under Creative Commons licences and edited for this game (cut, filtered, layered and looped):
+
+"Graptopsaltria nigrofuscata" by Timur Kalininsky, iNaturalist. CC BY 4.0, edited.
+https://www.inaturalist.org/observations/342841041
+
+"Meimuna opalifera" by Timur Kalininsky, iNaturalist. CC BY 4.0, edited.
+https://www.inaturalist.org/observations/242775973
+
+"Tanna japonensis" by Yoshihiro Tokue, iNaturalist. CC BY 4.0, edited.
+https://www.inaturalist.org/observations/382684717
+
+"Platypleura kaempferi" by WATANABE Hitoshi 渡辺仁, iNaturalist. CC BY 4.0, edited.
+https://www.inaturalist.org/observations/293262504
+
+"Platypleura kaempferi" by IMORI MIHO, iNaturalist. CC BY 4.0, edited.
+https://www.inaturalist.org/observations/293320827
+
+"Tanna japonensis v01" by Σ64, Wikimedia Commons. CC BY 4.0, edited.
+https://commons.wikimedia.org/wiki/File:Tanna_japonensis_v01.ogg
+
+"Hyalessa maculaticollis v01" by Σ64, Wikimedia Commons. CC BY 3.0, edited.
+https://commons.wikimedia.org/wiki/File:Hyalessa_maculaticollis_v01.ogg
+
+CC BY 4.0: https://creativecommons.org/licenses/by/4.0/
+CC BY 3.0: https://creativecommons.org/licenses/by/3.0/
+
+"Musi" (cicada) by Fg2, Wikimedia Commons. Public domain.
+
+Recordings from freesound.org, given to the public domain (CC0 1.0), edited. Thank you to:
+Vurca (temple bell, 397352), ayustat2001 (wind chime, 501168), nikiforov5000 (bicycle bell, 330956), lechufly (bicycle bell, 405572), ahnoj (moped, 127592), JohanCapek (dog, 499483), Areti18 (shutter, 394951), kyles (neighbours, 453486), Walter_Odington (family meal, 32368), Vampirella17 (dishes, 82444), moxobna (applause, 32260), Ohrwurm (brass band, 65142), macdaddyno1 (conversation, 382581), AndrewAlexander (car, 369054), deleted_user_8803593 (van, 444261), Nox_Sound (car, 522225), lovretta (scooter, 140384), yurkobb (bicycle wheel, 274481), Julien_Matthey (horn, 436589), JotrainG (level crossing, 650317), rthijs (train, 798831).
+
+Melody of the evening chime: "Yuyake Koyake" by Kusakawa Shin, 1923 (public domain), our own arrangement.
+
+Some voices and sound effects were generated with ElevenLabs (elevenlabs.io).
+
+All other sounds are our own, made by code written for this game.
+
+
+FONTS
+
+All fonts are under the SIL Open Font License 1.1 (https://openfontlicense.org).
+
+Inter. Copyright 2020 The Inter Project Authors.
+VT323. Copyright 2011 The VT323 Project Authors.
+Libre Baskerville. Copyright 2012 The Libre Baskerville Project Authors, with Reserved Font Name "Libre Baskerville".
+Noto Sans CJK JP (a subset). © 2014-2021 Adobe.
+BIZ UDPGothic. Copyright 2022 The BIZ UDGothic Project Authors.
+Liberation Sans. Digitized data copyright (c) 2010 Google Corporation, copyright (c) 2012 Red Hat, Inc.
+
+Lettering on signs and papers also uses Noto Serif CJK JP (Adobe) and Klee One (Copyright 2020 The Klee Project Authors).
+
+
+TEXTURES AND MODELS
+
+Surface textures from ambientCG (ambientcg.com), CC0 1.0.
+
+People made from MakeHuman data (makehumancommunity.org), CC0 1.0, reshaped, posed and painted for this game: bodies by Data Collection AB, Joel Palmius and Jonas Hauquier, skins, hair and clothes by the MakeHuman team and contributors, namuhekam and toigo.
+
+The town, the café, the station, trains, cars, bus, taxi, bicycle, scooter, plants, signs and papers are our own models and textures, made for this game.
+
+
+PHOTOS AND DATA
+
+Skies from Poly Haven (polyhaven.com), CC0 1.0: "Kloofendal 48d Partly Cloudy (Pure Sky)" by Greg Zaal and Jarod Guest by day; the clouds of "Evening Road 01 (Pure Sky)" by Jarod Guest and Sergej Majboroda in our own evening sky.
+
+The pictures in the phone are views of the game's own town. The phone's map is drawn from our own plan of it.
+
+The town is our own model of a neighbourhood in Iwatsuki, Saitama, made by eye from public maps and street views. It is not exact. Shops, companies and people in the game are invented.
+
+Train times after the public weekday timetable of Iwatsuki station (NAVITIME, December 2026). Bus times and fares after the community bus guide of Saitama City (May 2025). The game is not connected with any railway, bus company or city.
+
+
+TOOLS
+
+Unity, with Post Processing, Input System and TextMesh Pro, by Unity Technologies.
+Blender, by the Blender Foundation.
+Python, with NumPy, SciPy, Pillow, python-soundfile and Python-SoXR.
+Picture noise after "Hash Functions for GPU Rendering" by Mark Jarzynski and Marc Olano (JCGT, 2020).

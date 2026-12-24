@@ -6,10 +6,12 @@ Blender frame: X = east, Y = north, Z = up, metres (WORLD.md "Coordinates").
 import json
 import math
 import os
+import re
 import sys
 
 import bpy
 import bmesh
+import numpy as np
 
 REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", ".."))
 LAYOUT_PATH = os.path.join(REPO, "Assets", "Iwatsuki", "Layout", "iwatsuki_layout.json")
@@ -123,6 +125,115 @@ def add_box(bm, center, size, mat_index=0, rot_z=0.0):
     for f in faces:
         f.material_index = mat_index
     return faces
+
+
+# ---------------------------------------------------------------- town-wide meshes cut into cells (FR-91, finding 12-1)
+# One mesh as wide as the town is always in view, in every shadow cascade and in every lamp's shadow map. Cells of it can be culled.
+CELL = 60.0                    # m; the same grid for every mesh, so the cells of different chunks lie on each other
+CELL_ORIGIN = (-600.0, -600.0)  # outside bounds.world: indices are never negative
+CELL_MIN_TRIS = 5000           # smaller meshes stay whole: more objects would cost more than the culling saves
+CELL_MIN_WIDTH = 120.0         # m (larger side of the plan bounds)
+CELL_WHOLE = 15.0              # m: a connected part up to this size (pole, lamp, wall piece, tree crown) stays in one cell, never cut through
+
+
+def _islands(nv, loops, start, total):
+    """Connected part number per face (faces that share vertices), numbered in face order."""
+    first = np.repeat(loops[start], total)                          # each corner's face -> the face's first vertex
+    lab = np.arange(nv)
+    while True:                                                     # min-label propagation with pointer jumping (few rounds)
+        m = np.minimum(lab[first], lab[loops])
+        new = lab.copy()
+        np.minimum.at(new, first, m)
+        np.minimum.at(new, loops, m)
+        new = new[new]
+        if np.array_equal(new, lab):
+            break
+        lab = new
+    return np.unique(lab[loops[start]], return_inverse=True)[1]
+
+
+def split_cells(ob, cell=CELL, whole=CELL_WHOLE):
+    """Cuts a mesh object into one object per grid cell it covers, named `<name>_cXX_ZZ` (XX east, ZZ north), and removes it. Faces go by the
+    centre of their connected part (part <= `whole` m) or by their own centre; no face is cut, no vertex moves, UVs, materials and corner
+    normals (also across the new edges) stay exactly as they were. Returns the new objects in cell order.
+    The names keep the old name as prefix: IwWorldConfig.NoColliderTokens, GROUND_CHUNKS and check_clearance select by it."""
+    me = ob.data
+    nf, nl, nv = len(me.polygons), len(me.loops), len(me.vertices)
+
+    def arr(coll, attr, n, dim=1, dtype=np.float32):
+        a = np.empty(n * dim, dtype)
+        coll.foreach_get(attr, a)
+        return a.reshape(-1, dim) if dim > 1 else a
+    co = arr(me.vertices, "co", nv, 3)
+    loops = arr(me.loops, "vertex_index", nl, dtype=np.int32)
+    start, total = arr(me.polygons, "loop_start", nf, dtype=np.int32), arr(me.polygons, "loop_total", nf, dtype=np.int32)
+    mat_i, smooth = arr(me.polygons, "material_index", nf, dtype=np.int32), arr(me.polygons, "use_smooth", nf, dtype=bool)
+    nor = arr(me.corner_normals, "vector", nl, 3)
+    uvs = [(u.name, arr(u.data, "uv", nl, 2)) for u in me.uv_layers]
+    assert np.array_equal(start, np.concatenate([[0], np.cumsum(total)[:-1]])), ob.name
+    world = co @ np.array(ob.matrix_world, np.float32)[:3, :3].T + np.array(ob.matrix_world, np.float32)[:3, 3]
+    c = world[loops][:, :2]
+    lo, hi = np.minimum.reduceat(c, start), np.maximum.reduceat(c, start)
+    centre = (np.add.reduceat(c.astype(np.float64), start) / total[:, None])
+    isl = _islands(nv, loops, start, total)
+    n_isl = isl.max() + 1
+    ilo, ihi = np.full((n_isl, 2), np.inf), np.full((n_isl, 2), -np.inf)
+    np.minimum.at(ilo, isl, lo)
+    np.maximum.at(ihi, isl, hi)
+    small = ((ihi - ilo).max(1) <= whole)[isl]
+    centre[small] = ((ilo + ihi) / 2)[isl][small]
+    ij = np.floor((centre - np.array(CELL_ORIGIN)) / cell).astype(int)
+    assert ij.min() >= 0 and ij.max() < 100, (ob.name, ij.min(0), ij.max(0))
+    key = ij[:, 0] * 100 + ij[:, 1]
+    name, mats, colls = ob.name, list(me.materials), list(ob.users_collection)
+    corner_face = np.repeat(np.arange(nf), total)
+    out = []
+    for k in np.unique(key):
+        fs = np.nonzero(key == k)[0]
+        cs = np.nonzero(key[corner_face] == k)[0]                   # corners of those faces, in the old order
+        vs, vi = np.unique(loops[cs], return_inverse=True)
+        used = np.unique(mat_i[fs])
+        n = bpy.data.meshes.new("%s_c%02d_%02d" % (name, k // 100, k % 100))
+        n.vertices.add(len(vs)); n.loops.add(len(cs)); n.polygons.add(len(fs))
+        n.vertices.foreach_set("co", co[vs].ravel())
+        n.loops.foreach_set("vertex_index", vi.astype(np.int32))
+        n.polygons.foreach_set("loop_start", np.concatenate([[0], np.cumsum(total[fs])[:-1]]).astype(np.int32))
+        for m in used:
+            n.materials.append(mats[m])
+        n.polygons.foreach_set("material_index", np.searchsorted(used, mat_i[fs]).astype(np.int32))
+        n.polygons.foreach_set("use_smooth", smooth[fs])
+        for un, uv in uvs:
+            n.uv_layers.new(name=un).data.foreach_set("uv", uv[cs].ravel())
+        n.update(calc_edges=True)
+        if smooth[fs].any():                                        # the normals of the whole mesh, also where the cut ends a smooth surface
+            n.attributes.new("custom_normal", "FLOAT_VECTOR", "CORNER").data.foreach_set("vector", nor[cs].ravel())
+        o = bpy.data.objects.new(n.name, n)
+        o.matrix_world = ob.matrix_world
+        for q in colls:
+            q.objects.link(o)
+        out.append(o)
+    bpy.data.objects.remove(ob, do_unlink=True)
+    bpy.data.meshes.remove(me)
+    return out
+
+
+def split_wide(objects, cell=CELL, min_width=CELL_MIN_WIDTH):
+    """The objects to export, with every mesh of at least CELL_MIN_TRIS triangles that is wider than `min_width` cut into cells."""
+    out = []
+    for ob in objects:
+        bb = np.array([ob.matrix_world @ v.co for v in ob.data.vertices])[:, :2] if ob.type == "MESH" and len(ob.data.vertices) else np.zeros((1, 2))
+        if ob.type == "MESH" and tri_count([ob]) >= CELL_MIN_TRIS and np.ptp(bb, axis=0).max() > min_width:
+            name, parts = ob.name, split_cells(ob, cell)
+            log("split %s into %d cells of %.0f m" % (name, len(parts), cell))
+            out += parts
+        else:
+            out.append(ob)
+    return out
+
+
+def cell_base(name):
+    """`Streets_Walls_c08_09` (also `....001`) -> `Streets_Walls`: the mesh a cell was cut from; other names stay."""
+    return re.sub(r"_c\d\d_\d\d$", "", name.split(".")[0])
 
 
 def export_fbx(path, objects=None):

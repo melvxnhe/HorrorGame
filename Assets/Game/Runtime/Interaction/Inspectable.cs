@@ -19,7 +19,18 @@ namespace Game
         protected override string DefaultVerb { get { return string.IsNullOrEmpty(transcript) ? "Look" : "Read"; } }
         public override bool CanInteract { get { return base.CanInteract && !kept; } }
 
-        void Start() { if (canKeep && !string.IsNullOrEmpty(itemId) && GameState.HasItem(itemId)) SetKept(true); }
+        void OnEnable() { GameState.Reset += SyncWithPockets; }
+        void OnDisable() { GameState.Reset -= SyncWithPockets; }
+        void Start() { SyncWithPockets(); }
+
+        /// <summary>Like PickupItem: what is in the pockets does not lie here too (kept in another scene of the same day), and after New Game
+        /// or a load without it, it lies here again. A saved state of this object still wins (RestoreState runs after the reset).</summary>
+        void SyncWithPockets()
+        {
+            if (!canKeep || string.IsNullOrEmpty(itemId)) return;
+            bool has = GameState.HasItem(itemId);
+            if (has != kept) SetKept(has);
+        }
 
         public override void Interact(Interactor who)
         {
@@ -28,9 +39,11 @@ namespace Game
             string key = !string.IsNullOrEmpty(itemId) ? itemId : name;
             if (!d.inspectedItems.Contains(key)) d.inspectedItems.Add(key);
             bool keepable = canKeep && !string.IsNullOrEmpty(itemId);
-            if (InspectView.I != null) InspectView.I.Open(transform, title, transcript, keepable, keepable ? (System.Func<bool>)Keep : null, null, who != null ? who.Eye : null);
+            if (InspectView.I != null) InspectView.I.Open(transform, title, transcript, keepable, keepable ? (System.Func<bool>)Keep : null, keepable ? (System.Action)PutBack : null, who != null ? who.Eye : null);
             Raise("inspect");
         }
+
+        void PutBack() { Raise("putback"); }
 
         /// <summary>Into the pockets (inspect view "Keep"). False when the pockets are full.</summary>
         public bool Keep()

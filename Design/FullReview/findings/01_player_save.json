@@ -1,0 +1,316 @@
+[
+ {
+  "id": "01-1",
+  "severity": 2,
+  "kind": "bug",
+  "title": "Loading a save or returning to the title during the train's 14 s pull-out is hijacked by the ride",
+  "files": [
+   "Assets/Game/Runtime/Rail/RideController.cs:155",
+   "Assets/Game/Runtime/Rail/RideController.cs:161",
+   "Assets/Game/Runtime/Rail/RideController.cs:259",
+   "Assets/Game/Runtime/Rail/RideController.cs:274",
+   "Assets/Game/Runtime/Rail/RailTravel.cs:18-35",
+   "Assets/Game/Runtime/Menu/MenuController.cs:768-778",
+   "Assets/Game/Runtime/Menu/MenuController.cs:850-861",
+   "Assets/Game/Runtime/Menu/MenuController.cs:948-954",
+   "Assets/Game/Runtime/Save/SaveSystem.cs:110-114"
+  ],
+  "scenario": "The player stands in a departing train at a station (pull-out running) -> Esc -> 'Return to title', or 'Load' of a save made in the town -> the menu fades, unpauses and starts an async scene load; the ride keeps counting, reaches 14 s and starts its own load of the carriage scene -> the chosen load / title is replaced or gets the carriage's data. Expected: a load or the way to the title ends the ride.",
+  "evidence": "PullOut waits with `t0 += Time.deltaTime` (l.155), which only a timeScale of 0 stops. LeaveToBlack sets Loading and calls Unpause() (MenuController 772-777), so timeScale is 1 again while TypeCard (about 2-3 s) and LoadSceneAsync of the town run. RailTravel.Go only checks GameSession.IsLoading (l.20), and the menu loads through its own SceneManager.LoadSceneAsync (l.882), so IsLoading is false and Go captures the OLD game and starts a second single-scene load. GameSession.pending is a static that the next SaveSystem.Start takes (l.112), so the town scene can also apply the carriage save. WaitUnpaused (l.350-353, used before the Go calls at l.264 and l.278) has the same hole: it stops only in Paused, not in Loading. A load inside the same station scene is safe (OnRestored, l.61-70, stops the coroutines).",
+  "player_effect": "The player asks for the title or another save and ends up in the train or on a platform of the old game. Happens when the pause menu was opened in roughly the last 5 s or more of the pull-out (1 s fade + card + scene load time).",
+  "fix": "RailTravel.Go: return false when GameRoot.Mode is Loading or Menu. RideController: hook ModeChanged; on Loading stop the coroutines and Unlock (as OnRestored does); count PullOut and WaitUnpaused only while Mode is Playing or Scripted.",
+  "effort": "S",
+  "risk": "Callers already handle `went == false`; the normal ride runs in Playing, check rail_smoke.sh once.",
+  "needs_unity": true,
+  "confidence": 0.8
+ },
+ {
+  "id": "01-2",
+  "severity": 2,
+  "kind": "audio",
+  "title": "Doors, drawers, light switches, the locked rattle, pickups and inspecting are completely silent",
+  "files": [
+   "Assets/Game/Runtime/Interaction/Interactable.cs:22-25",
+   "Assets/Game/Runtime/Interaction/DoorHinged.cs:64-73",
+   "Assets/Game/Runtime/Interaction/DoorSliding.cs:64",
+   "Design/PhaseC/reports/gameplay.md:210",
+   "Design/PhaseC/reports/gameplay.md:223"
+  ],
+  "scenario": "Walk into the cafe, open the staff door, a drawer, press a light switch, try the locked back door, take the apron -> nothing is heard. Expected: a short sound for each.",
+  "evidence": "Every interaction calls Raise(...), which only fires the static event Interactable.Feedback. `grep -rn 'Feedback +=' Assets` finds no subscriber, and no AudioSource or cue exists in Assets/Game/Runtime/Interaction. The worker report left it as a hook ('I add no sounds'); it is in no open-item list of phase C and has no HUMAN_TODO row. A21 (no door sounds) was a phase B decision for the Look Lab and says a game adds a cue when it needs one. Trains, bike, car, taxi and bus all have sounds, so the cafe stands out.",
+  "player_effect": "The most frequent actions in the game give no audible answer; in a horror game a silent door is a clear quality break. The automatic doors are silent too.",
+  "fix": "One GameInteractionAudio component (built by GameAssembler) that subscribes to Feedback in OnEnable, maps (type, what) to FtfAudioCue assets in the Foley/Props group and plays at the object. About 10-12 own-synthesis clips (wood door open/close, metal locker, slide door, drawer, switch click, locked rattle, key, paper, cloth). Add an optional sound id per object in cafe.json. AutoDoor needs a Raise on start of opening / closing.",
+  "effort": "M",
+  "risk": "New levels need a render check of the walk route (S§11.3) and a listening item for Melvin.",
+  "needs_unity": false,
+  "confidence": 0.97
+ },
+ {
+  "id": "01-3",
+  "severity": 2,
+  "kind": "bug",
+  "title": "A hinged door that opens toward the player stops after a few degrees, claims to be open, and never continues",
+  "files": [
+   "Assets/Game/Runtime/Interaction/DoorHinged.cs:77-87",
+   "Assets/Game/Runtime/Interaction/DoorHinged.cs:119-125",
+   "Assets/Game/Runtime/Interaction/DoorHinged.cs:38",
+   "Assets/Game/Runtime/Interaction/DoorSliding.cs:86",
+   "Assets/Game/Runtime/Interaction/Drawer.cs:58",
+   "Assets/Game/Content/cafe.json (cafe_door_staffroom, cafe_door_back, cafe_door_wc, cafe_gate_side)"
+  ],
+  "scenario": "Rest and save in the staff room, walk to its door (it swings into the staff room) and press E at a normal distance of 0.6 m -> the leaf stops at about 28 degrees, the prompt now says 'Close'; stepping back changes nothing; E closes it, E again opens it (again only if the player stands far enough away). Expected: the door waits and goes on when the way is free, or the player is moved / the door swings the other way.",
+  "evidence": "SetOpen sets `open = value` at once (l.82); Step undoes the last step on overlap and sets moving = false (l.122), and nothing restarts it; Prompt reads `open` (l.38). Only cafe_door_staff has swingBothWays (cafe.json). Offline simulation of Step + OverlapsPlayer (leaf 0.85 m = the staff room door's opening, capsule 0.32 m, player in front of the leaf's middle): blocked at 19 degrees from 0.5 m, 28 from 0.6 m, 40 from 0.8 m, 53 from 1.0 m, 65 from 1.1 m; it opens fully only from about 1.2 m. The reach is 2.0 m, so standing closer than 1.2 m is the normal case. The 'blocked' feedback has no listener (01-2). Review RP R5.4 asks only that the door never pushes the player.",
+  "player_effect": "Leaving the save room, the WC or coming in through the back door often needs three presses and a step back, and the prompt lies about the state.",
+  "fix": "Keep the target and stay in a 'waiting' state while OverlapsPlayer is true (retry the step each frame, give up after about 3 s by swinging back to where it came from); set `open` for the prompt only from the angle. Simplest extra: swingBothWays = true for the staff room, WC and back door where the frame allows it. Same change in DoorSliding and Drawer.",
+  "effort": "S",
+  "risk": "A door that resumes must still stop at the player each frame (keep the overlap test). GameplayTests 'stops at the player instead of pushing' stays valid.",
+  "needs_unity": false,
+  "confidence": 0.9
+ },
+ {
+  "id": "01-4",
+  "severity": 2,
+  "kind": "design",
+  "title": "The night and day town (and the closed night cafe) cannot be reached in the game, and the light never follows the clock",
+  "files": [
+   "Assets/Game/Runtime/Menu/MenuController.cs:833-844",
+   "Assets/Game/Runtime/Core/GameRoot.cs:90",
+   "Assets/Iwatsuki/Scripts/IwSceneKeys.cs:46-48",
+   "Assets/Game/Runtime/Rail/RailTravel.cs:69",
+   "Assets/Game/Runtime/Rail/BenchWait.cs:142",
+   "Design/TownLife/PLAYTEST.md:72"
+  ],
+  "scenario": "New Game always starts in the evening scene (18:40). Play for two hours, or skip trains on the platform bench until after midnight -> it is still dusk outside while the clock, trains, cicadas and bell say night or morning. There is no way to get to Iwatsuki_Night or Iwatsuki_Day.",
+  "evidence": "All callers that load a town scene keep the current time: GameScenes.Town(back) in StationEdge.cs:29, RideController.cs:264, TaxiStand.cs:39 use RailTravel.CurrentTime / townTime; New Game goes to 'evening' (l.838-841); IwSceneKeys.Load returns false while Suppressed, which GameRoot.Awake sets in every build, so the N key and the console's `time` are off too. No save with scene 'night' or 'day' can therefore ever be created. R-23 decides 'the time of day is the scene the player is in', but nothing ever changes that scene. PLAYTEST.md step 4 says 'load the night scene from the menu', which does not exist.",
+  "player_effect": "Two of the three baked town scenes, both night rail scenes, the night cafe, the receipt pickup and all night tuning are in the build but no player can see them; after a bench skip the sky contradicts the clock.",
+  "fix": "Question for Melvin: how should the time of day change? Cheapest version without story: when a scene is loaded anyway (station edge, train, taxi stand, sleeping / resting at the save bench) pick the town time from the clock (for example evening until 19:30, then night, day from 06:00). A free 'start time' choice would already make the scenes testable. Correct PLAYTEST.md.",
+  "effort": "M",
+  "risk": "Object states are keyed by scene (evening:cafe_door_staff), so doors and switches start fresh in the other scene; decide which should carry over.",
+  "needs_unity": false,
+  "confidence": 0.9
+ },
+ {
+  "id": "01-5",
+  "severity": 3,
+  "kind": "bug",
+  "title": "The bike refuses to be mounted without a word while the prompt says 'Ride'; the scooter gives the wrong reason",
+  "files": [
+   "Assets/Game/Runtime/Ride/PlayerBike.cs:128-147",
+   "Assets/Game/Runtime/Ride/BikeRider.cs:110-126",
+   "Assets/Game/Runtime/Share/ShareSystem.cs:178",
+   "Assets/Game/Runtime/Share/ShareSystem.cs:188-196",
+   "Assets/Game/Content/bike.json:38"
+  ],
+  "scenario": "Crouch (C) next to the bike, prompt 'E  Ride' -> hold / press E -> nothing happens, no text, no sound. Same when a wall leaves no room at the saddle or the bike stands in a no-ride zone. On a rental scooter the same crouched press shows 'No room to get off'. Expected: a line with the real reason, or the player simply stands up and gets on.",
+  "evidence": "CanMount returns 'crouched', 'zone', 'no room', 'busy'; PlayerBike only calls Raise(why) and Feedback has no listener (01-2). ShareSystem.MountLine maps everything except zone and busy to promptNoRoom, whose text is 'No room to get off' (bike.json:38) although the player is trying to get on.",
+  "player_effect": "Looks like the bike is broken; crouch is a toggle, so a player can be crouched without noticing.",
+  "fix": "Stand the player up in Interact when CanStand() is true; otherwise show a line through GameHud.Toast / the ride prompt: 'Stand up first', 'No riding here', 'No room to get on' (new string in bike.json, used by both vehicles).",
+  "effort": "S",
+  "risk": "None beyond the texts.",
+  "needs_unity": false,
+  "confidence": 0.92
+ },
+ {
+  "id": "01-6",
+  "severity": 3,
+  "kind": "bug",
+  "title": "Sprinting down the station stairs loses footsteps, head bob and sprint FOV, more so at high frame rates",
+  "files": [
+   "Assets/Game/Runtime/Player/GamePlayer.cs:391-399",
+   "Assets/Game/Editor/Rail/StationBuilder.Deck.cs:471-503",
+   "Assets/Game/Runtime/Rail/RailLayout.cs:59-62"
+  ],
+  "scenario": "Hold Shift down the platform stairs or the street stairs -> the controller leaves the ramp for most frames -> HorizontalSpeed is 0 in those frames -> the bob phase stops and hardly any footstep fires. Expected: steps every 0.6 s.",
+  "evidence": "The stairs are ramp colliders of 29.3 degrees (6.4 m over 11.4 m) and 29.6 degrees (7.5 m over 13.2 m). At 2.0 m/s the floor drops 1.12-1.14 m/s, but the ground stick is only -1 m/s (l.391), so the controller hangs in the air until gravity catches up; l.395 then sets the speed to 0. Offline simulation of this code (contact offset cancelled): share of grounded frames 0.50 at 30 fps, 0.33 at 60, 0.20 at 120, 0.12 at 240. At 1.5 m/s the drop is 0.84-0.85 m/s and every frame is grounded, so walking is fine.",
+  "player_effect": "Running down to the train is silent and floaty, and the effect depends on the frame rate.",
+  "fix": "Ground stick that follows the slope: vy = -max(1, speed * tan(slopeLimit)) = about -2 m/s while grounded, or a 0.1 s grace time for `moving` after the last grounded frame. The same line exists in RideMove (l.256).",
+  "effort": "S",
+  "risk": "A larger stick speed makes stepping off a kerb start faster by 1 m/s (not visible at 0.15 m).",
+  "needs_unity": true,
+  "confidence": 0.75
+ },
+ {
+  "id": "01-7",
+  "severity": 3,
+  "kind": "bug",
+  "title": "After midnight the save header, loading card and receipts show the wrong date",
+  "files": [
+   "Assets/Game/Runtime/Core/SaveData.cs:83-89",
+   "Assets/Game/Runtime/Menu/MenuTexts.cs:84-98",
+   "Assets/Game/Runtime/Transit/TaxiDirector.cs:664",
+   "Assets/Game/Runtime/Transit/TaxiDirector.cs:791",
+   "Assets/Game/Runtime/Transit/BusDirector.cs:322",
+   "Assets/Game/Runtime/Rail/BenchWait.cs:142"
+  ],
+  "scenario": "Wait on the platform bench past the last train (the clock jumps to the next morning, 05:xx) -> save -> the slot says '8月15日 (金) 05:xx', a time before the game began; a taxi receipt gets the same date. Expected: Saturday 16 August.",
+  "evidence": "clockMinutes is meant to run past 1440 (BenchWait comment) and nothing ever raises dayIndex (grep: only read). ClockLabel, ShortDate and LongDate take clockMinutes modulo 1440 and use dayIndex alone; the receipts store the raw GameState.Data.dayIndex. IwCalendar.DayIndex, which the bus timetable uses, adds the whole days, so buses already run on Saturday's timetable.",
+  "player_effect": "Wrong date on the load page, the card and the receipt after midnight; the newest save looks older than the others.",
+  "fix": "One helper GameState.DayNow = dayIndex + floor(clockMinutes / 1440) used by the three labels and the three receipt calls (or normalise in GameState.Tick / Adopt: dayIndex++, clockMinutes -= 1440, after checking the train and beat code for jumps).",
+  "effort": "S",
+  "risk": "The helper is the safe variant; normalising the clock touches the train smoothing.",
+  "needs_unity": false,
+  "confidence": 0.95
+ },
+ {
+  "id": "01-8",
+  "severity": 3,
+  "kind": "design",
+  "title": "The pockets hold 6 items, 7 exist, and nothing can ever be put down",
+  "files": [
+   "Assets/Game/Runtime/Core/GameState.cs:17",
+   "Assets/Game/Runtime/Core/GameState.cs:43",
+   "Assets/Game/Content/items.json",
+   "Assets/Game/Runtime/Transit/TransitMath.cs:338-344",
+   "Assets/Game/Runtime/Transit/TaxiDirector.cs:791"
+  ],
+  "scenario": "Evening: PASMO card (always there), apron, staff notice, order slip, back-door key and taxi receipt fill all 6 places. Any further item (the night receipt, or the next item added) -> 'Your pockets are full', for good. If the pockets were full before the ride, the paid taxi gives no receipt and says nothing.",
+  "evidence": "GameState.RemoveItem has no caller outside the tests; there is no drop, give or use. RecordTaxiPayment returns false when full and both callers ignore the result. The back-door key is one of the items that can be refused, and it is needed for a locked door.",
+  "player_effect": "Exactly full in today's evening scene; one more item makes the key or a story item impossible to take, and saving keeps that state.",
+  "fix": "Do not count the PASMO card and the receipt (a wallet row), or let the player put an inspected item back in its place from the pockets list. Show a toast when the receipt does not fit.",
+  "effort": "M",
+  "risk": "PocketsView has 6 rows; more rows need the UI stress test.",
+  "needs_unity": false,
+  "confidence": 0.9
+ },
+ {
+  "id": "01-9",
+  "severity": 3,
+  "kind": "bug",
+  "title": "Loading a save while sitting on a platform bench leaves the player stuck in the sitting state",
+  "files": [
+   "Assets/Game/Runtime/Rail/BenchWait.cs:18",
+   "Assets/Game/Runtime/Rail/BenchWait.cs:39-50",
+   "Assets/Game/Runtime/Rail/BenchWait.cs:65-78",
+   "Assets/Game/Runtime/Rail/BenchWait.cs:22",
+   "Assets/Game/Runtime/Player/GamePlayer.cs:188-196"
+  ],
+  "scenario": "Sit on a bench at Iwatsuki station -> Esc -> Load an autosave made in the same station scene -> the player stands at the saved place, but crouched, with the controller and the interactor off and the bench line on screen; E still skips to the next train from there. Moving stands up. Expected: a load ends sitting.",
+  "evidence": "BenchWait has no Restored or Reset hook, and `seated` stays set (only Stand and OnDisable clear it). ApplyInPlace -> RestoreFrom -> Teleport restores cc.enabled to the value it found (false). BenchWait.Update then forces SetCrouched(true) every frame (l.72). A timed autosave written while seated stores crouched = true, so that save loads crouched in front of the bench. The seated line also says 'E' as fixed text (l.22) even after the player rebinds Interact.",
+  "player_effect": "Confusing state after a load; self-heals on the first step.",
+  "fix": "Subscribe to SaveSystem.Instance.Restored (as RideController does): StopAllCoroutines, holdAlpha = 0, busy = false, Stand() before the pose is applied or re-enable the controller after it. Build the seated line with GameInput.KeyLabel. TrainSeat has the same pattern but is only in the carriage, which no save belongs to.",
+  "effort": "S",
+  "risk": "Restored runs after RestoreFrom, so Stand must not change the restored crouch flag.",
+  "needs_unity": false,
+  "confidence": 0.88
+ },
+ {
+  "id": "01-10",
+  "severity": 3,
+  "kind": "text",
+  "title": "Nothing tells the player that the bike and the scooters need a held key",
+  "files": [
+   "Assets/Game/Runtime/Interaction/Interactor.cs:122-134",
+   "Assets/Game/Runtime/Interaction/Interactor.cs:161",
+   "Assets/Game/Runtime/Ride/PlayerBike.cs:57",
+   "Assets/Game/Editor/GameAssembler.Share.cs:278"
+  ],
+  "scenario": "First walk to the bike at home: 'E  Unlock and ride' -> tap E like on every other object -> a ring flickers, nothing else. Expected: 'Hold E  Unlock and ride'.",
+  "evidence": "holdToUse needs 0.6 s (l.131-132) and is on for the locked bike (its normal state, lockOnPark) and every scooter that is not rented; the prompt line is built the same way for tap and hold (l.161). All other objects in the game react to a tap. The playtest sheet has to explain it ('Hold E: unlock and ride').",
+  "player_effect": "The first try at the bike looks like a bug.",
+  "fix": "In UpdatePrompt use 'Hold E  ...' when current.holdToUse is set and the option holdToPress is off (rebuild the line when holdToUse changes, as it does after unlocking). Show the empty ring outline while such an object is targeted.",
+  "effort": "S",
+  "risk": "Prompt width: run the UI stress test.",
+  "needs_unity": false,
+  "confidence": 0.9
+ },
+ {
+  "id": "01-11",
+  "severity": 3,
+  "kind": "bug",
+  "title": "Losing window focus during a loading card or a fade is forgotten; the game then runs unattended",
+  "files": [
+   "Assets/Game/Runtime/Core/GameRoot.cs:177-181",
+   "ProjectSettings/ProjectSettings.asset:89",
+   "Assets/Game/Runtime/Menu/MenuController.cs:797-809"
+  ],
+  "scenario": "Start 'Continue', alt-tab away while the loading card types -> the card ends, the game goes to Playing in the background and stays there: clock, messages, traffic and sound run and no pause menu opens. Expected: 'Pause when the window loses focus' (on by default) pauses as soon as play starts.",
+  "evidence": "OnApplicationFocus(false) raises FocusLost only when Mode is Playing at that moment; no other place looks at Application.isFocused; runInBackground is 1.",
+  "player_effect": "Alt-tabbing out of a load, a taxi / car fade or the save fade costs in-game time, and the player comes back to a running game.",
+  "fix": "In SetMode, when next is Playing and !Application.isFocused and the option is on, raise FocusLost (one frame later, so ResumedFrame logic is not disturbed).",
+  "effort": "S",
+  "risk": "Batch runs and the capture player are never focused: keep the option off there (RailSmoke and PerfWalk already do).",
+  "needs_unity": false,
+  "confidence": 0.88
+ },
+ {
+  "id": "01-12",
+  "severity": 3,
+  "kind": "bug",
+  "title": "A save that cannot be read, or comes from a newer version, is shown as 'Empty' and overwritten without a question",
+  "files": [
+   "Assets/Game/Runtime/Save/SaveSystem.cs:43",
+   "Assets/Game/Runtime/Save/SaveSystem.cs:148-160",
+   "Assets/Game/Runtime/Save/SaveSystem.cs:166",
+   "Assets/Game/Runtime/Save/SaveSystem.cs:225-226",
+   "Assets/Game/Runtime/Save/SavePicker.cs:97-105"
+  ],
+  "scenario": "Slot 2 was written by a newer build (all test builds share one save folder) or is damaged together with its .bak -> the save bench shows 'Slot 2  Empty' -> choosing it writes at once. Expected: 'Cannot be read (newer version)' and the overwrite question.",
+  "evidence": "ReadInfo sets exists = header != null; Migrate returns null for a newer saveVersion and TryParse for any parse error; SavePicker.Choose asks only when exists is true. The file on disk is never checked with File.Exists for the label. AtomicFile keeps the old file as .bak once, the second save removes it.",
+  "player_effect": "Silent loss of a save after switching between builds, as soon as CurrentVersion is raised for the first time.",
+  "fix": "SaveSlotInfo.unreadable = File.Exists(path) && header == null (plus the reason); Detail shows it, SavePicker asks before overwriting, the load page lists it greyed out.",
+  "effort": "S",
+  "risk": "None.",
+  "needs_unity": false,
+  "confidence": 0.9
+ },
+ {
+  "id": "01-13",
+  "severity": 3,
+  "kind": "bug",
+  "title": "Taxi and bus end any Scripted mode, also one they did not start",
+  "files": [
+   "Assets/Game/Runtime/Transit/TransitCommon.cs:26-33",
+   "Assets/Game/Runtime/Car/CarRideDirector.cs:359-375",
+   "Assets/Game/Runtime/Menu/MenuController.cs:957-968"
+  ],
+  "scenario": "A scripted scene or the death card starts (Mode Scripted) while a taxi / bus get-in or get-out fade runs -> the director's BeginScripted(false) sets Playing -> the player can move behind the card, Frozen is cleared by the mode change. Expected: only the owner ends its Scripted mode.",
+  "evidence": "BeginScripted(false) has `else if (root.Mode == Scripted) SetMode(Playing)` with no memory of who set it. The car director got exactly this guard (tookScripted, review CR-R1 #1); the shared helper for taxi and bus (14 calls) did not. No story code calls ShowDeathCard yet, so it cannot happen today.",
+  "player_effect": "None now; a soft break of the first story scene that starts near a taxi or bus.",
+  "fix": "Move tookScripted into TransitCommon (static bool set when it switched the mode, cleared on false and on a load) and let CarRideDirector use the same helper.",
+  "effort": "S",
+  "risk": "The two directors must not overlap (the player can only be in one vehicle).",
+  "needs_unity": false,
+  "confidence": 0.85
+ },
+ {
+  "id": "01-14",
+  "severity": 3,
+  "kind": "perf",
+  "title": "The timed autosave does all its work in one frame (extra camera render, GPU read-back, PNG, two save files)",
+  "files": [
+   "Assets/Game/Runtime/Save/SaveSystem.cs:444-449",
+   "Assets/Game/Runtime/Save/SaveSystem.cs:486-512",
+   "Assets/Game/Runtime/Save/SaveSystem.cs:382-402",
+   "Assets/Game/Runtime/Save/SaveSystem.cs:333"
+  ],
+  "scenario": "Walk through the town for 10 minutes (default interval) -> the autosave runs while walking -> one long frame. Expected: no visible hitch.",
+  "evidence": "DoAutosave runs in Update: CaptureThumbnail renders the whole town once more through the look, ReadPixels waits for the GPU, EncodeToPNG; WriteAutosaveNow reads and parses auto_0, rewrites it as auto_1 (JSON + PNG), captures (FindObjectsByType over all inactive and active objects of the scene, JSON clone) and writes auto_0 with File.Replace. Nothing is spread over frames. Not measured here (no GPU).",
+  "player_effect": "Probable stutter every 10 minutes of free play, in the middle of walking or riding.",
+  "fix": "Measure first: development build on Melvin's PC, evening town, set autosaveMinutes to 1, Profiler marker around DoAutosave; above about 8 ms it is worth it. Then: rotate by File.Move instead of parse + rewrite (slot is set on read), write the files on a worker thread (the SaveData is already a clone), AsyncGPUReadback for the thumbnail, cache the GamePersistentId list per scene.",
+  "effort": "M",
+  "risk": "File order must stay: thumbnail, then JSON; a quit during the write must wait for the thread.",
+  "needs_unity": true,
+  "confidence": 0.55
+ },
+ {
+  "id": "01-15",
+  "severity": 4,
+  "kind": "bug",
+  "title": "Fail-safe for black screens: one exception during a save or a load leaves the game black and locked",
+  "files": [
+   "Assets/Game/Runtime/Save/SaveSystem.cs:531-549",
+   "Assets/Game/Runtime/Save/SaveSystem.cs:320-345",
+   "Assets/Game/Runtime/Save/SaveSystem.cs:593",
+   "Assets/Game/Runtime/Save/GameSession.cs:78-82",
+   "Assets/Game/Runtime/Menu/MenuController.cs:887-903"
+  ],
+  "scenario": "Any object's CaptureState or any Capturing / Restored listener throws once -> the Ritual coroutine dies with ritualAlpha = 1, ritual = true and Mode Scripted -> black screen, no pause, only Alt+F4. In Arrive the same leaves Mode Loading. GameSession.Run's 'scene not in the build settings' branch also leaves Scripted or Loading (all 9 scenes are listed today).",
+  "evidence": "Only WriteFile has a try / catch; Capture, CaptureState, Capturing and Restored run outside it. I found no listener that throws today, so this is a safety net, not a live bug. Phone, bike, scooters, the train ride and the arrival points hang on these events, plus every door and pickup; story systems will follow.",
+  "player_effect": "None today; turns a small future error into a lost session.",
+  "fix": "Wrap each CaptureState / RestoreState and each listener call in try / catch with a log line; put the end of Ritual (alpha 0, mode back, ritual false, SaveFinished(false)) in a finally; reset the mode in the GameSession failure branch.",
+  "effort": "S",
+  "risk": "Errors must stay visible in the log and in the tests (LogAssert / FTF-CHECK).",
+  "needs_unity": false,
+  "confidence": 0.85
+ }
+]

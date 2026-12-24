@@ -31,9 +31,17 @@ namespace Game.EditorTools
 
         /// <summary>A wall slab along x (a = x, p = z) or along z (a = z, p = x), p0..p1 thick, with openings: glass ones get a pane (and stay
         /// solid for collision), the others are walk-through holes. Colliders: solid parts merged per run of door-free intervals.</summary>
-        static void Wall(MB mb, MB glass, Transform cols, string name, bool alongX, float p0, float p1, float a0, float a1, float y0, float y1, string mat, List<Op> ops)
+        static void Wall(MB mb, MB glass, Transform cols, string name, bool alongX, float p0, float p1, float a0, float a1, float y0, float y1, string mat, List<Op> ops, int room = 0)
         {
+            // room: the side the hall lies on (+1 = the p1 face, -1 = the p0 face, 0 = no hall): panels, a plinth and window frames there
             ops = ops ?? new List<Op>();
+            int roomBit = room == 0 ? 0 : alongX ? (room > 0 ? FZP : FZN) : (room > 0 ? FXP : FXN); float rp = room > 0 ? p1 : p0;
+            System.Action<float, float, float, float> solid = (sa, sb, sy0, sy1) =>
+            {
+                BoxAP(mb, alongX, sa, sb, p0, p1, sy0, sy1, mat, FAll & ~roomBit);
+                if (room == 0) return;
+                BoxAP(mb, alongX, sa, sb, p0, p1, sy0, sy1, "WallInner", roomBit);
+            };
             var cuts = new List<float> { a0, a1 };
             foreach (var o in ops) { cuts.Add(Mathf.Clamp(o.a0, a0, a1)); cuts.Add(Mathf.Clamp(o.a1, a0, a1)); }
             cuts.Sort();
@@ -49,7 +57,7 @@ namespace Game.EditorTools
                 foreach (var h in holes)
                 {
                     float hy0 = Mathf.Max(h.y0, y0), hy1 = Mathf.Min(h.y1, y1);
-                    if (hy0 > y + 1e-3f) BoxAP(mb, alongX, ca, cb, p0, p1, y, hy0, mat);
+                    if (hy0 > y + 1e-3f) solid(ca, cb, y, hy0);
                     if (h.glass && glass != null)
                     {
                         float pm = (p0 + p1) * 0.5f;
@@ -58,6 +66,7 @@ namespace Game.EditorTools
                         // reveals of the window opening
                         BoxAP(mb, alongX, ca, cb, p0, p1, hy0 - 0.001f, hy0, mat, FYP);
                         BoxAP(mb, alongX, ca, cb, p0, p1, hy1, hy1 + 0.001f, mat, FYN);
+                        if (room != 0) WindowFrame(mb, alongX, ca, cb, hy0, hy1, pm, rp);
                     }
                     if (!h.glass)
                     {
@@ -68,7 +77,7 @@ namespace Game.EditorTools
                     }
                     y = Mathf.Max(y, hy1);
                 }
-                if (y < y1 - 1e-3f) BoxAP(mb, alongX, ca, cb, p0, p1, y, y1, mat);
+                if (y < y1 - 1e-3f) solid(ca, cb, y, y1);
                 if (door)
                 {
                     if (!float.IsNaN(colStart)) { ColAP(cols, name + "_c" + (ci++), alongX, colStart, ca, p0, p1, y0, y1); colStart = float.NaN; }
@@ -76,6 +85,17 @@ namespace Game.EditorTools
                 else if (float.IsNaN(colStart)) colStart = ca;
             }
             if (!float.IsNaN(colStart)) ColAP(cols, name + "_c" + (ci++), alongX, colStart, a1, p0, p1, y0, y1);
+        }
+
+        /// <summary>Aluminium frame with one mullion per metre and a half in a hall window; a sill towards the room.</summary>
+        static void WindowFrame(MB mb, bool alongX, float a0, float a1, float y0, float y1, float pane, float room)
+        {
+            const float w = 0.045f; float q0 = pane - 0.03f, q1 = pane + 0.03f; int n = Mathf.Max(1, Mathf.RoundToInt((a1 - a0) / 1.5f));
+            bool plus = room > pane;                       // only the faces that the hall sees
+            int front = alongX ? (plus ? FZP : FZN) : (plus ? FXP : FXN), left = alongX ? FXN : FZN, right = alongX ? FXP : FZP;
+            for (int i = 0; i <= n; i++) { float a = Mathf.Clamp(Mathf.Lerp(a0, a1, i / (float)n), a0 + w * 0.5f, a1 - w * 0.5f); BoxAP(mb, alongX, a - w * 0.5f, a + w * 0.5f, q0, q1, y0, y1, "WinFrame", front | (i > 0 ? left : 0) | (i < n ? right : 0)); }
+            BoxAP(mb, alongX, a0, a1, q0, q1, y0, y0 + w, "WinFrame", front | FYP); BoxAP(mb, alongX, a0, a1, q0, q1, y1 - w, y1, "WinFrame", front | FYN);
+            if (y0 > DeckY + 0.3f) BoxAP(mb, alongX, a0, a1, Mathf.Min(pane, room + Mathf.Sign(room - pane) * 0.05f), Mathf.Max(pane, room + Mathf.Sign(room - pane) * 0.05f), y0 - 0.03f, y0 + 0.002f, "WinFrame", front | FYP);
         }
 
         /// <summary>Window openings every `pitch` m between a0 and a1 (window `w` wide, sill / head heights), skipping the given ranges.</summary>
@@ -125,9 +145,10 @@ namespace Game.EditorTools
 
             // floors (slab: tile top, concrete underside, fascia sides)
             shell.BoxMM(V3(PX0, SlabBottom, PZ0), V3(PX1, DeckY, PZ1), "DeckUnder", FAll & ~FYP);
-            inner.BoxMM(V3(PX0, SlabBottom, PZ0), V3(PX1, DeckY, PZ1), "FloorTile", FYP);
+            var floorFree = new MB("Floor_Passage"); var floorPaid = new MB("Floor_Paid");      // renderers of their own: each takes the reflection probe of its hall
+            floorFree.BoxMM(V3(PX0, SlabBottom, PZ0), V3(PX1, DeckY, PZ1), "FloorTile", FYP);
             shell.BoxMM(V3(PX1, SlabBottom, QZ0), V3(QX1, DeckY, QZ1), "DeckUnder", FAll & ~FYP);
-            inner.BoxMM(V3(PX1, SlabBottom, QZ0), V3(QX1, DeckY, QZ1), "FloorTile", FYP);
+            floorPaid.BoxMM(V3(PX1, SlabBottom, QZ0), V3(QX1, DeckY, QZ1), "FloorTile", FYP);
             ColMM(dc, "Floor_Passage", V3(PX0, SlabBottom, PZ0), V3(PX1, DeckY, PZ1));
             ColMM(dc, "Floor_Paid", V3(PX1, SlabBottom, QZ0), V3(QX1, DeckY, QZ1));
             // ceilings + the slab above them (up to the eave line)
@@ -140,26 +161,26 @@ namespace Game.EditorTools
             float sill = DeckY + 0.9f, head = CeilY - 0.3f;
             var sx = StreetStairX;
             // passage west wall: windows, the shop front (glass to the floor), the tourist-office shutter
-            var opsW = Windows(PZ0, PZ1, 3f, 2f, sill, head, ShopZ, TouristZ);
+            var opsW = Windows(PZ0, PZ1, 3f, 2f, sill, head, ShopZ, TouristZ, HallWallZ);
             opsW.Add(new Op(ShopZ.x, ShopZ.y, DeckY, DeckY + 2.6f, true));
-            Wall(shell, glass, dc, "Wall_PassageW", false, PX0 - WT, PX0, PZ0 - WT, PZ1 + WT, SlabBottom, top, "WallWhite", opsW);
+            Wall(shell, glass, dc, "Wall_PassageW", false, PX0 - WT, PX0, PZ0 - WT, PZ1 + WT, SlabBottom, top, "WallWhite", opsW, 1);
             // passage east wall (outside the paid concourse)
-            Wall(shell, glass, dc, "Wall_PassageE_S", false, PX1, PX1 + WT, PZ0 - WT, QZ0 - WT, SlabBottom, top, "WallWhite", Windows(PZ0, QZ0 - WT, 3f, 2f, sill, head));
-            Wall(shell, glass, dc, "Wall_PassageE_N", false, PX1, PX1 + WT, QZ1 + WT, PZ1 + WT, SlabBottom, top, "WallWhite", Windows(QZ1 + WT, PZ1, 3f, 2f, sill, head));
+            Wall(shell, glass, dc, "Wall_PassageE_S", false, PX1, PX1 + WT, PZ0 - WT, QZ0 - WT, SlabBottom, top, "WallWhite", Windows(PZ0, QZ0 - WT, 3f, 2f, sill, head), -1);
+            Wall(shell, glass, dc, "Wall_PassageE_N", false, PX1, PX1 + WT, QZ1 + WT, PZ1 + WT, SlabBottom, top, "WallWhite", Windows(QZ1 + WT, PZ1, 3f, 2f, sill, head), -1);
             // passage ends: East exit (stairs + escalator) and West exit openings
             Wall(shell, glass, dc, "Wall_PassageS", true, PZ0 - WT, PZ0, PX0, PX1, SlabBottom, top, "WallWhite",
-                 new List<Op> { new Op(sx.x, PX1, SlabBottom, CeilY, false) });
+                 new List<Op> { new Op(sx.x, PX1, SlabBottom, CeilY, false) }, 1);
             Wall(shell, glass, dc, "Wall_PassageN", true, PZ1, PZ1 + WT, PX0, PX1, SlabBottom, top, "WallWhite",
-                 new List<Op> { new Op(sx.x, sx.y, SlabBottom, CeilY, false) });
+                 new List<Op> { new Op(sx.x, sx.y, SlabBottom, CeilY, false) }, -1);
             // paid concourse: south (toilet doors inside, windows east of them), north (lockers inside), east (the two stair openings)
             float gx1 = RailLayout.GateX1;
-            Wall(shell, glass, dc, "Wall_PaidS", true, QZ0 - WT, QZ0, PX1, QX1, SlabBottom, top, "WallWhite", Windows(gx1 + 6f, QX1, 3f, 2f, sill, head));
-            Wall(shell, glass, dc, "Wall_PaidN", true, QZ1, QZ1 + WT, PX1, QX1, SlabBottom, top, "WallWhite", Windows(gx1 + 5f, QX1, 3f, 2f, sill, head));
+            Wall(shell, glass, dc, "Wall_PaidS", true, QZ0 - WT, QZ0, PX1, QX1, SlabBottom, top, "WallWhite", Windows(gx1 + 6f, QX1, 3f, 2f, sill, head), 1);
+            Wall(shell, glass, dc, "Wall_PaidN", true, QZ1, QZ1 + WT, PX1, QX1, SlabBottom, top, "WallWhite", Windows(gx1 + 5f, QX1, 3f, 2f, sill, head), -1);
             Wall(shell, glass, dc, "Wall_PaidE", false, QX1, QX1 + WT, QZ0 - WT, QZ1 + WT, SlabBottom, top, "WallWhite", new List<Op>
             {
                 new Op(RailLayout.StairP1Z.x, RailLayout.StairP1Z.y, SlabBottom, CeilY, false),
                 new Op(RailLayout.StairIslandZ.x, RailLayout.StairIslandZ.y, SlabBottom, CeilY, false),
-            });
+            }, -1);
 
             // pitched dark roofs (research §1 "Building look"): passage ridge along z, paid concourse ridge along x; white gables
             float pitch = Mathf.Tan(25f * Mathf.Deg2Rad);
@@ -196,8 +217,10 @@ namespace Game.EditorTools
             float shx0 = PX0 - WT - 3.6f;
             shell.BoxMM(V3(shx0, SlabBottom, ShopZ.x - 0.6f), V3(PX0 - WT, top, ShopZ.y + 0.6f), "WallWhite", FAll & ~FXP);
             inner.QuadN(V3(shx0 + 0.3f, DeckY, ShopZ.x - 0.3f), V3(shx0 + 0.3f, DeckY, ShopZ.y + 0.3f), V3(PX0 - WT, DeckY, ShopZ.y + 0.3f), V3(PX0 - WT, DeckY, ShopZ.x - 0.3f), Vector3.up, "FloorTile");
-            inner.QuadN(V3(shx0 + 0.3f, DeckY + 2.8f, ShopZ.x - 0.3f), V3(shx0 + 0.3f, DeckY + 2.8f, ShopZ.y + 0.3f), V3(PX0 - WT, DeckY + 2.8f, ShopZ.y + 0.3f), V3(PX0 - WT, DeckY + 2.8f, ShopZ.x - 0.3f), Vector3.down, "ShopLit");
-            inner.QuadN(V3(shx0 + 0.3f, DeckY, ShopZ.x - 0.3f), V3(shx0 + 0.3f, DeckY + 2.8f, ShopZ.x - 0.3f), V3(shx0 + 0.3f, DeckY + 2.8f, ShopZ.y + 0.3f), V3(shx0 + 0.3f, DeckY, ShopZ.y + 0.3f), Vector3.right, "ShopLit");
+            inner.QuadN(V3(shx0 + 0.3f, DeckY + 2.8f, ShopZ.x - 0.3f), V3(shx0 + 0.3f, DeckY + 2.8f, ShopZ.y + 0.3f), V3(PX0 - WT, DeckY + 2.8f, ShopZ.y + 0.3f), V3(PX0 - WT, DeckY + 2.8f, ShopZ.x - 0.3f), Vector3.down, "Ceiling");
+            for (int s = 0; s < 2; s++) ArtQuad(inner, V3(shx0 + 0.3f, DeckY, Mathf.Lerp(ShopZ.x, ShopZ.y, 0.25f + 0.5f * s)), Yaw(-90f), V3(0f, 1.4f, 0f), "shop", "ArtLit", 3.8f, 2.8f);
+            foreach (float z in new[] { -21.7f, -18.3f }) CeilingPanels(inner, new List<Panel> { new Panel { at = V3(shx0 + 1.9f, DeckY + 2.8f, z), on = true } });
+            AddGlow("Shop", V3(PX0 - WT, DeckY, (ShopZ.x + ShopZ.y) * 0.5f), Yaw(-90f), V3(0f, 1.6f, -0.3f), 6f, 2.0f, Cfg.ShopGlow, 24f);           // the shop window lights the passage floor
             inner.QuadN(V3(shx0 + 0.3f, DeckY, ShopZ.x - 0.3f), V3(shx0 + 0.3f, DeckY + 2.8f, ShopZ.x - 0.3f), V3(PX0 - WT, DeckY + 2.8f, ShopZ.x - 0.3f), V3(PX0 - WT, DeckY, ShopZ.x - 0.3f), Vector3.forward, "WallInner");
             inner.QuadN(V3(shx0 + 0.3f, DeckY, ShopZ.y + 0.3f), V3(shx0 + 0.3f, DeckY + 2.8f, ShopZ.y + 0.3f), V3(PX0 - WT, DeckY + 2.8f, ShopZ.y + 0.3f), V3(PX0 - WT, DeckY, ShopZ.y + 0.3f), Vector3.back, "WallInner");
             for (int s = 0; s < 2; s++)
@@ -209,9 +232,8 @@ namespace Game.EditorTools
             inner.BoxMM(V3(PX0, DeckY, TouristZ.x), V3(PX0 + 0.04f, DeckY + 2.5f, TouristZ.y), "Shutter", FXP);
             inner.BoxMM(V3(PX0, DeckY + 2.5f, TouristZ.x - 0.1f), V3(PX0 + 0.08f, DeckY + 2.9f, TouristZ.y + 0.1f), "SignPlate");
 
-            // ceiling LED panels at every area light (StationBuilder.Lights.cs uses the same positions)
-            foreach (var p in ConcourseLightPositions())
-                inner.BoxMM(V3(p.x - Cfg.ConcourseAreaSize.x * 0.5f, CeilY - 0.03f, p.z - Cfg.ConcourseAreaSize.y * 0.5f), V3(p.x + Cfg.ConcourseAreaSize.x * 0.5f, CeilY, p.z + Cfg.ConcourseAreaSize.y * 0.5f), "LedPanel", FAll & ~FYP);
+            // ceiling lights (StationBuilder.Furniture.cs; their area lights: StationBuilder.Lights.cs)
+            CeilingPanels(inner, ConcoursePanels());
             // tactile guide line along the passage and to the wide gate lane
             float wz = RailLayout.GateLaneZ[RailLayout.GateLaneZ.Length - 1];
             GuideStrip(inner, V3(0f, DeckY + 0.003f, PZ0 + 0.6f), V3(0f, DeckY + 0.003f, PZ1 - 0.6f));
@@ -233,7 +255,7 @@ namespace Game.EditorTools
                 shell.BoxMM(V3(x, 2.2f, fz0 - 0.03f), V3(x + 1.6f, 5.6f, fz0), "GlassDark", FZN | FXN | FXP | FYP | FYN);
 
             Emit(shell, parent);
-            Emit(inner, parent);
+            Emit(inner, parent); Emit(floorFree, parent, Lit.Lightmap, Cfg.FloorLightmapScale); Emit(floorPaid, parent, Lit.Lightmap, Cfg.FloorLightmapScale);
             Emit(glass, parent, Lit.Probe);
             Log("deck: passage x " + F2(PX0) + ".." + F2(PX1) + " z " + F2(PZ0) + ".." + F2(PZ1) + ", paid x " + F2(QX0) + ".." + F2(QX1) + " z " + F2(QZ0) + ".." + F2(QZ1) +
                 ", floor " + F2(DeckY) + ", ceiling " + F2(CeilY) + ", roofs to " + F2(top + (QZ1 - QZ0 + 2 * WT + 1f) * 0.5f * pitch));
@@ -298,12 +320,11 @@ namespace Game.EditorTools
             for (int c = 0; c < cab.Length; c++)
             {
                 float z0 = cab[c].x, z1 = cab[c].y, zm = (z0 + z1) * 0.5f;
-                mb.BoxMM(V3(gx0, DeckY, z0), V3(gx1, DeckY + H - 0.15f, z1), "GateBody", FNoBottom);
-                mb.BoxMM(V3(gx0 - 0.01f, DeckY + H - 0.15f, z0 - 0.005f), V3(gx1 + 0.01f, DeckY + H, z1 + 0.005f), "GateTop", FNoBottom);
-                mb.BoxMM(V3(gx0 + 0.05f, DeckY + 0.60f, z0 - 0.003f), V3(gx1 - 0.05f, DeckY + 0.66f, z1 + 0.003f), "GatePink", FZN | FZP);
+                GateCabinet(mb, gx0, gx1, z0, z1, H);
                 float pw = Mathf.Min(0.15f, z1 - z0 - 0.04f);
                 if (c < cab.Length - 1) mb.BoxMM(V3(gx0 + 0.22f, DeckY + H, zm - pw * 0.5f), V3(gx0 + 0.38f, DeckY + H + 0.012f, zm + pw * 0.5f), "GateReader", FNoBottom);   // ReaderIn pad of lane c
                 if (c > 0) mb.BoxMM(V3(gx1 - 0.38f, DeckY + H, zm - pw * 0.5f), V3(gx1 - 0.22f, DeckY + H + 0.012f, zm + pw * 0.5f), "GateReader", FNoBottom);              // ReaderOut pad of lane c-1
+                GateMarks(mb, gx0, gx1, zm, c < cab.Length - 1, c > 0);
                 float hc = Cfg.CabinetColliderWidth * 0.5f;
                 ColMM(gc, "Cabinet_" + c, V3(gx0 - 0.01f, DeckY, zm - hc), V3(gx1 + 0.01f, DeckY + H, zm + hc));
             }
@@ -344,8 +365,8 @@ namespace Game.EditorTools
                 mb.Box(dOut + fOut * 0.022f, V3(0.2f, 0.09f, 0.04f), rOut, "MachineDark");
                 mb.BoxMM(V3(dIn.x - 0.03f, DeckY + H, zmL - 0.03f), V3(dIn.x + 0.03f, dIn.y - 0.02f, zmL + 0.03f), "MachineDark");
                 mb.BoxMM(V3(dOut.x - 0.03f, DeckY + H, zmR - 0.03f), V3(dOut.x + 0.03f, dOut.y - 0.02f, zmR + 0.03f), "MachineDark");
-                ScreenQuad(lane, StationNames.DisplayIn, dIn, rIn, 0.16f, 0.06f, "Gate_Lane" + i + "_DisplayIn", new Color(0.02f, 0.02f, 0.03f), new Color(0.01f, 0.02f, 0.05f));
-                ScreenQuad(lane, StationNames.DisplayOut, dOut, rOut, 0.16f, 0.06f, "Gate_Lane" + i + "_DisplayOut", new Color(0.02f, 0.02f, 0.03f), new Color(0.01f, 0.02f, 0.05f));
+                ScreenQuad(lane, StationNames.DisplayIn, dIn, rIn, 0.16f, 0.06f, "Gate_Lane" + i + "_DisplayIn", new Color(0.02f, 0.02f, 0.03f), GateIdle);
+                ScreenQuad(lane, StationNames.DisplayOut, dOut, rOut, 0.16f, 0.06f, "Gate_Lane" + i + "_DisplayOut", new Color(0.02f, 0.02f, 0.03f), GateIdle);
                 // lamps on the cabinet end faces (In: west face of the -z cabinet; Out: east face of the +z cabinet)
                 ScreenQuad(lane, StationNames.LampIn, V3(gx0 - 0.012f, DeckY + H - 0.08f, Mathf.Min(zmL + 0.06f, zl - 0.04f)), Quaternion.LookRotation(Vector3.right), 0.06f, 0.06f,
                            "Gate_Lane" + i + "_LampIn", new Color(0.25f, 0.25f, 0.27f), Color.black);
@@ -357,6 +378,25 @@ namespace Game.EditorTools
             Emit(mb, parent);
             Log("gate line x " + F2(gx0) + ".." + F2(gx1) + ": " + lanes + " lanes (Gates/Lane0.." + (lanes - 1) + "), " + cab.Length + " cabinets, paddle travel " +
                 F2(StationNames.PaddleTravel(0)) + " / wide " + F2(StationNames.PaddleTravel(lanes - 1)) + " m");
+        }
+
+        static readonly Color GateIdle = new Color(0.03f, 0.07f, 0.15f);               // a display that waits: dark blue, not black (IN-8)
+
+        /// <summary>What shows that a gate is switched on (IN-8): a green arrow on the end face the walker comes to and the ring round the card
+        /// reader. atX0 / atX1: whether the cabinet serves a lane at that end (at both stations the lane on its +z side at gx0, on its -z side at gx1).</summary>
+        static void GateMarks(MB mb, float gx0, float gx1, float zm, bool atX0, bool atX1)
+        {
+            float H = RailLayout.CabinetHeight; Quaternion west = Quaternion.LookRotation(Vector3.right), east = Quaternion.LookRotation(Vector3.left);
+            if (atX0)
+            {
+                ArtQuad(mb, V3(gx0 - 0.004f, DeckY + H - 0.27f, zm), west, Vector3.zero, "gate_go");
+                ArtQuad(mb, V3(gx0 + 0.30f, DeckY + H + 0.014f, zm), Quaternion.LookRotation(Vector3.down, Vector3.right), Vector3.zero, "gate_reader");
+            }
+            if (atX1)
+            {
+                ArtQuad(mb, V3(gx1 + 0.004f, DeckY + H - 0.27f, zm), east, Vector3.zero, "gate_go");
+                ArtQuad(mb, V3(gx1 - 0.30f, DeckY + H + 0.014f, zm), Quaternion.LookRotation(Vector3.down, Vector3.left), Vector3.zero, "gate_reader");
+            }
         }
 
         static void Paddle(Transform flap, string name, Vector3 pos, Quaternion rot, Mesh mesh)
@@ -383,7 +423,7 @@ namespace Game.EditorTools
             {
                 var p = RailLayout.TicketMachine0 + V3(0f, 0f, i * RailLayout.TicketMachinePitch);
                 var root = Anchor(tmRoot, "Machine" + i, p, rTm);
-                MachineBody(mb, root, p, rTm, depth, "ticket_machine", "TicketMachine_" + i);
+                MachineBody(mb, root, p, rTm, depth, "ticket_machine", "TicketMachine_" + i, i == 1 ? "tm_broken" : i == 2 ? "tm_sleep" : null);
             }
             // fare chart above the bank (research §1: "a fare chart hangs above")
             var fc = SignSize("fare_chart");
@@ -417,15 +457,20 @@ namespace Game.EditorTools
                 ", staff window at " + Vs(RailLayout.StaffWindow));
         }
 
-        /// <summary>Machine body in the root's frame (front face at local z 0, body to local z = depth), Screen 0.45 x 0.35, Use collider, label.</summary>
-        static void MachineBody(MB mb, Transform root, Vector3 p, Quaternion r, float depth, string labelId, string screenMat)
+        /// <summary>Machine body in the root's frame (front face at local z 0, body to local z = depth), Screen 0.45 x 0.35, Use collider, label.
+        /// `closed` = the page of a machine that nobody can use (tm_broken, tm_sleep): no Screen, no light, dead money panel (critic 20, FR-488).</summary>
+        static void MachineBody(MB mb, Transform root, Vector3 p, Quaternion r, float depth, string labelId, string screenMat, string closed = null)
         {
             LBox(mb, p, r, V3(0f, 0.925f, depth * 0.5f), V3(0.95f, 1.85f, depth), "MachineBody");
-            LBox(mb, p, r, V3(0f, 1.12f, -0.01f), V3(0.56f, 0.46f, 0.02f), "MachineDark");          // screen bezel
-            LBox(mb, p, r, V3(0f, 0.72f, -0.01f), V3(0.80f, 0.26f, 0.02f), "MachineDark");          // coin / note / card slots
-            LBox(mb, p, r, V3(0f, 0.86f, -0.06f), V3(0.80f, 0.03f, 0.10f), "Stainless");            // small shelf
+            // a lit touch page round the game's own Screen, the slots for notes, coins and cards under it, a white shelf (IN-8)
+            bool on = closed == null; string page = !on ? closed : labelId == "fare_adjust" ? "fa_page" : "tm_page"; var ps = ArtSize(page);
+            LBox(mb, p, r, V3(0f, 1.102f, -0.008f), V3(ps.x + 0.06f, ps.y + 0.06f, 0.016f), "MachineDark", FAll & ~FZP);
+            ArtQuad(mb, p, r, V3(0f, 1.102f, -0.018f), page);
+            ArtQuad(mb, p, r, V3(0f, 0.60f, -0.004f), on ? "tm_money" : "tm_money_off");
+            MachineFront(mb, p, r, ps); RBox(mb, p, r, V3(0f, 0.775f, -0.05f), V3(0.84f, 0.028f, 0.10f), 0.008f, "EdgeWhite", FAll & ~FZP);
+            if (on) AddGlow(root.name, p, r, V3(0f, 1.10f, -0.07f), ps.x, ps.y, Cfg.ScreenGlow, 20f);
             LBox(mb, p, r, V3(0f, 1.72f, -0.008f), V3(0.92f, 0.26f, 0.016f), "SignPlate");          // header
-            ScreenQuad(root, StationNames.Screen, p + r * V3(0f, 1.12f, -0.022f), r, 0.45f, 0.35f, screenMat, new Color(0.03f, 0.05f, 0.08f), new Color(0.04f, 0.09f, 0.16f));
+            if (on) ScreenQuad(root, StationNames.Screen, p + r * V3(0f, 1.12f, -0.022f), r, 0.45f, 0.35f, screenMat, new Color(0.03f, 0.05f, 0.08f), new Color(0.03f, 0.08f, 0.18f));
             SignWall(labelId, p + r * V3(0f, 1.72f, -0.018f), r * Vector3.back);
             var use = Anchor(root, StationNames.Use, p + r * V3(0f, 0.925f, depth * 0.5f), r).gameObject.AddComponent<BoxCollider>();
             use.size = V3(0.95f, 1.85f, depth); s_colliders++;
@@ -471,21 +516,35 @@ namespace Game.EditorTools
         // ================================================================== stairs (steps visual only; one ramp collider per flight)
 
         /// <summary>One flight descending along `dir` from the top-edge centre `top` (a = 0) over `run`, dropping `drop` with n risers.
-        /// Tread k spans a in [k t, (k+1) t] at top.y - (k+1) r (the last tread is the lower floor). Ramp collider through the tread centres.</summary>
-        static void Flight(MB mb, Transform cols, string name, Vector3 top, Vector3 dir, float width, float run, float drop, int n, string treadMat)
+        /// Tread k spans a in [k t, (k+1) t] at top.y - (k+1) r (the last tread is the lower floor). Ramp collider through the tread centres.
+        /// For the lightmap the steps are unrolled into one strip: chart by chart a 30 cm tread had less than one texel (black and grey bands).
+        /// `sides`: the outer faces of the steps, only where no wall stands against them.</summary>
+        static void Flight(MB mb, Transform cols, string name, Vector3 top, Vector3 dir, float width, float run, float drop, int n, string treadMat, bool sides)
         {
             var side = Vector3.Cross(Vector3.up, dir).normalized;
             float t = run / n, r = drop / n, hw = width * 0.5f;
             System.Func<float, float, float, Vector3> P = (a, s, y) => new Vector3(top.x, y, top.z) + dir * a + side * s;
             System.Func<float, float> under = a => top.y - 0.35f - drop * a / run;
+            float far = 200f * ++mb.strips;                                              // each strip lies on its own, off the station
+            System.Action<int, System.Func<float, float, float>> unroll = (from, len) =>
+            {
+                for (int i = from; i < mb.v.Count; i++)
+                {
+                    var q = mb.v[i] - top; float a = Vector3.Dot(q, dir);
+                    mb.unrolled[i] = V3(far, 0f, 0f) + dir * len(a, q.y) + side * Vector3.Dot(q, side);
+                }
+            };
             for (int k = 0; k < n; k++)
             {
-                float a0 = k * t, a1 = (k + 1) * t, h = top.y - (k + 1) * r;
+                float a0 = k * t, a1 = (k + 1) * t, h = top.y - (k + 1) * r, l0 = k * (t + r), hy = -(k + 1) * r; int v0 = mb.v.Count;
                 mb.QuadN(P(a0, -hw, h), P(a0, hw, h), P(a1, hw, h), P(a1, -hw, h), Vector3.up, treadMat);
                 mb.QuadN(P(a0, -hw, h + 0.0025f), P(a0, hw, h + 0.0025f), P(a0 + 0.05f, hw, h + 0.0025f), P(a0 + 0.05f, -hw, h + 0.0025f), Vector3.up, "Skirting");   // nosing
+                unroll(v0, (a, y) => l0 + r + a - a0); v0 = mb.v.Count;
                 mb.QuadN(P(a0, -hw, h), P(a0, -hw, h + r), P(a0, hw, h + r), P(a0, hw, h), dir, treadMat);
-                mb.QuadN(P(a0, -hw, under(a0)), P(a0, -hw, h), P(a1, -hw, h), P(a1, -hw, under(a1)), -side, "WallInner");
-                mb.QuadN(P(a0, hw, under(a0)), P(a0, hw, h), P(a1, hw, h), P(a1, hw, under(a1)), side, "WallInner");
+                unroll(v0, (a, y) => l0 + hy + r - y);
+                if (!sides) continue;
+                mb.QuadN(P(a0, -hw, under(a0)), P(a0, -hw, h), P(a1, -hw, h), P(a1, -hw, under(a1)), -side, "WallWhite");
+                mb.QuadN(P(a0, hw, under(a0)), P(a0, hw, h), P(a1, hw, h), P(a1, hw, under(a1)), side, "WallWhite");
             }
             mb.QuadN(P(0f, -hw, under(0f)), P(0f, hw, under(0f)), P(run, hw, under(run)), P(run, -hw, under(run)), Vector3.down, "DeckUnder");
             // ramp: top surface on y(a) = top.y - r/2 - a * drop / run, extended 0.2 m past both ends
@@ -505,12 +564,13 @@ namespace Game.EditorTools
             mb.QuadN(V3(x0, y, z0), V3(x0, y, z1), V3(x1, y, z1), V3(x1, y, z0), Vector3.up, "Tactile");
         }
 
-        /// <summary>Two flights with a landing between; returns the landing height. Handrails on both sides (+ centre rail if wide).</summary>
-        static float StairSet(MB mb, Transform cols, string name, Vector3 top, Vector3 dir, float width, float run, float drop, float landing, float riser, string treadMat)
+        /// <summary>Two flights with a landing between; returns the landing height. Handrails on both sides (+ centre rail if wide: solid,
+        /// with a thin collider down to the steps, FR 06-11; the side rails sit at the walls and need none).</summary>
+        static float StairSet(MB mb, Transform cols, string name, Vector3 top, Vector3 dir, float width, float run, float drop, float landing, float riser, string treadMat, bool sides = true)
         {
             float fr = (run - landing) * 0.5f, fd = drop * 0.5f;
             int n = Mathf.Max(2, Mathf.RoundToInt(fd / riser));
-            Flight(mb, cols, name + "_F1", top, dir, width, fr, fd, n, treadMat);
+            Flight(mb, cols, name + "_F1", top, dir, width, fr, fd, n, treadMat, sides);
             float ly = top.y - fd;
             var side = Vector3.Cross(Vector3.up, dir).normalized;
             var l0 = new Vector3(top.x, ly, top.z) + dir * fr; var l1 = l0 + dir * landing;
@@ -518,7 +578,7 @@ namespace Game.EditorTools
             mb.BoxMM(c - new Vector3(sz.x * 0.5f, 0.35f, sz.z * 0.5f), c + new Vector3(sz.x * 0.5f, 0f, sz.z * 0.5f), treadMat, FYP);
             mb.BoxMM(c - new Vector3(sz.x * 0.5f, 0.35f, sz.z * 0.5f), c + new Vector3(sz.x * 0.5f, 0f, sz.z * 0.5f), "DeckUnder", FAll & ~FYP);
             ColMM(cols, name + "_Landing", c - new Vector3(sz.x * 0.5f, 0.35f, sz.z * 0.5f), c + new Vector3(sz.x * 0.5f, 0f, sz.z * 0.5f));
-            Flight(mb, cols, name + "_F2", new Vector3(l1.x, ly, l1.z), dir, width, fr, fd, n, treadMat);
+            Flight(mb, cols, name + "_F2", new Vector3(l1.x, ly, l1.z), dir, width, fr, fd, n, treadMat, sides);
             // handrails (0.85 m above the nosing line), wall-mounted at the sides, on posts in the middle when wide
             float r = fd / n;
             var rails = new List<float> { -width * 0.5f + 0.07f, width * 0.5f - 0.07f };
@@ -531,14 +591,19 @@ namespace Game.EditorTools
                     var b = a + dir * fr + Vector3.down * fd;
                     mb.Beam(a, b, 0.04f, 0.04f, "Stainless");
                     if (Mathf.Abs(s) < 0.01f)
+                    {
                         for (float q = 0.6f; q < fr; q += 1.5f)
                         {
                             var pt = a + (b - a) * (q / fr);
                             mb.BoxMM(V3(pt.x - 0.02f, pt.y - 0.85f, pt.z - 0.02f), V3(pt.x + 0.02f, pt.y, pt.z + 0.02f), "Stainless");
                         }
+                        float rl = (b - a).magnitude;                       // 0 .. 0.95 m above the ramp, measured upright (h / cos of the slope)
+                        Col(cols, name + "_Rail_F" + (f + 1), (a + b) * 0.5f + Vector3.down * 0.375f, V3(0.08f, 0.95f * fr / rl, rl), Quaternion.LookRotation((b - a) / rl, Vector3.up));
+                    }
                 }
                 var la = new Vector3(top.x, ly + 0.85f, top.z) + dir * fr + side * s;
                 mb.Beam(la, la + dir * landing, 0.04f, 0.04f, "Stainless");
+                if (Mathf.Abs(s) < 0.01f) Col(cols, name + "_Rail_Landing", la + dir * (landing * 0.5f) + Vector3.down * 0.375f, V3(0.08f, 0.95f, landing), Quaternion.LookRotation(dir, Vector3.up));
             }
             return ly;
         }
@@ -556,7 +621,7 @@ namespace Game.EditorTools
                 var sz = StairZFor(p1); string nm = p1 ? "Stair_P1" : "Stair_Island";
                 float zc = (sz.x + sz.y) * 0.5f, wt = Cfg.StairWallT, w = sz.y - sz.x - 2f * wt, x0 = RailLayout.StairTopX, x1 = StairBottomX;
                 var mb = new MB(nm);
-                StairSet(mb, sc, nm, V3(x0, DeckY, zc), Vector3.right, w, run, drop, 1.6f, 0.16f, "FloorTile");
+                StairSet(mb, sc, nm, V3(x0, DeckY, zc), Vector3.right, w, run, drop, 1.6f, 0.16f, "FloorTile", false); StairDado(mb, V3(x0, DeckY, zc), Vector3.right, w, run, drop, 1.6f);
                 // enclosure: side walls from the platform up to a roof line CeilY (top) .. CanopyY (bottom), roof slab, closed underside
                 var wallPoly = new List<Vector2> { new Vector2(0f, PTop), new Vector2(run, PTop), new Vector2(run, CanopyY + 0.25f), new Vector2(0f, CeilY + 0.25f) };
                 foreach (float s in new[] { -1f, 1f })
@@ -576,7 +641,7 @@ namespace Game.EditorTools
                 mb.Box(rc, V3(w + 2f * wt + 0.3f, 0.25f, rl), rr, "Ceiling", FYN);
                 mb.BoxMM(V3(x0 - 0.2f, PTop, sz.x), V3(x0, SlabBottom, sz.y), "WallWhite", FXN);
                 ColMM(sc, nm + "_Under", V3(x0 - 0.2f, PTop, sz.x), V3(x0 + 0.3f, SlabBottom, sz.y));
-                Emit(mb, parent);
+                Emit(mb, parent, Lit.Lightmap, Cfg.StairLightmapScale);
             }
 
             // ---- East exit stairs: from the passage's south end (EastStairTopZ) down -z to the plaza; escalator beside them
@@ -586,8 +651,9 @@ namespace Game.EditorTools
                 var mb = new MB("Stair_East");
                 var eg = new MB("Stair_East_Glass");
                 float zt = RailLayout.EastStairTopZ, zb = EastStairBottomZ, rn = RailLayout.EastStairRun, dr = DeckY - RailLayout.PlazaY;
-                StairSet(mb, sc, "Stair_East", V3(xc, DeckY, zt), Vector3.back, sw, rn, dr, 1.8f, 0.17f, "FloorTile");
+                StairSet(mb, sc, "Stair_East", V3(xc, DeckY, zt), Vector3.back, sw, rn, dr, 1.8f, 0.17f, "FloorTile"); StairDado(mb, V3(xc, DeckY, zt), Vector3.back, sw, rn, dr, 1.8f);
                 StreetStairShell(mb, sc, "Stair_East", zt, zb, PX0 - Cfg.WallT, sx.x, sx.y, PX1 + Cfg.WallT);
+                StationFront(mb, xc, zb);
                 // escalator (visual; blocked by a collider): x sx.y .. PX1, one straight run with flat plates at both ends
                 float ex0 = sx.y + 0.2f, ex1 = PX1 - 0.05f, exc = (ex0 + ex1) * 0.5f;
                 mb.BoxMM(V3(ex0, DeckY - 0.1f, zt - 1.0f), V3(ex1, DeckY + 0.005f, zt), "EscalatorSteel", FYP);
@@ -603,14 +669,14 @@ namespace Game.EditorTools
                     mb.Beam(ga + Vector3.up * 0.95f, gb + Vector3.up * 0.95f, 0.08f, 0.05f, "HandrailBlack");
                 }
                 ColMM(sc, "Escalator_Block", V3(sx.y, RailLayout.PlazaY, zb), V3(PX1 + Cfg.WallT, CeilY, zt));
-                Emit(mb, parent);
+                Emit(mb, parent, Lit.Lightmap, Cfg.StairLightmapScale);
                 Emit(eg, parent, Lit.Probe);
             }
             // ---- West exit stairs: from the passage's north end (WestStairTopZ) down +z to street level (WestExitEdge)
             {
                 var mb = new MB("Stair_West");
                 float zt = RailLayout.WestStairTopZ, zb = WestStairBottomZ, rn = RailLayout.WestStairRun, dr = DeckY - RailLayout.WestExitEdge.y;
-                StairSet(mb, sc, "Stair_West", V3(xc, DeckY, zt), Vector3.forward, sw, rn, dr, 1.8f, 0.17f, "FloorTile");
+                StairSet(mb, sc, "Stair_West", V3(xc, DeckY, zt), Vector3.forward, sw, rn, dr, 1.8f, 0.17f, "FloorTile"); StairDado(mb, V3(xc, DeckY, zt), Vector3.forward, sw, rn, dr, 1.8f);
                 StreetStairShell(mb, sc, "Stair_West", zt, zb, PX0 - Cfg.WallT, sx.x, sx.y, PX1 + Cfg.WallT);
                 // landing pad at the bottom and the walls around it (the WestEdge trigger sits here, StationBuilder.Lights.cs)
                 float ly = RailLayout.WestExitEdge.y;
@@ -618,11 +684,26 @@ namespace Game.EditorTools
                 ColMM(sc, "West_Bound_N", V3(sx.x - 1.0f, ly, zb + 2.6f), V3(sx.y + 1.0f, ly + 3f, zb + 3.0f));
                 ColMM(sc, "West_Bound_W", V3(sx.x - 1.0f, ly, zb), V3(sx.x - 0.6f, ly + 3f, zb + 3.0f));
                 ColMM(sc, "West_Bound_E", V3(sx.y + 0.6f, ly, zb), V3(sx.y + 1.0f, ly + 3f, zb + 3.0f));
-                Emit(mb, parent);
+                Emit(mb, parent, Lit.Lightmap, Cfg.StairLightmapScale);
             }
             Log("stairs: platform stairs x " + F2(RailLayout.StairTopX) + ".." + F2(StairBottomX) + " (P1 z " + F2(RailLayout.StairP1Z.x) + ".." + F2(RailLayout.StairP1Z.y) +
                 ", island z " + F2(RailLayout.StairIslandZ.x) + ".." + F2(RailLayout.StairIslandZ.y) + "), East exit z " + F2(RailLayout.EastStairTopZ) + ".." + F2(EastStairBottomZ) +
                 " (+ escalator), West exit z " + F2(RailLayout.WestStairTopZ) + ".." + F2(WestStairBottomZ) + "; ramp colliders under every flight; " + posters + " posters");
+        }
+
+        /// <summary>The station's name over the East stairs, read from the forecourt (FR 06-13, DECISIONS FR-23): a lit box sign in front of
+        /// the roof's low edge on two struts, and a small warm lamp under the eave (its light: "Entrance" in StationBuilder.Lights.cs).</summary>
+        static void StationFront(MB mb, float xc, float zb, string sign = "front_iwatsuki", float o = -1f, float lampY = 3.40f, string lamp = "WindowLit")
+        {
+            var sz = SignSize(sign); var n = V3(0f, 0f, o); System.Action<Vector3, Vector3, string> box = (a, b, mat) => mb.BoxMM(Vector3.Min(a, b), Vector3.Max(a, b), mat);
+            float hw = sz.x * 0.5f + 0.06f, y0 = RailLayout.PlazaY + 3.5f, y1 = y0 + sz.y + 0.12f, zf = zb + o * 0.86f;      // the roof ends 0.7 m (Higashi: 0.6 m) past the stair
+            box(V3(xc - hw, y0, zf), V3(xc + hw, y1, zf - o * 0.12f), "SignPlate");
+            SignWall(sign, V3(xc, (y0 + y1) * 0.5f, zf + o * 0.003f), n);
+            AddGlow("Front", V3(xc, (y0 + y1) * 0.5f, zf + o * 0.05f), Quaternion.LookRotation(-n), Vector3.zero, sz.x, sz.y, Cfg.FrontGlow, 40f);
+            float zr = zb - o * 0.9f, yr = RailLayout.PlazaY + 3.65f + (CeilY - RailLayout.PlazaY - 3.4f) / RailLayout.EastStairRun * 0.9f + 0.2f;   // into the roof slab
+            foreach (float s in new[] { -1f, 1f })
+                mb.Beam(V3(xc + s * (hw - 0.5f), y1 - 0.3f, zf - o * 0.1f), V3(xc + s * (hw - 0.5f), yr, zr), 0.07f, 0.07f, "Steel");
+            box(V3(xc - 0.3f, RailLayout.PlazaY + lampY, zb + o * 0.42f), V3(xc + 0.3f, RailLayout.PlazaY + lampY + 0.18f, zb + o * 0.18f), lamp);
         }
 
         /// <summary>Walls and roof of a street stairway between zt (top, at the passage end) and zb (bottom): solid blocks outside the stair
@@ -659,9 +740,9 @@ namespace Game.EditorTools
             // black lower band on the outer faces (research §1 "Building look")
             mb.BoxMM(V3(o0 - 0.02f, g, za), V3(o0, RailLayout.PlazaY + 1.0f, zz), "WallBand", FXN);
             mb.BoxMM(V3(o1, g, za), V3(o1 + 0.02f, RailLayout.PlazaY + 1.0f, zz), "WallBand", FXP);
-            // roof: sloped slab over the whole width
+            // roof: sloped slab over the whole width, on the walls' own slope and 0.6 m past them (a flatter one left a wedge of sky, FR 06-12)
             float yTop = CeilY + 0.25f, yLow = lowTop + 0.25f;
-            var aTop = V3((o0 + o1) * 0.5f, yTop, zt); var aLow = V3((o0 + o1) * 0.5f, yLow, zb + (down ? -0.6f : 0.6f));
+            var aTop = V3((o0 + o1) * 0.5f, yTop, zt); var aLow = V3((o0 + o1) * 0.5f, yLow - (yTop - yLow) / run * 0.6f, zb + (down ? -0.6f : 0.6f));
             var d = aLow - aTop; var rr = Quaternion.LookRotation(d.normalized, Vector3.up);
             mb.Box((aTop + aLow) * 0.5f + rr * V3(0f, 0.12f, 0f), V3(o1 - o0 + 0.4f, 0.25f, d.magnitude), rr, "RoofTile", FAll & ~FYN);
             mb.Box((aTop + aLow) * 0.5f + rr * V3(0f, 0.12f, 0f), V3(o1 - o0 + 0.4f, 0.25f, d.magnitude), rr, "Ceiling", FYN);

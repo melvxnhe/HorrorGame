@@ -1,0 +1,118 @@
+{
+ "group": "cafe: in_* evening and night, cafe front and yard",
+ "faults": [
+  {
+   "id": "C4E-1",
+   "severity": 2,
+   "view": "in_street evening (and every town view with rain, rust, lime or oil marks or contact shadows)",
+   "where": "upper floor of the café, about 14 dark upright rectangles: x 282-329 y 0-47, 618-660 y 0-34, 348-370 / 377-409 / 437-456 y 100-148 (below both windows), 602-623 y 26-68 (under the vent)",
+   "cause": "PROVEN. The run-off marks are drawn in Unity Standard 'Transparent' (premultiplied, _ALPHAPREMULTIPLY_ON, _Mode 3), the mode for glass. There the surface keeps its reflectivity where the picture is fully transparent: in Gamma space 0.2209, so the whole card dims the wall by 22 % (1 - 0.2209 = 0.779). Measured card / wall below: 0.765, 0.769, 0.795, 0.777. The alpha of the cells is 0 at their edges (0.0 to 1.6 of 255), so it is not the texture, and not the coarse bake. Assets/Iwatsuki/Editor/IwMaterialBuilder.cs:205-212 gives every 'transparent' material that mode.",
+   "fix": "IwMaterialBuilder.cs:205: when the material has an albedo texture with alpha (or a new registry key \"fade\": true) set Fade: _Mode 2, _SrcBlend SrcAlpha (5), _DstBlend OneMinusSrcAlpha (10), _ALPHABLEND_ON instead of _ALPHAPREMULTIPLY_ON; also _GlossyReflections 0 + _GLOSSYREFLECTIONS_OFF. Five materials: IW_Cafe_WallMarks, IW_Bldg_WallMarks, IW_Bldg_ContactShadow, IW_Contact_Shadow, IW_Bldg_OilStain. Glass keeps the present mode. Then IwMaterialBuilder.BuildBatch.",
+   "needs": "materials",
+   "confidence": "proven (four measured ratios agree with the formula within 2 %)"
+  },
+  {
+   "id": "C4E-2",
+   "severity": 2,
+   "view": "in_kitchen evening (also in g1 and r0)",
+   "where": "right half of the big fridge, x 525-642 y 139-487: a black sheet without a handle beside the bright steel door",
+   "cause": "PROVEN. The static left door hangs inside out: the room sees the rubber gasket, steel and handle look into the carcass. cafe_place.py:285-286 takes hinge((0, 1), (1, 0)) = facing 55, the opening door beside it has 235 (into the room). cafe_kits.py:151-160: front and handle are on -Y, the gasket on +Y. One kit cannot serve both leaves. Besides, the papers of the door are buried 8 to 10 mm inside the leaves (front at x 1.04): fridge_log and fridge_temp x 1.03 (cafe_geo.py:905, 908), note_fridge and dial x 1.032 (cafe_work.py:309), thermometer to x 1.02 (cafe_geo.py:904). fridge_log should be at pixel (559, 270), nothing is there.",
+   "fix": "cafe_kits.py fridge_door(w, h, name, left=False): with left the handle at x 0.035-0.060; new kit Cafe_Fridge_Door_Tall_L. cafe_place.py:286: P('fridge_kitchen_left', 'Cafe_Fridge_Door_Tall_L', 1.02, 11.40, 0.06, 235.0) (hinge line in the middle, leaf runs to y 10.82; the leaf's handle then has to be at x 0.035-0.060 = the middle). Papers to x 1.042, thermometer box to 1.04-1.055; drop the sign at (1.03, 11.6, 1.6): it lies on the leaf that opens, and the kit has its own.",
+   "needs": "mesh + layout (assembly); before the bake",
+   "confidence": "proven"
+  },
+  {
+   "id": "C4E-3",
+   "severity": 2,
+   "view": "in_street evening (also g1, r0)",
+   "where": "stand sign by the door, x 363-391 y 290-341: a blank white box; its name 喫茶 よたか cannot be read at all",
+   "cause": "Measured 255 / 254 / 240, standard deviation 2.5: no letter survives. The box is the brightest thing of the front. Emission picture: ground (225, 205, 160) and letters BROWN, both times emission 1.0 (IW_Cafe_SignsLit) plus the painted colour under the window lamps, times 1.3, plus bloom. Tools/world/textures/cafe.py:607.",
+   "fix": "textures/cafe.py:607: ground of the emission picture (225, 205, 160) -> (140, 120, 84), its letters black instead of BROWN, strokes heavier (SERIF_B 110 / 140 with stroke_width 3). The main sign and the menu boards stay as they are (own cells). Target: ground under 215 of 255 at 9 m.",
+   "needs": "materials (one texture); no bake needed",
+   "confidence": "measured; the numbers of the fix are estimated"
+  },
+  {
+   "id": "C4E-4",
+   "severity": 3,
+   "view": "in_front evening",
+   "where": "side window, x 540-805 y 204-216: the mirrored counter lamps are 4 to 6 pixels thick and brighter than the lamps themselves (thin lines at y 200-216)",
+   "cause": "The lamp body is a strip 9 cm wide and 1 mm thick (cafe_geo.py:796), seen from the side under one pixel high; its mirror picture is a round tube of 7 cm (cafe_place.py lamp_images: add('window_%d', 11.45, y, 2.2, 0.035, K2700, 3.0, ...)).",
+   "fix": "radius 0.035 -> 0.014, brightness 3.0 -> 2.2 in that line; cafe_layout.py, assembly.",
+   "needs": "layout",
+   "confidence": "proven by sizes; brightness by eye"
+  },
+  {
+   "id": "C4E-5",
+   "severity": 2,
+   "view": "in_corridor night; WORSE than g1 (protected view). Same cause in in_yard night",
+   "where": "in_corridor: back door leaf and its frame, warm strip x 390-402 y 420-505, hairline x 568 y 380-500. in_yard: door x 444-496 y 103-598, green under a warm lamp",
+   "cause": "The inside of the back door was green from the exit sign and is now warm beige-grey: leaf 14.3/16.3/8.2 against 2.7/11.6/3.5 in g1, strip 40/35/21 against 1.5/4/1.5, green glow over the door 15 against 37. The new night lamp back_lamp (cafe_place.py:366, local y 14.2, z 2.3, FR-492) lights the probe column outside at y Y1 + 0.7 = 14.5 (cafe_place.py:514). That probe stands beyond the lamp, so it stores the lamp as coming from the door's side, and the probe-lit door gets it on its INNER face. Calculated with the legacy falloff and second-order harmonics, share of the lamp at z 2.2 / 1.3 / 0.5: inner face 0.85 / 0.10 / 0.03, outer face 0.03 / 0.00 / 0.00. The mirrored case makes the yard side green: exit lamp at y 13.65, inside probe at y 13.4.",
+   "fix": "cafe_place.py:514, light_probes(): (4.15, Y1 - 0.4) -> (4.15, Y1 - 0.08) and (4.15, Y1 + 0.7) -> (4.15, Y1 + 0.3), so that each probe stands between its lamp and the door. Calculated: inner face 0.00 / 0.02 / 0.01, outer face 0.64 / 0.06 / 0.02. The jamb strip and the hairline may be the coarse bake (gaps of 2 cm): look again after the full bake; if they stay, a stop strip on the frame.",
+   "needs": "layout + bake (both light sets)",
+   "confidence": "colour change measured; cause from code, geometry and calculation, not tested by a bake"
+  },
+  {
+   "id": "C4E-6",
+   "severity": 3,
+   "view": "in_staff night (also g1)",
+   "where": "notice board x 517-640 y 183-271: a black rectangle on a lit wall",
+   "cause": "Measured board 2.1/3.4/5.3, wall left of it 19/26/37, above it 9/13/20. Its papers are light, so it gets almost no light. Likely: the board (local 7.84, 12.15, 1.25) is lit by probes, and the nearest column (x 8.1, y 12.2) is behind the wall (X_STAFF_E 7.90) in the dark toilet.",
+   "fix": "cafe_place.py light_probes(): add a column at (7.55, 12.15) to the list in line 513.",
+   "needs": "layout + bake",
+   "confidence": "darkness measured; cause likely, not proven"
+  },
+  {
+   "id": "C4E-7",
+   "severity": 3,
+   "view": "in_booths and in_tables night (also g1, r0; known from P7)",
+   "where": "pane of the staff door: in_booths x 392-407 y 210-266, in_tables x 272-294 y 258-297: a pale strip in a black wall, the brightest thing of in_booths",
+   "cause": "53/52/42 against about 4 around it (g1 51/50/41, r0 47/46/40). IW_Cafe_GlassRibbed is an opaque white material on a probe-lit door.",
+   "fix": "Material colour 1,1,1 -> about 0.45, 0.50, 0.50 for IW_Cafe_GlassRibbed. By day look at in_queue / in_corridor afterwards.",
+   "needs": "materials",
+   "confidence": "measured; cause not fully proven, value estimated"
+  }
+ ],
+ "worse": [
+  {
+   "view": "in_corridor night",
+   "against": "g1",
+   "why": "C4E-5: door warm grey instead of green, strip of light at the jamb, green glow weaker (view mean 8.6 against 11.2)"
+  }
+ ],
+ "better": [
+  {
+   "view": "in_siphon evening",
+   "change": "The sugar pot 40 cm before the seat (x 680-742 y 515-540) still has 10 corners beside the new round cups: cafe_geo.py:596-597 n=10 -> 20 (about 0.3k triangles). The pink telephone (x 124-236 y 357-415) is three stacked boxes with the dial on its end: a wedge body, dial on the slope, cradle with two forks, a coiled cord (cafe_geo.py:716-721; kit tube() and lathe(), about 600 triangles)."
+  },
+  {
+   "view": "in_behindbar evening",
+   "change": "The lower half of every paper cup stack is a dark brown block under a bright cone (110 against 50 of 255): the rings are upright (cafe_shapes.py:341, 0.985), so lamps from above miss them. Taper each ring like the cup itself (0.93)."
+  },
+  {
+   "view": "in_yard night",
+   "change": "The broom handle at the right (x 507-520 y 344-540) is a pure black line on the now lit wall: probably the coarse bake on a rod of 2 cm; look again after the full bake, no change now."
+  },
+  {
+   "view": "closed front at night",
+   "change": "No full-size picture shows it (in_street exists for the evening only; seen once in a small walk frame, nothing wrong there). One night picture from the in_street camera after the bake."
+  }
+ ],
+ "good": [
+  "in_tables evening",
+  "in_front evening (red blob gone, room mirrored in the glass)",
+  "in_queue evening (dressed shelves)",
+  "in_siphon evening (glass balls, rims)",
+  "in_booths and in_boothtable evening",
+  "in_sofa evening",
+  "in_kitchen evening but for the fridge",
+  "in_staff evening",
+  "in_street evening: pavement calm, lit window with curtain and shelf, curtains in the shop window",
+  "in_yard night: clearly better than g1 (lamp glows, wall, stair and fence can be read, burnt-white wall at the left gone) but for the green door",
+  "in_tables night (chairs and ceiling can be read, still dark)",
+  "in_behindbar night",
+  "in_staff night but for the notice board",
+  "li_shopwalk evening: the café front"
+ ],
+ "status": "complete: evening 11 of 11, night 6 of 6 in_ pictures seen against g1; none missing",
+ "missing": []
+}

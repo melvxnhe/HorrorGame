@@ -196,6 +196,20 @@ MonoBehaviour:
     m_LigatureSubstitutionRecords:
     - m_ComponentGlyphIDs: 0b0f00001d0e0000
       m_LigatureGlyphID: 1240
+    - m_ComponentGlyphIDs: bd05000098050000
+      m_LigatureGlyphID: 208
+    - m_ComponentGlyphIDs: 8c05000007350000
+      m_LigatureGlyphID: 12284
+    - m_ComponentGlyphIDs: e005000007350000
+      m_LigatureGlyphID: 12288
+    - m_ComponentGlyphIDs: e0050000220600001f0600005b050000
+      m_LigatureGlyphID: 1211
+    - m_ComponentGlyphIDs: fe05000020060000
+      m_LigatureGlyphID: 1212
+    - m_ComponentGlyphIDs: 8e05000007350000
+      m_LigatureGlyphID: 12285
+    - m_ComponentGlyphIDs: 9205000007350000
+      m_LigatureGlyphID: 12287
     m_GlyphPairAdjustmentRecords: []
     m_MarkToBaseAdjustmentRecords: []
     m_MarkToMarkAdjustmentRecords: []

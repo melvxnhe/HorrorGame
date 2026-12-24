@@ -31,6 +31,11 @@ namespace Game
         public static readonly string[] Pages = { Display, Camera, Controls, Audio, Subtitles, Mic };
         public static readonly string[] PageTitles = { "Display", "Camera & comfort", "Controls", "Audio", "Subtitles & text", "Microphone" };
 
+        /// <summary>False until something in the game listens to the microphone (FR-65, finding 02-8): the first-launch question and the Options
+        /// row stay away and the microphone stays closed. Pages, rows and settings are still built, so the first scene that listens only
+        /// flips this.</summary>
+        public static readonly bool MicInUse = false;
+
         static readonly string[] OffOn = { "Off", "On" };
         static readonly CultureInfo IC = CultureInfo.InvariantCulture;
         public static readonly int[] FrameCaps = { 30, 60, 120, 144, 0 };
@@ -114,6 +119,8 @@ namespace Game
             l.Add(Toggle(Controls, "invertY", "Invert vertical look", x => x.invertY, (x, v) => x.invertY = v));
             l.Add(Toggle(Controls, "invertX", "Invert horizontal look", x => x.invertX, (x, v) => x.invertX = v));
             l.Add(Choice(Controls, "mouseSmoothing", "Mouse smoothing", new[] { "Off", "Low", "High" }, x => x.mouseSmoothing, (x, v) => x.mouseSmoothing = v));
+            l.Add(Slider(Controls, "stickSensitivity", "Stick sensitivity", 0.3f, 2f, 0.05f, v => v.ToString("0.00", IC), x => x.stickSensitivity, (x, v) => x.stickSensitivity = v, 1.4f));
+            l.Add(Toggle(Controls, "stickInvertY", "Invert stick vertical", x => x.stickInvertY, (x, v) => x.stickInvertY = v));
             l.Add(Choice(Controls, "sprintToggle", "Sprint", new[] { "Hold", "Toggle" }, x => x.sprintToggle ? 1 : 0, (x, v) => x.sprintToggle = v == 1));
             l.Add(Choice(Controls, "crouchHold", "Crouch", new[] { "Toggle", "Hold" }, x => x.crouchHold ? 1 : 0, (x, v) => x.crouchHold = v == 1));
             l.Add(Choice(Controls, "holdToPress", "Long actions", new[] { "Hold the key", "Single press" }, x => x.holdToPress ? 1 : 0, (x, v) => x.holdToPress = v == 1));

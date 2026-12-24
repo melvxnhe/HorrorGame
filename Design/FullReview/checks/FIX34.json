@@ -1,0 +1,74 @@
+{
+ "package": "FIX34",
+ "verdict": "accept",
+ "findings": [
+  {
+   "id": "F34-1",
+   "severity": 3,
+   "title": "First card: a press of Enter, Space or A to skip the notice switches 'Reduce screen effects' on",
+   "files": [
+    "Assets/Game/Runtime/Menu/MenuBuilder.cs:428",
+    "Assets/Game/Runtime/Menu/MenuPage.cs:92",
+    "Assets/Game/Runtime/Menu/MenuRow.cs:191",
+    "Assets/Game/Runtime/Menu/MenuController.cs:738",
+    "Assets/Game/Runtime/Menu/MenuController.cs:757"
+   ],
+   "scenario": "First start -> the notice fades in -> the player presses A or Enter to get past it, as on any warning screen, before the 5 s are over -> the only row on the card has had the focus since its first frame, so the press sets 'Reduce screen effects' to On (every second press sets it back). After 5 s the focus jumps to 'Continue' and the next press leaves the card. The player should lose nothing; he gets the whole game without flicker and tearing and does not know why. The other way round: a player who is on the row when the 5 s end and presses at that moment continues instead of switching.",
+   "evidence": "Open(null) takes the first focusable row = reduceScreenEffects, because 'continue' is still hidden (noticeOpenedAt is set before Push). BootToMenu sets busy = false before the fade, so input counts at once. aSubmit -> MenuPage.Submit -> MenuRow.Submit, Choice -> Step(1, wrap) -> OnItemValueChanged -> saved. On 12c29e69 the card had no focusable row in these 5 s and the press did nothing. The new MenuTests row R2P-9 even asks for this focus (card.Focused == row).",
+   "fix": "Open this card without a focus: nothing is lit until the player presses Up / Down or points at the row (NextFocusable(-1, 1) already finds the row from there). TickNotice gives the focus to 'Continue' only when the row does not have it. Change the MenuTests row: Submit in the first 5 s changes nothing, Down then Submit switches it."
+  },
+  {
+   "id": "F34-2",
+   "severity": 4,
+   "title": "Feed: 'last train already went by' is posted at 00:41, but the last train passes at 00:49",
+   "files": [
+    "Assets/Game/Content/feed.json:33",
+    "Assets/Iwatsuki/Layout/iwatsuki_trains.json"
+   ],
+   "scenario": "The player reads the clip of @densha_mitai and compares it with the station board or with the crossing at night: at 00:41 one more train is due.",
+   "evidence": "Timetable of the game after midnight at Iwatsuki: 00:07, 00:16, 00:22, 00:28, 00:35, 00:49 (to Kasukabe), then 05:16. RailSmoke uses 00:58 for 'after the last trains'. The new PhoneTests row checks only that night pictures were taken at night.",
+   "fix": "posted 2025-08-15 00:58. Data only."
+  }
+ ],
+ "state": {
+  "R2P-1": "done",
+  "R2P-2": "done",
+  "R2P-3": "done (Alt+F4 and closing the window still do not save, as the builder says)",
+  "R2P-4": "not done: left to the owner on purpose",
+  "R2P-5": "done",
+  "R2P-6": "done",
+  "R2P-7": "done (one post, see F34-2)",
+  "R2P-8": "done",
+  "R2P-9": "done (side effect, see F34-1)",
+  "R2P-10": "done",
+  "R2P-11": "done",
+  "R2P-12": "done",
+  "R2P-13": "done",
+  "R2G-1": "done",
+  "R2G-2": "done",
+  "R2X-1": "done: the .mat built in the main tree is Standard, _ALPHATEST_ON, queue 2450; no picture of the bus yet",
+  "R2X-2": "done: 282.4 MB, now measured by the builder in Unity",
+  "R2X-3": "done",
+  "R2X-4": "done",
+  "R2X-5": "done",
+  "R2X-6": "done"
+ },
+ "checked": [
+  "Compile check of the merged tree: 12 of 12 assemblies.",
+  "Shaders, own compile of old and new: 928 D3D11 variants of IwTown and IwInterior and 24 GLCore variants, no error, no warning. Base pass, instructions less than before: ground 25, asphalt 19, walls 13, café 7 to 39. All merged constants of the ground, wall, probe and highlight formulas worked out again by hand: same picture, except the cracks (changed on purpose). The instruction counts are from the compiler; the probe saving in evening and night is not confirmed.",
+  "Integrator's log of 20:41 (read only): IwMaterialBuilder PASS, 608 names, 0 warnings, 282.4 MB. All 608 .mat files compared with registry and looks: shader, keywords, _RoomAxis and cut-out queue are right.",
+  "No new bake: the re-import of Bldg_RailRoad.fbx has 24 vertices and 2 charts more than the baked one. That is exactly the TV set; pages are laid out per mesh, and the shop room takes no lightmap.",
+  "TV light: both screens tested against the models with rays. The café screen hangs 1 cm before the set, from the street only the clear pane is before it; the other one covers its window and is seen from about 12 m on, inside its zone.",
+  "Pictures: 4 new flags, A-board, calendar, price sheets, shutter relief (256 px equals the old one within 8 of 255). Japanese correct, every changed banner fits the name of its shop. In Town_Noise only the crack channel differs, in Town_WearMap only the tone.",
+  "No scene, prefab or asset in the main tree names the two deleted ShopGlassLit materials.",
+  "New test rows read, not run: I found none that would pass on the old code."
+ ],
+ "must_run_in_unity": [
+  "Traffic, transit, beats and props patches on the baked scenes, then GameAssembler.AssembleAllBatch and GameSceneChecks.ConfirmWorldBatch (town and rail)",
+  "Tools/test_all.sh, IwBeatTests, IwWorldValidate, Tools/game/ui_stress.sh (8 new pages)",
+  "New dev build, then town_smoke.sh (steps hand, leave, bike, scooter) and rail_smoke.sh (autosave after the train and after the station taxi)",
+  "Pictures: bus from the side, cracks in lamp light at night, counter, floor and velvet in the café, 喫茶ひぐらし while the TV beat plays",
+  "unity_SpecCube0_HDR.x in the evening and night town: 0 is needed for the saving without the probe (the picture is the same either way)",
+  "By hand with a pad: left stick on bike and scooter (threshold half way), Y then A at a door"
+ ]
+}

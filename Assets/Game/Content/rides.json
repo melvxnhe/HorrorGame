@@ -1,7 +1,7 @@
 {
   "version": 1,
   "placeholder": true,
-  "note": "Design/CarRides: car lifts as data. Placeholders only, all disabled: who drives, why and where to is story (worked out with Melvin). Points are world x / z (m); the system snaps them to the lane graph. Start one with the dev console: ride <id>.",
+  "note": "Design/CarRides: car lifts as data. Placeholders only, all disabled: who drives, why and where to is story (worked out with the owner). Points are world x / z (m); the system snaps them to the lane graph. Start one with the dev console: ride <id>.",
   "rides": [
     {
       "id": "lift_placeholder_coinpark_cafe",

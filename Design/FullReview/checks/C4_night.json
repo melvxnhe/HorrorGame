@@ -1,0 +1,178 @@
+{
+ "group": "night",
+ "state": "complete: all 24 night views of q3 without the cafe seen at full size and compared with g1 and r0 (night run of the renderer 19:16 to 19:32)",
+ "faults": [
+  {
+   "id": "C4F-1",
+   "severity": 2,
+   "view": "walk_011, walk_012, walk_014 (night); spawn_mound (evening q3); in the path of spawn_mound, st_mound_wall, li_lamp, li_gap at every time of day",
+   "where": "q3 night st_mound_wall 810-855,425-515 (one tuft grows from the lower bar through the upper one), li_gap 655-690,372-405 and 580-610,320-345, spawn_mound 640-690,380-420 / 790-820,470-510; night walk_011_640x360 boxes 403-435,205-226 / 445-470,248-262 / 466-500,262-282: dull orange blobs that hang in the black at the right of the road; evening spawn_mound 640-690,380-420 and 790-820,470-510: a flower tuft sits on the lower bar of the guard rail",
+   "cause": "weed tufts float 0.42 m above the pavement: they were snapped onto the LOWER BAR of the pedestrian guard rail along the mound wall. nature_ground.py Site.ground() (line 178) starts its ray 0.45 m over the ground (zg + 0.45) and takes the highest upward face; the lower bar of guard_pipe (streets_small.py:251, bar at 0.42, radius 0.025, FR-324) has its top at about 0.44. nature_ground.py:770 sets the 'guardrail' tufts exactly on the wall line (faces = (0.0,)), so they are always under the bar. Measured on Assets/Iwatsuki/Art/World/Nature_Weeds.fbx: 74 upright cards in 27 clumps with a gap of 0.36-0.47 m, 26 clumps along (-17.7, 71.4) .. (28.7, 114.3); nothing but the pavement (y -0.01) below them. In g1 the same tufts stood at the foot of the posts. They are lit by probes, the ground by the lightmap: at night they glow alone.",
+   "fix": "nature_ground.py ground(): ignore hits whose material (self.mats) starts with IW_Steel / IW_Pole / IW_Fence, or in line 770 give the guardrail tufts start height zg + 0.25; then nature_build.py (Nature_Weeds, Nature_WeedsVerge). Check to keep: no upright card with a gap over 0.12 m (scratch/c4_night/floatw.py does it in 8 s)",
+   "needs": "mesh (plants are not lightmapped, no bake)",
+   "confidence": "proven"
+  },
+  {
+   "id": "C4F-2",
+   "severity": 2,
+   "view": "gr_vending (evening q3; same geometry at night), li_vending, li_store, town-wide",
+   "where": "gr_vending evening 740-910,10-130 (crop scratch/c4_night/c5.png): a steel bracket with two mains cables is bolted to the middle of a lit window pane of b_r122n_04 at (89.38, 4.46, -9.12); li_store 528-540,105-135: the same on the white of the lit shop sign",
+   "cause": "service cables are screwed to window panes and shop signs. streets_world.py drop_hooks() (2569) ray-casts the house without looking at the material. Measured on Streets_Wires.fbx against Bldg_*.fbx: 33 of 156 hooks stand 4 cm in front of a pane (29) or a sign (4: b_p3_store at (14.78, 4.46, -51.35), b_pref2_dollshop2 (245.05, 4.16, -42.88), b_p2se_08 (251.49, 4.16, -37.48), b_p2nw_11 (363.45, 4.46, 61.13)); lit panes at night: b_mlse_00, b_r122s_03, b_origin_white_office, b_builder_office, b_r122n_12, b_rrw_00, b_pref2_motoshop",
+   "fix": "Obstacles keeps the material per face of self.main (like nature_ground.Site.mats); in drop_hooks skip a hit whose material holds 'Window' or 'Sign' and one that has such a face within 0.2 m, the loop then takes the next height / side by itself; b_p3_store: z over the sign (4.8) or the gable. Then streets_world.py Streets_Wires. List: scratch/c4_night/hooks.py",
+   "needs": "mesh (wires)",
+   "confidence": "proven"
+  },
+  {
+   "id": "C4F-3",
+   "severity": 3,
+   "view": "walk_019 (night), st_lane_corner (q3 night 640-830,235-300: the bar in front of the lit house)",
+   "where": "walk_019_640x360 0-320,140-360: a laundry pole with its foot plate stands at the edge of the public lane, in front of the garden fence",
+   "cause": "layout prop pr_laundrypole_006 at (61.32, 95.86) is on the lane side of the fence w_u2_175 (0.9 m outside of it) and 0.44 m from the edge of lane_mound; the only one of 18 laundry poles that stands nearer than 1.5 m to a road. Behind the fence there are only 0.5 m to the back wall of b_u2_c_034, so there is no room to move it in.",
+   "fix": "take pr_laundrypole_006 out of iwatsuki_layout.json (and add [\"Prop_LaundryPole\", 61.32, 95.86] to Tools/world/layout/u2_skip.json, so that fill_u2.py does not bring it back)",
+   "needs": "layout",
+   "confidence": "proven (layout data and picture)"
+  },
+  {
+   "id": "C4F-4",
+   "severity": 2,
+   "view": "st_pref2_long (night), st_lane_corner (night and evening)",
+   "where": "st_pref2_long 780-958,195-315: a flat, even green area (18,24,7 against 9,5,3 of the garden wall below it) that looks like a green screen; st_lane_corner 0-125,185-262: 33,46,11, brighter than the garden wall (18,19,18) under it",
+   "cause": "the new garden shrubs of nature_border.py shrubs() (line 238). (1) They are set only where a lamp reaches the wall top (Light.lamp > 0.18), so they stand between the road and the lit porch: the ray through pixel 888,240, where g1 showed the porch lamp and a warm wall of b_p2se_09, now hits the four cards at (260.5, -32.2). (2) They are too high: H = wall + 0.35..0.85, times 0.85..1.15 in ground_plant = up to 2.6 m; 33 of 329 clumps (weeds counted too) are over 2.1 m. (3) Seen from 5 m a card of 1.8 x 2.5 m has leaves of 40 cm, all of one tone; lit from behind they glow evenly.",
+   "fix": "nature_border.py shrubs(): H = h + rng.uniform(0.10, 0.40), and leave out the clumps at (260.5, -32.2) and (67.3, 106.2) by a short list of forbidden spots (radius 1.5 m); better: skip a spot when a house door or lit window lies within 8 m straight behind it. Then nature_build.py (Nature_WeedsVerge). They cast baked shadow: do it before the full bake",
+   "needs": "mesh",
+   "confidence": "proven (ray, mesh, generator)"
+  },
+  {
+   "id": "C4F-5",
+   "severity": 3,
+   "view": "li_lantern (night and evening), st_pref2_long, everything on Prefectural Road 2",
+   "where": "li_lantern 220-640,330-540: the red and grey block paving is an even red-brown area; in g1 every block could be read",
+   "cause": "IW_Pave_RedGrey now takes TownRoad/TownRoad_Blocks_Color.png (looks/town.json:198), and FR-496 (commit 9b02b797) made it calmer still. Contrast between 5 cm cells: 12 of 255 (old Streets_PaveRedGrey: 25), same mean colour. Because the texture is scaled to the old mean colour (town_road.py:208) and the red blocks are paler, the grey blocks have become pink. The joints are about 5 mm and nearly the tone of the block.",
+   "fix": "town_road.py blocks(), keep the brightness step that FR-496 wants and bring back hue and joints: red (0.555,0.408,0.358) -> (0.600,0.388,0.320) (same luma 0.446 -> 0.444), fade 0.10 + 0.24*r2 -> 0.05 + 0.12*r2, joint smooth(0.0016,0.0036) -> smooth(0.0026,0.0048), fill (0.30,0.275,0.225) -> (0.22,0.20,0.17). Joints are finer than a pixel at 8 m, so they should not bring back the flicker: compare the small mip levels as in FR-496",
+   "needs": "materials (texture)",
+   "confidence": "cause proven (both textures measured); the new values are a proposal, not tried"
+  },
+  {
+   "id": "C4F-6",
+   "severity": 3,
+   "view": "spawn_west, li_home (night)",
+   "where": "spawn_west 890-955,95-120: wall under the lit garage window 207,103,54 (evening 140,99,48; g1 night 30,20,15); li_home 348-440,160-228: orange frame of 132,65,29 round a window whose blind is down",
+   "cause": "IW_Window_LitRim_Night: _Strength 24 and emission (1,1,1) (buildings.py:205) against 14 and (0.75,1,0.85) in the evening (203-204). The shader multiplies what is there (Blend DstColor One), and in round 3 the walls got their own warm lamps (lights_r2.py WALLS garage, home_side), so the rim now multiplies an already warm, lit wall.",
+   "fix": "buildings.py:205: _Strength 24 -> 10, emission (1,1,1) -> (0.75,1,0.85) as in the evening; same two values in materials/buildings.json (IW_Window_LitRim_Night). Rims on walls without a lamp get weaker too: look at spawn_origin and gr_vending afterwards",
+   "needs": "materials",
+   "confidence": "cause proven; the value 10 is an estimate"
+  },
+  {
+   "id": "C4F-7",
+   "severity": 3,
+   "view": "gr_parked_cars (night and evening)",
+   "where": "333-595,340-430 and 120-300,300-360: bumper and sills have the colour of the asphalt (12,12,10 on 15,13,11; g1 20,25,22), the vans melt into the ground",
+   "cause": "new road dirt of Iwatsuki/Paint: _Dirt 0.85 for IW_Car_Body_Grey / PaleGreen / Silver and _DirtHeight 0.8 (materials/looks/vehicles.json:20-21, 61); the colour of the dirt (0.235,0.21,0.175) is that of the road. pr_minivan_017 is IW_Car_Body_PaleGreen.",
+   "fix": "vehicles.json: _Dirt 0.85 -> 0.45 for those three, 0.75 -> 0.45 as default, _DirtHeight 0.8 -> 0.5",
+   "needs": "materials",
+   "confidence": "cause proven; values are an estimate"
+  },
+  {
+   "id": "C4F-8",
+   "severity": 3,
+   "view": "st_start (night) 735-800,175-255, spawn_start 765-805,240-275, night walk_003, walk_004 (455-540,130-160)",
+   "where": "white patch behind the scaffold: up to 178 in st_start, 183-204 in the walk pictures, while the pool of the street lamp is 45-80",
+   "cause": "lamp_g2_wall_flats_gable (lights_r2.py:35, wall_box, reach 5.0, strength 1.6) sits close to the light end wall of b_mound_apartment80s; the same strength is right on the darker walls of the other lamps",
+   "fix": "lights_r2.py:35 strength 1.6 -> 0.8, before the full bake",
+   "needs": "bake (decide it before the full one)",
+   "confidence": "object and lamp proven; the coarse bake may add to it"
+  }
+ ],
+ "worse": [
+  {
+   "view": "st_pref2_long",
+   "why": "the warm porch on the right, in g1 the only anchor of the picture, is gone behind the green shrub (C4F-4)"
+  },
+  {
+   "view": "li_lantern, st_pref2_long",
+   "why": "block paving without blocks (C4F-5); the zebra crossing on the left of li_lantern is hardly visible any more"
+  },
+  {
+   "view": "gr_parked_cars",
+   "why": "only the vans: too much dirt (C4F-7); the hall behind them is clearly better"
+  },
+  {
+   "view": "li_junction, st_junction",
+   "why": "zebra stripes 38 instead of 50 (right half) and 14 instead of 23 (left half); the lamps have no new obstacle in the way (rays tested), so cause unknown: paint wear or coarse bake. Look again after the full bake"
+  },
+  {
+   "view": "li_gap",
+   "why": "the lit part of the mound wall at 650-700,200-280 is 16 instead of 33; leaf cards block about a fifth of the lamp rays there, the rest may be the coarse bake. Look again after the full bake"
+  },
+  {
+   "view": "spawn_mound, st_mound_wall, li_gap",
+   "why": "tufts on the guard rail, in g1 at the foot of the posts (C4F-1)"
+  }
+ ],
+ "better": [
+  {
+   "view": "st_pref2_long",
+   "change": "take out the shrub (C4F-4), the porch is back; paving (C4F-5)"
+  },
+  {
+   "view": "st_lane_corner",
+   "change": "shrub at (67.3,106.2) lower or out (C4F-4); laundry pole out (C4F-3)"
+  },
+  {
+   "view": "li_lantern",
+   "change": "paving (C4F-5)"
+  },
+  {
+   "view": "gr_parked_cars",
+   "change": "less dirt (C4F-7)"
+  },
+  {
+   "view": "li_store",
+   "change": "cable hook off the lit sign (C4F-2). Optional, needs the bake: the asphalt in front of the shop is 57 under a front of 160-217; one baked area lamp under the canopy (z 2.6, 1.2 m deep) would put the shop into its place"
+  },
+  {
+   "view": "st_mound_wall, li_gap, spawn_mound",
+   "change": "tufts down to the ground (C4F-1)"
+  },
+  {
+   "view": "spawn_west, li_home",
+   "change": "rim strength (C4F-6)"
+  },
+  {
+   "view": "st_start, spawn_start",
+   "change": "scaffold lamp 0.8 (C4F-8)"
+  },
+  {
+   "view": "li_plaza",
+   "change": "the front two thirds are one even grey plane. In g1 two dark patches (400-540 and 610-920 at y 285-375) gave it depth: put a flat leaf drift or worn setts back there"
+  },
+  {
+   "view": "st_shop_doll",
+   "change": "good now; the right third and the pine are still black on black. Nothing cheap without the bake, leave it"
+  },
+  {
+   "view": "li_junction, st_junction",
+   "change": "nothing before the full bake"
+  }
+ ],
+ "good": [
+  "gr_shrine_steps (best picture of the set)",
+  "gr_vending, li_vending (bottles readable, coat hangers in the window)",
+  "li_store (real shop behind the glass)",
+  "li_home (from black to a house)",
+  "st_mound_wall (wall and road; only the tufts)",
+  "li_lamp",
+  "gr_bikes",
+  "spawn_origin",
+  "spawn_plaza",
+  "spawn_crossing",
+  "st_start",
+  "st_shop_doll (3.8 -> 9.2)",
+  "gr_parked_cars: the hall",
+  "sky with cloud holes, moon and city rim"
+ ],
+ "unsure": [
+  "li_store: the field with the name on the sign is 13 % darker than the band beside it (146 / 167; g1 6 %). Both use the same atlas values, so it is the lightmap: look again after the full bake",
+  "gr_shrine_steps: hard hue seam on the wall of b_mound_boxhouse at pixel y 375, not in the evening: look again after the full bake"
+ ]
+}

@@ -1,0 +1,274 @@
+{
+ "area": "papers",
+ "verdict": "needs fix",
+ "findings": [
+  {
+   "id": "R9P-1",
+   "severity": 3,
+   "title": "PR draft: the counts of rounds, areas, picture checks and packages are out of date",
+   "scenario": "The owner reads the PR and compares with the ledger",
+   "evidence": "pr_body.md:17 says 5 rounds, 15 areas and one picture check of 55. REVIEW_LOG.md and LEDGER.md: 8 rounds (203, 23, 23, 29, 36, 4, 6, 5 = 329) and 3 picture checks (62, 39, 9 = 110), 439 rows; round 1 has 12 areas (01-07, 11-15). Line 19 leaves out the 15 repair packages (7 c4, 5 c5, 3 c6). The draft does not say how to start the game.",
+   "fix": "Paste the sentences under pr_body in this file",
+   "needs": "documents",
+   "confidence": "proven"
+  },
+  {
+   "id": "R9P-2",
+   "severity": 3,
+   "title": "HUMAN_TODO 'Look at these first', place 9: `bus next` finds no bus when the places are done in order",
+   "scenario": "From 17:58 through places 1 to 8, then `bus next`",
+   "evidence": "TransitDevCommands.cs:66-79 answers 'no more buses today' after 18:14:30; the last buses leave at 18:17 and 18:18",
+   "fix": "apply_papers.py <repo> --write (exact old and new texts are in the script): first `clock 18:10`, then `bus next`; on foot go there first",
+   "needs": "documents",
+   "confidence": "proven"
+  },
+  {
+   "id": "R9P-3",
+   "severity": 3,
+   "title": "HUMAN_TODO: the lists to do first do not say how to start the game",
+   "scenario": "The owner has a few minutes and reads only the first two lists",
+   "evidence": "Unzipping and starting stands only in Part 1, line 60",
+   "fix": "apply_papers.py <repo> --write (exact old and new texts are in the script)",
+   "needs": "documents",
+   "confidence": "proven"
+  },
+  {
+   "id": "R9P-4",
+   "severity": 3,
+   "title": "HANDOVER: state, folders and row numbers are behind the merged state; the town-only rule is lost",
+   "scenario": "A new session reads HANDOVER first",
+   "evidence": "HANDOVER.md:148, 151, 233: 'r1-r4' (is r6), 'review rounds 1 to 6' (8), 'seven critics', 'Look at these first after the full bakes' though the evening is judged, FR ranges end at FR-542 (rows go to FR-661). One walk route alone prints FAIL on a right bake (22.42 / 24.55). Café, bike, cars, scooters, taxis, bus exist only in town scenes (GameAssembler): stands in CLAUDE.md only, and the proposal drops it",
+   "fix": "apply_papers.py <repo> --write (exact old and new texts are in the script)",
+   "needs": "documents",
+   "confidence": "proven"
+  },
+  {
+   "id": "R9P-5",
+   "severity": 3,
+   "title": "WORLD.md contradicts the shader and LIGHTING 14.3 on the light round windows; lamp fields and four checks are missing",
+   "scenario": "A session changes lamps or windows by the contract",
+   "evidence": "WORLD: Window Rim 'brightens what is there, black stays black (FR-436)'; the shader is Blend One One, light is added (FR-562, FR-619). The lamp schema lacks board_arm, soffit_row, fill, reach, size, count. The check table lacks check_houses.py, streets_edges.py --check, town_road.py --check, cafe_faces.py",
+   "fix": "apply_papers.py <repo> --write (exact old and new texts are in the script)",
+   "needs": "documents",
+   "confidence": "proven"
+  },
+  {
+   "id": "R9P-6",
+   "severity": 3,
+   "title": "DECISIONS: 24 replaced or changed FR rows are not marked",
+   "scenario": "A session follows a row that is no longer true",
+   "evidence": "FR-12, 23, 41, 105, 107, 114, 185, 191, 343, 415, 436, 460, 473, 492, 497, 508, 509, 530, 562, 573, 592, 608, 614, 618. The number blocks in the head end at 607. FR-660 names the shader Iwatsuki/Foliage; it is IW/Foliage",
+   "fix": "apply_papers.py <repo> --write (exact old and new texts are in the script): puts [Now FR-x: ...] in front of each",
+   "needs": "documents",
+   "confidence": "proven"
+  },
+  {
+   "id": "R9P-7",
+   "severity": 4,
+   "title": "REVIEW_LOG and VISUAL_LOG lack the third picture check",
+   "scenario": "-",
+   "evidence": "checks/C7: 9 points (1 of severity 2, 2 of 3, 6 of 4), two repaired by FR-661, seven accepted. REVIEW_LOG.md:105 says 15 reviewers; there are 12 reports",
+   "fix": "apply_papers.py <repo> --write (exact old and new texts are in the script)",
+   "needs": "documents",
+   "confidence": "proven"
+  },
+  {
+   "id": "R9P-8",
+   "severity": 3,
+   "title": "LOOK_LOG has no walk row of the merged town since graphics round 1",
+   "scenario": "CLAUDE.md asks for a row after each change of the look",
+   "evidence": "Four measured walks are not in it: 24.55 / 12.56 quick, 24.13 full (led to FR-611), night 12.85 quick, evening 23.48 full",
+   "fix": "apply_papers.py <repo> --write (exact old and new texts are in the script)",
+   "needs": "documents",
+   "confidence": "proven"
+  },
+  {
+   "id": "R9P-9",
+   "severity": 3,
+   "title": "The owner's rule 'no story on your own' stands in no paper a new session must read",
+   "scenario": "A new session writes messages or names for the game",
+   "evidence": "Only in Design/FullReview/PLAN.md 'Not touched' (rule of 2026-12-12); not in HANDOVER, CLAUDE.md or the proposal. Project memory (not a file of the repository) says a build thread broke it once",
+   "fix": "apply_papers.py <repo> --write (exact old and new texts are in the script): one line in HANDOVER and one in the proposal",
+   "needs": "documents",
+   "confidence": "proven"
+  },
+  {
+   "id": "R9P-10",
+   "severity": 4,
+   "title": "README names the pad buttons Back / Start, the game shows View / Menu",
+   "scenario": "-",
+   "evidence": "GameInput.cs:227-228",
+   "fix": "apply_papers.py <repo> --write (exact old and new texts are in the script)",
+   "needs": "documents",
+   "confidence": "proven"
+  },
+  {
+   "id": "R9P-11",
+   "severity": 4,
+   "title": "LIGHTING.md lacks FR-657, FR-659, FR-660 and has an old number of light probes",
+   "scenario": "-",
+   "evidence": "Says about 13,000; FR-552: 13,988 / 14,037 / 12,983",
+   "fix": "apply_papers.py <repo> --write (exact old and new texts are in the script)",
+   "needs": "documents",
+   "confidence": "proven"
+  },
+  {
+   "id": "R9P-12",
+   "severity": 4,
+   "title": "Tools/README says seven unit-test suites (is eight, lightmap_uv is missing); Tools/world/README says 824 buildings (is 839, FR-596)",
+   "scenario": "-",
+   "evidence": "verify_all.sh; layout",
+   "fix": "apply_papers.py <repo> --write (exact old and new texts are in the script)",
+   "needs": "documents",
+   "confidence": "proven"
+  },
+  {
+   "id": "R9P-13",
+   "severity": 4,
+   "title": "CLAUDE_MD_PROPOSAL: no hard rule lost, but its table lacks four papers",
+   "scenario": "-",
+   "evidence": "All rules and the audio rules compared line by line. True: thirteen paragraphs, 318 against 675 words. Missing: BUILD_PROMPT.md of bike and scooter, RIDE_BODY_CONTRACT.md, RUNTIME_CONTRACT.md, and that FR rows exist for every area",
+   "fix": "apply_papers.py <repo> --write (exact old and new texts are in the script)",
+   "needs": "documents",
+   "confidence": "proven"
+  },
+  {
+   "id": "R9P-14",
+   "severity": 4,
+   "title": "Design/FullReview/PLAN.md:31 'five were made'",
+   "scenario": "-",
+   "evidence": "Eight rounds and three picture checks",
+   "fix": "apply_papers.py <repo> --write (exact old and new texts are in the script)",
+   "needs": "documents",
+   "confidence": "proven"
+  },
+  {
+   "id": "R9P-15",
+   "severity": 4,
+   "title": "The owner has to fetch two .bat files out of the repository",
+   "scenario": "HUMAN_TODO F1 / F2: he has the zips, not the project",
+   "evidence": "Tools/game/render_census.bat and perf_walk.bat are not copied by GameBuild",
+   "fix": "NOT in the script. Put both files beside the zips and write in F1 / F2: \"Copy `render_census.bat` (it lies beside the zip files; in the project: `Tools/game/`) next to `Iwatsuki.exe`\" (F2 the same with `perf_walk.bat`)",
+   "needs": "documents",
+   "confidence": "proven"
+  }
+ ],
+ "unsure": [
+  "HANDOVER 'Phase R' says all 44 scenery pictures take 5 minutes (from Q5_result.md); scenery.py:18 says 1.5 to 2 minutes each, which is 66 to 88 minutes. One timed run decides.",
+  "Quick bakes are given as 3 to 9 minutes a scene; the quick night bake in chainN.log took 44 minutes (00:29 to 01:13, another project copy, perhaps with import). The full evening bake took 24.5 minutes, the paper says 35. The times of the running final bakes decide.",
+  "LOOK_LOG row 24.13 in the script names commit 1e7c6260: chain F started one second after that commit, not proven otherwise.",
+  "Tools/audio_levels.py was not run: it needs docs/, which chk does not have."
+ ],
+ "checked_ok": [
+  "check_docs.py: 1065 names in chk, 0 FAIL; 1077 names in the copy with all repairs, 0 FAIL (file list of chk used). fr_ledger.py --check: PASS, 439 rows, also after the repairs.",
+  "apply_papers.py checked without --write on chk and on /home/user/HorrorGame (10b465d4): 43 texts and 24 rows found exactly once, 0 problems. In the copy only 13 papers differ.",
+  "Ledger by severity: 3 / 111 / 224 / 101. All three of severity 1 (02-1, 11-1, 14-1: CC BY credits) are done.",
+  "HUMAN_TODO: 12 questions, 10 places, H1-H46 all there; console commands, spawn names, map names, times (17:58, 16:30, 19:20, 22:00), 1,240 and 3,000 yen, hush, autosave fit the code.",
+  "README keys against the inputactions and options (except R9P-10).",
+  "HANDOVER: named commands, setup_env.sh --check, 15 rebuild stages, 23 suites and 4 long ones, 12 assemblies, 57 FtfAudio clips, audio settings.",
+  "LIGHTING against IwWorldConfig and TexelTable, lamp table 40 of 40, 76 lamps in the layout.",
+  "git diff main..HEAD: CLAUDE.md, docs and LookLab unchanged; in FtfLook only FtfProjectSetup.cs, FtfUiBuilder.cs, FtfScreenFade.cs and one font asset, so 'the filter is untouched' is right.",
+  "Nothing in wt/chk or HorrorGame was changed; no Unity, player or bake was started."
+ ],
+ "script": "/home/user/fr_work/scratch/r9_papers/apply_papers.py",
+ "pr_body": {
+  "after_first_paragraph": "**To play:** unzip all parts of the Windows build into one folder and start `Iwatsuki.exe`, then New Game. What to look at first: the table \"Look at these first\" in `HUMAN_TODO.md`.",
+  "replace_line_17": "- **Review:** eight rounds. The first went over the whole game: 203 findings in 12 areas. Rounds 2 to 8 looked at each new merged state: 23, 23, 29, 36, 4, 6 and 5. Beside that the pictures of the finished town were checked three times: 62, 39 and 9 points. Every finding and what became of it: `Design/FullReview/LEDGER.md` (439 rows); in short: `REVIEW_LOG.md`, last part. Nothing of the highest severity is open. Not everything was built: ideas and story questions wait for the owner (below).",
+  "replace_line_19": "- **Graphics:** 25 packages in three rounds, each with before, after, cost and what was left out, then 15 smaller ones that repaired what the picture checks found: `Design/FullReview/graphics/VISUAL_LOG.md`. The filter and its numbers are untouched, and so is the brightness target of the look report.",
+  "check_row_walks": "| Brightness of the walks, full bake: evening 23.5, night 12.5, each ± 0.5 | Evening 23.48 (the mean of the two routes, 22.42 and 24.55), on target. Night: PLACEHOLDER(FR-final) |",
+  "check_row_textures": "| Texture memory of the town, limit 290 MB | 281.4 MB |",
+  "note": "The numbers of rounds change if round 9 adds rows: count LEDGER.md again (python3 Tools/fr_ledger.py --check prints the total)."
+ },
+ "placeholders": [
+  {
+   "where": [
+    "HUMAN_TODO.md:58",
+    "README.md:17",
+    "Design/Bike/PLAYTEST.md:3",
+    "Design/Scooter/PLAYTEST.md:3",
+    "Design/CarRides/PLAYTEST.md:3",
+    "Design/TownLife/PLAYTEST.md:5",
+    "/home/user/fr_work/playtest.md:3",
+    "/home/user/fr_work/pr_body.md:35"
+   ],
+   "value": "Tools/unity/run_method.sh Game.EditorTools.GameBuild.BuildWindows (once without, once with -ftfDev), then python3 Tools/unity/zip_split.py Builds/Windows-Game <folder>/<name>; size: du -sh Builds/Windows-Game; commit: build.json in the build"
+  },
+  {
+   "where": [
+    "HANDOVER.md:153"
+   ],
+   "value": "git log -1 --format='%h %ad' -- Assets/Iwatsuki/Scenes; Tools/test_all.sh --all; walks: python3 Tools/walk_mean.py Captures/world/unity/Iwatsuki_<Evening|Night>/walk (and .../walk2) --target 23.5|12.5 --tol 0.5; the target counts for the mean of both; textures 281.4 MB; the zip names"
+  },
+  {
+   "where": [
+    "LIGHTING.md:453",
+    "LOOK_LOG.md:572"
+   ],
+   "value": "python3 Tools/walk_mean.py Captures/world/unity/Iwatsuki_<Evening|Night>/walk (and .../walk2) --target 23.5|12.5 --tol 0.5; the target counts for the mean of both. Evening is known: 22.42 / 24.55, mean 23.48. Rides: Tools/game/ride_shots.sh"
+  },
+  {
+   "where": [
+    "WORLD.md:144",
+    "/home/user/fr_work/pr_body.md:32"
+   ],
+   "value": "281.4 MB (IwMaterialBuilder.BuildBatch, log of 2026-12-24 02:34)"
+  },
+  {
+   "where": [
+    "AUDIO_LOG.md:113"
+   ],
+   "value": "Tools/unity/build.sh linux; Tools/unity/audio_render.sh <scenario>; bash Tools/audio_check_set.sh <folder>"
+  },
+  {
+   "where": [
+    "Design/FullReview/later_state.json:173 (C4A-9, shows in LEDGER.md:260)",
+    "later_state.json:221 (C6B-6, LEDGER.md:313)"
+   ],
+   "value": "look at the last full bake, write one sentence, then python3 Tools/fr_ledger.py"
+  },
+  {
+   "where": [
+    "Design/FullReview/later_state.json:180 (R7-2, LEDGER.md:441)"
+   ],
+   "value": "are the 21 left-over materials gone after the last assembly; then python3 Tools/fr_ledger.py"
+  },
+  {
+   "where": [
+    "Design/FullReview/graphics/VISUAL_LOG.md:16, :71, :145, :206",
+    "/home/user/fr_work/pr_body.md:34"
+   ],
+   "value": "blind votes, by hand after the judges"
+  },
+  {
+   "where": [
+    "Design/FullReview/graphics/VISUAL_LOG.md:18, :240"
+   ],
+   "value": "before / after pictures and views of the last full bake (Iwatsuki.EditorTools.IwWorldCapture.CaptureBatch -iwRes 960x540), by hand"
+  },
+  {
+   "where": [
+    "Design/FullReview/graphics/VISUAL_LOG.md:141, :202",
+    "/home/user/fr_work/pr_body.md:33"
+   ],
+   "value": "Tools/game/render_census.sh; IwDrawCount.CountBatch; python3 Tools/walk_mean.py Captures/world/unity/Iwatsuki_<Evening|Night>/walk (and .../walk2) --target 23.5|12.5 --tol 0.5; the target counts for the mean of both"
+  },
+  {
+   "where": [
+    "/home/user/fr_work/pr_body.md:29"
+   ],
+   "value": "bash Tools/verify_all.sh; echo $?"
+  },
+  {
+   "where": [
+    "/home/user/fr_work/pr_body.md:30"
+   ],
+   "value": "Tools/test_all.sh --all"
+  },
+  {
+   "where": [
+    "/home/user/fr_work/pr_body.md:31"
+   ],
+   "value": "python3 Tools/walk_mean.py Captures/world/unity/Iwatsuki_<Evening|Night>/walk (and .../walk2) --target 23.5|12.5 --tol 0.5; the target counts for the mean of both"
+  }
+ ]
+}

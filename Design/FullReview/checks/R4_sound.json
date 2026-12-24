@@ -1,0 +1,47 @@
+{
+ "area": "sound",
+ "verdict": "accept",
+ "findings": [
+  {
+   "id": "R4A-1",
+   "severity": 4,
+   "title": "Four of the six air conditioner outdoor units are silent",
+   "scenario": "The player walks up to an outdoor unit. Two units hum (FR-413), the same model at four other places makes no sound; pr_acunit_002 stands 8.7 m from the walk route.",
+   "evidence": "Assets/Iwatsuki/Layout/iwatsuki_layout.json: six props Prop_ACUnit, only two emitters of kind ac_unit. em_ac_00 (112.77, -9.41) = pr_acunit_001, em_ac_01 (61.67, -52.82) = pr_acunit_005. Without: pr_acunit_002 (267.23, -33.85), 003 (-14.57, 39.05), 004 (-13.93, -23.61), 006 (80.86, -75.98). Next humming unit 41, 119, 81 and 30 m away; town_sound.json max_distance of ac_unit is 14 m. Not walked in a player: whether a fence keeps the player away from 003, 004 or 006 is not checked.",
+   "fix": "Tools/world/layout/build_layout.py:1353 takes every fourth unit ([::4], from phase W, when the emitters had no sound). Drop the [::4], build the layout and the town profile again. Not worth a town rebuild of its own. IwTownHums keeps two sources, so no more voices.",
+   "confidence": "proven"
+  },
+  {
+   "id": "R4A-2",
+   "severity": 4,
+   "title": "The joints of a second train cut the faint tail of the departure melody at Iwatsuki station",
+   "scenario": "Two trains 30 s apart, player on the platform: the last 1.3 s of the melody, already fading, ends early.",
+   "evidence": "Assets/Game/Runtime/Rail/RailSounds.cs:26 poolSize 8, taken round robin without a test of isPlaying. Simulated over the timetable: 42 of 293 melodies cut after 6.6 s of 7.96 s, where the clip is at -26.6 dB (its max -13.5 dB). Brake squeal and approach chime are cut only at -45 and -49 dB.",
+   "fix": "poolSize 12 in RailSounds.cs and in the wired scenes (they store 8), or take a source that is not playing first.",
+   "confidence": "likely"
+  }
+ ],
+ "unsure": [
+  {
+   "what": "Audio device change while the pause menu is open: FtfAudioDevice.OnChanged calls Play() on the kept sources and relies on AudioListener.pause (and AudioListener.volume, the mono filter) surviving Unity's audio reset. If the pause does not survive, the town would sound behind the pause menu.",
+   "check": "A row next to phases 20-23 of GameplayTests.RunPlayBatch (they test only without a pause): AudioListener.pause = true, AudioSettings.Reset, assert that nothing sounds and pause is still true, unpause, assert that the kept sources go on."
+  },
+  {
+   "what": "Everything here is by reading and computing. No player ran, so no real voice count, no real device change and no listening.",
+   "check": "The owner's listening items; the profiler's voice count in the street and in the bus."
+  }
+ ],
+ "checked_ok": [
+  "Loop points: 60 loops measured, incl. the five bus cabin loops and the three machine hums; seam step at most 0.83 of the 99.9 % normal step: no click.",
+  "Tools/audio_levels.py: all pass, 198 clips, none without a row, 156 stored gains equal the code. Tools/town_audio/simulate.py: all targets met.",
+  "True peak by mixing: level crossing with insects and a waiting car at most -1.80 dBTP; the two-train pairs of the timetable (all 42 are 30 s apart) at most -6.06 dBTP; two trains at the same second, which the timetable does not have, -1.35 on a 5 s grid. Limit -1.0.",
+  "WorldSound: read every way in and out (New Game, Continue in the same or another scene, failed load, trips, return to title, leaving from pause, pause during the opening): the level always comes back. All 9 game scenes have the MenuSettingsApplier and one AudioListener.",
+  "Device change against the fades: the group level is written again in the same frame, damping sits in the source volume, the active snapshot is applied again. Beds, drones, hums, rail pool and loops, traffic, crossing bell, bell, chime and cafe are kept; machine hums, insects, bus / taxi / car / bike / scooter loops and train roll and motor restart through their owner's own isPlaying test. No double start found.",
+  "While paused, FtfAudioDevice.Note keeps the state from before the pause.",
+  "Bus: the player's own 3D engine is off inside, the doors stay at full level, StopBus runs on every exit.",
+  "Closed machines: cafe air conditioner only while open, fridge stays on; bell, chime and machines are off in the station scenes.",
+  "Voices by count (not measured in a player): about 18 loops in the worst street, 22 in the bus, 18 plus the pool of 8 at the station; limit 32.",
+  "Import: long beds, drones, bell and chime stream; loops compressed in memory; short one-shots decompressed, 19 MB in total; new clips not forced to mono; all 48 kHz.",
+  "Horn during a pause: hornNow can stay set while paused (Sim.Step is skipped at dt 0), but BikeRider.NearMiss has no subscriber in Assets/Game/Runtime, and the paused source plays the tap once after the pause: nothing to notice."
+ ]
+}

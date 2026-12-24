@@ -216,7 +216,7 @@ def block_pattern(name, seed, palette_fn, bw, bh, metres, joint=0.008, base_join
 def tex_ground():
     asphalt("Asphalt", "asph1", 0.30, patches=0, cracks=0, metres=8.0)   # patches / crack seal: decals
     asphalt("AsphaltPatch", "asph3", 0.235, patches=0, cracks=0, metres=8.0)  # newer, darker patch asphalt (decals)
-    asphalt("AsphaltLane", "asph2", 0.33, patches=0, cracks=1, metres=8.0)
+    asphalt("AsphaltLane", "asph2", 0.33, patches=0, cracks=0, metres=8.0)  # cracks: IW/Town (one crack in an 8 m tile repeats down the lane)
 
     def redgrey(i, j, r):
         # Pref Rd 2 (W§2.2, W§3.6): terracotta-red and grey-beige blocks; satellite shows a pink dotted pattern
@@ -411,13 +411,22 @@ def tex_walls():
     height = np.zeros((N, N))
     for i in range(8):
         x0, x1 = int(i * 0.15 * px), int((i + 1) * 0.15 * px)
-        v = r.uniform(0.33, 0.43)
-        img[:, x0 + 6:x1 - 6] = (v, v * 0.92, v * 0.82)
+        v = r.uniform(0.33, 0.43)                          # FR-612: cedar that has stood outside for years is silver grey, not brown: 0.57 to 0.73
+        v = 0.57 + (v - 0.33) * 1.6
+        img[:, x0 + 6:x1 - 6] = (v, v * 0.965, v * 0.91)
         height[:, x0 + 6:x1 - 6] = 1
-    img *= (1 + 0.25 * grain + 0.05 * gr)[..., None]
+    img *= (1 + 0.30 * grain + 0.06 * gr)[..., None]
     yy = np.mgrid[0:N, 0:N][0] / N
-    img *= (1 - 0.25 * np.clip((yy - 0.75) / 0.25, 0, 1))[..., None]
-    # two horizontal rails behind the gaps (dark)
+    img *= (1 + 0.10 * np.clip((0.22 - yy) / 0.22, 0, 1))[..., None]                 # bleached where the rain and the sun reach first
+    foot = np.clip((yy - 0.70) / 0.30, 0, 1)[..., None]                               # damp foot: darker, a little green
+    img *= 1 - foot * np.array([0.42, 0.36, 0.42])
+    rn = rng("boardnails")
+    for i in range(8):                                                               # two nails a board on each rail, a thread of rust below them
+        for z in (0.255, 0.80):
+            for q in (0.045, 0.105):
+                x, y, n = int((i * 0.15 + q) * px), int((1 - z) * N), int(rn.uniform(25, 90))
+                img[y:y + n, x - 2:x + 3] *= np.linspace(0.72, 1.0, n)[:, None, None] * np.array([1.0, 0.94, 0.88])
+                img[y - 3:y + 3, x - 3:x + 3] *= 0.45
     save("BoardFence", to_img(np.clip(img, 0, 1)))
     save("BoardFence", normal_from_height(height * 0.6 + grain * 0.4, 1.5), "Normal")
 
@@ -499,18 +508,21 @@ def tex_drains():
 
 
 # ---------------------------------------------------------------- road markings (cutout, paint on transparent)
-def wear_glyphs(img, seed):
-    """U1 round 2 (review Streets 3, RESEARCH 3.3): worn road text: ragged eroded alpha edge, asphalt specks through the paint, a few
-    abraded patches (cut-out alpha, so the road shows through)."""
+def wear_glyphs(img, seed, size):
+    """Worn road text. Graphics round 2 (P2): the cut-out edge is the stencil's edge, only a little frayed; what the wheels take is decided by
+    IW/Town, grain by grain. Alpha therefore holds two things: under 0.5 = no paint, 0.5 to 1 = how long the paint sticks at this point (the
+    same order as on the lines, TownRoad_Paint_Color.png of town_road.py, 2 m tile). size = (width, length) of the quad in metres."""
     a = np.asarray(img).astype(np.float64) / 255.0
     al = a[..., 3]
-    bl = np.asarray(Image.fromarray((al * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(3.0))).astype(np.float64) / 255.0
-    edge = 0.5 + 0.22 * pnoise(seed + ":e", 3.0) + 0.1 * pnoise(seed + ":e2", 10.0)
-    wear = pnoise(seed + ":w", 90.0)
-    speck = pnoise(seed + ":s", 1.6)
-    keep = (bl > edge) & ~((speck > 2.0 - 0.5 * np.clip(wear, 0, 2)) & (al > 0.5)) & ~(wear + 0.35 * pnoise(seed + ":p", 12.0) > 1.75)
-    al2 = np.where(keep, al, 0.0)
-    rgb = a[..., :3] * (0.97 + 0.03 * np.clip(pnoise(seed + ":c", 20.0), -1, 1))[..., None]
+    bl = np.asarray(Image.fromarray((al * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(2.0))).astype(np.float64) / 255.0
+    keep = bl > 0.5 + 0.14 * pnoise(seed + ":e", 5.0) + 0.10 * pnoise(seed + ":e2", 14.0)
+    coat = np.asarray(Image.open(os.path.join(OUT, "TownRoad", "TownRoad_Paint_Color.png")), np.float64) / 255.0
+    n = coat.shape[0]
+    k = 3                                                         # samples per texel and direction
+    y, x = (np.mgrid[0:N * k, 0:N * k] + 0.5) / (N * k)
+    c = coat[(y * size[1] / 2.0 * n).astype(int) % n, (x * size[0] / 2.0 * n).astype(int) % n].reshape(N, k, N, k, 4).mean((1, 3))
+    al2 = np.where(keep, 0.53 + 0.47 * c[..., 3], np.minimum(bl, 0.35))
+    rgb = np.where(al[..., None] > 0.02, a[..., :3], a[al > 0.5][:, :3].mean(0)) * (c[..., :3] / 0.95)
     return rgba(rgb, al2)
 
 
@@ -548,11 +560,11 @@ def tex_markings():
             bb = tile.getbbox() or (0, 0, 600, 600)
             g = tile.crop(bb).resize((int(GLYPH_W * PXM), int((cell - 0.12) * PXM)), Image.LANCZOS)
             img.alpha_composite(g, (int((qw - GLYPH_W) / 2 * PXM), int((k * cell + 0.06) * PXM)))
-        save(name, wear_glyphs(img.resize((N, N), Image.LANCZOS), name))
+        save(name, wear_glyphs(img.resize((N, N), Image.LANCZOS), name, (qw, ql)))
     # 122 route number: digits side by side across the lane, stretched along the driving direction; quad 1.8 x 3.6 m
     img = Image.new("RGBA", (900, 600), (0, 0, 0, 0))
     ImageDraw.Draw(img).text((450, 300), "122", fill=white, font=font(520), anchor="mm")
-    save("Mark_122", wear_glyphs(img.resize((N, N), Image.LANCZOS), "Mark_122"))
+    save("Mark_122", wear_glyphs(img.resize((N, N), Image.LANCZOS), "Mark_122", (1.8, 3.6)))
     # blue bicycle arrow (Pref Rd 2, W§2.2): arrow + bicycle pictogram, quad 0.9 m wide x 2.4 m long, arrow points to v = 1
     img = Image.new("RGBA", (400, 1066), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
@@ -565,7 +577,7 @@ def tex_markings():
     d.line([(180, 680), (260, 680), (290, 780)], fill=blue, width=20)
     d.line([(180, 680), (165, 640)], fill=blue, width=20)
     d.line([(260, 680), (270, 630)], fill=blue, width=20)
-    save("Mark_BikeArrow", wear_glyphs(img.resize((N, N), Image.LANCZOS), "Mark_BikeArrow"))
+    save("Mark_BikeArrow", wear_glyphs(img.resize((N, N), Image.LANCZOS), "Mark_BikeArrow", (0.9, 2.4)))
     tex_paint_wear()
 
 
@@ -726,7 +738,7 @@ def tex_signs(layout):
     img = canvas(1200, 800, (120, 110, 90))
     d = ImageDraw.Draw(img)
     d.rectangle((30, 30, 1170, 770), fill=(170, 150, 110))
-    heads = ["回覧板", "お知らせ", "夏祭り", "防災訓練", "ごみの出し方", "町内会"]
+    heads = ["交通安全", "お知らせ", "夏祭り", "防災訓練", "ごみの出し方", "町内会"]
     for k in range(6):
         x0, y0 = 60 + (k % 3) * 370, 60 + (k // 3) * 360
         d.rectangle((x0, y0, x0 + 330, y0 + 320), fill=(240, 238, 230))
@@ -735,12 +747,13 @@ def tex_signs(layout):
             d.rectangle((x0 + 20, y0 + 100 + li * 30, x0 + 20 + r.uniform(150, 290), y0 + 112 + li * 30), fill=(130, 130, 130))
     save("Sign_Notice", img)
 
-    # garbage point schedule board (W§5 'printed schedule board'), generic text
+    # garbage point schedule board (W§5 'printed schedule board'), generic text in Saitama City's own words (FR 14-7: ごみ収集所, もえるごみ,
+    # 資源物1類 = bottles, cans, plastic; 資源物2類 = paper, cloth)
     img = canvas(800, 600, (240, 240, 235))
     d = ImageDraw.Draw(img)
     d.rectangle((0, 0, 800, 130), fill=(30, 120, 60))
-    text_fit(d, (20, 10, 780, 120), "ごみ集積所", (255, 255, 255), 100)
-    rows = [("燃やせるごみ", "月・木"), ("資源物", "水"), ("びん・かん", "金")]
+    text_fit(d, (20, 10, 780, 120), "ごみ収集所", (255, 255, 255), 100)
+    rows = [("もえるごみ", "月・木"), ("資源物1類", "水"), ("資源物2類", "金")]
     for k, (a, b) in enumerate(rows):
         y = 160 + k * 140
         text_fit(d, (30, y, 500, y + 110), a, (30, 30, 30), 80)
@@ -780,6 +793,20 @@ def tex_signs(layout):
     text_fit(d, (60, 60, 940, 440), "通行止め", (200, 30, 30), 300)
     save("Sign_RoadClosed", img)
 
+    # detour board on the hoarding of the south leg of P1 (FR 13-5): the road is closed for cars, the way round it to the station is open. The
+    # arrow points to the reader's right: the board faces north, the gap is at its west end (layout prop pr_detourboard_001)
+    img = canvas(1600, 960, (244, 246, 243))
+    d = ImageDraw.Draw(img)
+    d.rectangle((0, 0, 1600, 250), fill=(20, 116, 66))
+    text_fit(d, (50, 20, 1550, 232), "歩行者通路", (250, 250, 250), 210)
+    text_fit(d, (50, 290, 900, 560), "岩槻駅", (24, 28, 34), 260)
+    text_fit(d, (50, 580, 900, 700), "Iwatsuki Sta.", (24, 28, 34), 110, bold=False)
+    d.polygon([(960, 430), (1280, 430), (1280, 300), (1550, 505), (1280, 710), (1280, 580), (960, 580)], fill=(20, 116, 66))
+    d.rectangle((0, 770, 1600, 960), fill=(236, 190, 30))
+    text_fit(d, (50, 785, 1550, 945), "歩行者は通れます　車両通行止め", (20, 20, 20), 100)
+    d.rectangle((0, 0, 1599, 959), outline=(120, 124, 122), width=8)
+    save("Sign_Detour", img)
+
     # crossing warning plate: 踏切注意 (generic) - black/yellow
     img = canvas(1000, 500, (230, 190, 30))
     d = ImageDraw.Draw(img)
@@ -797,45 +824,6 @@ def tex_signs(layout):
     for k in range(3):
         d.rectangle((180, 800 + k * 30, 420, 812 + k * 30), fill=(90, 90, 90))
     save("Sign_PostBox", img)
-
-
-def tex_vending():
-    """Vending machine fronts (W§5: lit inside), three colourways; emission on the display and the button row."""
-    for name, body, seed in (("Vend_Red", (190, 30, 35), "vr"), ("Vend_BlueWhite", (40, 90, 180), "vb"), ("Vend_White", (225, 225, 220), "vw")):
-        r = rng(seed)
-        W, H = 1000, 1830  # 1.0 x 1.83 m face
-        img = canvas(W, H, body)
-        em = canvas(W, H, (0, 0, 0))
-        d, de = ImageDraw.Draw(img), ImageDraw.Draw(em)
-        # display window with three shelves of dummies
-        d.rectangle((60, 90, 940, 1000), fill=(235, 240, 245))
-        de.rectangle((60, 90, 940, 1000), fill=(200, 205, 210))
-        for row in range(3):
-            y0 = 120 + row * 295
-            for k in range(8):
-                x0 = 80 + k * 107
-                c = tuple(int(v) for v in r.integers(40, 240, 3))
-                shape = r.random()
-                if shape < 0.5:   # can
-                    d.rectangle((x0 + 15, y0 + 70, x0 + 85, y0 + 200), fill=c)
-                    d.rectangle((x0 + 15, y0 + 110, x0 + 85, y0 + 140), fill=(250, 250, 250))
-                else:             # PET bottle
-                    d.rectangle((x0 + 20, y0 + 40, x0 + 80, y0 + 200), fill=c)
-                    d.rectangle((x0 + 38, y0 + 10, x0 + 62, y0 + 40), fill=(240, 240, 240))
-                de.rectangle((x0 + 15, y0 + 30, x0 + 85, y0 + 200), fill=(170, 170, 170))
-                # price tag + button (generic: つめた～い = cold)
-                d.rectangle((x0 + 10, y0 + 215, x0 + 90, y0 + 245), fill=(30, 90, 200))
-                d.rectangle((x0 + 25, y0 + 250, x0 + 75, y0 + 272), fill=(250, 250, 250))
-                de.rectangle((x0 + 10, y0 + 215, x0 + 90, y0 + 272), fill=(230, 230, 230))
-        text_fit(d, (60, 20, 940, 85), "つめた～い", (250, 250, 250) if name != "Vend_White" else (30, 90, 200), 60)
-        # coin / note panel and take-out slot
-        d.rectangle((640, 1060, 940, 1380), fill=(60, 60, 64))
-        d.rectangle((680, 1100, 900, 1170), fill=(20, 40, 30))
-        de.rectangle((680, 1100, 900, 1170), fill=(60, 140, 90))
-        d.rectangle((60, 1060, 600, 1380), fill=tuple(int(v * 0.85) for v in body))
-        d.rectangle((120, 1520, 880, 1760), fill=(25, 25, 25))
-        save(name, img)
-        save(name, em, "Emission")
 
 
 def tex_signals():
@@ -914,7 +902,6 @@ def main():
     tex_drains()
     tex_markings()
     tex_signs(layout)
-    tex_vending()
     tex_signals()
     tex_pole_plates(layout)
     tex_misc()

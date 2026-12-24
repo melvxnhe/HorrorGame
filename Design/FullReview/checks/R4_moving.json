@@ -1,0 +1,79 @@
+{
+ "area": "P5 vehicles and people, P6 plants and shrine, P10 small life (graphics round 2)",
+ "verdict": "needs fix",
+ "findings": [
+  {
+   "id": "R4V-1",
+   "severity": 2,
+   "title": "From the saddle the player sees his own arms as hollow stumps with a torn sleeve ring floating round them",
+   "scenario": "Ride the city bike or the rental scooter. Look to the side (70 degrees right or left) and a little down (35 degrees), or straight down (from about 58 degrees; the limit is 70): both forearms end just behind the elbow in an open, jagged tube, one looks into the hollow arm (dark brown inside), and a ragged ring of shirt cloth hangs round the end without touching it. Bike straight down also shows the trousers cut off with torn edges and a black hole beside the saddle.",
+   "evidence": "Tools/world/people/people.py arm_keep(): keeps whole triangles by distance to the eye (>= 0.37 m) and closes nothing; bike_build.py:240 and share_build.py:335 use it as it is. Shader Iwatsuki/Person is Cull Off, so the inside is drawn. Limits: bike.json / share.json pitchDown 70, lookYawLimit 110, near plane 0.3 m. Rendered from the committed FBX with the game's eye (1.52 / 0.15 m; scooter 1.45 / 0.20 m), FOV 60, near plane 0.3 m: /home/user/fr_work/scratch/r4_moving/evidence_arms.jpg, evidence_pitch_50_60_70.jpg. Before P5 the arm was a closed prism (old/PlayerBike.fbx, same view): new in round 2. P5's own pictures stop at the bar and at the locks, all in the dark.",
+   "fix": "people.py arm_keep / add: leave out the shirt triangles (tint mask) of the first-person arms and close the cut with a cap: collapse the open boundary loop to its centre, pushed 2 to 3 cm outwards, coloured like the sleeve; same for the upper end of Rider_Thigh* in bike_build.py (or pull the hip edge under the saddle). Then bike_build.py, share_build.py, GameAssembler.",
+   "confidence": "proven"
+  },
+  {
+   "id": "R4V-2",
+   "severity": 2,
+   "title": "The knees of the cyclist and of the player on the bicycle end in torn spikes",
+   "scenario": "Look down at the basket or the pedals while riding (from about 20 degrees down), or watch the cyclist of the traffic pass by: in front of each knee the thigh ends in a fringe of pointed shreds, 5 to 10 cm long, that stick out over the shin; from the front one looks into the open trouser leg.",
+   "evidence": "Tools/world/traffic/vehicles_build.py:240-241 rider_legs(): the thigh keeps every triangle whose middle lies above knee - 5 cm, so its edge is a saw; the mesh reaches 10.1 cm past the knee (Rider_ThighL z 0.381, knee 0.4825). On top of that the rest pose is not straight: in src/cycle.npz the knee lies 4.35 cm in front of the hip (thigh_l y -0.0190, calf_l y -0.0625), but IwVehicleRig.Legs() turns 'straight down' onto the leg direction, so the thigh's knee stands 4.36 cm above the knee of the shin at every crank angle and the shin does not cover the cut. Reproduced with the same formulas on the committed FBX: evidence_legs_and_arms_down.jpg (lower right the cyclist), t_me.jpg, t_ride_sheet.jpg in /home/user/fr_work/scratch/r4_moving; the pointed dark end is there in P5's bicycle_day.jpg, too (t_knee.jpg). bike_build.py uses the same function for the player's legs.",
+   "fix": "vehicles_build.py rider_legs(): (1) turn the vertices of each piece about its origin so that hip to knee (knee to ankle) points exactly down; (2) make the knee end round and closed: move every thigh vertex below the knee onto a ball round the knee (radius of the trouser there), the shin's upper edge the same. Then vehicles_build.py, bike_build.py, vehicle prefabs, GameAssembler.",
+   "confidence": "proven"
+  },
+  {
+   "id": "R4V-3",
+   "severity": 3,
+   "title": "The bus passenger with the phone puts his elbow through the outer wall of the bus",
+   "scenario": "Stand on the other side of the road when a bus with two or three passengers passes or stands at the stop (two passengers or more: half of all runs): under the window on the right side a bare elbow sticks out of the paint.",
+   "evidence": "Veh_Bus.fbx Passenger_1: 64 vertices outside the skin, out to x -1.104 (skin -1.040, inner wall -0.990), height 1.00 to 1.15 m, 12 cm long; bus_build.py:840 seat bus_5 at x -0.74 with pose bus_phone; IwBusSystem.cs:415 (run*7+dir*3+1)%4 passengers. Picture evidence_bus_passengers.jpg, lower right. The old doll ended at -0.987.",
+   "fix": "bus_build.py figures(): after PE.add for Passenger_1 hold the vertices at the inner wall (x >= -0.985), the arm then leans on the sill; or bend that elbow in P_bus_phone and prepare the pose again. A line in the script's check: no figure vertex outside the inner wall.",
+   "confidence": "proven"
+  },
+  {
+   "id": "R4V-4",
+   "severity": 3,
+   "title": "The woman on the rear bus seat stands with her shins through the platform, the tips of her shoes come out of its front",
+   "scenario": "In a run with three passengers (one in four) look back from a bus seat, or in through the open middle door: her legs go into the grey box under the seat 15 cm below the knee, two shoe tips stick out of the front of the box.",
+   "evidence": "bus_build.py:840 Passenger_2 on bus_8: the box under that seat has its top at z 0.92 (ray test at y 1.65 to 2.05), her soles are at 0.714, shoes to y 1.573, front of the box about 1.60. Picture evidence_bus_passengers.jpg, upper left (upper right: the old doll had the same fault, but there it was a grey block; with a real leg it reads as a glitch).",
+   "fix": "bus_build.py:840 put Passenger_2 on seat bus_7 (row on the low floor, cushion 0.77, floor 0.33, same as Passenger_1); Bus.json follows and IwBusRig.SeatTaken reads it.",
+   "confidence": "proven"
+  },
+  {
+   "id": "R4V-5",
+   "severity": 4,
+   "title": "Bats of the lane fly through houses",
+   "scenario": "Evening, lane at the mound: now and then a bat flies into a wall or a roof and out on the other side.",
+   "evidence": "iwatsuki_smalllife.json bats_lane: box 26 x 26 m, 5.9 to 11.1 m high, over a lane of 4 m between houses of 7 to 9.3 m. Same path formula as IwBirds.shader, 600 s: 13.7 % of the time inside a house below its wall height (b_mlse_07 1570, b_mound_blueroof 801, b_mlse_06 458 of 21000 samples), roofs not counted; bats_moat 2.6 %.",
+   "fix": "iwatsuki_smalllife.json: bats_lane pos y 12.5, range [13, 2.2, 13]; bats_moat y 12.5 (above the roofs); only the small-life step of the builder.",
+   "confidence": "proven"
+  },
+  {
+   "id": "R4V-6",
+   "severity": 2,
+   "title": "The shrine's timber is inside out: tie beam of the torii, posts, sills, rails, steps, roof edge of the hall and the frame of the offertory box are pitch black",
+   "scenario": "Climb the steps of the shrine mound (evening or night) and look at the torii and the hall: the upper cross beam of the red gate is black instead of red, and all square timber of the hall is black without any grain, next to correctly lit planks, stone and paper.",
+   "evidence": "Tools/world/blender/nature_shrine.py:72-89 Trim.bar(): with p to q = +x and up = +z the bottom face p+c1, q+c1, q+c0, p+c0 has the normal +z, the end at p has the normal +x: all six faces look inwards (box() next to it is right). Measured in the main tree's Nature_Shrine.fbx: 57 of the solids in Nature_Shrine (299 faces) and 32 in Nature_Shrine_detail (144 faces) are closed or four-sided prisms with every normal pointing to their middle; stored normals say the same. 33 calls of bar(). IW_Nature_Shrine is made with the Standard shader (IwMaterialBuilder.cs:115), which culls back faces: one sees the far inner walls, and those get no light in the bake. Picture evidence_shrine_now_vs_fixed.jpg: upper two rows left as built, right with these solids turned; bottom right P6's own game picture p6_front_evening.jpg shows the black posts and beams. Second effect, likely: the mesh collider of these parts is one-sided too, so rays and the player from outside meet no surface at posts and rails.",
+   "fix": "nature_shrine.py bar(): self.quad(p + c[i], q + c[i], q + c[j], p + c[j], ...) and in the ends self.poly([e + k for k in cc], ...) (without [::-1]); keep the v range as it is. Assert in the script: no convex solid with all normals inwards (scratch r4_moving/prism.py does it). Then build Nature_Shrine.fbx again and bake evening and night again (the parts are lightmapped): do it before the running rebuild reaches the bake if possible.",
+   "confidence": "proven"
+  }
+ ],
+ "unsure": [
+  "Cloth at the edge of the screen: mesh bounds of banners, laundry stands and the ice flag have 0.15 m of room (SwapCloth, bb.Expand(0.3)); by the shader's formula the laundry stand swings further than that 17 % of the time, at most 0.37 m, the ice flag 2 %, the banners with a foot plate practically never. Then up to 20 cm of cloth can vanish at the screen's edge. Too small to call a finding; Expand(0.7) would end it for nothing.",
+  "Quality Low: small life fades by lodBias (code read and numbers fit: insects 14 to 21 m, LODGroup end 22.5 m); never seen in a player, P10 says so itself."
+ ],
+ "checked_ok": [
+  "All 13 vehicle FBX old against new: no object gone or added; wheels, doors, seats, sockets, lamps, signs and steer pivots unmoved; only figures changed origin; JSON of legs, crank, seats fits the code (IwVehicleRig, BikeViewmodel, GameAssembler.Bike / .Share)",
+  "Hands on the bar: forearm and hand are children of the steer pivot, sit on the grip at both locks (35 degrees), nothing cuts through; steering wheels of cars do not turn, so the still hands are right",
+  "Drivers of Hatch, KeiHeight, KeiTall, KeiVan, KeiTruck, Minivan, Taxi and ride car: no vertex outside the side or above the roof (KeiTruck: two hidden sole points in the wheel arch); hands on the wheel, belt over the body; view from the front passenger seat and the rear taxi seat right",
+  "Figures: CC0 rows in CREDITS.md for base mesh, system assets and the two community clothes; no logo or lettering inside the UV area in use of the seven atlases (the skin's web address lies outside of it)",
+  "Taxi digit atlas: pay screen, dials and radio lie outside the digit row; digit cells unchanged",
+  "Lamps: states off / on / brake / both unchanged, plate lamp only with head lamps on, number plate and lamp map through asset materials (keyword survives the build)",
+  "Rider's shirt colour by property block per material slot; no material copy, no work per frame",
+  "Small life: clock is game time (pause holds it), menu rig switches Live off, OnDisable lets go of the switcher, no search and no garbage per frame, tube at most three dark moments a second, off with 'Reduce screen effects' and without a depth picture; no insects, drips, television light or bats by day; shutters down at night = no curtain, no steam",
+  "Moving cloth is out of the static batch and of the shadow merge (Iwatsuki/Hidden in NoShadow), casts its own moving shadow; shaders work with dynamic batching (world matrix, tangents) and instancing; IwMeshTrim leaves unknown shaders alone",
+  "Sitters on the new vending machines: 2.4 cm in front of the new pane (front plate -0.370, pane -0.358); all lamp, prop and material names of small life exist after the merge of P3 and P4",
+  "Light_Fittings used IW_Nature_ShrineWood / _ShrineDark, which P6 had deleted: found here too, already repaired in the main tree (d1adefed)",
+  "Shrine and plants: probe volumes automatic (nothing per frame), shrine detail out of the bake with the reason written down; shrubs in gates and on pads are in the street checker's list, not repeated",
+  "Same inside-out test (prism.py) on all 13 vehicle FBX, Nature_Mound and Light_Fittings: only parts that are meant to face inwards (cabin glass, wheel rims, arch and lamp liners); shrine FBX taken from the main tree, built by the generator that is in af738f49"
+ ]
+}

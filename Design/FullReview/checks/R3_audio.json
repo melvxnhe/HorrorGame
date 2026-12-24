@@ -1,0 +1,214 @@
+{
+ "field": "Sound of the first hour, second by second (review round 3)",
+ "findings": [
+  {
+   "id": "R3A-1",
+   "severity": 2,
+   "title": "Riding the community bus is silent: boarding mutes the bus's engine and road sound and nothing takes its place",
+   "files": [
+    "Assets/Game/Runtime/Car/CarPassenger.cs:62",
+    "Assets/Iwatsuki/Scripts/Traffic/IwTrafficSystem.cs:575",
+    "Assets/Iwatsuki/Scripts/Traffic/IwTrafficSystem.cs:617",
+    "Assets/Iwatsuki/Scripts/Traffic/IwTrafficSystem.cs:923",
+    "Assets/Iwatsuki/Scripts/Transit/IwBusSystem.cs:575",
+    "Assets/Game/Runtime/Transit/TransitAudio.cs:125",
+    "Assets/Game/Runtime/Transit/BusDirector.cs:272",
+    "Tools/transit_audio/transit_audio.py:40"
+   ],
+   "scenario": "New Game (17:58), walk to the stop, take the 18:17 bus. The doors close, the bus pulls away, and from then until the next stop the player hears only the street bed as if standing on the pavement: no engine, no road, no fan. At a stop the idle comes back.",
+   "evidence": "CarPassenger.Board sets CabinListener = true for every ride; the traffic system then skips that vehicle's loop and road voice (muted[i]) and stops the running ones. For the car CarCabinAudio and for the taxi TransitAudio.BeginTaxi take over; BeginTaxi is called only from TaxiDirector (674, 851). BusDirector plays only IC beep and coins (294, 331). IwBusSystem.Sound plays Bus_Idle_Loop only while f.v < 0.5 m/s. The synthesis script plans the opposite: 'Bus_Drive_Loop inside R_E+10', 'Bus_Idle_Loop R_E+6 inside (one clip for both)'. By code reading, not heard in a render.",
+   "fix": "Give TransitAudio a bus cabin like the taxi's: BeginBus(ride) from BusDirector.BoardNow, end in Clear. 2D Bus_Drive_Loop by speed, Bus_Idle_Loop standing (and mute the 3D idle of this bus meanwhile), Taxi_AC_Loop as fan. Clips exist; -22 LUFS mono in 2D = -19, so gain about -6 dB gives R_E+6 while driving, -10 dB gives R_E+2 standing (the script's R_E+10 / +6 as upper limit). Add a TransitGameTests check 'seated and moving: an engine source plays' and rows in audio_levels.json."
+  },
+  {
+   "id": "R3A-2",
+   "severity": 3,
+   "title": "In a closed car, taxi or bus the street bed and the traffic are as loud as outside",
+   "files": [
+    "Assets/Iwatsuki/Editor/IwWorldBuilder.Traffic.cs:774",
+    "Assets/Iwatsuki/Editor/IwWorldBuilder.TransitVehicles.cs:63",
+    "Assets/Iwatsuki/Scripts/Traffic/Rides/IwCabin.cs:82",
+    "Assets/Game/Runtime/Transit/TransitAudio.cs:35"
+   ],
+   "scenario": "Taxi at the kerb or at the lights, windows closed: the street bed, passing cars and the crossing bell do not change when the door shuts. In a real cabin this is the moment the world goes away.",
+   "evidence": "The cabin zones have no bedOffsetDb (0), so only cicadas, bell and chime go down (-14 dB); bed, traffic, trains and beats stay (OutsideGain 1). Computed: standing taxi = idle -37 + AC -40 = -35.2 LUFS, 4 dB BELOW the uncut outdoor bed (-31.1); driving up to 8 m/s about -31.4, level with it. The cafe has -12, the carriage -10, a station hall -8. The earlier note 'cabins stay at 0, their level is already tuned (CR-8)' (verify/11_sound.json) does not hold: CR-8 and TX-21 call the levels starting values and the loop is masked.",
+   "fix": "Set zone.bedOffsetDb = -10 at run time in IwCabin.SetOccupied (no prefab or scene rebuild); it already switches off when the window is more than a quarter open, so opening the window then lets the street in, a good effect for free. The own bus's idle and door sounds must not be multiplied by OutsideGain while the player sits in that bus (IwBusSystem.cs:571, 583, 585)."
+  },
+  {
+   "id": "R3A-3",
+   "severity": 3,
+   "title": "No insect at all from about 19:08 to 19:30, and species fall silent long before their planned end",
+   "files": [
+    "Assets/Iwatsuki/Audio/Town/town_sound.json:38",
+    "Assets/Iwatsuki/Audio/Town/town_sound.json:140",
+    "Assets/Iwatsuki/Audio/Town/town_sound.json:181",
+    "Assets/Iwatsuki/Audio/Town/town_sound.json:231",
+    "Assets/Iwatsuki/Audio/Town/town_sound.json:276"
+   ],
+   "scenario": "A player who starts at 17:58 and stays outside stands, 70 to 90 minutes later, in August dusk with only the traffic bed. At the start of the game he hears one species although three are planned.",
+   "evidence": "ActivityDb interpolates in dB down to -80, so a ramp is inaudible after about its first quarter. Computed insect level (evening scene, 2D beds, LUFS): 18:05 -34.8 (aburazemi only: at 17:58 tsukutsukuboshi is at -34 dB although planned to 18:40, niiniizemi at -58 although planned to 18:50); 18:35 -33.2; 19:05 -34.6; 19:08 -50.6; 19:10 -61.3; 19:15-19:20 none; 19:25 -71.3 (crickets); 19:30 -48.6; 19:45 -36.6. The 'silent from 19:20' of T-4 was set before crickets existed (FR-59). Real August evenings overlap: the ground crickets start in the dusk.",
+   "fix": "Data only: put a key at about -24 a few minutes before every -80 (tsukutsukuboshi 18:30 -20, 18:40 -80; niiniizemi 18:40 -20, 18:50 -80; higurashi 19:14 -12, 19:20 -24, 19:24 -80; aburazemi 19:05 -20, 19:15 -80) and start the crickets in the dusk (18:40 -80, 18:45 -24, 19:05 -12, 19:25 0). Then IwWorldBuilder.BuildTownProfileBatch and Tools/town_audio/simulate.py + check.py. No scene rebuild, no new sound."
+  },
+  {
+   "id": "R3A-4",
+   "severity": 3,
+   "title": "The town's lit vending machines, air conditioners and pole transformers make no sound: their emitters stand in the layout but no code reads them",
+   "files": [
+    "Assets/Iwatsuki/Layout/iwatsuki_layout.json (emitters em_vending_*, em_ac_*, em_cafe_ac_*, em_tr_*)",
+    "Assets/Iwatsuki/Editor/IwLayout.cs:18",
+    "Tools/world/brief/iwatsuki-world-design-prompt.md:178",
+    "WORLD.md:120"
+   ],
+   "scenario": "Night, walking home along Route 122: the machines at (82, -8) are the brightest thing in the street and are dead silent at arm's length. The design brief says 'each lit inside, humming'.",
+   "evidence": "grep over all C#: only the kinds bell, crossing_bell and cicadas are used; vending_hum, ac_unit and transformer_hum appear in no script, and no clip for them is wired. Eight machines in four groups. Known lists (review 11, LEDGER) do not name it; W16 / HANDOVER 235 list bell, trains, crossing bell and cicadas as deferred, not these. At night the bed is -39.6 LUFS, so a hum carries: these are the only near, fixed sounds a night street has, and the genre uses them as islands between silence.",
+   "fix": "One 3D loop per vending group and per air conditioner at the emitter positions, created at run time or by the town builder, Positional group, min distance 1 m, max about 12 m, times OutsideGain. Assets/Game/Audio/Cafe/cafe_fridge.wav (own synthesis, mono, 24 s, 100 Hz mains hum plus compressor, right for 50 Hz Saitama) works as a first clip with different start offsets; better a second seed from Tools/audio_synth/game_foley.py with a compressor that starts and stops every few minutes. Aim: R_N + 4 at 2 m, below the bed at 10 m. At most two voices at a time."
+  },
+  {
+   "id": "R3A-5",
+   "severity": 3,
+   "title": "Every way out of play cuts the sound hard, and from the pause menu the old street plays again at full level on black",
+   "files": [
+    "Assets/Game/Runtime/Menu/MenuController.cs:872",
+    "Assets/Game/Runtime/Menu/MenuController.cs:951",
+    "Assets/Game/Runtime/Menu/MenuController.cs:1041",
+    "Assets/Game/Runtime/Menu/MenuController.cs:1053",
+    "Assets/Game/Runtime/Save/GameSession.cs:72",
+    "Assets/FtfAudio/Runtime/FtfUiAudio.cs:111"
+   ],
+   "scenario": "Esc (world silent), 'Return to title' or 'Load' of a save in another scene: 1 s fade to black in silence, then bed, cicadas and cars jump back at full level while the screen is black or the card types, and stop dead when the new scene activates. Train trips and loads through GameSession: the picture fades 0.6 s, the sound stays at full level and is then cut. New Game: the evening bed and traffic start within one audio block under black.",
+   "evidence": "LeaveToBlack ends with Unpause(), which sets AudioListener.pause = false before TypeCard and LoadScene. Mode Loading only fades the town layer (0.5 s) and holds beats; bed, traffic and trains go on. GameSession.Run changes only fade.Alpha; nobody subscribes to GameSession.Loading / Loaded (grep empty). The Menu -> Play snapshot has 0 s. The finished title-card bed fade (T1, -18 dB over 1 s, on by default) is called by the Look Lab only, never by the game.",
+   "fix": "Two small changes: (a) when leaving from pause, keep the listener paused until the new scene is active (only timeScale goes back; OnDestroy at 1079 clears the pause only while timeScale is 0, so that condition must change with it, or the next scene stays silent); (b) one world-level factor on the world groups through MenuSettingsApplier (exposed AmbienceVol / FoleyVol) that follows the fade alpha in GameSession.Run and LeaveToBlack and comes back over about 1.5 s when the picture opens. It is a screen fade, so S15's rule 'no sound ON fades' is kept; it needs a DECISIONS row. Test: listener level 0 at scene activation."
+  },
+  {
+   "id": "R3A-6",
+   "severity": 3,
+   "title": "Stations have no insects: the crickets or cicadas stop at the scene border and come back when the player returns",
+   "files": [
+    "Assets/Game/Editor/Rail/RailScenes.cs:323",
+    "Assets/Game/Editor/GameAssembler.cs:264",
+    "Assets/Game/Runtime/Rail/StationRoom.cs:27",
+    "Assets/Game/Runtime/Rail/RailLayout.cs:65"
+   ],
+   "scenario": "20:00, from the town onto the plaza in front of Iwatsuki station: the steady crickets vanish in the fade. The open plazas, the stairs and the open platform ends of both stations are silent except for the bed and the lamp hum; waiting there at dusk without higurashi is where a player listens longest.",
+   "evidence": "IwTownSoundscape (script guid) is in the three town scenes only, in none of the six rail scenes; RailScenes builds just FtfAmbienceController. The assembler checks it only 'if (!c.rail)'. Computed town at 20:00 -34.7 LUFS (crickets -36.6) against the station's bed -39.6: a 5 dB drop plus the loss of the whole 3-5 kHz band. Not listed in the review or in DECISIONS.",
+   "fix": "Let RailScenes.Build add the same IwTownSoundscape + IwTownClock with the same profile (no bell anchor, no hotspots, chime off) to the four station scenes, not to the carriages; the hall boxes of StationRoom are already IwIndoorZones, so the layer drops 14 dB in the hall. StationRoom and the soundscape then both call SetBedOffset with the same rule; keep one of them."
+  },
+  {
+   "id": "R3A-7",
+   "severity": 3,
+   "title": "The same rail-joint sample, same pitch and same level, about 190 times in a three-minute ride",
+   "files": [
+    "Assets/Game/Runtime/Rail/RideController.cs:476",
+    "Assets/Game/Runtime/Rail/RideController.cs:483",
+    "Assets/Game/Runtime/Rail/PlatformTrain.cs:229",
+    "Assets/Game/Runtime/Rail/RailSounds.cs:78"
+   ],
+   "scenario": "Sitting in the train to Higashi-Iwatsuki with nothing to do but look and listen: an identical double click every 1.6 s.",
+   "evidence": "2.4 km in 3 minutes at 15.3 m/s (RailLayout.CruiseTop) and a joint every 25 m = about 96 joints x 2 bogies, each PlayAt('joint_clack', ..., 0.8 / 0.7) with the default pitch 1. RailSounds.PlayAt has a pitch parameter; footsteps and interaction clips use 0.97-1.03, this one does not.",
+   "fix": "Pitch 0.96-1.04 and level +-1.5 dB per joint (seeded; same value for both bogies of one joint, since it is the same joint), 3-4 variants from Tools/world/station/rail_audio.py, and now and then a joint left out or doubled (switches). Two lines without new clips, a small synthesis job for the variants."
+  },
+  {
+   "id": "R3A-8",
+   "severity": 3,
+   "title": "The 82 s night drone starts again on every load into the night town",
+   "files": [
+    "Assets/Game/Runtime/Rail/RailTravel.cs:60",
+    "Assets/FtfAudio/Runtime/FtfAmbienceController.cs:119",
+    "Assets/Game/Runtime/Menu/MenuController.cs:951"
+   ],
+   "scenario": "Night save, Continue, die or load again: each time the opening drone plays for 82 s and the normal bed waits 5.5 s. The third time it announces 'loaded', not dread.",
+   "evidence": "FtfAmbienceController plays profile.drone in every Start. R-21 removes it only when a RailTravel load is arriving (arrivingPath); Continue, Load and the death card go through MenuController / GameSession and keep it. The spec's 'once at the start of the night' (S4.2) means the night, not the load. Drone file -24 LUFS, 82 s.",
+   "fix": "Generalise RailTravel.OnSceneLoaded: drop the drone and the bed delay for every load except the first arrival in a night scene per game night (a flag in SaveData, e.g. droneDay == dayIndex). No scene change."
+  },
+  {
+   "id": "R3A-9",
+   "severity": 4,
+   "title": "Idea: let the insects stop",
+   "files": [
+    "Assets/Iwatsuki/Scripts/IwTownSoundscape.cs:102",
+    "Assets/Iwatsuki/Scripts/IwDevConsole.cs:170"
+   ],
+   "scenario": "Night, a dark lane behind the shrine mound: the crickets that have been there for minutes thin out and stop, for ten seconds only one's own steps are left, then they come back. Nothing happens.",
+   "evidence": "The function for it exists (SetCicadasSuppressed(bool, fadeSeconds), made 'for later phases') and only the dev console calls it. Steps are 13 dB over the night bed at 2-3 kHz, so they carry the moment alone. Real crickets do stop when something moves near them, so it is true and needs no story.",
+   "fix": "Two to four places as trigger boxes (dark ends of lanes, the mound, the underside of the station stairs) with a seeded chance of about 1 in 4 and at least 8 minutes between two; fade out 1.5 s, 8-20 s quiet, fade in 6 s; crickets only, never while a car is near. No new sound. Owner decision, off by default until then."
+  }
+ ],
+ "measured": {
+  "anchors": "R_E -31.1 LUFS, R_N -39.6; all levels computed from files, gains and curves, nothing rendered, nothing judged by ear",
+  "clips": "188 WAVs: no loop clicks at its seam (step at the wrap at most 0.95 x the normal sample step); every one-shot starts and ends at silence. Largest level differences across a seam (20 ms): Bike_Chain_Rattle -7.1 dB, Traffic_Scooter +5.5, Bus_Idle_Loop +4.5, Beat_TV_Brass +3.9, Bike_Tyre_Asphalt -3.6, Crossing_Bell +3.4: inside the normal movement of these sounds",
+  "stereo_in_3d": "only cabin_roll on the platform train; mono sum loses 1.0 dB: harmless",
+  "short_loops": "loudest single event over the median per octave band (50 ms): Share_Motor 1.4 dB, Taxi_Engine 1.9, Car_Engine_* 3.5-4.0, Taxi_Drive 4.8, Share_Tyre 4.8, cabin_roll 5.3, Bus_Drive 7.7, Train_Roll 7.6: no event that marks the repeat. Bus_Idle_Loop 15.5 dB at 1-2 kHz but 27 rattles spread over its 8 s: no single marker",
+  "mains_hum": "platform_hum, concourse_room, cafe_fridge, cafe_air at 100 Hz: right for 50 Hz eastern Japan. FtfRoomHum has 50 Hz steps from 100 to 500 Hz: right too",
+  "town_by_clock_lufs": {
+   "evening 18:05": [
+    -29.4,
+    -34.8
+   ],
+   "18:20": [
+    -29.9,
+    -36.8
+   ],
+   "18:35": [
+    -28.9,
+    -33.2
+   ],
+   "19:05": [
+    -29.4,
+    -34.6
+   ],
+   "19:08": [
+    -30.9,
+    -50.6
+   ],
+   "19:10": [
+    -30.9,
+    -61.3
+   ],
+   "19:20": [
+    -30.9,
+    null
+   ],
+   "19:30": [
+    -30.9,
+    -48.6
+   ],
+   "19:45": [
+    -29.9,
+    -36.6
+   ],
+   "night 19:20": [
+    -39.1,
+    null
+   ],
+   "night 20:00": [
+    -34.7,
+    -36.6
+   ],
+   "columns": "total, insects only"
+  },
+  "taxi_cabin_lufs": {
+   "standing": -35.2,
+   "driving up to 8 m/s": -31.4,
+   "street bed uncut": -31.1
+  },
+  "footsteps": "Paving -32.5 evening, -42.9 night; 8 dB under the night town in total but +13 dB in the 2-3 kHz bands: audible. 5 paving variants 2.5-4.1 dB apart, waveform correlation at most 0.28: no finding",
+  "train_joints": "about 96 joints x 2 hits in 3 minutes, one clip, pitch 1"
+ },
+ "looked_at": [
+  "CLAUDE.md audio section, REVIEW_BRIEF, K_result, X_result, LEDGER, audio_levels.py/.json, HANDOVER audio parts, DECISIONS (audio, T, TL, R, CR, TX, FR rows), verify/11_sound.json",
+  "all 188 WAVs of wt/lo and their import settings",
+  "FtfAmbienceController and profiles, FtfUiAudio, FtfFootsteps, surface map, mixer groups and snapshots",
+  "IwTownSoundscape, IwTownClock, IwIndoorZone, town_sound.json, IwBeatDirector, traffic, trains, bus system",
+  "CarPassenger, CarCabinAudio, TransitAudio, BusDirector, IwCabin, BikeAudio, ShareAudio, InteractionAudio, PhoneAudio",
+  "RailSounds, StationRoom, RideController, PlatformTrain, RailTravel, RailScenes",
+  "MenuController, GameSession, GameRoot (pause, load, title)",
+  "layout emitters against the code; walkable colliders and surfaces of the evening scene"
+ ],
+ "not_looked_at": [
+  "Nothing was heard or rendered: no Unity run, so R3A-1 rests on the code path and needs one render or ear check",
+  "voice count in a live scene (32 real voices); only the caps in code were read",
+  "sound of the save picker itself: SavePicker has no cue of its own, whether the shared buttons click there was not checked",
+  "beats at their places (levels against the night bed)",
+  "Look Lab scenes, stings, death stack, microphone (not triggered in the first hour)",
+  "day scene"
+ ]
+}

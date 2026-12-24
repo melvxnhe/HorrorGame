@@ -1,4 +1,40 @@
 {
+ "arms": {
+  "L": {
+   "elbow": [
+    -0.2742,
+    0.9238,
+    -0.0963
+   ],
+   "shoulder": [
+    -0.179,
+    0.9556,
+    -0.3312
+   ],
+   "wrist": [
+    -0.2322,
+    1.0318,
+    0.1194
+   ]
+  },
+  "R": {
+   "elbow": [
+    0.2741,
+    0.9238,
+    -0.0963
+   ],
+   "shoulder": [
+    0.179,
+    0.9556,
+    -0.3312
+   ],
+   "wrist": [
+    0.2322,
+    1.0317,
+    0.1194
+   ]
+  }
+ },
  "bars": [
   {
    "name": "Bar0_LOD0",
@@ -169,24 +205,6 @@
    "metallic": 0.0,
    "smoothness": 0.35
   },
-  "IW_SH_Skin": {
-   "color": [
-    0.72,
-    0.56,
-    0.45
-   ],
-   "metallic": 0.0,
-   "smoothness": 0.3
-  },
-  "IW_SH_Sleeve": {
-   "color": [
-    0.13,
-    0.14,
-    0.16
-   ],
-   "metallic": 0.0,
-   "smoothness": 0.15
-  },
   "IW_SH_SpeedLamp": {
    "color": [
     0.1,
@@ -224,7 +242,7 @@
    "smoothness": 0.55
   }
  },
- "nearestFirstPerson": 0.366,
+ "nearestFirstPerson": 0.452,
  "note": "Tools/world/share/share_build.py: the のりば rental e-scooter (seated, stand-up step). Vehicle space (x right, y up, z forward, origin = between the wheel contact points on the ground). Generated: do not edit.",
  "parts": [
   "WheelF_LOD0",
@@ -238,8 +256,12 @@
   "Bar3_LOD0",
   "LockLed_LOD0",
   "Plate_LOD0",
+  "HandL_LOD0",
+  "HandR_LOD0",
   "ForearmL_LOD0",
   "ForearmR_LOD0",
+  "UpperarmL_LOD0",
+  "UpperarmR_LOD0",
   "Frame_LOD0",
   "Deck_LOD0",
   "Body_LOD0",
@@ -303,7 +325,7 @@
   ],
   "rakeDeg": 16.0
  },
- "tris": 5442,
+ "tris": 9408,
  "wheelRadius": 0.178,
  "wheelbase": 0.95,
  "wheels": [

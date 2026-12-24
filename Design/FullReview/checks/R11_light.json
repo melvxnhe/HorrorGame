@@ -1,0 +1,56 @@
+{
+ "area": "light, baking, shading: c8light, c8day, SoftRoomCone (FR-720), light anchor (FR-710), queue switch (FR-731), cookies (FR-703), walk means",
+ "verdict": "accept",
+ "summary": "Nothing found that makes the bake fail or worthless. Two small repairs before the bake (one line in a texture generator, one regenerated file); both walk means stay on target.",
+ "findings": [
+  {
+   "id": "R11L-1",
+   "severity": 3,
+   "title": "The new broken-render mark has a dead straight vertical edge",
+   "scenario": "By day in st_lane_corner the player looks at the white panel wall of b_u2_c_034: right of the hole the pale ring of paint ends in a straight upright line about half a metre long. Three judges named the cut-out edge of the old mark at exactly this place. Also on the wall of the Higashi station (Mark \"pale\") and, 0.4 m small, on the mound wall.",
+   "evidence": "Bldg_WallMarks_Color.png (LFS object of HEAD), cell patch_pale 252 x 252: in rows 87 to 146 (60 rows, 24 % of the height) the cover falls from 158 to 0 between columns 241 and 247, always at the same column. Mark size 2.0 x 2.0 m (buildings.py:4218), so about 0.48 m, about 18 px in the 960 x 540 picture. Cause: shop_textures.py:1064, `edge` cuts `thin` (line 1066) with a square of 0.94 of the cell; the ring grows wider than that on the right.",
+   "fix": "Tools/world/textures/shop_textures.py, broken(), after line 1062: d = d + 2.2 * np.clip(np.maximum(np.abs(x), np.abs(y)) - 0.68, 0, None). The outline then turns back before the border by itself. Tried in scratch (/home/user/fr_work/scratch/r11_light/st/try.py, try.png, left now, right repaired): rows on the straight line 58 -> 6, cover of the mark 0.35 -> 0.30, same hole, cracks and runs. Then write the picture again; the other cells do not change.",
+   "needs": "materials",
+   "confidence": "proven"
+  },
+  {
+   "id": "R11L-2",
+   "severity": 3,
+   "title": "cafe.json does not hold FR-735: the window counter lamps still burn at 0.48 by day",
+   "scenario": "Whoever assembles and bakes the day from the merged commit without the cafe step gets the burnt-out counter in in_window again (three judges), and there is no later bake.",
+   "evidence": "cafe_place.lights() run on the merged tree against Assets/Game/Content/cafe.json: 89 lamps and 40 lamp pictures the same but window_1, window_2, window_3: day intensity 0.16 in the generator, 0.48 in the file. c8day_result.md says so (integrator, point 2); DECISIONS FR-735 reads as done.",
+   "fix": "Run Tools/world/cafe/cafe_build.py (step meshes|cafe of rebuild_all.sh) before assemble_before, check the three values, commit cafe.json.",
+   "needs": "assembly, bake of the day",
+   "confidence": "proven"
+  },
+  {
+   "id": "R11L-3",
+   "severity": 4,
+   "title": "The estimate of the walk means was calculated on wrong inputs; corrected it gives the same result",
+   "scenario": "The next worker who uses the relighting scripts again gets wrong numbers for single places.",
+   "evidence": "Evening: mesh dump of 00:11 with light map places of the bake before, pages of 03:00 (after new meshes): baked value against picture on 6 walk poses, correlation -0.17 to 0.21. That is why walks.py had to hold the road under R02 by hand (-8.6 for walk_010 without it, -2.15 with it). Night: dump of a scene without a bake, all faces treated as lit by probes (light map index -1 on 100 %). Again with the light taken from the pictures and the right faces: evening route 1 -0.24, route 2 +0.02, mean -0.11 (claimed -0.12); night -0.25 and -0.01, mean -0.13 (claimed -0.13). No hand correction needed any more (walk_010 -2.1 without it).",
+   "fix": "Nothing for the bake. One sentence in c8light_result.md if the scripts are kept.",
+   "needs": "documents",
+   "confidence": "proven"
+  }
+ ],
+ "unsure": [
+  "Bounced light of the changed lamps is in no estimate (evening indirectIntensity 0.55, night 0.1). It goes the same way as the direct light, so a little more minus is likely. All packages together: evening 23.48 -> about 23.25 to 23.3, night 12.72 -> about 12.5; both stay inside 23.0 to 24.0 and 12.0 to 13.0. Decided by: walk_mean.py on walk + walk2 right after the evening bake, before the night bake starts; lever MixedCoreBoost.",
+  "Town_WearMap.png of the merge was made with the lanes file of the branch; the main tree has a changed iwatsuki_lanes.json and wear map (8,354 texels differ), not committed. Decided by: town_wear.py once more after the merge, as c8day_result.md says.",
+  "Leaves of the wood stand within 1 m of the head of rail_road_R02 (43 % of the rays of the new cone meet a leaf card there). The old fill had the same place and the same leaves; the table 0.37 / 0.13 / 0.08 / 0.04 / 0 was calculated without shadows. With shadows my values fall just as smoothly (0.40, 0.33, 0.26, 0.18, 0.09, 0.05, 0.01 at 2.4 m), with the shadow of the pole in the middle as before. Decided by: spawn_mound and li_lamp after the bake."
+ ],
+ "checked_ok": [
+  "The merged tree compiles without an error (wcompile.sh); no shader changed in this round, so nothing new to compile on GL or D3D11.",
+  "Joined by hand, right: lights_r2.py run on the merged layout gives exactly the committed 77 lamps, same order, same bytes; IwWorldBakeLights.cs has both rules (street and cafe cones) and the cookie reset; LIGHTING.md 14.2, 14.3, 15 fit the code; check_docs 0 FAIL.",
+  "Cookies: border 0 on all four, largest step between neighbours 9 of 255, 0.909 is right for the baker's square after the 2.2. The spot variant reads a cookie always, no new shader variant; all lit shaders are surface shaders or Standard. The asset is referenced by the scene, so a player gets it; the baker gets Cookie.Defaults(). A second build loads and rewrites the same asset. The four LampCookie_*.asset with .meta must be committed after the build.",
+  "Queue switch: both places where Lightmapping.Bake runs for these materials have it, in a finally, also for both states of the night. IW_Bldg_WallMarks and IW_Cafe_WallMarks are found by name; Hi_Marks uses the town material itself. Nothing else in the code takes 2500 for something it is not: GroundTris looks at ground chunks with faces upwards only, IwSight and IsOpaque end at 2450.",
+  "SoftRoomCone: GameRuntime/Cafe/Lights is the parent in the assembler and for the lamps made for the open cafe at night; lamps without `inner` get inner = outer and are handed over as before; 16 lamps have it.",
+  "Mixed lamps: 7, only pref2_lantern_L04 and R04 overlap (2 of 4 allowed). The willow lamp is now in the overlap check too; before, lamps without fill were left out.",
+  "New and moved lamps against the meshes: mound foot 0.06 m fitting to wall and light 0.40 m from the nearest face, bench post free within 3 m and 6.5 m from walk route 2, both eave bulbs 0.21 m under the roof with a tube of the same length, throws at the place of the old lamp heads. None inside a mesh.",
+  "Willow: flowers at most 14 of 255 (evening), paving 6, trunk mean 18 -> 29, no embers.",
+  "Door lamps at night: 20 pairs of lamp and car, none reaches the light point of a car any more; steepest fall on the house walls as before (at most 28 instead of 24 per half metre), no new arch.",
+  "Light anchor: ten kits get it (benches, racks, box stack, bottles, hose reel, lock plate, pallets, wheel stops), all stand on the ground; the cafe's kits and the test for one child under Model are not touched.",
+  "Probes: 14,291 at night in the last build, plus at most 42, budget 14,500.",
+  "Day sky: 4096 x 2048, no NaN or negative values, seam no worse, same brightest value (346) as the present file; ambient is a flat colour, so the ground light does not change. All changed pictures lie in the LFS store."
+ ]
+}

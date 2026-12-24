@@ -36,13 +36,31 @@ namespace Game
             if (key == "day" || key.EndsWith("_day", StringComparison.Ordinal)) return "day";
             return "evening";
         }
-        /// <summary>Station of a st_ key ("" otherwise).</summary>
+        /// <summary>Time of day the town shows for a clock value (DECISIONS FR-2): day 04:50-16:29, evening 16:30-19:19,
+        /// night 19:20-04:49. Used at every scene load that happens anyway; a player who stays outdoors keeps the light until the next one.
+        /// The evening light is baked for 18:40 with the sunset at 18:32, so 19:20 is about the end of dusk.</summary>
+        public const int DayFrom = 4 * 60 + 50, EveningFrom = 16 * 60 + 30, NightFrom = 19 * 60 + 20;
+        public static string TimeForClock(float clockMinutes)
+        {
+            int m = (int)Math.Floor(clockMinutes) % 1440; if (m < 0) m += 1440;
+            return m >= NightFrom || m < DayFrom ? "night" : m >= EveningFrom ? "evening" : "day";
+        }
+        /// <summary>The same place at the time of day of a clock value (FR-2): a save made outdoors in the evening town at 19:30 loads into the
+        /// night town. Station and train keys stay station and train keys.</summary>
+        public static string AtClock(string key, float clockMinutes)
+        {
+            string time = TimeForClock(clockMinutes);
+            return IsStation(key) ? Station(StationOf(key), time) : IsTrain(key) ? Train(time) : Town(time);
+        }
+        /// <summary>Station of a st_ key ("" otherwise). The two built stations come back as their constants: the open map asks every frame, so
+        /// nothing is cut out of the key for them (J-C3).</summary>
         public static string StationOf(string key)
         {
             if (string.IsNullOrEmpty(key) || !key.StartsWith("st_", StringComparison.Ordinal)) return "";
-            string rest = key.Substring(3);
-            int u = rest.LastIndexOf('_');
-            return u > 0 ? rest.Substring(0, u) : rest;
+            int u = key.LastIndexOf('_'), n = (u > 3 ? u : key.Length) - 3;
+            if (n == RailNames.Iwatsuki.Length && string.CompareOrdinal(key, 3, RailNames.Iwatsuki, 0, n) == 0) return RailNames.Iwatsuki;
+            if (n == RailNames.Higashi.Length && string.CompareOrdinal(key, 3, RailNames.Higashi, 0, n) == 0) return RailNames.Higashi;
+            return key.Substring(3, n);
         }
         public static bool IsTown(string key) { return key == "evening" || key == "night" || key == "day" || string.IsNullOrEmpty(key); }
         public static bool IsStation(string key) { return key != null && key.StartsWith("st_", StringComparison.Ordinal); }

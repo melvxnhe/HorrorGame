@@ -21,7 +21,7 @@ namespace Game
         public RectTransform[] rows = new RectTransform[0];
         public Image[] highlights = new Image[0];
         public TextMeshProUGUI[] labels = new TextMeshProUGUI[0];
-        [Tooltip("Row pitch in canvas units (the panel grows with the rows).")] public float rowHeight = 30f, headHeight = 34f, footHeight = 26f;
+        [Tooltip("Row pitch in canvas units (the panel grows with the rows).")] public float rowHeight = 30f, headHeight = 42f, footHeight = 28f;
 
         GameUiList list;
         Action<int> onPick;
@@ -46,7 +46,7 @@ namespace Game
                 if (on && i < labels.Length && labels[i] != null) labels[i].text = texts[i];
             }
             if (panel != null) panel.sizeDelta = new Vector2(panel.sizeDelta.x, headHeight + count * rowHeight + footHeight);
-            if (footer != null) { GameInput.Ensure(); footer.text = GameInput.KeyLabel(GameInput.Back) + "  Close"; }
+            WriteFooter();
             if (list == null) list = new GameUiList(rows, highlights);
             list.count = count;
             list.Reset(0);
@@ -54,6 +54,9 @@ namespace Game
             if (group != null) { group.gameObject.SetActive(true); group.alpha = 1f; }
             if (GameRoot.I != null) GameRoot.I.SetUiModal(true);
         }
+
+        /// <summary>The key of "Close"; written again when the player changes between keyboard and pad (01-10) or binds a key in the pause menu over it (R5U-2).</summary>
+        void WriteFooter() { if (footer != null) { GameInput.Ensure(); footer.text = GameInput.KeyLabel(GameInput.Back) + "  Close"; } }
 
         public void Close()
         {
@@ -94,6 +97,7 @@ namespace Game
             Choose(i);
         }
 
-        void OnDisable() { if (open) Close(); }
+        void OnEnable() { GameInput.DeviceChanged += WriteFooter; GameSettings.Changed += WriteFooter; }
+        void OnDisable() { GameInput.DeviceChanged -= WriteFooter; GameSettings.Changed -= WriteFooter; if (open) Close(); }
     }
 }

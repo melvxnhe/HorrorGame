@@ -40,7 +40,7 @@ public class FtfVoicePlayer : MonoBehaviour
         if (preset != null) preset.Apply(slot);
         var root = FtfAudioRoot.Current; slot.outputAudioMixerGroup = root != null ? root.Group(group) : null;
         slot.playOnAwake = false; slot.loop = false;
-        return slot;
+        return FtfAudioDevice.Keep(slot);
     }
 
     /// <summary>S§7 hold time of the subtitle for a clip of `seconds`.</summary>

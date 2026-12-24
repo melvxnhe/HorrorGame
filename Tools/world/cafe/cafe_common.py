@@ -105,3 +105,20 @@ STAFF_DOOR_X0, STAFF_DOOR_X1 = 3.62, 4.60
 STAFF_DOOR_W = 0.96
 PANTRY_Y = 13.05             # review D1: the pantry wall moved back from 12.8 so 0.9 m stays clear between it and the fridge side (y 12.0)
 LANDING_Y1 = 15.12           # review D1: the stair landing is 1.08 m deep (was 0.80, the stair width), so the upper door has 0.9 m in front
+# ---- graphics loop r1 (IN-2, IN-4): the cans hang over what is used - tables, the queue, the way in - so the room has warm islands and dark
+# between them, not one even carpet of light: (x, y, spot angle, intensity). cafe_geo draws the cans, cafe_place sets the baked spots down_01..12.
+DOWN = [(3.1, 1.6, 62, 0.95), (4.9, 3.4, 60, 1.35), (6.9, 3.4, 60, 1.35), (3.15, 4.95, 62, 0.95), (4.9, 5.6, 60, 1.35), (6.9, 5.6, 60, 1.35),
+        (8.9, 5.0, 68, 1.4), (10.4, 3.1, 74, 1.0), (9.8, 6.15, 62, 1.1), (2.95, 6.62, 60, 0.95), (8.4, 1.7, 60, 0.8), (7.4, 6.8, 64, 0.7)]
+DOWNLIGHTS = [(d[0], d[1]) for d in DOWN]
+# the pendant of the first booth, beside the staff door, has a dead bulb in every scene, so the warm row ends in the
+# dark (FR-727). None = all three burn
+DEAD_BOOTH = 0
+# ---- wall clocks (C5D-6, FR-633): middle on the wall, the way it looks, radius of the case, its material (and colour). cafe_shapes.wall_clock draws case and
+# face, cafe_place.clocks sends the place of the hands to Unity, where the game's clock turns them. Each stands on its wall (three hung 1 cm before it).
+CLOCK_FACE, CLOCK_RIM = 0.02, 0.013         # the face stands so far before the wall and is so much smaller than the case
+CLOCKS = {
+    "bar": ((WALL_T + 0.03, 4.2, 2.6), "+x", 0.16, "IW_Cafe_SteelBlack"),
+    "guests": ((9.0, Y_SERVICE - PART_T / 2, 2.2), "-y", 0.16, "IW_Cafe_Brass"),
+    "kitchen": ((1.8, Y_SERVICE + PART_T / 2, 2.17), "+y", 0.14, "IW_Cafe_SteelBlack"),
+    "staff": ((5.9, Y_SERVICE + PART_T / 2, 1.98), "+y", 0.15, "IW_Cafe_Plain", (0.88, 0.88, 0.85)),
+}

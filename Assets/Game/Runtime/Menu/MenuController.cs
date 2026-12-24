@@ -6,8 +6,9 @@
 //   Menu -> Loading -> Playing   New Game / Continue / Load: entries fade 0.3 s, black 1 s (menu drone to silence), loading card with
 //                     the in-game date and place typed at 0.05 s/char (FtfTitleCard, §10.6), the walking rig swapped in under black
 //                     (Menu snapshot -> Play at the swap, A103), fade in 1 s. A save in another scene: async scene load behind the card.
-//   Playing <-> Paused   Esc / Start (GameInput.Pause) or focus loss (GameRoot.FocusLost), only while Playing and no phone / inspect /
-//                     pockets / modal UI is (or was in the previous frame) open: those handle Esc themselves. Time.timeScale = 0,
+//   Playing <-> Paused   Esc / Start (GameInput.Pause) or focus loss (GameRoot.FocusLost, or play that starts without the focus), only
+//                     while Playing; Esc only while no phone / inspect / pockets / modal UI is (or was in the previous frame) open:
+//                     those handle it themselves. Time.timeScale = 0,
 //                     AudioListener.pause = true (UI cues use the UI2D preset, ignoreListenerPause, S§3), flat 70 % black panel.
 //   Paused -> title   confirmation, black 1 s, the evening scene is loaded again and boots into the menu.
 // Input: the GameInput UI map (Navigate / Submit / Cancel / ScrollWheel; pointer through the EventSystem) plus WASD from the Player
@@ -47,6 +48,17 @@ namespace Game
 
         /// <summary>Seconds a Keep / Revert box waits before it reverts a resolution or window-mode change (review C1-A #10).</summary>
         public const float DisplayRevertSeconds = 15f;
+        /// <summary>Seconds without a further step before a chosen resolution / window mode is applied and asked for (02-7).</summary>
+        public const float DisplayApplySeconds = 1f;
+
+        /// <summary>First-launch cards in order; the microphone question only once something in the game listens (02-8).</summary>
+        public static string[] FirstLaunchCards
+        {
+            get { return MenuSettingsTable.MicInUse ? new[] { "fl_notice", "fl_brightness", "fl_subtitles", "fl_mic" } : new[] { "fl_notice", "fl_brightness", "fl_subtitles" }; }
+        }
+
+        /// <summary>Whether the game window has the focus; batch runs count as focused. Replaced by MenuTests.</summary>
+        public static Func<bool> WindowFocused = () => Application.isFocused || Application.isBatchMode;
 
         public static readonly string[] SceneKeys = { "evening", "night", "day" };
         public static string ScenePath(string key) { return GameScenes.PathOf(key); }
@@ -57,6 +69,8 @@ namespace Game
         public FtfViewpointRig menuRig, walkingRig;
         [Tooltip("Own black fade (IMGUI, drawn over every canvas; the switcher's fade is busy with rig switches).")]
         public FtfScreenFade fade;
+        /// <summary>How black the menu's fade is now, 0..1 (WorldSound).</summary>
+        public float Black { get { return fade != null ? fade.Alpha : 0f; } }
         public MenuSettingsApplier applier;
         public MenuBackdropGlide glide;
         public FtfTitleCard loadingCard;
@@ -96,14 +110,16 @@ namespace Game
         readonly List<string> stackFocus = new List<string>();
         readonly MenuRebinder rebinder = new MenuRebinder();
         List<SaveData> saves = new List<SaveData>();
+        List<SaveSlotInfo> broken = new List<SaveSlotInfo>();                             // files that cannot be used: rows after the saves (01-12)
         readonly int[] loadMode = new int[5];
         InputAction aNav, aSubmit, aCancel, aScroll;
         bool busy, firstLaunchActive, cardAdvance, settingsDirty, pausePending, overlayOpenLastFrame, warnedSting, loadFromPause, micFromFirstLaunch;
         float dirtyAt, noticeOpenedAt, prevTimeScale = 1f, navRepeatV, navRepeatH;
-        int lastV, lastH, ignoreInputUntilFrame;
+        int lastV, lastH, ignoreInputUntilFrame; bool navRead;
         FtfStingDirector stings;
-        float deathSeenAt = -1f, revertAt = -1f, noticeUntil = -1f;
+        float deathSeenAt = -1f, revertAt = -1f, noticeUntil = -1f, displayPendingAt = -1f;
         int revertShown = -1, keepResW, keepResH, keepWindowMode;
+        bool hintPad;
         GraphicRaycaster[] overlayRaycasters, cardRaycasters;
         Action confirmYes, confirmNo;
 
@@ -148,9 +164,10 @@ namespace Game
             aCancel = GameInput.UiMap != null ? GameInput.UiMap.FindAction("Cancel") : null;
             aScroll = GameInput.UiMap != null ? GameInput.UiMap.FindAction("ScrollWheel") : null;
             WireEventSystem();
-            if (versionLabel != null) versionLabel.text = "v" + Application.version;
+            if (versionLabel != null) versionLabel.text = BuildInfo.Label;
             if (wordmark != null) wordmark.text = MenuTexts.WorkingTitle;
             BindAll();
+            MenuSettingsApplier.HoldDisplay = false;                                    // static: a scene left with a choice open must not hold the next one
             CaptureDisplay();
             HideAll();
         }
@@ -163,8 +180,8 @@ namespace Game
             return game != null && game.hostsMainMenu && menuRig != null;
         }
 
-        void OnEnable() { if (game != null) game.FocusLost += OnFocusLost; }
-        void OnDisable() { if (game != null) game.FocusLost -= OnFocusLost; if (Current == this) Current = null; }
+        void OnEnable() { if (game != null) { game.FocusLost += OnFocusLost; game.ModeChanged += OnModeChanged; } }
+        void OnDisable() { if (game != null) { game.FocusLost -= OnFocusLost; game.ModeChanged -= OnModeChanged; } if (Current == this) Current = null; }
 
         void Start()
         {
@@ -225,8 +242,8 @@ namespace Game
         {
             if (stack.Count == 0) return;
             var top = Top;
-            if (settingsDirty) SaveSettingsNow();
-            top.Close();
+            if (settingsDirty && !DisplayUnkept) SaveSettingsNow();
+            top.Close(); DropSavePictures(top);
             stack.RemoveAt(stack.Count - 1); stackFocus.RemoveAt(stackFocus.Count - 1);
             var n = Top;
             if (n != null)
@@ -235,11 +252,13 @@ namespace Game
                 else n.Relayout();
             }
             UpdateLayers();
+            if (displayPendingAt >= 0f && top.pageId == MenuSettingsTable.Display) ApplyPendingDisplay();      // left before the second was over: ask now
         }
 
         public void ClearStack()
         {
-            if (settingsDirty) SaveSettingsNow();
+            if (DisplayUnkept) RevertDisplay();                                         // the menu closes over an open question: as unanswered (C-17)
+            else if (settingsDirty) SaveSettingsNow();
             for (int i = stack.Count - 1; i >= 0; i--) if (stack[i] != null) stack[i].Close();
             stack.Clear(); stackFocus.Clear();
             UpdateLayers();
@@ -289,17 +308,48 @@ namespace Game
             if (previewCanvas != null) previewCanvas.enabled = preview;
             if (preview) RefreshPreview();
             if (micTest != null) micTest.gameObject.SetActive(basePage != null && basePage.pageId == MenuSettingsTable.Mic && !dialog);
-            if (hintText != null)
-                hintText.text = rebinder.Active ? MenuTexts.RebindHint
-                              : (!string.IsNullOrEmpty(rebinder.Notice) && Time.unscaledTime < noticeUntil) ? rebinder.Notice : MenuTexts.NavHint;
+            UpdateHint();
+        }
+
+        /// <summary>The line under the panel: a running rebind, its outcome for a few seconds, else the keys of this page as the device in
+        /// use names them (02-6, 02-16).</summary>
+        void UpdateHint()
+        {
+            hintPad = GameInput.PadActive;
+            if (hintText == null) return;
+            var t = Top;
+            hintText.text = rebinder.Active ? MenuTexts.RebindHint
+                          : (!string.IsNullOrEmpty(rebinder.Notice) && Time.unscaledTime < noticeUntil) ? rebinder.Notice
+                          : t != null && t.Reading && t.MaxScroll > 1f ? MenuTexts.ReadHint(hintPad)
+                          : t != null && t.pageId == "load" && saves.Count > 0 ? MenuTexts.LoadHint(hintPad)
+                          : t != null && GameSettings.SaveFailed && (t.pageId == "options" || Array.IndexOf(MenuSettingsTable.Pages, t.pageId) >= 0) ? MenuTexts.SettingsNotSaved
+                          : MenuTexts.NavHint(hintPad);
         }
 
         // ================================================================================================================ input
         void Update()
         {
+            navRead = false;
+            Tick();
+            if (!navRead) { var d = ReadNav(); lastV = d.y; lastH = d.x; navRepeatV = navRepeatH = float.PositiveInfinity; }      // no page listens
+        }
+
+        /// <summary>The direction held on the arrow keys, W A S D, stick or d-pad: x right, y down. It is read in every frame, also in play: one that is
+        /// held when a page opens (the player was walking) is no key press for that page and neither moves the focus nor repeats until it has been
+        /// let go (R3F-4); a stick lets go below a quarter then, not each time it trembles round the half.</summary>
+        Vector2Int ReadNav()
+        {
+            Vector2 v = aNav != null ? aNav.ReadValue<Vector2>() : Vector2.zero;
+            if (GameInput.Move != null) { var m = GameInput.Move.ReadValue<Vector2>(); if (m.sqrMagnitude > v.sqrMagnitude) v = m; }
+            float tv = lastV != 0 && float.IsPositiveInfinity(navRepeatV) ? 0.25f : 0.5f, th = lastH != 0 && float.IsPositiveInfinity(navRepeatH) ? 0.25f : 0.5f;
+            return new Vector2Int(v.x > th ? 1 : v.x < -th ? -1 : 0, v.y > tv ? -1 : v.y < -tv ? 1 : 0);
+        }
+
+        void Tick()
+        {
             if (rebinder.Active) { rebinder.Tick(); ignoreInputUntilFrame = Time.frameCount + 1; return; }
             if (noticeUntil > 0f && Time.unscaledTime >= noticeUntil) { noticeUntil = -1f; rebinder.ClearNotice(); UpdateLayers(); }
-            if (settingsDirty && Time.unscaledTime - dirtyAt > 0.5f && revertAt < 0f) SaveSettingsNow();
+            if (settingsDirty && Time.unscaledTime - dirtyAt > 0.5f && !DisplayUnkept) SaveSettingsNow();
             if (game == null) return;
             bool stingPending = TrackStings();
 
@@ -310,23 +360,23 @@ namespace Game
                 if ((pressed && !overlayNow && !overlayOpenLastFrame) || pausePending)
                 {
                     // RM C.6: a running rig switch ends first (<= 2.5 s); C1-A #4: so does a DSP-scheduled sting / death stack that is
-                    // still pending (its times run on AudioSettings.dspTime, which a pause does not stop; <= 4.5 s)
-                    if ((switcher != null && switcher.IsSwitching) || stingPending) pausePending = true;
+                    // still pending (its times run on AudioSettings.dspTime, which a pause does not stop; <= 4.5 s), and so does a load
+                    // that has just handed over control (`busy`: OpenPause would drop the request; 01-11)
+                    if ((switcher != null && switcher.IsSwitching) || stingPending || busy) pausePending = true;
                     else { pausePending = false; OpenPause(); }
                 }
                 return;
             }
             if (game.Mode != GameMode.Paused) pausePending = false;                      // C2-A #4: a deferred pause never outlives Playing
             if (revertAt > 0f) TickDisplayRevert();
+            else if (displayPendingAt >= 0f && Time.unscaledTime >= displayPendingAt && lastH == 0) ApplyPendingDisplay();      // not while Left / Right is held
+            if (hintPad != GameInput.PadActive) UpdateHint();
             if (GameRoot.DevConsoleOpen) return;                                         // C1-A #2: the console is typing
             if (busy || Top == null || Time.frameCount <= ignoreInputUntilFrame) return;
             if (firstLaunchActive && Top.pageId == "fl_notice") TickNotice();
 
             // navigation with repeat (0.4 s, then every 0.1 s)
-            Vector2 v = aNav != null ? aNav.ReadValue<Vector2>() : Vector2.zero;
-            if (GameInput.Move != null) { var m = GameInput.Move.ReadValue<Vector2>(); if (m.sqrMagnitude > v.sqrMagnitude) v = m; }
-            int dv = v.y > 0.5f ? -1 : v.y < -0.5f ? 1 : 0;
-            int dh = v.x > 0.5f ? 1 : v.x < -0.5f ? -1 : 0;
+            var nav = ReadNav(); int dv = nav.y, dh = nav.x; navRead = true;
             float now = Time.unscaledTime;
             if (dv != lastV) { lastV = dv; navRepeatV = now + 0.4f; if (dv != 0) Top.Move(dv); }
             else if (dv != 0 && now >= navRepeatV) { navRepeatV = now + 0.1f; Top.Move(dv); }
@@ -335,7 +385,7 @@ namespace Game
             if (Top == null) return;
 
             if (aScroll != null) { var s = aScroll.ReadValue<Vector2>(); if (Mathf.Abs(s.y) > 0.01f) Top.Scroll(s.y); }
-            if (aSubmit != null && aSubmit.WasPressedThisFrame()) { Top.Submit(); return; }
+            if (aSubmit != null && aSubmit.WasPressedThisFrame() && !GameInput.WindowsKey) { Top.Submit(); return; }
             bool back = (aCancel != null && aCancel.WasPressedThisFrame()) || (GameInput.Pause != null && GameInput.Pause.WasPressedThisFrame());
             if (back && Top != null) Top.Cancel();
         }
@@ -366,20 +416,39 @@ namespace Game
             if (game != null && game.Mode == GameMode.Playing && GameSettings.Current.pauseOnFocusLoss) pausePending = true;
         }
 
+        /// <summary>The focus was lost during a loading card, a fade or a scripted beat, when FocusLost is not raised: pause as soon as play
+        /// starts instead of running unattended (01-11).</summary>
+        void OnModeChanged(GameMode prev, GameMode next)
+        {
+            if (next == GameMode.Playing && prev != GameMode.Paused && GameSettings.Current.pauseOnFocusLoss && !WindowFocused()) pausePending = true;
+        }
+
         // ================================================================================================================ settings rows
         public void OnItemValueChanged(MenuPage page, MenuRow item)
         {
             if (MenuSettingsTable.Find(item.id) == null) return;
             settingsDirty = true; dirtyAt = Time.unscaledTime;
+            if (item.id == "resolution" || item.id == "windowMode") { displayPendingAt = Time.unscaledTime + DisplayApplySeconds; MenuSettingsApplier.HoldDisplay = true; }
             GameSettings.NotifyChanged();                              // live: player, applier, look
             if (item.id.StartsWith("subtitle", StringComparison.Ordinal)) RefreshPreview();
             if (item.id == "micDevice" && micTest != null) micTest.DeviceChanged();
             if (item.id == "vSync") page.Relayout();
-            if ((item.id == "resolution" || item.id == "windowMode") && revertAt < 0f && DisplayDiffers()) AskKeepDisplay();
         }
 
-        // ---- display revert (C1-A #10): a resolution / window-mode change is applied at once and kept only when the player confirms
-        //      within 15 s; no answer (or Esc, or "Revert") goes back to the last kept values. The file is written only once kept.
+        // ---- display revert (C1-A #10): a resolution / window-mode change is applied and kept only when the player confirms within 15 s;
+        //      no answer (or Esc, or "Revert") goes back to the last kept values. The file is written only once kept.
+        //      02-7: applied one second after the last step (or when the page is left), so walking through the list is one mode switch and
+        //      one box. No key applies it: Enter, A and a click step a choice row, and a second press would answer the box with "Revert".
+        bool DisplayUnkept { get { return displayPendingAt >= 0f || revertAt > 0f; } }
+
+        void ApplyPendingDisplay()
+        {
+            displayPendingAt = -1f; MenuSettingsApplier.HoldDisplay = false;
+            if (!DisplayDiffers()) return;                                              // stepped back to where it was
+            GameSettings.NotifyChanged();
+            AskKeepDisplay();
+        }
+
         void CaptureDisplay()
         {
             var s = GameSettings.Current;
@@ -412,14 +481,27 @@ namespace Game
 
         void RevertDisplay()
         {
-            revertAt = -1f;
+            revertAt = displayPendingAt = -1f; MenuSettingsApplier.HoldDisplay = false;
             var s = GameSettings.Current;
             s.resolutionWidth = keepResW; s.resolutionHeight = keepResH; s.windowMode = keepWindowMode;
             SaveSettingsNow();                                                          // writes and raises Changed: the applier sets it back
             var disp = Page(MenuSettingsTable.Display); if (disp != null && disp.IsOpen) disp.RefreshValues();
         }
 
-        void SaveSettingsNow() { settingsDirty = false; GameSettings.Save(); }
+        /// <summary>"Reset to defaults": a display mode it changes is asked for like any other (02-12).</summary>
+        void ResetPage(string id)
+        {
+            MenuSettingsTable.ResetPage(GameSettings.Current, id);
+            displayPendingAt = -1f; MenuSettingsApplier.HoldDisplay = false;
+            var p = Page(id); if (p != null) p.Relayout();                              // rows that depend on another value (frame-rate limit) as well
+            RefreshPreview();
+            if (id != MenuSettingsTable.Display || !DisplayDiffers()) { SaveSettingsNow(); return; }
+            settingsDirty = true; dirtyAt = Time.unscaledTime;
+            GameSettings.NotifyChanged();
+            AskKeepDisplay();
+        }
+
+        void SaveSettingsNow() { settingsDirty = false; GameSettings.Save(); UpdateHint(); }
 
         void RefreshPreview()
         {
@@ -454,7 +536,7 @@ namespace Game
             {
                 Bind(main, "continue", ContinueNewest, () => saves.Count > 0);
                 Bind(main, "newgame", NewGameChosen);
-                Bind(main, "load", () => OpenLoad(false), () => saves.Count >= 2);
+                Bind(main, "load", () => OpenLoad(false), () => saves.Count >= 2 || broken.Count > 0);
                 Bind(main, "options", () => Push(Page("options")));
                 Bind(main, "extras", () => Push(Page("extras")));
                 Bind(main, "quit", QuitGame);
@@ -465,18 +547,18 @@ namespace Game
             var opt = Page("options");
             if (opt != null)
             {
-                for (int i = 0; i < MenuSettingsTable.Pages.Length; i++) { string pid = MenuSettingsTable.Pages[i]; Bind(opt, pid, () => Push(Page(pid))); }
+                for (int i = 0; i < MenuSettingsTable.Pages.Length; i++) { string pid = MenuSettingsTable.Pages[i]; Bind(opt, pid, () => Push(Page(pid)), pid == MenuSettingsTable.Mic ? () => MenuSettingsTable.MicInUse : (Func<bool>)null); }
                 Bind(opt, "back", Pop); opt.onCancel = Pop;
             }
             foreach (var pid in MenuSettingsTable.Pages)
             {
                 var p = Page(pid); if (p == null) continue;
                 string id = pid;
-                Bind(p, "reset_page", () => { MenuSettingsTable.ResetPage(GameSettings.Current, id); GameSettings.Save(); Page(id).RefreshValues(); RefreshPreview(); });
+                Bind(p, "reset_page", () => ResetPage(id));
                 Bind(p, "back", Pop); p.onCancel = Pop;
             }
             var disp = Page(MenuSettingsTable.Display);
-            if (disp != null) { Bind(disp, "calibrate", () => Push(Page("fl_brightness"), "brightness")); disp.onOpened = () => { if (revertAt < 0f) CaptureDisplay(); }; }
+            if (disp != null) { Bind(disp, "calibrate", () => Push(Page("fl_brightness"), "brightness")); disp.onOpened = () => { if (!DisplayUnkept) CaptureDisplay(); }; }
             var ctl = Page(MenuSettingsTable.Controls);
             if (ctl != null)
             {
@@ -486,7 +568,7 @@ namespace Game
                     it.valueText = () => rebinder.ActiveId == d.id ? "..." : MenuRebinder.Label(d);
                     it.onSubmit = () => { if (rebinder.Begin(d, () => { ctl.RefreshValues(); noticeUntil = string.IsNullOrEmpty(rebinder.Notice) ? -1f : Time.unscaledTime + 4f; UpdateLayers(); })) { it.Refresh(); UpdateLayers(); } };
                 }
-                Bind(ctl, "reset_bindings", () => { GameInput.ResetOverrides(); ctl.RefreshValues(); });
+                Bind(ctl, "reset_bindings", () => { GameInput.ResetOverrides(); ctl.RefreshValues(); UpdateHint(); });
             }
 
             var load = Page("load");
@@ -495,7 +577,7 @@ namespace Game
                 for (int i = 0; i < loadMode.Length; i++)
                 {
                     int k = i; var it = load.Find("save_" + i); if (it == null) continue;
-                    it.visibleWhen = () => k < saves.Count;
+                    it.visibleWhen = () => k < saves.Count + broken.Count;
                     it.getValue = () => loadMode[k]; it.setValue = v => loadMode[k] = Mathf.RoundToInt(v);
                     it.onSubmit = () => LoadRowChosen(k);
                 }
@@ -510,16 +592,19 @@ namespace Game
                 Bind(extras, "notices", () => Push(Page("notices")));
                 Bind(extras, "back", Pop); extras.onCancel = Pop;
             }
-            foreach (var tid in new[] { "credits", "notices" }) { var p = Page(tid); if (p != null) { Bind(p, "back", Pop); p.onCancel = Pop; } }
+            // the texts of these pages are stored in the nine scenes: the current ones are put in here (14-1)
+            BindReading("credits", MenuTexts.CreditsHeading, MenuTexts.CreditsBody);
+            BindReading("notices", MenuTexts.NoticesHeading, MenuTexts.NoticeBody);
 
             var pause = Page("pause");
             if (pause != null)
             {
                 Bind(pause, "resume", Resume);
                 Bind(pause, "options", () => Push(Page("options")));
-                Bind(pause, "load", () => OpenLoad(true), () => saves.Count > 0);
-                Bind(pause, "title", () => Confirm(MenuTexts.UnsavedLine(MenuSaveBridge.LastSavedLabel()), "Return to title", "No", true, ReturnToTitle, null));
-                Bind(pause, "quit", () => Confirm(MenuTexts.UnsavedLine(MenuSaveBridge.LastSavedLabel()), "Quit game", "No", true, QuitGame, null));
+                Bind(pause, "controls", () => Push(Page(MenuSettingsTable.Controls)));
+                Bind(pause, "load", () => OpenLoad(true), () => saves.Count + broken.Count > 0);
+                Bind(pause, "title", () => AskLeave(MenuTexts.ToTitleAsk, "Return to title", ReturnToTitle));
+                Bind(pause, "quit", () => AskLeave(MenuTexts.QuitAsk, "Quit game", QuitGame));
                 pause.onCancel = Resume;
                 pause.onOpened = RefreshPauseTexts;
             }
@@ -542,7 +627,11 @@ namespace Game
 
             // ---- first launch (RM C.1)
             var n = Page("fl_notice");
-            if (n != null) { Bind(n, "continue", () => cardAdvance = true, () => Time.unscaledTime - noticeOpenedAt >= cardMinimum); n.onOpened = () => noticeOpenedAt = Time.unscaledTime; }
+            if (n != null)
+            {
+                Bind(n, "continue", () => cardAdvance = true, () => Time.unscaledTime - noticeOpenedAt >= cardMinimum); n.onOpened = () => noticeOpenedAt = Time.unscaledTime; n.opensUnfocused = true;
+                if (n.fitBody != null) n.fitBody.text = n.Find("reduceScreenEffects") != null ? MenuTexts.NoticeCard : MenuTexts.NoticeBody;      // a scene from before R2P-9 has no such row
+            }
             var b = Page("fl_brightness");
             if (b != null) { Bind(b, "continue", () => { if (firstLaunchActive) cardAdvance = true; else Pop(); }); b.onCancel = () => { if (!firstLaunchActive) Pop(); }; }
             var sb = Page("fl_subtitles");
@@ -550,10 +639,20 @@ namespace Game
             var mic = Page("fl_mic");
             if (mic != null)
             {
+                if (mic.fitBody != null) mic.fitBody.text = MenuTexts.MicBody;
                 Bind(mic, "keepoff", () => { GameSettings.Current.micEnabled = false; GameSettings.Save(); cardAdvance = true; });
                 Bind(mic, "turnon", () => { GameSettings.Current.micEnabled = true; GameSettings.Save(); micFromFirstLaunch = true; Push(Page(MenuSettingsTable.Mic), "micDevice"); });
                 mic.defaultFocus = Math.Max(0, mic.items.FindIndex(x => x != null && x.id == "keepoff"));    // "Keep off" focused (RM C.1 step 5)
             }
+        }
+
+        void BindReading(string id, string heading, string body)
+        {
+            var p = Page(id); if (p == null) return;
+            if (p.title != null) p.title.text = heading;
+            var it = p.Find("body"); if (it != null && it.label != null) it.label.text = body;
+            Bind(p, "back", Pop); p.onCancel = Pop;
+            p.PinFooter(p.Find("back"));
         }
 
         static void Bind(MenuPage p, string id, Action a, Func<bool> visible = null)
@@ -571,11 +670,13 @@ namespace Game
             it.getValue = () => def.get(GameSettings.Current);
             it.setValue = v => def.set(GameSettings.Current, v);
             it.format = def.format;
+            if (def.id == "resolution") it.noWrap = true;                                      // Left from "Native" is not the smallest mode (02-7)
             if (def.id == "frameCap") it.visibleWhen = () => !GameSettings.Current.vSync;      // RM C.5: used when V-Sync is off
+            if (def.id == "speakerNames" || def.id == "soundCaptions") it.visibleWhen = () => false;      // nothing in the game reads them yet (02-5)
         }
 
         // ================================================================================================================ texts
-        void RefreshSaves() { saves = MenuSaveBridge.ListSaves(); }
+        void RefreshSaves() { saves = MenuSaveBridge.ListSaves(); broken = SaveSystem.List().FindAll(s => s.unreadable); }
 
         void RefreshMainTexts()
         {
@@ -584,7 +685,7 @@ namespace Game
             if (c != null && c.subLine != null)
             {
                 var d = saves.Count > 0 ? saves[0] : null;
-                c.subLine.text = d == null ? "" : MenuTexts.ShortDate(d, c.subLine.font) + (string.IsNullOrEmpty(d.placeName) ? "" : " · " + d.placeName);
+                c.subLine.text = MenuTexts.When(d, c.subLine.font);
             }
         }
 
@@ -595,15 +696,34 @@ namespace Game
             {
                 var it = load.Find("save_" + i); if (it == null) continue;
                 loadMode[i] = 0;
-                if (i >= saves.Count) continue;
+                SavePictures.Show(it.picture, null);
+                if (it.extraLine != null) it.extraLine.text = "";
+                if (i >= saves.Count + broken.Count) continue;
+                if (i >= saves.Count)
+                {
+                    var b = broken[i - saves.Count];
+                    if (it.label != null) it.label.text = b.Title;
+                    if (it.subLine != null) it.subLine.text = b.Detail;                       // "Cannot be read", or from a newer version
+                    it.choices = new[] { "Delete" };
+                    continue;
+                }
                 var d = saves[i];
-                if (it.label != null) it.label.text = MenuTexts.KindName(d) + "   " + MenuTexts.ShortDate(d, it.label.font);
-                if (it.subLine != null)
-                    it.subLine.text = (string.IsNullOrEmpty(d.placeName) ? "" : d.placeName + " · ") + (string.IsNullOrEmpty(d.chapterId) ? "" : d.chapterId + " · ")
-                                      + MenuTexts.PlayTime(d.playSeconds) + " · " + MenuTexts.RealDate(d);
+                string more = (string.IsNullOrEmpty(d.chapterId) ? "" : d.chapterId + " · ") + MenuTexts.PlayTime(d.playSeconds) + " · " + MenuTexts.RealDate(d);
+                bool three = it.extraLine != null;                                      // a scene from before FR-375 has two lines and no picture
+                if (it.label != null) it.label.text = three ? MenuTexts.KindName(d) : MenuTexts.KindName(d) + "   " + MenuTexts.ShortDate(d, it.label.font);
+                if (it.subLine != null) it.subLine.text = three ? MenuTexts.When(d, it.subLine.font) : (string.IsNullOrEmpty(d.placeName) ? "" : d.placeName + " · ") + more;
+                if (three) it.extraLine.text = more;
+                SavePictures.Show(it.picture, SaveSystem.Info(d.kind, d.slot).thumbnailPath);
                 it.choices = new[] { "Load", "Delete" };
             }
             load.Relayout();
+        }
+
+        /// <summary>The pictures of the load page live only while it is open.</summary>
+        static void DropSavePictures(MenuPage p)
+        {
+            if (p == null || p.pageId != "load") return;
+            for (int i = 0; i < p.items.Count; i++) if (p.items[i] != null) SavePictures.Show(p.items[i].picture, null);
         }
 
         void RefreshPauseTexts()
@@ -640,9 +760,10 @@ namespace Game
             if (firstLaunch)
             {
                 firstLaunchActive = true; UpdateLayers();
-                string[] cards = { "fl_notice", "fl_brightness", "fl_subtitles", "fl_mic" };
+                string[] cards = FirstLaunchCards;
                 for (int i = 0; i < cards.Length; i++)
                 {
+                    noticeOpenedAt = Time.unscaledTime;                              // before the rows are laid out: "Continue" of the notice is not there at first
                     ClearStack(); Push(Page(cards[i]));
                     busy = false; cardAdvance = false;
                     yield return FadeTo(0f, fadeSeconds);
@@ -662,7 +783,7 @@ namespace Game
         void TickNotice()
         {
             var n = Top; var c = n != null ? n.Find("continue") : null;
-            if (c != null && !c.gameObject.activeSelf && Time.unscaledTime - noticeOpenedAt >= cardMinimum) { n.Relayout(); n.FocusId("continue"); }
+            if (c != null && !c.gameObject.activeSelf && Time.unscaledTime - noticeOpenedAt >= cardMinimum) { n.Relayout(); if (n.Focused == null) n.FocusId("continue"); }      // a player who is on the switch keeps it (F34-1)
         }
 
         void ShowMain()
@@ -703,20 +824,32 @@ namespace Game
 
         void LoadRowChosen(int i)
         {
-            if (i >= saves.Count) return;
-            var d = saves[i];
-            if (loadMode[i] == 1)
+            if (i >= saves.Count + broken.Count) return;
+            var d = i < saves.Count ? saves[i] : null; var b = d == null ? broken[i - saves.Count] : null;
+            if (b != null || loadMode[i] == 1)
             {
                 Confirm(MenuTexts.DeleteConfirm, "Delete", "No", true, () =>
                 {
-                    MenuSaveBridge.DeleteSlot(d.kind, d.slot);
+                    if (b != null) SaveSystem.Delete(b.kind, b.slot); else MenuSaveBridge.DeleteSlot(d.kind, d.slot);
                     RefreshSaves(); RefreshLoadTexts();
-                    if (saves.Count == 0) Pop();
+                    if (saves.Count + broken.Count == 0) Pop();
                 }, null);
                 return;
             }
             if (loadFromPause) Confirm(MenuTexts.UnsavedLine(MenuSaveBridge.LastSavedLabel()), "Load", "No", true, () => StartCoroutine(LoadSave(d)), null);
             else StartCoroutine(LoadSave(d));
+        }
+
+        /// <summary>"Return to title" and "Quit game" of the pause page (R2P-3): the game is saved on the way out when a save is possible at
+        /// this moment; the box says so, or why not and what is lost.</summary>
+        void AskLeave(string ask, string yes, Action leave)
+        {
+            string blocked = MenuSaveBridge.LeaveBlocked;
+            Confirm(MenuTexts.LeaveLine(ask, blocked, MenuSaveBridge.LastSavedLabel()), yes, "No", true, () =>
+            {
+                if (blocked == null && !MenuSaveBridge.SaveOnLeave()) Confirm(MenuTexts.LeaveFailed(MenuSaveBridge.LastSavedLabel()), yes, "No", true, leave, null);
+                else leave();
+            }, null);
         }
 
         public static void QuitGame()
@@ -774,13 +907,13 @@ namespace Game
             if (fromMenu) StartCoroutine(RampMusic(0f, -80f, fadeSeconds));
             yield return FadeTo(1f, fadeSeconds);
             ClearStack();
-            Unpause();
+            Unpause();                                                                  // the old street runs on for the card, at -80 dB (WorldSound)
         }
 
         string[] CardLines(SaveData d)
         {
             var f = loadingCard != null && loadingCard.title != null && loadingCard.title.text != null ? loadingCard.title.text.font : null;
-            return new[] { MenuTexts.LongDate(d, f), MenuTexts.Place(d, f) };
+            return new[] { MenuTexts.LongDate(d, f), loadingCard != null && loadingCard.title != null && loadingCard.title.text != null && loadingCard.title.text.richText ? MenuTexts.CardPlace(d, f) : MenuTexts.Place(d, f) };
         }
 
         IEnumerator TypeCard(string[] lines)
@@ -815,11 +948,12 @@ namespace Game
             StopAllCoroutines();
             ClearStack();
             if (Time.timeScale == 0f) Unpause();
+            WorldSound.Open();
             SwapToWalking();
             if (loadingCard != null) loadingCard.Hide();
-            pausePending = false;
             busy = false;
             if (game != null) game.SetMode(GameMode.Playing);
+            pausePending = false;                                                       // after SetMode: a tool's window may never have the focus (01-11)
             UpdateLayers();
             StartCoroutine(FadeTo(0f, 0.01f));
         }
@@ -879,6 +1013,7 @@ namespace Game
                 yield break;
             }
             if (fade != null) fade.Alpha = 1f;
+            SceneLoadLog.Begin();
             var op = SceneManager.LoadSceneAsync(path);
             while (op != null && !op.isDone) yield return null;
         }

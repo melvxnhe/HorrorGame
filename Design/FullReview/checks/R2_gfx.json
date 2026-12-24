@@ -1,0 +1,155 @@
+{
+ "field": "graphics code of builders V1-V7",
+ "findings": [
+  {
+   "id": "R2X-1",
+   "severity": 2,
+   "title": "The lettering on the community bus is drawn as black boxes: its cut-out material was moved to a shader that has no cut-out",
+   "files": [
+    "/home/user/fr_work/wt/chk/Tools/world/materials/looks/vehicles.json:11",
+    "/home/user/fr_work/wt/chk/Assets/Iwatsuki/Shaders/IwPaint.shader:31",
+    "/home/user/fr_work/wt/chk/Tools/world/materials/transit_bus.json:410",
+    "/home/user/fr_work/wt/chk/Tools/world/transit/bus_build.py:99",
+    "/home/user/fr_work/wt/chk/Assets/Iwatsuki/Editor/IwWorldBuilder.Traffic.cs:417"
+   ],
+   "scenario": "The player waits at the museum or Honcho 3-chome stop, or rides the community bus. On both sides, the rear and the doors the words (岩槻区コミュニティバス, さいたま市, 出口, 入口) stand in near-black rectangles, the largest 2.40 x 0.30 m, on the bodywork. Any time of day, any quality level, LOD0 and LOD1, D3D11 and GL alike.",
+   "evidence": "The look rule 'Iwatsuki/Paint' lists IW_Bus_Livery. transit_bus.json says cutout: true. IwPaint.shader has no _ALPHATEST_ON variant and no clip(): its generated fragment code contains neither clip nor discard (control: IwTown's does). The material really drawn, Generated/Traffic/Materials/TL_IW_Bus_Livery.mat, has the IwPaint guid at HEAD and in the live tree; at 43796a20 it was Standard with _ALPHATEST_ON, queue 2450. 90 % of Transit_BusLivery_Color.png has alpha below 128, with mean colour (2, 5, 5) of 255 there. Veh_Bus.fbx uses it on 10 faces of Body_LOD0, 10 of Body_LOD1, 2 of DoorFront and 4 of DoorMid. Simulated panels: /home/user/fr_work/scratch/r2_gfx/livery_cmp.png (rows 1 and 3 before, 2 and 4 now). No rendered picture of the bus after the change exists; none was made. Of 322 materials on own shaders this is the only one (with its TL_ copy) that lost its cut-out.",
+   "fix": "Take IW_Bus_Livery out of the rule in vehicles.json (back to Standard cut-out), then run IwMaterialBuilder.BuildBatch and the traffic step. In TlMat set m.shader before CopyPropertiesFromMaterial: with the present order a change of shader resets the render queue to -1 and drops the RenderType tag until the next build. Add a check to IwMaterialBuilder: cutout = true needs a shader with _ALPHATEST_ON."
+  },
+  {
+   "id": "R2X-2",
+   "severity": 3,
+   "title": "Texture memory is 17 % higher in the materials of the registries, over the round's own limit of 5 %, and no decision row accepts it",
+   "files": [
+    "/home/user/fr_work/wt/chk/Design/FullReview/GRAPHICS_LOOP.md:15",
+    "/home/user/fr_work/wt/chk/Assets/Iwatsuki/Editor/IwImportRules.cs:104",
+    "/home/user/fr_work/wt/chk/Assets/Game/Editor/Rail/StationBuilder.Art.cs:25"
+   ],
+   "scenario": "Town and cafe on a card with little memory. No fault to be seen on a normal card; it matters for the limit and for the next round.",
+   "evidence": "Computed from image sizes and import settings (BC1 0.5, BC3/BC5/BC7 1 byte per pixel, mips): textures named by the material registries 261.3 -> 306.1 MB (+44.8 MB, +17.2 %); all textures of Iwatsuki and Game together 404.0 -> 482.9 MB. Not a measurement of the player, and not per view. Largest new ones: Town_WearMap 10.7 MB, Bldg_ShopShutters_Normal 5.3, StationArt 5.3, StationArt_Emission 5.3, Bldg_ShopShutters_Color, Bldg_ShopGoods, Bldg_WallMarks and Nature_WildAtlas 2.7 each. The builders reported their own shares (V3: 26 MB); nobody summed them.",
+   "fix": "Either one decision row that accepts about 45 MB, or import StationArt_Emission and Bldg_ShopShutters_Normal at 1024 (saves about 8 MB) and look again at the wear map. Then read the real value with render_census.sh."
+  },
+  {
+   "id": "R2X-3",
+   "severity": 3,
+   "title": "The new wall calendars in the shops show August 2026, the game is set in August 2025",
+   "files": [
+    "/home/user/fr_work/wt/chk/Tools/world/textures/shop_textures.py:417",
+    "/home/user/fr_work/wt/chk/Tools/world/blender/shop_rooms.py:552",
+    "/home/user/fr_work/wt/chk/Tools/world/textures/cafe.py:35"
+   ],
+   "scenario": "The player looks through a lit shop window in the evening: 1 August is a Saturday and the 15th too. The save line, the shift board of the cafe and the cafe calendar say Friday 15 August.",
+   "evidence": "divmod(i + 6, 7) puts day 1 into the last column (Saturday), which is 2026. The game's day 0 is Friday 15 August 2025 (IwCalendar; cafe.py YEAR = 2025). The first review found the same mistake in the cafe (findings/14_text_facts_licences.json) and it was repaired there. The picture is placed in six kinds of shop room (shop_rooms.py:552, 608, 718, 749, 788, 821) and in a window picture (shop_textures.py:811).",
+   "fix": "Use i + 5 (1 August 2025 = Friday), or take the weekday from the YEAR of cafe.py; write the texture again."
+  },
+  {
+   "id": "R2X-4",
+   "severity": 3,
+   "title": "Estate agent's window: 10 of 19 cards have a price that cannot belong to them",
+   "files": [
+    "/home/user/fr_work/wt/chk/Tools/world/textures/shop_textures.py:519",
+    "/home/user/fr_work/wt/chk/Tools/world/textures/shop_textures.py:527",
+    "/home/user/fr_work/wt/chk/Tools/world/blender/shop_rooms.py:708"
+   ],
+   "scenario": "The player stands at the lit window of ひいらぎ不動産 and reads the cards: 売地 5.6万円 (building land for 56,000 yen), 中古戸建 5.6万円, 駐車場 1,480万円 and アパート 1,480万円. A reader of Japanese sees at once that it is random.",
+   "evidence": "Type and price are drawn independently from two lists. Counted on the finished picture: four cards of land and one house at a monthly rent, three flats and two parking spaces at a sale price. A price is about 5 cm high in the world and the sheets glow, so it can be read from 1 to 2 m.",
+   "fix": "Choose the price from a list per type: rent 4.8 to 7.2万円 for 貸家 and アパート, 7千円 for 駐車場, 980万円 and up for 売地 and 中古戸建. No other text on the new pictures was wrong."
+  },
+  {
+   "id": "R2X-5",
+   "severity": 4,
+   "title": "Contact shadows, signal light and lit doors are still renewed with EditorUtility.CopySerialized, which FR-227 dropped for meshes",
+   "files": [
+    "/home/user/fr_work/wt/chk/Assets/Iwatsuki/Editor/IwWorldBuilder.LightPools.cs:260",
+    "/home/user/fr_work/wt/chk/Assets/Iwatsuki/Editor/IwWorldBuilder.LightSources.cs:388",
+    "/home/user/fr_work/wt/chk/Assets/Game/Editor/Rail/StationBuilder.Kit.cs:279"
+   ],
+   "scenario": "RelightAndCaptureBatch rebuilds these meshes and takes pictures in the same Editor run: they could be drawn with the old index buffer, and light would be judged on wrong pictures. The game is not affected, it loads the assets fresh.",
+   "evidence": "FR-227 describes the effect for the station meshes. It was not reproduced here for these ones (no Unity run allowed).",
+   "fix": "Use StationBuilder.CopyMesh's method (a copy in IwEditorUtil) in both places."
+  },
+  {
+   "id": "R2X-6",
+   "severity": 4,
+   "title": "One look rule matches no material any more and warns in every build",
+   "files": [
+    "/home/user/fr_work/wt/chk/Tools/world/materials/looks/glass.json:80"
+   ],
+   "scenario": "Every material build prints 'WARN look without a material: glass.json: IW_Bldg_ShopGlassLit'. A real miss would drown in it.",
+   "evidence": "/home/user/fr_work/steps_r2/*.txt, four times. V5 split the material into _Cafe, _Cool, _Doll, _Keep and _Sweet with their own shader.",
+   "fix": "Delete the rule."
+  }
+ ],
+ "measured": {
+  "d3d11_compile": {
+   "how": "Unity's own UnityShaderCompiler driven over its socket without starting the Editor; it calls the real D3DCompiler_47.dll. Target D3D11, Windows 64, Gamma, forward tiers' keyword set assumed (BRDF1, LPPV, box projection, full HDR lightmaps)",
+   "result": "0 failures in every valid variant compiled, vertex and fragment",
+   "compiled": "IwTown, IwFoliage, IwInterior, IwWindow, IwPaint, IwPaintGlass, IwShopPane, IwShopRoom, IwSky, IwContactShadow, IwLightPool, IwRoadGlow: ForwardBase, ForwardAdd (directional, spot, point, soft shadows, shadow mask), Meta, own ShadowCaster of IwFoliage, Deferred of IwShopRoom",
+   "not_compiled": "fog, dynamic lightmap, light cookies and stereo variants; for IwTown and IwInterior only 7 combinations of their own keywords; ShadowCaster passes that come from Unity's fallback shaders; Game/InspectDim and the FtfLook shaders (not changed)",
+   "only_warning": "IwWindow IW_ROOM 'potentially uninitialized variable (Room)': false alarm, every path returns a value",
+   "max_texture_bindings": "12 of 16 (IwTown)"
+  },
+  "fragment_cost_math_tex": {
+   "note": "D3D11 instructions, ForwardBase lightmapped with sun shadow and shadow mask / one Mixed spot with soft shadow",
+   "Standard+normal": "154/7, 153/6",
+   "IwTown ground+normal": "203/9, 206/9 (+32 %, +35 % math)",
+   "IwTown wall+normal": "207/10, 210/10",
+   "IwInterior+normal": "160/6, 163/6",
+   "Standard": "144/6, 143/5",
+   "IwWindow plain/room/shop/hall": "181/6, 384/6, 301/6, 277/5",
+   "IwPaint": "153/6, 157/5",
+   "IwFoliage lightmapped": "56/5, 106/5 (Standard cut-out 156/7, 155/6)"
+  },
+  "texture_memory_mb_computed": {
+   "registry_materials": [
+    261.3,
+    306.1
+   ],
+   "all_iwatsuki_and_game_textures": [
+    404.0,
+    482.9
+   ],
+   "new_files": 45
+  },
+  "repo_size_mb": {
+   "png": [
+    207.6,
+    261.5
+   ],
+   "fbx": [
+    87.9,
+    93.5
+   ],
+   "exr": [
+    110.8,
+    118.1
+   ],
+   "asset": [
+    140.7,
+    149.6
+   ]
+  },
+  "sky_cubes": "1024 px BC6H, mirrored 256 px BC6H (build log)",
+  "per_view_reported_by_builders": "G1 (V1-V4): triangles -7.2 %, draws +1.0 %, shadow triangles -8.2 %, all views; V5 on top: triangles +6.1 %, draws +1.6 %; V6: cafe views +6.5 to +11.5 %; V7: stations triangles +2 to +4 %, draws -9 to -14 %. Not measured on the merged state",
+  "merged_world_build": "steps_r2 so far: 0 FAIL, 27 WARN per town scene; 12,442 light probes; 802 contact shadows in 37 meshes, 11,894 triangles; 54 light probe proxy volumes in the evening scene",
+  "credits": "Tools/check_credits.py: OK (1005 files); every new picture and model has its row"
+ },
+ "looked_at": [
+  "All 12 shaders and IwSkyMirror.cginc in Assets/Iwatsuki/Shaders, source and generated code",
+  "Run-time scripts IwWind, IwLightBreath, IwSky, IwDrawDistance, IwCrossingSignal, StationClock, InspectView, PickupItem, MenuSettingsApplier: no garbage or search per frame, stand still in pause",
+  "Builder code: IwMaterialBuilder, IwMaterialLooks, IwImportRules, IwLightmapUv, IwCafeImport, IwSkyEditor, IwWorldRelight, IwWorldBuilder (.LightPools, .LightSources, .Lighting, .LightmapScale, .Probes, .Plants, .Fronts, .Perf, .Traffic), GameAssembler.Cafe, GameSceneChecks, ItemModelBuilder, CarriageBuilder (.Materials, .Cruise), StationBuilder (.Kit, .Lights, .Art, first part of the changes): fixed hashes and sorted lists, old roots removed, no new swallowed exception, no material leak",
+  "All material registries with the look rules laid over them; every .mat on an own shader for lost cut-outs",
+  "Checked and dropped: shop pane emission not drawn (documented, read by the light builder), shadows of clear glass, cafe small things on Low (nobody inside is farther than 15 m), double box projection in the cafe (probes have it off), foliage in the moving train scenery (own emissive Standard materials), refresh of the proxy volumes (Automatic)",
+  "Pictures with Japanese text: shop shutters, shop goods, wall marks, sign bands, vertical signs, store front, station art, carriage art, item atlas, cafe small prints: apart from R2X-3 and R2X-4 correct, no brand, no new story hint",
+  "CREDITS.md rows of all new files"
+ ],
+ "not_looked_at": [
+  "No Unity run, no player, no Windows machine: nothing was seen on a D3D11 card, no frame time, no pop-in, no wind in motion",
+  "Final bakes, lightmap pages, scene load time and build size: the bakes of the merged state were still running",
+  "Render census of the merged state: exists for no view",
+  "Ambient occlusion on leaves: Unity's depth-normals pass probably culls the back of the single cards and does not know the wind; not confirmed, not a finding",
+  "Cost of the 54 proxy volumes when a scene opens",
+  "CarriageBuilder.Mesh, StationBuilder.Furniture, .Deck, .Higashi.*, .Plaza, .Signs, IwWorldBuilder.Trains, IwWorldValidate, IwWorldCapture and the Python generators: only searched, not read line by line",
+  "ShopFront atlas picture, normal and gloss maps: not viewed"
+ ]
+}

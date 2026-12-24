@@ -56,7 +56,9 @@ namespace Game
     [Serializable]
     public class ClipDef
     {
-        public string id, handle, caption, place, postedAgo = "";
+        public string id, handle, caption, place;
+        [Tooltip("When it was posted, \"yyyy-MM-dd HH:mm\" on the town's calendar (a new game starts 2025-08-15 17:58). The app shows the age " +
+                 "by the game clock. Empty = no age.")] public string posted = "";
         public int likes, shares;
         public float duration = 8f;
         public string lockedUntilFlag = "";
@@ -105,6 +107,8 @@ namespace Game
         public RoadInfo[] roads = new RoadInfo[0];
         public GraphNode[] nodes = new GraphNode[0];
         public GraphEdge[] edges = new GraphEdge[0];
+        /// <summary>The railway line of the picture, west to east (the player's dot in the train, MapLocation).</summary>
+        public GraphNode[] railway = new GraphNode[0];
     }
 
     [Serializable] public class MapInfo { public float x0, z0, x1, z1; public int ppm = 4, width, height; public string day, night; }

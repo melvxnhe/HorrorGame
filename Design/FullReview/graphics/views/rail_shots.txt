@@ -1,0 +1,70 @@
+Fixed set for the graphics loop: stations and train (RailCapture, 960x540, Tools/world/station/shots.json)
+=========================================================================================================
+Run: Game.EditorTools.RailCapture.CaptureBatch -railRes 960x540 (-railOnly <substring> for one scene). Same poses every round.
+(e) = exists in shots.json, (new) = add from the JSON block below.
+The pictures in Captures/rail are older than package B (new lit station entrance, stair roofs, LED panels, window scenery):
+take the whole set again before round 1 as the "before" pictures.
+
+Iwatsuki_Station_Evening
+  plaza             (e)   first look at the station from the town
+  passage_enter     (new) top of the east stairs, first look into the free passage
+  passage_gates     (e)   gates, board, ticket machines; the hot ceiling spot
+  ticket_machines   (e)
+  p1_train          (e)   clock 19:00.75
+  island_train      (e)   clock 19:02.25
+
+Iwatsuki_Station_Night
+  plaza             (e)
+  east_stairs       (e)
+  passage_enter     (new)
+  passage_gates     (e)
+  ticket_machines   (new, evening pose)
+  island_empty      (e)   clock 23:45
+
+Higashi_Station_Evening
+  north_plaza       (e)
+  north_stairs      (e)
+  gates_free_side   (e)
+  paid_concourse    (e)
+  island_train      (e)   clock 18:57.25
+  south_forecourt   (e)
+
+Higashi_Station_Night
+  north_plaza       (e)
+  north_stairs      (e)
+  gates_free_side   (new, evening pose)
+  island_empty      (e)   clock 23:50
+  south_forecourt   (new, evening pose)
+
+Train_Interior_Evening and Train_Interior_Night (5 each)
+  aisle             (e)
+  window_seat       (e, wrong eye point: y 2.45, z 0.90; a seated player is at y 2.30, z 1.02 = CarFloorY + 1.15, InW - 0.28.
+                     Leave it as it is and use seat_eye instead)
+  seat_eye          (new) what the player really sees from the seat for the whole ride
+  door_lcd          (new) standing at a door: door leaves, LCD, straps, grab poles
+  bench             (new) along the long seat: moquette, floor, partitions
+  end_wall          (new) priority seats, wood end wall, gangway door
+
+Left out on purpose: board_free (both), Iwatsuki island_empty and paid_concourse in the evening, Iwatsuki east_stairs in the evening:
+near doubles of the views above. Keep them in shots.json, they are the sign checks of package B.
+
+Not checked in Unity: the new poses are computed from RailLayout.cs (floor heights, stair ends, seat and door positions). Look at the
+first capture of each before the set is frozen.
+
+JSON to append to Tools/world/station/shots.json
+------------------------------------------------
+[
+ {"scene": "Iwatsuki_Station_Evening", "set": "views", "name": "passage_enter", "pos": [1.2, 9.1, -30.5], "yaw": 0, "pitch": 2},
+ {"scene": "Iwatsuki_Station_Night", "set": "views", "name": "passage_enter", "pos": [1.2, 9.1, -30.5], "yaw": 0, "pitch": 2},
+ {"scene": "Iwatsuki_Station_Night", "set": "views", "name": "ticket_machines", "pos": [1.5, 9.1, -9.4], "yaw": 90, "pitch": 6},
+ {"scene": "Higashi_Station_Night", "set": "views", "name": "gates_free_side", "pos": [30, 9.1, 0.8], "yaw": 270, "pitch": 2},
+ {"scene": "Higashi_Station_Night", "set": "views", "name": "south_forecourt", "pos": [51.8, 1.6, -44], "yaw": 0, "pitch": 4},
+ {"scene": "Train_Interior_Evening", "set": "views", "name": "seat_eye", "pos": [0, 2.3, 1.02], "yaw": 180, "pitch": -2},
+ {"scene": "Train_Interior_Evening", "set": "views", "name": "door_lcd", "pos": [-2.41, 2.75, 0.55], "yaw": 180, "pitch": -4},
+ {"scene": "Train_Interior_Evening", "set": "views", "name": "bench", "pos": [2.41, 2.75, 0.3], "yaw": 235, "pitch": 14},
+ {"scene": "Train_Interior_Evening", "set": "views", "name": "end_wall", "pos": [5.6, 2.75, 0], "yaw": 90, "pitch": 4},
+ {"scene": "Train_Interior_Night", "set": "views", "name": "seat_eye", "pos": [0, 2.3, 1.02], "yaw": 180, "pitch": -2},
+ {"scene": "Train_Interior_Night", "set": "views", "name": "door_lcd", "pos": [-2.41, 2.75, 0.55], "yaw": 180, "pitch": -4},
+ {"scene": "Train_Interior_Night", "set": "views", "name": "bench", "pos": [2.41, 2.75, 0.3], "yaw": 235, "pitch": 14},
+ {"scene": "Train_Interior_Night", "set": "views", "name": "end_wall", "pos": [5.6, 2.75, 0], "yaw": 90, "pitch": 4}
+]
