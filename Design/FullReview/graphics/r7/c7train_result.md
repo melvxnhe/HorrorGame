@@ -22,3 +22,13 @@ Branch `fr/c7train`, local. No Unity run, no bake: everything below is proven on
 - **Change:** `Tools/world/station/train_spill.py` calculates the light on the floor from the lamps, windows, doors, racks and panels of the car -> `Assets/Iwatsuki/Station/Art/CarSpill.png` (512 x 256, 43 KB); `IwTrainSpill.shader` lays it on (Blend DstColor One, like the light pools of the town); one piece per car, 12 mm over the platform; `PlatformTrain` sets how far the doors are open and where the platform ends.
 - **Proof:** the compiled mesh and the written picture laid over the pictures of now with the shader's formula: `p1_train` 37.66 -> 41.29 (+9.6 %), `island_train` 44.98 -> 47.79 (+6.2 %), highest factor 2.35 in a doorway.
 - **Cost:** 2 triangles, 1 draw per car.
+
+## C7F-4 pale houses in the night scenery: done (FR-693)
+- **Cause:** the render hangs a lamp a hand before a white wall; from 300 m the wall is one pale sheet.
+- **Change:** `scenery.py`: table `PALE` and `tame` (runs after `grade`, so a new render gets it too); applied once to `scenery_far_night.png` (324 KB). Three walls, the third at x 372-399 was not in the finding.
+- **Proof:** means 85 / 54 / 52 -> 33 / 23 / 28, neighbours 28; alpha unchanged, no pixel brighter; `scenery_view.py --check` 24 of 24 PASS; view from the seat before / after looked at.
+- **Cost:** none.
+
+## Dusk from the aisle: done, small (FR-694)
+- **Change:** `SceneryEmissionEvening` 0.85 -> 1. Strips and materials both come from this constant when the train scenes are built. `scenery_view.py` now reads it from the builder; `scenery.py` keeps its 0.85, which only says what the pictures were divided by.
+- **Proof:** `scenery_view.py`: land 18.5 -> 20.3 (seat), 19.0 -> 20.8 (aisle), sky unchanged at 31 to 33. If it is still too dark after the bake, 1.15 gives about 22; the constant may be over 1.

@@ -14,7 +14,8 @@ Layers (all loop without a joint: every tile is a window into one long scene; wh
     near_l/_r   8 x 4096 x 384   the back yards beside the fence, the block signal / the level crossing   96 m per tile, loop 768 m
     ground      1024 x 512       four bands seen from above: ballast, the other track, weeds, grass       32 m per tile
 All but the ground have alpha; there is no sky in them: the skybox of the platforms shows through (scenery.json: far has alpha = true).
-The colours are "as lit" (emissive in Unity, CarriageBuilder: x 0.85 in the evening, x 1 at night), divided by that factor here.
+The colours are "as lit"; the pictures of the evening are divided by 0.85 here. The train shows both at x 1 (CarriageBuilder.SceneryEmission*), so its dusk is 1.18 times
+as bright as the render (FR-694).
 Whole set: 44 renders of 1.6 million pixels, about 1.5 to 2 minutes each. Same Blender, same machine type: same pictures (fixed seeds)."""
 import argparse
 import json
@@ -31,7 +32,7 @@ sys.path.insert(0, HERE)
 
 GROUND_Y = -0.20            # world y of the ground beside the line (rail top = 0, RailLayout.RailTopY)
 EVENING, NIGHT = "evening", "night"
-EMISSION = {EVENING: 0.85, NIGHT: 1.0}          # CarriageBuilder.SceneryEmission*
+EMISSION = {EVENING: 0.85, NIGHT: 1.0}          # what the pictures are divided by; what they are shown with: CarriageBuilder.SceneryEmission*
 
 # tile, height, y0 = metres of strip; dist = distance of the strip from the car's middle the perspective is made for (CarriageBuilder NearZ*, MidZ*, FarZ*);
 # sx = metres of land per metre of strip; look = scene bearing of the picture's depth (0 = +z of the car): where the red of the west stands behind or before it
@@ -71,6 +72,23 @@ def grade(a, tod, gain=1.0):
     rgb = srgb(np.clip(a[..., :3] / np.maximum(al, 1e-3)[..., None], 0, None) * gain) / EMISSION[tod]
     rgb = dilate(np.clip(rgb, 0, 1), al)
     return Image.fromarray((np.dstack([rgb, al]) * 255 + 0.5).astype(np.uint8), "RGBA")
+
+
+# A lamp on a pole before a white wall: seen from 300 m the whole wall is one pale sheet, a paper bag in the row of dark houses (C7F-4). The walls keep their light round the
+# lamp and lose it with the distance: file -> (x0, x1, y0, y1 of the wall, x, y of the lamp in pixels, reach in pixels, share that is left far away)
+PALE = {"scenery_far_night.png": ((177.5, 207.5, 160, 204.5, 204, 171, 8.0, 0.26), (216.5, 244, 168, 204.5, 206, 171, 16.0, 0.34), (372.5, 399.5, 158, 201, 377, 170, 8.0, 0.32))}
+
+
+def tame(im, name):
+    """The walls of PALE (whole pictures only; once per render, a second time would darken them again)."""
+    if name not in PALE or im.size[0] != 4096: return im
+    a = np.asarray(im).astype(np.float32); y, x = np.mgrid[0:a.shape[0], 0:a.shape[1]].astype(np.float32); lum = a[..., :3] @ np.float32([.299, .587, .114])
+    for x0, x1, y0, y1, lx, ly, reach, left in PALE[name]:
+        inside = np.clip(np.minimum.reduce([x - x0 + 1, x1 - x, y - y0 + 1, y1 - y]), 0, 1); d = np.hypot(x - lx, (y - ly) * 0.8)
+        k = np.maximum(left + (1 - left) * np.exp(-(d / reach) ** 2), np.clip((lum - 185) / 40, 0, 1) * (d < reach * 0.9))      # the lamp itself stays
+        k = np.maximum(k, np.minimum(14 / np.maximum(lum, 1), 1))                               # nothing gets darker than the ground and the neighbours, so no frame round the wall
+        a[..., :3] *= (1 - inside * (1 - k))[..., None]
+    return Image.fromarray((a + 0.5).astype(np.uint8), "RGBA")
 
 
 # How much of the true light the strips show: (evening, night). The evening's sky light is right as it is; at night a camera sees less than the painted sky gives
@@ -207,7 +225,7 @@ def main():
         for (lay, k, phase, tod, fn), px in zip(run, render(run[0], a.samples, a.scale, "/tmp", a.render, len(run))):
             path = os.path.join(a.out, fn)
             if a.keep: np.save(path[:-4] + ".npy", px.astype(np.float16))
-            im = grade(px, tod, EXPOSURE[lay][tod == NIGHT]); im.save(path, optimize=True)
+            im = tame(grade(px, tod, EXPOSURE[lay][tod == NIGHT]), fn); im.save(path, optimize=True)
             print("wrote", fn, im.size, flush=True)
 
 

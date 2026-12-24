@@ -10,6 +10,7 @@ import argparse
 import json
 import math
 import os
+import re
 import sys
 
 import numpy as np
@@ -19,7 +20,8 @@ HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.normpath(os.pa
 sys.path[:0] = [os.path.join(ROOT, "Tools"), os.path.join(ROOT, "Tools", "world", "sky")]
 SCENERY = os.path.join(ROOT, "Assets", "Iwatsuki", "Station", "Scenery")
 Z = {"near_l": 9.0, "near_r": 6.5, "mid_l": 28.0, "mid_r": 26.0, "far_l": 42.0, "far_r": 40.0}       # CarriageBuilder.Cruise.cs
-EMISSION = {"evening": 0.85, "night": 1.0}
+CRUISE = open(os.path.join(ROOT, "Assets", "Game", "Editor", "Rail", "CarriageBuilder.Cruise.cs"), encoding="utf-8").read()
+EMISSION = {t: float(re.search(r"SceneryEmission%s = (?:Color\.white|new Color\(([\d.]+)f)" % t.capitalize(), CRUISE).group(1) or 1) for t in ("evening", "night")}      # what the train shows them with
 PANE = {"evening": (0.81, 0.020), "night": (0.47, 0.030)}        # what the glass lets through and what it adds (CruiseGlass*, Mirror*, StandardShader's 4 %)
 SKY_EXPOSURE = {"evening": 0.65, "night": 0.55}            # IwWorldConfig.SkyDuskExposure, SkyNightExposure
 LINE_BEARING = 47.0

@@ -37,7 +37,7 @@ namespace Game.EditorTools
         // DECISIONS R-17: the white, closed car with 8 baked panels read 69 (evening) / 77 (night, gain x2.0) mean luma at intensity 1;
         // the two Mixed lamps are turned down, the night one by the gain ratio 1.3 / 2.0 on top.
         public const float MixedIntensityEvening = 0.45f, MixedIntensityNight = 0.45f * 0.65f;
-        public static readonly Color SceneryEmissionEvening = new Color(0.85f, 0.85f, 0.85f), SceneryEmissionNight = Color.white;
+        public static readonly Color SceneryEmissionEvening = Color.white, SceneryEmissionNight = Color.white;      // the dusk at 0.85 was a black wall from the aisle (FR-694); scenery_view.py reads these
 
         public static GameObject BuildCruiseSet(Transform parent, bool night, List<string> log)
         {
