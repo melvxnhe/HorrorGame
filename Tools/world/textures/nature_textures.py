@@ -801,14 +801,32 @@ def morning_glory():
 # ---------------------------------------------------------------- tileable surfaces
 
 def bark():
-    rng = np.random.default_rng(101)
-    S = 512
-    n = fbm(rng, S, 4, 5)
-    # vertical fissures: noise stretched along v (columns)
-    fiss = np.abs(np.sin((np.arange(S)[None, :] / S * 14 + fbm(rng, S, 4, 3) * 3) * math.pi))
-    v = 0.55 + 0.35 * (n - 0.5) * 2 * 0.5 + 0.1 - 0.22 * np.clip((0.22 - fiss) / 0.22, 0, 1)
-    col = lerp3((0.14, 0.12, 0.10), (0.36, 0.33, 0.29), np.clip(v, 0, 1))
-    save_rgb(col, "Bark")
+    """1 m x 1 m of an old trunk: long broken ridges 2 to 6 cm wide with dark fissures between them, colour and relief from the same height (FR-749).
+    The mean colour is that of the first picture (72.5, 65.7, 57.3), which was a smooth brown sheet with a spread of 3 of 255: now 18."""
+    rng = np.random.default_rng(101); S = 512; Y, X = np.mgrid[0:S, 0:S] / S
+    def noise(cy, cx, octaves=1, dy=0.0, dx=0.0):
+        """Noise with cy x cx cells on the metre, read at a place bent by dy, dx; wraps."""
+        out, amp, tot = 0.0, 1.0, 0.0
+        for _ in range(octaves):
+            g = rng.random((cy, cx)); a, b = (Y + dy) % 1 * cy, (X + dx) % 1 * cx; i, k = a.astype(int), b.astype(int); fy, fx = a - i, b - k; fy, fx = fy * fy * (3 - 2 * fy), fx * fx * (3 - 2 * fx)
+            i, k = i % cy, k % cx; i1, k1 = (i + 1) % cy, (k + 1) % cx
+            out = out + amp * ((g[i, k] * (1 - fx) + g[i, k1] * fx) * (1 - fy) + (g[i1, k] * (1 - fx) + g[i1, k1] * fx) * fy); tot += amp; amp *= 0.5; cy *= 2; cx *= 2
+        return out / tot
+    bend = 0.030 * (noise(4, 4, 2) - 0.5) + 0.020 * (noise(22, 18, 3) - 0.5); lift = 0.10 * (noise(4, 14, 2) - 0.5)
+    # fissures: where a noise stretched along the trunk passes its middle; two such nets, so the ridges split and join again
+    def net(cy, cx, wide): return np.clip(np.abs(noise(cy, cx, 2, lift, bend) - 0.5) / wide, 0, 1)
+    w = 0.07 + 0.13 * noise(5, 8, 3); a, b = net(3, 19, w), net(2, 13, w * 0.6); ridge = np.minimum(a, b); ridge = ridge * ridge * (3 - 2 * ridge)
+    across = np.clip(np.abs(noise(13, 12, 3, lift, bend * 3) - 0.5) / 0.045, 0, 1); across = 1 - (1 - across) * np.clip((noise(7, 7, 2) - 0.45) * 6, 0, 1)      # short breaks across the ridges, not everywhere
+    fibre, fine, broad = noise(9, 120, 2, lift, bend), noise(40, 60, 3), noise(3, 6, 2)
+    flake = noise(9, 26, 3, lift, bend)
+    high = ridge * (0.70 + 0.60 * (flake - 0.5) + 0.25 * (broad - 0.5)) - 0.20 * (1 - across) * ridge + 0.10 * (fine - 0.5) + 0.10 * (fibre - 0.5) * ridge
+    v = high + 0.35 * (flake - 0.5) + 0.25 * (fibre - 0.5) + 0.25 * (fine - 0.5); v = (v - v.mean()) / v.std()
+    grey = np.clip((noise(4, 5, 3) - 0.5) * 3, -1, 1) * ridge                                                    # some ridges grey with lichen, some redder
+    mean = np.array([72.5, 65.7, 57.3]) / 255; col = np.clip(mean * (1 + 0.275 * v.clip(-2.4, 2.4))[..., None] * (1 + grey[..., None] * np.array([-0.05, 0.01, 0.06])), 0.03, 1)
+    save_rgb(col * (mean / col.mean((0, 1))), "Bark")
+    h = high * 0.007 * S; gx, gy = (np.roll(h, -1, 1) - np.roll(h, 1, 1)) / 2, (np.roll(h, -1, 0) - np.roll(h, 1, 0)) / 2          # 7 mm deep; rows run down, v runs up
+    n = np.stack([-gx, gy, np.ones_like(gx)], -1); n /= np.linalg.norm(n, axis=-1, keepdims=True)
+    Image.fromarray((n * 127.5 + 128).clip(0, 255).astype(np.uint8), "RGB").save(out_path("Bark").replace("_Color", "_Normal"), optimize=True)
 
 
 def bamboo_culm():

@@ -621,7 +621,7 @@
   "emissionTex": null,
   "metallic": 0.0,
   "night_only_emission": false,
-  "normal": null,
+  "normal": "Assets/Iwatsuki/Art/Textures/Nature_Bark/Nature_Bark_Normal.png",
   "smoothness": 0.05,
   "tiling": [
    1,

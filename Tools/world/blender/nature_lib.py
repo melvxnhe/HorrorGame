@@ -53,7 +53,7 @@ MATERIALS = {
     # U1: August road-edge weeds by species + moss / rosette ground cards (4 x 2 cells, WEED rects)
     "IW_Nature_WeedAtlas": _leaf("WeedAtlas", sway=0.05),
     "IW_Tree_FoliageCore": _m((0.85, 0.85, 0.85), tex("FoliageDense"), tiling=(0.5, 0.5), smooth=0.05),
-    "IW_Tree_Bark": _m((0.72, 0.70, 0.68), tex("Bark"), smooth=0.05),
+    "IW_Tree_Bark": _m((0.72, 0.70, 0.68), tex("Bark"), tex("Bark").replace("_Color", "_Normal"), smooth=0.05),
     "IW_Tree_BambooCulm": _m((1, 1, 1), tex("BambooCulm"), tiling=(2.0, 2.86), smooth=0.35),
     # potted plants (W§6 [I])
     "IW_Tree_PotTerracotta": _m((0.55, 0.30, 0.20), smooth=0.15),

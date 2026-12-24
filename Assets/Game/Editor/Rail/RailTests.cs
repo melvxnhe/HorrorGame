@@ -794,7 +794,7 @@ namespace Game.EditorTools
         static void ProbesFree(Scene scene, string at)
         {
             var bad = new List<string>(); int n = 0;
-            var solids = All<BoxCollider>(scene).Where(c => !c.isTrigger && c.transform.parent != null && c.GetComponentsInParent<Transform>(true).Any(q => q.name == StationNames.Colliders)).ToArray();
+            var solids = All<BoxCollider>(scene).Where(c => !c.isTrigger && c.GetComponentsInParent<Transform>(true).Any(q => q.name == StationNames.Colliders && q.parent != null && q.parent.name == StationNames.Root)).ToArray();      // not those of the trains
             foreach (var g in All<LightProbeGroup>(scene))
                 foreach (var q in g.probePositions) { n++; var p = g.transform.TransformPoint(q); var c = solids.FirstOrDefault(b => StationBuilder.InsideBox(b, p, 0f)); if (c != null) bad.Add(c.name + " " + p.ToString("0.0")); }
             Check(at + ": no light probe inside a solid thing", n > 1000 && solids.Length > 50 && bad.Count == 0, n + " probes, " + solids.Length + " solid boxes, inside: " + bad.Count + " " + string.Join(", ", bad.Take(4)));
