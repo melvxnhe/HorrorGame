@@ -10,12 +10,19 @@ of its own burnt out, one without got nothing.)
   uv 2    the wall's own uv (metres)
   colour  rgb = mean light of the opening (its cell in the emission atlas; none where a blind hangs before it) x the wall's colour, alpha = when it burns:
           1 evening, 0.5 evening and night, 0 night
+  shape   (C5E-4, FR-619: with one strength all round every window looked like a picture with LED strips behind it.) The wall lies in the plane of the window: hardly any light
+          reaches it from the side, some falls out over the sill and comes back from it. So the light hangs UNDER the window (LIGHT: full at the lower edge, a third at the
+          upper one, the two sides unlike each other: the lamp does not stand in the middle of the room) and is half of what it was. What a window does light is its own
+          frame: reveal() lays the light on the inner faces of the frame, 45 mm deep, and on the sill.
   size    reach and strength x k = min(1, sqrt(lit area / 1.6 m2)): a bathroom window or the pane of a house door lights a hand's breadth of wall, a living room window a metre
 One material per wall picture (IW_Window_LitRim_<picture>), one object per chunk, "<chunk>_glow_decal": no collider, no shadow, no lightmap.
 """
 import math
+import random
 
-REACH = {"up": 0.55, "side": 0.80, "down": 1.15}
+REACH = {"up": 0.25, "side": 0.42, "down": 0.90}
+LIGHT = {"up": 0.34, "down": 1.0, "one": 0.62, "other": 1.12}      # share of RIM above and below the opening; x this on the darker and on the brighter side
+REVEAL = {"sill": 1.5, "jamb": 0.95, "head": 0.55, "ledge": 1.1}      # the same on the frame's own faces, which look at the room (x buildings.RIM: 0.48 of the light of the window on the sill)
 OFF = 0.005
 SEEN = 25.0
 FULL = 1.6           # m2: a window of this size or more lights the wall to the full reach
@@ -57,14 +64,15 @@ class Rims:
     def __init__(self):
         self.want, self.V, self.F, self.UV, self.W, self.C, self.N, self.M, self.mat = [], [], [], [], [], [], [], [], []      # W = the wall's own uv, M = middle of the opening
 
-    def note(self, mb, F, rect, mat, light, lit=1.0):
-        """rect = the part of the opening that is not behind a blind, light and lit = cell_light() of what is in it."""
+    def note(self, mb, F, rect, mat, light, lit=1.0, frame=None):
+        """rect = the part of the opening that is not behind a blind, light and lit = cell_light() of what is in it, frame = (inner a0, a1, z0, z1, depth of the pane,
+        depth of the frame's face, colour) of a window whose reveal takes light."""
         for when, share in WHEN.get(mat, ()):
-            self.want.append((mb, F, rect, when, [share * v for v in light], lit))
+            self.want.append((mb, F, rect, when, [share * v for v in light], lit, frame))
 
     def flush(self, walls, wall_look):
         """Called when the walls of `walls` are written: they know their openings now. wall_look(material) -> (name of its picture, colour)."""
-        for mb, F, (a0, a1, z0, z1), when, light, lit in self.want:
+        for mb, F, (a0, a1, z0, z1), when, light, lit, frame in self.want:
             n0 = len(self.F); k = min(1.0, math.sqrt((a1 - a0) * (z1 - z0) * lit / FULL))
             for w in walls:
                 if w.mb is not mb or w.d[0] * F.r[0] + w.d[1] * F.r[1] < 0.999:
@@ -73,12 +81,34 @@ class Rims:
                 if abs(ox * w.d[1] - oy * w.d[0]) > 1e-3:
                     continue
                 s = ox * w.d[0] + oy * w.d[1]; picture, colour = wall_look(w.mat)
-                self._ring(w, F.n, a0 + s, a1 + s, z0, z1, when, [k * v * c for v, c in zip(light, colour)], k, picture)
+                bright = random.Random(repr([round(v, 2) for v in (*F.o[:2], a0, z0)])).random() < 0.5      # the side on which more light falls out
+                self._ring(w, F.n, a0 + s, a1 + s, z0, z1, when, [k * v * c for v, c in zip(light, colour)], k, picture, bright)
+                if frame:
+                    self._reveal(w, F.n, s, a0, a1, z0, z1, frame, when, light, picture)
             STATS["openings"] += 1
             STATS["cut_away"] += len(self.F) == n0
         self.want = []
 
-    def _ring(self, w, n, u0, u1, z0, z1, when, light, k, picture):
+    def _reveal(self, w, n, s, a0, a1, z0, z1, frame, when, light, picture):
+        """The faces of the frame between pane and street (sill, jambs, head) and the ledge under them, 2 mm in front; brightest at the pane."""
+        i0, i1, j0, j1, d0, d1, colour = frame; e = 0.002; mid = (a0 + s + a1 + s) / 2
+        t0 = w.a[0] * w.d[0] + w.a[1] * w.d[1]; m = tuple(round(v, 3) for v in (w.a[0] + w.d[0] * mid, w.a[1] + w.d[1] * mid, (z0 + z1) / 2))      # as in _ring(): one opening, seen or not
+
+        def quad(P, share, look):                                # P: (along the wall, height, depth, 0 at the pane ... 1 = no light); look = where the face looks
+            q = [(w.a[0] + w.d[0] * (u + s) + n[0] * d, w.a[1] + w.d[1] * (u + s) + n[1] * d, z) for u, z, d, _ in P]
+            x, y = [q[1][i] - q[0][i] for i in range(3)], [q[2][i] - q[1][i] for i in range(3)]
+            if sum((x[(i + 1) % 3] * y[(i + 2) % 3] - x[(i + 2) % 3] * y[(i + 1) % 3]) * look[i] for i in range(3)) < 0:
+                P, q = P[::-1], q[::-1]
+            b = len(self.V); self.V += q; self.F.append((b, b + 1, b + 2, b + 3)); self.UV += [(r, 0.0) for *_, r in P]; self.W += [(t0 + u + s + d, z) for u, z, d, _ in P]
+            self.C += [tuple(min(1.0, share * v * c) for v, c in zip(light, colour)) + (when,)] * 4; self.N.append((n[0], n[1])); self.M.append(m); self.mat.append(picture)
+        along = (w.d[0], w.d[1], 0.0); back = (-w.d[0], -w.d[1], 0.0); z = z0 + 0.004 + e
+        quad([(i0, j0 + e, d1, 0.45), (i1, j0 + e, d1, 0.45), (i1, j0 + e, d0, 0.05), (i0, j0 + e, d0, 0.05)], REVEAL["sill"], (0, 0, 1))
+        quad([(i0, j1 - e, d0, 0.05), (i1, j1 - e, d0, 0.05), (i1, j1 - e, d1, 0.55), (i0, j1 - e, d1, 0.55)], REVEAL["head"], (0, 0, -1))
+        quad([(i0 + e, j0, d1, 0.45), (i0 + e, j0, d0, 0.05), (i0 + e, j1, d0, 0.25), (i0 + e, j1, d1, 0.60)], REVEAL["jamb"], along)
+        quad([(i1 - e, j0, d0, 0.05), (i1 - e, j0, d1, 0.45), (i1 - e, j1, d1, 0.60), (i1 - e, j1, d0, 0.25)], REVEAL["jamb"], back)
+        quad([(a0 - 0.02, z, d1 + 0.022, 0.55), (a1 + 0.02, z, d1 + 0.022, 0.55), (a1 + 0.02, z, d1, 0.3), (a0 - 0.02, z, d1, 0.3)], REVEAL["ledge"], (0, 0, 1))
+
+    def _ring(self, w, n, u0, u1, z0, z1, when, light, k, picture, bright):
         up = k * REACH["up"] if not w.z0 < z1 < w.z1 else min(k * REACH["up"], max(0.2, w.z1 - z1))      # the light runs out at the top of the wall, not at a line across a gable
         sd, dn = k * REACH["side"], k * REACH["down"]
         us, zs = (u0 - sd, u0, u1, u1 + sd), (z0 - dn, z0, z1, z1 + up)
@@ -98,8 +128,12 @@ class Rims:
                     b = len(self.V)
                     self.V += [(w.a[0] + w.d[0] * u + n[0] * OFF, w.a[1] + w.d[1] * u + n[1] * OFF, z) for u, z in corners]
                     self.F.append((b, b + 1, b + 2, b + 3)); self.UV += q; self.W += [(t0 + u, z) for u, z in corners]
-                    self.C += [tuple(light) + (when,)] * 4; self.N.append((n[0], n[1])); self.mat.append(picture)
-                    m = (u0 + u1) / 2; self.M.append((w.a[0] + w.d[0] * m, w.a[1] + w.d[1] * m, (z0 + z1) / 2))
+                    for u, z in corners:                             # how much light at this corner: less and less upwards, unlike to the left and to the right
+                        up_ = min(1.0, max(0.0, (z - z0) / (z1 - z0))); x = min(1.0, max(0.0, (u - u0) / (u1 - u0))); x = x if bright else 1 - x
+                        f = (LIGHT["down"] + (LIGHT["up"] - LIGHT["down"]) * up_) * (LIGHT["one"] + (LIGHT["other"] - LIGHT["one"]) * x)
+                        self.C.append(tuple(f * v for v in light) + (when,))
+                    self.N.append((n[0], n[1])); self.mat.append(picture)
+                    m = (u0 + u1) / 2; self.M.append(tuple(round(v, 3) for v in (w.a[0] + w.d[0] * m, w.a[1] + w.d[1] * m, (z0 + z1) / 2)))
 
     def take(self, other, rot):
         """The rims of a body that is built turned (flats with the corridor behind)."""

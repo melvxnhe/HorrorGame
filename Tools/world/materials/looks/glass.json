@@ -1,5 +1,5 @@
 {
- "note": "Windows, shop fronts and glass walls (graphics loop r1: ST-8, ST-14, LI-10; shader Iwatsuki/Window). _Panes: panes per texture, then windows per texture.",
+ "note": "Windows, shop fronts and glass walls (graphics loop r1: ST-8, ST-14, LI-10; shader Iwatsuki/Window). _Panes: panes per texture, then windows per texture. FR-618 (C5E-1): the panes mirrored the sky 0.62 times as bright as it is, head on, so every dark window was a blank sheet. Real panes: 0.08 head on, 0.16 at 60 degrees, 0.4 at 75. _MirrorFront x the strength of the scene (2.05 evening) / the sky's exposure (0.65) = 0.3 of the sky head on, _MirrorEdge about its full brightness; what stands behind the glass is seen first. _Within: see IwWindow.shader.",
  "rules": [
   {
    "match": [
@@ -10,16 +10,17 @@
    "set": {
     "shader": "Iwatsuki/Window",
     "props": {
-     "_MirrorFront": 0.26,
-     "_MirrorEdge": 1,
-     "_MirrorPower": 2.5,
+     "_MirrorFront": 0.13,
+     "_MirrorEdge": 0.65,
+     "_MirrorPower": 3,
      "_Panes": [
       8,
       4,
       4,
       4
      ],
-     "_Tilt": 1.2
+     "_Tilt": 1.2,
+     "_Within": 0.1
     },
     "smoothness": 0.93
    }
@@ -35,8 +36,8 @@
    "set": {
     "shader": "Iwatsuki/Window",
     "props": {
-     "_MirrorFront": 0.1,
-     "_MirrorEdge": 0.85,
+     "_MirrorFront": 0.07,
+     "_MirrorEdge": 0.55,
      "_MirrorPower": 3,
      "_Panes": [
       8,
@@ -60,9 +61,9 @@
    "set": {
     "shader": "Iwatsuki/Window",
     "props": {
-     "_MirrorFront": 0.2,
-     "_MirrorEdge": 0.95,
-     "_MirrorPower": 2.6,
+     "_MirrorFront": 0.12,
+     "_MirrorEdge": 0.55,
+     "_MirrorPower": 3,
      "_Panes": [
       2,
       2,
@@ -81,9 +82,9 @@
    "set": {
     "shader": "Iwatsuki/Window",
     "props": {
-     "_MirrorFront": 0.26,
-     "_MirrorEdge": 0.95,
-     "_MirrorPower": 2.5,
+     "_MirrorFront": 0.13,
+     "_MirrorEdge": 0.55,
+     "_MirrorPower": 3,
      "_Panes": [
       2,
       2,
@@ -102,8 +103,8 @@
    "set": {
     "shader": "Iwatsuki/Window",
     "props": {
-     "_MirrorFront": 0.09,
-     "_MirrorEdge": 0.88,
+     "_MirrorFront": 0.07,
+     "_MirrorEdge": 0.55,
      "_MirrorPower": 3,
      "_Panes": [
       2,

@@ -50,6 +50,8 @@ def rims(ob):
     uv, wall, col = me.uv_layers[0].data, me.uv_layers[1].data, me.color_attributes[0].data
     for p in me.polygons:
         li = p.loop_indices; v = [ob.matrix_world @ me.vertices[i].co for i in p.vertices]; n = (ob.matrix_world.to_3x3() @ p.normal).normalized()
+        if max(z.uv[0] for z in (uv[i] for i in li)) < 0.61 and max(z.uv[1] for z in (uv[i] for i in li)) == 0.0 and min((me.vertices[p.vertices[i]].co - me.vertices[p.vertices[i - 1]].co).length for i in range(4)) < 0.08:
+            continue                                             # the frame's own faces (window_rims._reveal), 2 to 6 cm deep
         t = Vector((-n.y, n.x, 0)); a = [q.dot(t) for q in v]; z = [q.z for q in v]; w = [wall[i].uv for i in li]
         if abs((max(a) - min(a)) - (max(q.x for q in w) - min(q.x for q in w))) > 0.01 or abs((max(z) - min(z)) - (max(q.y for q in w) - min(q.y for q in w))) > 0.01:
             bad.append("%s: the wall's picture is stretched at %s" % (ob.name, [round(x, 1) for x in v[0]]))

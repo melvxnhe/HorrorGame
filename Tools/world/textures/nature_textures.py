@@ -8,7 +8,7 @@ Atlases (2 x 2 quadrants of 512 px, UV rects in nature_lib.QUAD):
                      q3 ginkgo fan leaves (green, mid-August, W§1)
   Nature_PlantAtlas  q0 grass blades, q1 weeds (foxtail, broad weeds, small flowers), q2 bamboo leaf spray, q3 willow strands
 Tileable: Nature_Bark, Nature_BambooCulm, Nature_FoliageDense, Nature_LeafLitter, Nature_Soil, Nature_DirtGrass, Nature_Stone,
-          Nature_RetainingWall (4 m x 4 m, top of the wall = top of the image: rain streaks start there, W§3.5)
+          Nature_RetainingWall (8 m x 4 m, top of the wall = top of the image: rain streaks start there, W§3.5)
 Single:   Nature_MorningGlory (vine strip 256 x 1024, cutout), Nature_Plaque (bronze plate with 愛宕神社, allowed real name W§5a / WORLD.md)
 """
 import math
@@ -900,59 +900,120 @@ def stone():
 
 
 def retaining_wall():
-    """Grey cast concrete, 4 m x 4 m (u wraps). Form-tie holes on a 0.6 x 0.6 m grid, weep pipes every 2 m at 0.9 m,
-    rain streaks running down from the top edge and from each weep pipe, dark damp band at the foot (W§3.5 [V])."""
-    rng = np.random.default_rng(107)
-    S = 1024  # 1 px = 3.9 mm
-    px = S / 4.0
-    n = fbm(rng, S, 8, 6)
-    base = 0.66 + 0.10 * (n - 0.5)
-    y = np.arange(S)[:, None] / S  # 0 = top row of the image = top of the wall
-    # vertical streaks: column noise, strongest near the top, fading downwards
-    cols = np.zeros(S)
-    for f, a in ((8, 0.5), (32, 0.35), (128, 0.25)):
-        g = rng.random(f)
-        xi = np.arange(S) * f / S
-        i0 = np.floor(xi).astype(int) % f
-        fr = xi - np.floor(xi)
-        cols += a * (g[i0] * (1 - fr) + g[(i0 + 1) % f] * fr)
-    cols = cols / 1.1
-    streak_len = 0.25 + 0.75 * np.clip(cols, 0, 1)  # how far each column's streak runs down
-    streak = np.clip(1.0 - y / streak_len[None, :], 0, 1) ** 1.5 * np.clip((cols[None, :] - 0.35) * 2.2, 0, 1)
-    v = base - 0.30 * streak
-    # weep pipes (every 2 m, 0.9 m above the foot -> 3.8 - 0.9 = 2.9 m below the top) with dark runs below
-    for k in range(2):
-        cx = int((k * 2.0 + 1.0) * px)
-        cy = int((4.0 - 1.1) * px)  # 0.9 m above the foot (foot at 3.8 m below the top + 0.2 m slack)
-        yy, xx = np.ogrid[:S, :S]
-        dx = (xx - cx + S // 2) % S - S // 2
-        run = (np.abs(dx) < 10 + (yy - cy) * 0.02) & (yy > cy) & (yy < cy + 0.9 * px)
-        v = np.where(run, v - 0.18 * (1 - (yy - cy) / (0.9 * px)), v)
-        hole = dx ** 2 + (yy - cy) ** 2 < 11 ** 2
-        v = np.where(hole, 0.12, v)
-    # form-tie holes
-    for gx in np.arange(0.3, 4.0, 0.6):
-        for gy in np.arange(0.4, 4.0, 0.6):
-            cx, cy = int(gx * px), int(gy * px)
-            yy, xx = np.ogrid[max(cy - 6, 0):cy + 6, max(cx - 6, 0):cx + 6]
-            m = (xx - cx) ** 2 + (yy - cy) ** 2 < 4.5 ** 2
-            v[max(cy - 6, 0):cy + 6, max(cx - 6, 0):cx + 6] -= 0.12 * m
-    # horizontal lift line and the panel joints every 2 m (graphics loop r1, ST-7: 12 mm, dark, with the damp that creeps out of them;
-    # the lift line is rougher and carries a little dirt below it)
-    dy = (y * 4.0 - 1.9)
-    v = v - 0.10 * np.exp(-(dy / 0.006) ** 2) - 0.05 * np.clip(1 - dy / 0.22, 0, 1) * (dy > 0) * (0.3 + 1.2 * n)
-    xm = np.arange(S)[None, :] / px
-    for k in range(2):
-        d = np.abs((xm - 2.0 * k + 2.0) % 4.0 - 2.0)
-        v = v - 0.30 * (d < 0.007) - 0.09 * np.exp(-(d / (0.05 + 0.10 * n)) ** 2) * (0.35 + 0.65 * y)
-    # damp, mossy foot: the lower 0.6 m of the wall (it starts 0.2 m below v = 0), with a ragged upper edge
-    foot = np.clip((y - (1 - (0.62 + 0.5 * (n - 0.5)) / 4)) * 4 / 0.6, 0, 1)
-    v = v - 0.24 * foot * (0.6 + 0.4 * n)
-    tint = np.stack([v * 0.98, v * 0.99, v * 0.96], -1)
-    moss = (0.75 * foot * np.clip((n - 0.40) * 5, 0, 1))[..., None]
-    fine = tile_noise(rng, S, 96)[..., None]
-    tint = tint * (1 - moss) + np.array([0.27, 0.29, 0.18])[None, None, :] * (0.7 + 0.6 * fine) * moss
-    save_rgb(np.clip(tint, 0, 1), "RetainingWall")
+    """The mound's wall: grey cast concrete, 8 m x 4 m (u wraps, 1 px = 3.9 mm; C5E-2, FR-621; before: 4 m with wide soft folds that hung like a stage curtain).
+    A place where concrete was poured between boards and has stood in the rain for forty years: sheets of 1 x 0.95 m whose tones differ a little and whose
+    seams show as thin lines, tie holes every 0.6 m of which some rust and some are plugged, a joint every 2 m, the line between the two pours at 1.9 m with
+    a rough strip under it, two hairline cracks. The water takes ITS OWN ways: single runs from the coping, bunched where the coping leaks and none for a
+    metre elsewhere, each with its own width, length and darkness, frayed and thinning out; under every weep pipe (odd metres, 0.9 m up, wall_things() puts
+    the pipes there) another run. The damp foot climbs unevenly."""
+    rng = np.random.default_rng(1072)
+    W, H = 2048, 1024
+    px = H / 4.0
+    X, Y = np.meshgrid(np.arange(W) / px, np.arange(H) / px)                       # metres; Y = 0 is the top of the wall, the ground is at 3.8
+
+    def noise(cx, cy, octaves=1):
+        """Tileable value noise, cx cells along the 8 m, cy up the 4 m; mean 0.5."""
+        acc, amp, tot = np.zeros((H, W)), 1.0, 0.0
+        for _ in range(octaves):
+            g = rng.random((cy, cx))
+            x, y = np.arange(W) * cx / W, np.arange(H) * cy / H
+            i, j = np.floor(x).astype(int), np.floor(y).astype(int)
+            fx, fy = x - i, (y - j)[:, None]
+            fx, fy = (fx * fx * (3 - 2 * fx))[None, :], fy * fy * (3 - 2 * fy)
+            i1, j1 = (i + 1) % cx, (j + 1) % cy
+            acc += amp * ((g[np.ix_(j, i)] * (1 - fx) + g[np.ix_(j, i1)] * fx) * (1 - fy) + (g[np.ix_(j1, i)] * (1 - fx) + g[np.ix_(j1, i1)] * fx) * fy)
+            tot += amp; amp *= 0.55; cx, cy = cx * 2, cy * 2
+            if cx > W or cy > H:
+                break
+        return acc / tot
+
+    def around(x0):
+        return (X - x0 + 4.0) % 8.0 - 4.0                                           # metres from x0, across the edge of the picture
+
+    big, mid, fine = noise(6, 3, 4), noise(24, 12, 4), noise(512, 256, 2)
+    rag = noise(96, 14, 3) - 0.5                                                    # frays the edges of the runs, longer than wide
+    v = 0.625 + 0.13 * (big - 0.5) + 0.09 * (mid - 0.5) + 0.05 * (fine - 0.5)
+    # ---- the boards: 1 m wide, 0.95 m high, the upper row shifted by half a board on some bays
+    seam = np.zeros((H, W))
+    for r in range(4):
+        y0 = r * 0.95 - (0.0 if r else 0.05)
+        for k in range(8):
+            shift = 0.5 if r in (1, 2) else 0.0
+            m = (np.abs(around(k + shift + 0.5)) <= 0.5) & (Y >= y0) & (Y < (r + 1) * 0.95 if r < 3 else Y <= 4.0)
+            v = np.where(m, v + rng.uniform(-0.030, 0.030) + rng.uniform(-0.02, 0.02) * (Y - y0) / 0.95, v)
+            d = np.abs(around(k + shift)); on = (Y >= y0) & (Y < (r + 1) * 0.95)
+            seam = np.maximum(seam, on * np.exp(-(d / 0.0045) ** 2) * rng.uniform(0.25, 1.0))
+        d = np.abs(Y - (r + 1) * 0.95) if r != 1 else 9.0
+        seam = np.maximum(seam, np.exp(-(d / 0.0045) ** 2) * (0.25 + 0.75 * noise(16, 4)))
+    v = v - 0.085 * seam * (0.4 + 1.2 * mid)
+    # pinholes left by air bubbles, denser under the line between the pours
+    pits = (noise(1024, 512) > 0.93) & (noise(40, 20, 2) > 0.52 - 0.12 * np.exp(-((Y - 2.05) / 0.12) ** 2))
+    v = v - 0.10 * pits
+    # ---- tie holes: 7 mm radius plugs, some darker, some of them rust
+    rust = np.zeros((H, W))
+    for gx in np.arange(0.2, 8.0, 0.6):
+        for gy in np.arange(0.45, 3.8, 0.6):
+            if rng.random() < 0.10:
+                continue                                                            # plastered over, nothing to see
+            x0, y0 = gx + rng.normal(0, 0.006), gy + rng.normal(0, 0.006); a, b = max(int((y0 - 0.05) * px), 0), int((y0 + 0.9) * px)
+            dx = around(x0)[a:b]; dy = (Y - y0)[a:b]; r2 = dx ** 2 + dy ** 2
+            v[a:b] -= rng.uniform(0.06, 0.20) * (r2 < 0.015 ** 2) - 0.035 * ((r2 >= 0.015 ** 2) & (r2 < 0.026 ** 2))
+            if rng.random() < 0.16:
+                L = rng.uniform(0.12, 0.7)
+                rust[a:b] = np.maximum(rust[a:b], np.exp(-(dx / (0.006 + 0.010 * rng.random())) ** 2) * (dy > 0) * np.clip(1 - dy / L, 0, 1) * rng.uniform(0.3, 0.8))
+    # ---- the line between the two pours, wavy, with a rough strip and lime under it here and there
+    wave = 1.9 + 0.010 * np.sin(2 * np.pi * X / 8 * 3 + 1) + 0.008 * (noise(40, 1)[:1] - 0.5)
+    dy = Y - wave; rough = np.clip((noise(20, 2, 3)[:1] - 0.45) * 5, 0, 1)
+    v = v - 0.13 * np.exp(-(dy / 0.006) ** 2) * (0.5 + 0.5 * rough) - 0.07 * np.exp(-((dy - 0.05) / 0.05) ** 2) * (dy > 0) * rough * (0.3 + 1.4 * noise(256, 128, 2))
+    lime = np.clip(1 - dy / (0.10 + 0.9 * noise(110, 1)[:1] ** 3), 0, 1) * (dy > 0) * np.clip((noise(26, 1, 2)[:1] - 0.62) * 6, 0, 1)
+    # ---- joints every 2 m: open 12 mm, the damp creeps out of them and keeps to their lower part
+    for k in range(4):
+        d = np.abs(around(2.0 * k))
+        v = v - 0.30 * (d < 0.006) + 0.04 * ((d >= 0.006) & (d < 0.012)) - (0.03 + 0.05 * rng.random()) * np.exp(-(d / (0.03 + 0.16 * mid * (0.3 + Y / 4))) ** 2)
+    # ---- water. wet = 0..1 how dark a place is; every run by itself
+    wet = np.zeros((H, W)); gaps = [np.clip(0.55 + 1.1 * (noise(180, 10, 2) - 0.32), 0.15, 1) for _ in range(3)]
+
+    def run(x0, y0, width, length, dark, lean=0.0):
+        """One run from (x0, y0) down: soft on one side, a little sharper on the other, frayed, narrower towards its end."""
+        t = np.clip((Y - y0) / length, 0, 1.0001); a = int(max(y0, 0) * px)
+        w = width * (1.0 - 0.55 * t) * (0.75 + 0.9 * (rag + 0.5))
+        x = around(x0) - lean * t * length - 0.35 * width * rag
+        prof = np.exp(-np.abs(x / np.maximum(w, 1e-3)) ** 2.6)
+        fade = np.clip(1 - t, 0, 1) ** rng.uniform(0.55, 1.3) * np.clip((Y - y0) / 0.02, 0, 1)
+        broken = gaps[int(rng.integers(3))]
+        wet[a:] = 1 - (1 - wet[a:]) * (1 - (dark * prof * fade * broken)[a:])
+
+    for x0, n, reach in ((0.55, 7, 2.6), (2.35, 3, 1.1), (3.30, 9, 3.3), (5.15, 5, 1.7), (6.85, 4, 2.9), (7.5, 2, 0.8)):      # where the coping leaks
+        for _ in range(n):
+            wd = float(np.clip(rng.lognormal(-3.55, 0.75), 0.008, 0.16))
+            run(x0 + rng.normal(0, 0.24), -0.02, wd, float(np.clip(reach * rng.lognormal(-0.6, 0.6), 0.18, 3.7)), rng.uniform(0.25, 0.85) * (1.0 if wd < 0.07 else 0.7), rng.normal(0, 0.006))
+    for _ in range(46):                                                             # thin short ones everywhere, the rim of dirt under a coping
+        run(rng.uniform(0, 8), -0.02, rng.uniform(0.004, 0.018), float(np.clip(rng.lognormal(-1.5, 0.7), 0.06, 1.3)), rng.uniform(0.15, 0.6))
+    wet = np.maximum(wet, 0.45 * np.clip(1 - Y / (0.04 + 0.22 * noise(48, 1, 3)[:1] ** 2), 0, 1))
+    # weep pipes at 1, 3, 5, 7 m: (width of the run, how long, how dark, side runs)
+    for x0, wd, L, dark, side in ((1.0, 0.055, 1.05, 0.85, 3), (3.0, 0.022, 0.45, 0.55, 1), (5.0, 0.085, 1.2, 0.62, 4), (7.0, 0.035, 0.8, 0.75, 2)):
+        run(x0, 2.92, wd, L, dark, rng.normal(0, 0.03))
+        for _ in range(side):
+            run(x0 + rng.normal(0, 0.6) * wd, 2.93, wd * rng.uniform(0.15, 0.4), L * rng.uniform(0.35, 1.3), dark * rng.uniform(0.5, 1.0), rng.normal(0, 0.02))
+        hole = around(x0) ** 2 + (Y - 2.9) ** 2
+        v = np.where(hole < 0.043 ** 2, 0.12, v - 0.10 * np.exp(-hole / 0.09 ** 2))
+    # ---- two short hairline cracks, broken off again and again: a long one would give the 8 m away
+    for x0, y0, x1, y1 in ((3.35, 1.95, 3.75, 2.95), (6.05, 0.0, 5.80, 0.85)):
+        t = np.clip((Y - y0) / (y1 - y0), 0, 1); wob = 0.30 * (noise(16, 9, 4) - 0.5) + 0.03 * (noise(120, 90, 2) - 0.5)
+        d = np.abs(around(x0) - (x1 - x0) * t - wob); on = (Y > y0) & (Y < y1)
+        v = v - on * np.clip((noise(60, 50, 2) - 0.36) * 6, 0, 1) * (0.11 * np.exp(-(d / 0.003) ** 2) + 0.03 * np.exp(-(d / 0.03) ** 2) * mid)
+    # ---- the damp foot, the lowest 0.2-0.9 m, and its moss
+    top = 3.8 - (0.16 + 0.85 * np.clip(noise(14, 1, 4)[:1] - 0.18, 0, 1) ** 1.5)
+    foot = np.clip((Y - top - 0.25 * (mid - 0.5)) / 0.42, 0, 1)
+    v = v * (1 - 0.64 * np.clip(wet, 0, 1)) - 0.20 * foot * (0.55 + 0.7 * big)
+    c = np.stack([v * 0.985, v * 0.985, v * 0.955], -1)
+    stain = np.clip(wet, 0, 1)[..., None]
+    c = c * (1 - 0.10 * stain * np.array([0.35, 0.0, 0.5]))                         # soot and algae: dark with a breath of green
+    c = c + (np.array([0.46, 0.30, 0.18]) * (v / 0.6)[..., None] - c) * (0.62 * rust)[..., None]
+    c = c + (np.array([0.80, 0.79, 0.74]) - c) * (0.42 * lime)[..., None]
+    moss = (0.80 * foot * np.clip((mid * 0.6 + big * 0.4 - 0.43) * 6, 0, 1) + 0.30 * np.clip(wet - 0.5, 0, 1) * np.clip((mid - 0.5) * 6, 0, 1))[..., None]
+    c = c * (1 - moss) + np.array([0.245, 0.265, 0.155]) * (0.55 + 0.9 * fine)[..., None] * moss
+    save_rgb(np.clip(c, 0, 1), "RetainingWall")
 
 
 def plaque():

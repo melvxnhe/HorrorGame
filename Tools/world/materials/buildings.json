@@ -2350,7 +2350,7 @@
   "normal": null,
   "props": {
    "_Night": 0.0,
-   "_Strength": 0.55
+   "_Strength": 0.32
   },
   "shader": "Iwatsuki/Window Rim",
   "smoothness": 0.1,
@@ -2378,7 +2378,7 @@
   "normal": null,
   "props": {
    "_Night": 1.0,
-   "_Strength": 0.55
+   "_Strength": 0.32
   },
   "shader": "Iwatsuki/Window Rim",
   "smoothness": 0.1,
@@ -2406,7 +2406,7 @@
   "normal": null,
   "props": {
    "_Night": 0.0,
-   "_Strength": 0.55
+   "_Strength": 0.32
   },
   "shader": "Iwatsuki/Window Rim",
   "smoothness": 0.1,
@@ -2434,7 +2434,7 @@
   "normal": null,
   "props": {
    "_Night": 1.0,
-   "_Strength": 0.55
+   "_Strength": 0.32
   },
   "shader": "Iwatsuki/Window Rim",
   "smoothness": 0.1,
@@ -2462,7 +2462,7 @@
   "normal": null,
   "props": {
    "_Night": 0.0,
-   "_Strength": 0.55
+   "_Strength": 0.32
   },
   "shader": "Iwatsuki/Window Rim",
   "smoothness": 0.1,
@@ -2490,7 +2490,7 @@
   "normal": null,
   "props": {
    "_Night": 1.0,
-   "_Strength": 0.55
+   "_Strength": 0.32
   },
   "shader": "Iwatsuki/Window Rim",
   "smoothness": 0.1,
@@ -2518,7 +2518,7 @@
   "normal": null,
   "props": {
    "_Night": 0.0,
-   "_Strength": 0.55
+   "_Strength": 0.32
   },
   "shader": "Iwatsuki/Window Rim",
   "smoothness": 0.1,
@@ -2546,7 +2546,7 @@
   "normal": null,
   "props": {
    "_Night": 1.0,
-   "_Strength": 0.55
+   "_Strength": 0.32
   },
   "shader": "Iwatsuki/Window Rim",
   "smoothness": 0.1,
@@ -2574,7 +2574,7 @@
   "normal": null,
   "props": {
    "_Night": 0.0,
-   "_Strength": 0.55
+   "_Strength": 0.32
   },
   "shader": "Iwatsuki/Window Rim",
   "smoothness": 0.1,
@@ -2602,7 +2602,7 @@
   "normal": null,
   "props": {
    "_Night": 0.0,
-   "_Strength": 0.55
+   "_Strength": 0.32
   },
   "shader": "Iwatsuki/Window Rim",
   "smoothness": 0.1,
@@ -2630,7 +2630,7 @@
   "normal": null,
   "props": {
    "_Night": 1.0,
-   "_Strength": 0.55
+   "_Strength": 0.32
   },
   "shader": "Iwatsuki/Window Rim",
   "smoothness": 0.1,
@@ -2658,7 +2658,7 @@
   "normal": null,
   "props": {
    "_Night": 1.0,
-   "_Strength": 0.55
+   "_Strength": 0.32
   },
   "shader": "Iwatsuki/Window Rim",
   "smoothness": 0.1,
@@ -2686,7 +2686,7 @@
   "normal": null,
   "props": {
    "_Night": 0.0,
-   "_Strength": 0.55
+   "_Strength": 0.32
   },
   "shader": "Iwatsuki/Window Rim",
   "smoothness": 0.1,
@@ -2714,7 +2714,7 @@
   "normal": null,
   "props": {
    "_Night": 1.0,
-   "_Strength": 0.55
+   "_Strength": 0.32
   },
   "shader": "Iwatsuki/Window Rim",
   "smoothness": 0.1,
