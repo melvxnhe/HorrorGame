@@ -225,5 +225,14 @@
  "R8-2": "fixed (FR-648)",
  "R8-3": "fixed (FR-649)",
  "R8-4": "fixed",
- "R8-5": "fixed (FR-652)"
+ "R8-5": "fixed (FR-652)",
+ "C7A-1": "fixed (FR-661)",
+ "C7A-2": "accepted: the light of the street lamp on a balcony slab",
+ "C7B-1": "accepted: a dark corner; the phone and three other clocks show the time",
+ "C7B-2": "accepted: two small spots, a bake costs hours",
+ "C7B-3": "accepted, as C7B-2",
+ "C7B-4": "fixed (FR-661)",
+ "C7A-3": "accepted: a small spot, a bake costs hours",
+ "C7A-4": "accepted: a small spot, a bake costs hours",
+ "C7A-5": "accepted: a small spot, a bake costs hours"
 }
