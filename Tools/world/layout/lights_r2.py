@@ -25,8 +25,9 @@ CANOPY_UNDER = 2.78          # underside of the roof between the beams
 CANOPY_STEP = 8.0            # a lamp in every second bay
 CANOPY_ON = (1, 3, 5, 7)     # of nine: the ones that burn all night
 EAVE = {                     # doll shops: under the pent roof in front of the glass: metres along the front (from its middle), out of it, height, up to the roof
-    "b_pref2_dollshop2": (0.957, 0.70, 2.78, 0.45),      # before the post between the glass and the shutters: at 1.7 the post cut the light off and the right shutter stayed black (FR-707)
-    "b_p2se_08": (-1.9, 0.70, 2.78, 0.45),
+    # FR-717: close under the roof, before the dark beam over the glass. At 2.78 m it stood before the lit ceiling of the shop and seemed to hang inside it
+    "b_pref2_dollshop2": (0.957, 0.70, 3.02, 0.21),      # before the post between the glass and the shutters: at 1.7 the post cut the light off and the right shutter stayed black (FR-707)
+    "b_p2se_08": (-1.9, 0.70, 3.02, 0.21),
 }
 
 

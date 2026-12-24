@@ -522,18 +522,25 @@ def bg_uv_mid(r):
     return (u0 + 0.0015, vm - 0.0015, u0 + 0.004, vm + 0.0015)
 
 
-def board_face(mb, F, a0, a1, z0, z1, d, mat, r, aspect=4.0):
+def board_face(mb, F, a0, a1, z0, z1, d, mat, r, aspect=4.0, twice=False):
     """Face of a sign: the text cell r in the middle at its own aspect (no stretched characters), plain board in its background colour left and right of it, all in ONE plane
-    (C6B-4, FR-656): a text 4 mm before the board got a piece of the light map of its own and stood on the sign as a darker or brighter rectangle."""
-    w = min(a1 - a0, aspect * (z1 - z0)); c0, c1 = (a0 + a1 - w) / 2, (a0 + a1 + w) / 2
-    if c0 - a0 > 0.002:
-        frect(mb, F, a0, c0, z0, z1, d, mat, rect_uv(bg_uv(r)))
-        frect(mb, F, c1, a1, z0, z1, d, mat, rect_uv(bg_uv(r)))
-    frect(mb, F, c0, c1, z0, z1, d, mat, rect_uv(r))
+    (C6B-4, FR-656): a text 4 mm before the board got a piece of the light map of its own and stood on the sign as a darker or brighter rectangle.
+    `twice`: a board more than 3.6 times as long as its text carries it at a quarter and at three quarters (FR-714: an 11 m band with one name of 2.5 m in the
+    middle was an empty white bar for whoever stands at its end). Returns the plain parts (from, to)."""
+    w = min(a1 - a0, aspect * (z1 - z0)); L = a1 - a0; plain, x = [], a0
+    for m in ((a0 + L / 4, a1 - L / 4) if twice and L > 3.6 * w else ((a0 + a1) / 2,)):
+        if m - w / 2 - x > 0.002:
+            plain.append((x, m - w / 2))
+        frect(mb, F, m - w / 2, m + w / 2, z0, z1, d, mat, rect_uv(r)); x = m + w / 2
+    if a1 - x > 0.002:
+        plain.append((x, a1))
+    for q0, q1 in plain:
+        frect(mb, F, q0, q1, z0, z1, d, mat, rect_uv(bg_uv(r)))
+    return plain
 
 
-def text_board(mb, F, a0, a1, z0, z1, d, key, mat, aspect=4.0, atlas="band"):
-    board_face(mb, F, a0, a1, z0, z1, d, mat, SIGNS[atlas][key], aspect)
+def text_board(mb, F, a0, a1, z0, z1, d, key, mat, aspect=4.0, atlas="band", twice=False):
+    return board_face(mb, F, a0, a1, z0, z1, d, mat, SIGNS[atlas][key], aspect, twice)
 
 
 # =============================================================================================== global stats
@@ -848,6 +855,14 @@ def strap(mb, F, a, z, d0, d1, mat, w=0.03, t=0.006):
 
 
 # =============================================================================================== facade elements
+def in_sash(q):
+    """The two panes of a window picture without the sash drawn round them. That sash is pale aluminium: right in a pale frame, but in a dark steel
+    frame it stood as a second, bright frame inside the black one (gr_shrine_steps, FR-712)."""
+    u, v = (q[2] - q[0]) / 512.0, (q[3] - q[1]) / 512.0          # pixels of a cell: sash 4..19, 244..273, 492..507
+    v0, v1 = q[1] + 23 * v, q[3] - 23 * v
+    return (q[0] + 23 * u, v0, q[0] + 240 * u, v1), (q[0] + 277 * u, v0, q[0] + 489 * u, v1)
+
+
 def window(mb, F, a, z, w, h, rng, small=False, office=False, amado=None, grille=False, frame="IW_Bldg_AluFrame",
            cheap=False, glass=None, closed_p=0.3):
     """Aluminium sash window (R§2.1). U1: set in an opening cut into the wall; frame face 20 mm proud, frame depth 90 mm, two
@@ -878,14 +893,18 @@ def window(mb, F, a, z, w, h, rng, small=False, office=False, amado=None, grille
         for (b0, b1, c0, c1) in ((a0, a1, z0, iz0), (a0, a1, iz1, z1), (a0, ia0, iz0, iz1), (ia1, a1, iz0, iz1)):
             fbox(dm, F, b0, b1, c0, c1, bk, pr, frame)
         p_out, p_in = pr - 0.045, pr - 0.075
+        full = q                           # what the light on the wall round the window is measured from
+        if frame == "IW_Bldg_SteelDark" and g.startswith("IW_Window") and (ia1 - ia0) < 0.7:
+            q = in_sash(q)[0]
         if g in ("IW_Bldg_Amado", "IW_Bldg_AmadoBrown") or (ia1 - ia0) < 0.7:
             frect(mb, F, ia0, ia1, iz0, iz1, p_out if g.startswith("IW_Window") else pr - 0.03, g, rect_uv(q))
         else:
             mid = (ia0 + ia1) / 2
             um = (q[0] + q[2]) / 2
             uo = (q[2] - q[0]) * 0.02
-            frect(mb, F, ia0, mid + 0.02, iz0, iz1, p_out, g, rect_uv((q[0], q[1], um + uo, q[3])))
-            frect(mb, F, mid - 0.02, ia1, iz0, iz1, p_in, g, rect_uv((um - uo, q[1], q[2], q[3])))
+            left, right = in_sash(q) if frame == "IW_Bldg_SteelDark" and g.startswith("IW_Window") else ((q[0], q[1], um + uo, q[3]), (um - uo, q[1], q[2], q[3]))
+            frect(mb, F, ia0, mid + 0.02, iz0, iz1, p_out, g, rect_uv(left))
+            frect(mb, F, mid - 0.02, ia1, iz0, iz1, p_in, g, rect_uv(right))
             fbox(dm, F, mid - 0.004, mid + 0.03, iz0, iz1, p_out - 0.012, p_out + 0.012, frame, skip_back=False)
             fbox(dm, F, mid - 0.03, mid + 0.004, iz0, iz1, p_in - 0.012, p_in + 0.012, frame, skip_back=False)
             for zz in (iz0, iz1 - 0.03):   # sash rails of the two panes (r3: ends 4 mm inside the meeting stiles)
@@ -914,7 +933,7 @@ def window(mb, F, a, z, w, h, rng, small=False, office=False, amado=None, grille
             grille_bars(dm, F, a0 - 0.02, a1 + 0.02, z0 - 0.01, z1 + 0.02, 0.085)
     if fill_on() and not cheap and not small and not office and not g.startswith("IW_Bldg_Amado"):   # U2: summer sudare
         zt = min(zt, window_sudare(dm, F, a0, a1, z0, z1, bool(amado), h) or zt)
-    rim(mb, F, (a0, a1, z0, zt), g, q, frame=None if cheap else (ia0, ia1, iz0, min(iz1, zt), p_out + 0.006, pr, MATERIALS[frame]["color"][:3]))
+    rim(mb, F, (a0, a1, z0, zt), g, q if cheap else full, frame=None if cheap else (ia0, ia1, iz0, min(iz1, zt), p_out + 0.006, pr, MATERIALS[frame]["color"][:3]))
     return g
 
 
@@ -1192,13 +1211,19 @@ def shopfront(mb, F, a0, a1, h, lit, rng, store=False, frame="IW_Bldg_AluFrame",
 SIGNS = {}
 
 
-def sign_band(mb, F, a0, a1, z0, z1, key, lit, d_out=0.16, d0=0.0):
+def sign_band(mb, F, a0, a1, z0, z1, key, lit, d_out=0.16, d0=0.0, rim="IW_Bldg_SteelGrey", sheets=True):
     r = SIGNS["band"].get(key)
     if r is None:
         return
-    fbox(mb, F, a0, a1, z0, z1, d0, d0 + d_out, "IW_Bldg_SteelGrey")
-    text_board(mb, F, a0 + 0.03, a1 - 0.03, z0 + 0.03, z1 - 0.03, d0 + d_out + 0.005, key,
-               "IW_Bldg_SignBandLit" if lit else "IW_Bldg_SignBand")
+    fbox(mb, F, a0, a1, z0, z1, d0, d0 + d_out, rim)
+    d = d0 + d_out + 0.005
+    plain = text_board(mb, F, a0 + 0.03, a1 - 0.03, z0 + 0.03, z1 - 0.03, d, key, "IW_Bldg_SignBandLit" if lit else "IW_Bldg_SignBand", twice=sheets)
+    for q0, q1 in (plain if sheets else ()):           # FR-714: such a box is made of sheets of 1.8 m, held by a metal strip at every joint
+        n = max(1, int(round((q1 - q0) / 1.8)))
+        for i in range(n + 1):
+            x = q0 + (q1 - q0) * i / n
+            if a0 + 0.1 < x < a1 - 0.1:
+                fbox(dmb(mb), F, x - 0.014, x + 0.014, z0 + 0.03, z1 - 0.03, d, d + 0.010, rim)
 
 
 def sign_blade(mb, F, a, z0, z1, key, lit, out=0.95, t=0.22):
@@ -2180,6 +2205,11 @@ def front_yard(mb, b, rng, W, D, a_door, cars=None):
             if -W / 2 + 0.15 < xp < W / 2 - 0.15:
                 pm = "IW_Bldg_SteelDark" if u.random() < 0.5 else "IW_Bldg_AluFrame"
                 yp = yw + 0.1
+                for px, py, fc, hw, hl in (CTX.props if CTX.xf is not None else []):   # FR-718: a drinks machine beside it: the post stands behind the row, not before its side
+                    lx, ly = to_local(px, py)
+                    if abs(lx - xp) < hw + 0.6 and abs(ly - yp) < hl + 0.6 and abs(math.cos(math.radians(fc - b["facing"]))) > 0.99:
+                        yp = max(yp, min(ly + hl + 0.55, -D / 2 - 1.5))
+                        print("[world] entrance post of %s steps back from a prop: %.2f m from the street" % (b["id"], yp - yw))
                 box(mb, xp - 0.11, xp + 0.11, yp - 0.05, yp + 0.05, 0.0, 1.30, pm)
                 box(dm, xp - 0.13, xp + 0.13, yp - 0.07, yp + 0.07, 0.0, 0.02, pm)
                 box(dm, xp - 0.12, xp + 0.12, yp - 0.06, yp + 0.06, 1.30, 1.33, pm, skip=())
@@ -3587,7 +3617,9 @@ def build_apartment(mb, b, rng):
         shopfront(mb, Ffront, a0, a1, fl[1] - 0.6 if st > 1 else 3.0, lit=True, rng=rng, door_at=1, floor=base,
                   opened=opened)
         if "band" in sb:
-            sign_band(mb, Ffront, a0 + 0.5, a1 - 0.5, fl[1] - 0.72, fl[1] - 0.18, sb["band"], True, d_out=0.12, d0=0.9)
+            sign_band(mb, Ffront, a0 + 0.5, a1 - 0.5, fl[1] - 0.72, fl[1] - 0.18, sb["band"], True, d_out=0.12, d0=0.9, rim="IW_Bldg_FasciaBrown", sheets=False)      # one long board, one name
+            # FR-716: the shop front goes on over the slab edge as brown sheet metal: the bare pale edge under the LED lamp was a blue band over the warm sign
+            fbox(mb, Ffront, 0.0, W - 2.6, fl[1] - 0.215, fl[1] + 0.066, 1.0, 1.012, "IW_Bldg_FasciaBrown", skip_back=False)
     if "apt" in sb:
         yd = float(b.get("yard_depth", 0) or 0)
         ax = -W / 2 + (1.3 if corridor_front else W - 1.3)
@@ -4171,7 +4203,8 @@ WALL_MARKS = {
     "b_r122s_14": (1, "sign_daily", ("downpipe", "meter")),
     "b_rrd_03": (1, "patch_long", ("downpipe", "vents", "crack")),
     "b_west_pharmacy3": (1, "sign_rent", ("downpipe", "vents", "cable", "joints")),
-    "b_u2_c_034": (2, "patch_pale", ("vents", "cable")),
+    "b_u2_c_034": (2, "patch_pale", ("vents", "cable", "streaks")),
+    "b_mound_boxhouse": (1, None, ("downpipe", "vents", "cable", "streaks", "ivy_low")),      # 1.5 m beside the way up to the shrine: 8.5 m of plain ribbed steel (FR-712)
     "b_rrd_00": (3, "ivy", ("downpipe", "vents", "joints")),
     "b_p2nw_06": (3, "sign_miso", ("downpipe", "crack")),
     "b_rrd_02": (3, None, ("vents", "cable", "downpipe")),
@@ -4301,6 +4334,26 @@ def side_wall_marks(mb, b):
             hit = place(0.8, 1.6, [2.4, 3.2, 1.0, 0.4], near=r.choice((0.15, 0.85)))
             if hit:
                 mark(F, "crack", hit[0], hit[1], 0.8, 1.6, d=0.0145, flip=r.random() < 0.5); done.append(part)
+        elif part == "streaks":                                   # what rain washes off the edge of a flat roof, and rust under the window sills
+            n = int(F.L / 1.1)
+            dark = wall_mat_of(b) == "IW_Bldg_Galvalume"               # lime shows on dark steel, soot on a pale wall
+            for i in range(n):
+                w, h = r.uniform(0.35, 0.9), r.uniform(0.9, 2.6) * (1.6 if dark else 1.0)
+                a = F.L * (i + r.uniform(0.2, 0.8)) / n
+                z = fl_top + 0.65 - h                                 # up to the lip of the coping
+                if clear(a - w / 2, a + w / 2, z, z + h, False):
+                    mark(F, r.choice(("lime_drip", "lime_drip", "soot_drip") if dark else ("soot_drip", "soot_drip", "lime_drip")), a, z, w, h, d=0.027 + 0.001 * (i % 2), flip=r.random() < 0.5)
+            for h in hs[:4]:
+                if h[2] > 1.2:
+                    mark(F, "rust_drip", h[r.randrange(2)] + 0.02, h[2] - 0.92, 0.3, 0.9, d=0.0295)
+            done.append(part)
+        elif part == "ivy_low":                                   # young ivy at the foot of the wall, as high as the window sills
+            for t in (0.12, 0.42, 0.58, 0.88):
+                f = r.uniform(0.27, 0.36)
+                hit = place(4.2 * f, 4.2 * f, [-0.04], near=t)
+                if hit and abs(hit[0] - F.L * t) < 0.8:
+                    mark(F, "ivy", hit[0], hit[1], 4.2 * f, 4.2 * f, d=0.010 + 0.003 * (t in (0.42, 0.88)), flip=r.random() < 0.5)
+            done.append(part)
         elif part == "rust":
             for h in hs[:3]:
                 if h[2] > 1.4:

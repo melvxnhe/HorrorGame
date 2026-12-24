@@ -60,6 +60,7 @@ namespace Iwatsuki.EditorTools
                 SetKitLods(inst);
                 var b = LocalBounds(root);
                 SetKitLayer(root);
+                SetLowAnchor(root, kit, b);
                 if (kit.StartsWith("Prop_", StringComparison.Ordinal) && b.size.sqrMagnitude > 1e-6f)
                 {
                     // ground-level footprint only (fix 2026-12-09): a box around the whole model put invisible walls under signal arms,
@@ -86,6 +87,17 @@ namespace Iwatsuki.EditorTools
             if (noSpec.Count > 0) Warn(res, "kits without a Prop_Colliders.json entry (bounds clipped to " + F(IwWorldConfig.PropColliderMaxHeight) + " m used; overhead parts may still block): " + string.Join(", ", noSpec.ToArray()));
             Debug.Log("FTF-BUILD kit prefabs: " + info.Count + " in " + IwWorldConfig.KitPrefabDir + "; prop colliders from " + IwWorldConfig.PropCollidersPath + ": " + specs.Count + " specs");
             return info;
+        }
+
+        const float LowCentre = 0.3f, LowAnchor = 0.45f;
+
+        /// <summary>A flat prop takes its light LowAnchor above its foot. Its own centre lies under the lowest light probes: Unity then takes the three corners of a
+        /// triangle on the underside of the whole probe cloud, for the wheel stops of the hall's car park probes 100 and 220 m away (blue tubes at night, black in the evening; FR-710).</summary>
+        static void SetLowAnchor(GameObject root, string kit, Bounds b)
+        {
+            if (!kit.StartsWith("Prop_", StringComparison.Ordinal) || b.center.y > LowCentre || Mathf.Min(b.size.x, b.size.z) < 0.05f) return;     // thin ones hang on a wall
+            var a = new GameObject("LightAnchor").transform; a.SetParent(root.transform, false); a.localPosition = new Vector3(b.center.x, LowAnchor, b.center.z);
+            foreach (var r in root.GetComponentsInChildren<MeshRenderer>(true)) r.probeAnchor = a;
         }
 
         /// <summary>U1 asset upgrade: kit FBX with *_LOD0 / *_LOD1 meshes get an LODGroup from the importer; set its switch heights here

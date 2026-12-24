@@ -189,7 +189,8 @@ class Trim:
 
 def step(T, xf, top, h, run, k, rng):
     """One granite step of 1.5 m: nose rounded and hollowed by feet (up to 14 mm), the ends chipped, moss where nobody treads. The tread behind the
-    nose lies at `top` as before."""
+    nose lies at `top` as before. h: height of the front. It ends 3 cm under the tread before it, so that the picture of the row (0.25 m high) lies on it
+    at its own size: until r8 the front went on for 0.35 m behind that tread and the 0.2 m one sees showed 8 cm of the picture, drawn out to 2.5 times (FR-711)."""
     nx = 6
     D = run + 0.02
     chip = [rng.uniform(0.0, 0.012) for _ in range(nx + 1)]
@@ -402,15 +403,17 @@ def memorial(T, xf):
 
 # ---------------------------------------------------------------- wood, straw and paper
 
-def shide(T, top, side, out, w=0.075, h=0.095, n=4, sway=1.0):
-    """Zigzag paper: n leaves, each half a width further out and lower than the last; hangs from `top` and moves in the wind."""
+def shide(T, top, side, out, w=0.075, h=0.095, n=4, sway=1.0, rope=0.0):
+    """Zigzag paper: n leaves, each half a width further out and lower than the last; hangs from `top` and moves in the wind. rope: radius of the
+    rope it is tucked into; the first leaf then begins on the front of the rope (r8: bright paper under a dark rope seemed to float)."""
     p, s, o = Vector(top), Vector(side).normalized(), Vector(out).normalized()
     ln = tuple((T.xf(o + Z * 0.25) - T.xf((0, 0, 0))).normalized())
     for k in range(n):
         a = p + s * (w * 0.52 * k) - Z * (h * 0.80 * k) + o * (0.012 * (-1) ** k)
         tilt = o * (0.020 * (-1) ** k)
         g0, g1 = 1.0 - sway * 0.75 * k / n, 1.0 - sway * 0.75 * (k + 1) / n
-        T.cell(a - Z * h + tilt, a + s * w - Z * (h * 0.86) + tilt, a + s * w + Z * (h * 0.14), a, "paper", (0.1, 0.2 * k, 0.9, 0.2 * k + 0.2), mat=CLOTH, ln=ln,
+        up = Z * (rope * 1.7) + o * (rope + 0.004) if k == 0 and rope else Vector((0, 0, 0))
+        T.cell(a - Z * h + tilt, a + s * w - Z * (h * 0.86) + tilt, a + s * w + Z * (h * 0.14) + up, a + up, "paper", (0.1, 0.2 * k, 0.9, 0.2 * k + 0.2), mat=CLOTH, ln=ln,
                col=[(1, g1, 1), (1, g1, 1), (1, g0, 1), (1, g0, 1)])
 
 
@@ -427,9 +430,10 @@ def shimenawa(S, D, a, b, r_end, r_mid, sag, out, n_shide=4, tassels=3, seg=9, s
     m = n_shide + tassels
     for k in range(m):
         f = (k + 0.5) / m
-        p = a.lerp(b, f) - Z * (sag * 4 * f * (1 - f) + r_end + (r_mid - r_end) * math.sin(math.pi * f) ** 1.5 - 0.01) + Vector(out) * 0.01
+        r = r_end + (r_mid - r_end) * math.sin(math.pi * f) ** 1.5
+        p = a.lerp(b, f) - Z * (sag * 4 * f * (1 - f) + r - 0.01) + Vector(out) * 0.01
         if k % 2 == (0 if n_shide > tassels else 1):
-            shide(D, p, along, out)
+            shide(D, p, along, out, rope=r)
         else:
             tassel(D, p, 0.20, 0.034)
 
@@ -748,7 +752,8 @@ def tree_rope(D, M, trunk, rng):
 
 
 def rail(D, M, perp):
-    """Hand rail of galvanised pipe on the right of the climb, bolted to the cheek wall; the ends are bent down."""
+    """Hand rail of galvanised pipe on the right of the climb, bolted to the cheek wall. Both ends are bent down to the ground and are the first and
+    the last post (until r8 they stopped in the air beside a post); every post stands on a bolted plate in a collar of mortar."""
     S0, d = M.stairs_from, M.stair_dir
     k = M.h_shrine / M.stair_run
 
@@ -756,11 +761,20 @@ def rail(D, M, perp):
         q = S0 + d * t + perp * (STEP_W / 2 + CHEEK / 2)
         return Vector((q.x, q.y, max(0.0, min(M.h_shrine, k * t)) + up))
     t1 = M.stair_run - 0.05
-    line = [P(-0.16, 0.62), P(-0.12, 0.80), P(0.05, 0.90)] + [P(0.05 + (t1 - 0.05) * i / 8, 0.92) for i in range(1, 9)] + [P(t1 + 0.18, 0.93), P(t1 + 0.24, 0.80), P(t1 + 0.24, 0.60)]
+    foot = lambda t: min(M.h_top_stairs, max(0.0, M.h_top_stairs / M.stair_run * t) + 0.20) - k * max(0.0, min(M.stair_run, t))            # noqa: E731   the coping over the line of P
+    ends = (0.0, t1 + 0.24)
+    for _ in range(6):                                                                       # the numbers of everything that follows stay
+        D.rng.uniform(0, 3)
+    D = Trim(D.mb, D.xf, random.Random("nature:shrine:rail"))
+    line = [P(ends[0], foot(0.0) - 0.05), P(ends[0], 0.78), P(0.03, 0.87), P(0.12, 0.92)] + [P(0.12 + (t1 - 0.12) * i / 7, 0.92) for i in range(1, 8)] + [P(t1 + 0.17, 0.92), P(ends[1], 0.84), P(ends[1], foot(ends[1]) - 0.05)]
     D.tube(line, [0.021] * len(line), 6, cell="metal", reps=0.55)
-    for i in range(5):
+    for i in range(1, 4):
         t = 0.05 + (t1 - 0.05) * i / 4
-        D.tube([P(t, 0.0), P(t, 0.92)], [0.017, 0.017], 5, cell="metal", reps=0.95)
+        D.tube([P(t, foot(t) - 0.05), P(t, 0.92)], [0.017, 0.017], 5, cell="metal", reps=0.95)
+    for t in (ends[0], *(0.05 + (t1 - 0.05) * i / 4 for i in range(1, 4)), ends[1]):
+        a, b = P(t - 0.055, foot(t - 0.055)), P(t + 0.055, foot(t + 0.055))
+        D.bar(a + Z * 0.006, b + Z * 0.006, 0.13, 0.030, "stone", v=0.6)
+        D.tube([(a + b) / 2 + Z * 0.016, (a + b) / 2 + Z * 0.038], [0.045, 0.026], 6, cell="metal", reps=0.3)
 
 
 def build(M, trunks, frame):
@@ -777,7 +791,7 @@ def build(M, trunks, frame):
     for i in range(n):
         r = random.Random("nature:mound:step:%d" % i)
         c = S0 + d * (run * (i + 0.5)) + perp * r.uniform(-0.008, 0.008)
-        step(S, frame((c.x, c.y, 0.0), fac + 180.0 + r.uniform(-0.5, 0.5)), rise * (i + 1), rise + 0.35, run, r.randrange(4), r)
+        step(S, frame((c.x, c.y, 0.0), fac + 180.0 + r.uniform(-0.5, 0.5)), rise * (i + 1), rise + 0.03, run, r.randrange(4), r)
     tri = {"steps": sm.tris()}
     # cheek walls: coping stones along the slope, field stones under them
     k = M.h_top_stairs / M.stair_run
@@ -797,11 +811,12 @@ def build(M, trunks, frame):
             j = rng.uniform(-0.012, 0.012)
             za, zb = ztop(t) + j, ztop(t2) + j
             a, b, e, f = C(t + 0.006, inner, za), C(t2 - 0.006, inner, zb), C(t2 - 0.006, outer + 0.03, zb), C(t + 0.006, outer + 0.03, za)
-            uu = MOSSY + rng.uniform(0, 0.3)
+            uu = MOSSY + rng.uniform(0, 0.3) / 0.3 * (0.96 - (b - a).length)                       # the mossy part of the row is 0.98 m long
+            along = (b - a).normalized()
             top = [a, f, e, b] if g < 0 else [a, b, e, f]
             if NL.poly_normal(top).z < 0:
                 top = top[::-1]
-            S.face(top, [row_uv("tread", uu + (p - a).length, 0.2 + 1.2 * ((p - a).dot(Vector((o.x, o.y, 0))))) for p in top])
+            S.face(top, [row_uv("tread", uu + (p - a).dot(along), 0.04 + 0.92 * (t * 7 % 1) * 0.55 + (p - a).dot(Vector((o.x, o.y, 0))) * PPM / ROWS["tread"][1]) for p in top])
             for p, q in ((a, b), (e, f), (f, a), (b, e)):
                 h = 0.38 if p is a else 0.20                                                  # beside the treads down behind them: see INNER below
                 quad = [p - Z * h, q - Z * h, q, p]

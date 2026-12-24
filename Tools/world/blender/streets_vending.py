@@ -142,6 +142,19 @@ def sticker(m, cell, x0, z0, w, y, turn=0.0):
     m.face(P, KIT, [(u[0], u[1]), (u[2], u[1]), (u[2], u[3]), (u[0], u[3])])
 
 
+def slab(m):
+    """The concrete slab a machine stands on, 5 cm high, 4 cm in front of the door; in a row the slabs close to one strip. Without it the feet stood in the
+    shadow behind the kerb and the row seemed to hover (li_vending, FR-715). Drawn with the free grey of the picture, so no draw more."""
+    x, y0, y1, z = W / 2 + 0.015, -D / 2 - 0.04, D / 2, 0.05
+    u0, v0, u1, v1 = 820 / 1024.0, 1 - 1008 / 1024.0, 1008 / 1024.0, 1 - 952 / 1024.0
+    uv = [(u0, v0), (u1, v0), (u1, v1), (u0, v1)]
+    m.face([(-x, y0, z), (x, y0, z), (x, y1, z), (-x, y1, z)], KIT, uv)
+    m.face([(-x, y0, -0.03), (x, y0, -0.03), (x, y0, z), (-x, y0, z)], KIT, uv)
+    ft(m, [(-x, y1, -0.03), (-x, y0, -0.03), (-x, y0, z), (-x, y1, z)], KIT, (-1, 0, 0), uv)
+    ft(m, [(x, y0, -0.03), (x, y1, -0.03), (x, y1, z), (x, y0, z)], KIT, (1, 0, 0), uv)
+    F.contact_shadow(m, -x, x, y0, y1 - 0.01)
+
+
 def machine(layout=0, bins=0):
     m = MB()
     FR, BD = "IW_Vend_Front_" + COLOURS[layout], "IW_Vend_Body_" + COLOURS[layout]
@@ -197,7 +210,7 @@ def machine(layout=0, bins=0):
         front(m, -0.44, 0.06, 0.48, 0.808, Y0 - 0.004, KIT, uvc(ad))
         front(m, 0.14, 0.42, 0.51, 0.804, Y0 - 0.004, KIT, uvc("coin"))
         front(m, -ox, ox, oz0, oz1, Y0 + 0.02, DARK)
-        F.contact_shadow(m, -W / 2 + 0.02, W / 2 - 0.02, -D / 2 + 0.03, D / 2 - 0.01)
+        slab(m)
         finish(m, bins)
         return m
     raised(m, -0.452, 0.072, 0.468, 0.82, Y0, 0.007, KIT, uvc(ad), bev=0.012)
@@ -245,7 +258,7 @@ def machine(layout=0, bins=0):
     # fixing irons to the wall
     for sx in (-0.3, 0.3):
         obox(m, (sx, D / 2 + 0.018, H - 0.06), (1, 0, 0), (0, 1, 0), (0.05, 0.04, 0.05), DARK)
-    F.contact_shadow(m, -W / 2 + 0.02, W / 2 - 0.02, -D / 2 + 0.03, D / 2 - 0.01)
+    slab(m)
     finish(m, bins)
     return m
 
