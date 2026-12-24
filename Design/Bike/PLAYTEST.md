@@ -1,6 +1,6 @@
 # Bike playtest (H32, H33)
 
-> `PLACEHOLDER(FR-final)`: name of the zip files. Until then: HUMAN_TODO.md part 1.
+The development build: `Iwatsuki_Windows_Review_Dev_part1.zip`, `_part2.zip` ... in the project's `builds` folder. Unzip all parts into one folder.
 
 The development build has the console (key left of 1, or F1): `bike` shows the state, `bike tp` takes you to the bike, `bike condition flat` / `chainoff` / `ok`, `bike profile mamachari_assist`.
 

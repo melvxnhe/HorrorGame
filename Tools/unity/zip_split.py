@@ -9,6 +9,7 @@ Every part is a zip of its own: unzip all of them into one folder. Older parts o
   python3 Tools/unity/zip_split.py <build folder> <out prefix> [--limit-mb 480]     -> <out prefix>_part1.zip, _part2.zip ... (<out prefix>.zip if it fits in one)
   python3 Tools/unity/zip_split.py <build folder> <out prefix> --verify             only checks the parts that are there
   python3 Tools/unity/zip_split.py --selftest
+The build has to be made with -ftfZip (GameBuild), else all its data lies in one file that fits in no part.
 Exit code 0 only when the parts hold the whole build.
 """
 import argparse
@@ -37,7 +38,8 @@ def build_files(root):
     missing = [r.format(exe[0] if exe else "Iwatsuki") for r in REQUIRED]
     missing = [r for r in missing if r not in files]
     if missing:
-        raise ValueError("the build is not complete, missing: %s" % ", ".join(missing))
+        one = any(r.endswith("_Data/data.unity3d") for r in files)      # LZ4: all data in one file, larger than a part may be (FR-758)
+        raise ValueError("all data lies in one file (data.unity3d): build again with -ftfZip" if one else "the build is not complete, missing: %s" % ", ".join(missing))
     return files
 
 
@@ -165,6 +167,8 @@ def selftest():
         t("zip files in the build folder", refuses("may not lie", b, os.path.join(b, "x"), MB))
         os.remove(os.path.join(b, engine))
         t("a build without the engine file is refused", refuses("unity default resources", b, out, MB, 2 * MB))
+        open(os.path.join(b, "Iwatsuki_Data/data.unity3d"), "wb").close()
+        t("a build with all data in one file is refused", refuses("-ftfZip", b, out, MB, 2 * MB))
     print("zip_split --selftest: %d FAIL" % fails)
     return 1 if fails else 0
 

@@ -55,7 +55,7 @@ Ten places. How to unzip and start the game: part 1, "Set-up". **On foot:** open
 
 ## Part 1: the playtest, in the order of a play session
 
-> `PLACEHOLDER(FR-final)`: name and place of the zip files of phase FR (made with `Game.EditorTools.GameBuild.BuildWindows`, once without and once with `-ftfDev`, then `python3 Tools/unity/zip_split.py`). Until then the builds in the project's `builds` folder are older than this list.
+**The builds** (project folder `builds/`, made from the last commit of phase FR): `Iwatsuki_Windows_Review_part1.zip`, `_part2.zip` ... is the game as a player gets it; `Iwatsuki_Windows_Review_Dev_part1.zip`, `_part2.zip` ... is the development build for this list. Older zips in that folder are older than this list.
 
 **Set-up.** Take the development build (it has the dev console: key left of 1, or F1). Unzip all parts into one folder, start `Iwatsuki.exe`, choose New Game. The game starts at 17:58 on Friday 15 August.
 One game minute is one real minute. With the console you can jump: type `clock 21:55`. **The light changes only at a load:** walk into the station and back to the town, or load a save.
@@ -119,8 +119,8 @@ You can do it in four sittings: A (20 minutes), B (one evening, about 90 minutes
 
 | No. | Do this | Send me |
 |---|---|---|
-| F1 | Copy `render_census.bat` (it lies beside the zip files; in the project: `Tools/game/`) next to `Iwatsuki.exe` of the **development** build, double-click (4 minutes) | the folder `perf_results` |
-| F2 (H26) | Copy `perf_walk.bat` (it lies beside the zip files too) next to `Iwatsuki.exe` of the **release** build, double-click (12 minutes) | the folder `perf_results` |
+| F1 | Double-click `render_census.bat` next to `Iwatsuki.exe` of the **development** build (4 minutes) | the folder `perf_results` |
+| F2 (H26) | Double-click `perf_walk.bat` next to `Iwatsuki.exe` of the **release** build (12 minutes) | the folder `perf_results` |
 
 ## Part 2: questions
 

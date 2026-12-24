@@ -6,6 +6,7 @@
 //   Game.EditorTools.GameBuild.BuildLinux     -> Builds/Linux-Game/Iwatsuki.x86_64
 //   Game.EditorTools.GameBuild.SetBuildSettingsBatch   (puts the nine game scenes first in EditorBuildSettings, keeps the others)
 // -ftfDev: development build with the scripting define GAME_DEV (the world's dev console exists only then; a release build has none).
+// -ftfZip: for zip files (Tools/unity/zip_split.py): the data stays in many files instead of one of 800 MB that fits in no part (FR-758).
 // Before the build: FtfProjectSetup.Validate, GameSceneChecks (all nine scenes assembled by the current code, fully baked, with occlusion data) and
 // the licence files. Any FAIL = no player and exit code 1; -allowIncomplete turns the scene FAILs into warnings (development only).
 // After it: <player folder>/Licences/ (CREDITS.md and every font licence) and StreamingAssets/build.json (BuildInfo).
@@ -98,7 +99,7 @@ namespace Game.EditorTools
             var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
             {
                 scenes = scenes, locationPathName = outPath, target = target, targetGroup = group,
-                options = (dev ? BuildOptions.Development | BuildOptions.CompressWithLz4 : BuildOptions.CompressWithLz4HC) | (clean ? BuildOptions.CleanBuildCache : 0),      // smaller, and faster to load from a hard disk
+                options = (dev ? BuildOptions.Development : 0) | (HasArg("-ftfZip") ? 0 : dev ? BuildOptions.CompressWithLz4 : BuildOptions.CompressWithLz4HC) | (clean ? BuildOptions.CleanBuildCache : 0),      // LZ4: smaller, and faster to load from a hard disk
                 extraScriptingDefines = dev ? new[] { "GAME_DEV" } : null,      // dev console only in -ftfDev builds (PLAN 1 #4, review C1-A #2)
             });
             var sum = report.summary;

@@ -564,7 +564,7 @@ Written by `Tools/fr_ledger.py` from `findings/`, `verify/`, `packages/` and `le
 | R6M-1 | 4 | paper and climbing sign of one pole now in one plane | accepted: 140 cm² of paper and sign on one pole, millimetres apart |
 | R6M-2 | 4 | a few leaves of the moved tree at the mound lane go through the balcony of b_mlse_08 | accepted: half of what it was at the old place |
 | R7-1 | 3 | The generated light meshes go into git as plain text, not into LFS | fixed (.gitattributes) |
-| R7-2 | 4 | 21 materials of the old bus passengers and the old taxi driver are left over | PLACEHOLDER(FR-final): after the last assembly |
+| R7-2 | 4 | 21 materials of the old bus passengers and the old taxi driver are left over | done: 25 unused materials and meshes and 55 old light files removed |
 | R7-3 | 4 | Two project settings changed without a DECISIONS row | fixed (FR-87) |
 | R7-4 | 4 | A save of main made in the café after 22:00 in the evening town wakes in the closed, dark café | fixed (FR-609) |
 | R7-5 | 4 | An applied patch file is still in the papers | fixed |
