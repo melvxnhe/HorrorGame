@@ -411,13 +411,22 @@ def tex_walls():
     height = np.zeros((N, N))
     for i in range(8):
         x0, x1 = int(i * 0.15 * px), int((i + 1) * 0.15 * px)
-        v = r.uniform(0.33, 0.43)
-        img[:, x0 + 6:x1 - 6] = (v, v * 0.92, v * 0.82)
+        v = r.uniform(0.33, 0.43)                          # FR-612: cedar that has stood outside for years is silver grey, not brown: 0.57 to 0.73
+        v = 0.57 + (v - 0.33) * 1.6
+        img[:, x0 + 6:x1 - 6] = (v, v * 0.965, v * 0.91)
         height[:, x0 + 6:x1 - 6] = 1
-    img *= (1 + 0.25 * grain + 0.05 * gr)[..., None]
+    img *= (1 + 0.30 * grain + 0.06 * gr)[..., None]
     yy = np.mgrid[0:N, 0:N][0] / N
-    img *= (1 - 0.25 * np.clip((yy - 0.75) / 0.25, 0, 1))[..., None]
-    # two horizontal rails behind the gaps (dark)
+    img *= (1 + 0.10 * np.clip((0.22 - yy) / 0.22, 0, 1))[..., None]                 # bleached where the rain and the sun reach first
+    foot = np.clip((yy - 0.70) / 0.30, 0, 1)[..., None]                               # damp foot: darker, a little green
+    img *= 1 - foot * np.array([0.42, 0.36, 0.42])
+    rn = rng("boardnails")
+    for i in range(8):                                                               # two nails a board on each rail, a thread of rust below them
+        for z in (0.255, 0.80):
+            for q in (0.045, 0.105):
+                x, y, n = int((i * 0.15 + q) * px), int((1 - z) * N), int(rn.uniform(25, 90))
+                img[y:y + n, x - 2:x + 3] *= np.linspace(0.72, 1.0, n)[:, None, None] * np.array([1.0, 0.94, 0.88])
+                img[y - 3:y + 3, x - 3:x + 3] *= 0.45
     save("BoardFence", to_img(np.clip(img, 0, 1)))
     save("BoardFence", normal_from_height(height * 0.6 + grain * 0.4, 1.5), "Normal")
 

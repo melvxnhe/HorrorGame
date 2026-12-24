@@ -185,6 +185,40 @@ def strips(g, cls, core, lay, feet):
     return m
 
 
+def slits(m, g, cls, core, lay, feet, route_d, free, stats):
+    """Cracks a hand wide between two grounds (yard and gravel strip, kerb and plot) show the base plate 10 cm further down. The strip that closes them
+    (FR-230) lies mostly under its neighbours, so its light texel, 0.4 m wide, is black: a black wedge on lit ground (C5A-2, FR-616). Near the walk
+    routes grass, moss or gravel grows over them."""
+    open_, into = open_plate(g, cls, core, lay, feet)
+    res = RES / FINE
+    y, x = np.mgrid[-3:4, -3:4]
+    thin = open_ & ~into & ~ndi.binary_opening(open_, x * x + y * y <= 9.5) & (route_d < 12).repeat(FINE, 0).repeat(FINE, 1)
+    lab, _ = ndi.label(thin, np.ones((3, 3)))
+    size = np.bincount(lab.ravel())
+    for k, box in enumerate(ndi.find_objects(lab), 1):
+        if size[k] * res * res < 0.1:
+            continue
+        js, is_ = np.nonzero(lab[box] == k)
+        q = np.column_stack([X0 + (is_ + box[1].start + 0.5) * res, Z0 + (js + box[0].start + 0.5) * res])
+        r, left = random.Random("slit:%.2f:%.2f" % tuple(q[0])), np.ones(len(q), bool)
+        while left.any():                                # a metre at a time, along the crack
+            at = q[np.argmax(left)]
+            near = left & (np.hypot(*(q - at).T) < 1.1)
+            left &= ~near
+            part = q[near]
+            if len(part) < 12:                           # under 5 dm2
+                continue
+            c = part.mean(0)
+            t = np.linalg.svd(part - c, full_matrices=False)[2][0]
+            s, w = (part - c) @ t, (part - c) @ np.array((-t[1], t[0]))
+            c, long, wide = c + t * (s.max() + s.min()) / 2 + np.array((-t[1], t[0])) * (w.max() + w.min()) / 2, np.ptp(s) + 0.35, np.ptp(w) + 0.34
+            if wide > 0.9 or not free(Vector(c), 0.3):    # a corner: its other arm gets a piece of its own
+                continue
+            side = Vector((-t[1], t[0])) * (1 if r.random() < 0.5 else -1)
+            if drape(m, g, Vector(c) - side * wide / 2, Vector(t), side, long, wide, r.choice((GRASS, GRASS, MOSS, GRAVEL)), r.random() < 0.5, stats, back=True):
+                stats["slits"] = stats.get("slits", 0) + 1
+
+
 def drape(m, g, c, along, away, length, depth, cell, flip, stats, back=False):
     """one piece: `c` middle of its thick edge, `along` the border, `away` from where the stuff comes. Shallower where it would lie on paint or
     over a kerb. back: nothing stands behind it (no wall, no kerb), so the heap falls off on that side as well."""
@@ -545,6 +579,7 @@ def build(out_dir=None):
             drape(m, g, p, t, Vector((-t.y, t.x)), 1.1, 0.56, PETALS if v["kind"] == "crape_myrtle" else SCATTER, r.random() < 0.5, stats)
     plaza(m, g, free, stats)
     plaza_front(m, g, free, stats)
+    slits(m, g, cls, core, lay, feet, route_d, free, stats)
     wlib.log("edges:", n1, "pieces on borders and wall feet,", stats.get("pieces", 0) - n1, "leaves and petals;", stats)
 
     S.clear_objects()

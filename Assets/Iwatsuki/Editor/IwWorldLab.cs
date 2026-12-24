@@ -89,7 +89,7 @@ namespace Iwatsuki.EditorTools
             foreach (var root in roots) foreach (var t in root.GetComponentsInChildren<Transform>(true)) if (t != null && PrefabUtility.IsOutermostPrefabInstanceRoot(t.gameObject)) PrefabUtility.UnpackPrefabInstance(t.gameObject, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
             foreach (var r in UnityEngine.Object.FindObjectsByType<Renderer>(FindObjectsInactive.Include, FindObjectsSortMode.None))
             {
-                if (r == null) continue; all++; if (IwEditorUtil.PathOf(r.transform).Contains("Backdrop") || InLab(r.bounds, LabView)) continue;
+                if (r == null) continue; all++; if (r.name == VolumeEnd || IwEditorUtil.PathOf(r.transform).Contains("Backdrop") || InLab(r.bounds, LabView)) continue;
                 var c = r.GetComponent<Collider>(); if (c != null) UnityEngine.Object.DestroyImmediate(c);
                 var f = r.GetComponent<MeshFilter>(); UnityEngine.Object.DestroyImmediate(r); if (f != null) UnityEngine.Object.DestroyImmediate(f); gone++;
             }

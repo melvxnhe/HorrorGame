@@ -67,7 +67,7 @@ station_pictures() { # the view from the train has no joints and stays dark enou
   "$BPY" Tools/world/station/scenery_view.py --check && "$BPY" Tools/world/station/station_art.py --check
 }
 step station_pictures -lfs Assets/Iwatsuki/Station/Scenery/scenery_far_evening.png -lfs Tools/world/sky/src/clouds.png -exe "$BPY" station_pictures
-unit_tests() { # the seven suites that compile game code beside stubs, about 2 s each: town_audio did not compile for a day and nobody saw it (FR-544)
+unit_tests() { # the eight suites that compile game code beside stubs, about 2 s each: town_audio did not compile for a day and nobody saw it (FR-544)
   local t bad=0 out; out="$(mktemp -d)"
   for t in Tools/unity/tests/*/run.sh; do
     if OUT_DIR="$out" bash "$t" > "$out/log" 2>&1; then echo "$t: $(tail -1 "$out/log")"; else echo "$t: FAIL"; grep -aE 'FAIL|error' "$out/log" | head -5 || tail -5 "$out/log"; bad=1; fi

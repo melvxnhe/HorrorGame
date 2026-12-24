@@ -18,13 +18,15 @@ namespace Iwatsuki.EditorTools
         const float Layer = 0.4f;       // depth of a sheet: windows, doors and signs lie in the plane of their wall
         const float ThinWidth = 0.18f, SmallArea = 0.08f;   // narrower or smaller: follower
 
-        /// <summary>Metres between two charts for a file this layout is made for, 0 for all others: about two texels at the density of
-        /// IwWorldBuilder.LightmapScale.cs near a walk route.</summary>
+        const float GapTexels = 2.5f;   // between two charts (FR-613): the picture reads one texel beyond the edge of a chart, and the baker spreads each chart by one
+
+        /// <summary>Metres between two charts for a file this layout is made for, 0 for all others: GapTexels at the density the file has near a walk route
+        /// (TexelTable in IwWorldBuilder.LightmapScale.cs; after a change there raise IwImportRules.Version).</summary>
         public static float GapFor(string file)
         {
             if (file.StartsWith("Bldg_Backdrop", StringComparison.Ordinal)) return 2f;
-            if (file == "Nature_Shrine") return 0.2f;                    // 10 texels per metre
-            return file.StartsWith("Bldg_", StringComparison.Ordinal) || Array.IndexOf(new[] { "Streets_Walls", "Streets_Poles", "Streets_Lamps", "Streets_Railway", "Nature_Mound" }, file) >= 0 ? 0.5f : 0f;
+            return file.StartsWith("Bldg_", StringComparison.Ordinal) || Array.IndexOf(new[] { "Nature_Shrine", "Streets_Walls", "Streets_Poles", "Streets_Lamps", "Streets_Railway", "Nature_Mound" }, file) >= 0
+                ? GapTexels / IwWorldBuilder.NearDensity(file) : 0f;
         }
 
         class Piece { public List<int> tris = new List<int>(); public float area, diag; public Vector3 n, c; }

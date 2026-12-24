@@ -153,6 +153,14 @@ def machine(layout=0, bins=0):
     pts = [(-hx, YD), (hx, YD), (hx, D / 2 - r), (hx - r, D / 2), (-hx + r, D / 2), (-hx, D / 2 - r)]
     ring = lambda z, i: [(x - math.copysign(i, x), y + (i if y < 0 else -i), z) for x, y in pts]  # noqa: E731
     F.loft_auto(m, [ring(0.07, 0), ring(H + 0.018, 0), ring(H + 0.036, 0.018)], BD, cap0=False, smooth=False)
+    # behind it is raw grey sheet, not the printed colour: a white back lit from the pavement read as a screen that is on (C5C-2, FR-614)
+    kb, back = uvc("back", 6), m.mi(KIT)
+    for f in m.bm.faces:
+        f.normal_update()
+        if f.normal.y > 0.99:
+            f.material_index = back
+            for l in f.loops:
+                l[m.uv].uv = (kb[0] + (kb[2] - kb[0]) * (l.vert.co.x / W + 0.5), kb[1] + (kb[3] - kb[1]) * l.vert.co.z / (H + 0.04))
     m.box((0, 0.02, 0.035), (W - 0.09, D - 0.12, 0.07), DARK)
     if near:
         for sx in (-1, 1):

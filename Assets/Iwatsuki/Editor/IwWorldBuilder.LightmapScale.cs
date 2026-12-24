@@ -95,6 +95,13 @@ namespace Iwatsuki.EditorTools
             }
         }
 
+        /// <summary>Texels per metre of a file beside a walk route; IwLightmapUv takes the gap between two charts from it.</summary>
+        public static float NearDensity(string file)
+        {
+            foreach (var row in TexelTable) if (file.StartsWith(row.Key, StringComparison.Ordinal)) return row.Value[0];
+            return IwWorldConfig.LightmapResolution;
+        }
+
         /// <summary>0 = not in the table (the scene's resolution holds).</summary>
         public static float TexelsPerMetre(string name, Bounds b)
         {
