@@ -1881,7 +1881,7 @@ namespace Game.EditorTools
                 GameState.Data.clockMinutes = 18 * 60 + 40.95f; CallHook(clock, "Update"); bool still = clock.minute[0].localRotation == Quaternion.identity;
                 GameState.Data.clockMinutes = 18 * 60 + 41.0f; CallHook(clock, "Update");
                 Check("C5D-6: ... and the hands are turned once a minute", still && read() == "06:41" && Mathf.Abs(Quaternion.Angle(at, clock.minute[0].localRotation) - 6f) < 0.1f, still + ", " + read());
-                float before = 0f; foreach (var h in clock.hour) before = Mathf.Max(before, Vector3.Dot(h.GetChild(0).position - h.position, h.parent.forward));
+                float before = -1f; foreach (var h in clock.hour) before = Mathf.Max(before, Vector3.Dot(h.GetChild(0).position - h.position, h.parent.forward));
                 Check("C5D-6: ... they stand before the face, not in it", clock.hour.Length > 0 && before < -0.004f, before.ToString("0.0000"));
             }
             finally { UnityEngine.Object.DestroyImmediate(holder); GameState.NewGame("evening", 18 * 60 + 40); }
