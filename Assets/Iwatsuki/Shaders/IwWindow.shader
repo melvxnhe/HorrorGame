@@ -9,7 +9,7 @@
 //   IW_HALL  a glass wall with UVs in metres (CivicGlassLit): a deep hall with rows of ceiling lamps, doors, boards, and what stands in it as cut-outs in two planes
 //            (FR-442): benches, plants, a counter behind its closed screen, leaflets, columns, a glass case with a doll. At night half of the lamps are off.
 //   Every pane (C5E-1, FR-618): what stands behind it, a curtain, a blind, paper, comes first; the sky is a hint that grows along the glass. The other side of the street
-//            is mirrored too: a dark row of roofs 10 m off that moves with the player, so a pane is sky above a roof line, or no sky at all. No two panes take the same
+//            is mirrored too: a dark row of roofs (_Across, 10 m in a street, 28 m before the halls) that moves with the player, so a pane is sky above a roof line, or no sky at all. No two panes take the same
 //            share of it, and one in seven hangs so that it catches the sky. _Within: one dark window in six has a little light from the hall behind its curtain.
 // The light bake sees the flat emission picture (Meta pass), so window spill and night swaps stay as they were.
 Shader "Iwatsuki/Window"
@@ -29,6 +29,7 @@ Shader "Iwatsuki/Window"
         _MirrorPower ("Mirror, falloff", Range(1, 8)) = 3
         _Panes ("Panes per texture (x, y), windows per texture (z, w)", Vector) = (8, 4, 4, 4)
         _Tilt ("Largest tilt of a pane (degrees)", Range(0, 4)) = 1.2
+        _Across ("What stands opposite: metres to its roofs", Range(5, 60)) = 10
         _Within ("Dark window: light from the hall behind, in one of six", Range(0, 0.3)) = 0
         [Toggle(IW_ROOM)] _Room ("Rooms behind the window atlas", Float) = 0
         [Toggle(IW_SHOP)] _Shop ("Shop behind the front", Float) = 0
@@ -52,7 +53,7 @@ Shader "Iwatsuki/Window"
         #pragma shader_feature_local _ IW_ROOM IW_SHOP IW_HALL
         #include "IwSkyMirror.cginc"
         sampler2D _MainTex, _EmissionMap; float4 _EmissionMap_TexelSize, _Panes, _ShopPic;
-        fixed4 _Color; half4 _EmissionColor; half _Glossiness, _Metallic, _Tilt, _RoomGain, _Within;
+        fixed4 _Color; half4 _EmissionColor; half _Glossiness, _Metallic, _Tilt, _RoomGain, _Within, _Across;
         struct Input { float2 uv_MainTex; float3 rel; };
 
         // the position from the camera: small numbers, so the differences between neighbouring pixels stay exact 400 m from the origin
@@ -183,10 +184,10 @@ Shader "Iwatsuki/Window"
             #ifdef UNITY_PASS_FORWARDBASE
             {
                 float3 n2 = normalize(-n1 + t1 * hang.x + b1 * hang.y), r = reflect(v, n2);
-                float3 far10 = IN.rel + _WorldSpaceCameraPos + r * (10 / max(-dot(r, n1), 0.08));     // where the mirrored ray meets the houses across the street
-                float2 hs = far10.xz / 8.7, hk = floor(hs); half h = frac(sin(dot(hk, float2(12.9898, 78.233))) * 437.585);
+                float3 opp = IN.rel + _WorldSpaceCameraPos + r * (_Across / max(-dot(r, n1), 0.08));     // where the mirrored ray meets the houses across the street
+                float2 hs = opp.xz / 8.7, hk = floor(hs); half h = frac(sin(dot(hk, float2(12.9898, 78.233))) * 437.585);
                 half roof = 4.6 + 4.4 * h + (frac(h * 7.3) > 0.45 ? 1.7 * (1 - abs(2 * (hs.x - hk.x) - 1)) : 0);
-                half open = smoothstep(-0.3, 0.3, far10.y - roof);
+                half open = smoothstep(-0.03 * _Across, 0.03 * _Across, opp.y - roof);
                 half share = lerp(0.55, 1.15, Wave(c, float3(2.3, 4.1, 1.9), 1.3)) + 1.5 * smoothstep(0.93, 0.97, Wave(c, float3(-1.1, 2.9, 3.3), 0.4));
                 o.Mirror = min(share * lerp(0.4, 1, open), 1 / max(IwMirrorShare(saturate(-dot(v, n2))), 0.01));
             }

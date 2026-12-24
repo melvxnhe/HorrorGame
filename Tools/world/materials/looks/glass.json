@@ -82,7 +82,7 @@
    "set": {
     "shader": "Iwatsuki/Window",
     "props": {
-     "_MirrorFront": 0.13,
+     "_MirrorFront": 0.16,
      "_MirrorEdge": 0.55,
      "_MirrorPower": 3,
      "_Panes": [
@@ -91,7 +91,8 @@
       1,
       1
      ],
-     "_Tilt": 0.35
+     "_Tilt": 0.35,
+     "_Across": 28
     },
     "smoothness": 0.95
    }
@@ -113,7 +114,8 @@
       1
      ],
      "_Tilt": 0.3,
-     "_Hall": 1
+     "_Hall": 1,
+     "_Across": 28
     },
     "smoothness": 0.95,
     "keywords": [

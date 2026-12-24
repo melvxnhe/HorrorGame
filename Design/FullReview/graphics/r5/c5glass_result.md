@@ -1,3 +1,33 @@
 # c5glass result: windows and the mound's wall (critics' round 5)
 
-Branch `fr/c5glass`, decisions FR-618 .. FR-622. Findings C5E-1, C5E-4, C5B-3, C5E-2. In work.
+Branch `fr/c5glass`, decisions FR-618 .. FR-621 (622 not used). Findings C5E-1, C5E-4, C5B-3, C5E-2, all four repaired. Everything was seen in Unity in the present evening scene with its full bake; before and after at 960 x 540, same place, same clock.
+
+| Point | Cause | Change | Proof |
+|---|---|---|---|
+| C5E-1 dark windows are blank lilac sheets (FR-618) | head on a pane mirrored the sky at 0.82 to 0.96 of its brightness (0.26 x 2.4 / exposure); real glass has 0.08 there. Nothing of the curtain or room was left | `glass.json`: `_MirrorFront` 0.13 (houses), 0.12 (closed shops), 0.16 (halls, with the roofs opposite at 28 m, `_Across`), `_MirrorEdge` 0.65 / 0.55; `ReflDusk` 2.05. Shader `Iwatsuki/Window`: each pane takes a share of its own (0.55 to 1.15), one in seven catches the sky (x 2 more); a dark row of roofs across the street is mirrored and moves with the player; cloth, blinds and paper behind the pane have more contrast than the dark room; one dark window in six has a little light from the hall behind its curtain (`_Within`, evening and night only, not in the bake) | mean brightness of 255, one measured pane each: `spawn_origin` pane 30.1 -> 18.4 (wall 9.7, sky 28.3), `gr_junipers` pane 35.4 -> 22.2 (wall 14.3 -> 10.1, sky 28.0; measured one tuning step before the end). Seen after the change: these two, `spawn_start`, `st_junction`, `st_pref2_long`, `st_curve`, `st_r122_long`, `li_lamp`, walk2_006, walk2_009: dark glass with curtain folds, blinds or a dark room, a few panes still catch the sky |
+| C5E-4 the same LED-like frame round every lit window (FR-619) | one strength and one shape all round 211 windows. The wall lies in the plane of the window: hardly any light can reach it | `window_rims.py`: the light hangs under the window (full below, a third above, the two sides unlike each other), `RIM` 0.55 to 0.32, reach 0.25 / 0.42 / 0.90 m. New: light on what a window does light, the inner faces of its frame, the sill and the ledge | `gr_plaza_trees`, `gr_junipers`, `st_junction`: no frame of light any more, the wall under the window is still lit, the window is no sticker. `check_houses.py` rims PASS, at most 0.10 of white on one spot |
+| C5B-3 blue rim at a cream window (FR-620) | **the light was right, the window was wrong.** The shader took the mean colour of a room from the 4 x 4 mip of the atlas; there all sixteen rooms share one DXT1 block, that is four colours on one line from brown to cream. The blue television room (51, 76, 112) came out as (87, 73, 57) | four reads of the 16 x 16 mip, where each room has a block of its own. `cell_light()` stays. Every lit window now has the colour of its own room, near by as from afar | close view of the doll shop: window (108, 81, 50) before, blue now, with the same silhouettes on the sill; `st_pref2_long`: window and light on the wall are both blue, no pale box |
+| C5E-2 the mound's wall looks like a stage curtain (FR-621) | streaks from smooth noise with 0.5 m nodes at half of the weight, repeated every 4 m; the wall shader laid a second set of soft bands (`_Streak` 0.5) over them | picture painted anew, 8 x 4 m (same 256 texels per metre, `tiling` 0.125 x 0.25): boards 1 x 0.95 m with thin seams, tie holes (some rust, some plugged), the line between the two pours, single runs of water, each with its own width (1 to 16 cm), length and darkness, bunched where the coping leaks, other runs under every weep pipe, damp foot with moss. `_Streak` 0 for this wall (`town.json`) | `st_mound_wall`, `spawn_mound`, `li_lamp` and a close view: concrete. Weep holes and 2 m joints stayed where they were, so the pipes and open joints of `wall_things()` still fit |
+
+**Brightness.** 14 frames of the two evening walks (every third, 640 x 360) against the same frames of the present state (`chainF/lab/Evening`): mean 23.21 -> 22.75, **-0.46**; so I expect about 23.4 instead of 23.83 for both walks together. The -0.46 was measured before the last step, which made only the glass of the halls a little brighter again (0.13 -> 0.16). Two of the 14 frames were taken again with the final values: walk2_009 (18.39 before) 16.88 -> 17.33, walk2_006 (30.12 before) 29.39 -> 29.56; so the final change is a little smaller than -0.46. **Night mean not measured**: the night scene of this tree has no baked light. The mirror share of a dark house pane at night goes from about 0.95 to 0.47 of the drawn sky, so the night walks can only get a little darker; measure them after the bake.
+
+**Cost.** Window light 6154 triangles near the walk routes (before 3770), no new draw, no new material. Textures +0.7 MB: registries 281.4 MB (limit 290). Window shader: one mirrored ray against a row of roofs, no texture read; lit rooms three texture reads more.
+
+**Checks.** New row in the skies step (`IwWorldBuilder.EnsureSkies`): a dark pane mirrors at most 0.6 of the drawn sky head on; measured 0.38 to 0.51 at dusk, 0.44 to 0.58 at night = PASS; the old values would be 0.82 and 0.95 (worked out, not run). `check_houses.py` knows the strips on the frames. `check_docs.py`: LIGHTING.md brought up to date.
+
+## What the integrator runs
+1. `Tools/world/blender/buildings.py --no-tex` (30 s): FBX of the houses (new window light) and `buildings.json` (already committed, comes out the same). Must be rebuilt in any case for C5E-4.
+2. The wall's picture is committed; `nature_textures.py` paints the same bytes again. No new mound mesh: only the tiling of the material changed.
+3. `IwMaterialBuilder.BuildBatch`, then `IwWorldBuilder.SkiesBatch` (`ReflDusk`). Then scenes and bake as planned. Nothing here needs the bake.
+
+Not my files, a few lines each: `nature_lib.py` (tiling of the wall), `looks/town.json` (`_Streak` of the wall), `IwWorldBuilder.cs` (check), `check_houses.py`, `LIGHTING.md`.
+
+## Seen, and not seen
+- Night (4 pictures: `st_start`, `li_junction`, `st_pref2_long`, `gr_junipers`): no error, no blank sheets, but judged for shape only, because this scene has no baked light.
+- Day (3 pictures: `st_start`, `st_junction`, `gr_junipers`): dark glass with curtains, frames readable, no blank sheet and no black hole.
+- Not seen after the change: `st_lane_tomare`, `gr_vending`, and `st_origin_fronts` and `li_junction` in the evening.
+
+## What to look at after the full bake
+- The night views: whether a dark pane still stands out from its wall. Lever: `_MirrorFront` in `glass.json`.
+- The means of the evening walks (levers without a bake: `SkyDuskExposure`; for the windows `_MirrorFront` in `glass.json`).
+- A lit window near the player: it now has its own room colour; the kitchen cells are bluish, the television cell is blue.
