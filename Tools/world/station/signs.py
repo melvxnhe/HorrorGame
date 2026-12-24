@@ -213,8 +213,8 @@ def sign_name_board(out, sid, st, left, right, note):
 
 def sign_front(out, sid, st, note, width_m, weak=2, seed=5):
     """Lit station name over the entrance (FR 06-13; smaller and used since graphics round 3, critic 13): a box with an acrylic front, 1024 px on width_m.
-    The picture is also the board's light (emission): three pairs of tubes end to end, one pair 30 % weaker and yellower, dark ends between them; dust and
-    rain lines from the upper edge, dead insects on the bottom of the box, moths, droppings on the frame."""
+    The picture is also the board's light (emission): three pairs of tubes end to end, one pair 15 % weaker and yellower, the front never below 0.72 of white
+    (graphics round 7, C7D-3: with 0.50 and a pair at 0.68 the name sank into the board after dark); dust from the upper edge, rain lines beside the name, dead insects on the bottom of the box, moths, droppings on the frame."""
     W, H = 1024, 320
     c = Canvas(W, H, WHITE); band_y = 236; name = st["ja"] + "駅"; size, gap = (184, 40) if len(name) < 4 else (180, 30)
     x = (W - len(name) * size - (len(name) - 1) * gap) / 2 + size / 2
@@ -225,14 +225,14 @@ def sign_front(out, sid, st, note, width_m, weak=2, seed=5):
     def soft(n, sx, sy): return gaussian_filter(r.rand(H, W), (sy, sx), mode="reflect") * n
     # the tubes: two rows, three to a row; bright along the tube, dim between and at the sockets
     third = W / 3.0; u = (xx % third) / third; k = (xx // third).astype(int).clip(0, 2); along = np.clip(np.minimum(u, 1 - u) / 0.13, 0, 1) ** 0.8
-    rows = np.exp(-((yy - 84) / 46) ** 2) + np.exp(-((yy - 236) / 46) ** 2); lit = 0.50 + 0.40 * np.clip(rows, 0, 1) * (0.35 + 0.65 * along)
-    share = np.where(k == weak, 0.68, 1.0); share = gaussian_filter(share.astype(np.float32), (0, 26), mode="nearest"); warm = np.clip((1 - share) / 0.32, 0, 1)[..., None]
+    rows = np.exp(-((yy - 84) / 46) ** 2) + np.exp(-((yy - 236) / 46) ** 2); lit = 0.72 + 0.18 * np.clip(rows, 0, 1) * (0.35 + 0.65 * along)
+    share = np.where(k == weak, 0.85, 1.0); share = gaussian_filter(share.astype(np.float32), (0, 26), mode="nearest"); warm = np.clip((1 - share) / 0.15, 0, 1)[..., None]
     a = a * (lit * share)[..., None] * (np.array([0.97, 1.0, 1.0]) * (1 - warm) + np.array([1.04, 0.98, 0.84]) * warm)
     # dust under the upper edge and in the corners, rain lines that start there
     edge = np.exp(-yy / 9.0) * 0.45 + np.exp(-np.minimum(xx, W - 1 - xx) / 16.0) * 0.22; dirt = edge * (0.7 + 0.6 * (soft(1, 30, 3) - 0.5) * 12)
     for _ in range(46):
         x0 = r.uniform(0, W); L = r.uniform(30, 250) * (1.25 if min(abs(x0 - 120), abs(x0 - W + 120)) < 40 else 0.8); w = r.uniform(1.2, 5.0); g = r.uniform(0.10, 0.34)
-        wob = 1.5 * np.sin(yy[:, :1] / r.uniform(25, 60) + r.uniform(0, 6)); dirt += g * np.exp(-((xx - x0 - wob) / w) ** 2) * np.clip(1 - yy / L, 0, 1) ** 0.7
+        wob = 1.5 * np.sin(yy[:, :1] / r.uniform(25, 60) + r.uniform(0, 6)); dirt += g * (0.25 if 190 < x0 < W - 194 else 1.0) * np.exp(-((xx - x0 - wob) / w) ** 2) * np.clip(1 - yy / L, 0, 1) ** 0.7      # they run past the letters
     # what lies on the bottom of the box and shows through: dust and insects; a few moths on the front, near the light
     dirt += np.exp(-(H - 1 - yy) / 7.0) * 0.5
     a *= (1 - np.clip(dirt, 0, 0.85)[..., None] * np.array([0.72, 0.80, 0.92]))
