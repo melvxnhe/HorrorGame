@@ -3,7 +3,7 @@
 builds Light_Fittings.fbx from these entries) and a light (IwWorldBuilder.Lighting.cs, LampKind).
 
 build_layout.py calls run() after v2_lamps(). The committed layout has entries that later steps wrote (the cafe), so a change of these lamps alone goes in with
-    python3 Tools/world/layout/lights_r2.py          # replaces the entries lamp_g2_* of the committed layout and the `fill` of the lamps in FILL, touches nothing else
+    python3 Tools/world/layout/lights_r2.py          # replaces the entries lamp_g2_* of the committed layout and `fill` / `throw` of the lamps in FILL / THROW, touches nothing else
 Kinds: votive (wooden lantern post, pos = middle of the light box; "bare" = the fitting is somebody else's), eave_bulb (bulb under an enamel shade, `hang` = metres up to the roof), canopy and
 canopy_eve (round lamp under the canopy; the second one is off at night), park_post (post with a flat round head), relay_mast (lamp on the mast beside a
 relay cabinet of the railway), wall_arm (enamel shade on a bent arm out of a wall), wall_box (bulkhead lamp on a wall; `reach` = metres from the fitting to the light, only where a
@@ -25,7 +25,7 @@ CANOPY_UNDER = 2.78          # underside of the roof between the beams
 CANOPY_STEP = 8.0            # a lamp in every second bay
 CANOPY_ON = (1, 3, 5, 7)     # of nine: the ones that burn all night
 EAVE = {                     # doll shops: under the pent roof in front of the glass: metres along the front (from its middle), out of it, height, up to the roof
-    "b_pref2_dollshop2": (1.7, 0.70, 2.78, 0.45),
+    "b_pref2_dollshop2": (0.957, 0.70, 2.78, 0.45),      # before the post between the glass and the shutters: at 1.7 the post cut the light off and the right shutter stayed black (FR-707)
     "b_p2se_08": (-1.9, 0.70, 2.78, 0.45),
 }
 
@@ -45,7 +45,8 @@ WALLS = {                    # graphics round 3 (FR-438): house walls that were 
     # over the painted sign 貸店舗 / 二階事務所も可 at the first crossing: 3.0 x 2.0 m, its middle (-44.596, 2.60, 22.946) and upper edge 3.60 as built (`side_wall_marks` in buildings.py);
     # weak, because the sign is yellow and the walk passes 3 m in front of it (FR-625)
     "rent": ((-44.606, 4.35, 22.948), 101.23, "wall_arm", 6.0, 1.1),
-    "mound_foot": ((-17.930, 3.05, 61.470), 47.0, "wall_box", 9.0, 1.4, {"reach": 0.44}),      # corner of b_rrd_01 at the car park: the bamboo and the trunks at the foot of the mound (FR-577)
+    # front of b_rrd_01 beside its door: the bamboo and the trunks at the foot of the mound (FR-577). On the side wall round the corner nobody saw it, and the grove glowed without a reason (FR-701)
+    "mound_foot": ((-18.530, 2.90, 61.540), 317.0, "wall_box", 9.0, 1.0, {"reach": 0.44}),
 }
 ARM = 0.90                   # metres from the wall to the middle of the shade: far enough to shine past the shutter box (0.4 m deep) onto the shutter
 
@@ -53,7 +54,12 @@ ARM = 0.90                   # metres from the wall to the middle of the shade: 
 SPOT = (338.77, 9.45), 280.0, 2.20       # the willow's trunk, the way the lamp looks, metres between them
 BOARD = (359.910, 12.040), 325.0         # pr_infoboard_002, the town map on the plaza: middle of its face, where it looks
 HALL = "b_r122s_10", 1.30, 4.70, 3.10     # the open hall under a cram school: metres to the right and before the middle of the house (a metre behind the row of pillars), underside of the slab
-FILL = {"lamp_sec_rail_road_R03": 1.4}   # street lamps whose weak second light is stronger: the cone looks away from the retaining wall, only the fill lights it (FR-624)
+# street lamps whose weak second light differs. rail_road_R03: the cone looks away from the retaining wall, only the fill lights it (FR-624); R02 has a THROW in its place; r122_L04 hangs 2.4 m
+# from a pale house wall, which burnt to white (FR-705)
+FILL = {"lamp_sec_rail_road_R03": 1.4, "lamp_rail_road_R02": 0.0, "lamp_r122_L04": 0.35}
+# a second cone from the head of a street lamp, for a thing beside its pool: bearing, degrees under the horizon, cone, range, strength (x core x lampFillScale). Baked, with a rim as soft as that of
+# the pools. R02: the retaining wall behind it, on which the end of the fill (7.5 m) drew a hard arch (FR-702). R04: sign and barrier of the level crossing, just outside its pool (FR-704)
+THROW = {"lamp_rail_road_R02": (137.0, 20.0, 130.0, 14.0, 2.25), "lamp_rail_road_R04": (283.4, 39.0, 46.0, 18.0, 0.76)}
 STORE = "b_p3_store", 2.60, 6.53, 7.70   # the convenience store: underside of its canopy; glass and front edge of the canopy, metres before the middle of the house
 
 
@@ -110,11 +116,14 @@ def make(layout_buildings, mound):
     out.append(lamp("park_square", [351.76, 3.45, -5.87], "park_post", 325.0, 9.0, 1.0, "cool"))
     # between the two benches before the row of trees, which was one dark area from the town map: an empty bench under a lamp (FR-626)
     out.append(lamp("park_row", [367.20, 3.45, 17.30], "park_post", 235.0, 9.0, 0.7, "cool"))
+    # beside the bench on the way to the willow: bench, bin and planter were black before black at night (FR-708)
+    out.append(lamp("park_bench2", [341.60, 3.45, -2.60], "park_post", 145.0, 9.0, 0.6, "cool"))
     # under the willow, from the bed up into its strands (FR-455, FR-509: a spot, not a point light, or the red flowers of the ring burn). Mixed: the tree is lit by probes, a baked lamp would not reach
-    # it; no other Mixed lamp within its box. 2.2 m from the trunk and half as strong on it (FR-578: at 1.35 m the bark was brighter than every window); no leaf within 0.8 m before the glass
+    # it; no other Mixed lamp within its box. 2.2 m from the trunk and half as strong on it (FR-578: at 1.35 m the bark was brighter than every window); no leaf within 0.8 m before the glass.
+    # Aimed at 45 degrees with a wide cone whose rim fades: at 55 its hard lower edge met the bark 0.46 m over the ground, a lit wedge on a black foot (FR-700)
     (tx, tz), az, off = SPOT
     d = bdir(az)
-    out.append(lamp("plaza_willow", [tx - d[0] * off, 0.34, tz - d[1] * off], "ground_spot", az, 7.0, 2.2, aim=55.0, mixed=True))
+    out.append(lamp("plaza_willow", [tx - d[0] * off, 0.34, tz - d[1] * off], "ground_spot", az, 7.0, 2.4, aim=45.0, mixed=True))
     # over the town map between the museum and the canopy: the walk goes towards it (FR-579)
     (bx, bz), look = BOARD
     d = bdir(look)
@@ -133,11 +142,11 @@ def make(layout_buildings, mound):
         f, r = bdir(b["facing"]), bdir(b["facing"] + 90.0)
         d = b["size"][1] * 0.5 + dep
         out.append(lamp("eave_%s" % bid[2:], [b["center"][0] + f[0] * d + r[0] * al, y, b["center"][1] + f[1] * d + r[1] * al], "eave_bulb", b["facing"], 5.0, 1.0, hang=hang))
-    # the railway: the lamp of a relay cabinet on the track side of the fence, 0.75 m behind it, before the dark stretch of the wall
+    # the railway: the lamp of a relay cabinet on the track side of the fence, 0.75 m behind it, before the dark stretch of the wall; weak, because the weeds stand 2.7 m under it (FR-706)
     fx, fz = 137.0 + 180.0, None
     d = bdir(fx)
     foot = (-2.40 + d[0] * 0.75, 96.10 + d[1] * 0.75)
-    out.append(lamp("rail_relay", [foot[0] - d[0] * 0.22, 3.3, foot[1] - d[1] * 0.22], "relay_mast", 137.0, 8.0, 1.5, "cool", post_pos=[round(foot[0], 3), round(foot[1], 3)]))
+    out.append(lamp("rail_relay", [foot[0] - d[0] * 0.22, 3.3, foot[1] - d[1] * 0.22], "relay_mast", 137.0, 8.0, 1.2, "cool", post_pos=[round(foot[0], 3), round(foot[1], 3)]))
     for name, ((x, y, z), look, kind, rng, strength, *more) in WALLS.items():
         d, f = ARM if kind == "wall_arm" else 0.06, bdir(look)
         out.append(lamp("wall_" + name, [x + f[0] * d, y, z + f[1] * d], kind, look, rng, strength, "cool" if name.startswith(("flats", "mound")) else "warm", **({"arm": ARM} if kind == "wall_arm" else more[0] if more else {})))
@@ -148,10 +157,13 @@ def run(lamps, buildings, mound):
     """Puts the entries at the end of `lamps` (old ones of this file go)."""
     lamps[:] = [q for q in lamps if not q["id"].startswith(PREFIX)] + make(buildings, mound)
     for q in lamps:
-        q.pop("fill", None)                     # a lamp taken out of FILL gets its own light back
+        q.pop("fill", None)                     # a lamp taken out of FILL or THROW gets its own light back
+        q.pop("throw", None)
         if q["id"] in FILL:
             q["fill"] = FILL[q["id"]]
-    lost = set(FILL) - {q["id"] for q in lamps}
+        if q["id"] in THROW:
+            q["throw"] = dict(zip(("to", "down", "cone", "range", "strength"), THROW[q["id"]]))
+    lost = (set(FILL) | set(THROW)) - {q["id"] for q in lamps}
     if lost:
         raise SystemExit("lights_r2: no lamp %s in the layout" % ", ".join(sorted(lost)))
     print("P1 lamps: %d small lamps" % sum(q["id"].startswith(PREFIX) for q in lamps))

@@ -266,7 +266,14 @@ def relay_mast(m, lp):
     q = Vector((x, y, z + 0.03))
     m.box((q.x, q.y, q.z), (0.14, 0.30, 0.05), HEAD, rot_z=L.rz, bottom=True)
     c = Local(x, y, 0.0, lp["facing"])
-    face(m, [c(-0.05, -0.12, z + 0.003), c(0.05, -0.12, z + 0.003), c(0.05, 0.12, z + 0.003), c(-0.05, 0.12, z + 0.003)], DISC, Vector((0, 0, -1)))
+    # an opal bowl under the head, not a flat pane: from the road, 60 m along it, the pane showed its edge and the lit weeds below seemed to glow (FR-706)
+    for x0, x1, z0, z1 in ((0.036, 0.050, -0.075, -0.055), (0.050, 0.054, -0.055, 0.030)):
+        lo, hi = [[c(sx * u, sy * (u + 0.066), z + h) for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))] for u, h in ((x0, z0), (x1, z1))]
+        for k in range(4):
+            n = (hi[k] + hi[(k + 1) % 4]) * 0.5 - Vector((x, y, hi[k].z))
+            face(m, [lo[k], lo[(k + 1) % 4], hi[(k + 1) % 4], hi[k]], DISC, n)
+        if z0 < -0.06:
+            face(m, lo, DISC, Vector((0, 0, -1)))
     bx(m, L, (0.62, 0, 0.09), (0.78, 0.46, 0.34), STONE)
     bx(m, L, (0.62, 0, 0.84), (0.66, 0.36, 1.16), CABINET)
     bx(m, L, (0.62, 0.02, 1.445), (0.74, 0.46, 0.05), CABINET)

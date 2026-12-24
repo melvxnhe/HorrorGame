@@ -142,7 +142,7 @@ namespace Iwatsuki.EditorTools
                 var l = go.AddComponent<Light>();
                 l.type = LightType.Point; l.lightmapBakeType = LightmapBakeType.Baked; l.shadows = LightShadows.Soft;
                 l.color = cold ? new Color(0.86f, 0.93f, 1f) : new Color(1f, 0.62f, 0.36f);
-                l.intensity = 2.0f * ts.porchLight * Mathf.Lerp(0.85f, 1.15f, Hash01("p" + Key(p.bounds.center))); l.range = 4.5f;
+                l.intensity = 2.0f * ts.porchLight * Mathf.Lerp(0.85f, 1.15f, Hash01("p" + Key(p.bounds.center))); l.range = ts.night ? DoorRange(go.transform.position, L) : 4.5f;
             }
             foreach (var p in lamps.Where(p => p.kind == SourceKind.Booth))                              // the phone box burns at dusk already
             {
@@ -159,6 +159,16 @@ namespace Iwatsuki.EditorTools
             Debug.Log("FTF-BUILD light sources (" + ts.name + "): " + string.Join(", ", count.OrderBy(k => k.Key).Select(k => k.Value + " " + k.Key).ToArray()) + "; doors lit " + lit + " of " + porch.Count +
                       (ts.night ? "" : " (" + shells.Count + " on houses, " + swaps.Count + " props)") + "; " + skippedSmall + " small or lying and " + skippedFar + " far panels without a light");
             Debug.Log("FTF-BUILD light panels: " + string.Join("; ", log.ToArray()));
+        }
+
+        /// <summary>How far a door lamp shines at night: 4.5 m, less where a car is parked. A car takes one probe for its whole body, so a lamp that reached its middle painted it evenly orange,
+        /// from roof to sill (FR-709); the light ends before that point.</summary>
+        static float DoorRange(Vector3 at, IwLayout L)
+        {
+            float r = 4.5f;
+            foreach (var p in L.props)
+                if (p.kit == "Prop_KeiCar" || p.kit == "Prop_Minivan") r = Mathf.Min(r, Mathf.Max(2.4f, new Vector2(p.pos.x - at.x, p.pos.z - at.z).magnitude - 0.6f));
+            return r;
         }
 
         static string Next(Dictionary<SourceKind, int> count, SourceKind k) { int c; count.TryGetValue(k, out c); count[k] = c + 1; return c.ToString("00"); }

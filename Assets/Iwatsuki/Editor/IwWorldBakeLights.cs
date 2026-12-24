@@ -12,8 +12,8 @@ namespace Iwatsuki.EditorTools
 {
     public static partial class IwWorldBuilder
     {
-        /// <summary>A street lamp's cone: the lights straight under Lighting/Lamps.</summary>
-        static bool SoftCone(Light l) { var p = l.transform.parent; return l.type == UnityEngine.LightType.Spot && p != null && p.name == LampsRootName && p.parent != null && p.parent.name == LightsRootName; }
+        /// <summary>A street lamp's cone: the lights straight under Lighting/Lamps, and the second cone of a lamp (FR-702) below it.</summary>
+        static bool SoftCone(Light l) { var p = l.transform.parent; if (p != null && l.name == ThrowName) p = p.parent; return l.type == UnityEngine.LightType.Spot && p != null && p.name == LampsRootName && p.parent != null && p.parent.name == LightsRootName; }
 
         static void HandOver(Light[] lights, NativeArray<LightDataGI> data)
         {
@@ -27,7 +27,7 @@ namespace Iwatsuki.EditorTools
                     case UnityEngine.LightType.Spot:
                     {
                         var x = new SpotLight(); LightmapperUtils.Extract(l, ref x);
-                        if (SoftCone(l)) { x.angularFalloff = AngularFalloffType.AnalyticAndInnerAngle; x.innerConeAngle = l.innerSpotAngle * Mathf.Deg2Rad; }
+                        if (SoftCone(l)) { x.angularFalloff = AngularFalloffType.AnalyticAndInnerAngle; x.innerConeAngle = l.innerSpotAngle * Mathf.Deg2Rad; cookie = Cookie.Defaults(); }      // without LampCookie: this cone is already soft
                         d.Init(ref x, ref cookie); break;
                     }
                     case UnityEngine.LightType.Rectangle: { var x = new RectangleLight(); LightmapperUtils.Extract(l, ref x); d.Init(ref x, ref cookie); break; }
