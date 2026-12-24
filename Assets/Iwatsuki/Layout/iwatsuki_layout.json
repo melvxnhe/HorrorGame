@@ -68996,7 +68996,7 @@
    "id": "lamp_g2_eave_pref2_dollshop2",
    "pos": [
     244.53,
-    2.78,
+    3.02,
     -43.051
    ],
    "kind": "eave_bulb",
@@ -69007,13 +69007,13 @@
    "intensity": 1.0,
    "pole": null,
    "label": "I",
-   "hang": 0.45
+   "hang": 0.21
   },
   {
    "id": "lamp_g2_eave_p2se_08",
    "pos": [
     250.374,
-    2.78,
+    3.02,
     -38.077
    ],
    "kind": "eave_bulb",
@@ -69024,7 +69024,7 @@
    "intensity": 1.0,
    "pole": null,
    "label": "I",
-   "hang": 0.45
+   "hang": 0.21
   },
   {
    "id": "lamp_g2_rail_relay",
