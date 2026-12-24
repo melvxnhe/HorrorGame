@@ -1,0 +1,124 @@
+{
+ "group": "Iwatsuki station evening (17) and night (23), g5/rail, all 40 opened; against g4, g1, r0 and the town's evening g4",
+ "status": "complete",
+ "score": {
+  "r0": 3.0,
+  "g1": 4.5,
+  "g4": 6.5,
+  "now": 8.0
+ },
+ "logs": "No FTF-CHECK FAIL and no StationBuilder: WARN in any rail log of today (evening and night); no FAIL / BAD in railshots.txt. Bake: evening 1189 s (774 before), night 1679 s (759 before)",
+ "bake_again": "no: none of the faults below needs a light bake",
+ "repaired": [
+  "C7D-1 dark band: yes. Night p1_empty 500-640,365-415: 18.8 -> 47.6 of 255 (floor before it 41.6); evening p1_train 25.2 -> 51.1. Second car: step at the joint 30 -> 56 is now 51 -> 54 (evening), 48 -> 51 (night)",
+  "C7D-2 ground: yes. Pavers in believable size with several tones, worn zebra, gutter, dirt; plaza_vending and taxi_rank now stand beside the town's pictures",
+  "C7D-3 station name: partly. Field of the name: median 105 -> 137, right third no longer grey; at 960 x 540 the 2nd and 3rd character still run together, at 1080 lines they have twice the pixels. The lit map beside it is now brighter than the name (C8I-4)",
+  "C7D-4 empty plaza: yes. Bicycles, trees, poles and wires, telephone box, post box, map, guard pipes, car: nothing floats, sinks or stands in the way; wires are thin against the sky",
+  "C7D-5 machines on platform 1 at night: yes. Lower fronts 14.2 -> 25.0, body colours red and blue are back, bins readable",
+  "C7D-6 bike park: yes. Rear wall 25.9 -> 49.4 evening, 17.6 -> 40.0 night; plaza not too bright (taxi_rank view 35.2 -> 37.6, +7 %)",
+  "C7D-7 idle text: yes, two clean lines",
+  "C7D-8 door leaf behind the pane: unchanged as decided",
+  "FR-692 / 695 / 696 train: light patches at the doors on the platform, no black door leaves any more, red light on the track behind the train (n_rear) good; the white head lamps hardly show on the track (n_front)"
+ ],
+ "faults": [
+  {
+   "id": "C8I-1",
+   "severity": 2,
+   "view": "Evening_views_passage_enter, Night_views_passage_enter",
+   "where": "366-385,248-287: the white drinks machine in the hall is a black block (side 13/18/27 evening, 9/13/21 night) between a wall of 83 and a dado of 60. Every player passes it at 2 to 4 m on the way to the gates",
+   "cause": "Proven from the baked data. BuildProbes sets probes at x -3.9 every 3 m from z -31.4 (StationBuilder.Lights.cs, 'concourse'), so two of them, (-3.9, 8.0, -7.4) and (-3.9, 9.1, -7.4), lie inside the machine of StationBuilder.Furniture.cs:262 (body x -4.49..-3.68, z -7.91..-6.89, y 7.5..9.37). In LightingData.asset both read 0.000, their neighbours 0.054 to 0.068; the machine takes its light at its centre, half a metre from them. Same in g4. Higashi's hall machine has no probe inside",
+   "fix": "Builder and saved scenes: probeAnchor of all renderers of Vending_Hall on an empty at (-2.4, 9.1, -8.9) (LightFrom in Higashi.Plaza.cs:472 does it for one renderer; loop over GetComponentsInChildren). For the next bake: BuildProbes leaves out points inside a kit's collider; RailTests: no light probe inside a collider of Furniture / Plaza",
+   "needs": "code: small editor step that sets the anchor in both saved scenes, no bake",
+   "confidence": "proven (cause), high (fix)"
+  },
+  {
+   "id": "C8I-2",
+   "severity": 3,
+   "view": "Evening_views_passage_enter, Night_views_passage_enter",
+   "where": "360-490,395-540: yellow rectangle on the polished floor (101/97/67 beside 73/77/79), under nothing yellow; it moves with the player",
+   "cause": "Calculated and equal to the picture: the hanging sign (HangingPair exit_east / exit_west, Deck.cs:512, z -16.03, y 10.06..10.46) is in the reflection probe of the hall (centre z -7). Box projection treats all in it as lying on the ceiling, 2 to 7 m behind the sign: predicted rows 425 to 535, seen 395 to 540. The true mirror image would be 57 x 14 pixels at row 393. The C7 critic's 'at the right place' is wrong. New since the polished floor, g1 had none",
+   "fix": "Take ReflectionProbeStatic off the objects Sign_exit_west and Sign_exit_east (StationBuilder.Signs.cs EmitSigns: SetStaticEditorFlags(go, StaticFlags & ~ReflectionProbeStatic)), then render only this one probe again: Lightmapping.BakeReflectionProbe(probe, its own file). Ceiling panels stay, they are right",
+   "needs": "code + one reflection probe rendered again (seconds), no light bake",
+   "confidence": "high"
+  },
+  {
+   "id": "C8I-3",
+   "severity": 3,
+   "view": "Evening_views_island_empty, Night_views_island_empty (the foot of the platform 1 stairs is built the same)",
+   "where": "455-583,0-45: two black rectangles with a hard front edge on the ceiling (23 beside 54), before them a bright gap (122); 495-520,92-118: white hot spot on the bare beam (224) where no lamp hangs",
+   "cause": "Mixed_Island_StairFoot (x 35, y 4.10) stands 15 cm under the centre beam (underside 4.25). The light has Unity's shadow near plane of 0.2 m, so within 45 degrees above it the beam throws no shadow, farther out it does: edge calculated at x 35.5, seen at 35.5 to 36. The lamps of the middle row have no fitting (fittings only at mid +- off). Was so in r0 and g1",
+   "fix": "MakeLight for the two StairFoot lamps: l.shadowNearPlane = 0.05 (one even shadow beside the beam instead of blocks); and a tube fitting under the beam at x 35, y 4.25 (TubeFitting into an MB of its own, Lit.Probe, shadows off), which covers the hot spot and gives the light a source. Higashi has the same two lamps (Higashi.Lights.cs:67-68)",
+   "needs": "code + mesh, no bake (both values also into the saved scenes)",
+   "confidence": "high"
+  },
+  {
+   "id": "C8I-4",
+   "severity": 3,
+   "view": "Evening_views_plaza, Night_views_plaza",
+   "where": "581-604,303-317: the lit area map is the brightest thing of the arrival view (median 173 evening, 169 night), the station's name beside it 137 / 135; the eye goes to the map, not to the name (finding 06-13 wanted the name to lead)",
+   "cause": "StandingCase(... 'areamap') in PlazaLife.cs:90 uses the shared material ArtLit with full emission; new with FR-676",
+   "fix": "New key 'ArtLitDim' = ArtLit with emission 0.55 and colour as it is, only for this one map (ArtQuad has the argument mat). Mesh and lightmap coordinates stay the same; the light it throws comes from its own baked lamp",
+   "needs": "materials, no bake",
+   "confidence": "high (numbers), the value 0.55 is an estimate"
+  },
+  {
+   "id": "C8I-5",
+   "severity": 4,
+   "view": "Evening_views_plaza, Night_views_plaza",
+   "where": "378-398,374-384 and 582-590,378-386: two tufts of weeds on the way through the island read as black scratches on the light paving",
+   "cause": "PlazaWeeds, 13 to 27 cm high, dark cards on the brightest ground of the view, 11 m away (PlazaLife.cs Weeds, the two lines at +-IslandGap)",
+   "fix": "leave these three tufts out at the next bake, or leave it",
+   "needs": "bake, not worth one",
+   "confidence": "medium"
+  },
+  {
+   "id": "C8I-6",
+   "severity": 4,
+   "view": "Night_near_n_vending",
+   "where": "485-497,478-540: pale strip (58 of 255) in the 7 cm slot between the two machines, 13 to 18 above it; was so in g4",
+   "cause": "The floor under and between the machines holds the light of the floor before them: the slot is narrower than a texel of the lightmap (machines at x -15.9 and -17.0, 1.03 m wide, Furniture.cs:230); the contact shadow over it is too weak",
+   "fix": "second machine x -17.0 -> -16.94 (also VendingX -7.4 -> -7.34 on the plaza, Plaza.cs): slot 1 cm. Machines are lit by probes, the baked floor stays",
+   "needs": "mesh / position of a kit and its collider, no bake",
+   "confidence": "high (place, value), medium (cause)"
+  }
+ ],
+ "worse": [
+  "Evening_near_n_front: the train's face is darker than in g4 (35 -> 26, roof 48 -> 33). Right in itself: it now reads its light at the unlit end of the platform instead of under the lamps; the head lamps stand out more",
+  "Evening_views_p1_train: the track sign now hangs 2.5 m before the arrival point and is cut by the upper edge of the picture; no fault, it is read from 5 m on"
+ ],
+ "better": [
+  {
+   "n": 1,
+   "view": "plaza_vending (all street trees of the game, town too)",
+   "what": "The trunk at 2.5 m is a smooth brown tube (22.5 of 255, spread from row to row 0.6). The picture Nature_Bark_Color.png has a spread of only 3 of 255 and thin lines like a contour map, no normal map. In bark() of Tools/world/textures/nature_textures.py:803: broad plates with dark fissures, spread about 18 at the same mean (67), and a normal map from it for IW_Tree_Bark",
+   "needs": "materials, no bake"
+  },
+  {
+   "n": 2,
+   "view": "n_aboard",
+   "what": "Strap rings of the platform trains have 10 corners and one sees them from 0.6 m after getting on; seg 10 -> 14 in StrapMesh for the not fine version (CarriageBuilder.Mesh.cs:674), 32 triangles more a strap",
+   "needs": "mesh, no bake"
+  },
+  {
+   "n": 3,
+   "view": "n_front night",
+   "what": "Head lamps on the track: strength 3 / NightLight -> about twice, today only the white plate between the rails shows that they burn (CarBeam, FR-696)",
+   "needs": "materials, no bake"
+  }
+ ],
+ "one_game": "Yes now. Ground, poles, wires, trees, bicycles, drinks machines, red lamp and lit windows are the town's; the plaza (40.9) is brighter than the town's plaza (28.9), which fits a lit station.",
+ "not_faults": [
+  "island_train 78-125,140-410: the grey 'pillar' before the train is the rubber bellows between two cars; the brown pane at 0-50 is the end wall of the car",
+  "taxi_rank car: body as bright as the house behind it (26 against 29) with light edges, same material and look as the parked cars in the town; the pale block behind its rear window is the seat",
+  "plaza trees yellow-green at night: light of Front_Spill, 6 m away",
+  "n_train_side: opaque pane at the right of the doorway = glass screen at the end of the bench"
+ ],
+ "good": [
+  "p1_empty night and p1_train (even pools of light, train lights the platform)",
+  "plaza_vending (best picture of the group: a real corner of a town)",
+  "taxi_rank evening and night",
+  "n_vending",
+  "n_rear (red light on the ballast)",
+  "fence_foot night, unchanged, still the best horror picture"
+ ]
+}
