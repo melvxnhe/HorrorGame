@@ -123,7 +123,21 @@ def register(bar, s):
 def change_machine(bar):
     """The coin changer (review B3): grey body with broken edges, a black face to the guest with note mouth, coin funnel, display and coin tray."""
     from cafe_geo import cellr, sign_quad
-    rbox(bar, 2.1, 2.43, 2.92, 3.22, 1.07, 1.40, "IW_Cafe_SteelGrey", b=0.014, skip="z")
+    x0, x1, y0, y1, z0, z1 = 2.1, 2.43, 2.92, 3.22, 1.07, 1.40
+    bar.tint = (0.66, 0.64, 0.61)
+    rbox(bar, x0, x1, y0, y1, z0, z1, "IW_Cafe_SteelGrey", b=0.014, skip="z")
+    bar.tint = None
+    # what the staff see of it (FR-724: a plain pale box beside the till, five judges): the joint between cabinet and front, a vent and a type plate on both sides; at the
+    # back the door to the coin hoppers with its lock, and the cable. Flat things 1.5 mm before the sheet, with their edges in it
+    for s, y in ((-1, y0), (1, y1)):
+        box(bar, 2.355, 2.359, y - 0.0015, y + 0.0015, z0 + 0.016, z1 - 0.016, "IW_Cafe_PlasticBlack", skip="y" if s > 0 else "Y")
+        for k in range(6):
+            box(bar, 2.15, 2.29, y - 0.0015, y + 0.0015, 1.265 + k * 0.016, 1.272 + k * 0.016, "IW_Cafe_PlasticBlack", skip="y" if s > 0 else "Y")
+        box(bar, 2.15, 2.205, y - 0.0015, y + 0.0015, 1.115, 1.145, PAPER, skip="y" if s > 0 else "Y")
+    for a, b, c, d in ((y0 + 0.03, y1 - 0.03, 1.352, 1.355), (y0 + 0.03, y1 - 0.03, 1.105, 1.108), (y0 + 0.03, y0 + 0.033, 1.108, 1.352), (y1 - 0.033, y1 - 0.03, 1.108, 1.352)):
+        box(bar, x0 - 0.0015, x0 + 0.0015, a, b, c, d, "IW_Cafe_PlasticBlack", skip="X")
+    lathe(bar, (x0, y0 + 0.06, 1.235), [(0.011, 0.0), (0.011, -0.004), (0.0, -0.004)], STEEL, n=8, axis="x")
+    tube(bar, [(x0 + 0.004, y1 - 0.05, 1.088), (x0 - 0.010, y1 - 0.05, 1.084), (x0 - 0.014, y1 - 0.035, 1.075), (x0 - 0.010, y1 + 0.10, 1.075)], 0.004, "IW_Cafe_PlasticBlack", n=5)
     rbox(bar, 2.42, 2.442, 2.945, 3.195, 1.085, 1.385, "IW_Cafe_PlasticBlack", b=0.005, skip="x")
     rbox(bar, 2.436, 2.456, 2.965, 3.095, 1.325, 1.352, "IW_Cafe_Stainless", b=0.004, skip="x")            # note mouth: steel lip, dark slot
     box(bar, 2.456, 2.4565, 2.975, 3.085, 1.335, 1.341, "IW_Cafe_PlasticBlack", skip="x")
@@ -439,10 +453,11 @@ def globe(mb, rims, x, y, z, r, zc, mat="IW_Cafe_LightGlobe"):
     window_glint(rims, (x, y, z), r * 0.958, (0.62, -0.62, 0.42), 0.036, 0.022, "IW_Cafe_LightLinear")
 
 
-def amber_shade(mb, x, y, z0, z1, r, zc, n=12):
-    """Leaded amber glass shade with a brass rim and crown."""
-    lathe(mb, (x, y, z0), [(r, 0), (r * 0.98, 0.035), (r * 0.72, (z1 - z0) * 0.55), (r * 0.32, z1 - z0)], "IW_Cafe_LightAmber", n=n)
-    lathe(mb, (x, y, z0), [(r * 0.3, z1 - z0 - 0.004), (r * 0.7, (z1 - z0) * 0.54), (r * 0.96, 0.035), (r * 0.98, 0)], "IW_Cafe_LightAmber", n=n, inside=True)
+def amber_shade(mb, x, y, z0, z1, r, zc, n=12, lit=True):
+    """Leaded amber glass shade with a brass rim and crown. lit=False: its bulb is dead, the same glass without light behind it (FR-727)."""
+    glass = "IW_Cafe_LightAmber" if lit else "IW_Cafe_StainedGlass"
+    lathe(mb, (x, y, z0), [(r, 0), (r * 0.98, 0.035), (r * 0.72, (z1 - z0) * 0.55), (r * 0.32, z1 - z0)], glass, n=n)
+    lathe(mb, (x, y, z0), [(r * 0.3, z1 - z0 - 0.004), (r * 0.7, (z1 - z0) * 0.54), (r * 0.96, 0.035), (r * 0.98, 0)], glass, n=n, inside=True)
     lathe(mb, (x, y, z0), [(r * 0.99, -0.006), (r * 1.02, 0.008)], BRASS, n=n)
     lathe(mb, (x, y, z1), [(r * 0.36, -0.004), (r * 0.34, 0.012), (0.006, 0.05)], BRASS, n=n)
     cyl(mb, x, y, z1 + 0.05, zc, 0.004, BRASS, n=5, caps=(False, False)); lathe(mb, (x, y, zc - 0.025), [(0.01, 0), (0.05, 0.025)], BRASS, n=10)
@@ -768,7 +783,9 @@ def kitchen(bk, s):
     for k, (x, r) in enumerate(((2.62, 0.10), (2.84, 0.085), (3.03, 0.075))):
         yy = k0 + 0.635
         rod(s, (x, yy, 1.785), (x, yy, 1.58), 0.007, BLACK, n=5)
-        lathe(s, (x, yy, 1.58 - r), [(0, -0.02), (r * 0.8, -0.02), (r, 0.02)], BLACK, n=14, axis="y", creases=(1,)); lathe(s, (x, yy, 1.58 - r), [(r, 0.02), (r * 0.8, -0.016), (0, -0.016)], STEEL, n=14, axis="y")
+        lathe(s, (x, yy, 1.58 - r), [(0, -0.02), (r * 0.8, -0.02), (r, 0.02)], BLACK, n=14, axis="y", creases=(1,))
+        s.tint = (0.62, 0.58, 0.54)                                 # iron that has been fried in for years: bright steel burnt out under the ceiling panel (FR-728)
+        lathe(s, (x, yy, 1.58 - r), [(r, 0.02), (r * 0.8, -0.016), (0, -0.016)], "IW_Cafe_SteelGrey", n=14, axis="y"); s.tint = None
     for k, x in enumerate((3.14, 3.2)):
         rod(s, (x, k0 + 0.63, 1.785), (x, k0 + 0.63, 1.55), 0.004, STEEL, n=4)
         if k:
@@ -835,8 +852,13 @@ def yard(o, zg):
     Y = C.DEPTH
     z = 2.32
     for x in (4.12, 7.95):                                                                                  # over the door; over the meters (FR-354)
-        lathe(o, (x, Y, z), [(0.075, 0), (0.075, 0.03), (0.066, 0.034)], BLACK, n=10, axis="y", creases=(1,))
-        lathe(o, (x, Y + 0.03, z), [(0.064, 0), (0.06, 0.035), (0.035, 0.065), (0, 0.075)], "IW_Cafe_LightBack" if x < 5.0 else "IW_Cafe_LightWarm", n=10, axis="y")
+        # a glass globe on a short neck: half a bowl on a black plate looked from the side like a lamp of which one half burns (FR-726). It ends 7 cm before the baked
+        # light, so its shadow on the wall is no wider than the plate
+        o.tint = (0.9, 0.88, 0.82)
+        lathe(o, (x, Y, z), [(0.062, 0), (0.062, 0.010), (0.055, 0.014), (0.034, 0.016), (0.034, 0.034)], "IW_Cafe_SteelGrey", n=12, axis="y", creases=(1, 3))
+        o.tint = None
+        lathe(o, (x, Y + 0.076, z), [(0.0555 * math.cos(a), 0.0555 * math.sin(a)) for a in (math.radians(-49 + k * 139 / 7) for k in range(7))] + [(0.0, 0.0555)],
+              "IW_Cafe_LightBack" if x < 5.0 else "IW_Cafe_LightWarm", n=12, axis="y")
     # rain pipe, brackets, shoe (its stain was a sheet 2 mm in front of the plaster: the bake left it black, FR-354)
     px = 9.75
     tube(o, [(px, Y + 0.05, 6.9), (px, Y + 0.05, zg + 0.25), (px, Y + 0.09, zg + 0.12), (px, Y + 0.17, zg + 0.07)], 0.038, "IW_Cafe_AluFrame", n=8)

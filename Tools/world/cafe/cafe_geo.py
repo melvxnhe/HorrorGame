@@ -783,8 +783,8 @@ def props():
     box(fl, 10.88, 11.67, YS - 0.13, YS - 0.06, 1.70, 2.17, "IW_Cafe_PlasticBlack")
     sign_quad(fl, (11.275, YS - 0.131, 1.935), "-y", 0.75, 0.42, "IW_Cafe_TV", cellr("extra", "tv"))
     # booth pendants (stained glass, 2400 K) over the long tables, and brass sconces
-    for x in C.BOOTH_X:
-        D.amber_shade(fl, x, C.BOOTH_Y, 1.55, 1.83, 0.19, C.CEIL_LOW)
+    for k, x in enumerate(C.BOOTH_X):
+        D.amber_shade(fl, x, C.BOOTH_Y, 1.55, 1.83, 0.19, C.CEIL_LOW, lit=k != C.DEAD_BOOTH)
     for x in (6.35, 7.95):
         box(fl, x - 0.05, x + 0.05, YS - 0.1, YS - 0.06, 1.55, 1.75, "IW_Cafe_Brass")
         cyl(fl, x, YS - 0.18, 1.72, 1.86, 0.05, "IW_Cafe_LightAmber", n=12, r1=0.07, caps=(False, False))
@@ -875,8 +875,13 @@ def props():
     sign_quad(fl, (10.188, 1.3, 0.95), "-x", 0.24, 0.12, "IW_Cafe_SignsFlat", cellr("signs", "fire_ext"))   # a sticker on the glass (M6)
     # queue-lane floor stickers (review C2-B m5: the bare dark triangles read as stray shapes): cream round stickers with a brown
     # arrow towards the pick-up and 「お並びください」, extra atlas 'queue_arrow'
-    for y in (2.2, 3.4, 4.6, 5.8):
-        sign_quad(fl, (3.1, y, 0.002), "+z", 0.3, 0.3, "IW_Cafe_Extra", cellr("extra", "queue_arrow"))
+    # Walked on for years, a shade darker than the tile: new and cream they were the brightest thing on the floor (FR-722). Cut round, or the tint would show the cell's corners
+    fl.tint = (0.76, 0.73, 0.68); u0, v0, u1, v1 = cellr("extra", "queue_arrow")
+    ring = [(math.cos(k * math.pi / 12), math.sin(k * math.pi / 12)) for k in range(24)]
+    for y in (2.2, 3.4, 4.6, 5.8):                         # left and right as sign_quad: the café frame is mirrored in the world
+        fl.poly_n([(3.1 + 0.14 * a, y + 0.14 * b, 0.002) for a, b in ring], (0, 0, 1), "IW_Cafe_Extra",
+                  uv=[(u0 + (0.5 - 0.4667 * a) * (u1 - u0), v0 + (0.5 + 0.4667 * b) * (v1 - v0)) for a, b in ring])
+    fl.tint = None
     # toilet lobby: in-use indicators, toilet signs
     sign_quad(fl, (8.65, C.Y_TOILET_LOBBY - 0.061, 2.2), "-y", 0.4, 0.1, "IW_Cafe_SignsFlat", cellr("signs", "toilet_wc"))
     sign_quad(fl, (10.65, C.Y_TOILET_LOBBY - 0.061, 2.2), "-y", 0.5, 0.125, "IW_Cafe_SignsFlat", cellr("signs", "toilet_acc"))

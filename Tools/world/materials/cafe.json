@@ -2286,15 +2286,15 @@
  "IW_Cafe_LightBack_Night": {
   "albedo": null,
   "color": [
-   1.0,
-   0.92,
-   0.8
+   0.6,
+   0.5,
+   0.38
   ],
   "cutout": false,
   "emission": [
-   0.33,
+   0.36,
    0.25,
-   0.165
+   0.145
   ],
   "emissionTex": null,
   "metallic": 0.0,
@@ -5000,12 +5000,12 @@
   "metallic": 0.0,
   "night_only_emission": false,
   "normal": "Assets/Iwatsuki/Art/Textures/Cafe_TileGrey/Cafe_TileGrey_Normal.png",
-  "note": "600 mm porcelain tile, front half (CD§5); half gloss, lamps stand in it (IN-2)",
+  "note": "600 mm porcelain tile, front half (CD§5); half gloss, lamps stand in it (IN-2), a third weaker and with half the difference from tile to tile since FR-722",
   "props": {
    "_BakedSpec": 0.6,
    "_GlossMiddle": 0.74,
-   "_GlossVary": 1.6,
-   "_Lamps": 1.0,
+   "_GlossVary": 0.8,
+   "_Lamps": 0.7,
    "_Mirror": 1.1,
    "_MirrorFullAt": 0.25,
    "_RoomAxis": [

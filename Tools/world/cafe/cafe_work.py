@@ -435,8 +435,8 @@ def staff_room(bk, s):
         for k in range(16):
             a = k * math.pi / 8; ca, sa = math.cos(a), math.sin(a)
             tube(s, [add(c, (-0.076, 0.03 * ca, 0.03 * sa)), add(c, (-0.068, 0.115 * ca, 0.115 * sa)), add(c, (-0.03, 0.17 * ca, 0.17 * sa)), add(c, (0.0, 0.10 * ca, 0.10 * sa))], 0.0012, PLAIN, n=3, caps=False)
-        for q in (-0.02, 0.02):
-            rod(s, (x - 0.02, y + q, z - 0.12), (x - 0.02, y + q, z - 0.34), 0.0012, PLAIN, n=3); sphere(s, x - 0.02, y + q, z - 0.345, 0.007, PLAIN, n=6, m=4)
+        # one pull cord, 6 mm thick and short: two of 2 mm were thinner than a pixel, and only their knobs were left, a loose dark mark on the wall (FR-728)
+        rod(s, (x - 0.028, y, z - 0.11), (x - 0.028, y, z - 0.235), 0.003, PLAIN, n=4); lathe(s, (x - 0.028, y, z - 0.262), [(0.0, 0.0), (0.010, 0.002), (0.0075, 0.018), (0.003, 0.03)], PLAIN, n=6)
     with paint(s, (0.28, 0.46, 0.60)):
         for k in range(3):
             a = 0.4 + k * 2.094
