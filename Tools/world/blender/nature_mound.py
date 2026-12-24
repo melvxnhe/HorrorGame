@@ -651,6 +651,26 @@ def build_floor(mb, M, trunks):
             q = [Vector((v.x, v.y, z)) for v, z in ((p0 - M.stair_dir * 0.05, top - drop), (p1 - M.stair_dir * 0.05, top - drop), (p1 + M.stair_dir * 0.06, top), (p0 + M.stair_dir * 0.06, top))]
             mb.face([mb.v(v) for v in q], [(u0, v0), (u1, v0), (u1, v1), (u0, v1)], NT.WILD, tuple(Vector((out.x, out.y, 0.4)).normalized()),
                     [(0.8, 0.4, 1.0)] * 2 + [(1.0, 0.9, 1.0)] * 2)
+    lamp_stone(mb, M)
+
+
+def lamp_stone(mb, M):
+    """Ferns before the squared stone under the upper lantern (nature_shrine.py, lampbase). Its front looks away from its own lantern and the cheek wall
+    keeps the light of the lower one off: rightly black, but among lit leaves it read as a hole with straight edges (C5C-3, FR-636). A few fronds reach
+    over its upper edge; the joint between stone and cheek stays open."""
+    rng = random.Random("nature:mound:lampstone")
+    perp = Vector((M.stair_dir.y, -M.stair_dir.x))
+    c = M.stairs_from + M.stair_dir * 4.75 - perp * 1.40
+    for lat, out, hh in LAMP_FERNS:
+        p = c + perp * lat - M.stair_dir * out
+        f0 = len(mb.faces)
+        NT.ground_plant(mb, rng, (p.x, p.y, M.height(tuple(p)) + 0.02), hh, NL.W_FERN, n=3, w=hh * 1.25)
+        for i in range(f0, len(mb.faces)):
+            mb.cols[i] = [(0.18, 1.0, mb.cols[i][j][2]) if j < 2 else (0.75, 0.35, mb.cols[i][j][2]) for j in range(4)]
+
+
+# beside the middle of the stone (m, to the right on the way up), before it (the stone ends at 0.22), height
+LAMP_FERNS = ((-0.22, 0.30, 0.46), (0.00, 0.33, 0.50), (0.17, 0.28, 0.40), (-0.34, 0.12, 0.40))
 
 
 def sky_window(mb, f0, M):
