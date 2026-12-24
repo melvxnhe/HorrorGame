@@ -1,5 +1,5 @@
 {
- "about": "Blind votes, 2026-12-24. Each judge saw two pictures of the same camera side by side, left and right by chance, and was not told that one is newer. 'after' = the pictures of the final bakes (evening c42b6207, night 10b465d4). Three judges per comparison; each opened every pair.",
+ "about": "Blind votes, 2026-12-24. Each judge saw two pictures of the same camera side by side, left and right by chance, and was not told that one is newer. 'after' = the pictures of the final bakes (evening c42b6207, night 10b465d4). Three judges per comparison; each opened every pair. Two later comparisons, same rules: start_vs_final_rail = both stations and the train, the game before phase FR against the bake after round 8; round7_vs_round8 = the 52 views in which round 8 changed something, 'before' = the bake before round 8, 'after' = the bake after it (before FR-757).",
  "start_vs_final": {
   "Evening/gr_bikes": [
    {
@@ -3503,6 +3503,1610 @@
     "vote": "after",
     "strength": 2,
     "why": "Stained house wall, block wall and worn stop line read as real; the left house is dim with flat colour bands and the road is noisy."
+   }
+  ]
+ },
+ "start_vs_final_rail": {
+  "Higashi_Station_Evening/board_free": [
+   {
+    "judge": "d1",
+    "vote": "after",
+    "strength": 3,
+    "why": "Steel gates with lit arrows, tiled dado and a glinting far hall look like a working station at dusk; the left has blank white gate boxes and dead walls."
+   },
+   {
+    "judge": "d2",
+    "vote": "after",
+    "strength": 2,
+    "why": "Lit arrows, card readers, tile dado and light on the floor behind the gates make it real; the left has plain white gate boxes and murky walls."
+   },
+   {
+    "judge": "d3",
+    "vote": "after",
+    "strength": 2,
+    "why": "Tiled walls, metal gates with green arrows and floor joints look real; left gates are plain white boxes against dead walls."
+   }
+  ],
+  "Higashi_Station_Evening/gates_free_side": [
+   {
+    "judge": "d1",
+    "vote": "after",
+    "strength": 3,
+    "why": "Panels light the hall, gate arrows and tiled walls read clearly with mirrored glints; the left has a glow spot on the ceiling with no lamp and blank gate boxes."
+   },
+   {
+    "judge": "d2",
+    "vote": "after",
+    "strength": 3,
+    "why": "Tiled dado, lit gate arrows and real ceiling panels make a believable concourse; the right has a light blob with no lamp and bare white gate boxes."
+   },
+   {
+    "judge": "d3",
+    "vote": "after",
+    "strength": 3,
+    "why": "Ceiling panels explain the light and the tiled wall and gates look real; left has a glowing blob on the ceiling with no lamp."
+   }
+  ],
+  "Higashi_Station_Evening/island_train": [
+   {
+    "judge": "d1",
+    "vote": "after",
+    "strength": 3,
+    "why": "Train livery, stained retaining wall, roof sheet and vending light pool read as a real platform; the right train is a dark slab with glowing white doors."
+   },
+   {
+    "judge": "d2",
+    "vote": "after",
+    "strength": 2,
+    "why": "Ribbed roof, clock, vending machines, train livery and a stained wall give material; the right has thick plain pillars and flat white doors."
+   },
+   {
+    "judge": "d3",
+    "vote": "after",
+    "strength": 2,
+    "why": "Train livery, vending machine, clock and stained wall give a real platform with depth; left is dark train with glowing doors and bare columns."
+   }
+  ],
+  "Higashi_Station_Evening/north_plaza": [
+   {
+    "judge": "d1",
+    "vote": "after",
+    "strength": 3,
+    "why": "Lit sign, warm lamp, stained facade with a few lit windows and machine light on the paving give layers of light; the right has blank glowing machines and a hard pink light edge."
+   },
+   {
+    "judge": "d2",
+    "vote": "after",
+    "strength": 3,
+    "why": "Sign, warm stair lamp, stocked vending machines throwing light on worn paving and a few lit windows; the left has burnt-out machines and hard pink shadow edges."
+   },
+   {
+    "judge": "d3",
+    "vote": "after",
+    "strength": 3,
+    "why": "Vending light on wet-looking paving, warm stair lamp, stained wall and lit windows make a real uneasy corner; right has blank white panels and hard pink light patches."
+   }
+  ],
+  "Higashi_Station_Evening/north_stairs": [
+   {
+    "judge": "d1",
+    "vote": "after",
+    "strength": 3,
+    "why": "Lit sign and warm lamp on worn steps under a deep evening sky give a clear, uneasy way in; the left has a hard pink-to-grey light edge across stairs and wall and a smeared roof spike."
+   },
+   {
+    "judge": "d2",
+    "vote": "after",
+    "strength": 3,
+    "why": "Name sign, sodium lamp with warm falloff on the walls and dark clouds give mood and a light source; the right has a hard pink light edge across steps and wall."
+   },
+   {
+    "judge": "d3",
+    "vote": "after",
+    "strength": 2,
+    "why": "Sign and warm lamp explain the light on the stair; left has a hard-edged pink patch with a jagged shadow across the steps."
+   }
+  ],
+  "Higashi_Station_Evening/paid_concourse": [
+   {
+    "judge": "d1",
+    "vote": "after",
+    "strength": 3,
+    "why": "Tiled hall with lockers, dead tubes and tube streaks on the worn floor has material and depth; the left is a black void under glowing panels that light nothing."
+   },
+   {
+    "judge": "d2",
+    "vote": "after",
+    "strength": 3,
+    "why": "Lockers, tiled dado and lamp reflections on a worn floor give depth; the right has black walls and floor directly under large bright panels."
+   },
+   {
+    "judge": "d3",
+    "vote": "after",
+    "strength": 3,
+    "why": "Lamp rows reflect in the glossy tiles and lockers and tiled wall give depth; right has glowing panels in a black room they do not light."
+   }
+  ],
+  "Higashi_Station_Evening/south_forecourt": [
+   {
+    "judge": "d1",
+    "vote": "after",
+    "strength": 3,
+    "why": "Station sign, warm lamp in the stair mouth, real vending machine fronts and stone paving make a believable place; the right one is flat and its machines are blank white boxes."
+   },
+   {
+    "judge": "d2",
+    "vote": "after",
+    "strength": 3,
+    "why": "Sign, warm lamp, torn red sky and paving with wear give place and depth; the right is flat grey with blank glowing machines."
+   },
+   {
+    "judge": "d3",
+    "vote": "after",
+    "strength": 3,
+    "why": "Name sign, warm stair lamp, vending machines with goods and paving with joints look like a real place; left has blank white panels and flat ground."
+   }
+  ],
+  "Higashi_Station_Night/island_empty": [
+   {
+    "judge": "d1",
+    "vote": "after",
+    "strength": 2,
+    "why": "Corrugated roof, dead tube, pillar foot, vending machines and a worn concrete wall give material and depth; the left has flat blue patches on the buildings and a blank glowing shop sign."
+   },
+   {
+    "judge": "d2",
+    "vote": "after",
+    "strength": 2,
+    "why": "Corrugated roof, clock, vending machines and a concrete wall make a real platform; the left is bare with a black void on the right side."
+   },
+   {
+    "judge": "d3",
+    "vote": "after",
+    "strength": 2,
+    "why": "Ribbed roof, clock, vending machine, column foot plate and retaining wall give the platform depth and material; left is bare boxes."
+   }
+  ],
+  "Higashi_Station_Night/north_plaza": [
+   {
+    "judge": "d1",
+    "vote": "after",
+    "strength": 3,
+    "why": "Dim lit station sign, vending machines with real shelves spilling light on worn paving, black facade with one lit window; the left has a flat blue facade and blank white boxes."
+   },
+   {
+    "judge": "d2",
+    "vote": "after",
+    "strength": 3,
+    "why": "Station sign, stocked vending machines and lit paving read as a real lonely station; the left has blank white machines and a flat blue wall."
+   },
+   {
+    "judge": "d3",
+    "vote": "after",
+    "strength": 3,
+    "why": "Vending machines with goods throw light on real paving and the sign stands out of the dark; left has blank white panels and flat blue moonlight with hard edges."
+   }
+  ],
+  "Higashi_Station_Night/north_stairs": [
+   {
+    "judge": "d1",
+    "vote": "after",
+    "strength": 3,
+    "why": "Lit sign and one lamp in the stair mouth against a black sky pull you up the stairs uneasily; the right has a hard moonlight edge that jumps to blue halfway up the steps."
+   },
+   {
+    "judge": "d2",
+    "vote": "after",
+    "strength": 2,
+    "why": "The lit station name over a black stair mouth is a strong, uneasy image; the right has a hard blue light edge cutting across the steps and no sign."
+   },
+   {
+    "judge": "d3",
+    "vote": "after",
+    "strength": 2,
+    "why": "Station sign and light from inside the stair make sense and it stays dark; left has a hard-edged bright blue patch across the steps."
+   }
+  ],
+  "Iwatsuki_Station_Evening/board_free": [
+   {
+    "judge": "d1",
+    "vote": "after",
+    "strength": 3,
+    "why": "Gates with lit arrows mirrored in the floor, tiled dado and hydrant box make a real hall; the left has a lampless ceiling glow and mustard gate boxes."
+   },
+   {
+    "judge": "d2",
+    "vote": "after",
+    "strength": 2,
+    "why": "Metal gates with green arrows reflected in the floor, tile dado and a clock are convincing; the left has yellowish box gates and a stray ceiling glow."
+   },
+   {
+    "judge": "d3",
+    "vote": "after",
+    "strength": 3,
+    "why": "Tiled walls, lit gate arrows and hall behind explain the space; left has black walls, a sourceless ceiling blob and an empty booth."
+   }
+  ],
+  "Iwatsuki_Station_Evening/east_stairs": [
+   {
+    "judge": "d1",
+    "vote": "after",
+    "strength": 3,
+    "why": "The sign is a worn lit box with uneven tubes and there is a real dusk sky; on the right the sign is burnt-out white and the sky is a flat colour."
+   },
+   {
+    "judge": "d2",
+    "vote": "after",
+    "strength": 2,
+    "why": "Stained dim sign, torn dusk cloud and tiled steps have age and mood; the right sign is oversized, burnt white and flat."
+   },
+   {
+    "judge": "d3",
+    "vote": "after",
+    "strength": 2,
+    "why": "Dirty dimmed sign, worn tiles and moody sky feel old and uneasy; right sign is blown out and oversized."
+   }
+  ],
+  "Iwatsuki_Station_Evening/island_empty": [
+   {
+    "judge": "d1",
+    "vote": "after",
+    "strength": 2,
+    "why": "Ribbed roof, a real lamp above the stairs and lit town windows give depth; the right has lamp glow smeared on the ceiling and a hard diagonal light edge on the platform."
+   },
+   {
+    "judge": "d2",
+    "vote": "after",
+    "strength": 2,
+    "why": "The lamp over the stair now has a body, the roof is metal and the town behind has windows; the left has two unexplained light blobs on the ceiling."
+   },
+   {
+    "judge": "d3",
+    "vote": "after",
+    "strength": 2,
+    "why": "A real lamp hangs over the stair, the roof is ribbed and lit windows give depth; right has glare blobs on the ceiling and a hard-edged shadow on the platform."
+   }
+  ],
+  "Iwatsuki_Station_Evening/island_train": [
+   {
+    "judge": "d1",
+    "vote": "after",
+    "strength": 3,
+    "why": "Corrugated roof with beams, readable train livery, light pool at the kiosk and tactile strip give depth and material; the left is murky with a burnt-out sign."
+   },
+   {
+    "judge": "d2",
+    "vote": "after",
+    "strength": 2,
+    "why": "Ribbed canopy, beams, train with livery and a pool of light from the vending machine give material; the right has a smooth ceiling and burnt-out white doors and sign."
+   },
+   {
+    "judge": "d3",
+    "vote": "after",
+    "strength": 2,
+    "why": "Train side, ribbed roof and pool of light by the vending machine give material and depth; left has blown-out sign, white doors and a dark train."
+   }
+  ],
+  "Iwatsuki_Station_Evening/p1_train": [
+   {
+    "judge": "d1",
+    "vote": "after",
+    "strength": 2,
+    "why": "Seat rows, panelled doors, ribbed roof, vending light far off and a worn platform edge read as real; the right has blank glowing doors and a plain blue block for a bench."
+   },
+   {
+    "judge": "d2",
+    "vote": "after",
+    "strength": 2,
+    "why": "Ribbed roof, door seams, a platform edge strip and paving joints make the train and platform solid; the left is smoother, with a box bench and a jagged dark shape on the wall."
+   },
+   {
+    "judge": "d3",
+    "vote": "after",
+    "strength": 2,
+    "why": "Train side, ribbed roof, edge stones and separate seats have material; left has a black train with glowing white doors and a slab bench."
+   }
+  ],
+  "Iwatsuki_Station_Evening/paid_concourse": [
+   {
+    "judge": "d1",
+    "vote": "after",
+    "strength": 3,
+    "why": "Polished worn tiles carrying the tube reflections, posters and tiled walls make a real concourse; the right is an unlit grey floor under bright panels with flat red light patches."
+   },
+   {
+    "judge": "d2",
+    "vote": "after",
+    "strength": 3,
+    "why": "Lamps reflect in a worn tile floor, and tile dado, posters and doors make the hall real; in the left the back wall is black under eight bright panels."
+   },
+   {
+    "judge": "d3",
+    "vote": "after",
+    "strength": 3,
+    "why": "Tiled worn floor with lamp reflections, wall panels and posters make a real station hall; right is an unlit void under big glowing panels."
+   }
+  ],
+  "Iwatsuki_Station_Evening/passage_gates": [
+   {
+    "judge": "d1",
+    "vote": "after",
+    "strength": 3,
+    "why": "Wet-looking worn tile floor, tiled dado, gate lights and one machine out of order feel lived-in; the right has walls without light under huge glowing panels and a sourceless ceiling glow."
+   },
+   {
+    "judge": "d2",
+    "vote": "after",
+    "strength": 2,
+    "why": "Walls, tile, gates and machines all sit in the same light; the left has black walls right under big bright panels and a glow with no lamp."
+   },
+   {
+    "judge": "d3",
+    "vote": "after",
+    "strength": 3,
+    "why": "Light from the panels reaches walls, gates and glossy floor as it should; left has bright panels that light nothing and a hot blob on the ceiling."
+   }
+  ],
+  "Iwatsuki_Station_Evening/plaza": [
+   {
+    "judge": "d1",
+    "vote": "after",
+    "strength": 3,
+    "why": "Broken dusk clouds with wires and poles, worn crossing paint and a lit parking deck make a real town square; the left is murky with a flat building mass and a hard red patch on the road."
+   },
+   {
+    "judge": "d2",
+    "vote": "after",
+    "strength": 3,
+    "why": "Cloud-torn red sky, wires, poles, trees, lit car park and worn crossing give a layered real place; the left is murky with a sign too large and blank vending machines."
+   },
+   {
+    "judge": "d3",
+    "vote": "after",
+    "strength": 3,
+    "why": "Dramatic clouds, wires, worn crossing and lit car park build a real station square; right has a huge translucent-looking facade cutting the sky."
+   }
+  ],
+  "Iwatsuki_Station_Evening/ticket_machines": [
+   {
+    "judge": "d1",
+    "vote": "after",
+    "strength": 3,
+    "why": "Tiled dado, a taped out-of-order note and one lit touch screen among dead machines tell a small uneasy story; the right machines are plain dark boxes with blank blue squares."
+   },
+   {
+    "judge": "d2",
+    "vote": "after",
+    "strength": 3,
+    "why": "One working screen beside a dead one and one with a taped out-of-order note tells a story, with tile and metal; the right has three plain boxes with blank blue panes."
+   },
+   {
+    "judge": "d3",
+    "vote": "after",
+    "strength": 3,
+    "why": "Out-of-order note, one live screen and tiled wall tell a story and look real; left machines are blank boxes in the dark beside a bright board."
+   }
+  ],
+  "Iwatsuki_Station_Night/board_free": [
+   {
+    "judge": "d1",
+    "vote": "after",
+    "strength": 3,
+    "why": "Tiled walls, lit gate arrows with floor reflections and a hydrant box make a readable cold station hall; the right is murk with a glow spot on the ceiling that has no lamp."
+   },
+   {
+    "judge": "d2",
+    "vote": "after",
+    "strength": 3,
+    "why": "Gates, posters, clock and tile are all readable, with small green reflections; the left is mostly black with a ceiling glow that has no lamp."
+   },
+   {
+    "judge": "d3",
+    "vote": "after",
+    "strength": 3,
+    "why": "Gates, walls, clock and tiles read as real and the gate arrows reflect in the floor; right has black walls beside a lit floor and a light blob on the ceiling."
+   }
+  ],
+  "Iwatsuki_Station_Night/east_stairs": [
+   {
+    "judge": "d1",
+    "vote": "after",
+    "strength": 2,
+    "why": "The dimmer, dirty sign with uneven tubes and the wall skirting and tile joints feel old and real; the left sign is a clean burnt-out white slab that dominates the view."
+   },
+   {
+    "judge": "d2",
+    "vote": "after",
+    "strength": 2,
+    "why": "A stained, dimmer sign and tiled steps with wall trim feel old and real; the left sign is oversized, clean and burnt white."
+   },
+   {
+    "judge": "d3",
+    "vote": "after",
+    "strength": 1,
+    "why": "Stained dim sign, worn tiles and solid handrails feel older; left sign is clean, oversized and glaring."
+   }
+  ],
+  "Iwatsuki_Station_Night/island_empty": [
+   {
+    "judge": "d1",
+    "vote": "after",
+    "strength": 2,
+    "why": "Failed tubes, a real lamp over the stairs, ribbed roof and posters across the track make a darker, more believable platform; the left has glow smears on the ceiling and a flat blue shape at the edge."
+   },
+   {
+    "judge": "d2",
+    "vote": "after",
+    "strength": 2,
+    "why": "Metal roof, one lamp over the stair and lit windows in the distance give logic and depth; the right has two light blobs on the ceiling and a hard shadow edge on the floor."
+   },
+   {
+    "judge": "d3",
+    "vote": "after",
+    "strength": 2,
+    "why": "Visible lamp over the stair, ribbed roof and far lit windows; left has ceiling glare blobs and a hard-edged blue-lit ground patch."
+   }
+  ],
+  "Iwatsuki_Station_Night/passage_gates": [
+   {
+    "judge": "d1",
+    "vote": "after",
+    "strength": 3,
+    "why": "Tile, gate lights, floor grime and reflections read as a night station hall; the right is almost black under huge bright panels, so the light makes no sense."
+   },
+   {
+    "judge": "d2",
+    "vote": "after",
+    "strength": 3,
+    "why": "Tiled wall, green gate lights, posters and a wet-looking floor sell a late-night concourse; the left has a glow on the ceiling without a lamp and black walls."
+   },
+   {
+    "judge": "d3",
+    "vote": "after",
+    "strength": 3,
+    "why": "Panels light the hall, floor reflects and gates and machines read; right has bright panels over a black hall and a ceiling blob."
+   }
+  ],
+  "Iwatsuki_Station_Night/plaza": [
+   {
+    "judge": "d1",
+    "vote": "after",
+    "strength": 3,
+    "why": "Forecourt has layers: worn crossing, guide strip, planters, lit shelters and bicycle deck under low cloud; the right is mostly lost in black with an odd blue light wedge."
+   },
+   {
+    "judge": "d2",
+    "vote": "after",
+    "strength": 2,
+    "why": "Forecourt with planters, trees, car park lights and worn crossing reads as a place; the left is a black mass with one odd moonlit wedge."
+   },
+   {
+    "judge": "d3",
+    "vote": "after",
+    "strength": 2,
+    "why": "Worn crossing, trees, shelters and lit car park give depth at night; left is mostly black with a hard-edged moonlit shape on the road."
+   }
+  ],
+  "Train_Interior_Evening/aisle": [
+   {
+    "judge": "d1",
+    "vote": "after",
+    "strength": 2,
+    "why": "Hanging adverts, vent, seat fabric and dark windows read as a real commuter car lit by its own tubes; the left is too dark for its tubes and has a stray glow on the ceiling."
+   },
+   {
+    "judge": "d2",
+    "vote": "after",
+    "strength": 2,
+    "why": "Ads, vent grille, patterned seats and clean white straps make a believable car; the left has smeared pink light patches, a ceiling blob and flat box seats."
+   },
+   {
+    "judge": "d3",
+    "vote": "after",
+    "strength": 2,
+    "why": "Hanging adverts, vent, seat cushions and lit walls make a real commuter train; right has bright tubes that light nothing and odd pink patches."
+   }
+  ],
+  "Train_Interior_Evening/window_seat": [
+   {
+    "judge": "d1",
+    "vote": "after",
+    "strength": 3,
+    "why": "Blue moquette, a left newspaper, ring reflections and far town lights in the glass tell a story; the right has balloon trees, burnt-out neon signs and a lightless seat."
+   },
+   {
+    "judge": "d2",
+    "vote": "after",
+    "strength": 3,
+    "why": "Patterned seats, a left newspaper, an ad and a ghost reflection over the passing town are believable and uneasy; the left has ball-shaped trees, a black seat and cut-off glowing strokes."
+   },
+   {
+    "judge": "d3",
+    "vote": "after",
+    "strength": 3,
+    "why": "Patterned seats, window reflections and dim town lights look real; left is black with neon letters and ball-shaped trees in the window."
+   }
+  ],
+  "Train_Interior_Night/aisle": [
+   {
+    "judge": "d1",
+    "vote": "after",
+    "strength": 2,
+    "why": "Seat fabric, adverts, vent and seat reflections in black glass make a real empty night train; the right has hard blue light patches on the partitions that no source explains."
+   },
+   {
+    "judge": "d2",
+    "vote": "after",
+    "strength": 3,
+    "why": "Hanging ads, vent grille, patterned seats and window reflections make a real commuter car; the left has blue light patches on panels, a ceiling blob and empty ad frames."
+   },
+   {
+    "judge": "d3",
+    "vote": "after",
+    "strength": 2,
+    "why": "Adverts, cushions, vent and window reflections make a real train; right has hard blue light patches on the walls that no lamp explains."
+   }
+  ],
+  "Train_Interior_Night/window_seat": [
+   {
+    "judge": "d1",
+    "vote": "after",
+    "strength": 3,
+    "why": "The empty car mirrored in the black window with far lights behind is lonely and convincing; the right has burnt-out neon letters, balloon trees and a seat without light."
+   },
+   {
+    "judge": "d2",
+    "vote": "after",
+    "strength": 3,
+    "why": "A readable carriage with blue moquette, ads, straps and a window reflection; the right one is a grey void with glowing cut-off sign strokes."
+   },
+   {
+    "judge": "d3",
+    "vote": "after",
+    "strength": 3,
+    "why": "Patterned seats, reflection of the car in the window and a left newspaper make a real night train; left is a dark grey box with neon-like orange letters."
+   }
+  ]
+ },
+ "round7_vs_round8": {
+  "Day/gr_lane_lot": [
+   {
+    "judge": "e1",
+    "vote": "after",
+    "strength": 2,
+    "why": "The house wall has pipes, meters and rain stains, and the weeds vary in colour."
+   },
+   {
+    "judge": "e2",
+    "vote": "after",
+    "strength": 2,
+    "why": "Pipes, vents and rain streaks on the house and greener weeds; left house is a blank box and the weeds glow yellow."
+   },
+   {
+    "judge": "e3",
+    "vote": "after",
+    "strength": 1,
+    "why": "Streaks, conduit and boxes on the dark house wall give it wear and use; the right wall is bare."
+   }
+  ],
+  "Day/gr_parked_cars": [
+   {
+    "judge": "e1",
+    "vote": "same",
+    "strength": 1,
+    "why": "No difference that decides."
+   },
+   {
+    "judge": "e2",
+    "vote": "same",
+    "strength": 1,
+    "why": "No visible difference that matters."
+   },
+   {
+    "judge": "e3",
+    "vote": "same",
+    "strength": 1,
+    "why": "Same cars, light and shadow, no visible difference."
+   }
+  ],
+  "Day/gr_plaza_trees": [
+   {
+    "judge": "e1",
+    "vote": "before",
+    "strength": 1,
+    "why": "The leaf litter thins out at its edges and the tree shade lies on the paving; the other pile looks like a flat mat."
+   },
+   {
+    "judge": "e2",
+    "vote": "before",
+    "strength": 1,
+    "why": "The leaf litter is thin and scattered, left is a dense mat; soft tree shadow in front helps depth."
+   },
+   {
+    "judge": "e3",
+    "vote": "same",
+    "strength": 1,
+    "why": "Same square, the leaf litter differs slightly, both look right."
+   }
+  ],
+  "Day/in_tables": [
+   {
+    "judge": "e1",
+    "vote": "before",
+    "strength": 1,
+    "why": "The far booth lamp is lit and the back corner has depth."
+   },
+   {
+    "judge": "e2",
+    "vote": "after",
+    "strength": 1,
+    "why": "One booth lamp is dead and the far booth falls into shadow, which gives depth and unease the evenly lit left lacks."
+   },
+   {
+    "judge": "e3",
+    "vote": "after",
+    "strength": 1,
+    "why": "The far booth lies in the dark under a dead lamp, which gives the friendly room an uneasy corner."
+   }
+  ],
+  "Day/in_window": [
+   {
+    "judge": "e1",
+    "vote": "same",
+    "strength": 1,
+    "why": "No difference that decides."
+   },
+   {
+    "judge": "e2",
+    "vote": "same",
+    "strength": 1,
+    "why": "No difference that decides: same light, same reflections, same detail."
+   },
+   {
+    "judge": "e3",
+    "vote": "same",
+    "strength": 1,
+    "why": "Same window bar, same sunlight and reflections, nothing decides."
+   }
+  ],
+  "Day/li_axis": [
+   {
+    "judge": "e1",
+    "vote": "same",
+    "strength": 1,
+    "why": "Only the netting on the far scaffold differs slightly."
+   },
+   {
+    "judge": "e2",
+    "vote": "same",
+    "strength": 1,
+    "why": "Only the green net behind the grey shed differs slightly; nothing decides."
+   },
+   {
+    "judge": "e3",
+    "vote": "same",
+    "strength": 1,
+    "why": "Only the netting on the scaffold differs a little, nothing decides."
+   }
+  ],
+  "Day/spawn_crossing": [
+   {
+    "judge": "e1",
+    "vote": "after",
+    "strength": 1,
+    "why": "The sky keeps cloud detail; the other is burnt out beside the trees."
+   },
+   {
+    "judge": "e2",
+    "vote": "after",
+    "strength": 1,
+    "why": "The sky keeps more tone behind the trees, left clouds burn out to white."
+   },
+   {
+    "judge": "e3",
+    "vote": "after",
+    "strength": 1,
+    "why": "Clouds keep their shape and the sky is less burnt out beside the trees."
+   }
+  ],
+  "Day/spawn_mound": [
+   {
+    "judge": "e1",
+    "vote": "after",
+    "strength": 2,
+    "why": "The tree shadow on the wall is continuous; the other has a pale jagged hole in the shade that looks like an error."
+   },
+   {
+    "judge": "e2",
+    "vote": "after",
+    "strength": 2,
+    "why": "Leaf shadows run softly over the whole wall; right has a flat pale patch with a torn cut-out edge."
+   },
+   {
+    "judge": "e3",
+    "vote": "after",
+    "strength": 2,
+    "why": "The wall carries clean leaf shadows; the left has a hard-edged pale patch cut into the shadow."
+   }
+  ],
+  "Day/spawn_plaza": [
+   {
+    "judge": "e1",
+    "vote": "after",
+    "strength": 1,
+    "why": "The clouds keep their detail and the litter on the paving reads as dark leaves, not pale specks."
+   },
+   {
+    "judge": "e2",
+    "vote": "after",
+    "strength": 1,
+    "why": "Clouds keep their grey undersides and fallen leaves lie in readable clumps; right sky burns out more and the leaves turn to noise."
+   },
+   {
+    "judge": "e3",
+    "vote": "same",
+    "strength": 1,
+    "why": "Sunny square with the same light and depth, only the dirt marks on the paving differ slightly."
+   }
+  ],
+  "Day/spawn_start": [
+   {
+    "judge": "e1",
+    "vote": "same",
+    "strength": 1,
+    "why": "Only the netting on the far scaffold differs slightly."
+   },
+   {
+    "judge": "e2",
+    "vote": "same",
+    "strength": 1,
+    "why": "Only the green net behind the grey shed differs slightly."
+   },
+   {
+    "judge": "e3",
+    "vote": "same",
+    "strength": 1,
+    "why": "Only the scaffold netting differs slightly, nothing decides."
+   }
+  ],
+  "Day/spawn_west": [
+   {
+    "judge": "e1",
+    "vote": "same",
+    "strength": 1,
+    "why": "Only the small window blind and slight tones differ."
+   },
+   {
+    "judge": "e2",
+    "vote": "same",
+    "strength": 1,
+    "why": "Same street, same light and shadows; nothing decides."
+   },
+   {
+    "judge": "e3",
+    "vote": "same",
+    "strength": 1,
+    "why": "No difference in light, material or objects that a player would notice."
+   }
+  ],
+  "Day/st_lane_corner": [
+   {
+    "judge": "e1",
+    "vote": "after",
+    "strength": 2,
+    "why": "Rain streaks under the roof edge and a smaller patch of lost plaster look like real wear; the other patch is a big jagged blot."
+   },
+   {
+    "judge": "e2",
+    "vote": "after",
+    "strength": 1,
+    "why": "Rain streaks from the roof edge and a small plaster patch look like real wear; left has one big splat-shaped blotch."
+   },
+   {
+    "judge": "e3",
+    "vote": "after",
+    "strength": 2,
+    "why": "Rain streaks under the roof edge and a small repair patch look like real wear; the left has a big spiky blot."
+   }
+  ],
+  "Day/st_start": [
+   {
+    "judge": "e1",
+    "vote": "same",
+    "strength": 1,
+    "why": "Only the netting on the far scaffold differs slightly."
+   },
+   {
+    "judge": "e2",
+    "vote": "same",
+    "strength": 1,
+    "why": "Only the green net behind the grey shed differs slightly."
+   },
+   {
+    "judge": "e3",
+    "vote": "same",
+    "strength": 1,
+    "why": "Only the scaffold netting differs slightly, nothing decides."
+   }
+  ],
+  "Evening/gr_mound_foot": [
+   {
+    "judge": "e1",
+    "vote": "after",
+    "strength": 2,
+    "why": "The bamboo wood stays a dark mass and the house wall has its lamp; the other version has bright green leaves with no source."
+   },
+   {
+    "judge": "e2",
+    "vote": "after",
+    "strength": 2,
+    "why": "The grove stays dark and uneasy and the house at the right has a lit wall lamp; left bamboo glows green with no source and the house is a black slab."
+   },
+   {
+    "judge": "e3",
+    "vote": "after",
+    "strength": 2,
+    "why": "The grove sinks into darkness and a lamp on the house explains the light; on the left the trees are lit green from nowhere."
+   }
+  ],
+  "Evening/gr_shrine_gate": [
+   {
+    "judge": "e1",
+    "vote": "after",
+    "strength": 2,
+    "why": "The side kerb has mossy stone grain; in the other its texture is stretched into streaks."
+   },
+   {
+    "judge": "e2",
+    "vote": "after",
+    "strength": 2,
+    "why": "Stone border has real grain and the rail posts stand on the ground; right border texture is stretched into streaks."
+   },
+   {
+    "judge": "e3",
+    "vote": "after",
+    "strength": 2,
+    "why": "Handrail posts reach the ground and the stone kerb has a proper texture; on the right it is stretched and a post hangs in the air."
+   }
+  ],
+  "Evening/gr_shrine_steps": [
+   {
+    "judge": "e1",
+    "vote": "after",
+    "strength": 2,
+    "why": "The wall has a pipe and weeds and the stair kerb shows stone, where the other is a bare wall and streaky kerb."
+   },
+   {
+    "judge": "e2",
+    "vote": "after",
+    "strength": 1,
+    "why": "Gutter, moss and grained stone border make the alley real; right border is streaky and the big window frame shines orange."
+   },
+   {
+    "judge": "e3",
+    "vote": "after",
+    "strength": 1,
+    "why": "Pipe, ivy traces and a clear stone kerb make the wall and stairs more real."
+   }
+  ],
+  "Evening/in_booths": [
+   {
+    "judge": "e1",
+    "vote": "before",
+    "strength": 1,
+    "why": "The third lamp is lit and leads the eye to the back of the room."
+   },
+   {
+    "judge": "e2",
+    "vote": "after",
+    "strength": 2,
+    "why": "The dead lamp darkens the far end and the floor light is calm; right has a dark cloud-shaped blotch on the open floor that nothing casts."
+   },
+   {
+    "judge": "e3",
+    "vote": "after",
+    "strength": 1,
+    "why": "The dead lamp over the far booth is uneasy, and the floor has no blotchy shadow shapes."
+   }
+  ],
+  "Evening/in_front": [
+   {
+    "judge": "e1",
+    "vote": "after",
+    "strength": 1,
+    "why": "No stray green patch on the floor under the front table."
+   },
+   {
+    "judge": "e2",
+    "vote": "after",
+    "strength": 1,
+    "why": "Floor light is more even and the back booth sinks further away; left has harder warm patches at the left edge."
+   },
+   {
+    "judge": "e3",
+    "vote": "after",
+    "strength": 1,
+    "why": "Less green spill on ceiling and table legs from the exit sign, the light is calmer."
+   }
+  ],
+  "Evening/in_kitchen": [
+   {
+    "judge": "e1",
+    "vote": "before",
+    "strength": 1,
+    "why": "The wok shows a real metal highlight; the rest is the same."
+   },
+   {
+    "judge": "e2",
+    "vote": "before",
+    "strength": 1,
+    "why": "The pan reads as steel with a real highlight; in left it is a flat grey disc."
+   },
+   {
+    "judge": "e3",
+    "vote": "after",
+    "strength": 1,
+    "why": "The wok has no burnt-out white spot at the picture edge, so the kitchen stays dull and quiet."
+   }
+  ],
+  "Evening/in_queue": [
+   {
+    "judge": "e1",
+    "vote": "before",
+    "strength": 2,
+    "why": "The stained-glass lamp in the booth corner is lit and throws light on wall and floor, so the far corner has depth."
+   },
+   {
+    "judge": "e2",
+    "vote": "after",
+    "strength": 2,
+    "why": "Dead lamp and dark booth in the back corner, calmer floor light and vents on the machine: more uneasy and more real."
+   },
+   {
+    "judge": "e3",
+    "vote": "after",
+    "strength": 1,
+    "why": "The dead lamp over the dark booth is uneasy, the machine has vents, and the floor has no orange patches with straight edges."
+   }
+  ],
+  "Evening/in_tables": [
+   {
+    "judge": "e1",
+    "vote": "before",
+    "strength": 1,
+    "why": "The far booth lamp is lit and the back corner has depth."
+   },
+   {
+    "judge": "e2",
+    "vote": "after",
+    "strength": 1,
+    "why": "The dead third lamp and the darker last booth break the cosy evenness."
+   },
+   {
+    "judge": "e3",
+    "vote": "after",
+    "strength": 1,
+    "why": "The dead lamp leaves the far booth in the dark, which gives the room an uneasy corner."
+   }
+  ],
+  "Evening/li_vending": [
+   {
+    "judge": "e1",
+    "vote": "after",
+    "strength": 1,
+    "why": "The machines stand on a concrete base; in the other they seem to hover over a black gap and a far wall is blown out."
+   },
+   {
+    "judge": "e2",
+    "vote": "after",
+    "strength": 2,
+    "why": "The machines stand on a base and the post is clear of them; left post cuts into the red machine and a white wall glares in the back."
+   },
+   {
+    "judge": "e3",
+    "vote": "after",
+    "strength": 2,
+    "why": "The machines stand on a plinth and no black block sticks into them; the house behind has no glaring white patch."
+   }
+  ],
+  "Evening/spawn_crossing": [
+   {
+    "judge": "e1",
+    "vote": "after",
+    "strength": 2,
+    "why": "The barrier and sign on the right catch the street lamp and stand out from the dark houses."
+   },
+   {
+    "judge": "e2",
+    "vote": "after",
+    "strength": 1,
+    "why": "The barrier row and its sign are complete with posts and feet; left shows feet with half the posts lost in the dark."
+   },
+   {
+    "judge": "e3",
+    "vote": "after",
+    "strength": 1,
+    "why": "The barrier with its sign reads as one continuous row, on the left half of it is lost."
+   }
+  ],
+  "Evening/spawn_mound": [
+   {
+    "judge": "e1",
+    "vote": "after",
+    "strength": 1,
+    "why": "The lamp light fades softly over a stained wall; the other wall is flat and pale with a hard edge and bright green ivy."
+   },
+   {
+    "judge": "e2",
+    "vote": "before",
+    "strength": 1,
+    "why": "Lamp light rakes over wall, ivy and pole and falls away into the dark, so there is more depth."
+   },
+   {
+    "judge": "e3",
+    "vote": "before",
+    "strength": 1,
+    "why": "Ivy over the wall, address plate and striped pole are caught by the lamp and give depth."
+   }
+  ],
+  "Evening/spawn_start": [
+   {
+    "judge": "e1",
+    "vote": "same",
+    "strength": 1,
+    "why": "Only tiny shifts in brightness on the scaffold."
+   },
+   {
+    "judge": "e2",
+    "vote": "same",
+    "strength": 1,
+    "why": "Only the lit scaffold house and the pole differ slightly; nothing decides."
+   },
+   {
+    "judge": "e3",
+    "vote": "same",
+    "strength": 1,
+    "why": "Same dusk street, no visible change that matters."
+   }
+  ],
+  "Evening/st_backdrop_row": [
+   {
+    "judge": "e1",
+    "vote": "after",
+    "strength": 2,
+    "why": "The barrier and its closed-road sign can be read, so the road clearly ends there."
+   },
+   {
+    "judge": "e2",
+    "vote": "after",
+    "strength": 2,
+    "why": "The closed crossing reads at once with a lit sign and solid barrier; in left lamps hang over an almost invisible fence."
+   },
+   {
+    "judge": "e3",
+    "vote": "after",
+    "strength": 2,
+    "why": "The closed-road barrier and its sign can be read under their own lamps, on the left they vanish."
+   }
+  ],
+  "Evening/st_railroad": [
+   {
+    "judge": "e1",
+    "vote": "after",
+    "strength": 1,
+    "why": "The tall banner on the scaffold is lit in proportion; in the other it glows too much and flickers with a pattern."
+   },
+   {
+    "judge": "e2",
+    "vote": "after",
+    "strength": 1,
+    "why": "The mesh banner is dimmer and no longer a flickering dotted white shape, so the street lamp leads."
+   },
+   {
+    "judge": "e3",
+    "vote": "after",
+    "strength": 1,
+    "why": "The banner on the building no longer glares as a broken dot pattern, the street lamp stays the main light."
+   }
+  ],
+  "Evening/st_scaffold_cafe": [
+   {
+    "judge": "e1",
+    "vote": "after",
+    "strength": 2,
+    "why": "The strip above the shop sign stays dark; in the other it glows pale blue with no source."
+   },
+   {
+    "judge": "e2",
+    "vote": "after",
+    "strength": 1,
+    "why": "Warm cafe front stands alone against the dark; right has a pale blue strip over the sign that looks like it glows."
+   },
+   {
+    "judge": "e3",
+    "vote": "after",
+    "strength": 2,
+    "why": "The pale blue band above the shop sign is gone, the front sinks into the dark and the warm window leads."
+   }
+  ],
+  "Higashi_Station_Evening/island_train": [
+   {
+    "judge": "e1",
+    "vote": "after",
+    "strength": 1,
+    "why": "The vending machines take the platform light like the floor around them instead of standing as dark blocks."
+   },
+   {
+    "judge": "e2",
+    "vote": "before",
+    "strength": 1,
+    "why": "Lit doorways of the train give the platform a second light source and depth."
+   },
+   {
+    "judge": "e3",
+    "vote": "before",
+    "strength": 1,
+    "why": "The train is lit from inside, on the right doors and windows are dull grey."
+   }
+  ],
+  "Higashi_Station_Evening/vending": [
+   {
+    "judge": "e1",
+    "vote": "after",
+    "strength": 1,
+    "why": "The machines stand on a base plate and sit firmly on the paving."
+   },
+   {
+    "judge": "e2",
+    "vote": "after",
+    "strength": 1,
+    "why": "The machines stand on a concrete base and sit on the ground better; the rest is equal."
+   },
+   {
+    "judge": "e3",
+    "vote": "after",
+    "strength": 1,
+    "why": "The machines stand on a concrete plinth and sit firmly on the ground; on the right a pale line and black gap make them hover."
+   }
+  ],
+  "Higashi_Station_Night/island_train": [
+   {
+    "judge": "e1",
+    "vote": "after",
+    "strength": 1,
+    "why": "The vending machines take the platform light and give the middle a focus."
+   },
+   {
+    "judge": "e2",
+    "vote": "before",
+    "strength": 1,
+    "why": "The train is lit inside, which the dark platform needs."
+   },
+   {
+    "judge": "e3",
+    "vote": "before",
+    "strength": 1,
+    "why": "The train is lit from inside against the dark platform; on the left its windows are dull grey."
+   }
+  ],
+  "Iwatsuki_Station_Evening/east_stairs": [
+   {
+    "judge": "e1",
+    "vote": "same",
+    "strength": 1,
+    "why": "Only the spacing of the sign's letters and faint streaks differ."
+   },
+   {
+    "judge": "e2",
+    "vote": "same",
+    "strength": 1,
+    "why": "Only the letter spacing and dirt on the sign differ; both read as a real station entrance."
+   },
+   {
+    "judge": "e3",
+    "vote": "same",
+    "strength": 1,
+    "why": "Only the letter spacing on the sign differs, both look right."
+   }
+  ],
+  "Iwatsuki_Station_Evening/island_train": [
+   {
+    "judge": "e1",
+    "vote": "before",
+    "strength": 1,
+    "why": "The train windows and doors look lit from inside, which gives the platform edge depth."
+   },
+   {
+    "judge": "e2",
+    "vote": "before",
+    "strength": 1,
+    "why": "The train is lit from inside and leads the eye down the platform."
+   },
+   {
+    "judge": "e3",
+    "vote": "before",
+    "strength": 1,
+    "why": "Lit train windows and doors carry the row into the depth; the right train looks switched off."
+   }
+  ],
+  "Iwatsuki_Station_Evening/n_aboard": [
+   {
+    "judge": "e1",
+    "vote": "after",
+    "strength": 1,
+    "why": "The darker, more shaded panels look less like a clean model and are more uneasy."
+   },
+   {
+    "judge": "e2",
+    "vote": "before",
+    "strength": 1,
+    "why": "Light strips really light ceiling, walls and seats, and the dark town outside gains by contrast."
+   },
+   {
+    "judge": "e3",
+    "vote": "before",
+    "strength": 1,
+    "why": "The tubes light the ceiling and panels as they should and the black windows stand out harder; the right is evenly grey."
+   }
+  ],
+  "Iwatsuki_Station_Evening/n_train_side": [
+   {
+    "judge": "e1",
+    "vote": "before",
+    "strength": 1,
+    "why": "The inside of the train is clearly lit against the dark body."
+   },
+   {
+    "judge": "e2",
+    "vote": "before",
+    "strength": 2,
+    "why": "The carriage is lit from inside and stands out against the dark body side; right looks as if the lights were off."
+   },
+   {
+    "judge": "e3",
+    "vote": "before",
+    "strength": 1,
+    "why": "Stronger step from the lit carriage to the dark body; the right is flat grey."
+   }
+  ],
+  "Iwatsuki_Station_Evening/p1_train": [
+   {
+    "judge": "e1",
+    "vote": "before",
+    "strength": 1,
+    "why": "The train looks lit from inside against the dark platform."
+   },
+   {
+    "judge": "e2",
+    "vote": "before",
+    "strength": 2,
+    "why": "The open train is really lit inside and its light falls on the door leaf, so the light makes sense; left train looks switched off with its doors open."
+   },
+   {
+    "judge": "e3",
+    "vote": "before",
+    "strength": 1,
+    "why": "Doors and windows of the train look lit from inside; the right one is flat grey."
+   }
+  ],
+  "Iwatsuki_Station_Evening/passage_enter": [
+   {
+    "judge": "e1",
+    "vote": "after",
+    "strength": 2,
+    "why": "The floor has soft reflections only; the other has a hard yellow block that looks like painted tiles."
+   },
+   {
+    "judge": "e2",
+    "vote": "after",
+    "strength": 2,
+    "why": "Clean wet-looking floor and long empty corridor; right has a hard-edged yellow patch on the floor that has no reason."
+   },
+   {
+    "judge": "e3",
+    "vote": "after",
+    "strength": 2,
+    "why": "Clean wet-looking floor with only lamp reflections; the right has a hard-edged yellow slab on the tiles that looks like a mistake."
+   }
+  ],
+  "Iwatsuki_Station_Night/east_stairs": [
+   {
+    "judge": "e1",
+    "vote": "same",
+    "strength": 1,
+    "why": "Only the spacing of the sign's letters and faint streaks differ."
+   },
+   {
+    "judge": "e2",
+    "vote": "same",
+    "strength": 1,
+    "why": "Only the letter spacing on the sign differs."
+   },
+   {
+    "judge": "e3",
+    "vote": "same",
+    "strength": 1,
+    "why": "Only the letter spacing on the sign differs, both look right."
+   }
+  ],
+  "Iwatsuki_Station_Night/island_train": [
+   {
+    "judge": "e1",
+    "vote": "before",
+    "strength": 1,
+    "why": "The train windows and doors look lit from inside, which gives the platform edge depth."
+   },
+   {
+    "judge": "e2",
+    "vote": "before",
+    "strength": 1,
+    "why": "The train is lit from inside and leads the eye down the platform."
+   },
+   {
+    "judge": "e3",
+    "vote": "before",
+    "strength": 1,
+    "why": "Train windows and doors are lit, so the row leads into the depth; the left train looks switched off."
+   }
+  ],
+  "Iwatsuki_Station_Night/n_aboard": [
+   {
+    "judge": "e1",
+    "vote": "after",
+    "strength": 1,
+    "why": "The darker, more shaded panels look less like a clean model and are more uneasy."
+   },
+   {
+    "judge": "e2",
+    "vote": "before",
+    "strength": 1,
+    "why": "Ceiling and walls answer to the light strips and the night outside is darker by contrast; left is flat grey under lit tubes."
+   },
+   {
+    "judge": "e3",
+    "vote": "before",
+    "strength": 1,
+    "why": "The tubes really light ceiling and panels, a harsh cold carriage against black windows; the right is evenly grey although its tubes blaze."
+   }
+  ],
+  "Iwatsuki_Station_Night/n_train_side": [
+   {
+    "judge": "e1",
+    "vote": "before",
+    "strength": 1,
+    "why": "The inside of the train is clearly lit against the dark body."
+   },
+   {
+    "judge": "e2",
+    "vote": "before",
+    "strength": 2,
+    "why": "The carriage is lit from inside and its door leaf catches the light; left is dull grey."
+   },
+   {
+    "judge": "e3",
+    "vote": "before",
+    "strength": 1,
+    "why": "Stronger contrast between the lit carriage and the dark body; the left is flat grey."
+   }
+  ],
+  "Iwatsuki_Station_Night/n_vending": [
+   {
+    "judge": "e1",
+    "vote": "same",
+    "strength": 1,
+    "why": "Only the width of the gap between the machines differs."
+   },
+   {
+    "judge": "e2",
+    "vote": "after",
+    "strength": 1,
+    "why": "The machines stand close together and the bin has a dark side; left has a pale strip hanging in the gap."
+   },
+   {
+    "judge": "e3",
+    "vote": "after",
+    "strength": 1,
+    "why": "Machines and bins stand properly side by side, without the pale stub showing between the machines."
+   }
+  ],
+  "Iwatsuki_Station_Night/p1_train": [
+   {
+    "judge": "e1",
+    "vote": "before",
+    "strength": 1,
+    "why": "The train looks lit from inside against the dark platform."
+   },
+   {
+    "judge": "e2",
+    "vote": "before",
+    "strength": 2,
+    "why": "Train interior is bright against the dark platform, as a waiting train is at night; right interior is dull grey."
+   },
+   {
+    "judge": "e3",
+    "vote": "before",
+    "strength": 1,
+    "why": "The carriage glows as a lit train would in a dark station and gives the picture depth."
+   }
+  ],
+  "Iwatsuki_Station_Night/passage_enter": [
+   {
+    "judge": "e1",
+    "vote": "after",
+    "strength": 2,
+    "why": "The floor has soft reflections only; the other has a hard yellow block that looks like painted tiles."
+   },
+   {
+    "judge": "e2",
+    "vote": "after",
+    "strength": 2,
+    "why": "Clean long empty floor; right has a hard-edged yellow patch on the floor with no reason."
+   },
+   {
+    "judge": "e3",
+    "vote": "after",
+    "strength": 2,
+    "why": "Long empty corridor with believable reflections; the yellow slab on the right floor breaks it."
+   }
+  ],
+  "Night/gr_shrine_steps": [
+   {
+    "judge": "e1",
+    "vote": "after",
+    "strength": 2,
+    "why": "The wall has a pipe and weeds and the stair kerb shows stone, where the other is a bare wall and streaky kerb."
+   },
+   {
+    "judge": "e2",
+    "vote": "after",
+    "strength": 1,
+    "why": "The gutter and moss make the house wall a built thing and the stone border has real grain, not streaks."
+   },
+   {
+    "judge": "e3",
+    "vote": "after",
+    "strength": 1,
+    "why": "Pipe, wall stains and clearer stone kerb give the blank wall some detail and age; the stairs read better."
+   }
+  ],
+  "Night/in_behindbar": [
+   {
+    "judge": "e1",
+    "vote": "after",
+    "strength": 2,
+    "why": "The machine's back has vents and a label and the aisle stays black; the other has a blank box and a purple patch on the floor with a hard edge."
+   },
+   {
+    "judge": "e2",
+    "vote": "after",
+    "strength": 2,
+    "why": "Left has a purple glowing patch with straight edges behind the counter and a blank white box; right stays black and the machine has vents and a label."
+   },
+   {
+    "judge": "e3",
+    "vote": "after",
+    "strength": 2,
+    "why": "No hard-edged purple patch in the gangway, and the machine has vents and a plate instead of a blank side."
+   }
+  ],
+  "Night/in_booths": [
+   {
+    "judge": "e1",
+    "vote": "same",
+    "strength": 1,
+    "why": "Both are almost black; the small differences decide nothing."
+   },
+   {
+    "judge": "e2",
+    "vote": "before",
+    "strength": 1,
+    "why": "Lamp shade and chair catch a trace of street light, so the black room has shapes to fear."
+   },
+   {
+    "judge": "e3",
+    "vote": "same",
+    "strength": 1,
+    "why": "Both almost black with a few hints of shapes, nothing decides."
+   }
+  ],
+  "Night/li_lamp": [
+   {
+    "judge": "e1",
+    "vote": "before",
+    "strength": 1,
+    "why": "The lamp also lights the leaves above it and makes a clear pool on the wall, so the light makes sense."
+   },
+   {
+    "judge": "e2",
+    "vote": "after",
+    "strength": 1,
+    "why": "The lamp pool on the wall fades out softly and the tree stays black; left lights the leaves green above the lamp."
+   },
+   {
+    "judge": "e3",
+    "vote": "before",
+    "strength": 1,
+    "why": "The lamp also catches the leaves around the pole, so the light makes sense and the wall gets depth."
+   }
+  ],
+  "Night/spawn_crossing": [
+   {
+    "judge": "e1",
+    "vote": "after",
+    "strength": 2,
+    "why": "The parked car stays in the dark; in the other it glows orange with no light near it."
+   },
+   {
+    "judge": "e2",
+    "vote": "after",
+    "strength": 2,
+    "why": "The barrier row can be read and the parked car stays a dark shape; right car glows orange with no lamp near it."
+   },
+   {
+    "judge": "e3",
+    "vote": "after",
+    "strength": 1,
+    "why": "Barrier bars and feet stay readable and the parked car stays a dim shape instead of a lit orange block."
+   }
+  ],
+  "Night/spawn_mound": [
+   {
+    "judge": "e1",
+    "vote": "before",
+    "strength": 1,
+    "why": "The lamp shows the stained wall, the ivy over its edge and the striped pole, so the place reads."
+   },
+   {
+    "judge": "e2",
+    "vote": "before",
+    "strength": 1,
+    "why": "The lamp picks out ivy and wall edge and leaves the rest black, so there is more depth."
+   },
+   {
+    "judge": "e3",
+    "vote": "before",
+    "strength": 1,
+    "why": "Ivy, address plate and striped pole are readable in the street light and give the bend depth."
+   }
+  ],
+  "Night/spawn_start": [
+   {
+    "judge": "e1",
+    "vote": "same",
+    "strength": 1,
+    "why": "Only tiny shifts in brightness."
+   },
+   {
+    "judge": "e2",
+    "vote": "same",
+    "strength": 1,
+    "why": "Only the lit scaffold house and the pole differ slightly."
+   },
+   {
+    "judge": "e3",
+    "vote": "same",
+    "strength": 1,
+    "why": "Same light and same objects, nothing decides."
+   }
+  ],
+  "Night/st_shop_doll": [
+   {
+    "judge": "e1",
+    "vote": "after",
+    "strength": 2,
+    "why": "The light pool falls across both shutters under the lamp instead of being cut off at the post."
+   },
+   {
+    "judge": "e2",
+    "vote": "after",
+    "strength": 1,
+    "why": "The lamp throws one readable cone over both shutters; right pool is cut off hard at the post."
+   },
+   {
+    "judge": "e3",
+    "vote": "after",
+    "strength": 2,
+    "why": "The lamp throws one believable pool over both shutters; on the left the post cuts the light off hard."
    }
   ]
  }

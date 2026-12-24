@@ -266,6 +266,7 @@ Each judge got the pairs in an own order, old and new left or right by chance, w
 | the game before this phase | 237 of 237 | 0 | 0 | 79 of 79 |
 | the same, by day (17 views, three more judges) | 51 of 51 | 0 | 0 | 17 of 17 |
 | after graphics round 1 | 223 of 237 | 9 | 5 | 76 of 79 |
+| the game before this phase, both stations and the train (28 views, three more judges) | 84 of 84 | 0 | 0 | 28 of 28 |
 
 - What decided most often, in the judges' words: light that comes from a visible lamp and falls off into real dark, worn surfaces, real things behind the windows; against flat even light, blank glowing windows and a see-through giant building in the sky.
 - The three views that did not win against round 1: the sofa corner (three times no difference) and a booth table (one vote each way, one no difference) of the café, and `st_pref2_long` at night, where a tree now has full leaves and hides the lit entrance behind it. The last one is a loss in this one view; it is accepted, because the fuller trees won most of the other views they stand in.
@@ -285,7 +286,19 @@ A fault that three judges name without knowing of each other is a fault. The lis
 | `c8rail` | stations, trains, bark | No light probe inside solid things (a black drinks machine stood in the hall); the standing train is as bright inside as during the ride; bark with ridges for every tree, in the town too (FR-740 to FR-749) |
 | lead | café, walls | Bounce of the open café (FR-750, FR-751), wall mark without a straight side (FR-752) |
 
-`PLACEHOLDER(FR-final)`: marks and votes on the bake after round 8.
+**The bake after round 8** (2026-12-24, all nine scenes, walks evening 23.24, night 12.42). Eight fresh critics, each with the full pictures of one place, all accept it: evening 8.7, night 8.6, day 8.0, café in the evening and by day 8.5, café at night 8.8, Iwatsuki station 8.5, Higashi-Iwatsuki 8.5, train 9.0 of 10 (`../checks/C9_*.json`). What the day critic found was repaired after its pictures: the wall marks have a shader of their own (FR-755), the leaf drift is looser (FR-753, FR-756).
+
+Three blind judges saw the 52 views in which round 8 changed something, beside the bake before it:
+
+| Views | Votes for round 8 | For the bake before | No difference | Won by at least two of three | Lost |
+|---|---|---|---|---|---|
+| town and café, stations without a train (42) | 75 of 126 | 16 | 35 | 26 | 5 |
+| stations with a train (10) | 4 of 30 | 26 | 0 | 0 | 10 |
+
+- **The train was a mistake of this round, and it is repaired.** FR-747 took more than half of the glow out of the standing car, to match the car of the ride. From the platform it then looked switched off with its doors open. Walls, doors and seats are nearly back, the ceiling stays below its tubes (FR-757).
+- Two views of the retaining wall by the railway (`spawn_mound` in the evening and at night, `li_lamp` at night) lost: the lamp there no longer lights the ivy and the leaves above it. That was on purpose, after earlier judges had named glowing leaves; it stays.
+- `gr_plaza_trees` by day lost because of the brown mat of leaves: repaired after these pictures (FR-756). `in_kitchen` lost over the shine of one pan.
+- What won most clearly: light only where a lamp explains it (no coloured patches on floors, no glowing car or shop strip), machines that stand on a base, wear and pipes on the bare house walls, clouds that are not burnt out.
 
 ## Accepted over the limit
 

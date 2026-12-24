@@ -374,5 +374,10 @@
  "C9O-4": "kept: the same as C9B-2",
  "C9D-1": "repaired (FR-755)",
  "C9D-2": "repaired (FR-756)",
- "C9D-3": "kept: a sun patch on a counter may be white"
+ "C9D-3": "kept: a sun patch on a counter may be white",
+ "C9I-1": "kept: one side of one machine at night",
+ "C9I-2": "kept: HeadAtNight 3 is an option",
+ "C9H-1": "repaired (FR-757)",
+ "C9H-2": "kept: with another bake move the machine in StationBuilder.Higashi.Plaza.cs by 6 cm (-1.8 to -1.86, -1.1 to -1.04)",
+ "C9T-1": "repaired (FR-757)"
 }

@@ -35,7 +35,7 @@ out += ["", "## Later review rounds", "", "| Id | Sev | What | State |", "|---|-
 later = json.load(open(os.path.join(R, "later_state.json"), encoding="utf-8")) if os.path.exists(os.path.join(R, "later_state.json")) else {}
 for f in sorted(f for q in ("R[0-9]_*.json", "R[0-9][0-9]_*.json", "FIX[0-9]*.json", "CNLO.json", "C[0-9]_*.json", "J[0-9]_*.json") for f in glob.glob(os.path.join(R, "checks", q))):
     d = json.load(open(f, encoding="utf-8"))
-    for x in d.get("findings") or d.get("faults", []) + [w for w in d.get("worse", []) if "id" in w]:                    # the picture critics write "faults" and "worse"
+    for x in d.get("findings") or d.get("faults", []) + [w for w in d.get("worse", []) if isinstance(w, dict) and "id" in w]:                    # the picture critics write "faults" and "worse"
         t = (x.get("title") or "%s: %s" % (str(x.get("where") or x["view"]).split(";")[0][:90], x["cause"])).replace("|", "/").replace("\n", " ")
         out.append(f"| {x['id']} | {x['severity']} | {t[:200]} | {later.get(x['id'], '')} |")
 path, text = os.path.join(R, "LEDGER.md"), "\n".join(out) + "\n"
