@@ -1,0 +1,121 @@
+{
+ "group": "evewalk: both evening walks, full bake (chainF walk 24 + walk2 17 pictures, 640x360) against the coarse bake (chainQ), 21 views also against r0. g1 has no walk pictures.",
+ "brightness": {
+  "now": "walk 22.84, walk2 25.41. Mean of both routes (project rule, LIGHTING.md 447) 24.13 = 0.13 over the limit 24.0; weighted by pictures 23.90 = inside. Coarse bake: 22.45 / 25.08.",
+  "rose_with_the_bake": "walk_008 +6.4 (mound-foot lamp) and walk2_012 +5.7 (map lamp). Both are wanted repairs.",
+  "wrongly_bright": "Nothing that a no-bake change should cut. Sky gives 3.87 of 22.84 (walk) and 5.44 of 25.41 (walk2), sky luma 34-36.",
+  "best_lever": "IwWorldConfig.cs:100 SkyDuskExposure 0.69 -> 0.64, applied with IwWorldBuilder.SkiesBatch, no bake.",
+  "expected": "ESTIMATE from P1's own test runs, scaled, not rendered at 0.64: walk -0.31, walk2 -0.41 -> about 22.5 / 25.0; both routes 23.77, weighted 23.55. 0.62 -> about 23.63 / 23.4.",
+  "side_effects": "0.64 is 0.04 under P1's advised band 0.68-0.84. Sky at the glow 45 -> 42 luma, still about 1.5x the houses. The rail scenes use the same Sky_Dusk.mat and get 7 % darker sky. Tools/world/station/scenery_view.py:24 still holds 0.76 (stale preview constant).",
+  "weaker_levers": [
+   "shop rooms IW_Bldg_ShopRoom _Light 2.0 -> 1.8: walk2 -0.16, both -0.08; rooms are not burnt (p90 131)",
+   "red paving 5 % darker: walk2 -0.21, both -0.10",
+   "darker asphalt hits route 1, which is already under target: not advised"
+  ],
+  "only_with_a_later_bake": [
+   "lamp_r122_R00 (-16.2,7.1,1.8), walk_001: asphalt under it 93 (p90 106), P1's own aim 65-75 (walk_010 68, walk_003 70, walk_013 58)",
+   "lamp_g2_park_benches, walk2_013: pool 77, p90 102"
+  ]
+ },
+ "repaired": [
+  "C4A-1 / C4A-W3 black weeds: yes. walk_001 median 17 -> 35, min 1 -> 15; share under 6: walk_013 21 % -> 0, walk_019 57 % -> 0. Part of the old black was the capture tool (FR-554).",
+  "C4A-2 stop sign: yes. walk_016 6.8 -> 9.2, a closed plate instead of an empty triangle; also walk_015",
+  "C4A-3 strip between windows walk_005: yes, luma 111 -> 48, windows beside it 58",
+  "C4A-4 greenish halo: yes. walk_002 31 -> 25 and neutral; walk_003, walk_014 too",
+  "C4A-5 ivy rags walk_023: yes, one closed drape",
+  "C4A-6 poster-green shrub walk_017/018: yes, 30/50/17 -> 16/18/8",
+  "C4A-7 lit door walk_000: partly. Wall round it 4 -> 7, frame just visible, still a pale rectangle on near black; acceptable",
+  "C4A-8 gable lamp walk_003/004: yes, mean 94 -> 80, p90 176 -> 138, fitting visible",
+  "C4A-9 pale strips: walk_012 yes (max 34 -> 25); walk2_009 partly, the old patch is gone, another one is there (C5A-3)",
+  "C4A-W1 / C4F-5 paving: yes. Local contrast near by +40 % (0.063-0.079 -> 0.093-0.104), rows readable to about 6 m, no moire further off; walk2_014 unchanged (0.069 -> 0.071)",
+  "C4A-W2 bamboo at the mound foot walk_007/008: yes, largest gain of the group (6.5 -> 21.6)",
+  "C4B-2 horizon walk2_009 to 012: yes, closed by houses and tree line",
+  "C4B-4 town map walk2_012: yes as a goal (face 19 -> 58, visible from walk2_011); the map's writing is not readable at 640x360, not judged at full size"
+ ],
+ "faults": [
+  {
+   "id": "C5A-1",
+   "severity": 3,
+   "view": "walk_013",
+   "where": "(555-625,0-110), steel strap of the address plate on the pole at (19.5,105.5)",
+   "cause": "Strap shows as a broken dashed line: a 10-sided ring cuts through the 14-sided shaft. Tools/world/blender/streets_world.py:2342 lathe R+0.004, 10 sides: middle of a side 4.3 mm inside the shaft radius (shaft's own side middle -4.1 mm). Rays on the real mesh hit concrete and strap in turn. Same pattern by calculation, not looked at in a picture: riser straps streets_poles.py:327 (7 sides, +0.0085: -8.7 mm), sleeve-sign bands (8 sides, 0.006: -7.0 mm), arm bands (8 sides, +0.01: -3.3 mm). Older than the last round.",
+   "fix": "Radius (R+lift)/cos(pi/n) for every ring; vertex count stays, so the light layout has the best chance to stay. Or 14 sides in the shaft's phase.",
+   "needs": "mesh (Streets_Poles); put it in with the next bake, or test whether the old light still fits",
+   "confidence": "high for the cause, medium that no bake is needed"
+  },
+  {
+   "id": "C5A-2",
+   "severity": 4,
+   "view": "walk_022",
+   "where": "(455-470,221-228), ground at (27.0-27.8, 71.0-71.5), min 0.6 on ground of 28-60",
+   "cause": "Black wedge on the new ground strip Streets_Ground_Lots_strip_decal_c10_11 (y -0.08, C4D-9). The open slit is only 0.3-0.4 m wide, the strip continues under the ground on both sides (46 % of the strip in this tile is covered); at 2-2.5 texels/m a texel is 0.4-0.5 m, so its centre can lie under the cover and bake black. Geometry measured; the lightmap texel itself was not read.",
+   "fix": "Cut the strip to the open slit and lift it to yard height, or lay a drift piece over it",
+   "needs": "mesh, bake for clean light",
+   "confidence": "medium"
+  },
+  {
+   "id": "C5A-3",
+   "severity": 4,
+   "view": "walk2_009",
+   "where": "(424-470,245-272), ground at (324.0-324.6, 5.0-5.9)",
+   "cause": "Pale strip up to 41 on ground of 16: one drift piece of Streets_Edges_decal_c15_10. Each piece has its whole light UV on one point, so one light value per piece; this one took a bright texel.",
+   "fix": "Leave this piece out",
+   "needs": "mesh, no bake if only its triangles are removed",
+   "confidence": "high for the piece, medium for the texel"
+  },
+  {
+   "id": "C5A-4",
+   "severity": 4,
+   "view": "walk_017",
+   "where": "(540-640,68-90), back gable of garage b_u2_j_035 at (51.7,3.4,106.6)",
+   "cause": "Cool pale strip under the roof edge (mean 12 -> 19, max 39). Probably light bleeding between lightmap charts from the lit front gable (Src_Porch_16). Not proven.",
+   "fix": "More chart padding with the next bake; not worth one",
+   "needs": "bake",
+   "confidence": "low to medium"
+  }
+ ],
+ "worse": [
+  "Nothing serious against the coarse bake.",
+  "Against r0 slightly darker and plainer: walk_014 (21.3 -> 18.2), walk2_010 (21.1 -> 18.9; new bench, planter and bins stand there only as dark shapes), walk2_016 (25.3 -> 20.6). Fair as pauses between lit places."
+ ],
+ "better": [
+  {
+   "view": "both walks",
+   "change": "SkyDuskExposure 0.69 -> 0.64, IwWorldConfig.cs:100",
+   "gain": "both routes about -0.36, back inside 23.5 +- 0.5 by the project rule",
+   "needs": "code"
+  },
+  {
+   "view": "walk2_000/001",
+   "change": "second lever only if the re-measure is still over: IW_Bldg_ShopRoom _Light 2.0 -> 1.8",
+   "gain": "walk2 -0.16",
+   "needs": "materials"
+  }
+ ],
+ "checked_no_fault": [
+  "walk2_003 straight orange edge = concrete parking pad of b_p2se_10",
+  "walk2_006/008 dark line across the pavement = the pole's own shadow, also in r0",
+  "walk2_009 red patch on the hall glass = mirrored dusk sky",
+  "walk2_001 mirrored flag text = flag seen from behind",
+  "walk_019 (510-530,253-265), walk_017 (425-440,243-252) black marks = steel gutter grates",
+  "black-spot search over all 41 pictures: apart from C5A-2 the spots looked at are objects (posts, wheels, frames, wall holes)"
+ ],
+ "good": [
+  "walk_005",
+  "walk_007",
+  "walk_008",
+  "walk_013",
+  "walk_018",
+  "walk_022",
+  "walk_023",
+  "walk2_000 to 008 (paving)",
+  "walk2_009",
+  "walk2_010 (horizon)",
+  "walk2_012 (map)"
+ ],
+ "score": {
+  "r0": 4,
+  "g1": "no walk pictures",
+  "now": 7.5
+ }
+}

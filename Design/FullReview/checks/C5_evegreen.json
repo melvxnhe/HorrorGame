@@ -1,0 +1,100 @@
+{
+ "group": "evegreen: evening, plants and ground. 11 gr_* views, 7 more views opened at full size (spawn_mound, spawn_plaza, spawn_origin, st_mound_wall, st_curve, st_railroad, li_axis; all against q3, g1, r0 where measured) and both evening walks (seen as sheets, conspicuous spots enlarged)",
+ "state": "complete",
+ "repaired": [
+  "C4C-1 / C4D-W3 railway fence: NO. Still 6/5/4 after the full bake (g1 24/21/20). See C5C-1; the verdict 'only an effect of the quick bake' is refuted",
+  "C4C-2 willow trunk: yes, mean 80 -> 39, p95 167 -> 71, windows are brighter now; the straight lower edge of the light is still there but quiet",
+  "C4C-3 leaves across the shrine steps: yes, steps and gate are free",
+  "C4C-5 back of the drinks machine: partly, mean 81 -> 67, but p95 unchanged (117 -> 124). See C5C-2",
+  "C4C-6 / C4G-2 black tufts: yes (gr_lane_lot clean; li_axis darkest scrap 9 -> 17)",
+  "C4C-7 weeds on the guard rail: yes, tufts stand at the posts (gr_rail_verge)",
+  "C4C-8 lantern foot: partly. The glowing foot is gone, the black block is left. See C5C-3",
+  "C4C-9 orange notice: yes",
+  "C4A-W2 bamboo at the mound foot: yes, the largest gain of the group: wood 6.7 -> 21, shrubs 6.8 -> 27, picture 13 -> 26",
+  "C4B-3 tree cores (_Inside 0.20): good, keep it. walk2_012 cores median 8-9, the wall beside them 8, leaves readable, no black holes; walk2_015 core 26 against rim 27"
+ ],
+ "faults": [
+  {
+   "id": "C5C-1",
+   "severity": 2,
+   "view": "Iwatsuki_Evening_evening_WalkingLit_gr_rail_verge_960x540.png, Iwatsuki_Evening_evening_WalkingLit_spawn_mound_960x540.png, Iwatsuki_Evening_evening_WalkingLit_st_mound_wall_960x540.png, Iwatsuki_Evening_evening_WalkingLit_st_curve_960x540.png, Iwatsuki_Evening_evening_WalkingLit_spawn_crossing_960x540.png; evening walk_006 to walk_014",
+   "where": "board fence w_railfence_1 / _2 along the railway, e.g. gr_rail_verge (20-300,250-300), st_curve (60-400,262-288): black, reads as a hedge; lean, hole and glove of FR-454 cannot be seen",
+   "cause": "PROVEN: it is not the quick bake (this is the full bake), not the plants and nothing in front of it (rays from the mesh of the main tree: the road side sees 96 % of the upper half of the sky at middle and top height, 46 % at the foot; V4's four control bakes said the same), not the dusk glow (house walls with the same facing: 6/6/5 -> 8/7/6), not the material (texture 87/80/71; plain ambient light alone gives about 18-20, it has 5). The baked light on the sheet itself is lost. History: r0 32, V4 quick bakes 17, g1 full 22-24, all later bakes 5. MOST LIKELY, NOT PROVEN: boards() writes front and back as two faces in exactly the same plane (streets_world.py:1818, quad2 two_sided=True), so a ray that starts on one face can hit its twin at distance 0; how much is lost then hangs on rounding, which fits values that change from bake to bake. G1 had the same twin faces and only a part of the loss, so the twin alone does not explain the size.",
+   "fix": "Tools/world/blender/streets_world.py:1818, in boards(): instead of one two-sided quad write two single ones 2 cm apart and close the top: o = Vector((t.y, -t.x, 0)) * 0.01; m.quad2(*[q_i + o], mat, uv); m.quad2(*reversed([q_i - o]), mat, reversed uv); cap: quad2(q3+o, q2+o, q2-o, q3-o) (from u0 to u1, seen from above counter-clockwise). Rails start 2.5 cm and posts 3 cm off the plane, so nothing touches. TEST BEFORE THE FINAL BAKE: a quick bake shows this fault too, so one quick evening bake is enough: st_curve (60-400,262-288) must go from 5 to about 20. If it stays at 5: cut Streets_Walls_1 into 60 m cells like the other wall chunks (today it is ONE mesh of 400 x 178 m) and light it by probe volumes like the plants (ProbeLitChunks in IwWorldBuilder.LightmapScale.cs:37 and PlantChunks in IwWorldBuilder.Plants.cs:21).",
+   "side_effect": "The fence fills 4 to 7 % of walk_006 to walk_014. At 20 it brings about +0.5 there (walk_007 +1.0), route 1 +0.29, both routes about +0.15 (calculated from the projected fence). With sky exposure 0.65 that makes about 23.99 by C5_evewalk's numbers, right on the limit of 24.0: measure again after the bake and take 0.63 if needed (no bake for that).",
+   "needs": "mesh + bake",
+   "confidence": "symptom and what it is not: certain; cause: medium; fix untested"
+  },
+  {
+   "id": "C5C-2",
+   "severity": 3,
+   "view": "Iwatsuki_Evening_evening_WalkingLit_gr_willow_960x540.png",
+   "where": "(195-228,205-247) back of pr_vendingmachine_008: still a pale screen, p95 124 (sky beside it about 45)",
+   "cause": "FR-553 split the light into two points in depth and says itself that the rest is direct light and what two points can separate.",
+   "fix": "Do not work on the light any more: make the panel itself dark. Tools/world/blender/streets_vending.py, shell of the cabinet (from line 150): map the rear faces to a cell of the machine's picture that looks like raw dark sheet metal, about 0.4 of the present brightness. The machine is lit by probes, so no bake.",
+   "needs": "mesh, no bake",
+   "confidence": "symptom certain; which cell of the picture the rear faces use now was not looked up"
+  },
+  {
+   "id": "C5C-3",
+   "severity": 3,
+   "view": "Iwatsuki_Evening_evening_WalkingLit_gr_shrine_gate_960x540.png",
+   "where": "(105-200,297-370) squared stone under the upper lantern: a black box with straight edges (9/5/1) among leaves of 44/37/8",
+   "cause": "nature_shrine.py:849, box 0.44 x 0.44 x 0.37 at height 4.35. Its front looks away from its own lantern (cosine -0.14) and the light of the lower lantern is blocked 1.1 m before it (rays), so black is right for the stone. The leaves round it take soft probe light and shine. A new bake changes nothing.",
+   "fix": "Cover the front with two or three fern or shrub cards of the bank at about (17.2, 81.8), foot 4.15, 0.4 m high (Nature_MoundTrees or Nature_Weeds, lit by probes).",
+   "needs": "mesh, no bake",
+   "confidence": "cause high (rays), look of the cards not tried"
+  },
+  {
+   "id": "C5C-4",
+   "severity": 4,
+   "view": "Iwatsuki_Evening_evening_WalkingLit_gr_shrine_gate_960x540.png",
+   "where": "(735-820,340-535) inner side of the right cheek of the steps: a grey-blue strip (12/11/9 to 16/14/10) between warm stone (34/20/9)",
+   "cause": "Rays: the strip at (19.28,82.79,3.88) looks at the upper lantern (cosine 0.67, 3.2 m, way free) and should be the warmest face there. It is narrower than 0.18 m, so IwLightmapUv makes it a 'follower' that reads the light of a neighbouring face. Which face it reads was not checked.",
+   "fix": "IwLightmapUv.cs, only for Nature_Shrine (10 texels per metre): ThinWidth 0.18 -> 0.08, so that the strip gets texels of its own. Only if the shrine is imported again anyway.",
+   "needs": "code + bake",
+   "confidence": "wrong light: high; follower as cause: medium"
+  }
+ ],
+ "worse": [
+  "gr_rail_verge, spawn_mound, st_mound_wall, st_curve against g1 and r0: the pale railway fence is black (C5C-1). Nothing else in the group is worse."
+ ],
+ "better": [
+  {
+   "view": "Iwatsuki_Evening_evening_WalkingLit_gr_willow_960x540.png",
+   "change": "Lower edge of the light on the trunk: tilt 55 -> 50 degrees (aim=55.0 in Tools/world/layout/lights_r2.py:93, plaza_willow), edge at the trunk 0.45 -> about 0.26 m. By geometry only; watch that the far flower ring does not turn red again (FR-509).",
+   "needs": "layout; its bounce comes with the bake"
+  }
+ ],
+ "checked_no_fault": [
+  "mound foot lamp: leave it at 1.4. The drive is 48 (p95 72) against shrubs 27-38, but nothing is burnt and it reads as a house lamp",
+  "leaves against the wall or sky behind them: gr_junipers, walk_022, walk2_012, spawn_plaza read as dark or half-lit shapes; no glowing crown",
+  "green tree in walk2_012 / walk2_015 (27): stands beside the lit phone box",
+  "st_mound_wall (715-850,412-440) dark stripe on the pavement: runs from the foot of the pole away from its lamp = shadow of the pole",
+  "spawn_plaza (745-790,300-540) dark band: there in g1 and q3 too; taken for a band of the paving, not proven",
+  "ground textures: no hard edge that a player would take for a fault; the straight edges in gr_mound_foot are lawn against concrete"
+ ],
+ "good": [
+  "gr_mound_foot",
+  "gr_shrine_steps",
+  "gr_shrine_gate",
+  "gr_lane_lot",
+  "gr_junipers",
+  "gr_willow",
+  "spawn_plaza",
+  "walk_007",
+  "walk_008",
+  "walk_021",
+  "walk_022",
+  "walk2_012"
+ ],
+ "not_checked": [
+  "No Unity, no bake: C5C-1's repair is untested.",
+  "The baked texels of the fence were not read: the renderer could not be matched to its place in the lightmap."
+ ],
+ "score": {
+  "r0": 2.5,
+  "g1": 3.5,
+  "now": 7.5
+ }
+}

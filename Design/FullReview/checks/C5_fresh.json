@@ -1,0 +1,190 @@
+{
+ "group": "fresh (all 50 evening views, walk 24, walk2 17)",
+ "method": "First impressions from contact sheets before any older finding was opened; then crops, colour measurements and code. Old findings and the other C5 reports were not read. No Unity run: every effect below is calculated or measured on the g3 pictures, not rendered. Only the wall texture (C5E-2) was tried out, in scratch/c5_fresh/wall_cmp.png (above now, below proposed).",
+ "brightness": {
+  "walk mean at sky 0.69": 22.84,
+  "walk2": 25.41,
+  "note": "sky 0.65 lowers both a little. C5E-1 and C5E-4 darken small areas, the three lamps lift a few frames; net expected within a few tenths, not measured. Measure the walks again after the bake."
+ },
+ "faults": [
+  {
+   "id": "C5E-1",
+   "severity": 2,
+   "view": "st_origin_fronts, spawn_origin, st_railroad, st_lane_tomare, gr_vending, li_vending, gr_junipers, st_junction; walk2_005/006/009 (hall)",
+   "where": "spawn_origin 185,20-300,95 and every other unlit window; walk2_009 the hall front on the right",
+   "cause": "Dark windows are blank grey-lilac sheets. The pane mirrors the sky so strongly that nothing of the curtain or room picture is left: pane 25.6 of 255, sky 26.5, wall 8.4 (spawn_origin); 33.1 / 30.5 / 21.4 (gr_junipers). _MirrorFront 0.26 times a mirrored sky of strength 2.4 (ReflDusk). ReflDusk does not follow the visible sky: IwWorldConfig.cs SkyDuskExposure went to 0.65 (committed Sky_Dusk.mat: 0.76) and ReflDusk stayed 2.4, so if g3 was taken at 0.76, the panes are brighter than the visible sky after the next build. In r0 the same panes were 6 to 8.",
+   "fix": "/home/user/fr_work/wt/seam/Tools/world/materials/looks/glass.json line 13 (IW_Window_Dark and the two _Night) and line 84 (IW_Bldg_CivicGlass): _MirrorFront 0.26 -> 0.12, _MirrorEdge stays; Assets/Iwatsuki/Editor/IwWorldConfig.cs ReflDusk 2.4 -> 2.05 (same ratio to the visible sky as before). Calculated: spawn_origin pane 25.6 -> about 10 to 13, still above its wall. Cars lose 15 % of their mirror through ReflDusk; if that disturbs, change only glass.json. The _Night materials share the rule: look at one night view.",
+   "needs": "materials",
+   "confidence": "cause high (measured), new value medium (not rendered)"
+  },
+  {
+   "id": "C5E-2",
+   "severity": 2,
+   "view": "st_mound_wall, li_lamp, spawn_mound, gr_rail_verge, li_gap, gr_mound_foot, walk_009 to walk_013",
+   "where": "st_mound_wall 720,0-960,400; li_lamp 540,60-960,480",
+   "cause": "The retaining wall looks like a stage curtain, not like concrete: wide soft vertical folds, repeated every 4 m over 66 m. The streaks come from linear noise with 8 nodes on 4 m at half of the weight, that is 0.5 m wide bands (nature_textures.py line 913), up to 30 % dark (line 922), and even the shortest runs down 1 m.",
+   "fix": "/home/user/fr_work/wt/seam/Tools/world/textures/nature_textures.py: line 913 ((8, 0.5), (32, 0.35), (128, 0.25)) -> ((20, 0.30), (64, 0.35), (256, 0.35)); line 920 0.25 + 0.75 * cols -> 0.10 + 0.85 * cols ** 2.2; line 922 v = base + 0.16 * (fbm(rng, S, 3, 4) - 0.5) - 0.20 * streak * (0.45 + 0.9 * fbm(rng, S, 12, 4)). The two new fbm calls use the same rng and move the noise drawn after them (moss), which does no harm. Write only this one texture.",
+   "needs": "materials (texture only)",
+   "confidence": "high; tried in scratch/c5_fresh/wall_cmp.png as a flat picture, not in the scene"
+  },
+  {
+   "id": "C5E-3",
+   "severity": 2,
+   "view": "gr_lane_lot, walk_021, gr_shrine_gate",
+   "where": "gr_lane_lot 270,170-420,330: a round arch of light on the house wall; gr_shrine_gate 200,220-740,540: black risers between orange treads",
+   "cause": "One lamp, both faults. lamp_g2_shrine_foot ends at its range of 5 m; it stands 2.3 m from the wall of b_mound_boxhouse, so its sphere cuts a disc of 4.4 m radius out of the wall. Projected into the view: left edge at x 262, top at y 155, as in the picture. The risers seen in gr_shrine_gate lie 4 to 5 m from the same lamp, where it has faded out.",
+   "fix": "/home/user/fr_work/wt/seam/Tools/world/layout/lights_r2.py line 72: range 5.0 -> 9.0, intensity 2.2 -> 1.2. Falloff 1/(1+25 d2/r2): about the same at 1.5 m (0.71 against 0.68), more than before at 4.5 m, and the end of the range falls outside the wall. Then layout and Light_Fittings as usual.",
+   "needs": "layout, bake",
+   "confidence": "high for the arch, medium for the risers"
+  },
+  {
+   "id": "C5E-4",
+   "severity": 2,
+   "view": "gr_plaza_trees, gr_junipers, spawn_origin, li_junction, st_junction",
+   "where": "gr_plaza_trees 500,60-690,250; gr_junipers 100,10-260,150; li_junction 130,140-180,195",
+   "cause": "Every lit window has the same bright frame on its own wall, brightest where it touches the window, like a picture with LED strips behind it. A window cannot light the wall it sits in that way. Window Rim lays 0.55 of the window's light there on 211 windows (FR-436, FR-562), with one shape for all.",
+   "fix": "/home/user/fr_work/wt/seam/Tools/world/blender/buildings.py line 203 RIM 0.55 -> 0.22, and the 14 _Strength values in Tools/world/materials/buildings.json (IW_Window_LitRim_*) to the same; no new mesh. Do not remove it: without any light the window beside a black wall reads as a sticker, which was the reason for FR-436.",
+   "needs": "materials",
+   "confidence": "cause high, value medium"
+  },
+  {
+   "id": "C5E-5",
+   "severity": 3,
+   "view": "gr_plaza_trees, walk2_010, walk2_012",
+   "where": "gr_plaza_trees lower half: mean 17 of 255, 95 % of the picture under 28; two benches and a bin cannot be made out",
+   "cause": "No lamp in the row of trees: the nearest are the town map behind the viewer (1.7 m) and park_benches 9.8 m to the left.",
+   "fix": "/home/user/fr_work/wt/seam/Tools/world/layout/lights_r2.py after line 88: out.append(lamp(\"park_row\", [367.2, 3.45, 17.3], \"park_post\", 235.0, 9.0, 0.8, \"cool\")): between the two benches (1.8 m to each), 3.6 m from the next trunk, 10 m from the walk route; in the picture at x 672, y 67. One lamp over empty benches is also the stronger horror picture. Run check_walkable.py and light_build.py.",
+   "needs": "layout, bake (new fitting)",
+   "confidence": "place high (calculated), look medium"
+  },
+  {
+   "id": "C5E-6",
+   "severity": 3,
+   "view": "li_junction, st_junction, walk_002, walk_003",
+   "where": "st_junction 610,50-870,250: one blank grey side wall over a quarter of the width at the first crossing",
+   "cause": "b_west_pharmacy3 has a painted sign there (WALL_MARKS \"sign_rent\", buildings.py line 4180), but no light reaches it: wall 16 of 255, the text cannot be read.",
+   "fix": "/home/user/fr_work/wt/seam/Tools/world/layout/lights_r2.py WALLS, new row: \"rent\": ((-44.51, 4.35, 23.42), 101.2, \"wall_arm\", 6.0, 2.0). The point on the wall is projected from the picture; take the exact middle and upper edge of the sign from the mark's own place in buildings.py before use.",
+   "needs": "layout, bake (new fitting)",
+   "confidence": "medium (place +-0.5 m)"
+  },
+  {
+   "id": "C5E-7",
+   "severity": 3,
+   "view": "st_r122_long",
+   "where": "130,150-420,540: the open pillar hall under b_r122s_10",
+   "cause": "Left half of the picture is one dark mass; no lamp stands within 15.7 m of the viewer.",
+   "fix": "/home/user/fr_work/wt/seam/Tools/world/layout/lights_r2.py: out.append(lamp(\"pilotis_juku\", [141.19, 2.97, -36.03], \"canopy\", 11.2, 7.0, 1.7, \"cool\")): under the slab (underside 3.1 m, buildings.py build_office gh 3.0 + base 0.1), in the picture at about x 231, y 176. Pillars get shadows on a cold floor. The kind \"canopy\" burns at night as well.",
+   "needs": "layout, bake (new fitting)",
+   "confidence": "medium; far from both walk routes (95 m), so the lowest gain of the lamps"
+  },
+  {
+   "id": "C5E-8",
+   "severity": 3,
+   "view": "st_pref2_long, walk2_002",
+   "where": "630,20-960,330: tree and house are one black mass",
+   "cause": "The pinned gate lamp of b_p2se_10 has a range of 4.5 m like every door lamp and lights only the door, not the wall behind the tree.",
+   "fix": "/home/user/fr_work/wt/seam/Assets/Iwatsuki/Editor/IwWorldBuilder.LightSources.cs, small lamps: for a lamp in PinnedDoors range 4.5 -> 7, intensity x 0.6. Concerns two doors (also st_lane_corner). Aim: the tree stands as a shape before a dimly lit wall.",
+   "needs": "code, bake",
+   "confidence": "low to medium: how much of the wall the lamp sees was not checked"
+  },
+  {
+   "id": "C5E-9",
+   "severity": 4,
+   "view": "in_booths",
+   "where": "560,350-720,470: dark tongue with a clear edge on the pale floor",
+   "cause": "Pools of the 60 degree ceiling spots: the bake hands inner angles over only for lights directly under Lighting/Lamps (IwWorldBakeLights.cs line 19), the cafe's cans keep the hard falloff table. Same in g1.",
+   "fix": "later. Giving the cafe spots an inner angle changes the brightness of the whole room and needs a round of its own.",
+   "needs": "later (code, bake)",
+   "confidence": "medium"
+  }
+ ],
+ "ranking": [
+  {
+   "rank": 1,
+   "view": "st_origin_fronts / spawn_origin",
+   "change": "C5E-1"
+  },
+  {
+   "rank": 2,
+   "view": "st_mound_wall",
+   "change": "C5E-2"
+  },
+  {
+   "rank": 3,
+   "view": "gr_lane_lot",
+   "change": "C5E-3"
+  },
+  {
+   "rank": 4,
+   "view": "li_lamp",
+   "change": "C5E-2"
+  },
+  {
+   "rank": 5,
+   "view": "gr_plaza_trees",
+   "change": "C5E-5, with C5E-4"
+  },
+  {
+   "rank": 6,
+   "view": "li_junction / st_junction",
+   "change": "C5E-6"
+  },
+  {
+   "rank": 7,
+   "view": "gr_shrine_gate",
+   "change": "C5E-3"
+  },
+  {
+   "rank": 8,
+   "view": "walk2_009",
+   "change": "C5E-1 (hall glass, line 84)"
+  },
+  {
+   "rank": 9,
+   "view": "st_r122_long",
+   "change": "C5E-7"
+  },
+  {
+   "rank": 10,
+   "view": "st_pref2_long",
+   "change": "C5E-8"
+  }
+ ],
+ "repeats": [
+  "Dark windows as blank lilac sheets, in almost every street view (C5E-1).",
+  "The same glowing frame round every lit window (C5E-4).",
+  "One hue on every wall that the afterglow reaches: 340 to 8 degrees, saturation 0.21 to 0.57, in 11 of 13 measured places (picked by eye, no random sample). It comes from the dusk colour fixed by the report, so it stays; the free glowColor (0.40, 0.30, 0.42) -> (0.30, 0.335, 0.42) has the same luma and would take only about a sixth of the saturation. Optional, small gain.",
+  "The retaining wall's 4 m picture, 16 times in a row (C5E-2).",
+  "Straight dark repair rectangles in the asphalt, all parallel to the road, seen in many of the road pictures, not counted (streets_world.py patch loop, chance 0.55 every 6 to 18 m). Later: 0.3, some with a slanted end.",
+  "The same blue-white oval under every street lamp, always with black road between. It carries the horror mood; leave it."
+ ],
+ "worse": [
+  "Unlit windows: 6 to 8 of 255 in r0 (black, more threatening), 25 to 33 now."
+ ],
+ "better": [],
+ "checked_no_fault": [
+  "Pale spot in the first house window (st_start, li_axis): fits the mirror image of the Mixed lane lamp behind the viewer; not proven.",
+  "Striped upper windows in st_scaffold_cafe: balcony railings in front of lit curtains, seen at a flat angle.",
+  "Black post beside the red vending machine: a dark post with a letter box and a plate; reads as a standing figure at first sight, which suits the game. It is not in the layout's prop list, its source was not looked up.",
+  "walk_023 (mean 9): the lane lamp is 2.5 m behind the viewer; a good dark end of the walk."
+ ],
+ "good": [
+  "gr_shrine_steps",
+  "st_shop_doll",
+  "in_siphon",
+  "in_tables",
+  "in_street",
+  "in_sofa",
+  "gr_vending",
+  "st_curve",
+  "gr_mound_foot",
+  "li_lantern",
+  "st_lane_corner"
+ ],
+ "score": {
+  "r0": 4,
+  "g1": 6,
+  "now": 7.5,
+  "note": "r0 and g1 judged on ten views only"
+ }
+}

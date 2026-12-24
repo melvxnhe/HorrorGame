@@ -1,0 +1,107 @@
+{
+ "group": "evestreet: evening st_*, li_*, spawn_* (28 views, all opened at full size, compared with q3, g1, r0)",
+ "status": "complete",
+ "not_judged": [
+  "li_store: no evening picture was taken (g3/town has none; the view exists only in the night list, and the night pictures of g3 were not there yet). The area light of the shop front is therefore NOT checked.",
+  "Bamboo and mound-foot lamp: not in any of my 28 views (gr_mound_foot and walk_008 show them, see C5_evegreen and C5_evewalk). spawn_mound and st_mound_wall look the other way.",
+  "Phone box: only a few pixels in li_lantern (520-545,222-245). Folding boards: none near the camera in this group."
+ ],
+ "repaired": [
+  "C4D-1 tree in the pedestrian signal (li_junction, st_junction): yes, crossing, signal and three lit windows are free",
+  "C4D-2 neon shrubs (st_lane_corner, st_lane_tomare): yes. The one beside the newly lit door is olive 57/57/26, lit by that lamp",
+  "C4D-3 halo of the small window: yes",
+  "C4D-4 poles cut in two: yes, one shaft from the ground up in li_axis, li_junction, li_lamp, spawn_west",
+  "C4D-5 gable lamp (st_railroad): yes, gable mean 78 -> 59, fitting visible at (751,203)",
+  "C4D-6 weeds on the guard rail (li_gap, st_mound_wall): yes",
+  "C4D-7 black scraps: st_lane_dark, li_gap yes. NOT gone: st_curve (892-914,480-494) min 1, st_shop_doll (290-310,440-455), (340-358,470-482) min 4: those are not weeds, see C5B-2",
+  "C4D-8 hydrant lid: partly, yellow with dark marks now, letters still not readable at 960x540",
+  "C4D-9 black triangles and saw-tooth: yes. st_r122_long minimum in the two places 0 -> 10 and 0 -> 12, st_lane_dark under the door closed",
+  "C4D-W1 paving: yes, li_lantern, li_shopfront, li_shopwalk, st_shop_doll read as blocks again; st_pref2_long near field too",
+  "C4D-W2 warm door at st_lane_corner: yes",
+  "C4D-W3 / C4C-1 railway fence: NO, 5/5/4 after the FULL bake as before it. My group's verdict of round 4 ('PROVEN: only the quick bake') was wrong. See C5B-1",
+  "C4D-W4 pool on the wall in li_gap: partly. Wall in the pool 46 (g1) -> 32, wall beside it 20 -> 24"
+ ],
+ "faults": [
+  {
+   "id": "C5B-1",
+   "severity": 2,
+   "view": "Iwatsuki_Evening_evening_WalkingLit_st_curve_960x540.png, Iwatsuki_Evening_evening_WalkingLit_spawn_mound_960x540.png, Iwatsuki_Evening_evening_WalkingLit_st_mound_wall_960x540.png, Iwatsuki_Evening_evening_WalkingLit_li_lamp_960x540.png, Iwatsuki_Evening_evening_WalkingLit_li_gap_960x540.png, Iwatsuki_Evening_evening_WalkingLit_spawn_crossing_960x540.png, Iwatsuki_Evening_evening_WalkingLit_st_backdrop_row_960x540.png",
+   "where": "railway board fence: st_curve (60-400,262-288), spawn_mound (0-230,315-360), st_backdrop_row (0-250,320-370): black band that reads as a hedge",
+   "cause": "Mean 4-6 of 255 in the five views measured (st_curve, spawn_mound, st_mound_wall, li_lamp, st_backdrop_row; g1 16-20, r0 17-28); spawn_crossing and li_gap by eye. Checked: (1) this was a full bake (Logs/rebuild_20261223_232247: 1.5 texels, 64/512/256 samples). (2) Read out of LightingData.asset and Lightmap-0_comp_light.exr: object Streets_Walls_1 lies on page 0 (offset 0.0006/0.937, size 0.150); the charts of the road side hold only 0.001-0.0036 (linear), the track side 0.006-0.02; in the r0 bake the brightest charts of the same object held 0.012-0.014. (3) Texture unchanged in the material (87/80/71). (4) Rays from the road side against streets, nature AND houses (cosine weighted, cards taken as opaque): sky share 0.22-0.26 at st_curve (x -45 to -36), 0.14-0.21 at x -32 to -24, about 0.1 beside the mound. C5C-1 gives 96 % of the upper half of the sky; my count includes the houses and the mound opposite, which I believe explains the difference. That gives about 10 of 255 at st_curve and about 6 beside the mound, not 20. So part of the darkness is right (houses and mound opposite) and part (about half of the pixel value at st_curve) is lost light. Why it is lost is NOT PROVEN; the twin faces in one plane (streets_world.py board_fence() -> boards(), m.quad2(..., two_sided=True)) remain the suspect of C4C-1 / C5C-1.",
+   "fix": "Two things together. A (mesh + bake): two single sheets 2 cm apart in boards(), as C5C-1 describes; test it with ONE quick bake first, the fault shows there too. Expect about 10 at st_curve, NOT 20: a result of 9-12 is a pass. B (safety net, no bake, do it in any case): paler weathered boards, Tools/world/textures/streets_textures.py about line 408: v = r.uniform(0.33, 0.43) -> r.uniform(0.52, 0.64) (picture mean about 87 -> 133). This multiplies the fence by about 1.5 whatever the bake does: 5 -> 8 alone, about 15 with A. Look at one day view afterwards, the fence gets paler there too.",
+   "needs": "materials (texture) for B; mesh + bake for A",
+   "confidence": "symptom and lightmap numbers high; cause of the lost part low to medium; expected values are a calculation, not a render"
+  },
+  {
+   "id": "C5B-2",
+   "severity": 3,
+   "view": "Iwatsuki_Evening_evening_WalkingLit_st_curve_960x540.png, Iwatsuki_Evening_evening_WalkingLit_st_shop_doll_960x540.png",
+   "where": "st_curve (892-914,480-494): black clump on the lit pavement; st_shop_doll (290-310,440-455), (340-358,470-482)",
+   "cause": "Projected into the pictures: these are the tufts of Streets_Edges_decal_c09_10 at (-33.1,46.6) and _c14_09 at (243.7,-42.1), Tools/world/blender/streets_edges.py:281 tuft(), not the weeds of FR-550. They are upright crossed cards with sideways normals (of 5519 upright faces in the file 205 have a normal that looks up; that count includes the side faces of the pieces) in a directional lightmap whose UV is the plan of the town: a card that looks away from the lamp gets next to nothing, while the ground under it has 25-50. The link from normal to black is by reasoning, not tested.",
+   "fix": "streets_edges.py tuft(): give its faces the shading normal (0,0,1), like grass, so they take the light of the ground they stand on. If that is not possible quickly, leave the tufts out (line 273-276).",
+   "needs": "mesh; the plan UV does not change, so a bake is not needed for it, but put it in before the last one",
+   "confidence": "high for the object, medium for the cause"
+  },
+  {
+   "id": "C5B-3",
+   "severity": 4,
+   "view": "Iwatsuki_Evening_evening_WalkingLit_st_pref2_long_960x540.png",
+   "where": "(200-232,210-222): pale grey-blue box under the lit upper window of the doll shop (b_pref2_dollshop3)",
+   "cause": "The new light round windows: glow 46/39/40 on a wall of 22/11/10, window itself cream 71/58/42. Colour in the mesh Bldg_Pref2_glow_decal there is 0.05/0.08/0.10 (blue): window_rims.py:38 cell_light() takes the mean of the atlas cell (0.75-1, 0.75-1), the blue television room (51/76/112), but the window shows cream here (Iwatsuki/Window draws a room and curtains over the atlas cell).",
+   "fix": "window_rims.py cell_light(): where blue > red take a warm grey of the same brightness, e.g. (1.0,0.88,0.70) x y / 0.89. Then buildings.py.",
+   "needs": "mesh, no bake (the glow has no lightmap)",
+   "confidence": "high for the colour, medium for the reason the window is cream"
+  },
+  {
+   "id": "C5B-4",
+   "severity": 4,
+   "view": "Iwatsuki_Evening_evening_WalkingLit_li_vending_960x540.png",
+   "where": "(232-290,440-500): thin black line and a step in brightness (12 against 6) between two pieces of ground beside the red machine",
+   "cause": "Edge between a lot surface and the ground lower down beside it. New in this state; which of the two objects was not determined.",
+   "fix": "None needed for its own sake. If streets_edges.py is run anyway, look whether a drift piece can lie over this edge.",
+   "needs": "mesh",
+   "confidence": "high for the symptom, low for the cause"
+  }
+ ],
+ "worse": [
+  {
+   "view": "Iwatsuki_Evening_evening_WalkingLit_st_curve_960x540.png, Iwatsuki_Evening_evening_WalkingLit_spawn_mound_960x540.png, Iwatsuki_Evening_evening_WalkingLit_st_backdrop_row_960x540.png, Iwatsuki_Evening_evening_WalkingLit_spawn_crossing_960x540.png",
+   "than": "g1 and r0",
+   "why": "the pale fence that parted road and houses is a black band (C5B-1)"
+  },
+  {
+   "view": "Iwatsuki_Evening_evening_WalkingLit_li_gap_960x540.png",
+   "than": "g1",
+   "why": "the lamp's pool on the wall is flatter (46 against 20 before, 32 against 24 now); 99th percentile 85 -> 66. Still a readable picture"
+  }
+ ],
+ "asked": [
+  "li_gap: the ground IS readable: road 26-34, walkway 51, only the strip at the wall foot 12. lamp_sec_rail_road_R03 does not need more for that. As a matter of taste 1.0 -> 1.2 (wall in the pool about 32 -> 35, walkway 51 -> 57, calculated) would bring back some of the pool; not more, because the evening walk mean is at its upper edge.",
+  "Railway fence: not acceptable, C5B-1.",
+  "Backdrop houses: good in st_backdrop_row, st_r122_long, st_pref2_long: closed skyline, no floating or cut houses, windows quiet.",
+  "Vending machines (li_vending): good, bottles readable, no burnt white, panes not too light (99th percentile 175).",
+  "Texts: 本町2丁目 and the pole number in spawn_mound, 人形の翠華 and ひな人形, 喫茶ひぐらし, 止まれ on the road: all right and readable. The yellow wall sign in li_junction (720-780,195-232) is too dark to read, as in g1; leave it."
+ ],
+ "better": [
+  {
+   "view": "Iwatsuki_Evening_evening_WalkingLit_spawn_mound_960x540.png",
+   "change": "the ivy on the coping near the lamp (690-820,30-130) is the most saturated thing in the picture (45/56/35, up to 99): its colour about 15 % darker and a little browner",
+   "needs": "materials"
+  }
+ ],
+ "good": [
+  "li_junction and st_junction (free crossing)",
+  "st_railroad (gable calm, lamp visible)",
+  "st_lane_corner (warm door)",
+  "st_lane_dark (no scraps, lit entrance)",
+  "spawn_plaza (tree, benches, dark planter)",
+  "li_shopfront, li_shopwalk, li_lantern, st_shop_doll (paving)",
+  "spawn_origin / st_origin_fronts",
+  "li_vending"
+ ],
+ "score": {
+  "r0": 4,
+  "g1": 5.5,
+  "now": 7.5
+ }
+}
