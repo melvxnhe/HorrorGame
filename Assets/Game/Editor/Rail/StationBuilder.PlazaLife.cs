@@ -87,7 +87,7 @@ namespace Game.EditorTools
             var post = V3(-10.1f, Y, Z1 - 0.5f); TownKit("Prop_PostBox", "PostBox", post, Quaternion.identity, -1, null, null, 1f, 0f, 35f); Col(pc, "PostBox", post + Vector3.up * 0.67f, V3(0.54f, 1.34f, 0.50f), Quaternion.identity);
 
             var things = new MB("PlazaThings");
-            StandingCase(things, pc, "Map_Plaza", V3(6.0f, Y, Z1 - 1.3f), Quaternion.identity, "areamap", null);
+            StandingCase(things, pc, "Map_Plaza", V3(6.0f, Y, Z1 - 1.3f), Quaternion.identity, "areamap", null, "ArtLitDim");
             GuardPipe(things, pc, "Guard_W", -6.4f, -2.7f, RotaryZ.y + 0.42f); GuardPipe(things, pc, "Guard_E", 2.7f, 6.4f, RotaryZ.y + 0.42f);
             Emit(things, parent);
 
@@ -179,7 +179,7 @@ namespace Game.EditorTools
             along(rx.x + 0.08f, rz.x + 1.0f, rx.x + 0.08f, rz.y - 1.5f, ay, 4); along(rx.y - 0.08f, rz.x + 1.0f, rx.y - 0.08f, rz.y - 1.5f, ay, 3);       // rotary kerbs, west and east
             along(WayIn.y + 0.6f, rz.x + 0.07f, -3f, rz.x + 0.07f, ay, 2); along(3f, rz.x + 0.07f, WayOut.x - 0.6f, rz.x + 0.07f, ay, 2);
             along(IslandXR.x + 0.4f, iz.x - 0.06f, -IslandGap - 0.5f, iz.x - 0.06f, ay, 4); along(IslandGap + 0.5f, iz.x - 0.06f, IslandXR.y - 0.4f, iz.x - 0.06f, ay, 4);
-            along(-IslandGap + 0.06f, iz.x + 0.8f, -IslandGap + 0.06f, iz.y - 0.8f, ay, 2); along(IslandGap - 0.06f, iz.x + 0.8f, IslandGap - 0.06f, iz.y - 0.8f, ay, 1);
+            for (int i = 0; i < 12; i++) r.Next();                                        // three tufts on the way through the island are gone: black scratches on the brightest paving of the view (FR-744); the others keep their places
             along(-22.93f, rz.x + 3.4f, -22.93f, rz.y - 3.4f, Y, 2); along(22.93f, rz.x + 3.4f, 22.93f, rz.y - 3.4f, Y, 3);                               // side planters
             along(-27.9f, -78f, -27.9f, -49f, Y, 4); along(27.9f, -78f, 27.9f, -49f, Y, 5);                                                               // hedges
             along(KobanX.x + 0.1f, RailLayout.PlazaZ.y - 0.05f, KobanX.x + 1.2f, RailLayout.PlazaZ.y - 0.05f, Y, 1); along(-20.9f, -48.8f, -20.9f, -47.9f, Y, 1);

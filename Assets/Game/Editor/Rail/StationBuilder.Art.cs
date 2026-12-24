@@ -80,6 +80,7 @@ namespace Game.EditorTools
             var page = ArtTex("StationArt");
             // the paper of a lit frame is darker than its glow: lamp light on top of the emission burned the white out
             t["ArtLit"] = new MatSpec { color = new Color(0.45f, 0.45f, 0.45f), smooth = 0.6f, texAsset = page, emissive = true, emission = Color.white, glow = ArtTex("StationArt_Emission") };
+            t["ArtLitDim"] = new MatSpec { color = t["ArtLit"].color, smooth = 0.6f, texAsset = page, emissive = true, emission = Color.white * 0.55f, glow = t["ArtLit"].glow };      // the map before the station: less light than the station's name (FR-743)
             t["ArtFlat"] = new MatSpec { color = new Color(0.88f, 0.88f, 0.88f), smooth = 0.35f, texAsset = page };
         }
 

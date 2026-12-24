@@ -104,7 +104,7 @@ namespace Game.EditorTools
                     if (p1) canopy += CanopyLights(root, "Canopy_P1", Cfg.CanopyLightIntensity, k, x + (RailLayout.PlatformBoardX.Any(b => Mathf.Abs(b - x) < 1.2f) ? 2.1f : 0f), mid + 0.55f);     // beside a departure board, not left out: 10 m without a lamp was a dark hole (FR-670)
                     else canopy += CanopyLights(root, "Canopy_Island", Cfg.CanopyLightIntensity, k, x, mid - 2.3f, mid + 2.3f);
                 }
-                mixed.Add(MakeLight(root, "Mixed_" + pn + "_StairFoot", LightType.Point, V3(mixedStairX, CanopyY - 0.5f, mid), Quaternion.identity, cool, Cfg.MixedIntensity, Cfg.MixedRange, LightmapBakeType.Mixed));
+                mixed.Add(StairFootLamp(root, pn + "_StairFoot", "Canopy_StairFoot_" + pn, mixedStairX, mid));
             }
 
             // ---- concourse: a Baked area light under every ceiling panel that burns; Mixed spots over the gates (both sides); ticket machines
@@ -195,6 +195,18 @@ namespace Game.EditorTools
             MakeLight(root, "Spot_" + name, LightType.Spot, V3(foot.x, CeilY - 0.05f, foot.z), Quaternion.LookRotation(Vector3.down, Vector3.forward), Iwatsuki.EditorTools.IwWorldConfig.CoolLamp, 1.0f, 4.5f, LightmapBakeType.Baked).spotAngle = 75f;
         }
 
+        /// <summary>The Mixed lamp at the foot of a platform stair, 15 cm under the centre beam of the canopy, and the tube fitting under that beam it belongs to. Unity
+        /// leaves out of a lamp's shadow what is nearer than 0.2 m, so the beam threw none straight up and one farther out: two black rectangles with a hard front
+        /// edge on the ceiling. The fitting covers the hot spot on the bare steel; it throws no shadow, the lamp stands 5 cm under it (FR-742).</summary>
+        static Light StairFootLamp(Transform root, string name, string fitting, float x, float z)
+        {
+            var l = MakeLight(root, "Mixed_" + name, LightType.Point, V3(x, CanopyY - 0.5f, z), Quaternion.identity, Iwatsuki.EditorTools.IwWorldConfig.CoolLamp, Cfg.MixedIntensity, Cfg.MixedRange, LightmapBakeType.Mixed);
+            l.shadowNearPlane = 0.05f;
+            var mb = new MB(fitting); TubeFitting(mb, x, z, CanopyY - 0.35f, true);
+            Emit(mb, s_station.Find(StationNames.Geometry + "/Canopies"), Lit.Probe).GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
+            return l;
+        }
+
         static int MaxOverlap(IList<Light> lights, out Vector3 at)
         {
             at = Vector3.zero; int best = 0;
@@ -265,6 +277,7 @@ namespace Game.EditorTools
                 for (float x = RailLayout.LineX0; x <= RailLayout.LineX1 + 1e-3f; x += Mathf.Abs(x) < 100f ? 8f : 25f)
                     foreach (float h in new[] { 0.8f, 2.2f, 3.8f }) add(V3(x, h, z));
             }
+            int solid = ClearOfSolids(pts);
             var lpg = Node(root, "LightProbes").AddComponent<LightProbeGroup>();
             lpg.probePositions = pts.ToArray();          // local to the probe object (identity under the Station root)
 
@@ -290,7 +303,23 @@ namespace Game.EditorTools
                 rp.intensity = Cfg.ReflectionIntensity; rp.importance = a.n == "Line" ? 0 : 1; rp.blendDistance = 1f; rp.hdr = true;
             }
             AnchorFloors(root, "Floor_Passage", "Passage", "Floor_Paid", "Paid");
-            Log("probes: " + pts.Count + " light probes (platforms, concourse, stairs, plaza, along the tracks), " + areas.Length + " baked reflection probes");
+            Log("probes: " + pts.Count + " light probes (platforms, concourse, stairs, plaza, along the tracks; " + solid + " inside solid things left out), " + areas.Length + " baked reflection probes");
+        }
+
+        /// <summary>Takes out the light probes that would stand inside something solid (a box under Colliders: machines, kiosks, planters, stair blocks, cars) or less than
+        /// 3 cm beside it; returns their number. They are baked black, and whatever takes its light near them turns black with them: the drinks machine in the hall
+        /// of Iwatsuki had two of them in its body (FR-740).</summary>
+        static int ClearOfSolids(List<Vector3> pts)
+        {
+            var solids = s_station.Find(StationNames.Colliders).GetComponentsInChildren<BoxCollider>(true).Where(c => !c.isTrigger).ToArray();
+            return pts.RemoveAll(p => solids.Any(c => InsideBox(c, s_station.TransformPoint(p), 0.03f)));
+        }
+
+        /// <summary>Whether a point of the world lies in a box collider made `more` metres larger on all sides (the station is never scaled).</summary>
+        public static bool InsideBox(BoxCollider c, Vector3 world, float more)
+        {
+            var q = c.transform.InverseTransformPoint(world) - c.center; var h = c.size * 0.5f + Vector3.one * more;
+            return Mathf.Abs(q.x) < h.x && Mathf.Abs(q.y) < h.y && Mathf.Abs(q.z) < h.z;
         }
     }
 }

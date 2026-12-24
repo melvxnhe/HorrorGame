@@ -241,6 +241,8 @@ namespace Game.EditorTools
             t["Hi_ShopWall"] = S(0.74f, 0.72f, 0.67f, 0.15f, 0f, "Concrete", 3f);
             t["Hi_WinWarm"] = new MatSpec { color = new Color(0.5f, 0.5f, 0.5f), smooth = 0.6f, texAsset = TownTex("Bldg_WinLit", "Color"), glow = TownTex("Bldg_WinLit", "Emission"), emissive = true, emission = new Color(0.95f, 0.88f, 0.76f) };      // the town's rooms with a light on (FR-689)
             t["Hi_WinCool"] = new MatSpec { color = new Color(0.45f, 0.48f, 0.5f), smooth = 0.6f, texAsset = TownTex("Bldg_WinLit", "Color"), glow = TownTex("Bldg_WinLit", "Emission"), emissive = true, emission = new Color(0.62f, 0.80f, 0.98f) };
+            t["Hi_VendOff"] = new MatSpec { color = new Color(0.6f, 0.6f, 0.6f), smooth = 0.4f, texAsset = TownTex("Streets_Vend_Kit", "Color") };      // the drinks machine that is off for good: the town's picture of goods and buttons without its light, behind a pane that is dull with dust (FR-746)
+            t["Hi_VendPane"] = new MatSpec { color = new Color(0.42f, 0.41f, 0.38f), smooth = 0.4f, alpha = 0.22f };
             t["Hi_Goods"] = new MatSpec { color = new Color(0.68f, 0.68f, 0.68f), smooth = 0.35f, texAsset = ArtTex("StationArt"), emissive = true, emission = Color.white * 0.26f, glow = ArtTex("StationArt") };      // the goods and posters of a shop with its lights on: the lamp under the ceiling passes the upright fronts (FR-685)
             t["Hi_Estate"] = S(0.46f, 0.45f, 0.42f, 0.1f, 0f, "Concrete", 6f);     // long estate blocks (団地), lighter than the far silhouettes
         }
@@ -270,7 +272,7 @@ namespace Game.EditorTools
                 mb.v.AddRange(src.v); mb.n.AddRange(src.n); mb.uv.AddRange(src.uv);
                 foreach (var k in src.Keys) mb.Tris(k).AddRange(src.Tris(k));
                 quads += mb.v.Count / 4;
-                Emit(mb, parent, Lit.Lightmap, 1f, "Sign_" + kv.Key);
+                Unmirrored(Emit(mb, parent, Lit.Lightmap, 1f, "Sign_" + kv.Key), kv.Key);
             }
             Log("signs: " + s_signBatches.Count + " sign ids, " + quads + " quads (" + s_signWarned.Count + " as grey placeholders)");
         }

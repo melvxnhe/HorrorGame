@@ -565,7 +565,7 @@ namespace Game.EditorTools
                     {
                         Physics.SyncTransforms();
                         Lamps(scene, at, evening, time == "night");
-                        Tubes(scene, at); PlatesAndLamps(scene, at); FencesClosed(scene, at, hi); SkyLight(scene, at); TimeTwins(scene, at, time == "night"); TownKits(scene, at, id); ClosedMachines(scene, at, hi); OwnMaps(scene, at, id); SolidThings(scene, at, hi); TrainLight(scene, at);
+                        Tubes(scene, at); PlatesAndLamps(scene, at); FencesClosed(scene, at, hi); SkyLight(scene, at); TimeTwins(scene, at, time == "night"); TownKits(scene, at, id); ClosedMachines(scene, at, hi); OwnMaps(scene, at, id); SolidThings(scene, at, hi); TrainLight(scene, at); ProbesFree(scene, at);
                         foreach (var s in streets) StreetStairs(scene, at, s);
                         Boards(scene, at);
                         if (!hi) Entrance(scene, at);
@@ -788,6 +788,16 @@ namespace Game.EditorTools
             foreach (var pt in All<PlatformTrain>(scene)) if (pt.train != null) foreach (Transform car in pt.train.transform)
                 { if (car.Find(CarNames.Body) == null) continue; cars++; string p = CarriageBuilder.PlatformLightProblem(car); if (p != null) bad.Add("track " + pt.track + " " + car.name + " " + p); }
             Check(at + ": cars take the light of the platform and give theirs", cars >= 12 && bad.Count == 0, cars + " cars, wrong: " + string.Join(", ", bad.Take(4)));
+        }
+
+        /// <summary>FR-740: no light probe stands inside something solid; it bakes black there and turns the things near it black.</summary>
+        static void ProbesFree(Scene scene, string at)
+        {
+            var bad = new List<string>(); int n = 0;
+            var solids = All<BoxCollider>(scene).Where(c => !c.isTrigger && c.transform.parent != null && c.GetComponentsInParent<Transform>(true).Any(q => q.name == StationNames.Colliders)).ToArray();
+            foreach (var g in All<LightProbeGroup>(scene))
+                foreach (var q in g.probePositions) { n++; var p = g.transform.TransformPoint(q); var c = solids.FirstOrDefault(b => StationBuilder.InsideBox(b, p, 0f)); if (c != null) bad.Add(c.name + " " + p.ToString("0.0")); }
+            Check(at + ": no light probe inside a solid thing", n > 1000 && solids.Length > 50 && bad.Count == 0, n + " probes, " + solids.Length + " solid boxes, inside: " + bad.Count + " " + string.Join(", ", bad.Take(4)));
         }
 
         /// <summary>FR-487: the window pictures are blended, drawn from the far one to the near one, all before the panes.</summary>

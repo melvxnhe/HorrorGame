@@ -113,14 +113,14 @@ namespace Game.EditorTools
         }
 
         /// <summary>A lit case on two posts, one picture on each side.</summary>
-        static void StandingCase(MB mb, Transform cols, string name, Vector3 p, Quaternion r, string front, string back)
+        static void StandingCase(MB mb, Transform cols, string name, Vector3 p, Quaternion r, string front, string back, string mat = "ArtLit")
         {
             var s = ArtSize(front); float cy = 0.72f + s.y * 0.5f, w = s.x + 0.1f;
             foreach (float x in new[] { -w * 0.5f, w * 0.5f }) LBox(mb, p, r, V3(x, (cy + s.y * 0.5f + 0.1f) * 0.5f, 0f), V3(0.06f, cy + s.y * 0.5f + 0.1f, 0.08f), "PoleGrey", FNoBottom);
             LBox(mb, p, r, V3(0f, cy, 0f), V3(w - 0.05f, s.y + 0.08f, 0.10f), "FrameSteel");
             LBox(mb, p, r, V3(0f, cy + s.y * 0.5f + 0.07f, 0f), V3(w + 0.1f, 0.04f, 0.18f), "FrameSteel");
             var rb = r * Yaw(180f);
-            ArtQuad(mb, p, r, V3(0f, cy, -0.053f), front); AddGlow(name + "_F", p, r, V3(0f, cy, -0.10f), s.x, s.y, Cfg.PosterGlow, 8f);
+            ArtQuad(mb, p, r, V3(0f, cy, -0.053f), front, mat); AddGlow(name + "_F", p, r, V3(0f, cy, -0.10f), s.x, s.y, Cfg.PosterGlow, 8f);
             if (back != null) { ArtQuad(mb, p, rb, V3(0f, cy, -0.053f), back, "ArtLit", s.x, s.y); AddGlow(name + "_B", p, rb, V3(0f, cy, -0.10f), s.x, s.y, Cfg.PosterGlow, 8f); }
             BoxAround(cols, name, p, r, V3(0f, 1.1f, 0f), V3(w + 0.06f, 2.2f, 0.16f));
         }
@@ -227,7 +227,7 @@ namespace Game.EditorTools
             float bz = RailLayout.P1Z.x, im = IslandMid;
 
             // ---- platform 1: everything against the back fence, facing the track
-            VendingMachine(fc, "Vending_P1_0", V3(-15.9f, PTop, bz + 0.80f), fN, 0); VendingMachine(fc, "Vending_P1_1", V3(-17.0f, PTop, bz + 0.80f), fN, 1);
+            VendingMachine(fc, "Vending_P1_0", V3(-15.9f, PTop, bz + 0.80f), fN, 0); VendingMachine(fc, "Vending_P1_1", V3(-16.94f, PTop, bz + 0.80f), fN, 1);      // 1 cm between the two: a slot of 7 cm is narrower than a light texel and shone (FR-745)
             Bins(plat, fc, "Bins_P1", V3(-18.3f, PTop, bz + 0.55f), fN, false);
             Kiosk(plat, fc, "Kiosk_P1", V3(10.0f, PTop, bz + 1.45f), fN, 1.35f, false);
             int k = 0;

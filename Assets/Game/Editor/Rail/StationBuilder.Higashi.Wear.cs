@@ -54,7 +54,7 @@ namespace Game.EditorTools
                 float x = r.Range(x0, x1), z = r.Range(z0, z1), q = r.Next(), big = r.Next(); var own = new Rng(unchecked((seed * 1024u + (uint)i + 1u) * 2654435761u));
                 float thick = 0.5f + 0.25f * Mathf.Sin(x * 0.83f + seed % 7) + 0.25f * Mathf.Sin(z * 1.07f + x * 0.31f + seed % 5); if (thick < bare) continue;
                 float h = Mathf.Lerp(hMin, hMax, Mathf.Pow(big, 1.4f) * Mathf.Min(1f, 0.45f + thick));
-                var w = h < 0.26f ? (q < 0.45f ? WLow : WGrass) : q < tall * 0.55f ? WDry : q < 0.62f ? WGrass : q < 0.86f ? WSeed : q < 0.95f ? WMugwort : WDaisy;
+                var w = h < 0.26f ? (q < 0.45f ? WLow : WGrass) : q < tall * 0.55f && h > 0.55f ? WDry : q < 0.62f ? WGrass : q < 0.86f ? WSeed : q < 0.95f ? WMugwort : WDaisy;
                 if (h < 0.26f && q < 0.45f) h *= 0.6f;                              // the low leaves are twice as wide as high
                 Clump(g, V3(x, y, z), h, w, own);
             }
@@ -205,9 +205,9 @@ namespace Game.EditorTools
                 if (north) { Weeds(g, N.x0 + 4.3f, N.x0 + 6.7f, N.z0 + 2.3f, N.z0 + 3.7f, Y + 0.52f, 14, 0.2f, 0.45f, 0.3f, 0x93u, 0f); Weeds(g, HCfg.NLoopX.y + 4.3f, HCfg.NLoopX.y + 5.7f, HCfg.NLoopZ.x + 4.3f, HCfg.NLoopZ.y - 4.3f, Y + 0.52f, 26, 0.2f, 0.45f, 0.3f, 0x94u, 0f); }
                 EmitGreen(g, parent, V3((ix.x + ix.y) * 0.5f, 1.6f, iz.x - 3f));
             }
-            // low ones in the corners where people walk: never higher than 0.25 m
+            // low ones in the corners where people walk: never higher than 0.25 m; in front of the shops only along the closed ones, in the joint at the wall (FR-744)
             var foot = new Green("Hi_Green_Feet"); uint f = 0xA0u;
-            foreach (var c in new[] { new Vector4(HL.NorthStairX.x - 1.0f, HL.NorthStairX.x - 0.25f, N.z0 + 0.1f, N.z0 + 1.6f), new Vector4(HL.NorthStairX.y + 0.25f, HL.NorthStairX.y + 0.75f, N.z0 + 0.1f, N.z0 + 1.7f), new Vector4(N.x0 + 0.4f, 13.0f, N.z1 - 0.62f, N.z1 - 0.36f), new Vector4(14f, 24f, N.z1 - 0.60f, N.z1 - 0.36f), new Vector4(30.6f, N.x1 - 0.2f, N.z1 - 0.62f, N.z1 - 0.36f),
+            foreach (var c in new[] { new Vector4(HL.NorthStairX.x - 1.0f, HL.NorthStairX.x - 0.25f, N.z0 + 0.1f, N.z0 + 1.6f), new Vector4(HL.NorthStairX.y + 0.25f, HL.NorthStairX.y + 0.75f, N.z0 + 0.1f, N.z0 + 1.7f), new Vector4(3.5f, 12.6f, N.z1 - 0.16f, N.z1 - 0.05f), new Vector4(14f, 24f, N.z1 - 0.16f, N.z1 - 0.10f), new Vector4(30.6f, N.x1 - 0.2f, N.z1 - 0.16f, N.z1 - 0.05f),
                                       new Vector4(-9f, 20f, N.z0 + 0.10f, N.z0 + 0.35f) })
                 Weeds(foot, c.x, c.y, c.z, c.w, Y, Mathf.Clamp(Mathf.RoundToInt((c.y - c.x) * 1.6f), 4, 30), 0.10f, 0.24f, 0f, f++);
             foreach (var p in HNorthPoles) if (!(p.x > HCfg.NIslandX.x && p.x < HCfg.NIslandX.y && p.y > HCfg.NIslandZ.x && p.y < HCfg.NIslandZ.y)) Weeds(foot, p.x - 0.32f, p.x + 0.32f, p.y - 0.32f, p.y + 0.32f, Y, 4, 0.10f, 0.22f, 0f, f++, 0f);
@@ -215,9 +215,9 @@ namespace Game.EditorTools
 
             // ---- two things of the town: the telephone box on the empty side of the north plaza, a drinks machine that is off for good between two closed shops
             {
-                var p = V3(N.x0 + 1.05f, Y, N.z0 + 8.4f); TownKit("Prop_PhoneBooth", "PhoneBox", p, Yaw(-90f), -1, "IW_Fill_BoothLight", "IW_Fill_BoothLight" + IwMaterialBuilder.NightSuffix, gone: 70f); ColMM(pc, "PhoneBox", p - V3(0.5f, 0f, 0.5f), p + V3(0.5f, 2.15f, 0.5f));
+                var p = V3(N.x0 + 1.05f, Y, N.z0 + 8.4f); BoothGlow(TownKit("Prop_PhoneBooth", "PhoneBox", p, Yaw(-90f), gone: 70f)); ColMM(pc, "PhoneBox", p - V3(0.5f, 0f, 0.5f), p + V3(0.5f, 2.15f, 0.5f));
                 var q = V3(13.22f, Y, N.z1 - 0.42f); var dead = TownKit(VendKits[1], "Machine_Off", q, Quaternion.identity, gone: 60f); ColMM(pc, "Machine_Off", q - V3(0.52f, 0f, 0.42f), q + V3(0.52f, 1.87f, 0.42f));
-                if (dead != null) foreach (var x in dead.GetComponentsInChildren<MeshRenderer>(true)) { var m = x.sharedMaterials; for (int i = 0; i < m.Length; i++) if (m[i] != null && (m[i].name.StartsWith("IW_Vend_Front") || m[i].name.StartsWith("IW_Vend_Kit"))) m[i] = TownMaterial("IW_Vend_Dark", "Machine_Off"); x.sharedMaterials = m; }
+                if (dead != null) foreach (var x in dead.GetComponentsInChildren<MeshRenderer>(true)) { var m = x.sharedMaterials; for (int i = 0; i < m.Length; i++) if (m[i] != null) { if (m[i].name.StartsWith("IW_Vend_Front") || m[i].name.StartsWith("IW_Vend_Kit")) m[i] = M("Hi_VendOff"); else if (m[i].name.StartsWith("IW_Vend_Glass")) m[i] = M("Hi_VendPane"); } x.sharedMaterials = m; }
             }
 
             // ---- the level crossing, 50 m beyond the platform: one lamp over the road, nobody under it. The road under the lamp has light texels (HBuildSurroundings)

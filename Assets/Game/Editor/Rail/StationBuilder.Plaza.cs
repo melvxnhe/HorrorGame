@@ -46,7 +46,7 @@ namespace Game.EditorTools
             return l;
         }
         static Vector2 BikeParkX { get { return new Vector2(10f, RailLayout.PlazaX.y - 1f); } }
-        static readonly float[] VendingX = { -6.3f, -7.4f };
+        static readonly float[] VendingX = { -6.3f, -7.34f };
 
         static void BuildPlaza(Transform geo, Transform cols)
         {

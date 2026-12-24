@@ -174,10 +174,18 @@ namespace Game.EditorTools
             SignBatch(id).QuadUV(c - r - v, c - r + v, c + r + v, c + r - v, new Vector2(0f, 0f), new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(1f, 0f), SignMat(id));
         }
 
+        /// <summary>The signs that hang in the halls are not in the pictures of the reflection probes. A box-projected probe takes all it sees for painted on its box,
+        /// so a yellow sign half a metre under the ceiling lay as a yellow sheet on the polished floor and moved with the player (FR-741).</summary>
+        static void Unmirrored(GameObject go, string id)
+        {
+            if (go != null && (id.StartsWith("exit_", StringComparison.Ordinal) || id == "gates" || id.StartsWith("stairs_track_", StringComparison.Ordinal)))
+                GameObjectUtility.SetStaticEditorFlags(go, GameObjectUtility.GetStaticEditorFlags(go) & ~StaticEditorFlags.ReflectionProbeStatic);
+        }
+
         static void EmitSigns(Transform parent)
         {
             int quads = 0;
-            foreach (var kv in s_signBatches) { quads += kv.Value.v.Count / 4; Emit(kv.Value, parent); }
+            foreach (var kv in s_signBatches) { quads += kv.Value.v.Count / 4; Unmirrored(Emit(kv.Value, parent), kv.Key); }
             Log("signs: " + s_signBatches.Count + " sign ids, " + quads + " quads (" + s_signWarned.Count + " as grey placeholders)");
         }
     }

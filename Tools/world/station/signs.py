@@ -216,7 +216,7 @@ def sign_front(out, sid, st, note, width_m, weak=2, seed=5):
     The picture is also the board's light (emission): three pairs of tubes end to end, one pair 15 % weaker and yellower, the front never below 0.72 of white
     (graphics round 7, C7D-3: with 0.50 and a pair at 0.68 the name sank into the board after dark); dust from the upper edge, rain lines beside the name, dead insects on the bottom of the box, moths, droppings on the frame."""
     W, H = 1024, 320
-    c = Canvas(W, H, WHITE); band_y = 236; name = st["ja"] + "駅"; size, gap = (184, 40) if len(name) < 4 else (180, 30)
+    c = Canvas(W, H, WHITE); band_y = 236; name = st["ja"] + "駅"; size, gap, rain = (184, 84, 146) if len(name) < 4 else (180, 30, 190)      # with 40 the 2nd and 3rd letter ran together from across the plaza (FR-743)
     x = (W - len(name) * size - (len(name) - 1) * gap) / 2 + size / 2
     for ch in name:
         c.text(x, band_y / 2 + 4, ch, size, INK, bold=True); x += size + gap
@@ -232,7 +232,7 @@ def sign_front(out, sid, st, note, width_m, weak=2, seed=5):
     edge = np.exp(-yy / 9.0) * 0.45 + np.exp(-np.minimum(xx, W - 1 - xx) / 16.0) * 0.22; dirt = edge * (0.7 + 0.6 * (soft(1, 30, 3) - 0.5) * 12)
     for _ in range(46):
         x0 = r.uniform(0, W); L = r.uniform(30, 250) * (1.25 if min(abs(x0 - 120), abs(x0 - W + 120)) < 40 else 0.8); w = r.uniform(1.2, 5.0); g = r.uniform(0.10, 0.34)
-        wob = 1.5 * np.sin(yy[:, :1] / r.uniform(25, 60) + r.uniform(0, 6)); dirt += g * (0.25 if 190 < x0 < W - 194 else 1.0) * np.exp(-((xx - x0 - wob) / w) ** 2) * np.clip(1 - yy / L, 0, 1) ** 0.7      # they run past the letters
+        wob = 1.5 * np.sin(yy[:, :1] / r.uniform(25, 60) + r.uniform(0, 6)); dirt += g * (0.25 if rain < x0 < W - rain - 4 else 1.0) * np.exp(-((xx - x0 - wob) / w) ** 2) * np.clip(1 - yy / L, 0, 1) ** 0.7      # they run past the letters
     # what lies on the bottom of the box and shows through: dust and insects; a few moths on the front, near the light
     dirt += np.exp(-(H - 1 - yy) / 7.0) * 0.5
     a *= (1 - np.clip(dirt, 0, 0.85)[..., None] * np.array([0.72, 0.80, 0.92]))

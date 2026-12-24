@@ -64,8 +64,7 @@ namespace Game.EditorTools
                 if (board) continue;
                 canopy += CanopyLights(root, "Canopy", Cfg.HCanopyLightIntensity, k, x, (HL.IslandZ.x + st.z0) * 0.5f, (st.z1 + HL.IslandZ.y) * 0.5f);
             }
-            mixed.Add(MakeLight(root, "Mixed_Island_EscFoot", LightType.Point, V3(mixEsc, CanopyY - 0.5f, mid), Quaternion.identity, cool, Cfg.MixedIntensity, Cfg.MixedRange, LightmapBakeType.Mixed));
-            mixed.Add(MakeLight(root, "Mixed_Island_StairBFoot", LightType.Point, V3(mixB, CanopyY - 0.5f, mid), Quaternion.identity, cool, Cfg.MixedIntensity, Cfg.MixedRange, LightmapBakeType.Mixed));
+            mixed.Add(StairFootLamp(root, "Island_EscFoot", "Hi_Canopy_EscFoot", mixEsc, mid)); mixed.Add(StairFootLamp(root, "Island_StairBFoot", "Hi_Canopy_StairBFoot", mixB, mid));
 
             // ---- 2F: a Baked area light under every ceiling panel that burns; Mixed spots over the gates (both sides); machines, booth
             var panels = HConcoursePanels(); int area = PanelLights(root, panels, Cfg.HConcourseAreaIntensity);
@@ -227,6 +226,7 @@ namespace Game.EditorTools
                 for (float x = RailLayout.LineX0; x <= RailLayout.LineX1 + 1e-3f; x += Mathf.Abs(x) < 100f ? 8f : 25f)
                     foreach (float h in new[] { 0.8f, 2.2f, 3.8f }) add(V3(x, h, z));
             }
+            int solid = ClearOfSolids(pts);                                       // StationBuilder.Lights.cs
             var lpg = Node(root, "LightProbes").AddComponent<LightProbeGroup>();
             lpg.probePositions = pts.ToArray();
 
@@ -255,7 +255,7 @@ namespace Game.EditorTools
             AnchorFloors(root, "Hi_Floor_Paid", "Paid", "Hi_Floor_Passage", "Passage", "Hi_Floor_EastWing", "EastWing", "Hi_Floor_SouthDeck", "SouthDeck");
             // the street stairs mirror the open sky, not the hall at their top (its windows lay as a red patch on the steps)
             foreach (var r in s_station.GetComponentsInChildren<MeshRenderer>(true)) if (r.name.StartsWith("Hi_Stair_North") || r.name.StartsWith("Hi_Stair_South")) r.reflectionProbeUsage = ReflectionProbeUsage.Off;
-            Log("probes: " + pts.Count + " light probes (island, 2F, stairs, plazas, along the tracks), " + areas.Length + " baked reflection probes");
+            Log("probes: " + pts.Count + " light probes (island, 2F, stairs, plazas, along the tracks; " + solid + " inside solid things left out), " + areas.Length + " baked reflection probes");
         }
     }
 }
