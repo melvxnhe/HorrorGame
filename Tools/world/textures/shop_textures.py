@@ -15,6 +15,7 @@ import re
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
+from scipy.spatial import cKDTree
 
 import buildings_textures as bt
 
@@ -1022,18 +1023,112 @@ def tex_wall_marks():
     put("sign_rent", 1024, 0, 512, 340, _paint_sign(512 * S, 340 * S, (238, 212, 84), [("貸店舗", 0.35, 0.54, (28, 26, 28), SB), ("二階事務所も可", 0.79, 0.22, (170, 26, 24), SB)], 403, (28, 26, 28), 0.24))
     put("sign_miso", 1536, 0, 512, 340, _paint_sign(512 * S, 340 * S, (44, 58, 88), [("味噌 醤油", 0.34, 0.44, (240, 234, 212), SE), ("量り売り", 0.77, 0.27, (240, 234, 212), SE)], 404, None, 0.29, 0.95))
 
-    def patch(seed, w, h, c, rag=0.10):
+    # FR-730: places where the wall is hurt, not blots of another colour. What makes one believe them: the edge breaks in facets, the coat that is still on throws
+    # a shadow into the hole (the light comes from above in every bake), its lower edge catches the light, and cracks, runs and crumbs lead from the hole into the wall.
+    def facets(w, h, seed, n, f):
+        """The field f in pieces of stone: every piece has the value of its middle, so an outline drawn from it breaks instead of flowing."""
+        r = np.random.default_rng(seed)
+        p = np.column_stack([r.uniform(0, h, n), r.uniform(0, w, n)])
+        yy, xx = np.mgrid[0:h, 0:w]
+        warp = 0.020 * w * np.dstack([noise(w, h, 14, seed + 1, 3) - 0.5, noise(w, h, 14, seed + 2, 3) - 0.5]).reshape(-1, 2)
+        k = cKDTree(p).query(np.column_stack([yy.ravel(), xx.ravel()]) + warp)[1]
+        q = np.clip(p.astype(int), 0, [h - 1, w - 1])
+        return f[q[:, 0], q[:, 1]][k].reshape(h, w)
+
+    def soft(a, s):
+        return np.asarray(Image.fromarray(np.clip(a * 255, 0, 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(s)), float) / 255
+
+    def over(low, col, a):
+        """Colour col with cover a over the straight RGBA picture low (cover 0..1)."""
+        c0, a0 = low; a1 = a + a0 * (1 - a)
+        c = np.where(a1[..., None] > 1e-4, (np.asarray(col, float) * a[..., None] + c0 * (a0 * (1 - a))[..., None]) / np.maximum(a1, 1e-4)[..., None], np.asarray(col, float) if np.ndim(col) == 3 else c0)
+        return c, a1
+
+    def runs(w, h, seed, frm, n, width, length):
+        """Water that has run down from the lower edge of the mask frm: cover 0..1."""
+        r = np.random.default_rng(seed); out = np.zeros((h, w)); yy, xx = np.mgrid[0:h, 0:w]
+        cols = np.nonzero(frm.any(0))[0]
+        for x in r.choice(cols[len(cols) // 10: -len(cols) // 10], n, replace=False):
+            y0 = np.nonzero(frm[:, x])[0].max(); ll = r.uniform(*length) * h; ww = r.uniform(*width) * w
+            t = np.clip((yy - y0 + 4) / ll, 0, 1)
+            out = np.maximum(out, r.uniform(0.5, 1) * np.exp(-((xx - x - 0.012 * w * np.sin(yy / h * 11 + x)) / (ww * (0.6 + 0.6 * t))) ** 2) * (1 - t) ** 1.2 * (yy > y0 - 3))
+        return out
+
+    def broken(seed, w, h, base, coat, reach=0.60):
+        """A piece of the coat has come off: the paint first (wider, thin), then the coat down to the grey body with its grains."""
         w *= S; h *= S
-        x, y = np.meshgrid(np.linspace(-1, 1, w), np.linspace(-1, 1, h))
-        n = noise(w, h, 7, seed, 4)
-        r = np.maximum(np.abs(x), np.abs(y)) + (n - 0.5) * rag * 5
-        a = np.clip((0.82 - r) * 14, 0, 1)
-        tone = 0.90 + 0.16 * noise(w, h, 4, seed + 1) - 0.14 * np.clip(1 - np.abs(r - 0.80) * 12, 0, 1)
-        lines = 1 - 0.05 * (np.sin((x * 0.4 + y) * 60 + 6 * n) > 0.8)                # trowel marks
-        return np.dstack([tone * lines * q for q in c] + [a * 235])
-    put("patch_grey", 0, 344, 256, 256, patch(411, 256, 256, (168, 167, 162)))
-    put("patch_pale", 256, 344, 256, 256, patch(412, 256, 256, (206, 200, 186), 0.14))
-    put("patch_long", 512, 344, 384, 128, patch(413, 384, 128, (150, 149, 145)))
+        r = np.random.default_rng(seed)
+        y, x = np.mgrid[-1:1:h * 1j, -1:1:w * 1j]
+        d = np.hypot(x * 0.92 + 0.10 * y, (y + 0.18) * 1.36) + 0.85 * (noise(w, h, 3, seed, 3) - 0.5)
+        fine = 0.05 * (noise(w, h, 40, seed + 3, 3) - 0.5)
+        edge = np.clip((0.94 - np.maximum(np.abs(x), np.abs(y))) * 40, 0, 1)                            # nothing touches the border of the cell
+        hole = (facets(w, h, seed + 5, 420, d) + fine < reach) * edge
+        thin = (facets(w, h, seed + 6, 700, d) + fine < reach + 0.13 + 0.10 * (noise(w, h, 5, seed + 7, 2) - 0.5)) * edge
+        grain = noise(w, h, 90, seed + 8, 2); big = noise(w, h, 6, seed + 9, 3)
+        body = np.array(base, float) * (0.80 + 0.24 * big + 0.22 * (grain - 0.5))[..., None]
+        for _ in range(520):                                                                              # grains of the mortar
+            cx, cy, q, t = int(r.integers(4, w - 6)), int(r.integers(4, h - 6)), int(r.integers(1, 4)), r.uniform(0.70, 1.28)
+            body[cy:cy + q, cx:cx + q + 1] *= t
+        body *= (1 - 0.07 * (np.sin((y + 0.05 * big) * 95) > 0.55))[..., None]                            # the comb of the first coat
+        pic = (np.ones((h, w, 3)) * np.array(coat, float), np.zeros((h, w)))
+        pic = over(pic, (58, 54, 48), 0.40 * soft(runs(w, h, seed + 10, hole > 0.5, 9, (0.008, 0.030), (0.18, 0.42)), 1.5))          # dirt washed out of the hole
+        pic = over(pic, np.array(coat, float) * (0.92 + 0.14 * noise(w, h, 12, seed + 11, 3))[..., None], 0.62 * soft(thin, 1.0))
+        cr = Image.new("L", (w, h)); dc = ImageDraw.Draw(cr); ys, xs = np.nonzero(hole > 0.5); cx, cy = xs.mean(), ys.mean()
+        for k in range(3):                                                                                 # cracks that start at the hole
+            a = 0.4 + k * 2.0944 + r.uniform(-0.45, 0.45); px, py, t = cx, cy, 3.0
+            while 8 < px < w - 8 and 8 < py < h - 8 and t > 1.0:
+                a += r.uniform(-0.38, 0.38); qx, qy = px + math.cos(a) * 11, py + math.sin(a) * 11
+                dc.line([px, py, qx, qy], fill=210, width=max(1, int(t))); px, py = qx, qy
+                if hole[int(np.clip(py, 0, h - 1)), int(np.clip(px, 0, w - 1))] < 0.5:
+                    t *= 0.93
+        pic = over(pic, (62, 58, 52), 0.75 * soft(np.asarray(cr, float) / 255, 0.8) * (hole < 0.5))
+        pic = over(pic, body, soft(hole, 0.8) * 0.97)
+        m = soft(hole, 1.2); n = 9 * S // 2
+        shadow = np.clip(m - np.vstack([np.zeros((n, w)), m[:-n]]), 0, 1) * m; shadow = np.maximum(shadow, 0.55 * np.clip(m - np.hstack([np.zeros((h, n // 2)), m[:, :-(n // 2)]]), 0, 1) * m)
+        pic = over(pic, (52, 49, 45), 0.70 * soft(shadow, 1.4))                                            # the coat's shadow under its upper and left edge
+        lip = np.clip(np.vstack([m[4:], np.zeros((4, w))]) * -1 + m, 0, 1)
+        pic = over(pic, np.array(coat, float) * 1.12, 0.70 * soft(lip, 0.8))                               # its broken edge below, in the light
+        for _ in range(9):                                                                                 # small chips off the paint beside it
+            a, q = r.uniform(0, 6.283), r.uniform(1.04, 1.25); px, py = cx + math.cos(a) * q * (xs.max() - xs.min()) / 2, cy + math.sin(a) * q * (ys.max() - ys.min()) / 2
+            s = r.uniform(3, 9)
+            if 10 < px < w - 10 and 10 < py < h - 10:
+                chip = Image.new("L", (w, h)); ImageDraw.Draw(chip).polygon([(px + math.cos(b) * s * r.uniform(0.6, 1.2), py + math.sin(b) * s * r.uniform(0.6, 1.1)) for b in np.linspace(0, 5.3, 6)], fill=255)
+                pic = over(pic, np.array(base, float) * r.uniform(0.92, 1.08), 0.7 * np.asarray(chip, float) / 255)
+        return np.dstack([np.clip(pic[0], 0, 255), pic[1] * 255])
+
+    def repair(seed, w, h, c, wet=1.0):
+        """Mortar thrown on and drawn off with the trowel: nearly the tone of the wall, thin at the sides, thick below where it throws a shadow, crazed, water has run over it."""
+        w *= S; h *= S
+        r = np.random.default_rng(seed); ar = w / h
+        y, x = np.mgrid[-1:1:h * 1j, -1:1:w * 1j]
+        d = np.maximum(np.abs(x) ** 1.0, np.abs(y) * 0.98) + 0.5 * (noise(w, h, 4 * max(1, ar * 0.8), seed, 3) - 0.5) + 0.05 * (noise(w, h, 30, seed + 1, 3) - 0.5)
+        thick = np.clip((0.70 - d) / 0.16, 0, 1); thick = thick * thick * (3 - 2 * thick)
+        drag = noise(w, h, 5, seed + 2, 3); sweep = np.sin((x * 0.5 * ar + y * 1.0 + 0.35 * drag) * 21)
+        feather = np.clip(thick * 1.25 - 0.55 * (noise(w, h, 26, seed + 3, 2) - 0.25) * (1 - thick), 0, 1)
+        tone = 0.86 + 0.20 * noise(w, h, 5, seed + 4, 4) + 0.05 * (noise(w, h, 80, seed + 5, 2) - 0.5) + 0.018 * sweep
+        pic = (np.ones((h, w, 3)) * np.array(c, float), np.zeros((h, w)))
+        body = soft((d < 0.70) * 1.0, 1.0)
+        n = 5 * S // 2
+        shadow = np.clip(np.vstack([np.zeros((n, w)), body[:-n]]) - body, 0, 1)
+        pic = over(pic, (40, 39, 37), 0.50 * soft(shadow, 1.6) * np.clip((y - 0.1) * 5, 0, 1))                                             # under its lower edge
+        pic = over(pic, np.array(c, float) * tone[..., None], 0.80 * feather)
+        lit = np.clip(body - np.vstack([np.zeros((3, w)), body[:-3]]), 0, 1)
+        pic = over(pic, np.array(c, float) * 1.18, 0.34 * soft(lit, 1.0))                                   # its upper edge
+        cr = Image.new("L", (w, h)); dc = ImageDraw.Draw(cr)
+        for _ in range(int(9 * max(1, ar))):                                                                 # crazing
+            px, py, a = r.uniform(0.2, 0.8) * w, r.uniform(0.2, 0.8) * h, r.uniform(0, 6.283)
+            for _ in range(int(r.uniform(5, 15))):
+                a += r.uniform(-0.55, 0.55); qx, qy = px + math.cos(a) * 9, py + math.sin(a) * 9; dc.line([px, py, qx, qy], fill=200, width=1); px, py = qx, qy
+        pic = over(pic, (66, 63, 58), 0.55 * soft(np.asarray(cr, float) / 255, 0.7) * thick)
+        run = np.zeros((h, w))
+        for _ in range(int(8 * max(1, ar * 0.8))):                                                           # the water of the wall above runs over it as over the rest
+            cx, ww = r.uniform(-0.75, 0.75), r.uniform(0.02, 0.09) / ar
+            run = np.maximum(run, r.uniform(0.35, 1) * np.exp(-((x - cx - 0.02 * np.sin(y * 7 + cx * 9)) / ww) ** 2) * np.clip(1.15 - (y + 1) / r.uniform(1.2, 2.6), 0, 1))
+        pic = over(pic, (52, 50, 45), 0.42 * wet * run * np.clip(noise(w, h, 9, seed + 6, 3) * 1.6 - 0.2, 0, 1) * np.clip((0.94 - np.abs(y)) * 9, 0, 1) * np.clip((0.96 - np.abs(x)) * 9, 0, 1))
+        return np.dstack([np.clip(pic[0], 0, 255), pic[1] * 255])
+    put("patch_grey", 0, 344, 256, 256, repair(411, 256, 256, (146, 145, 139)))
+    put("patch_pale", 256, 344, 256, 256, broken(412, 256, 256, (170, 165, 155), (204, 201, 193)))
+    put("patch_long", 512, 344, 384, 128, repair(413, 384, 128, (150, 149, 144)))
 
     def streak(seed, w, h, c, n=6, a0=0.75):
         w *= S; h *= S

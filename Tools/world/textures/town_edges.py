@@ -85,18 +85,44 @@ def tufts(seed):
     return np.asarray(im.resize((W, H), Image.LANCZOS), np.float32)
 
 
-def leaves(seed, count, palette, length, bias, pw=0.42, ends=True):
+def leaves(seed, count, palette, length, bias, pw=0.42, sizes=(0.7, 1.25), nests=0, mould=0.0, crumbs=0, edge=(30, 24, 16)):
+    """Leaves lying flat, each half lighter and half darker along its rib.
+    nests: they lie in so many heaps of unequal size instead of evenly; mould: share of the heap whose ground is dark broken leaf and dust, so that no bare paving shines
+    between the leaves; crumbs: bits of broken leaves at the edge of the heap (FR-732: sixty equal leaves at equal distances read as a stippled sticker from 5 m)."""
     g = np.random.default_rng(seed)
     im = Image.new("RGBA", (W * SS, H * SS), (70, 52, 30, 0))
     d = ImageDraw.Draw(im)
     r = reach()
+    rim = ((20, W - 20), (18, H - 12)) if mould else ((14, W - 14), (14, H - 10))
+    if nests:
+        q = np.zeros((H, W))
+        yy, xx = np.mgrid[0:H, 0:W]
+        for k in range(nests):
+            cx, cy, s = g.uniform(0.18, 0.82) * W, g.uniform(0.25, 0.75) * H, g.uniform(0.6, 1.3) * 0.10 * W * (1.5 if k == 0 else 1.0)
+            q = np.maximum(q, (1.0 if k == 0 else g.uniform(0.45, 0.9)) * np.exp(-(((xx - cx) / (1.6 * s)) ** 2 + ((yy - cy) / s) ** 2)))
+        r = np.clip(q, 0, 1) * np.clip(6 * reach(), 0, 1)
+    if mould:
+        n = field(seed + 9, 5, 60, 1.2)
+        a = ndi.gaussian_filter((r + 0.95 * (n - 0.5) > 1 - mould).astype(np.float32), 1.0) > 0.5
+        f = field(seed + 10, 30, 220, 0.6)
+        c = np.array([74, 56, 36], np.float32) * (0.62 + 0.75 * f)[..., None]
+        ground = Image.fromarray(np.clip(np.dstack([c, a * 255.0]), 0, 255).astype(np.uint8), "RGBA").resize((W * SS, H * SS), Image.BICUBIC)
+        im.paste(ground.convert("RGB"), (0, 0), ground.split()[3]); im.putalpha(ground.split()[3])
+        d = ImageDraw.Draw(im)
+    for _ in range(crumbs):
+        x, y = g.uniform(10, W - 10), g.uniform(10, H - 8)
+        if r[int(y), int(x)] < 0.10 + 0.5 * g.random():
+            continue
+        s, t = g.uniform(1.6, 4.2), g.uniform(0, 6.283)
+        c = np.array(palette[g.integers(len(palette))]) * g.uniform(0.7, 1.0)
+        d.polygon([((x + math.cos(t + q) * s * g.uniform(0.6, 1.3)) * SS, (y + math.sin(t + q) * s * g.uniform(0.5, 1.0)) * SS) for q in (0, 1.4, 2.9, 4.4)], fill=tuple(int(v) for v in c) + (255,))
     k = 0
     while k < count:
-        x, y = g.uniform(14, W - 14), g.uniform(14, H - 10)
+        x, y = g.uniform(*rim[0]), g.uniform(*rim[1])
         if r[int(y), int(x)] < bias + (1 - bias) * g.random():
             continue
         k += 1
-        L, t = length * g.uniform(0.7, 1.25), g.uniform(0, 2 * math.pi)
+        L, t = length * g.uniform(*sizes), g.uniform(0, 2 * math.pi)
         w = L * pw * g.uniform(0.55, 1.1)
         c = np.array(palette[g.integers(len(palette))]) * g.uniform(0.75, 1.15)
         ax, bx = (math.cos(t), math.sin(t)), (-math.sin(t), math.cos(t))
@@ -109,7 +135,7 @@ def leaves(seed, count, palette, length, bias, pw=0.42, ends=True):
         up = [((m[0] + bx[0] * h) * SS, (m[1] + bx[1] * h) * SS) for m, h in side]
         dn = [((m[0] - bx[0] * h) * SS, (m[1] - bx[1] * h) * SS) for m, h in side]
         mid = [(m[0] * SS, m[1] * SS) for m, h in side]
-        d.polygon([(p[0] + 1.6 * SS, p[1] + 2.0 * SS) for p in up + dn[::-1]], fill=(30, 24, 16, 255))
+        d.polygon([(p[0] + 1.6 * SS, p[1] + 2.0 * SS) for p in up + dn[::-1]], fill=edge + (255,))
         d.polygon(up + mid[::-1], fill=tuple(int(min(255, v)) for v in c * 1.08) + (255,))
         d.polygon(dn + mid[::-1], fill=tuple(int(min(255, v)) for v in c * 0.86) + (255,))
     return np.asarray(im.resize((W, H), Image.LANCZOS), np.float32)
@@ -157,8 +183,8 @@ def bleed(cell):
 def main():
     dry = [(122, 88, 46), (104, 70, 36), (140, 108, 60), (88, 62, 38), (112, 104, 58)]
     pink = [(196, 112, 140), (178, 92, 122), (206, 140, 158), (150, 96, 104)]
-    cells = [chips(3, 0.75, 0.10), soil(20, True), tufts(30), leaves(41, 210, dry, 27, 0.10),
-             leaves(43, 60, dry, 30, 0.0), moss(50),
+    cells = [chips(3, 0.75, 0.10), soil(20, True), tufts(30), leaves(41, 290, dry, 26, 0.10, sizes=(0.45, 1.5), mould=0.40, crumbs=420, edge=(46, 36, 24)),
+             leaves(43, 36, dry, 28, 0.0, sizes=(0.45, 1.45), nests=4, mould=0.12, crumbs=150, edge=(66, 54, 40)), moss(50),
              grass(60), leaves(70, 330, pink, 8.5, 0.0, 0.8)]
     out = np.zeros((1024, 1024, 4), np.float32)
     for k, c in enumerate(cells):

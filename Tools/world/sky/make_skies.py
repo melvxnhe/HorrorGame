@@ -434,13 +434,32 @@ def sun_bearing(a):
 DAY_WHITE = 12.0            # brightest value of the day picture. The bare sun disc (6e4) went into the reflection probes and gave half their light: wide glare on the ground, also in the shade (C6C-1, FR-657)
 
 
+DAY_KNEE, DAY_TOP = 0.50, 0.76       # what the camera gets (exposure in it): from the knee on the clouds are held back, large ones end below the top (x 1.3 = 0.99, just under white)
+DAY_GLARE = (5.0, 16.0)              # degrees from the sun: the photograph as it is up to the first, held back from the second on
+
+
+def hold_clouds(a):
+    """FR-733: half of the sky towards the sun was brighter than white (0.77 before the gain) and fed the bloom: every roof and pole before a cloud had a white rim,
+    and the cloud itself was a hole in the picture. The large shapes are pressed under white, the relief inside a cloud keeps its full strength, the sun its glare."""
+    v = np.maximum(a.max(-1), 1e-4) * DAY_EXPOSURE
+    base = np.exp(gauss(np.log(np.minimum(v, 4.0)), 10, 14))
+    press = lambda x, k, t: np.where(x > k, k + (t - k) * (1 - np.exp(-(np.maximum(x, k) - k) / (t - k))), x)
+    new = press(base, DAY_KNEE, DAY_TOP) * v / base
+    new = press(new, DAY_TOP - 0.06, DAY_TOP + 0.05)                     # single bright rims may touch white
+    az, el = grid(a.shape[1], a.shape[0]); b = sun_bearing(a)
+    e, q = np.radians(el)[:, None], np.radians(az - b[0])[None]
+    off = np.degrees(np.arccos(np.clip(np.sin(e) * np.sin(np.radians(b[1])) + np.cos(e) * np.cos(np.radians(b[1])) * np.cos(q), -1, 1)))
+    w = smooth(off, *DAY_GLARE)
+    return a * (1 - w + w * new / v)[..., None]
+
+
 def day():
     """The photograph (Poly Haven "Kloofendal 48d Partly Cloudy (Pure Sky)", CC0) turned until its sun stands where the sun light of the scene comes from:
     like the painted skies, a bearing in the picture is the bearing in the town (C4G-1: a turn in the sky material had stood 62 degrees off)."""
     a = np.minimum(read_hdr(DAY_PHOTO), 6e4)
     a = np.where(a <= 0.0031308, a * 12.92, 1.055 * np.maximum(a, 1e-9) ** (1 / 2.4) - 0.055)       # the importer's curve
     a = np.roll(a, round((DAY_SUN_AZ - sun_bearing(a)[0]) / 360 * a.shape[1]), 1)
-    a = np.minimum(a, DAY_WHITE)
+    a = hold_clouds(np.minimum(a, DAY_WHITE))
     for ax in (0, 1):                                                                                     # twice the size, so that the roofs in front of it are as sharp as at dusk
         b = (a + np.roll(a, -1, ax)) / 2
         if ax == 0:

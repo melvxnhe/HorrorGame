@@ -451,7 +451,7 @@ def lights():
                 outside = d["local"][1] < 0.0 or d["local"][1] > 14.0
                 d["night_open"]["bounceIntensity"] = LATE_BOUNCE_OUT if outside else LATE_BOUNCE
         if d["id"] in DAY_LOW:
-            d["day"] = {"intensity": round(d["intensity"] * 0.6, 3)}
+            d["day"] = {"intensity": round(d["intensity"] * (0.2 if d["id"].startswith("window_") else 0.6), 3)}      # the counter by the window lies in the sun: with its lamps on top of that it was white (FR-735)
     return L
 
 
