@@ -1,0 +1,3167 @@
+{
+ "about": "Blind votes, 2026-12-24. Each judge saw two pictures of the same camera side by side, left and right by chance, and was not told that one is newer. 'after' = the pictures of the final bakes (evening c42b6207, night 10b465d4). Three judges per comparison; each opened every pair.",
+ "start_vs_final": {
+  "Evening/gr_bikes": [
+   {
+    "judge": "a1",
+    "vote": "after",
+    "strength": 3,
+    "why": "The bicycle rack stands in a lonely lamp pool with shadows; the other is a flat dark square with a row of merged bicycles."
+   },
+   {
+    "judge": "a2",
+    "vote": "after",
+    "strength": 2,
+    "why": "Bikes stand clearly in a rack in a pool of light in front of flowers; the left is a dark tangle with a see-through building in the sky."
+   },
+   {
+    "judge": "a3",
+    "vote": "after",
+    "strength": 3,
+    "why": "Lamp on the bicycle rack and paving with flowers gives depth; the other is a dull grey square with a ghost roof in the sky."
+   }
+  ],
+  "Evening/gr_junipers": [
+   {
+    "judge": "a1",
+    "vote": "after",
+    "strength": 3,
+    "why": "Porch light behind the hedge and a calm dark street; the other has a glaring green strip and black house front."
+   },
+   {
+    "judge": "a2",
+    "vote": "after",
+    "strength": 3,
+    "why": "Warm porch light behind the garden wall and a dusk that is really dark; the right has a loud green strip and a flat black house."
+   },
+   {
+    "judge": "a3",
+    "vote": "after",
+    "strength": 2,
+    "why": "Light from window and porch falls on wall, hedge and pavement, night feels real; the other has a painted-looking bright green strip and dead house."
+   }
+  ],
+  "Evening/gr_lane_lot": [
+   {
+    "judge": "a1",
+    "vote": "after",
+    "strength": 3,
+    "why": "Garden lamp, bicycle in the weeds and a lit stair in the trees invite and worry; the other is black with a harsh white wall."
+   },
+   {
+    "judge": "a2",
+    "vote": "after",
+    "strength": 3,
+    "why": "A garden lamp with flowers, a bike and lit steps in the wood draws the eye; the left is nearly black with a stray white line."
+   },
+   {
+    "judge": "a3",
+    "vote": "after",
+    "strength": 3,
+    "why": "Garden lamp, bicycle in the weeds and lantern at the stairs create a place with a story; the other is a dark mass with a pale wall slab."
+   }
+  ],
+  "Evening/gr_mound_foot": [
+   {
+    "judge": "a1",
+    "vote": "after",
+    "strength": 2,
+    "why": "Dense bamboo edge, worn gutter and paving feel like a real place; the other has a pink wall, a red van and a giant hall."
+   },
+   {
+    "judge": "a2",
+    "vote": "after",
+    "strength": 3,
+    "why": "Bamboo grove, flowers, mossy paving and a proper van give material and depth; the left is a red-brown murk with a ghost building."
+   },
+   {
+    "judge": "a3",
+    "vote": "after",
+    "strength": 2,
+    "why": "Bamboo grove, weeds in the curb and flowers make a real place; the other has a ghost hall, pink van and bare trunks."
+   }
+  ],
+  "Evening/gr_parked_cars": [
+   {
+    "judge": "a1",
+    "vote": "after",
+    "strength": 3,
+    "why": "A real lobby behind glass and vans with plates and paint; the other has flat glowing bands and black van shapes."
+   },
+   {
+    "judge": "a2",
+    "vote": "after",
+    "strength": 3,
+    "why": "Light from a real empty hall falls on the vans and ground; the right has dead dark vans before flat glowing bands."
+   },
+   {
+    "judge": "a3",
+    "vote": "after",
+    "strength": 3,
+    "why": "You look into a real lobby with ceiling lights and plants and the vans have paint; the other shows blank glowing strips and black vans."
+   }
+  ],
+  "Evening/gr_plaza_trees": [
+   {
+    "judge": "a1",
+    "vote": "after",
+    "strength": 3,
+    "why": "An empty lamp-lit bench with leaves on the paving is lonely and believable; the other has a hard shadow shape and blank yellow windows."
+   },
+   {
+    "judge": "a2",
+    "vote": "after",
+    "strength": 3,
+    "why": "A lit bench, bin and fallen leaves under one lamp tell of absence; the right is an empty dim floor with odd red patches."
+   },
+   {
+    "judge": "a3",
+    "vote": "after",
+    "strength": 3,
+    "why": "A single lamp over an empty bench with leaves on the paving tells a lonely story; the other is a flat empty square."
+   }
+  ],
+  "Evening/gr_rail_verge": [
+   {
+    "judge": "a1",
+    "vote": "after",
+    "strength": 3,
+    "why": "Cracked asphalt under a lamp, weeds by the line and a deep dark end of the road; the other has a pink wall, a clean fence and a giant flat hall."
+   },
+   {
+    "judge": "a2",
+    "vote": "after",
+    "strength": 3,
+    "why": "Worn asphalt, weeds and lamp pools under a heavy sky; the left has a ghost building across the sky and a pink wall."
+   },
+   {
+    "judge": "a3",
+    "vote": "after",
+    "strength": 3,
+    "why": "Lamp pool on cracked asphalt, weeds and a dark dusk sky give a real, lonely road; the other has a see-through giant building in the sky."
+   }
+  ],
+  "Evening/gr_shrine_gate": [
+   {
+    "judge": "a1",
+    "vote": "after",
+    "strength": 3,
+    "why": "Shrine steps, lanterns and ferns with depth; the other is black with a scrap of red sky."
+   },
+   {
+    "judge": "a2",
+    "vote": "after",
+    "strength": 3,
+    "why": "Lantern-lit steps to a shrine with depth and dread; the right is a near-black frame with nothing to read."
+   },
+   {
+    "judge": "a3",
+    "vote": "after",
+    "strength": 3,
+    "why": "Lantern-lit steps to the shrine through ferns are eerie and readable; the other is almost pure black."
+   }
+  ],
+  "Evening/gr_shrine_steps": [
+   {
+    "judge": "a1",
+    "vote": "after",
+    "strength": 3,
+    "why": "A lantern-lit stair to a torii is a strong, uneasy picture; the other is almost pure black."
+   },
+   {
+    "judge": "a2",
+    "vote": "after",
+    "strength": 3,
+    "why": "Lit steps up to a red gate beside dark trees pull the player on; the left is practically black."
+   },
+   {
+    "judge": "a3",
+    "vote": "after",
+    "strength": 3,
+    "why": "Lantern-lit stairs up to the torii are readable and eerie; the other is almost black."
+   }
+  ],
+  "Evening/gr_vending": [
+   {
+    "judge": "a1",
+    "vote": "after",
+    "strength": 3,
+    "why": "Vending machines have bottles, bodies and spill light on the pavement; the other shows blank white slabs that light nothing."
+   },
+   {
+    "judge": "a2",
+    "vote": "after",
+    "strength": 3,
+    "why": "Complete machines with bottles and bins lighting the lane beside a parked car; the left is white panels and a loud green strip."
+   },
+   {
+    "judge": "a3",
+    "vote": "after",
+    "strength": 3,
+    "why": "Detailed machines cast cold light on road and car; the other has blank white panels and a red wedge on the wall."
+   }
+  ],
+  "Evening/gr_willow": [
+   {
+    "judge": "a1",
+    "vote": "after",
+    "strength": 1,
+    "why": "The sky, lit machines and light through the willow give more depth than the flat dark square in the other."
+   },
+   {
+    "judge": "a2",
+    "vote": "after",
+    "strength": 2,
+    "why": "Uplit willow trunk, machine glow and torn sky give the square a centre and unease; the right is evenly dim."
+   },
+   {
+    "judge": "a3",
+    "vote": "after",
+    "strength": 2,
+    "why": "Cloudy dusk sky, vending machine glow and light under the shelter bring the square to life; the other is flat and dead."
+   }
+  ],
+  "Evening/in_behindbar": [
+   {
+    "judge": "a1",
+    "vote": "after",
+    "strength": 2,
+    "why": "Grinder, machine, cups and shelves are recognisable work things; the other has black boxes and plain cylinders."
+   },
+   {
+    "judge": "a2",
+    "vote": "after",
+    "strength": 2,
+    "why": "Espresso machine, grinder and warm booths behind make a working bar; the left is black boxes and a row of plain tubes."
+   },
+   {
+    "judge": "a3",
+    "vote": "after",
+    "strength": 2,
+    "why": "Espresso machine, grinder and cups are recognisable things in warm light; the other is dark blocks and a floating screen."
+   }
+  ],
+  "Evening/in_booths": [
+   {
+    "judge": "a1",
+    "vote": "after",
+    "strength": 2,
+    "why": "Lamps really light wall, booths and floor with pools and shadows, and the booths have shape; the other is flat boxes in even gloom."
+   },
+   {
+    "judge": "a2",
+    "vote": "after",
+    "strength": 2,
+    "why": "Curved velvet booths, warm wall and lamps with shadows on the floor feel like a real old café; the left is boxy and dull."
+   },
+   {
+    "judge": "a3",
+    "vote": "after",
+    "strength": 2,
+    "why": "Pleated booths, lit panelling and floor shadows give material and depth; the other is flat boxes in murk."
+   }
+  ],
+  "Evening/in_boothtable": [
+   {
+    "judge": "a1",
+    "vote": "after",
+    "strength": 3,
+    "why": "A used table with cups and papers under a lamp, and shaped padded benches; the other has box benches and a pink table."
+   },
+   {
+    "judge": "a2",
+    "vote": "after",
+    "strength": 3,
+    "why": "Green velvet, a used table with drinks and cards and warm lamp light; the left has plain boxes and an empty pink table."
+   },
+   {
+    "judge": "a3",
+    "vote": "after",
+    "strength": 3,
+    "why": "Pleated upholstery, a used table with glasses and warm lamp light make a real booth; the other is flat boxes with a pink table."
+   }
+  ],
+  "Evening/in_front": [
+   {
+    "judge": "a1",
+    "vote": "after",
+    "strength": 2,
+    "why": "Lamps give pools and shadows under tables, reflections in the glass and padded benches; the other is evenly lit with flat black stools."
+   },
+   {
+    "judge": "a2",
+    "vote": "after",
+    "strength": 2,
+    "why": "Green velvet bench, wooden chairs, lanterns outside and soft pools of light make a real café; the left is grey-brown and lifeless."
+   },
+   {
+    "judge": "a3",
+    "vote": "after",
+    "strength": 3,
+    "why": "Pleated seat, warm pools on the floor, wood chairs and lanterns outside give the café depth and life; the other is flat with empty glowing windows outside."
+   }
+  ],
+  "Evening/in_kitchen": [
+   {
+    "judge": "a1",
+    "vote": "after",
+    "strength": 3,
+    "why": "Tiles, notes, toaster coils and clutter make a used kitchen; the other has bare boxes and a flat glowing orange block."
+   },
+   {
+    "judge": "a2",
+    "vote": "after",
+    "strength": 3,
+    "why": "A real kitchen with tiles, notes, eggs and a toaster with glowing bars; the left has empty shelves and a glowing orange box."
+   },
+   {
+    "judge": "a3",
+    "vote": "after",
+    "strength": 3,
+    "why": "Tiles, crockery, toaster and fridge notes make a working kitchen; the other is empty boxes with a glowing orange rectangle."
+   }
+  ],
+  "Evening/in_queue": [
+   {
+    "judge": "a1",
+    "vote": "after",
+    "strength": 3,
+    "why": "Counter, till and shelves read as real objects with warm spill light; the other is a row of black boxes."
+   },
+   {
+    "judge": "a2",
+    "vote": "after",
+    "strength": 3,
+    "why": "Counter with a real till, warm wood ribs and pools of light; on the left the till and counter are black blocks."
+   },
+   {
+    "judge": "a3",
+    "vote": "after",
+    "strength": 3,
+    "why": "Counter panelling, shelves with objects and warm floor light show material and depth; the other is black boxes."
+   }
+  ],
+  "Evening/in_siphon": [
+   {
+    "judge": "a1",
+    "vote": "after",
+    "strength": 3,
+    "why": "Siphons, cups, newspaper and a real telephone on the counter; the other has faceted lamps, black boxes and an empty top."
+   },
+   {
+    "judge": "a2",
+    "vote": "after",
+    "strength": 3,
+    "why": "Round lamps, glass siphons, cups, a newspaper and a proper phone make a used café; the left has faceted lamps and box shapes."
+   },
+   {
+    "judge": "a3",
+    "vote": "after",
+    "strength": 3,
+    "why": "Rotary phone, siphons, used cups and newspaper make a lived-in coffee bar; the other has black boxes and angular globe lamps."
+   }
+  ],
+  "Evening/in_sofa": [
+   {
+    "judge": "a1",
+    "vote": "after",
+    "strength": 3,
+    "why": "The floor lamp really lights the corner, sofas and table; in the other it glows but lights nothing."
+   },
+   {
+    "judge": "a2",
+    "vote": "after",
+    "strength": 3,
+    "why": "The floor lamp really lights wall, worn sofa and table; on the right it glows but lights nothing."
+   },
+   {
+    "judge": "a3",
+    "vote": "after",
+    "strength": 3,
+    "why": "The floor lamp really lights wall, sofa and table; in the other the lamp glows but lights nothing."
+   }
+  ],
+  "Evening/in_staff": [
+   {
+    "judge": "a1",
+    "vote": "after",
+    "strength": 2,
+    "why": "Two-tone wall, fan, cables and lockers with slots make a tired staff room; the other is plain walls in one brown tone."
+   },
+   {
+    "judge": "a2",
+    "vote": "after",
+    "strength": 2,
+    "why": "Two-tone wall, router with cables, fan and grey lockers make a believable staff room; the right is bare."
+   },
+   {
+    "judge": "a3",
+    "vote": "after",
+    "strength": 2,
+    "why": "Two-tone wall, fan, cables and steel lockers make a believable staff room; the other is bare with a brown wall and pink lockers."
+   }
+  ],
+  "Evening/in_street": [
+   {
+    "judge": "a1",
+    "vote": "after",
+    "strength": 3,
+    "why": "Rust runs, bars, air unit and shop light falling on the brick make a real front; the other is flat and muddy with a glowing book wall next door."
+   },
+   {
+    "judge": "a2",
+    "vote": "after",
+    "strength": 3,
+    "why": "Café light spills on the bricks past bikes, stains and banners; the right is dull and the shop looks shut."
+   },
+   {
+    "judge": "a3",
+    "vote": "after",
+    "strength": 3,
+    "why": "Warm light on paving, stained wall, bicycles in a rack and plants make it a real shop; the other is dull and flat."
+   }
+  ],
+  "Evening/in_tables": [
+   {
+    "judge": "a1",
+    "vote": "after",
+    "strength": 2,
+    "why": "Light under the counter, shadows below the tables and shaped booths give depth; the other is flat with blocky booths and stools."
+   },
+   {
+    "judge": "a2",
+    "vote": "after",
+    "strength": 2,
+    "why": "Counter light, wooden chairs and shaded floor give the café depth; the right is flat with a black counter and stools."
+   },
+   {
+    "judge": "a3",
+    "vote": "after",
+    "strength": 3,
+    "why": "Warm counter underlight, pools and shadows give the café depth and appetite; the other is flat with dark blocks for booths."
+   }
+  ],
+  "Evening/li_axis": [
+   {
+    "judge": "a1",
+    "vote": "after",
+    "strength": 3,
+    "why": "Worn line, cracks, lamp pool and torn sky; the other is flat and clean with a hard grey strip on the road."
+   },
+   {
+    "judge": "a2",
+    "vote": "after",
+    "strength": 2,
+    "why": "Burning sky, worn paint and falloff of lamp light; the right is evenly lit with strange flat patches on wall and road."
+   },
+   {
+    "judge": "a3",
+    "vote": "after",
+    "strength": 2,
+    "why": "Broken clouds, worn stripe and lamp pool on the road give wear and depth; the other is even and clean."
+   }
+  ],
+  "Evening/li_gap": [
+   {
+    "judge": "a1",
+    "vote": "after",
+    "strength": 3,
+    "why": "A lamp pool on the road and an overgrown stained wall with a dark end; the other has a blank wall, a clean strip and a giant flat hall."
+   },
+   {
+    "judge": "a2",
+    "vote": "after",
+    "strength": 3,
+    "why": "Visible street lamp lighting ivy, wall and road with good falloff; the left has a see-through giant building and a black wall."
+   },
+   {
+    "judge": "a3",
+    "vote": "after",
+    "strength": 3,
+    "why": "Lamp, stained wall with ivy and patched asphalt are moody and believable; the other has a ghost building and an empty wall."
+   }
+  ],
+  "Evening/li_junction": [
+   {
+    "judge": "a1",
+    "vote": "after",
+    "strength": 2,
+    "why": "Worn crossing paint, stained house walls and a broken sky feel real; the other is flat and evenly lit with a clean pavement."
+   },
+   {
+    "judge": "a2",
+    "vote": "after",
+    "strength": 2,
+    "why": "Torn dusk clouds, worn road paint and pools of light give depth and unease; the left is evenly lit and clean."
+   },
+   {
+    "judge": "a3",
+    "vote": "after",
+    "strength": 2,
+    "why": "Worn crossing paint, dramatic clouds and lamp pools give wear and depth; the other is clean and even."
+   }
+  ],
+  "Evening/li_lamp": [
+   {
+    "judge": "a1",
+    "vote": "after",
+    "strength": 3,
+    "why": "Lamp pool on road and stained wall, railway gantry and depth; the other has a pink wall and a huge flat hall filling the sky."
+   },
+   {
+    "judge": "a2",
+    "vote": "after",
+    "strength": 3,
+    "why": "Lamp light on ivy, wall and road with small windows far off; the right has a ghost building in the sky and a pink wall."
+   },
+   {
+    "judge": "a3",
+    "vote": "after",
+    "strength": 3,
+    "why": "Lamp pool on the stained wall, ivy and hedges look like a real railside road; the other has a see-through giant hall and flat pink wall."
+   }
+  ],
+  "Evening/li_lantern": [
+   {
+    "judge": "a1",
+    "vote": "after",
+    "strength": 3,
+    "why": "The lamp makes a real pool on the brick path and the machine throws cold light; the other is an even red wash with a giant hall behind."
+   },
+   {
+    "judge": "a2",
+    "vote": "after",
+    "strength": 3,
+    "why": "A lamp pool on the bricks, cold vending light and planting against a brooding sky; the left has a see-through giant building and even red light."
+   },
+   {
+    "judge": "a3",
+    "vote": "after",
+    "strength": 2,
+    "why": "Lamp pool on the bricks, cool vending light and planted planter give depth; the other has a ghostly giant block in the sky and flat paving."
+   }
+  ],
+  "Evening/li_shopfront": [
+   {
+    "judge": "a1",
+    "vote": "after",
+    "strength": 3,
+    "why": "Doll shop with a real room behind the glass and a lit pavement; the other is a flat glowing book picture and a red pillar cut by a light edge."
+   },
+   {
+    "judge": "a2",
+    "vote": "after",
+    "strength": 3,
+    "why": "Rows of dolls watching from a real shop window is specific and creepy; the right is a glowing printed shelf and a black doorway."
+   },
+   {
+    "judge": "a3",
+    "vote": "after",
+    "strength": 3,
+    "why": "A real doll shop with depth behind the glass, light spilling on the paving, and uneasy rows of dolls; the other is a flat glowing bookshelf picture."
+   }
+  ],
+  "Evening/li_vending": [
+   {
+    "judge": "a1",
+    "vote": "after",
+    "strength": 3,
+    "why": "Machines with goods, colour and light on the kerb beside a parked van; the other has blank white slabs, a loud green strip and a hard red patch."
+   },
+   {
+    "judge": "a2",
+    "vote": "after",
+    "strength": 3,
+    "why": "Machines with real bottles light the pavement next to a parked car; the right has blank white panels and a flat green lane."
+   },
+   {
+    "judge": "a3",
+    "vote": "after",
+    "strength": 3,
+    "why": "Vending machines have real bottles, body colour and cast light on the street; the other shows blank white panels."
+   }
+  ],
+  "Evening/spawn_crossing": [
+   {
+    "judge": "a1",
+    "vote": "after",
+    "strength": 2,
+    "why": "Lamp pool, dark hedge, parked van and broken sky are more like a real road; the other has blank yellow windows and flat clean asphalt."
+   },
+   {
+    "judge": "a2",
+    "vote": "after",
+    "strength": 1,
+    "why": "Broken clouds, a parked car and worn asphalt feel more real, but the rail side is very dark."
+   },
+   {
+    "judge": "a3",
+    "vote": "after",
+    "strength": 2,
+    "why": "Rich clouds, lamp pool on patched road and uneven windows give mood; the other has equal orange windows and even light."
+   }
+  ],
+  "Evening/spawn_mound": [
+   {
+    "judge": "a1",
+    "vote": "after",
+    "strength": 3,
+    "why": "Creepers on stained concrete, cold lamp light and weeds; the other has a pink wall, a stretched pole and a giant flat hall."
+   },
+   {
+    "judge": "a2",
+    "vote": "after",
+    "strength": 3,
+    "why": "Ivy on stained concrete under a street light, lit bush and clouds; the right has a pink wall and a ghost building."
+   },
+   {
+    "judge": "a3",
+    "vote": "after",
+    "strength": 3,
+    "why": "Ivy, stained wall and lamp pool on worn asphalt; the other has a ghost hall and flat pink wall."
+   }
+  ],
+  "Evening/spawn_origin": [
+   {
+    "judge": "a1",
+    "vote": "after",
+    "strength": 3,
+    "why": "The shutter lamp, porch light and lit shop front give layers and worn metal; the other is a black block with a loud green kerb strip."
+   },
+   {
+    "judge": "a2",
+    "vote": "after",
+    "strength": 3,
+    "why": "One warm lamp over a shutter and a lit porch make a real, lonely street; the left is flat with a too-green strip."
+   },
+   {
+    "judge": "a3",
+    "vote": "after",
+    "strength": 3,
+    "why": "Shutter lamp, porch glow and shop light make a believable evening street; the other has a bright green strip and dead fronts."
+   }
+  ],
+  "Evening/spawn_plaza": [
+   {
+    "judge": "a1",
+    "vote": "after",
+    "strength": 3,
+    "why": "Benches in a lamp pool, lit tree and torn red sky give depth; the other is a flat grey square with a black tree."
+   },
+   {
+    "judge": "a2",
+    "vote": "after",
+    "strength": 3,
+    "why": "Fiery broken sky, walkway lamps, a green tree and warm tiles give depth; the right has black tree shapes on a dull floor."
+   },
+   {
+    "judge": "a3",
+    "vote": "after",
+    "strength": 2,
+    "why": "Torn clouds, light under bench and tree and warm paving give depth; the other is a flat dark square with a black tree."
+   }
+  ],
+  "Evening/spawn_start": [
+   {
+    "judge": "a1",
+    "vote": "after",
+    "strength": 3,
+    "why": "Lamp light, cracked road and worn stop line under a broken sky; the other is flat with clean paint and a hard grey strip on the road."
+   },
+   {
+    "judge": "a2",
+    "vote": "after",
+    "strength": 2,
+    "why": "Fierce sky, a worn stop line, cracked asphalt and lamp light at the crossing; the left is flat and even."
+   },
+   {
+    "judge": "a3",
+    "vote": "after",
+    "strength": 2,
+    "why": "Broken clouds, worn stripe and lamp pool; the other is flat, clean and evenly lit."
+   }
+  ],
+  "Evening/spawn_west": [
+   {
+    "judge": "a1",
+    "vote": "after",
+    "strength": 2,
+    "why": "Broken cloud sky, lamp pool and warm spill on wall and road give depth; the other is evenly grey with a thick yellow line."
+   },
+   {
+    "judge": "a2",
+    "vote": "after",
+    "strength": 2,
+    "why": "Balconies, broken clouds and separate pools of cold and warm light; the left is an even grey road with black blocks."
+   },
+   {
+    "judge": "a3",
+    "vote": "after",
+    "strength": 2,
+    "why": "Broken dusk clouds, lamp pool and warm spill on the wall give depth and a source for every light; the other is evenly grey."
+   }
+  ],
+  "Evening/st_backdrop_row": [
+   {
+    "judge": "a1",
+    "vote": "after",
+    "strength": 1,
+    "why": "Torn sky, varied windows and uneven road light feel more real than the rows of equal yellow windows in the other."
+   },
+   {
+    "judge": "a2",
+    "vote": "after",
+    "strength": 2,
+    "why": "Dramatic torn sky, layered buildings and mixed window colours; the left has rows of the same orange windows and a dull sky."
+   },
+   {
+    "judge": "a3",
+    "vote": "after",
+    "strength": 2,
+    "why": "The burning gap of sky between dark blocks is strong and the windows vary; the other has rows of equal orange windows."
+   }
+  ],
+  "Evening/st_curve": [
+   {
+    "judge": "a1",
+    "vote": "after",
+    "strength": 3,
+    "why": "A single shop lamp on shutter, bicycle and worn kerb gives a lonely corner; the other has a clean bright pavement, a thick yellow line and blank windows."
+   },
+   {
+    "judge": "a2",
+    "vote": "after",
+    "strength": 3,
+    "why": "A lone lamp over a shutter with a bike at the bend is a real, uneasy corner; the right has smooth clean road and a ghost building."
+   },
+   {
+    "judge": "a3",
+    "vote": "after",
+    "strength": 2,
+    "why": "One warm wall lamp on the shutter and bicycle gives a lonely corner with true dark around; the other is flat and has a ghost building."
+   }
+  ],
+  "Evening/st_junction": [
+   {
+    "judge": "a1",
+    "vote": "after",
+    "strength": 2,
+    "why": "Worn paint, stained walls, sign and broken sky look like an old town; the other is clean and evenly lit."
+   },
+   {
+    "judge": "a2",
+    "vote": "after",
+    "strength": 2,
+    "why": "Dramatic sky, worn crossing paint and lit corner give mood and age; the right is clean and evenly lit."
+   },
+   {
+    "judge": "a3",
+    "vote": "after",
+    "strength": 2,
+    "why": "Worn crossing, rust-lit sign and strong sky feel real; the other is clean and evenly lit."
+   }
+  ],
+  "Evening/st_lane_corner": [
+   {
+    "judge": "a1",
+    "vote": "after",
+    "strength": 3,
+    "why": "One street lamp, stained house and a parked car in the dark; the other has flat clean surfaces, hard white blocks and a red wash."
+   },
+   {
+    "judge": "a2",
+    "vote": "after",
+    "strength": 3,
+    "why": "One street lamp, a glowing doorway, a parked car and worn asphalt; the right is clean lines under a flat red sky with bright grey walls."
+   },
+   {
+    "judge": "a3",
+    "vote": "after",
+    "strength": 2,
+    "why": "Street lamp pool, lit porch and stained house front make a real lane; the other has two-tone wall slabs and outlined road patches."
+   }
+  ],
+  "Evening/st_lane_dark": [
+   {
+    "judge": "a1",
+    "vote": "after",
+    "strength": 3,
+    "why": "The porch lamp lights the entrance, bicycles and ground, so the street has depth; the other is flat black walls under a red sky."
+   },
+   {
+    "judge": "a2",
+    "vote": "after",
+    "strength": 3,
+    "why": "A lit entrance with bikes and a parked car gives a story and depth; the right alley is black shapes with bright kerbs."
+   },
+   {
+    "judge": "a3",
+    "vote": "after",
+    "strength": 3,
+    "why": "The porch light with bicycles and worn alley gives a real, uneasy backstreet; the other is flat with crisp kerbs and no light sources."
+   }
+  ],
+  "Evening/st_lane_tomare": [
+   {
+    "judge": "a1",
+    "vote": "after",
+    "strength": 3,
+    "why": "Readable road paint, worn pole and wall materials and believable lamp light; the other has an all-red wash and hard light edges across the road."
+   },
+   {
+    "judge": "a2",
+    "vote": "after",
+    "strength": 2,
+    "why": "Readable road letters, laundry and a heavy dusk make a lived-in lane; the right is washed in red with faded blocks on the road."
+   },
+   {
+    "judge": "a3",
+    "vote": "after",
+    "strength": 2,
+    "why": "Worn lettering on the road, washing line and lamp in the distance make a believable lane; the other has a flat grey slab of road with a hard edge."
+   }
+  ],
+  "Evening/st_mound_wall": [
+   {
+    "judge": "a1",
+    "vote": "after",
+    "strength": 3,
+    "why": "Stained concrete, creeping plants and cracked road under a cold lamp; the other has a pink striped wall and a giant hall."
+   },
+   {
+    "judge": "a2",
+    "vote": "after",
+    "strength": 3,
+    "why": "Street light on stained concrete, ivy and cracked asphalt, with no see-through giant building in the sky as on the left."
+   },
+   {
+    "judge": "a3",
+    "vote": "after",
+    "strength": 3,
+    "why": "Stained concrete, moss, posted pole and cracked asphalt under a lamp are convincing; the other has a ghost building and pink flat wall."
+   }
+  ],
+  "Evening/st_origin_fronts": [
+   {
+    "judge": "a1",
+    "vote": "after",
+    "strength": 3,
+    "why": "Shutter lamp, porch and lit shop front build a real night street; the other has a black block and a loud green strip."
+   },
+   {
+    "judge": "a2",
+    "vote": "after",
+    "strength": 3,
+    "why": "Lamp over the shutter, warm porch and a cold lit office front make a believable lonely street; the right is flat with a loud green strip."
+   },
+   {
+    "judge": "a3",
+    "vote": "after",
+    "strength": 3,
+    "why": "Lamp on the shutter and porch glow turn a dead street into a believable evening one; the other has a bright green strip and unlit fronts."
+   }
+  ],
+  "Evening/st_pref2_long": [
+   {
+    "judge": "a1",
+    "vote": "after",
+    "strength": 2,
+    "why": "Street with a porch light, lamp pools and a deep dark line of poles; the other has an even red-brown wash and a giant flat hall in the sky."
+   },
+   {
+    "judge": "a2",
+    "vote": "after",
+    "strength": 2,
+    "why": "A lit porch behind the wall and a heavy cloudy dusk; the right has a huge see-through building in the sky."
+   },
+   {
+    "judge": "a3",
+    "vote": "after",
+    "strength": 3,
+    "why": "Coherent dusk street with lamp pools and a lit entrance; the other has a see-through giant roof in the sky."
+   }
+  ],
+  "Evening/st_r122_long": [
+   {
+    "judge": "a1",
+    "vote": "after",
+    "strength": 2,
+    "why": "Lit car port, broken red sky and light on the street give depth; the other is dark blocks with a burnt-out sign strip."
+   },
+   {
+    "judge": "a2",
+    "vote": "after",
+    "strength": 2,
+    "why": "Fiery torn sky and a lit car port under the building give depth and a place to fear; the right is flat and evenly grey."
+   },
+   {
+    "judge": "a3",
+    "vote": "after",
+    "strength": 2,
+    "why": "Torn dusk clouds, light under the arcade and lit shops give depth; the other has a blown-out sign strip and flat road."
+   }
+  ],
+  "Evening/st_railroad": [
+   {
+    "judge": "a1",
+    "vote": "after",
+    "strength": 3,
+    "why": "Lamp pool, lit stairwell and stained walls give a real street; the other has a flat white wall slab, burnt-out sign and clean pavement."
+   },
+   {
+    "judge": "a2",
+    "vote": "after",
+    "strength": 2,
+    "why": "A working street lamp, a readable blue shop sign and a lit stairwell guide the eye; the left has a burnt-out white sign and a blank grey wall."
+   },
+   {
+    "judge": "a3",
+    "vote": "after",
+    "strength": 3,
+    "why": "Street lamp pool, lit shopfront and worn road read as a real evening street; the other has a blank pale wall slab, a blown-out sign and flat light."
+   }
+  ],
+  "Evening/st_scaffold_cafe": [
+   {
+    "judge": "a1",
+    "vote": "after",
+    "strength": 3,
+    "why": "You see into a real café with tables, lamps and curtains; the other is a flat glowing picture of books with a black hole in it."
+   },
+   {
+    "judge": "a2",
+    "vote": "after",
+    "strength": 3,
+    "why": "A real café interior behind the glass with warm light spilling on the ground; the right shows a glowing flat picture of book shelves and a black hole of a sign."
+   },
+   {
+    "judge": "a3",
+    "vote": "after",
+    "strength": 3,
+    "why": "A dim coffee room with tables and red chairs behind scaffolding is believable; the other is a flat glowing shelf picture with a black box."
+   }
+  ],
+  "Evening/st_shop_doll": [
+   {
+    "judge": "a1",
+    "vote": "after",
+    "strength": 3,
+    "why": "The doll shop has a real lit interior, uneasy dolls and lit planting; the other is a flat glowing picture of books."
+   },
+   {
+    "judge": "a2",
+    "vote": "after",
+    "strength": 3,
+    "why": "A shop full of staring festival dolls is a real and creepy place; the left is a glowing picture of coloured books with a black hole as door."
+   },
+   {
+    "judge": "a3",
+    "vote": "after",
+    "strength": 3,
+    "why": "A doll shop with real depth, dolls staring out and light on the ground; the other is a flat glowing shelf picture with silhouettes."
+   }
+  ],
+  "Evening/st_start": [
+   {
+    "judge": "a1",
+    "vote": "after",
+    "strength": 3,
+    "why": "Worn line, cracked road, lamp pool and broken sky; the other is flat, clean and has a hard grey strip."
+   },
+   {
+    "judge": "a2",
+    "vote": "after",
+    "strength": 2,
+    "why": "Burning sky, worn stop line and lamp glow give depth; the right is evenly lit and clean with odd flat patches."
+   },
+   {
+    "judge": "a3",
+    "vote": "after",
+    "strength": 2,
+    "why": "Broken clouds, worn paint, cracked asphalt and lamp pool are far more real; the other is even and clean."
+   }
+  ],
+  "Night/gr_bikes": [
+   {
+    "judge": "a1",
+    "vote": "after",
+    "strength": 3,
+    "why": "Bicycles stand in a lamp pool with shadows on the paving; in the other they vanish in black."
+   },
+   {
+    "judge": "a2",
+    "vote": "after",
+    "strength": 2,
+    "why": "The bikes, rack, flowers and paving stones are readable in a believable pool of light."
+   },
+   {
+    "judge": "a3",
+    "vote": "after",
+    "strength": 3,
+    "why": "Bicycles in a rack stand clearly under a lamp with shadows; in the other they melt into black."
+   }
+  ],
+  "Night/gr_parked_cars": [
+   {
+    "judge": "a1",
+    "vote": "after",
+    "strength": 3,
+    "why": "Vans and lobby are readable real things at night; the other is black shapes in front of glowing bands."
+   },
+   {
+    "judge": "a2",
+    "vote": "after",
+    "strength": 3,
+    "why": "The vans have paint, plates and glass in front of a real empty hall; on the right they are black cut-outs against glowing strips."
+   },
+   {
+    "judge": "a3",
+    "vote": "after",
+    "strength": 2,
+    "why": "You see a real lobby and van bodies; the other is blank glowing strips behind solid black cut-outs."
+   }
+  ],
+  "Night/gr_shrine_steps": [
+   {
+    "judge": "a1",
+    "vote": "after",
+    "strength": 3,
+    "why": "Lantern, stairs and torii in the dark make a strong horror view; the other is a black frame."
+   },
+   {
+    "judge": "a2",
+    "vote": "after",
+    "strength": 3,
+    "why": "Steps to a lit red gate between a house wall and dark trees is a strong uneasy picture; the left is black."
+   },
+   {
+    "judge": "a3",
+    "vote": "after",
+    "strength": 3,
+    "why": "The shrine stairs with torii and lit lantern are readable and eerie; the other picture is practically black."
+   }
+  ],
+  "Night/gr_vending": [
+   {
+    "judge": "a1",
+    "vote": "after",
+    "strength": 3,
+    "why": "Real vending machines with goods, bin and light on the kerb; the other has blank white slabs, a burnt-out window and a hard blue patch."
+   },
+   {
+    "judge": "a2",
+    "vote": "after",
+    "strength": 3,
+    "why": "Real vending machines with bodies, bottles and bins that light the ground; the left has three white panels floating in black."
+   },
+   {
+    "judge": "a3",
+    "vote": "after",
+    "strength": 3,
+    "why": "Vending machines with bottles and cold light on the road stand in a real dark street; the other is blank panels and a glowing window in black."
+   }
+  ],
+  "Night/in_behindbar": [
+   {
+    "judge": "a1",
+    "vote": "after",
+    "strength": 2,
+    "why": "Machines, cups and counter can be guessed in the dark; the other is nearly pure black with a grey floor strip."
+   },
+   {
+    "judge": "a2",
+    "vote": "after",
+    "strength": 2,
+    "why": "Machines, counter and cups can be made out in weak street light; the right is black with a red dot."
+   },
+   {
+    "judge": "a3",
+    "vote": "after",
+    "strength": 2,
+    "why": "Machines, cups and a cold glow on the floor can be made out and unsettle; the other is nearly pure black."
+   }
+  ],
+  "Night/in_booths": [
+   {
+    "judge": "a1",
+    "vote": "after",
+    "strength": 2,
+    "why": "The closed café can just be guessed, with shapes and a glimmer at the counter; the other is black with one hard grey floor strip."
+   },
+   {
+    "judge": "a2",
+    "vote": "after",
+    "strength": 1,
+    "why": "Booths, lamps and bar can just be made out, so it is still a room; the right is black with a flat grey floor patch."
+   },
+   {
+    "judge": "a3",
+    "vote": "after",
+    "strength": 2,
+    "why": "Booth ends, lamps and the bar can just be sensed in the dark; the other is black with one hard pale floor slab."
+   }
+  ],
+  "Night/in_corridor": [
+   {
+    "judge": "a1",
+    "vote": "after",
+    "strength": 3,
+    "why": "The lit exit sign explains the green light and makes the corridor uneasy; in the other the sign is a dull green slab and the door glows grey."
+   },
+   {
+    "judge": "a2",
+    "vote": "after",
+    "strength": 3,
+    "why": "A lit emergency-exit sign really throws green light down a corridor with depth; on the right the sign is blank and the door glows grey."
+   },
+   {
+    "judge": "a3",
+    "vote": "after",
+    "strength": 3,
+    "why": "The exit sign is the real light source, with falloff on walls and a violet window; the other has a blank green panel and a grey door that ignores the light."
+   }
+  ],
+  "Night/in_staff": [
+   {
+    "judge": "a1",
+    "vote": "after",
+    "strength": 3,
+    "why": "Faint blue screen light shows a real back office with cables and lockers; in the other a monitor and table float in black."
+   },
+   {
+    "judge": "a2",
+    "vote": "after",
+    "strength": 3,
+    "why": "The monitor lights the room in cold blue and gives it shape; on the right the objects float in black."
+   },
+   {
+    "judge": "a3",
+    "vote": "after",
+    "strength": 3,
+    "why": "The screen lights the walls so the small office exists, with cables and a wall unit; the other is a floating screen and grey rectangles."
+   }
+  ],
+  "Night/in_tables": [
+   {
+    "judge": "a1",
+    "vote": "after",
+    "strength": 3,
+    "why": "Chairs up on the tables with street light through the window tell of a closed café; the other is a black frame."
+   },
+   {
+    "judge": "a2",
+    "vote": "after",
+    "strength": 3,
+    "why": "Chairs up on tables with street light across the floor is a perfect closed café; the right is black with stray patches."
+   },
+   {
+    "judge": "a3",
+    "vote": "after",
+    "strength": 3,
+    "why": "Closed café with chairs on tables in street light is genuinely eerie; the other is practically black."
+   }
+  ],
+  "Night/in_yard": [
+   {
+    "judge": "a1",
+    "vote": "after",
+    "strength": 2,
+    "why": "A dim wall lamp over a back door feels like a real, uneasy alley; the other has a big blue wall with coarse plaster and a hard block of shadow."
+   },
+   {
+    "judge": "a2",
+    "vote": "after",
+    "strength": 1,
+    "why": "The wall lamp gives a reason for the warm falloff and the skyline is more real; the left has a glowing white door and odd blue wall, though it reads more clearly."
+   },
+   {
+    "judge": "a3",
+    "vote": "after",
+    "strength": 2,
+    "why": "A wall lamp lights the stairs and yard believably; the other has a teal wall with a hard shadow and no visible source."
+   }
+  ],
+  "Night/li_gap": [
+   {
+    "judge": "a1",
+    "vote": "after",
+    "strength": 3,
+    "why": "One lamp on wet-looking road with an overgrown wall is the most uneasy view; the other is a glowing blue wall with no source."
+   },
+   {
+    "judge": "a2",
+    "vote": "after",
+    "strength": 3,
+    "why": "A single lamp on ivy, wall and cracked road with darkness beyond is truly uneasy; the right is a flat blue wall with yellow boxes."
+   },
+   {
+    "judge": "a3",
+    "vote": "after",
+    "strength": 3,
+    "why": "A single street lamp on wet-looking asphalt with ivy wall is truly uneasy; the other has a plain bright blue wall and road half swallowed by a hard edge."
+   }
+  ],
+  "Night/li_home": [
+   {
+    "judge": "a1",
+    "vote": "after",
+    "strength": 3,
+    "why": "Porch lamp on a brick house and a garden lamp in the weeds give depth and unease; the other is nearly black with loose fragments."
+   },
+   {
+    "judge": "a2",
+    "vote": "after",
+    "strength": 3,
+    "why": "A wall lamp on brick and a garden light through shrubs make a real house at night; the right is windows in a black void."
+   },
+   {
+    "judge": "a3",
+    "vote": "after",
+    "strength": 3,
+    "why": "Porch light on brick, garden lamp and dim alley build an uneasy place; the other is two windows in solid black."
+   }
+  ],
+  "Night/li_junction": [
+   {
+    "judge": "a1",
+    "vote": "after",
+    "strength": 2,
+    "why": "Lit doorway, stained shop wall and worn stripes make a place; the other has a hard-edged light shape across the road and black houses."
+   },
+   {
+    "judge": "a2",
+    "vote": "after",
+    "strength": 2,
+    "why": "Orange-lit sign, glowing doorway and lamp light at the crossing build a corner; the right is empty black blocks with a hard diagonal light edge."
+   },
+   {
+    "judge": "a3",
+    "vote": "after",
+    "strength": 2,
+    "why": "Lit doorway, sign and shuttered front give life and depth; the other has black house blocks and a hard-edged moonlit patch on the road."
+   }
+  ],
+  "Night/li_lamp": [
+   {
+    "judge": "a1",
+    "vote": "after",
+    "strength": 3,
+    "why": "One lamp pool on road and wall with deep dark around is frightening and clear; the other has a sourceless blue wall and blank yellow windows."
+   },
+   {
+    "judge": "a2",
+    "vote": "after",
+    "strength": 2,
+    "why": "A single lamp pool with black all round is frightening; the left is an evenly lit blue wall."
+   },
+   {
+    "judge": "a3",
+    "vote": "after",
+    "strength": 2,
+    "why": "One lamp on a stained wall in real darkness is uneasy; the other has a plain blue wall and yellow window blocks."
+   }
+  ],
+  "Night/li_lantern": [
+   {
+    "judge": "a1",
+    "vote": "after",
+    "strength": 2,
+    "why": "The lamp makes a real pool on the bricks and the end of the street sinks away; the other lights the path evenly and puts a mountain behind the town."
+   },
+   {
+    "judge": "a2",
+    "vote": "after",
+    "strength": 2,
+    "why": "The lamp makes a pool that falls off into darkness, with real clouds and cold machine light; the left is evenly lit with a flat hill behind."
+   },
+   {
+    "judge": "a3",
+    "vote": "after",
+    "strength": 2,
+    "why": "Lamp pool on bricks, long pole shadow and cold light from the vending machine; the other is evenly lit with a tiled pavement look."
+   }
+  ],
+  "Night/li_plaza": [
+   {
+    "judge": "a1",
+    "vote": "after",
+    "strength": 2,
+    "why": "Lamp pools, benches and a cloudy moonlit sky give a real station square; the other has mountains and blank glowing window slabs."
+   },
+   {
+    "judge": "a2",
+    "vote": "after",
+    "strength": 1,
+    "why": "Clouded moonlit sky, bench and lit hall in the distance feel lonely and real; the right has flat hills, glowing orange boxes and blue ground."
+   },
+   {
+    "judge": "a3",
+    "vote": "after",
+    "strength": 1,
+    "why": "Moonlit clouds, small lamp pools and a bench silhouette feel more like a real empty square; the other has floating yellow slabs of window."
+   }
+  ],
+  "Night/li_store": [
+   {
+    "judge": "a1",
+    "vote": "after",
+    "strength": 3,
+    "why": "You can look into a real shop with counter, shelves and goods; the other is a burnt-out white wall with printed goods."
+   },
+   {
+    "judge": "a2",
+    "vote": "after",
+    "strength": 3,
+    "why": "A real shop with counter, shelves and door under a calm sign; the left is burnt-out white with a black hole for a door."
+   },
+   {
+    "judge": "a3",
+    "vote": "after",
+    "strength": 3,
+    "why": "The shop interior has shelves, counter and door with depth; the other is a blown-out white wall with a black hole as door."
+   }
+  ],
+  "Night/li_vending": [
+   {
+    "judge": "a1",
+    "vote": "after",
+    "strength": 3,
+    "why": "Real vending machines with goods and a glow on the kerb; the other has floating blank white panels."
+   },
+   {
+    "judge": "a2",
+    "vote": "after",
+    "strength": 3,
+    "why": "Solid red and blue machines light the pavement and lead into a dark street; the left has floating white panels."
+   },
+   {
+    "judge": "a3",
+    "vote": "after",
+    "strength": 3,
+    "why": "Real vending machines that light the pavement; the other shows blank white panels floating in black."
+   }
+  ],
+  "Night/spawn_crossing": [
+   {
+    "judge": "a1",
+    "vote": "after",
+    "strength": 2,
+    "why": "Clouds, faint houses and a soft pool of light hold together; the other has blank burnt yellow windows and a blue wall patch."
+   },
+   {
+    "judge": "a2",
+    "vote": "after",
+    "strength": 2,
+    "why": "Low clouds, small distant lights and light dying on the road give depth; the right has blown yellow windows and a blue wall."
+   },
+   {
+    "judge": "a3",
+    "vote": "after",
+    "strength": 2,
+    "why": "Lamp pool on the patched road, cloudy sky and dim houses read as a real night; the other has floating yellow windows and a blue glowing house."
+   }
+  ],
+  "Night/spawn_mound": [
+   {
+    "judge": "a1",
+    "vote": "after",
+    "strength": 3,
+    "why": "Dark road with lamp-lit weeds and stained wall is uneasy and makes sense; the other has a sourceless blue wall and hard road shadows."
+   },
+   {
+    "judge": "a2",
+    "vote": "after",
+    "strength": 3,
+    "why": "Lamp light on ivy-covered concrete and a lit bush in the dark; the left is a flat blue wall and grey-blue road."
+   },
+   {
+    "judge": "a3",
+    "vote": "after",
+    "strength": 3,
+    "why": "Lamp on weeds and stained mossy wall feel real and threatening; the other wall is a plain bright blue surface."
+   }
+  ],
+  "Night/spawn_origin": [
+   {
+    "judge": "a1",
+    "vote": "after",
+    "strength": 3,
+    "why": "Shutter lamp and porch light carry the view and leave true dark between; the other is black with a flat blue wall and a hard shadow edge on the road."
+   },
+   {
+    "judge": "a2",
+    "vote": "after",
+    "strength": 3,
+    "why": "One lamp on a shutter and a porch glow behind make a night street; the left is black with a flat blue box of a building."
+   },
+   {
+    "judge": "a3",
+    "vote": "after",
+    "strength": 3,
+    "why": "Shutter under its lamp, porch glow and shop light give place and depth; the other is half solid black with a plain blue wall."
+   }
+  ],
+  "Night/spawn_plaza": [
+   {
+    "judge": "a1",
+    "vote": "after",
+    "strength": 3,
+    "why": "Lit bench under the tree and tiled paving give depth and an uneasy focus; the other is a black void with one hard blue wedge of light."
+   },
+   {
+    "judge": "a2",
+    "vote": "after",
+    "strength": 2,
+    "why": "Bench and tree in a faint light with warm tiles in front give three layers; the right is murk with a hard blue wedge on the ground."
+   },
+   {
+    "judge": "a3",
+    "vote": "after",
+    "strength": 2,
+    "why": "Bench and tree under a small lamp and warm paving in front give depth; the other is nearly black with a hard moonlit wedge."
+   }
+  ],
+  "Night/spawn_start": [
+   {
+    "judge": "a1",
+    "vote": "after",
+    "strength": 3,
+    "why": "Lit side door, street-lamp pool and worn stop line; the other has blue asphalt with hard bars of light and a white glowing strip."
+   },
+   {
+    "judge": "a2",
+    "vote": "after",
+    "strength": 3,
+    "why": "The lit back door, worn stop line and lamp pool give depth; the left is blue-grey and flat."
+   },
+   {
+    "judge": "a3",
+    "vote": "after",
+    "strength": 2,
+    "why": "Lit back door, lamp pool and worn paint give focus and depth; the other has flat blue moonlight and a blown-out sign."
+   }
+  ],
+  "Night/spawn_west": [
+   {
+    "judge": "a1",
+    "vote": "after",
+    "strength": 3,
+    "why": "Side door light, street-lamp pool and warm wall make separate places; the other has blue-grey asphalt lit from nowhere and a black house."
+   },
+   {
+    "judge": "a2",
+    "vote": "after",
+    "strength": 3,
+    "why": "A small lit back door and balcony details make the street lonely and real; the left is blue-grey road and a black block."
+   },
+   {
+    "judge": "a3",
+    "vote": "after",
+    "strength": 2,
+    "why": "Back door lamp, window spill and street lamp give clear pools in the dark; the other is evenly blue with a pure black wall."
+   }
+  ],
+  "Night/st_junction": [
+   {
+    "judge": "a1",
+    "vote": "after",
+    "strength": 2,
+    "why": "Lamp light falls on road, poles and old shop wall in a sensible way; the other has a hard-edged grey light shape along the road."
+   },
+   {
+    "judge": "a2",
+    "vote": "after",
+    "strength": 2,
+    "why": "Orange-lit shop sign, lit entrance and lamp glow on the crossing give a real corner; the left has flat black blocks and a hard diagonal light edge."
+   },
+   {
+    "judge": "a3",
+    "vote": "after",
+    "strength": 2,
+    "why": "Doorway glow, lit sign and fading crossing give depth and unease; the other has flat blue moonlight with a hard edge."
+   }
+  ],
+  "Night/st_lane_corner": [
+   {
+    "judge": "a1",
+    "vote": "after",
+    "strength": 3,
+    "why": "Door lamp on the wall and a street-lamp pool make a frightening, sensible night street; the other has a hard-edged blue patch on the house and a mountain."
+   },
+   {
+    "judge": "a2",
+    "vote": "after",
+    "strength": 3,
+    "why": "A door lamp on the house wall and one street lamp make a tense, sensible night; the left has a hard blue moon patch and black house."
+   },
+   {
+    "judge": "a3",
+    "vote": "after",
+    "strength": 3,
+    "why": "Street lamp and orange back door light make sense and give depth; the other has a hard-cut blue moonlit slab and a hard edge on the road."
+   }
+  ],
+  "Night/st_mound_wall": [
+   {
+    "judge": "a1",
+    "vote": "after",
+    "strength": 3,
+    "why": "A cold lamp shows cracked road and stained wall, with real dark at the end; the other has a bright blue wall and hard light shapes on the road."
+   },
+   {
+    "judge": "a2",
+    "vote": "after",
+    "strength": 2,
+    "why": "Stained wall, ivy, cracked road and a lone lit bush feel uneasy; the right wall is a flat painted blue."
+   },
+   {
+    "judge": "a3",
+    "vote": "after",
+    "strength": 3,
+    "why": "Lamp on weeds, cracked asphalt and stained mossy wall are real and uneasy; the other has a plain blue wall."
+   }
+  ],
+  "Night/st_pref2_long": [
+   {
+    "judge": "a1",
+    "vote": "after",
+    "strength": 1,
+    "why": "Separate lamp pools and a lit porch behind the trees give some depth; the other has an even brown wash, a hill and a blue-white tree top."
+   },
+   {
+    "judge": "a2",
+    "vote": "after",
+    "strength": 1,
+    "why": "Clouds, a lamp pool and a lit porch have more place and mood; the left has a pale odd tree top and an even brown pavement."
+   },
+   {
+    "judge": "a3",
+    "vote": "after",
+    "strength": 1,
+    "why": "Lamp pools along the road, moving clouds and a lit entrance give depth; the other is flat and star-speckled but easier to walk in."
+   }
+  ],
+  "Night/st_shop_doll": [
+   {
+    "judge": "a1",
+    "vote": "after",
+    "strength": 2,
+    "why": "One lamp on a closed shutter is a clear, uneasy light with a source; the other shows a flat printed bookshelf in sourceless blue."
+   },
+   {
+    "judge": "a2",
+    "vote": "after",
+    "strength": 3,
+    "why": "One dim lamp on a closed shutter is quiet and frightening; the left is a flat picture of books on glass."
+   },
+   {
+    "judge": "a3",
+    "vote": "after",
+    "strength": 3,
+    "why": "One downlight on a closed shutter is believable and uneasy; the other is a pale blue bookshelf picture with a black void in front."
+   }
+  ],
+  "Night/st_start": [
+   {
+    "judge": "a1",
+    "vote": "after",
+    "strength": 3,
+    "why": "Lit side door, lamp pool and worn paint give separate places in the dark; the other has bluish asphalt with hard light and shadow bars."
+   },
+   {
+    "judge": "a2",
+    "vote": "after",
+    "strength": 3,
+    "why": "Back door under its own lamp and falloff on the road; the right is one even blue-grey surface."
+   },
+   {
+    "judge": "a3",
+    "vote": "after",
+    "strength": 2,
+    "why": "Worn paint, lamp pool and a lit back door give depth and a story; the other has flat blue moonlight with a hard pole shadow."
+   }
+  ]
+ },
+ "round1_vs_final": {
+  "Evening/gr_bikes": [
+   {
+    "judge": "b1",
+    "vote": "after",
+    "strength": 3,
+    "why": "Bikes stand in a proper rack, some slots empty, under a lamp; left shows a flat fused row of wheels in the dark."
+   },
+   {
+    "judge": "b2",
+    "vote": "after",
+    "strength": 3,
+    "why": "Different bicycles in a lamp pool with real shadows; the other is a row of identical dim ones on a dark floor."
+   },
+   {
+    "judge": "b3",
+    "vote": "after",
+    "strength": 3,
+    "why": "Bikes stand separately in lamp light on real paving; the right bikes overlap in a dark row on an empty floor."
+   }
+  ],
+  "Evening/gr_junipers": [
+   {
+    "judge": "b1",
+    "vote": "after",
+    "strength": 2,
+    "why": "Porch light through the hedge and lit kerb give depth and warmth; left is dark with a too red block behind."
+   },
+   {
+    "judge": "b2",
+    "vote": "after",
+    "strength": 3,
+    "why": "Lit entrance through the garden and shutter light give depth; the other is a black frontage with red glowing houses."
+   },
+   {
+    "judge": "b3",
+    "vote": "after",
+    "strength": 2,
+    "why": "Porch light on the house and warm light on the green lane make the near side a place; the right near side is black."
+   }
+  ],
+  "Evening/gr_lane_lot": [
+   {
+    "judge": "b1",
+    "vote": "after",
+    "strength": 2,
+    "why": "The lit side wall, fence and shrine steps with a second lantern lead the eye into the trees; left ends in black."
+   },
+   {
+    "judge": "b2",
+    "vote": "after",
+    "strength": 2,
+    "why": "Lit steps, house wall and a second small lamp behind the garden add depth; the other background is a black mass."
+   },
+   {
+    "judge": "b3",
+    "vote": "after",
+    "strength": 2,
+    "why": "The second lamp shows stairs, house wall and fence, so the garden gets a dark way in; the right ends in black."
+   }
+  ],
+  "Evening/gr_mound_foot": [
+   {
+    "judge": "b1",
+    "vote": "after",
+    "strength": 2,
+    "why": "Bamboo, kerb stones, flower bed and van can be read and give the grove depth; right is almost only black."
+   },
+   {
+    "judge": "b2",
+    "vote": "after",
+    "strength": 3,
+    "why": "Bamboo, garden, marker stone and kerb make a real place where the other has only a dark mass."
+   },
+   {
+    "judge": "b3",
+    "vote": "after",
+    "strength": 2,
+    "why": "Woods with trunks, flower bed, kerb and wall give material and depth; the right is a dim mass."
+   }
+  ],
+  "Evening/gr_parked_cars": [
+   {
+    "judge": "b1",
+    "vote": "after",
+    "strength": 2,
+    "why": "The lobby behind the glass is a real room with counter, plants and exit sign; right shows floating grey boxes."
+   },
+   {
+    "judge": "b2",
+    "vote": "after",
+    "strength": 2,
+    "why": "A credible lobby with reception, plants and exit sign instead of repeated boxes stuck to the glass."
+   },
+   {
+    "judge": "b3",
+    "vote": "after",
+    "strength": 2,
+    "why": "The lobby has a counter, door, plants and exit sign; the right is a bare hall with odd boxes."
+   }
+  ],
+  "Evening/gr_plaza_trees": [
+   {
+    "judge": "b1",
+    "vote": "after",
+    "strength": 3,
+    "why": "The lamp, bench, bin and drift of leaves turn an empty dark yard into a lonely place; left also has an odd stretched pink wall."
+   },
+   {
+    "judge": "b2",
+    "vote": "after",
+    "strength": 3,
+    "why": "A single lamp over bench, bin and dry leaves makes a lonely, readable place; the other is an empty dark floor."
+   },
+   {
+    "judge": "b3",
+    "vote": "after",
+    "strength": 3,
+    "why": "Lamp, bench, bin and leaves give a lonely lit stage; the left is empty ground with a sky picture on the wall."
+   }
+  ],
+  "Evening/gr_rail_verge": [
+   {
+    "judge": "b1",
+    "vote": "after",
+    "strength": 1,
+    "why": "Wild weeds and planted fence, creepers and road patch feel more natural than left's flat pale fence."
+   },
+   {
+    "judge": "b2",
+    "vote": "after",
+    "strength": 2,
+    "why": "Flowering verge, lit bushes and soft road patches; the other has a long plain wall and drawn-looking patch outlines."
+   },
+   {
+    "judge": "b3",
+    "vote": "after",
+    "strength": 2,
+    "why": "Foliage over the wall, a second pool of light on the weeds and grass draw you down the road; the right has a blank wall on both sides."
+   }
+  ],
+  "Evening/gr_shrine_gate": [
+   {
+    "judge": "b1",
+    "vote": "after",
+    "strength": 3,
+    "why": "A lantern-lit shrine stair with torii, paper streamers and ferns; right is an unreadable black shape."
+   },
+   {
+    "judge": "b2",
+    "vote": "after",
+    "strength": 3,
+    "why": "Lanterns, paper streamers and the shrine door above dark steps are eerie and readable; the other is black."
+   },
+   {
+    "judge": "b3",
+    "vote": "after",
+    "strength": 3,
+    "why": "Lantern light on steps, ferns and the shrine door ahead; the left shows next to nothing."
+   }
+  ],
+  "Evening/gr_shrine_steps": [
+   {
+    "judge": "b1",
+    "vote": "after",
+    "strength": 3,
+    "why": "Lit steps, torii and lantern draw the player up; left can hardly be seen at all."
+   },
+   {
+    "judge": "b2",
+    "vote": "after",
+    "strength": 3,
+    "why": "Lantern-lit steps up to the torii are a real, uneasy place; the other is a nearly black frame."
+   },
+   {
+    "judge": "b3",
+    "vote": "after",
+    "strength": 3,
+    "why": "Lanterns, stairs and torii make a place that pulls you up; the left is almost only black."
+   }
+  ],
+  "Evening/gr_vending": [
+   {
+    "judge": "b1",
+    "vote": "after",
+    "strength": 3,
+    "why": "Machines show real rows of bottles and panels; left is blown out to white blocks with toy fronts."
+   },
+   {
+    "judge": "b2",
+    "vote": "after",
+    "strength": 3,
+    "why": "Machines with real drinks and posters; the other ones burn out to white."
+   },
+   {
+    "judge": "b3",
+    "vote": "after",
+    "strength": 3,
+    "why": "Bottles and panels readable in the machines and a lit doorway beside; the right is burnt-out white."
+   }
+  ],
+  "Evening/gr_willow": [
+   {
+    "judge": "b1",
+    "vote": "after",
+    "strength": 1,
+    "why": "Leaves on the paving, light under the willow and lit bikes behind give depth; left is a dark mass."
+   },
+   {
+    "judge": "b2",
+    "vote": "after",
+    "strength": 2,
+    "why": "The uplit trunk and willow strands and dry leaves give the square a focus."
+   },
+   {
+    "judge": "b3",
+    "vote": "after",
+    "strength": 2,
+    "why": "Lamp on the willow trunk, lit ground behind and scattered leaves give a centre; the right is a dark blot on a dark floor."
+   }
+  ],
+  "Evening/in_behindbar": [
+   {
+    "judge": "b1",
+    "vote": "after",
+    "strength": 2,
+    "why": "Beans in the grinders, cloths, sachets and shelf goods make the bar look worked at; left is tidy and emptier."
+   },
+   {
+    "judge": "b2",
+    "vote": "after",
+    "strength": 2,
+    "why": "Crumpled small things on the bench and filled shelves look like a working counter."
+   },
+   {
+    "judge": "b3",
+    "vote": "after",
+    "strength": 2,
+    "why": "Grinder hoppers, trays and shelf contents make it a working counter; the left counter is bare."
+   }
+  ],
+  "Evening/in_booths": [
+   {
+    "judge": "b1",
+    "vote": "after",
+    "strength": 1,
+    "why": "Stocked shelves and a soft sheen on the tiles make the floor and counter a bit more real; otherwise equal."
+   },
+   {
+    "judge": "b2",
+    "vote": "after",
+    "strength": 1,
+    "why": "Nearly the same; filled shelves and soft sheen on the floor instead of a hard floor edge."
+   },
+   {
+    "judge": "b3",
+    "vote": "after",
+    "strength": 1,
+    "why": "Things on the shelf and a soft sheen on the tiles make it a used room."
+   }
+  ],
+  "Evening/in_boothtable": [
+   {
+    "judge": "b1",
+    "vote": "same",
+    "strength": 1,
+    "why": "Same booth; left has a sheen on the table, right has better shadows behind the frames."
+   },
+   {
+    "judge": "b2",
+    "vote": "after",
+    "strength": 1,
+    "why": "Almost the same; the soft lamp sheen on the table edge adds material."
+   },
+   {
+    "judge": "b3",
+    "vote": "before",
+    "strength": 1,
+    "why": "Soft shadows seat the pictures on the wall and the table lost its hot orange patch."
+   }
+  ],
+  "Evening/in_front": [
+   {
+    "judge": "b1",
+    "vote": "after",
+    "strength": 2,
+    "why": "Short curtain and lamp reflections in the glass give depth to the window side; left has an unexplained red glow."
+   },
+   {
+    "judge": "b2",
+    "vote": "after",
+    "strength": 2,
+    "why": "Dark glass with clear reflections and a half curtain; the other windows are milky with an unexplained red glow."
+   },
+   {
+    "judge": "b3",
+    "vote": "after",
+    "strength": 1,
+    "why": "Lamp reflections in the glass and the half curtain give the window depth; the left has a loose red glow in the glass."
+   }
+  ],
+  "Evening/in_kitchen": [
+   {
+    "judge": "b1",
+    "vote": "after",
+    "strength": 3,
+    "why": "Tiles, stores on shelves, notes on the fridge, toaster oven and pan make a working kitchen; left is boxes with a glowing block."
+   },
+   {
+    "judge": "b2",
+    "vote": "after",
+    "strength": 3,
+    "why": "Tiles, stores, notes, real toaster and cupboards make a working kitchen; the other is bare with a glowing orange block."
+   },
+   {
+    "judge": "b3",
+    "vote": "after",
+    "strength": 3,
+    "why": "Tiles, full shelves, notes on the fridge, cupboard doors and a real toaster; the right is bare walls and an orange glowing block."
+   }
+  ],
+  "Evening/in_queue": [
+   {
+    "judge": "b1",
+    "vote": "after",
+    "strength": 2,
+    "why": "Shelves with cups, boxes and clock and a soft shine on the tiles look used; left has bare shelves."
+   },
+   {
+    "judge": "b2",
+    "vote": "after",
+    "strength": 2,
+    "why": "Stocked shelves, clock and floor sheen make the counter look used; the other shelves are nearly empty."
+   },
+   {
+    "judge": "b3",
+    "vote": "after",
+    "strength": 2,
+    "why": "Clock, boxes, cups and trays fill the shelves and counter; the left shelves are empty."
+   }
+  ],
+  "Evening/in_siphon": [
+   {
+    "judge": "b1",
+    "vote": "after",
+    "strength": 2,
+    "why": "A real dial telephone and shaded round globes; right has a pink box for a phone and flat faceted lamps."
+   },
+   {
+    "judge": "b2",
+    "vote": "after",
+    "strength": 3,
+    "why": "A real dial telephone and round cups and lamps replace blocky, stepped shapes."
+   },
+   {
+    "judge": "b3",
+    "vote": "after",
+    "strength": 3,
+    "why": "The telephone reads as a telephone, and lamps and cups are round; the left phone is a pile of boxes."
+   }
+  ],
+  "Evening/in_sofa": [
+   {
+    "judge": "b1",
+    "vote": "same",
+    "strength": 1,
+    "why": "Nearly the same corner; sofa back is a little cleaner in right, wall light a little cleaner in left."
+   },
+   {
+    "judge": "b2",
+    "vote": "same",
+    "strength": 1,
+    "why": "Practically the same corner; small shifts in lamp warmth and cushions only."
+   },
+   {
+    "judge": "b3",
+    "vote": "same",
+    "strength": 1,
+    "why": "Same corner, same mood; only small shifts in the lamp glow and the sheen at the table foot."
+   }
+  ],
+  "Evening/in_staff": [
+   {
+    "judge": "b1",
+    "vote": "after",
+    "strength": 2,
+    "why": "Wall fan, router and cables, lettered box and shoes make a lived-in staff room; left is plainer and duller."
+   },
+   {
+    "judge": "b2",
+    "vote": "after",
+    "strength": 2,
+    "why": "Wall fan, router with cables, lettered box and shoes make the staff room used and slightly wrong."
+   },
+   {
+    "judge": "b3",
+    "vote": "after",
+    "strength": 2,
+    "why": "Fan, router with cables, lettered carton and visible locker make a used back room; the right is emptier."
+   }
+  ],
+  "Evening/in_street": [
+   {
+    "judge": "b1",
+    "vote": "after",
+    "strength": 3,
+    "why": "Rain streaks, air-con unit, window rail and lettered sign give the building age; right has a blank facade and a blank white sign."
+   },
+   {
+    "judge": "b2",
+    "vote": "after",
+    "strength": 3,
+    "why": "Stained wall, railings, fan unit and a readable stand sign give age and use; the other facade is bare with a white blank sign."
+   },
+   {
+    "judge": "b3",
+    "vote": "after",
+    "strength": 2,
+    "why": "Rain stains under the sills, air conditioner, half curtain and readable sign make an old house with a café in it; the right wall is blank."
+   }
+  ],
+  "Evening/in_tables": [
+   {
+    "judge": "b1",
+    "vote": "same",
+    "strength": 1,
+    "why": "Practically the same café; only small changes in door sign, boards and shelves."
+   },
+   {
+    "judge": "b2",
+    "vote": "after",
+    "strength": 1,
+    "why": "Nearly the same; filled shelves behind the counter make it look in use."
+   },
+   {
+    "judge": "b3",
+    "vote": "after",
+    "strength": 1,
+    "why": "The shelves and the back counter hold more things; otherwise nearly the same room."
+   }
+  ],
+  "Evening/li_axis": [
+   {
+    "judge": "b1",
+    "vote": "after",
+    "strength": 1,
+    "why": "Road cracks, lit door and the glazed stair building add depth; left has a white blob in the upstairs window."
+   },
+   {
+    "judge": "b2",
+    "vote": "after",
+    "strength": 1,
+    "why": "Softer lamp pool, worn road and the lit stair tower give more depth down the street."
+   },
+   {
+    "judge": "b3",
+    "vote": "after",
+    "strength": 2,
+    "why": "Curtains, cracks, striped post, lit window opposite and lit scaffold; the right has a glare spot in the pane and a dead right side."
+   }
+  ],
+  "Evening/li_gap": [
+   {
+    "judge": "b1",
+    "vote": "after",
+    "strength": 1,
+    "why": "Hanging creepers, weeds, road patch and pole lettering give more life; right has the better lamp light on the wall but is barer."
+   },
+   {
+    "judge": "b2",
+    "vote": "after",
+    "strength": 1,
+    "why": "Ivy on the wall and an overgrown verge make a real roadside; the other has odd black blots on the pavement, though its lamp light is stronger."
+   },
+   {
+    "judge": "b3",
+    "vote": "after",
+    "strength": 1,
+    "why": "Ivy, pole plate and hanging dead leaf add wear; the right has the better streaked concrete but is barer."
+   }
+  ],
+  "Evening/li_junction": [
+   {
+    "judge": "b1",
+    "vote": "after",
+    "strength": 1,
+    "why": "Lit shop door, rental sign and pole banner tell more; zebra light and wear are slightly better in left."
+   },
+   {
+    "judge": "b2",
+    "vote": "after",
+    "strength": 2,
+    "why": "The for-rent sign, banner and shrub make a lived-in corner and the crossing is lit evenly instead of in a hard bright patch."
+   },
+   {
+    "judge": "b3",
+    "vote": "after",
+    "strength": 2,
+    "why": "The lit entrance, the lamp on the painted wall sign and the pole sign add places to look at, and the crossing no longer glares."
+   }
+  ],
+  "Evening/li_lamp": [
+   {
+    "judge": "b1",
+    "vote": "after",
+    "strength": 2,
+    "why": "Soft lamp light on the wall and natural creepers; left has a hard diagonal red edge across the wall."
+   },
+   {
+    "judge": "b2",
+    "vote": "after",
+    "strength": 2,
+    "why": "The lamp light on the wall is soft and the leaves and verge are alive; the other has a hard red band along the wall top."
+   },
+   {
+    "judge": "b3",
+    "vote": "after",
+    "strength": 2,
+    "why": "Lamp light falls softly on the wall, leaves hang over it and the sign reads; the left has a hard-edged red strip on the wall."
+   }
+  ],
+  "Evening/li_lantern": [
+   {
+    "judge": "b1",
+    "vote": "after",
+    "strength": 2,
+    "why": "Bikes, post box and willow give the square depth and the far blocks stay quiet; right has red-glowing buildings and a bright green tree."
+   },
+   {
+    "judge": "b2",
+    "vote": "after",
+    "strength": 2,
+    "why": "Lit notice board, parked bicycles and manhole make the square beside the road real; the other has unexplained red glowing buildings."
+   },
+   {
+    "judge": "b3",
+    "vote": "after",
+    "strength": 1,
+    "why": "Lamp behind the hedge shows notice board, bikes and willow, and the far houses sit back in the dusk; the left has pink glowing far houses."
+   }
+  ],
+  "Evening/li_shopfront": [
+   {
+    "judge": "b1",
+    "vote": "after",
+    "strength": 2,
+    "why": "Dolls and cases are clean and lit, umbrella stand and wooden planter added; left has ragged ground edge and dark holes."
+   },
+   {
+    "judge": "b2",
+    "vote": "after",
+    "strength": 1,
+    "why": "The doll shop window is clearer and the stand and hanging lamp add life; the other has a ragged black edge along the base."
+   },
+   {
+    "judge": "b3",
+    "vote": "after",
+    "strength": 1,
+    "why": "Dolls read clearly and the umbrella stand adds life; the left has dark scribbles on the ground."
+   }
+  ],
+  "Evening/li_vending": [
+   {
+    "judge": "b1",
+    "vote": "after",
+    "strength": 3,
+    "why": "Bottles, buttons and side stickers make real machines; right has blown-out white slabs."
+   },
+   {
+    "judge": "b2",
+    "vote": "after",
+    "strength": 3,
+    "why": "Bottles, buttons and posters on the machines are real; the other ones are blown-out white panels."
+   },
+   {
+    "judge": "b3",
+    "vote": "after",
+    "strength": 3,
+    "why": "Bottles, panels and adverts on the machines instead of blank white boxes, and the light on the lane is believable."
+   }
+  ],
+  "Evening/spawn_crossing": [
+   {
+    "judge": "b1",
+    "vote": "after",
+    "strength": 1,
+    "why": "Softer facade colour and a planted fence; right has a glaring pink building and outlined road patches."
+   },
+   {
+    "judge": "b2",
+    "vote": "after",
+    "strength": 2,
+    "why": "Worn road patches and a dark fence; the other has a hard red patch on the house at left and a pale flat fence."
+   },
+   {
+    "judge": "b3",
+    "vote": "after",
+    "strength": 1,
+    "why": "Barrier posts have feet, the road patches look like laid asphalt and not outlines, the verge is overgrown."
+   }
+  ],
+  "Evening/spawn_mound": [
+   {
+    "judge": "b1",
+    "vote": "after",
+    "strength": 2,
+    "why": "Creepers, weeds and cables on the pole look natural; right has a hard-edged pink patch on the wall."
+   },
+   {
+    "judge": "b2",
+    "vote": "after",
+    "strength": 3,
+    "why": "No hard pink light block on the wall, and ivy, conduits and lit grass add material."
+   },
+   {
+    "judge": "b3",
+    "vote": "after",
+    "strength": 2,
+    "why": "Ivy on the wall, a second lamp pool on the weeds and cables down the pole; the right has a pink square with hard edges on the wall."
+   }
+  ],
+  "Evening/spawn_origin": [
+   {
+    "judge": "b1",
+    "vote": "after",
+    "strength": 3,
+    "why": "Shutter lamp and porch light give source, warmth and material; right is a black block and a red building."
+   },
+   {
+    "judge": "b2",
+    "vote": "after",
+    "strength": 3,
+    "why": "Lamp over the shutter and lit entrance make sense of the light; the other frontage is a dark slab with red glowing buildings."
+   },
+   {
+    "judge": "b3",
+    "vote": "after",
+    "strength": 3,
+    "why": "Shutter lamp with notice and lit porch give a shop, a house and a road; the right near side is a black box."
+   }
+  ],
+  "Evening/spawn_plaza": [
+   {
+    "judge": "b1",
+    "vote": "after",
+    "strength": 3,
+    "why": "Warm pavement, lamp pools, bench and tree give layers and a place to walk; right is one grey dark floor."
+   },
+   {
+    "judge": "b2",
+    "vote": "after",
+    "strength": 3,
+    "why": "Lamp pools, benches and lit tree give the square depth and use; the other foreground is dead black-grey."
+   },
+   {
+    "judge": "b3",
+    "vote": "after",
+    "strength": 3,
+    "why": "Lit bench, tree and warm paving under the red sky give the square a middle; the left ground is an empty dark sheet."
+   }
+  ],
+  "Evening/spawn_start": [
+   {
+    "judge": "b1",
+    "vote": "after",
+    "strength": 1,
+    "why": "Same street with cracks, a lit door and a glazed stair block for depth; left has a white blob in the window."
+   },
+   {
+    "judge": "b2",
+    "vote": "after",
+    "strength": 1,
+    "why": "Softer lamp pool, lit stair tower and window on the right give more depth; the other has a hotspot in the window."
+   },
+   {
+    "judge": "b3",
+    "vote": "after",
+    "strength": 2,
+    "why": "Curtained windows, scuffed kerb, striped post and a lit window opposite; the right has a glare spot in the pane and a black road side."
+   }
+  ],
+  "Evening/spawn_west": [
+   {
+    "judge": "b1",
+    "vote": "after",
+    "strength": 1,
+    "why": "Lit door pane, road patches and signs give a little more life; otherwise nearly equal."
+   },
+   {
+    "judge": "b2",
+    "vote": "after",
+    "strength": 1,
+    "why": "Softer lamp pool, lit door window and road patches; otherwise nearly the same."
+   },
+   {
+    "judge": "b3",
+    "vote": "after",
+    "strength": 1,
+    "why": "A lit pane in the dark house, road patches and lit scaffold give a little more life; otherwise the same street."
+   }
+  ],
+  "Evening/st_backdrop_row": [
+   {
+    "judge": "b1",
+    "vote": "after",
+    "strength": 1,
+    "why": "The dark overgrown fence sits better in the dusk than right's flat pale panels; otherwise equal."
+   },
+   {
+    "judge": "b2",
+    "vote": "after",
+    "strength": 1,
+    "why": "Nearly the same; dark planted fences sit better in the dusk than flat pale walls."
+   },
+   {
+    "judge": "b3",
+    "vote": "after",
+    "strength": 1,
+    "why": "Overgrown fence and barrier feet sit in the scene; the right fences are flat pale boards. Otherwise the same."
+   }
+  ],
+  "Evening/st_curve": [
+   {
+    "judge": "b1",
+    "vote": "after",
+    "strength": 3,
+    "why": "The wall lamp over the shutter, parked bikes and crates make a corner you must pass; left is dark with white blobs behind the wall."
+   },
+   {
+    "judge": "b2",
+    "vote": "after",
+    "strength": 3,
+    "why": "One lamp over the shutter and bicycle anchors the bend and makes the dark around it work."
+   },
+   {
+    "judge": "b3",
+    "vote": "after",
+    "strength": 3,
+    "why": "One shop lamp over shutter, bike and kerb gives the bend a stage; the right side of the other is black."
+   }
+  ],
+  "Evening/st_junction": [
+   {
+    "judge": "b1",
+    "vote": "after",
+    "strength": 1,
+    "why": "The lit shop door, rental sign and pole banner make the crossing feel used; road wear is a little better in left."
+   },
+   {
+    "judge": "b2",
+    "vote": "after",
+    "strength": 2,
+    "why": "The lit for-rent sign, banner and shrub give the corner a story and the crossing light is softer."
+   },
+   {
+    "judge": "b3",
+    "vote": "after",
+    "strength": 2,
+    "why": "Lamp-lit painted sign, warm entrance, pole sign and a calmer crossing; the right has a glaring crossing and blank wall."
+   }
+  ],
+  "Evening/st_lane_corner": [
+   {
+    "judge": "b1",
+    "vote": "after",
+    "strength": 2,
+    "why": "Lamp pool and dim house read as one evening; right has a jagged glowing red patch on the facade."
+   },
+   {
+    "judge": "b2",
+    "vote": "after",
+    "strength": 3,
+    "why": "The other has a hard-edged red patch on the house wall; here the wall is even and the lane has more small things."
+   },
+   {
+    "judge": "b3",
+    "vote": "after",
+    "strength": 2,
+    "why": "Lamp light, striped pole, house front and car sit together; the left has a glowing red patch with ragged edges on the wall."
+   }
+  ],
+  "Evening/st_lane_dark": [
+   {
+    "judge": "b1",
+    "vote": "after",
+    "strength": 3,
+    "why": "The lit entrance with bicycles gives source, depth and a reason to look; right is nearly all flat dark wall."
+   },
+   {
+    "judge": "b2",
+    "vote": "after",
+    "strength": 3,
+    "why": "The entrance lamp over the bicycles gives a source of light, depth and use; the other lane is empty and dark."
+   },
+   {
+    "judge": "b3",
+    "vote": "after",
+    "strength": 3,
+    "why": "The porch lamp makes a house entrance with bikes and car beside it; the right has a dark left side and an unexplained green sheen on the road."
+   }
+  ],
+  "Evening/st_lane_tomare": [
+   {
+    "judge": "b1",
+    "vote": "after",
+    "strength": 2,
+    "why": "Laundry, manhole and pole lettering make it lived in, and the facades are not lit an odd red."
+   },
+   {
+    "judge": "b2",
+    "vote": "after",
+    "strength": 2,
+    "why": "Hydrant marking, laundry and an even house wall; the other has a hard red patch on the wall and a glowing red rooftop."
+   },
+   {
+    "judge": "b3",
+    "vote": "after",
+    "strength": 2,
+    "why": "Laundry, sign, drain cover and pole bands read, light on the house is calm; the left has hard red and green light edges on the wall."
+   }
+  ],
+  "Evening/st_mound_wall": [
+   {
+    "judge": "b1",
+    "vote": "after",
+    "strength": 2,
+    "why": "Creepers, crack and cables with one even lamp light; left has a hard pink diagonal across the wall."
+   },
+   {
+    "judge": "b2",
+    "vote": "after",
+    "strength": 2,
+    "why": "Ivy, lit grass and an even wall; the other has a hard pink-grey light line across the wall."
+   },
+   {
+    "judge": "b3",
+    "vote": "after",
+    "strength": 2,
+    "why": "Ivy, cables, a second lamp pool and weeds at the road side; the left has a hard-edged pink strip across the wall."
+   }
+  ],
+  "Evening/st_origin_fronts": [
+   {
+    "judge": "b1",
+    "vote": "after",
+    "strength": 3,
+    "why": "Shutter lamp and porch light explain the light and show material; right is a black block with a glaring red building."
+   },
+   {
+    "judge": "b2",
+    "vote": "after",
+    "strength": 3,
+    "why": "Shutter, porch lamp and lit entrance turn a black slab into a real street frontage with believable light."
+   },
+   {
+    "judge": "b3",
+    "vote": "after",
+    "strength": 3,
+    "why": "A lamp over the shutter with its notice and the lit porch make a real shop front; the left near side is a black box."
+   }
+  ],
+  "Evening/st_pref2_long": [
+   {
+    "judge": "b1",
+    "vote": "after",
+    "strength": 1,
+    "why": "The lit porch and wall behind the tree give a point of depth where left has only dark mass."
+   },
+   {
+    "judge": "b2",
+    "vote": "after",
+    "strength": 2,
+    "why": "The lit doorway behind the tree gives depth and a hint that someone is there."
+   },
+   {
+    "judge": "b3",
+    "vote": "after",
+    "strength": 1,
+    "why": "The lamp-lit house front behind the wall gives the right side a focus and depth."
+   }
+  ],
+  "Evening/st_r122_long": [
+   {
+    "judge": "b1",
+    "vote": "after",
+    "strength": 2,
+    "why": "A lamp under the building opens a second, uneasy space behind the pillars; right is dull and flat there."
+   },
+   {
+    "judge": "b2",
+    "vote": "after",
+    "strength": 2,
+    "why": "The lamp under the building shows a wet-looking floor and pillars, a depth the other lacks."
+   },
+   {
+    "judge": "b3",
+    "vote": "after",
+    "strength": 2,
+    "why": "The lamp in the car park under the building shows pillars and floor, a place someone could stand; the left is dark there."
+   }
+  ],
+  "Evening/st_railroad": [
+   {
+    "judge": "b1",
+    "vote": "after",
+    "strength": 2,
+    "why": "The lit stairwell behind the scaffold and shop signs give the right side depth; right is black there."
+   },
+   {
+    "judge": "b2",
+    "vote": "after",
+    "strength": 2,
+    "why": "The lit stairwell behind the scaffold gives depth and an uneasy spot where the other side is a black hole."
+   },
+   {
+    "judge": "b3",
+    "vote": "after",
+    "strength": 2,
+    "why": "The lamp pool falls off softly and the lit wall behind the scaffold gives depth where the left is a black mass."
+   }
+  ],
+  "Evening/st_scaffold_cafe": [
+   {
+    "judge": "b1",
+    "vote": "after",
+    "strength": 1,
+    "why": "Gravel lit up to the sill and fuller upstairs windows; right has two pale poles that cut the picture."
+   },
+   {
+    "judge": "b2",
+    "vote": "before",
+    "strength": 1,
+    "why": "Darker, calmer front lets the lit café carry the picture; the other has an odd pale blue strip glowing above the sign."
+   },
+   {
+    "judge": "b3",
+    "vote": "after",
+    "strength": 1,
+    "why": "A furnished room behind the upper blinds and scaffold feet on the ground; the left has one pale pole cutting the picture."
+   }
+  ],
+  "Evening/st_shop_doll": [
+   {
+    "judge": "b1",
+    "vote": "after",
+    "strength": 2,
+    "why": "Dolls are properly lit and the sill meets the ground cleanly; left has a ragged black edge and a black hole in the gravel."
+   },
+   {
+    "judge": "b2",
+    "vote": "after",
+    "strength": 1,
+    "why": "Clearer glass and a hanging lamp; the other has a ragged black edge along the shop base."
+   },
+   {
+    "judge": "b3",
+    "vote": "after",
+    "strength": 2,
+    "why": "Wooden planter, clear dolls and a clean sill; the right has a ragged dark edge between ground and shop front."
+   }
+  ],
+  "Evening/st_start": [
+   {
+    "judge": "b1",
+    "vote": "after",
+    "strength": 1,
+    "why": "Cracks, lit door and glazed stair block give more to look at; left has a white blob in the window."
+   },
+   {
+    "judge": "b2",
+    "vote": "after",
+    "strength": 1,
+    "why": "Softer lamp pool, road wear and lit stair tower give more depth; the other has a hotspot in the window."
+   },
+   {
+    "judge": "b3",
+    "vote": "after",
+    "strength": 2,
+    "why": "Curtains, kerb wear, striped post and a lit window opposite; the left has a glare spot in the pane and a black right side."
+   }
+  ],
+  "Night/gr_bikes": [
+   {
+    "judge": "b1",
+    "vote": "after",
+    "strength": 3,
+    "why": "A lamp pool on the paving shows the bikes and rack; left has a tangle in the dark and a large odd shadow edge."
+   },
+   {
+    "judge": "b2",
+    "vote": "after",
+    "strength": 3,
+    "why": "Bicycles stand clearly in a lamp pool with long shadows; in the other they vanish and a hard shadow cuts the ground."
+   },
+   {
+    "judge": "b3",
+    "vote": "after",
+    "strength": 3,
+    "why": "Bikes stand in lamp light on real paving with shadows; the left bikes and ground melt into one dark mass."
+   }
+  ],
+  "Night/gr_parked_cars": [
+   {
+    "judge": "b1",
+    "vote": "after",
+    "strength": 2,
+    "why": "A true lobby with counter, plants and exit sign behind the vans; left shows grey boxes hanging in an empty hall."
+   },
+   {
+    "judge": "b2",
+    "vote": "after",
+    "strength": 2,
+    "why": "The interior reads as a real lobby with plants, blinds and exit sign instead of repeated floating boxes."
+   },
+   {
+    "judge": "b3",
+    "vote": "after",
+    "strength": 2,
+    "why": "Behind the glass is a real lobby with counter, plants and exit sign, not an empty hall."
+   }
+  ],
+  "Night/gr_shrine_steps": [
+   {
+    "judge": "b1",
+    "vote": "after",
+    "strength": 3,
+    "why": "A shrine climb with torii, streamers and lantern that pulls you up; right is a blue ramp stuck into bushes."
+   },
+   {
+    "judge": "b2",
+    "vote": "after",
+    "strength": 3,
+    "why": "Lantern-lit steps and torii against a nearly black frame with a blue-grey slab for stairs."
+   },
+   {
+    "judge": "b3",
+    "vote": "after",
+    "strength": 3,
+    "why": "Lantern, worn steps and torii in the dark are the picture of the game; the right stair is a flat blue sheet with no top."
+   }
+  ],
+  "Night/gr_vending": [
+   {
+    "judge": "b1",
+    "vote": "after",
+    "strength": 3,
+    "why": "Drinks, screens and bins are believable; right shows glaring white grids."
+   },
+   {
+    "judge": "b2",
+    "vote": "after",
+    "strength": 3,
+    "why": "The vending machines show real bottles and buttons; the other ones are blown-out white panels."
+   },
+   {
+    "judge": "b3",
+    "vote": "after",
+    "strength": 3,
+    "why": "Bottles and panels can be read in the machines, curtains in the window; the right machines are blank white boxes."
+   }
+  ],
+  "Night/in_behindbar": [
+   {
+    "judge": "b1",
+    "vote": "after",
+    "strength": 1,
+    "why": "More clutter on the counter and in the room; otherwise the same."
+   },
+   {
+    "judge": "b2",
+    "vote": "after",
+    "strength": 1,
+    "why": "Small things on the bench and a softer range of tones; otherwise nearly the same dark counter."
+   },
+   {
+    "judge": "b3",
+    "vote": "after",
+    "strength": 1,
+    "why": "Papers, trays and boxes on the counter and a visible chair stack; otherwise the same dark room."
+   }
+  ],
+  "Night/in_booths": [
+   {
+    "judge": "b1",
+    "vote": "after",
+    "strength": 1,
+    "why": "Lamp shades, chairs and shelf goods can just be made out; left has a hard white slab in the dark."
+   },
+   {
+    "judge": "b2",
+    "vote": "after",
+    "strength": 1,
+    "why": "Lampshades, chair and shelf things just show in the dark and there is no unexplained white patch."
+   },
+   {
+    "judge": "b3",
+    "vote": "before",
+    "strength": 1,
+    "why": "The lit pane at the back and the stronger light on the floor give the black room something to fear; the right has almost nothing."
+   }
+  ],
+  "Night/in_corridor": [
+   {
+    "judge": "b1",
+    "vote": "after",
+    "strength": 3,
+    "why": "The green exit sign with running man explains the light and the door and fittings read; right shows only a blank slab and a line."
+   },
+   {
+    "judge": "b2",
+    "vote": "after",
+    "strength": 3,
+    "why": "The exit sign explains the green light and the door and pipes read; in the other the light has no source."
+   },
+   {
+    "judge": "b3",
+    "vote": "after",
+    "strength": 3,
+    "why": "The lit exit sign explains the green light, and door, pipes and frames can be read."
+   }
+  ],
+  "Night/in_staff": [
+   {
+    "judge": "b1",
+    "vote": "after",
+    "strength": 2,
+    "why": "Router with cables, wall fan, framed board and locker turn a bare dark box into a used back office."
+   },
+   {
+    "judge": "b2",
+    "vote": "after",
+    "strength": 2,
+    "why": "Router lights, cables, fan and lockers just show in the screen light; in the other the board is a black hole."
+   },
+   {
+    "judge": "b3",
+    "vote": "after",
+    "strength": 2,
+    "why": "Router with cables, wall camera, gridded frame and locker make it a real office; the left has a plain black rectangle on the wall."
+   }
+  ],
+  "Night/in_tables": [
+   {
+    "judge": "b1",
+    "vote": "after",
+    "strength": 1,
+    "why": "Chairs, menu boards and counter read a little better against the black, so the room has more depth."
+   },
+   {
+    "judge": "b2",
+    "vote": "after",
+    "strength": 1,
+    "why": "Stacked chairs and shelves read a little better and no white sheet glows on the back door."
+   },
+   {
+    "judge": "b3",
+    "vote": "after",
+    "strength": 1,
+    "why": "Upturned chairs and shelf goods can be made out in the dark; the left has a loose white panel hanging in black."
+   }
+  ],
+  "Night/in_yard": [
+   {
+    "judge": "b1",
+    "vote": "after",
+    "strength": 3,
+    "why": "Wall lamp, clear stair, door and crate make a back alley you can read; left is a black wall with a raw green strip and a white block."
+   },
+   {
+    "judge": "b2",
+    "vote": "after",
+    "strength": 3,
+    "why": "A wall lamp, readable stairs, door and bin make a real back passage; the other is black with a green strip and a pale slab."
+   },
+   {
+    "judge": "b3",
+    "vote": "after",
+    "strength": 3,
+    "why": "A wall lamp explains the light on door, stairs and yard; the right has an unlit white block and a loose green strip."
+   }
+  ],
+  "Night/li_gap": [
+   {
+    "judge": "b1",
+    "vote": "after",
+    "strength": 1,
+    "why": "Creepers, cloud and road patch feel more overgrown and lonely; right shows houses and railway wall more clearly."
+   },
+   {
+    "judge": "b2",
+    "vote": "after",
+    "strength": 1,
+    "why": "Ivy, clouds and a lamp pool that fades to black are uneasy; the other has a pale plain wall and flat blue houses."
+   },
+   {
+    "judge": "b3",
+    "vote": "after",
+    "strength": 2,
+    "why": "Hanging ivy, striped pole and torn cloud give wear and unease; the right is cleaner and flatter."
+   }
+  ],
+  "Night/li_home": [
+   {
+    "judge": "b1",
+    "vote": "after",
+    "strength": 2,
+    "why": "A lamp on the brick wall and a lit doorway down the lane give layers and unease; left is mostly undefined black."
+   },
+   {
+    "judge": "b2",
+    "vote": "after",
+    "strength": 3,
+    "why": "Wall lamp on brick, lit entrance down the lane and garden light give three depths; the other house is a black shape."
+   },
+   {
+    "judge": "b3",
+    "vote": "after",
+    "strength": 3,
+    "why": "The lit brick front and the porch across the lane turn a black mass into houses; the garden lamp has something to light."
+   }
+  ],
+  "Night/li_junction": [
+   {
+    "judge": "b1",
+    "vote": "after",
+    "strength": 1,
+    "why": "Sign and shop door give points of light with a source; left has confusing black shadow bands on road and facade."
+   },
+   {
+    "judge": "b2",
+    "vote": "after",
+    "strength": 1,
+    "why": "Clean road and a lit sign; the other has streaky pole shadows over road and wall, though it is easier to read."
+   },
+   {
+    "judge": "b3",
+    "vote": "before",
+    "strength": 1,
+    "why": "Moon shadows of poles and wires over road and wall and graded porch light give depth; the right has the better lit wall sign but a flat dark foreground."
+   }
+  ],
+  "Night/li_lamp": [
+   {
+    "judge": "b1",
+    "vote": "after",
+    "strength": 2,
+    "why": "The lamp picks out leaves, weeds and wall against a clouded sky; right is emptier with a blank wall strip."
+   },
+   {
+    "judge": "b2",
+    "vote": "after",
+    "strength": 2,
+    "why": "Leaves over the lamp, a lit verge and clouds; the other has a pale flat wall and blue houses."
+   },
+   {
+    "judge": "b3",
+    "vote": "after",
+    "strength": 2,
+    "why": "Clouds, lit leaves over the wall and a second pool in the distance give depth."
+   }
+  ],
+  "Night/li_lantern": [
+   {
+    "judge": "b1",
+    "vote": "after",
+    "strength": 1,
+    "why": "Bicycles, hanging willow and cloud fill the square; the lamp pool is equally good in both."
+   },
+   {
+    "judge": "b2",
+    "vote": "after",
+    "strength": 2,
+    "why": "Clouds, lit board and bicycles at the square, crisp warm lamp pool; the other side is empty and flat."
+   },
+   {
+    "judge": "b3",
+    "vote": "after",
+    "strength": 2,
+    "why": "Moving cloud, wires, a willow and bikes under a lamp behind the hedge give the park depth; the left right-hand side is a void."
+   }
+  ],
+  "Night/li_plaza": [
+   {
+    "judge": "b1",
+    "vote": "after",
+    "strength": 2,
+    "why": "Moonlit cloud, bench, bin and separate lamp pools make a believable square; left is flat blue with odd dark blobs on the paving."
+   },
+   {
+    "judge": "b2",
+    "vote": "after",
+    "strength": 2,
+    "why": "Moon behind clouds, small lamp pools and an empty bench are uneasy; the other ground is flat blue with hole-like shadow shapes."
+   },
+   {
+    "judge": "b3",
+    "vote": "after",
+    "strength": 2,
+    "why": "Moon behind cloud, lamp pools in the distance and a lonely bench; the left is an empty blue floor with odd dark blots."
+   }
+  ],
+  "Night/li_store": [
+   {
+    "judge": "b1",
+    "vote": "after",
+    "strength": 3,
+    "why": "A real shop with counter, aisles, fridges and posters; left repeats one flat shelf picture behind all the panes."
+   },
+   {
+    "judge": "b2",
+    "vote": "after",
+    "strength": 3,
+    "why": "A real shop interior with till, racks and fridges replaces one repeated flat shelf picture and white vending panels."
+   },
+   {
+    "judge": "b3",
+    "vote": "after",
+    "strength": 3,
+    "why": "A shop with depth: till, gondolas, fridges and readable drinks machine; the right is a flat repeated shelf picture behind glass."
+   }
+  ],
+  "Night/li_vending": [
+   {
+    "judge": "b1",
+    "vote": "after",
+    "strength": 3,
+    "why": "Machines with real bottles and panels; right shows blown-out white grids on plain boxes."
+   },
+   {
+    "judge": "b2",
+    "vote": "after",
+    "strength": 3,
+    "why": "Real bottles and panels in the machines against blown-out white blocks."
+   },
+   {
+    "judge": "b3",
+    "vote": "after",
+    "strength": 3,
+    "why": "The machines show real rows of bottles and panels instead of blank white boxes."
+   }
+  ],
+  "Night/spawn_crossing": [
+   {
+    "judge": "b1",
+    "vote": "after",
+    "strength": 1,
+    "why": "Cloud with a dull glow and a parked car give more mood; right has slightly clearer houses."
+   },
+   {
+    "judge": "b2",
+    "vote": "after",
+    "strength": 2,
+    "why": "Layered night clouds and worn road patches give depth; the other sky is flat and the houses pale blue."
+   },
+   {
+    "judge": "b3",
+    "vote": "after",
+    "strength": 2,
+    "why": "Heavy cloud, a parked car caught by a warm light and proper road patches; the right is evenly dark with outline patches."
+   }
+  ],
+  "Night/spawn_mound": [
+   {
+    "judge": "b1",
+    "vote": "after",
+    "strength": 2,
+    "why": "Creepers, cloud, cables and the second light pool give rhythm and depth; left is a bare wall and a pale strip."
+   },
+   {
+    "judge": "b2",
+    "vote": "after",
+    "strength": 2,
+    "why": "Ivy, lit verge and clouds give depth; the other has a pale wall and black road end."
+   },
+   {
+    "judge": "b3",
+    "vote": "after",
+    "strength": 2,
+    "why": "Ivy, cables on the pole, second lamp pool on the weeds and cloud; the right is flatter and its road ends in black."
+   }
+  ],
+  "Night/spawn_origin": [
+   {
+    "judge": "b1",
+    "vote": "after",
+    "strength": 3,
+    "why": "The lamp over the shutter and the lit house door give a place, a source and depth; right is dead black facades."
+   },
+   {
+    "judge": "b2",
+    "vote": "after",
+    "strength": 3,
+    "why": "Shutter lamp and lit entrance build a scene with depth; the other is a dark slab with a stray shadow line on the road."
+   },
+   {
+    "judge": "b3",
+    "vote": "after",
+    "strength": 3,
+    "why": "Shutter lamp, notice and porch carry the picture; the left is flat dark blue with a wire shadow across the road."
+   }
+  ],
+  "Night/spawn_plaza": [
+   {
+    "judge": "b1",
+    "vote": "after",
+    "strength": 3,
+    "why": "Warm light at the exit, a lit bench and cloud make a square to cross; left is flat blue-black with an odd dark patch."
+   },
+   {
+    "judge": "b2",
+    "vote": "after",
+    "strength": 3,
+    "why": "Lamp pools and lit tree and benches give the square depth; the other is flat blue-grey with stray shadow shapes."
+   },
+   {
+    "judge": "b3",
+    "vote": "after",
+    "strength": 3,
+    "why": "Lamp-lit bench, tree and warm paving give the square a focus and a reason to feel watched; the left is flat blue-black."
+   }
+  ],
+  "Night/spawn_start": [
+   {
+    "judge": "b1",
+    "vote": "after",
+    "strength": 2,
+    "why": "Clouds, the glazed stair block and an even dark road; left has a large hard-edged shadow and flat blue wall."
+   },
+   {
+    "judge": "b2",
+    "vote": "after",
+    "strength": 2,
+    "why": "Clouds, lit stair tower and door give depth without the hard diagonal shadow edge across the road."
+   },
+   {
+    "judge": "b3",
+    "vote": "after",
+    "strength": 2,
+    "why": "Broken cloud, lit scaffold wall and a readable glass door; the left has a hard dark diagonal across the road."
+   }
+  ],
+  "Night/spawn_west": [
+   {
+    "judge": "b1",
+    "vote": "after",
+    "strength": 1,
+    "why": "Slightly richer: cloud, glazed door and no hard dark edge on the road; the light is the same."
+   },
+   {
+    "judge": "b2",
+    "vote": "after",
+    "strength": 2,
+    "why": "Clouds and soft dark on the road; the other has a hard-edged shadow shape in the foreground."
+   },
+   {
+    "judge": "b3",
+    "vote": "after",
+    "strength": 1,
+    "why": "Broken cloud and a readable glass door, no hard shadow edge on the road; otherwise the same street."
+   }
+  ],
+  "Night/st_junction": [
+   {
+    "judge": "b1",
+    "vote": "after",
+    "strength": 1,
+    "why": "The lit rental sign, shop door and hedge add story; left has heavy black shadow bands over road and wall."
+   },
+   {
+    "judge": "b2",
+    "vote": "after",
+    "strength": 1,
+    "why": "No streaky pole shadows over road and wall, and the lit sign gives a focus; the other is easier to read though."
+   },
+   {
+    "judge": "b3",
+    "vote": "before",
+    "strength": 1,
+    "why": "Moon shadows of poles and wires over crossing and wall and the graded porch light feel real; the right has the better lit wall sign but a flat foreground."
+   }
+  ],
+  "Night/st_lane_corner": [
+   {
+    "judge": "b1",
+    "vote": "after",
+    "strength": 1,
+    "why": "Cloudy sky and an even road; left has dark shadow bands across the road, though its house at the far right is better lit."
+   },
+   {
+    "judge": "b2",
+    "vote": "after",
+    "strength": 1,
+    "why": "Cloudy sky and a clean dark road; the other has odd parallel shadow stripes in the foreground."
+   },
+   {
+    "judge": "b3",
+    "vote": "before",
+    "strength": 1,
+    "why": "Stained house wall, lit porch at the right edge and wire shadows on the road give more depth; the right has the better sky but a black right side."
+   }
+  ],
+  "Night/st_mound_wall": [
+   {
+    "judge": "b1",
+    "vote": "after",
+    "strength": 2,
+    "why": "Clouds, vines, cracks and a lit patch of weeds give depth and unease; right is flat and empty."
+   },
+   {
+    "judge": "b2",
+    "vote": "after",
+    "strength": 2,
+    "why": "A second lamp on the grass verge leads the eye down the road; the other has a pale bare wall and flat blue houses."
+   },
+   {
+    "judge": "b3",
+    "vote": "after",
+    "strength": 2,
+    "why": "Second lamp pool on the weeds, ivy, cracked road and cloud; the right is one even grey-blue."
+   }
+  ],
+  "Night/st_pref2_long": [
+   {
+    "judge": "b1",
+    "vote": "before",
+    "strength": 1,
+    "why": "Gate, wall and house on the right can be read; in right they fall apart into cut-out leaves, though its cloudy sky is nicer."
+   },
+   {
+    "judge": "b2",
+    "vote": "before",
+    "strength": 1,
+    "why": "The warm entrance light through the tree and on the gate wall gives depth; the other is mostly black there."
+   },
+   {
+    "judge": "b3",
+    "vote": "before",
+    "strength": 1,
+    "why": "The porch lights shape the garden wall, trunk and house; on the left the garden is a black hole."
+   }
+  ],
+  "Night/st_shop_doll": [
+   {
+    "judge": "b1",
+    "vote": "after",
+    "strength": 3,
+    "why": "One lamp on a closed shutter gives a frightening, readable shopfront; left is plain black."
+   },
+   {
+    "judge": "b2",
+    "vote": "after",
+    "strength": 3,
+    "why": "One lamp on a shutter and planter in the dark is uneasy and clear; the other is nearly all black."
+   },
+   {
+    "judge": "b3",
+    "vote": "after",
+    "strength": 3,
+    "why": "One lamp on the shutter shows wall, planter and paving; the right is nearly all black with nothing to read."
+   }
+  ],
+  "Night/st_start": [
+   {
+    "judge": "b1",
+    "vote": "after",
+    "strength": 2,
+    "why": "Cloudy sky, glazed stair block and an even dark road; right has a big hard-edged shadow over the road and a flat blue wall."
+   },
+   {
+    "judge": "b2",
+    "vote": "after",
+    "strength": 2,
+    "why": "Cloudy sky, lit stair tower and a clean door light give depth without the hard shadow edge across the road."
+   },
+   {
+    "judge": "b3",
+    "vote": "after",
+    "strength": 2,
+    "why": "Lamp over the door, lit scaffold wall and broken cloud give depth; the right has a hard diagonal shadow edge across the road."
+   }
+  ]
+ }
+}

@@ -15,7 +15,9 @@ What was changed in the picture, why, what was left out, and what it costs. Rule
 | Picture check | 2026-12-23 | seven critics look at the merged town on a coarse trial bake, seven packages `c4*` repair what they found, three fresh checkers look at the repairs before the light is baked |
 | Second picture check | 2026-12-24 | five critics look at the evening on its first full bake, three at night and day on a coarse one; eight packages `c5*` and `c6*` and the lead repair what they found |
 | Third look | 2026-12-24 | two critics look at the last full bake of the evening: nothing that needs a new bake |
-| Judges | | `PLACEHOLDER(FR-final)`: blind votes on the pictures of the final bakes |
+| Stations | 2026-12-24 | three critics look at both stations and the train on their first full bake (train 8, stations 6.5 of 10); three packages `c7*` repair what they found |
+| Night | 2026-12-24 | three critics look at the final bake of the night: streets 9, views 9, closed café 9 of 10. Nothing that needs a new bake |
+| Judges | 2026-12-24 | evening and night: 79 pairs, blind, three judges for each comparison. Against the game before this phase all 237 votes go to the new picture; against round 1 it is 223 of 237 (9 for round 1, 5 for no difference). See "Blind votes" |
 
 `PLACEHOLDER(FR-final)`: **the pictures.** Before / after pairs from the same camera, both on full bakes, with their place in the repository. The pairs the packages made are on the build machine only (`/home/user/fr_work/graphics/r1/`, `r2/` and `r3/`), most of them with quick, coarse bakes.
 
@@ -241,7 +243,33 @@ After the first full bake of the evening five critics looked at 50 views and bot
 
 **Third look, on the last full bake of the evening** (`../checks/C7_*.json`): of the repaired points one had got worse, the back of the drinks machine at the plaza, and it is repaired without a bake (FR-661). Eight small new points, one of them repaired, seven accepted. Both evening walks together 23.48 of 255 (22.42 and 24.55; target 23.5 ± 0.5).
 
-`PLACEHOLDER(FR-final)`: night, day and the stations on the last full bake.
+**Night, on its last full bake** (`../checks/C7_nightwalk.json`, `C7_nightviews.json`, `C7_cafenight.json`): streets 9, views from outside 9, closed café 9 out of 10 (3 to 4 before the work). All small points are accepted, with reasons in the ledger; the grass tuft has a finer picture (FR-697). Both night walks together 12.72 of 255 (12.19 and 13.24; target 12.5 ± 0.5).
+
+`PLACEHOLDER(FR-final)`: day, the open café at night and the stations on the last full bake.
+
+## Stations and train, on the light itself (2026-12-24)
+
+Three critics (`../checks/C7_iwatsuki.json`, `C7_higashi.json`, `C7_train.json`) on the first full bake of the four station scenes and the two train scenes: train 8, both stations 6.5 out of 10.
+
+| Package (`r7/<name>_result.md`) | Works on | What changed |
+|---|---|---|
+| `c7iwa` | Iwatsuki station, ground of both plazas | No dark band under a track sign and no 10 m without a lamp on the platforms; the hall's light ends softly on the plaza instead of in a straight edge; asphalt and paving with wear, gutters, tactile path; bicycles, trees, two parked cars, telephone box, post box; the bike park is lit to its back row; the station's name reads as white letters on an even sign (FR-670 to FR-678) |
+| `c7hig` | Higashi-Iwatsuki | Houses, streets and fences around the station are dark at night as they should be; tiles, blinds, goods and windows repaired (FR-680 to FR-689) |
+| `c7train` | the train, the ride | A car takes the light of the place it stands at, along its whole length, and no longer one brightness per car; lit cars throw light on the platform through doors and windows; round grip rings; the screens over the doors are free; no pale houses in the night scenery (FR-690 to FR-696) |
+
+## Blind votes
+
+Each judge got the pairs in an own order, old and new left or right by chance, without a word that one is newer. Views: every fixed camera of evening and night that both sets have (79). All votes with their reasons: [blind_votes.json](blind_votes.json).
+
+| Comparison | Votes for the final picture | For the other | No difference | Views won by at least two of three |
+|---|---|---|---|---|
+| the game before this phase | 237 of 237 | 0 | 0 | 79 of 79 |
+| after graphics round 1 | 223 of 237 | 9 | 5 | 76 of 79 |
+
+- What decided most often, in the judges' words: light that comes from a visible lamp and falls off into real dark, worn surfaces, real things behind the windows; against flat even light, blank glowing windows and a see-through giant building in the sky.
+- The three views that did not win against round 1: the sofa corner (three times no difference) and a booth table (one vote each way, one no difference) of the café, and `st_pref2_long` at night, where a tree now has full leaves and hides the lit entrance behind it. The last one is a loss in this one view; it is accepted, because the fuller trees won most of the other views they stand in.
+- What the judges criticise in the new pictures: at night some foregrounds sink to plain black, and some light pools on the road have no lamp in view.
+- They are models, not players, and several views show the same place. The owner's eye decides (HUMAN_TODO part 1).
 
 ## Accepted over the limit
 

@@ -451,8 +451,9 @@ Constants: `StationBuilder.Cfg` and `CarriageBuilder.Cruise.cs`. At night every 
 2. The walk means of both routes (evening 23.5, night 12.5, each ± 0.5 as the mean of both routes; `python3 Tools/walk_mean.py`).
 3. The shadow meshes of a player build (`IwShadowMerge`, FR-274) are not in the bake. They need no new bake.
 
-> `PLACEHOLDER(FR-final)`: walk means of both routes on the final full bakes, and the values of 14 to 16 that the lead changes for them. The scenes in the repository are still those of 2026-12-22 (43796a20), from before sections 14 to 16.
-> The number comes from `python3 Tools/walk_mean.py Captures/world/unity/Iwatsuki_Evening/walk --target 23.5 --tol 0.5`, the same for `walk2`, and `Iwatsuki_Night` with `--target 12.5`. `rebuild_all.sh` measures `walk` only. Full bake of 2026-12-24 (every 12th frame, 640x360): evening 22.42 and 24.55, mean 23.48, on target. Night so far on a quick bake only: 12.12 and 13.57 (mean 12.85).
+**Measured on the final full bakes of 2026-12-24** (every 12th frame, 640x360): evening 22.42 and 24.55, mean of both routes **23.48**; night 12.19 and 13.24, mean **12.72**. Both on target; no value of sections 14 to 16 had to change after them.
+
+The numbers come from `python3 Tools/walk_mean.py <captures>/Iwatsuki_Evening/walk --target 23.5 --tol 0.5`, the same for `walk2`, and `Iwatsuki_Night` with `--target 12.5`. `rebuild_all.sh` measures `walk` only.
 
 ## 18. Light lab and balance
 
