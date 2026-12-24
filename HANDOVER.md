@@ -202,6 +202,7 @@ Town and pictures:
 - A material with holes (leaves, letters) needs a shader that can cut out (FR-250); `IwMaterialBuilder` stops on others.
 - **All town textures together must stay under 290 MB**, `IwMaterialBuilder` stops above it. Everything merged stands at 281.4 (2026-12-24), so 8.6 MB are left. First thing to give back: the people at 512 pixels (`size=512` in `CHARS`, `people_prepare.py`), 3 MB.
 - **Names that code looks for.** Small life finds laundry by `IW_Bldg_Cloth*`, a hose, a fan and a curtain rod by `IW_Bldg_PipeGrey`, `ACBody`, `SteelDark` (`KEEP` in `buildings.py`). Lit door glass goes dark by day because its name begins with `IW_Window_Lit`. The stations take `Streets_PlazaStone`, `Streets_Asphalt2` and `Bldg_Facade` by name. Do not rename these.
+- A blended material on Unity's **Standard** shader cannot be drawn before 2501: Unity puts its queue back to 3000 at the next import, only a line in the log says so. What lies on a wall and needs its shadow uses `Iwatsuki/WallMark` (FR-755).
 - `Iwatsuki/Prop` reads its dirt by world position: only for things that stand still. Things that move keep `Iwatsuki/Paint`. `streets_ao.py` skips meshes that already have a colour layer `Col`.
 - In `TownRoad_Paint_Color` (and in the road texts above 0.5) alpha is the order in which the paint wears off, not opacity (FR-302).
 - The café's table of mirrored lamps is full: 40 of 40. One more needs a larger `IW_ROOM_LAMPS` and `IwRoomLamps.Most` (FR-350).

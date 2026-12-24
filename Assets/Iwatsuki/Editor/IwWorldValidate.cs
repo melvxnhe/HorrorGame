@@ -56,7 +56,7 @@ namespace Iwatsuki.EditorTools
             CheckAssemblies();
             CheckBuildSettings();
             CheckKitLayers();
-            CheckCasters(); CheckTrim();
+            CheckCasters(); CheckTrim(); CheckMarks();
             foreach (var ts in IwWorldConfig.All)
             {
                 string path = IwWorldConfig.ScenePath(ts);
@@ -548,6 +548,19 @@ namespace Iwatsuki.EditorTools
             }
             finally { foreach (var x in new UnityEngine.Object[] { go, plain, bumpy, other, m, c }) if (x != null) UnityEngine.Object.DestroyImmediate(x); }
             CheckCoordinates();
+        }
+
+        /// <summary>C9D-1, FR-755: the marks on walls are drawn at 2500, so that they get the shadow of the wall, and Unity leaves them there when it imports the file (it put
+        /// Standard's back to 3000 without a word: the repair of FR-731 was in no picture).</summary>
+        static void CheckMarks()
+        {
+            string wrong = ""; int n = 0;
+            foreach (var g in AssetDatabase.FindAssets("WallMarks t:Material", new[] { IwWorldConfig.MaterialsDir }))
+            {
+                string path = AssetDatabase.GUIDToAssetPath(g); AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceUpdate); var m = AssetDatabase.LoadAssetAtPath<Material>(path); n++;
+                if (m.shader.name != "Iwatsuki/WallMark" || m.renderQueue != (int)RenderQueue.GeometryLast || !File.ReadAllText(path).Contains("m_CustomRenderQueue: " + (int)RenderQueue.GeometryLast)) wrong += m.name + ": " + m.shader.name + " at " + m.renderQueue + "; ";
+            }
+            Check("marks on walls lie in the shade like the wall", n >= 2 && wrong == "", wrong == "" ? n + " materials at " + (int)RenderQueue.GeometryLast : wrong);
         }
 
         /// <summary>R4B-2, FR-502: the texture coordinates of a player lie near 0, moved by whole repeats of every texture on the piece, and only where the shader repeats.</summary>

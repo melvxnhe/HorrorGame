@@ -1927,7 +1927,8 @@
   "metallic": 0.0,
   "night_only_emission": false,
   "normal": null,
-  "note": "ST-13: worn painted signs, repairs, rust and soot runs, ivy on blank side walls (decals 10 mm off the wall)",
+  "note": "ST-13: worn painted signs, repairs, rust and soot runs, ivy on blank side walls (decals 10 mm off the wall); own shader so that they lie in the shade (FR-755)",
+  "shader": "Iwatsuki/WallMark",
   "smoothness": 0.08,
   "tiling": [
    1,

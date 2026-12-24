@@ -130,6 +130,7 @@ M("IW_Cafe_Shutter", (1, 1, 1), T("Shutter"), T("Shutter", "Normal"), 0.42, 0.3,
 M("IW_Cafe_ShutterPaint", (0.20, 0.13, 0.09), "%s/Cafe_Vinyl/Cafe_Vinyl_Color.png" % TX, None, 0.1, cutout=True, note="the shop name painted on the shutter")
 M("IW_Cafe_Notice", (0.94, 0.93, 0.90), MARKS_TX, None, 0.05, own=False, note="closing notice on the shutter: a cell of the wall marks atlas, opaque")
 M("IW_Cafe_WallMarks", (1, 1, 1), MARKS_TX, None, 0.05, own=False, transparent=1.0, note="rust, soot and lime runs on the upper floor (critic r3 4, FR-494); 12 mm off the wall as in buildings.py")
+MATERIALS["IW_Cafe_WallMarks"]["shader"] = "Iwatsuki/WallMark"      # lies in the shade like the wall (FR-755)
 M("IW_Cafe_Grille", (1, 1, 1), T("Grille"), None, 0.35, 0.3, tiling=(2, 2), cutout=True, note="pipe grille of the side window by night (IN-5)")
 # stones, fabrics
 M("IW_Cafe_StoneBlack", (1, 1, 1), T("StoneBlack"), None, 0.88, tiling=(0.5, 0.5), spec=1.0, mirror=1.7)

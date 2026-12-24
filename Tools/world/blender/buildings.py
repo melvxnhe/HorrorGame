@@ -159,8 +159,8 @@ M("IW_Bldg_AmadoBrown", (0.60, 0.50, 0.42), T("Amado"), T("Amado", "Normal"), 0.
 M("IW_Bldg_Shutter", (0.80, 0.81, 0.82), T("Shutter"), T("Shutter", "Normal"), 0.35, 0.35, note="roll-up steel shutters (W§4 C)")
 M("IW_Bldg_ShutterPaint", (0.96, 0.96, 0.96), T("ShopShutters"), T("ShopShutters", "Normal"), 0.28, 0.0,
   note="closed shops: grey, rusty, cream, green and dented roller shutters (cells of textures/shop_textures.py)")
-M("IW_Bldg_WallMarks", (1, 1, 1), T("WallMarks"), None, 0.08, transparent=1.0,
-  note="ST-13: worn painted signs, repairs, rust and soot runs, ivy on blank side walls (decals 10 mm off the wall)")
+M("IW_Bldg_WallMarks", (1, 1, 1), T("WallMarks"), None, 0.08, transparent=1.0, extra={"shader": "Iwatsuki/WallMark"},
+  note="ST-13: worn painted signs, repairs, rust and soot runs, ivy on blank side walls (decals 10 mm off the wall); own shader so that they lie in the shade (FR-755)")
 M("IW_Bldg_Rail", (0.85, 0.85, 0.85), T("Rail"), None, 0.4, 0.5, cutout=True)
 M("IW_Bldg_Fence", (1, 1, 1), T("Fence"), None, 0.3, 0.3, cutout=True)
 M("IW_Bldg_Grille", (0.9, 0.9, 0.9), T("Grille"), None, 0.4, 0.5, cutout=True)

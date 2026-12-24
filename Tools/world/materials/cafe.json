@@ -5157,6 +5157,7 @@
   "night_only_emission": false,
   "normal": null,
   "note": "rust, soot and lime runs on the upper floor (critic r3 4, FR-494); 12 mm off the wall as in buildings.py",
+  "shader": "Iwatsuki/WallMark",
   "smoothness": 0.05,
   "tiling": [
    1,
