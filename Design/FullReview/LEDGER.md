@@ -303,6 +303,16 @@ Written by `Tools/fr_ledger.py` from `findings/`, `verify/`, `packages/` and `le
 | C5E-7 | 3 | 130,150-420,540: the open pillar hall under b_r122s_10: Left half of the picture is one dark mass; no lamp stands within 15.7 m of the viewer. | fixed (FR-627) |
 | C5E-8 | 3 | 630,20-960,330: tree and house are one black mass: The pinned gate lamp of b_p2se_10 has a range of 4.5 m like every door lamp and lights only the door, not the wall behind the tree. | accepted (FR-628): the wall belongs to the next house, the lamp cannot see it |
 | C5E-9 | 4 | 560,350-720,470: dark tongue with a clear edge on the pale floor: Pools of the 60 degree ceiling spots: the bake hands inner angles over only for lights directly under Lighting/Lamps (IwWorldBakeLight | later: needs a round of its own for the café spots |
+| C6C-1 | 3 | (100-300,400-520) sunlit setts 240/238/231, 16 % of them pure white, as bright as the clou: The reflection probes of the day hold the bare sun disc. Read from ReflectionProbe-0 to -14.exr of this bake | fixed (FR-657) |
+| C6C-2 | 3 | (440-545,395-450), (515-560,345-362), (180-370,385-460): soft dark spots on the sunlit set: Proven: the painted spills of FR-573, Tools/world/textures/town_wear.py SPILLS ((361.5,15.7), (363.4,17.0),  | fixed (FR-658) |
+| C6B-1 | 2 | door leaf to the staff room, x 15-288 y 0-540: 2/2/1, that is grain on nothing, on a WHITE: Leaf: calculated. Cafe_Door_Plain is one renderer with one probe point in the plane of the partition (local  | fixed (FR-641) |
+| C6B-2 | 2 | milk fridge door x 470-520 y 370-540: face 11/11/12 in q3 -> 3/3/5, only its narrow end x : Side effect of FR-608, proven on the probe list: BURIED (cafe_place.py) took away all probes at x 0.6 and 2. | fixed (FR-642) |
+| C6B-3 | 3 | exit sign x 427-530 y 123-159: doorway and running man are one white blob (234/255/251) wi: IW_Cafe_SignsAlways (cafe_materials.py:155) has emission 1.0 and no _Night entry. The night gain is 2.0, not | fixed (FR-643) |
+| C6B-4 | 3 | sign band, field with the name x 540-798 y 103-165: a darker rectangle with two hard uprig: Both quads have the same colour and emission picture (checked row by row in the atlas). The field is darker  | fixed (FR-656) |
+| C6B-5 | 3 | x 30-57 y 402-425: a warm bright box (95/75/44) floats in the black: It is the sugar pot of the third booth (local 8.59, 10.12). None of the café's night lamps I checked reaches it (the street cones p | fixed (FR-644): the pots lay too close to lit ones on the light page |
+| C6B-6 | 4 | st_shop_doll shutter x 440-515 y 120-240: olive, green : red 0.67, below 0.58 (q3 0.53 to : One lamp lights each wall, so the hue should be one. The edge lies at a border between light map pieces and  | PLACEHOLDER(FR-final): looked at on the last bake |
+| C6A-1 | 2 | two pale pieces on the dark ground 3 to 5 m before the player: 22.9 and 24.8 of 255 beside: Light of a lit piece from another street that lies beside it on the light page. FR-638 repairs the right one | fixed (FR-647) |
+| C6A-2 | 3 | dogwood v_street_tree_011 beside the phone box: crown 23.2 of 255 at the top, 21.0 in the : The crown is one renderer with one probe value, taken by a probe beside the box (C4B-3). `_Inside` 0.20 (FR- | fixed (FR-650) |
 | CL-1 | 2 | CN: after 22:00 the café goes dark while the player can still see it, in the first half second of a taxi fade | fixed (FIX5, FR-408) |
 | CL-2 | 3 | CN: the sight test treats the invisible boundary boxes as walls, so the café can close in front of a player who looks at it from behind the south-west road works | fixed (FIX5, FR-408); the gap of about 3 m beside the road works in the south-west is still open |
 | CL-3 | 3 | CN: a save made in the evening scene inside the café at 22:00 or later loads into the closed, dark, locked café | fixed (FIX5, FR-409) |
@@ -424,3 +434,8 @@ Written by `Tools/fr_ledger.py` from `findings/`, `verify/`, `packages/` and `le
 | R7-4 | 4 | A save of main made in the café after 22:00 in the evening town wakes in the closed, dark café | fixed (FR-609) |
 | R7-5 | 4 | An applied patch file is still in the papers | fixed |
 | R7-6 | 4 | The owner's first name stands in three new code comments and in many papers | fixed in the new comments; the papers stay as they are in a private repository |
+| R8-1 | 2 | The new light on the frame of a lit window (FR-619) is built once for EVERY wall that lies in the line of the window, not only for the one that holds it | fixed (FR-654, FR-655) |
+| R8-2 | 2 | FR-613 makes the light on the electric poles coarser and does not give them the gap it promises | fixed (FR-648) |
+| R8-3 | 3 | The check "a dark pane mirrors at most 0.6 of the sky head on" (FR-618) tests only the material's number | fixed (FR-649) |
+| R8-4 | 4 | Two papers do not match the code | fixed |
+| R8-5 | 4 | run() sets `fill` but never takes it away | fixed (FR-652) |

@@ -210,5 +210,20 @@
  "C5E-6": "fixed (FR-625)",
  "C5E-7": "fixed (FR-627)",
  "C5E-8": "accepted (FR-628): the wall belongs to the next house, the lamp cannot see it",
- "C5E-9": "later: needs a round of its own for the café spots"
+ "C5E-9": "later: needs a round of its own for the café spots",
+ "C6A-1": "fixed (FR-647)",
+ "C6A-2": "fixed (FR-650)",
+ "C6B-1": "fixed (FR-641)",
+ "C6B-2": "fixed (FR-642)",
+ "C6B-3": "fixed (FR-643)",
+ "C6B-4": "fixed (FR-656)",
+ "C6B-5": "fixed (FR-644): the pots lay too close to lit ones on the light page",
+ "C6B-6": "PLACEHOLDER(FR-final): looked at on the last bake",
+ "C6C-1": "fixed (FR-657)",
+ "C6C-2": "fixed (FR-658)",
+ "R8-1": "fixed (FR-654, FR-655)",
+ "R8-2": "fixed (FR-648)",
+ "R8-3": "fixed (FR-649)",
+ "R8-4": "fixed",
+ "R8-5": "fixed (FR-652)"
 }

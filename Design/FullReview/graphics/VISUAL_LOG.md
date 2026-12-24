@@ -222,7 +222,22 @@ Seven critics looked at the merged town, evening, night and day, on a coarse tri
 | `c4cafe` | windows of the upper floor, fridge, stand sign, mirrors, back door | No dim rectangles on the walls; fridge the right way round; stand sign can be read; back door green inside, neutral outside; lamp mirrors thin, and gone by day; telephone, sugar pots and cup stacks modelled again (FR-583 to FR-589) |
 | `c4sky` | sky and shade by day, horizon at the edge of the world | By day the sun stands where the light comes from; brighter summer sky; shade lit by the road's bounce; no evening windows at noon. Low edge of the town along the horizon and 15 houses behind the plaza at all times (FR-591 to FR-597) |
 
-`PLACEHOLDER(FR-final)`: the same views on the full bake.
+## Second picture check, on the light itself (2026-12-24)
+
+After the first full bake of the evening five critics looked at 50 views and both evening walks (`../checks/C5_*.json`); three more at night and day on a coarse bake (`../checks/C6_*.json`). 39 points, none of severity 1. Their marks out of 10, before the whole work and now: evening walk 4 -> 7.5, evening streets 4 -> 7.5, plants 2.5 -> 7.5, café 3.5 -> 8.5, night walks 4 -> 8.5, night views 3 -> 8.5, day 4 -> 8. A mark is the opinion of one judge who saw both sets, not a measurement.
+
+| Package (`r5/`, `r6/<name>_result.md`) | Works on | What changed |
+|---|---|---|
+| `c5glass` | dark and lit windows, the mound wall | A dark window was a blank sheet of sky; now the curtain or room behind it shows, one pane in seven catches the sky. The light of a lit window hangs under it instead of framing it. The mound wall is board-formed concrete without a 4 m repeat (FR-618 to FR-621) |
+| `c5lamps` | dark corners | The shrine lantern no longer cuts a round arch out of the house wall; lamps over a painted sign at the first crossing, between two plaza benches and in an open hall (FR-623 to FR-628) |
+| `c5fence` | railway fence, light leaks, cracks in the ground | Silver-grey boards instead of near black; light no longer leaks between pieces of the light page (about 196 m² of wall); soil closes cracks (FR-612 to FR-616) |
+| `c5cafe` | clocks, menu boards, back rooms | Four round wall clocks show the time of the game; menu boards readable from the queue; kitchen and staff room at their planned level (FR-629 to FR-635) |
+| `c5plants` | tufts, ivy, shrine steps | Grass at the kerb takes the light of its ground; ferns hide a black stone; ivy in the green of the other plants (FR-636 to FR-640) |
+| `c6cafe` | the closed café | The black staff-room door is lit from its own side; hands behind the bar are lit from the bar; the exit sign can be read (FR-641 to FR-645) |
+| `c6street`, `c6houses` | light on poles, ground strips, signs, window frames | Finer light on poles; signs in one plane without a dark box; no frame lit twice (FR-647 to FR-656) |
+| lead | day, brightness | No glare of the sun disc in the shade, leaves brighter in the sun, café by day lit from its windows (FR-657 to FR-660); evening sky 0.69 -> 0.65 (FR-611) |
+
+`PLACEHOLDER(FR-final)`: the same views on the last full bake.
 
 ## Accepted over the limit
 
