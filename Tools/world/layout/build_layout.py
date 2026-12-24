@@ -278,8 +278,8 @@ SHOP_POOL = [
     ("田端酒店", "liquor shop"), ("クリーニング白鷺", "dry cleaner"), ("理容カワセ", "barber"), ("中島精肉店", "butcher"),
     ("花の木村", "florist"), ("大和屋豆腐店", "tofu shop"), ("たばこ小松", "tobacco shop"), ("電器の三浦", "electrical shop"),
     ("荒井畳店", "tatami maker"), ("和菓子 松乃井", "sweets shop"), ("青柳表具店", "mounting / framing shop"),
-    ("鍵の岡本", "locksmith"), ("米穀 丸三", "rice dealer"), ("手芸の小鳩", "craft shop"), ("ひいらぎ不動産", "estate agent"),
-    ("美容室 凪", "hair salon"), ("岡野塗装", "painter"), ("石田印房", "seal maker"), ("喫茶 松風", "coffee shop"),
+    ("鍵の岡本", "locksmith"), ("米穀 丸三", "rice dealer"), ("手芸の小鳩", "craft shop"), ("つきしろ不動産", "estate agent"),
+    ("美容室 凪", "hair salon"), ("岡野塗装", "painter"), ("久禮田印房", "seal maker"), ("喫茶 松風", "coffee shop"),
     ("麺処 かねこ", "noodle shop"),
 ]
 DOLL_POOL = [("人形の翠華", "doll shop"), ("人形のひなた堂", "doll shop (renamed 2026-12-09: the earlier name read as eerie)"), ("雛人形 久寿堂", "doll workshop"),
@@ -1065,6 +1065,12 @@ def build_backdrop():
     return tot
 
 
+def build_backdrop_field():
+    """The open field behind the museum's car park: from the station plaza the ground ran out to a bare edge 230 m away between bearings 142 and 172 (C4B-2).
+    Called last, with its own seed, so nothing else of the layout moves."""
+    return fill_area("sm", [F2(50, 87), F2(152, 87), F2(152, 128), F2(50, 128)], 55.0, rng("backdrop_field"))
+
+
 def bbox(poly):
     a = np.asarray(poly)
     return float(a[:, 0].min()), float(a[:, 1].min()), float(a[:, 0].max()), float(a[:, 1].max())
@@ -1124,7 +1130,8 @@ def build_junctions():
                 j["zebras"].append({"a": r2(zc - rn * hw), "b": r2(zc + rn * hw), "road": rid, "width": 4.0})
                 r["markings"].append({"kind": "zebra", "at": r2(zc), "facing": norm_b(bearing_of(u))})
                 if jid != "j_p8":
-                    sl = pos + u * (dist + 3.0) + rn * (-hw / 2)
+                    # rn is the right-hand side looking away from the junction = the left half for the driver who comes in (FR 07-6)
+                    sl = pos + u * (dist + 3.0) + rn * (hw / 2)
                     r["markings"].append({"kind": "stop_line", "at": r2(sl), "facing": norm_b(bearing_of(-u)),
                                           "length": round(hw, 2)})
                 # pedestrian signals both ends of every zebra
@@ -1349,7 +1356,7 @@ def build_emitters():
         if p_["transformer"] and p_["road"] in ("r122", "rail_road", "lane_mound"):
             E.append({"id": "em_tr_" + p_["id"][5:], "kind": "transformer_hum", "pos": r3(p_["pos"], 10.5),
                       "pole": p_["id"], "label": "I"})
-    for k, p_ in enumerate([p_ for p_ in PROPS if p_["kit"] == "Prop_ACUnit"][::4]):
+    for k, p_ in enumerate([p_ for p_ in PROPS if p_["kit"] == "Prop_ACUnit"]):      # every unit hums (R4A-1); two sources play the nearest
         E.append({"id": "em_ac_%02d" % k, "kind": "ac_unit", "pos": p_["pos"], "label": "I"})
     E.append({"id": "em_cicadas_mound", "kind": "cicadas", "pos": r3(FR(2, 25), 8.0), "label": "I"})
     E.append({"id": "em_cicadas_plaza", "kind": "cicadas", "pos": r3(F2(120, 20), 5.0), "label": "I"})
@@ -1385,6 +1392,132 @@ def build_core_poly():
     return np.array(pts[:-1])
 
 
+# ----------------------------------------------------------------------------------------------------------------
+# Full-game review (FR): changes after every seeded step, so nothing else of the layout moves
+# ----------------------------------------------------------------------------------------------------------------
+START_POS = (0.0, 0.15, -3.3)      # y = the pavement (kerb 0.15 m)
+START_FACING = 290.0
+
+# FR 14-10: the name pools are shorter than the town, so one name stood on up to four doors. The first (street) door keeps the name, the
+# others get their own: invented, with rare surnames or poetic words (a web search on 2026-12-21 showed no shop of these names; it is a fuzzy
+# search, so that is a weak check).
+RENAME_SHOP = {
+    "b_p2se_07": ("鴫沢塗装", "painter"), "b_p6l_00": ("雨貝豆腐店", "tofu shop"), "b_r122n_12": ("三輪田測量設計", "land surveyor"),
+    "b_r122s_10": ("学習塾 かやの木", "cram school"), "b_r122s_14": ("雪下精肉店", "butcher"), "b_mlnw_02": ("理容ウドノ", "barber"),
+    "b_rrd_00": ("鮎貝生花店", "florist"), "b_p2se_08": ("雛人形 久寿堂", "doll workshop"), "b_p2nw_11": ("人形工房 千萩", "doll workshop"),
+}
+RENAME_APT = {"b_p2nw_03": "レジデンス小町", "b_mlse_07": "コーポ早蕨", "b_p2se2_01": "ハイツ橡", "b_lbr_00": "メゾン花筏",
+              "b_p1sr_04": "コーポ藤袴"}
+
+
+def fr_spawn():
+    """Not part of build_spawns: the seeded fill pass keeps those clear, and `origin` stays the first one (IwLayout.FindSpawn falls back on it)."""
+    return {"id": "start", "pos": [START_POS[0], START_POS[1], START_POS[2]], "facing": START_FACING, "pitch": 0.0, "eye_height": 1.6,
+            "note": "FR 07-1: a new game starts here, on the south pavement of Route 122 beside the Street View spot, looking down the "
+                    "street to the crossroads P1. `origin` lies on a driving line: captures and tests only"}
+
+
+def fr_names():
+    """Field `name_was` = the name of the drawing order: the sign atlas keeps every old cell where it is (buildings_textures.tex_signs)."""
+    byid = {b["id"]: b for b in BUILDINGS}
+    for bid, (n, note) in RENAME_SHOP.items():
+        s = byid[bid]["shop"]
+        s["name_was"], s["name_ja"] = s["name_ja"], name(n, "invented; " + note)
+    for bid, n in RENAME_APT.items():
+        b = byid[bid]
+        b["apartment_name_was"], b["apartment_name"] = b["apartment_name"], name(n, "invented; apartment block name")
+    used = {b["shop"].get("name_ja") for b in BUILDINGS if b.get("shop")} | {b.get("apartment_name") for b in BUILDINGS}
+    print("FR names: %d shops, %d apartment blocks renamed" % (len(RENAME_SHOP), len(RENAME_APT)), "| all in use:",
+          all(n in used for n, _ in RENAME_SHOP.values()))
+
+
+def fr_signs():
+    """FR 13-5: the hoarding across the south leg of P1 says that people may pass, and where: the gap at its west end (the reader looks
+    south, so west is on his right). Route 122's 岩槻駅 board (its arrow points left) turns round: it stood with its face to drivers for whom
+    the station lies behind."""
+    add_prop("Prop_DetourBoard", (-42.5, -39.985), 0.0, 0, "歩行者通路 岩槻駅 Iwatsuki Sta. →", label="I", site="p1south")
+    p = next(p_ for p_ in PROPS if p_["id"] == "pr_signdirection_003")
+    p["facing"] = norm_b(p["facing"] + 180.0)
+
+
+# FIX4: what the banners (nobori) say, by the shop behind them. fill_u2 draws the words at random: cold noodles and shaved ice stood in front of
+# doll shops, the estate agent and the barber. Only words change here: no banner moves, no random number is drawn.
+BANNERS = {
+    "pr_nobori_002": "営業中",        # スナック夕霧
+    "pr_nobori_003": "健康診断",      # 芦田内科
+    "pr_nobori_006": "営業中",        # 楠田工務店
+    "pr_nobori_b_001": "氷",          # よたか珈琲店
+    "pr_nobori_b_002": "雛人形",      # 人形の翠華
+    "pr_nobori_b_005": "雛人形", "pr_nobori_b_006": "営業中",        # 人形のひなた堂
+    "pr_nobori_b_007": "水ようかん", "pr_nobori_b_008": "営業中",    # 菓子処 黄梅堂
+    "pr_nobori_009": "営業中",        # 野辺モータース
+    "pr_nobori_010": "大売出し",      # 手芸の小鳩
+    "pr_nobori_011": "入居者募集",    # つきしろ不動産
+    "pr_nobori_014": "営業中",        # 久禮田印房
+    "pr_nobori_016": "氷",            # 麺処 かねこ (its two other banners say 冷やし中華)
+    "pr_nobori_b_010": "雛人形", "pr_nobori_b_011": "営業中",        # 人形工房 千萩
+    "pr_nobori_021": "雛人形", "pr_nobori_b_012": "営業中",          # 雛人形 久寿堂
+    "pr_nobori_022": "営業中",        # 理容ウドノ
+}
+
+
+def fr_banners(props):
+    byid = {p_["id"]: p_ for p_ in props}
+    for pid_, text in BANNERS.items():
+        assert byid[pid_]["kit"].startswith("Prop_Nobori"), pid_
+        byid[pid_]["text"] = text
+    print("FR banners: %d of %d have the words of their shop" % (len(BANNERS), sum(p_["kit"].startswith("Prop_Nobori") for p_ in props)))
+
+
+# ----------------------------------------------------------------------------------------------------------------
+# Graphics loop, package V2 (light): the lamps of the lanes hang lower, five small security lamps, a light at the home bike spot and at the
+# scooter ports. Runs last, draws no random number and moves nothing else.
+# ----------------------------------------------------------------------------------------------------------------
+LANE_LAMP_ROADS = ("lane_mound", "lane_a", "lane_b", "p6_cross")
+LANE_LAMP_Y, LANE_LAMP_OUT, LANE_LAMP_RANGE = 4.8, 0.85, 10.0      # ST-5: head 4.8 m up on a short arm (security lamps stand at about 4.5 m)
+SECURITY_POLES = {                                                 # LI-11: small LED heads, 4.5 m; colour "green" = the old weak one
+    "pole_rail_road_R03": "cool", "pole_lane_mound_R01": "cool", "pole_lane_mound_R03": "green", "pole_p6_cross_L01": "cool", "pole_lane_a_L01": "cool",
+}
+# Kept dark on purpose: pole_rail_road_R01 and the retaining wall beside it (route 1, the bend below the mound) and pole_lane_a_L03.
+DARK_POLES = ("pole_rail_road_R01", "pole_lane_a_L03", "pole_lane_b_L01")
+SHARE_JSON = os.path.join(REPO, "Assets", "Game", "Content", "share.json")
+HOME_LIGHT = ((33.62, 79.02), 137.0)                                 # beside the home bike (32.70, 77.56), inside the plot edge
+
+
+def v2_lamps():
+    poles = {p_["id"]: p_ for p_ in POLES}
+    for l_ in LAMPS:
+        pl = poles.get(l_.get("pole"))
+        if pl is None or pl["road"] not in LANE_LAMP_ROADS:
+            continue
+        q = np.array(pl["pos"]) + bdir(l_["facing"]) * LANE_LAMP_OUT
+        l_["pos"], l_["range"] = r3(q, LANE_LAMP_Y), LANE_LAMP_RANGE
+    for pid_, col in SECURITY_POLES.items():
+        pl = poles[pid_]
+        assert pl["lamp"] is None and pid_ not in DARK_POLES
+        q = np.array(pl["pos"]) + bdir(pl["facing"]) * 0.62
+        lamp = {"id": "lamp_sec_" + pid_[5:], "pos": r3(q, 4.5), "kind": "security", "facing": pl["facing"], "color": col, "mixed": False,
+                "range": 7.0, "intensity": 0.6 if col == "green" else 1.0, "pole": pid_, "label": "I"}
+        LAMPS.append(lamp)
+        pl["lamp"] = lamp["id"]
+    # LI-6: a slim post with the same small head behind the sign of each scooter port in town (GameAssembler.Share: the sign stands
+    # 0.25 m beside the last slot, 0.9 m behind the slot line, and is read from the front)
+    with open(SHARE_JSON, encoding="utf-8") as f:
+        ports = json.load(f)["ports"]
+    for po in ports:
+        if po.get("listOnly"):
+            continue
+        rt, fw = bdir(po["yaw"] + 90.0), bdir(po["yaw"])
+        c = np.array([po["x"], po["z"]])
+        q = c + rt * (po["slots"] * po["pitch"] * 0.5 + 0.25) + fw * 1.32
+        LAMPS.append({"id": "lamp_" + po["id"], "pos": r3(q - fw * 0.75, 3.1), "kind": "port_post", "facing": norm_b(po["yaw"] + 180.0),
+                      "color": "cool", "mixed": False, "range": 6.0, "intensity": 1.0, "pole": None, "post_pos": r2(q), "post_height": 3.25,
+                      "label": "I"})
+    add_prop("Prop_EntranceLight", HOME_LIGHT[0], HOME_LIGHT[1], 0, label="I", site="home")
+    print("V2 lamps: %d lamps, %d on lanes at %.1f m, %d security lamps" % (len(LAMPS), sum(l_["pos"][1] == LANE_LAMP_Y and l_["kind"] == "pole_arm" for l_ in LAMPS), LANE_LAMP_Y, len(SECURITY_POLES)))
+
+
+
 def build_boundaries():
     B = []
     cp = CORE_POLY
@@ -1416,6 +1549,9 @@ def build_boundaries():
               "works": True, "note": "W§2.3: road works across Pref Rd 2 north-east (props with site pref2ne)"})
     B.append({"id": "bnd_carpark", "polyline": [r2(F2(58, 70.2)), r2(F2(106, 70.2))], "kind": "barrier",
               "height": 1.2, "note": "museum car-park fence"})
+    B.append({"id": "bnd_roofs_mlse", "polyline": [[24.3, 58.95], [28.1, 54.9]], "kind": "invisible", "height": 8.5,
+              "note": "R4F-1: between the flats b_mlse_03 and b_mlse_04, 2.2 m off the lane: closes the way from the outside stairs over the roofs into the "
+                      "closed front yards (check_ways_back.py)"})
     return B
 
 
@@ -1685,6 +1821,59 @@ PROP_NUDGE = {
 }
 
 
+PROP_GONE = {
+    "pr_keicar_032",         # yard of b_lal_00 at the bend of lane_a: the ground between house and lane is a triangle, the car stood 2.6 m deep in the lane (R4S-6)
+    "pr_bicycle_058",        # beside the café: right through the flower box pr_planter_003 (R5S-2)
+    "pr_mailbox_018",        # a second letter box of the same house, 7 cm beside pr_mailbox_017 (R5S-2)
+    "pr_shed_026",           # stood in pr_shed_b_003 (R5S-2)
+    "pr_laundrypole_006",    # outside its garden fence, 0.44 m from the edge of lane_mound; no room behind the fence (C4F-3, FR-581)
+}
+
+
+# Props that stood in other props (front, left, yaw as in PROP_NUDGE; found by check_clearance.py run_pairs). Applied last, after
+# every pass that looks at its neighbours, so that nothing else moves. Only within 40 m of a walk route; the others are listed in
+# check_clearance.PAIR_KNOWN.
+PROP_NUDGE_PAIRS = {
+    "pr_nobori_015": (0.00, -0.30, 0),                  # banner foot and cloth in the crates pr_crates_009: along the shop front
+    "pr_curvemirror_008": (0.00, 0.15, 0),              # twin mirrors at the bend of lane_a: hood through the pole of pr_curvemirror_007
+    "pr_bluesheet_002": (0.00, -0.15, 0),               # sheet over the foot of the gas bottles pr_gascylinder_002
+    "pr_roadworksbarrier_016": (-0.25, 0.10, 0),        # last of its row: touched the ropes of pr_ropefence_008 / _009
+}
+
+
+# A bicycle stands in a free slot of its rack (six hoops 0.55 m apart), front wheel in the hoops, every second one 0.2 m further out so
+# that handlebars pass each other. slots by number of bicycles (metres along the rack), distance from the rack's middle by turns.
+RACK_SLOTS = {2: (-1.10, 0.00), 3: (-1.10, 0.00, 0.55), 4: (-1.10, -0.55, 0.55, 1.10), 5: (-1.10, -0.55, 0.00, 0.55, 1.10)}
+RACK_BACK = (0.78, 0.98)
+
+
+def rack_bicycles(props):
+    """fill_u2 set the bicycles of the plaza and hall racks along the row instead of across it: 0.6 m apart nose to tail, each one
+    through the next. Done here and not there, so that no random draw and no neighbour moves."""
+    for r in props:
+        if r["kit"] != "Prop_BicycleRack" or not r.get("u2"):
+            continue
+        c, front, along = np.array([r["pos"][0], r["pos"][2]]), bdir(r["facing"]), bdir(r["facing"] + 90)
+        mine = []
+        for p in props:
+            d = np.array([p["pos"][0], p["pos"][2]]) - c
+            if p["kit"] == "Prop_Bicycle" and p.get("u2") and p.get("in_rack") and abs(d @ along) < 1.8 and abs(d @ front) < 1.5:
+                mine.append((float(d @ along), p))
+        for a, (_, p) in zip(RACK_SLOTS[len(mine)], sorted(mine, key=lambda t: t[0])):
+            p["pos"] = r3(c + along * a - front * RACK_BACK[round(a / 0.55) % 2], p["pos"][1])
+            p["facing"] = r["facing"]
+
+
+def fix_prop_pairs():
+    rack_bicycles(PROPS)
+    byid = {p["id"]: p for p in PROPS}
+    for pid_, (df, dl, dyaw) in sorted(PROP_NUDGE_PAIRS.items()):
+        p = byid[pid_]
+        p["pos"] = r3(np.array([p["pos"][0], p["pos"][2]]) + bdir(p["facing"]) * df + bdir(p["facing"] - 90) * dl, p["pos"][1])
+        p["facing"] = norm_b(p["facing"] + dyaw)
+        p["pair_nudge"] = [df, dl, dyaw]
+
+
 def fix_prop_clearance():
     """U1 r3: apply PROP_NUDGE (ids, kits, variants unchanged; field u1r3_nudge = [front, left, yaw])."""
     byid = {p["id"]: p for p in PROPS}
@@ -1727,9 +1916,22 @@ def main():
     fix_prop_clearance()
     import fill_u2                      # U2 fill pass: appends only (and moves three v5 props off a pavement / spawn)
     u2stats = fill_u2.run(sys.modules[__name__])
+    fr_names()
+    fr_signs()
+    fr_banners(PROPS)
+    import fill_small                   # graphics round 2, P4: bottles, buckets, boxes, umbrella stands at the wall foot (own ids pr_p4_*)
+    fill_small.apply(PROPS)
+    PROPS[:] = [p for p in PROPS if p["id"] not in PROP_GONE]          # last, so that no other id moves
+    fix_prop_pairs()
+    v2_lamps()
     walk = build_walk_route()
     walk2 = build_walk_route_2()
+    import plants_r2                    # graphics round 2, P6: garden trees beside lamps (FR-343)
+    plants_r2.run(VEG)
     cx0, cz0, cx1, cz1 = bbox(CORE_POLY)
+    import lights_r2                    # graphics round 2, P1: the small lamps (shrine, plaza, doll shops, railway)
+    lights_r2.run(LAMPS, BUILDINGS, MOUND)
+    nbd += build_backdrop_field()
     allx = [b["center"][0] for b in BUILDINGS] + [p_[0] for p_ in POINTS.values()]
     allz = [b["center"][1] for b in BUILDINGS] + [p_[1] for p_ in POINTS.values()]
     world = [math.floor(min(allx) - 30), math.floor(min(allz) - 30), math.ceil(max(allx) + 30), math.ceil(max(allz) + 30)]
@@ -1780,7 +1982,7 @@ def main():
         "props": PROPS,
         "vegetation": VEG,
         "emitters": build_emitters(),
-        "spawns": build_spawns(),
+        "spawns": build_spawns() + [fr_spawn()],
         "boundaries": build_boundaries(),
         "walk_route": walk,
         "walk_route_2": walk2,
@@ -1814,5 +2016,26 @@ def write_names():
         f.write("\n".join(lines) + "\n")
 
 
+def banners_only():
+    """--banners: writes the words of BANNERS into the committed layout (the café step has changed it since; a full run would undo that)."""
+    with open(OUT_JSON, encoding="utf-8") as f:
+        layout = json.load(f)
+    fr_banners(layout["props"])
+    with open(OUT_JSON, "w", encoding="utf-8") as f:
+        json.dump(layout, f, ensure_ascii=False, indent=1)
+    return 0
+
+
+def small_only():
+    """--small: writes the pr_p4_* pieces of fill_small.py into the committed layout, for the same reason."""
+    import fill_small
+    with open(OUT_JSON, encoding="utf-8") as f:
+        layout = json.load(f)
+    fill_small.apply(layout["props"])
+    with open(OUT_JSON, "w", encoding="utf-8") as f:
+        json.dump(layout, f, ensure_ascii=False, indent=1)
+    return 0
+
+
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(banners_only() if "--banners" in sys.argv else small_only() if "--small" in sys.argv else main())

@@ -1,0 +1,59 @@
+{
+ "area": "things: meshes, materials, layout, generators and their order, cafe furniture and lamps, ids in the JSON files, tests, play (R11, subject 8c82d1d4..d93bfb21)",
+ "verdict": "accept",
+ "verdict_note": "Nothing found that makes the last town light bake fail or worthless. Two conditions: the three local files of R11T-1 are discarded before the merge, and the run starts no later than stage `data` (R11T-2). R11T-3 can go in before the bake or stay.",
+ "findings": [
+  {
+   "id": "R11T-1",
+   "severity": 3,
+   "title": "The merge into the main tree stops: three generated files are changed there and in the merge",
+   "scenario": "Whoever starts the last run calls merge.sh in /home/user/HorrorGame. `git merge --ff-only fr/int` refuses, `set -e` ends the script, and the chain ends at its first step. Nothing is lost, but no bake starts.",
+   "evidence": "Dry run on a copy of the index: `git read-tree -n -m -u HEAD d93bfb21` -> rc 128, \"Entry 'Assets/Game/Content/cafe.json' not uptodate. Cannot merge.\" `git status` in the main tree at 08:53: M Assets/Game/Content/cafe.json, M Assets/Iwatsuki/Art/Skies/iw_day_sky.exr, M Assets/Iwatsuki/Art/Textures/Town/Town_WearMap.png; exactly these three are also in `git diff --name-only 8c82d1d4..HEAD`. No file the merge adds lies untracked in the main tree. /home/user/fr_work/merge.sh:3, chainK.sh `one merge ... || exit 1`.",
+   "fix": "Before the merge, in the main tree and after the running captures: `git checkout -- ` these three files. Safe: steps cafe, skies and town_wear of rebuild_all.sh write all three again: the wear map (pixels) and the day sky (sha256) were rebuilt here from the merged code and equal the committed files; cafe.json differs only by R11T-2.",
+   "needs": "nothing",
+   "confidence": "proven"
+  },
+  {
+   "id": "R11T-2",
+   "severity": 3,
+   "title": "The committed cafe.json lacks FR-735: the three counter lamps at the window burn by day at 0.48 instead of 0.16",
+   "scenario": "A run that starts after the mesh stage (`--from import` or `--from world`) bakes the day with the old counter lamps; the repair FR-735 is then not in the picture.",
+   "evidence": "cafe_build.py on the merged tree writes window_1..3 day.intensity 0.16; Assets/Game/Content/cafe.json in d93bfb21 has 0.48 (blocks window_1..3 from lines 4365, 4407, 4449). These three numbers are the only difference. Source: Tools/world/cafe/cafe_place.py:34 (DAY_LOW).",
+   "fix": "Run the full Tools/rebuild_all.sh, or at least --from data (the FBX are not in git either, so data, textures, meshes and import are needed in any case). Commit cafe.json afterwards; commitgen.sh takes it.",
+   "needs": "nothing",
+   "confidence": "proven"
+  },
+  {
+   "id": "R11T-3",
+   "severity": 4,
+   "title": "Night: the lamp at the kitchen pass stands 2 cm in front of the fridge with a source of 5 cm radius",
+   "scenario": "The player looks from the closed cafe at night to the siphons in the pass: they are a little darker than the package intended. Nobody sees a hard edge.",
+   "evidence": "cafe_place.py:427 night_pass x 1.0, z 1.52, radius 0.05; inner face of the fridge (IW_Cafe_FridgeInside) at x 0.98 (cafe_geo.py:541). Ray test on the rebuilt meshes: 23.6 % of the rays from the disc are blocked at once, 0 % from its centre. Calculated: about 0.88 of the intended displayed brightness (not measured in a bake).",
+   "fix": "cafe_place.py:427: x 1.0 -> 1.05 (position and aim), or radius 0.02.",
+   "needs": "meshes, assembly, bake (night)",
+   "confidence": "proven (geometry), likely (brightness)"
+  }
+ ],
+ "unsure": [
+  {
+   "point": "Everything inside Unity: shader variants on the target, uv2 of the new meshes, the bake itself, the occlusion.",
+   "check": "the run itself: steps reimport, materials, world, bake_*, validate, scenes"
+  },
+  {
+   "point": "Walk means after the changes were not recalculated here (part of the other reviewer).",
+   "check": "walk_evening and walk_night of the run"
+  }
+ ],
+ "checked_ok": [
+  "Scratch copy of the merged tree with the real FBX, all rc 0: streets_build --notex, light_build, buildings --no-tex (989,536 triangles), cafe_build --skip-textures, cafe_items, nature_build, streets_edges, streets_edges --check",
+  "Checks on these rebuilt meshes: check_houses PASS, check_clearance PASS (0 car hits, 0 prop or lamp hits), check_ways_back PASS (0 closed places of 0.5 m2 or more), check_walkable PASS (0 failing stations)",
+  "build_layout + cafe_layout give the committed iwatsuki_layout.json byte for byte; against 8c82d1d4 only `lamps` changed (76 -> 77)",
+  "Every IW_ material named in the rebuilt World and Kit FBX is in the registries; every picture the registries name is in the main tree",
+  "Rebuilt pictures equal the committed ones: TownGround_EdgeAtlas, Bldg_WallMarks, Bldg_ScaffoldNet, Town_WearMap (pixels), iw_day_sky and iw_day_refl (sha256)",
+  "rebuild_all.sh --check 0 FAIL; order read against the four result files: layout, data (lanes), textures (wear, edges, skies), meshes (streets_edges last), ReimportBatch, materials, sky materials, world, rail, first assembly, three bakes, second assembly, occlusion, bake links, validate, tests. No old Logs/rebuild in the main tree that would be resumed",
+  "No new lamp inside a mesh (cafe lamps against cafe meshes, town lamps against all world FBX); 222 cafe probes, 0 inside something",
+  "Offline compile of all 12 assemblies clean; check_docs 0 FAIL; check_secrets OK; the 7 changed LFS pictures are in the local LFS store",
+  "MarksForBake covers both bake calls (IwWorldSecondLight.cs:96, RailScenes.cs:256) and the station marks; SetLowAnchor reaches 10 kits, all standing on the ground",
+  "booth_1 and booth_up_1 are named nowhere else; the group names fit SoftRoomCone; the collider of the drinks machines is unchanged; the shorter shrine steps leave no gap (calculated)"
+ ]
+}

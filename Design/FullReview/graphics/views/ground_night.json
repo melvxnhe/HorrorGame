@@ -1,0 +1,6 @@
+[
+ {"set": "gfx", "name": "gr_shrine_steps", "pos": [23.0, 1.55, 77.7], "yaw": 317, "pitch": -14},
+ {"set": "gfx", "name": "gr_bikes", "pos": [331.4, 1.54, 9.2], "yaw": 350, "pitch": 13},
+ {"set": "gfx", "name": "gr_parked_cars", "pos": [326.2, 1.54, -37.2], "yaw": 312, "pitch": 9},
+ {"set": "gfx", "name": "gr_vending", "pos": [79.0, 1.59, -12.5], "yaw": 38, "pitch": 4}
+]

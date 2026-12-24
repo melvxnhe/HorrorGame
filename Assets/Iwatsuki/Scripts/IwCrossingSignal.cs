@@ -32,6 +32,8 @@ namespace Iwatsuki
         int shownPhase = -1;             // -1 all off, 0 left lit, 1 right lit
 
         public bool IsActive { get { return active; } }
+        /// <summary>Is the left (or right) lamp lit at this moment? (IwLightBreath: its light on the road)</summary>
+        public bool IsLit(bool left) { return shownPhase >= 0 && left == (shownPhase == 0); }
 
         void Start() { SetActive(activeAtStart); }
 

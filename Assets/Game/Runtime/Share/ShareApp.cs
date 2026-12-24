@@ -20,6 +20,7 @@
 // distances, the meter minutes, the fare, the battery and the reservation minutes only when their rounded value changes. No LINQ,
 // no Find, no per-frame allocation (the timer path builds a string only when a shown value changed).
 using System;
+using System.Globalization;
 using System.Text;
 using TMPro;
 using UnityEngine;
@@ -64,6 +65,7 @@ namespace Game
         // return
         public RawImage photo;
         public TextMeshProUGUI photoHint, receiptText, returnStatus;
+        public RectTransform receiptPaper;
         public Button photoButton, doneButton;
         // receipts
         public TextMeshProUGUI receiptsEmpty;
@@ -131,11 +133,13 @@ namespace Game
             // ---- sign-up: age, quiz, result
             app.pageSignUp = MakePage("SignUp");
             app.ageGroup = GameUi.Stretch(GameUi.Rect("Age", app.pageSignUp));
-            app.ageTitle = Top(Txt("Title", app.ageGroup, skin.fontBold, 22f, PhoneStyle.ShareText, TextAlignmentOptions.TopLeft, "Rent an e-scooter"), 28f, 32f);
+            var badgeArt = GameUi.Image("Art", app.ageGroup, skin.appShare != null ? skin.appShare : skin.round22, skin.appShare != null ? Color.white : accent);
+            GameUi.Place(badgeArt.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(24f, -34f), new Vector2(84f, 84f));
+            app.ageTitle = Top(Txt("Title", app.ageGroup, skin.fontBold, 24f, PhoneStyle.ShareText, TextAlignmentOptions.TopLeft, "Rent an e-scooter"), 142f, 36f, 24f);
             app.ageBody = Top(Txt("Body", app.ageGroup, skin.font, 16f, PhoneStyle.ShareText, TextAlignmentOptions.TopLeft,
-                "Pick one up at a port, ride, then park it in a free slot to end the ride."), 70f, 96f);
-            app.ageButton = Bottom(BtnLabel("Confirm", app.ageGroup, skin, accent, Color.white, "I am 16 or older", out _), 300f, 48f);
-            app.ageNote = Top(Txt("Note", app.ageGroup, skin.font, PhoneStyle.MinText, PhoneStyle.ShareSoft, TextAlignmentOptions.TopLeft, ""), 176f, 66f);
+                "Pick one up at a port, ride, then park it in a free slot to end the ride."), 186f, 72f, 24f);
+            app.ageButton = Bottom(BtnLabel("Confirm", app.ageGroup, skin, accent, Color.white, "I am 16 or older", out _), 24f, 52f);
+            app.ageNote = Top(Txt("Note", app.ageGroup, skin.font, PhoneStyle.MinText, PhoneStyle.ShareSoft, TextAlignmentOptions.TopLeft, ""), 268f, 66f, 24f);
             app.quizGroup = GameUi.Stretch(GameUi.Rect("Quiz", app.pageSignUp));
             app.quizProgress = Top(Txt("Progress", app.quizGroup, skin.fontMedium, PhoneStyle.MinText, accent, TextAlignmentOptions.TopLeft, "Question 1 of 6"), 22f, 22f);
             app.quizQuestion = Top(Txt("Question", app.quizGroup, skin.fontBold, 19f, PhoneStyle.ShareText, TextAlignmentOptions.TopLeft, ""), 52f, 112f);
@@ -150,9 +154,9 @@ namespace Game
                 app.answerButtons[i] = b;
             }
             app.resultGroup = GameUi.Stretch(GameUi.Rect("Result", app.pageSignUp));
-            app.resultTitle = Top(Txt("Title", app.resultGroup, skin.fontBold, 22f, PhoneStyle.ShareText, TextAlignmentOptions.TopLeft, "Not quite"), 28f, 32f);
-            app.resultBody = Top(Txt("Body", app.resultGroup, skin.font, 16f, PhoneStyle.ShareText, TextAlignmentOptions.TopLeft, ""), 70f, 96f);
-            app.retryButton = Bottom(BtnLabel("Retry", app.resultGroup, skin, accent, Color.white, "Try again", out _), 300f, 48f);
+            app.resultTitle = Top(Txt("Title", app.resultGroup, skin.fontBold, 22f, PhoneStyle.ShareText, TextAlignmentOptions.TopLeft, "Not quite"), 30f, 36f, 24f);
+            app.resultBody = Top(Txt("Body", app.resultGroup, skin.font, 16f, PhoneStyle.ShareText, TextAlignmentOptions.TopLeft, ""), 74f, 96f, 24f);
+            app.retryButton = Bottom(BtnLabel("Retry", app.resultGroup, skin, accent, Color.white, "Try again", out _), 24f, 52f);
 
             // ---- ports list
             app.pagePorts = MakePage("Ports");
@@ -166,15 +170,16 @@ namespace Game
                 var rt = (RectTransform)b.transform;
                 rt.anchorMin = new Vector2(0f, 1f); rt.anchorMax = new Vector2(1f, 1f); rt.pivot = new Vector2(0.5f, 1f);
                 rt.offsetMin = new Vector2(12f, -38f - i * 92f - 84f); rt.offsetMax = new Vector2(-12f, -38f - i * 92f);
+                PhoneUiBuilder.Drop(b.targetGraphic, 1.2f, 0.07f);
                 var badge = GameUi.Image("Badge", rt, skin.circle, accent);
-                GameUi.Place(badge.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(12f, -10f), new Vector2(28f, 28f));
+                GameUi.Place(badge.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(12f, -10f), new Vector2(30f, 30f));
                 app.portRowLetter[i] = Txt("Letter", badge.transform, skin.fontBold, 16f, Color.white, TextAlignmentOptions.Center, "");
                 GameUi.Stretch(app.portRowLetter[i].rectTransform);
                 app.portRowName[i] = Row(Txt("Name", rt, skin.fontBold, 16f, PhoneStyle.ShareText, TextAlignmentOptions.MidlineLeft, ""), 8f, 24f, 50f);
                 app.portRowName[i].textWrappingMode = TextWrappingModes.NoWrap;
                 app.portRowInfo[i] = Row(Txt("Info", rt, skin.fontMedium, 16f, PhoneStyle.ShareSoft, TextAlignmentOptions.MidlineLeft, ""), 32f, 24f, 50f);   // 24 high: the fallback glyph (·) line must fit (ui_stress sc1)
                 app.portRowInfo[i].textWrappingMode = TextWrappingModes.NoWrap;
-                app.portRowBars[i] = Row(Txt("Bars", rt, skin.fontMedium, PhoneStyle.MinText, accent, TextAlignmentOptions.MidlineLeft, ""), 56f, 24f, 50f);
+                app.portRowBars[i] = Row(Txt("Bars", rt, skin.fontMedium, 16f, accent, TextAlignmentOptions.MidlineLeft, ""), 56f, 24f, 50f);
                 app.portRowBars[i].textWrappingMode = TextWrappingModes.NoWrap;
                 app.portRows[i] = b;
                 rt.gameObject.SetActive(false);
@@ -185,24 +190,26 @@ namespace Game
 
             // ---- one port
             app.pagePort = MakePage("Port");
+            Card(app.pagePort, skin, 98f, 182f);
             app.portName = Top(Txt("Name", app.pagePort, skin.fontBold, 20f, PhoneStyle.ShareText, TextAlignmentOptions.TopLeft, ""), 14f, 54f);
             app.portDistance = Top(Txt("Distance", app.pagePort, skin.fontMedium, 16f, PhoneStyle.ShareSoft, TextAlignmentOptions.TopLeft, ""), 70f, 22f);
-            app.portScooters = Top(Txt("Scooters", app.pagePort, skin.fontMedium, 16f, PhoneStyle.ShareText, TextAlignmentOptions.TopLeft, ""), 102f, 140f);
-            app.portSlots = Top(Txt("Slots", app.pagePort, skin.fontMedium, 16f, PhoneStyle.ShareSoft, TextAlignmentOptions.TopLeft, ""), 246f, 22f);
-            app.portStatus = Top(Txt("Status", app.pagePort, skin.fontMedium, PhoneStyle.MinText, accent, TextAlignmentOptions.TopLeft, ""), 276f, 44f);
+            app.portScooters = Top(Txt("Scooters", app.pagePort, skin.fontMedium, 16f, PhoneStyle.ShareText, TextAlignmentOptions.TopLeft, ""), 110f, 134f, 26f);
+            app.portSlots = Top(Txt("Slots", app.pagePort, skin.fontMedium, 16f, PhoneStyle.ShareSoft, TextAlignmentOptions.TopLeft, ""), 248f, 24f, 26f);
+            app.portStatus = Top(Txt("Status", app.pagePort, skin.fontMedium, PhoneStyle.MinText, accent, TextAlignmentOptions.TopLeft, ""), 292f, 44f);
             app.rentButton = Bottom(BtnLabel("Rent", app.pagePort, skin, accent, Color.white, "Rent", out app.rentLabel), 122f, 48f);
             app.reserveButton = Bottom(BtnLabel("Reserve", app.pagePort, skin, PhoneStyle.ShareCard, accent, "Reserve", out app.reserveLabel), 66f, 48f);
             app.routeButton = Bottom(BtnLabel("Route", app.pagePort, skin, PhoneStyle.ShareCard, accent, "Route", out _), 10f, 48f);
 
             // ---- ride
             app.pageRide = MakePage("Ride");
-            app.rideVehicle = Top(Txt("Vehicle", app.pageRide, skin.fontBold, 18f, PhoneStyle.ShareText, TextAlignmentOptions.TopLeft, ""), 14f, 26f);
-            app.rideMinutes = Top(Txt("Minutes", app.pageRide, skin.fontBold, 40f, accent, TextAlignmentOptions.TopLeft, "0 min"), 46f, 54f);
-            app.rideFare = Top(Txt("Fare", app.pageRide, skin.fontMedium, 18f, PhoneStyle.ShareText, TextAlignmentOptions.TopLeft, ""), 102f, 26f);
-            app.rideBattery = Top(Txt("Battery", app.pageRide, skin.fontMedium, 16f, PhoneStyle.ShareText, TextAlignmentOptions.TopLeft, ""), 140f, 22f);
-            app.rideMode = Top(Txt("Mode", app.pageRide, skin.fontMedium, 16f, PhoneStyle.ShareText, TextAlignmentOptions.TopLeft, ""), 166f, 22f);
-            app.rideState = Top(Txt("State", app.pageRide, skin.fontMedium, 16f, PhoneStyle.ShareSoft, TextAlignmentOptions.TopLeft, ""), 192f, 22f);
-            app.rideNearest = Top(Txt("Nearest", app.pageRide, skin.fontMedium, PhoneStyle.MinText, PhoneStyle.ShareSoft, TextAlignmentOptions.TopLeft, ""), 222f, 44f);
+            Card(app.pageRide, skin, 12f, 128f); Card(app.pageRide, skin, 150f, 146f);
+            app.rideVehicle = Top(Txt("Vehicle", app.pageRide, skin.fontMedium, 16f, PhoneStyle.ShareSoft, TextAlignmentOptions.TopLeft, ""), 22f, 25f, 26f);
+            app.rideMinutes = Top(Txt("Minutes", app.pageRide, skin.fontBold, 42f, accent, TextAlignmentOptions.TopLeft, "0 min"), 45f, 56f, 26f);
+            app.rideFare = Top(Txt("Fare", app.pageRide, skin.fontMedium, 18f, PhoneStyle.ShareText, TextAlignmentOptions.TopLeft, ""), 102f, 28f, 26f);
+            app.rideBattery = Top(Txt("Battery", app.pageRide, skin.fontMedium, 16f, PhoneStyle.ShareText, TextAlignmentOptions.TopLeft, ""), 160f, 25f, 26f);   // 1.45 em: "·" comes from the fallback font (C-51)
+            app.rideMode = Top(Txt("Mode", app.pageRide, skin.fontMedium, 16f, PhoneStyle.ShareText, TextAlignmentOptions.TopLeft, ""), 187f, 25f, 26f);
+            app.rideState = Top(Txt("State", app.pageRide, skin.fontMedium, 16f, PhoneStyle.ShareSoft, TextAlignmentOptions.TopLeft, ""), 214f, 25f, 26f);
+            app.rideNearest = Top(Txt("Nearest", app.pageRide, skin.fontMedium, PhoneStyle.MinText, PhoneStyle.ShareSoft, TextAlignmentOptions.TopLeft, ""), 242f, 46f, 26f);
             app.rideHint = Txt("Hint", app.pageRide, skin.fontMedium, PhoneStyle.MinText, PhoneStyle.ShareWarn, TextAlignmentOptions.BottomLeft, "Park in a free slot at a port");
             GameUi.BottomStrip(app.rideHint.rectTransform, 126f, 40f); Inset(app.rideHint.rectTransform, 16f);
             app.stopButton = Bottom(BtnLabel("TemporaryStop", app.pageRide, skin, PhoneStyle.ShareCard, accent, "Temporary stop", out app.stopLabel), 66f, 48f);
@@ -216,7 +223,8 @@ namespace Game
             app.photo = GameUi.Raw("Photo", frame.transform, null, Color.white); GameUi.Stretch(app.photo.rectTransform);
             app.photoHint = Txt("Hint", frame.transform, skin.fontMedium, 16f, new Color(1f, 1f, 1f, 0.8f), TextAlignmentOptions.Center, "Take a photo of the scooter in its slot");
             GameUi.Stretch(app.photoHint.rectTransform, 24f, 0f, 24f, 0f);
-            app.receiptText = Top(Txt("Receipt", app.pageReturn, skin.fontMedium, PhoneStyle.MinText, PhoneStyle.ShareText, TextAlignmentOptions.TopLeft, ""), 278f, 300f);
+            app.receiptPaper = Card(app.pageReturn, skin, 280f, 214f);
+            app.receiptText = Top(Txt("Receipt", app.pageReturn, skin.fontMedium, PhoneStyle.MinText, PhoneStyle.ShareText, TextAlignmentOptions.TopLeft, ""), 292f, 194f, 28f);
             app.returnStatus = Txt("Status", app.pageReturn, skin.fontMedium, PhoneStyle.MinText, PhoneStyle.ShareWarn, TextAlignmentOptions.BottomLeft, "");
             GameUi.BottomStrip(app.returnStatus.rectTransform, 66f, 40f); Inset(app.returnStatus.rectTransform, 16f);
             app.photoButton = Bottom(BtnLabel("TakePhoto", app.pageReturn, skin, accent, Color.white, "Take photo", out _), 10f, 48f);
@@ -246,7 +254,14 @@ namespace Game
         }
 
         static void Inset(RectTransform rt, float x) { rt.offsetMin += new Vector2(x, 0f); rt.offsetMax -= new Vector2(x, 0f); }
-        static TextMeshProUGUI Top(TextMeshProUGUI t, float y, float h) { GameUi.TopStrip(t.rectTransform, y, h); Inset(t.rectTransform, 16f); return t; }
+        static TextMeshProUGUI Top(TextMeshProUGUI t, float y, float h, float inset = 16f) { GameUi.TopStrip(t.rectTransform, y, h); Inset(t.rectTransform, inset); return t; }
+        /// <summary>A white card behind a group of lines.</summary>
+        static RectTransform Card(RectTransform page, PhoneSkin skin, float y, float h)
+        {
+            var im = GameUi.Image("Card", page, skin.round12, PhoneStyle.ShareCard); GameUi.TopStrip(im.rectTransform, y, h); Inset(im.rectTransform, 12f);
+            PhoneUiBuilder.Drop(im, 1.2f, 0.07f);
+            return im.rectTransform;
+        }
         static TextMeshProUGUI Row(TextMeshProUGUI t, float y, float h, float left)
         {
             GameUi.TopStrip(t.rectTransform, y, h);
@@ -263,6 +278,8 @@ namespace Game
             text.textWrappingMode = TextWrappingModes.NoWrap;
             return b;
         }
+
+        public override Color StatusBack { get { return ShareContent.Current.Accent; } }
 
         // ================================================================== run time
         public override void Init(PhoneController pc)
@@ -375,7 +392,9 @@ namespace Game
             SetActive(pageRide, p == ShareAppPage.Ride);
             SetActive(pageReturn, p == ShareAppPage.Return);
             SetActive(pageReceipts, p == ShareAppPage.Receipts);
-            SetActive(backButton, p == ShareAppPage.Port || p == ShareAppPage.Receipts || (p == ShareAppPage.SignUp && SignUpStep != ShareSignUpStep.Age));
+            bool back = p == ShareAppPage.Port || p == ShareAppPage.Receipts || (p == ShareAppPage.SignUp && SignUpStep != ShareSignUpStep.Age);
+            SetActive(backButton, back);
+            if (title != null) { var o = title.rectTransform.offsetMin; title.rectTransform.offsetMin = new Vector2(back ? 50f : 20f, o.y); }      // beside the arrow, else on the page's own edge
             switch (p)
             {
                 case ShareAppPage.SignUp: FillSignUp(); break;
@@ -404,7 +423,7 @@ namespace Game
             SetActive(resultGroup, SignUpStep == ShareSignUpStep.Result);
             if (SignUpStep == ShareSignUpStep.Age)
             {
-                SetText(ageBody, "Pick one up at a port, ride, then park it in a free slot to end the ride. ¥" + c.fareYen + " per started " + c.fareBlockMinutes + " minutes.");
+                SetText(ageBody, "Pick one up at a port, ride, then park it in a free slot to end the ride. " + IcCard.YenEn(c.fareYen) + " per started " + c.fareBlockMinutes + " minutes.");
                 SetText(ageNote, quiz ? "Next: a short rules quiz (" + n + " questions). Every answer must be right." : "");
             }
             else if (SignUpStep == ShareSignUpStep.Quiz)
@@ -576,13 +595,15 @@ namespace Game
             shownWithin = -1; shownResMin = -2;                                // UpdateLive(true) does the rent button, distance, minutes
         }
 
-        /// <summary>Route: a point destination for みちしるべ at the port, then the map app.</summary>
+        /// <summary>Route: a point destination for みちしるべ at the port, then the map app. A port outside the walkable town routes to the
+        /// map's own place (the station: its walking route ends at the ticket side, 03-6).</summary>
         public void RouteTo(string portId)
         {
             var d = C.Port(portId); if (d == null || phone == null) return;
             var map = phone.FindApp("map") as MapApp;
             if (map == null) return;
-            map.SetDestinationPoint(new Vector2(d.x, d.z), d.@short + "  " + d.label);
+            if (!string.IsNullOrEmpty(d.place)) map.SetDestination(d.place);
+            else map.SetDestinationPoint(new Vector2(d.x, d.z), d.@short + "  " + d.label);
             phone.OpenApp("map");
         }
 
@@ -639,7 +660,7 @@ namespace Game
             Refresh();
         }
 
-        /// <summary>End ride: only while the rental stands in a free slot (ShareSystem.CanReturnNow); goes to the photo step.</summary>
+        /// <summary>End ride: only while the rental stands in a free slot, or with an empty battery (ShareSystem.CanReturnNow); goes to the photo step.</summary>
         public void EndRide()
         {
             if (system == null || !system.CanReturnNow) { Refresh(); return; }
@@ -655,7 +676,8 @@ namespace Game
             SetActive(photoButton, !done);
             SetActive(doneButton, done);
             SetActive(photoHint, photo == null || photo.texture == null);
-            SetActive(receiptText, done);
+            SetText(photoHint, system == null || system.InFreeSlot ? "Take a photo of the scooter in its slot" : "Take a photo of the scooter");      // empty battery: it stands in the street (R2G-2)
+            SetActive(receiptText, done); SetActive(receiptPaper, done);
             SetText(returnStatus, Status);
             if (!done) return;
             var r = LastReceipt; var c = C;
@@ -666,14 +688,15 @@ namespace Game
             sb.Append("To  ").Append(PortText(r.toPort)).Append('\n');
             sb.Append(r.startClock).Append(" - ").Append(r.endClock).Append("  ·  ").Append(Mathf.FloorToInt(r.minutes)).Append(" min\n");
             AppendDistance(sb, r.meters); sb.Append('\n');
-            sb.Append('¥').Append(r.yen.ToString("#,0"));
+            sb.Append(IcCard.YenEn(r.yen));
             SetText(receiptText, sb.ToString());
         }
 
         string PortText(string id)
         {
             var d = C.Port(id);
-            return d != null ? d.@short + "  " + d.label : (string.IsNullOrEmpty(id) ? "-" : id);
+            if (d != null) return d.@short + "  " + d.label;
+            return id == ShareModel.Pickup ? "Street (we collect it)" : string.IsNullOrEmpty(id) ? "-" : id;
         }
 
         /// <summary>Take photo: one render of the walking camera into the 256 x 144 texture (made once), then the return and the receipt.</summary>
@@ -728,8 +751,8 @@ namespace Game
                 if (!has) continue;
                 var r = list[i]; var a = C.Port(r.fromPort); var b = C.Port(r.toPort);
                 sb.Length = 0;
-                sb.Append("No. ").Append(r.number).Append("  ·  ").Append(r.vehicle).Append("  ·  ¥").Append(r.yen.ToString("#,0")).Append('\n');
-                sb.Append(a != null ? a.@short : "-").Append(" → ").Append(b != null ? b.@short : "-").Append("  ·  ").Append(Mathf.FloorToInt(r.minutes)).Append(" min  ·  ");
+                sb.Append("No. ").Append(r.number).Append("  ·  ").Append(r.vehicle).Append("  ·  ").Append(IcCard.YenEn(r.yen)).Append('\n');
+                sb.Append(a != null ? a.@short : "-").Append(" → ").Append(b != null ? b.@short : r.toPort == ShareModel.Pickup ? "street" : "-").Append("  ·  ").Append(Mathf.FloorToInt(r.minutes)).Append(" min  ·  ");
                 AppendDistance(sb, r.meters); sb.Append('\n');
                 sb.Append(r.startClock).Append(" - ").Append(r.endClock);
                 SetText(receiptRows[i], sb.ToString());
@@ -801,7 +824,7 @@ namespace Game
                     int min = Mathf.FloorToInt(model.Minutes(now));
                     if (min != shownMin) { shownMin = min; SetText(rideMinutes, min + " min"); }
                     int fare = model.Fare(model.Minutes(now));
-                    if (fare != shownFare) { shownFare = fare; SetText(rideFare, "¥" + fare.ToString("#,0") + " so far"); }
+                    if (fare != shownFare) { shownFare = fare; SetText(rideFare, IcCard.YenEn(fare) + " so far"); }
                     int pct = Mathf.RoundToInt(v.battery * 100f);
                     if (pct != shownPct) { shownPct = pct; SetText(rideBattery, "Battery " + pct + " %" + (v.battery < c.lowBattery ? "  ·  low" : "")); }
                     var sc = system != null ? system.RentalScooter : null;
@@ -826,16 +849,16 @@ namespace Game
                         else { var d = c.ports[nearIdx]; sb.Append("Nearest free slot: ").Append(d.@short).Append(" · "); AppendMetres(sb, nd); sb.Append('\n').Append(d.label); }   // distance on the first line, the name below (ui_stress sc1)
                         SetText(rideNearest, sb.ToString());
                     }
-                    int can = system != null && system.CanReturnNow ? 1 : 0, ridden = system != null && system.RentalRidden ? 1 : 0, stop = model.Data.temporaryStop ? 1 : 0;
+                    int can = system == null || !system.CanReturnNow ? 0 : system.InFreeSlot ? 1 : 2, ridden = system != null && system.RentalRidden ? 1 : 0, stop = model.Data.temporaryStop ? 1 : 0;
                     if (can != shownCanReturn || ridden != shownRidden || stop != shownStop)
                     {
                         shownCanReturn = can; shownRidden = ridden; shownStop = stop;
-                        SetInteractable(endButton, can == 1);
-                        SetActive(rideHint, can == 0);
-                        SetText(rideHint, ridden == 1 ? "Stop and get off to end the ride" : "Park in a free slot at a port");
+                        SetInteractable(endButton, can != 0);
+                        SetActive(rideHint, can != 1);
+                        SetText(rideHint, can == 2 ? "We collect the scooter. The meter runs until you end the ride." : ridden == 1 ? "Stop and get off to end the ride" : "Park in a free slot at a port");
                         SetText(stopLabel, stop == 1 ? "Resume" : "Temporary stop");
                         SetInteractable(stopButton, ridden == 0);
-                        SetText(rideState, ridden == 1 ? "Riding" : can == 1 ? "In a free slot at " + PortShort(system.ReturnPort) : stop == 1 ? c.promptStopped + "  ·  the meter runs" : "Parked");
+                        SetText(rideState, ridden == 1 ? "Riding" : can == 1 ? "In a free slot at " + PortShort(system.ReturnPort) : can == 2 ? "Battery empty: you can end the ride here" : stop == 1 ? c.promptStopped + "  ·  the meter runs" : "Parked");
                         CollectWalk();
                     }
                     break;
@@ -868,7 +891,7 @@ namespace Game
         static void AppendMetres(StringBuilder s, int m)
         {
             if (m < 1000) s.Append(m).Append(" m");
-            else s.Append((m / 1000f).ToString("0.0")).Append(" km");
+            else s.Append((m / 1000f).ToString("0.0", CultureInfo.InvariantCulture)).Append(" km");
         }
 
         static void AppendDistance(StringBuilder s, float meters) { AppendMetres(s, Mathf.RoundToInt(meters)); }

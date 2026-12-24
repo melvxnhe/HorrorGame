@@ -88,17 +88,31 @@ namespace Game.EditorTools
         public static class Cfg
         {
             // lighting (CLAUDE.md "Lighting"; station fixtures cool white = IwWorldConfig.CoolLamp)
-            public const float CanopyLightIntensity = 1.0f, CanopyLightRange = 5.5f, CanopyLightStep = 5f;
-            public const float ConcourseAreaIntensity = 0.2f;                         // CLAUDE.md baked area lights 0.2
+            // platforms: as bright as before round 2 (measured in quick bakes, FR-486); at night half of the tubes are off and the others carry the platform
+            public const float CanopyLightIntensity = 0.50f, HCanopyLightIntensity = 0.64f, CanopyNight = 1.5f, CanopyLightRange = 7.5f, CanopyLightStep = 5f;
+            // CLAUDE.md: baked area lights 0.2. That is the report's flat; the light baker works in linear light, where 0.2 is 3 %, and the halls stayed near
+            // black (IN-1). 1 = a panel gives as much light as it looks; the small station has less of it
+            public const float ConcourseAreaIntensity = 1.0f, HConcourseAreaIntensity = 1.1f;
+            /// <summary>World rectangle (x, z, width, depth) of the two wear maps: as in Tools/world/station/plaza_wear.py.</summary>
+            public static readonly Vector4 WearRect = new Vector4(-32f, -94f, 64f, 48f), HWearRect = new Vector4(-20f, -48f, 92f, 128f);
+            public const float PanelRange = 20f, GlowRange = 30f;                     // Baked rectangles: hall panels and their floor bounce, lit pictures (FR-671)
+            public const float HallBounceIntensity = 0.10f;                            // floor back to the ceiling (HallBounce)
             public static readonly Vector2 ConcourseAreaSize = new Vector2(1.2f, 1.72f);   // CLAUDE.md 1.2 x 0.75-1.72 m
-            public const float StairLightIntensity = 0.9f, StairLightRange = 5.0f;
+            public const float StairLightIntensity = 1.2f, StairLightRange = 5.0f;
             public const float MixedIntensity = 1.0f, MixedRange = 4.6f;              // CLAUDE.md mixed point lamps 3.2-4.6 m
-            public const float PlazaLampIntensity = 1.2f, PlazaLampRange = 12f, PlazaLampAngle = 120f;
-            public const float SmallLightIntensity = 0.6f;
+            public const float GateSpotIntensity = 1.0f;                             // Mixed spots over the gates (IN-1, LI-9)
+            public const float VendingGlow = 3.0f, PosterGlow = 0.35f, ScreenGlow = 0.5f, ShopGlow = 0.45f, FrontGlow = 1.1f;   // Baked rectangles in front of what glows
+            public const float FloorLightmapScale = 2f;                               // hall floors: pools of light, shade at the gates
+            // Mixed lamps work in display light (gamma), Baked ones in linear light: the same pool on the paving needs two numbers
+            public const float PlazaLampMixed = 2.0f, PlazaLampBaked = 1.1f, PlazaLampRange = 16f, PlazaLampAngle = 125f;
+            public const float StairLightmapScale = 3f;                               // a step of 17 cm needs more than one texel
+            public const float SmallLightIntensity = 0.9f;
             public const int MaxMixedOverlap = 4;                                     // §10.3 step 6 (shadowmask channels)
-            public const float NightEmission = 1.1f;                                  // night: emissive materials x1.1 (only change at night)
+            // night: every lamp and every emissive material x this (DECISIONS FR-20, the rule of R-17): the night picture has gain x2.0
+            // against x1.3, so the same light would make the platforms brighter at night than at dusk. 1 = as in the evening.
+            public const float NightLight = 1.3f / 2.0f;
             public const float ReflectionIntensity = 1.0f;
-            public const int ReflectionResolution = 128;
+            public const int ReflectionResolution = 128, HallReflection = 256;         // halls: the ceiling lights lie in the polished floor
             // lightmap safety: scaleInLightmap is clamped so a renderer fits one 512 page at this assumed resolution
             public const float AssumedTexelsPerUnit = 5f;
             public const float LightmapTexelBudget = 512f * 0.85f / 1.4f;
@@ -116,7 +130,7 @@ namespace Game.EditorTools
             public const float StairWallT = 0.12f;                                     // platform-stair enclosure walls, INSIDE the RailLayout stair z range
             public const float CabinetColliderWidth = 0.10f;                           // gate cabinets collide on a 10 cm core only: a 0.55 m lane + 2 x 0.11 m
                                                                                         // = 0.77 m lets the 0.3 m-radius CharacterController through
-            public const float WhiteBand = 0.12f, TactileFrom = 0.80f, TactileTo = 1.15f, CarStopFrom = 1.55f;
+            public const float WhiteBand = 0.12f, TactileFrom = 0.80f, TactileTo = 1.20f, CarStopFrom = 1.55f;
             public const float CanopyX0 = -52.5f, CanopyX1 = 52.5f, ColumnStep = 10f, ColumnX0 = -47.5f;
         }
 
@@ -132,7 +146,7 @@ namespace Game.EditorTools
         static void Warn(string line) { s_warnings++; if (s_log != null) s_log.Add("StationBuilder: WARN " + line); Debug.LogWarning("StationBuilder: " + line); }
 
         /// <summary>Builds the static Iwatsuki station under one child "Station" of `parent` and returns it (CONTRACT "Helper 1").
-        /// `night` only changes emissive intensities (Cfg.NightEmission); lights are the same in both bakes. Deterministic.</summary>
+        /// `night` only scales the lamps and the emissive materials (Cfg.NightLight). Deterministic.</summary>
         public static GameObject BuildIwatsuki(Transform parent, bool night, List<string> log)
         {
             s_log = log ?? new List<string>();
@@ -155,6 +169,7 @@ namespace Game.EditorTools
             var geo = Node(s_station, StationNames.Geometry).transform;
             var cols = Node(s_station, StationNames.Colliders).transform;
             var signs = Node(s_station, StationNames.Signs).transform;
+            s_kits = Node(geo, StationRoom.Kits).transform;                               // StationBuilder.TownKit.cs
             LoadSigns();
 
             BuildTracks(geo);                    // StationBuilder.Track.cs
@@ -166,6 +181,7 @@ namespace Game.EditorTools
             BuildMachines(geo);
             BuildConcourseBoards(geo);
             BuildStairs(geo, cols);
+            BuildFurniture(geo, cols);           // StationBuilder.Furniture.cs
             BuildPlaza(geo, cols);               // StationBuilder.Plaza.cs
             BuildSurroundings(geo, cols);
             BuildAnchors(cols);                  // StationBuilder.Lights.cs

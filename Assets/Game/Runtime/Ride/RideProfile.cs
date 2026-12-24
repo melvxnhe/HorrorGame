@@ -29,6 +29,9 @@ namespace Game
         public float wheelbase = 1.08f;         // m (Veh_Bicycle)
         public float steerMaxLow = 35f, steerMaxHigh = 10f, steerLowSpeed = 1.5f, steerHighSpeed = 5.8f;
         public float steerRateOut = 120f, steerRateBack = 180f;
+        // calm bends at speed (04-11, FR-31): 0 / the same rate as steerRateOut = the sharper steering of BK-1
+        public float sideAccel = 3.3f;          // m/s^2, sideways force limit of full steer (0 = none); a real rider stays at 0.2-0.35 g
+        public float steerRateFast = 60f, steerFastSpeed = 3f;   // deg/s: how quickly the bar turns out at steerFastSpeed (m/s) and above
         public float leanCap = 25f, leanTau = 0.25f;
         public float cameraRollShare = 0.3f, cameraRollCap = 5f;
         public float fovGain = 4f;
@@ -36,6 +39,7 @@ namespace Game
         public float lookYawLimit = 110f, pitchUp = 60f, pitchDown = 70f;
         public float radius = 0.32f, stepOffset = 0.17f, slopeLimit = 22f;
         public float probeRadius = 0.25f, probeAhead = 0.95f, probeUp = 0.5f;
+        public float probeBack = 0.73f;         // m behind the rider's feet: the end of the rear wheel (rolling back stops there, 04-6)
         public float joltDepth = 0.02f, joltSeconds = 0.15f;
         public float mountSeconds = 0.5f, dismountMaxSpeed = 1.5f;
         public float pushSpeed = 1.2f;          // walking the bike (flat tyre, push mode)
@@ -61,7 +65,19 @@ namespace Game
         public string promptRide = "Ride", promptGetOff = "Get off", promptSlowDown = "Slow down to get off", promptNoRoom = "No room to get off";
         public string promptLock = "Lock", promptUnlock = "Unlock", promptLocked = "Locked", promptFlat = "Flat tyre: push",
             promptChainOff = "Chain is off: push", promptCantPark = "Can't park here", promptNoRide = "No riding here",
-            promptPush = "Push", promptLetGo = "Let go";
+            promptPush = "Push", promptLetGo = "Let go", promptNoRoomOn = "No room to get on", promptPhoneUp = "Put the phone away first",
+            promptBackOut = "Back out";
+
+        /// <summary>The line for a refused mount (BikeRider.CanMount's reason word), for the bike and the rental scooter (01-5).</summary>
+        public string MountLine(string why)
+        {
+            switch (why)
+            {
+                case "zone": return promptNoRide;
+                case "phone": return promptPhoneUp;
+                default: return promptNoRoomOn;      // no room at the saddle, or no room to stand up from a crouch
+            }
+        }
 
         static BikeContent loaded;
         public static BikeContent Current { get { if (loaded == null) loaded = Default(); return loaded; } }

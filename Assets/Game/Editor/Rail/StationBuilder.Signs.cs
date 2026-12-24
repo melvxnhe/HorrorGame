@@ -17,7 +17,9 @@ namespace Game.EditorTools
         static Dictionary<string, SignInfo> s_signs;
         static SortedDictionary<string, MB> s_signBatches;
         static HashSet<string> s_signWarned;
-        public const float SignEmission = 0.7f;                                  // backlit signs (emissive: true in signs.json)
+        // backlit signs (emissive: true in signs.json). White boards in a bright hall get less glow and darker paper: they were burnt out (IN-8)
+        public const float SignEmission = 0.7f, BoardEmission = 0.5f;
+        static bool WhiteBoard(string id) { return id.Contains("fare_chart") || id.StartsWith("name_") || id.StartsWith("front_"); }
 
         /// <summary>Sizes used when signs.json has no entry yet (m; real station proportions).</summary>
         static Vector2 FallbackSize(string id)
@@ -133,8 +135,8 @@ namespace Game.EditorTools
                 bool alpha = ti != null && ti.DoesSourceTextureHaveAlpha();
                 s_matTable[key] = new MatSpec
                 {
-                    color = Color.white, smooth = 0.25f, texAsset = s.tex, tile = 1f, cutout = alpha,
-                    emissive = s.emissive, emission = Color.white * SignEmission, bakedEmissive = s.emissive,
+                    color = s.emissive ? Color.white * (id.StartsWith("front_") ? 0.28f : WhiteBoard(id) ? 0.45f : 0.6f) : Color.white, smooth = 0.25f, texAsset = s.tex, tile = 1f, cutout = alpha,
+                    emissive = s.emissive, emission = Color.white * (WhiteBoard(id) ? BoardEmission : SignEmission), bakedEmissive = s.emissive,
                 };
             }
             else
@@ -172,10 +174,18 @@ namespace Game.EditorTools
             SignBatch(id).QuadUV(c - r - v, c - r + v, c + r + v, c + r - v, new Vector2(0f, 0f), new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(1f, 0f), SignMat(id));
         }
 
+        /// <summary>The signs that hang in the halls are not in the pictures of the reflection probes. A box-projected probe takes all it sees for painted on its box,
+        /// so a yellow sign half a metre under the ceiling lay as a yellow sheet on the polished floor and moved with the player (FR-741).</summary>
+        static void Unmirrored(GameObject go, string id)
+        {
+            if (go != null && (id.StartsWith("exit_", StringComparison.Ordinal) || id == "gates" || id.StartsWith("stairs_track_", StringComparison.Ordinal)))
+                GameObjectUtility.SetStaticEditorFlags(go, GameObjectUtility.GetStaticEditorFlags(go) & ~StaticEditorFlags.ReflectionProbeStatic);
+        }
+
         static void EmitSigns(Transform parent)
         {
             int quads = 0;
-            foreach (var kv in s_signBatches) { quads += kv.Value.v.Count / 4; Emit(kv.Value, parent); }
+            foreach (var kv in s_signBatches) { quads += kv.Value.v.Count / 4; Unmirrored(Emit(kv.Value, parent), kv.Key); }
             Log("signs: " + s_signBatches.Count + " sign ids, " + quads + " quads (" + s_signWarned.Count + " as grey placeholders)");
         }
     }

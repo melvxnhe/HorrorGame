@@ -16,6 +16,7 @@ from mathutils import Vector
 from mathutils.geometry import delaunay_2d_cdt
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import winding  # noqa: E402
 import wlib  # noqa: E402
 
 REPO = wlib.REPO
@@ -35,16 +36,24 @@ def _m(color, albedo=None, normal=None, smooth=0.1, metal=0.0, tiling=(1, 1), cu
             "night_only_emission": False}
 
 
+def _leaf(name, trans=0.7, sway=0.04, var=0.5, inside=0.35, color=(1, 1, 1)):
+    """Leaf / blade / vine cards: own shader IW/Foliage (graphics loop GR-4): light through the leaf, one card = both sides, wind."""
+    d = _m(color, tex(name), cutout=True, smooth=0.0)
+    d["shader"] = "IW/Foliage"
+    d["props"] = {"_Trans": trans, "_Sway": sway, "_Variation": var, "_Inside": inside, "_TransTint": [0.95, 1.0, 0.60, 1.0]}
+    return d
+
+
 # Colours are sRGB 0-1 and multiply the albedo texture (Standard shader), so textured materials use near-white tints.
 MATERIALS = {
-    # foliage (cutout = alpha-tested cards; the Unity builder sets Standard rendering mode Cutout, cutoff 0.5)
-    "IW_Tree_LeafAtlas": _m((1, 1, 1), tex("LeafAtlas"), cutout=True, smooth=0.15),
-    "IW_Tree_PlantAtlas": _m((1, 1, 1), tex("PlantAtlas"), cutout=True, smooth=0.1),
-    "IW_Tree_MorningGlory": _m((1, 1, 1), tex("MorningGlory"), cutout=True, smooth=0.1),
+    # foliage (cutout = alpha-tested cards; shader IW/Foliage, cutoff 0.5)
+    "IW_Tree_LeafAtlas": _leaf("LeafAtlas"),
+    "IW_Tree_PlantAtlas": _leaf("PlantAtlas", sway=0.03),
+    "IW_Tree_MorningGlory": _leaf("MorningGlory", sway=0.0),
     # U1: August road-edge weeds by species + moss / rosette ground cards (4 x 2 cells, WEED rects)
-    "IW_Nature_WeedAtlas": _m((1, 1, 1), tex("WeedAtlas"), cutout=True, smooth=0.08),
+    "IW_Nature_WeedAtlas": _leaf("WeedAtlas", sway=0.05),
     "IW_Tree_FoliageCore": _m((0.85, 0.85, 0.85), tex("FoliageDense"), tiling=(0.5, 0.5), smooth=0.05),
-    "IW_Tree_Bark": _m((0.72, 0.70, 0.68), tex("Bark"), smooth=0.05),
+    "IW_Tree_Bark": _m((0.72, 0.70, 0.68), tex("Bark"), tex("Bark").replace("_Color", "_Normal"), smooth=0.05),
     "IW_Tree_BambooCulm": _m((1, 1, 1), tex("BambooCulm"), tiling=(2.0, 2.86), smooth=0.35),
     # potted plants (W§6 [I])
     "IW_Tree_PotTerracotta": _m((0.55, 0.30, 0.20), smooth=0.15),
@@ -52,7 +61,7 @@ MATERIALS = {
     "IW_Tree_String": _m((0.80, 0.80, 0.74), smooth=0.1),
     "IW_Tree_Stick": _m((0.55, 0.48, 0.32), smooth=0.2),
     # ground (soft ground only; asphalt and paving are the streets owner's)
-    "IW_Nature_LeafLitter": _m((1, 1, 1), tex("LeafLitter"), tiling=(0.5, 0.5), smooth=0.05),
+    "IW_Nature_LeafLitter": dict(_m((1, 1, 1), tex("LeafLitter"), tiling=(0.5, 0.5), smooth=0.05), surface="Grass"),       # surface: footsteps (R5A-1)
     "IW_Nature_Soil": _m((1, 1, 1), tex("Soil"), tiling=(0.5, 0.5), smooth=0.05),
     "IW_Nature_DirtGrass": _m((1, 1, 1), tex("DirtGrass"), tiling=(0.25, 0.25), smooth=0.05),
     "IW_Nature_Gravel": _m((0.8, 0.8, 0.78), tex("Gravel"), tiling=(1, 1), smooth=0.12),
@@ -60,16 +69,14 @@ MATERIALS = {
     "IW_Nature_Grass": _m((0.80, 0.82, 0.72), GRASS004 + "/Grass004_1K-JPG_Color.jpg",
                           GRASS004 + "/Grass004_1K-JPG_NormalGL.jpg", tiling=(0.5, 0.5), smooth=0.05),
     # mound structures (W§3.5)
-    "IW_Nature_RetainingWall": _m((1, 1, 1), tex("RetainingWall"), tiling=(0.25, 0.25), smooth=0.1),
+    "IW_Nature_RetainingWall": _m((1, 1, 1), tex("RetainingWall"), tiling=(0.125, 0.25), smooth=0.1),
     "IW_Nature_Plaque": _m((1, 1, 1), tex("Plaque"), smooth=0.45, metal=0.6),
+    # a bill that has hung there since last summer: a sheet of the notice board's picture, yellowed (nature_mound.wall_things, FR-453; no new texture)
+    "IW_Nature_Bill": _m((0.60, 0.555, 0.46), TEX + "/Streets_Sign_Notice/Streets_Sign_Notice_Color.png", smooth=0.05),
     "IW_Nature_Stone": _m((1, 1, 1), tex("Stone"), smooth=0.15),
-    "IW_Nature_ShrineWood": _m((0.30, 0.22, 0.16), tex("Bark"), tiling=(1, 1), smooth=0.1),
-    "IW_Nature_ShrineRoof": _m((0.22, 0.25, 0.24), smooth=0.25, metal=0.3),
-    "IW_Nature_ToriiRed": _m((0.58, 0.20, 0.13), smooth=0.2),
-    "IW_Nature_ShrineDark": _m((0.06, 0.05, 0.04), smooth=0.05),
     # fill pass U2 (Tools/world/fill/PLAN.md nature): garden plants, crops, curtains, ivy (GARDEN cells), yard ground, pots
-    "IW_Nature_GardenAtlas": _m((1, 1, 1), tex("GardenAtlas"), cutout=True, smooth=0.1),
-    "IW_Nature_Yard": _m((1, 1, 1), tex("Yard"), tiling=(0.5, 0.5), smooth=0.08),
+    "IW_Nature_GardenAtlas": _leaf("GardenAtlas", sway=0.02),
+    "IW_Nature_Yard": dict(_m((1, 1, 1), tex("Yard"), tiling=(0.5, 0.5), smooth=0.08), surface="Grass"),
     "IW_Nature_ConcretePad": _m((1, 1, 1), tex("ConcretePad"), tiling=(0.5, 0.5), smooth=0.12),
     "IW_Nature_SoilDry": _m((1, 1, 1), tex("SoilDry"), tiling=(0.5, 0.5), smooth=0.05),
     "IW_Nature_TreeGrate": _m((1, 1, 1), tex("TreeGrate"), smooth=0.25, metal=0.3),
@@ -82,7 +89,17 @@ MATERIALS = {
     "IW_Nature_GardenPole": _m((0.32, 0.50, 0.32), smooth=0.4),
     "IW_Nature_Brick": _m((0.58, 0.38, 0.28), smooth=0.1),
     # U2 round 2 (review nature S1): street / plaza trees get their own lighter leaves (U1 trees keep IW_Tree_LeafAtlas, 0.20)
-    "IW_Tree_StreetLeafAtlas": _m((1, 1, 1), tex("StreetLeafAtlas"), cutout=True, smooth=0.15),
+    # inside 0.2 (others 0.35): a street tree has one light probe for the whole crown; a darker core keeps its volume beside a lamp (C4B-3, FR-560)
+    "IW_Tree_StreetLeafAtlas": _leaf("StreetLeafAtlas", inside=0.20),
+    # graphics loop: the leaves of the grown trees on the mound and in the gardens (same atlas as the street trees, darker: old evergreen wood)
+    "IW_Tree_WoodLeafAtlas": _leaf("StreetLeafAtlas", color=(0.82, 0.76, 0.66)),
+    # kudzu, goldenrod / horseweed, susuki, sasa, fern, aoki, yatsude, palm fan (4 x 2 cells, WILD rects)
+    "IW_Nature_WildAtlas": _leaf("WildAtlas", sway=0.05),
+    # graphics loop r2: the shrine (trim sheet, nature_shrine.py); paper, cloth and bell rope move in the wind; the burning paper lantern and the
+    # paper behind the lattice doors (name prefix IW_Lamp_Lantern: IwWorldConfig.DayNoEmissionPrefixes switches it off by day)
+    "IW_Nature_Shrine": dict(_m((1, 1, 1), tex("ShrineAtlas"), tex("ShrineAtlas").replace("_Color", "_Normal"), smooth=0.12), surface="Paving"),
+    "IW_Nature_ShrineCloth": dict(_leaf("ShrineAtlas", trans=0.55, sway=0.05, var=0.0, inside=0.5), props={"_Trans": 0.55, "_Sway": 0.05, "_Variation": 0.0, "_Inside": 0.5, "_TransTint": [1.0, 0.95, 0.85, 1.0]}),
+    "IW_Lamp_LanternShrine": dict(_m((0.55, 0.50, 0.42), tex("ShrineAtlas"), smooth=0.05, emission=[0.80, 0.55, 0.32]), emissionTex=tex("ShrineAtlas")),
     "IW_Tree_StreetFoliageCore": _m((1.0, 1.0, 1.0), tex("FoliageDense"), tiling=(0.5, 0.5), smooth=0.05),
 }
 
@@ -92,10 +109,11 @@ PREVIEW_COLOR = {
     "IW_Tree_FoliageCore": (0.12, 0.17, 0.08), "IW_Tree_Bark": (0.27, 0.24, 0.21), "IW_Tree_BambooCulm": (0.35, 0.42, 0.18),
     "IW_Nature_LeafLitter": (0.22, 0.17, 0.11), "IW_Nature_Soil": (0.24, 0.19, 0.13), "IW_Nature_DirtGrass": (0.28, 0.27, 0.19),
     "IW_Nature_Grass": (0.25, 0.32, 0.14), "IW_Nature_RetainingWall": (0.62, 0.62, 0.60), "IW_Nature_Plaque": (0.30, 0.24, 0.15),
-    "IW_Nature_Stone": (0.50, 0.50, 0.48), "IW_Nature_ShrineWood": (0.30, 0.22, 0.16),
+    "IW_Nature_Stone": (0.50, 0.50, 0.48),
     "IW_Nature_GardenAtlas": (0.30, 0.40, 0.18), "IW_Nature_Yard": (0.47, 0.44, 0.39), "IW_Nature_ConcretePad": (0.59, 0.59, 0.57),
     "IW_Nature_SoilDry": (0.27, 0.21, 0.15), "IW_Nature_TreeGrate": (0.37, 0.34, 0.30),
-    "IW_Tree_StreetLeafAtlas": (0.30, 0.37, 0.12), "IW_Tree_StreetFoliageCore": (0.15, 0.20, 0.10),
+    "IW_Tree_StreetLeafAtlas": (0.30, 0.37, 0.12), "IW_Tree_WoodLeafAtlas": (0.22, 0.28, 0.10), "IW_Nature_WildAtlas": (0.26, 0.34, 0.13), "IW_Tree_StreetFoliageCore": (0.15, 0.20, 0.10),
+    "IW_Nature_Shrine": (0.4, 0.38, 0.35), "IW_Nature_ShrineCloth": (0.8, 0.8, 0.75), "IW_Lamp_LanternShrine": (0.9, 0.7, 0.4),
 }
 
 
@@ -108,7 +126,14 @@ def write_registry():
     return path
 
 
+# materials of the other registries (buildings.json, streets.json) that nature meshes use too, with their colour for the preview
+BORROWED = {"IW_Bldg_WallMarks": (0.45, 0.44, 0.42), "IW_Bldg_PipeGrey": (0.55, 0.54, 0.51), "IW_Pole_Plates": (0.85, 0.85, 0.85), "IW_Grate_Steel": (0.2, 0.2, 0.2),
+            "IW_Pit_Dark": (0.01, 0.01, 0.01), "IW_Rail_Wire": (0.12, 0.1, 0.08)}
+
+
 def material(name):
+    if name in BORROWED:
+        return wlib.mat(name, BORROWED[name])
     assert name in MATERIALS, name
     col = PREVIEW_COLOR.get(name, tuple(MATERIALS[name]["color"]))
     return wlib.mat(name, col)
@@ -117,21 +142,23 @@ def material(name):
 # ---------------------------------------------------------------- mesh builder
 
 class MB:
-    """Collects polygons with per-loop UVs, a material name per face and optional per-loop custom normals."""
+    """Collects polygons with per-loop UVs, a material name per face, optional per-loop custom normals and optional per-loop vertex
+    colours (IW/Foliage: R = openness, G = 1 - wind, B = 1 - yellowing; None = white)."""
 
     def __init__(self):
-        self.co, self.faces, self.uvs, self.mats, self.lnor = [], [], [], [], []
+        self.co, self.faces, self.uvs, self.mats, self.lnor, self.cols = [], [], [], [], [], []
 
     def v(self, p):
         self.co.append((float(p[0]), float(p[1]), float(p[2])))
         return len(self.co) - 1
 
-    def face(self, idx, uv, mat, ln=None):
+    def face(self, idx, uv, mat, ln=None, col=None):
         assert len(idx) == len(uv) >= 3
         self.faces.append(list(idx))
         self.uvs.append(list(uv))
         self.mats.append(mat)
         self.lnor.append(ln)
+        self.cols.append(col)
 
     def tris(self):
         return sum(len(f) - 2 for f in self.faces)
@@ -139,10 +166,11 @@ class MB:
     def extend(self, other):
         off = len(self.co)
         self.co += other.co
-        for f, u, m, n in zip(other.faces, other.uvs, other.mats, other.lnor):
-            self.face([i + off for i in f], u, m, n)
+        for f, u, m, n, c in zip(other.faces, other.uvs, other.mats, other.lnor, other.cols):
+            self.face([i + off for i in f], u, m, n, c)
 
     def to_object(self, name, collection=None):
+        winding.check(name, self.co, self.faces, self.mats, self.lnor, one_sheet, winding.ground)          # R4V-6: no part of a chunk or kit piece looks inwards
         names = []
         for m in self.mats:
             if m not in names:
@@ -169,12 +197,54 @@ class MB:
                 else:
                     loops += [tuple(x) for x in n]
             me.normals_split_custom_set(loops)
+        if any(c is not None for c in self.cols):      # raw bytes 0-255 (the FBX exporter writes color_srgb unchanged)
+            flat = []
+            for f, c in zip(self.faces, self.cols):
+                if c is None:
+                    flat += [1.0, 1.0, 1.0, 1.0] * len(f)
+                elif isinstance(c[0], (int, float)):
+                    flat += [c[0], c[1], c[2], 1.0] * len(f)
+                else:
+                    for x in c:
+                        flat += [x[0], x[1], x[2], 1.0]
+            me.color_attributes.new("Col", "BYTE_COLOR", "CORNER").data.foreach_set("color_srgb", flat)
         me.update()
         for m in names:
             me.materials.append(material(m))
         ob = bpy.data.objects.new(name, me)
         (collection or bpy.context.scene.collection).objects.link(ob)
         return ob
+
+
+_split_cells = wlib.split_cells
+
+
+def _split_cells_with_colours(ob, *a, **kw):
+    """wlib.split_cells keeps UV layers but not vertex colours: carry them through as two UV layers (wlib is shared, so it is wrapped here,
+    for the nature scripts only)."""
+    col = ob.data.color_attributes.get("Col")
+    if col is None:
+        return _split_cells(ob, *a, **kw)
+    import numpy as np
+    c = np.empty(len(ob.data.loops) * 4, np.float32)
+    col.data.foreach_get("color_srgb", c)
+    c = c.reshape(-1, 4)
+    for name, k in (("ColRG", (0, 1)), ("ColB", (2, 3))):
+        ob.data.uv_layers.new(name=name).data.foreach_set("uv", c[:, k].ravel())
+    parts = _split_cells(ob, *a, **kw)
+    for o in parts:
+        uv = o.data.uv_layers
+        q = np.empty((2, len(o.data.loops) * 2), np.float32)
+        for i, name in enumerate(("ColRG", "ColB")):
+            uv[name].data.foreach_get("uv", q[i])
+        c = np.concatenate([q[0].reshape(-1, 2), q[1].reshape(-1, 2)], 1)
+        for name in ("ColB", "ColRG"):
+            uv.remove(uv[name])
+        o.data.color_attributes.new("Col", "BYTE_COLOR", "CORNER").data.foreach_set("color_srgb", c.ravel())
+    return parts
+
+
+wlib.split_cells = _split_cells_with_colours
 
 
 def V(*a):
@@ -200,6 +270,11 @@ GARDEN = {i: ((i % 4) * 0.25 + 4.0 / 2048, 0.75 - (i // 4) * 0.25 + 4.0 / 2048, 
           for i in range(16)}
 (G_MARIGOLD, G_SALVIA, G_PETUNIA, G_BEDTOP, G_SUNHEAD, G_SUNLEAF, G_EGGPLANT, G_TOMATO, G_CUCUMBER, G_TARO, G_TALLWEED, G_TALLGRASS,
  G_IVY, G_MGCURTAIN, G_GOYACURTAIN, G_NET) = range(16)
+# graphics loop Nature_WildAtlas (2048 x 1024, 4 x 2 cells; nature_wild_textures.py); cell 1 holds two tall plants in half-width columns
+WILD = dict(WEED)
+W_KUDZU, W_TALL, W_SUSUKI, W_SASA, W_FERN, W_AOKI, W_YATSUDE, W_PALM = range(8)
+_t = WILD[W_TALL]
+WILD_GOLD, WILD_HORSE = (_t[0], _t[1], (_t[0] + _t[2]) / 2, _t[3]), ((_t[0] + _t[2]) / 2, _t[1], _t[2], _t[3])
 # U1 round 2: the juniper quadrant holds two flame tufts in half-width cells (nature_textures.q_juniper)
 JUNIPER_TUFT = ((QUAD[LEAF_JUNIPER][0], QUAD[LEAF_JUNIPER][1], 0.75 - INSET, QUAD[LEAF_JUNIPER][3]),
                 (0.75 + INSET, QUAD[LEAF_JUNIPER][1], QUAD[LEAF_JUNIPER][2], QUAD[LEAF_JUNIPER][3]))
@@ -354,8 +429,19 @@ def blob(mb, center, rx, ry, rz, mat, sub=1, lump=None, zmin=None, uv_scale=1.0)
         mb.face([idx[i] for i in f], [uv_box(p, n, uv_scale) for p in pts], mat, [tuple(out[i][1]) for i in f])
 
 
-def card(mb, c, n, w, h, rect, mat, roll=0.0, ln=None, anchor=0.5, up_hint=None, double=True):
-    """Alpha card centred at c (anchor 0.5) or hanging/standing from its edge, facing n. Double-sided (separate verts)."""
+def one_sheet(mat):
+    """True for the materials of the IW/Foliage shader: Cull Off, so a card is emitted once (GR-4)."""
+    return MATERIALS.get(mat, {}).get("shader") == "IW/Foliage"
+
+
+# default vertex colours of a card that stands on the ground (anchor 0, weeds, grass, flowers): the base sits in the shade of its
+# neighbours and does not move, the tips are free and take the wind
+STAND_BASE, STAND_TIP = (0.25, 1.0, 1.0), (1.0, 0.15, 1.0)
+
+
+def card(mb, c, n, w, h, rect, mat, roll=0.0, ln=None, anchor=0.5, up_hint=None, double=True, col=None):
+    """Alpha card centred at c (anchor 0.5) or hanging/standing from its edge, facing n. One quad for IW/Foliage materials (both sides
+    from one sheet), a second sheet behind for Standard materials. col: one colour or 4 (bottom 2, top 2), see MB."""
     c = Vector(c)
     n = Vector(n).normalized()
     uh = Vector(up_hint) if up_hint is not None else Vector((0, 0, 1))
@@ -370,8 +456,10 @@ def card(mb, c, n, w, h, rect, mat, roll=0.0, ln=None, anchor=0.5, up_hint=None,
     p = [b - right * (w / 2), b + right * (w / 2), b + right * (w / 2) + up * h, b - right * (w / 2) + up * h]
     uv = [(u0, v0), (u1, v0), (u1, v1), (u0, v1)]
     lnv = tuple(Vector(ln).normalized()) if ln is not None else tuple(n)
-    mb.face([mb.v(q) for q in p], uv, mat, lnv)
-    if double:  # back face: own verts, 1 mm behind (Unity culls it from the front; keeps ray tracers unambiguous)
+    if col is None and anchor < 0.05 and up.z > 0.3 and one_sheet(mat):
+        col = [STAND_BASE, STAND_BASE, STAND_TIP, STAND_TIP]
+    mb.face([mb.v(q) for q in p], uv, mat, lnv, col)
+    if double and not one_sheet(mat):  # back face: own verts, 1 mm behind (Unity culls it from the front; keeps ray tracers unambiguous)
         nb = right.cross(up).normalized() * -0.001
         mb.face([mb.v(q + nb) for q in reversed(p)], list(reversed(uv)), mat, lnv if ln is not None else tuple(-n))
 
@@ -379,9 +467,9 @@ def card(mb, c, n, w, h, rect, mat, roll=0.0, ln=None, anchor=0.5, up_hint=None,
 def quad_pts(mb, pts, uv, mat, ln, double=True):
     pts = [Vector(q) for q in pts]
     mb.face([mb.v(q) for q in pts], uv, mat, ln)
-    if double:
+    if double and not one_sheet(mat):
         nb = poly_normal(pts) * -0.001
-        mb.face([mb.v(q + nb) for q in reversed(pts)], list(reversed(uv)), mat, ln)
+        mb.face([mb.v(q + nb) for q in reversed(pts)], list(reversed(uv)), mat, (-ln[0], -ln[1], ln[2]) if isinstance(ln[0], (int, float)) else ln)
 
 
 def rand_dir(rng, zmin=-1.0, zmax=1.0):
@@ -642,7 +730,7 @@ def tree_willow(mb, rng, base, H, R, detail=1.0):
         ws = [w * 0.8] + [w * 0.97] * (len(fs) - 1) + [w * 0.6]
         bent_card(mb, rows, sides, ws, _willow_rect(rng, L), "IW_Tree_PlantAtlas", ln)
 
-    n_streams = int(120 * detail)
+    n_streams = int(150 * detail)
     for k in range(n_streams):
         pl, f0, f1, _ = pick(rng)
         p0, tg = _along(pl, f0 + (f1 - f0) * math.sqrt(rng.random()))
@@ -684,7 +772,7 @@ def tree_willow(mb, rng, base, H, R, detail=1.0):
             dome_shoot(*_along(sc, f))
     tl = [sum((t[0][i + 1] - t[0][i]).length for i in range(len(t[0]) - 1)) * (t[2] - t[1]) for t in tops]
     ttot = sum(tl)
-    for k in range(int(96 * detail)):
+    for k in range(int(190 * detail)):
         for tries in range(8):                       # anchors in the upper crown only (the dome over the limb tops)
             x = rng.uniform(0, ttot)
             for t, l in zip(tops, tl):
@@ -869,7 +957,7 @@ def leaf_clump(mb, rng, c, rc, n, size, rect, crown_c, crown_r, mat="IW_Tree_Lea
     """One leaf cluster: n spray cards radiating from centre c (radius rc), optional dark octahedron core.
     crown_c / crown_r (Vector radii) give the crown-scale outward normal. shade > 0 tilts normals down (inner, shaded clumps)."""
     c = Vector(c)
-    if core:
+    if core and not one_sheet(mat):         # GR-5: no black octahedron in the clump; the shade comes from nature_trees.soften
         octa(mb, c, rc * core, rc * core, rc * core * flat)
     for k in range(n):
         d = rand_dir(rng, zmin, 1.0)
@@ -1180,9 +1268,10 @@ def tree_shrub(mb, rng, base, H, R, detail=1.0, rect=None):
         leaf_clump(mb, rng, p, rk, 14 if detail >= 1 else 9, rk * 1.15, rect or QUAD[LEAF_BROAD], c, crown_r, flat=0.8, core=0.55)
 
 
-def bent_card(mb, rows, sides, w, rect, mat, ln, double=True):
+def bent_card(mb, rows, sides, w, rect, mat, ln, double=True, cols=None):
     """Card bent along its height: row centres `rows` (bottom to top) with a side (width) direction per row, so it can curl and
-    twist. UV v runs with the arc length. Double-sided like card()."""
+    twist. UV v runs with the arc length. One sheet or two like card(). cols: one vertex colour per row, see MB."""
+    double = double and not one_sheet(mat)
     rows = [Vector(r) for r in rows]
     L = [0.0]
     for i in range(1, len(rows)):
@@ -1205,8 +1294,9 @@ def bent_card(mb, rows, sides, w, rect, mat, ln, double=True):
     # along different diagonals (Unity / Blender pick their own) they would cross each other by centimetres (z-fight, self-shadow)
     for i in range(n - 1):
         a, b_, c, d = (u0, vs[i]), (u1, vs[i]), (u1, vs[i + 1]), (u0, vs[i + 1])
-        mb.face([fl[i], fr[i], fr[i + 1]], [a, b_, c], mat, ln)
-        mb.face([fl[i], fr[i + 1], fl[i + 1]], [a, c, d], mat, ln)
+        c0, c1 = (cols[i], cols[i + 1]) if cols else (None, None)
+        mb.face([fl[i], fr[i], fr[i + 1]], [a, b_, c], mat, ln, cols and [c0, c0, c1])
+        mb.face([fl[i], fr[i + 1], fl[i + 1]], [a, c, d], mat, ln, cols and [c0, c1, c1])
         if double:
             mb.face([bl[i], br[i + 1], br[i]], [a, c, b_], mat, ln)
             mb.face([bl[i], bl[i + 1], br[i + 1]], [a, d, c], mat, ln)
@@ -1629,7 +1719,24 @@ class Mound:
             prof = self.h_top_stairs * max(0.0, min(1.0, t / self.stair_run))
             w = (1 - smooth((lat - 1.0) / 2.0)) * (1 - smooth((t - self.stair_run) / 2.0) if t > self.stair_run else 1.0)
             h = h + (prof - 0.05 - h) * w
-        return max(0.0, h)
+        return max(0.0, h + self.relief(p))
+
+    def path_dist(self, p):
+        """Distance to the line stairs foot -> shrine front (the way people walk)."""
+        return seg_dist(p, tuple(self.stairs_from - self.stair_dir * 1.0), tuple(self.stair_top + self.stair_dir * 2.0))
+
+    def relief(self, p):
+        """GR-12: hummocks and hollows of +-12 cm (1-3 m wide) on the slope; nothing on the way, the platforms and the edges (walkable ground
+        does not change there)."""
+        k = smooth((self.path_dist(p) - 1.3) / 1.2) * smooth((min(self.d_edge(p), self.d_wall(p)) - 0.5) / 1.5)
+        q = Vector(p)
+        k *= smooth(((q - self.shrine).length - 3.3) / 1.0) * smooth(((q - self.memorial).length - 2.3) / 1.0)
+        if k <= 0:
+            return 0.0
+        x, y = p
+        n = (math.sin(2.1 * x + 1.3 * math.sin(1.1 * y)) * math.cos(1.7 * y + 0.9 * math.sin(1.4 * x + 1.0))
+             + 0.6 * math.sin(3.9 * x + 2.2 * y + 0.7) * math.sin(3.3 * y - 1.9 * x))
+        return 0.085 * n * k
 
     def clear_spot(self, p):
         """Move a baked tree off the steps, the shrine platform and the memorial (returns the new (x, y))."""
@@ -1658,15 +1765,16 @@ BAKED_PATH = os.path.join(wlib.MAT_DIR, "nature_baked_ids.json")
 # layout.vegetation kind -> kit pieces; piece = pieces[variant % len(pieces)]; uniform scale = height / model_height,
 # clamped to scale_clamp when given (pots and planters should not grow or shrink much).
 KIND_TO_KIT = {
-    "juniper_column": {"pieces": ["Tree_JuniperColumn"]},
+    "juniper_column": {"pieces": ["Tree_JuniperColumn", "Tree_JuniperColumn_B", "Tree_JuniperColumn_C", "Tree_JuniperColumn_D", "Tree_JuniperColumn_E"],
+                       "scale_clamp": [0.98, 1.02], "note": "five plants of their own height (2.25-3.15 m) and width: the row in the forecourt is not five copies (GR-15)"},
     "pine_niwaki": {"pieces": ["Tree_PineNiwaki"]},
     "weeping_willow": {"pieces": ["Tree_WeepingWillow"]},
     "ginkgo": {"pieces": ["Tree_Ginkgo"]},
     "cherry": {"pieces": ["Tree_Cherry"]},
     "broadleaf": {"pieces": ["Tree_Broadleaf_0", "Tree_Broadleaf_1"]},
     "bamboo": {"pieces": ["Tree_Bamboo"]},
-    "shrub": {"pieces": ["Tree_Shrub"]},
-    "hedge": {"pieces": ["Tree_Hedge"], "note": "1 m segment along local X; tile along the hedge line, scale = height / model_height"},
+    "shrub": {"pieces": ["Tree_Shrub", "Tree_Shrub_B"]},
+    "hedge": {"pieces": ["Tree_Hedge", "Tree_Hedge_B", "Tree_Hedge_C"], "note": "1.35 m piece along local X for a pitch of 1.2 m (0.15 m overlap, no joints); scale = height / model_height"},
     "weeds": {"pieces": ["Tree_Weeds"]},
     "grass_patch": {"pieces": ["Tree_GrassPatch"]},
     "potted": {"pieces": ["Tree_Potted_0", "Tree_Potted_1", "Tree_Potted_2", "Tree_Potted_3"], "scale_clamp": [0.75, 1.3]},
@@ -1684,11 +1792,13 @@ KIND_TO_KIT = {
                   "note": "clump radius 0.4 m; heads nod to the front (-Y): facing about 90 (east, as real August heads) or towards the walk route; height 1.6-2.2"},
     "tall_weeds": {"pieces": ["Tree_TallWeeds", "Tree_TallWeeds_B"], "scale_clamp": [0.6, 1.3], "collider": "none",
                    "note": "A: patch radius 1 m, B (U2 round 2): dense foxtail / mugwort mat radius 1.5 m, taller rim; radius = scale x (1.0 | 1.5); 1.2-1.5 m apart for 70-90 % cover; height 0.6-1.25"},
-    "street_tree": {"pieces": ["Tree_StreetTree", "Tree_StreetTree_B"], "scale_clamp": [0.8, 1.2], "collider": "trunk",
-                    "note": "1.2 m tree grate at the origin (flush with the pavement); keep the grate clear of kerbs and benches; zelkova 7.5 m / dogwood 4.6 m"},
+    "street_tree": {"pieces": ["Tree_StreetTree", "Tree_StreetTree_B", "Tree_StreetTree_E", "Tree_StreetTree_D"], "scale_clamp": [0.8, 1.2], "collider": "trunk",
+                    "note": "1.2 m tree grate at the origin (flush with the pavement); keep the grate clear of kerbs and benches; zelkova, dogwood, cherry, young ginkgo by variant (GR-5)"},
     # U2 round 2 (review nature S1): crape myrtle in pink August bloom, its own kind so the street_tree variants keep their pieces
     "crape_myrtle": {"pieces": ["Tree_StreetTree_C"], "scale_clamp": [0.8, 1.2], "collider": "trunk",
                      "note": "サルスベリ in bloom, 4.2 m, multi-stem round crown r 2.0 m, same 1.2 m tree grate; plaza accent (1-3), height 3.8-4.8"},
+    "garden_tree": {"pieces": ["Tree_GardenTree", "Tree_GardenTree_B"], "scale_clamp": [0.85, 1.15], "collider": "trunk",
+                    "note": "yard tree beside a street lamp (Tools/world/layout/plants_r2.py): 0 round evergreen 4.4 m, 1 crape myrtle in bloom 4.1 m; crown r 1.7-1.9 m, trunk 0.7 m clear of walls"},
     "vine_wall": {"pieces": ["Tree_VineWall"], "scale_clamp": [0.7, 1.3], "collider": "none",
                   "note": "origin on the wall foot line (wall face = local y 0), facing = the wall face's outward bearing; 2 m wide at scale 1; height 1.6-2.6"},
     "garden_mix": {"pieces": ["Tree_GardenMix", "Tree_GardenMix_B"], "scale_clamp": [0.8, 1.25], "collider": "box",

@@ -1,0 +1,53 @@
+{
+ "package": "A",
+ "verdict": "accept",
+ "findings": [
+  {
+   "id": "A-C1",
+   "severity": 3,
+   "title": "With subtitles switched off the 'got off, next train back' card is a black screen without a word, and the taxi variant takes cash without telling",
+   "files": [
+    "Assets/Game/Runtime/Rail/RideController.cs:286-343 (RideBack, ShowCard)",
+    "Assets/Game/Runtime/Rail/RailSubtitle.cs:45",
+    "Assets/Game/Runtime/Menu/MenuSettingsApplier.cs:290"
+   ],
+   "scenario": "Settings > Subtitles off. Board a westbound train at 岩槻 (every one leads to a stop that is not built) or stay on past 東岩槻. At the end of the ride the screen fades to black for 0.8 s + 3-10 s, nothing is written on it, then the player stands in a train that pulls into the station he left. After the last train it also takes a taxi fare out of his cash and puts him in the town, with no line that says so.",
+   "evidence": "By reading, not seen in the running game: ShowCard's only output is Say -> RailSubtitle.Show; StyleSubtitle sets the text alpha to 0 when `subtitles` is off and RailSubtitle copies that colour to the Japanese line; the card is an Image without text. RideBack sets no rail.arriveNote (only TaxiStand does), so no toast follows. FR-17 made the card's text visible, but only for players with subtitles on (the default). 293 of the 582 departures of the two stations lead to an unbuilt stop.",
+   "fix": "Give the card its own text (it is a game message, not speech), or show the rail lines at full alpha while the card is up. At least a toast after the arrival, as TaxiStand does with arriveNote."
+  }
+ ],
+ "state": {
+  "01-1": "done",
+  "01-9": "done",
+  "13-14": "done (same as 01-9)",
+  "13-3": "done",
+  "06-3": "done in code and pictures; the carriage scenes need RebuildTilesBatch or a full train build",
+  "06-5": "done",
+  "06-7": "done",
+  "06-8": "done",
+  "06-10": "done",
+  "06-14": "done",
+  "06-16": "done as code (smoke part); the smoke run itself has not been run",
+  "06-17": "done",
+  "11-2": "done (levels not rendered yet)",
+  "11-6": "done (levels not rendered yet)",
+  "11-7": "done (levels not rendered yet)",
+  "11-11": "done (platform trains and carriage)",
+  "13-2": "done (rail, taxi and town loads)",
+  "03-9": "done (bench, taxi, train back)",
+  "13-10": "done (RailSpawn part)"
+ },
+ "checked_offline": [
+  "dotnet 8 with the compiled merged Game.dll and the real timetable: every leg covers its km (error under 0.001 %), 289 rides to built and 293 to unbuilt stops, 3 without a train back (00:26, 00:39, 00:53 from 東岩槻: taxi)",
+  "GameScenes.TimeForClock over 2 days, minute by minute: 0 wrong",
+  "Python on the real PNGs: 32 tile pictures, all present and different, joints match in the alpha outline (at most 2.3 % of a column differs)"
+ ],
+ "must_run_in_unity": [
+  "CarriageBuilder.RebuildTilesBatch or RailScenes.BuildTrainBatch / BuildAllBatch (not optional: the old pictures are gone)",
+  "RailTests.RunBatch: 0 FAIL",
+  "GameBuild.BuildLinux -ftfDev, then Tools/game/rail_smoke.sh: 0 FAIL (never run so far)",
+  "EdgeRideTests.RunPlayBatch",
+  "carriage captures evening and night + look_check.py",
+  "station and carriage audio render (gate beeps, hall tone, platform hum, 2D cabin loops)"
+ ]
+}

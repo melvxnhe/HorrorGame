@@ -34,6 +34,7 @@ namespace Iwatsuki.EditorTools
         static readonly string[] CrossingBarrierIds = { "pr_crossingbarrier_001", "pr_crossingbarrier_002" };
         static readonly string[] CrossingLightIds = { "pr_crossinglights_001", "pr_crossinglights_002" };
         const string StationBuildingId = "b_station_p12";
+        public const float CrossingBellVolume = 0.6f;
         const float TrainTrackOffset = 1.9f, TrainGauge = 1.067f, RailTopDefault = 0.30f, TrainRailStep = 5f, ArmUpAngle = 85f;
 
         public static void PatchTrainsBatch() { RunBatch(() => IwWorldConfig.All.Select(PatchTrains).ToList().All(ok => ok)); }
@@ -104,7 +105,7 @@ namespace Iwatsuki.EditorTools
                 var n = new Vector2(-sys.lineU.y, sys.lineU.x);
                 for (int i = 0; i < nS; i++)
                 {
-                    float s = Mathf.Min(i * TrainRailStep, sys.lineLength);
+                    float s = Mathf.Clamp(i * TrainRailStep, 0.05f, sys.lineLength - 0.05f);      // the ends lie exactly on the outer edge of the ground
                     float y = RailHit(a + sys.lineU * s + n * off);
                     if (!(y > -0.1f && y < RailTopDefault + 0.02f)) odd++;
                     else { yMin = Mathf.Min(yMin, y); yMax = Mathf.Max(yMax, y); }
@@ -225,7 +226,7 @@ namespace Iwatsuki.EditorTools
             }
             lc.arms = arms.ToArray();
             Check(res, "trains: crossing arms", arms.Count == 2, arms.Count + " of 2");
-            // the bell at em_crossing
+            // the bell at em_crossing (its level: FR-57, see IwTrainSystem.rollGain)
             var em = J.A(layout, "emitters").Select(J.O).FirstOrDefault(d => J.S(d, "kind") == "crossing_bell");
             var ep = em != null ? J.V3(J.Get(em, "pos")) : null;
             Check(res, "trains: crossing_bell emitter", ep != null, ep != null ? J.S(em, "id") : "missing");
@@ -236,7 +237,7 @@ namespace Iwatsuki.EditorTools
             src.clip = AssetDatabase.LoadAssetAtPath<AudioClip>(TrainAudioDir + "/Crossing_Bell.wav");
             src.outputAudioMixerGroup = audioRoot != null ? audioRoot.Group("Positional") : null;
             src.loop = true; src.playOnAwake = false; src.spatialBlend = 1f; src.dopplerLevel = 0f;
-            src.rolloffMode = AudioRolloffMode.Logarithmic; src.minDistance = 6f; src.maxDistance = 300f; src.volume = 0.9f;
+            src.rolloffMode = AudioRolloffMode.Logarithmic; src.minDistance = 6f; src.maxDistance = 300f; src.volume = CrossingBellVolume;
             lc.bell = src;
             Check(res, "trains: crossing bell clip", src.clip != null, src.clip != null ? src.clip.name : "missing");
             BuildCrossingWorks(res, go.transform, sys);

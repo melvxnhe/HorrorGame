@@ -1,0 +1,50 @@
+{
+ "area": "mesh (generators and what they make)",
+ "verdict": "accept",
+ "findings": [
+  {
+   "id": "R6M-1",
+   "severity": 4,
+   "title": "paper and climbing sign of one pole now in one plane",
+   "scenario": "Pole R03 at the railway road (lamp over it, beside walk route 1): where the torn paper and the small climbing notice overlap, the two pictures cut into each other in teeth",
+   "evidence": "streets_poles.py dress(): FR-565 took the paper from 9.5 to 5.5 mm before the shaft, the climbing sign stays at 6 mm. Scan of the meshes: old poles 0 pairs, new poles 1 pair at (19.54, 105.36, 2.1), distance -0.6 to +0.4 mm, about 140 cm2 (pole_rail_road_R03, the only pole with sleeve + paper 2/3 + climbing sign)",
+   "fix": "streets_poles.py: climb with 0.0095 instead of 0.006",
+   "needs": "meshes",
+   "confidence": "proven"
+  },
+  {
+   "id": "R6M-2",
+   "severity": 4,
+   "title": "a few leaves of the moved tree at the mound lane go through the balcony of b_mlse_08",
+   "scenario": "Lane at the mound, tree v_g2_lane_mound_far at (55.94, 88.31): twigs stick through the balcony / wall parts of the house at 2.9 to 3.7 m height",
+   "evidence": "Kit crown at its placed scale against the new house mesh: 28 of 2106 leaf triangles cross parts of b_mlse_08 (at the old place 57, mostly the pole). plants_r2.py places with radius 1.8 (crowns() 2.1), the kit crown reaches 2.37 m. Computed from the meshes, not seen in a picture",
+   "fix": "plants_r2.py: move the tree 0.3 m or more away from the house, or a smaller radius; crowns() with the reach of the kit",
+   "needs": "layout",
+   "confidence": "likely"
+  }
+ ],
+ "unsure": [
+  "Light round windows in the player: static batching must leave TEXCOORD1 of renderers without a lightmap as it is (expected); all pictures so far come from the Editor. Decides: one PLAYER picture of a lit window (walk_005 or spawn_west)",
+  "Unity side (materials of the rims, Veils(), world build, lightmap UVs of houses and poles, which Unity makes itself): the import started at 22:44:17, nothing of it was seen, code read only. Decides: import and world log of chain F, UV overlap warnings of the bake",
+  "Regenerated files not committed at 1e7c6260: Tools/world/materials/light.json (IW_Light_Wood, IW_Light_WoodDark missing in the commit) and nature_baked_ids.json (edge_* trunks). Decides: git status in HorrorGame after the chain; they belong into the commit"
+ ],
+ "checked_ok": [
+  "material registry: only 5 pictures in glass mode exist (IW_Bldg_WallMarks, OilStain, ContactShadow, IW_Contact_Shadow, IW_Cafe_WallMarks); all five go to Fade, Veils() finds none after the build",
+  "light round windows on the new house FBX: 1885 pieces, all 5 mm before a wall, wall coordinates right, none without a wall behind it; 7 materials + 7 _Night in the registry; day copies made by the prefix IW_Window_Lit; IwMeshTrim leaves their second coordinates alone (shader not in its list), 16 bit rounding does not touch TEXCOORD1 (mask 4054)",
+  "no tree crown (real shape of the signs and signals) in a signal, mirror or sign; the old tree is found by the same script",
+  "house FBX: no unknown material, no empty slot, no NaN",
+  "IwSky: _Rotation no longer read anywhere",
+  "chain F: all ten mesh steps ok at 22:44:17 (with ground_closed, clearance, ways_back)",
+  "check_houses.py PASS in all three parts; validate_layout.py VALIDATION OK; check_clearance.py 75 cars, 709 props, 65 lamps: 0 hits",
+  "poles: 53 shafts, no face inside out, no empty face, adverts not mirrored; only the one pair of R6M-1 in one plane",
+  "light round windows: nothing lies between wall and rim in all 7 chunks; for 35 pieces the middle is covered by a small part of the house",
+  "material names of Bldg_*, Streets_*, Nature_*, Light_Fittings and 102 props: all known; one empty slot (Prop_BicycleRack_Plaza, not compared with the old file)",
+  "ground strips: no open base plate left uncovered (0.0 m2 of 5770; old mesh 1110 m2), no tile runs more than 0.71 m past the open ground, none where the plate has a hole",
+  "lightmap UVs written in Blender: Streets_Edges at most 3.5 % overlap on one small object, as before; Ground_Lots and Roads_Pref2 about 0",
+  "lamps: fittings and lights in front of their walls, none inside a house; Unity knows all lamp kinds",
+  "plants: nothing hangs in the air, nothing in the way; leaf sheets of the plaza in one plane about 230 cm2 in all: negligible",
+  "15 backdrop houses stand on the base plate, no road, prop or plant within reach",
+  "both walk routes (2399 points) through the real meshes: nothing within 0.33 m of the body",
+  "town_road.py --check fine, changed textures looked at; IW_Cafe_GlassRibbed has the same room box and valid properties"
+ ]
+}

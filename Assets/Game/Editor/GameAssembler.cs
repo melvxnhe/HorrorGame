@@ -1,7 +1,9 @@
 // GameAssembler.cs  -  adds the game to the Iwatsuki world scenes (Phase C, Design/PhaseC/PLAN.md 1 #2). Generator code only: it deletes
 // and rebuilds the scene object "GameRuntime" on every run (no hand edits survive, the same rule as the Look Lab assembler, audio
 // rule 2). Run it after IwWorldBuilder.Build (which rebuilds IwatsukiRuntime and the player) and before the bake (the café lights
-// must exist when the scene is baked). Steps are partial methods, one file per owner (PLAN 2):
+// must exist when the scene is baked). A later run keeps the bake: LightingData.asset links baked lights, reflection probes and
+// lightmapped props by their file ID, so TakeBaked saves those objects from the old GameRuntime and StepCafe uses them again (FR-80).
+// Steps are partial methods, one file per owner (PLAN 2):
 //   Core      GameRuntime root, GameRoot, GameClock, scene key                    (this file, lead)
 //   Player    swap IwWalker -> GamePlayer, crouch, settings hooks                 (GameAssembler.Player.cs, gameplay)
 //   Interact  interactor, prompt, inspect view, pockets UI                        (GameAssembler.Interaction.cs, gameplay)
@@ -62,6 +64,7 @@ namespace Game.EditorTools
             public FtfViewpointRig walkingRig;
             public FtfRigSwitcher switcher;
             public IwLayout layout;
+            public Transform kept;                // baked café objects of the last assembly, waiting for StepCafe (TakeBaked); null = none
             public int fails, warns;
             public readonly List<string> notes = new List<string>();
 
@@ -92,7 +95,8 @@ namespace Game.EditorTools
         {
             bool ok = true;
             foreach (var p in ScenePaths) if (File.Exists(p)) ok &= Assemble(p); else Debug.LogWarning("FTF-CHECK WARN scene missing, skipped: " + p);
-            foreach (var p in RailScenePaths) if (File.Exists(p)) ok &= Assemble(p);
+            // a WARN, not a FAIL: the first run of a rebuild comes before the station scenes exist; GameBuild refuses to build without them
+            foreach (var p in RailScenePaths) if (File.Exists(p)) ok &= Assemble(p); else Debug.LogWarning("FTF-CHECK WARN rail scene missing, skipped: " + p + " (RailScenes.Build*Batch)");
             return ok;
         }
 
@@ -115,7 +119,8 @@ namespace Game.EditorTools
             c.Log("Game assemble " + scene.name + " (" + c.sceneKey + "): start");
             try { c.layout = IwLayout.Load(); } catch (Exception e) { c.Check("layout readable", false, e.Message); }
 
-            foreach (var go in scene.GetRootGameObjects()) if (go.name == RootName) UnityEngine.Object.DestroyImmediate(go);
+            var bakedIds = BakedIds(scene);
+            foreach (var go in scene.GetRootGameObjects()) if (go.name == RootName) { TakeBaked(c, go.transform); UnityEngine.Object.DestroyImmediate(go); }
             foreach (var go in scene.GetRootGameObjects()) if (go.name == IwRuntimeName) c.iwRuntime = go;
             c.Check("IwatsukiRuntime present", c.iwRuntime != null, scene.name);
             if (c.iwRuntime == null) return false;
@@ -136,6 +141,8 @@ namespace Game.EditorTools
             c.game.switcher = c.switcher; c.game.walkingRig = c.walkingRig;
             c.game.sceneKey = c.sceneKey; c.game.hostsMainMenu = c.sceneKey == "evening";
             c.root.AddComponent<GameClock>();
+            var stamp = c.root.AddComponent<AssemblyStamp>();                          // GameBuild refuses a scene made by older generator code (FR-81)
+            stamp.source = SourceHash();
 
             // ---- owner steps (partial methods; a missing owner file means the step is skipped)
             StepPlayer(c);
@@ -147,10 +154,105 @@ namespace Game.EditorTools
             StepRail(c);
             CheckTown(c);
 
+            if (c.kept != null)
+            {
+                bool used = c.kept.childCount == 0;
+                c.Check("baked café parts used again", used, used ? "all" : c.kept.childCount + " left over: scene NOT saved, its bake would be lost (the café step stopped early, see above)");
+                if (!used) return false;
+                UnityEngine.Object.DestroyImmediate(c.kept.gameObject);
+            }
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
+            CheckBakeLinks(c, bakedIds);
             c.Log("Game assemble " + scene.name + ": done, " + c.fails + " FAIL, " + c.warns + " WARN");
             return c.fails == 0;
+        }
+
+        // ------------------------------------------------------------------ the bake survives a re-assembly (FR-80)
+
+        /// <summary>Moves the baked parts of the old GameRuntime/Cafe (the groups Lights and Probes, lightmapped props such as the night
+        /// shutters) to a temporary root before the old GameRuntime is destroyed; StepCafe takes them back and sets every value again.
+        /// New objects would get new file IDs: LightingData.asset would not know them, and Unity draws a Baked light without stored bake
+        /// output as a realtime light on top of the lightmaps, without an error (that was the café from 2026-12-20 on).</summary>
+        static void TakeBaked(Ctx c, Transform oldRoot)
+        {
+            var cafe = c.rail ? null : oldRoot.Find(CafeRootName);
+            if (cafe == null) return;
+            var keep = new List<Transform>();
+            foreach (var n in new[] { CafeLightsName, CafeProbesName }) { var t = cafe.Find(n); if (t != null) keep.Add(t); }
+            var props = cafe.Find(CafePropsName);
+            if (props != null) foreach (Transform p in props) if (Lightmapped(p)) keep.Add(p);
+            if (keep.Count == 0) return;
+            c.kept = new GameObject("KeepBaked").transform;
+            SceneManager.MoveGameObjectToScene(c.kept.gameObject, c.scene);
+            foreach (var t in keep) t.SetParent(c.kept, true);
+        }
+
+        static bool Lightmapped(Transform t)
+        {
+            foreach (var r in t.GetComponentsInChildren<MeshRenderer>(true))
+                if (r.receiveGI == ReceiveGI.Lightmaps && (GameObjectUtility.GetStaticEditorFlags(r.gameObject) & StaticEditorFlags.ContributeGI) != 0) return true;
+            return false;
+        }
+
+        /// <summary>File IDs of everything under GameRuntime that LightingData.asset links by ID: path -> ID of the baked lights, baked
+        /// reflection probes and lightmapped renderers.</summary>
+        static Dictionary<string, string> BakedIds(Scene scene)
+        {
+            var ids = new Dictionary<string, string>(StringComparer.Ordinal);
+            foreach (var go in scene.GetRootGameObjects())
+            {
+                if (go.name != RootName) continue;
+                foreach (var l in go.GetComponentsInChildren<Light>(true)) if (l.lightmapBakeType != LightmapBakeType.Realtime) AddId(ids, l);
+                foreach (var p in go.GetComponentsInChildren<ReflectionProbe>(true)) if (p.mode == UnityEngine.Rendering.ReflectionProbeMode.Baked) AddId(ids, p);
+                foreach (var r in go.GetComponentsInChildren<MeshRenderer>(true)) if (Lightmapped(r.transform)) AddId(ids, r);
+            }
+            return ids;
+        }
+
+        static void AddId(Dictionary<string, string> ids, Component x)
+        {
+            var id = GlobalObjectId.GetGlobalObjectIdSlow(x);
+            ids[IwEditorUtil.PathOf(x.transform) + ":" + x.GetType().Name] = id.targetObjectId + "/" + id.targetPrefabId;
+        }
+
+        /// <summary>After the save: every baked object that was there before still has its file ID (FAIL when not), and nothing baked is
+        /// without bake output (WARN: a first assembly comes before its bake; IwWorldValidate and GameBuild FAIL on it).</summary>
+        static void CheckBakeLinks(Ctx c, Dictionary<string, string> before)
+        {
+            var now = BakedIds(c.scene); var lost = new List<string>();
+            foreach (var kv in now) { string id; if (before.TryGetValue(kv.Key, out id) && id != kv.Value) lost.Add(kv.Key); }
+            c.Check("bake links kept (file IDs of baked lights, probes and lightmapped props)", lost.Count == 0,
+                    lost.Count == 0 ? now.Count + " baked objects, " + before.Count + " before" : lost.Count + " got a new ID: " + string.Join(", ", lost.GetRange(0, Mathf.Min(5, lost.Count)).ToArray()));
+            IwEditorUtil.BindLightingNow();                                            // bake output of the objects as they are saved now
+            var un = IwWorldValidate.UnbakedLights();
+            if (un.Count > 0) c.Warn(un.Count + " baked lights / probes without bake output: bake this scene before a build (" + string.Join(", ", un.GetRange(0, Mathf.Min(3, un.Count)).ToArray()) + ")");
+        }
+
+        // ------------------------------------------------------------------ which code made a scene (FR-81)
+
+        /// <summary>Hash over everything that shapes GameRuntime (SourceFiles). Line endings do not count.</summary>
+        public static string SourceHash() { return IwEditorUtil.HashFiles(SourceFiles()); }
+
+        /// <summary>The assembler steps and their wiring helpers, the carriage builder (RailWiring builds the platform trains with it), the menu /
+        /// phone / HUD builders with their tables, and the content and layout data they turn into objects. Messages, the walk graph and the
+        /// timetables are read at run time only, so editing them needs no new assembly. The world under it: IwWorldStamp (FR-134).</summary>
+        public static List<string> SourceFiles()
+        {
+            var files = new List<string>();
+            foreach (var f in Directory.GetFiles("Assets/Game/Editor", "*.cs", SearchOption.AllDirectories))
+            {
+                string n = Path.GetFileName(f);
+                if (n.StartsWith("GameAssembler", StringComparison.Ordinal) || n.StartsWith("CarriageBuilder", StringComparison.Ordinal) || n.EndsWith("Wiring.cs", StringComparison.Ordinal) ||
+                    n == "GameplayBuild.cs" || n == "MenuPoseFinder.cs") files.Add(f);
+            }
+            files.Add("Assets/Game/Runtime/Rail/RailLayout.cs");                       // where trains, gates and seats stand
+            files.Add("Assets/Game/Runtime/Share/ShareApp.cs"); files.Add("Assets/Game/Runtime/Share/ShareContent.cs");      // the fourth phone app
+            foreach (var d in new[] { "Menu", "Phone", "UI" }) files.AddRange(Directory.GetFiles("Assets/Game/Runtime/" + d, "*.cs", SearchOption.AllDirectories));
+            foreach (var f in Directory.GetFiles("Assets/Game/Content", "*.json")) { string n = Path.GetFileName(f); if (n != "messages.json" && n != "walkgraph.json") files.Add(f); }
+            files.Add(IwWorldConfig.LayoutPath); files.Add(IwWorldBuilder.TransitLayoutPath);                                  // menu pose, café, the taxis' no-stop zones
+            for (int i = 0; i < files.Count; i++) files[i] = files[i].Replace('\\', '/');
+            return files;
         }
 
         /// <summary>Town sound layer (phase T): IwWorldBuilder built exactly one IwTownSoundscape under IwatsukiRuntime/Audio; the game adds

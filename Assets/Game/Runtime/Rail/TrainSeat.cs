@@ -10,6 +10,8 @@ namespace Game
         static TrainSeat seated;
         bool cooldown;
         Interactor interactor;
+        SaveSystem hooked;
+        float lineT; string line;                                                 // the prompt, written once a second: the keys may be another device's by now
 
         public static bool AnySeated { get { return seated != null; } }
         protected override string DefaultVerb { get { return "Sit"; } }
@@ -26,12 +28,22 @@ namespace Game
             p.Controller.enabled = false;
             p.SetCrouched(true, true);
             if (interactor != null) interactor.enabled = false;
-            cooldown = true;
+            cooldown = true; lineT = 0f;
+            GameState.Reset += Stand;                                             // another game was loaded into this scene: nobody sits here any more
+            hooked = SaveSystem.Instance;
+            if (hooked != null) hooked.Capturing += OnCapturing;
             Raise("sit");
         }
 
+        /// <summary>The next scene has no seat under the player: he arrives standing, not crouched (finding 06-5; RideController.Place puts
+        /// him into the aisle).</summary>
+        static void OnCapturing(SaveData d) { d.crouched = false; }
+
         void Stand()
         {
+            GameState.Reset -= Stand;
+            if (hooked != null) hooked.Capturing -= OnCapturing;
+            hooked = null;
             var p = InteractionUtil.Player();
             if (p != null) { p.Controller.enabled = true; p.SetCrouched(false, false); }
             if (interactor != null) interactor.enabled = true;
@@ -45,12 +57,14 @@ namespace Game
             var r = GameRoot.I;
             if (r != null && !r.Live) return;
             var p = InteractionUtil.Player();
-            if (p == null) { seated = null; return; }
+            if (p == null) { Stand(); return; }
             if (!p.Crouched) p.SetCrouched(true, true);
-            if (GameHud.I != null) GameHud.I.SetTarget(false, "Move  Stand up");
+            bool move = r == null || r.MoveAllowed;                               // not with the phone in use, the pockets open or a menu
             GameInput.Ensure();
+            if ((lineT -= Time.deltaTime) <= 0f) { lineT = 1f; line = GameInput.KeyLabel(GameInput.Move) + "  Stand up"; }
+            if (GameHud.I != null) GameHud.I.SetTarget(false, move ? line : null);
             if (cooldown) { cooldown = false; return; }
-            if (GameInput.Move != null && GameInput.Move.ReadValue<Vector2>().sqrMagnitude > 0.25f) Stand();
+            if (move && GameInput.Move != null && GameInput.Move.ReadValue<Vector2>().sqrMagnitude > 0.25f) Stand();
         }
 
         void OnDisable() { if (seated == this) Stand(); }

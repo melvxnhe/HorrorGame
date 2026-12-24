@@ -1,0 +1,62 @@
+{
+ "area": "sound",
+ "verdict": "accept",
+ "findings": [
+  {
+   "id": "R5A-1",
+   "severity": 3,
+   "title": "Grass, earth and fallen leaves sound like pavement: 29 % of the ground the player can reach plays the wrong footstep set",
+   "scenario": "The player leaves the road: house yards, gardens, vegetable plots, the whole wood round the shrine. The steps stay hard pavement steps. Not new in round 3 (same WARN lines in the logs of 12-22), but far bigger than DECISIONS W31 took it for (\"two renderers mix\"); today it is 26 of 27 Nature_Ground chunks and Nature_Mound.",
+   "evidence": "Tools/world/materials/nature.json:190 (IW_Nature_LeafLitter) and :572 (IW_Nature_Yard, 'packed earth + fine gravel', nature_ground.py:27) have no \"surface\" and miss every word of IwWorldConfig.SurfaceKeywords, so they count as Paving and win the majority in IwWorldBuilder.SurfaceOf (one surface per collider). Computed on the merged FBX over the 28,289 m2 the player can reach (0.25 m2 per sample): Paving is played on 1,163 m2 leaf litter, 3,363 m2 yard and 3,766 m2 grass / soil / gravel = 8,292 m2. Build log Logs/run_..._BuildAllBatch_20261223_163010.log: WARN 'mixes footstep surfaces', e.g. Nature_Mound 'Paving 14157, Grass 1800'. The two walk routes are right.",
+   "fix": "surface=\"Grass\" for these two materials in Tools/world/blender/nature_lib.py (:64 and :79 are the entries; IW_Nature_Shrine shows how) AND \"surface\": \"Grass\" in Tools/world/materials/nature.json. Recomputed with exactly this: 25 m2 wrong instead of 8,292 (22 m2 of it the retaining wall of the mound). No Blender run, no bake: colliders only. Cheapest before the world build that is waiting in chainE.sh.",
+   "needs": "world build",
+   "confidence": "proven"
+  },
+  {
+   "id": "R5A-2",
+   "severity": 4,
+   "title": "The new outdoor unit on the café front (FR-494) is silent, while every other unit in the town now hums (FR-437)",
+   "scenario": "The player stands at the café door at night, under the unit of the title picture: nothing hums. The same kind of unit at a house hums.",
+   "evidence": "Tools/world/cafe/cafe_facade.py:189 builds it at about (238.41, 4.7, -26.02). Tools/world/cafe/cafe_layout.py:192 has only em_cafe_ac_side (11.0 m away) and em_cafe_ac_roof (13.2 m away), range 14 m. Own hum at 3.2 m would be -42 LUFS (simulate.py: -38.0 at 2 m), 5.5 dB under the crickets (-36.6): soft but there; now at least 10 dB less.",
+   "fix": "third entry (\"em_cafe_ac_front\", (6.55, -0.24, 4.5)) in cafe_layout.py:192 and the same emitter in Assets/Iwatsuki/Layout/iwatsuki_layout.json; the world build writes the profile",
+   "needs": "world build",
+   "confidence": "proven"
+  },
+  {
+   "id": "R5A-3",
+   "severity": 4,
+   "title": "The drinks machines of both stations are now the street's machines (FR-483), but silent",
+   "scenario": "A machine in the street hums at arm's length (-29.6 LUFS at 1 m, 7 dB over the crickets). The same machine on the platform or in the hall makes no sound.",
+   "evidence": "StationBuilder.Furniture.cs:230, 240, 262, 296, 312, Plaza.cs:168, Higashi.Plaza.cs:56 place them; StationRoom.cs:76 sets townPlaces = false, so IwTownSoundscape.cs:237 makes no IwTownHums. RailTests.cs:968 asserts 'no machines': meant for the places of the town, written before the shared kit.",
+   "fix": "StationRoom: hum places from the objects named Vending_* of the scene with the kind vending_hum of the town profile (IwTownHums has 2 voices, so no voice problem); change the test row",
+   "needs": "code only",
+   "confidence": "proven"
+  },
+  {
+   "id": "R5A-4",
+   "severity": 4,
+   "title": "Committed town sound profile is not what the generator writes (nothing to hear)",
+   "scenario": "On a fresh checkout of b63d6f2d the rows that compare the profile with the layout fail until a world build has run.",
+   "evidence": "IwTownSoundProfile.asset lists em_ac_00..05 before the two café units, the layout (and so IwWorldBuilder.Town.cs FillHums) has them after em_ac_01; exact comparison in IwWorldValidate.cs:391 and IwBeatTests.cs:188. Q1_result says 'patched like the generator writes it': not true for the order. The six positions are right.",
+   "fix": "commit the asset the world build has already rewritten in /home/user/HorrorGame",
+   "needs": "nothing",
+   "confidence": "proven"
+  }
+ ],
+ "unsure": [
+  "Nothing was heard or rendered. The open row PLACEHOLDER(FR-final) in AUDIO_LOG.md is still the check that decides the levels of the whole mix in the built player.",
+  "Number of real voices in the busiest place (crossing with train, bus and traffic at 17:00): read from the code only, no count in a running player. Check: AudioSettings / profiler count in the TownSmoke run, limit 32."
+ ],
+ "checked_ok": [
+  "FR-437 (R4A-1): six units, six emitters, 0.00 m apart; all eight vending machines have an emitter within 1.5 m.",
+  "RailSounds.Free (R4A-2): a silent source first, else the one with the least time left; rail joints can no longer cut the departure melody (by reading).",
+  "R3 repairs: pause holds through a device change, listener focus, world sound fade at menu and scene change, room loops of the café (by reading).",
+  "IwTownSoundscape order -50: no script it depends on runs later in Awake / Start.",
+  "Tools/audio_levels.py on the real clips: ALL PASS, 132 lines; level crossing true peak -1.8 dBTP worst (limit -1.5); 0 stored gains differ.",
+  "Tools/town_audio/simulate.py: every target met (beds, night, dusk, bell, chime, hums).",
+  "Loops: no click; the jump at the seam of every loop clip is below the normal step between two samples of the same clip (31 clips, worst ratio 0.95).",
+  "No WAV and nothing in Assets/FtfAudio changed in this round.",
+  "Café open / closed: air conditioner off, fridge stays, change only unseen and from 25 m; curtains, locked doors, telephone, sensor lamp silent on purpose; closed ticket machines give no beep.",
+  "Level crossing panels: Paving under the foot, right after the panels were turned face up."
+ ]
+}

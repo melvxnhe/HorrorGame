@@ -63,7 +63,7 @@ namespace Game
 
         // ------------------------------------------------------------------ the East-exit plaza (Iwatsuki)
         public static readonly Vector2 PlazaX = new Vector2(-28f, 28f), PlazaZ = new Vector2(-80f, -47f);
-        public static readonly Vector3 SpawnFromTown = new Vector3(0f, PlazaY, -76f);   // arrival from the town edge, facing +z (yaw 0)
+        public static readonly Vector3 SpawnFromTown = new Vector3(1.2f, PlazaY, -76f);   // arrival from the town edge, facing +z (yaw 0), beside the centre rail of the stairs
         public const float SpawnFromTownYaw = 0f;
         public static readonly Vector2 TownEdgeZ = new Vector2(-80f, -78.5f);             // walking into this band (whole plaza width) returns to town
         public static readonly Vector3 WestExitEdge = new Vector3(0f, PlazaY, 33f);      // bottom of the west stairs: also returns to town (R-7)
@@ -154,5 +154,17 @@ namespace Game
         public const float Accel = 0.611f;             // m/s^2 (IwTrainPlan; 60000 series 2.2 km/h/s)
         public const float Brake = 0.75f;              // m/s^2 service brake used for the stop
         public const float VMax = 22.2f;               // m/s (80 km/h between Iwatsuki and the neighbours)
+        /// <summary>Running speed that covers a leg of <paramref name="metres"/> in <paramref name="seconds"/> with Accel out of the stop and
+        /// Brake into the next one (v T - v^2 (1/2a + 1/2b) = d): 15.3 m/s for the 2.4 km to 東岩槻 in 3 minutes. VMax when the time is too short.</summary>
+        public static float CruiseTop(float metres, float seconds)
+        {
+            float k = 0.5f / Accel + 0.5f / Brake, disc = seconds * seconds - 4f * k * metres;
+            return disc <= 0f ? VMax : Mathf.Clamp((seconds - Mathf.Sqrt(disc)) / (2f * k), 3f, VMax);
+        }
+        /// <summary>Speed (m/s) on the clock: <paramref name="since"/> seconds after leaving, <paramref name="left"/> seconds before the stop.</summary>
+        public static float CruiseSpeed(double since, double left, float top)
+        {
+            return (float)System.Math.Max(0.0, System.Math.Min(System.Math.Min(Accel * since, top), Brake * left));
+        }
     }
 }

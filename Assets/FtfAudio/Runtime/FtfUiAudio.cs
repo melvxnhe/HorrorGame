@@ -62,12 +62,15 @@ public class FtfUiAudio : MonoBehaviour
     {
         Current = this;
         if (switcher != null) switcher.RigChanged += OnRigChanged;
+        FtfAudioDevice.Changed += OnDevice;
     }
     void OnDisable()
     {
         if (switcher != null) switcher.RigChanged -= OnRigChanged;
+        FtfAudioDevice.Changed -= OnDevice;
         if (Current == this) Current = null;
     }
+    void OnDevice(double shift) { written = 0f; wrote = false; }                          // a new mixer: AmbienceVol is written again (Update)
 
     /// <summary>A snapshot change is executed by the audio thread at the next DSP block: the `menu` rows carry that time (DSP clock, DECISIONS A15 / AM2 condition 8), so A-MENU measures the cut from the instant it can happen.</summary>
     static double SnapshotStamp() { return FtfAudioEventLog.ClockOfDsp(AudioSettings.dspTime + FtfAudioPlayer.BlockSeconds); }
@@ -155,6 +158,7 @@ public class FtfUiAudio : MonoBehaviour
         if (dronePreset != null) dronePreset.Apply(droneSrc);
         droneSrc.outputAudioMixerGroup = root != null ? root.Group(menuDroneGroup) : null;
         droneSrc.clip = menuDrone; droneSrc.loop = true; droneSrc.playOnAwake = false;
+        FtfAudioDevice.Keep(droneSrc);
         if (menuDrone.loadState == AudioDataLoadState.Unloaded) menuDrone.LoadAudioData();
     }
 

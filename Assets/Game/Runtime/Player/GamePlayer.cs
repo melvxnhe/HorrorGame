@@ -44,7 +44,7 @@ namespace Game
         public float crouchHeight = 1.2f;
         [Tooltip("Seconds for the eye to move between standing and crouched.")] public float crouchSeconds = 0.25f;
         public float crouchSpeedFactor = 0.6f;
-        [Tooltip("Speed factor while the phone is in hand (Town life M1, DECISIONS TL-8: Melvin chose the normal walking speed). Sprint is off while the phone is in hand.")]
+        [Tooltip("Speed factor while the phone is in hand (Town life M1, DECISIONS TL-8: the owner chose the normal walking speed). Sprint is off while the phone is in hand.")]
         public float inHandSpeedFactor = 1f;
 
         [Header("Look")]
@@ -224,6 +224,42 @@ namespace Game
             sprintLatched = false;
         }
 
+        static readonly float[] clearRings = { 0.3f, 0.5f, 0.8f, 1.2f, 1.6f, 2.1f };
+        /// <summary>After a load: a place that was free when the game was saved can be taken now (a door that stands closed in the night town,
+        /// a chair, a cart). Moves the player to the nearest free ground on the same side of every wall, at most 2.1 m away (FR-2, FR-71).
+        /// True when the player stands free.</summary>
+        public bool ClearSpot()
+        {
+            Init();
+            if (!cc.enabled || OnBike || InCar) return true;                    // seated or riding: the vehicle owns the place
+            Physics.SyncTransforms();
+            Vector3 feet = transform.position;
+            if (SpotFree(feet)) return true;
+            for (int ring = 0; ring < clearRings.Length; ring++)
+                for (int k = 0; k < 12; k++)
+                {
+                    float a = (yaw + k * 30f) * Mathf.Deg2Rad;
+                    Vector3 p = feet + new Vector3(Mathf.Sin(a), 0f, Mathf.Cos(a)) * clearRings[ring];
+                    RaycastHit hit;
+                    if (!Physics.Raycast(p + Vector3.up, Vector3.down, out hit, 1.4f, ~0, QueryTriggerInteraction.Ignore) || Mathf.Abs(hit.point.y - feet.y) > 0.4f) continue;
+                    p.y = hit.point.y + 0.02f;
+                    if (Physics.Linecast(feet + Vector3.up, p + Vector3.up, ~0, QueryTriggerInteraction.Ignore) || !SpotFree(p)) continue;
+                    Teleport(p, yaw, pitch);
+                    return true;
+                }
+            Debug.LogWarning("GamePlayer: no free place near " + feet + " after the load");
+            return false;
+        }
+
+        /// <summary>Nothing solid in the body above step height (0.35 m) at `feet`; the player's own colliders do not count.</summary>
+        bool SpotFree(Vector3 feet)
+        {
+            float r = cc.radius * 0.9f;
+            int n = Physics.OverlapCapsuleNonAlloc(feet + Vector3.up * (0.35f + r), feet + Vector3.up * Mathf.Max(0.35f + r, cc.height - r), r, overlap, ~0, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < n; i++) if (overlap[i] != cc && !overlap[i].transform.IsChildOf(transform)) return false;
+            return true;
+        }
+
         // ---- the bike (BikeRider only)
         /// <summary>Body yaw = the bike's heading; the head turns by lookYaw (relative), pitches and rolls (degrees).</summary>
         public void RidePose(float bodyYaw, float lookYaw, float pitchDegrees, float rollDegrees)
@@ -321,19 +357,10 @@ namespace Game
             if (rider != null && rider.Active) { lookPending = Vector2.zero; sprintLatched = false; rider.Tick(dt, lookOk, moveOk); return; }
             if (passenger != null && passenger.Active) { lookPending = Vector2.zero; sprintLatched = false; passenger.Tick(dt, lookOk); return; }
 
-            // ---- look (GameInput.LookDegrees: sensitivity + invert; optional smoothing keeps the total rotation)
+            // ---- look (GameInput.SmoothedLook: sensitivity + invert; optional smoothing keeps the total rotation)
             if (lookOk && GameInput.Look != null)
             {
-                Vector2 d = GameInput.LookDegrees();
-                if (s.mouseSmoothing <= 0) lookPending = d;
-                else
-                {
-                    lookPending += d;
-                    float tau = s.mouseSmoothing == 1 ? 0.03f : 0.07f;
-                    float k = 1f - Mathf.Exp(-dt / tau);
-                    Vector2 step = lookPending * k; lookPending -= step; d = step;
-                }
-                if (s.mouseSmoothing <= 0) lookPending = Vector2.zero;
+                Vector2 d = GameInput.SmoothedLook(ref lookPending, dt);
                 yaw += d.x;
                 pitch = Mathf.Clamp(pitch - d.y, -pitchLimit, pitchLimit);
                 transform.rotation = Quaternion.Euler(0f, yaw, 0f);
@@ -388,7 +415,10 @@ namespace Game
             if (inHand) speed *= inHandSpeedFactor;
             if (cc.enabled)
             {
-                if (cc.isGrounded && verticalVelocity < 0f) verticalVelocity = -1f; else verticalVelocity += gravity * dt;
+                // on the ground the downward part must cover the drop of a slope at this speed, else the controller leaves the ground on every
+                // second frame downhill and the speed, the bob and the steps stutter (01-6; stairs and ramps up to the slope limit)
+                if (cc.isGrounded && verticalVelocity < 0f) verticalVelocity = -Mathf.Max(1f, dir.magnitude * speed * Mathf.Tan(cc.slopeLimit * Mathf.Deg2Rad));
+                else verticalVelocity += gravity * dt;
                 cc.Move((dir * speed + Vector3.up * verticalVelocity) * dt);
             }
             var v = cc.velocity; float horizontal = new Vector2(v.x, v.z).magnitude;      // real speed: stops at walls

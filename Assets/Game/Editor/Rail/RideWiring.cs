@@ -12,6 +12,7 @@ namespace Game.EditorTools
     public static class RideWiring
     {
         public const string HolderName = "RideRuntime";
+        static readonly Vector2 RailLayoutLcd = new Vector2(0.62f, 0.24f);        // CONTRACT: quad above each door
 
         public static bool WireCarriage(Scene scene, bool night, List<string> log)
         {
@@ -47,8 +48,11 @@ namespace Game.EditorTools
                 {
                     var r = q.GetComponent<Renderer>();
                     if (r != null) GameObjectUtility.SetStaticEditorFlags(q.gameObject, 0);
-                    var t = RailWiring.ScreenText(q, font, "Text", TextAlignmentOptions.Center, new Color(1f, 0.62f, 0.1f), 0.88f);
-                    if (t != null) { t.text = "次は"; lcds.Add(t); }
+                    var t = RailWiring.ScreenText(q, font, "Text", TextAlignmentOptions.Center, new Color(0.05f, 0.10f, 0.20f), 0.92f);
+                    if (t == null) continue;
+                    // dark words on the pale field of the screen (lcd_run in station_art.py: between the blue head and the line)
+                    var rt = (RectTransform)t.transform; rt.sizeDelta = new Vector2(RailLayoutLcd.x * 0.92f, RailLayoutLcd.y * 0.54f); rt.localPosition += Vector3.up * (RailLayoutLcd.y * 0.035f);
+                    t.fontStyle = FontStyles.Bold; t.text = "ご乗車\nありがとうございます"; lcds.Add(t);
                 }
             rc.lcd = lcds.ToArray();
             var sp = new List<Transform>();

@@ -1,0 +1,111 @@
+{
+ "group": "evening: 39 views outside the cafe (g4 against g3) + both evening walks (chainH against chainF sky069, 41 pictures)",
+ "status": "complete",
+ "brightness": {
+  "walk": 22.42,
+  "walk2": 24.55,
+  "mean of both routes": 23.48,
+  "target": "23.5 +- 0.5: PASS",
+  "before": "22.84 / 25.41"
+ },
+ "repaired": [
+  "C5A-1 pole straps: yes, one closed dark ring (walk_013 540-640,0-120; before three dashes)",
+  "C5A-2 black wedge walk_022: yes, soil and grass over the crack, no black shape left (455-470,221-228)",
+  "C5A-3 = drift heap walk2_009: yes, pale piece gone (400-500,230-290: p95 27 -> 21)",
+  "C5A-4 pale strip walk_017: yes, gable of the garage is even; the small lit square beside it is gone too",
+  "C5B-1 = C5C-1 railway fence: partly. 4.5 -> 7.0 of 255 (st_curve 4.5/7.0, gr_rail_verge 4.9/7.4, spawn_crossing 6.9/10.4). Close by it is a board fence now (gr_rail_verge 0-130, spawn_crossing 815-955); from 15 m on (st_curve, walk_006) still a dark band. Good enough, no more work",
+  "C5B-2 black tufts: yes (st_curve 892-914,480-494; st_shop_doll 290-358,440-482; gr_parked_cars, gr_mound_foot)",
+  "C5B-3 blue light under a cream window: yes, window and light are both blue (st_pref2_long 200-232,200-222)",
+  "C5B-4 step between two pieces of ground, li_vending: no, turned round: the piece at the machine was 5, is now 20 of 255 beside 9 (C7A-4)",
+  "C5C-2 back of the drinks machine: NO, WORSE: 71/72/63 -> 190/192/161 (C7A-1)",
+  "C5C-3 black stone at the shrine steps: yes, ferns stand before it",
+  "C5C-4 grey strip on the coping: yes, warm like the stone (15/10/5 -> 18/11/5)",
+  "C5E-1 windows: yes. Dark panes show curtain folds, blinds, a dark room (spawn_origin 27 -> 16 of 255, sky about 28); hall front of walk2_005/006/009 no longer a row of blank sheets",
+  "C5E-2 mound wall: yes, concrete with seams and single runs of water, no stage curtain",
+  "C5E-3 shrine lantern: yes, no round arch on the house (gr_lane_lot, walk_021); risers of the steps can be seen",
+  "C5E-4 light round lit windows: yes, hangs under the window, no frame of light (gr_plaza_trees, gr_junipers, li_junction)",
+  "C5E-5 plaza bench: yes, bench, planter and bin in the light, trees stay dark (14 -> 43 of 255 there)",
+  "C5E-6 rent sign: yes, 貸店舗 can be read from the crossing",
+  "C5E-7 open hall: yes, floor, pillar and lamp (18 -> 36 of 255)",
+  "C5E-8 tree and house one black mass: not done by decision (FR-628), unchanged"
+ ],
+ "faults": [
+  {
+   "id": "C7A-1",
+   "severity": 2,
+   "view": "gr_willow, spawn_plaza (every place on the station plaza east and south of the machine; night too, same material)",
+   "where": "gr_willow (195-210,205-247), spawn_plaza (194-210,250-274): back of pr_vendingmachine_008 at (321.28, 7.58), facing 325",
+   "cause": "FR-614 puts the back of the cabinet on the atlas cell 'back' (Tools/world/blender/streets_vending.py:157, kb = uvc(\"back\", 6), material IW_Vend_Kit). That cell is not raw sheet, it is the LIT milk plate behind the bottles: street_things_textures.py:254 put(\"back\", ..., 0.4, 1.0) = full glow; measured in Streets_Vend_Kit_Emission.png 186/196/202, material emission 0.56/0.58/0.60. So the back is a lamp. The other seven machines: no point of either walk route within 90 m sees their back (worked out from the layout). Not explained: the builder's own test picture (scratch/c5fence/p_new2) shows this back at 9/7/7.",
+   "fix": "streets_vending.py:157: kb = (816/1024, 1-1012/1024, 1012/1024, 1-948/1024), the free grey area of the same picture (colour 120/120/120, emission 0, measured). Same faces, same material slot, so nothing else changes. (Or keep the cell and use IW_Vend_Goods, the same picture without emission.) Then streets_kit.py for the seven Prop_VendingMachine*.fbx. The machines are lit by probes, their light map is not touched. Look at gr_willow and one night picture of the plaza afterwards.",
+   "needs": "mesh, no bake",
+   "confidence": "cause proven (code, picture, measured pixels); brightness after the fix not tested. The material is BakedEmissive, so a little light of the wrong back may stay in the bake on the ground behind it; I see none in the pictures"
+  },
+  {
+   "id": "C7A-2",
+   "severity": 3,
+   "view": "st_scaffold_cafe, walk_005",
+   "where": "st_scaffold_cafe (410-960,85-190) and the thin line under the sign (600-960,195-240): pale blue band above the warm wooden sign of 喫茶ひぐらし, 8/6/5 -> 51/58/56 (860-950,100-125)",
+   "cause": "Front edge of the first balcony slab of b_mound_apartment80s, x -31.6, 2.8 to 3.2 m high. It faces the cool LED lamp lamp_rail_road_R00 (-35.45, 7.2, 32.5), 7.3 m away, range 12; the band fades with the distance from it and carries the shadows of the scaffold tubes. So the light is right. Black in g3 was probably the fault: a face 0.2 m high had less than one texel and FR-613 changed its neighbours (not proven).",
+   "fix": "None advised. It looks odd at first beside the warm sign, but it is what a street lamp does to a white edge.",
+   "needs": "bake (if one wanted it darker)",
+   "confidence": "position and lamp worked out from the layout; reason for g3 is a guess"
+  },
+  {
+   "id": "C7A-3",
+   "severity": 4,
+   "view": "li_vending",
+   "where": "(815-840,60-150) upper wall of b_r122n_05: 5 % of this wall burnt to white (g3 none)",
+   "cause": "lamp_r122_L04 hangs 2.1 m before a white panel wall (layout). The hot spot was always there with a green tint (g1, g3), now it is neutral and a little brighter.",
+   "fix": "None advised; lamp strength is a layout value and needs a bake.",
+   "needs": "bake",
+   "confidence": "high"
+  },
+  {
+   "id": "C7A-4",
+   "severity": 4,
+   "view": "li_vending, gr_vending",
+   "where": "li_vending (235-345,440-500), gr_vending (255-345,385-405): straight edge between two pieces of ground left of the red machine, 20 of 255 (bluish) beside 9",
+   "cause": "Two ground meshes with a light chart each; as C5B-4, but the other way round. Where the bluish light comes from is not proven.",
+   "fix": "None for its own sake.",
+   "needs": "bake",
+   "confidence": "medium"
+  },
+  {
+   "id": "C7A-5",
+   "severity": 4,
+   "view": "st_curve, walk_006",
+   "where": "(885-912,0-445): the tube at the edge of the pavement was black, is now a pale line",
+   "cause": "Scaffold standard of b_mound_apartment80s at (-32.6, 47.2). Tubes are 5 cm wide, far under one texel, so each bake gives them another light (pale in g1 st_scaffold_cafe, black in g3). It reads as a galvanised tube.",
+   "fix": "none",
+   "needs": "bake",
+   "confidence": "position worked out from buildings.py scaffolding(); the reason is likely, not proven"
+  }
+ ],
+ "worse": [
+  "gr_willow, spawn_plaza: back of the drinks machine glows (C7A-1). The only thing that is clearly worse than g3.",
+  "st_scaffold_cafe, walk_005: blue band over the cafe sign, a matter of taste (C7A-2)"
+ ],
+ "better": [
+  "C7A-1 is the only change I would still make."
+ ],
+ "good": [
+  "gr_plaza_trees and walk2_012: a lit empty bench under dark trees, now one of the best pictures of the town",
+  "li_junction, st_junction, walk_002/003: the rent sign gives the first crossing a reason to look",
+  "st_mound_wall, spawn_mound, li_lamp, li_gap: real concrete",
+  "st_origin_fronts, spawn_origin, gr_junipers: houses with rooms behind the glass",
+  "gr_shrine_gate, gr_shrine_steps, gr_lane_lot: warm light without edges",
+  "st_r122_long: the open hall has depth",
+  "walk_023: a door lamp in the darkest stretch"
+ ],
+ "checked_no_fault": [
+  "pole lights that changed: gr_vending / li_vending (white pole gone), walk_007 (pole_rail_road_R01 has no lamp, dark is right), st_junction (yellow pole banner is lit now)",
+  "spawn_west, spawn_start, li_axis, li_lantern, li_shopfront, li_shopwalk, gr_bikes, gr_mound_foot, st_backdrop_row, st_lane_*: nothing worse, no new hole, leak or missing object seen"
+ ],
+ "score": {
+  "r0": 4,
+  "g1": 5.5,
+  "g3": 7.5,
+  "now": 8,
+  "after C7A-1": 8.5
+ }
+}

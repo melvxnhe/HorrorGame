@@ -1,0 +1,47 @@
+{
+ "area": "walking in traffic, bike, share scooter, car rides, taxi, community bus, traffic simulation, level crossing",
+ "verdict": "accept",
+ "findings": [
+  {
+   "id": "R4T-1",
+   "severity": 3,
+   "title": "An oncoming car that swings out for a bicycle drives through the car that passes the standing bus",
+   "scenario": "The community bus stands at the museum pole. A car drives round it over the centre line; another one that came into being after the first had started comes the other way, meets a bicycle on its own side and swings 0.5 m towards the centre too. The two cars go through each other by up to 0.3 m for 0.1 to 0.7 s, right beside the bus where the player waits or sits. Seldom.",
+   "evidence": "Assets/Iwatsuki/Scripts/Traffic/IwTrafficSim.cs:786 (Accel step 0) and :1218 (IgnoreTwoWheeler) set swingTarget -0.5 without asking whether somebody comes round a standing ride from the other side; the comment at StandReach (about l.1008) counts on 3.5 m between the lanes with the other car on its line. The committed standing-bus soak, run outside Unity on af738f49 with 40 stands of 125 s per run: 8 of 240 stands at museum_0 touch at 60 steps a second (6 seeds), 2 of 40 at 20 steps (committed seed). Example: taxi lateral -1.49, passLane 7; minivan lateral -0.50, swingTarget -0.50, bicycle on its lane; centres 1.51 m apart, half widths 0.85 + 0.90 = 1.75 m. In all 8 the oncoming one swings (or has just swung) for a two-wheeler. By the same sum it can happen beside a taxi that waits at the kerb (minivan past taxi 1.35 + 0.90, oncoming minivan 0.50 + 0.90 = 3.65 m at 3.50 m); that case was computed, not run.",
+   "fix": "IwTrafficSim.cs: no new swing for a two-wheeler while a vehicle with passLane >= 0 comes towards f within 60 m; f waits behind the two-wheeler, as near a junction (one helper, used at both places). Tried in a copy (/home/user/fr_work/scratch/r4_travel/h/fix/IwTrafficSim.cs, helper PasserComes): 2 instead of 8 of 240 stands, queues unchanged. The 2 left are cars already beside the two-wheeler.",
+   "confidence": "proven"
+  },
+  {
+   "id": "R4T-2",
+   "severity": 4,
+   "title": "The soak rows about the timetable bus depend on the colour a traffic light has by chance",
+   "scenario": "Nobody in the game sees it. The next change to the traffic code or the lane file can turn two rows of IwTrafficTests red although nothing is wrong: the bus then stands at a red light for ten minutes and never reaches its last pole.",
+   "evidence": "Assets/Iwatsuki/Editor/IwTrafficSoak.cs TimetableBus steps with IwBusSystem.StepForTests only; the lights run on Time.time + clockOffset (IwSignalController.cs:69), and only Town.Step moves clockOffset. Outside Unity, committed seed: passes. With seeds 1 to 12: 5 fail both rows ('a taxi waiting right ahead of its pole ...', 'past its last pole it stays ...'); trace of seed 3: blockCode 1 at s 93.1 from second 50 to the end. With the lights' clock moved along: 0 of 12 fail. Unity with the committed seed gave 171 PASS on fr/f1 and fr/f2, so the build now is not affected.",
+   "fix": "IwTrafficSoak.cs, TimetableBus, in the step action before s.StepForTests(Dt): t.sig.clockOffset += Dt;",
+   "confidence": "proven"
+  }
+ ],
+ "unsure": [
+  {
+   "what": "Back bench of the bus at 30 frames a second: does the street come back at full level while the bus drives fast?",
+   "why": "The listener has the pose of the last LateUpdate, the cabin zone may already have moved in this frame. The zone ends 0.29 m behind the ear of bus seats 10 to 13 (Veh_Bus.prefab: zone z -3.45, seats z -3.16), so the ear is outside it above 8.7 m/s at 30 fps, above 11.6 m/s at 40 fps, never at 60 (the bus drives up to about 11 m/s). Taxi rear seats have 0.48 m: only below 25 fps. It happens only if Unity updates IwTrafficSystem before IwTownSoundscape; both have order 0, so the code does not say.",
+   "decides": "Player or play mode with targetFrameRate 30, seat 11, bus above 9 m/s: log IwTownSoundscape.OutsideGain (0.32 is right, 1 is wrong). Safe without the test: [DefaultExecutionOrder(-50)] on IwTownSoundscape, then ear and zone are always from the same frame."
+  }
+ ],
+ "checked_ok": [
+  "check_lanes.py on the merged layout: PASS (45 paths, 3667 samples); check_walkable.py: PASS (0 failing stations); check_clearance.py (LFS files fetched into a mirror in scratch): PASS, 0 car hits, 0 prop or lamp hits (76 cars, 707 props, 44 lamps)",
+  "New and moved lamps, street things and trees against lanes, ports, bus stops, bike spots: nearest to a bus stop over 22 m; the port lamps stand 1.45 to 1.75 m beside the port axis, outside every slot and the way back out; no hard object with its foot within 1.87 m of the centre of a two-lane road, a taxi at the kerb needs 1.60 m (lamp_sec_rail_road_R03 at 1.33 m hangs 4.5 m up on its pole)",
+  "Traffic outside Unity on the merged tree: 170 of 171 rows pass; the one that fails (honcho3_1 'touch nobody') is the test putting its bus right in front of a car, and it passes in Unity",
+  "Vehicles inside each other in ordinary traffic: 24 h simulated from 12 places at 18:00, none in view (they happen only where a car comes into being out of sight, at the parking pad at the bend of lane a)",
+  "Frame rate and seeds: soak at 144, 60, 30 and 10 steps a second and with 12 seeds; bicycle steering and kerb bumps at 30, 60, 144 fps differ by at most 0.2 degrees and 0.15 m. At 10 fps 2 of about 300 standing cars were gone after a short look aside; at the other rates none",
+  "Level crossing: IwTrainTests 37 of 37; the crossing is the closed edge of the world, no road user gets onto the track; barrier colliders follow the arms; the bell follows the indoor level; at most 2 vehicles stand there with somebody in the turning circle",
+  "Being in the way: cars stop and sound the horn every 10 s; nobody is hit",
+  "Taxi: 184 simulated calls: 168 come (median 17 s, at most 79 s), 16 say 'No taxi available' after a minute (as known, D 05-3), none appears in view; hailing is blocked while one is on its way, seated or on the bike; a called one leaves after 90 s, or 5 minutes at most",
+  "Bus: 51 of 54 walks to the museum pole get the 18:17 (as known, D); last pole, stuck bus and load during a fade all let the player out; fare from the card, else coins, never keeps anybody; receipt and day after midnight right",
+  "Changes of the light or of the timetable during a ride: the town scene changes only at a load, so no ride crosses it; the station edge has a no-ride zone, so bike and scooter stay in town; the rental goes on through station and train and its meter follows skipped time",
+  "Saving: no save in car, taxi, bus, train; on bike and scooter the pose is stored and the player sits on it again after a load",
+  "Getting off: bike, scooter, car, taxi, bus test the free side, ground, lanes and zones; never into a wall by the code read; an empty scooter can be ended anywhere, a full one only in a free slot",
+  "Damped street in cabins: every way out (normal, skip, load, new game, scene change, abort, vehicle removed) goes through CarPassenger.Clear or IwTownSoundscape.Awake / OnDestroy, so the level comes back; an open door or window switches it off; a taxi or bus from the pool starts with shut doors",
+  "bike.json, share.json, iwatsuki_buses.json, iwatsuki_lanes.json against origin/main: only the intended changes (port C moved to its coin park, English termini, last stops, turning circle c129 for small cars, slower tight turns)"
+ ]
+}

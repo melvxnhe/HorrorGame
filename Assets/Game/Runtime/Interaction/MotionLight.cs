@@ -13,15 +13,34 @@ namespace Game
         public Light target;
         [Tooltip("Seconds from entering the zone to the light coming on.")] public float onDelay = 1.2f;
         [Tooltip("Seconds the light stays on after the player left the zone.")] public float holdSeconds = 20f;
+        [Header("The lamp itself (FR-490)")]
+        [Tooltip("The lamp's body: one slot of it is lit while the light burns. Empty = the body never changes.")] public Renderer body;
+        public int bodySlot;
+        [Tooltip("What the body wears while the sensor has the light on, and else.")] public Material bodyLit, bodyDark;
 
         BoxCollider zone;
         bool managed;
         float inside, outside;
 
-        void Start()
+        void Start() { Restart(); }
+
+        /// <summary>Takes the light as it is now for its start state (CafeHours: the café has opened or closed for the night, FR-261).</summary>
+        public void Restart()
         {
+            inside = outside = 0f;
             zone = GetComponent<BoxCollider>();
             managed = target != null && zone != null && !target.enabled;   // only lights that start off are sensor driven
+            if (managed) Glow(false);                                      // a lamp that burns from the start keeps what the scene gave it
+        }
+
+        void Switch(bool on) { target.enabled = on; Glow(on); }
+
+        /// <summary>The body goes on and off with its light. A property block would not do: the dark material has no emission in its shader (R4L-1).</summary>
+        void Glow(bool on)
+        {
+            var want = on ? bodyLit : bodyDark; if (body == null || want == null) return;
+            var mats = body.sharedMaterials; if (bodySlot < 0 || bodySlot >= mats.Length || mats[bodySlot] == want) return;
+            mats[bodySlot] = want; body.sharedMaterials = mats;
         }
 
         void Update()
@@ -29,10 +48,15 @@ namespace Game
             if (!managed) return;
             var root = GameRoot.I;
             var p = root != null ? root.Player as Component : null;
-            if (p == null) return;
-            bool isIn = Contains(zone, p.transform.position + Vector3.up * 0.1f);
-            if (isIn) { outside = 0f; inside += Time.deltaTime; if (!target.enabled && inside >= onDelay) target.enabled = true; }
-            else { inside = 0f; if (target.enabled) { outside += Time.deltaTime; if (outside >= holdSeconds) target.enabled = false; } }
+            if (p != null) Tick(Contains(zone, p.transform.position + Vector3.up * 0.1f), Time.deltaTime);
+        }
+
+        /// <summary>One frame of the sensor: is somebody in its zone? Update calls it; the tests call it directly.</summary>
+        public void Tick(bool isIn, float dt)
+        {
+            if (!managed) return;
+            if (isIn) { outside = 0f; inside += dt; if (!target.enabled && inside >= onDelay) Switch(true); }
+            else { inside = 0f; if (target.enabled) { outside += dt; if (outside >= holdSeconds) Switch(false); } }
         }
 
         /// <summary>True when the world point lies inside the box collider, tested in the box's local space (review C2-A #9: the

@@ -38,10 +38,10 @@
    "symbol": "station",
    "x": -235.65,
    "z": -114.15,
-   "routeX": -38.0,
-   "routeZ": -37.0,
-   "routable": false,
-   "note": "P12, outside the playable core; the south leg of P1 is closed by road works (bnd_p1_south)"
+   "routeX": -56.5,
+   "routeZ": -63.5,
+   "routable": true,
+   "note": "P12, outside the playable core; the route goes past the hoarding of P1's south leg to the station edge, where the walk to the station starts (STATION_WAY)"
   },
   {
    "id": "shrine",
@@ -103,8 +103,8 @@
    "symbol": "bus",
    "x": 145.11,
    "z": -26.34,
-   "routeX": 146.5,
-   "routeZ": -32.03,
+   "routeX": 143.71,
+   "routeZ": -20.66,
    "routable": true,
    "note": "community bus stop No.32 (weekdays only); poles in iwatsuki_transit.json"
   },

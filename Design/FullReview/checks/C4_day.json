@@ -1,0 +1,133 @@
+{
+ "group": "day: all 17 *Iwatsuki_Day* pictures of q3/town (6 spawns, 11 views); none missing",
+ "state": "final",
+ "faults": [
+  {
+   "id": "C4G-1",
+   "severity": 2,
+   "view": "every day view with sky (Iwatsuki_Day_day_WalkingLit_spawn_plaza_960x540.png, Iwatsuki_Day_day_WalkingLit_spawn_crossing_960x540.png ...)",
+   "where": "the whole sky, the sun in it",
+   "cause": "PROVEN. The visible sun stands at bearing 183, light and shadows come from 245: 62 degrees apart. Assets/Iwatsuki/Shaders/IwSky.shader:35-37 turns the look-up direction by +_Rotation, so bearing b of the photograph appears at b + 149 (sun: 34 + 149 = 183). SkyDayRotation 149 (IwWorldConfig.cs:97) was chosen for Unity's own sky shader, which gives b - 149 = 245. make_skies.py day() rolls the mirrored cube the right way (245), so glass mirrors the sun at another place than the sky has it. Three independent proofs: the formula; sun measured at 188 / 50 in r2/P4/work/d1/pole_xfmr_day.png; the cube edge of the photograph (bearing 135) lies at 284 in spawn_plaza (px 415) and spawn_crossing (px 798) = 135 + 149. No view of this set looks at the sun itself; a player who looks south does.",
+   "fix": "IwSky.shader:35: sincos(-_Rotation * UNITY_PI / 180, s, c). Dusk and night have rotation 0, nothing else changes; leave the constant 149 and make_skies.py alone. Worth a check in IwWorldValidate: photograph bearing 34.2 turned by the shader's rule = sunAzimuth.",
+   "needs": "code, BEFORE the day bake (the 14 reflection probes hold the sky)",
+   "confidence": "proven"
+  },
+  {
+   "id": "C4G-2",
+   "severity": 3,
+   "view": "Iwatsuki_Day_day_WalkingLit_li_axis_960x540.png, Iwatsuki_Day_day_WalkingLit_st_start_960x540.png, Iwatsuki_Day_day_WalkingLit_spawn_start_960x540.png; also Iwatsuki_Day_day_WalkingLit_st_scaffold_cafe_960x540.png and Iwatsuki_Day_day_WalkingLit_spawn_mound_960x540.png",
+   "where": "li_axis (75-105,372-392) (245-262,372-384) (320-410,368-388): black scraps on the pavement of the first view of the game; st_scaffold_cafe (510-545,515-532); spawn_mound (610-650,420-450)",
+   "cause": "The low weeds get no light: C4A-1 / C4C-6 / C4D-7 also holds by day. Measured in spawn_start 0/3/10 on ground 53/54/53; darkest value in the same strip of li_axis 2 now, 11 in r0. By day only the ambient lights them in the shade, so the missing probes near the ground count in full.",
+   "fix": "As in C4A-1: IwWorldBuilder.Plants.cs:39 (box of the volume) and one more probe height at 0.15 m (IwWorldBuilder.Probes.cs:148, 166, 169, 218); look at the day scene too, its probes are baked on their own.",
+   "needs": "code, day bake",
+   "confidence": "measured here; the cause is taken from C4A-1, not checked again on the day probes"
+  },
+  {
+   "id": "C4G-3",
+   "severity": 3,
+   "view": "Iwatsuki_Day_day_WalkingLit_in_window_960x540.png",
+   "where": "(470-565,145-165), (600-800,95-142): two thick glowing tubes over the houses and the sky outside; (640-735,205-225) three balls",
+   "cause": "PROVEN. The painted mirror images of the café lamps have full evening strength by day: GameAssembler.CafeLamps.cs, m.openLook = night ? lampLate : 1f; the day scene has openLook 1. Image 205 of 255 on a sky of 124 and a street of 87. In r0 there were none.",
+   "fix": "openLook by day about 0.35, as a key \"lampDay\" in cafe.json beside \"lampLate\" (cafe_place.py writes it): m.openLook = night ? lampLate : sceneKey == \"day\" ? lampDay : 1f. The tooltip of IwRoomLamps.openLook then needs the day as well. C4E-4 (tubes too thick) is the other half.",
+   "needs": "code (assembly of the day scene), no bake",
+   "confidence": "proven; 0.35 is an estimate"
+  },
+  {
+   "id": "C4G-4",
+   "severity": 3,
+   "view": "Iwatsuki_Day_day_WalkingLit_st_lane_corner_960x540.png (weak), r2/P2/a3/st_junction_day.png and r0 gr_plaza_trees (strong)",
+   "where": "st_lane_corner (700-728,218-242): brown pane, burns in the evening; r2 st_junction (97-115,205-230): orange window in a house in the shade (now behind the new tree)",
+   "cause": "PROVEN. ApplyDayMaterials (IwWorldBuilder.cs:247ff) only switches the emission off. The copies IW_Window_Lit*_Day keep the colour atlas Bldg_WinLit with painted lamp light (orange curtains, lamp discs, blue television). IwWindow.shader (IW_ROOM) takes near panes to 12 percent, so they turn black, and lets the painted picture through from about 33 m on (540 rows) and always in the frosted / blind cells. 340 material slots.",
+   "fix": "In ApplyDayMaterials give IW_Window_LitWarm, LitWarmEve, LitCool, LitCoolEve, LitNight the registry material IW_Window_Dark (same UV grid; the _Night entries of the Eve windows do this already) instead of a copy.",
+   "needs": "code, build of the day scene",
+   "confidence": "proven in material and shader; in q3 only the weak case is in view"
+  },
+  {
+   "id": "C4G-5",
+   "severity": 3,
+   "view": "Iwatsuki_Day_day_WalkingLit_spawn_plaza_960x540.png, Iwatsuki_Day_day_WalkingLit_spawn_crossing_960x540.png",
+   "where": "spawn_plaza (415-418,0-98), spawn_crossing (798-800,0-110): vertical hair line through cloud and sky, like a wire that hangs from nothing",
+   "cause": "It lies exactly on an edge of the sky cube (bearing 284 = 135 + 149). The photograph is smooth there (read from the .hdr). 10 levels darker than its surroundings on cloud, almost nothing on blue. NOT decided: the sampler takes a small mip at the edge (then perhaps only in the software renderer), or the import option 'seamlessCubemap' (IwWorldBuilder.cs:236) changes the edge texels. Dusk and night skies: under 1 level at their edges.",
+   "fix": "IwSky.shader: texCUBElod(_Tex, float4(i.dir, 0)) and #pragma target 3.0; the face has 1024 px for 90 degrees, so the sky is always magnified and needs no mips. If the line stays: seamlessCubemap = false for SkyHdrDay.",
+   "needs": "code",
+   "confidence": "place proven, cause open"
+  },
+  {
+   "id": "C4G-6",
+   "severity": 4,
+   "view": "Iwatsuki_Day_day_WalkingLit_st_lane_corner_960x540.png",
+   "where": "(645-662,455-468), (672-728,492-513): two brown triangles between the drain and the entrance slab, world (59.5,104.6)",
+   "cause": "Hole in the ground strips: at (59.55,104.59), (59.6,104.7), (59.45,104.5) a ray meets only Streets_GroundBase (z -0.080); 25 cm further the strip mesh lies at -0.076. Same cause as C4D-9: Tools/world/blender/streets_edges.py:110 leaves out tiles with fewer than 2 open cells.",
+   "fix": "With C4D-9 (want = n >= 1).",
+   "needs": "mesh",
+   "confidence": "ray cast; the generator line is from C4D-9"
+  },
+  {
+   "id": "C4G-7",
+   "severity": 4,
+   "view": "none of this set",
+   "where": "doll shop boards (4 slots IW_Bldg_SignSpot)",
+   "cause": "The boards keep the emission of the lamps above them (0.5, 0.4, 0.26; Tools/world/blender/buildings.py:242-244) although those lamps are off by day.",
+   "fix": "Add \"IW_Bldg_SignSpot\" to DayNoEmissionPrefixes (IwWorldConfig.cs:225).",
+   "needs": "code",
+   "confidence": "proven in code, not seen"
+  },
+  {
+   "id": "C4G-8",
+   "severity": 2,
+   "view": "Iwatsuki_Day_day_WalkingLit_st_junction_960x540.png",
+   "where": "(90-320,70-290)",
+   "cause": "Day view of C4D-1: the garden tree swallows the pedestrian signal and stands between two poles; by day it is the first thing one sees.",
+   "fix": "see C4D-1",
+   "needs": "layout",
+   "confidence": "seen"
+  }
+ ],
+ "worse": [
+  {
+   "view": "all with sky",
+   "what": "The blue of the sky is darker than in r0 (71 against 85) because another part of the photograph stands there; sunlit pavers 170, sunlit asphalt 130. Sky darker than the road looks like a dusk picture. See better 1."
+  },
+  {
+   "view": "Iwatsuki_Day_day_WalkingLit_in_window_960x540.png",
+   "what": "mirrored lamps over the daylight, C4G-3"
+  },
+  {
+   "view": "Iwatsuki_Day_day_WalkingLit_li_axis_960x540.png, st_start, spawn_start",
+   "what": "black scraps at the corner, C4G-2"
+  }
+ ],
+ "better": [
+  {
+   "view": "all with sky",
+   "change": "SkyDayExposure 0.55 -> 0.8 (IwWorldConfig.cs:96) together with DAY_EXPOSURE in Tools/world/sky/make_skies.py:303 and a new iw_day_refl. Blue 72 -> about 105, clouds 146 -> about 210. Tried on two pictures by calculation: scratch/c4_day/sky_mock.jpg (left now, right 0.8): clearly more like a summer noon, cables and roofs stand out. Do it with C4G-1, before the day bake.",
+   "confidence": "calculated, not rendered; glow round the clouds not in the calculation"
+  },
+  {
+   "view": "Iwatsuki_Day_day_WalkingLit_gr_lane_lot_960x540.png, li_axis, st_start, spawn_start, st_junction, gr_parked_cars",
+   "change": "Shade is too dark for noon: under 50 of 255 are 61 percent of gr_lane_lot, 50 of gr_parked_cars, 39 of li_axis; house wall in gr_lane_lot 22, cream wall in li_axis 54. The day sun is Realtime (IwWorldBuilder.Lighting.cs:60), so the bake holds no bounce from the sunlit road; the walls only get the ambient light minus what the neighbours hide (house wall in st_junction 51 baked, 71 in the unbaked picture of round 2). Best: sun Mixed in the day scene; needs one shadowmask channel over the whole town (the café's 3 Mixed lamps use channels 0 and 1), the check in IwWorldValidate.cs:215 changed, full day bake. Small: ambient (0.36,0.39,0.43) x 1.3 in the Day set, also with the day bake.",
+   "confidence": "cause proven, gain estimated"
+  },
+  {
+   "view": "Iwatsuki_Day_day_WalkingLit_in_window_960x540.png",
+   "change": "C4G-3; then the street outside is the light of the picture and the café the dark frame."
+  }
+ ],
+ "good": [
+  "Iwatsuki_Day_day_WalkingLit_gr_plaza_trees_960x540.png: paving, trees, bench group, house front",
+  "Iwatsuki_Day_day_WalkingLit_spawn_plaza_960x540.png: planters no longer black domes",
+  "Iwatsuki_Day_day_WalkingLit_li_pref2_960x540.png: planter, bollard, shop windows, writing on the road",
+  "Iwatsuki_Day_day_WalkingLit_gr_parked_cars_960x540.png: hall with depth, dirt and plates on the cars",
+  "Iwatsuki_Day_day_WalkingLit_spawn_mound_960x540.png: wall with repair patch, moss and runs, crowns",
+  "Iwatsuki_Day_day_WalkingLit_spawn_origin_960x540.png: shutter notice, wall writing readable, bank",
+  "Iwatsuki_Day_day_WalkingLit_st_scaffold_cafe_960x540.png: real room behind the panes instead of the shelf wallpaper",
+  "Iwatsuki_Day_day_WalkingLit_in_tables_960x540.png: chairs, counter, light",
+  "Iwatsuki_Day_day_WalkingLit_st_lane_corner_960x540.png: lane, wall, laundry, faded sign patch"
+ ],
+ "checked_no_fault": [
+  "lamp heads, bollard lamp, yard lamps, rims of the windows: dark by day",
+  "no visible card edges of the run-off marks (C4E-1) on the walls of this set",
+  "asphalt: the cloth ripple of r0 is gone",
+  "crossing paint: worn, but reads as paint"
+ ]
+}

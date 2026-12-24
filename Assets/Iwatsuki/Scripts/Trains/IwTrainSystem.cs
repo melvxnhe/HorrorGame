@@ -47,7 +47,8 @@ namespace Iwatsuki
         public AudioMixerGroup group;
         public FtfAudioSourcePreset preset;
         public AudioClip roll, motor, clack, squeal, horn;
-        public float rollGain = 1f, motorGain = 0.6f;
+        [Tooltip("Level per voice. At the barrier roll, motor, clatter and the bell sum: with these values at most -1.8 dBTP (FR-57; there is no limiter).")]
+        public float rollGain = 0.6f, motorGain = 0.35f, clackGain = 0.5f;
 
         public const float SightRange = 260f, NearRange = 250f;
         // the driver and the player on the track (review M5 R2-F2): one long blast on sighting, after the stop a tap every HornEvery s,
@@ -67,7 +68,8 @@ namespace Iwatsuki
         class Slot
         {
             public int train = -1, consist = -1;
-            public float tEff, delay, v, d, dPrev, hornTimer, wait, clearD;
+            public double tEff;      // seconds of the day, smoothed: finer than a float can hold in the evening (FR-662)
+            public float delay, v, d, dPrev, hornTimer, wait, clearD;
             public int taps;
             public bool holding, passRaised, clearRaised, squealed, blasted, stopped, near;
         }
@@ -78,6 +80,9 @@ namespace Iwatsuki
         AudioSource rollSrc, motorSrc, shotSrc, clackSrc;
         IwDopplerGuard guard;
         int soundTrain = -1;                                       // the train the roll / motor voices sit on (Doppler guard on a hop)
+        float rollNow, motorNow;                                   // their levels before the indoor factor (IwTownSoundscape.OutsideGain)
+        /// <summary>Most a level changes per second: the plan's acceleration ends, and a train comes into range, from one frame to the next (11-11).</summary>
+        public const float VoiceSlew = 1.5f;
 
         // ------------------------------------------------------------------------------------------------ setup
         void Awake() { Init(); }
@@ -123,7 +128,7 @@ namespace Iwatsuki
                 clackSrc = Voice("TrainClack", false); clackSrc.dopplerLevel = 0f;
                 guard = new IwDopplerGuard(rollSrc, motorSrc);
             }
-            soundTrain = -1;
+            soundTrain = -1; rollNow = motorNow = 0f;
         }
 
         void OnEnable() { FtfListenerFollower.ListenerTeleported += OnTeleport; }
@@ -259,7 +264,7 @@ namespace Iwatsuki
             // or once at full speed. The delay keeps the crossing closed while the train is near it (CrossingState).
             // on schedule the train time is the clock minus the delay, smoothed: frame dt, pulled towards the clock (time constant 0.5 s,
             // snapped after a 1 s difference), so the crossing (which reads the clock) and the train agree whatever the frame rate
-            float tSched = t - sl.delay, tNext = sl.tEff + dt, err = tSched - tNext;
+            double tSched = t - sl.delay, tNext = sl.tEff + dt; float err = (float)(tSched - tNext);
             tNext = Mathf.Abs(err) > 1f ? tSched : tNext + err * Mathf.Min(1f, 2f * dt);
             bool obstacle = PlayerAhead(sl, tr, dir, out float ahead);
             float vCap = obstacle ? Mathf.Sqrt(2f * IwTrainPlan.Emergency * Mathf.Max(0f, ahead - 5f)) : float.MaxValue;
@@ -290,7 +295,7 @@ namespace Iwatsuki
                 sl.d += sl.v * dt;
                 if (dOld < 0f && sl.d > -0.3f && !obstacle) { sl.d = 0f; sl.v = 0f; sl.tEff = tr.tA; sl.holding = false; }   // at the platform: dwell, late
                 else if (sl.d > 0f && sl.v >= IwTrainPlan.VMax - 1e-3f) { sl.tEff = IwTrainPlan.TimeAt(ref tr, sl.d); sl.holding = false; }
-                sl.delay = Mathf.Max(0f, t - sl.tEff);     // only a hold makes a train late; on schedule the delay stays as it is
+                sl.delay = Mathf.Max(0f, (float)(t - sl.tEff));     // only a hold makes a train late; on schedule the delay stays as it is
             }
             if (obstacle && sl.holding)
             {
@@ -465,7 +470,7 @@ namespace Iwatsuki
         {
             if (shotSrc == null || c == null || !from.near) return;     // a far train's shots are not heard (voice budget)
             shotSrc.transform.position = at;
-            shotSrc.clip = c; shotSrc.volume = vol; shotSrc.Play();
+            shotSrc.clip = c; shotSrc.volume = vol * IwTownSoundscape.OutsideGain; shotSrc.Play();
         }
 
         // the flangeway clatter: the bogies come 0.3-1 s apart, the clip is 0.5 s: one voice, a new bogie restarts it (its hit masks the
@@ -474,7 +479,7 @@ namespace Iwatsuki
         {
             if (clackSrc == null || clack == null || !TrainNear) return;
             clackSrc.transform.position = at;
-            clackSrc.clip = clack; clackSrc.volume = vol; clackSrc.Play();
+            clackSrc.clip = clack; clackSrc.volume = vol * clackGain * IwTownSoundscape.OutsideGain; clackSrc.Play();
         }
 
         void Sound(float dt)
@@ -495,27 +500,35 @@ namespace Iwatsuki
                 float dd = (p - lp).sqrMagnitude;
                 if (dd < bd) { bd = dd; best = dir; bp = p; }
             }
-            if (best < 0) { Fade(rollSrc, 0f, 2f * dt); Fade(motorSrc, 0f, 2f * dt); soundTrain = -1; return; }
+            float outside = IwTownSoundscape.OutsideGain;
+            if (best < 0) { FadeOut(rollSrc, ref rollNow, VoiceSlew * dt, outside); FadeOut(motorSrc, ref motorNow, VoiceSlew * dt, outside); soundTrain = -1; return; }
             var b = slots[best];
             int key = best * 100000 + b.train;
-            if (key != soundTrain) { if (soundTrain >= 0) guard.JumpAll(); soundTrain = key; }     // the voices hop to another train
+            bool hop = key != soundTrain && soundTrain >= 0;           // the voices hop to another train
+            if (hop) guard.JumpAll();
+            soundTrain = key;
             float sp = Mathf.Clamp01(b.v / IwTrainPlan.VMax);
             rollSrc.transform.position = bp; motorSrc.transform.position = bp;
             if (!rollSrc.isPlaying && roll != null) rollSrc.Play();
             if (!motorSrc.isPlaying && motor != null) motorSrc.Play();
-            rollSrc.volume = rollGain * Mathf.Clamp01(sp * 1.2f);
+            float rollTo = rollGain * Mathf.Clamp01(sp * 1.2f);
+            rollNow = hop ? rollTo : Mathf.MoveTowards(rollNow, rollTo, VoiceSlew * dt);
+            rollSrc.volume = rollNow * outside;
             rollSrc.pitch = 0.6f + 0.5f * sp;
             var tr2 = Plan.trains[b.train];
             IwTrainPlan.D(ref tr2, b.tEff, out _, out float acc);
             float effort = Mathf.Clamp01(Mathf.Abs(acc) / IwTrainPlan.Accel);
-            motorSrc.volume = motorGain * (b.v > 0.3f ? 0.25f + 0.75f * effort : 0f);
+            float motorTo = motorGain * (b.v > 0.3f ? 0.25f + 0.75f * effort : 0f);
+            motorNow = hop ? motorTo : Mathf.MoveTowards(motorNow, motorTo, VoiceSlew * dt);
+            motorSrc.volume = motorNow * outside;
             motorSrc.pitch = 0.45f + 0.9f * sp;
         }
 
-        static void Fade(AudioSource s, float to, float dt)
+        static void FadeOut(AudioSource s, ref float now, float step, float outside)
         {
-            s.volume = Mathf.MoveTowards(s.volume, to, dt);
-            if (s.volume <= 0f && s.isPlaying) s.Stop();
+            now = Mathf.MoveTowards(now, 0f, step);
+            s.volume = now * outside;
+            if (now <= 0f && s.isPlaying) s.Stop();
         }
 
         /// <summary>Dev console "trains": the trains in the world and the next bells at the crossing (allocates; console only).</summary>

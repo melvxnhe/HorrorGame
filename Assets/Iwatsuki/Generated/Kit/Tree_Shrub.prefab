@@ -14,7 +14,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 69
+  m_StaticEditorFlags: 85
   m_IsActive: 1
 --- !u!4 &8712335166369542928
 Transform:
@@ -46,7 +46,7 @@ GameObject:
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
-  m_StaticEditorFlags: 69
+  m_StaticEditorFlags: 85
   m_IsActive: 1
 --- !u!4 &6837102503382585593
 Transform:
@@ -123,18 +123,14 @@ PrefabInstance:
     - target: {fileID: -7511558181221131132, guid: 97315dfd6304d3392af48a04933a1132, type: 3}
       propertyPath: 'm_Materials.Array.data[1]'
       value: 
-      objectReference: {fileID: 2100000, guid: 9be33f374993868d2877ea51e81be3e3, type: 2}
-    - target: {fileID: -7511558181221131132, guid: 97315dfd6304d3392af48a04933a1132, type: 3}
-      propertyPath: 'm_Materials.Array.data[2]'
-      value: 
-      objectReference: {fileID: 2100000, guid: 815299c803f8eb49aadc5092e4f175f7, type: 2}
+      objectReference: {fileID: 2100000, guid: 26aec8e20fda9440e9b736391029b0d3, type: 2}
     - target: {fileID: 919132149155446097, guid: 97315dfd6304d3392af48a04933a1132, type: 3}
       propertyPath: m_Name
       value: Tree_Shrub
       objectReference: {fileID: 0}
     - target: {fileID: 919132149155446097, guid: 97315dfd6304d3392af48a04933a1132, type: 3}
       propertyPath: m_StaticEditorFlags
-      value: 69
+      value: 85
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []

@@ -1,6 +1,6 @@
 // IwWorldBuilder.Beats.cs  -  the place-beat layer of a world scene (Living Iwatsuki M2, Design/TownLife/BUILD_PROMPT.md 6):
 //   IwatsukiRuntime/Audio/Beats     IwBeatDirector (beats.json, the Beat_*.wav clips, the scene's listener, mixer group Positional)
-//     Flicker_<beatId>              a TV-glow quad (IwBeatFlicker) inside the window of every beat with visual "tv_flicker"
+//     Flicker_<beatId>              a TV-glow quad (IwBeatFlicker) at the "screen" of every beat with visual "tv_flicker": on a window or a TV set
 // Generator code only, idempotent: PatchBeatsBatch replaces only the Beats object in the three baked scenes (no re-bake, like the town
 // patch T-11); the full world build calls BuildBeats too. The quads cast and receive no shadows and are not lightmap static.
 using System.IO;
@@ -70,14 +70,14 @@ namespace Iwatsuki.EditorTools
             foreach (var b in file.beats.Where(b => b.visual == "tv_flicker"))
             {
                 var f = new GameObject("Flicker_" + b.id); f.transform.SetParent(go.transform, false);
-                var e = b.emitter; var pos = new Vector3(e[0], e[1] + 0.2f, e[2]);
+                var e = b.screen; if (e == null || e.Length != 5) { Debug.LogWarning("FTF-CHECK WARN beats: " + b.id + " has no screen (place_beats.py SCREENS)"); Object.DestroyImmediate(f); continue; }
                 float facing = b.facing;
                 var fwd = new Vector3(Mathf.Sin(facing * Mathf.Deg2Rad), 0f, Mathf.Cos(facing * Mathf.Deg2Rad));
-                f.transform.position = pos - fwd * 0.15f;                           // just inside the glass
+                f.transform.position = new Vector3(e[0], e[1], e[2]);               // on the window or the TV set itself
                 f.transform.rotation = Quaternion.LookRotation(-fwd, Vector3.up);   // the quad's front faces the street
-                f.transform.localScale = new Vector3(1.3f, 0.9f, 1f);
+                f.transform.localScale = new Vector3(e[3], e[4], 1f);
                 f.AddComponent<MeshFilter>().sharedMesh = quad;
-                var mr = f.AddComponent<MeshRenderer>(); mr.sharedMaterial = mat;
+                var mr = f.AddComponent<MeshRenderer>(); mr.sharedMaterial = mat; mr.enabled = false;      // IwBeatFlicker switches it on; pictures taken in the Editor showed a black board
                 mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; mr.receiveShadows = false;
                 mr.lightProbeUsage = UnityEngine.Rendering.LightProbeUsage.Off; mr.reflectionProbeUsage = UnityEngine.Rendering.ReflectionProbeUsage.Off;
                 GameObjectUtility.SetStaticEditorFlags(f, 0);

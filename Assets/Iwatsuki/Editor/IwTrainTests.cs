@@ -45,6 +45,11 @@ namespace Iwatsuki.EditorTools
             var sys = UnityEngine.Object.FindFirstObjectByType<IwTrainSystem>(FindObjectsInactive.Include);
             Check("scene has IwTrainSystem", sys != null, scene.name);
             if (sys == null) return Finish();
+            // FR-57: the four gains are stored in the scenes, so a change in the code needs PatchTrainsBatch
+            var bell = sys.crossing != null ? sys.crossing.bell : null;
+            Check("levels in the scene (roll 0.6, motor 0.35, clatter 0.5, bell " + F(IwWorldBuilder.CrossingBellVolume) + "): no overload at the barrier",
+                Mathf.Approximately(sys.rollGain, 0.6f) && Mathf.Approximately(sys.motorGain, 0.35f) && Mathf.Approximately(sys.clackGain, 0.5f) && bell != null && Mathf.Approximately(bell.volume, IwWorldBuilder.CrossingBellVolume),
+                F(sys.rollGain) + " / " + F(sys.motorGain) + " / " + F(sys.clackGain) + " / " + (bell != null ? F(bell.volume) : "no bell"));
             Timetable(sys);
             var plan = PlanFor(sys, null);
             Sequence(plan);
@@ -335,11 +340,21 @@ namespace Iwatsuki.EditorTools
                 sys.TrainPassing += ap;
                 var rigs = new List<Transform>();
                 double clockMin = (tr.tEnter - 2f) / 60.0;
+                Func<string, AudioSource> voice = n => sys.transform.Find(n) != null ? sys.transform.Find(n).GetComponent<AudioSource>() : null;
+                var motor = voice("TrainMotor"); var roll = voice("TrainRoll");
+                var savedListener = sys.listener; sys.listener = player;                      // beside the platform: the motor is heard starting and rolling out
+                var pl = sys.lineA + sys.lineU * sys.sPlatform; player.position = new Vector3(pl.x, 1.6f, pl.y);
+                float motorWas = 0f, rollWas = 0f, jump = 0f, motorMax = 0f, rollMax = 0f;
                 while (t < tr.tExit + 5f)
                 {
                     // the game's clock: minutes in a float (about 7 ms steps at this hour), advanced at 60 fps
                     clockMin += (1.0 / 60.0) / 60.0; t = (float)clockMin * 60f;
                     sys.Step(t, 1f / 60f);
+                    if (motor != null && roll != null)
+                    {
+                        jump = Mathf.Max(jump, Mathf.Abs(motor.volume - motorWas), Mathf.Abs(roll.volume - rollWas));
+                        motorWas = motor.volume; rollWas = roll.volume; motorMax = Mathf.Max(motorMax, motorWas); rollMax = Mathf.Max(rollMax, rollWas);
+                    }
                     if (sys.Info(0, out float s, out _, out _))
                     {
                         seen = true;
@@ -354,10 +369,24 @@ namespace Iwatsuki.EditorTools
                     }
                     else if (seen) { exited = true; break; }
                 }
+                sys.listener = savedListener;
+                Check("live: the levels of motor and wheels never step (at most " + F(IwTrainSystem.VoiceSlew) + " per second; 11-11)", motorMax > 0.2f && rollMax > 0.4f && jump <= IwTrainSystem.VoiceSlew / 60f + 1e-4f, "largest step " + jump.ToString("0.0000", CultureInfo.InvariantCulture) + " a frame, loudest " + F(motorMax) + " / " + F(rollMax));
                 Check("live: free run enters, runs the line and leaves", seen && exited, "seen " + seen + ", left " + exited + " at " + F((t - tr.tA) ) + " s after arrival");
                 Check("live: cars on the eastbound rails (lateral and height)", maxOff < 0.05f, F(maxOff) + " m");
                 sys.TrainApproaching -= a1; sys.TrainPassing -= a2; sys.TrainCleared -= a3; sys.TrainPassing -= ap;
                 Check("live: events TrainApproaching, TrainPassing, TrainCleared once each, in order", string.Join(",", ev) == "approach0,pass0,clear0", string.Join(",", ev));
+                // a fast screen: every step of a train at full speed is as long as its frame (FR-662; a float clock gave steps of 0 or 8 ms)
+                float shortest = float.MaxValue, longest = 0f, was = float.NaN; const float fast = 1f / 144f;
+                sys.Init(); clockMin = (tr.tD + IwTrainPlan.VMax / IwTrainPlan.Accel) / 60.0;                  // it has just reached full speed
+                for (float tf = 0f; tf < 10f; tf += fast)
+                {
+                    clockMin += fast / 60.0; sys.Step((float)clockMin * 60f, fast);
+                    if (!sys.Info(0, out float sf, out float vf, out _) || vf < IwTrainPlan.VMax - 1e-3f) { was = float.NaN; continue; }
+                    if (!float.IsNaN(was) && tf > 4f) { shortest = Mathf.Min(shortest, sf - was); longest = Mathf.Max(longest, sf - was); }
+                    was = sf;
+                }
+                float even = IwTrainPlan.VMax * fast;
+                Check("live: at 144 fps a train at full speed moves evenly (each step within 3 % of speed x frame; FR-662)", longest > 0f && shortest > even * 0.97f && longest < even * 1.03f, F(shortest * 100f) + ".." + F(longest * 100f) + " cm, wanted " + F(even * 100f));
                 Check("live: on a float game clock the front reaches the crossing at the planned time (within 0.3 s)", Mathf.Abs(passAt - tr.tHit) < 0.3f, "passing " + F(passAt - tr.tHit) + " s from the plan");
                 // westbound: the bell starts before the train enters the world; all three events still come, in order
                 int kw = -1;

@@ -1,0 +1,72 @@
+{
+ "group": "C9H: Higashi_Station_Evening (14) and Higashi_Station_Night (14), pictures of 2026-12-24 14:30 to 14:36 UTC in Captures/rail, all 28 opened beside the same view of graphics/g5/rail",
+ "state": "final",
+ "verdict": "accept",
+ "new_bake_worth_it": "no",
+ "score": {
+  "g5": 8,
+  "now": 8.5,
+  "note": "opinion"
+ },
+ "repaired": [
+  "C8J-1 / FR-746 (dead machine a white sheet): yes. Window 39.5 -> 14.3 evening, wall beside it 17.4; 29.3 -> 10.1 at night. The goods cannot be made out behind the pane, only a dull blue panel below it: reads as an empty, switched-off machine. Leave Hi_VendOff at 0.6",
+  "C8J-2 / FR-744 (weed as a black blot before the store): yes. Gone in shop_windows E and N (62 -> 86, as the paving round it). In dark_shop the two tufts in the middle of the slabs are gone; the new ones stand in the joint at the wall and are hardly seen",
+  "C8J-3 (light line over one dark window at night): not repaired, as decided. 25.8 before and now, dark pane 4.2. Severity 4, leave it",
+  "C8J-4 (slats of the blind): not repaired, as decided. 15.4 -> 15.5 at night. Leave it",
+  "C8J-5 / FR-744 (dry clumps like yellow sacks): partly. fence_foot E: the front one (px 145-160 x 480-505) is green grass now; two are left (px 225-245 x 405-435, 303-332 x 405-440), probably over the new limit of 0.55 m (not measured). Dark and small, severity 4, leave them",
+  "C8J better 2 / FR-746 (telephone box in the evening): yes. Header 25 -> 101 (P90 40 -> 195) in taxi_rank E; from 26 m it is now found at once",
+  "FR-740 (probes inside solid things): yes. Backs of the island machines, blue 25 -> 43 evening, 20 -> 39 at night, red 18 -> 29 and 12 -> 27; platform floor beside them 69 and 87, so nothing glows",
+  "FR-741 (yellow sign in the floor's reflection): yes, at Higashi too. paid_concourse E: spot at px 480-515 x 345-380 99 -> 69; floor beside it 85 -> 85",
+  "FR-742 (ceiling at the stair foot): yes. platform_mid N: the light patch on the ceiling before the beam (px 505-560 x 95-115) 95 -> 54, the shadow now runs along the whole beam without the hard front edge; the lamp has a tube fitting, no white spot on the beam; the same in island_train and island_empty",
+  "FR-745 (slot between two machines): not done at Higashi, only at Iwatsuki. See C9H-2. New concrete slab under the machines (FR-715), 57 E / 51 N before paving of 125: hides the black gap, reads right",
+  "FR-747 (standing train too bright): yes, seen from the platform: door 154 -> 97 evening, 151 -> 94 night; panes 86 -> 66 and 77 -> 57. See C9H-1",
+  "FR-755 (marks on walls, Hi_Marks): no harm, and dark in the dark. Mark against wall beside it, old -> now: stain on the north wall 0.95 -> 0.98 evening, 0.89 -> 0.92 night; under a sill at the shops 0.80 -> 0.79 and 0.81 -> 0.81; streak on the stair wall 0.91 -> 0.90. No mark is lighter than its wall at night, none cut, no square edges seen (flicker cannot be seen in stills). But no picture of this group has a shadow edge on a marked wall, so the repair itself (shade) cannot be proven here, only in the town by day",
+  "FR-749 (bark): cannot be judged, no tree of this group is nearer than about 15 m; no glitter in north_shops E/N",
+  "FR-743, FR-748: other groups (Iwatsuki, train)"
+ ],
+ "faults": [
+  {
+   "id": "C9H-1",
+   "severity": 4,
+   "view": "Higashi_Station_Evening/views/Higashi_Station_Evening_island_train_960x540.png ; Higashi_Station_Night/views/Higashi_Station_Night_island_train_960x540.png",
+   "where": "px 28-125 x 235-295 (panes) and 165-193 x 232-330 (open door): the room of the standing train is hardly brighter than its own skin in the light of the platform",
+   "cause": "RoomGlow 0.45 (Assets/Game/Editor/Rail/CarriageBuilder.Materials.cs:92). FR-747 calculated a skin of 45 to 50; here, under the platform lamps, it is 66 to 79. Panes now 66 E / 57 N on average, doors 97 / 94. The train still reads as lit and open, it only draws the eye less than before",
+   "fix": "Optional: RoomGlow 0.45 -> 0.55 (the builder's own fallback). It makes the jump to the ride larger again, so only if the critic of the trains also finds the windows weak",
+   "needs": "code + texture Car_AtlasEmitLit.png, written by a rail scene build (BuildTrainBatch, 219 s in the last run); no new light for the stations",
+   "worth_it": "not for this alone",
+   "confidence": "high for the numbers, low that it matters (taste)"
+  },
+  {
+   "id": "C9H-2",
+   "severity": 4,
+   "view": "Higashi_Station_Night/near/Higashi_Station_Night_vending_960x540.png ; Higashi_Station_Evening/near/Higashi_Station_Evening_vending_960x540.png",
+   "where": "px 468-480 x 437-480, the slot between the red and the blue machine: a pale strip of about 10 x 40 px on the floor. Night 12 -> 41 (new at night), evening 56 -> 44 (better); the slot above it 9 and 16",
+   "cause": "FR-745 closed the slot of 7 cm (narrower than a light texel) only at Iwatsuki. Both pairs before Higashi still stand 1.10 m apart: Assets/Game/Editor/Rail/StationBuilder.Higashi.Plaza.cs:322-323 (north) and :430-431 (south). Which texel is lit was not looked up",
+   "fix": "Line 323: HL.NorthStairX.x - 1.8f -> - 1.86f; line 431: vz - 1.1f -> vz - 1.04f",
+   "needs": "code + rebuild of the two Higashi scenes; hides the strip also without new light, but the build bakes (1199 s and 1289 s in the last run)",
+   "worth_it": "no, only together with another reason to build Higashi; nobody sees it at a glance",
+   "confidence": "high for place and numbers, medium for the cause (by analogy with FR-745)"
+  }
+ ],
+ "worse": [
+  "C9H-2 at night only: strip in the slot between the plaza machines 12 -> 41, 10 px wide. Nothing else"
+ ],
+ "good": [
+  "Higashi_Station_Night_near_dark_shop, Higashi_Station_Evening_near_dark_shop: no white sheet, the dead machine belongs to the dark corner now",
+  "Higashi_Station_Night_near_platform_mid: beam, lamp and stair foot are right",
+  "Higashi_Station_Evening_near_taxi_rank: the lonely telephone box on the empty side",
+  "Higashi_Station_Evening_views_paid_concourse: clean floor, only true reflections",
+  "Higashi_Station_Evening_views_island_train, Higashi_Station_Night_views_island_empty: red and blue machine instead of two black blocks"
+ ],
+ "checked_no_fault": [
+  "Mean luma of all 28 pictures within 0.9 of before (largest: island_train 56.9 -> 56.0 and 49.3 -> 48.4, the train); share of black under 8 unchanged to 0.01",
+  "Blocks of 30 px that changed by more than 5: only the train, the machines, the slab, the slab's shade on the paving, the telephone box, the reflections in the hall and the stair-foot ceiling, all planned; and the wall under the hand rail in south_forecourt E/N, 5 to 8 lighter and smoother, right as it is",
+  "No hard light edges, leaks, seams, missing or doubled things, no wrong text found",
+  "Capture log run_Game_EditorTools_RailCapture_CaptureBatch_20261224_142132.log: no shader or compile error up to 14:36 (still running then)",
+  "IW_Bldg_WallMarks.mat has the shader Iwatsuki/WallMark and queue 2500; both Higashi scenes point to it"
+ ],
+ "not_done": [
+  "No Unity run",
+  "No picture of the weeds at the platform ends, the level crossing, the telephone box at night, a tree trunk or the ivy wall from near"
+ ]
+}

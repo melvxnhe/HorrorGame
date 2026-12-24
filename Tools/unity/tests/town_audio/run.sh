@@ -1,13 +1,14 @@
 #!/usr/bin/env bash
 # Town sound layer tests outside Unity (phase T, Design/TownAudio/PLAN.md): compiles the real Assets/Iwatsuki/Scripts/IwTownClock.cs,
-# IwTownSoundProfile.cs, IwTownSoundscape.cs, IwIndoorZone.cs + Assets/FtfAudio/Runtime/FtfAudioMath.cs + UnityStub.cs + Program.cs and runs them.
+# IwTownSoundProfile.cs, IwTownSoundscape.cs, IwTownHums.cs, IwTownHush.cs, IwIndoorZone.cs + Assets/FtfAudio/Runtime/FtfAudioMath.cs + UnityStub.cs + Program.cs and runs them.
 # Toolchain: the .NET 8 SDK on PATH (apt-get install -y dotnet-sdk-8.0), else the Editor's bundled Roslyn / .NET runtime (UNITY_DATA).
 # Exit 0 = all pass. Env: OUT_DIR (scratch).
 set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"; ROOT="$(cd "$HERE/../../../.." && pwd)"
 OUT="${OUT_DIR:-${TMPDIR:-/tmp}/ftf_town_audio_test}"; mkdir -p "$OUT"
 SRC=("$ROOT/Assets/FtfAudio/Runtime/FtfAudioMath.cs" "$ROOT/Assets/Iwatsuki/Scripts/IwTownClock.cs" "$ROOT/Assets/Iwatsuki/Scripts/IwTownSoundProfile.cs"
-     "$ROOT/Assets/Iwatsuki/Scripts/IwTownSoundscape.cs" "$ROOT/Assets/Iwatsuki/Scripts/IwIndoorZone.cs" "$HERE/UnityStub.cs" "$HERE/Program.cs")
+     "$ROOT/Assets/Iwatsuki/Scripts/IwTownSoundscape.cs" "$ROOT/Assets/Iwatsuki/Scripts/IwIndoorZone.cs" "$ROOT/Assets/Iwatsuki/Scripts/IwTownHums.cs"
+     "$ROOT/Assets/Iwatsuki/Scripts/IwTownHush.cs" "$HERE/UnityStub.cs" "$HERE/Program.cs")
 if command -v dotnet >/dev/null && dotnet --list-sdks 2>/dev/null | grep -q '^8\.'; then
   SDKDIR="$(readlink -f "$(command -v dotnet)" | xargs dirname)"
   CSC="$(ls -d "$SDKDIR"/sdk/8.*/Roslyn/bincore/csc.dll | sort -V | tail -1)"
@@ -24,4 +25,4 @@ fi
 cat > "$OUT/town_audio_test.runtimeconfig.json" <<JSON
 { "runtimeOptions": { "tfm": "$TFM", "framework": { "name": "Microsoft.NETCore.App", "version": "$VER" } } }
 JSON
-exec "$DOTNET" "$OUT/town_audio_test.dll"
+TOWN_JSON="$ROOT/Assets/Iwatsuki/Audio/Town/town_sound.json" exec "$DOTNET" "$OUT/town_audio_test.dll"

@@ -1,636 +1,398 @@
 # HANDOVER
 
-For whoever starts the next piece of work (interaction, story, anything else). Written 2026-12-04, after the Look Lab phase was merged to `main`; the phase B (audio) part was added 2026-12-07 (section "Phase B (audio)").
+The start point of a new session: what exists, how to set up, how to rebuild, how to check, the traps, and what is open.
+Last full rewrite: 2026-12-23 (phase FR). Long history is not here: how each phase was built is in [Design/HANDOVER_HISTORY.md](Design/HANDOVER_HISTORY.md) and in the folders under `Design/`.
 
 ## Where things stand
 
-- **Phase 1, the Look Lab, is finished**: the look (rendering, post-processing, lighting, camera feel, UI style) is built, measured against the report and merged to `main`. Milestones M0-M5 are approved in [PLAN.md](PLAN.md).
-- **Phase W, the Iwatsuki street world, is in progress** (section "Phase W" below; built and baked in Unity, waiting for the human's look sign-off H19).
-- **Phase B, audio, is finished and on `main` since 2026-12-07** (merge 066f1bb, Lead sign-off in PLAN.md): reusable package `Assets/FtfAudio/`, 57 clips, mixer, ambience, footsteps, stings, UI sounds, voice, microphone, a render and check tool chain, and the Look Lab debug keys for all of it. Details: "Phase B (audio)" below.
-- **Phase C, the playable core and the café, is in progress** (section "Phase C" below): controller, interaction, phone, saving, menus and the café よたか珈琲店. Still missing: story, AI, drink-making.
-- **Open on the human's side** ([HUMAN_TODO.md](HUMAN_TODO.md)): the Windows player was built without errors but never run on a real PC (H5: Direct3D 11 picture, frame rate); visual sign-off by eye (H4); the audio items H10-H12 and H17 (H13 and H16 are done; list under "Phase B (audio)", open items).
-- **Not published**: a beta release `v0.1.0-beta` was prepared but cloud sessions may not create GitHub releases or tags; the human publishes it from their own computer.
+The project is a playable first-person game world without a story yet: a summer evening in Iwatsuki (Saitama), a café, a phone, and a bike, rental scooter, car, taxi, bus and train to ride.
+**Not built:** the story, characters that act, scares, drink-making in the café, real video clips for the phone's feed.
+
+| Phase | What | State | Section |
+|---|---|---|---|
+| 1 | Look Lab: the look (post stack, lighting rules, camera feel, UI style) | finished, on `main` | "Look Lab" |
+| B | Audio package | finished, on `main`; listening sign-off open | "Phase B (audio)" |
+| W, U1, U2 | The town | built; look sign-off open | "Phase W" |
+| C | Playable core and the café | built | "Phase C" |
+| T | Town audio: bell, chime, cicadas | built | "Phase T" |
+| TL | Town life: phone in the hand, place beats, traffic, trains | built | "Phase TL" |
+| R | Train ride 岩槻 to 東岩槻 | built | "Phase R" |
+| BK, CR, SC, TX | Bike, car rides, share scooters, taxi and bus | built | one section each |
+| **FR** | **Full review of everything, repairs, and the graphics loop** | **in progress** | **"Phase FR"** |
+
+Open on the owner's side: [HUMAN_TODO.md](HUMAN_TODO.md) (one playtest list and the open questions).
 
 ## Read in this order
 
-1. [CLAUDE.md](CLAUDE.md): rules, key numbers, folder layout (loaded automatically in every session).
+1. [CLAUDE.md](CLAUDE.md): rules and key numbers (loaded by itself in every session).
 2. This file.
-3. [README.md](README.md) and [LOOKLAB.md](LOOKLAB.md): how to open and drive the demo, every debug key, capture and build commands.
-4. [Assets/FtfLook/README.md](Assets/FtfLook/README.md): how to reuse the look in a new scene. [Assets/FtfAudio/README.md](Assets/FtfAudio/README.md): the same for the audio package.
-5. [DECISIONS.md](DECISIONS.md): every deviation from the report (look rows D, G, L, LL and others) and from the audio spec (rows A1-A106) with its reason. Read the rows of the area you touch before changing it.
-6. Only when you touch lighting or the look: [LIGHTING.md](LIGHTING.md) section 13 (current state), [Captures/README.md](Captures/README.md), [LOOK_LOG.md](LOOK_LOG.md). Only when you touch audio: [AUDIO_LOG.md](AUDIO_LOG.md) (last rows = the state of the final set) and the spec `docs/fears-to-fathom-audio/evidence/analysis/recreation_spec.md`.
+3. [README.md](README.md): how to run the game, all keys. [LOOKLAB.md](LOOKLAB.md): the same for the Look Lab demo.
+4. [DECISIONS.md](DECISIONS.md): every decision with its reason. Read the rows of the area you touch.
+5. By area: town [WORLD.md](WORLD.md) and [Tools/world/README.md](Tools/world/README.md); light [LIGHTING.md](LIGHTING.md) sections 13 to 18; look package [Assets/FtfLook/README.md](Assets/FtfLook/README.md); audio package [Assets/FtfAudio/README.md](Assets/FtfAudio/README.md); all scripts [Tools/README.md](Tools/README.md).
 
-[PLAN.md](PLAN.md), [REVIEW_LOG.md](REVIEW_LOG.md), LOOK_LOG and AUDIO_LOG are history of phase 1 and phase B. They explain why things are as they are; they are not a to-do list.
+[PLAN.md](PLAN.md), [REVIEW_LOG.md](REVIEW_LOG.md), [LOOK_LOG.md](LOOK_LOG.md) and [AUDIO_LOG.md](AUDIO_LOG.md) are history. They explain why things are as they are; they are no to-do list.
 
 ## What exists
 
-| Part | Where | Notes |
-|---|---|---|
-| Reusable look package | `Assets/FtfLook/` | Camera prefab, 8 presets + PPv2 profile, viewpoint rigs, head bob / FOV / fades, UI prefabs. Own assemblies (table below). Must not reference the demo. |
-| Demo set | `Assets/LookLab/` | Scenes `LookLab_Evening`, `LookLab_Night`, `GreyBox`; viewer, debug overlay, set builder, bake, capture and build tools. |
-| Checker and tools | `Tools/` | `look_check.py` (§10.12 checks), `walk_mean.py` (brightness on a walk), `Tools/unity/*.sh` (batch Editor, captures, builds, key tour), unit tests in `Tools/unity/tests/`. |
-| Final screenshot set | `Captures/` | Index with what was checked: `Captures/README.md`. |
-| The report | `docs/fears-to-fathom-visuals/` | Source of truth for everything visual. Do not edit. It covers visuals only. |
-| Reusable audio package | `Assets/FtfAudio/` | Phase B. Runtime, Editor builders, mixer, presets, 57 clips, `Generated/prompts.md`. Own assemblies (table below). Must not reference the demo. Guide: `Assets/FtfAudio/README.md`. |
-| Audio checkers and tools | `Tools/` | `audio_check.py`, `audio_check_extra.py`, `audio_check_set.sh`, `check_secrets.py`, `verify_all.sh`, `elevenlabs/`, `audio_synth/`; `Tools/unity/audio_render.sh`, `log_guard.sh`, unit tests `audio_math`, `mic`, `step_event`. |
-| Audio render set | `Captures/audio/final/` | 61 renders with event logs and reports, `check_set.txt` (the checker output). `step0/` = the calibration render; `am1`-`am4/` = history. |
-| The audio spec and research | `docs/fears-to-fathom-audio/` | Source of truth for audio (spec = `evidence/analysis/recreation_spec.md`, `S§`; research `README.md`, `A§`). Do not edit. |
+| Folder | What |
+|---|---|
+| `Assets/FtfLook/` | Look package: camera, filter, presets, head bob, fades, UI prefabs. Knows nothing of the game. |
+| `Assets/FtfAudio/` | Audio package: mixer, ambience, footsteps, stings, voice, 57 clips. |
+| `Assets/Iwatsuki/` | The town: layout, models, materials, own shaders (`Shaders/`), traffic, trains, bus, town sound, small life, stations, and the scenes. |
+| `Assets/Game/` | The game: player, interaction, phone, menus, saving, rides, café wiring. Content as data in `Content/*.json`. |
+| `Assets/LookLab/` | The measurement demo of phase 1. The town and the café still use some of its textures (`Art/Textures/`), so do not delete the folder. |
+| `Tools/` | Generators, tests, players' scripts, checkers. |
+| `Design/` | Plans and results per phase. `Design/FullReview/` = phase FR. |
+| `Captures/` | Pictures and measurements (LFS). |
+| `docs/` | The two reports (look and audio). Source of truth, never edited. |
 
-Scenes are generated by Editor code in `Assets/LookLab/Editor/` (namespace `LookLab.EditorTools`), run with `Tools/unity/run_method.sh <Namespace.Class.Method>`:
+**References go one way:** `Game` -> `Iwatsuki` -> `FtfAudio` -> `FtfLook` / `FtfLook.UI`. Each has an `.Editor` assembly. `LookLab` uses the packages; nobody uses `LookLab`.
 
-1. `SetBuilder.BuildEveningBatch` / `BuildNightBatch` build the rooms from code (`SetBuilder.cs`, `SetBuilderLayout.cs`).
-2. `SetBuilder.BakeEveningBatch` / `BakeNightBatch` bake the lighting (the methods live in `SetBake.cs`, same class).
-3. `LookLabAssembler.AssembleAllBatch` adds the runtime part (rigs, UI, debug overlay, colliders, one AudioListener) under one root object `LookLabRuntime` and fills the build settings.
-
-The committed scenes are the assembled ones. **Do not hand-edit generated parts**; see "Traps" for what a re-run resets.
-
-### Assemblies
-
-| Assembly | Folder | References | Notes |
-|---|---|---|---|
-| `FtfLook` | `Assets/FtfLook/Runtime/` | PPv2 | the filter, presets, camera feel |
-| `FtfLook.UI` | `Assets/FtfLook/Runtime/UI/` | TextMesh Pro, uGUI | UI components; does not reference `FtfLook`, and `FtfLook` does not reference it |
-| `FtfLook.Editor` | `Assets/FtfLook/Editor/` | `FtfLook`, PPv2 | Editor only: project settings, preset and rig builders |
-| `FtfLook.UI.Editor` | `Assets/FtfLook/Editor/UI/` | `FtfLook.UI`, TextMesh Pro | Editor only: UI prefab and font-asset builder |
-| `FtfAudio` | `Assets/FtfAudio/Runtime/` | `FtfLook`, `FtfLook.UI`, TextMesh Pro | audio runtime (phase B). Needs `FtfLook` for the rig switcher, viewpoint rig, head bob and fade sequencer, `FtfLook.UI` for `FtfSubtitle` and `FtfLevelMeter`, TMP because `FtfLook.UI` does (DECISIONS A81) |
-| `FtfAudio.Editor` | `Assets/FtfAudio/Editor/` | `FtfAudio`, `FtfLook` | Editor only: AudioManager setup, mixer and preset builders, import rules, Step 0 |
-| `LookLab` | `Assets/LookLab/Scripts/` | `FtfLook`, `FtfLook.UI`, `FtfAudio`, Input System, PPv2, TextMesh Pro, uGUI | demo runtime: viewer, debug overlay, rig input, UI showcase, player capture, audio keys / glue / render scenarios |
-| `LookLab.Editor` | `Assets/LookLab/Editor/` | `LookLab`, the package assemblies (`FtfLook*`, `FtfAudio`, `FtfAudio.Editor`) and their Editor parts | Editor only: set builder, bake, assembler, captures, builds |
-
-Rule 8 in assembly terms: the four `FtfLook*` assemblies never reference `LookLab*` or `FtfAudio*`; `FtfAudio*` never references `LookLab*`. The references only go one way: `LookLab` -> `FtfAudio` -> `FtfLook` / `FtfLook.UI`.
-
-### Player, camera and input as they are now
-
-- There is **no game player controller**. Walking in the demo is `LookLabViewer` (`Assets/LookLab/Scripts/`, assembly `LookLab`): a `CharacterController` with walk and fly mode that drives `FtfHeadBob` and the walking rig. It is demo tooling, tied to the debug keys.
-- The reusable parts a real player would build on are in the package: `FtfLookCamera`, `FtfViewpointRig`, `FtfRigSwitcher`, `FtfHeadBob` (the owner calls `SetMoveState(speed, sprinting)` each frame; the component reads no input itself), `FtfFovKick` (`SetSprinting`), `FtfScreenFade`.
-- **Input System package only** (DECISIONS D7; the old Input Manager is off). The demo polls `Keyboard.current` / `Mouse.current` directly. `Assets/InputSystem_Actions.inputactions` is Unity's default actions file; nothing uses it.
+**Scenes** (`Assets/Iwatsuki/Scenes/`): `Iwatsuki_Evening` (holds the main menu), `Iwatsuki_Night`, `Iwatsuki_Day`, and in `Station/` the two stations and the train carriage, each for evening and night. All nine are **made by code and never edited by hand**. The café, the bike, the car rides, the scooter ports, the taxis and the bus are in the three town scenes only (`GameAssembler`).
+The Look Lab scenes are in `Assets/LookLab/Scenes/`.
 
 ## Setting up a fresh cloud session
 
-A new cloud container has the repository but may not have Unity. Check first, install only what is missing.
-
 ```
+git lfs pull && git lfs checkout      # textures, models, sounds, bakes; a pointer file gives odd errors later
+bash Tools/setup_env.sh               # the two Python environments (bpy for models, audio for sounds); --check only looks
 export PATH="$HOME/.local/bin:$PATH"
-unity --version                      # Unity CLI; missing -> curl -fsSL https://unity.com/install.sh | bash
-unity editors                        # needs 6000.3.29f1 with an install path
-unity install 6000.3.29f1 -m windows-mono --yes --accept-eula --non-interactive --set-default    # about 9 GB, lands in /root/Unity/Hub/Editor/6000.3.29f1
-unity license status                 # needs "Unity Personal"
+unity --version                       # Unity CLI; missing: curl -fsSL https://unity.com/install.sh | bash
+unity editors                         # needs 6000.3.29f1
+unity install 6000.3.29f1 -m windows-mono --yes --accept-eula --non-interactive --set-default    # about 9 GB
+unity license status                  # needs "Unity Personal"
 ```
 
-- **Editor path**: the scripts expect `/root/Unity/Hub/Editor/6000.3.29f1/Editor/Unity`. If it is elsewhere, set `UNITY_EDITOR` and `UNITY_DATA` (see `Tools/unity/editor_env.sh`).
-- **License**: signing in is a browser step only the human can do (`unity auth login` prints a link that lives 5 minutes; HUMAN_TODO H1). Without a license the Editor exits with code 198.
-- **Git LFS**: textures, lightmaps, captures and all audio files (`wav`, `ogg`, `mp3`, `flac`) are LFS files. If a PNG or a WAV is a small text pointer, run `git lfs pull`, then `git lfs checkout` (see the LFS trap in "Phase B (audio)").
-- **Python**: the look tools need `numpy` and `Pillow`; the audio tools need a venv with more packages ("Phase B (audio)", set-up).
-- `xvfb-run` must exist: the Editor runs in batch mode under a virtual display (`Tools/unity/run_method.sh` does this).
-- The first Editor start imports the project (`Library/` is not in git); allow several minutes.
-- No GPU in the container: rendering is software, slow, and frame rate cannot be judged. The Windows player cannot be run there at all.
+- **License:** signing in is a browser step only the owner can do (`unity auth login`, the link lives 5 minutes). Without it the Editor ends with code 198.
+- **Editor path:** `/root/Unity/Hub/Editor/6000.3.29f1/Editor/Unity`. Elsewhere: set `UNITY_EDITOR` and `UNITY_DATA` (`Tools/unity/editor_env.sh`).
+- `xvfb-run` must be there. Japanese letters in the generators need `fonts-noto-cjk`.
+- The first Editor start imports the project; allow 15 minutes or more.
+- No graphics card: pictures are drawn by software and are slow. Frame rate cannot be judged here, and the Windows game cannot run here.
+- **ElevenLabs** only when you make a voice or a sting: read DECISIONS A1 first. In the cloud `ELEVENLABS_API_KEY` holds a placeholder; the real key is added on the way out. It never goes into a file, a log or a commit.
+
+## Rebuild
+
+`Tools/rebuild_all.sh` is the one rebuild order (FR-89, FR-423): 15 stages, each a list of steps. A finished step leaves a marker in `Logs/rebuild/`. The run stops at its first error, and the same command goes on there after the repair or after a restart of the machine. One Unity process at a time; a bake waits until no other Editor runs and 7 GB are free.
+
+```
+Tools/rebuild_all.sh --list                    # stages and steps: layout data textures meshes models import patch world rail bake finish checks tests captures build
+Tools/rebuild_all.sh                           # everything, or goes on with an unfinished run (--status shows how far it is, --new drops it)
+Tools/rebuild_all.sh --from world              # after a change of the scene code: world, bakes, assembly, checks, tests, pictures, players
+Tools/rebuild_all.sh --quick --to checks       # coarse bakes (3 to 9 minutes a scene) to judge a change by; never commit those scenes
+Tools/rebuild_all.sh --keep-bakes              # patches the finished scenes, keeps the light
+Tools/rebuild_all.sh --only assemble,occlusion # single stages or steps; add --dry-run to any call to see the commands only
+```
+
+What to run after which change:
+
+| You changed | Run |
+|---|---|
+| Game code that no scene stores (runtime code) | nothing; compile and test |
+| `Assets/Game/Content/*.json`, menu, phone, assembler or café code | `--only assemble,occlusion` |
+| `IwWorldBuilder*`, `IwWorldConfig`, `IwMaterialBuilder`, station or carriage builders | `--from world` (removes the bakes, makes new ones). When a patch covers the change, for example traffic: `--only patch_traffic,assemble,confirm_world,occlusion` |
+| Layout (`Tools/world/layout/`) | `--from layout`. `cafe_layout.py` must follow `build_layout.py` |
+| Models or textures of the town and the café | `--from textures` or `--from meshes`. The borders of the ground (`streets_edges.py`) are always the last model |
+| Vehicles, people in them, bike, scooter, bus, taxi, train, station pictures | `--only models` (this stage runs **only when you name it**), then `--only materials,patch_traffic,assemble,confirm_world,occlusion` or the patch of the part |
+| Lamps, sky, light numbers | try it in the light lab (LIGHTING.md section 18); the final scenes come from `--from world` |
+| `Assets/Iwatsuki/Audio/Town/town_sound.json` | `Iwatsuki.EditorTools.IwWorldBuilder.BuildTownProfileBatch` |
+| `Assets/Iwatsuki/Layout/iwatsuki_smalllife.json` | `Iwatsuki.EditorTools.IwWorldBuilder.PatchSmallLifeBatch` (one minute per scene, no bake), then `occlusion` |
+
+Patches change one part of the built town scenes and keep the bakes. All are in `Iwatsuki.EditorTools.IwWorldBuilder`: `PatchTrafficBatch`, `PatchTransitBatch`, `PatchTrainsBatch`, `PatchBeatsBatch`, `PatchTownBatch`, `PatchPropsBatch`, `PatchPerfBatch` (the stage `patch` runs these) and `PatchSmallLifeBatch` (by hand).
+Rail: `Game.EditorTools.GameAssembler.PatchTownRailBatch`, `PatchRailStationsBatch`. Café mirrors in the town: `GameAssembler.PatchCafeMirrorBatch`.
+
+**Always last in a town scene:** `IwWorldBuilder.OcclusionBatch` (about 1 minute per scene).
+
+Made once and committed, so no stage runs them (the reasons are in the list `NOT_RUN` of the script; `--check` fails for any other generator without a place):
+
+- The people in the vehicles: `Tools/world/people/people_prepare.py --mh <folder>`; its three CC0 packs are not in the repository. The vehicle generators read only `people/src/*.npz`.
+- The pictures in the phone's feed: `Game.EditorTools.PhoneClipRender.StillsBatch`, then `Tools/game/clips/make_stills.py`, after the town is finished.
+- Sound generators.
 
 ## Check that nothing is broken
 
-Run these before and after your own work. All must pass. They are checks only; the one thing they may rewrite is the difference images in `Captures/verify/`.
+```
+Tools/test_all.sh --list          # 23 suites, and 4 long ones
+Tools/test_all.sh                 # all short ones, one table at the end; results in Logs/tests_<date>/
+Tools/test_all.sh --only phone,menu
+Tools/test_all.sh --all           # also UI stress, traffic soak, the scripted train ride and the scripted evening (build the Linux player first)
+```
+
+| Check | What it does | Needs |
+|---|---|---|
+| `bash Tools/verify_all.sh` | every check that needs no Editor: keys, credits, look, sounds, bake links, props, figures in the vehicles, view from the train, unit tests, rebuild order, papers | both Python environments, the real LFS files, the Editor's folder (its compiler builds the unit tests); about 4 minutes |
+| `bash Tools/game/compile_check.sh all` | compiles all 12 assemblies, for the Editor and for a release player | an imported project, no licence |
+| `bash Tools/world/unity/compile_check.sh` | the same with stubs, for a container without Unity | dotnet 8 |
+| `Tools/unity/run_method.sh Game.EditorTools.GameSceneChecks.RunBatch` | are the nine scenes complete and up to date | Unity |
+| `bash Tools/game/town_smoke.sh [steps]` | a scripted evening in the player, 4 to 7 minutes | Linux player |
+| `bash Tools/game/rail_smoke.sh [HH:MM]` | the scripted train ride, about 7 minutes | Linux player |
+| `bash Tools/game/ui_stress.sh <round>` | every menu and phone page at 9 sizes; must report 0 issues | Unity |
+| `bash Tools/game/ride_shots.sh` | 24 pictures from the bike and the scooter | Unity |
+| `bash Tools/game/render_census.sh` | counts what is drawn at 64 fixed views and compares two versions | Linux player |
+| `Tools/unity/run_method.sh Iwatsuki.EditorTools.IwDrawCount.CountBatch -iwScene Evening -iwViews <a.json> -iwOut <folder>` | triangles and draws of any list of views, one minute (lists: `Design/FullReview/graphics/views/`) | Unity |
+| `bash Tools/game/perf_walk.sh <out> evening` | CPU time on a walk | Linux player |
+
+**Exit codes of `verify_all.sh`:** 0 = every step ran and passed. 1 = a step failed; the last line names it. 2 = nothing failed, but it was not a full run: a step had nothing to work with (LFS pointers, no `bpy`, no Editor) and is named under NOT CHECKED. Then run `git lfs pull` and `Tools/setup_env.sh`. `test_all.sh` counts 2 as a FAIL of its suite `offline`.
+**The papers are checked too** (`Tools/check_docs.py`, FR-605, under a second): the names of files, entry points, options and test suites, and the light numbers of LIGHTING.md. Change the paper together with the code, or `verify_all.sh` fails.
+
+The Linux player: `Tools/unity/run_method.sh Game.EditorTools.GameBuild.BuildLinux -ftfDev` -> `Builds/Linux-Game/Iwatsuki.x86_64`. The scripted runs work only in a `-ftfDev` build.
+The game for Windows: `Game.EditorTools.GameBuild.BuildWindows` -> `Builds/Windows-Game/Iwatsuki.exe`. `GameBuild` refuses scenes that are incomplete, old, or baked only for a trial (FR-500); `-allowIncomplete` is for trials only.
+For zip files build with `-ftfZip` too: without it all data lies in one file of about 800 MB, larger than a part may be (FR-758). Pack a Windows build only with `python3 Tools/unity/zip_split.py Builds/Windows-Game <folder>/<name>`: it makes zip files under 500 MB each and stops when one file of the build is missing in them. A build that was split by hand on 2026-12-20 had lost `unity default resources` and crashed at the start.
+
+After a change that can be seen: pictures with `Iwatsuki.EditorTools.IwWorldCapture.CaptureBatch -iwRes 960x540`, then `python3 Tools/look_check.py <folder>` and `python3 Tools/walk_mean.py <scene folder>/walk <scene folder>/walk2 --target 23.5 --tol 0.5` (night 12.5), and a row in LOOK_LOG.md. The town has two walk routes; give both folders, the target counts for the mean of both. One route alone can say FAIL when all is right (the last evening bake: 21.89 and 24.58, mean 23.24). `rebuild_all.sh` prints the result and does not stop at it.
+
+## Phase FR (full review and graphics loop)
+
+Started 2026-12-21. The owner asked for a review of the whole game, then for all faults to be repaired, then for the best graphics the project can have. It is the current phase, on branch `claude/project-thread-1dr5wr`.
+
+- Plan [Design/FullReview/PLAN.md](Design/FullReview/PLAN.md). All findings with their state: [LEDGER.md](Design/FullReview/LEDGER.md) (written by `Tools/fr_ledger.py`). Result of each package: `Design/FullReview/packages/*_result.md`.
+- Graphics: rules [GRAPHICS_LOOP.md](Design/FullReview/GRAPHICS_LOOP.md), what was done and why [graphics/VISUAL_LOG.md](Design/FullReview/graphics/VISUAL_LOG.md), result files in `graphics/r1/` to `graphics/r6/`.
+- Decisions: DECISIONS FR-1 on (which numbers belong to whom: the head of that table). Review rounds and their answers in short: REVIEW_LOG.md, last section.
+
+**State on 2026-12-24: finished, one pull request to `main`.** Graphics rounds 1 to 3, eleven review rounds, four picture checks and round 8 (what the blind judges named) are merged; all nine scenes were rebuilt and baked from that state and lie in the repository.
+
+| What | Value |
+|---|---|
+| Scenes | `git log -1 --format='%h %ad' -- Assets/Iwatsuki/Scenes` |
+| Walk means, both routes | evening 21.89 and 24.58 = **23.24** (target 23.5 +- 0.5), night 11.62 and 13.21 = **12.42** (12.5 +- 0.5); LIGHTING.md section 17 |
+| Textures of the town | 281.7 MB (limit 290) |
+| Tests | `Tools/test_all.sh`: 17 Editor suites, 0 FAIL (gameplay 246, menu 129, phone 139, ride 122, share 129, car 50, transit 161 + 128, rail 213, traffic 173, trains 38, beats 31, small life 52 checks, and four suites in Play Mode); `ValidateBatch` and `GameSceneChecks` 0 FAIL; traffic soak PASS; in the Linux player `town_smoke.sh` 370 PASS and `rail_smoke.sh` 118 PASS; 127 pages in 9 window sizes, 0 issues |
+| Draw calls, triangles | 64 evening views: mean 4,472 draw calls and 1.85 M triangles. In the 63 views counted both times that is 70 % fewer draw calls and 59 % fewer triangles than after graphics round 1, before the speed work; no view got heavier. The heaviest is still the station plaza looking west: 21,841 draw calls, 8.4 M triangles (`Captures/perf/render_census_fr.json`) |
+| Builds | `builds/` in the project folder: `Iwatsuki_Windows_Review_part1.zip` and `_part2.zip` (725 MB, unzipped 2.0 GB), `Iwatsuki_Windows_Review_Dev_part1.zip` and `_part2.zip` (753 MB); both from 5a597392 |
+| Pictures | before and after `Design/FullReview/graphics/final/`; all final views `Captures/world/unity/`, `Captures/rail/` |
+
+Open for the owner: HUMAN_TODO.md (questions at the top, then the playtest).
+
+### What is different in the game now
+
+- **Time.** A new game starts at **17:58** on Friday 15 August 2025 (FR-1). One game minute is one real minute. The town follows the clock whenever a scene is loaded: day 04:50-16:29, evening 16:30-19:19, night 19:20-04:49 (FR-2). The light does not change while you walk. A save loads into the town of its own hour (FR-71).
+- **Start place.** The player starts on the south pavement of Route 122 (layout spawn `start`). The spawn `origin` is only for pictures and tests.
+- **Café.** In the night town it is open and lit until **22:00**, then closed and dark (FR-260; `CafeHours.ClosesAt`). It changes only when nobody can see it (FR-264, FR-408). The evening scene has no hours; a save made there keeps the café open (FR-409).
+- **Rides.** The last bus for a new game leaves the museum stop at 18:17. The called taxi comes in 1 to 2 minutes and drives to five places and to the station. The bus, the train and the taxi at 東岩槻 take money from the player's card or cash. Steering is calmer at speed (FR-31). Share port C is in the coin park on Prefectural Road 2 (FR-30).
+- **Phone.** With the phone in the hand, E puts it away and uses the thing in reach with one press (FR-240). It looks like a phone of 2025, its feed shows photographs of the finished town, its map is drawn anew (FR-372 to FR-374).
+- **Saving.** Autosaves also after rides and when you leave through the pause menu (FR-242). Closing the window does not save. The load page shows the picture of every save (FR-376).
+- **Sound.** Doors, drawers, switches, pickups and the café's rooms have sounds. Insects sing the whole evening and at the stations (FR-412, FR-415). Drinks machines, air conditioners and transformers hum (FR-413). The bus has a cabin sound; a closed car, taxi or bus lowers the street by 10 dB (FR-410, FR-411). At a load the world's sound follows the picture (FR-414). The night drone plays once per game night (FR-417). The sound goes on after headphones are plugged in or out (FR-401).
+- **Menus.** Credits page with every name, pad buttons in all prompts, key rebinding, no microphone question while nothing uses it.
+- **Picture.** Own painted skies, own shaders, soft light of sky and lamps, lit windows that light the wall round them. Worn roads with stones, doors with porches, shops with rooms behind the glass, a real convenience store, the shrine, plants at the lamps. On the plaza a telephone box, a furnished glass hall, benches and a lamp under the willow; by the railway a damaged fence and a track bed one can see. People instead of dolls in the vehicles. Small life: insects, cloth in the wind, an old tube. New stations; the view from the train is rendered from the town's own models. The closed café has roller curtains and a worn upper floor. What each package did, what was dropped and what it cost: VISUAL_LOG.md.
+- **The rider's own body.** On bike and scooter one sees hands, arms and legs. The hand turns with the bar, forearm and upper arm follow it, the shoulder stays behind the eye (`RideArms`, FR-520 to FR-523).
+- **Ground and stations.** Earth, yards of fine gravel and fallen leaves sound like grass under the feet (FR-510). The way over the roofs of the flats is closed (FR-430). In each station one ticket machine works; the others are out of order or asleep and give no prompt (FR-488). The printed timetables show the real trains (FR-472), 東岩槻 has its own maps (FR-526), and its drinks machines hum like those in the street (FR-527).
+- **Speed.** Static occlusion data, shorter draw distance for small things, far versions, merged shadow casters: in 60 fixed evening views 54 % fewer draw calls and 21 % fewer triangles than before (`graphics/r2/LO_result.md`; before the other packages of round 2). A Linux development player is 904 MB instead of 1041 (FR-420, FR-426); a scene load took 0.97 s instead of 1.64 s in it (FR-425). Frame rate on a real graphics card has not been measured.
+
+### Traps of this phase
+
+Scenes and builds:
+
+- **Two stamps per scene.** `AssemblyStamp` (menu, phone, café, content: FR-81) and `IwWorldStamp` (streets, stations: FR-134). After an edit of their code the build refuses the scenes. Run the stage from the table above. `ConfirmWorldBatch` only when you know that the scenes are right.
+- **A public number of a component is stored in the scenes.** Changing its default in C# does nothing until the scene is patched or assembled. `Tools/audio_levels.py` finds this for sounds; `--set IwBusSystem.fxGain=0.5` tries a value.
+- **The night scene has two sets of light** (open and closed café). `BakeNightBatch` bakes both and takes twice as long (about 70 minutes, an estimate). Never bake it with `Lightmapping.Bake` by hand. The folder `Assets/Iwatsuki/Scenes/Iwatsuki_Night_Open/` belongs to the scene and must be committed with it.
+- **A light bake needs 3 to 4 GB, the night bake 6 to 7 GB.** Run nothing else beside it: Linux kills the light baker without a clear message.
+- **A quick bake** (`-iwBakeQuick`, `-railQuick`) is for judging only and is never committed. A town scene says what kind of bake it has (`IwWorldStamp.bake`: full, quick or trial). The scene checks refuse quick and trial bakes; a scene baked before FR-500 says nothing and gets a warning. Lamps placed with tried values (`-iwBalance`) make even a full bake a trial: place them again without it first.
+- **Umbra.** The engine module `com.unity.modules.umbra` must stay in `Packages/manifest.json` (FR-155). Without it a build has no occlusion culling and says so in one log line only.
+- **A built player is not the same as the Editor.** Merged shadow casters (`IwShadowMerge`, FR-274, FR-420) and static meshes without unused tangents and lightmap coordinates (`IwMeshTrim`, FR-426) exist only there. A shadow, a normal map or a lightmap that is right in the Editor and wrong in the game: look there. `IwWorldCapture -iwShadowMerge` shows both in the Editor.
+- The first build of each kind, and a build after a change of these steps, runs without Unity's cache and takes longer (FR-421). That is right.
+- **A run fails on any exception in its log**, also with exit code 0 (`Tools/unity/log_guard.sh`). It also fails at "Shader error in" (FR-507). Known harmless lines: `Tools/unity/log_allow.txt`. `run_method.sh` repeats a run once when the Editor crashes (139) before it prints its first line.
+- **Run each test suite in an Editor of its own** (`test_all.sh` does). Several in one Editor give false FAILs. `MenuTests` needs an evening scene assembled after FR-370.
+- `Resources.UnloadUnusedAssets` in an Editor batch destroys render targets that only a local variable holds: grey pictures that still count as ok (FR-424).
+- In a copied `Library` scripts can lack their class ("missing or no valid script", "no FtfLookCamera", "walking rig missing"): force a reimport of `Assets/FtfLook`, `Assets/Iwatsuki/Scripts` and `Assets/Game/Runtime`, then start Unity again.
+- **LFS in a worktree:** with the filter off, `git checkout -- <file>` leaves a pointer.
+
+Town and pictures:
+
+- **Large meshes are cut into cells:** look for `Streets_Walls_c08_09`, not `Streets_Walls` (FR-91). An FBX that did not really change: compare with `Tools/world/blender/fbx_diff.py <old> <new>` and restore it.
+- After every change of the layout's props: `/home/user/bpyvenv/bin/python Tools/world/blender/streets_kit.py --instances` (`--check` runs in `verify_all.sh`).
+- **After a change of layout, houses or walls** also `Tools/world/layout/check_ways_back.py`: it finds places the player can drop into and never leave (FR-430). All checks of the town in one table: WORLD.md, "Pipeline".
+- **After work on a mesh** `Tools/world/blender/winding.py <fbx>`: Blender shows both sides of a face, Unity only the front. The whole track bed was invisible from the first build of the town until round 3 because of that (FR-450). The nature, railway, wall and border generators stop by themselves; the others do not.
+- **After a change of people, bike, scooter or bus** `Tools/world/people/check_figures.py`.
+- **How a material looks** is set in `Tools/world/materials/looks/*.json`, **how strong each lamp is** in `IwTimeSet` in `Assets/Iwatsuki/Editor/IwWorldConfig.cs`.
+- A material with holes (leaves, letters) needs a shader that can cut out (FR-250); `IwMaterialBuilder` stops on others.
+- **All town textures together must stay under 290 MB**, `IwMaterialBuilder` stops above it. Everything merged stands at 281.4 (2026-12-24), so 8.6 MB are left. First thing to give back: the people at 512 pixels (`size=512` in `CHARS`, `people_prepare.py`), 3 MB.
+- **Names that code looks for.** Small life finds laundry by `IW_Bldg_Cloth*`, a hose, a fan and a curtain rod by `IW_Bldg_PipeGrey`, `ACBody`, `SteelDark` (`KEEP` in `buildings.py`). Lit door glass goes dark by day because its name begins with `IW_Window_Lit`. The stations take `Streets_PlazaStone`, `Streets_Asphalt2` and `Bldg_Facade` by name. Do not rename these.
+- A blended material on Unity's **Standard** shader cannot be drawn before 2501: Unity puts its queue back to 3000 at the next import, only a line in the log says so. What lies on a wall and needs its shadow uses `Iwatsuki/WallMark` (FR-755).
+- `Iwatsuki/Prop` reads its dirt by world position: only for things that stand still. Things that move keep `Iwatsuki/Paint`. `streets_ao.py` skips meshes that already have a colour layer `Col`.
+- In `TownRoad_Paint_Color` (and in the road texts above 0.5) alpha is the order in which the paint wears off, not opacity (FR-302).
+- The café's table of mirrored lamps is full: 40 of 40. One more needs a larger `IW_ROOM_LAMPS` and `IwRoomLamps.Most` (FR-350).
+- A changed wheel or seat position in a vehicle: change the pose constants in `Tools/world/people/people_prepare.py` and make that pose again; it prints how far each hand misses its grip (at most 0.005).
+- Layers 8 `Vehicle`, 9 `SmallProp`, 10 `LowProp` are in `ProjectSettings/TagManager.asset`; keep them.
+- `render_census` can write 0 for one view and count its neighbour twice: leave such views out on both sides. The baseline file `Tools/game/render_census_baseline.json` is the finished evening town of 2026-12-24.
+
+Game code:
+
+- **A new prompt outside `Interactor`** asks `TransitCommon.PromptAllowed` and `Interactor.UsePressed`, so that it also works with the phone in the hand.
+- **A new black screen during a trip** uses `GameRoot.Blackout`; the phone's messages wait for it. "Is the picture black now?" is `FtfScreenFade.AnyFull`, "can the player see it?" is `IwSight.Blocked` (FR-408).
+- Autosaves run over several frames: code that touches save files calls `SaveSystem.CompleteAutosave()` first. `SaveData.scene` is where a save was made; `GameScenes.AtClock` says where it loads.
+- Things that exist only while playing, not in the scenes: `InteractionAudio`, `FirstHints`, `PhoneAudio`, `StationRoom`. For clean pictures set `FirstHints.Suppressed`.
+- Test rows press real keys in edit mode with `TestInput` (`Assets/Game/Editor/TestInput.cs`). Numbers are written with `InvariantCulture`; `ShareTests` scans the sources for it (FR-405).
+- **Phone:** the screen is a mask. A new list takes `RectMask2D` with `PhoneStyle.MaskSlop`. A text with "..." shows nothing when its box is lower than 1.21 x the letter size. Positions on the map come from `MapLocation` / `MapApp.PlayerPose`, never from the scene's x and z.
+- `places.json` and `walkgraph.json` are written by `Tools/game/map/build_map.py`; run `Tools/town_life/place_beats.py` after them. In `feed.json` `posted` is a day and time of the town's calendar.
+
+Sound and credits:
+
+- **A new clip** needs a row in `Tools/audio_levels.json` and its name in `CREDITS.md`. A work under CC BY also goes into `Assets/Game/Resources/Credits/credits.txt` (the page in the game). `Tools/check_credits.py` checks both.
+- A new sound in the street multiplies its level by `IwTownSoundscape.OutsideGain` (quieter indoors). Loops of a ride fade through `TransitAudio.Run`.
+- **A source that has to survive a change of the output device** is made known once with `FtfAudioDevice.Keep(source)`. Sources whose owner tests `isPlaying` every frame need nothing (FR-401).
+
+### Open items of this phase
+
+- **Windows.** The two builds of 2026-12-24 were made and packed here, but nobody has started them on Windows yet. The frame rate, the picture under Direct3D 11 and the sound by ear are open (HUMAN_TODO, the playtest).
+- **The station plaza looking west** is the heaviest view (21,841 draw calls): open ground, little that hides. The next gain in speed is there. Counted is the evening town only, not the night town, the day town and the stations.
+- What the last critics and judges named and what stayed: the rows without a repair in [LEDGER.md](Design/FullReview/LEDGER.md) and the last lists in `Design/FullReview/checks/`.
+- Weak spots the builders name themselves: the lanes at the mound are very dark between the lamps; people in vehicles do not move; the player has arms and legs on bike and scooter, but no body; the right side of the train ride is darker than the left; a mast stands in the title picture.
+- A gap of about 3 m between the road works in the south-west and a garden fence lets the player behind the edge of the town (at 205, -49; `packages/FIX5_result.md`).
+- Written texts that do not agree (café hours, rota, dates on papers; things that messages name and the café does not have): list in HUMAN_TODO "Questions". They are story texts, so the owner decides.
+- The death effect must obey "Reduce screen effects" before anything uses it (FR-67).
+- Built and switched off, for the owner to decide: crickets that stop for some seconds (FR-418), Low quality without contact shadows (FR-63).
+
+## Look Lab (phase 1)
+
+The measured reference for the look. Its three scenes stay as they are. Rebuild, pictures and keys: [LOOKLAB.md](LOOKLAB.md). Checks, after a change of the look package:
 
 ```
 Tools/unity/run_method.sh FtfLook.EditorTools.FtfProjectSetup.ValidateBatch      # Built-in, Gamma, Forward (§10.2)
-Tools/unity/run_method.sh LookLab.EditorTools.UiLookCheck.Run                    # 50/50 (37 look rows + 13 level-meter rows, DECISIONS A95)
+Tools/unity/run_method.sh LookLab.EditorTools.UiLookCheck.Run                    # 50/50
 Tools/unity/run_method.sh LookLab.EditorTools.CameraFeelCheck.Run                # 76/76
 Tools/unity/run_method.sh LookLab.EditorTools.LookVerify.Run                     # 49/49
 for t in camera_feel looklab ui_timing; do bash Tools/unity/tests/$t/run.sh; done   # 42/42, 35/35, 51/51
-python3 Tools/look_check.py Captures/evening/                                    # 32/32 on the committed frames
+python3 Tools/look_check.py Captures/evening/                                    # 32/32
 ```
 
-If you changed anything that can alter the picture (camera, post stack, lighting, materials, scene content in the three rooms), also re-capture and re-check as LOOKLAB.md describes, and run the walk (`Tools/unity/capture.sh evwalk`, `nwalk`, then `Tools/walk_mean.py`; targets 23.5 and 12.5, tolerance 0.5). In the built player: `Tools/unity/build.sh linux`, `Tools/unity/player_capture.sh`, `WALK=1 Tools/unity/player_capture.sh Captures/player-walk 1920x1080`, `Tools/unity/player_tour.sh`.
+Traps:
 
-## Rules for the next phase
-
-- **Still in force**: CLAUDE.md hard rules 1-9 and the audio rules (CLAUDE.md "Audio (phase B)", including the ElevenLabs rule 10, DECISIONS A1). In short: Unity 6000.3.29f1, Built-in pipeline, Gamma, Forward, never URP; no paid assets; every external asset in CREDITS.md with URL and license; nothing taken from Fears to Fathom; the report stays the source of truth for visuals; deviations get a row in DECISIONS.md; `Assets/FtfLook/` stays free of demo and game references.
-- **No longer a limit**: the "out of scope" list of phase 1 (audio, interaction, story, AI, saving, menus, phone logic; audio was built in phase B). Build what the human asks for in the new session, and only that.
-- **Suggested, not decided**: put game code and content in a new folder such as `Assets/Game/` with its own assembly that references `FtfLook`, `FtfLook.UI` and `FtfAudio`, and leave `Assets/LookLab/` as the measurement demo. Game code should not reference the `LookLab` assembly: copy what is useful from `LookLabViewer` into a real player controller instead. For input, new code may poll devices like the demo or use an actions asset; decide once. Record these choices in DECISIONS.md.
-- **New scenes**: the simplest safe route is a game scene of its own that uses the package prefabs, added to the build settings by hand or by its own build code (and see the assembler trap below). The three Look Lab scenes stay as the measured reference.
-- **Git**: one branch per milestone (`mN-name` in phase 1; a feature name is fine from now on), small commits, merge to `main` only after its check passes. No pull request unless the human asks.
+- After `SetBuilder` or a bake run `LookLab.EditorTools.LookLabAssembler.AssembleAllBatch` again. It rebuilds the whole `LookLabRuntime` object and **puts only the three Look Lab scenes into the build settings** (the game build sets its own list, so this does not hurt it).
+- Pictures in batch mode need `EditorLightingBind.BindNow()` after opening a scene, or every reflection is black (LL13).
+- Brightness is the mean of a walk, not of one view (L32). Single evening views go from 12 to 56.
+- Take final pictures from a clean, committed tree; otherwise they are marked `-dirty`.
+- `look_check` fails a picture without a usable edge unless its JSON file says to skip that check.
 
 ## Phase B (audio)
 
-Finished 2026-12-07; on `main` since merge 066f1bb (branch `audio-m4-review`). Source of truth for audio: the spec `docs/fears-to-fathom-audio/evidence/analysis/recreation_spec.md` ("S§") and the research `docs/fears-to-fathom-audio/README.md` ("A§"). Do not edit `docs/`. Rules and key numbers are in CLAUDE.md "Audio (phase B)"; the reasons are DECISIONS rows A1-A106 (A106: option T1 on by default, the H13 decision); the measured state is the last rows of AUDIO_LOG.md.
-
-### What exists
-
-| Part | Where | Notes |
-|---|---|---|
-| Package | `Assets/FtfAudio/` | Reuse guide: `Assets/FtfAudio/README.md`. Mixer `Mixer/FtfAudioMixer.mixer` (built by code, S§2), presets, cues, 57 clips. |
-| Ambience | `FtfAmbienceController`, `FtfAmbienceProfile` (Evening, Night), `FtfAudioZone`, `FtfVehicleSpawner` | 2D bed with loud / quiet zones, night opening drone, room hum, alarm clock (key R), cars (evening). |
-| Footsteps | `FtfFootsteps`, `FtfSurfaceMap`, `FtfFootstepSet` | One step per `FtfHeadBob.Stepped` event (FtfLook change, A22); 4 surfaces, 26 clips. |
-| Events | `FtfStingDirector` (K, Y, U, X), `FtfUiAudio` (F4, menu, options T1 / T2), `FtfVoicePlayer` (narration, phone, body) | Debug-key driven; the package reads no keys. |
-| Microphone | `FtfMicInput`, `FtfMicTrigger`, `FtfMicCore` | Trigger and level meter (`FtfLevelMeter` in `FtfLook.UI`, wired by a persistent UnityEvent); closed by default. |
-| Listener | `FtfListenerFollower` | The one AudioListener follows the active rig. |
-| Render tooling | `FtfAudioRenderCapture`, `FtfAudioListenerTap`, `FtfAudioEventLog`, `FtfAudioCalibration`, `FtfAudioStem`, `FtfWavWriter` | Real-time listener tap, because `AudioRenderer` gives no samples in the container (A2). |
-| Demo | `Assets/LookLab/Scripts/LookLabAudioKeys`, `LookLabAudioGlue`, `LookLabAudioCapture`; assembler step "Audio" | Keys in README.md / LOOKLAB.md; the whole `LookLabRuntime/Audio` branch is generated. |
-| Sources | 39 own synthesis (`Tools/audio_synth/ftf_synth.py`, deterministic), 18 ElevenLabs (`Tools/elevenlabs/`, prompts in `Assets/FtfAudio/Generated/prompts.md`, 17 raw deliveries in `Tools/elevenlabs/raw/`) | Every file has a CREDITS.md row (57 of 57). |
-| Checkers | `Tools/audio_check.py` (modes `assets`, `step0`, `render`), `audio_check_extra.py`, `audio_check_set.sh` | Header of `audio_check_set.sh` maps every S§11.3 target to its block. |
-| Renders | `Captures/audio/final/` | 61 renders from the Linux build of 698b7cd (T1 on by default, A106); `check_set.txt` = the checker output. |
-
-The assembler (`LookLabAssembler`, step "Audio", S§10.1) needs the mixer and the presets to exist: run `FtfAudioMixerBuilder.BuildBatch` and `FtfAudioPresetBuilder.BuildBatch` first on a project where they were removed (they are idempotent and keep GUIDs); `RebuildBatch` / the menu "Rebuild Mixer (new GUIDs!)" breaks every reference to the mixer.
-
-### Set up for audio work in a fresh container
-
-1. `git lfs pull` and then `git lfs checkout` (see the LFS trap below). Unity and the Editor as in "Setting up a fresh cloud session".
-2. Python venv for the checkers. The repo has no install script; this is how `/home/user/ftf_audio_work/venv` was made (its `pyvenv.cfg`: `python3 -m venv`, Python 3.13) and the packages the tools import:
-   ```
-   python3 -m venv /home/user/ftf_audio_work/venv
-   /home/user/ftf_audio_work/venv/bin/pip install numpy scipy soundfile soxr pyloudnorm pillow
-   ```
-   Versions of the last run: numpy 2.5.5, scipy 1.18.1, soundfile 0.14.0, soxr 1.2.0, pyloudnorm 0.2.0, Pillow 13.0.0. Who needs what: `audio_check*.py`, `audio_synth/`, `elevenlabs/process.py`: numpy, scipy, soundfile, soxr; `look_check.py`, `walk_mean.py`: numpy, Pillow; `docs/fears-to-fathom-audio/tools/test_audiometrics.py`: pyloudnorm (cross-check only); `check_secrets.py`: standard library only. `ffmpeg` is optional (resampling and mp3 decoding only). UnityPy was used only in the research phase A and is not needed.
-   `audio_check_set.sh`, `verify_all.sh` and the tests use that venv path if it exists; elsewhere set `PY=/path/to/venv/bin/python` (or have numpy, scipy, soundfile, soxr, Pillow in `python3`).
-3. ElevenLabs only if you generate: `export ELEVENLABS_API_KEY=proxy-injected` in the cloud container (the real key is a network secret the proxy injects, `request_credential` adds it; scripts never see it). Outside the cloud the variable holds the real key and stays out of the repo. Read DECISIONS A1 first.
-4. Renders need the Linux player: `Tools/unity/build.sh linux`, then `Tools/unity/audio_render.sh <scenario>` (scenario names: header of `Assets/LookLab/Scripts/LookLabAudioCapture.cs`). Renders run in real time (a 300 s tour takes 300 s; all 61 of the final set took 5914 s) and need `xvfb-run`.
-
-### Check that nothing is broken (audio)
-
-Run the look suite above first (it must still read 50/50, 76/76, 49/49, 32/32), then:
+Package `Assets/FtfAudio/`; rules and numbers: CLAUDE.md "Audio (phase B)"; reasons: DECISIONS A1-A106; full section: Design/HANDOVER_HISTORY.md.
+The Python environment `/home/user/ftf_audio_work/venv` is made by `Tools/setup_env.sh audio`.
 
 ```
-Tools/unity/run_method.sh FtfAudio.EditorTools.FtfAudioSetup.ValidateBatch           # AudioManager (S§9.1)
-Tools/unity/run_method.sh FtfAudio.EditorTools.FtfAudioMixerBuilder.ValidateBatch    # mixer (S§2)
-Tools/unity/run_method.sh FtfAudio.EditorTools.FtfAudioPresetBuilder.ValidateBatch   # presets, cues, profiles (S§3, S§4.2)
-Tools/unity/run_method.sh FtfAudio.EditorTools.FtfAudioImportRules.ValidateBatch     # clip import settings (S§9.2)
-Tools/unity/run_method.sh LookLab.EditorTools.LookLabAssembler.AssembleAllBatch      # twice: same FTF-CHECK lines; one listener per scene
-for t in audio_math mic step_event; do bash Tools/unity/tests/$t/run.sh; done        # 101/101, 64/64, 30/30
-bash Tools/verify_all.sh                                                            # secrets, look_check 32/32, test_audio_check (38 tests), test_audiometrics
+Tools/unity/run_method.sh FtfAudio.EditorTools.FtfAudioSetup.ValidateBatch           # also FtfAudioMixerBuilder, FtfAudioPresetBuilder, FtfAudioImportRules .ValidateBatch
+for t in audio_math mic step_event town_audio; do bash Tools/unity/tests/$t/run.sh; done
 bash Tools/audio_check_set.sh Captures/audio/final                                  # 301 PASS in 104 blocks, 0 FAIL blocks
-/home/user/ftf_audio_work/venv/bin/python Tools/audio_check.py assets Assets/FtfAudio/Audio/                          # 57 files
-python3 Tools/audio_check.py step0 Captures/audio/step0/step0_player_tap.wav        # 21 PASS, 0 FAIL
+/home/user/ftf_audio_work/venv/bin/python Tools/audio_levels.py                      # all sounds of the game: level at the ear
 ```
 
-Expected values (AUDIO_LOG, last rows, 2026-12-07):
+If you change something that can be heard in the Look Lab set: build with `Tools/unity/build.sh linux`, render with `Tools/unity/audio_render.sh <scenario>`, check, add a row to AUDIO_LOG.md. All renders of a set come from one build.
 
-- Audio validators: all PASS. Assembler: both Look Lab scenes and the grey box, same FTF-CHECK lines on every run.
-- `audio_check_set.sh Captures/audio/final`: `SET-TOTAL 301 PASS in 104 blocks run`, `SET-SUMMARY blocks with a FAIL: 0; skipped renders: 0 (STRICT=1)`. Printed WAIVE lines, and only these: A76 (tour LRA 18.99 LU against 20) and six A80 lines; a fresh render of e-f7 may add WAIVE A15 on the A-MENU 20 ms line (3 of 4 renders in AT1, A106: frame / DSP-block timing, allowed by A103) (visual frame 21-37 ms against 20 ms). Printed SUPP lines: step0 21 PASS / 0 FAIL; assets 338 PASS / 3 FAIL (the three known: `FtfSting_Big_01` rise, `FtfSting_Big_02` centroid, both intermediates of the layered sting, A85; `FtfDog_Distant_01` rise 54 ms, A102).
-- Key tour in the Linux player (`Tools/unity/player_tour.sh`, 1280x720): 57 checks, 0 failed (includes the audio keys and Minus).
-- Windows build (`Tools/unity/build.sh windows`): 0 errors; never run (H5, H12).
+Traps:
 
-If you change anything audible (a clip, a gain, the mixer, the head bob, `FtfAudio*` code on the render path): rebuild the Linux player, re-render the affected scenarios from that one build, run `audio_check_set.sh`, add rows to AUDIO_LOG.md. A set must come from one build: every report names the commit of its build.
+- WAV files must start with `RIFF` (`head -c 4 <file>`); otherwise they are LFS pointers.
+- Never put an AudioListener on a camera or rig. Each scene has exactly one, with `FtfListenerFollower`.
+- `FtfAudioMixerBuilder.RebuildBatch` breaks every reference to the mixer. `BuildBatch` is safe.
+- A folder named `final` is checked strictly: a missing render is a FAIL (A93).
+- `player_tour.sh` overwrites `Captures/player-tour/`: restore it with `git checkout`.
+- Raw ElevenLabs files in `Tools/elevenlabs/raw/` are never deleted: a new call gives another sound.
+- There is no limiter. Two scares at once are not measured (A94): the story phase needs a rule for it.
+- No render path exists for the town itself: its levels are computed (`audio_levels.py`) and judged by ear.
 
-### Traps (audio)
-
-- **LFS pointers.** After a checkout, or after a partial fetch (`git lfs pull --skip`-style, `GIT_LFS_SKIP_SMUDGE=1`), run `git lfs checkout`. Otherwise every WAV under `Assets/FtfAudio/Audio/`, `Tools/elevenlabs/raw/` and `Captures/audio/` is a small text pointer instead of audio, and the checks fail in odd ways (read errors, wrong lengths). Test: `head -c 4 Assets/FtfAudio/Audio/Ambience/FtfBed_Evening.wav` must print `RIFF`.
-- **One Unity process at a time.** Editor batch runs, builds and the Linux player renders share `Library/` and the lock file; two at once break both. Do not start a render while an Editor runs.
-- **A build adds `InputSystem_Actions` to the `preloadedAssets` of `ProjectSettings/ProjectSettings.asset` temporarily.** After a build `git status` must show no change in `ProjectSettings/`; if it does, restore that file (`git checkout -- ProjectSettings`). Never commit it. The AUDIO_LOG build rows say "ProjectSettings clean afterwards".
-- **The key tour overwrites `Captures/player-tour/`.** After `player_tour.sh` restore the committed set: `git checkout -- Captures/player-tour/`.
-- **`Tools/unity/log_guard.sh` fails a run** (`run_method.sh`, `build.sh`, `audio_render.sh`, `player_capture.sh`, `player_tour.sh`) whose log has `Script error` or `error CS<n>`, whatever the exit code (A96). A `Start(...)` with parameters on a MonoBehaviour logs a "Script error" on every domain load and was invisible to the build report for four milestones.
-- **STRICT mode.** `audio_check_set.sh` treats a folder named `final` as strict: a missing S§11.2 render is a FAIL, not a SKIP (A93). Test other sets in a folder with another name. The checker prints PASS / FAIL / WAIVE / SUPP; a WAIVE needs its DECISIONS row.
-- **The ElevenLabs key is a proxy-injected network secret.** The scripts run with a placeholder value of `ELEVENLABS_API_KEY` in the cloud container; a real value must never be written to a file, a log or a commit. `check_secrets.py` takes about two minutes (it scans `Captures/` too).
-- **Sound Effects has no seed.** A new call gives a new take. Identical rebuilds of the 17 generated assets come from the raw deliveries in `Tools/elevenlabs/raw/` through `Tools/elevenlabs/process.py` (deterministic, A48, A100); the command of each asset is in `prompts.md`. Do not delete a raw file. TTS has fixed seeds (A54).
-- **Levels are calibrated by render, not by arithmetic** (A13). Gains are linear: one measuring render gives the exact dB offset. Clip gain, pan law (mono 2D loses 3 dB), roll-off and the Vorbis import all move the result, so a changed clip or cue gain means a new render, never a guess.
-- **Real-time renders.** The capture is a real-time tap at 50 fps with every Camera disabled (A2, A4); the picture of an audio render is never judged. Guards in every report (written audio vs DSP clock, frame time, frames over 30 ms) fail the render with exit code 5.
-- **Event-log notes cost nothing when logging is off** (A97): keep new log strings inside `if (FtfAudioEventLog.Active)`.
-- **Debug panel.** The F1 panel is about 755 px tall; it fits at 720p after A91, with one long "Audio options" line overrunning its background.
-- **Listener.** Never put an AudioListener on a camera or rig of a new scene: the assembler disables every other listener, and a second one breaks A-LIST.
-
-### Open items (audio)
-
-| Item | Where | What |
-|---|---|---|
-| Listening sign-off | HUMAN_TODO H10 | 18 items of S§12 with key and render each. No log says "sounds right" until the human answers. |
-| Microphone on Windows | H11 | The container has no microphone; the mic law is tested with fake devices only (64/64). |
-| Audio in the Windows build, UI warm-up hitch | H12 (with H5) | The UI warm-up at start takes 1.3-5.3 s under software GL (A88). Windows was never run. |
-| Sounds too close to the game? | H17 | By ear: notification and stingers (rule 5). |
-| Overlapping events | DECISIONS A94 | Y or U during the K peak, or K during the death-stack tail, are never rendered or limited. The K sting has 0.2 dB of true-peak headroom (-1.21 dBTP). The phase that adds scare logic needs a limiter on the Stings bus or a scheduling rule. |
-| Distant dog | A102 | Rise 54 ms against the S§6.2 located-event target of 10 ms; kept, a known FAIL in the SUPP asset lines. |
-| Located3D min distance 5.0 m | A84 | Deviation from S§3 / S§4.3: inside 5 m (hall, WalkHallway 4.66 m, Bed 4.9 m) key U does not change with distance. |
-| Tour LRA | A76, A82 | 18.99 LU against 20 (WAIVE, Lead ruling): the value follows the tour's timing. |
-| Start timing against the visual frame | A80 | Scheduled cues start 21-37 ms after the visual frame, 20 ms is the S§11.3 target (WAIVE A80, limit 45 ms). Start against the stamp is 0 ms. |
-| Capture tooling inside `FtfAudio` | REVIEW_LOG RB-6 | `FtfAudioRenderCapture`, `FtfAudioListenerTap`, `FtfWavWriter`, `FtfAudioEventLog`, `FtfAudioCalibration`, `FtfAudioStem` live in the runtime assembly. A separate asmdef was refused for now (small, no effect when unused); do it when the package is reused. |
-| Voice noise floor | A57 | The S§7 noise floor of TTS lines is not measured (no room-tone take); judged by ear in H10. |
-| No door or switch sounds | A21 | No asset in the spec's list; another `FtfAudioCue` asset when a game needs one. |
-| No voice keys beyond Minus | A67, A99 | Dialogue logic is not built; `FtfVoicePlayer` plays the lines it is given. |
-
+Open: the owner's listening (H10), microphone on Windows (H11), sounds too close to the original? (H17).
 
 ## Phase W (the Iwatsuki street world)
 
-Started 2026-12-08 on branch `claude/project-thread-tpumox` (PR #1). The human decided the game is openly set in the real Iwatsuki,
-Saitama City (signs Japanese, spoken lines English, mid-August, made-up shop names, no house numbers). Contract: [WORLD.md](WORLD.md);
-generators and how to rebuild: [Tools/world/README.md](Tools/world/README.md); decisions: DECISIONS rows W1-W23.
+Contract [WORLD.md](WORLD.md); generators [Tools/world/README.md](Tools/world/README.md); rows W1-W33, U1-1..U1-7, U2-1..U2-5, and from phase FR: FR-82..FR-86, FR-90..FR-95, FR-160..FR-208, FR-230..FR-236, FR-250..FR-257, FR-270..FR-274, FR-290..FR-344, FR-380..FR-389, FR-430..FR-457, FR-465, FR-466, FR-500, FR-502, FR-508..FR-512, FR-533, FR-534, FR-540..FR-542, FR-550..FR-582, FR-591..FR-597, FR-610..FR-628, FR-636..FR-640, FR-647..FR-658, FR-660, FR-661; town trains FR-662. The later passes U1 (cars, building depth) and U2 (filled empty land) are in `Tools/world/upgrade/` and `Tools/world/fill/`.
 
-- **What exists**: a layout JSON from the brief's coordinates (`Assets/Iwatsuki/Layout/`), Blender-made FBX chunks and kit props with
-  procedural textures (`Assets/Iwatsuki/Art/`), a material registry, the world builder / validator / capture code (`Assets/Iwatsuki/Editor/`),
-  a first-person walker and small runtime parts (`Assets/Iwatsuki/Scripts/`), Blender composition previews (`Captures/world/`).
-- **Unity run done 2026-12-09** (W24-W31): `Assets/Iwatsuki/Scenes/Iwatsuki_Evening.unity` / `_Night.unity` built and baked (~6.5 min each),
-  validator 0 FAIL, walk means evening 22.9 / 23.2, night 12.8 / 12.3, look_check 10/10 on the spawns (LOOK_LOG). Rebuild: `Tools/world/unity/README.md` "Run order". Open: the human's look sign-off (H19).
-- **Player build** (W32): `Tools/unity/run_method.sh Iwatsuki.EditorTools.IwWorldBuild.BuildWindows` (or `BuildLinux`) -> `Builds/Windows-Iwatsuki/Iwatsuki.exe`,
-  evening first, key **N** cycles evening / night / day keeping the player's place (`IwSceneKeys`); dev console on the key left of 1 or F1 (`IwDevConsole`: time, spawn, pos, speed, fly). Product name "Iwatsuki" only during the build. Look Lab builds (`Tools/unity/build.sh`) never pack the world scenes.
-- **Day scene** (W33): `Iwatsuki_Day` = `IwWorldConfig.Day`; build `BuildDayBatch`, bake `BakeDayBatch` (~7 min). Not judged against the report (it has no day).
-- **First-run risks** (`Tools/world/unity/README.md` "Not verified"): APIs shimmed in the offline compile, the axis wrapper (the probe check
-  decides), lamp intensity (likely too dark, W10), bake time, edit-mode ground snap raycasts, the walk-route capsule sweep.
-- **Asset upgrade U1** (2026-12-09, DECISIONS U1-1..U1-6, branch `claude/project-thread-hlmvum`): realistic cars (6 body types,
-  LOD0/LOD1), building depth (eaves, gutters, sash windows, equipment, balconies, yard walls, gates, carports), poles/cables/kerbs/
-  gutters/manholes/lamps/vending machines, trees and weeds; three review rounds. Everything is in `Tools/world/upgrade/` (start with
-  PLAN.md). **Rebuild order matters**: `build_layout.py` -> `buildings.py` -> `streets_build.py` -> `nature_build.py`, then
-  `Tools/world/upgrade/check_clearance.py` must print PASS (0 car / prop hits). Bakes now take ~15 min (evening, night), ~9 min (day).
-- **Fill pass U2** (2026-12-10, DECISIONS U2-1..U2-5, branch `claude/fill-empty-spaces-*`): "fill every empty space". Back land as
-  real plots (infill houses, workshop type J, ~1,060 small lots with dividers), front dressing of every house / shop / apartment, plaza
-  edges, coin parkings, empty lots, roadside items; 34 new prop kits (`streets_fill.py`), new plant kinds (`nature_fill.py`), building
-  backs and facade fill. Everything is in `Tools/world/fill/` (start with PLAN.md). Layout v6 = `build_layout.py` + `fill_u2.py`.
-  After the rebuild order above also run `Tools/world/layout/check_walkable.py` (PASS) and `Tools/world/fill/audit_empty.py` (targets
-  in PLAN.md). Captures: pass `-iwRes 960x540` for the walk sets (the default is 1920x1080 and takes 4x as long); the cloud container
-  is stopped a few minutes after a turn ends, so long Unity jobs must be watched in the foreground.
-- **Not built** (story-neutral world): traffic, trains, crossing barrier animation, the bell / train / cicada sounds (layout `emitters` only),
-  interiors, Urakōji (P13 is a point), the player's house (lot `lot_hiraya_reserved` is kept free, W§9).
+- Everything starts from one file, `Assets/Iwatsuki/Layout/iwatsuki_layout.json`, written by `Tools/world/layout/build_layout.py` and then changed by `Tools/world/cafe/cafe_layout.py`. `build_layout.py --banners` writes only the words of the banners.
+- The dev console (key left of 1, or F1) exists in the Editor and in `-ftfDev` builds: `help` lists all commands, for example `spawn origin`, `clock 21:55`, `cafe open`, `fly`. `time` and the key N are switched off in the game: set the clock, then load a save or walk into the station and back.
+- Pictures: `IwWorldCapture.CaptureBatch` with `-iwScene`, `-iwRes`, `-iwOnly`, `-iwNoWalk`, `-iwOut`; the flags are explained at the top of the file. The walk sets at 1920x1080 take four times as long as at 960x540.
+- `check_walkable.py`, `Tools/world/upgrade/check_clearance.py` and `Tools/world/fill/audit_empty.py` must pass after a layout change.
+- Every name on a sign is invented and listed in `Tools/world/layout/NAMES.md`.
+- New in rounds 2 and 3: small lamps `Tools/world/layout/lights_r2.py` (ids `lamp_g2_*`) and garden trees `plants_r2.py` (`v_g2_*`); `build_layout.py` calls both, and each can be run alone on the committed layout. Doors `entrances.py`, drinks machines `streets_vending.py`, poles `streets_poles.py`, the shrine `nature_shrine.py`, plants at the lamps `nature_border.py`, people `Tools/world/people/`. The whole list: WORLD.md "Pipeline".
+- **Small life** (insects, cloth in the wind, old tube, drips, noodle shop, televisions, bats): data `Assets/Iwatsuki/Layout/iwatsuki_smalllife.json`, builder `IwWorldBuilder.SmallLife.cs`. What the builder does not find is a WARN `small life: ...` in the build log. New banners and laundry move by themselves when the prop is `Prop_Nobori*`, `Prop_LaundryPole*` or `Prop_BlueSheet`.
+- Pictures of moving things: a view in `IW_EXTRA_SHOTS` may have `"at"` (seconds); views 0.1 s apart make a series. Vehicles and seats: `IwVehicleShots.CaptureBatch -vehPoses <json>`.
 
 ## Phase C (playable core and café)
 
-Started 2026-12-11 on branch `claude/project-thread-9idzfr`. The human asked for the playable core (first-person controller,
-picking up and using objects, phone UI, saving, a real main menu) and a very in-depth café where the main character works.
-Plan, research and design: `Design/PhaseC/` (start with PLAN.md, then CAFE_DESIGN.md); worker reports in `Design/PhaseC/reports/`,
-reviews in `Design/PhaseC/reviews/`; decisions DECISIONS C-1..C-52.
+Plan and design `Design/PhaseC/` (PLAN.md, CAFE_DESIGN.md); rows C-1..C-52; from phase FR the café: FR-210..FR-218, FR-260..FR-266, FR-350..FR-358, FR-490..FR-497, FR-513, FR-532, FR-583..FR-589, FR-608, FR-629..FR-635, FR-641..FR-645, FR-659; player, menus, saving and phone: FR-1, FR-2, FR-60..FR-78, FR-100..FR-109, FR-145, FR-240..FR-249, FR-370..FR-378, FR-400..FR-409, FR-505, FR-530, FR-531, FR-535, FR-601, FR-609.
 
-- **Code**: `Assets/Game/` (assemblies `Game`, `Game.Editor`; nothing references `Game`). `GameRoot` (mode state machine, input
-  gates, services), `GameSettings` (settings.json), `SaveSystem` (3 manual slots + 2 rolling autosaves), `GamePlayer`, interaction
-  contract (doors, sliding / auto doors, drawers, switches, pickups, inspect, save point, `MotionLight`), pockets, phone with
-  Kotozute / ことづて (messenger), Sukima / スキマ (short-video feed, placeholder stills) and Michishirube / みちしるべ (offline map +
-  A* navigation; all phone text is English since C-52), main / pause /
-  options menus (45 settings, rebinding, Keep / Revert display box). Content is data: `Assets/Game/Content/*.json`.
-  Input: `Assets/Game/Resources/GameControls.inputactions`, generated by `Tools/game/make_inputactions.py` (never hand-edit).
-- **Café よたか珈琲店** at the NE corner of the P7 junction (replaced the doll shop lot): generators `Tools/world/cafe/`
-  (`cafe_layout.py` patches the layout, `cafe_build.py` builds chunks, kits, textures, `cafe.json`, previews and runs
-  `cafe_clearance.py`), placed in the scenes by `GameAssembler.Cafe`.
-- **Scenes**: the three Iwatsuki scenes are built by IwWorldBuilder and then made playable by `Game.EditorTools.GameAssembler`
-  (rebuilds `GameRuntime` every run; the evening scene hosts the main menu rig). The dev console exists only in the Editor,
-  development builds and `GAME_DEV`.
-- **Run order after any change**: `python3 Tools/world/cafe/cafe_layout.py` (only if the café footprint or outside props moved),
-  `/home/user/bpyvenv/bin/python Tools/world/cafe/cafe_build.py`, then in Unity (one process at a time, `Tools/unity/run_method.sh`):
-  `Iwatsuki.EditorTools.IwMaterialBuilder.BuildBatch`, `Iwatsuki.EditorTools.IwWorldBuilder.BuildAllBatch`,
-  `Game.EditorTools.GameAssembler.AssembleAllBatch`, the bakes (`IwWorldBuilder.BakeEveningBatch`, `BakeNightBatch`, `BakeDayBatch`,
-  about 10-15 min each), `Game.EditorTools.GameBuild.BuildWindows`.
-- **Checks**: offline compile `TMPDIR=/tmp/cc_x bash Tools/game/compile_check.sh all`; Unity `Game.EditorTools.GameplayTests.RunBatch`
-  and `RunPlayBatch`, `MenuTests.RunBatch`, `PhoneTests.RunBatch`, `Iwatsuki.EditorTools.IwWorldValidate.ValidateBatch`
-  (all must end with 0 FAIL); `/home/user/bpyvenv/bin/python Tools/world/upgrade/check_clearance.py` PASS.
-- **Traps**: after a rebase or a fresh clone run `git lfs pull` and check that no LFS file is still a pointer (Unity then imports
-  empty textures and kit models without an error); the café kit pieces import without lightmap UVs on purpose (`IwImportRules`);
-  the scenes are regenerated, never edited by hand.
-- **Open**: drink-making (later phase, in PLAN.md), real スキマ video clips, the story content (all messages are placeholders),
-  an FtfStingDirector pause hook (the game defers the pause instead), the performance pass (separate thread), human items H20-H23.
-- **Build** (2026-12-11): `Game.EditorTools.GameBuild.BuildWindows` -> `Builds/Windows-Game/Iwatsuki.exe`, 1.24 GB, 0 errors, 16 warnings (obsolete TMP `enableWordWrapping`); zipped with `zip -9` to stay under the 500 MB file limit of the project folder (`/mnt/project-files/builds/Iwatsuki_Windows_PhaseC.zip`). Revert `ProjectSettings/EditorBuildSettings.asset` after a build.
-- **UI stress test** (2026-12-11, after Melvin saw overlapping buttons): `Tools/game/ui_stress.sh <round>` runs
-  `Game.EditorTools.UiStressTest.RunBatch` (65 pages x 9 resolutions incl. 800x600, 4:3, 21:9, 4K; overlap, overflow, off-screen,
-  hit-target and focus checks; contact sheets in `Captures/ui_stress/<round>/`). Must report `FTF-UI total: 0 issues` after any UI
-  change. Report: `Design/PhaseC/reports/ui_stress.md`.
-- **Known residuals (2026-12-11)**: the café front floor shows dark blotches in the bake (lightmap noise; try `IwWorldConfig.DirectSamples`
-  64 -> 256 or a higher floor lightmap scale, both cost bake time); evening walk means after the café went in are 24.5 / 25.0
-  (step-12 sets, target 23.5; the same frames of the U2 set gave 23.45 / 24.53), night 12.8 / 13.3, not re-tuned; the closed café at
-  night is lit only by exit signs and the switches (dark on purpose); the night kitchen keeps a lit ceiling panel; arrow-key look for
-  keyboard-only players is not built.
+- `GameRoot` holds the mode of the game and the services; `GameSettings` the options (`settings.json`); `SaveSystem` 3 manual slots and 2 autosaves; `GamePlayer` the walker; `Interaction/` doors, drawers, switches, things to take and read; `Phone/` four apps: Kotozute (messages), Sukima (short clips), Michishirube (map), Noriba (scooters).
+- Keys: `Assets/Game/Resources/GameControls.inputactions` is written by `Tools/game/make_inputactions.py`; never edit it by hand.
+- Café: generators in `Tools/world/cafe/`; `cafe.json` has the states evening, day, night and `night_open`; placed by `GameAssembler.Cafe`. Mirror images of the lamps in lacquer and stone: `lamp_images()` in `cafe_place.py` (FR-350). The café's kit pieces come without lightmap UVs on purpose.
+- The title picture looks from the pavement of Prefectural Road 2 at junction P7 (`MenuPoseFinder`, FR-370). If a pole or a sign is moved there, look at the title again.
+- The four papers in the pockets are drawn by `Tools/world/cafe/item_paper.py`; `cafe_items.py --atlas` draws only the two pictures (FR-378).
+- How bright the open café is at night: `LATE` (lamps), `LATE_WHITE` (kitchen, staff room, corridor), `LATE_BOUNCE` (the room), `LATE_BOUNCE_OUT` (pavement and wall) in `Tools/world/cafe/cafe_place.py`. Then `cafe_build.py`, `assemble` and a new night bake.
+- Open: drink-making, real clips for Sukima, the story texts (all messages are placeholders), looking around with the arrow keys for players without a mouse.
 
-## Phase T (town audio: the sound clock and the cicadas)
+## Phase T (town audio)
 
-Started 2026-12-13 on branch `claude/project-thread-4c4d0q` (Melvin: ideas 22 and 25 of the "What to add next" doc). Plan, research, sourcing
-and review: `Design/TownAudio/` (PLAN.md first); decisions DECISIONS T-1..T-11; human items H24 (chime melody), H25 (listening).
+`Design/TownAudio/PLAN.md`; rows T-1..T-11, FR-58, FR-59, FR-412..FR-418, FR-437, FR-504, FR-510. `IwTownClock`, `IwTownSoundscape` (at most 7 voices), `IwTownHums` (machines, 2 more voices), `Assets/Iwatsuki/Audio/Town/town_sound.json`.
 
-- **What exists**: `IwTownClock` (static clock; the Game installs `GameState.Data.clockMinutes`, holds it while booting / loading and marks
-  a jump on New Game / load), `IwTownSoundscape` (cicada beds per species, two 3D hotspots at the layout's cicada emitters, the bell at
-  `em_bell` at 06:00 / 12:00 / 18:00, the 17:00 chime; at most 7 voices), `IwTownSoundProfile` (built from
-  `Assets/Iwatsuki/Audio/Town/town_sound.json` by `IwWorldBuilder.Town.cs`), `IwIndoorZone` (the café, placed by `GameAssembler.Cafe`;
-  the layer drops 14 dB inside). Dev console: `clock HH:MM`, `bell`, `chime`, `cicadas on|off`, `town`.
-- **Sounds**: 10 clips in `Assets/Iwatsuki/Audio/Town/` from `Tools/town_audio/process.py` (raw recordings in `Tools/town_audio/raw/`,
-  licences in `SOURCES.json` and CREDITS.md) and `synth.py` (the chime). Rebuild: `Tools/town_audio/README.md`.
-- **Checks without Unity**: `bash Tools/world/unity/compile_check.sh` (PASS), `bash Tools/unity/tests/town_audio/run.sh` (54/54),
-  `/home/user/ftf_audio_work/venv/bin/python -I Tools/town_audio/simulate.py` (every T-5 target met), `.../python -I Tools/town_audio/check.py` (0 FAIL).
-- **Unity run (2026-12-13)**: `IwWorldBuilder.BuildTownProfileBatch` (profile), `IwWorldBuilder.PatchTownBatch` and
-  `GameAssembler.PatchCafeIndoorZoneBatch` (only the town objects and the café zone, the bakes stay, T-11), then `IwWorldValidate.ValidateBatch`
-  0 FAIL (12 town lines per scene), `GameplayTests` 98/98 and play 0 FAIL, `MenuTests` 64/64, `PhoneTests` 33/33, `GameBuild.BuildWindows`
-  0 errors. After changing only `town_sound.json` or a clip: `BuildTownProfileBatch` is enough (scenes keep the reference). A full
-  `BuildAllBatch` + `AssembleAllBatch` also builds the town layer and the zone (then re-bake as in Phase C).
-- **Known limits**: with the clock at real time (`GameClock`, 1 game minute per real minute) the evening cicadas stop about 40 real minutes
-  after 18:40, and the bell and chime only ring on their own if a scene's clock reaches 06:00 / 12:00 / 17:00 / 18:00 (use the console).
-  The existing FtfAmbience bed still plays at full level inside the café (no FtfAudioZone there; only the town layer has the indoor zone).
-  The cicada beds are collages of one or two takes per species; judged by spectrogram, not by ear (H25).
+- The bell rings at 06:00, 12:00 and 18:00, the chime at 17:00. A new game hears the bell after two minutes. From 17:58 to 19:30 the kinds of insects hand over without a gap (FR-412); crickets sing from about 18:45 to 04:30. Machines hum where the layout has an emitter for them.
+- Inside a building (`IwIndoorZone`) the outdoor sound is lower, also the evening bed (`bedOffsetDb`).
+- Crickets that stop for some seconds at three dark places are built and off (`hush` in `town_sound.json`; the console command `hush` plays it once at night).
+- After a change of `town_sound.json` or a clip: `IwWorldBuilder.BuildTownProfileBatch`. Checks without Unity: `bash Tools/unity/tests/town_audio/run.sh`, `Tools/town_audio/simulate.py`, `Tools/town_audio/check.py` (`Tools/town_audio/README.md`).
 
-## Phase TL (town life: "Living Iwatsuki")
+## Phase TL (town life)
 
-Started 2026-12-14 on branch `claude/project-thread-fwn3o4` (PR #9). Melvin asked for walking to feel less slow without changing the walk speed or the map.
+`Design/TownLife/` (PLAN.md, M0.md to M5.md, PLAYTEST.md, STORY_HOOKS.md); rows TL-1..TL-31, FR-50..FR-57, FR-130..FR-133, FR-253, FR-501.
 
-Where to read more:
+- Phone in the hand (Tab), full screen while the right mouse button is held. Place beats: `Tools/town_life/place_beats.py` writes `beats.json`; a new TV beat needs a row in its `SCREENS`.
+- Traffic: `Tools/world/traffic/build_lanes.py` and `check_lanes.py`, `Assets/Iwatsuki/Scripts/Traffic/`. Trains: `iwatsuki_trains.json` (real weekday timetable), `IwTrainSystem`, `IwLevelCrossing`.
+- `IwTrafficTests` includes a long run (`IwTrafficSoak.cs`). A car leaves the game only after 3 s out of the picture (FR-130); cars pass a ride that stands at the kerb (FR-132); taxis keep off bus stops (FR-133). The lanes have a turn-round before the closed crossing.
+- Traps: setting `Material.shader` clears the keywords; the Standard shader drops emission when the light flag is EmissiveIsBlack (TL-22); the town clock steps about 7 ms, so moving things must smooth it (TL-29); a development build for Windows is over 500 MB as a zip, pack it with `Tools/unity/zip_split.py`.
 
-- Plan and build prompt: `Design/TownLife/PLAN.md`, `BUILD_PROMPT.md`.
-- Stage notes: `M0.md`, `M3.md`, `M4.md`, `M5.md`.
-- Review answers: `reviews/M5.md`. Story hooks: `STORY_HOOKS.md`. Playtest: `PLAYTEST.md`.
-- Decisions: DECISIONS TL-1 to TL-31 (TL-31: traffic queues fixed and density raised after the first playtest). Human items: H26 to H31.
+## Phase R (rail)
 
-### What exists
+`Design/Train/` (BUILD_PROMPT.md, CONTRACT.md, SOUNDS.md, STORY_HOOKS.md); rows R-1..R-24, FR-10..FR-25, FR-100..FR-102 (the way there and the map), FR-135, FR-220..FR-229, FR-360..FR-367, FR-415..FR-417, FR-470..FR-475, FR-480..FR-488, FR-503, FR-525..FR-528.
 
-- **Phone in hand while walking (M1).**
-  - Tab tap brings the phone up in hand (63 % of the screen height, walk speed 1.5 m/s). Hold RMB / LT for Focus. Sprint lowers the phone.
-  - `delivery.prefer: walking`, `expiresAfter` (counts from seen), place triggers (`Assets/Game/Resources/place_triggers.json`), feed `nearPlace`.
-- **Place beats (M2).**
-  - `IwBeatDirector` reads `Assets/Iwatsuki/Audio/Beats/beats.json` (written by `Tools/town_life/place_beats.py`).
-  - 10 beats at real houses, up to 3 voices, TV curtain flicker.
-- **Traffic (M3).**
-  - Generated lane graph: `Tools/world/traffic/` (`build_lanes.py`, `check_lanes.py`).
-  - Sim and system: `Assets/Iwatsuki/Scripts/Traffic/` (`IwTrafficSim` pure C#, `IwTrafficSystem`, `IwSignalController`, `IwVehicleRig`).
-  - Own vehicle models: `Tools/world/traffic/vehicles_build.py` (bpy). Sounds: `Tools/town_life/traffic_audio.py`.
-  - Left-hand traffic, signals at P1 and P7, cars never hit the player, full road-works closures (TL-14). Town traffic setting Low / Medium / High.
-- **Trains (M4).**
-  - The real weekday timetable (`Assets/Iwatsuki/Layout/iwatsuki_trains.json`, from NAVITIME).
-  - `IwTrainPlan` (pure C# speed profile, crossing timing), `IwTrainSystem` (pools, sound, story API), `IwLevelCrossing`.
-  - The P6 crossing with a works closure (TL-23).
-- **Shared.**
-  - `IwDopplerGuard`: Doppler 0 for 2 frames on a listener jump or a voice hop.
-  - Layer 8 "Vehicle".
-  - Voice budget of 8 (TL-25).
+- Build: `Game.EditorTools.RailScenes.BuildAllBatch` or one kind (`BuildIwatsukiBatch`, `BuildHigashiBatch`, `BuildTrainBatch`), with `-railOnly=evening|night`, `-railNoBake`, `-railQuick`. Pictures: `Game.EditorTools.RailCapture.CaptureBatch -railRes 960x540`.
+- **The view from the train** is 44 pictures that Blender renders from the town's own models (`Tools/world/station/scenery.py`, FR-470). `scenery.py --json` writes only the data, `--missing` only pictures that are not there; **without a flag it renders all 44 again** (5 minutes on a free machine, an hour on a loaded one). Look at the result with `scenery_view.py --out <folder>` and check it with `scenery_view.py --check`, both without Unity; then run `Game.EditorTools.CarriageBuilder.RebuildTilesBatch`. The pictures of the stations: `Tools/world/station/station_art.py` (it calls `station_surfaces.py`); `station_art.py --check` compares the printed timetables with the trains.
+- The stations use drinks machines, cars, trees and bicycles of the town (FR-483, FR-484): run the town's material step before the rail scenes.
+- `RailCapture` prints triangles and draws of every view. `RailScenes.SeqBatch -railSeq=...` builds, takes pictures and tests in one Editor run (for trials).
+- The stations have the town's insects (`StationRoom`, made while playing). Rail joints: `RailJoints`. The opening drone of the night: `SceneAmbience`, once per game night, never in the car.
+- A ride follows the game's mode: a load or the way to the title ends it (FR-18). Every load asks the clock for the time of day (`RailTravel.TimeIn`, FR-16).
+- Traps: `GetComponent<T>() ?? AddComponent<T>()` fails in the Editor, use `RailEditorUtil.Ensure<T>`; `SaveSystem.Restored` is an event of the instance; hold a black screen in `LateUpdate`, because `FtfRigSwitcher` writes its fade every frame.
+- Open: voices for the announcements, other stations, Saturday timetable, mobile card.
 
-### Rebuild order
+## Phase BK (the city bike)
 
-1. Lanes: `python3 Tools/world/traffic/build_lanes.py`, then `check_lanes.py` (PASS).
-2. Vehicle models, if changed: `vehicles_build.py` (needs `pip install bpy`).
-3. Clips, if changed: `traffic_audio.py`, `train_audio.py`, `process.py`.
-4. Unity patch batches. They leave the bakes alone, so no re-bake is needed: `IwWorldBuilder.PatchBeatsBatch`, `PatchTrafficBatch`, `PatchTrainsBatch`.
-5. Then `IwWorldValidate.ValidateBatch`.
+`Design/Bike/`; rows BK-1..BK-19, FR-31..FR-38, FR-330, FR-460, FR-461, FR-520..FR-523. `BikeRider` (on the player) rides a `RideVehicle`; numbers in `RideMath` and `Assets/Game/Content/bike.json`.
 
-### Checks
-
-Tests:
-
-- `Iwatsuki.EditorTools.IwTrainTests.RunBatch` (35)
-- `IwTrafficTests.RunBatch` (31)
-- `IwTrafficTests.SoakBatch` (`IW_TRAFFIC_SEEDS`)
-- `IwBeatTests.RunBatch` (16)
-- `Game.EditorTools` GameplayTests (101 + play), PhoneTests (46), MenuTests
-- `Tools/game/ui_stress.sh`
-
-Performance:
-
-- Cloud perf walk: `bash Tools/game/perf_walk.sh <out> evening|night` (Linux player, `-batchmode -nographics`, about 5 minutes; TL-12).
-- Baseline: `Captures/perf/m0_baseline`. M5: `Captures/perf/m5`.
-
-Captures:
-
-- Posed train shots: `IW_TRAIN_AT=dir:sec` and `IW_EXTRA_SHOTS=Tools/town_life/train_shots.json` with `IwWorldCapture.CaptureBatch`.
-
-### Traps
-
-- **TagManager.** `ProjectSettings/TagManager.asset` holds layer 8 "Vehicle": keep it when you revert Unity run artifacts. Revert only `Packages/`, `TimeManager.asset` and `EditorBuildSettings.asset`.
-- **Emission.** The Standard shader drops `_EMISSION` if the GI flag is EmissiveIsBlack; use None (TL-22). Setting `Material.shader` clears keywords.
-- **Barrier mesh.** The split barrier FBX is mirrored against the kit wrapper; it is turned 180 degrees.
-- **Rails.** The rails sit at a flat 0.30 m.
-- **Float clock.** The float town clock steps about 7 ms; anything that moves on it must smooth or accumulate in double (TL-29).
-- **Development build size.** A development Windows build zips to about 540 MB, over the project folder's 500 MB limit. Split it into two zips (M5.md).
-
-### Open items
-
-- H26: Windows perf walk on Melvin's PC.
-- H28, H29, H30: listening (beats, traffic, trains).
-- H31: playtest (PLAYTEST.md).
-- Deferred follow-ups: see M5.md "Open".
-
-## Phase R (rail: riding the Tobu train)
-
-Started 2026-12-20 on branch `claude/project-thread-3lpd7r`. Melvin asked for a plan per transport method, then "do the prompts beforehand and the following implementation". The player walks from the town into 岩槻 station, pays with an IC card, rides the Tobu Urban Park Line one stop to 東岩槻 and back.
-
-Where to read more:
-
-- Build prompt (defaults picked for Melvin's open choices in section 2): `Design/Train/BUILD_PROMPT.md`. Team plan: `TEAM.md`. Shared coordinates: `CONTRACT.md` and `RailLayout.cs`. Signs and sounds: `SOUNDS.md`.
-- Reviews: `Design/Train/reviews/` (R1 code, R1 flow, R1 answers, R2). Story hooks: `Design/Train/STORY_HOOKS.md`.
-- Decisions: DECISIONS R-1 to R-24 (R-24: no riding into the station, added when the travel PRs were combined). Human items: H41 to H43.
-- Research notes and the plan doc: `/mnt/project-files/travel/train/`.
-
-### What exists
-
-- **Scenes** (all generated, `Assets/Iwatsuki/Scenes/Station/`): `Iwatsuki_Station_Evening/Night`, `Higashi_Station_Evening/Night`, `Train_Interior_Evening/Night`. Keys `st_<station>_<time>` and `train_<time>` (`GameScenes`); the day town maps to the evening rail scenes (R-6).
-- **Data and money** (`Assets/Game/Runtime/Rail/`): `RailNames` (line, km, fares, which types stop where), `RailTimetable` (reads the shared `iwatsuki_trains.json`; service day from 04:00), `IcCard` (balance, entry, exit, charge, adjust; save section `rail`), placeholder money 1,240 yen card / 3,000 yen cash (R-2).
-- **Station devices**: `TicketGate` + `GateReader`, `FareMachine` (charge / adjust), `StaffWindow`, `DepartureBoard`, `BenchWait`, `PlatformTrain` (timetabled trains with doors, melody, announcements), `RailStation` (per-scene station facts, track-bed rescue), `TaxiStand` (東岩槻).
-- **The ride** (`RideController`, R-11): pull-out in the station (14 s, locked to the car), cruise in the carriage scene (scenery strips, LCD, cabin sound, free walking), pull-in at the destination. Passed stops (七里, 豊春, 春日部 for expresses) show a card and bring the player back (R-10). No autosave during a ride (R-18).
-- **Scene travel**: `RailTravel` (one fade, one load, save captured in memory), `RailSpawn` (named arrival points), `StationEdge` (walk-in portals: town ↔ 岩槻).
-- **Assets**: signs `Assets/Iwatsuki/Station/Signs/` (`Tools/world/station/signs.py`), 17 own-synthesis sounds `Assets/Iwatsuki/Station/Audio/` (`rail_audio.py`), scenery strips (`scenery.py`), BIZ UDPGothic font (OFL).
-
-### Rebuild order
-
-1. Signs / sounds / scenery, if changed: `/home/user/h3venv/bin/python -I Tools/world/station/{signs,rail_audio,scenery}.py` (venv: pillow, numpy, scipy, soundfile).
-2. Scenes: `Tools/unity/run_method.sh Game.EditorTools.RailScenes.BuildIwatsukiBatch` (then `BuildHigashiBatch`, `BuildTrainBatch`); about 6 min per station scene with the bake, 20 s for the carriage. `-railOnly=evening|night`, `-railNoBake`.
-3. Town portal (town lightmaps untouched): `Game.EditorTools.GameAssembler.PatchTownRailBatch`. Runtime-only station additions after a bake: `PatchRailStationsBatch`.
-4. Build settings come from `GameBuild.Scenes` (town + rail scenes).
-
-### Checks
-
-- `Game.EditorTools.RailTests.RunBatch` (55): fares, card, timetable, bench, scene keys, platform tracks, expresses.
-- Scripted ride in the Linux player: `Tools/game/rail_smoke.sh [HH:MM] [speed]` (needs `GameBuild.BuildLinux -ftfDev`); 岩槻 → carriage → 東岩槻 → back → town → station, the track-bed rescue and the taxi after the last train. Expect `RAIL-SMOKE total ... 0 FAIL`.
-- Captures: `Game.EditorTools.RailCapture.CaptureBatch -railRes 960x540` (views in `Tools/world/station/shots.json`, output `Captures/rail/`), then `python3 Tools/look_check.py Captures/rail/<scene>/views`.
-- Offline compile without a dotnet SDK: Unity's bundled Roslyn (`<Editor>/Data/DotNetSdkRoslyn/csc.dll` run by `<Editor>/Data/NetCoreRuntime/dotnet`) against `Library/ScriptAssemblies`; the build thread's script was `/home/user/cc.sh` (not in the repo).
-
-### Traps
-
-- **`GetComponent<T>() ?? AddComponent<T>()` fails in the Editor** (Unity's fake null): use `RailEditorUtil.Ensure<T>`.
-- **`SaveSystem.Restored` is an instance event**: subscribe through `SaveSystem.Instance`.
-- **`TextAsset.text` allocates a new string on every read**: cache parsed data per asset instance.
-- **Fades**: `FtfRigSwitcher` writes its fade alpha every frame; hold black in `LateUpdate` on `GameRoot.I.switcher.fade`.
-- **Bakes die when the container stops**: rerun one time of day with `-railOnly=night`.
-- **Rail scenes have their own `.lighting` asset** (5 texels/unit, R-15); the town's are not touched.
-
-### Open items
-
-- H41 playtest, H42 listening, H43 choices (seated passengers, rail subtitles when subtitles are off).
-- Deferred: a sign at the 岩槻 plaza (needs a rebuild + re-bake), voices for the announcements (after Melvin approves the lines), other stations, Saturday timetable, mobile card.
-
-## Phase BK (the rideable city bike)
-
-Started 2026-12-18 on branch `claude/project-thread-68kj19` (on top of PR #11). Melvin asked for a plan per transport method, then for the bike to be built ("Great can u do this? Create a prompt for yourself first").
-
-Where to read more:
-
-- Plan and build prompt: `Design/Bike/PLAN.md` (Claude Doc https://claude.ai/artifact/NdTZo1NybfYNYaoTDHo1ph), `BUILD_PROMPT.md`.
-- Stage notes: `Design/Bike/B1.md` .. `B4.md`. Reviews: `Design/Bike/reviews/`. Story hooks: `Design/TownLife/STORY_HOOKS.md` "Bike".
-- Decisions: DECISIONS BK-1 to BK-19 (no BK-13). Human items: H32 (ride playtest), H33 (listening), H34 (open plan choices).
-
-### What exists
-
-- **Riding** (`Assets/Game/Runtime/Ride/`): `BikeRider` (on the player, states OnFoot / Mounting / Riding / Dismounting, push mode), `RideMath` (all numbers), `RideProfile` + `Assets/Game/Content/bike.json` (profiles mamachari and mamachari_assist, spots home and cafe_rack, zones, prompts), `PlayerBike` (Interactable: unlock and ride, lock on park, conditions, save section), `RideParking`, `NoRideZone`, `BikeViewmodel` (turning bar, levers, bell, stand, dynamo lamp), `BikeAudio`, `BikeDevCommands`.
-- **Player hooks**: `GamePlayer` hands its frame to the rider while riding (`RidePose`, `SetRideEye`, `SetRideController`, `RideMove`, `EndRide`, `moveCap` for pushing); `GameRoot.Riding / RidePocketsPhone`; `Interactor.SetRidePrompt`; `PlaceTrigger.requireOnFoot`.
-- **Input**: the Ride map in `Assets/Game/Resources/GameControls.inputactions` (generated by `Tools/game/make_inputactions.py`), seven rebind rows and three options in the settings.
-- **Traffic** (shared, in Iwatsuki): `IwTrafficSystem.SetPlayerMotion(pos, vel, mode)`, moving leader in `IwTrafficSim.PlayerGap`, safe passing (BK-14), `PlayerHonked`. `IwBeatDirector.LeadFor` (loop lead by speed). `IwDevConsole.Extra` (commands from other assemblies).
-- **Model**: `Tools/world/bike/bike_build.py` (bpy) -> `Assets/Game/Art/Bike/PlayerBike.fbx` + `PlayerBike.json`; materials built by the assembler into `Assets/Game/Art/Bike/Materials/`.
-- **Sounds**: `Tools/bike_audio/bike_audio.py` -> `Assets/Game/Audio/Bike/` (12 clips) + the traffic freewheel and bell.
-- **Wiring**: `GameAssembler.Bike.cs` (step "Bike": rider, bike at the home spot, zones, audio). `AssembleAllBatch` is the bike's patch batch: it only replaces GameRuntime, no re-bake.
-
-### Rebuild order
-
-1. Model, if changed: `/home/user/bpyvenv/bin/python Tools/world/bike/bike_build.py` (prints the near-plane margin; fails below 0.35 m).
-2. Clips, if changed: `/home/user/ftf_audio_work/venv/bin/python -I Tools/bike_audio/bike_audio.py`, then `Tools/audio_check.py assets Assets/Game/Audio/Bike/`.
-3. Input asset, if the Ride map changed: `python3 Tools/game/make_inputactions.py`.
-4. Unity: `Game.EditorTools.GameAssembler.AssembleAllBatch` (no re-bake).
-
-### Checks
-
-- `Game.EditorTools.RideTests.RunBatch` (edit mode: maths, content, input, zones, save, mount / dismount, places on foot, push, conditions, console) and `RideTests.RunPlayBatch` (play mode: 0 steps while riding, 0 B per tick, cruise speed, kerb 0.15 climbs / step 0.30 stops, zone stop, phone).
-- `Iwatsuki.EditorTools.IwTrafficTests.RunBatch` (adds rider leader, passing, head-on and crossing riders, 0 alloc while riding), `IwBeatTests.RunBatch` (lead by speed).
-- The phase C and TL suites (GameplayTests, PhoneTests, MenuTests, `ui_stress.sh`) and the `step_event` golden test must stay green.
-
-### Traps
-
-- **Offline compile.** Without a Unity licence the C# can still be compiled against the editor's own DLLs with `dotnet` (see `Design/Bike/B1.md` "Offline compile"); it catches compile errors only, not behaviour.
-- **Material names.** The world's Blender helpers assert the `IW_` prefix; the bike's materials are `IW_BK_*`.
-- **Near plane.** Anything added to the bar or the forearms must stay 0.35 m from the eye (0.3 m near plane); the generator checks it.
-- **Push mode** turns the bike's colliders off; it can clip a wall on the player's right (accepted, BK-16).
-
-### Open items
-
-- H32 ride playtest, H33 listening, H34 the plan's open choices.
-- Unity-only steps not yet run in the build session are listed in `Design/Bike/B4.md` "Status".
+- Model `Tools/world/bike/bike_build.py` (the player's arms and legs come from `Tools/world/people/`), sounds `Tools/bike_audio/bike_audio.py`. The stage `assemble` places the bike.
+- Steering has a limit of sideways force (`sideAccel`, FR-31); kerbs are found by `RideKerb`; the ride sounds come from the bike's place, not from the head (FR-34).
+- Anything added to the bar must stay 0.35 m from the eye; the generator checks it. While the bike is pushed its colliders are off (BK-16).
 
 ## Phase CR (car rides as a passenger)
 
-Started 2026-12-20 on branch `claude/project-thread-lnrzgx` (on top of the bike branch `claude/project-thread-68kj19`, which is on top of PR #11). Melvin asked for a plan per transport method, then: "do the prompts beforehand and the following implementation for everything" (open choices: the plan's recommendations).
+`Design/CarRides/`; rows CR-1..CR-15, FR-45, FR-335, FR-411, FR-465. The shared core of car, taxi and bus rides: `IwRoutePlanner`, `Rides/IwRide`, `CarPassenger`, `CarRideDirector`. Data `Assets/Game/Content/rides.json`: two placeholder rides, both switched off (`"enabled": false`) until the story uses them (`ride <id>` in the dev console starts one).
 
-Where to read more:
-
-- Plan: Claude Doc https://claude.ai/artifact/GugjmYKUfoLMAVxouAmFKh. Build prompt: `Design/CarRides/BUILD_PROMPT.md` (section 2 = choices in force). Ride body contract: `Design/CarRides/RIDE_BODY_CONTRACT.md`. Playtest: `Design/CarRides/PLAYTEST.md`. Story hooks: `Design/TownLife/STORY_HOOKS.md` "Car rides".
-- Decisions: DECISIONS CR-1 to CR-15. Human items: H35 (ride playtest), H36 (listening), H37 (open plan choices).
-
-### What exists
-
-- **Traffic core** (Iwatsuki, shared with the taxi and bus thread): `IwTrafficSim` pinned vehicles (route, stops with kerb / dwell / hold / exit marks, hazards, kerb pull, no despawn), rail full stop (CR-1), `JumpToStop`, `BackOff`; `IwTrafficSystem` rides (`RequestRide`, `PinVehicle`, ride body pool, `PlayerInSim`, cabin mute, stuck guard, `RideTick` events); `IwRoutePlanner`; `Rides/IwRide`, `IwCabin`, `IwSeatAnchor`; `IwVehicleRig.SetIndicator(2)` = hazards.
-- **Game** (`Assets/Game/Runtime/Car/`): `CarPassenger` (the seated player, takes over `GamePlayer.Tick` like `BikeRider`), `CarRideDirector` (one per scene: rides.json, phases, fades, belt, stops, skip, chime, beats, events), `CarCabinControl` (door, belt, window, radio, glove box, visor hotspots), `CarCabinAudio`, `CarMath`, `CarDevCommands` (`ride list|<id>|here|skip|end|info`). `GameRoot.InCar / CarPhoneAllowed / CarTransition`; `SaveSystem` waits for the ride; `Interactor.restrictTo`.
-- **Data**: `Assets/Game/Content/rides.json`, two disabled placeholder rides.
-- **Model**: `Tools/world/car/ride_body_build.py` (bpy, `/home/user/bpyvenv`) -> `Assets/Iwatsuki/Art/Traffic/Veh_KeiTall_Ride.fbx` + `.json`; the prefab `Assets/Iwatsuki/Generated/Traffic/Veh_KeiTall_Ride.prefab` is built by `IwWorldBuilder.Traffic` (`PatchTrafficBatch`).
-- **Sounds**: `Tools/car_audio/car_audio.py` -> `Assets/Game/Audio/Car/` (16 clips, deterministic).
-- **Wiring**: `GameAssembler.Car.cs` (step "Car" after "Bike").
-
-### Rebuild order
-
-1. Model, if changed: `/home/user/bpyvenv/bin/python Tools/world/car/ride_body_build.py`.
-2. Clips, if changed: `/home/user/ftf_audio_work/venv/bin/python -I Tools/car_audio/car_audio.py`, then `Tools/audio_check.py assets Assets/Game/Audio/Car/`.
-3. Unity: `Iwatsuki.EditorTools.IwWorldBuilder.PatchTrafficBatch` (prefabs + the Traffic object, no re-bake), then `Game.EditorTools.GameAssembler.AssembleAllBatch`.
-
-### Checks (2026-12-20)
-
-- `Game.EditorTools.CarRideTests.RunBatch` 45/0; `Iwatsuki.EditorTools.IwTrafficTests.RunBatch` 122/0 (rail stop, planner, pinned ride, player at the pick-up, system rides, 0 alloc); soak seeds 1-4 PASS; assembler 0 FAIL in all three scenes.
-- Still green: `step_event` golden (30), PhoneTests, IwBeatTests, GameplayTests (edit + play), MenuTests, IwTrainTests, RideTests edit 82/0 (bike branch head 1beab72 merged in).
-- Windows development build: 0 errors, `Iwatsuki_Windows_CarRides_Dev_part1.zip` + `_part2.zip` in the project's builds folder.
-- **Trap: packing a Windows build into split zips** (2026-12-21). The Main build of 2026-12-20 was split by hand and lost `Iwatsuki_Data/Resources/unity default resources` (spaces in the name); the player then crashes at start-up with "Internal-ErrorShader.shader could not be loaded". Pack every Windows build with `python3 Tools/unity/zip_split.py Builds/<dir> /mnt/project-files/builds/<name>`: it splits under 500 MB and fails if any file of the build is missing from the zips.
-
-### Traps
-
-- **New scene in an edit-mode test unloads assets.** `GameplayTests.BuildScene()` unloads what nothing references: load the lane graph again after it (it becomes fake-null, "no sim").
-- **Shared GUIDs.** The car-core `.meta` files come from the taxi thread (59fac1c); never let Unity make new ones for those paths.
-- **No lane crosses the railway** with the closures on, so ride routes never meet the crossing (CR-1 is tested on a synthetic graph).
-- **LFS pointers.** A fresh clone may have LFS pointers for the bike files: `git lfs pull` before assembling, or the bike step throws.
-
-### Open items
-
-- H35 playtest, H36 listening, H37 the plan's open choices.
-- Not done in this pass: ride captures through `look_check.py`, a ride audio render + AUDIO_LOG row (needs a render scenario in the game player), a Linux player perf run (only the editor 0-alloc test ran).
+- Model `Tools/world/car/ride_body_build.py` (it reads `taxi_atlas.json`, which `taxi_textures.py` writes), then `PatchTrafficBatch`. Sounds `Tools/car_audio/car_audio.py`.
+- Traps: a new scene in an edit-mode test unloads assets, so load the lane graph again after it. No lane crosses the railway.
 
 ## Phase SC (rental share scooters)
 
-Started 2026-12-20 on branch `claude/project-thread-opnbcm` (on top of the bike branch `claude/project-thread-68kj19`, which holds PR #11). Melvin asked for a plan per transport method, then "do the prompts beforehand and the following implementation for everything"; open plan choices use the plan's recommended options (HUMAN_TODO H40 lists them).
+`Design/Scooter/`; rows SC-1..SC-13, FR-30..FR-36, FR-460, FR-520..FR-523. `ShareModel`, `ShareSystem`, `ShareScooter`, `SharePort`, data `Assets/Game/Content/share.json`. Same riding code as the bike.
 
-Where to read more:
-
-- Plan and build prompt: `Design/Scooter/PLAN.md` (Claude Doc https://claude.ai/artifact/Pk7BnkVhd4H1FWzMS4zKwx), `BUILD_PROMPT.md`, team set-up `TEAM.md`.
-- Stage notes: `Design/Scooter/SC1.md` .. `SC4.md`. Review: `Design/Scooter/reviews/R1.md`. Story hooks: `Design/TownLife/STORY_HOOKS.md` "Share scooters".
-- Decisions: DECISIONS SC-1 to SC-13. Human items: H38 (ride playtest), H39 (listening), H40 (the picks in force).
-
-### What exists
-
-- **Shared riding seam** (`Assets/Game/Runtime/Ride/RideVehicle.cs`): `PlayerBike` and `ShareScooter` both derive from `RideVehicle`; `BikeRider` rides any of them (`SpeedCap`, `CanDrive`, `ToggleMode`, `SnapParking`, `RideCondition`, `HasBell`, `Hidden`). Ride profile field `kerbSpeed`; zone flag `motorOnly` (`NoRideZone.Motor` is set while a throttle profile is mounted).
-- **Rental** (`Assets/Game/Runtime/Share/`): `ShareModel` (plain C#: rent, reserve, fare, battery, docked charging, stranded end, receipts), `ShareSystem` (owns model, ports, scooters, save hooks), `ShareScooter` (Interactable: rent on hold-E, lamps, battery bars, lock LED, speed lamp in pavement mode), `SharePort` (slots and LEDs), `ShareAudio`, `ShareContent` + `Assets/Game/Content/share.json` (operator のりば, profile escooter, ports A/B/C + station pin, fleet of 8, fares, quiz, prompts).
-- **Phone app** Noriba (`ShareApp`, fourth dock icon N, key 4; the operator's in-world signs read のりば, the phone text is English per C-52): sign-up, rules quiz (setting "Scooter rental rules quiz": Ask / Skip), map of ports, reserve, unlock, ride screen, end-ride photo, receipts. `PhoneController.OpenAppAt`, `MapApp.SetDestinationPoint`.
-- **Input**: `Player/App4` (4) and `Ride/Mode` (M, d-pad down) in `GameControls.inputactions`; two rebind rows.
-- **Save**: `SaveData.share` (`ShareSave`, no version bump).
-- **Model**: `Tools/world/share/share_build.py` (bpy) -> `Assets/Game/Art/Share/ShareScooter.fbx` + `.json` (5442 tris), import rules `ShareImportRules.cs`.
-- **Sounds**: `Tools/share_audio/share_audio.py` -> `Assets/Game/Audio/Share/` (9 clips: motor loop, unlock, lock, beeps, kickstand, ...).
-- **Wiring**: `GameAssembler.Share.cs` (step "Share" after "Bike": ports, scooters at stock, zones, audio, road-glow material `Assets/Game/Art/Share/Materials/SH_RoadGlow.mat`). Like the bike, `AssembleAllBatch` only replaces GameRuntime.
-
-### Rebuild order
-
-1. Model, if changed: `/home/user/bpyvenv/bin/python Tools/world/share/share_build.py`.
-2. Clips, if changed: `/home/user/ftf_audio_work/venv/bin/python -I Tools/share_audio/share_audio.py`, then `Tools/audio_check.py assets Assets/Game/Audio/Share/`.
-3. Input asset, if a map changed: `python3 Tools/game/make_inputactions.py`.
-4. Unity: `Game.EditorTools.GameAssembler.AssembleAllBatch`.
-5. Port captures: `IW_EXTRA_SHOTS=Tools/world/share/port_shots.json` with `Iwatsuki.EditorTools.IwWorldCapture.CaptureBatch -iwOnly sc_ -iwNoWalk`.
-
-### Checks
-
-- `Game.EditorTools.ShareTests.RunBatch` (model, content, input, zones, bench riding with the real model, slot return off-axis, charging, stranded end, refused mount).
-- `RideTests.RunBatch` / `RunPlayBatch` (now 8 profile rows incl. the scooter mode row), `PhoneTests.RunBatch` (`CheckShareApp`), `MenuTests.RunBatch`, `GameplayTests.RunBatch`, the `step_event` golden test.
-- `Game.EditorTools.EdgeRideTests.RunPlayBatch`: the bike ridden into the station edge in the real town scene (R-24).
-- `AssembleAllBatch` runs the share step's own checks (3 ports, slots grounded, outside no-ride zones, free of world colliders, stock docked).
-
-### Traps
-
-- **Front probe.** The bike branch's `BikeRider.FrontBlocked` (a thin box swept forward from `stepOffset` up to `probeUp + probeRadius`, walls only steeper than `slopeLimit + 3`) serves the scooter too; the scooter keeps `probeUp` 0.5 like the bike (an early 0.45 workaround was dropped in the merge).
-- **Edit-mode speed.** `CharacterController.velocity` is 0 in edit-mode tests; measure displacement.
-- **`NoRideZone.Motor`** is static: tests must reset it in `finally`.
-- **Materials folders** must exist before `AssetDatabase.CreateAsset`; the share step makes its own.
-
-### Open items
-
-- H38 ride playtest, H39 listening, H40 the picks in force. Not done from review R1: Return with E at the port (SC-5, the app ends rides), a mode letter on the display, a 0-GC test beyond the rider tick. No audio render path exists for Iwatsuki (same as BK-19).
+- Model `Tools/world/share/share_build.py`; signs and number plates `Tools/world/share/share_signs.py` (after a change of ports, fleet or prices); sounds `Tools/share_audio/share_audio.py`. Parked scooters are merged into `Assets/Game/Art/Share/Generated/` by the assembly.
+- Traps: `NoRideZone.Motor` is static, tests reset it in `finally`; `CharacterController.velocity` is 0 in edit mode.
 
 ## Phase TX (taxis and the community bus)
 
-Started 2026-12-18 (plan) and built 2026-12-20 on branch `claude/project-thread-2n8nxs`, on top of the car branch `claude/project-thread-lnrzgx` (merged at ff5cdcf, which carries the bike branch and main with PR #11 / #12). Melvin asked for a plan per transport method, then: "do the prompts beforehand and the following implementation for everything"; open choices went with the plan's recommendations (`Design/Transit/BUILD_PROMPT.md` section 3).
+`Design/Transit/` (BUILD_PROMPT.md, RUNTIME_CONTRACT.md); rows TX-1..TX-22, FR-40..FR-49, FR-330..FR-336, FR-410, FR-411, FR-462..FR-464. `IwBusTimetable`, `IwBusSystem`, `IwTaxiTariff` in the town; `TaxiDirector`, `BusDirector`, `TransitAudio` in the game.
 
-Where to read more:
+- Data `Tools/town_life/bus_timetable.py`, `Tools/world/transit/transit_textures.py`; models `transit_build.py`, `taxi_build.py`, `bus_build.py`; then `PatchTrafficBatch`, `PatchTransitBatch`, `assemble`, `occlusion`.
+- **The eastbound corridor is a car trap** (TL-31): a full-size ride starts there only with `ownerRemoves`. Called taxis use it on purpose when it is the nearest kerb that leads to the place (FR-40).
+- **The bus starts on only 77 m of road** before the museum stop, so a player there sees it early (FR-46).
+- Sound in the bus: `TransitAudio.BeginBus` (five loops by speed, gear and stop). `IwCabin.closedDb` lowers the street in every closed cabin; an open window or door switches it off.
+- An exit mark after the last stop holds a ride for good; give the ride a plain end stop. Hotspots added while playing need `Interactor.InvalidateLookups()`.
 
-- Plan: Claude Doc https://claude.ai/artifact/V4osXbzbCAUw4cTwq141h7. Build prompt `Design/Transit/BUILD_PROMPT.md`; interface between the Iwatsuki and game sides `Design/Transit/RUNTIME_CONTRACT.md`; team `Design/Transit/TEAM.md`; reviews `Design/Transit/reviews/R1.md`, `R2.md` (with the fix answers).
-- Decisions: DECISIONS TX-1 to TX-22. Human items: H44 (playtest), H45 (listening), H46 (look of the stops, taxi and bus). They were H41-H43 on the taxi branch and were renumbered when the travel PRs were combined, because the train (H41-H43) reached main first.
+## Traps that always apply
 
-### What exists
-
-- **Data and pure code** (Iwatsuki, `Assets/Iwatsuki/Scripts/Transit/`): `IwBusTimetable` (`Assets/Iwatsuki/Layout/iwatsuki_buses.json`, from `Tools/town_life/bus_timetable.py`), `IwCalendar` (game date, holidays, bus service days), `IwTaxiTariff` (tariff table + allocation-free `IwTaxiMeter`), `IwBusStop`.
-- **Stops**: four poles (本町三丁目 and 岩槻人形博物館, both directions) with own timetable and stop-name signs, bench at 本町三丁目 towards 府内 (`Tools/world/transit/transit_textures.py`, `transit_build.py` -> `Assets/Iwatsuki/Art/Transit/`, `iwatsuki_transit.json`), placed under `IwatsukiRuntime/Transit/Stops` by `IwWorldBuilder.Transit`.
-- **Vehicles**: `Veh_Taxi` (`Tools/world/transit/taxi_build.py`, `taxi_textures.py`) and `Veh_Bus` (`bus_build.py`, `bus_textures.py`, `Bus.json`), prefabs in `Assets/Iwatsuki/Generated/Traffic/` built by `IwWorldBuilder.Traffic` / `.TransitVehicles` with `IwCabin` seats, hotspots and the rigs `IwTaxiRig` (dash sign, meter digits, sliding door) and `IwBusRig` (doors, destination / next-stop signs, stop lamps, figures, kneel).
-- **Traffic**: taxis in the free spawner (6 % day / 4 % night), `IwBusSystem` runs one bus per timetable run through the two town poles on service days (TX-10..TX-12).
-- **Game** (`Assets/Game/Runtime/Transit/`): `TaxiDirector` (hail, call from Michishirube's "Call a taxi", destination list `TransitMenu`, meter, Stop here, Pay with the receipt item, get out), `BusDirector` (get on, tap card, stop buttons, get off and pay, forced get-off at the last town pole), `TransitAudio`, `TransitHotspot`, `TransitMath` (kerb spots, no-stop zones, fares, receipt), `TransitDevCommands` (`taxi call|cancel|info`, `bus next|info`). Map: bus stops as places with a "next bus" strip. Wiring `GameAssembler.Transit.cs`.
-- **Sounds**: `Tools/transit_audio/transit_audio.py` -> `Assets/Iwatsuki/Audio/Transit/` (23 clips, deterministic), `Tools/transit_audio/check.py`.
-
-### Rebuild order
-
-1. Timetable / stops data, if changed: `python3 Tools/town_life/bus_timetable.py`, `python3 Tools/world/transit/transit_textures.py`, then `/home/user/bpyvenv/bin/python Tools/world/transit/transit_build.py`; map data `python3 Tools/game/map/build_map.py`.
-2. Models, if changed: `taxi_build.py` / `bus_build.py` with `/home/user/bpyvenv/bin/python` (textures first).
-3. Clips, if changed: `/home/user/ftf_audio_work/venv/bin/python -I Tools/transit_audio/transit_audio.py`, then `Tools/transit_audio/check.py` and `Tools/audio_check.py assets Assets/Iwatsuki/Audio/Transit/`.
-4. Unity (no re-bake): `Iwatsuki.EditorTools.IwWorldBuilder.PatchTrafficBatch`, `Iwatsuki.EditorTools.IwWorldBuilder.PatchTransitBatch`, then `Game.EditorTools.GameAssembler.AssembleAllBatch`.
-
-### Checks (2026-12-20)
-
-- `Iwatsuki.EditorTools.IwTransitTests.RunBatch` 123/0 (`RunDataBatch` 34/0 without scenes); `Game.EditorTools.TransitGameTests.RunBatch` 122/0 (meter, receipt, fares, kerb spots on the real lane graph, a whole called-taxi ride, a whole bus ride both directions, put-down, stuck escape, 0 alloc while riding).
-- Still green after the merge: IwTrafficTests 122/0, CarRideTests 45/0, RideTests 82/0, GameplayTests 101/0, PhoneTests 46/0, MenuTests 57/0, IwTrainTests 35/0, IwBeatTests 17/0; patch batches and assembler 0 FAIL (the old menu-pose WARN only); UI stress rounds tx1 / tx2 0 issues (tx2 has the destination menu pages).
-- Bus-stop captures `Captures/world/unity/Iwatsuki_{Evening,Night}/transit` look_check 8/8 PASS (LOOK_LOG); clip checks 71 + 89 PASS (AUDIO_LOG).
-- Perf walk (Linux dev player, evening, `Captures/perf/tx_evening`): main thread 1.342 / 1.205 ms (M5 1.362), traffic 0.126 ms (M5 0.089, within the +0.1 ms budget), GC 15.2 / 2.5 B per frame (M5 27.3: the same periodic phone allocations, none from transit). The walk runs at 18:40, after the last bus.
-
-### Traps
-
-- **Exit marks after the last stop hold a ride for good** (car core CR-R1 #4): give a ride a plain end stop if it should drive on (the bus does).
-- **The eastbound corridor is a car trap** (TL-31): a full-size ride cannot start there unless `ownerRemoves`, and a taxi stop there could reach nothing (TX-11, TX-13).
-- **Hotspots added at run time** need `Interactor.InvalidateLookups()` (the Interactor caches "nothing here" per collider).
-- **Shared GUIDs** with the car thread (see Phase CR traps); the ride body prefab and cabin materials came from that branch.
-- **Edit-mode tests that open a new scene** unload assets loaded before (reload the lane graph after `GameplayTests.BuildScene()`).
-
-### Open items
-
-- H44 playtest, H45 listening, H46 look. No player audio render or ride captures (need play mode); no Linux perf numbers for riding beyond the perf walk in this pass.
-- The taxi's Station destination is still off although the station scenes now exist (phase R): `GameAssembler.Transit` checks the old path `Assets/Iwatsuki/Scenes/Iwatsuki_Station.unity` (TX-19), and the `station` place in places.json lies outside the core, not at the town's station edge. Turning it on needs a drop-off at the `fromstation` spawn and is left open; the plan doc's layout table still shows the first pole positions (TX-2 has the final ones).
-
-## Traps that cost time in phase 1
-
-- **One Editor per project folder.** A killed Editor leaves `Temp/UnityLockfile`; remove it before the next run.
-- **Reflection probes in batch captures.** The Editor binds baked reflection probes late; a batch capture must call `EditorLightingBind.BindNow()` after opening the scene, or every reflection is black and brightness reads far too low (DECISIONS LL13). `LookCapture` does this.
-- **After `SetBuilder` or a re-bake, run the assembler again** (`LookLab.EditorTools.LookLabAssembler.AssembleAllBatch`) and commit the scenes; otherwise rigs, UI and colliders are missing.
-- **The assembler resets things every time it runs.** It deletes and rebuilds the whole `LookLabRuntime` object (hand edits under it are lost), disables every other enabled AudioListener in the scene (a listener you put on a player or camera is switched off), and **replaces the build-settings scene list with only the three Look Lab scenes** (a game scene you added is dropped from the build). `SetBuilder` rebuilds the rooms from code, so hand edits to room geometry, lights or props are lost too. Before adding game content, either keep it out of the three Look Lab scenes or change `LookLabAssembler.SetBuildSettings` and the listener step first.
-- **Brightness is a walk mean**, not a single view (DECISIONS L32, G28). Single views range from 12 to 56 in the evening; that is expected.
-- **Capture from a clean, committed tree.** Sidecars record the commit and add `-dirty` otherwise; final sets must not be dirty.
-- **`look_check` fails a frame whose trail check finds no usable edge** unless the sidecar skips it. Interior views skip (b); it is measured on the grey-box and on the `EdgePrint` pose.
-- **Player captures are slow**: about 14 minutes for 33 frames at 1080p, about 50 minutes for the 92 walk frames.
-- **`Tools/unity/compile_check.sh` is not reliable**: on 2026-12-03 it reported missing types on a tree the Editor compiled without errors. Not investigated. Trust the Editor's compile. Repairing it is optional housekeeping, not part of any new feature.
-- **Containers restart.** Background jobs die, files survive. Commit and push at every sensible point.
+- **One Unity process per project folder.** Editor runs, builds and player renders share `Library/`. A killed Editor leaves `Temp/UnityLockfile`; remove it.
+- **After a build `git status` must show no change in `ProjectSettings/`** (a build adds the input actions to the preloaded assets and may change the scene list). Restore it; keep `TagManager.asset`.
+- **Containers stop.** Background jobs die a few minutes after a turn ends, files stay. Watch long jobs in the foreground and commit often.
 - **Cloud sessions cannot create GitHub releases or push tags** (HTTP 403).
+- `python3 Tools/check_secrets.py` prints OK before every commit (about two minutes).
+- **No story on your own.** The story is worked out with the owner (rule of 2026-12-12; `Design/FullReview/PLAN.md`, "Not touched"). Build places, things and systems; ask before you write or change messages, notes, names or events. All texts of that kind in the game today are placeholders.
 
-## Known residuals of the look
-
-Declared in DECISIONS.md, accepted by the Lead; change them only on purpose:
+## Known leftovers of the look (accepted)
 
 | Item | Value | Row |
 |---|---|---|
-| Menu brightness with its canvas | 25.9, report "about 23" | LL21 |
-| Evening frames with true blacks | 89 % (Editor), 87 % (player), target 90 % | G33 |
-| Evening bake: reflection intensity 0, indirect intensity 0.5 (night 1 / 1) | differs between the two scenes | G32 |
+| Look Lab menu brightness with its canvas | 25.9, report "about 23" | LL21 |
+| Look Lab evening pictures with true blacks | 89 % (Editor), 87 % (player), target 90 % | G33 |
+| Look Lab evening bake: reflection 0, indirect 0.5 (night 1 / 1) | differs between the two scenes | G32 |
 | Fill lights | 9, report about 30 for a whole house | G31 |
-| Lens flares on exterior lamps | not built | L34 |
-| Windows / Direct3D 11 player | built, never run | HUMAN_TODO H5 |
+| Lens flares on lamps outside | not built | L34 |
+| Windows / Direct3D 11 picture of the Look Lab | built, never judged | HUMAN_TODO H5 |

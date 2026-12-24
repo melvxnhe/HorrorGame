@@ -35,6 +35,9 @@ namespace Game
         /// <summary>Text after the key glyph, e.g. "Open" / "Close" / "Take". Constant strings only (no per-frame allocation).</summary>
         public virtual string Prompt { get { return Locked ? lockedPrompt : Verb; } }
 
+        /// <summary>False = the prompt is a plain statement ("In use") and gets no key in front of it, because a press does nothing useful (04-14).</summary>
+        public virtual bool PromptHasKey { get { return true; } }
+
         public abstract void Interact(Interactor who);
     }
 }

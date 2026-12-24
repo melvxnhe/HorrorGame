@@ -22,7 +22,7 @@ namespace Game
         public int windowMode = 0;                                     // 0 fullscreen window, 1 exclusive, 2 windowed
         public bool vSync = true;
         public int frameCap = 60;                                      // used when vSync is off; 0 = unlimited
-        public int quality = 2;                                        // 0 low, 1 medium, 2 high (AO and bloom stay on, §4.1)
+        public int quality = 2;                                        // 0 low, 1 medium, 2 high (shadows and distances; the look stays, §4.1; FR-62)
         public int townLife = 1;                                       // Living Iwatsuki traffic: 0 low (12 vehicles), 1 medium (26), 2 high (36) (TL-31)
         [Tooltip("Multiplies the preset gain (x1.3 / x2.0 / x1.36), 0.8-1.5 (DECISIONS C-row, RM C.1).")]
         public float brightness = 1f;
@@ -44,6 +44,8 @@ namespace Game
         public float mouseSensitivity = 1f;                            // 0.1-3.0 x FtfLookMath.DegreesPerCount
         public bool invertY, invertX;
         public int mouseSmoothing;                                     // 0 off, 1 low, 2 high
+        public float stickSensitivity = 1f;                            // 0.3-2.0 x the pad's turn rate (GameInput.LookDegrees); the mouse has its own
+        public bool stickInvertY;                                      // vertical look of the stick; invertY is the mouse's
         public bool sprintToggle, crouchHold;
         public bool holdToPress;                                       // accessibility: every hold interaction becomes a press
         public bool interactionPrompts = true;
@@ -80,7 +82,9 @@ namespace Game
         // ------------------------------------------------------------------ storage
         static GameSettings current;
         public static event Action Changed;
-        public static string FilePath { get { return Path.Combine(Application.persistentDataPath, "settings.json"); } }
+        /// <summary>Tests only: another file than the player's settings.json (null = the real one).</summary>
+        public static string PathOverride;
+        public static string FilePath { get { return PathOverride ?? Path.Combine(Application.persistentDataPath, "settings.json"); } }
 
         public static GameSettings Current
         {
@@ -117,12 +121,15 @@ namespace Game
             catch (Exception) { return null; }
         }
 
+        /// <summary>The last Save could not write the file (disk full, folder write-protected): the options pages say so (R3F-7).</summary>
+        public static bool SaveFailed { get; private set; }
+
         /// <summary>Writes the current settings (temp file, then replace) and raises Changed.</summary>
         public static void Save()
         {
             var s = Current; s.Clamp();
-            try { AtomicFile.WriteAllText(FilePath, JsonUtility.ToJson(s, true)); }
-            catch (Exception e) { Debug.LogWarning("GameSettings: could not save: " + e.Message); }
+            try { AtomicFile.WriteAllText(FilePath, JsonUtility.ToJson(s, true)); SaveFailed = false; }
+            catch (Exception e) { SaveFailed = true; Debug.LogWarning("GameSettings: could not save: " + e.Message); }
             NotifyChanged();
         }
 
@@ -141,6 +148,7 @@ namespace Game
             brightness = Mathf.Clamp(brightness, 0.8f, 1.5f);
             fov = Mathf.Clamp(fov, 55f, 80f);
             mouseSensitivity = Mathf.Clamp(mouseSensitivity, 0.1f, 3f);
+            stickSensitivity = Mathf.Clamp(stickSensitivity, 0.3f, 2f);
             micThresholdDb = Mathf.Clamp(micThresholdDb, -30f, -3f);
             subtitleBoxOpacity = Mathf.Clamp(subtitleBoxOpacity, 0.25f, 1f);
             volMaster = Mathf.Clamp01(volMaster); volAmbience = Mathf.Clamp01(volAmbience); volFoley = Mathf.Clamp01(volFoley);
@@ -162,15 +170,17 @@ namespace Game
         {
             var dir = Path.GetDirectoryName(path);
             if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
-            string tmp = path + ".tmp";
+            string tmp = path + ".tmp", bak = path + ".bak";
             File.WriteAllText(tmp, text);
-            if (File.Exists(path))
+            Retry(() =>
             {
-                string bak = path + ".bak";
-                try { File.Replace(tmp, path, bak); return; }
-                catch (Exception) { File.Copy(path, bak, true); File.Delete(path); }
-            }
-            File.Move(tmp, path);
+                if (File.Exists(path))
+                {
+                    try { File.Replace(tmp, path, bak); return; }
+                    catch (Exception) { if (File.Exists(path)) { File.Copy(path, bak, true); File.Delete(path); } }
+                }
+                File.Move(tmp, path);
+            });
         }
 
         public static void WriteAllBytes(string path, byte[] bytes)
@@ -179,8 +189,15 @@ namespace Game
             if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
             string tmp = path + ".tmp";
             File.WriteAllBytes(tmp, bytes);
-            if (File.Exists(path)) File.Delete(path);
-            File.Move(tmp, path);
+            Retry(() => { if (File.Exists(path)) File.Delete(path); File.Move(tmp, path); });
+        }
+
+        /// <summary>On Windows a virus scanner or a picture viewer can hold a file for a moment: three tries, 50 ms apart (FR-663).</summary>
+        static void Retry(Action move)
+        {
+            for (int k = 0; ; k++)
+                try { move(); return; }
+                catch (Exception e) when (k < 2 && (e is IOException || e is UnauthorizedAccessException)) { System.Threading.Thread.Sleep(50); }
         }
     }
 }

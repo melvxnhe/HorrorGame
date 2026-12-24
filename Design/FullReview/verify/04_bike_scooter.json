@@ -1,0 +1,372 @@
+[
+ {
+  "id": "04-1",
+  "verdict": "confirmed",
+  "severity": 2,
+  "same_as": null,
+  "evidence": "BikeRider.cs:203-208: the first candidate is 0.65 m left of the seat; RideParking.Ground (80-91) casts from 1.5 m above it and takes the first top it meets. The docked neighbour's box is 0.55 x 1.0 x 1.35 with its centre at 0.55 (GameAssembler.Share.cs:265), top 1.05 m, and covers 0.475-1.025 m to the left at a slot pitch of 0.75 (0.525-1.075 at 0.8). The capsule is free up there and Clear's ray runs from 0.5 to 1.55 m, over the box edge at 1.27-1.35 m. My count over all ports, slots and possible neighbours: 18 of 30 returns end on the left neighbour. ShareTests returns only into slot 0 and never checks the player's height.",
+  "fix": "Give RideParking.Ground an optional parameter `float maxUp = 1.5f` and skip hits with point.y > p.y + maxUp (the same rule as TransitCommon.Ground, MaxStepUp 0.4). In BikeRider.Dismount call it with 0.4 for the three candidates and skip a candidate when it returns false. Then the ground under the neighbour is found, StandFree fails there, and the right side or the place behind is used. The forced fallback (215) uses the same grounded height.",
+  "test": "ShareTests: neighbour docked in the left slot, return into the next slot: player y within 0.2 m of the slot, not inside a collider; the same with both neighbours docked (expect behind).",
+  "rebake": false,
+  "files": [
+   "Assets/Game/Runtime/Ride/BikeRider.cs",
+   "Assets/Game/Runtime/Ride/RideParking.cs",
+   "Assets/Game/Editor/ShareTests.cs"
+  ],
+  "effort": "S",
+  "note": "Leads 04-3. BikeRider.cs is touched by 04-1, 04-2, 04-5, 04-6, 04-7, 04-8, 04-12 and 04-16: one builder, in this order."
+ },
+ {
+  "id": "04-2",
+  "verdict": "confirmed",
+  "severity": 2,
+  "same_as": null,
+  "evidence": "A scooter docks nose-in: the rail's near face is 1.125 m ahead of the rider's feet, FrontBlocked (563-586) reaches 0.05 + 0.85 + 0.22 = 1.12 m at 0.16-0.72 m height, and the rail (0.255-0.305 m) lies in it. My step loop with the share.json numbers: with full throttle the scooter is stopped after 0.08-0.10 s and 6-9 mm and then creeps about 2.4 cm/s through the rail (24 cm in 10 s); `pedalling` is true in 2-7 frames of 10 s, so the motor stays silent too. Nothing on the screen says that S rolls back, and share.json has no such text.",
+  "fix": "BikeRider.Tick: when mounted, FrontBlocked, |v| < 0.05 and pedal > 0.5 for 0.3 s, ShowPrompt('<brake key>  Back out', 2 s) with the string cached and built by GameInput.KeyLabel(GameInput.RideBrake); text `promptBackOut` in bike.json (used by bike and scooter). Optional and only with an FR row: scooter walkBackSpeed 0.6 -> 1.0 m/s in share.json. An automatic roll-back out of the slot is not needed.",
+  "test": "ShareTests: rent in a slot, scripted pedal 1 for 1 s -> prompt text set and moved less than 2 cm; then scripted brake 1 for 2 s -> at least 1 m behind the slot, then pedal and steer drives away.",
+  "rebake": false,
+  "files": [
+   "Assets/Game/Runtime/Ride/BikeRider.cs",
+   "Assets/Game/Runtime/Ride/RideProfile.cs (class BikeContent)",
+   "Assets/Game/Content/bike.json",
+   "Assets/Game/Editor/ShareTests.cs"
+  ],
+  "effort": "S",
+  "note": "Do 04-6 first (it removes the creep through the rail). The key-hint idea overlaps with 13-6 (tutorial)."
+ },
+ {
+  "id": "04-3",
+  "verdict": "confirmed",
+  "severity": 2,
+  "same_as": "04-1",
+  "evidence": "Same cause: any top up to 1.5 m above the candidate counts as ground. My count in iwatsuki_layout.json: 335 walls of 1.5 m or less (the finding says 332), together 2.3 km, among them 105 aluminium fences 1.2 m, 52 block walls 1.4 m, 50 chain-link fences 1.2 m, 102 block walls 0.8-1.2 m. RideParking.Check wants 0.45 m free on each side of the vehicle, so a wall can be hit only when it stands 0.53-0.65 m from the seat. Not repeated by me: the flood fill behind the two closed pockets; 1.2 m fences do stand at both places ((179,-15): w_u2_163 / 164; (27,-23): w_u2_243 / 244).",
+  "fix": "The change of 04-1 covers the dismount. In addition RideParking.Check: after the two Ground calls return 'blocked' when max(yF, yR) > origin.y + 0.45, so the bike is never parked on top of a low wall or a planter (8 degrees of slope over the 3 m search radius is 0.42 m, so real slopes still pass).",
+  "test": "RideTests: 1.2 m fence 0.6 m left of the saddle -> player y stays at ground level and x is not beyond the fence; planter 0.73 m likewise.",
+  "rebake": false,
+  "files": [
+   "Assets/Game/Runtime/Ride/BikeRider.cs",
+   "Assets/Game/Runtime/Ride/RideParking.cs",
+   "Assets/Game/Editor/RideTests.cs"
+  ],
+  "effort": "S",
+  "note": "Build together with 04-1. Whether the two pockets are really closed matters only while this fault exists."
+ },
+ {
+  "id": "04-4",
+  "verdict": "confirmed",
+  "severity": 2,
+  "same_as": null,
+  "evidence": "Town scene YAML: Sign_Letter, Sign_Name and Sign_Port have rotation y = 180 degrees at z 0.885, on the side the arriving player looks at; a TextMesh is read from its -Z side, so all three are mirrored. They use the built-in font and font material (GameAssembler.Share.cs:163-175): unlit and without depth test, so they glow at night and show through things. Sign_Post (z 0.9, radius 0.025) goes through the 0.02 m plate. Port captures, enlarged: violet plate with the post in front of it, only the mirrored port letter on the post below the plate; the plate itself shows no text at all (the captures are older than SC-13; the built-in font has no Japanese glyphs here, so のりば depends on a font of the player's Windows). The plates on the scooters are not mirrored but use the same see-through material.",
+  "fix": "GameAssembler.Share: Label() builds TextMeshPro 3D text with Assets/Game/Fonts/BIZUDPGothic_SDF.asset (a dynamic TMP font asset: glyphs are added on demand; add の り ば, A-C, N and digits at build time so the player does not depend on it) and a depth-tested TMP material with a dim face colour that follows the scene brightness; rotation 0 on the -Z face and a second copy with 180 degrees on the +Z face; post at z 0.93 behind the plate; plate high enough to hold the port letter (now at y 1.52, plate edge 1.57). ShareScooter's plate field: TextMesh -> TMP_Text. Re-assemble and capture the ports again.",
+  "test": "ShareTests: no TextMesh under ShareSystem; every sign text on the front face has forward = +Z of the port; the font asset holds all glyphs after the build step. Captures sc_port_a / b / c in three scenes, look_check, LOOK_LOG row.",
+  "rebake": false,
+  "files": [
+   "generator: Assets/Game/Editor/GameAssembler.Share.cs",
+   "Assets/Game/Runtime/Share/ShareScooter.cs",
+   "Assets/Game/Fonts/BIZUDPGothic_SDF.asset (glyphs added)",
+   "Assets/Game/Editor/ShareTests.cs",
+   "LOOK_LOG.md",
+   "DECISIONS.md (FR row: SC-12 'the port reads fine in the captures' was wrong)",
+   "scenes: Assets/Iwatsuki/Scenes/Iwatsuki_Day.unity, Iwatsuki_Evening.unity, Iwatsuki_Night.unity (re-assemble)"
+  ],
+  "effort": "M",
+  "note": "Effort S -> M (generator, material, three scenes, new captures). No re-bake: the sign parts are not static. Port C lies behind the world boundary (03-1): settle its place first or in the same assembly."
+ },
+ {
+  "id": "04-5",
+  "verdict": "confirmed",
+  "severity": 2,
+  "same_as": null,
+  "evidence": "BikeRider.cs:190-191 set heading = parkHeading at once; 220 keeps fromLook = lookYaw; the dismount transition (381-382) draws from the new heading, so view and scooter jump by the difference in one frame, up to slotYawTolerance = 40 degrees. FinishDismount then calls EndRide(heading + lookYaw) with the jumped value. Only scooters snap (SnapParking), so the bike is not affected.",
+  "fix": "In Dismount: float world = heading + lookYaw, h0 = heading before the snap; after it lookYaw = Mathf.DeltaAngle(heading, world); keep fromHeading = h0. In the transition: body = Mathf.LerpAngle(fromHeading, heading, u); RidePose(body, DeltaAngle(body, world), ...); bike.Park(pos, body). At u = 1 this gives heading and lookYaw, so EndRide(heading + lookYaw) stays right.",
+  "test": "ShareTests: enter a slot 30 degrees off, dismount; sample every tick: world view yaw changes by less than 0.1 degrees in total, scooter yaw never by more than 10 degrees per tick at 60 fps.",
+  "rebake": false,
+  "files": [
+   "Assets/Game/Runtime/Ride/BikeRider.cs",
+   "Assets/Game/Editor/ShareTests.cs"
+  ],
+  "effort": "S",
+  "note": ""
+ },
+ {
+  "id": "04-6",
+  "verdict": "confirmed",
+  "severity": 3,
+  "same_as": null,
+  "evidence": "BikeRider.cs:461 probes ahead only for v > 0.05, so at a wall every cycle moves a little before the stop: my step loop gives 2.0-2.5 cm/s for bike and scooter at 30, 60 and 144 fps, until the player's capsule touches. There is no probe for v < 0; the rear wheel is about 0.4 m behind the capsule and goes into walls when rolling back.",
+  "fix": "Probe when pedal > 0 or v > 0 and set v = 0 before the move on a hit. Add RearBlocked: the same box cast along -fwd, from the rider, length = distance to the rear wheel's end + 0.05 (bike and scooter value in the ride profile, new field probeBack), only for v < 0; a hit sets v = 0.",
+  "test": "RideTests: pedal 10 s against a wall -> moved less than 1 cm after the stop; hold S with a wall 0.6 m behind -> the rear wheel stays in front of it.",
+  "rebake": false,
+  "files": [
+   "Assets/Game/Runtime/Ride/BikeRider.cs",
+   "Assets/Game/Runtime/Ride/RideProfile.cs",
+   "Assets/Game/Content/bike.json",
+   "Assets/Game/Content/share.json",
+   "Assets/Game/Editor/RideTests.cs"
+  ],
+  "effort": "S",
+  "note": "Before 04-2."
+ },
+ {
+  "id": "04-7",
+  "verdict": "confirmed",
+  "severity": 3,
+  "same_as": null,
+  "evidence": "BikeRider.cs:421: `steerIn = Clamp(steerIn + d.x * 0.25)`, d is this frame's mouse movement in degrees and nothing is kept. The same hand movement (100 degrees/s) gives 0.83 of full steering at 30 fps, 0.42 at 60 and 0.17 at 144, and 0 as soon as the mouse stops. The option is off by default (GameSettings.cs:39).",
+  "fix": "Field mouseSteer: mouseSteer = Clamp(mouseSteer + d.x * 0.03f, -1, 1); when no mouse movement in this frame MoveTowards 0 with a full return in 0.6 s; steerIn = Clamp(steerIn + mouseSteer); reset it on mount, dismount and teleport.",
+  "test": "RideTests: a total of 20 degrees of mouse input spread over 10 and over 48 frames gives the same mouseSteer within 5 %.",
+  "rebake": false,
+  "files": [
+   "Assets/Game/Runtime/Ride/BikeRider.cs",
+   "Assets/Game/Editor/RideTests.cs"
+  ],
+  "effort": "S",
+  "note": "Related to 02-15 (mouse input)."
+ },
+ {
+  "id": "04-8",
+  "verdict": "confirmed",
+  "severity": 3,
+  "same_as": null,
+  "evidence": "BikeRider.cs:482 jolts when moved.y > 0.05 in one frame. My geometry run (capsule radius 0.32, kerb 0.15 m): largest rise per frame at 4.5 m/s is 0.056-0.083 m at 60 fps, 0.037-0.049 at 120 and 0.033-0.042 at 144; at 2 m/s it is below 0.05 even at 60 fps. So with vSync on a 120 or 144 Hz screen a normal ride over a kerb never jolts, the basket does not rattle and the scooter does not lose speed (kerbSpeed). RideTests' kerb case checks only that the bike gets up.",
+  "fix": "Keep the height change over the last 0.15 m of travel (or the last frame when that is longer); jolt once when |rise| > 0.07 m and |rise| / distance > 0.45 (a 22 degree ramp is 0.40, a 0.08 or 0.15 m kerb is above it), then clear the window and block it for 0.3 m. Use the absolute value so stepping down a kerb jolts as well (plan line 97). Apply kerbSpeed only on the way up.",
+  "test": "RideTests play part: the existing 0.15 m kerb run at targetFrameRate 60 and 144 with vSync off: Jolted exactly once each; the 16 degree ramp case: never.",
+  "rebake": false,
+  "files": [
+   "Assets/Game/Runtime/Ride/BikeRider.cs",
+   "Assets/Game/Editor/RideTests.cs"
+  ],
+  "effort": "S",
+  "note": "Numbers are from my geometry run, not from Unity; the test above settles them. Takes over the step-down part of 04-16."
+ },
+ {
+  "id": "04-9",
+  "verdict": "confirmed",
+  "severity": 3,
+  "same_as": null,
+  "evidence": "ShareModel.Tick (243-261) charges by now - lastTick. Adopt and NewGame do not reset lastTick. The menu scene already ticks at play time 0; Continue then adopts the save and the next tick sees the save's whole play time as one step: 1 % per minute, so every docked scooter is full after 100 minutes of play. Rides between scenes are not affected (new model, lastTick = -1).",
+  "fix": "Set lastTick = -1 in ShareModel.Adopt and in NewGame.",
+  "test": "ShareTests: Tick(0), Adopt a save with a docked battery of 0.40, Tick(6000) -> still 0.40; Tick(6060) -> 0.41.",
+  "rebake": false,
+  "files": [
+   "Assets/Game/Runtime/Share/ShareModel.cs",
+   "Assets/Game/Editor/ShareTests.cs"
+  ],
+  "effort": "S",
+  "note": ""
+ },
+ {
+  "id": "04-10",
+  "verdict": "confirmed",
+  "severity": 3,
+  "same_as": null,
+  "evidence": "ShareScooter.cs:190: Mathf.Clamp(rider.Steer, -1, 1) * limit * 0.6. rider.Steer is an angle in degrees (up to 35), so every steering angle above 1 degree shows the full swing. BikeViewmodel.cs:48-50 uses the same value directly as degrees.",
+  "fix": "target = rider.Steer (it is already limited to the speed-dependent maximum); keep the smoothing of the following line.",
+  "test": "ShareTests: rider.Steer 5 -> shown angle settles at 5 (within 0.5), 20 -> 20.",
+  "rebake": false,
+  "files": [
+   "Assets/Game/Runtime/Share/ShareScooter.cs",
+   "Assets/Game/Editor/ShareTests.cs"
+  ],
+  "effort": "S",
+  "note": ""
+ },
+ {
+  "id": "04-11",
+  "verdict": "question",
+  "severity": 3,
+  "same_as": null,
+  "evidence": "Recomputed from bike.json / share.json and RideMath: full A or D at 4.5 m/s turns 76 degrees/s with 0.60 g (R 3.4 m) and is reached in 0.15 s; at 3 m/s 79 degrees/s and 0.42 g. Scooter at 4 m/s 86 degrees/s, 0.61 g; at 5.56 m/s 59 degrees/s, 0.58 g. The lean shown stops at 25 / 20 degrees while the physics would need 30. A real rider stays around 0.2-0.35 g. The limits are documented numbers (BK-1: 35 degrees falling to 10), so this is a feel choice, not a mistake.",
+  "fix": "If option 1: in RideMath.SteerLimit take the smaller of today's limit and atan(wheelbase * 3.3 / v^2) (21.6 degrees at 3 m/s, 10 at 4.5, 6 at 5.8), and lower the steering speed outward from 120 to 60 degrees/s above 3 m/s. Numbers go into the two JSON files plus one FR row.",
+  "test": "RideTests: v * yaw rate <= 3.4 m/s2 for all speeds; the '7 m circle' play case still works; the 90 degree corner of the ride route is still made at cruise speed.",
+  "rebake": false,
+  "files": [
+   "Assets/Game/Runtime/Ride/RideMath.cs",
+   "Assets/Game/Runtime/Ride/RideProfile.cs",
+   "Assets/Game/Content/bike.json",
+   "Assets/Game/Content/share.json",
+   "Assets/Game/Editor/RideTests.cs",
+   "DECISIONS.md"
+  ],
+  "effort": "S",
+  "note": "QUESTION for Melvin: Should bike and scooter turn as slowly as real ones when they are fast? 1) Yes, limit the sideways force and slow the bar a little (recommended). 2) Only slow the bar, keep the tight turns. 3) Leave it as it is."
+ },
+ {
+  "id": "04-12",
+  "verdict": "confirmed",
+  "severity": 3,
+  "same_as": null,
+  "evidence": "StopPush (BikeRider.cs:293-309) looks for a place from the bike's own position with RideParking.Find and never checks the line between player and bike, so a bike held through a fence stays behind it. The taxi, bus, car and train code asks only rider.Active (GamePlayer.cs:79; TaxiDirector 553 / 565, BusDirector 219 / 228, CarPassenger 55, CarRideDirector 141); nobody asks Pushing, so the bike is pulled along to the destination. A broken bike comes only from the dev console or a save today (SetCondition), so it waits for the story.",
+  "fix": "CarPassenger.Board (used by car, taxi and bus): call rider.StopPush() before seating the player. StopPush: when !RideParking.Clear(player, bike) start the search from the player's own position + right * 0.5 instead of the bike's. Boarding a train while pushing: same StopPush call at the ticket gate or a refusal line (one FR row).",
+  "test": "RideTests: push with a fence between player and bike, let go -> the bike is on the player's side. TransitGameTests: push, board the taxi -> the bike stays at the stop.",
+  "rebake": false,
+  "files": [
+   "Assets/Game/Runtime/Ride/BikeRider.cs",
+   "Assets/Game/Runtime/Car/CarPassenger.cs",
+   "Assets/Game/Editor/RideTests.cs",
+   "Assets/Game/Editor/TransitGameTests.cs"
+  ],
+  "effort": "S",
+  "note": ""
+ },
+ {
+  "id": "04-13",
+  "verdict": "confirmed",
+  "severity": 3,
+  "same_as": null,
+  "evidence": "ShareSystem.OnRidden (222-234) shows a line only when the scooter stands in a port slot; away from a port the temporary stop starts without a word although the fare goes on. promptStopped is used only in ShareApp, promptLowBattery (ShareContent.cs:50) nowhere: a low battery is only a beep every 20 s (ShareAudio.cs:125).",
+  "fix": "OnRidden, else branch: rider.ShowLine(Content.promptStopped + ': the meter keeps running', 4) as a new string promptMeterRuns in share.json. ShareScooter / ShareSystem: when the battery falls below lowBattery while riding, ShowLine(promptLowBattery, 3) once per ride.",
+  "test": "ShareTests: getting off away from a port sets the line; battery from 0.11 to 0.09 while riding sets the low-battery line once.",
+  "rebake": false,
+  "files": [
+   "Assets/Game/Runtime/Share/ShareSystem.cs",
+   "Assets/Game/Runtime/Share/ShareContent.cs",
+   "Assets/Game/Content/share.json",
+   "Assets/Game/Editor/ShareTests.cs"
+  ],
+  "effort": "S",
+  "note": "The 'riding never shows its keys' half belongs to the tutorial question 13-6; leave it out here."
+ },
+ {
+  "id": "04-14",
+  "verdict": "confirmed_changed",
+  "severity": 3,
+  "same_as": null,
+  "evidence": "Interactor.cs:161 drops the key only when the text equals the object's lockedPrompt. ShareScooter.Prompt (106-123) returns its own refusal lines, so they become 'E  Sign up in Noriba first' and 'E  In use'. Review R1 #10d asked about this and has no written answer. The finder's fix (no key whenever Locked) would break doors: DoorHinged and DoorSliding return 'Unlock' while Locked is true and the player holds the key, and that is a real action.",
+  "fix": "Interactable: public virtual bool PromptHasKey { get { return !(Locked && Prompt == lockedPrompt); } }. ShareScooter overrides it with !Locked && !Flashing. Interactor.UpdatePrompt uses current.PromptHasKey instead of the comparison and rebuilds the line when it changes.",
+  "test": "ShareTests: not signed up -> the line has no key; free scooter -> 'Hold E  Rent'. GameplayTests: a locked door with the key in the pocket still shows 'E  Unlock'.",
+  "rebake": false,
+  "files": [
+   "Assets/Game/Runtime/Interaction/Interactable.cs",
+   "Assets/Game/Runtime/Interaction/Interactor.cs",
+   "Assets/Game/Runtime/Share/ShareScooter.cs",
+   "Assets/Game/Editor/ShareTests.cs",
+   "Assets/Game/Editor/GameplayTests.cs"
+  ],
+  "effort": "S",
+  "note": "Same method as 01-10 and 02-6: build once, together."
+ },
+ {
+  "id": "04-15",
+  "verdict": "question",
+  "severity": 3,
+  "same_as": "03-9",
+  "evidence": "DECISIONS SC-11 fixes 'meter in play seconds (real time)', but the receipt also prints town clock times (GameState.ClockText at rent and return). Bench waiting (BenchWait.cs:142), the train ride (RideController.cs:276) and the taxi from the station (TaxiStand.cs:42) move only clockMinutes. So a receipt can say 18:10 to 19:05 and bill 6 minutes. No story data depends on the fare.",
+  "fix": "If option 1: at the end of the ride and in the running meter use max(play seconds, 60 * (clockMinutes now - clockMinutes at rent)); store the start clock minutes in the share save. SC-11 gets an FR row.",
+  "test": "ShareTests: rent, add 40 to clockMinutes, 60 s of play time, return -> 40 min and the matching fare; without a skip the result is as today.",
+  "rebake": false,
+  "files": [
+   "Assets/Game/Runtime/Share/ShareModel.cs",
+   "Assets/Game/Runtime/Share/ShareSystem.cs",
+   "Assets/Game/Runtime/Core/SaveData.cs",
+   "Assets/Game/Editor/ShareTests.cs",
+   "DECISIONS.md"
+  ],
+  "effort": "S",
+  "note": "QUESTION for Melvin: When time is skipped (bench, train) while a scooter is rented, should the skipped time cost money? 1) Yes, bill what the clock says (recommended, fits the receipt and the real service). 2) No, and leave the clock times off the receipt. 3) Leave it. 03-9 leads."
+ },
+ {
+  "id": "04-16",
+  "verdict": "confirmed",
+  "severity": 3,
+  "same_as": null,
+  "evidence": "BikeRider.cs:408 raises BellRung on every press; BikeAudio.OnBell and ShareAudio.OnBell play a one-shot each time. Design/Bike/PLAN.md 46 and 234 ask for 0.6 s between rings. FootDown (BikeRider.cs:63) has no reader. ApplyPose (547) adds the full jolt whatever the head-bob option says (GameSettings.HeadBobScale, line 155). No DECISIONS row drops any of this. BellRung has no traffic or NPC listener (only BikeViewmodel and the two audio classes).",
+  "fix": "BikeRider: bellT, raise BellRung only when 0.6 s have passed. ApplyPose: Jolt * s.HeadBobScale. BikeAudio: one existing footstep one-shot when FootDown turns true. Step-down jolt: in 04-8.",
+  "test": "RideTests: 10 presses in 1 s -> 2 events; head bob Off -> eye height unchanged during a jolt.",
+  "rebake": false,
+  "files": [
+   "Assets/Game/Runtime/Ride/BikeRider.cs",
+   "Assets/Game/Runtime/Ride/BikeAudio.cs",
+   "Assets/Game/Editor/RideTests.cs"
+  ],
+  "effort": "S",
+  "note": "Audio change: AUDIO_LOG row."
+ },
+ {
+  "id": "04-17",
+  "verdict": "confirmed",
+  "severity": 3,
+  "same_as": null,
+  "evidence": "Tools/world/bike/bike_shots.json and Tools/world/share/port_shots.json hold only parked views. I looked at the captures: the saddle views show no hands, arms or legs, and the evening and night saddle views are almost black, so the lamp was never judged.",
+  "fix": "A play-mode capture step: Mount(instant), scripted pedal 2 s on a street with a lamp, then three shots (ahead, down at the bar, full lock) for bike and scooter in day, evening and night; look_check and a LOOK_LOG row.",
+  "test": "The new captures exist and were looked at; hands on the bar, no clipping, the road ahead is readable at night.",
+  "rebake": false,
+  "files": [
+   "Tools/unity/capture.sh or a new play-mode capture method in Assets/Game/Editor/",
+   "Tools/world/bike/bike_shots.json",
+   "Tools/world/share/port_shots.json",
+   "Captures/world/unity/",
+   "LOOK_LOG.md"
+  ],
+  "effort": "M",
+  "note": "Do it after 04-4, 04-5, 04-10 and 04-16, so it proves them too. Together with 04-V1."
+ },
+ {
+  "id": "04-18",
+  "verdict": "question",
+  "severity": 4,
+  "same_as": null,
+  "evidence": "No file under Runtime/Phone refers to PlayerBike or to the rental; checked with grep. ShareApp names only the nearest port.",
+  "fix": "If yes: two pins in MapApp from PlayerBike.Main and ShareSystem.RentalScooter, tap = existing SetDestinationPoint.",
+  "test": "PhoneTests: with a parked bike the map has its pin at the right place; none while riding.",
+  "rebake": false,
+  "files": [
+   "Assets/Game/Runtime/Phone/MapApp.cs",
+   "Assets/Game/Runtime/Share/ShareSystem.cs",
+   "Assets/Game/Editor/PhoneTests.cs"
+  ],
+  "effort": "M",
+  "note": "QUESTION for Melvin: Should the phone map show where your bike and your rented scooter stand? 1) Only the rental, because the real app knows it (recommended). 2) Both. 3) Neither: you have to remember it."
+ },
+ {
+  "id": "04-19",
+  "verdict": "question",
+  "severity": 4,
+  "same_as": null,
+  "evidence": "ShareModel.CanRent (159-171) ignores reservedVehicle and the stock changes only through story setters, so a reservation never changes anything the player could notice. True as described.",
+  "fix": "If option 1: hide the Reserve button behind the content flag and keep the model code for the story. If option 2: seeded slow drift as in the finding, switched off by the story setters.",
+  "test": "ShareTests: flag off -> no Reserve button, everything else unchanged.",
+  "rebake": false,
+  "files": [
+   "Assets/Game/Runtime/Share/ShareApp.cs",
+   "Assets/Game/Runtime/Share/ShareModel.cs",
+   "Assets/Game/Content/share.json",
+   "Assets/Game/Editor/ShareTests.cs"
+  ],
+  "effort": "S",
+  "note": "QUESTION for Melvin: Reserving a scooter has no effect today, what should it be? 1) Leave the button as harmless realism until the story uses it (recommended, no work). 2) Other people take scooters now and then, so reserving helps. 3) Remove the button. Effort M only for option 2."
+ },
+ {
+  "id": "04-20",
+  "verdict": "question",
+  "severity": 4,
+  "same_as": null,
+  "evidence": "RideMath.cs:54-61: walking back is 1.0 m/s (bike) and 0.6 m/s (scooter); at walking speed the tightest circle is about 1.5 m radius, so a narrow lane needs several moves. True, but slow rather than broken; 04-2 (a back-out hint) removes the worst case.",
+  "fix": "If yes: at a standstill S together with A or D turns the vehicle on the spot at 60 degrees/s, each step checked with the parking footprint.",
+  "test": "RideTests: turn 180 degrees in a 2.5 m lane without touching a wall; blocked next to a car.",
+  "rebake": false,
+  "files": [
+   "Assets/Game/Runtime/Ride/BikeRider.cs",
+   "Assets/Game/Runtime/Ride/RideMath.cs",
+   "Assets/Game/Runtime/Ride/RideParking.cs",
+   "Assets/Game/Editor/RideTests.cs"
+  ],
+  "effort": "M",
+  "note": "QUESTION for Melvin: Do you want a quick turn-round on the spot for bike and scooter? 1) Not now, first play with the back-out hint (recommended). 2) Yes, hold S with A or D. "
+ },
+ {
+  "id": "04-V1",
+  "verdict": "confirmed",
+  "severity": 3,
+  "same_as": null,
+  "evidence": "New. Tools/world/share/port_shots.json, shot sc_port_c: camera at (335.6, 1.54, -25.6), yaw 35. In all three scenes the picture is taken from inside a parked car, so no capture shows port C and nobody has ever checked it.",
+  "fix": "Move the camera to the free lane in front of the row (about 3 m back from the slots, like sc_port_a) and check the picture; add one step-back view for each port that shows sign and scooters together.",
+  "test": "The capture shows sign, rail and scooters of port C.",
+  "rebake": false,
+  "files": [
+   "Tools/world/share/port_shots.json"
+  ],
+  "effort": "S",
+  "note": "After the decision on port C's place (03-1); together with the new captures of 04-4."
+ }
+]

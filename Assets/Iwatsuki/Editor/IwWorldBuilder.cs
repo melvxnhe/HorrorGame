@@ -16,7 +16,7 @@
 //   9  build settings: both scenes added, every other scene kept (LookLabAssembler.SetBuildSettings keeps them too)
 // Robust to missing art: a missing FBX / kit / material is a WARN line, never an exception.
 // Batch (Tools/unity/run_method.sh Iwatsuki.EditorTools.IwWorldBuilder.<entry>): BuildEveningBatch, BuildNightBatch, BuildAllBatch,
-//   BakeEveningBatch, BakeNightBatch (IwWorldBuilder.Lighting.cs). Lines: FTF-BUILD (actions), FTF-CHECK (PASS / FAIL / WARN). Exit 0 = no FAIL.
+//   BakeEveningBatch, BakeNightBatch, BakeDayBatch (IwWorldBuilder.Lighting.cs), PatchPerfBatch, OcclusionBatch (IwWorldBuilder.Perf.cs). Lines: FTF-BUILD (actions), FTF-CHECK (PASS / FAIL / WARN). Exit 0 = no FAIL.
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -77,6 +77,26 @@ namespace Iwatsuki.EditorTools
             EditorApplication.Exit(code);
         }
 
+        // ------------------------------------------------------------------ which code built a world (FR-134)
+
+        /// <summary>What shapes a town scene below GameRuntime: this class, its materials and constants, and the layout, lane and stop data. Models,
+        /// textures and timetables are linked assets, a change of theirs needs no new build.</summary>
+        public static List<string> SourceFiles()
+        {
+            var files = Directory.GetFiles(IwWorldConfig.Root + "/Editor", "IwWorldBuilder*.cs").Select(f => f.Replace('\\', '/')).ToList();
+            foreach (var n in new[] { "IwWorldConfig.cs", "IwMaterialBuilder.cs", "IwLayout.cs" }) files.Add(IwWorldConfig.Root + "/Editor/" + n);
+            files.Add(IwWorldConfig.LayoutPath); files.Add(LanesJsonPath); files.Add(TransitLayoutPath); files.Add(SmallLifePath);
+            return files;
+        }
+
+        /// <summary>Writes the hash of the generator sources on IwatsukiRuntime (town and rail scenes).</summary>
+        public static void Stamp(GameObject runtimeRoot, IEnumerable<string> sources)
+        {
+            var s = runtimeRoot.GetComponent<Iwatsuki.IwWorldStamp>();
+            if (s == null) s = runtimeRoot.AddComponent<Iwatsuki.IwWorldStamp>();
+            s.source = IwEditorUtil.HashFiles(sources);
+        }
+
         // ------------------------------------------------------------------ build
 
         static Dictionary<string, Material> matCache;
@@ -127,6 +147,8 @@ namespace Iwatsuki.EditorTools
             BuildLighting(res, ts, L);
             BuildProbes(res, ts, L);
             BuildRuntime(res, scene, ts, L, em);
+            BuildGroundFx(res, ts, L, world);                 // contact shadows, light of the signals (IwWorldBuilder.LightPools.cs)
+            BuildSmallLife(res, ts, L, world);                // cloth in the wind, insects, a dripping hose (IwWorldBuilder.SmallLife.cs)
 
             ApplyLightingSettings(ts);
             FtfProjectSetup.ApplySceneDefaults(scene);
@@ -148,53 +170,151 @@ namespace Iwatsuki.EditorTools
 
         // ------------------------------------------------------------------ skies (fix 2026-12-09: world-owned sky materials, §10.3 step 12)
 
-        /// <summary>Writes Assets/Iwatsuki/Generated/Sky_Dusk.mat and Sky_Night.mat (Skybox/Cubemap) from the two credited Poly Haven HDRs
-        /// (IwWorldConfig.SkyHdr*), with the Look Lab sky values (DECISIONS G1 / G22). The HDRs are imported as cubemaps by the Look Lab's
-        /// ArtImport.ImportSkies; when one is not a cubemap yet, the same importer settings are applied here (identical values).</summary>
+        /// <summary>Writes Assets/Iwatsuki/Generated/Sky_{Dusk,Night,Day}.mat (shader Iwatsuki/Sky) from the pictures of IwWorldConfig.SkyDir and sets
+        /// the import settings of those pictures: cube maps, the mirrored ones with the roughness in their mips (specular convolution).</summary>
         static void EnsureSkies(Result res)
         {
-            foreach (var row in new[] { new object[] { IwWorldConfig.SkyHdrDusk, IwWorldConfig.SkyDuskMat, IwWorldConfig.SkyDuskExposure, IwWorldConfig.SkyDuskRotation, IwWorldConfig.SkyDuskTint },
-                                        new object[] { IwWorldConfig.SkyHdrNight, IwWorldConfig.SkyNightMat, IwWorldConfig.SkyNightExposure, IwWorldConfig.SkyNightRotation, IwWorldConfig.SkyNightTint },
-                                        new object[] { IwWorldConfig.SkyHdrDay, IwWorldConfig.SkyDayMat, IwWorldConfig.SkyDayExposure, IwWorldConfig.SkyDayRotation, IwWorldConfig.SkyDayTint } })
-            {
-                string hdr = (string)row[0], matPath = (string)row[1];
-                var cube = AssetDatabase.LoadAssetAtPath<Cubemap>(hdr);
-                if (cube == null)
-                {
-                    var ti = AssetImporter.GetAtPath(hdr) as TextureImporter;
-                    if (ti == null) { Warn(res, "sky HDR missing: " + hdr + " (credited in CREDITS.md; the world needs both Poly Haven skies)"); continue; }
-                    ti.textureShape = TextureImporterShape.TextureCube;
-                    ti.generateCubemap = TextureImporterGenerateCubemap.Cylindrical;
-                    ti.sRGBTexture = false; ti.mipmapEnabled = true; ti.filterMode = FilterMode.Bilinear; ti.wrapMode = TextureWrapMode.Clamp;
-                    ti.maxTextureSize = 2048; ti.textureCompression = TextureImporterCompression.Compressed; ti.isReadable = false;
-                    ti.SaveAndReimport();
-                    cube = AssetDatabase.LoadAssetAtPath<Cubemap>(hdr);
-                    if (cube == null) { Warn(res, "sky HDR " + hdr + " does not import as a cubemap"); continue; }
-                }
-                var sh = Shader.Find("Skybox/Cubemap");
-                if (sh == null) { Warn(res, "shader Skybox/Cubemap not found"); return; }
-                var m = AssetDatabase.LoadAssetAtPath<Material>(matPath);
-                bool isNew = m == null;
-                if (isNew) m = new Material(sh); else m.shader = sh;
-                m.SetTexture("_Tex", cube);
-                m.SetFloat("_Exposure", (float)row[2]);
-                m.SetFloat("_Rotation", (float)row[3]);
-                m.SetColor("_Tint", (Color)row[4]);
-                if (isNew) AssetDatabase.CreateAsset(m, matPath); else EditorUtility.SetDirty(m);
-            }
+            var sh = Shader.Find(IwSky.ShaderName);
+            if (sh == null) { Warn(res, "shader " + IwSky.ShaderName + " not found"); return; }
+            SkyMat(res, sh, IwWorldConfig.SkyDuskMat, IwWorldConfig.SkyHdrDusk, IwWorldConfig.SkyDuskExposure, IwWorldConfig.SkyReflDusk, IwWorldConfig.ReflDusk, IwWorldConfig.ReflFullAtDusk, IwWorldConfig.Evening.sunAzimuth);
+            SkyMat(res, sh, IwWorldConfig.SkyNightMat, IwWorldConfig.SkyHdrNight, IwWorldConfig.SkyNightExposure, IwWorldConfig.SkyReflNight, IwWorldConfig.ReflNight, IwWorldConfig.ReflFullAtNight, IwWorldConfig.Night.sunAzimuth);
+            SkyMat(res, sh, IwWorldConfig.SkyDayMat, IwWorldConfig.SkyHdrDay, IwWorldConfig.SkyDayExposure, IwWorldConfig.SkyReflDay, IwWorldConfig.ReflDay, IwWorldConfig.ReflFullAtDay, IwWorldConfig.Day.sunAzimuth);
             AssetDatabase.SaveAssets();
-            Debug.Log("FTF-BUILD skies: " + IwWorldConfig.SkyDuskMat + ", " + IwWorldConfig.SkyNightMat + " (from the Look Lab's credited Poly Haven HDRs)");
+            // C5E-1, R8-3: a dark pane that mirrors the sky as bright as it is, head on, is a blank sheet. The material's share x the largest share a single pane takes of it (Iwatsuki/Window) x
+            // the strength of the mirror, against the brightness of the drawn sky
+            float most = LargestPaneShare();
+            Check(res, "Iwatsuki/Window: largest share of a pane read from the shader", most > 0f, F(most));
+            foreach (var g in new[] { "IW_Window_Dark", "IW_Bldg_CivicGlass", "IW_Bldg_ShopGlass" })
+            {
+                var pane = AssetDatabase.LoadAssetAtPath<Material>(IwWorldConfig.MaterialsDir + "/" + g + ".mat"); if (pane == null || !pane.HasProperty("_MirrorFront")) continue;      // the materials come later in a first build
+                float atDusk = most * pane.GetFloat("_MirrorFront") * IwWorldConfig.ReflDusk / IwWorldConfig.SkyDuskExposure, atNight = most * pane.GetFloat("_MirrorFront") * IwWorldConfig.ReflNight / IwWorldConfig.SkyNightExposure;
+                Check(res, g + " shows what is behind it, not only the sky", atDusk <= 1f && atNight <= 1f, "head on its brightest pane mirrors " + F(atDusk) + " of the evening sky, " + F(atNight) + " of the night sky (1 at most)");
+            }
+            // the turn of the sky: none in the town, the station's 43 degrees for a sun turned by as much (RailScenes.AddSun)
+            float own = IwSky.TurnFor(IwWorldConfig.Evening.SunForward, IwWorldConfig.Evening.sunAzimuth), rail = IwSky.TurnFor(Quaternion.Euler(0f, 43f, 0f) * IwWorldConfig.Night.SunForward, IwWorldConfig.Night.sunAzimuth);
+            Check(res, "sky follows the light", Mathf.Abs(own) < 0.1f && Mathf.Abs(rail - 43f) < 0.1f, "town " + F(own) + ", turned scene " + F(rail) + " degrees");
+            var probe = new GameObject(IwDrawDistance.MoonName).AddComponent<Light>(); probe.type = LightType.Directional; IwDrawDistance.Apply(probe); float moon = probe.layerShadowCullDistances[0];
+            probe.name = "Sun"; IwDrawDistance.Apply(probe); float sun = probe.layerShadowCullDistances[0]; UnityEngine.Object.DestroyImmediate(probe.gameObject);
+            Check(res, "only the moon has a shorter shadow distance", Mathf.Approximately(moon, IwDrawDistance.MoonShadow) && sun == 0f, "moon " + F(moon) + " m, sun " + F(sun) + " (0 = the quality level's)");
+            var turn = Shader.GetGlobalVector("_IwSkyTurn"); Shader.SetGlobalVector("_IwSkyTurn", new Vector4(0f, 1f, 0f, 0f));      // as in the town, whatever scene is open
+            foreach (var t in IwWorldConfig.All) CheckSkySun(res, t);
+            float r43 = 43f * Mathf.Deg2Rad, off; string what; Shader.SetGlobalVector("_IwSkyTurn", new Vector4(Mathf.Sin(r43), Mathf.Cos(r43), 0f, 0f));       // the stations: the picture itself turns with the light, and only with it
+            var night = AssetDatabase.LoadAssetAtPath<Material>(IwWorldConfig.SkyNightMat); bool follows = SkySunOk(night, IwWorldConfig.Night, IwWorldConfig.Night.sunAzimuth + 43f, out off, out what);
+            Check(res, "the drawn sky turns with the light of the rail scenes", follows && !SkySunOk(night, IwWorldConfig.Night, IwWorldConfig.Night.sunAzimuth, out off, out _), what);
+            Shader.SetGlobalVector("_IwSkyTurn", turn); IwSky.Apply();
+            Debug.Log("FTF-BUILD skies: " + IwWorldConfig.SkyDuskMat + ", " + IwWorldConfig.SkyNightMat + ", " + IwWorldConfig.SkyDayMat + " (Tools/world/sky/make_skies.py)");
+        }
+
+        /// <summary>The largest share of the mirror a pane of Iwatsuki/Window takes, from the line of the shader that deals the shares out (`half share = ...`); 0 = line not found.</summary>
+        static float LargestPaneShare()
+        {
+            var sh = Shader.Find("Iwatsuki/Window"); if (sh == null) return 0f;
+            var m = System.Text.RegularExpressions.Regex.Match(File.ReadAllText(AssetDatabase.GetAssetPath(sh)), @"half share = lerp\(([0-9.]+), ([0-9.]+), Wave\(.*?\)\) \+ ([0-9.]+) \* smoothstep\(");
+            if (!m.Success) return 0f;
+            var n = new float[3]; for (int i = 0; i < 3; i++) n[i] = float.Parse(m.Groups[i + 1].Value, System.Globalization.CultureInfo.InvariantCulture);
+            return Mathf.Max(n[0], n[1]) + n[2];
+        }
+
+        /// <summary>Bearing and height of the brightest spot of the sky as the camera draws it (the sun, the moon, at dusk a lit cloud): 24 small pictures round the
+        /// horizon through the sky's own material. The picture, its import, the shader and the turn of the scene are all in it, so a sun that does not stand where
+        /// the light comes from shows whatever the cause (C4G-1: it stood 62 degrees off for two weeks).</summary>
+        public static Vector2 BrightestSky(Material sky)
+        {
+            const int N = 96; var go = new GameObject("SkyProbe") { hideFlags = HideFlags.HideAndDontSave };
+            var rt = RenderTexture.GetTemporary(N, N, 0, RenderTextureFormat.ARGBFloat, RenderTextureReadWrite.Linear); var tex = new Texture2D(N, N, TextureFormat.RGBAFloat, false, true);
+            var old = RenderTexture.active; float best = -1f; var at = Vector3.forward;
+            try
+            {
+                var c = go.AddComponent<Camera>(); c.enabled = false; c.cullingMask = 0; c.clearFlags = CameraClearFlags.Skybox; c.allowHDR = true; c.allowMSAA = false; c.fieldOfView = 45f; c.aspect = 1f; c.targetTexture = rt;
+                go.AddComponent<Skybox>().material = sky;
+                foreach (float up in new[] { 20f, 55f })
+                    for (int k = 0; k < 12; k++)
+                    {
+                        go.transform.rotation = Quaternion.Euler(-up, k * 30f, 0f); c.Render();
+                        RenderTexture.active = rt; tex.ReadPixels(new Rect(0, 0, N, N), 0, 0); tex.Apply(); var px = tex.GetPixels();
+                        for (int i = 0; i < px.Length; i++)
+                        {
+                            float l = px[i].r * 0.3f + px[i].g * 0.59f + px[i].b * 0.11f; if (l <= best) continue;
+                            best = l; at = c.ViewportPointToRay(new Vector3((i % N + 0.5f) / N, (i / N + 0.5f) / N, 0f)).direction;
+                        }
+                    }
+            }
+            finally { RenderTexture.active = old; RenderTexture.ReleaseTemporary(rt); UnityEngine.Object.DestroyImmediate(tex); UnityEngine.Object.DestroyImmediate(go); }
+            return new Vector2(Mathf.Repeat(Mathf.Atan2(at.x, at.z) * Mathf.Rad2Deg, 360f), Mathf.Asin(Mathf.Clamp(at.y, -1f, 1f)) * Mathf.Rad2Deg);
+        }
+
+        /// <summary>The sun and the moon of the sky picture stand where the scene's light comes from. At dusk the sun is down: a lit cloud on its side.</summary>
+        static void CheckSkySun(Result res, IwTimeSet ts)
+        {
+            float off; string what; bool ok = SkySunOk(AssetDatabase.LoadAssetAtPath<Material>(ts.skyMaterial), ts, ts.sunAzimuth, out off, out what); Check(res, ts.name + " sky: its brightest spot stands where the light comes from", ok, what);
+        }
+
+        public static bool SkySunOk(Material sky, IwTimeSet ts, float azimuth, out float off, out string what)
+        {
+            var b = BrightestSky(sky); off = Mathf.Abs(Mathf.DeltaAngle(b.x, azimuth)); what = "bearing " + F(b.x) + ", height " + F(b.y) + ", the light " + F(azimuth) + " / " + F(ts.sunElevation);
+            return off <= (ts.day || ts.night ? 3f : 40f) && (!(ts.day || ts.night) || Mathf.Abs(b.y - ts.sunElevation) <= 8f);
+        }
+
+        /// <summary>The sky materials alone (after a change of a sky picture or of its values; the scenes show them at once). Batch: exits 0 / 1.</summary>
+        public static void SkiesBatch() { RunBatch(() => { var res = new Result(); EnsureSkies(res); return res.fails == 0 && res.warns == 0; }); }
+
+        static void SkyMat(Result res, Shader sh, string matPath, string sky, float exposure, string refl, float strength, float fullAt, float lightAzimuth)
+        {
+            var cube = SkyCube(res, sky);
+            if (cube == null) return;
+            var m = AssetDatabase.LoadAssetAtPath<Material>(matPath);
+            bool isNew = m == null;
+            if (isNew) m = new Material(sh); else m.shader = sh;
+            m.SetTexture("_Tex", cube);
+            m.SetTexture("_ReflTex", SkyCube(res, refl));
+            m.SetFloat("_Exposure", exposure); m.SetColor("_Tint", IwWorldConfig.SkyTint);
+            m.SetFloat("_ReflStrength", strength); m.SetFloat("_ReflFullAt", fullAt); m.SetFloat("_LightAzimuth", lightAzimuth); m.SetFloat("_Night", matPath == IwWorldConfig.SkyNightMat ? 1f : 0f);
+            if (isNew) AssetDatabase.CreateAsset(m, matPath); else EditorUtility.SetDirty(m);
+        }
+
+        /// <summary>The sky picture as a cube; imported again when its settings are not those of SkyImport.</summary>
+        static Cubemap SkyCube(Result res, string path)
+        {
+            var ti = AssetImporter.GetAtPath(path) as TextureImporter;
+            if (ti == null) { Warn(res, "sky picture missing: " + path + " (Tools/world/sky/make_skies.py; CREDITS.md)"); return null; }
+            if (SkyImport(ti, path)) ti.SaveAndReimport();
+            var cube = AssetDatabase.LoadAssetAtPath<Cubemap>(path);
+            if (cube == null) Warn(res, "sky picture " + path + " does not import as a cubemap");
+            else Debug.Log("FTF-BUILD sky cube " + path + ": " + cube.width + " px, " + cube.format + ", " + cube.mipmapCount + " mips");
+            return cube;
+        }
+
+        public static bool IsSky(string path) { return path.Replace('\\', '/').StartsWith(IwWorldConfig.SkyDir + "/", System.StringComparison.Ordinal); }
+
+        /// <summary>Import settings of a sky picture (IwImportRules calls this too): a cube without seams and without mips (the sky is always read in full, C4G-5); the mirrored
+        /// ones (*_refl) small, with the roughness in their mips. Returns whether anything changed.</summary>
+        public static bool SkyImport(TextureImporter ti, string path)
+        {
+            bool refl = System.IO.Path.GetFileNameWithoutExtension(path).EndsWith("_refl", System.StringComparison.Ordinal); int max = refl ? 256 : 1024;   // of one face
+            var conv = refl ? TextureImporterCubemapConvolution.Specular : TextureImporterCubemapConvolution.None;
+            var set = new TextureImporterSettings(); ti.ReadTextureSettings(set);
+            var std = ti.GetPlatformTextureSettings("Standalone");
+            bool same = ti.textureShape == TextureImporterShape.TextureCube && set.cubemapConvolution == conv && ti.maxTextureSize == max && !std.overridden && ti.mipmapEnabled == refl &&
+                        ti.wrapMode == TextureWrapMode.Clamp && ti.filterMode == FilterMode.Trilinear && set.seamlessCubemap && !ti.sRGBTexture;
+            if (same) return false;
+            set.textureType = TextureImporterType.Default; set.textureShape = TextureImporterShape.TextureCube; set.generateCubemap = TextureImporterGenerateCubemap.Cylindrical;
+            set.cubemapConvolution = conv; set.seamlessCubemap = true; set.sRGBTexture = false; set.mipmapEnabled = refl; set.readable = false;
+            set.filterMode = FilterMode.Trilinear; set.wrapMode = TextureWrapMode.Clamp;
+            ti.SetTextureSettings(set);
+            ti.maxTextureSize = max; ti.textureCompression = TextureImporterCompression.Compressed;
+            return true;
         }
 
         // ------------------------------------------------------------------ day materials (W33)
 
         /// <summary>Day scene: every material slot whose clean name starts with one of IwWorldConfig.DayNoEmissionPrefixes gets a generated
-        /// copy without emission (Generated/Day/&lt;name&gt;_Day.mat, rebuilt on every run), so lamp heads and lit windows do not glow by day.</summary>
+        /// copy without emission (Generated/Day/&lt;name&gt;_Day.mat, rebuilt on every run), so lamp heads and lit windows do not glow by day; the
+        /// lit house windows become the unlit ones (IwWorldConfig.DayDarkWindows).</summary>
         static void ApplyDayMaterials(Transform world)
         {
             IwEditorUtil.EnsureFolder(IwWorldConfig.DayMaterialsDir);
             var made = new Dictionary<Material, Material>();
-            int slots = 0;
+            int slots = 0, panes = 0; var dark = RegistryMaterial(IwWorldConfig.DayDarkWindow);
             foreach (var r in world.GetComponentsInChildren<Renderer>(true))
             {
                 var mats = r.sharedMaterials; bool changed = false;
@@ -202,7 +322,12 @@ namespace Iwatsuki.EditorTools
                 {
                     var m = mats[i]; if (m == null) continue;
                     string n = IwMaterialBuilder.CleanName(m.name);
+                    if (n.EndsWith("_Day", StringComparison.Ordinal))                       // a scene that has them already (relight): made again from the registry's
+                    {
+                        n = n.Substring(0, n.Length - 4); var own = RegistryMaterial(n); if (own == null) continue; m = own;
+                    }
                     if (!IwWorldConfig.DayNoEmissionPrefixes.Any(p => n.StartsWith(p, StringComparison.Ordinal))) continue;
+                    if (dark != null && IwWorldConfig.DayDarkWindows.Contains(n)) { mats[i] = dark; changed = true; panes++; continue; }
                     Material d;
                     if (!made.TryGetValue(m, out d))
                     {
@@ -220,7 +345,8 @@ namespace Iwatsuki.EditorTools
                 if (changed) r.sharedMaterials = mats;
             }
             AssetDatabase.SaveAssets();
-            Debug.Log("FTF-BUILD day materials: " + made.Count + " materials without emission, " + slots + " slots swapped");
+            Debug.Log("FTF-BUILD day materials: " + made.Count + " materials without emission, " + slots + " slots swapped, " + panes + " lit window slots unlit" + (dark == null ? " (WARN: " + IwWorldConfig.DayDarkWindow + " missing)" : ""));
+            foreach (var n in IwWorldConfig.DayDarkWindows) AssetDatabase.DeleteAsset(IwWorldConfig.DayMaterialsDir + "/" + n + "_Day.mat");      // of builds before FR-594
         }
 
         // ------------------------------------------------------------------ build settings (HANDOVER trap: never drop other scenes)
@@ -272,7 +398,7 @@ namespace Iwatsuki.EditorTools
 
         // ------------------------------------------------------------------ static flags, lightmap scale
 
-        const StaticEditorFlags WorldFlags = StaticEditorFlags.ContributeGI | StaticEditorFlags.BatchingStatic | StaticEditorFlags.ReflectionProbeStatic;
+        const StaticEditorFlags WorldFlags = StaticEditorFlags.ContributeGI | StaticEditorFlags.BatchingStatic | StaticEditorFlags.ReflectionProbeStatic | StaticEditorFlags.OccludeeStatic;
 
         static void SetStatic(GameObject go, bool lightmapped, float scaleInLightmap)
         {
@@ -290,6 +416,7 @@ namespace Iwatsuki.EditorTools
                     if (p != null) { p.floatValue = scaleInLightmap; so.ApplyModifiedPropertiesWithoutUndo(); }
                 }
             }
+            if (lightmapped) SetLightmapScale(go);                                      // the density table by chunk and distance to the walk routes
         }
 
         // ------------------------------------------------------------------ 2. world chunks
@@ -328,8 +455,9 @@ namespace Iwatsuki.EditorTools
                 var wrap = Wrapper(name, root);
                 var inst = (GameObject)PrefabUtility.InstantiatePrefab(model, wrap);
                 AssignMaterials(res, inst);
-                bool backdrop = name.IndexOf("Backdrop", StringComparison.OrdinalIgnoreCase) >= 0 || name.IndexOf("_BD", StringComparison.Ordinal) >= 0;
-                SetStatic(inst, true, backdrop ? IwWorldConfig.BackdropScaleInLightmap : 1f);
+                SetStatic(inst, true, 1f);
+                SetChunkPerf(name, inst);
+                SetPlantLight(name, inst);
                 res.chunks++;
                 foreach (var mf in inst.GetComponentsInChildren<MeshFilter>(true))
                 {

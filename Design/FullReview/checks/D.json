@@ -1,0 +1,75 @@
+{
+ "package": "D",
+ "verdict": "accept",
+ "findings": [
+  {
+   "id": "D-C1",
+   "severity": 3,
+   "title": "The bus that comes early for a waiting player stands at the museum stop for two minutes with 7-9 cars stuck behind it",
+   "files": [
+    "Assets/Iwatsuki/Scripts/Transit/IwBusSystem.cs:81",
+    "Assets/Iwatsuki/Scripts/Transit/IwBusSystem.cs:352"
+   ],
+   "scenario": "New game, the player walks to the museum stop and waits for the 18:17 without looking up the road all the time. The bus starts at 18:14:30, opens its doors at 18:14:51 and holds the only lane until 18:17:00. All cars behind it queue; nobody passes a standing ride (05-6 step 2 is not done).",
+   "evidence": "Real IwBusSystem + traffic sim on the merged lane graph, ordinary evening traffic, player at the pole. waitLeadSeconds 150 (shipped): stands 125 s, longest queue 7 / 9 / 9 cars, a queue for 106-112 s in three of four view directions. 90: stands 67 s, 3-5 cars. 60: 38 s, 2-3 cars. 45 (the old lead): 23 s, 1-2 cars. The price of a shorter lead: of 54 simulated walks to the stop the bus appeared in view (55 m or farther off) in 0 / 11 / 20 / 25 cases. It came equally often with every value (51 of 54).",
+   "fix": "Set waitLeadSeconds to about 90 as a middle way, or let cars pass a ride that stands at a kerb stop (05-6 step 2). Decide with eyes on it: a queue or a bus that appears 55 m away."
+  },
+  {
+   "id": "D-C2",
+   "severity": 3,
+   "title": "A called taxi can stop exactly on the bus stop; while the player stands at the pole it never leaves and the bus never gets to its stop",
+   "files": [
+    "Assets/Game/Editor/GameAssembler.Transit.cs:162",
+    "Assets/Game/Runtime/Transit/TaxiDirector.cs:1098",
+    "Assets/Game/Runtime/Transit/TransitMath.cs"
+   ],
+   "scenario": "At the museum stop the player calls a taxi (home, café, shrine ...), it arrives, and the player then waits at the pole for the 18:17 instead. The taxi stands on the bus's place, the rear door 1.8 m from the player, so its 90 s do not count (DoorNear 4 m). The bus stops 9 m behind it and does not open its doors. The map button says 'Your taxi is here' and cannot send it away. Walking more than 4 m from the door for the rest of the 90 s solves it.",
+   "evidence": "Simulated on the merged tree with TransitMath.PickupSpots, RequestRide and IwBusSystem: taxi stands 18:14:17, centre 2.1 m from the pole; bus started 18:14:30, reports Stuck 18:15:49 (its silent skip needs both out of view), doors never open until the end of the run at 18:26. With the taxi let go after 90 s the doors open at 18:16:00. The no-stop zones are only zebras and junctions: over the whole road net 23 of 645 calls get a pick-up on one of the four bus stops. The endless wait by the door is older than this package; the bus side of it is not covered by any check.",
+   "fix": "In ReadNoStopZones (or StepTransit) add the four poles of iwatsuki_transit.json as zones: stop point to 7 m behind it, radius 5. Tried offline: the pick-up at the museum stop is then a 16 m walk instead of 3 m, at Honcho 3-chome 23 m instead of 4-8 m; every pair of places keeps its ride except museum stop to museum, which answers 'close enough to walk'; along the roads 'No taxi available' for the museum bus stop rises from 9 to 13 of 126 places, for all other places it stays as it was. The kerb check in TransitGameTests then covers it."
+  },
+  {
+   "id": "D-C3",
+   "severity": 3,
+   "title": "A coming taxi cannot be called off while a bus stop is the map's destination",
+   "files": [
+    "Assets/Game/Runtime/Phone/MapApp.cs:466"
+   ],
+   "scenario": "The player calls a taxi to the café, then taps a bus stop on the map to see the next bus. The taxi button disappears, with it the minutes and 'Cancel'; the green pin and route stay. Only another destination brings the button back.",
+   "evidence": "TaxiState returns 0 for IsBusStop(dest) before it looks at the taxi's phase; TickPickup does not ask for the destination.",
+   "fix": "Apply the bus-stop test only in the Idle case and place the button above the bus strip while a taxi is on its way."
+  }
+ ],
+ "state": {
+  "05-2": "done: rerun on the merged lane graph and places: every pair of places has a ride or 'close enough to walk'; from 126 places along the roads 'No taxi available' only 2 times for the museum and 9 times for the museum bus stop",
+  "05-3": "done: 184 simulated calls with traffic and a view that never moves: 168 started, nearest 26 m, none in view, all 168 reached the pick-up (median 17 s, longest 91 s); 16 found no hidden place in a minute of standing still and say 'No taxi available'",
+  "05-4": "done, except D-C3",
+  "05-5": "done",
+  "05-V1": "done; the load into the station needs Unity",
+  "05-6": "partly: leaves after 90 s; cars still do not pass a standing taxi (said openly by D and E), see D-C1",
+  "05-9": "done",
+  "05-10": "done",
+  "05-12": "done",
+  "05-13": "done (option a)",
+  "01-13": "done",
+  "13-8": "done (part 3)",
+  "13-9": "done (option a): card short, card and coins short, nothing at all all let the player off",
+  "13-12": "done",
+  "11-10": "done from clip loudness, no render",
+  "11-11": "done (D part)",
+  "11-15": "done (D part)",
+  "FR-46 (last bus)": "done: 51 of 54 simulated walks to the stop get the 18:17, with and without traffic. It still never comes for somebody who stands 24-72 m up the road and looks along it (39 of 480 place / view pairs)"
+ },
+ "must_run_in_unity": [
+  "Iwatsuki.EditorTools.IwWorldBuilder.PatchTransitBatch, then Game.EditorTools.GameAssembler.AssembleAllBatch ('the taxi drives to the station', 'every bus-stop pole has a readable timetable')",
+  "Game.EditorTools.TransitGameTests.RunBatch",
+  "Game.EditorTools.CarRideTests.RunBatch",
+  "Iwatsuki.EditorTools.IwTransitTests.RunBatch",
+  "Iwatsuki.EditorTools.IwTrafficTests.RunBatch",
+  "Game.EditorTools.PhoneTests.RunBatch",
+  "Game.EditorTools.UiStressTest.RunBatch",
+  "play check: taxi to the station ends on the plaza by day, evening and night",
+  "play check: pause and load during a get-in fade of car, taxi and bus",
+  "transit and car ride audio renders (FR-47, FR-49)",
+  "look at the green pin, the green route and the pole plate in the inspect view"
+ ]
+}

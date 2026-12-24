@@ -1,5 +1,5 @@
 {
-    "note": "Pocket item definitions (Phase C, gameplay C2; RESEARCH_PHONE_INTERACTION R6: at most 6 key items). Owned by gameplay; other workers add items through their report. All texts are our own PLACEHOLDER wording (story not confirmed). Fields: id (stable, used by PickupItem.itemId / Inspectable.itemId / DoorHinged.keyItemId), name (English UI), nameJa (shown in the inspect title when set), description (one line in the pockets list), transcript (English text shown on R in the inspect view; empty = nothing to read), inspectModel (optional Resources path of a prefab for the inspect view when the scene object is not at hand; empty = the scene object itself or a plain box), placeholder (true until the story writer replaces the text).",
+    "note": "Pocket item definitions (Phase C, gameplay C2; RESEARCH_PHONE_INTERACTION R6: at most 6 key items). Owned by gameplay; other workers add items through their report. All texts are our own PLACEHOLDER wording (story not confirmed). Fields: id (stable, used by PickupItem.itemId / Inspectable.itemId / DoorHinged.keyItemId), name (English UI), nameJa (shown in the inspect title when set), description (one line in the pockets list), transcript (English text shown on R in the inspect view; empty = nothing to read), inspectModel (optional Resources path of the prefab shown in the inspect view, built by ItemModelBuilder; empty = the scene object itself or a plain box), placeholder (true until the story writer replaces the text).",
     "items": [
         {
             "id": "apron",
@@ -7,7 +7,7 @@
             "nameJa": "エプロン",
             "description": "Dark brown, the shop name stitched on the chest. Still smells of coffee.",
             "transcript": "",
-            "inspectModel": "",
+            "inspectModel": "Items/apron",
             "placeholder": true
         },
         {
@@ -16,7 +16,7 @@
             "nameJa": "裏口の鍵",
             "description": "A small steel key on a plastic tag. Opens the back door to the side passage.",
             "transcript": "Tag, handwritten: \"BACK DOOR - return to locker 3 after closing\" (placeholder)",
-            "inspectModel": "",
+            "inspectModel": "Items/back_door_key",
             "placeholder": true
         },
         {
@@ -24,8 +24,8 @@
             "name": "Order slip",
             "nameJa": "伝票",
             "description": "A table order slip, torn off the pad. Table 5.",
-            "transcript": "Table 5, two people. Blend coffee (hot) x1, iced cafe latte x1, cheese toast x1. Written at 20:12. (placeholder)",
-            "inspectModel": "",
+            "transcript": "Table 5, two people. Blend coffee (hot) x1, iced café latte x1, cheese toast x1. Written at 20:12. (placeholder)",
+            "inspectModel": "Items/order_slip",
             "placeholder": true
         },
         {
@@ -34,7 +34,7 @@
             "nameJa": "スタッフへのお知らせ",
             "description": "A folded notice from the manager, pinned to the board until today.",
             "transcript": "To all staff: during the Obon week (13-16 August) we close at 19:00. Closing staff, please check every light and lock the back door yourself. Do not let anyone in after closing, whoever they say they are. - Manager (placeholder)",
-            "inspectModel": "",
+            "inspectModel": "Items/staff_notice",
             "placeholder": true
         },
         {
@@ -43,16 +43,16 @@
             "nameJa": "レシート",
             "description": "A crumpled receipt from the register. The total looks wrong.",
             "transcript": "Yotaka Coffee. 15 Aug 20:47. Blend coffee 480 yen x13. Total 6,240 yen. Paid in cash. (placeholder: who orders thirteen coffees at closing time?)",
-            "inspectModel": "",
+            "inspectModel": "Items/receipt",
             "placeholder": true
         },
         {
             "id": "pasmo",
             "name": "IC card",
             "nameJa": "ICカード",
-            "description": "Rechargeable train card. Touch it on the gate reader; the gate shows the balance. Charge it at a ticket machine.",
+            "description": "Rechargeable train card. Tap it on the gate reader; the gate shows the balance. Charge it at a ticket machine.",
             "transcript": "",
-            "inspectModel": "",
+            "inspectModel": "Items/pasmo",
             "placeholder": false
         },
         {
@@ -61,7 +61,7 @@
             "nameJa": "領収書",
             "description": "Printed by the taxi meter. Paid by card.",
             "transcript": "TAXI RECEIPT\nDate: {date}  {time}\nFrom: {from}\nTo: {to}\nFare: {fare} yen\nPaid by card",
-            "inspectModel": "",
+            "inspectModel": "Items/taxi_receipt",
             "placeholder": false
         }
     ]

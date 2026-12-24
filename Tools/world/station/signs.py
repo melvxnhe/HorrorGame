@@ -4,7 +4,7 @@
     python3 -I Tools/world/station/signs.py [--out Assets/Iwatsuki/Station/Signs]
 
 Writes <id>.png for every sign and signs.json (array of {id, file, widthM, heightM, emissive, note?}).
-Deterministic: no randomness, no timestamps; same Pillow + FreeType -> same bytes.
+Deterministic: fixed seeds, no timestamps; same Pillow + FreeType -> same bytes.
 
 Look: generic Kanto commuter-line station signage (white or dark navy panels, yellow for exits and fare adjustment,
 clean gothic type, smaller English subtitles). Station number badge = plain rounded square "TD / 06".
@@ -15,15 +15,18 @@ Station names, numbers and km come from Assets/Game/Runtime/Rail/RailNames.cs (p
 the fare bands are RailNames.IcFare / TicketFare (DECISIONS R-3).
 
 Font: BIZ UDPGothic Regular / Bold (Assets/Game/Fonts, SIL OFL 1.1, CREDITS.md).
-Pixel density: 400 px per metre for most signs (320-430 for the small ones); sizes are multiples of 32 px.
+Pixel density: 400 px per metre for most signs (320-430 for the small ones, 244 and 320 for the names over the entrances); sizes are multiples of 32 px.
 Drawn at 4x and reduced with a Lanczos filter, so shapes have smooth edges.
 """
 import argparse
 import json
+import math
 import os
 import re
 
+import numpy as np
 from PIL import Image, ImageDraw, ImageFont
+from scipy.ndimage import gaussian_filter
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.normpath(os.path.join(HERE, "..", "..", ".."))
@@ -206,6 +209,44 @@ def sign_name_board(out, sid, st, left, right, note):
         c.text(W - 56, band_y + bh * 0.82, right["number"], 11, LIGHT_GREY, anchor="rm")
     c.save(os.path.join(out, sid + ".png"))
     register(sid, W, H, True, note)
+
+
+def sign_front(out, sid, st, note, width_m, weak=2, seed=5):
+    """Lit station name over the entrance (FR 06-13; smaller and used since graphics round 3, critic 13): a box with an acrylic front, 1024 px on width_m.
+    The picture is also the board's light (emission): three pairs of tubes end to end, one pair 15 % weaker and yellower, the front never below 0.72 of white
+    (graphics round 7, C7D-3: with 0.50 and a pair at 0.68 the name sank into the board after dark); dust from the upper edge, rain lines beside the name, dead insects on the bottom of the box, moths, droppings on the frame."""
+    W, H = 1024, 320
+    c = Canvas(W, H, WHITE); band_y = 236; name = st["ja"] + "駅"; size, gap, rain = (184, 84, 146) if len(name) < 4 else (180, 30, 190)      # with 40 the 2nd and 3rd letter ran together from across the plaza (FR-743)
+    x = (W - len(name) * size - (len(name) - 1) * gap) / 2 + size / 2
+    for ch in name:
+        c.text(x, band_y / 2 + 4, ch, size, INK, bold=True); x += size + gap
+    c.rect(0, band_y, W, H, NAVY); c.text(W / 2, band_y + (H - band_y) / 2, st["en"] + " Station", 58, WHITE, bold=True, max_w=W - 160)
+    a = np.asarray(c.img.resize((W, H), Image.LANCZOS), dtype=np.float32) / 255; r = np.random.RandomState(seed); yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
+    def soft(n, sx, sy): return gaussian_filter(r.rand(H, W), (sy, sx), mode="reflect") * n
+    # the tubes: two rows, three to a row; bright along the tube, dim between and at the sockets
+    third = W / 3.0; u = (xx % third) / third; k = (xx // third).astype(int).clip(0, 2); along = np.clip(np.minimum(u, 1 - u) / 0.13, 0, 1) ** 0.8
+    rows = np.exp(-((yy - 84) / 46) ** 2) + np.exp(-((yy - 236) / 46) ** 2); lit = 0.72 + 0.18 * np.clip(rows, 0, 1) * (0.35 + 0.65 * along)
+    share = np.where(k == weak, 0.85, 1.0); share = gaussian_filter(share.astype(np.float32), (0, 26), mode="nearest"); warm = np.clip((1 - share) / 0.15, 0, 1)[..., None]
+    a = a * (lit * share)[..., None] * (np.array([0.97, 1.0, 1.0]) * (1 - warm) + np.array([1.04, 0.98, 0.84]) * warm)
+    # dust under the upper edge and in the corners, rain lines that start there
+    edge = np.exp(-yy / 9.0) * 0.45 + np.exp(-np.minimum(xx, W - 1 - xx) / 16.0) * 0.22; dirt = edge * (0.7 + 0.6 * (soft(1, 30, 3) - 0.5) * 12)
+    for _ in range(46):
+        x0 = r.uniform(0, W); L = r.uniform(30, 250) * (1.25 if min(abs(x0 - 120), abs(x0 - W + 120)) < 40 else 0.8); w = r.uniform(1.2, 5.0); g = r.uniform(0.10, 0.34)
+        wob = 1.5 * np.sin(yy[:, :1] / r.uniform(25, 60) + r.uniform(0, 6)); dirt += g * (0.25 if rain < x0 < W - rain - 4 else 1.0) * np.exp(-((xx - x0 - wob) / w) ** 2) * np.clip(1 - yy / L, 0, 1) ** 0.7      # they run past the letters
+    # what lies on the bottom of the box and shows through: dust and insects; a few moths on the front, near the light
+    dirt += np.exp(-(H - 1 - yy) / 7.0) * 0.5
+    a *= (1 - np.clip(dirt, 0, 0.85)[..., None] * np.array([0.72, 0.80, 0.92]))
+    img = Image.fromarray((np.clip(a, 0, 1) * 255).round().astype(np.uint8)).resize((W * 2, H * 2), Image.BICUBIC); d = ImageDraw.Draw(img)
+    for _ in range(34):
+        x0, y0, q = r.uniform(20, W - 20) * 2, H * 2 - abs(r.normal(0, 7)) * 2 - 3, r.uniform(1.5, 4.5); d.ellipse([x0 - q * 1.6, y0 - q, x0 + q * 1.6, y0 + q], fill=(30, 26, 22))
+    for x0, y0, q, t in ((250, 40, 7, 0.4), (430, 214, 5, 2.0), (566, 26, 6, 1.1), (300, 70, 4, 2.7), (912, 190, 6, 0.9)):                    # moths: two wings, a body
+        x0, y0 = (x0 + 37 * seed) % (W - 40) * 2 + 40, y0 * 2; cs, sn = math.cos(t), math.sin(t)
+        for sgn in (-1, 1): d.polygon([(x0, y0)] + [(x0 + (cs * u0 - sn * v0 * sgn) * q, y0 + (sn * u0 + cs * v0 * sgn) * q) for u0, v0 in ((1.2, 0.9), (0.2, 1.9), (-1.2, 1.1), (-0.9, 0.2))], fill=(92, 82, 68))
+        d.line([(x0 - cs * q, y0 - sn * q), (x0 + cs * q, y0 + sn * q)], fill=(40, 34, 28), width=4)
+    for x0, L, w in ((716, 54, 5), (724, 30, 4), (128, 40, 4), (742, 18, 3)):                                                             # droppings from the upper edge
+        x0 = (x0 + 61 * seed) % W; d.polygon([(x0 * 2 - w, 0), (x0 * 2 + w, 0), (x0 * 2 + w * 0.5, L * 1.3), (x0 * 2 + 1, L * 2), (x0 * 2 - w * 0.6, L * 1.2)], fill=(142, 142, 132))
+    img.resize((W, H), Image.LANCZOS).save(os.path.join(out, sid + ".png"), optimize=False)
+    register(sid, W, H, True, note, px_per_m=W / width_m)
 
 
 def sign_hanging(out, sid, ja, en, bg, fg, sub, arrow_dir=None, W=640, H=160, badge=None, note=None, emissive=True):
@@ -500,6 +541,9 @@ def build(out):
                     note_lr % ("left", "_r", "right"))
     sign_name_board(out, "name_higashi_r", hg, nb("higashi_iwatsuki", +1), nb("higashi_iwatsuki", -1),
                     note_lr % ("right", "plain", "left"))
+
+    sign_front(out, "front_iwatsuki", iw, "lit name over the East entrance, towards the forecourt (4.2 m wide)", 4.2, weak=2, seed=5)
+    sign_front(out, "front_higashi", hg, "lit name over the North and South entrances of Higashi-Iwatsuki (3.2 m wide)", 3.2, weak=0, seed=9)
 
     sign_hanging(out, "exit_east", "東口", "East Exit", YELLOW, INK, (70, 60, 20), arrow_dir="up")
     sign_hanging(out, "exit_west", "西口", "West Exit", YELLOW, INK, (70, 60, 20), arrow_dir="up")

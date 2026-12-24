@@ -1,0 +1,56 @@
+{
+ "area": "Q2 glass, night sky, phone box, store shelves, cat rule; every shader changed af738f49..HEAD",
+ "verdict": "accept",
+ "verdict_note": "Only severity 3 and 4. R5G-1 should go in before the next world build; none of the three needs a bake.",
+ "findings": [
+  {
+   "id": "R5G-1",
+   "severity": 3,
+   "title": "The moth of the phone box now hangs in the air in front of the door",
+   "scenario": "Museum plaza, evening and night: the player walks up to the lit phone box; a brown moth floats about 1.5 m up, 4 cm in front of the door's glass, instead of sitting on the lit header.",
+   "evidence": "iwatsuki_smalllife.json:34 puts a sitter on the faces of IW_Fill_BoothHeader of pr_phonebooth_001. FR-440 gave that material to everything inside the box. FrontOf() in IwWorldBuilder.SmallLife.cs joins all faces of the material above 0.75 m that look to the front into ONE panel: on the merged Prop_PhoneBooth.fbx they span z 0.752 to 2.10 m; the header is only the top part. Foremost point 0.4535 m, pane at 0.425 m. Built scenes of the merge (Iwatsuki_Evening.unity, Iwatsuki_Night.unity): Sitters_pr_phonebooth_001 at (355.280, 1.371, 32.061); on the header it would be y about 2.035. The build log still says 'small life placed: PASS', so no check catches it. Read from scene data and geometry, not seen in a picture.",
+   "fix": "Give the entry a \"pos\" at the middle of the front header, about (355.28, 2.035, 32.06): Sitters() then uses PanelOf(), which takes the connected face nearest to it. File: Assets/Iwatsuki/Layout/iwatsuki_smalllife.json. Or let FrontOf keep only points within 5 cm of the foremost one.",
+   "needs": "world build",
+   "confidence": "proven"
+  },
+  {
+   "id": "R5G-2",
+   "severity": 4,
+   "title": "The place plate in the phone box names the station square, but the box stands at the museum",
+   "scenario": "The player reads the plate in the box: '駅前広場 第 4 号'. Town map, bus stop and signs around it say 岩槻人形博物館.",
+   "evidence": "Tools/world/textures/phone_box.py:154. Box at (355.54, 31.69); Iwatsuki station at (-235.65, -114.15), 609 m away; the museum's point in places.json is about 19 m away.",
+   "fix": "Text such as '人形博物館前 第 4 号' in phone_box.py:154, draw the atlas again.",
+   "needs": "materials",
+   "confidence": "proven"
+  },
+  {
+   "id": "R5G-3",
+   "severity": 4,
+   "title": "Edges of the furniture in the glass hall fray when seen from close by",
+   "scenario": "The player stands within about 1.5 m of the glass near an end of the hall: outlines of doll cases and plants look torn, and may flicker while walking.",
+   "evidence": "IwWindow.shader, IW_HALL: metres per UV come from ddx/ddy of float32 values and are multiplied by the uv. numpy float32 port at 1080p: 95 % error of m.x near the ends (|x| up to 20 m) 16 mm = 9 px at 1.5 m, 29 mm = 30 px at 0.8 m, 8 mm = 2 px at 3 m. The derivation is older than this round; the new cut-out furniture makes it visible. Simulated only, not seen in Unity (picture: /home/user/fr_work/scratch/r5_glass/noisy.png).",
+   "fix": "Snap the derived scale: float2 m = uv * (round(float2(lt, lb) * 20) / 20); it gives exactly 3.0 on the hall. Check that no other user of IW_HALL has a scale that is not a multiple of 0.05.",
+   "needs": "code only",
+   "confidence": "likely"
+  }
+ ],
+ "unsure": [
+  "Header band of the phone box at night is nearly white in the 640x360 quick-bake picture (taken before the last FR-508 values), letters hard to read. Decide: 'booth' view at full size after the bake.",
+  "Fine patterns in the glass hall (shutter slats 11 cm, leaflets) may shimmer between about 20 and 94 m at 1080p. Decide: a walking clip toward the museum.",
+  "New car paint (FR-465, IwPaint.shader): it compiles, but no close Unity picture exists yet. Decide: 'gr_parked_cars' views, day, evening and night, after the bake.",
+  "D3D11 and Vulkan: shaders were read for compile risks; only the Linux build's logs were available. Decide: the human's Windows build."
+ ],
+ "checked_ok": [
+  "Registry against shaders and repo (626 materials, 46 shaders): no missing texture, shader, property or keyword. The look for IW_Lot_Asphalt matches no material (warning only). IW_Sign_Stop as a cut-out on Iwatsuki/Prop was already so at af738f49.",
+  "Merged build logs (materials, world, assembly, lab bakes): no shader error or shader warning.",
+  "LFS pointers of phone atlas, store goods, night sky and reflection exr match the files in the lead's tree; the phone atlas keeps 1024.",
+  "Night sky: _Night 1 on Sky_Night, 0 on Sky_Dusk; IwSky.Apply runs on sceneLoaded and activeSceneChanged, so the mirror globals follow a scene change.",
+  "Cat rule recounted on the merged Bldg_*.fbx: 14 cats, nearest pair 21.7 m; same thing within 5 m 8/121 before, 4/113 now. Q2's numbers hold.",
+  "IwWindowRim: additive, HDR target (no clamp), no shadow, no GI, black in the day scene, not trimmed by IwMeshTrim.",
+  "IwScenery: queues 2900 / 2910 / 2920 blend far, mid, near before the panes; _MainTex_ST and _EmissionColor come from the property block. In 4 of the pictures checked the transparent texels are dark, so no bright fringe is expected.",
+  "Phone box: materials and faces of the merged FBX as described; booth lamp comes from IW_Fill_BoothLight; night wear covers IW_Fill_Booth*.",
+  "Station glass with the new room height 4.3 m: the floor line falls inside the panes, but reachable places in the town are about 180 m away or more; not visible.",
+  "Quick-bake pictures: hall, museum glass and night sky show no shader failure.",
+  "Tools/check_credits.py: OK (1101 files, 7 CC BY works, 9 fonts)."
+ ]
+}

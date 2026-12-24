@@ -44,8 +44,9 @@ namespace FtfLook.EditorTools
         }
         // ASCII is always added; `extra` = accented Latin letters + typographic punctuation we may use in placeholder copy.
         const string Latin = "éèêëàâäôöùûüçñíóúáÉ–—‘’“”•…";
+        const string MonoLatin = "éèêëàâäôöùûüçñíóúáÉ·…";                       // "Café" on a card is one font, not two (DECISIONS FR-377)
         public static readonly FontSpec Serif      = new FontSpec("LibreBaskerville-Regular", "LibreBaskerville/LibreBaskerville-VF.ttf", 64, 8, 1024);   // subtitle serif (U3)
-        public static readonly FontSpec Mono       = new FontSpec("VT323-Regular", "VT323/VT323-Regular.ttf", 96, 8, 1024, "");                              // title cards
+        public static readonly FontSpec Mono       = new FontSpec("VT323-Regular", "VT323/VT323-Regular.ttf", 96, 8, 1024, MonoLatin);                       // title cards
         public static readonly FontSpec InterRegular = new FontSpec("Inter-Regular", "Inter/Inter-Regular.ttf", 64, 8, 1024);
         public static readonly FontSpec InterMedium  = new FontSpec("Inter-Medium", "Inter/Inter-Medium.ttf", 64, 8, 1024);
         public static readonly FontSpec InterBold    = new FontSpec("Inter-Bold", "Inter/Inter-Bold.ttf", 64, 8, 1024);
@@ -133,7 +134,7 @@ namespace FtfLook.EditorTools
             if (imp != null && !imp.includeFontData) { imp.includeFontData = true; imp.SaveAndReimport(); font = AssetDatabase.LoadAssetAtPath<Font>(spec.ttf); }
 
             var existing = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(spec.asset);
-            if (existing != null && IsGoodFontAsset(existing, spec)) { Debug.Log("FTF-BUILD font asset kept " + spec.asset); return existing; }
+            if (existing != null && IsGoodFontAsset(existing, spec)) { Debug.Log("FTF-BUILD font asset kept " + spec.asset); AddMissing(existing, spec); return existing; }
             if (existing != null) AssetDatabase.DeleteAsset(spec.asset);
 
             // Dynamic asset -> populate the character set once -> freeze as Static (no source font needed at run time, safe for builds).
@@ -152,6 +153,34 @@ namespace FtfLook.EditorTools
             AssetDatabase.SaveAssets();
             Debug.Log("FTF-BUILD font asset " + spec.asset + " glyphs=" + fa.characterTable.Count + " missing=" + (missing == null ? 0 : missing.Length));
             return fa;
+        }
+
+        /// <summary>Characters of the spec that a kept font asset does not have yet are drawn into the free room of its atlas: the asset keeps its
+        /// id and every glyph it had, so nothing that uses it changes. Returns how many were added.</summary>
+        static int AddMissing(TMP_FontAsset fa, FontSpec spec)
+        {
+            var want = new List<uint>();
+            foreach (uint c in Charset(spec.extra)) if (!fa.characterLookupTable.ContainsKey(c)) want.Add(c);
+            if (want.Count == 0) return 0;
+            int had = fa.characterTable.Count; uint[] missing;
+            fa.atlasPopulationMode = AtlasPopulationMode.Dynamic;                       // takes the source font from the asset's own reference
+            fa.TryAddCharacters(want.ToArray(), out missing, true);
+            fa.atlasPopulationMode = AtlasPopulationMode.Static;
+            foreach (var t in fa.atlasTextures) if (t != null) EditorUtility.SetDirty(t);
+            EditorUtility.SetDirty(fa);
+            AssetDatabase.SaveAssets();
+            Debug.Log("FTF-BUILD font asset " + spec.asset + " added " + (fa.characterTable.Count - had) + " of " + want.Count + " characters");
+            return fa.characterTable.Count - had;
+        }
+
+        /// <summary>Only the step above, for all five font assets (batch).</summary>
+        public static void AddMissingCharacters()
+        {
+            foreach (var f in AllFonts)
+            {
+                var fa = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(f.asset);
+                if (fa != null && IsGoodFontAsset(fa, f)) AddMissing(fa, f);
+            }
         }
 
         static bool IsGoodFontAsset(TMP_FontAsset fa, FontSpec spec)

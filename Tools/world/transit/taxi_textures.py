@@ -5,7 +5,8 @@ Writes Assets/Iwatsuki/Art/Textures/Transit_Taxi<Name>/Transit_Taxi<Name>_Color.
   TaxiDecal      door decal (alpha cut-out): company name ゆうづつ交通, 岩槻区, the evening-star mark (own drawing)
   TaxiSticker    rear-left window sticker: 初乗 500円 (red), 1.027km (cut-out)
   TaxiDashSign   dashboard sign atlas, 4 rows top to bottom: 空車 red, 賃走 green, 割増 green, 迎車 blue (emission = the same)
-  TaxiDigits     meter digit atlas: 0-9, comma, yen, blank in one row of 13 cells, green-white LCD digits on black (emission)
+  TaxiDigits     meter digit atlas: 0-9, comma, yen, blank in one row of 13 cells, green-white LCD digits on black (emission);
+                 lower third: the picture of the rear pay screen (cell "pay"); upper third: the instruments of the ride car (cells "ride_*")
   TaxiCabinCard  seat-back card: fare chart (the Saitama 2026 tariff), the driver ID frame (placeholder, no name), payment marks
   TaxiLace       white lace seat cover (cut-out lace edge)
 Own work: Pillow drawing with Noto Sans CJK JP (SIL OFL 1.1, in CREDITS.md). The company name and its mark are invented (WORLD.md:
@@ -143,9 +144,63 @@ def digits():
             continue
         cx = (i + 0.5) * cw
         d.text((cx, (y0 + y1) / 2), ch, fill=(150, 255, 190), font=f, anchor="mm")
+    pay_screen(img, d)
+    ride_dash(img)
     save("TaxiDigits", img)
     save("TaxiDigits", img.filter(ImageFilter.GaussianBlur(1.0)), "Emission")
     CELLS["digits"] = {"count": len(chars), "chars": chars, "v0": round(1 / 3, 4), "v1": round(2 / 3, 4)}
+
+
+PAY_PX = (4, 690, 564, 1022)          # the pay screen shares the digit atlas (its lower third was empty): no texture of its own
+
+
+def pay_screen(img, d):
+    """Rear pay terminal: what it asks for, three ways to pay (generic words, no brand), a line on the belt."""
+    x0, y0, x1, y1 = PAY_PX
+    d.rectangle((x0, y0, x1, y1), fill=(16, 30, 50))
+    d.rectangle((x0, y0, x1, y0 + 62), fill=(30, 66, 104))
+    text_fit(d, (x0 + 20, y0 + 6, x1 - 20, y0 + 56), "お支払い方法", (206, 222, 236), 42)
+    w = (x1 - x0 - 80) // 3
+    for i, (t, c) in enumerate((("IC", (52, 118, 92)), ("QR", (118, 92, 44)), ("カード", (62, 84, 134)))):
+        xa = x0 + 20 + i * (w + 20)
+        d.rounded_rectangle((xa, y0 + 84, xa + w, y0 + 224), radius=14, fill=c)
+        text_fit(d, (xa + 14, y0 + 110, xa + w - 14, y0 + 198), t, (214, 220, 222), 58)
+    text_fit(d, (x0 + 20, y0 + 246, x1 - 20, y0 + 312), "シートベルトをお締めください", (150, 170, 186), 36, bold=False)
+    CELLS["pay"] = [round((x0 + 3) / N, 4), round(1 - (y1 - 3) / N, 4), round((x1 - 3) / N, 4), round(1 - (y0 + 3) / N, 4)]
+
+
+DASH_PX = {"dial0": (2, 2, 330, 330), "dial1": (336, 2, 664, 330), "odo": (672, 4, 1020, 129), "radio": (672, 138, 1020, 233), "lamp": (680, 250, 720, 290)}
+
+
+def ride_dash(img):
+    """Instruments of the ride car (ride_body_build.py), white on black; the lit material gives them their amber. Upper third of the atlas.
+    No needle and no value that could be wrong while the car stands or drives: the needles are part of the model."""
+    s = 3
+    t = Image.new("L", (N * s, N // 3 * s), 0)
+    d = ImageDraw.Draw(t)
+    for key, (n, sub, labels) in (("dial0", (15, 2, [str(20 * i) for i in range(8)])), ("dial1", (9, 2, list("02468")))):
+        x0, y0, x1, y1 = (v * s for v in DASH_PX[key])
+        cx, cy, r = (x0 + x1) / 2, (y0 + y1) / 2, (x1 - x0) / 2
+        d.ellipse((cx - r, cy - r, cx + r, cy + r), fill=26)
+        d.ellipse((cx - r * 0.97, cy - r * 0.97, cx + r * 0.97, cy + r * 0.97), outline=120, width=3 * s)
+        for i in range(n):
+            a = math.radians(-220 + 260 * i / (n - 1))
+            big = i % sub == 0
+            ra, rb, w = r * (0.74 if big else 0.82), r * 0.91, (8 if big else 4) * s
+            d.line((cx + ra * math.cos(a), cy + ra * math.sin(a), cx + rb * math.cos(a), cy + rb * math.sin(a)), fill=235 if big else 170, width=w)
+            if big and i // sub < len(labels):
+                d.text((cx + r * 0.57 * math.cos(a), cy + r * 0.57 * math.sin(a)), labels[i // sub], fill=235, font=font(int(r * 0.19)), anchor="mm")
+        d.text((cx, cy + r * 0.45), "km/h" if key == "dial0" else "x1000", fill=150, font=font(int(r * 0.13), bold=False), anchor="mm")
+    for key, txt, size, bg in (("odo", "048213", 62, 34), ("radio", "AUX", 62, 40)):
+        x0, y0, x1, y1 = (v * s for v in DASH_PX[key])
+        d.rectangle((x0, y0, x1, y1), fill=bg)
+        d.text((x0 + 24 * s, (y0 + y1) / 2), txt, fill=225, font=font(size * s), anchor="lm")
+        d.text((x1 - 20 * s, (y0 + y1) / 2 + 14 * s), "km" if key == "odo" else "VOL 6", fill=170, font=font(34 * s, bold=False), anchor="rm")
+    x0, y0, x1, y1 = (v * s for v in DASH_PX["lamp"])
+    d.rectangle((x0, y0, x1, y1), fill=235)
+    img.paste(t.resize((N, N // 3), Image.LANCZOS).convert("RGB"), (0, 0))
+    for k, (x0, y0, x1, y1) in DASH_PX.items():
+        CELLS["ride_" + k] = [round(x0 / N, 4), round(1 - y1 / N, 4), round(x1 / N, 4), round(1 - y0 / N, 4)]
 
 
 def cabin_card():
@@ -175,18 +230,41 @@ def cabin_card():
 
 
 def lace():
-    img = Image.new("RGBA", (N, N), (248, 248, 244, 255))
+    """Cotton lace: a net ground with a rose motif in rows, a hem band and scallops at the bottom. Mid tones on purpose: threads, not paper."""
+    s = 2
+    n = N * s
+    img = Image.new("L", (n, n), 150)                                             # the ground: net over the dark seat
     d = ImageDraw.Draw(img)
-    rng = np.random.default_rng(7)
-    for y in range(40, N, 64):
-        for x in range(40, N, 64):
-            d.ellipse((x - 14, y - 14, x + 14, y + 14), outline=(220, 220, 214, 255), width=4)
-    # scalloped bottom edge: transparent half-discs
-    for x in range(0, N + 64, 64):
-        d.ellipse((x - 32, N - 40, x + 32, N + 24), fill=(0, 0, 0, 0))
-    a = np.asarray(img).copy()
-    a[..., :3] = np.clip(a[..., :3].astype(int) - rng.integers(0, 6, a[..., :3].shape), 0, 255).astype(np.uint8)
-    save("TaxiLace", Image.fromarray(a, "RGBA"))
+    step = 16 * s
+    for k in range(-n, 2 * n, step):
+        d.line((k, 0, k + n, n), fill=196, width=3 * s)
+        d.line((k, n, k + n, 0), fill=196, width=3 * s)
+    pitch = N // 8 * s
+    for row, y in enumerate(range(pitch // 2, n - 90 * s, pitch)):
+        for x in range(-(row % 2) * pitch // 2 + pitch // 2, n + pitch, pitch):
+            for i in range(6):
+                t = i * math.pi / 3
+                cx, cy, r = x + math.cos(t) * 26 * s, y + math.sin(t) * 26 * s, 17 * s
+                d.ellipse((cx - r, cy - r, cx + r, cy + r), fill=226, outline=170, width=3 * s)
+            d.ellipse((x - 13 * s, y - 13 * s, x + 13 * s, y + 13 * s), fill=244, outline=176, width=3 * s)
+    d.rectangle((0, n - 92 * s, n, n - 40 * s), fill=222)
+    for x in range(0, n, 32 * s):
+        d.ellipse((x + 9 * s, n - 76 * s, x + 23 * s, n - 56 * s), fill=140)
+    for y in (n - 92 * s, n - 42 * s):
+        d.line((0, y, n, y), fill=246, width=5 * s)
+    img = img.resize((N, N), Image.LANCZOS).filter(ImageFilter.GaussianBlur(0.8))
+    v = np.asarray(img).astype(np.float32)
+    x = np.linspace(0, 2 * math.pi, N, endpoint=False)[None, :]
+    y = np.linspace(0, 1, N)[:, None]
+    v = v * (0.95 + 0.05 * np.sin(3 * x + 2.2 * y) + 0.03 * np.sin(7 * x - 3.0 * y))   # soft folds of a cloth that hangs
+    v += np.random.default_rng(7).normal(0, 2.0, v.shape)
+    rgb = np.stack([v, v * 0.985, v * 0.945], -1)
+    a = Image.new("L", (N, N), 255)
+    da = ImageDraw.Draw(a)
+    for cx in range(0, N + 64, 64):                                                    # scalloped bottom edge
+        da.ellipse((cx - 32, N - 40, cx + 32, N + 24), fill=0)
+    out = np.dstack([np.clip(rgb, 0, 255), np.asarray(a)]).astype(np.uint8)
+    save("TaxiLace", Image.fromarray(out, "RGBA"))
 
 
 def main():

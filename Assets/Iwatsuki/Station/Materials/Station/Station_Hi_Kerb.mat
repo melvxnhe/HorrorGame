@@ -1,0 +1,76 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Station_Hi_Kerb
+  m_Shader: {fileID: 4800000, guid: 0fe8ae6342fe33240b78d47d8dd1f5eb, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords:
+  - _NORMALMAP
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _BumpMap:
+        m_Texture: {fileID: 2800000, guid: da42d52e1719fc900a907bffc9df75b4, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _EmissionMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _MainTex:
+        m_Texture: {fileID: 2800000, guid: 35e0ace5748eb343fbfe5f955f71bece, type: 3}
+        m_Scale: {x: 0.5, y: 0.5}
+        m_Offset: {x: 0, y: 0}
+    - _TownMap:
+        m_Texture: {fileID: 2800000, guid: c1144216456f14f31bb21d2231bfae59, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _TownNoise:
+        m_Texture: {fileID: 2800000, guid: e5b6ec235c55146e1a0820661f0975c0, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _BumpScale: 1
+    - _Crack: 0
+    - _Cutoff: 0.5
+    - _DstBlend: 0
+    - _Dust: 0.8
+    - _Fade: 0
+    - _Gloss: 0.5
+    - _Glossiness: 0.12
+    - _GlossyReflections: 1
+    - _Metallic: 0
+    - _Mode: 0
+    - _Moss: 0.85
+    - _Mottle: 0.2
+    - _SkySheen: 0
+    - _SplashHeight: 0.75
+    - _SrcBlend: 1
+    - _Streak: 0.24
+    - _Tone: 1
+    - _ZWrite: 1
+    m_Colors:
+    - _Color: {r: 1, g: 1, b: 0.98, a: 1}
+    - _DustColor: {r: 0.4, g: 0.355, b: 0.28, a: 1}
+    - _EmissionColor: {r: 0, g: 0, b: 0, a: 1}
+    - _FadeColor: {r: 0.3, g: 0.3, b: 0.305, a: 1}
+    - _MossColor: {r: 0.15, g: 0.17, b: 0.085, a: 1}
+    - _TownRect: {r: -20, g: -48, b: 92, a: 128}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1

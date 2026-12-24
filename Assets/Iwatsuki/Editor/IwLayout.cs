@@ -10,7 +10,9 @@ namespace Iwatsuki.EditorTools
     public class IwLayout
     {
         public class Spawn { public string id, note; public Vector3 pos; public float facing, pitch, eyeHeight = 1.6f; }
-        public class Lamp { public string id, kind, color; public Vector3 pos; public float facing, range, intensity; public bool mixed; }
+        public class Lamp { public string id, kind, color; public Vector3 pos; public float facing, range, intensity, reach, aim, fill = 1f; public Vector2 size; public bool mixed; public Throw second; }      // reach, aim, size: some of the small lamps only; fill: x the second light of a street lamp; second: another cone from the same head (lights_r2.py)
+        /// <summary>A second cone from the head of a street lamp (layout `throw`): bearing, degrees under the horizon, cone, range, strength x core x lampFillScale.</summary>
+        public class Throw { public float to, down, cone, range, strength; }
         public class Prop { public string id, kit; public Vector3 pos; public float facing; public int variant; }
         public class Veg { public string id, kind, kit; public Vector2 pos; public float height, radius, facing; public int variant; }
         public class Boundary { public string id, kind; public List<Vector2> polyline; public float height; }
@@ -40,6 +42,11 @@ namespace Iwatsuki.EditorTools
         }
         public int version;
 
+        static Throw ThrowOf(object o)
+        {
+            var d = J.O(o); if (d == null) return null;
+            return new Throw { to = J.F(d, "to"), down = J.F(d, "down"), cone = J.F(d, "cone", 60f), range = J.F(d, "range", 10f), strength = J.F(d, "strength", 1f) };
+        }
         static Rect R(List<object> b) { return b != null && b.Count >= 4 ? Rect.MinMaxRect(J.F(b[0]), J.F(b[1]), J.F(b[2]), J.F(b[3])) : new Rect(-300, -300, 600, 600); }
 
         public static IwLayout Load(string path = IwWorldConfig.LayoutPath)
@@ -59,7 +66,8 @@ namespace Iwatsuki.EditorTools
             {
                 var d = J.O(o); var p = J.V3(J.Get(d, "pos")); if (p == null) continue;
                 L.lamps.Add(new Lamp { id = J.S(d, "id", "lamp" + L.lamps.Count), kind = J.S(d, "kind", "pole_arm"), color = J.S(d, "color", "cool"), pos = p.Value,
-                                       facing = J.F(d, "facing"), range = J.F(d, "range", 10f), intensity = J.F(d, "intensity", 1f), mixed = J.B(d, "mixed") });
+                                       facing = J.F(d, "facing"), range = J.F(d, "range", 10f), intensity = J.F(d, "intensity", 1f), mixed = J.B(d, "mixed"),
+                                       reach = J.F(d, "reach"), fill = J.F(d, "fill", 1f), aim = J.F(d, "aim", 62f), size = J.V2(J.Get(d, "size")) ?? Vector2.zero, second = ThrowOf(J.Get(d, "throw")) });
             }
             foreach (var o in J.A(root, "props") ?? new List<object>())
             {

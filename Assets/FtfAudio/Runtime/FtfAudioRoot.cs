@@ -1,6 +1,7 @@
 // FtfAudioRoot.cs  -  one per scene: holds the FtfAudioMixer reference for everything audio in the scene (cues, ambience, captures and the
 // calibration find it here, so the mixer is part of every build that contains the scene) and applies the `Play` snapshot at scene load:
 // the mixer state survives LoadScene, so a scene left in `Death` or `Menu` would otherwise start muted (S§2.2, review B-15).
+// It also is the frame clock of FtfAudioDevice (the sound goes on after a change of the output device, R3F-2).
 using UnityEngine;
 using UnityEngine.Audio;
 
@@ -18,11 +19,20 @@ public class FtfAudioRoot : MonoBehaviour
     /// <summary>Name of the snapshot last applied by this root (F1 panel, event log); the start snapshot after Awake.</summary>
     public string ActiveSnapshot { get; private set; }
 
-    void OnEnable() { Current = this; }
-    void OnDisable() { if (Current == this) Current = null; }
+    void OnEnable() { Current = this; AudioSettings.OnAudioConfigurationChanged += FtfAudioDevice.OnChanged; }
+    void OnDisable() { AudioSettings.OnAudioConfigurationChanged -= FtfAudioDevice.OnChanged; if (Current == this) Current = null; }
+    void LateUpdate() { FtfAudioDevice.Note(); }
+
+    /// <summary>The snapshot that is in force, at once: a new audio system starts with the mixer's own one.</summary>
+    internal void ApplyAgain()
+    {
+        var s = mixer != null && ActiveSnapshot != null ? mixer.FindSnapshot(ActiveSnapshot) : null;
+        if (s != null) s.TransitionTo(0f);
+    }
 
     void Awake()
     {
+        foreach (var a in FindObjectsByType<AudioSource>(FindObjectsInactive.Include, FindObjectsSortMode.None)) if (a.loop && a.playOnAwake) FtfAudioDevice.Keep(a);      // placed in the scene (the air conditioner of the café): no script starts it
         if (mixer == null) return;
         var s = mixer.FindSnapshot(startSnapshot);
         if (s != null) { s.TransitionTo(0f); ActiveSnapshot = startSnapshot; }

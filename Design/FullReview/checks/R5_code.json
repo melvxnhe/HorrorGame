@@ -1,0 +1,29 @@
+{
+ "area": "package Q8 and all changed C# runtime code (af738f49..HEAD, read at b63d6f2d)",
+ "verdict": "accept",
+ "findings": [],
+ "unsure": [
+  "No player has been built from the merged tree, so three Q8 points are argued from code only: ShadowCasters.id is the same print in Prepare and in OnProcessScene; the UV rebase in the 16-bit player meshes; the window glint in the player. Decided by the first GameBuild (its 'mesh trim ... 16-bit error' line, IwShadowMerge.Built returning no scene) and one player picture of a lit window front.",
+  "IwMeshTrim's UV rebase skips meshes over 64,000 corners. Three round 3 meshes are above it: Nature_MoundTrees_c20_22 (109,085), c19_22 (73,999), c20_23 (64,462). Only their IW_Nature_Stone part has far coordinates (up to 150), about 10 m2 in all, up to 10.9 % of it stretched by more than 25 %. Probably not visible; a player picture of the stones on the mound decides it. Not counted as a finding.",
+  "The traffic runs below used the package's own prebuilt offline program (scratch/q8 out_fin/x.dll, copied, not compiled by me). It was built 38 min after the last commit to IwTrafficSim.cs and holds WaitsBehind and PasserAndSwing, so it is likely but not proven that it equals the merged code; the next IwTrafficTests run in Unity on the merged tree decides it.",
+  "IwTrafficSim.WaitsBehind (1160-1172) compares w.s - f.s while f may still be on a connector (another segment). It then answers as before the repair for a moment. No contact or standstill seen in any run, so not a finding."
+ ],
+ "checked_ok": [
+  "SOAK LIMITS (queue average 3 -> 4, most 6 -> 8): reason is sound, no jam hidden. From Q8's logs, 60 seeds old and new: honcho3_1 mean 2.19 new / 2.32 old, highest average 3.4 both, over 3.0 in 3 of 60 new and 5 of 60 old; museum_0 0.84 / 0.83; most 5 / 6 vehicles; longest wait 30 s. The old limit failed by chance, also on the old code, and queues did not get longer.",
+  "Own runs of the offline program: 21 fresh seeds (7001-7021) x 5 stands: honcho3_1 mean 2.43, highest 3.2 (2 of 21 over 3), most 5, longest wait 26 s, 0 contacts. 280 stands with other seeds at 10, 30 and 60 steps/s: averages 0.5-2.5, most 6, longest wait 29 s, 0 contacts. Whole suite: 173 PASS, 0 FAIL.",
+  "The 45 s limit on the longest wait is unchanged and is the one that catches a real jam: Q8 reports waits of 116 s and more, 14 of 14 failing, when nobody passes (Q8's number, not rerun). A jam cannot pass on the looser averages alone.",
+  "IwTrafficSim.WaitsBehind / PasserAndSwing (FR-501): no allocation, no two vehicles waiting for each other found; 40 starts, 0 touched. dt capped at 0.1 s (IwTrafficSystem.cs:260), so a hitch or return from pause does not jump.",
+  "MotionLight: Start, CafeHours.Show -> Dress -> Restart in either order ends in the right state; body material changes only on a switch; no per-frame allocation; scaled time stops with the pause.",
+  "MenuSettingsApplier: only writer of AudioListener.volume; focus polled in LateUpdate, which runs without focus (runInBackground 1); a sound device change mutes again. The pause on focus loss is separate (MenuController FocusLost).",
+  "PhoneController.RefreshDock and FeedApp top shade: state is reset with the phone, geometry right (dark edge at the top of the screen).",
+  "RailSounds.Free: a silent source in turn, else the one with least left; nobody keeps the returned source; clips 0.35-7.96 s.",
+  "FareMachine.IdleText: closed machines have no FareMachine component; RailTests asserts exactly one working machine per station.",
+  "SceneryStrip.metresPerTile 96 agrees with the builder, scenery.json and the shader's property names; strips reach beyond +-280 m.",
+  "IwTownSoundscape order -50: Awake needs only objects of earlier order (-9000, -1000, -100); ear and zone are both of the last frame, no one-frame mismatch; Current is set again in every scene.",
+  "IwSky _IwSkyMirror.w, IwWorldStamp fields, BikeViewmodel (comment only): no runtime risk. No changed runtime file writes or reads new save data.",
+  "Bus.json passenger moved bus_8 -> bus_7: read from data (BusDirector prefers bus_4/5/6), nothing broken.",
+  "Editor part of Q8 read to the end: IwMeshTrim, IwShadowMerge, IwWorldValidate, IwWorldSecondLight, IwWorldRelight, IwWorldLab, GameSceneChecks.BakeProblem. Stamp is written before SaveScene; quick, one-state and tried bakes are refused by GameBuild; unknown is a WARN (documented). Rail full bakes (512 samples) are not refused.",
+  "New window rims (_glow_decal) cast no shadow (FlatTokens '_decal'), so they do not enter the merged shadow casters.",
+  "log_guard_test.sh OK (7 lines); rebuild_all.sh --check 141 tools, 0 FAIL; Unity logs of the main checkout at b63d6f2d show 0 'error CS'."
+ ]
+}

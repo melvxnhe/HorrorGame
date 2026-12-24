@@ -14,6 +14,9 @@ namespace Iwatsuki
         [Tooltip("Box size in this transform's local axes (m): x = width, y = height (from the transform's y up), z = depth.")]
         public Vector3 size = new Vector3(12f, 3.5f, 14f);
 
+        [Tooltip("Added to the outdoor ambience bed while the listener is in this box (dB, 0 = unchanged). Buildings with walls about -12.")]
+        public float bedOffsetDb = 0f;
+
         static readonly List<IwIndoorZone> all = new List<IwIndoorZone>();
         public static int Count { get { return all.Count; } }
 
@@ -32,6 +35,14 @@ namespace Iwatsuki
         {
             for (int i = 0; i < all.Count; i++) if (all[i] != null && all[i].Contains(world)) return true;
             return false;
+        }
+
+        /// <summary>Bed offset of the zone `world` is in; the strongest cut wins; 0 outside.</summary>
+        public static float BedOffsetAt(Vector3 world)
+        {
+            float db = 0f;
+            for (int i = 0; i < all.Count; i++) if (all[i] != null && all[i].bedOffsetDb < db && all[i].Contains(world)) db = all[i].bedOffsetDb;
+            return db;
         }
 
 #if UNITY_EDITOR

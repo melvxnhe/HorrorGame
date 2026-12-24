@@ -1,4 +1,40 @@
 {
+ "arms": {
+  "L": {
+   "elbow": [
+    -0.2693,
+    0.9765,
+    -0.1825
+   ],
+   "shoulder": [
+    -0.1793,
+    1.0068,
+    -0.42
+   ],
+   "wrist": [
+    -0.2565,
+    1.0876,
+    0.0358
+   ]
+  },
+  "R": {
+   "elbow": [
+    0.2694,
+    0.9767,
+    -0.1825
+   ],
+   "shoulder": [
+    0.1793,
+    1.0068,
+    -0.42
+   ],
+   "wrist": [
+    0.2565,
+    1.0876,
+    0.0358
+   ]
+  }
+ },
  "bellLever": [
   -0.225,
   1.06,
@@ -33,17 +69,17 @@
  "legs": {
   "L": {
    "hip": [
-    -0.1,
-    0.97,
-    -0.28
+    -0.1072,
+    0.938,
+    -0.261
    ],
    "pedalX": -0.14
   },
   "R": {
    "hip": [
-    0.1,
-    0.97,
-    -0.28
+    0.1072,
+    0.938,
+    -0.261
    ],
    "pedalX": 0.14
   }
@@ -145,15 +181,6 @@
    "metallic": 0.8,
    "smoothness": 0.7
   },
-  "IW_BK_Pants": {
-   "color": [
-    0.12,
-    0.13,
-    0.16
-   ],
-   "metallic": 0.0,
-   "smoothness": 0.15
-  },
   "IW_BK_Reflector": {
    "color": [
     0.45,
@@ -171,29 +198,11 @@
    ],
    "metallic": 0.0,
    "smoothness": 0.4
-  },
-  "IW_BK_Shoe": {
-   "color": [
-    0.09,
-    0.09,
-    0.09
-   ],
-   "metallic": 0.0,
-   "smoothness": 0.3
-  },
-  "IW_BK_Skin": {
-   "color": [
-    0.72,
-    0.56,
-    0.45
-   ],
-   "metallic": 0.0,
-   "smoothness": 0.3
   }
  },
- "nearestFirstPerson": 0.379,
+ "nearestFirstPerson": 0.442,
  "note": "Tools/world/bike/bike_build.py: the player's mamachari. Vehicle space (x right, y up, z forward, origin = footprint centre on the ground). Generated: do not edit.",
- "shin": 0.45999999999999996,
+ "shin": 0.4908074270471953,
  "stand": {
   "name": "Stand_LOD0",
   "pos": [
@@ -216,8 +225,8 @@
    0.47
   ]
  },
- "thigh": 0.44,
- "tris": 4177,
+ "thigh": 0.447555878058944,
+ "tris": 10563,
  "wheelRadius": 0.343,
  "wheelbase": 1.08,
  "wheels": [

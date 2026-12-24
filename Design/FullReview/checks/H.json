@@ -1,0 +1,55 @@
+{
+ "package": "H",
+ "verdict": "accept",
+ "findings": [
+  {
+   "id": "H-C1",
+   "severity": 3,
+   "title": "The stale-scene guard does not see changes to the train, station and world generators",
+   "files": [
+    "Assets/Game/Editor/GameAssembler.cs:237-257 (SourceHash)",
+    "Assets/Game/Editor/GameSceneChecks.cs:36-60",
+    "Assets/Game/Editor/Rail/RailWiring.cs:297",
+    "Assets/Game/Editor/Rail/CarriageBuilder*.cs",
+    "Assets/Game/Editor/Rail/StationBuilder*.cs",
+    "Assets/Game/Editor/Rail/RailScenes.cs",
+    "Assets/Iwatsuki/Editor/IwWorldBuilder*.cs"
+   ],
+   "scenario": "Somebody changes the carriage doors in CarriageBuilder.cs, or a street rule in IwWorldBuilder, forgets the rebuild and runs GameBuild. The stamp still matches, so the build passes with the old trains, stations or streets in it. This is what 02-2 was about; FR-81 says the stamp is a 'hash of the scene code'.",
+   "evidence": "Read in the merged tree. SourceHash takes from Assets/Game/Editor only GameAssembler*.cs, *Wiring.cs, GameplayBuild.cs and MenuPoseFinder.cs, plus runtime Menu/Phone/UI, two Share files and Content/*.json. No CarriageBuilder*, StationBuilder*, RailScenes and nothing from Assets/Iwatsuki/Editor. The platform trains inside the stamped scenes are made by CarriageBuilder.BuildTrain, called from RailWiring.cs:297. GameSceneChecks compares only this one hash. Today's full rebuild is not affected.",
+   "fix": "Add Assets/Game/Editor/Rail/*.cs (without the tests) to SourceHash. For the street world store a second hash at BuildAllBatch (IwWorldBuilder*.cs, IwWorldConfig.cs, the layout json) and compare it in GameSceneChecks. Or say in FR-81 and HANDOVER that these files are not covered."
+  }
+ ],
+ "state": {
+  "15-1": "done (code; the proof is the second assembly in Unity)",
+  "02-2": "partly: scenes made by an older GameAssembler, menu or phone code are refused, older train, station and world generator code is not noticed (H-C1)",
+  "12-2": "done",
+  "12-3": "done (code; occlusion data and the picture comparison need Unity)",
+  "12-4": "done (72 of 173 kits on layer 9 in the built prefabs; no signal, crossing part, street lamp, vending machine or stop pole among them)",
+  "12-6": "done (needs a build)",
+  "12-7": "done (code)",
+  "12-10": "done (code; needs a build)",
+  "12-11": "done (code)",
+  "14-1": "done (all seven OFL files hold the full text in the merged tree)",
+  "14-12": "done",
+  "15-3": "done (rail_smoke is on X's list)",
+  "15-4": "done",
+  "15-5": "done",
+  "15-6": "done",
+  "15-11": "done",
+  "15-12": "done (the old rows are on X's list)",
+  "15-13": "done",
+  "15-15": "done",
+  "02-17": "done (code; needs the capture batch)",
+  "validator FAIL": "done"
+ },
+ "must_run_in_unity": [
+  "GameAssembler.AssembleAllBatch once more after the bakes and after X is merged (X edits Runtime/Menu, so the stamp changes): 'bake links kept' PASS and restore_cafe_ids.py --check PASS",
+  "IwWorldCapture cull_on / cull_off with picture_diff.py: no wall, signal or train may be missing",
+  "IwWorldValidate (CheckPerf, CheckKitLayers, occlusion data) on the three town scenes",
+  "GameSceneChecks.RunBatch on all scenes, then GameBuild (Linux and Windows)",
+  "render_census.sh twice, the second run with TOL=0",
+  "The FR H rows in the Gameplay, Menu, Phone, Ride and traffic suites",
+  "MenuTownCapture.CaptureBatch"
+ ]
+}

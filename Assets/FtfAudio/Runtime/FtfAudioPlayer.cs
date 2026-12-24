@@ -44,14 +44,15 @@ public class FtfAudioPlayer : MonoBehaviour
         if (rng == null) rng = new System.Random(seed);
         for (int i = 0; i < poolSize; i++) NewSource();
     }
-    void OnEnable() { Current = this; }
-    void OnDisable() { if (Current == this) Current = null; }
+    void OnEnable() { Current = this; FtfAudioDevice.Changed += OnDevice; }
+    void OnDisable() { FtfAudioDevice.Changed -= OnDevice; if (Current == this) Current = null; }
+    void OnDevice(double shift) { double until; foreach (var s in pool) if (scheduledEnd.TryGetValue(s, out until)) scheduledEnd[s] = until + shift; }
 
     AudioSource NewSource()
     {
         var go = new GameObject("Pooled_" + pool.Count); go.transform.SetParent(transform, false);
         var s = go.AddComponent<AudioSource>(); s.playOnAwake = false;
-        pool.Add(s); serials[s] = 0;
+        pool.Add(s); serials[s] = 0; FtfAudioDevice.Keep(s);
         return s;
     }
 
@@ -109,7 +110,7 @@ public class FtfAudioPlayer : MonoBehaviour
         if (dsp >= 0.0)
         {
             double now = AudioSettings.dspTime;
-            s.PlayScheduled(dsp);
+            s.PlayScheduled(dsp); FtfAudioDevice.Due(s, dsp);
             scheduledEnd[s] = Math.Max(dsp, now) + s.clip.length / Math.Max(0.01f, Mathf.Abs(pitch)) + 0.05;
             if (FtfAudioEventLog.Active)      // AM4c RB-6: the note string and the names are built only when the event log is on
             {
@@ -120,7 +121,7 @@ public class FtfAudioPlayer : MonoBehaviour
             return new Handle { source = s, serial = serials[s], owner = this };
         }
         scheduledEnd.Remove(s);
-        s.Play();
+        s.Play(); FtfAudioDevice.Due(s, -1.0);
         plays++;
         if (FtfAudioEventLog.Active) FtfAudioEventLog.Log(cue.name, s.clip.name, gainDb, pitch, position, cue.group != null ? cue.group.name : "", "", note);
         return new Handle { source = s, serial = serials[s], owner = this };

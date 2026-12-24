@@ -1,0 +1,37 @@
+{
+ "area": "R10 train: c7train (carriages, light volumes, spill and beams, IwTrainSpill, scenery, ride, tests) and FR-662 to FR-665",
+ "verdict": "needs fix (one line in Tools/rebuild_all.sh; nothing against the bake)",
+ "findings": [
+  {
+   "id": "R10T-1",
+   "severity": 3,
+   "title": "rebuild_all.sh --check fails, so verify_all.sh fails: the two new picture generators have no place in the rebuild order",
+   "scenario": "Whoever runs Tools/verify_all.sh before the merge (hard rule 6) gets FAIL at 'rebuild_order'; a rebuild with the models stage would not make CarSpill, CarBeam and PlazaWear_* again.",
+   "evidence": "Ran `bash Tools/rebuild_all.sh --check` in wt/chk: 'no step starts Tools/world/station/plaza_wear.py', 'no step starts Tools/world/station/train_spill.py', '144 generators and tools, 116 with a place, 2 FAIL', exit code 1. Called by Tools/verify_all.sh:79. No other line fails, so it is new with this merge (train_spill.py from c7train, plaza_wear.py from c7iwa).",
+   "fix": "Tools/rebuild_all.sh, line models|station_art: add `&& $BPY Tools/world/station/train_spill.py && $BPY Tools/world/station/plaza_wear.py` before scenery.py --missing (21 s and about 10 s). Both write only their own pictures.",
+   "needs": "code only",
+   "confidence": "proven"
+  }
+ ],
+ "unsure": [
+  "The door leaves read the volume of the body through lightProbeProxyVolumeOverride with an AutomaticLocal box. The repo has that box on a renderer itself (vending machines) and an override with a world box (far plants), not both together, and FR-551 saw this engine fall back to one probe for an override with a box given by hand. If it did, closed doors would differ from the wall beside them. Decides it: pictures p1_train and n_train_side after the bake, door leaf against wall; 'of N filled' in the log does not show it.",
+  "Cost of a refill in milliseconds: not measurable without Unity. 128 points a car, 768 a train, at most 20 times a second."
+ ],
+ "checked_ok": [
+  "All 12 project assemblies of the merged tree compile (Unity's own Roslyn, no Unity run): 0 errors",
+  "IwTrainSpill.shader: one pass, vertex and fragment go through glslang with Unity's includes as D3D11, D3D11 unified precision, Vulkan and GLCore, 0 errors (a front end, not FXC). Queue, blend, ZWrite, Offset are those of the town's IwLightPool; no light, fog or instancing variant is needed; the camera is HDR, so the factor over 2 is not cut off; world x also holds under dynamic batching",
+  "A build keeps it: materials referenced by renderers in the scenes; Shader.Find only in Editor code",
+  "Pictures: real files are in the LFS store of the main tree with the right size, imports BC7, clamp, trilinear; train_spill.py makes CarSpill.png again byte for byte; halves, mirroring for the cab at -x and door places agree with SpillMesh and RailLayout.DoorX",
+  "The highest factor from the picture: 2.41 (mid car) and 2.46 (cab car) in a doorway, 1.66 with closed doors; beams 1.88 evening, 2.19 night",
+  "PlatformTrain: volumes refilled after a spawn (litAt reset), on a jump, on a pull-in and while paused; hidden 5th car skipped; no allocation per frame (arrays, one property block, early return); Update only marks, the engine fills in PostLateUpdate of the same frame; a train that is off costs nothing",
+  "The refill rule: light at a fixed spot of an arriving train simulated at 60 fps from the baked probes (Iwatsuki evening, track 1): as built and refilled every frame wobble the same (0.48 and 0.49 of 255 a frame on average), so no flicker from the 0.3 m rule",
+  "Ride: pull-in, doors, pull-out and the cut do not depend on the changed parts; beams hang under Lamps and switch by name in PlatformTrain and SetLampsForDirection; clip at the platform ends right for both stations; the spill stays on the platform (5.0 m deep at P1, spill ends 4.35 m from the edge)",
+  "Raised strap bar: joins the poles at 0.69 m from the door's middle, no strap, bracket or hanging advert in the raised part; no collider changed",
+  "Door leaves in the room's material: measured on the built mesh and glow map, outside 0 of 255 everywhere, inside 69.5 on average",
+  "All seven new night shots and the new evening one stand at a stopped train with open doors (computed from the timetable: 15 s after arrival); no double names in shots.json",
+  "RailTests: TrainLight can pass at both stations (18 and 12 cars), the spill and beam materials do not disturb the material checks, Entrance_ lamps exist only at Higashi",
+  "Evening scenery at 1.0: materials, strips and scenery_view.py read the one constant",
+  "FR-662 to FR-665 read: double time through plan and system including the hold and the midnight shift; retry, wheel and gamepad code right",
+  "check_secrets, check_credits, check_docs, fr_ledger --check: OK on the merged tree"
+ ]
+}

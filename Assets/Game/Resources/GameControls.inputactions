@@ -683,6 +683,17 @@
                 },
                 {
                     "name": "",
+                    "id": "7eed62b0-9255-50bf-b07e-37a95bd70513",
+                    "path": "<Keyboard>/v",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "Keyboard&Mouse",
+                    "action": "PhoneFocus",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
                     "id": "a9328339-c6af-5ca2-ac21-4feebfed9e01",
                     "path": "<Gamepad>/leftTrigger",
                     "interactions": "",
@@ -757,6 +768,15 @@
                     "type": "Button",
                     "id": "3d14cde3-e117-530b-9763-e4bab967b27a",
                     "expectedControlType": "",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false
+                },
+                {
+                    "name": "Stick",
+                    "type": "Value",
+                    "id": "0a87ab7d-0acc-5752-820b-481fc94aea10",
+                    "expectedControlType": "Axis",
                     "processors": "",
                     "interactions": "",
                     "initialStateCheck": false
@@ -1002,6 +1022,17 @@
                     "processors": "",
                     "groups": "Gamepad",
                     "action": "Mode",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "b224e496-9d95-5af8-8798-18ac492dcf8b",
+                    "path": "<Gamepad>/leftStick/y",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "Gamepad",
+                    "action": "Stick",
                     "isComposite": false,
                     "isPartOfComposite": false
                 }

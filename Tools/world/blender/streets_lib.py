@@ -55,6 +55,8 @@ reg("IW_Pave_Concrete", W, tex("PaveConcrete"), tex("PaveConcrete", "Normal"), 0
 reg("IW_Pave_RedGrey", W, tex("PaveRedGrey"), tex("PaveRedGrey", "Normal"), 0.1, tile=2.0, pv=(0.6, 0.52, 0.47))
 reg("IW_Pave_RedBrown", W, tex("PaveRedBrown"), tex("PaveRedBrown", "Normal"), 0.1, tile=2.0, pv=(0.4, 0.23, 0.18))
 reg("IW_Pave_PlazaStone", W, tex("PlazaStone"), tex("PlazaStone", "Normal"), 0.15, tile=3.6, pv=(0.47, 0.47, 0.47))
+reg("IW_Pave_PlazaBand", (0.62, 0.62, 0.64), tex("PlazaStone"), tex("PlazaStone", "Normal"), 0.25, tile=3.6, pv=(0.3, 0.3, 0.31))      # graphics loop r1: dark granite bands
+reg("IW_Ground_Edges", W, "Assets/Iwatsuki/Art/Textures/TownGround/TownGround_EdgeAtlas_Color.png", smooth=0.05, cutout=True, pv=(0.3, 0.27, 0.2), surface="Grass")  # drift over borders (streets_edges.py)
 reg("IW_Kerb_Concrete", W, tex("Concrete"), tex("Concrete", "Normal"), 0.08, tile=2.0, pv=(0.6, 0.6, 0.58))
 reg("IW_Gutter_Cover", W, tex("GutterCover"), None, 0.08, pv=(0.52, 0.52, 0.5))           # UV: u = s / 2 m, v = across / 0.4 m
 reg("IW_Gutter_Water", (0.05, 0.055, 0.05), None, None, 0.85)
@@ -76,7 +78,8 @@ reg("IW_Rail_Ballast", W, tex("Ballast"), tex("Ballast", "Normal"), 0.05, tile=2
 PW = 0.896
 reg("IW_Mark_White", tuple(min(1.0, c / PW) for c in (0.88, 0.88, 0.85)), tex("PaintWear"), smooth=0.25, tile=2.0, pv=(0.88, 0.88, 0.85))
 reg("IW_Mark_Orange", tuple(min(1.0, c / PW) for c in (0.86, 0.5, 0.12)), tex("PaintWear"), smooth=0.25, tile=2.0, pv=(0.86, 0.5, 0.12))
-reg("IW_Mark_Green", tuple(min(1.0, c / PW) for c in (0.27, 0.48, 0.32)), tex("PaintWear"), smooth=0.2, tile=2.0, pv=(0.27, 0.48, 0.32))
+# FR-232: faded green. At (0.27, 0.48, 0.32) the strip was twice as bright as the road beside it and seemed to glow in the shade
+reg("IW_Mark_Green", tuple(min(1.0, c / PW) for c in (0.22, 0.36, 0.265)), tex("PaintWear"), smooth=0.2, tile=2.0, pv=(0.22, 0.36, 0.265))
 reg("IW_Mark_Ochre", tuple(min(1.0, c / PW) for c in (0.62, 0.5, 0.26)), tex("PaintWear"), smooth=0.2, tile=2.0, pv=(0.62, 0.5, 0.26))
 reg("IW_Mark_Tomare", W, tex("Mark_Tomare"), smooth=0.25, cutout=True, pv=(0.88, 0.88, 0.85))
 reg("IW_Mark_Pref2", W, tex("Mark_Pref2"), smooth=0.25, cutout=True, pv=(0.88, 0.88, 0.85))
@@ -113,6 +116,7 @@ reg("IW_Pole_Concrete", (0.92, 0.92, 0.9), tex("Concrete"), tex("Concrete", "Nor
 reg("IW_Pole_Steel", (0.5, 0.51, 0.5), smooth=0.3, metal=0.4)
 reg("IW_Pole_Insulator", (0.82, 0.82, 0.8), smooth=0.6)
 reg("IW_Pole_Transformer", (0.55, 0.57, 0.57), smooth=0.3, metal=0.3)
+reg("IW_Pole_Things", W, tex("PoleThings"), smooth=0.25, pv=(0.7, 0.7, 0.66))      # adverts, sheets, notices, plates on poles and walls (P4)
 reg("IW_Pole_Plates", W, tex("PolePlates"), smooth=0.3, pv=(0.7, 0.7, 0.7))
 reg("IW_Wire", (0.03, 0.03, 0.03), smooth=0.3)
 # U1 (RESEARCH 2.8): telecom cables (grey-black, thicker), closures, guy wire with its yellow guard, porcelain insulators
@@ -124,6 +128,7 @@ reg("IW_Pole_Porcelain", (0.9, 0.9, 0.88), smooth=0.75)
 reg("IW_Lamp_Housing", (0.45, 0.46, 0.46), smooth=0.4, metal=0.4)
 # lamp heads glow in evening and night: the unity builder has the street lamps on at dusk 18:40 (IwWorldConfig.Evening.lampsOn = true)
 reg("IW_Lamp_LED_Cool", (0.85, 0.9, 1.0), smooth=0.6, emission=[0.88, 0.94, 1.0], night=False)
+reg("IW_Lamp_LED_Green", (0.8, 0.9, 0.82), smooth=0.6, emission=[0.52, 0.68, 0.52], night=False)        # LI-11: one tired, greenish security lamp
 reg("IW_Lamp_Post_Green", (0.1, 0.19, 0.15), smooth=0.35, metal=0.2)
 reg("IW_Lamp_Lantern_Warm", (1.0, 0.85, 0.6), smooth=0.5, emission=[1.0, 0.72, 0.42], night=False)
 # kit: generic
@@ -149,7 +154,7 @@ reg("IW_Prop_PostRed", (0.78, 0.1, 0.1), smooth=0.45)
 reg("IW_Sign_Back", (0.6, 0.61, 0.6), smooth=0.3, metal=0.4)
 # kit: signs (W§5, W§5a)
 for nm in ("P", "ParkingWhite", "PayMachine", "RoundPedBike", "Round40", "Round30", "Dir0", "Dir1", "Dir2", "Vertical",
-           "Address2", "Address3", "Address6", "Info0", "Info1", "Info2", "Notice", "Garbage", "PostBox", "CrossingWarn"):
+           "Address2", "Address3", "Address6", "Info0", "Info1", "Info2", "Notice", "Garbage", "PostBox", "CrossingWarn", "Detour"):
     reg("IW_Sign_" + nm, W, tex("Sign_" + nm), smooth=0.35, pv=(0.6, 0.6, 0.65))
 # 止まれ sign (review 2026-12-09): red inverted triangle on its own UVs, cut out of the square texture by alpha
 reg("IW_Sign_Stop", W, tex("Sign_Stop"), smooth=0.35, cutout=True, pv=(0.75, 0.15, 0.15))
@@ -160,10 +165,13 @@ reg("IW_Sign_Store", W, tex("Sign_Store"), smooth=0.4, emission=[1.0, 1.0, 1.0],
     pv=(0.8, 0.85, 0.8))
 # kit: vending machines (W§5: lit inside)
 for nm, body in (("Red", (0.75, 0.12, 0.14)), ("BlueWhite", (0.16, 0.35, 0.7)), ("White", (0.88, 0.88, 0.86))):
-    reg("IW_Vend_Front_" + nm, W, tex("Vend_" + nm), smooth=0.6, emission=[1.0, 1.0, 1.0],
-        emissionTex=tex("Vend_" + nm, "Emission"), pv=(0.85, 0.85, 0.85))
+    # what lights the street (IwWorldBuilder.LightSources.cs): the milk plate behind the goods and the header band; nearly no albedo, so the light thrown
+    # back on the machine's face does not bleach it (graphics loop r2, FR-320; same mean glow as the old front)
+    reg("IW_Vend_Front_" + nm, (0.6, 0.6, 0.6), tex("Vend_Kit"), smooth=0.6, emission=[0.59, 0.63, 0.68], emissionTex=tex("Vend_Kit", "Emission"), pv=(0.85, 0.85, 0.85))
     reg("IW_Vend_Body_" + nm, body, smooth=0.45)
 # U1 (RESEARCH 3.5): clear front panel over the recessed display, dark outlet flap, louvres, recycle bins
+reg("IW_Vend_Kit", W, tex("Vend_Kit"), smooth=0.45, emission=[0.56, 0.58, 0.6], emissionTex=tex("Vend_Kit", "Emission"), pv=(0.6, 0.6, 0.6))      # everything printed on a machine
+reg("IW_Vend_Goods", (2.6, 2.6, 2.6), tex("Vend_Kit"), smooth=0.6, pv=(0.4, 0.5, 0.3))      # bottles and cans outside the machine (the picture holds them at 0.3)
 reg("IW_Vend_Glass", (0.75, 0.8, 0.82), smooth=0.92, metal=0.1)
 REG["IW_Vend_Glass"]["transparent"] = 0.12
 reg("IW_Vend_Dark", (0.04, 0.04, 0.045), smooth=0.5)
@@ -374,8 +382,8 @@ class MB:
             self.face(None, mat, None, verts=list(reversed(rings[0])))
             self.face(None, mat, None, verts=rings[-1])
 
-    def disc(self, center, normal, r, sides, mat, up=(0, 0, 1), uv_full=True, depth=0.0, rim_mat=None, rot=0.0):
-        """Flat disc facing `normal`; UV 0-1 across the disc (texture upright along `up`). depth>0 adds a rim behind."""
+    def disc(self, center, normal, r, sides, mat, up=(0, 0, 1), uv_full=True, depth=0.0, rim_mat=None, rot=0.0, cell=(0, 0, 1, 1)):
+        """Flat disc facing `normal`; UV `cell` (u0, v0, u1, v1) across the disc (texture upright along `up`). depth>0 adds a rim behind."""
         c, nrm = Vector(center), Vector(normal).normalized()
         upv = Vector(up)
         x = upv.cross(nrm)
@@ -390,7 +398,8 @@ class MB:
         for i in range(sides):
             t = 2 * math.pi * i / sides + rot
             ring.append(c + (x * math.cos(t) + y * math.sin(t)) * r)
-            uvs.append((0.5 + 0.5 * math.cos(t), 0.5 + 0.5 * math.sin(t)))
+            uvs.append((cell[0] + (cell[2] - cell[0]) * (0.5 + 0.495 * math.cos(t)), cell[1] + (cell[3] - cell[1]) * (0.5 + 0.495 * math.sin(t))) if cell != (0, 0, 1, 1)
+                       else (0.5 + 0.5 * math.cos(t), 0.5 + 0.5 * math.sin(t)))
         self.face(ring, mat, uvs)
         if depth > 0:
             back = [p - nrm * depth for p in ring]

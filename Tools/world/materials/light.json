@@ -1,0 +1,254 @@
+{
+ "IW_Light_Bulb": {
+  "albedo": null,
+  "color": [
+   1.0,
+   0.92,
+   0.78
+  ],
+  "cutout": false,
+  "emission": [
+   1.0,
+   0.78,
+   0.48
+  ],
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.6,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Light_Cabinet": {
+  "albedo": null,
+  "color": [
+   0.55,
+   0.57,
+   0.53
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.1,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.3,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Light_Disc": {
+  "albedo": null,
+  "color": [
+   0.9,
+   0.93,
+   1.0
+  ],
+  "cutout": false,
+  "emission": [
+   0.92,
+   0.96,
+   1.0
+  ],
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_emission": 0.75,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.6,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Light_DiscEve": {
+  "albedo": null,
+  "color": [
+   0.8,
+   0.82,
+   0.86
+  ],
+  "cutout": false,
+  "emission": [
+   0.92,
+   0.96,
+   1.0
+  ],
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_emission": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.6,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Light_Enamel": {
+  "albedo": null,
+  "color": [
+   0.13,
+   0.2,
+   0.17
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.55,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Light_EnamelIn": {
+  "albedo": null,
+  "color": [
+   0.86,
+   0.84,
+   0.78
+  ],
+  "cutout": false,
+  "emission": [
+   0.42,
+   0.29,
+   0.16
+  ],
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_emission": 0.55,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.5,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Light_Galva": {
+  "albedo": null,
+  "color": [
+   0.44,
+   0.45,
+   0.45
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.5,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.35,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Light_Head": {
+  "albedo": null,
+  "color": [
+   0.12,
+   0.125,
+   0.13
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.4,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.45,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Light_Iron": {
+  "albedo": null,
+  "color": [
+   0.09,
+   0.09,
+   0.09
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.3,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.35,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Light_Paper": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Light_Paper/Light_Paper_Color.png",
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "cutout": false,
+  "emission": [
+   1.0,
+   0.7,
+   0.4
+  ],
+  "emissionTex": "Assets/Iwatsuki/Art/Textures/Light_Paper/Light_Paper_Emission.png",
+  "metallic": 0.0,
+  "night_emission": 0.62,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.1,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Light_Wood": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Nature_Bark/Nature_Bark_Color.png",
+  "color": [
+   0.3,
+   0.22,
+   0.16
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.1,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Light_WoodDark": {
+  "albedo": null,
+  "color": [
+   0.06,
+   0.05,
+   0.04
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.05,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ }
+}

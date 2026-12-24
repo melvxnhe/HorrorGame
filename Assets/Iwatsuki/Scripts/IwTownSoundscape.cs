@@ -17,8 +17,14 @@
 //   Fade-in       cicadas fade in over sceneFadeInSeconds from fadeInFromDb (3 s from -40 dB, as the ambience bed, S§4.2) at scene start
 //                 and after a hold; events fade in over 0.5 s. IwTownClock.Held (the game holds it while booting / loading, review S1)
 //                 fades everything out and freezes the schedule; the release counts as a clock jump.
+//   Machines      IwTownHums: drinks machines, air conditioners, transformers, at most 2 more voices (FR-413). IwTownHush: crickets that
+//                 stop for some seconds, off (FR-418).
+//   Stations      Game.StationRoom adds one of these to the station scenes (townPlaces off: no bell or chime, those are places of the town; the
+//                 machines are the station's own, humPlaces, FR-527) and lowers the insects on the platforms by PlaceDb (FR-415).
 //   Pause         nothing is ticked while AudioListener.pause is set (the pause menu; review S3), so no source is restarted or freed.
-//   Indoors       inside an IwIndoorZone (the café) the whole layer is lowered by profile.indoorDb, ramped (DECISIONS T-9).
+//   Indoors       inside an IwIndoorZone (the café) the whole layer is lowered by profile.indoorDb, ramped (DECISIONS T-9). The rest of the
+//                 street follows (FR-58): the zone's bedOffsetDb goes to the scene's FtfAmbienceController (the bed), and OutsideGain
+//                 is the same cut for what the traffic, the trains, the crossing bell and the place beats play. Level only, no filter.
 // Not added (audio rule 8): reverb, spatializer, occlusion, ducking, run-time EQ. Event-log strings are built only inside
 // `if (FtfAudioEventLog.Active)`.
 using System.Globalization;
@@ -28,12 +34,17 @@ using UnityEngine.Audio;
 
 namespace Iwatsuki
 {
-    [DisallowMultipleComponent]
+    /// <summary>Before the vehicles move (IwTrafficSystem, 0): ear and cabin zone are then both from the last frame. The other way round the zone was a frame ahead, and on the back
+    /// bench of a fast bus at 30 frames a second the ear stood behind it, in the open street (R4_travel).</summary>
+    [DisallowMultipleComponent, DefaultExecutionOrder(-50)]
     public sealed class IwTownSoundscape : MonoBehaviour
     {
         /// <summary>Voice budget of the whole town layer (PLAN performance rules: 4 beds + 2 hotspots + 1 event).</summary>
         public const int MaxVoices = 7;
         public static IwTownSoundscape Current { get; private set; }
+        /// <summary>Linear level of everything that sounds in the street, where the listener is: 1 outdoors (and in a scene without a town layer),
+        /// lower inside a building (IwIndoorZone.bedOffsetDb), ramped like the ambience bed.</summary>
+        public static float OutsideGain { get; private set; } = 1f;
 
         [Header("Wiring (filled by IwWorldBuilder)")]
         public IwTownSoundProfile profile;
@@ -41,8 +52,12 @@ namespace Iwatsuki
         [Tooltip("Scene time name (evening / night / day) for the per-scene dB and the default clock start.")] public IwTimeOfDay timeOfDay;
         [Tooltip("Bed2D source preset (S§3) for the 2D beds and the chime.")] public FtfAudioSourcePreset bedPreset;
         [Tooltip("The scene's one AudioListener (hotspot distance fade). Empty = found once in Awake.")] public Transform listener;
+        [Tooltip("The scene's ambience bed, lowered inside buildings. Empty = found once in Awake.")] public FtfAmbienceController ambience;
         public Transform bellAnchor;
         public Transform[] hotspotAnchors = new Transform[0];
+        [Tooltip("The scene lies in the town's coordinates: bell, chime and machines sound. Off in the station scenes.")] public bool townPlaces = true;
+        /// <summary>Machines of a scene that does not lie in the town's coordinates (kinds of the profile); set before Awake.</summary>
+        [System.NonSerialized] public IwTownSoundProfile.HumSpot[] humPlaces;
         public string bedsGroup = "Beds", positionalGroup = "Positional";
         [Tooltip("Picks the bed clip per species and the loop start offsets (deterministic renders).")] public int seed = 1;
 
@@ -53,6 +68,7 @@ namespace Iwatsuki
             public AudioSource src;
             public float gain, target, rate;      // linear gain, its target, slew (gain per second)
             public bool cicada;                   // scaled by the suppression factor
+            public float hush = 1f;               // IwTownHush: the cricket bed only
             public int salt;                      // loop start offset key (species index, 100 + hotspot index): deterministic
             public float applied = -1f;           // last volume written (skip redundant writes)
             public int species = -1, want = -1;   // hotspots: species whose clip is loaded / wanted
@@ -75,6 +91,10 @@ namespace Iwatsuki
         const float FloorDb = -60f;                // dB slew floor: below it a source with target 0 is silent
         float fade, eventFade;                     // 0..1 scene / hold fade-in of the cicadas and of the events
         float indoor, indoorTarget;                // 0..1 inside an IwIndoorZone
+        float outsideDb, outsideTargetDb, outsideRate;   // OutsideGain in dB, its target, dB per second
+        const float OutsideRamp = 0.75f;           // as the bed's level change (S§4.2)
+        float place;                               // PlaceDb, ramped
+        IwTownHums hums; IwTownHush hush; int hushBed = -1;
         float cicadaMul = 0f, eventMul = 0f;       // per-frame product of suppress, fade and indoor (cicadas) / eventFade and indoor (events)
         bool held;
         float tickTimer, lastNow;
@@ -86,6 +106,14 @@ namespace Iwatsuki
         // ------------------------------------------------------------------ public API (neutral, for later phases and the console)
 
         public bool CicadasSuppressed { get { return suppressTarget <= 0f; } }
+        /// <summary>Set by the traffic system: a car drives near the listener, or a train passes (IwTownHush keeps out of its way).</summary>
+        public static bool StreetBusy;
+        /// <summary>Extra level (dB, 0 or lower) of the insects at the listener's place, ramped: the roofed platforms of a station.</summary>
+        public float PlaceDb { get; set; }
+        /// <summary>The machines of the street; null in a scene without them.</summary>
+        public IwTownHums Hums { get { return hums; } }
+        /// <summary>Stops the crickets once now (console, for listening). False when they do not sing.</summary>
+        public bool Hush() { if (hush == null || hushBed < 0 || beds[hushBed] == null || !beds[hushBed].src.isPlaying) return false; hush.Begin(); return true; }
         /// <summary>The bell or the chime is playing now (Living Iwatsuki M2: place beats keep quiet meanwhile).</summary>
         public bool EventPlaying { get { return eventPlaying != EventKind.None; } }
         public IwTownSoundProfile Profile { get { return profile; } }
@@ -112,7 +140,7 @@ namespace Iwatsuki
             return Mathf.Min(withClip, Mathf.Max(0, p.maxBedVoices)) + hotspots + 1;
         }
 
-        /// <summary>Sources playing right now (beds, hotspots, the event voice).</summary>
+        /// <summary>Sources playing right now (beds, hotspots, the event voice; the machines have their own two, Hums.Playing).</summary>
         public int PlayingVoices
         {
             get
@@ -156,6 +184,8 @@ namespace Iwatsuki
             }
             sb.Append("\n  bell ").Append(profile.bellClip != null ? Times(profile.bellTimes) : "no clip")
               .Append(" | chime ").Append(profile.chimeClip != null ? Times(profile.chimeTimes) : "no clip");
+            if (hums != null)
+                for (int i = 0; i < IwTownHums.Voices; i++) sb.Append("\n  machine ").Append(hums.Spot(i)).Append(" volume ").Append(F(hums.Volume(i)));
             sb.Append("\n  event: ").Append(eventPlaying == EventKind.None ? "none" : eventPlaying.ToString().ToLowerInvariant());
             var ev = eventPlaying == EventKind.Bell ? bell : eventPlaying == EventKind.Chime ? chime : null;
             if (ev != null) sb.Append(" at ").Append(F(ev.src.time)).Append(" s");
@@ -166,10 +196,11 @@ namespace Iwatsuki
 
         void Awake()
         {
-            Current = this;
+            Current = this; OutsideGain = 1f;
             timeName = timeOfDay != null ? timeOfDay.Name : "evening";
             IwTownClock.BeginScene(timeName);                 // the default clock (no game installed) starts at the scene's start time
             if (listener == null) { var al = FindFirstObjectByType<AudioListener>(); if (al != null) listener = al.transform; }
+            if (ambience == null) ambience = FindFirstObjectByType<FtfAmbienceController>();
             if (profile == null) { Debug.LogWarning("IwTownSoundscape: no profile, the town layer is silent"); enabled = false; return; }
 
             var root = audioRoot != null ? audioRoot : FtfAudioRoot.Current;
@@ -202,24 +233,28 @@ namespace Iwatsuki
             {
                 var src = bellAnchor.gameObject.AddComponent<AudioSource>();
                 Setup3D(src, gPos, profile.bellMinDistance, profile.bellMaxDistance, 24); src.loop = false; src.clip = profile.bellClip;
-                bell = new Voice { src = src, anchor = bellAnchor };
+                bell = new Voice { src = FtfAudioDevice.Keep(src), anchor = bellAnchor };
             }
-            else Debug.LogWarning("IwTownSoundscape: no bell anchor (layout emitter em_bell)");
+            else if (townPlaces) Debug.LogWarning("IwTownSoundscape: no bell anchor (layout emitter em_bell)");
+            var machines = townPlaces ? profile.humSpots : humPlaces;
+            if (machines != null && machines.Length > 0) hums = new IwTownHums(profile, machines, transform, gPos);
+            for (int i = 0; i < beds.Length; i++) if (beds[i] != null && sp[i].id == profile.hushSpecies) hushBed = i;
+            if (townPlaces && hushBed >= 0) hush = new IwTownHush(profile, seed);
             {
                 var go = new GameObject("Chime"); go.transform.SetParent(transform, false);
                 var src = go.AddComponent<AudioSource>();
                 Setup2D(src, gBeds, 24); src.loop = false; src.clip = profile.chimeClip;
-                chime = new Voice { src = src };
+                chime = new Voice { src = FtfAudioDevice.Keep(src) };
             }
 
-            int nb = profile.bellTimes != null ? profile.bellTimes.Length : 0, nc = profile.chimeTimes != null ? profile.chimeTimes.Length : 0;
+            int nb = townPlaces && profile.bellTimes != null ? profile.bellTimes.Length : 0, nc = townPlaces && profile.chimeTimes != null ? profile.chimeTimes.Length : 0;
             evTimes = new float[nb + nc]; evKind = new EventKind[nb + nc]; evHandled = new float[nb + nc];
             for (int i = 0; i < nb; i++) { evTimes[i] = IwTownClock.Wrap(profile.bellTimes[i]); evKind[i] = EventKind.Bell; }
             for (int i = 0; i < nc; i++) { evTimes[nb + i] = IwTownClock.Wrap(profile.chimeTimes[i]); evKind[nb + i] = EventKind.Chime; }
             for (int i = 0; i < evHandled.Length; i++) evHandled[i] = float.NegativeInfinity;
         }
 
-        void OnDestroy() { if (Current == this) Current = null; }
+        void OnDestroy() { if (Current == this) { Current = null; OutsideGain = 1f; } }
 
         void Update()
         {
@@ -248,8 +283,16 @@ namespace Iwatsuki
             suppress = Mathf.MoveTowards(suppress, suppressTarget, suppressRate * dt);
             indoor = Mathf.MoveTowards(indoor, indoorTarget, dt / Mathf.Max(0.05f, profile.indoorRampSeconds));
             float indoorLin = FtfAudioMath.DbToLin(indoor * profile.indoorDb);
-            cicadaMul = suppress * indoorLin * (fade <= 0f ? 0f : FtfAudioMath.DbToLin(Mathf.Lerp(profile.fadeInFromDb, 0f, fade)));
+            if (outsideDb != outsideTargetDb) { outsideDb = Mathf.MoveTowards(outsideDb, outsideTargetDb, outsideRate * dt); OutsideGain = FtfAudioMath.DbToLin(outsideDb); }
+            place = Mathf.MoveTowards(place, Mathf.Min(0f, PlaceDb), 12f * dt);
+            cicadaMul = suppress * indoorLin * FtfAudioMath.DbToLin(place) * (fade <= 0f ? 0f : FtfAudioMath.DbToLin(Mathf.Lerp(profile.fadeInFromDb, 0f, fade)));
             eventMul = indoorLin * (eventFade <= 0f ? 0f : FtfAudioMath.DbToLin(Mathf.Lerp(profile.fadeInFromDb, 0f, eventFade)));
+            if (hush != null)
+            {
+                if ((profile.hushEnabled || hush.Running) && listener != null) hush.Step(listener.position, beds[hushBed].gain > 0.1f && suppressTarget > 0f && !held && outsideTargetDb == 0f, StreetBusy, dt);
+                beds[hushBed].hush = hush.Gain;
+            }
+            if (hums != null) hums.Step(OutsideGain, eventFade <= 0f ? 0f : FtfAudioMath.DbToLin(Mathf.Lerp(profile.fadeInFromDb, 0f, eventFade)), dt);
             for (int i = 0; i < beds.Length; i++) if (beds[i] != null) Slew(beds[i], dt);
             for (int i = 0; i < spots.Length; i++) SlewSpot(spots[i], dt);
             if (bell != null) SlewEvent(bell, dt, EventKind.Bell);
@@ -265,6 +308,9 @@ namespace Iwatsuki
             bool rearm = first || rev != lastRevision;                                  // an explicit Set / load / hold release (review S4)
             bool jump = rearm || now < lastNow - 1e-3f || now - lastNow > profile.jumpThresholdMinutes;
             indoorTarget = listener != null && IwIndoorZone.Inside(listener.position) ? 1f : 0f;
+            float cut = listener != null ? IwIndoorZone.BedOffsetAt(listener.position) : 0f;
+            if (cut != outsideTargetDb) { outsideTargetDb = cut; outsideRate = Mathf.Abs(cut - outsideDb) / OutsideRamp; }
+            if (ambience != null) ambience.SetBedOffset(cut);                           // no-op while it is the same
             float mod = IwTownClock.Wrap(now);
             var sp = profile.species;
             int ns = sp != null ? Mathf.Min(sp.Length, beds.Length) : 0;       // the asset may be edited during play mode
@@ -291,6 +337,7 @@ namespace Iwatsuki
                 if (bestSpot < 0 || SpotDb(i) > SpotDb(bestSpot)) bestSpot = i;
             }
             for (int h = 0; h < spots.Length; h++) TickSpot(spots[h]);
+            if (hums != null && listener != null) hums.Choose(listener.position);
 
             Schedule(now, jump, rearm);
             lastNow = now; lastRevision = rev; first = false;
@@ -365,7 +412,7 @@ namespace Iwatsuki
             float tgtDb = v.target > 0f ? Mathf.Max(FloorDb, FtfAudioMath.LinToDb(v.target)) : FloorDb;
             curDb = Mathf.MoveTowards(curDb, tgtDb, v.rate * dt);
             v.gain = (v.target <= 0f && curDb <= FloorDb + 1e-3f) ? 0f : FtfAudioMath.DbToLin(curDb);
-            float eff = v.cicada ? v.gain * cicadaMul : v.gain;
+            float eff = v.cicada ? v.gain * cicadaMul * v.hush : v.gain;
             if (eff != v.applied) { v.src.volume = eff; v.applied = eff; }
             if (eff <= 0f && target <= 0f)
             {

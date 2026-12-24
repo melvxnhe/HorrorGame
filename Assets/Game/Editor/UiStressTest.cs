@@ -15,9 +15,11 @@
 //              opaque panel drawn above the lower one (a modal box over the page below); explicit allow-list below.
 //   overflow   TMP text whose rendered bounds leave its RectTransform; truncated (ellipsis / masking) text on real content; font below
 //              14 px at 1080p equivalent.
-//   offscreen  a visible element (after RectMask2D clipping) partly outside the screen.
+//   offscreen  a visible element (after clipping by RectMask2D and stencil Mask) partly outside the screen.
 //   hittarget  a button smaller than 24 x 24 px at 1080p equivalent.
-//   focus      the page's first selected element is missing or not visible.
+//   focus      the page's first selected element is missing or not visible; an open menu page has two highlighted rows (02-3).
+//   vanished   a text that is set and visible but has no characters: TextMesh Pro drops the whole line when the box is lower than one line
+//              of the font and the overflow is an ellipsis (03-15). "FTF-UI vanished: N different texts" lists them once at the end.
 // Pages marked "stress" carry made-up long strings; there single-line labels may end in an ellipsis (truncation is the designed way to
 // degrade), but nothing may overflow or overlap. The phone in hand is 60 % high with no cursor (DECISIONS TL-9): no hit-target minimum, text at least MinFontPx1080InHand.
 using System;
@@ -56,6 +58,7 @@ namespace Game.EditorTools
             { "banner", "PhoneNotification/Banner/Shadow$", "", "offscreen", "the banner's soft shadow is 40 units wider than the banner by design (§8.2) and fades out past the screen corner" },
             { "banner", "PhoneNotification/Banner/Body$", "", "truncated", "a notification previews one line; the whole message is in the messenger (C-50)" },
             { "phone_.*", "Messenger/List/.*/Row\\d+/Preview$", "", "truncated", "a thread row previews the last message on one line, ending in an ellipsis like any messenger; the whole text is in the thread (TL-9)" },
+            { "rail_.*", "RailSubtitle/(English|Japanese)$", "", "overflow", "a subtitle grows upwards from its last line, out of a rect that is one line high; the line above has to make room (that is the overlap check)" },
         };
 
         // ================================================================================================================ strings
@@ -71,6 +74,7 @@ namespace Game.EditorTools
             public GameHud hud; public InspectView inspect; public PocketsView pockets; public SavePicker picker; public SaveSystem saves;
             public FtfTitleCard card; public FtfNotificationBanner banner;
             public TransitMenu transit;
+            public RailSubtitle rail; public bool railStyled, ownKeys;
             public Camera cam; public Transform eye; public RenderTexture rt;
             public readonly List<Canvas> canvases = new List<Canvas>();
             public string saveDir;
@@ -102,6 +106,8 @@ namespace Game.EditorTools
         static readonly Dictionary<TMP_Text, KeyValuePair<string, TMP_FontAsset>> textBackup = new Dictionary<TMP_Text, KeyValuePair<string, TMP_FontAsset>>();
         static string round = "r0", outDir;
         static int notes;
+        static readonly List<El> dropped = new List<El>();                              // texts of the current page without characters
+        static readonly Dictionary<int, string> vanished = new Dictionary<int, string>();   // instance id -> path, over the whole run
 
         // ================================================================================================================ entry
         public static void RunBatch()
@@ -123,7 +129,7 @@ namespace Game.EditorTools
 
         public static bool Run()
         {
-            issues.Clear(); perRes.Clear(); textBackup.Clear(); notes = 0;
+            issues.Clear(); perRes.Clear(); textBackup.Clear(); vanished.Clear(); notes = 0;
             round = Arg("-uiRound", "r0");
             string resArg = Arg("-uiRes", ""), pageArg = Arg("-uiPages", ""), source = Arg("-uiSource", "temp");
             bool png = Arg("-uiPng", "1") != "0";
@@ -166,6 +172,7 @@ namespace Game.EditorTools
             WriteReport(resList, pages, source);
             foreach (var kv in perRes) Debug.Log("FTF-UI summary " + kv.Key + ": " + kv.Value + " issues");
             Debug.Log("FTF-UI notes (allowed truncation on stress pages): " + notes);
+            Debug.Log("FTF-UI vanished: " + vanished.Count + " different texts" + (vanished.Count > 0 ? ": " + string.Join(", ", vanished.Values) : ""));
             Debug.Log("FTF-UI total: " + issues.Count + " issues");
             return issues.Count == 0;
         }
@@ -260,6 +267,7 @@ namespace Game.EditorTools
             SaveSystem.DirectoryOverride = e.saveDir;
             SaveSystem.InvalidateInfoCache();
             e.settings0 = JsonUtility.ToJson(GameSettings.Current);
+            GameSettings.PathOverride = Path.Combine(e.saveDir, "settings.json");      // whatever a page saves never reaches the real file
             GameState.Adopt(new SaveData());
 
             // Japanese fallback (GameFonts boots it at run time; edit mode needs it by hand)
@@ -294,6 +302,11 @@ namespace Game.EditorTools
             MenuSettingsTable.ResolutionNames.Add("Native"); MenuSettingsTable.Resolutions.Add(Vector2Int.zero);
             foreach (var r in AllRes) { MenuSettingsTable.ResolutionNames.Add(r.w + " x " + r.h); MenuSettingsTable.Resolutions.Add(new Vector2Int(r.w, r.h)); }
 
+            // the two lines of a station announcement: built into the rail scenes only, here with the same builder
+            if (e.root.GetComponentInChildren<RailSubtitle>(true) == null) RailWiring.Subtitle(e.root.transform, jp);
+            e.rail = e.root.GetComponentInChildren<RailSubtitle>(true);
+            Awake(e.rail); Awake(e.rail.english);
+
             // every canvas of the game UI: Screen Space - Camera on the capture camera, scaler computed by hand
             foreach (var c in e.root.GetComponentsInChildren<Canvas>(true))
             {
@@ -315,6 +328,7 @@ namespace Game.EditorTools
         {
             if (e == null) return;
             JsonUtility.FromJsonOverwrite(e.settings0, GameSettings.Current);
+            GameSettings.PathOverride = null;
             SaveSystem.DirectoryOverride = null; SaveSystem.InvalidateInfoCache();
             Time.timeScale = 1f; AudioListener.pause = false;
             if (e.rt != null) { e.cam.targetTexture = null; e.rt.Release(); UnityEngine.Object.DestroyImmediate(e.rt); }
@@ -384,6 +398,7 @@ namespace Game.EditorTools
             Canvas.ForceUpdateCanvases();
             foreach (var c in e.canvases) if (c.gameObject.activeInHierarchy) LayoutRebuilder.ForceRebuildLayoutImmediate((RectTransform)c.transform);
             foreach (var t in e.root.GetComponentsInChildren<TMP_Text>(false)) t.ForceMeshUpdate(true, true);
+            if (e.rail != null) Call(e.rail, "LateUpdate");
             foreach (var b in e.root.GetComponentsInChildren<MenuSubtitleBox>(false)) Call(b, "LateUpdate");
             if (e.hud != null) Call(e.hud, "Update");
             // the phone pose reads the canvas rect, which a freshly enabled canvas only has after the update above (the game redoes it every frame)
@@ -425,6 +440,10 @@ namespace Game.EditorTools
             foreach (var kv in valueTextBackup) if (kv.Key != null) kv.Key.valueText = kv.Value;    // stress value columns (x3, long key names)
             valueTextBackup.Clear();
             Time.timeScale = 1f; AudioListener.pause = false;
+            Pad(false);
+            if (e.ownKeys) { e.ownKeys = false; GameplayTests.OwnKeys(); }
+            if (e.rail != null) e.rail.english.Hide();
+            if (e.railStyled) { e.railStyled = false; Call(e.menus.applier, "ApplySubtitles", GameSettings.Current, true); }
             ClearSaves(e);
             ItemDatabase.Load(StressItemsJson());
             // phone first (GameState.Adopt rebinds it)
@@ -444,7 +463,7 @@ namespace Game.EditorTools
             if (e.card != null) e.card.Hide();
             if (e.hud != null)
             {
-                e.hud.SetTarget(false, null);
+                e.hud.SetTarget(false, null); e.hud.Hint = null;
                 if (e.hud.toastGroup != null) e.hud.toastGroup.alpha = 0f;
                 if (e.hud.saveGroup != null) e.hud.saveGroup.alpha = 0f;
                 Set(e.hud, "savingNow", false); Set(e.hud, "saveT", 0f); Set(e.hud, "toastT", 0f);
@@ -505,8 +524,27 @@ namespace Game.EditorTools
                 FakeSave(SaveKind.Manual, 3, 300, "", ""),
             };
             for (int i = 0; i < n && i < list.Count; i++)
-                File.WriteAllText(SaveSystem.PathOf(list[i].kind, list[i].slot), JsonUtility.ToJson(list[i], true));
+            {
+                string file = SaveSystem.PathOf(list[i].kind, list[i].slot);
+                if (i < 4) list[i].thumbnailFile = FakePicture(i, Path.ChangeExtension(file, ".png"));     // the oldest has none
+                File.WriteAllText(file, JsonUtility.ToJson(list[i], true));
+            }
             SaveSystem.InvalidateInfoCache();
+        }
+
+        /// <summary>A 320 x 180 picture for a made-up save: a piece of one of the feed's pictures of the town.</summary>
+        static string FakePicture(int i, string path)
+        {
+            var src = Directory.GetFiles("Assets/Game/Art/Phone/Feed", "*.jpg"); if (src.Length == 0) return "";
+            Array.Sort(src, StringComparer.Ordinal);
+            var t = new Texture2D(2, 2); var o = new Texture2D(320, 180, TextureFormat.RGB24, false);
+            try
+            {
+                if (!t.LoadImage(File.ReadAllBytes(src[i * 3 % src.Length]))) return "";                       // git-lfs pointer: no picture
+                for (int y = 0; y < 180; y++) for (int x = 0; x < 320; x++) o.SetPixel(x, y, t.GetPixelBilinear((x + 0.5f) / 320f, 0.42f + (y + 0.5f) / 320f * t.width / t.height));
+                File.WriteAllBytes(path, o.EncodeToPNG()); return Path.GetFileName(path);
+            }
+            finally { UnityEngine.Object.DestroyImmediate(t); UnityEngine.Object.DestroyImmediate(o); }
         }
 
         // ================================================================================================================ content
@@ -528,14 +566,14 @@ namespace Game.EditorTools
             "3. Register counted twice, envelope in the safe. 4. Back door: chain on, then the code. 5. Lights: kitchen, corridor, staff room, " +
             "front last. 6. Shutter down all the way - it sticks at knee height, lift and push again.";
 
-        static List<string> PocketIds(bool longText)
+        static List<string> PocketIds(bool longText, int max)
         {
             var ids = new List<string>();
             var src = AssetDatabase.LoadAssetAtPath<TextAsset>(GameplayBuild.ItemsPath);
             var f = JsonUtility.FromJson<ItemsFileProbe>(src.text);
             foreach (var it in f.items) ids.Add(it.id);
             ids.Add(longText ? "stress_long" : "stress_short");
-            while (ids.Count > GameState.PocketLimit) ids.RemoveAt(0);
+            while (ids.Count > max) ids.RemoveAt(0);
             return ids;
         }
 
@@ -669,6 +707,57 @@ namespace Game.EditorTools
             Call(e.hud, "Update");
         }
 
+        /// <summary>Hints as a player with a gamepad reads them.</summary>
+        static void Pad(bool on) { GameInput.SetPadForTests(on); }
+
+        /// <summary>The player's own keys, with the longest names an English keyboard has (R5U-1, R5U-3); ResetAll takes them back.</summary>
+        static void LongKeys(Env e)
+        {
+            e.ownKeys = true;
+            GameplayTests.BindKeys("Interact", "<Keyboard>/backspace", "Phone", "<Keyboard>/printScreen", "PhoneFocus", "<Keyboard>/rightShift", "Read", "<Keyboard>/scrollLock", "Back", "<Keyboard>/contextMenu",
+                "App1", "<Keyboard>/pageDown", "App2", "<Keyboard>/rightCtrl", "App3", "<Keyboard>/contextMenu", "App4", "<Keyboard>/numpadEnter", "Sprint", "<Keyboard>/numpadEnter",
+                "Pedal", "<Keyboard>/pageUp", "Brake", "<Keyboard>/pageDown", "PedalHard", "<Keyboard>/rightShift", "Mode", "<Keyboard>/rightCtrl", "Bell", "<Keyboard>/numpadEnter");
+            GameplayTests.BindKeys(GameplayTests.ArrowKeys);
+        }
+
+        /// <summary>One of the first hours' key hints in the prompt line (FirstHints writes the text for the device in use).</summary>
+        static void FirstHint(Env e, FirstHints.Hint h)
+        {
+            var go = new GameObject("UiStressHints");
+            try { e.hud.Hint = (string)Call(go.AddComponent<FirstHints>(), "Text", h); } finally { UnityEngine.Object.DestroyImmediate(go); }
+            Hud(e, null);
+        }
+
+        /// <summary>The phone map with a taxi in a phase: the button's line and width, the green pin and the green route are the app's own.
+        /// `minutes` = the wait after a call (TaxiPhase.Called).</summary>
+        static void MapTaxi(Env e, TaxiPhase phase, float minutes, PhoneState st)
+        {
+            var m = (MapApp)e.phone.FindApp("map"); var old = TaxiDirector.Current;
+            var go = new GameObject("UiStressTaxi");
+            try
+            {
+                var taxi = go.AddComponent<TaxiDirector>();
+                taxi.SetPlacesForTests(e.phone.Places); taxi.EnsureInit();
+                Set(taxi, "phase", phase); Set(taxi, "callWait", minutes); Set(taxi, "callElapsed", 0f);
+                if (phase == TaxiPhase.Approaching || phase == TaxiPhase.AtPickup) { Set(taxi, "ride", new Iwatsuki.IwRide()); Set(taxi, "pickupPoint", new Vector3(262f, 0f, -18f)); }
+                if (GameState.Data.phone.destinationId != "cafe") { PhoneUp(e, st, "map"); m.SetDestination("cafe"); }
+                PhoneUp(e, st, "map");
+                Set(taxi, "ride", null);
+            }
+            finally { UnityEngine.Object.DestroyImmediate(go); SetStaticCurrent(old); }
+        }
+
+        /// <summary>A station announcement at a subtitle size, with the background box (02-14).</summary>
+        static void Announce(Env e, SubtitleSize size, string ja, string en)
+        {
+            e.game.SetMode(GameMode.Playing);
+            var s = GameSettings.Current; s.subtitles = true; s.subtitleSize = size; s.subtitleBox = true;
+            e.railStyled = true;
+            e.menus.applier.RescanSubtitles();
+            Call(e.menus.applier, "ApplySubtitles", s, true);
+            e.rail.Show(ja, en, 5f);
+        }
+
         /// <summary>The taxi's destination list as TaxiDirector.BuildOptions fills it at its longest: the map pin on the place with the longest
         /// name a pin row can show (or `pin`), the five places, Station, "Get out here" (8 rows). x3: every row three times as long.</summary>
         static void TransitList(Env e, bool x3, string pin)
@@ -701,20 +790,20 @@ namespace Game.EditorTools
                 if (x3) for (int i = 0; i < n; i++) texts[i] = X3(texts[i]);
                 e.transit.Open(x3 ? X3("Where to?") : "Where to?", texts, n, null);
             }
-            finally { UnityEngine.Object.DestroyImmediate(go); SetStaticCurrent(); }
+            finally { UnityEngine.Object.DestroyImmediate(go); SetStaticCurrent(null); }
         }
 
-        static void SetStaticCurrent()
+        static void SetStaticCurrent(TaxiDirector taxi)
         {
             var p = typeof(TaxiDirector).GetProperty("Current", BindingFlags.Public | BindingFlags.Static);
             var set = p != null ? p.GetSetMethod(true) : null;
-            if (set != null) set.Invoke(null, new object[] { null });
+            if (set != null) set.Invoke(null, new object[] { taxi });
         }
 
         static void Pockets(Env e, bool longText, int n)
         {
             e.game.SetMode(GameMode.Playing);
-            var ids = PocketIds(longText);
+            var ids = PocketIds(longText, Mathf.Max(n, GameState.PocketLimit));
             GameState.Data.pockets.Clear();
             for (int i = 0; i < n && i < ids.Count; i++) GameState.Data.pockets.Add(ids[i]);
             Set(e.pockets, "dirty", true);
@@ -726,7 +815,13 @@ namespace Game.EditorTools
         {
             e.game.SetMode(GameMode.Playing);
             if (!e.inspect.IsOpen) e.inspect.OpenItem(item, null, e.eye);
-            if (transcript && e.inspect.transcriptPanel != null) e.inspect.transcriptPanel.SetActive(true);
+            if (transcript) e.inspect.ShowTranscript(true);
+        }
+
+        static void InspectKeep(Env e)
+        {
+            Inspect(e, "back_door_key", false);
+            Set(e.inspect, "canKeep", true); Call(e.inspect, "WriteHint");
         }
 
         static void Picker(Env e, bool longText, bool confirm)
@@ -762,6 +857,8 @@ namespace Game.EditorTools
             M("options", e => { Main(e); Push(e, "options"); });
             foreach (var pid in MenuSettingsTable.Pages) { string id = pid; M(id, e => { Main(e); Push(e, "options"); Push(e, id); }); }
             M("opt_controls_end", e => { Main(e); Push(e, "options"); Push(e, MenuSettingsTable.Controls); var p = e.menus.Top; for (int i = 0; i < 60; i++) { if (p.Focused != null && p.Focused.id == "back") break; p.Move(1); } });
+            // the list wheeled to its end: the focused row is out of sight on purpose (02-4)
+            l.Add(new Page { id = "opt_controls_wheel", setup = e => { Main(e); Push(e, "options"); Push(e, MenuSettingsTable.Controls); for (int i = 0; i < 60; i++) e.menus.Top.Scroll(-1f); } });
             M("opt_controls_longkeys", e =>
             {
                 Main(e); Push(e, "options"); Push(e, MenuSettingsTable.Controls);
@@ -793,8 +890,19 @@ namespace Game.EditorTools
             M("load_1", e => { WriteSaves(e, 1, false); Main(e); Call(e.menus, "OpenLoad", false); });
             M("load_5", e => { WriteSaves(e, 5, false); Main(e); Call(e.menus, "OpenLoad", false); });
             M("load_5_long", e => { WriteSaves(e, 5, true); Main(e); Call(e.menus, "OpenLoad", false); }, true);
+            M("load_damaged", e =>
+            {
+                WriteSaves(e, 5, false);
+                File.WriteAllText(SaveSystem.PathOf(SaveKind.Manual, 2), "{"); File.WriteAllText(SaveSystem.PathOf(SaveKind.Manual, 3), "{\"saveVersion\":999,\"savedUtc\":\"2030-01-01T00:00:00Z\"}"); SaveSystem.InvalidateInfoCache();
+                Main(e); Call(e.menus, "OpenLoad", false);
+            });
+            M("main_pad", e => { Pad(true); WriteSaves(e, 5, false); Main(e); });
+            M("load_pad", e => { Pad(true); WriteSaves(e, 5, false); Main(e); Call(e.menus, "OpenLoad", false); });
+            M("credits_pad", e => { Pad(true); Main(e); Push(e, "extras"); Push(e, "credits"); });
+            M("load_delete", e => { WriteSaves(e, 5, true); Main(e); Call(e.menus, "OpenLoad", false); e.menus.Top.Step(1); }, true);
             M("extras", e => { Main(e); Push(e, "extras"); });
             M("credits", e => { Main(e); Push(e, "extras"); Push(e, "credits"); });
+            M("credits_end", e => { Main(e); Push(e, "extras"); Push(e, "credits"); for (int i = 0; i < 200; i++) e.menus.Top.Move(1); });
             M("notices", e => { Main(e); Push(e, "extras"); Push(e, "notices"); });
             M("pause", e => { WriteSaves(e, 2, false); Paused(e); });
             M("pause_long", e => { WriteSaves(e, 2, true); GameState.Data.chapterId = X3("Chapter 2: The closing shift"); Paused(e); }, true);
@@ -809,7 +917,7 @@ namespace Game.EditorTools
             M("fl_brightness", e => FirstLaunch(e, "fl_brightness"));
             M("fl_subtitles", e => FirstLaunch(e, "fl_subtitles"));
             M("fl_subtitles_xl", e => { GameSettings.Current.subtitleSize = SubtitleSize.ExtraLarge; FirstLaunch(e, "fl_subtitles"); });
-            M("fl_mic", e => FirstLaunch(e, "fl_mic"));
+            M("fl_mic", e => FirstLaunch(e, "fl_mic"));                                  // not shown while MenuSettingsTable.MicInUse is false; still built
             foreach (var lp in new[] { "loading", "loading_long" })
             {
                 bool lng = lp == "loading_long";
@@ -818,7 +926,7 @@ namespace Game.EditorTools
                     e.game.SetMode(GameMode.Loading);
                     var d = FakeSave(SaveKind.Auto, 0, 0, lng ? JpPlace : "Café staff room", "");
                     var f = e.card.title != null && e.card.title.text != null ? e.card.title.text.font : null;
-                    if (!e.card.IsShowing) { e.card.Play(new[] { MenuTexts.LongDate(d, f), MenuTexts.Place(d, f) }); e.card.Skip(); }
+                    if (!e.card.IsShowing) { e.card.Play(new[] { MenuTexts.LongDate(d, f), MenuTexts.CardPlace(d, f) }); e.card.Skip(); }
                 } });
             }
 
@@ -834,6 +942,9 @@ namespace Game.EditorTools
             Ph("phone_map", e => { var m = (MapApp)e.phone.FindApp("map"); if (GameState.Data.phone.destinationId != "cafe") { PhoneUp(e, PhoneState.Use, "map"); m.SetDestination("cafe"); } PhoneUp(e, PhoneState.Use, "map"); });
             Ph("phone_map_picker", e => { var m = (MapApp)e.phone.FindApp("map"); PhoneUp(e, PhoneState.Use, "map"); m.picker.gameObject.SetActive(true); });
             Ph("phone_inhand", e => { DeliverAll(e, "tencho"); PhoneUp(e, PhoneState.InHand, "messages"); }, false, true);
+            Ph("phone_longkeys", e => { LongKeys(e); PhoneUp(e, PhoneState.Use, "messages"); });                                  // R5U-1: key names under the app icons
+            Ph("phone_inhand_longkeys", e => { LongKeys(e); PhoneUp(e, PhoneState.InHand, "map"); }, false, true);
+            Ph("phone_inhand_map_none", e => { var m = (MapApp)e.phone.FindApp("map"); PhoneUp(e, PhoneState.InHand, "map"); m.SetDestination(null); PhoneUp(e, PhoneState.InHand, "map"); }, false, true);      // R2P-8
             Ph("phone_inhand_map", e => { var m = (MapApp)e.phone.FindApp("map"); if (GameState.Data.phone.destinationId != "cafe") { PhoneUp(e, PhoneState.InHand, "map"); m.SetDestination("cafe"); } PhoneUp(e, PhoneState.InHand, "map"); }, false, true);
             // のりば (Design/Scooter/BUILD_PROMPT 7.3): every page of the share app with the real share.json
             Ph("phone_share_unavailable", e => { var a = ShareFresh(e, false); a.Bind(null); PhoneUp(e, PhoneState.Use, ShareApp.AppId); a.Refresh(); }, false, false, true);   // a text-only page: nothing to select
@@ -843,6 +954,8 @@ namespace Game.EditorTools
             Ph("phone_share_ports", e => { ShareFresh(e, true); PhoneUp(e, PhoneState.Use, ShareApp.AppId); });
             Ph("phone_share_port", e => { var a = ShareFresh(e, true); a.SelectPort("port_a"); a.ReserveAt("port_a"); PhoneUp(e, PhoneState.Use, ShareApp.AppId); });
             Ph("phone_share_ride", e => { var a = ShareFresh(e, true); ShareRent(a); PhoneUp(e, PhoneState.Use, ShareApp.AppId); });
+            Ph("phone_share_stranded", e => { var a = ShareFresh(e, true); ShareRent(a); shareSys.Model.SetBattery(shareSys.Model.Data.rentalVehicle, 0f); PhoneUp(e, PhoneState.Use, ShareApp.AppId); });      // R2G-2
+            Ph("phone_share_stranded_photo", e => { var a = ShareFresh(e, true); ShareRent(a); shareSys.Model.SetBattery(shareSys.Model.Data.rentalVehicle, 0f); a.Refresh(); a.EndRide(); PhoneUp(e, PhoneState.Use, ShareApp.AppId); });
             Ph("phone_share_receipts", e => { var a = ShareFresh(e, true); for (int k = 0; k < 6; k++) { ShareRent(a); ShareReturn(); } a.OpenReceipts(); PhoneUp(e, PhoneState.Use, ShareApp.AppId); });
             Ph("phone_share_inhand_ride", e => { var a = ShareFresh(e, true); ShareRent(a); PhoneUp(e, PhoneState.InHand, ShareApp.AppId); }, false, true);
             l.Add(new Page { id = "banner", setup = e =>
@@ -859,14 +972,41 @@ namespace Game.EditorTools
             G("hud_prompt", e => Hud(e, "E  Switch off"), none);
             G("hud_prompt_long", e => Hud(e, LongKey + "  Put the receipt back in the drawer"), none);
             G("hud_prompt_x3", e => Hud(e, "E  " + X3("Put the receipt back in the drawer")), none, true);
+            G("hud_prompt_pad", e => { Pad(true); Hud(e, GameInput.KeyLabel(GameInput.Interact) + "  Put the receipt back in the drawer"); }, none);
+            G("hud_prompt_hand", e => { e.game.SetPhone(PhoneState.InHand); Hud(e, Interactor.HandLine(GameInput.Interact, false, "Put the receipt back in the drawer")); }, none);      // FR-240
+            G("hud_prompt_hand_pad", e => { Pad(true); e.game.SetPhone(PhoneState.InHand); Hud(e, Interactor.HandLine(GameInput.Interact, false, "Put the receipt back in the drawer")); }, none);
+            // R5U-3: the longest lines of the game with the longest key names: whole, on two rows
+            G("hud_prompt_longkeys_taxi", e => { LongKeys(e); e.game.SetPhone(PhoneState.InHand); Hud(e, Interactor.HandLine(GameInput.Interact, false, "Taxi to Iwatsuki Station, 1,300 yen")); }, none);
+            G("hud_prompt_longkeys_bench", e => { LongKeys(e); Hud(e, BenchWait.PromptLine(true, false, RailNames.DestEn("takayanagi"), GameInput.KeyLabel(GameInput.Interact), GameInput.KeyLabel(GameInput.Move))); }, none);
+            G("hud_hint_longkeys_walk", e => { LongKeys(e); FirstHint(e, FirstHints.Hint.Walk); }, none);
+            G("hud_hint_longkeys_scooter", e => { LongKeys(e); FirstHint(e, FirstHints.Hint.RideScooter); }, none);
+            G("hud_hint", e => FirstHint(e, FirstHints.Hint.Walk), none);
+            G("hud_hint_pad", e => { Pad(true); FirstHint(e, FirstHints.Hint.Walk); }, none);
+            G("hud_hint_map_pad", e => { Pad(true); FirstHint(e, FirstHints.Hint.Map); }, none);
+            G("hud_hint_ride", e => FirstHint(e, FirstHints.Hint.RideBike), none);
+            G("hud_hint_ride_pad", e => { Pad(true); FirstHint(e, FirstHints.Hint.RideBike); }, none);
+            G("hud_hint_scooter_pad", e => { Pad(true); FirstHint(e, FirstHints.Hint.RideScooter); }, none);
             G("hud_toast_save", e => { Hud(e, "E  Take"); e.hud.Toast("Took: Back-door key"); e.hud.SaveFinished(true); }, none);
             G("hud_toast_long", e => { Hud(e, null); e.hud.Toast("Took: " + X3("Laminated closing checklist")); e.hud.SaveFinished(false); }, none, true);
+            foreach (SubtitleSize z in Enum.GetValues(typeof(SubtitleSize)))
+            {
+                var size = z; string n = size.ToString().ToLowerInvariant();
+                G("rail_approach_" + n, e => Announce(e, size, "まもなく、2番線に、区間急行、高柳行きが参ります。危ないですから黄色い線の内側までお下がりください。",
+                    "The section express train for Takayanagi will soon arrive at track 2. Please stand behind the yellow line."), none);
+                G("rail_lasttrain_" + n, e => Announce(e, size, "本日の運転は終了しました。",
+                    "You got off at Higashi-Iwatsuki. There are no more trains back tonight, so you took a taxi to Iwatsuki Station (1,300 yen)."), none);
+            }
             Func<Env, Transform> pk = e => { var li = Get<GameUiList>(e.pockets, "list"); return li != null && li.count > 0 ? e.pockets.rows[li.selected] : null; };
             G("pockets_0", e => Pockets(e, false, 0), null);
             G("pockets_6", e => Pockets(e, false, 6), pk);
+            G("pockets_8", e => Pockets(e, false, 8), pk);           // 6 found things and the two own papers (package G; 6 rows without it)
+            G("pockets_8_pad", e => { Pad(true); Pockets(e, false, 8); }, pk);
             G("pockets_6_long", e => Pockets(e, true, 6), pk, true);
             G("inspect", e => Inspect(e, "back_door_key", false), none);
             G("inspect_transcript", e => Inspect(e, "back_door_key", true), none);
+            G("inspect_keep", e => InspectKeep(e), none);                                 // the longest key line: Read, Keep and Put back
+            G("inspect_longkeys", e => { LongKeys(e); InspectKeep(e); }, none);
+            G("inspect_pad", e => { Pad(true); InspectKeep(e); }, none);
             G("inspect_long", e => Inspect(e, "stress_long", true), none, true);
             G("savepicker", e => Picker(e, false, false), PickerFocus);
             G("savepicker_confirm", e => Picker(e, false, true), PickerFocus);
@@ -877,19 +1017,14 @@ namespace Game.EditorTools
             G("transit_menu", e => TransitList(e, false, null), tf);
             G("transit_menu_fixedpin", e => TransitList(e, false, "museum"), tf);
             G("transit_menu_longkey", e => { TransitList(e, false, null); if (e.transit != null) SetText(e.transit.footer, LongKey + "  Close"); }, tf);
+            G("transit_menu_pad", e => { Pad(true); TransitList(e, false, null); }, tf);
             G("transit_menu_x3", e => TransitList(e, true, null), tf, true);
-            foreach (var lab in new[] { MapApp.TaxiCall, MapApp.TaxiComing, MapApp.TaxiHere })
-            {
-                string label = lab;
-                Ph("phone_map_taxi_" + (label == MapApp.TaxiCall ? "call" : label == MapApp.TaxiComing ? "coming" : "here"), e =>
-                {
-                    var m = (MapApp)e.phone.FindApp("map");
-                    if (GameState.Data.phone.destinationId != "cafe") { PhoneUp(e, PhoneState.Use, "map"); m.SetDestination("cafe"); }
-                    PhoneUp(e, PhoneState.Use, "map");
-                    if (m.taxiButton != null) { m.taxiButton.gameObject.SetActive(true); m.taxiButton.interactable = label == MapApp.TaxiCall; }
-                    SetText(m.taxiText, label);
-                });
-            }
+            Ph("phone_map_taxi_call", e => MapTaxi(e, TaxiPhase.Idle, 0f, PhoneState.Use));
+            Ph("phone_map_taxi_wait", e => MapTaxi(e, TaxiPhase.Called, 2f, PhoneState.Use));                // the longest wait
+            Ph("phone_map_taxi_coming", e => MapTaxi(e, TaxiPhase.Approaching, 0f, PhoneState.Use));         // green pin and route
+            Ph("phone_map_taxi_here", e => MapTaxi(e, TaxiPhase.AtPickup, 0f, PhoneState.Use));
+            Ph("phone_inhand_map_taxi", e => MapTaxi(e, TaxiPhase.Approaching, 0f, PhoneState.InHand), false, true);
+            PhoneMapPages((id, setup, mini) => Ph(id, setup, false, mini));   // FR J
             return l;
         }
 
@@ -959,7 +1094,8 @@ namespace Game.EditorTools
             if (rt != null)
             {
                 var m = t.GetComponent<RectMask2D>();
-                if (m != null && m.enabled) clip = Intersect(clip, ScreenRect(e.cam, rt));
+                var sm = t.GetComponent<Mask>();                                            // the phone's rounded screen (FR-108)
+                if ((m != null && m.enabled) || (sm != null && sm.enabled)) clip = Intersect(clip, ScreenRect(e.cam, rt));
                 var g = t.GetComponent<Graphic>();
                 bool hit = g is MenuHitArea;
                 if (g != null && g.enabled && !hit)
@@ -968,7 +1104,14 @@ namespace Game.EditorTools
                     var tmp = g as TMP_Text;
                     if (tmp != null)
                     {
-                        if (a > 0.01f && !string.IsNullOrEmpty(tmp.text) && tmp.text.Trim().Length > 0 && tmp.textInfo != null && tmp.textInfo.characterCount > 0)
+                        bool set = a > 0.01f && !string.IsNullOrEmpty(tmp.text) && tmp.text.Trim().Length > 0 && tmp.textInfo != null;
+                        if (set && tmp.textInfo.characterCount == 0) tmp.ForceMeshUpdate(true, true);         // just enabled: not laid out yet
+                        if (set && tmp.textInfo.characterCount == 0)
+                        {
+                            var r = ScreenRect(e.cam, rt);
+                            dropped.Add(new El { path = PathOf(t, root.transform.parent), t = t, rt = rt, rect = r, clip = Intersect(r, clip), isText = true, order = idx++, text = tmp, g = g, alpha = a });
+                        }
+                        else if (set)
                         {
                             var r = TextBounds(e.cam, tmp);
                             if (tmp.overflowMode == TextOverflowModes.Masking) r = Intersect(r, ScreenRect(e.cam, rt));
@@ -1025,7 +1168,7 @@ namespace Game.EditorTools
 
         static void Check(Env e, Res r, Page p)
         {
-            var els = new List<El>();
+            var els = new List<El>(); dropped.Clear();
             var rows = new HashSet<Transform>();
             if (e.pockets != null) foreach (var x in e.pockets.rows) if (x != null) rows.Add(x);
             if (e.picker != null) { foreach (var x in e.picker.rows) if (x != null) rows.Add(x); foreach (var x in e.picker.confirmButtons) if (x != null) rows.Add(x); }
@@ -1114,6 +1257,14 @@ namespace Game.EditorTools
                 }
             }
 
+            // (b2) texts that were dropped whole
+            foreach (var x in dropped)
+            {
+                if (fullyHidden(x)) continue;
+                vanished[x.t.GetInstanceID()] = x.path;
+                Add(r, p, "vanished", x.path, "", "no character drawn: box " + x.rt.rect.width.ToString("0.#") + " x " + x.rt.rect.height.ToString("0.#") + ", font size " + x.text.fontSize.ToString("0.#") + ", " + x.text.overflowMode + ": '" + Short(x.text.text) + "'", x.rect);
+            }
+
             // (c) off-screen
             foreach (var x in els)
             {
@@ -1136,6 +1287,13 @@ namespace Game.EditorTools
                 }
 
             // (e) focus
+            if (e.menus != null)
+                foreach (var mp in e.menus.pages)
+                {
+                    if (mp == null || !mp.gameObject.activeInHierarchy) continue;
+                    int lit = 0; foreach (var it in mp.items) if (it != null && it.gameObject.activeSelf && it.IsFocused) lit++;
+                    if (lit > 1 || (lit == 0 && mp == e.menus.Top)) Add(r, p, "focus", mp.pageId, "", lit + " highlighted rows on one page", new Rect());
+                }
             if (p.focus != null)
             {
                 var f = p.focus(e);
@@ -1196,6 +1354,34 @@ namespace Game.EditorTools
             sb.Append("\n## Allow-list\n\n");
             for (int i = 0; i < Allow.GetLength(0); i++) sb.Append("- ").Append(Allow[i, 3]).Append(" `").Append(Allow[i, 1]).Append("` x `").Append(Allow[i, 2]).Append("` on `").Append(Allow[i, 0]).Append("`: ").Append(Allow[i, 4]).Append('\n');
             File.WriteAllText(Path.Combine(outDir, "REPORT.md"), sb.ToString());
+        }
+
+        // ---- FR J: the map with a bus stop, turned, tilted in the hand and in the rail scenes (DECISIONS FR-101 .. FR-103, FR-108)
+        static void PhoneMapPages(Action<string, Action<Env>, bool> page)
+        {
+            page("phone_map_bus", e => MapAt(e, "evening", 280f, -10f, 200f, "bus_museum", PhoneState.Use, 0f), false);
+            page("phone_map_station", e => MapAt(e, "st_iwatsuki_evening", 6f, 0f, 90f, "cafe", PhoneState.Use, 0f), false);
+            page("phone_map_higashi", e => MapAt(e, "st_higashi_iwatsuki_evening", 28f, 1.5f, 0f, "cafe", PhoneState.Use, 0f), false);
+            page("phone_map_train", e => MapAt(e, "train_evening", 0f, 0f, 90f, "cafe", PhoneState.Use, 0f), false);
+            page("phone_inhand_lean_l", e => MapAt(e, "evening", 229f, -43f, 40f, "cafe", PhoneState.InHand, 1.5f), true);
+            page("phone_inhand_lean_r", e => MapAt(e, "evening", 229f, -43f, 40f, "cafe", PhoneState.InHand, -1.5f), true);
+            page("phone_inhand_map_south", e => MapAt(e, "evening", 229f, -43f, 180f, "cafe", PhoneState.InHand, 0f), true);   // last: puts the lean back to 0
+        }
+
+        /// <summary>The map app with the player at (x, z) of a scene, at 15:00 on a weekday; the root and the stand-in camera are put back.</summary>
+        static void MapAt(Env e, string scene, float x, float z, float yaw, string dest, PhoneState st, float lean)
+        {
+            var g = e.game; string key = g.sceneKey; var player = g.Player; var sw = g.switcher; var pos = e.eye.position; var rot = e.eye.rotation;
+            try
+            {
+                g.sceneKey = scene; g.Player = null; g.switcher = null;                    // in an assembled scene, too, the map reads the stand-in camera
+                e.eye.SetPositionAndRotation(new Vector3(x, 1.6f, z), Quaternion.Euler(0f, yaw, 0f));
+                GameState.Data.clockMinutes = 900f;
+                var m = (MapApp)e.phone.FindApp("map");
+                PhoneUp(e, st, "map"); m.SetDestination(dest); PhoneUp(e, st, "map");
+                Set(e.phone, "lean", lean); Call(e.phone, "ApplyPose", Get<float>(e.phone, "up"), Get<float>(e.phone, "use"));
+            }
+            finally { g.sceneKey = key; g.Player = player; g.switcher = sw; e.eye.SetPositionAndRotation(pos, rot); }
         }
     }
 }

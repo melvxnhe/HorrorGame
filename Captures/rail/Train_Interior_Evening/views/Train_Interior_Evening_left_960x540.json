@@ -1,0 +1,8 @@
+{
+  "scene": "Train_Interior_Evening", "timeOfDay": "evening", "cameraState": "WalkingLit",
+  "resolution": [960, 540],
+  "gitCommit": "832c05c2-dirty", "capturedUtc": "2026-12-24T14:36:19Z",
+  "camera": {"pos": [0, 2.3, -1.02], "euler": [358, 0, 0], "fov": 60},
+  "skip": ["bleed", "luma"],
+  "notes": "rail view left; single view: no luma target, (b) skipped as in the street sets; fixed clock frame 1000; mean luma 52.316"
+}

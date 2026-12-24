@@ -44,10 +44,10 @@ namespace Game.EditorTools
             if (model != null)
             {
                 var vm = bike.GetComponent<BikeViewmodel>();
-                c.Check("bike: model rigged (steer, levers, bell, stand, lamp lens + glow, 2 wheels, crank, 2 legs, 2 forearms)",
+                c.Check("bike: model rigged (steer, levers, bell, stand, lamp lens + glow, 2 wheels, crank, 2 legs, 2 arms of 3 parts)",
                     vm != null && vm.steer != null && vm.leverL != null && vm.leverR != null && vm.bellLever != null && vm.stand != null && vm.lens != null
                     && vm.lensOn != null && vm.roadGlow != null && bike.rig != null && bike.rig.wheels.Length == 2 && bike.rig.crank != null
-                    && bike.rig.thigh.Length == 2 && bike.riderLegs.Length == 6, bike.riderLegs.Length + " rider renderers");
+                    && bike.rig.thigh.Length == 2 && bike.riderLegs.Length == 10 && vm.arms.sides.Length == 2, bike.riderLegs.Length + " rider renderers, " + (vm != null ? vm.arms.sides.Length : 0) + " arms");
                 c.Check("bike: model orientation (front wheel ahead of the origin)", bike.rig != null && bike.rig.wheels.Length == 2
                     && bike.transform.InverseTransformPoint(bike.rig.wheels[0].position).z > 0.4f, bike.rig != null && bike.rig.wheels.Length > 0 ? bike.transform.InverseTransformPoint(bike.rig.wheels[0].position).ToString("0.00") : "-");
                 c.Check("bike: left leg on the left (thigh L pivot x < 0)", bike.rig != null && bike.rig.thigh.Length == 2
@@ -109,7 +109,7 @@ namespace Game.EditorTools
             {
                 string n = r.name;
                 if (n.StartsWith("Rider_Body")) body.Add(r);
-                else if (n.StartsWith("Rider_Thigh") || n.StartsWith("Rider_Shin") || n.StartsWith("Forearm")) legs.Add(r);
+                else if (n.StartsWith("Rider_Thigh") || n.StartsWith("Rider_Shin") || IsArm(n)) legs.Add(r);
             }
             if (vm != null) vm.bike = bike;
             bike.riderBody = body.ToArray(); bike.riderLegs = legs.ToArray();
@@ -124,8 +124,8 @@ namespace Game.EditorTools
 
         /// <summary>The player's mamachari from PlayerBike.fbx (Tools/world/bike/bike_build.py): every moving part under an
         /// identity-rotation pivot at its origin (the traffic builder's pattern), the bar, front wheel, levers, bell lever, lamp lens and
-        /// forearms under the steer pivot; IwVehicleRig spins the wheels and the crank and puts the legs on the pedals; BikeViewmodel
-        /// turns the bar, pulls the levers, folds the stand and lights the lamp. Materials: Assets/Game/Art/Bike/Materials from the
+        /// hands under the steer pivot; IwVehicleRig spins the wheels and the crank and puts the legs on the pedals; BikeViewmodel
+        /// turns the bar, pulls the levers, folds the stand and lights the lamp, RideArms holds the arms between shoulder and hand. Materials: Assets/Game/Art/Bike/Materials from the
         /// JSON table (Standard; the lit lens has GI flag None, TL-22 trap). Collider: the frame box, kinematic body.</summary>
         static GameObject BuildBikeModel(Transform holder, GameObject model, out BikeViewmodel vm)
         {
@@ -153,7 +153,7 @@ namespace Game.EditorTools
                 r.sharedMaterials = ms;
                 r.lightProbeUsage = UnityEngine.Rendering.LightProbeUsage.BlendProbes;
                 r.reflectionProbeUsage = UnityEngine.Rendering.ReflectionProbeUsage.Off;
-                bool fp = r.name.StartsWith("Forearm") || r.name.StartsWith("Rider_");
+                bool fp = IsArm(r.name) || r.name.StartsWith("Rider_");
                 r.shadowCastingMode = fp ? UnityEngine.Rendering.ShadowCastingMode.Off : UnityEngine.Rendering.ShadowCastingMode.On;
                 r.receiveShadows = true;
                 r.motionVectorGenerationMode = MotionVectorGenerationMode.ForceNoMotion;
@@ -196,7 +196,7 @@ namespace Game.EditorTools
             vm.stand = pivot("Stand_LOD0", null, "Stand");
             vm.standUpDeg = J.F(J.O(info, "stand"), "upDeg", 100f);
             var lensPivot = pivot("LampLens_LOD0", steer, "LampLens");
-            pivot("ForearmL_LOD0", steer, "ForearmL"); pivot("ForearmR_LOD0", steer, "ForearmR");
+            vm.arms = BuildArms(root.transform, steer, find, info);
             vm.lens = lensPivot != null ? lensPivot.GetComponentInChildren<Renderer>() : null;
             vm.lensOff = vm.lens != null ? vm.lens.sharedMaterial : null;
             var em = J.V3(J.Get(J.O(info, "lens"), "onEmission"));
@@ -218,14 +218,45 @@ namespace Game.EditorTools
             // collider (the frame, no rider) and a kinematic body like the stand-in
             var bc = root.AddComponent<BoxCollider>(); bc.size = new Vector3(0.6f, 1.0f, 1.86f); bc.center = new Vector3(0f, 0.6f, 0f);
             var rb = root.AddComponent<Rigidbody>(); rb.isKinematic = true; rb.useGravity = false;
+            Iwatsuki.EditorTools.IwWorldBuilder.AddContactQuad(root, "PlayerBike", rig.width, rig.length, false);      // graphics loop r1: stands on the ground
             foreach (var t in root.GetComponentsInChildren<Transform>(true)) GameObjectUtility.SetStaticEditorFlags(t.gameObject, 0);
             return root;
+        }
+
+        /// <summary>A part of the rider's arms (Tools/world/people/people.py arm()).</summary>
+        static bool IsArm(string name) { return name.StartsWith("Hand") || name.StartsWith("Forearm") || name.StartsWith("Upperarm"); }
+
+        /// <summary>The rider's arms of the bike and the scooter: pivots at the joints that the model's JSON names, the hand under the steer pivot, the other
+        /// two straight under the vehicle, where RideArms sets them. One light sample for all six parts: two that asked the probes on their own would show
+        /// the joint as a step of light.</summary>
+        static RideArms BuildArms(Transform root, Transform steer, System.Func<string, Transform> find, Dictionary<string, object> info)
+        {
+            var list = new List<RideArms.Arm>(); var table = J.O(info, "arms");
+            foreach (var side in new[] { "L", "R" })
+            {
+                var j = J.O(table, side);
+                Vector3? s = J.V3(J.Get(j, "shoulder")), e = J.V3(J.Get(j, "elbow")), w = J.V3(J.Get(j, "wrist"));
+                Transform hand = find("Hand" + side + "_LOD0"), fore = find("Forearm" + side + "_LOD0"), upper = find("Upperarm" + side + "_LOD0");
+                if (steer == null || !s.HasValue || !e.HasValue || !w.HasValue || hand == null || fore == null || upper == null) continue;
+                System.Func<Transform, string, Vector3, Transform> joint = (part, name, at) =>
+                {
+                    var pv = new GameObject(name + side).transform; pv.SetParent(root, false); pv.localPosition = at;
+                    part.SetParent(pv, true); part.GetComponent<Renderer>().probeAnchor = steer;
+                    return pv;
+                };
+                var a = new RideArms.Arm { shoulder = s.Value, elbow = e.Value, wrist = w.Value };
+                a.hand = joint(hand, "Hand", a.wrist); a.fore = joint(fore, "Forearm", a.elbow); a.upper = joint(upper, "Upperarm", a.shoulder);
+                a.hand.SetParent(steer, true);
+                list.Add(a);
+            }
+            return new RideArms { sides = list.ToArray() };
         }
 
         static Material BikeMat(string name, Dictionary<string, object> table, Dictionary<string, Material> cache)
         {
             Material m;
             if (cache.TryGetValue(name, out m)) return m;
+            if (name.StartsWith(IwWorldBuilder.FigurePrefix)) return cache[name] = IwWorldBuilder.FigureMaterial(name);      // the rider's own arms and legs (FR-330)
             string path = BikeMatDir + "/" + name + ".mat";
             m = AssetDatabase.LoadAssetAtPath<Material>(path);
             if (m == null) { m = new Material(Shader.Find("Standard")); AssetDatabase.CreateAsset(m, path); }
@@ -244,7 +275,7 @@ namespace Game.EditorTools
             string path = BikeMatDir + "/IW_BK_LampLens_On.mat";
             var m = AssetDatabase.LoadAssetAtPath<Material>(path);
             if (m == null) { m = off != null ? new Material(off) : new Material(Shader.Find("Standard")); AssetDatabase.CreateAsset(m, path); }
-            else if (off != null) { m.CopyPropertiesFromMaterial(off); m.shader = off.shader; }
+            else if (off != null) { m.shader = off.shader; m.CopyPropertiesFromMaterial(off); }      // shader first: its change resets the render queue
             m.EnableKeyword("_EMISSION");
             m.SetColor("_EmissionColor", emission);
             m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;   // not EmissiveIsBlack (TL-22 trap)

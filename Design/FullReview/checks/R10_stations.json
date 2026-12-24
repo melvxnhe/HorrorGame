@@ -1,0 +1,65 @@
+{
+ "area": "stations: everything of c7iwa and c7hig (letter S)",
+ "verdict": "needs fix",
+ "verdict_note": "Nothing makes the bake fail. Two one-number repairs in Higashi before it (R10S-1, R10S-2).",
+ "findings": [
+  {
+   "id": "R10S-1",
+   "severity": 2,
+   "title": "Higashi: the lamp of the telephone box is baked from inside the box's ceiling, so it lights nothing",
+   "scenario": "Evening and night on the north plaza of 東岩槻: the only thing on the empty side is the telephone box (the builder's 'telephone box alone'). Its pane glows, but no light falls on the paving, the hedge or the houses around it. It is baked light: after the bake it can only be repaired by another bake.",
+   "evidence": "StationBuilder.Higashi.Lights.cs:136 puts the Point light at PlazaY + 1.95. In Prop_PhoneBooth.fbx the opaque plate IW_Fill_BoothLight lies at y 1.945 (normal down), the ceiling frame over it at about 1.952 (2 mm above the lamp). 6,000 rays from the lamp into the lower half: 5,904 stop at the plate, 1.5 % leave the box (glass counted as clear); from y 1.78, the height Iwatsuki uses (StationBuilder.Lights.cs:158), 73 % leave. TownKit gives the kit ContributeGI, so it blocks in the bake. All other lamps of both stations, evening and night (823), were tested the same way: this is the only blocked one. Seen in the previews at night: s3.png (Iwatsuki) has a pool of light round its box, s2.png (Higashi) none (/home/user/fr_work/scratch/r10_stations/).",
+   "fix": "StationBuilder.Higashi.Lights.cs:136: PlazaY + 1.95f -> 1.78f (one number, before the bake).",
+   "needs": "bake",
+   "confidence": "proven"
+  },
+  {
+   "id": "R10S-2",
+   "severity": 3,
+   "title": "Higashi: the new rain pipe on the north wall runs down in front of a window",
+   "scenario": "The player stands at the railing of the north plaza (17.5, 40.9) and looks at the station wall 12 m away: a grey pipe with its brackets goes straight over the left sash and through the sill of a ground floor window. No house has that; the eye goes there at once because the wall is bare.",
+   "evidence": "StationBuilder.Higashi.Wear.cs HBuildWear: Downpipe at x 17.0; mesh Hi_WearThings x 16.92..17.08, y -0.2..11.3, z 28.05..28.20. Pane of the window in Hi_DeckShell: x 16.23..17.20, y 1.0..2.6, frame to 17.26, sill to 17.3 (windows every 4 m from bx0 + 1.2). Picture: /home/user/fr_work/scratch/r10_stations/q1.png.",
+   "fix": "x 17.0f -> 13.6f in that call: free on both floors (ground floor window ends at 13.3 with its sill, upper window begins at 13.9). The marks at x 13.6 lie behind it, 12 mm off the wall.",
+   "needs": "bake",
+   "confidence": "proven"
+  },
+  {
+   "id": "R10S-3",
+   "severity": 4,
+   "title": "Iwatsuki: the lowest wire of the plaza's power line goes through the roof slab of the bike park",
+   "scenario": "Hardly seen: from the plaza the roof edge hides the wire just there; from the rotary it seems to end at the roof.",
+   "evidence": "StationBuilder.PlazaLife.cs Utility / Line: the span (8.6, -45.8) to (29.6, -45.8), third wire at top - 2.6 with sag: y 8.10..8.15 at x 13.9 and 24.45, 7.94..7.99 at x 19.2; the slab of the bike park is y 7.85..8.1, x 10..27, z -47..-38 (Plaza.cs:145).",
+   "fix": "top - 2.6f -> top - 2.1f for the third wire (lowest point then 8.44), or leave it.",
+   "needs": "bake",
+   "confidence": "proven"
+  },
+  {
+   "id": "R10S-4",
+   "severity": 4,
+   "title": "Higashi: the lamp over the level crossing lights a cut-out rectangle of road",
+   "scenario": "Night, east end of the platform: the road under the lamp is bright, the footway beside it, the crossing deck and the ground stay dark with a straight edge.",
+   "evidence": "Only Hi_CrossingRoad (x LevelCrossingX0..X1, z -FenceZ-17 to -FenceZ-0.3) has light texels; Hi_Roads (footways, deck) is probe-lit from (-16, 1.6, 59) and Hi_Ground_Far from (-150, 3.8, 6) (StationBuilder.Higashi.Plaza.cs HBuildSurroundings), while the lamp (spot 118 degrees at 6.0 m, 1.2 m inside the road's west edge) has a circle of 10 m radius. At 50 m and 2.8 m eye height the strip is about 300 x 7 pixels in 1080p.",
+   "fix": "If it shows after the bake: put the footway beside it (lc0 - 3 to lc0 and lc1 to lc1 + 3, same z range) into the batch Hi_CrossingRoad.",
+   "needs": "bake",
+   "confidence": "likely"
+  }
+ ],
+ "unsure": [
+  "Look of IW/Town on the plazas, IW/Foliage under the new probe anchors and brightness of the views: only the bake and the engine's pictures show it (preview here is Cycles with the town's textures).",
+  "How much longer the bake takes with rectangles that reach 20 m / 30 m instead of 10 m: not measurable here; the texel load itself grows only by 0.6 % (Iwatsuki) and 3 % (Higashi)."
+ ],
+ "checked_ok": [
+  "The real builder ran for both stations, evening and night: no exception, no NaN, normals ok, all uv2 inside 0..1. Its only warnings are kits and one material (Prop_VendingMachine_B / _C, IW_Bldg_WallMarks) that are not in git but are in the real main tree, seen there.",
+  "C# of the merged tree compiles (wcompile.sh); the new pictures (PlazaWear x 2, front x 2) are in the LFS store; textures TownRoad / TownGround / Town / WeedAtlas / WinLit / BrickTile exist in the main tree.",
+  "Lamps: at most 2 (Iwatsuki) and 3 (Higashi) Mixed overlap; every one of 823 lamps tested for a mesh within 30 cm below or in front (R10S-1 only).",
+  "RailTests in Python on the four builds: Lamps (night factor, entrance x 0.5, only canopy / bike park / cafe off), Tubes, PlatesAndLamps (20 and 16 faces, 0 near a lamp), rectangles 129 / 115, none under 15 m, TimeTwins (no mesh or material with a stale _Night twin), OwnMaps not touched by the new area map.",
+  "SolidThings on both plazas: 17,500 and 33,825 places, nothing one can walk through; no kit stands where the player can stand; way from the arrival (1.2, -76) to the stairs is free; trigger TownEdge still covers the lowered ways (y 0..3 against a player from -0.15).",
+  "One mesh file with two contents (evening / night): none.",
+  "Light probes: no probe lies inside a new thing (bikes, cars, trees, boxes, planters, map, machine).",
+  "Coplanar faces against the state before: only the old ones, split with their meshes.",
+  "Wear maps: rectangles, kerbs, planters, trees, parked cars and lanes lie on the geometry (overlay picture wear.png), edges neutral, so no streaks outside.",
+  "IwLightmapUv: inset 0 is the town's old result; only StationBuilder.Kit.cs passes an inset.",
+  "FareMachine: the idle text fits, nothing else reads the old text; the kanji are on the screen already.",
+  "Pictures of both plazas from 20 places: trees, cars (left-hand traffic, 10 cm from the kerb), telephone boxes, post box, map, bicycles, guard pipes, tactile path, poles stand on the ground and outside the routes; no card seen on its edge. The station names read well now."
+ ]
+}

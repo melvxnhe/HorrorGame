@@ -1,0 +1,31 @@
+{
+ "area": "Player and game flow: core, interaction, doors, items, clock, scene switch by game time, saves, cafe hours, FIX5 / CNLO repairs",
+ "verdict": "needs fix",
+ "findings": [
+  {
+   "id": "R4F-1",
+   "severity": 2,
+   "title": "No way out: from the outside stairs of the flats on the mound lane the player walks onto the neighbours' roofs and drops into closed front yards",
+   "scenario": "The player climbs the open steel stairs of the three-storey flats b_mlse_03 (foot about (25.1, 56.0), mound lane) to the top corridor (5.83 m). At its north-east end there is no parapet and the eave of the next house b_mlse_04 touches the slab (5.89 m). He walks on over the roofs of b_mlse_04, _05 and _06 and steps off on the street side. He stands in a front yard: front wall 1.35 m high, a parked kei car in the drive, 0.58 to 0.60 m free beside the car, the walker is 0.60 m wide plus skin, there is no jump. Nothing in the yard helps; only loading an older save does. Autosave keeps running there (every 10 min, two files) and leaving to the title saves the place too, so after about 20 min both autosaves are in the yard.",
+   "evidence": "Tools/world/blender/buildings.py build_apartment: 'corridor slabs and parapets' starts the parapets at xs1, the stair bay xs0..xs1 (2.6 m) has none on its open end or front, for every storey. IwWorldBuilder.cs:395 gives every Bldg_ mesh a MeshCollider, GamePlayer.cs:103 radius 0.3, step 0.3, slope 45. Walk simulation on the rebuilt chunk meshes + prop boxes + boundaries, grid 5 cm, body radius 0.30 (and again with 0.25): reachable and without a way back 15.0 m2 at x 36.8..42.8 z 70.5..75.8 (b_mlse_06), 10.8 m2 at x 25.0..29.9 z 58.9..63.8 (b_mlse_04), both also closed for a body of 0.25; 13.2 m2 at x 31.0..35.8 z 63.9..69.5 (b_mlse_05) closed for 0.30 only. Way: (25.5, 56.2, h 0.43) - (25.0, 56.2, 5.71) - (26.0, 57.4, 6.1) - roofs - (39.1, 70.6, 3.2 porch) - (39.8, 71.6, ground). Cars pr_keicar_025, _026, _027. Computed, not played in Unity. Stairs code, houses and cars stand the same on origin/main, so the fault is older than this change.",
+   "fix": "Close the open end of the top corridor and the stair bay towards b_mlse_04. Without new meshes: one more line in build_boundaries() of Tools/world/layout/build_layout.py, polyline [[24.3, 58.95], [28.1, 54.9]], height 8.5 (2.2 m off the lane edge, between the two houses); then build the town scenes. In the same simulation this leaves no closed place (all rests under 0.4 m2, on steep banks). Nicer to look at: a parapet of 1.1 m round the stair bay in build_apartment, which needs the house chunks again.",
+   "confidence": "proven"
+  }
+ ],
+ "unsure": [
+  "R3F-3, rest: should Unity report Application.isFocused = false in the first scene's OnEnable at the start of the program and no focus event follow, the game would stay silent. Decides: start the Windows build once with 'Mute when unfocused' on and listen in the menu.",
+  "R4F-1 is computed from the meshes. Decides in 1 minute: in the built town, walk up the stairs at (25.1, 56.0) and on along the roofs."
+ ],
+ "checked_ok": [
+  "R3F-1 PressedBeside(Interact, Drag) in InspectView / GameUiList: E, side button and pad A work, the left button alone does not keep an item",
+  "R3F-2 FtfAudioDevice: every way in (mixer volumes, snapshots, looping voices) read to the end; list cleans destroyed sources, frozen while the listener is paused",
+  "R3F-3 focus mute asks the real window focus in OnEnable; R3F-4 nav latch in menu and list; R3F-5 PlatformTrain day turn (Te unchanged, also for a skip over 04:00); R3F-6..8 seen in the code",
+  "CL-1 AnyFull (covering fades only, disabled / destroyed ones do not count), CL-2 IwSight.Blocked, CL-3 CaptureOpen, CL-4 one Inside()",
+  "Falling out of the world in the town: bnd_core is one closed ring of 1.8-4 m colliders round every reachable point (the 3 m gap beside the south-west road works is inside it), and a safety floor 855 x 497 m lies 0.10 m under the street",
+  "Ways without return, whole town by simulation (grid 10 cm, mound and mound lane also 5 cm): the new shrine steps can be climbed and left, the bank and the retaining wall lead down to open ground on all sides, the outside stairs of the five other blocks of flats lead back to the street from every storey; only R4F-1 remains",
+  "Trips over the time borders (bench, taxi, train, ride back): scene by the clock after the trip, evening save does not open the cafe in another scene, items stay taken, closed cafe lets the player out through the wind lobby",
+  "Frame rate: step capped at 0.333 s, fades at 0.1 s, minMoveDistance 0, smoothing by time; clock in double, receipts list capped, no growing list found for long sessions",
+  "Save and load while riding, pushing, on the rental scooter, on the bus and in the taxi fade; focus lost during a load pauses at the start of play; damaged settings or save fall back to .bak and say so",
+  "autosave rotation, New Game, load of auto_1, manual slot mirror, menu load across scenes, RailTravel with skipped minutes, ride fallbacks, bench on load, track-bed rescue"
+ ]
+}

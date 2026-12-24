@@ -1,0 +1,78 @@
+{
+ "area": "hard rules of CLAUDE.md over the whole phase (git diff origin/main...HEAD at b63d6f2d)",
+ "verdict": "needs fix",
+ "verdict_note": "Only because of R5H-1: a formal break of hard rule 6 (LFS for binaries), severity 2 by the brief's scale, invisible to the player, cheapest to repair before the merge to main. Everything else is polish in text files. No fix needs Unity.",
+ "findings": [
+  {
+   "id": "R5H-1",
+   "severity": 2,
+   "title": "13 binary .npz source meshes are plain git blobs, not Git LFS (hard rule 6)",
+   "scenario": "Nothing in the game. Everyone who clones the repo carries the binaries for ever; every rebuild of the people adds another full copy.",
+   "evidence": "Tools/world/people/src/*.npz: 13 files, 4.76 MB in the tree, 6.4 MB over 3 commits. .gitattributes has no npz line; `git check-attr filter Tools/world/people/src/taxi.npz` = unspecified; git diff --numstat origin/main...HEAD marks them as binary. No DECISIONS row accepts it (FR-330 only says that the meshes are in the repo). All other new binaries are in LFS.",
+   "fix": ".gitattributes: add `*.npz filter=lfs diff=lfs merge=lfs -text`, then `git add --renormalize Tools/world/people/src` in one commit. No history rewrite.",
+   "needs": "nothing",
+   "confidence": "proven"
+  },
+  {
+   "id": "R5H-2",
+   "severity": 4,
+   "title": "The build ships a machine path and the owner's first name",
+   "scenario": "A player who opens Licences/CREDITS.md beside the game reads /home/user/... commands. The first name is only in the packed data of the town scenes, never on the screen.",
+   "evidence": "Assets/Game/Editor/GameBuild.cs:42 and 143-155 copy CREDITS.md into Licences/ (new with FR-87). CREDITS.md:218, 245, 249, 250, 251 hold `/home/user/ftf_audio_work/venv/bin/python -I Tools/...` (four of the five lines are new in this phase). Assets/Game/Content/rides.json:4 has the owner's first name in `note`; the file is referenced as a TextAsset by Iwatsuki_Day, _Evening and _Night (one guid hit each), so it is in the build. The rides.json line is older than the phase.",
+   "fix": "CREDITS.md: `python3` in place of the path. rides.json: `the owner` in place of the name. Let Tools/check_credits.py refuse `/home/` in CREDITS.md. The text of rides.json is read from the asset, so no assembly run is needed.",
+   "needs": "nothing",
+   "confidence": "proven"
+  },
+  {
+   "id": "R5H-3",
+   "severity": 4,
+   "title": "The credits page in the game names works it does not use and leaves out two that it does",
+   "scenario": "Menu, Credits: the player reads about the skies `Glasshouse Sunset` and `Rogland Clear Night` and about Poly Haven furniture. None of them is in a game scene. MakeHuman (every person in town and the rider's own arms and legs) and the sky `Evening Road 01 (Pure Sky)` (clouds of the dusk sky) are not named.",
+   "evidence": "Assets/Game/Resources/Credits/credits.txt:71 and the furniture lines; a guid search finds these files only in Look Lab materials and scenes; the game scenes use only PaintedPlaster017, Metal009 and Grass004 of the Look Lab art. `grep MakeHuman|Evening Road credits.txt` = no hit, while CREDITS.md:45 and 47-49 have the rows. All are CC0, so no licence is broken; CREDITS.md, which ships too, is right.",
+   "fix": "credits.txt: take the two skies and the furniture out, add MakeHuman / MPFB (CC0) and Evening Road 01 (Pure Sky) by Jarod Guest and Sergej Majboroda.",
+   "needs": "nothing",
+   "confidence": "proven"
+  },
+  {
+   "id": "R5H-4",
+   "severity": 4,
+   "title": "Graphics round 3: the +2 % budget is exceeded at Higashi and no decision accepts it",
+   "scenario": "Nothing the player notices: the absolute numbers stay well below the street views.",
+   "evidence": "Design/FullReview/graphics/R3_PLAN.md: +2 % triangles and draws per view. graphics/r3/Q6_result.md `Cost`: draws north_plaza 432 -> 478 (+11 %), paid_concourse 310 -> 338 (+9 %), island_train 695 -> 723 (+4 %). The result file says so openly, but FR-483 / FR-484 do not mention it and VISUAL_LOG.md `Accepted over the limit` covers only round 2 (P3, P6, P7, P8, P10).",
+   "fix": "One sentence in VISUAL_LOG.md `Accepted over the limit` (goes with R5D-2), or in FR-484. Do not cut geometry.",
+   "needs": "nothing",
+   "confidence": "proven"
+  },
+  {
+   "id": "R5H-5",
+   "severity": 4,
+   "title": "WORLD.md still states the old triangle budget",
+   "scenario": "Nothing in the game. Whoever checks a chunk against WORLD.md calls today's town broken.",
+   "evidence": "WORLD.md:124 `Whole world under about 1.5 M triangles; one chunk FBX under 150 k`. DECISIONS U1-1 raised it to about 4.5 M and 300 k. The town has 1.85 M triangles and four chunks over 150 k: Bldg_BackLanes_2 167,564, Bldg_BackLanes 166,954, Bldg_Pref2 162,638, Nature_MoundTrees 154,698.",
+   "fix": "WORLD.md:124: write the U1-1 numbers and name the row.",
+   "needs": "nothing",
+   "confidence": "proven"
+  }
+ ],
+ "unsure": [
+  "Triangles and draws of the merged town after graphics round 3: only package estimates exist (Q1 up to 13 draws, Q3 up to 7, Q7 3). Decide with IwDrawCount.CountBatch / Tools/game/render_census.sh on the final scenes against the round 2 numbers.",
+  "Mean luma targets (evening 23-24, night about 12.5): the numbers I found are from quick bakes before the change of FR-508 (evening 23.03 / 26.08, night 11.86 / 13.26). Decide with Tools/walk_mean.py on the full bakes that are running now.",
+  "Edge strip of the skin atlases (People_*_Albedo.png) carries the lettering MAKEHUMAN.ORG of the CC0 source. It looks like unused margin; decide by testing whether any head UV of the figures falls in the strip.",
+  "NOT RUN here: Tools/audio_levels.py (needs soundfile and the audiometrics module of docs/, which the sparse tree leaves out), Tools/verify_all.sh as a whole, any Editor or player test. Audio levels against the budget are therefore not confirmed by me."
+ ],
+ "checked_ok": [
+  "docs/: git tree identical to origin/main (90bd29d4).",
+  "Unity 6000.3.29f1, Gamma, Built-in (no render pipeline asset), GraphicsSettings, AudioManager and EditorBuildSettings unchanged; the only package change is com.unity.modules.umbra (FR-85). ProjectSettings changes have rows (FR-82, 83, 85, 87, 271), except bakeCollisionMeshes and enableFrameTimingStats, which are harmless.",
+  "Filter: FtfRecipeCommon.hlsl, FtfRecipeLook.shader / .cs, Extras, presets, PPv2 profile and prefabs unchanged against origin/main; against recreation_code only the documented API port differs. No game code sets gain, bloom or AO.",
+  "What not to add: none of it in the 28 new shaders or in the materials; m_Fog 0 in all 12 scenes; ambient (0.158, 0.162, 0.165) in all evening and night scenes; no LOD cross-fade; no point-filtered world texture (only the scooter's palette texture); no flashlight. No low-pass, reverb, echo filter or spatializer in game, town or FtfAudio code, scenes and prefabs.",
+  "Exactly one AudioListener in each of the 12 scenes.",
+  "Assemblies: asmdefs unchanged; FtfLook and FtfAudio have no reference to LookLab, Iwatsuki or Game.",
+  "Tools/check_credits.py OK (1101 files, 7 CC BY works, 9 fonts); Tools/check_secrets.py OK (11518 files). Every external row has a URL and a free licence; the MakeHuman garments in use state CC0 in their own files.",
+  "Brands: looked at the sign, shop, machine, car, plate, poster, cafe, paper, phone, bus, taxi, scooter, station, carriage, shrine, manhole, people and map textures: no real maker, chain, operator logo or product. Real and fine as place names: Iwatsuki, Higashi-Iwatsuki, line stations, route 122, prefectural road 2, Honcho, Atago shrine, Toki no Kane, the doll museum, Saitama city / ward community bus. Tobu, PASMO, NAVITIME only in comments, ids and source notes, never shown in the game. The scooter name is already HUMAN_TODO Q4.",
+  "Nothing from Fears to Fathom in the game's content, resources or layout.",
+  "Story: messages.json and rides.json unchanged; items.json changes only inspect models and `Tap`; no new story text beyond set dressing.",
+  "DECISIONS: no duplicate FR numbers; every FR number used in code and docs has a row.",
+  "Budgets: textures 280.7 MB of 290 (build log 2026-12-23 16:29); overlapping Mixed lamps at most 2 in town (limit 4) and 3 in the cafe (limit 3); world 1.85 M triangles, largest chunk 167,564, car kits 11.4 k to 18.5 k: inside U1-1. World build 16:30: 0 FAIL.",
+  "Commit authors: only noreply@anthropic.com; no /home/user, /root or /tmp path in Assets, ProjectSettings or Packages."
+ ]
+}

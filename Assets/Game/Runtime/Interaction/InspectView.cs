@@ -2,7 +2,7 @@
 // (its meshes and materials only, no scripts or colliders; baked lightmap index kept so it keeps its own light) moves from where the
 // object is to 0.35 m in front of the camera in 0.25 s (ease-out). Behind it a flat black quad at 60 % dims the world (Game/InspectDim,
 // ZTest Always / ZWrite On, the copy draws after it). Hold the left mouse button and move to rotate (pitch clamped to 80 degrees),
-// wheel zooms 0.22-0.5 m, R shows the English transcript crisp on the overlay canvas, E (keyboard) keeps the item when allowed,
+// wheel zooms 0.22-0.5 m, R shows the English transcript crisp on the overlay canvas, E (any key of Interact but that button) keeps the item when allowed,
 // RMB / Q / Esc put it back (the copy returns in 0.25 s and the original shows again). Time keeps running (RP R5.8, as the phone).
 // The original's renderers are hidden while the copy is out. Copies are scaled to a common size (bounding radius 9 cm) so a key and
 // a notice board both fill the view. The gate (GameRoot.SetInspecting(false)) is released in LateUpdate of the closing frame so the
@@ -65,8 +65,8 @@ namespace Game
         [Tooltip("Gamepad trigger zoom speed (m/s at a full pull).")] public float padZoomSpeed = 0.35f;
 
         GameRoot hookedRoot;
-        void OnEnable() { Hook(); }
-        void OnDisable() { if (hookedRoot != null) { hookedRoot.ModeChanged -= OnModeChanged; hookedRoot = null; } }
+        void OnEnable() { GameInput.DeviceChanged += WriteHint; GameSettings.Changed += WriteHint; Hook(); }
+        void OnDisable() { GameInput.DeviceChanged -= WriteHint; GameSettings.Changed -= WriteHint; if (hookedRoot != null) { hookedRoot.ModeChanged -= OnModeChanged; hookedRoot = null; } }
         void Hook()
         {
             var r = GameRoot.I; if (r == hookedRoot) return;
@@ -76,22 +76,45 @@ namespace Game
         void OnModeChanged(GameMode prev, GameMode next) { if (next != GameMode.Playing && next != GameMode.Paused) ForceClose(); }
 
         /// <summary>Opens the view for `model`. keep (may be null) runs when the player keeps it and returns false when the item could
-        /// not be kept (pockets full: the view stays open); putBack runs when it was put back.</summary>
-        public void Open(Transform model, string title, string transcriptText, bool keepable, Func<bool> keep, Action putBack, Transform camera)
+        /// not be kept (pockets full: the view stays open); putBack runs when it was put back. itemId: a pocket item with an inspectModel
+        /// in items.json is shown with that model instead of the simple one in the scene (FR-214).</summary>
+        public void Open(Transform model, string title, string transcriptText, bool keepable, Func<bool> keep, Action putBack, Transform camera, string itemId = null)
         {
             if (IsOpen) Cleanup();
             eye = camera != null ? camera : FindEye();
             if (eye == null || model == null) { Debug.LogWarning("InspectView: no camera or model"); return; }
             source = model; canKeep = keepable && keep != null; onKeep = keep; onPutBack = putBack; kept = false;
-            transcript = transcriptText ?? "";
-            BuildCopy(model);
+            transcript = StripMark(transcriptText);
+            var look = ItemModel(itemId);
+            if (look == null) BuildCopy(model);
+            else
+            {
+                look.position = model.position;
+                BuildCopy(look); hiddenSource.Clear(); Kill(look.gameObject);
+                foreach (var r in model.GetComponentsInChildren<MeshRenderer>(true)) if (r.enabled) { r.enabled = false; hiddenSource.Add(r); }
+            }
             BuildDim();
             dist = distance; yaw = 0f; pitch = 0f; t = 0f; phase = Phase.Opening; openedFrame = Time.frameCount;
             if (GameRoot.I != null) GameRoot.I.SetInspecting(true);
             ShowUi(title);
         }
 
-        /// <summary>Opens a pocket item (scene object if it is in this scene, else its inspectModel prefab or a plain box).</summary>
+        /// <summary>The working texts end in a "(placeholder ...)" mark for the writers (DECISIONS C-4); the player never sees it (14-4).</summary>
+        public static string StripMark(string s)
+        {
+            return System.Text.RegularExpressions.Regex.Replace(s ?? "", @"\s*[\(\[]placeholder[^\)\]]*[\)\]]\s*$", "", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        }
+
+        /// <summary>The item's own close-up model (Assets/Game/Resources/Items, built by ItemModelBuilder), its printed side up and its top edge
+        /// away from the viewer, so that BuildCopy turns it upright; null when items.json names none.</summary>
+        Transform ItemModel(string itemId)
+        {
+            var def = string.IsNullOrEmpty(itemId) ? null : ItemDatabase.Get(itemId);
+            var prefab = def != null && !string.IsNullOrEmpty(def.inspectModel) ? Resources.Load<GameObject>(def.inspectModel) : null;
+            return prefab != null ? Instantiate(prefab, eye.position, Quaternion.Euler(0f, eye.eulerAngles.y, 0f)).transform : null;
+        }
+
+        /// <summary>Opens a pocket item: its inspectModel prefab, else the scene object if it is in this scene, else a plain box.</summary>
         public void OpenItem(string itemId, Action putBack, Transform camera)
         {
             var def = ItemDatabase.Get(itemId);
@@ -101,16 +124,15 @@ namespace Game
             if (p != null) model = p.transform;
             else
             {
-                GameObject prefab = def != null && !string.IsNullOrEmpty(def.inspectModel) ? Resources.Load<GameObject>(def.inspectModel) : null;
-                temp = prefab != null ? Instantiate(prefab) : GameObject.CreatePrimitive(PrimitiveType.Cube);
+                temp = GameObject.CreatePrimitive(PrimitiveType.Cube);
                 foreach (var c in temp.GetComponentsInChildren<Collider>(true)) Kill(c);
-                if (prefab == null) temp.transform.localScale = new Vector3(0.12f, 0.02f, 0.08f);
+                temp.transform.localScale = new Vector3(0.12f, 0.02f, 0.08f);
                 var e = camera != null ? camera : FindEye();
                 if (e != null) temp.transform.position = e.position + e.forward * 0.6f - e.up * 0.3f;
                 model = temp.transform;
             }
             bool hiddenBefore = p != null && p.Taken;
-            Open(model, title, ItemDatabase.TranscriptOf(itemId), false, null, putBack, camera);   // filled templates (taxi receipt, Design/Transit 10.5)
+            Open(model, title, ItemDatabase.TranscriptOf(itemId), false, null, putBack, camera, itemId);   // filled templates (taxi receipt, Design/Transit 10.5)
             if (temp != null) { hiddenSource.Remove(temp.GetComponent<MeshRenderer>()); Kill(temp); }
             if (hiddenBefore) hiddenSource.Clear();     // a taken pickup stays hidden
         }
@@ -223,15 +245,34 @@ namespace Game
             if (titleText != null) { if (titleLatin == null) titleLatin = titleText.font; GameplayFonts.Set(titleText, title, titleLatin); }
             if (transcriptPanel != null) transcriptPanel.SetActive(false);
             if (transcriptText != null) transcriptText.text = transcript;
-            if (hintText != null)
-            {
-                GameInput.Ensure();
-                string h = GameInput.PadActive ? "Right stick  Rotate     LT / RT  Zoom" : "Drag  Rotate     Wheel  Zoom";
-                if (!string.IsNullOrEmpty(transcript)) h += "     " + GameInput.KeyLabel(GameInput.Read) + "  Read";
-                if (canKeep) h += "     " + KeyboardLabel(GameInput.Interact) + "  Keep";
-                h += "     " + GameInput.KeyLabel(GameInput.Back) + "  Put back";
-                hintText.text = h;
-            }
+            WriteHint();
+        }
+
+        public const float TranscriptMaxWidth = 480f, TranscriptPadX = 22f, TranscriptPadY = 16f;
+
+        /// <summary>Shows or hides what the paper says. The panel is as wide as the longest line needs (at most TranscriptMaxWidth) and as high
+        /// as the text; it is measured while it is shown (a text that was never active measures too small).</summary>
+        public void ShowTranscript(bool on)
+        {
+            if (transcriptPanel == null) return;
+            transcriptPanel.SetActive(on);
+            if (!on || transcriptText == null || string.IsNullOrEmpty(transcriptText.text)) return;
+            var r = (RectTransform)transcriptPanel.transform;
+            float w = Mathf.Min(transcriptText.GetPreferredValues(transcriptText.text, float.PositiveInfinity, float.PositiveInfinity).x + 2f, TranscriptMaxWidth - 2f * TranscriptPadX);
+            float h = transcriptText.GetPreferredValues(transcriptText.text, w, float.PositiveInfinity).y;
+            r.sizeDelta = new Vector2(Mathf.Ceil(w + 2f * TranscriptPadX), Mathf.Ceil(h + 2f * TranscriptPadY));
+        }
+
+        /// <summary>The key line under the title; written again when the player changes between keyboard and pad (01-10) or binds a key in the pause menu over it (R5U-2).</summary>
+        void WriteHint()
+        {
+            if (hintText == null || !IsOpen) return;
+            GameInput.Ensure();
+            string h = GameInput.PadActive ? MenuTexts.Key("Right stick", "Rotate") + MenuTexts.Gap + MenuTexts.Key("LT / RT", "Zoom") : MenuTexts.Key("Drag", "Rotate") + MenuTexts.Gap + MenuTexts.Key("Wheel", "Zoom");
+            if (!string.IsNullOrEmpty(transcript)) h += MenuTexts.Gap + MenuTexts.Key(GameInput.KeyLabel(GameInput.Read), "Read");
+            if (canKeep) h += MenuTexts.Gap + MenuTexts.Key(GameInput.PadActive ? GameInput.KeyLabel(GameInput.Interact) : KeyboardLabel(GameInput.Interact), "Keep");
+            h += MenuTexts.Gap + MenuTexts.Key(GameInput.KeyLabel(GameInput.Back), "Put back");
+            hintText.text = h;
         }
 
         /// <summary>First keyboard binding's display string (Interact is bound to E and the left mouse button; the hint shows E).</summary>
@@ -239,7 +280,7 @@ namespace Game
         {
             if (a == null) return "?";
             for (int i = 0; i < a.bindings.Count; i++)
-                if (a.bindings[i].effectivePath != null && a.bindings[i].effectivePath.StartsWith("<Keyboard>"))
+                if (a.bindings[i].effectivePath != null && a.bindings[i].effectivePath.StartsWith("<Keyboard>", StringComparison.Ordinal))
                     return a.GetBindingDisplayString(i);
             return GameInput.KeyLabel(a);
         }
@@ -304,6 +345,7 @@ namespace Game
             {
                 if (phase == Phase.Opening) { t = Mathf.Min(1f, t + dt / moveSeconds); if (t >= 1f) phase = Phase.Open; }
                 if (!fresh && GameInput.Asset != null && !GameRoot.DevConsoleOpen && !GameRoot.InputConsumedThisFrame) ReadInput(dt);
+                if (phase == Phase.Closed) return;                                     // E kept it: the copy is gone already
             }
             else if (phase == Phase.Closing)
             {
@@ -316,8 +358,8 @@ namespace Game
         void ReadInput(float dt)
         {
             if (GameInput.Back.WasPressedThisFrame() || GameInput.Pause.WasPressedThisFrame()) { PutBack(); return; }
-            if (canKeep && GameInput.Interact.WasPressedThisFrame() && !(GameInput.Interact.activeControl != null && GameInput.Interact.activeControl.device is Mouse)) { Keep(); return; }
-            if (GameInput.Read.WasPressedThisFrame() && transcriptPanel != null && !string.IsNullOrEmpty(transcript)) transcriptPanel.SetActive(!transcriptPanel.activeSelf);
+            if (canKeep && GameInput.PressedBeside(GameInput.Interact, GameInput.Drag)) { Keep(); return; }      // every key of Interact but the one that turns the item (R3F-1)
+            if (GameInput.Read.WasPressedThisFrame() && transcriptPanel != null && !string.IsNullOrEmpty(transcript)) ShowTranscript(!transcriptPanel.activeSelf);
             if (GameInput.Drag.IsPressed() || GameInput.FromPad(GameInput.Look))       // mouse: hold and drag; pad: the right stick alone
             {
                 Vector2 d = GameInput.LookDegrees() * rotateDegreesPerDegree;
@@ -326,8 +368,9 @@ namespace Game
             }
             float z = GameInput.Zoom.ReadValue<float>();
             if (GameInput.FromPad(GameInput.Zoom)) dist = Mathf.Clamp(dist - z * padZoomSpeed * dt, minDistance, maxDistance);   // triggers: continuous
-            else if (Mathf.Abs(z) > 0.01f) dist = Mathf.Clamp(dist - Mathf.Sign(z) * zoomStep, minDistance, maxDistance);
+            else dist = Mathf.Clamp(dist - wheel.Step(z, Time.unscaledTime) * zoomStep, minDistance, maxDistance);
         }
+        GameInput.Wheel wheel;
 
         void Pose()
         {

@@ -1,0 +1,54 @@
+{
+ "group": "train (C9T): Train_Interior_* (18 views), Iwatsuki and Higashi views with a train or its platform (p1_*, island_*, n_front, n_rear, n_edge, n_aboard, n_train_side, platform_mid), Captures/rail of 2026-12-24 14:21-14:37, against g5/rail",
+ "verdict": "accept",
+ "checked": "All pictures of the group opened beside the older one; brightness (median luma of 255, same pixel box) and a block search (30 x 30 px) for unexpected change over 39 views. rail.txt: all five steps ok, 0 FAIL, 1 WARN each in the assembles; for the two train scenes it is 'without bake output', written before the bake of the same step ran and passed (rail_train.txt lines 93-102, 168-177), harmless. railshots.txt: 86 captures, 0 bad. No Unity run by me.",
+ "repaired": [
+  "C8T-1 / FR-747 standing train as bright as the ride: yes, the ceiling partly. Evening, standing before -> now (ride, bench view): ceiling 230 -> 120 (75), wall over the windows 181 -> 106 (97), lower panel 166 -> 100 (66), glass panel 150 -> 90 (64), door 112 -> 68 (70), seat 51 -> 34 (31), floor 78 -> 78 (84). Night: ceiling 226 -> 120 (64), wall 188 -> 113 (89), lower panel 169 -> 104 (56), glass panel 153 -> 93 (56), door 110 -> 66 (62), seat 53 -> 36 (28), floor 79 (78). Was 1.7-3.7 times, is now 1.0-1.9 times; the lamps stand out from the ceiling, the panels have shade. Standing and ride side by side: /home/user/fr_work/scratch/c9_train/cut.png",
+  "C8T-4 / FR-745 ring with corners: yes, round at 0.7 m in both n_aboard pictures (13 sides)",
+  "C8T-3 / FR-748 orange house walls at night: yes. bench 39.5 -> 22.2, n_door 35.9 -> 21.1; in n_seat the sheet is gone too. The lamp with its halo stays",
+  "FR-748 head lamps on the track at night: yes, quiet. Track before the front 15.8 -> 19.6, ballast 17.8 -> 22.3 (x 1.25); evening 25.1 and rear 13.3 unchanged, as planned",
+  "FR-742 lamp at the stair foot (island_empty both times, Higashi platform_mid): yes. The hard cross edge on the ceiling and the white spot on the beam are gone, a tube fitting hangs there; what is left is the plain shadow of the beam to both sides",
+  "FR-740 drinks machines on the islands: yes. Iwatsuki side of the machine 46 -> 95 evening, 36 -> 84 night; Higashi 26 -> 44 and 20 -> 36 evening. Up to 107 in p1_empty, below the lit floor beside it in island_train (120): not too bright",
+  "FR-745 machines 1 cm apart: yes, pale strip gone (n_vending night)",
+  "C8T-2 crossing lamp: left as decided, no picture shows it",
+  "Bonus of FR-747: the next cars seen through the gangway door (end_wall, aisle, bench) no longer have a pale frame and a white panel"
+ ],
+ "faults": [
+  {
+   "id": "C9T-1",
+   "severity": 4,
+   "view": "Higashi_Station_{Evening,Night}_island_train; weaker in Iwatsuki island_train, p1_train, n_front",
+   "where": "Higashi px (0-370, 200-340): row of windows of the standing train",
+   "cause": "Side effect of FR-747, measured. Window panes seen from the platform against the steel skin: Higashi evening 91 -> 66 beside 72-74, night 89 -> 63 beside 66; Iwatsuki p1_train 94 -> 64 beside 48 (night 97 -> 65 beside 53), island_train 101 -> 68 beside 56 (night 91 -> 56 beside 53). At Higashi the windows are no longer brighter than the steel; only open doors (99 beside 73), the strip of ceiling and the light on the platform floor still say that the train is lit.",
+   "fix": "Leave it. The package's own way out, RoomGlow 0.45 -> 0.55 (Assets/Game/Editor/Rail/CarriageBuilder.Materials.cs:92), gives by my linear estimate only panes 66 -> 71, open door leaf 99 -> 110, and costs the room (ceiling 120 -> 140 against 75 in the ride). Not worth a run of its own.",
+   "needs": "materials, no bake (Car_AtlasEmitLit.png)",
+   "worth_a_bake": "no",
+   "confidence": "values measured; effect of 0.55 calculated, not seen"
+  }
+ ],
+ "worse": [
+  {
+   "view": "Higashi_Station_*_island_train",
+   "against": "g5",
+   "what": "train looks less lit from the platform",
+   "why": "C9T-1, price of FR-747; the gain inside (n_aboard, and the cut between platform and ride) is larger"
+  }
+ ],
+ "good": [
+  "Iwatsuki n_aboard evening and night: the largest gain of the group, from a white glowing room to a lit train",
+  "Iwatsuki n_train_side, p1_train: doors and leaves no longer glare, light on the platform unchanged",
+  "Train_Interior, all 18 views: mean brightness within 0.4 of g5; what changed is only the next car through the gangway door and the house walls. No light seam, no blotch, no missing thing",
+  "Iwatsuki n_front night; Iwatsuki island_empty; Higashi platform_mid"
+ ],
+ "not_seen": [
+  "moving or arriving train, closed doors on the platform side",
+  "inside of a standing train at Higashi (no picture; same materials)",
+  "east end of the Higashi platform (C8T-2)"
+ ],
+ "bake": "No fault of this group needs or is worth a bake.",
+ "score": {
+  "g5": 8.5,
+  "now": 9,
+  "note": "opinion"
+ }
+}

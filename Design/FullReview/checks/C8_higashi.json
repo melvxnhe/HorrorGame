@@ -1,0 +1,255 @@
+{
+ "group": "higashi: Higashi_Station_Evening_* and Higashi_Station_Night_* (g5/rail, 28 pictures, all opened at full size; compared with g4, g1, r0; Night island_train is new)",
+ "state": "final",
+ "score": {
+  "r0": 3.5,
+  "g1": 5,
+  "g4": 6.5,
+  "now": 8,
+  "note": "opinion; no fault left that is worth another bake. C8J-1 and C8J-2 (no bake) would bring about a quarter of a point"
+ },
+ "new_bake_worth_it": "no",
+ "log_check": "RailScenes_BuildHigashiBatch 07:30 and 07:49: 0 FTF-CHECK FAIL, 0 StationBuilder WARN; railshots: 86 captures, 0 bad",
+ "mean_luma": {
+  "Evening_gates_free_side": {
+   "r0": 37.5,
+   "g1": 63.3,
+   "g4": 66.9,
+   "g5": 66.7
+  },
+  "Night_north_stairs": {
+   "r0": 25.7,
+   "g1": 21.4,
+   "g4": 27.6,
+   "g5": 26.3
+  },
+  "Night_island_empty": {
+   "r0": 35.9,
+   "g1": 42.5,
+   "g4": 42.1,
+   "g5": 42.5
+  },
+  "Evening_board_free": {
+   "r0": 39.5,
+   "g1": 60.6,
+   "g4": 63.4,
+   "g5": 63.4
+  },
+  "Evening_north_stairs": {
+   "r0": 46.2,
+   "g1": 36.6,
+   "g4": 37.4,
+   "g5": 39.4
+  },
+  "Evening_paid_concourse": {
+   "r0": 40.9,
+   "g1": 55.8,
+   "g4": 59.0,
+   "g5": 59.1
+  },
+  "Evening_south_forecourt": {
+   "r0": 35.8,
+   "g1": 46.6,
+   "g4": 52.3,
+   "g5": 55.5
+  },
+  "Evening_island_train": {
+   "r0": 46.4,
+   "g1": 53.6,
+   "g4": 53.9,
+   "g5": 56.5
+  },
+  "Evening_north_plaza": {
+   "r0": 42.1,
+   "g1": 43.3,
+   "g4": 51.1,
+   "g5": 54.3
+  },
+  "Night_north_plaza": {
+   "r0": 32.2,
+   "g1": 27.5,
+   "g4": 38.8,
+   "g5": 39.6
+  },
+  "Night_gates_free_side": {
+   "g1": 51.2,
+   "g4": 57.3,
+   "g5": 57.3
+  },
+  "Night_south_forecourt": {
+   "g1": 34.5,
+   "g4": 42.4,
+   "g5": 42.4
+  },
+  "Evening_dark_shop": {
+   "g4": 22.5,
+   "g5": 19.2
+  },
+  "Night_vending": {
+   "g4": 47.2,
+   "g5": 45.1
+  },
+  "Night_dark_shop": {
+   "g4": 16.7,
+   "g5": 15.8
+  },
+  "Evening_taxi_rank": {
+   "g4": 30.8,
+   "g5": 30.9
+  },
+  "Night_shop_windows": {
+   "g4": 34.0,
+   "g5": 35.3
+  },
+  "Evening_north_shops": {
+   "g4": 31.8,
+   "g5": 32.7
+  },
+  "Evening_vending": {
+   "g4": 65.4,
+   "g5": 62.3
+  },
+  "Evening_fence_foot": {
+   "g4": 33.3,
+   "g5": 32.1
+  },
+  "Night_fence_foot": {
+   "g4": 17.3,
+   "g5": 16.0
+  },
+  "Night_north_shops": {
+   "g4": 19.7,
+   "g5": 20.1
+  },
+  "Evening_shop_windows": {
+   "g4": 44.4,
+   "g5": 46.4
+  },
+  "Night_n_edge": {
+   "g4": 26.3,
+   "g5": 24.9
+  },
+  "Night_railing_bikes": {
+   "g4": 16.3,
+   "g5": 15.8
+  },
+  "Night_platform_mid": {
+   "g4": 42.3,
+   "g5": 42.1
+  },
+  "Evening_railing_bikes": {
+   "g4": 32.0,
+   "g5": 29.7
+  },
+  "Night_island_train": {
+   "g5": 48.8
+  }
+ },
+ "repaired": [
+  "C7E-1 (houses behind the tracks glow at night): yes. railing_bikes 45.5 -> 9.7 before a sky of 19.3; north_shops 38.4 -> 12.5; platform_mid 37.3 -> 10.4; island_empty 20.3 -> 12.8 (g1 19.5). Dark houses with a few lit windows, the largest gain of the round",
+  "C7E-2 (disc of light on the wall of track 2): yes. Luma along the wall, 16 px steps, night 7.9 8.1 8.1 18.2 28.4 -> 22.8 24.7 26.0 27.1 27.9; evening 15.7 16.0 17.0 28.2 36.8 -> 31.6 33.5 34.7 35.8 36.5. Smooth, no edge; checked straight across the track from (28, 2.7, -1.5) in the light maps too",
+  "C7E-3 (pale slab beside the car park): yes. fence_foot N 42.8 -> 13.0, E 48.7 -> 22.4 (asphalt beside it 15.4 and 25.1)",
+  "C7E-4 (orange sheet in the closed shop): yes. Blind 66 -> 17, window head 29 -> 12.5; no orange left. Small rest: C8J-4",
+  "C7E-5 (tiled wedge in the hall): yes. Gone in paid_concourse E; highest tile of the mesh 7.48, deck 7.50",
+  "C7E-6 (black poster and goods): yes. Poster 24 -> 54, the dark figure on the display is gone; goods 93 E, 92 N; the poster does not glow",
+  "C7E-7 (patch on the back wall of the closed shop): yes, as good as gone; the diagonal is away, a soft grey veil is left that reads as dirty glass",
+  "C7E-8 (office windows too bright): yes. north_plaza E 200 -> 100 and 84, white pixels 28 % -> 0; the name board (111) is now brighter; blinds can be read",
+  "C7E-9 (no lamp at the entrances): yes. The fitting hangs in view, 229 E, 231 N; it is now the brightest thing of the front, which is right for a lamp",
+  "C7E worse, warm night entrance: yes. Stair wall at night 34 (orange 51/29/18) -> 25 (neutral 24/26/26); the place is cold and empty again",
+  "R10S-1 (lamp in the telephone box): lamp is at 1.78 m; the ground beside it has 0.164 evening, 0.061 night, but the pole lamp at (-14, 44) lights the same spot, so no pool of its own can be seen",
+  "R10S-2 (rain pipe over a window): yes. The mesh has the pipe at x 13.6, vending E shows it between two windows",
+  "R10S-4 (lit rectangle at the level crossing): no picture of it. In the light maps, seen from the platform end (84, 2.7, 0): a strip of about 150 x 6 px at 960 x 540 with straight ends; from there it reads as a lit road. Leave it"
+ ],
+ "faults": [
+  {
+   "id": "C8J-1",
+   "severity": 3,
+   "view": "Higashi_Station_Evening_near_Higashi_Station_Evening_dark_shop_960x540.png ; Higashi_Station_Night_near_Higashi_Station_Night_dark_shop_960x540.png ; small also in north_shops E/N",
+   "where": "px 788-850 x 243-330: the drinks machine that is off for good shows a blank pale sheet instead of its window, 40 evening / 29 night against 16 / 17 for the wall; it is the lightest thing in the dark corner and looks like a missing picture",
+   "cause": "Assets/Game/Editor/Rail/StationBuilder.Higashi.Wear.cs:220 swaps only IW_Vend_Front* and IW_Vend_Kit* for IW_Vend_Dark (0.04). The pane IW_Vend_Glass (smoothness 0.92, metallic 0.1, IwPaintGlass) stays, and before pure black without goods its reflection is all one sees. Slots read in Higashi_Station_Night.unity: Body_Red, Dark, Dark, Dark, Glass, Contact_Shadow. The dark flap below it (same IW_Vend_Dark) stays black, so it is the pane by exclusion.",
+   "fix": "In the same line also m[i].name.StartsWith(\"IW_Vend_Glass\") -> IW_Vend_Dark. Better: keep the goods page as an own unlit copy (IW_Vend_Kit without emission, _Color 0.25) and the pane at smoothness 0.4: empty shelves behind dull glass. Both scenes, LOD0 and LOD1.",
+   "needs": "materials, no bake (material slots of a probe-lit kit)",
+   "worth_a_bake": "no",
+   "confidence": "high for the slots, medium that the reflection is the pane's alone (no Unity)"
+  },
+  {
+   "id": "C8J-2",
+   "severity": 4,
+   "view": "Higashi_Station_Evening_near_Higashi_Station_Evening_shop_windows_960x540.png ; Higashi_Station_Night_near_Higashi_Station_Night_shop_windows_960x540.png ; dark_shop E/N px 190,491 and 333,473",
+   "where": "px 628-642 x 412-424: a weed on the lit pavement before the store is a black blot, 36 / 29 against 75 / 71 round it: looks like a hole or a beetle",
+   "cause": "Hi_Green_Feet is one mesh for the whole plaza and reads its light at (5, 1.6, 41.5), an unlit place (Assets/Game/Editor/Rail/StationBuilder.Higashi.Wear.cs, EmitGreen(foot, ...)); 12 of its clumps stand in the light of the store. They also stand 0.3 to 0.7 m before the wall (z 75.30..75.73, wall 76.0), in the middle of a slab.",
+   "fix": "Two meshes: the row at the shops (z > 74) with LightFrom at a probe in the light of the store (about (-2, 1.6, 73); which probe lies there was not checked), the rest as it is; z range N.z1 - 0.62..-0.36 -> N.z1 - 0.16..-0.05. Or leave out the clumps between x -6 and 5.",
+   "needs": "code + mesh, no bake (probe-lit)",
+   "worth_a_bake": "no",
+   "confidence": "high"
+  },
+  {
+   "id": "C8J-3",
+   "severity": 4,
+   "view": "Higashi_Station_Night_near_Higashi_Station_Night_railing_bikes_960x540.png ; Higashi_Station_Night_near_Higashi_Station_Night_vending_960x540.png ; Higashi_Station_Night_views_Higashi_Station_Night_north_plaza_960x540.png",
+   "where": "px 0-47 x 184-235 (vending 865-897 x 207, north_plaza 870-896 x 232): thin light line along the upper corner of one dark ground floor window, 26 to 38 against 9; also in g4",
+   "cause": "Window at x 7.14..9.26 in Hi_DeckShell has a chart of its own (uv2 0.935..0.959 x 0.744..0.764); its upper row reads 0.031 instead of 0.001. Four texels above lie the lit inner walls of the hall (uv2 v 0.776, 0.02 to 0.05). The windows beside it hang on the wall's chart and are right. The same kind of thing: one mullion of the store at (0.8, 1.7, 76) at night 0.31 beside 0.000 (light map, not in a picture).",
+   "fix": "Move uv2 of this frame (corners with v > 0.757) down to v 0.755, or onto the wall's chart (0.058..0.082, 0.439..0.458) as at its neighbour, in Station_Hi_DeckShell.asset.",
+   "needs": "mesh, no bake",
+   "worth_a_bake": "no",
+   "confidence": "high for the numbers, medium that it is bleeding"
+  },
+  {
+   "id": "C8J-4",
+   "severity": 4,
+   "view": "Higashi_Station_Evening_near_Higashi_Station_Evening_dark_shop_960x540.png ; Higashi_Station_Night_near_Higashi_Station_Night_dark_shop_960x540.png",
+   "where": "E px 176-193 x 214-226: a small cream square at the end of the blind, 31 against 17-24, and the lower slats lighter than the upper ones (24.5 / 15-17). N px 0-160 x 166-242: bright lines between the slats, up to 50 in the dark shop",
+   "cause": "E: the lowest slats still read the thin chart at uv2 v 0.998 (0.08 to 0.10), the upper ones the ceiling (0.002). N: the back wall behind the blind (x 4.1..6.7, y 1.7..2.7) has 0.067 in hard 4 x 4 texel blocks beside 0.003, filled texels next to the chart of the store; not in the evening bake.",
+   "fix": "Leave it. At night it reads as a street lamp through a blind and suits the shop. If somebody is in the mesh anyway: slats with v > 0.99 -> v 0.812.",
+   "needs": "mesh, no bake",
+   "worth_a_bake": "no",
+   "confidence": "high for the evening, medium for the night"
+  },
+  {
+   "id": "C8J-5",
+   "severity": 4,
+   "view": "Higashi_Station_Evening_near_Higashi_Station_Evening_fence_foot_960x540.png",
+   "where": "px 225-245 x 405-435, 303-332 x 405-440, 145-160 x 480-505: dry clumps at the fence look like small yellow sacks, straight sides, no blades",
+   "cause": "WDry (uv px 1538-2046 x 547-1023, wider than high) on two crossed cards 0.3 to 0.4 m high, at 7 m in this resolution only the outline is left; same thing as the hay bale of FR-697.",
+   "fix": "In Weeds() take WDry only for h > 0.55, below that WSeed / WGrass (Assets/Game/Editor/Rail/StationBuilder.Higashi.Wear.cs, choice of w).",
+   "needs": "mesh, no bake (probe-lit)",
+   "worth_a_bake": "no",
+   "confidence": "medium, taste"
+  }
+ ],
+ "worse": [],
+ "better": [
+  {
+   "rank": 1,
+   "view": "Higashi_Station_Night_near_Higashi_Station_Night_dark_shop_960x540.png",
+   "what": "C8J-1: dead machine with empty shelves behind dull glass instead of a white sheet",
+   "gain": "The one new thing that looks unfinished becomes the best detail of the empty shops.",
+   "needs": "materials, no bake"
+  },
+  {
+   "rank": 2,
+   "view": "Higashi_Station_Evening_near_Higashi_Station_Evening_taxi_rank_960x540.png",
+   "what": "Telephone box: lit header also in the evening (slot IW_Fill_BoothHeader -> IW_Fill_BoothHeader_Night; the lamp inside already uses its _Night material) and a weak cold glow on its glass (own copy of IW_Fill_BoothGlass, emission about 0.10)",
+   "gain": "At 26 m the box is 36 against 16 and one cannot see that it is lit; it is meant as the lonely light of the empty side.",
+   "needs": "materials, no bake"
+  }
+ ],
+ "good": [
+  "Higashi_Station_Night_near_Higashi_Station_Night_railing_bikes_960x540.png, Higashi_Station_Night_near_Higashi_Station_Night_north_shops_960x540.png, Higashi_Station_Night_near_Higashi_Station_Night_fence_foot_960x540.png: dark houses, one lit room, a real empty night",
+  "Higashi_Station_Night_views_Higashi_Station_Night_north_plaza_960x540.png, Higashi_Station_Night_views_Higashi_Station_Night_north_stairs_960x540.png, Higashi_Station_Night_views_Higashi_Station_Night_south_forecourt_960x540.png: cold entrance with a visible lamp; no longer the twin of Iwatsuki",
+  "Higashi_Station_Night_views_Higashi_Station_Night_island_empty_960x540.png, Higashi_Station_Evening_views_Higashi_Station_Evening_island_train_960x540.png and the new Higashi_Station_Night_views_Higashi_Station_Night_island_train_960x540.png: wall of track 2 without the disc",
+  "Higashi_Station_Evening_views_Higashi_Station_Evening_north_plaza_960x540.png, Higashi_Station_Evening_near_Higashi_Station_Evening_vending_960x540.png: rust under the sills, rain pipe, weeds behind the railing, windows with blinds",
+  "Higashi_Station_Evening_near_Higashi_Station_Evening_shop_windows_960x540.png, Higashi_Station_Night_near_Higashi_Station_Night_shop_windows_960x540.png: the store can be read down to the lowest shelf",
+  "Higashi_Station_Evening_near_Higashi_Station_Evening_railing_bikes_960x540.png: the vine before the lit blind looks like a head at the window for a moment. An accident; keep it"
+ ],
+ "checked_no_fault": [
+  "Plazas: paving with smaller stones, soot at the kerbs, no seams and no hard light edges; light-only pictures from 24 more places per time of day (both plazas, platform ends, hall, passage, south deck) made from the new light maps: no leak, no blotch, no cut-off range",
+  "Hall, gates, board, signs: unchanged (66.7 against 66.9), texts readable, not mirrored",
+  "Orange strip between cafe and store in shop_windows E = evening sky; pale round spot over the roof in north_plaza N = probably the moon of the sky picture (not traced), both also in g4",
+  "Rectangle on the north wall in vending E (px 652-708 x 107-131) = planned stain ('long'), reads as a painted-over sign"
+ ],
+ "not_done": [
+  "No Unity run, no fix tried",
+  "No picture exists of the level crossing lamp, the telephone box at night, the weeds at the platform ends and the west wall with ivy from near"
+ ]
+}

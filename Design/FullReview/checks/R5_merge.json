@@ -1,0 +1,57 @@
+{
+ "area": "hand merges and tool chain",
+ "verdict": "needs fix",
+ "findings": [
+  {
+   "id": "R5M-1",
+   "severity": 2,
+   "title": "The whole-game rebuild stops at its first step: the layout check refuses two of the new wall lamps",
+   "scenario": "Anyone starts Tools/rebuild_all.sh (a fresh clone, or --from layout). Step layout ends after 2 to 3 minutes with exit code 1, step layout_cafe would do the same; nothing after them runs.",
+   "evidence": "Tools/world/layout/validate_layout.py on the committed layout: 'VALIDATION FAILED: 2 errors: lamp_g2_wall_flats_mlse inside building b_mlse_07, lamp_g2_wall_flats_gable inside building b_mound_apartment80s', exit 1; the layout of af738f49: VALIDATION OK; the one of fr/q1 (5148cbb2): the same 2 errors. build_layout.py and cafe_layout.py run in a scratch copy of b63d6f2d: exit 1 both (build_layout.py returns validate(), rebuild_all.sh one() ends the run). Not seen because the integrator only ran --only data,... and --from meshes (Logs/rebuild_20261223_*: no layout step). The lamps are right: rays on the built meshes find the wall 6 cm behind them and open air in front; the outline in the layout (size) is larger than the house (2.5 m at the gable, 0.9 m under the corridor). validate_layout.py:217-226 tests against the outline. The proposed change was tried in a scratch copy of the script: VALIDATION OK, exit 0.",
+   "fix": "Tools/world/layout/validate_layout.py:217: append `if p[\"kind\"] != \"wall_box\"` to the lamp list (these points are taken from the built wall). Tried in a scratch copy: passes. No other file.",
+   "needs": "nothing",
+   "confidence": "proven"
+  },
+  {
+   "id": "R5M-2",
+   "severity": 4,
+   "title": "The wear map of the town is still the one of the layout before this round",
+   "scenario": "In the town: the oil spots of the removed car at the bend of lane_a (-4.1, -24.6) are still on the road, and the ground at the new bench group on the plaza (365, 16) has no wear. Small; no error anywhere.",
+   "evidence": "Tools/world/textures/town_wear.py run in a scratch copy: with the layout of af738f49 it gives exactly the committed Town_WearMap.png (0 texels differ), with the layout of b63d6f2d 1520 of 8.4 million texels differ, by up to 75 of 255. The committed picture was last written by c7709982. The integrator's rebuilds after the merge ran without the step textures.",
+   "fix": "Run Tools/world/textures/town_wear.py once (35 s) on the merged layout, commit Assets/Iwatsuki/Art/Textures/Town/Town_WearMap.png, let the next Unity run import it. No bake.",
+   "needs": "materials",
+   "confidence": "proven"
+  },
+  {
+   "id": "R5M-3",
+   "severity": 4,
+   "title": "The figure data files (.npz) are binaries outside Git LFS",
+   "scenario": "13 files Tools/world/people/src/*.npz (4.6 MB together) go into normal git history with every change; hard rule 6 asks for LFS for binaries. Nothing a player sees.",
+   "evidence": "git check-attr filter on them: unspecified; .gitattributes has no line for npz; written again in this round by de42a135 (Q4). They are the only binaries in the tree without LFS.",
+   "fix": ".gitattributes: `*.npz filter=lfs diff=lfs merge=lfs -text`, then `git add --renormalize Tools/world/people/src`. The old versions stay in history.",
+   "needs": "nothing",
+   "confidence": "proven"
+  }
+ ],
+ "unsure": [
+  {
+   "title": "The new Mixed lamp under the willow (lamp_g2_plaza_willow, fill 0) is skipped by the builder's own limit of overlapping Mixed lamps",
+   "evidence": "IwWorldBuilder.Lighting.cs:87-98: `continue` for fill <= 0 stands before mixed.Add(l), so LimitMixedOverlap never sees it. Today no other Mixed lamp's box touches it and IwWorldValidate counts all active Mixed lamps, so nothing is wrong now.",
+   "check": "The world validation (max 4 overlapping Mixed lamps) after the final bake; no change needed as long as it passes."
+  }
+ ],
+ "checked_ok": [
+  "Mechanical hunk comparison of fr/q1..q8 (base ca9f8d26) with merge eb0816db: 270 files identical to the only branch that touched them; every added line of the 5 shared files present once, no removed line came back; the one conflict (light_build.py BUILD) holds wall_arm, wall_box and ground_spot",
+  "DECISIONS.md: 837 ids, none twice, every cited FR-430..508 has its row; HUMAN_TODO.md and LEDGER.md no id twice; LEDGER.md is byte for byte what fr_ledger.py writes",
+  "JSON files (150): no doubled key; no doubled id in layout, registries, cafe.json; lost entries are meant (pr_keicar_032, shutter_front, IW_Fill_Phone)",
+  "build_layout.py + cafe_layout.py give exactly the committed layout (all entries equal, only the order differs); check_walkable PASS with the bench group",
+  "No conflict marker, every .sh passes bash -n; rebuild_all --check and --selftest, log guard test, prop_instances, station_art --check, scenery_view --check, check_credits, audio_levels, game_foley, check_lanes, build_lanes and map unit tests, look_check, make_skies --check, check_figures: PASS",
+  "Metas: none missing, none without asset, no guid twice (3980); git lfs fsck --pointers OK; no file over 100 MB outside LFS; working copy with the new generated files the same",
+  "Q5_cruise.patch is in the merged train code by meaning; all pictures named in signs.json and scenery.json are there",
+  "compile_check.sh all on b63d6f2d (editor and release-player defines): 18 assemblies, 0 errors",
+  "town_ground, town_road, town_edges, street_things_textures, small_life run in a scratch copy: exit 0, 38 of 39 pictures equal to the committed ones (the 39th is R5M-2)",
+  "Earlier hand merges (InspectView.cs, MenuTexts.cs, MenuTests.cs, RailCapture.cs, LIGHTING.md, IwImportRules.cs, GameSceneChecks.cs, IwWorldValidate.cs) read with --remerge-diff: both sides kept",
+  "restore_cafe_ids --check fails (1290 objects) on the working copy only because the world was rebuilt and the bakes have not run yet; must pass after the bakes",
+  "Not run: test_look_check.py to its end (cut off at 100 s, not part of verify_all); anything that needs Unity, a player or a bake"
+ ]
+}

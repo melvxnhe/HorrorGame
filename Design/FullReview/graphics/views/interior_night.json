@@ -1,0 +1,8 @@
+[
+ {"set": "gfx", "name": "in_tables", "pos": [234.073, 1.78, -25.877], "yaw": 24.04, "pitch": 0},
+ {"set": "gfx", "name": "in_behindbar", "pos": [241.5099, 1.78, -21.1207], "yaw": 313.69, "pitch": 5},
+ {"set": "gfx", "name": "in_booths", "pos": [231.0893, 1.78, -21.5809], "yaw": 38.3, "pitch": 5},
+ {"set": "gfx", "name": "in_corridor", "pos": [233.931, 1.78, -15.44], "yaw": 325.6, "pitch": 3},
+ {"set": "gfx", "name": "in_staff", "pos": [232.317, 1.78, -15.228], "yaw": 224.9, "pitch": 8},
+ {"set": "gfx", "name": "in_yard", "pos": [230.0519, 1.65, -13.8229], "yaw": 71.7, "pitch": 3}
+]

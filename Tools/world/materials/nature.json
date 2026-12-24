@@ -1,4 +1,46 @@
 {
+ "IW_Lamp_LanternShrine": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Nature_ShrineAtlas/Nature_ShrineAtlas_Color.png",
+  "color": [
+   0.55,
+   0.5,
+   0.42
+  ],
+  "cutout": false,
+  "emission": [
+   0.8,
+   0.55,
+   0.32
+  ],
+  "emissionTex": "Assets/Iwatsuki/Art/Textures/Nature_ShrineAtlas/Nature_ShrineAtlas_Color.png",
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.05,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Nature_Bill": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Streets_Sign_Notice/Streets_Sign_Notice_Color.png",
+  "color": [
+   0.6,
+   0.555,
+   0.46
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.05,
+  "tiling": [
+   1,
+   1
+  ]
+ },
  "IW_Nature_Brick": {
   "albedo": null,
   "color": [
@@ -69,7 +111,20 @@
   "metallic": 0.0,
   "night_only_emission": false,
   "normal": null,
-  "smoothness": 0.1,
+  "props": {
+   "_Inside": 0.35,
+   "_Sway": 0.02,
+   "_Trans": 0.7,
+   "_TransTint": [
+    0.95,
+    1.0,
+    0.6,
+    1.0
+   ],
+   "_Variation": 0.5
+  },
+  "shader": "IW/Foliage",
+  "smoothness": 0.0,
   "tiling": [
    1,
    1
@@ -146,6 +201,7 @@
   "night_only_emission": false,
   "normal": null,
   "smoothness": 0.05,
+  "surface": "Grass",
   "tiling": [
    0.5,
    0.5
@@ -299,62 +355,57 @@
   "normal": null,
   "smoothness": 0.1,
   "tiling": [
-   0.25,
+   0.125,
    0.25
   ]
  },
- "IW_Nature_ShrineDark": {
-  "albedo": null,
+ "IW_Nature_Shrine": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Nature_ShrineAtlas/Nature_ShrineAtlas_Color.png",
   "color": [
-   0.06,
-   0.05,
-   0.04
+   1,
+   1,
+   1
   ],
   "cutout": false,
   "emission": null,
   "emissionTex": null,
   "metallic": 0.0,
   "night_only_emission": false,
-  "normal": null,
-  "smoothness": 0.05,
+  "normal": "Assets/Iwatsuki/Art/Textures/Nature_ShrineAtlas/Nature_ShrineAtlas_Normal.png",
+  "smoothness": 0.12,
+  "surface": "Paving",
   "tiling": [
    1,
    1
   ]
  },
- "IW_Nature_ShrineRoof": {
-  "albedo": null,
+ "IW_Nature_ShrineCloth": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Nature_ShrineAtlas/Nature_ShrineAtlas_Color.png",
   "color": [
-   0.22,
-   0.25,
-   0.24
-  ],
-  "cutout": false,
-  "emission": null,
-  "emissionTex": null,
-  "metallic": 0.3,
-  "night_only_emission": false,
-  "normal": null,
-  "smoothness": 0.25,
-  "tiling": [
+   1,
    1,
    1
-  ]
- },
- "IW_Nature_ShrineWood": {
-  "albedo": "Assets/Iwatsuki/Art/Textures/Nature_Bark/Nature_Bark_Color.png",
-  "color": [
-   0.3,
-   0.22,
-   0.16
   ],
-  "cutout": false,
+  "cutout": true,
   "emission": null,
   "emissionTex": null,
   "metallic": 0.0,
   "night_only_emission": false,
   "normal": null,
-  "smoothness": 0.1,
+  "props": {
+   "_Inside": 0.5,
+   "_Sway": 0.05,
+   "_Trans": 0.55,
+   "_TransTint": [
+    1.0,
+    0.95,
+    0.85,
+    1.0
+   ],
+   "_Variation": 0.0
+  },
+  "shader": "IW/Foliage",
+  "smoothness": 0.0,
   "tiling": [
    1,
    1
@@ -436,25 +487,6 @@
    1
   ]
  },
- "IW_Nature_ToriiRed": {
-  "albedo": null,
-  "color": [
-   0.58,
-   0.2,
-   0.13
-  ],
-  "cutout": false,
-  "emission": null,
-  "emissionTex": null,
-  "metallic": 0.0,
-  "night_only_emission": false,
-  "normal": null,
-  "smoothness": 0.2,
-  "tiling": [
-   1,
-   1
-  ]
- },
  "IW_Nature_TreeGrate": {
   "albedo": "Assets/Iwatsuki/Art/Textures/Nature_TreeGrate/Nature_TreeGrate_Color.png",
   "color": [
@@ -487,7 +519,52 @@
   "metallic": 0.0,
   "night_only_emission": false,
   "normal": null,
-  "smoothness": 0.08,
+  "props": {
+   "_Inside": 0.35,
+   "_Sway": 0.05,
+   "_Trans": 0.7,
+   "_TransTint": [
+    0.95,
+    1.0,
+    0.6,
+    1.0
+   ],
+   "_Variation": 0.5
+  },
+  "shader": "IW/Foliage",
+  "smoothness": 0.0,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Nature_WildAtlas": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Nature_WildAtlas/Nature_WildAtlas_Color.png",
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "cutout": true,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "props": {
+   "_Inside": 0.35,
+   "_Sway": 0.05,
+   "_Trans": 0.7,
+   "_TransTint": [
+    0.95,
+    1.0,
+    0.6,
+    1.0
+   ],
+   "_Variation": 0.5
+  },
+  "shader": "IW/Foliage",
+  "smoothness": 0.0,
   "tiling": [
    1,
    1
@@ -507,6 +584,7 @@
   "night_only_emission": false,
   "normal": null,
   "smoothness": 0.08,
+  "surface": "Grass",
   "tiling": [
    0.5,
    0.5
@@ -543,7 +621,7 @@
   "emissionTex": null,
   "metallic": 0.0,
   "night_only_emission": false,
-  "normal": null,
+  "normal": "Assets/Iwatsuki/Art/Textures/Nature_Bark/Nature_Bark_Normal.png",
   "smoothness": 0.05,
   "tiling": [
    1,
@@ -582,7 +660,20 @@
   "metallic": 0.0,
   "night_only_emission": false,
   "normal": null,
-  "smoothness": 0.15,
+  "props": {
+   "_Inside": 0.35,
+   "_Sway": 0.04,
+   "_Trans": 0.7,
+   "_TransTint": [
+    0.95,
+    1.0,
+    0.6,
+    1.0
+   ],
+   "_Variation": 0.5
+  },
+  "shader": "IW/Foliage",
+  "smoothness": 0.0,
   "tiling": [
    1,
    1
@@ -601,7 +692,20 @@
   "metallic": 0.0,
   "night_only_emission": false,
   "normal": null,
-  "smoothness": 0.1,
+  "props": {
+   "_Inside": 0.35,
+   "_Sway": 0.0,
+   "_Trans": 0.7,
+   "_TransTint": [
+    0.95,
+    1.0,
+    0.6,
+    1.0
+   ],
+   "_Variation": 0.5
+  },
+  "shader": "IW/Foliage",
+  "smoothness": 0.0,
   "tiling": [
    1,
    1
@@ -620,7 +724,20 @@
   "metallic": 0.0,
   "night_only_emission": false,
   "normal": null,
-  "smoothness": 0.1,
+  "props": {
+   "_Inside": 0.35,
+   "_Sway": 0.03,
+   "_Trans": 0.7,
+   "_TransTint": [
+    0.95,
+    1.0,
+    0.6,
+    1.0
+   ],
+   "_Variation": 0.5
+  },
+  "shader": "IW/Foliage",
+  "smoothness": 0.0,
   "tiling": [
    1,
    1
@@ -715,7 +832,20 @@
   "metallic": 0.0,
   "night_only_emission": false,
   "normal": null,
-  "smoothness": 0.15,
+  "props": {
+   "_Inside": 0.2,
+   "_Sway": 0.04,
+   "_Trans": 0.7,
+   "_TransTint": [
+    0.95,
+    1.0,
+    0.6,
+    1.0
+   ],
+   "_Variation": 0.5
+  },
+  "shader": "IW/Foliage",
+  "smoothness": 0.0,
   "tiling": [
    1,
    1
@@ -735,6 +865,38 @@
   "night_only_emission": false,
   "normal": null,
   "smoothness": 0.1,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Tree_WoodLeafAtlas": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Nature_StreetLeafAtlas/Nature_StreetLeafAtlas_Color.png",
+  "color": [
+   0.82,
+   0.76,
+   0.66
+  ],
+  "cutout": true,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "props": {
+   "_Inside": 0.35,
+   "_Sway": 0.04,
+   "_Trans": 0.7,
+   "_TransTint": [
+    0.95,
+    1.0,
+    0.6,
+    1.0
+   ],
+   "_Variation": 0.5
+  },
+  "shader": "IW/Foliage",
+  "smoothness": 0.0,
   "tiling": [
    1,
    1

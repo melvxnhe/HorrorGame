@@ -1,0 +1,276 @@
+[
+ {
+  "id": "05-1",
+  "severity": 1,
+  "kind": "design",
+  "title": "The community bus can never be ridden, or even seen, in the shipped game: every new game starts after the last bus and the next service is about 61 real hours away.",
+  "files": [
+   "Assets/Game/Runtime/Save/SaveSystem.cs:291",
+   "Assets/Game/Runtime/Menu/MenuController.cs:833",
+   "Assets/Game/Runtime/Core/GameClock.cs:9",
+   "Assets/Game/Runtime/Core/GameRoot.cs:90",
+   "Assets/Iwatsuki/Layout/iwatsuki_buses.json",
+   "Assets/Iwatsuki/Scripts/Transit/IwBusSystem.cs:75",
+   "Assets/Game/Runtime/Transit/BusDirector.cs:128"
+  ],
+  "scenario": "New Game -> always the evening scene at Fri 15 Aug 18:40 -> walk to any of the four poles and wait -> no bus ever comes. Expected: a feature with a rig, 14 seats, stop buttons, fares and a schedule can be met at least once.",
+  "evidence": "Last runs are 18:17 (museum) and 18:18 (honcho3). The clock runs 1 game minute per real minute. Day 1 and 2 are Sat / Sun (no service), so the next bus is Mon 18 Aug 07:55, 61 h 15 min of play later. The only clock jumps in the release build are the station bench (to the next train), the taxi stand and train rides; none skips days. BUILD_PROMPT section 1 plans the bus 'in the day scene', but New Game forces 'evening', debug scene keys are suppressed and no code path loads the day scene for a save that was not made there. `bus next` exists only in the dev console (TX-22). The 18:17 'last bus' is an intended mood detail; that nobody can ever ride is not written down as a decision.",
+  "player_effect": "The bus half of phase TX does not exist for a player; the poles are props and the map strip always says 'No more buses today'.",
+  "fix": "Needs a choice by Melvin; three sizes: (a) one constant: start New Game at 18:10 instead of 18:40, so the last westbound bus at 18:17 can be caught once in the evening scene (story start time, all placeholder texts with 18:40 and the PerfWalk clock change too); (b) an empty out-of-service bus passes the poles once in the evening, look only; (c) a real way to the weekday day scene (sleep / next day), which phase C has not got. When the bus becomes reachable, also give honcho3_0 and museum_1 a line: BusDirector.Waiting refuses boarding at each direction's last pole, so at two of four poles the bus opens its doors and no prompt appears, although timetable and map strip list it. The whole ride is one hop of 155-167 m (29-73 s in the offline sim).",
+  "effort": "S",
+  "risk": "(a) moves the first minutes of the game: beats, 17:00 / 18:00 bells, cicadas and messages that depend on 18:40 must be checked.",
+  "needs_unity": false,
+  "confidence": 0.95
+ },
+ {
+  "id": "05-2",
+  "severity": 2,
+  "kind": "bug",
+  "title": "The taxi only works westwards: no called taxi can ever take the player to the museum, almost none to the café, and from home every destination says 'No route there'.",
+  "files": [
+   "Assets/Game/Runtime/Transit/TaxiDirector.cs:342",
+   "Assets/Game/Runtime/Transit/TaxiDirector.cs:349",
+   "Assets/Game/Runtime/Transit/TaxiDirector.cs:305",
+   "Assets/Game/Runtime/Transit/TaxiDirector.cs:609",
+   "Assets/Game/Runtime/Transit/TransitMath.cs:224",
+   "Assets/Iwatsuki/Scripts/Traffic/IwTrafficSim.cs:244",
+   "Assets/Iwatsuki/Scripts/Traffic/IwTrafficSystem.cs:752"
+  ],
+  "scenario": "Stand at home (30, 80), pick Museum or Yotaka Coffee (Work) on the map, press 'Call a taxi', wait 3-8 minutes, get in -> the list shows Home, Café, Shrine, Museum, Konbini -> every one except Home itself (0 m away) answers 'No route there'; 'Get out here' then costs the 500 yen pick-up fee. Expected: the destination set on the map when calling is reachable.",
+  "evidence": "Offline run of the repo's own IwLaneGraph, IwRoutePlanner, IwTrafficSim and TransitMath (compiled with dotnet 8 and small UnityEngine stubs, committed IwLaneGraph.asset, the 25 no-stop zones, places.json), for 299 pavement points along all lanes: museum reachable from 0 of the 236 points that are more than 60 m from it, café from 16 of 260; at 34 points a taxi comes but no place more than 60 m away is reachable; from the spot where a new game starts (0, 0) café and museum fail. Cause: the graph has no U-turns and TX-13 bans pick-ups on the eastbound lanes ('a taxi there could reach nothing'). That reason is wrong: from every eastbound lane between P1 and the museum the museum is 80-330 m ahead, and from R122 the café too. Free taxis are never spawned eastbound either (BadStart), so hailing has the same limit. TransitGameTests.CorridorCall only asks for 'the first of the five places' that works.",
+  "player_effect": "The only ride a player can start in the release build fails for its most natural trips (start -> work, home -> museum) after minutes of waiting.",
+  "fix": "The destination is known at the call (mapPin). In RequestCalled take the kerb candidates without the trap filter (sim = null), keep those from which mapPin is reachable (same search as SetDestinationPoint) and request with ownerRemoves = true, so BadRideStart allows a spawn eastbound; StrandIfTrapped already removes the taxi afterwards. Checked offline: with that rule all 23 place-to-place pairs get a pick-up 11-90 m away and a route, and 20 of them a spawn place 50-260 m away (the other 3 are westbound trips from the museum, see 05-3). In BuildOptions leave out or grey places the taxi's lane cannot reach (TransitMath.Reach). Correct the reason in TX-13 and HANDOVER 'Traps'. Add the test 'each of the five places from each of the other four'.",
+  "effort": "M",
+  "risk": "A taxi standing eastbound holds the only eastbound lane (see 05-6); re-run CorridorCall and IwTransitTests.",
+  "needs_unity": false,
+  "confidence": 0.95
+ },
+ {
+  "id": "05-3",
+  "severity": 2,
+  "kind": "bug",
+  "title": "A taxi called from the museum, the bell tower or the east road never comes: after 3-8 minutes the game says 'No taxi available', every time.",
+  "files": [
+   "Assets/Iwatsuki/Scripts/Traffic/IwTrafficSystem.cs:621",
+   "Assets/Iwatsuki/Scripts/Traffic/IwTrafficSystem.cs:758",
+   "Assets/Game/Runtime/Transit/TaxiDirector.cs:350",
+   "Assets/Game/Runtime/Transit/TaxiDirector.cs:955"
+  ],
+  "scenario": "Stand at the museum forecourt (362, 14), set Home, 'Call a taxi' -> wait 3-8 min plus 21 tries of 3 s -> 'No taxi available'. Calling again repeats it. Expected: a taxi comes, or the button says at once that none can.",
+  "evidence": "Offline run of the repo's own IwLaneGraph, IwRoutePlanner, IwTrafficSim and TransitMath (compiled with dotnet 8 and small UnityEngine stubs, committed IwLaneGraph.asset, the 25 no-stop zones, places.json): from there RequestCalled picks e15_pref2_bc (27 m away). That 52 m lane is the westbound source for full-size cars, so the taxi has to spawn on it, at least 30 m before the stop and at least 50 m from the camera (RideSpawnMin), out of view; all its points are 28-36 m from the player -> 0 spawn places even when visibility is ignored. The same at all 22 pavement points of e15 and all 54 of bd_east: 77 of 299 points in total. RequestCalled tries only its one best kerb spot, never the next one.",
+  "player_effect": "At the museum, the one place where westbound taxi rides would be long and useful (520 m to home), calling one is a wait that always fails.",
+  "fix": "In RequestCalled try the kerb candidates in score order until RequestRide returns a ride, and let a strict (out of view) taxi request spawn from 25 m (a request field instead of RideSpawnMin); e14_pref2_bc, 50 m from the museum, then has spawn points at 28-36 m. If no candidate has a spawn place, say 'No taxi available' at the call, not minutes later. Test: a call from each of the five places gets a ride.",
+  "effort": "S",
+  "risk": "A taxi appearing 25-35 m behind the player; add the occlusion check (Hidden) next to the frustum check and listen for the sudden engine loop.",
+  "needs_unity": false,
+  "confidence": 0.95
+ },
+ {
+  "id": "05-4",
+  "severity": 2,
+  "kind": "design",
+  "title": "A called taxi takes 3-8 real minutes with no waiting time shown, stops up to 86 m away with nothing marking the spot, and leaves without a word.",
+  "files": [
+   "Assets/Game/Runtime/Transit/TaxiDirector.cs:50",
+   "Assets/Game/Runtime/Transit/TaxiDirector.cs:965",
+   "Assets/Game/Runtime/Transit/TaxiDirector.cs:969",
+   "Assets/Game/Runtime/Transit/TaxiDirector.cs:471",
+   "Assets/Game/Runtime/Phone/MapApp.cs:149",
+   "Assets/Game/Runtime/Phone/MapApp.cs:388"
+  ],
+  "scenario": "Arrive by train at the town edge (-52, -62), call a taxi: the phone says only 'Taxi on its way' for 3-8 minutes, then 'Your taxi is here' while the taxi stands 85 m away round the corner on Route 122. Stay where you are: after 180 s it drives off, the button silently reads 'Call a taxi' again. Expected: waiting time, a pin on the map at the pick-up, and one line when it leaves.",
+  "evidence": "callMinMinutes 3 / callMaxMinutes 8 are game minutes and the clock is real time. Offline pick-up distances: home 32 m, konbini 45 m, station edge 85 m. Walking the whole town (524 m, museum to home) takes 5.8 min at 1.5 m/s or 4.4 min sprinting, and the ride itself 65-94 s in the offline sim, so calling is about as slow as walking. Cancel() (more than 120 m away, or patience over) has no Toast; there is no way to cancel a call in the release build (only `taxi cancel` in the dev console), so a second taxi cannot be hailed meanwhile (Hail / Call return 'a taxi is already coming'). A call is also dropped silently by a load or by walking into the station.",
+  "player_effect": "Players will think the call did not work, or miss the taxi.",
+  "fix": "Show the minutes left on the button (CallMinutesLeft exists), let a second press cancel, draw the pick-up as a pin on the map and set the walking guide to it, Toast in Cancel() when the player was not seated ('The taxi has left'), and shorten the wait to about 1-2 minutes. All values are fields of TaxiDirector.",
+  "effort": "M",
+  "risk": "Shorter waits are less real; the wait length is Melvin's taste.",
+  "needs_unity": false,
+  "confidence": 0.9
+ },
+ {
+  "id": "05-5",
+  "severity": 2,
+  "kind": "bug",
+  "title": "The map offers 'Call a taxi' for Iwatsuki Station and the bell tower, but the taxi then has neither of them in its list; the station switch looks for a scene file that does not exist.",
+  "files": [
+   "Assets/Game/Runtime/Phone/MapApp.cs:390",
+   "Assets/Game/Runtime/Phone/MapApp.cs:439",
+   "Assets/Game/Runtime/Transit/TaxiDirector.cs:616",
+   "Assets/Game/Runtime/Transit/TaxiDirector.cs:623",
+   "Assets/Game/Editor/GameAssembler.Transit.cs:31",
+   "Assets/Game/Editor/GameAssembler.Transit.cs:51",
+   "Assets/Game/Content/places.json"
+  ],
+  "scenario": "Map -> choose 'Iwatsuki Station' -> the card says 'No walking route' and the button below it 'Call a taxi' -> wait, get in -> the list has Home, Café, Shrine, Museum, Konbini, Get out here -> pay 500 yen to get out. Expected: the taxi goes to the station, or the button is not offered.",
+  "evidence": "TaxiState() hides the button only for bus stops. BuildOptions drops the pin when its id is 'station' or the place is not routable ('bell'). TX-19 switched the station off 'until a station scene exists'; it exists since phase R as Assets/Iwatsuki/Scenes/Station/Iwatsuki_Station_{Evening,Night}.unity, but StationScenePath is Assets/Iwatsuki/Scenes/Iwatsuki_Station.unity, so stationEnabled is 0 in all three town scenes (known open item in HANDOVER; the offered button is not).",
+  "player_effect": "The map says walking is impossible, the taxi is the offered answer, and it is a dead end that costs money.",
+  "fix": "Exact change: (1) GameAssembler.Transit.cs:31 StationScenePath = \"Assets/Iwatsuki/Scenes/Station/Iwatsuki_Station_Evening.unity\"; line 61 checks that stationEnabled is true. (2) places.json needs no change: SetDestination('station') uses routeX / routeZ (-38, -37); offline this gives the legal kerb e19_r122_bc just east of P1, 246 m from the café and 366 m from the museum, reached from every westbound R122 / pref2 lane (not from the home road, see 05-2). The kerb is 59 m from that point and 92 m in a straight line (roughly 130 m along the streets) from the StationEdge portal (-58.4, -64), because the road south of P1 is closed to cars. (3) Better: when destId is 'station', end the ride after Pay with RailTravel.Go(GameScenes.Station(RailNames.Iwatsuki, RailTravel.CurrentTime), \"fromtown\") inside AlightRoutine's black, the mirror of TaxiStand, instead of that walk. (4) BuildOptions: '(map pin)' on the Station row; count the station in EnsureDestLanes / PlacesReachable when enabled. (5) TaxiState(): return 0 when the taxi has no row for the destination (bell). (6) Update TransitGameTests 'options' checks, run AssembleAllBatch for the town scenes.",
+  "effort": "M",
+  "risk": "RailTravel captures the state while the player is still seated: put the player down first (AlightNow), then travel.",
+  "needs_unity": false,
+  "confidence": 0.95
+ },
+ {
+  "id": "05-6",
+  "severity": 3,
+  "kind": "bug",
+  "title": "All cars stop behind a waiting taxi and never pass it, so R122 westbound jams for as long as the taxi stands there.",
+  "files": [
+   "Assets/Iwatsuki/Scripts/Traffic/IwTrafficSim.cs:459",
+   "Assets/Iwatsuki/Scripts/Traffic/IwTrafficSim.cs:60",
+   "Assets/Game/Runtime/Transit/TaxiDirector.cs:968"
+  ],
+  "scenario": "A called or hailed taxi stops at the kerb with its hazards on -> every car behind it stands still -> with the player within 15 m of the pick-up, or sitting at 'Where to?', there is no time limit. Expected: cars pass a car standing at the kerb on a 9.5 m two-lane road.",
+  "evidence": "Offline sim, taxi held on e19_r122_bc, one car every 15 s: after 60 s 3 cars standing, after 120 s 6, after 180 s 8 of 8; none passed it (one kei van went round through the narrow lane). The taxi pulls only 0.75 m to the kerb (KerbOffsetCar) and stays the IDM leader; the passing rule of BK-14 is for the riding player only. The bus has the same effect for its 20 s and more at a pole.",
+  "player_effect": "A silent row of cars behind your own taxi in the only ride of the game looks like a bug, and the pick-up distance (05-4) makes long waits normal.",
+  "fix": "Reuse the rider-pass rule for a pinned vehicle that is atStop with a kerb stop on a TlBox.Car lane: swing right and pass slowly when nothing comes the other way within 35 m; or, simpler, end the pick-up patience at any distance after about 90 s and let 'Where to?' wait no longer than the queue is acceptable.",
+  "effort": "M",
+  "risk": "Touches the shared traffic core (IwTrafficTests, traffic look); passing needs a wider swing (about 1.6 m) than the rider case.",
+  "needs_unity": false,
+  "confidence": 0.85
+ },
+ {
+  "id": "05-7",
+  "severity": 3,
+  "kind": "design",
+  "title": "Taxi and bus take no money while the train does: 'Tap card' on the bus beeps with the same IC card but its balance never changes.",
+  "files": [
+   "Assets/Game/Runtime/Transit/TransitMath.cs:338",
+   "Assets/Game/Runtime/Transit/TransitMath.cs:347",
+   "Assets/Game/Runtime/Transit/BusDirector.cs:288",
+   "Assets/Game/Runtime/Transit/BusDirector.cs:318",
+   "Assets/Game/Runtime/Rail/IcCard.cs:33",
+   "Assets/Game/Runtime/Rail/TaxiStand.cs:38",
+   "Assets/Game/Runtime/Share/ShareModel.cs:290"
+  ],
+  "scenario": "Card balance 1,240 yen at the station gate -> ride the bus with 'Tap card' (178 yen) -> the next gate still shows 1,240 yen. The taxi at 東岩槻 refuses the player without 1,300 yen cash, the same kind of taxi in town never asks. Expected: one physical card and one purse behave the same everywhere.",
+  "evidence": "Documented placeholders (R-2, plan answer 3 of TX, SC-11), so not a defect today: the taxi receipt says 'Paid by card', the scooter bills through its app, and the bus cannot be ridden (05-1). The contradiction is only the IC card and the two taxi rules. 'Not enough money' cannot happen in taxi, bus or scooter. Total money in the game: 3,000 yen cash + 1,240 on the card, no income; a taxi call is 1,000, a hail 500, a scooter ride at least 200, a train at least 157.",
+  "player_effect": "Small confusion now, larger once the bus runs or Melvin wants money to matter.",
+  "fix": "Smallest consistent rule: things paid by app or credit card (taxi, scooter) stay receipt-only, things paid with the card or coins in the pocket are real. So BusDirector.Tap needs IcCard.HasCard and a balance of 178 (else a toast and the cash way), GetOff takes 178 from RailSave.icBalance or 180 from RailSave.cash, and with neither the player still gets off (never trap them). TaxiStand and the missed-stop taxi become 'card' too. A full wallet for all four needs a Pay(amount, method) next to IcCard, checks before the ride starts, a fallback when short, and an income: a story / economy question for Melvin.",
+  "effort": "S",
+  "risk": "Charging without any income can strand a player at 東岩槻; keep a free or card way home.",
+  "needs_unity": false,
+  "confidence": 0.85
+ },
+ {
+  "id": "05-8",
+  "severity": 3,
+  "kind": "design",
+  "title": "The taxi meter never moves: every possible ride in the town is shorter than the start distance, so the fare is always 500 yen hailed or 1,000 yen called.",
+  "files": [
+   "Assets/Iwatsuki/Scripts/Transit/IwTaxiTariff.cs:36",
+   "Assets/Game/Runtime/Transit/TransitMath.cs:39",
+   "Assets/Game/Runtime/Transit/TaxiDirector.cs:992"
+  ],
+  "scenario": "Ride the longest trip on the graph and watch the meter -> it stays on the start fare. Expected (plan: 'a real meter'): at least one step with its beep on a long ride.",
+  "evidence": "Offline run of the repo's own IwLaneGraph, IwRoutePlanner, IwTrafficSim and TransitMath (compiled with dotnet 8 and small UnityEngine stubs, committed IwLaneGraph.asset, the 25 no-stop zones, places.json): the longest place-to-place taxi route is 545 m; museum to home is 528 m, 65-94 s, at most 33 s below 10 km/h over 14 signal timings. The start fare covers 1,027 m (856 m at night) and slow time counts 2.66 m per second, so a step needs about 180 s of standing in traffic. The arithmetic itself is right (checked against the table: 1,027 / 1,240 m edges, night factor, 80 s steps).",
+  "player_effect": "The meter digits, the step beep and the night tariff are never experienced; the ride has less to watch.",
+  "fix": "Either accept it (real tariff in a small town; then say so in a TX row), or shorten the start distance and step in the data table for this scaled town (for example 300 m and 70 m, same prices). One struct, no code change; the tariff tests then need the new numbers.",
+  "effort": "S",
+  "risk": "Departs from the researched tariff.",
+  "needs_unity": false,
+  "confidence": 0.95
+ },
+ {
+  "id": "05-9",
+  "severity": 3,
+  "kind": "bug",
+  "title": "After midnight the taxi receipt prints yesterday's date, while the bus calendar already counts the new day.",
+  "files": [
+   "Assets/Game/Runtime/Transit/TaxiDirector.cs:791",
+   "Assets/Game/Runtime/Transit/TaxiDirector.cs:664",
+   "Assets/Game/Runtime/Transit/BusDirector.cs:322",
+   "Assets/Iwatsuki/Scripts/Transit/IwCalendar.cs:22",
+   "Assets/Game/Runtime/Core/SaveData.cs:86",
+   "Assets/Game/Runtime/Menu/MenuTexts.cs:89"
+  ],
+  "scenario": "Let the clock pass 24:00 (bench at the station, or play), take a taxi at 00:30 -> receipt 'Date: Fri 15 Aug  00:30'. Expected 'Sat 16 Aug  00:30'.",
+  "evidence": "The game clock keeps counting past 1440 and nothing ever writes SaveData.dayIndex; RecordTaxiPayment gets GameState.Data.dayIndex (0), but IwCalendar.DayIndex = dayIndex + floor(clock / 1440) = 1. The save list, pause menu and title card use the raw dayIndex as well, so saves made at 23:50 and 00:10 both read Fri 15 Aug.",
+  "player_effect": "A wrong date on the one document the ride leaves behind, in a game where dates are clues.",
+  "fix": "Pass IwCalendar.DayIndex in the three calls, and use dayIndex + floor(clockMinutes / 1440) in SaveData.ClockLabel and MenuTexts (one shared helper).",
+  "effort": "S",
+  "risk": "None known; the bus service already uses the right day.",
+  "needs_unity": false,
+  "confidence": 0.95
+ },
+ {
+  "id": "05-10",
+  "severity": 3,
+  "kind": "bug",
+  "title": "The lift and the taxi / bus use two copies of the same get-in / get-out code, and each copy lacks fixes the other one has.",
+  "files": [
+   "Assets/Game/Runtime/Car/CarRideDirector.cs:244",
+   "Assets/Game/Runtime/Car/CarRideDirector.cs:359",
+   "Assets/Game/Runtime/Car/CarRideDirector.cs:442",
+   "Assets/Game/Runtime/Transit/TransitCommon.cs:26",
+   "Assets/Game/Runtime/Transit/TransitCommon.cs:49"
+  ],
+  "scenario": "(a) A lift drops the player with all four exit points blocked -> CarRideDirector.PutDown stands them at exit 0 anyway, on top of a bench or inside a wall. (b) A lift gets stuck while the dev console or a modal list is open -> OnStuck starts the skip fade at once; taxi and bus wait. (c) A taxi fade ends while something else set mode Scripted -> TransitCommon.BeginScripted(false) sets Playing although it never took the mode. Expected: the reviewed behaviour in both.",
+  "evidence": "TX-17 (step-up limit, body box, reachable ray, ring search) and TX-16 (EscapeAllowed) exist only in TransitCommon. The answer to CR-R1 #1 ('gives back only what it took', tookScripted) exists only in CarRideDirector. Read by trace; (c) has no way to happen today because no other owner takes Scripted during a ride fade.",
+  "player_effect": "None in the release build today (lifts start only from the dev console); it bites as soon as the story enables a lift.",
+  "fix": "Let CarRideDirector call TransitCommon.FadeTo / BeginScripted / EscapeAllowed / PutDown (then rename it SeatedRide), move tookScripted into it, and run the put-down and stuck tests for all three directors.",
+  "effort": "S",
+  "risk": "CarRideTests 'door side blocked puts the player behind the car' must stay green.",
+  "needs_unity": false,
+  "confidence": 0.9
+ },
+ {
+  "id": "05-11",
+  "severity": 3,
+  "kind": "story",
+  "title": "Question for Melvin: no player action starts a car lift, both lifts are disabled placeholders; which events should start one, or should the lift stay out of the game for now?",
+  "files": [
+   "Assets/Game/Content/rides.json:8",
+   "Assets/Game/Editor/GameAssembler.Car.cs:30",
+   "Assets/Game/Runtime/Car/CarDevCommands.cs:81",
+   "Assets/Game/Runtime/Car/CarRideDirector.cs:126"
+  ],
+  "scenario": "Play the release build to the end of its content -> no lift is ever offered. This is the documented story rule, not a defect.",
+  "evidence": "StartRide is called only by the dev console; the assembler check fails the build if any ride in rides.json is enabled. The core (cabin, belt, radio, glove box, visor, skip, beats) is finished and tested (45 checks) but no human has ridden it (H35-H37 open).",
+  "player_effect": "A finished feature that nobody sees.",
+  "fix": "Decide with Melvin. Technically a lift needs only an enabled entry and one call of CarRideDirector.StartRide(id, false) from the event that offers it; the assembler check then has to allow named rides. Kei cars are not held by the eastbound limit of 05-2, so home or coin park to café and café to museum work as they are.",
+  "effort": "S",
+  "risk": "None until decided.",
+  "needs_unity": false,
+  "confidence": 0.95
+ },
+ {
+  "id": "05-12",
+  "severity": 3,
+  "kind": "test",
+  "title": "No test asks whether a taxi can actually be used: the station check always passes, and nothing covers reach, spawn places or pick-up distance per place.",
+  "files": [
+   "Assets/Game/Editor/GameAssembler.Transit.cs:61",
+   "Assets/Game/Editor/TransitGameTests.cs:647",
+   "Assets/Game/Editor/TransitGameTests.cs:963",
+   "Assets/Game/Editor/TransitGameTests.cs:514"
+  ],
+  "scenario": "Run TransitGameTests and the assembler on HEAD -> all green although 05-2, 05-3 and 05-5 are present. Expected: red.",
+  "evidence": "GameAssembler.Transit.cs:51 sets stationEnabled = File.Exists(path) and line 61 checks stationEnabled == File.Exists(path): true for any path, also a wrong one. The called-taxi test uses one hand-picked lane and a destination on the taxi's own chain; CorridorCall accepts the first of five places that works.",
+  "player_effect": "Broken trips ship unnoticed.",
+  "fix": "Add data tests on the committed lane graph without a scene (as done for this review, under 2 s): for each of the five places and the town station edge as start and each other place as destination: a pick-up within 90 m, at least one spawn place, a route; every id the map offers a taxi for is in BuildOptions; stationEnabled is true when either real station scene exists.",
+  "effort": "S",
+  "risk": "None.",
+  "needs_unity": false,
+  "confidence": 0.95
+ },
+ {
+  "id": "05-13",
+  "severity": 4,
+  "kind": "design",
+  "title": "Let the player read the timetable on the bus poles: it is the only thing the stops offer in the evening, and it is too dark to read.",
+  "files": [
+   "Captures/world/unity/Iwatsuki_Evening/transit/",
+   "Assets/Iwatsuki/Editor/IwWorldBuilder.Transit.cs",
+   "Assets/Game/Runtime/Interaction/Inspectable.cs"
+  ],
+  "scenario": "Walk up to a pole at 18:40 -> the round sign and the plate are dark shapes, there is no prompt. Expected (BUILD_PROMPT section 1): the poles 'tell the player, without a word, that the last bus left at 18:17'.",
+  "evidence": "In all four evening captures (and the night ones) the plate under the round sign has no readable line; no component on the poles is interactable. The captures are taken from several metres away, so the plate at arm's length still has to be looked at in the Editor or the build.",
+  "player_effect": "The planned detail gets lost; the stops read as background props.",
+  "fix": "Put an Inspectable on the timetable plate (as the café notices have): the plate texture enlarged and a plain transcript of the times from iwatsuki_buses.json. No light added.",
+  "effort": "S",
+  "risk": "Text is factual only; the transcript must follow the data file.",
+  "needs_unity": true,
+  "confidence": 0.6
+ }
+]

@@ -239,8 +239,8 @@
     {
      "kind": "stop_line",
      "at": [
-      -26.01,
-      10.04
+      -26.94,
+      5.38
      ],
      "facing": 281.22,
      "length": 4.75
@@ -256,8 +256,8 @@
     {
      "kind": "stop_line",
      "at": [
-      217.01,
-      -43.04
+      217.94,
+      -38.38
      ],
      "facing": 101.23,
      "length": 4.75
@@ -337,8 +337,8 @@
     {
      "kind": "stop_line",
      "at": [
-      -49.99,
-      9.96
+      -49.06,
+      14.62
      ],
      "facing": 101.23,
      "length": 4.75
@@ -389,8 +389,8 @@
     {
      "kind": "stop_line",
      "at": [
-      -36.71,
-      -1.79
+      -39.96,
+      -1.7
      ],
      "facing": 1.64,
      "length": 3.25
@@ -466,7 +466,7 @@
     {
      "kind": "stop_line",
      "at": [
-      -39.75,
+      -36.25,
       21.75
      ],
      "facing": 180.0,
@@ -901,8 +901,8 @@
     {
      "kind": "stop_line",
      "at": [
-      220.45,
-      -51.28
+      218.3,
+      -48.2
      ],
      "facing": 55.0,
      "length": 3.75
@@ -918,8 +918,8 @@
     {
      "kind": "stop_line",
      "at": [
-      237.55,
-      -34.72
+      239.7,
+      -37.8
      ],
      "facing": 235.0,
      "length": 3.75
@@ -33318,7 +33318,7 @@
     "parking_pad": false
    },
    "shop": {
-    "name_ja": "ひいらぎ不動産",
+    "name_ja": "つきしろ不動産",
     "sign": "band",
     "colors": [
      "green",
@@ -33389,7 +33389,7 @@
     "parking_pad": false
    },
    "shop": {
-    "name_ja": "石田印房",
+    "name_ja": "久禮田印房",
     "sign": "vertical",
     "colors": [
      "green",
@@ -33531,12 +33531,13 @@
     "parking_pad": false
    },
    "shop": {
-    "name_ja": "麺処 かねこ",
+    "name_ja": "三輪田測量設計",
     "sign": "band",
     "colors": [
      "white",
      "blue"
-    ]
+    ],
+    "name_was": "麺処 かねこ"
    },
    "variant": 4627,
    "notes": "catalogue F, filler",
@@ -34008,12 +34009,13 @@
     "parking_pad": false
    },
    "shop": {
-    "name_ja": "米穀 丸三",
+    "name_ja": "学習塾 かやの木",
     "sign": "band",
     "colors": [
      "white",
      "blue"
-    ]
+    ],
+    "name_was": "米穀 丸三"
    },
    "variant": 1215,
    "notes": "catalogue F, filler",
@@ -34079,12 +34081,13 @@
     "parking_pad": false
    },
    "shop": {
-    "name_ja": "手芸の小鳩",
+    "name_ja": "雪下精肉店",
     "sign": "band",
     "colors": [
      "red",
      "white"
-    ]
+    ],
+    "name_was": "手芸の小鳩"
    },
    "variant": 3993,
    "notes": "catalogue C, filler",
@@ -34195,7 +34198,8 @@
    "frontage": "pref2",
    "side": "L",
    "yard_depth": 2.53,
-   "apartment_name": "コーポ朝凪"
+   "apartment_name": "レジデンス小町",
+   "apartment_name_was": "コーポ朝凪"
   },
   {
    "id": "b_p2nw_06",
@@ -34357,12 +34361,13 @@
     "parking_pad": false
    },
    "shop": {
-    "name_ja": "人形の翠華",
+    "name_ja": "人形工房 千萩",
     "sign": "roof",
     "colors": [
      "black",
      "gold"
-    ]
+    ],
+    "name_was": "人形の翠華"
    },
    "variant": 1134,
    "notes": "catalogue D, filler",
@@ -34602,12 +34607,13 @@
     "parking_pad": false
    },
    "shop": {
-    "name_ja": "鍵の岡本",
+    "name_ja": "鴫沢塗装",
     "sign": "band",
     "colors": [
      "white",
      "black"
-    ]
+    ],
+    "name_was": "鍵の岡本"
    },
    "variant": 355,
    "notes": "catalogue C, filler",
@@ -34641,12 +34647,13 @@
     "parking_pad": false
    },
    "shop": {
-    "name_ja": "人形のひなた堂",
+    "name_ja": "雛人形 久寿堂",
     "sign": "roof",
     "colors": [
      "black",
      "gold"
-    ]
+    ],
+    "name_was": "人形のひなた堂"
    },
    "variant": 3488,
    "notes": "catalogue D, filler",
@@ -34782,7 +34789,8 @@
    "frontage": "pref2",
    "side": "R",
    "yard_depth": 2.71,
-   "apartment_name": "コーポ朝凪"
+   "apartment_name": "ハイツ橡",
+   "apartment_name_was": "コーポ朝凪"
   },
   {
    "id": "b_rrd_00",
@@ -34809,12 +34817,13 @@
     "parking_pad": false
    },
    "shop": {
-    "name_ja": "クリーニング白鷺",
+    "name_ja": "鮎貝生花店",
     "sign": "vertical",
     "colors": [
      "white",
      "black"
-    ]
+    ],
+    "name_was": "クリーニング白鷺"
    },
    "variant": 4738,
    "notes": "catalogue C, filler",
@@ -35310,7 +35319,8 @@
    "frontage": "lane_mound",
    "side": "R",
    "yard_depth": 2.88,
-   "apartment_name": "コーポ朝凪"
+   "apartment_name": "コーポ早蕨",
+   "apartment_name_was": "コーポ朝凪"
   },
   {
    "id": "b_mlse_08",
@@ -35433,12 +35443,13 @@
     "parking_pad": false
    },
    "shop": {
-    "name_ja": "青柳表具店",
+    "name_ja": "理容ウドノ",
     "sign": "band",
     "colors": [
      "blue",
      "white"
-    ]
+    ],
+    "name_was": "青柳表具店"
    },
    "variant": 9422,
    "notes": "catalogue C, filler",
@@ -35504,12 +35515,13 @@
     "parking_pad": false
    },
    "shop": {
-    "name_ja": "鍵の岡本",
+    "name_ja": "雨貝豆腐店",
     "sign": "vertical",
     "colors": [
      "green",
      "white"
-    ]
+    ],
+    "name_was": "鍵の岡本"
    },
    "variant": 3654,
    "notes": "catalogue C, filler",
@@ -36613,7 +36625,8 @@
    "frontage": "lane_b",
    "side": "R",
    "yard_depth": 1.96,
-   "apartment_name": "ハイツ椿"
+   "apartment_name": "メゾン花筏",
+   "apartment_name_was": "ハイツ椿"
   },
   {
    "id": "b_lbr_01",
@@ -36870,7 +36883,8 @@
    "frontage": "p1_south",
    "side": "R",
    "yard_depth": 2.06,
-   "apartment_name": "ハイツ黒松"
+   "apartment_name": "コーポ藤袴",
+   "apartment_name_was": "ハイツ黒松"
   },
   {
    "id": "b_stationl_00",
@@ -57440,6 +57454,441 @@
    "yard_depth": 1.97,
    "u2": "backland",
    "access": "shared_yard"
+  },
+  {
+   "id": "b_bd_sm_000",
+   "type": "E",
+   "zone": "backdrop",
+   "center": [
+    331.36,
+    -86.08
+   ],
+   "size": [
+    13.73,
+    10.01
+   ],
+   "facing": 325.0,
+   "storeys": 3,
+   "height": 9.3,
+   "roof": "flat",
+   "roof_color": "grey",
+   "wall": "concrete_white",
+   "ground": "lobby",
+   "front": {
+    "wall": "block",
+    "gate": "none",
+    "parking_pad": false
+   },
+   "shop": null,
+   "variant": 8149,
+   "notes": "backdrop block, low detail",
+   "label": "I"
+  },
+  {
+   "id": "b_bd_sm_001",
+   "type": "C",
+   "zone": "backdrop",
+   "center": [
+    342.52,
+    -78.8
+   ],
+   "size": [
+    8.65,
+    10.87
+   ],
+   "facing": 145.0,
+   "storeys": 2,
+   "height": 7.4,
+   "roof": "flat",
+   "roof_color": "grey",
+   "wall": "mortar_grey",
+   "ground": "shop_glass",
+   "front": {
+    "wall": "none",
+    "gate": "none",
+    "parking_pad": false
+   },
+   "shop": null,
+   "variant": 8928,
+   "notes": "backdrop block, low detail",
+   "label": "I"
+  },
+  {
+   "id": "b_bd_sm_002",
+   "type": "A",
+   "zone": "backdrop",
+   "center": [
+    350.31,
+    -72.44
+   ],
+   "size": [
+    8.79,
+    9.39
+   ],
+   "facing": 325.0,
+   "storeys": 2,
+   "height": 7.95,
+   "roof": "gable",
+   "roof_color": "dark_grey",
+   "wall": "mortar_grey",
+   "ground": "house",
+   "front": {
+    "wall": "block",
+    "gate": "none",
+    "parking_pad": true
+   },
+   "shop": null,
+   "variant": 6219,
+   "notes": "backdrop block, low detail",
+   "label": "I"
+  },
+  {
+   "id": "b_bd_sm_003",
+   "type": "A",
+   "zone": "backdrop",
+   "center": [
+    358.89,
+    -66.16
+   ],
+   "size": [
+    7.89,
+    8.95
+   ],
+   "facing": 145.0,
+   "storeys": 2,
+   "height": 7.51,
+   "roof": "hip_tile",
+   "roof_color": "dark_grey",
+   "wall": "mortar_beige",
+   "ground": "house",
+   "front": {
+    "wall": "block_fence",
+    "gate": "none",
+    "parking_pad": false
+   },
+   "shop": null,
+   "variant": 3610,
+   "notes": "backdrop block, low detail",
+   "label": "I"
+  },
+  {
+   "id": "b_bd_sm_004",
+   "type": "C",
+   "zone": "backdrop",
+   "center": [
+    338.57,
+    -97.76
+   ],
+   "size": [
+    7.57,
+    10.68
+   ],
+   "facing": 325.0,
+   "storeys": 3,
+   "height": 9.82,
+   "roof": "gable",
+   "roof_color": "dark_grey",
+   "wall": "white_panel",
+   "ground": "garage_shutter",
+   "front": {
+    "wall": "none",
+    "gate": "none",
+    "parking_pad": false
+   },
+   "shop": null,
+   "variant": 2006,
+   "notes": "backdrop block, low detail",
+   "label": "I"
+  },
+  {
+   "id": "b_bd_sm_005",
+   "type": "A",
+   "zone": "backdrop",
+   "center": [
+    345.11,
+    -91.86
+   ],
+   "size": [
+    7.84,
+    8.51
+   ],
+   "facing": 145.0,
+   "storeys": 2,
+   "height": 8.33,
+   "roof": "hip",
+   "roof_color": "dark_grey",
+   "wall": "siding_metal",
+   "ground": "house",
+   "front": {
+    "wall": "block",
+    "gate": "slide",
+    "parking_pad": true
+   },
+   "shop": null,
+   "variant": 9796,
+   "notes": "backdrop block, low detail",
+   "label": "I"
+  },
+  {
+   "id": "b_bd_sm_006",
+   "type": "A",
+   "zone": "backdrop",
+   "center": [
+    352.43,
+    -87.49
+   ],
+   "size": [
+    7.47,
+    9.75
+   ],
+   "facing": 325.0,
+   "storeys": 2,
+   "height": 8.26,
+   "roof": "gable",
+   "roof_color": "dark_grey",
+   "wall": "mortar_beige",
+   "ground": "house",
+   "front": {
+    "wall": "block",
+    "gate": "slide",
+    "parking_pad": true
+   },
+   "shop": null,
+   "variant": 7626,
+   "notes": "backdrop block, low detail",
+   "label": "I"
+  },
+  {
+   "id": "b_bd_sm_007",
+   "type": "B",
+   "zone": "backdrop",
+   "center": [
+    358.28,
+    -82.59
+   ],
+   "size": [
+    6.08,
+    8.43
+   ],
+   "facing": 145.0,
+   "storeys": 2,
+   "height": 7.0,
+   "roof": "flat",
+   "roof_color": "dark_grey",
+   "wall": "galvalume_dark",
+   "ground": "house",
+   "front": {
+    "wall": "none",
+    "gate": "none",
+    "parking_pad": true
+   },
+   "shop": null,
+   "variant": 9887,
+   "notes": "backdrop block, low detail",
+   "label": "I"
+  },
+  {
+   "id": "b_bd_sm_008",
+   "type": "A",
+   "zone": "backdrop",
+   "center": [
+    366.19,
+    -77.01
+   ],
+   "size": [
+    8.48,
+    8.36
+   ],
+   "facing": 325.0,
+   "storeys": 2,
+   "height": 7.79,
+   "roof": "gable",
+   "roof_color": "blue_glazed",
+   "wall": "siding_metal",
+   "ground": "house",
+   "front": {
+    "wall": "block",
+    "gate": "none",
+    "parking_pad": true
+   },
+   "shop": null,
+   "variant": 3313,
+   "notes": "backdrop block, low detail",
+   "label": "I"
+  },
+  {
+   "id": "b_bd_sm_009",
+   "type": "B",
+   "zone": "backdrop",
+   "center": [
+    373.68,
+    -72.53
+   ],
+   "size": [
+    7.35,
+    9.61
+   ],
+   "facing": 145.0,
+   "storeys": 2,
+   "height": 7.21,
+   "roof": "shed",
+   "roof_color": "dark_grey",
+   "wall": "galvalume_dark",
+   "ground": "house",
+   "front": {
+    "wall": "none",
+    "gate": "none",
+    "parking_pad": true
+   },
+   "shop": null,
+   "variant": 7541,
+   "notes": "backdrop block, low detail",
+   "label": "I"
+  },
+  {
+   "id": "b_bd_sm_010",
+   "type": "A",
+   "zone": "backdrop",
+   "center": [
+    347.18,
+    -107.42
+   ],
+   "size": [
+    8.06,
+    9.35
+   ],
+   "facing": 325.0,
+   "storeys": 2,
+   "height": 8.31,
+   "roof": "gable",
+   "roof_color": "dark_grey",
+   "wall": "mortar_beige",
+   "ground": "house",
+   "front": {
+    "wall": "block",
+    "gate": "slide",
+    "parking_pad": false
+   },
+   "shop": null,
+   "variant": 9584,
+   "notes": "backdrop block, low detail",
+   "label": "I"
+  },
+  {
+   "id": "b_bd_sm_011",
+   "type": "E",
+   "zone": "backdrop",
+   "center": [
+    357.79,
+    -100.38
+   ],
+   "size": [
+    13.05,
+    9.98
+   ],
+   "facing": 145.0,
+   "storeys": 3,
+   "height": 9.3,
+   "roof": "flat",
+   "roof_color": "grey",
+   "wall": "brick_tile",
+   "ground": "lobby",
+   "front": {
+    "wall": "block",
+    "gate": "none",
+    "parking_pad": false
+   },
+   "shop": null,
+   "variant": 4075,
+   "notes": "backdrop block, low detail",
+   "label": "I"
+  },
+  {
+   "id": "b_bd_sm_012",
+   "type": "A",
+   "zone": "backdrop",
+   "center": [
+    367.85,
+    -93.09
+   ],
+   "size": [
+    7.26,
+    9.58
+   ],
+   "facing": 325.0,
+   "storeys": 2,
+   "height": 7.67,
+   "roof": "hip",
+   "roof_color": "grey",
+   "wall": "mortar_grey",
+   "ground": "house",
+   "front": {
+    "wall": "block",
+    "gate": "none",
+    "parking_pad": false
+   },
+   "shop": null,
+   "variant": 6089,
+   "notes": "backdrop block, low detail",
+   "label": "I"
+  },
+  {
+   "id": "b_bd_sm_013",
+   "type": "C",
+   "zone": "backdrop",
+   "center": [
+    374.89,
+    -88.09
+   ],
+   "size": [
+    6.42,
+    9.47
+   ],
+   "facing": 145.0,
+   "storeys": 3,
+   "height": 10.17,
+   "roof": "gable",
+   "roof_color": "grey",
+   "wall": "mortar_beige",
+   "ground": "shop_shutter",
+   "front": {
+    "wall": "none",
+    "gate": "none",
+    "parking_pad": false
+   },
+   "shop": null,
+   "variant": 8179,
+   "notes": "backdrop block, low detail",
+   "label": "I"
+  },
+  {
+   "id": "b_bd_sm_014",
+   "type": "A",
+   "zone": "backdrop",
+   "center": [
+    381.47,
+    -83.76
+   ],
+   "size": [
+    7.01,
+    9.93
+   ],
+   "facing": 325.0,
+   "storeys": 2,
+   "height": 7.62,
+   "roof": "gable",
+   "roof_color": "blue_glazed",
+   "wall": "mortar_beige",
+   "ground": "house",
+   "front": {
+    "wall": "block",
+    "gate": "none",
+    "parking_pad": false
+   },
+   "shop": null,
+   "variant": 770,
+   "notes": "backdrop block, low detail",
+   "label": "I"
   }
  ],
  "walls": [
@@ -64836,7 +65285,7 @@
    "height": 13.1,
    "crossarms": 2,
    "transformer": false,
-   "lamp": null,
+   "lamp": "lamp_sec_rail_road_R03",
    "guard_sleeve": true,
    "plates": [
     "さいたま市岩槻区本町2丁目",
@@ -64896,7 +65345,7 @@
    "height": 12.2,
    "crossarms": 2,
    "transformer": true,
-   "lamp": null,
+   "lamp": "lamp_sec_lane_mound_R01",
    "guard_sleeve": false,
    "plates": [
     "さいたま市岩槻区本町2丁目",
@@ -64936,7 +65385,7 @@
    "height": 12.0,
    "crossarms": 3,
    "transformer": false,
-   "lamp": null,
+   "lamp": "lamp_sec_lane_mound_R03",
    "guard_sleeve": true,
    "plates": [
     "さいたま市岩槻区本町3丁目",
@@ -64976,7 +65425,7 @@
    "height": 13.7,
    "crossarms": 3,
    "transformer": false,
-   "lamp": null,
+   "lamp": "lamp_sec_p6_cross_L01",
    "guard_sleeve": true,
    "plates": [
     "さいたま市岩槻区本町3丁目",
@@ -65036,7 +65485,7 @@
    "height": 12.7,
    "crossarms": 1,
    "transformer": false,
-   "lamp": null,
+   "lamp": "lamp_sec_lane_a_L01",
    "guard_sleeve": true,
    "plates": [
     "さいたま市岩槻区本町2丁目",
@@ -67496,7 +67945,8 @@
    "range": 12.0,
    "intensity": 1.0,
    "pole": "pole_r122_L04",
-   "label": "V"
+   "label": "V",
+   "fill": 0.35
   },
   {
    "id": "lamp_r122_L06",
@@ -67640,7 +68090,15 @@
    "range": 12.0,
    "intensity": 1.0,
    "pole": "pole_rail_road_R02",
-   "label": "V"
+   "label": "V",
+   "fill": 0.0,
+   "throw": {
+    "to": 137.0,
+    "down": 20.0,
+    "cone": 130.0,
+    "range": 14.0,
+    "strength": 2.25
+   }
   },
   {
    "id": "lamp_rail_road_R04",
@@ -67656,20 +68114,27 @@
    "range": 12.0,
    "intensity": 1.0,
    "pole": "pole_rail_road_R04",
-   "label": "V"
+   "label": "V",
+   "throw": {
+    "to": 283.4,
+    "down": 39.0,
+    "cone": 46.0,
+    "range": 18.0,
+    "strength": 0.76
+   }
   },
   {
    "id": "lamp_lane_mound_R00",
    "pos": [
     -11.15,
-    7.2,
-    24.0
+    4.8,
+    23.55
    ],
    "kind": "pole_arm",
    "facing": 0.0,
    "color": "cool",
    "mixed": false,
-   "range": 12.0,
+   "range": 10.0,
    "intensity": 1.0,
    "pole": "pole_lane_mound_R00",
    "label": "V"
@@ -67677,15 +68142,15 @@
   {
    "id": "lamp_lane_mound_R02",
    "pos": [
-    28.03,
-    7.2,
-    66.79
+    28.34,
+    4.8,
+    66.46
    ],
    "kind": "pole_arm",
    "facing": 317.0,
    "color": "cool",
    "mixed": false,
-   "range": 12.0,
+   "range": 10.0,
    "intensity": 1.0,
    "pole": "pole_lane_mound_R02",
    "label": "V"
@@ -67693,15 +68158,15 @@
   {
    "id": "lamp_p6_cross_L00",
    "pos": [
-    18.3,
-    7.2,
-    155.47
+    18.63,
+    4.8,
+    155.78
    ],
    "kind": "pole_arm",
    "facing": 227.0,
    "color": "cool",
    "mixed": false,
-   "range": 12.0,
+   "range": 10.0,
    "intensity": 1.0,
    "pole": "pole_p6_cross_L00",
    "label": "V"
@@ -67709,15 +68174,15 @@
   {
    "id": "lamp_p6_cross_L02",
    "pos": [
-    68.88,
-    7.2,
-    101.23
+    69.21,
+    4.8,
+    101.54
    ],
    "kind": "pole_arm",
    "facing": 227.0,
    "color": "cool",
    "mixed": false,
-   "range": 12.0,
+   "range": 10.0,
    "intensity": 1.0,
    "pole": "pole_p6_cross_L02",
    "label": "V"
@@ -67725,15 +68190,15 @@
   {
    "id": "lamp_lane_a_L00",
    "pos": [
-    -3.22,
-    7.2,
-    -6.08
+    -2.77,
+    4.8,
+    -6.16
    ],
    "kind": "pole_arm",
    "facing": 281.23,
    "color": "cool",
    "mixed": true,
-   "range": 12.0,
+   "range": 10.0,
    "intensity": 1.0,
    "pole": "pole_lane_a_L00",
    "label": "V"
@@ -67741,15 +68206,15 @@
   {
    "id": "lamp_lane_a_L02",
    "pos": [
-    27.31,
-    7.2,
-    -32.79
+    27.39,
+    4.8,
+    -32.34
    ],
    "kind": "pole_arm",
    "facing": 191.23,
    "color": "cool",
    "mixed": false,
-   "range": 12.0,
+   "range": 10.0,
    "intensity": 1.0,
    "pole": "pole_lane_a_L02",
    "label": "V"
@@ -67757,15 +68222,15 @@
   {
    "id": "lamp_lane_a_L04",
    "pos": [
-    78.96,
-    7.2,
-    -31.22
+    78.52,
+    4.8,
+    -31.14
    ],
    "kind": "pole_arm",
    "facing": 101.24,
    "color": "cool",
    "mixed": false,
-   "range": 12.0,
+   "range": 10.0,
    "intensity": 1.0,
    "pole": "pole_lane_a_L04",
    "label": "V"
@@ -67773,15 +68238,15 @@
   {
    "id": "lamp_lane_b_L00",
    "pos": [
-    123.37,
-    7.2,
-    -34.27
+    123.81,
+    4.8,
+    -34.35
    ],
    "kind": "pole_arm",
    "facing": 281.22,
    "color": "cool",
    "mixed": false,
-   "range": 12.0,
+   "range": 10.0,
    "intensity": 1.0,
    "pole": "pole_lane_b_L00",
    "label": "V"
@@ -68067,6 +68532,700 @@
    "post_color": "dark_green",
    "globes": 3,
    "label": "V"
+  },
+  {
+   "id": "lamp_sec_rail_road_R03",
+   "pos": [
+    19.07,
+    4.5,
+    105.97
+   ],
+   "kind": "security",
+   "facing": 317.0,
+   "color": "cool",
+   "mixed": false,
+   "range": 7.0,
+   "intensity": 1.0,
+   "pole": "pole_rail_road_R03",
+   "label": "I",
+   "fill": 1.4
+  },
+  {
+   "id": "lamp_sec_lane_mound_R01",
+   "pos": [
+    6.5,
+    4.5,
+    45.78
+   ],
+   "kind": "security",
+   "facing": 317.0,
+   "color": "cool",
+   "mixed": false,
+   "range": 7.0,
+   "intensity": 1.0,
+   "pole": "pole_lane_mound_R01",
+   "label": "I"
+  },
+  {
+   "id": "lamp_sec_lane_mound_R03",
+   "pos": [
+    53.49,
+    4.5,
+    89.59
+   ],
+   "kind": "security",
+   "facing": 317.0,
+   "color": "green",
+   "mixed": false,
+   "range": 7.0,
+   "intensity": 0.6,
+   "pole": "pole_lane_mound_R03",
+   "label": "I"
+  },
+  {
+   "id": "lamp_sec_p6_cross_L01",
+   "pos": [
+    48.31,
+    4.5,
+    124.29
+   ],
+   "kind": "security",
+   "facing": 227.0,
+   "color": "cool",
+   "mixed": false,
+   "range": 7.0,
+   "intensity": 1.0,
+   "pole": "pole_p6_cross_L01",
+   "label": "I"
+  },
+  {
+   "id": "lamp_sec_lane_a_L01",
+   "pos": [
+    0.57,
+    4.5,
+    -26.79
+   ],
+   "kind": "security",
+   "facing": 191.23,
+   "color": "cool",
+   "mixed": false,
+   "range": 7.0,
+   "intensity": 1.0,
+   "pole": "pole_lane_a_L01",
+   "label": "I"
+  },
+  {
+   "id": "lamp_port_a",
+   "pos": [
+    30.62,
+    3.1,
+    11.28
+   ],
+   "kind": "port_post",
+   "facing": 191.23,
+   "color": "cool",
+   "mixed": false,
+   "range": 6.0,
+   "intensity": 1.0,
+   "pole": null,
+   "post_pos": [
+    30.76,
+    12.01
+   ],
+   "post_height": 3.25,
+   "label": "I"
+  },
+  {
+   "id": "lamp_port_b",
+   "pos": [
+    180.86,
+    3.1,
+    -49.88
+   ],
+   "kind": "port_post",
+   "facing": 11.23,
+   "color": "cool",
+   "mixed": false,
+   "range": 6.0,
+   "intensity": 1.0,
+   "pole": null,
+   "post_pos": [
+    180.71,
+    -50.61
+   ],
+   "post_height": 3.25,
+   "label": "I"
+  },
+  {
+   "id": "lamp_port_c",
+   "pos": [
+    286.98,
+    3.1,
+    20.33
+   ],
+   "kind": "port_post",
+   "facing": 145.0,
+   "color": "cool",
+   "mixed": false,
+   "range": 6.0,
+   "intensity": 1.0,
+   "pole": null,
+   "post_pos": [
+    286.55,
+    20.94
+   ],
+   "post_height": 3.25,
+   "label": "I"
+  },
+  {
+   "id": "lamp_g2_shrine_foot",
+   "pos": [
+    22.498,
+    1.33,
+    80.147
+   ],
+   "kind": "votive",
+   "facing": 137.0,
+   "color": "warm",
+   "mixed": false,
+   "range": 9.0,
+   "intensity": 1.3,
+   "pole": null,
+   "label": "I",
+   "base": 0.02
+  },
+  {
+   "id": "lamp_g2_shrine_top",
+   "pos": [
+    16.977,
+    5.98,
+    82.109
+   ],
+   "kind": "votive",
+   "facing": 137.0,
+   "color": "warm",
+   "mixed": false,
+   "range": 5.0,
+   "intensity": 2.0,
+   "pole": null,
+   "label": "I",
+   "base": 4.62
+  },
+  {
+   "id": "lamp_g2_shrine_hall",
+   "pos": [
+    15.45,
+    6.62,
+    84.29
+   ],
+   "kind": "votive",
+   "facing": 137.0,
+   "color": "warm",
+   "mixed": false,
+   "range": 4.5,
+   "intensity": 2.0,
+   "pole": null,
+   "label": "I",
+   "bare": true
+  },
+  {
+   "id": "lamp_g2_canopy_00",
+   "pos": [
+    341.25,
+    2.65,
+    23.332
+   ],
+   "kind": "canopy_eve",
+   "facing": 325.0,
+   "color": "cool",
+   "mixed": false,
+   "range": 5.5,
+   "intensity": 1.7,
+   "pole": null,
+   "label": "I"
+  },
+  {
+   "id": "lamp_g2_canopy_01",
+   "pos": [
+    345.839,
+    2.65,
+    16.779
+   ],
+   "kind": "canopy",
+   "facing": 325.0,
+   "color": "cool",
+   "mixed": false,
+   "range": 5.5,
+   "intensity": 1.7,
+   "pole": null,
+   "label": "I"
+  },
+  {
+   "id": "lamp_g2_canopy_02",
+   "pos": [
+    350.427,
+    2.65,
+    10.226
+   ],
+   "kind": "canopy_eve",
+   "facing": 325.0,
+   "color": "cool",
+   "mixed": false,
+   "range": 5.5,
+   "intensity": 1.7,
+   "pole": null,
+   "label": "I"
+  },
+  {
+   "id": "lamp_g2_canopy_03",
+   "pos": [
+    355.016,
+    2.65,
+    3.673
+   ],
+   "kind": "canopy",
+   "facing": 325.0,
+   "color": "cool",
+   "mixed": false,
+   "range": 5.5,
+   "intensity": 1.7,
+   "pole": null,
+   "label": "I"
+  },
+  {
+   "id": "lamp_g2_canopy_04",
+   "pos": [
+    359.604,
+    2.65,
+    -2.88
+   ],
+   "kind": "canopy_eve",
+   "facing": 325.0,
+   "color": "cool",
+   "mixed": false,
+   "range": 5.5,
+   "intensity": 1.7,
+   "pole": null,
+   "label": "I"
+  },
+  {
+   "id": "lamp_g2_canopy_05",
+   "pos": [
+    364.193,
+    2.65,
+    -9.434
+   ],
+   "kind": "canopy",
+   "facing": 325.0,
+   "color": "cool",
+   "mixed": false,
+   "range": 5.5,
+   "intensity": 1.7,
+   "pole": null,
+   "label": "I"
+  },
+  {
+   "id": "lamp_g2_canopy_06",
+   "pos": [
+    368.782,
+    2.65,
+    -15.987
+   ],
+   "kind": "canopy_eve",
+   "facing": 325.0,
+   "color": "cool",
+   "mixed": false,
+   "range": 5.5,
+   "intensity": 1.7,
+   "pole": null,
+   "label": "I"
+  },
+  {
+   "id": "lamp_g2_canopy_07",
+   "pos": [
+    373.37,
+    2.65,
+    -22.54
+   ],
+   "kind": "canopy",
+   "facing": 325.0,
+   "color": "cool",
+   "mixed": false,
+   "range": 5.5,
+   "intensity": 1.7,
+   "pole": null,
+   "label": "I"
+  },
+  {
+   "id": "lamp_g2_canopy_08",
+   "pos": [
+    377.959,
+    2.65,
+    -29.093
+   ],
+   "kind": "canopy_eve",
+   "facing": 325.0,
+   "color": "cool",
+   "mixed": false,
+   "range": 5.5,
+   "intensity": 1.7,
+   "pole": null,
+   "label": "I"
+  },
+  {
+   "id": "lamp_g2_park_bikes",
+   "pos": [
+    329.75,
+    3.45,
+    14.49
+   ],
+   "kind": "park_post",
+   "facing": 145.0,
+   "color": "cool",
+   "mixed": false,
+   "range": 9.0,
+   "intensity": 1.0,
+   "pole": null,
+   "label": "I"
+  },
+  {
+   "id": "lamp_g2_park_benches",
+   "pos": [
+    350.95,
+    3.45,
+    18.35
+   ],
+   "kind": "park_post",
+   "facing": 145.0,
+   "color": "cool",
+   "mixed": false,
+   "range": 9.0,
+   "intensity": 0.9,
+   "pole": null,
+   "label": "I"
+  },
+  {
+   "id": "lamp_g2_park_square",
+   "pos": [
+    351.76,
+    3.45,
+    -5.87
+   ],
+   "kind": "park_post",
+   "facing": 325.0,
+   "color": "cool",
+   "mixed": false,
+   "range": 9.0,
+   "intensity": 1.0,
+   "pole": null,
+   "label": "I"
+  },
+  {
+   "id": "lamp_g2_park_row",
+   "pos": [
+    367.2,
+    3.45,
+    17.3
+   ],
+   "kind": "park_post",
+   "facing": 235.0,
+   "color": "cool",
+   "mixed": false,
+   "range": 9.0,
+   "intensity": 0.7,
+   "pole": null,
+   "label": "I"
+  },
+  {
+   "id": "lamp_g2_park_bench2",
+   "pos": [
+    341.6,
+    3.45,
+    -2.6
+   ],
+   "kind": "park_post",
+   "facing": 145.0,
+   "color": "cool",
+   "mixed": false,
+   "range": 9.0,
+   "intensity": 0.6,
+   "pole": null,
+   "label": "I"
+  },
+  {
+   "id": "lamp_g2_plaza_willow",
+   "pos": [
+    340.937,
+    0.34,
+    9.068
+   ],
+   "kind": "ground_spot",
+   "facing": 280.0,
+   "color": "warm",
+   "mixed": true,
+   "range": 7.0,
+   "intensity": 2.4,
+   "pole": null,
+   "label": "I",
+   "aim": 45.0
+  },
+  {
+   "id": "lamp_g2_plaza_map",
+   "pos": [
+    359.612,
+    2.27,
+    12.466
+   ],
+   "kind": "board_arm",
+   "facing": 325.0,
+   "color": "warm",
+   "mixed": false,
+   "range": 4.5,
+   "intensity": 1.4,
+   "pole": null,
+   "label": "I",
+   "arm": 0.52,
+   "top": 1.92
+  },
+  {
+   "id": "lamp_g2_store_canopy",
+   "pos": [
+    12.166,
+    2.6,
+    -50.561
+   ],
+   "kind": "soffit_row",
+   "facing": 11.2,
+   "color": "cool",
+   "mixed": false,
+   "range": 10.0,
+   "intensity": 1.0,
+   "pole": null,
+   "label": "I",
+   "size": [
+    20.4,
+    0.5
+   ],
+   "count": 7
+  },
+  {
+   "id": "lamp_g2_pilotis_juku",
+   "pos": [
+    145.64,
+    2.97,
+    -35.683
+   ],
+   "kind": "canopy",
+   "facing": 11.2,
+   "color": "cool",
+   "mixed": false,
+   "range": 7.0,
+   "intensity": 1.7,
+   "pole": null,
+   "label": "I"
+  },
+  {
+   "id": "lamp_g2_eave_pref2_dollshop2",
+   "pos": [
+    243.921,
+    3.02,
+    -43.477
+   ],
+   "kind": "eave_bulb",
+   "facing": 325.0,
+   "color": "warm",
+   "mixed": false,
+   "range": 5.0,
+   "intensity": 1.0,
+   "pole": null,
+   "label": "I",
+   "hang": 0.21
+  },
+  {
+   "id": "lamp_g2_eave_p2se_08",
+   "pos": [
+    250.374,
+    3.02,
+    -38.077
+   ],
+   "kind": "eave_bulb",
+   "facing": 325.0,
+   "color": "warm",
+   "mixed": false,
+   "range": 5.0,
+   "intensity": 1.0,
+   "pole": null,
+   "label": "I",
+   "hang": 0.21
+  },
+  {
+   "id": "lamp_g2_rail_relay",
+   "pos": [
+    -2.761,
+    3.3,
+    96.488
+   ],
+   "kind": "relay_mast",
+   "facing": 137.0,
+   "color": "cool",
+   "mixed": false,
+   "range": 8.0,
+   "intensity": 1.2,
+   "pole": null,
+   "label": "I",
+   "post_pos": [
+    -2.911,
+    96.649
+   ]
+  },
+  {
+   "id": "lamp_g2_wall_garage",
+   "pos": [
+    2.175,
+    3.1,
+    6.66
+   ],
+   "kind": "wall_arm",
+   "facing": 191.2,
+   "color": "warm",
+   "mixed": false,
+   "range": 5.0,
+   "intensity": 2.0,
+   "pole": null,
+   "label": "I",
+   "arm": 0.9
+  },
+  {
+   "id": "lamp_g2_wall_shutter",
+   "pos": [
+    -32.653,
+    3.25,
+    52.295
+   ],
+   "kind": "wall_arm",
+   "facing": 273.5,
+   "color": "warm",
+   "mixed": false,
+   "range": 5.0,
+   "intensity": 2.0,
+   "pole": null,
+   "label": "I",
+   "arm": 0.9
+  },
+  {
+   "id": "lamp_g2_wall_junipers",
+   "pos": [
+    12.018,
+    2.02,
+    9.953
+   ],
+   "kind": "wall_box",
+   "facing": 191.2,
+   "color": "warm",
+   "mixed": false,
+   "range": 4.5,
+   "intensity": 1.6,
+   "pole": null,
+   "label": "I"
+  },
+  {
+   "id": "lamp_g2_wall_home_side",
+   "pos": [
+    34.806,
+    2.38,
+    86.206
+   ],
+   "kind": "wall_box",
+   "facing": 227.0,
+   "color": "warm",
+   "mixed": false,
+   "range": 4.5,
+   "intensity": 1.6,
+   "pole": null,
+   "label": "I"
+  },
+  {
+   "id": "lamp_g2_wall_flats_mlse",
+   "pos": [
+    48.882,
+    2.25,
+    79.097
+   ],
+   "kind": "wall_box",
+   "facing": 317.0,
+   "color": "cool",
+   "mixed": false,
+   "range": 4.5,
+   "intensity": 1.6,
+   "pole": null,
+   "label": "I"
+  },
+  {
+   "id": "lamp_g2_wall_flats_wakaba",
+   "pos": [
+    22.405,
+    2.25,
+    54.105
+   ],
+   "kind": "wall_box",
+   "facing": 317.0,
+   "color": "cool",
+   "mixed": false,
+   "range": 4.5,
+   "intensity": 0.8,
+   "pole": null,
+   "label": "I"
+  },
+  {
+   "id": "lamp_g2_wall_flats_gable",
+   "pos": [
+    -27.3,
+    2.95,
+    34.54
+   ],
+   "kind": "wall_box",
+   "facing": 180.0,
+   "color": "cool",
+   "mixed": false,
+   "range": 5.0,
+   "intensity": 1.0,
+   "pole": null,
+   "label": "I",
+   "reach": 0.44
+  },
+  {
+   "id": "lamp_g2_wall_rent",
+   "pos": [
+    -43.723,
+    4.35,
+    22.773
+   ],
+   "kind": "wall_arm",
+   "facing": 101.2,
+   "color": "warm",
+   "mixed": false,
+   "range": 6.0,
+   "intensity": 1.1,
+   "pole": null,
+   "label": "I",
+   "arm": 0.9
+  },
+  {
+   "id": "lamp_g2_wall_mound_foot",
+   "pos": [
+    -18.571,
+    2.9,
+    61.584
+   ],
+   "kind": "wall_box",
+   "facing": 317.0,
+   "color": "cool",
+   "mixed": false,
+   "range": 9.0,
+   "intensity": 1.0,
+   "pole": null,
+   "label": "I",
+   "reach": 0.44
   }
  ],
  "props": [
@@ -69796,15 +70955,20 @@
    "id": "pr_curvemirror_008",
    "kit": "Prop_CurveMirror",
    "pos": [
-    -2.3,
+    -2.16,
     0.0,
-    -22.59
+    -22.63
    ],
    "facing": 195.0,
    "variant": 1,
    "label": "I",
    "pole_color": "orange",
-   "mirrors": 2
+   "mirrors": 2,
+   "pair_nudge": [
+    0.0,
+    0.15,
+    0
+   ]
   },
   {
    "id": "pr_curvemirror_009",
@@ -70809,19 +71973,6 @@
    ]
   },
   {
-   "id": "pr_keicar_032",
-   "kit": "Prop_KeiCar",
-   "pos": [
-    -3.64,
-    0.0,
-    -23.19
-   ],
-   "facing": 191.23,
-   "variant": 8,
-   "label": "I",
-   "color": "pale_green"
-  },
-  {
    "id": "pr_bicycle_026",
    "kit": "Prop_Bicycle",
    "pos": [
@@ -71617,7 +72768,7 @@
     0.0,
     -25.48
    ],
-   "facing": 281.0,
+   "facing": 101.0,
    "variant": 2,
    "label": "I",
    "text": "岩槻駅 Iwatsuki Sta. / 国道122号"
@@ -72161,14 +73312,19 @@
    "id": "pr_roadworksbarrier_016",
    "kit": "Prop_RoadworksBarrier",
    "pos": [
-    215.19,
+    214.93,
     0.0,
-    -61.64
+    -61.7
    ],
    "facing": 55.0,
    "variant": 8,
    "label": "I",
-   "site": "pref2sw"
+   "site": "pref2sw",
+   "pair_nudge": [
+    -0.25,
+    0.1,
+    0
+   ]
   },
   {
    "id": "pr_roadworkssign_002",
@@ -74359,11 +75515,11 @@
    "id": "pr_bicycle_040",
    "kit": "Prop_Bicycle",
    "pos": [
-    327.68,
+    328.26,
     0.0,
-    11.69
+    11.39
    ],
-   "facing": 55.0,
+   "facing": 325.0,
    "variant": 0,
    "label": "I",
    "u2": true,
@@ -74374,11 +75530,11 @@
    "id": "pr_bicycle_041",
    "kit": "Prop_Bicycle",
    "pos": [
-    328.18,
+    328.82,
     0.0,
-    12.04
+    11.54
    ],
-   "facing": 55.0,
+   "facing": 325.0,
    "variant": 1,
    "label": "I",
    "u2": true,
@@ -74389,11 +75545,11 @@
    "id": "pr_bicycle_042",
    "kit": "Prop_Bicycle",
    "pos": [
-    328.69,
+    329.72,
     0.0,
-    12.4
+    12.17
    ],
-   "facing": 55.0,
+   "facing": 325.0,
    "variant": 0,
    "label": "I",
    "u2": true,
@@ -74404,11 +75560,11 @@
    "id": "pr_bicycle_043",
    "kit": "Prop_Bicycle",
    "pos": [
-    329.2,
+    330.06,
     0.0,
-    12.76
+    12.65
    ],
-   "facing": 55.0,
+   "facing": 325.0,
    "variant": 3,
    "label": "I",
    "u2": true,
@@ -74433,11 +75589,11 @@
    "id": "pr_bicycle_044",
    "kit": "Prop_Bicycle",
    "pos": [
-    330.79,
+    331.37,
     0.0,
-    13.87
+    13.57
    ],
-   "facing": 55.0,
+   "facing": 325.0,
    "variant": 2,
    "label": "I",
    "u2": true,
@@ -74448,11 +75604,11 @@
    "id": "pr_bicycle_045",
    "kit": "Prop_Bicycle",
    "pos": [
-    331.3,
+    331.93,
     0.0,
-    14.22
+    13.72
    ],
-   "facing": 55.0,
+   "facing": 325.0,
    "variant": 2,
    "label": "I",
    "u2": true,
@@ -74463,11 +75619,11 @@
    "id": "pr_bicycle_046",
    "kit": "Prop_Bicycle",
    "pos": [
-    331.81,
+    332.83,
     0.0,
-    14.58
+    14.35
    ],
-   "facing": 55.0,
+   "facing": 325.0,
    "variant": 4,
    "label": "I",
    "u2": true,
@@ -74478,11 +75634,11 @@
    "id": "pr_bicycle_047",
    "kit": "Prop_Bicycle",
    "pos": [
-    332.31,
+    333.17,
     0.0,
-    14.94
+    14.83
    ],
-   "facing": 55.0,
+   "facing": 325.0,
    "variant": 4,
    "label": "I",
    "u2": true,
@@ -74976,11 +76132,11 @@
    "id": "pr_bicycle_048",
    "kit": "Prop_Bicycle",
    "pos": [
-    291.35,
+    291.68,
     0.0,
-    -19.24
+    -19.36
    ],
-   "facing": 55.0,
+   "facing": 325.0,
    "variant": 2,
    "label": "I",
    "u2": true,
@@ -74991,11 +76147,11 @@
    "id": "pr_bicycle_049",
    "kit": "Prop_Bicycle",
    "pos": [
-    291.84,
+    292.58,
     0.0,
-    -18.9
+    -18.73
    ],
-   "facing": 55.0,
+   "facing": 325.0,
    "variant": 0,
    "label": "I",
    "u2": true,
@@ -75020,11 +76176,11 @@
    "id": "pr_bicycle_050",
    "kit": "Prop_Bicycle",
    "pos": [
-    294.3,
+    294.63,
     0.0,
-    -17.18
+    -17.29
    ],
-   "facing": 55.0,
+   "facing": 325.0,
    "variant": 4,
    "label": "I",
    "u2": true,
@@ -75035,11 +76191,11 @@
    "id": "pr_bicycle_051",
    "kit": "Prop_Bicycle",
    "pos": [
-    294.79,
+    295.53,
     0.0,
-    -16.83
+    -16.66
    ],
-   "facing": 55.0,
+   "facing": 325.0,
    "variant": 2,
    "label": "I",
    "u2": true,
@@ -75050,11 +76206,11 @@
    "id": "pr_bicycle_052",
    "kit": "Prop_Bicycle",
    "pos": [
-    295.28,
+    296.09,
     0.0,
-    -16.49
+    -16.51
    ],
-   "facing": 55.0,
+   "facing": 325.0,
    "variant": 3,
    "label": "I",
    "u2": true,
@@ -75079,11 +76235,11 @@
    "id": "pr_bicycle_053",
    "kit": "Prop_Bicycle",
    "pos": [
-    297.25,
+    297.57,
     0.0,
-    -15.11
+    -15.23
    ],
-   "facing": 55.0,
+   "facing": 325.0,
    "variant": 5,
    "label": "I",
    "u2": true,
@@ -75094,11 +76250,11 @@
    "id": "pr_bicycle_054",
    "kit": "Prop_Bicycle",
    "pos": [
-    297.74,
+    298.13,
     0.0,
-    -14.77
+    -15.08
    ],
-   "facing": 55.0,
+   "facing": 325.0,
    "variant": 0,
    "label": "I",
    "u2": true,
@@ -75109,11 +76265,11 @@
    "id": "pr_bicycle_055",
    "kit": "Prop_Bicycle",
    "pos": [
-    298.23,
+    298.47,
     0.0,
-    -14.42
+    -14.6
    ],
-   "facing": 55.0,
+   "facing": 325.0,
    "variant": 3,
    "label": "I",
    "u2": true,
@@ -75124,11 +76280,11 @@
    "id": "pr_bicycle_056",
    "kit": "Prop_Bicycle",
    "pos": [
-    298.72,
+    299.03,
     0.0,
-    -14.08
+    -14.45
    ],
-   "facing": 55.0,
+   "facing": 325.0,
    "variant": 3,
    "label": "I",
    "u2": true,
@@ -75139,11 +76295,11 @@
    "id": "pr_bicycle_057",
    "kit": "Prop_Bicycle",
    "pos": [
-    299.21,
+    299.37,
     0.0,
-    -13.74
+    -13.97
    ],
-   "facing": 55.0,
+   "facing": 325.0,
    "variant": 5,
    "label": "I",
    "u2": true,
@@ -75873,19 +77029,6 @@
    "label": "I",
    "u2": true,
    "lot": "lot_u2_115"
-  },
-  {
-   "id": "pr_laundrypole_006",
-   "kit": "Prop_LaundryPole",
-   "pos": [
-    61.32,
-    0.0,
-    95.86
-   ],
-   "facing": 137.0,
-   "variant": 0,
-   "label": "I",
-   "u2": true
   },
   {
    "id": "pr_waterbarrel_025",
@@ -76677,15 +77820,20 @@
    "id": "pr_bluesheet_002",
    "kit": "Prop_BlueSheet",
    "pos": [
-    -1.04,
+    -1.0,
     0.0,
-    24.62
+    24.77
    ],
    "facing": 284.3,
    "variant": 0,
    "label": "I",
    "u2": true,
-   "lot": "lot_u2_372"
+   "lot": "lot_u2_372",
+   "pair_nudge": [
+    0.0,
+    -0.15,
+    0
+   ]
   },
   {
    "id": "pr_tirestack_003",
@@ -76784,20 +77932,6 @@
    "label": "I",
    "u2": true,
    "lot": "lot_u2_399"
-  },
-  {
-   "id": "pr_shed_026",
-   "kit": "Prop_Shed",
-   "pos": [
-    44.78,
-    0.0,
-    48.3
-   ],
-   "facing": 317.0,
-   "variant": 1,
-   "label": "I",
-   "u2": true,
-   "lot": "lot_u2_404"
   },
   {
    "id": "pr_waterbarrel_034",
@@ -76965,7 +78099,8 @@
    "variant": 3,
    "label": "I",
    "u2": true,
-   "front_of": "b_origin_cream3"
+   "front_of": "b_origin_cream3",
+   "text": "営業中"
   },
   {
    "id": "pr_crates_001",
@@ -77021,7 +78156,8 @@
    "variant": 0,
    "label": "I",
    "u2": true,
-   "front_of": "b_p2_clinic"
+   "front_of": "b_p2_clinic",
+   "text": "健康診断"
   },
   {
    "id": "pr_nobori_004",
@@ -77093,7 +78229,8 @@
    "variant": 2,
    "label": "I",
    "u2": true,
-   "front_of": "b_builder_office"
+   "front_of": "b_builder_office",
+   "text": "営業中"
   },
   {
    "id": "pr_mailbox_001",
@@ -77135,7 +78272,7 @@
    "facing": 145.0,
    "variant": 2,
    "label": "I",
-   "text": "冷やし中華",
+   "text": "氷",
    "u2": true,
    "front_of": "b_pref2_dollshop"
   },
@@ -77154,20 +78291,6 @@
    "front_of": "b_pref2_dollshop"
   },
   {
-   "id": "pr_bicycle_058",
-   "kit": "Prop_Bicycle",
-   "pos": [
-    243.53,
-    0.0,
-    -23.83
-   ],
-   "facing": 235.0,
-   "variant": 0,
-   "label": "I",
-   "u2": true,
-   "front_of": "b_pref2_dollshop"
-  },
-  {
    "id": "pr_nobori_b_002",
    "kit": "Prop_Nobori_B",
    "pos": [
@@ -77178,7 +78301,7 @@
    "facing": 325.0,
    "variant": 2,
    "label": "I",
-   "text": "冷やし中華",
+   "text": "雛人形",
    "u2": true,
    "front_of": "b_pref2_dollshop2"
   },
@@ -77279,7 +78402,7 @@
    "facing": 145.0,
    "variant": 0,
    "label": "I",
-   "text": "氷",
+   "text": "雛人形",
    "u2": true,
    "front_of": "b_pref2_dollshop3"
   },
@@ -77309,7 +78432,7 @@
    "facing": 145.0,
    "variant": 2,
    "label": "I",
-   "text": "氷",
+   "text": "営業中",
    "u2": true,
    "front_of": "b_pref2_dollshop3"
   },
@@ -77380,7 +78503,7 @@
    "facing": 145.0,
    "variant": 3,
    "label": "I",
-   "text": "氷",
+   "text": "水ようかん",
    "u2": true,
    "front_of": "b_pref2_yellowsign"
   },
@@ -77395,7 +78518,7 @@
    "facing": 145.0,
    "variant": 2,
    "label": "I",
-   "text": "冷やし中華",
+   "text": "営業中",
    "u2": true,
    "front_of": "b_pref2_yellowsign"
   },
@@ -77481,7 +78604,8 @@
    "variant": 2,
    "label": "I",
    "u2": true,
-   "front_of": "b_pref2_motoshop"
+   "front_of": "b_pref2_motoshop",
+   "text": "営業中"
   },
   {
    "id": "pr_mailbox_002",
@@ -77537,7 +78661,8 @@
    "variant": 2,
    "label": "I",
    "u2": true,
-   "front_of": "b_r122n_05"
+   "front_of": "b_r122n_05",
+   "text": "大売出し"
   },
   {
    "id": "pr_nobori_011",
@@ -77550,7 +78675,7 @@
    "facing": 191.23,
    "variant": 3,
    "label": "I",
-   "text": "氷",
+   "text": "入居者募集",
    "u2": true,
    "front_of": "b_r122n_06"
   },
@@ -77624,7 +78749,8 @@
    "variant": 2,
    "label": "I",
    "u2": true,
-   "front_of": "b_r122n_08"
+   "front_of": "b_r122n_08",
+   "text": "営業中"
   },
   {
    "id": "pr_crates_007",
@@ -77728,15 +78854,20 @@
    "id": "pr_nobori_015",
    "kit": "Prop_Nobori",
    "pos": [
-    34.96,
+    35.25,
     0.0,
-    -11.25
+    -11.31
    ],
    "facing": 11.23,
    "variant": 3,
    "label": "I",
    "u2": true,
-   "front_of": "b_r122s_01"
+   "front_of": "b_r122s_01",
+   "pair_nudge": [
+    0.0,
+    -0.3,
+    0
+   ]
   },
   {
    "id": "pr_shoprack_009",
@@ -77834,7 +78965,7 @@
    "facing": 145.0,
    "variant": 0,
    "label": "I",
-   "text": "大売出し",
+   "text": "氷",
    "u2": true,
    "front_of": "b_p2nw_02"
   },
@@ -77977,7 +79108,7 @@
    "facing": 145.0,
    "variant": 1,
    "label": "I",
-   "text": "冷やし中華",
+   "text": "雛人形",
    "u2": true,
    "front_of": "b_p2nw_11"
   },
@@ -77992,7 +79123,7 @@
    "facing": 145.0,
    "variant": 3,
    "label": "I",
-   "text": "冷やし中華",
+   "text": "営業中",
    "u2": true,
    "front_of": "b_p2nw_11"
   },
@@ -78134,7 +79265,7 @@
    "facing": 325.0,
    "variant": 1,
    "label": "I",
-   "text": "冷やし中華",
+   "text": "雛人形",
    "u2": true,
    "front_of": "b_p2se_08"
   },
@@ -78149,7 +79280,7 @@
    "facing": 325.0,
    "variant": 0,
    "label": "I",
-   "text": "氷",
+   "text": "営業中",
    "u2": true,
    "front_of": "b_p2se_08"
   },
@@ -78352,21 +79483,6 @@
    "front_of": "b_mlse_03"
   },
   {
-   "id": "pr_mailbox_018",
-   "kit": "Prop_Mailbox",
-   "pos": [
-    12.24,
-    0.0,
-    47.93
-   ],
-   "facing": 317.0,
-   "variant": 1,
-   "label": "I",
-   "u2": true,
-   "front_of": "b_mlse_03",
-   "at": "corner"
-  },
-  {
    "id": "pr_mailbox_019",
    "kit": "Prop_Mailbox",
    "pos": [
@@ -78448,7 +79564,8 @@
    "variant": 1,
    "label": "I",
    "u2": true,
-   "front_of": "b_mlnw_02"
+   "front_of": "b_mlnw_02",
+   "text": "営業中"
   },
   {
    "id": "pr_mailbox_023",
@@ -80008,6 +81125,371 @@
    "u2_roadside": true,
    "road": "p6_cross",
    "r3": true
+  },
+  {
+   "id": "pr_detourboard_001",
+   "kit": "Prop_DetourBoard",
+   "pos": [
+    -42.5,
+    0.0,
+    -39.98
+   ],
+   "facing": 0.0,
+   "variant": 0,
+   "label": "I",
+   "text": "歩行者通路 岩槻駅 Iwatsuki Sta. →",
+   "site": "p1south"
+  },
+  {
+   "id": "pr_p4_001",
+   "kit": "Prop_CatBottles",
+   "pos": [
+    38.479,
+    0.0,
+    74.619
+   ],
+   "facing": 317.0,
+   "variant": 0,
+   "label": "I",
+   "p4": true
+  },
+  {
+   "id": "pr_p4_002",
+   "kit": "Prop_CatBottles_B",
+   "pos": [
+    24.686,
+    0.0,
+    61.742
+   ],
+   "facing": 317.0,
+   "variant": 1,
+   "label": "I",
+   "p4": true
+  },
+  {
+   "id": "pr_p4_003",
+   "kit": "Prop_CatBottles_B",
+   "pos": [
+    44.294,
+    0.0,
+    86.618
+   ],
+   "facing": 137.0,
+   "variant": 2,
+   "label": "I",
+   "p4": true
+  },
+  {
+   "id": "pr_p4_004",
+   "kit": "Prop_CatBottles",
+   "pos": [
+    55.589,
+    0.0,
+    107.561
+   ],
+   "facing": 47.0,
+   "variant": 3,
+   "label": "I",
+   "p4": true
+  },
+  {
+   "id": "pr_p4_005",
+   "kit": "Prop_CatBottles_B",
+   "pos": [
+    66.608,
+    0.0,
+    105.736
+   ],
+   "facing": 227.0,
+   "variant": 0,
+   "label": "I",
+   "p4": true
+  },
+  {
+   "id": "pr_p4_006",
+   "kit": "Prop_CatBottles",
+   "pos": [
+    18.521,
+    0.0,
+    64.251
+   ],
+   "facing": 137.0,
+   "variant": 1,
+   "label": "I",
+   "p4": true
+  },
+  {
+   "id": "pr_p4_007",
+   "kit": "Prop_CatBottles",
+   "pos": [
+    258.208,
+    0.0,
+    -32.495
+   ],
+   "facing": 325.0,
+   "variant": 2,
+   "label": "I",
+   "p4": true
+  },
+  {
+   "id": "pr_p4_008",
+   "kit": "Prop_CatBottles_B",
+   "pos": [
+    266.404,
+    0.0,
+    -26.773
+   ],
+   "facing": 325.0,
+   "variant": 3,
+   "label": "I",
+   "p4": true
+  },
+  {
+   "id": "pr_p4_009",
+   "kit": "Prop_CatBottles",
+   "pos": [
+    -30.152,
+    0.0,
+    19.15
+   ],
+   "facing": 270.0,
+   "variant": 0,
+   "label": "I",
+   "p4": true
+  },
+  {
+   "id": "pr_p4_010",
+   "kit": "Prop_BucketCorner",
+   "pos": [
+    -32.156,
+    0.0,
+    52.014
+   ],
+   "facing": 273.47,
+   "variant": 1,
+   "label": "I",
+   "p4": true
+  },
+  {
+   "id": "pr_p4_011",
+   "kit": "Prop_BucketCorner",
+   "pos": [
+    49.074,
+    0.0,
+    91.165
+   ],
+   "facing": 137.0,
+   "variant": 2,
+   "label": "I",
+   "p4": true
+  },
+  {
+   "id": "pr_p4_012",
+   "kit": "Prop_BucketCorner",
+   "pos": [
+    51.505,
+    0.0,
+    123.056
+   ],
+   "facing": 227.0,
+   "variant": 3,
+   "label": "I",
+   "p4": true
+  },
+  {
+   "id": "pr_p4_013",
+   "kit": "Prop_BucketCorner",
+   "pos": [
+    57.154,
+    0.0,
+    102.655
+   ],
+   "facing": 137.0,
+   "variant": 0,
+   "label": "I",
+   "p4": true
+  },
+  {
+   "id": "pr_p4_014",
+   "kit": "Prop_BucketCorner",
+   "pos": [
+    278.49,
+    0.0,
+    -25.385
+   ],
+   "facing": 325.0,
+   "variant": 1,
+   "label": "I",
+   "p4": true
+  },
+  {
+   "id": "pr_p4_015",
+   "kit": "Prop_BoxStack",
+   "pos": [
+    47.601,
+    0.0,
+    89.673
+   ],
+   "facing": 137.0,
+   "variant": 2,
+   "label": "I",
+   "p4": true
+  },
+  {
+   "id": "pr_p4_016",
+   "kit": "Prop_BoxStack",
+   "pos": [
+    -43.586,
+    0.0,
+    26.49
+   ],
+   "facing": 101.23,
+   "variant": 3,
+   "label": "I",
+   "p4": true
+  },
+  {
+   "id": "pr_p4_017",
+   "kit": "Prop_BoxStack",
+   "pos": [
+    -32.174,
+    0.0,
+    53.099
+   ],
+   "facing": 273.47,
+   "variant": 0,
+   "label": "I",
+   "p4": true
+  },
+  {
+   "id": "pr_p4_018",
+   "kit": "Prop_UmbrellaStand",
+   "pos": [
+    241.339,
+    0.0,
+    -45.761
+   ],
+   "facing": 325.0,
+   "variant": 1,
+   "label": "I",
+   "p4": true
+  },
+  {
+   "id": "pr_p4_019",
+   "kit": "Prop_UmbrellaStand",
+   "pos": [
+    252.009,
+    0.0,
+    -37.411
+   ],
+   "facing": 325.0,
+   "variant": 2,
+   "label": "I",
+   "p4": true
+  },
+  {
+   "id": "pr_p4_020",
+   "kit": "Prop_UmbrellaStand",
+   "pos": [
+    41.039,
+    0.0,
+    117.575
+   ],
+   "facing": 317.0,
+   "variant": 3,
+   "label": "I",
+   "p4": true
+  },
+  {
+   "id": "pr_p4_plaza_1",
+   "kit": "Prop_Bench",
+   "pos": [
+    365.4,
+    0.0,
+    16.9
+   ],
+   "facing": 235.0,
+   "variant": 0,
+   "label": "I",
+   "p4": true
+  },
+  {
+   "id": "pr_p4_plaza_2",
+   "kit": "Prop_TrashBin",
+   "pos": [
+    366.5,
+    0.0,
+    15.5
+   ],
+   "facing": 235.0,
+   "variant": 1,
+   "label": "I",
+   "p4": true
+  },
+  {
+   "id": "pr_p4_plaza_3",
+   "kit": "Prop_Planter",
+   "pos": [
+    364.2,
+    0.0,
+    18.5
+   ],
+   "facing": 325.0,
+   "variant": 2,
+   "label": "I",
+   "p4": true
+  },
+  {
+   "id": "pr_p4_plaza_4",
+   "kit": "Prop_Bench",
+   "pos": [
+    338.57,
+    0.0,
+    0.57
+   ],
+   "facing": 325.0,
+   "variant": 3,
+   "label": "I",
+   "p4": true
+  },
+  {
+   "id": "pr_p4_plaza_5",
+   "kit": "Prop_Planter",
+   "pos": [
+    339.95,
+    0.0,
+    1.54
+   ],
+   "facing": 55.0,
+   "variant": 4,
+   "label": "I",
+   "p4": true
+  },
+  {
+   "id": "pr_p4_plaza_6",
+   "kit": "Prop_TrashBin",
+   "pos": [
+    337.32,
+    0.0,
+    -0.3
+   ],
+   "facing": 325.0,
+   "variant": 5,
+   "label": "I",
+   "p4": true
+  },
+  {
+   "id": "pr_entrancelight_022",
+   "kit": "Prop_EntranceLight",
+   "pos": [
+    33.62,
+    0.0,
+    79.02
+   ],
+   "facing": 137.0,
+   "variant": 0,
+   "label": "I",
+   "site": "home"
   },
   {
    "id": "pr_cafe_bikerack",
@@ -107671,6 +109153,66 @@
    "r3": true
   },
   {
+   "id": "v_g2_lane_mound",
+   "kind": "garden_tree",
+   "pos": [
+    31.06,
+    66.44
+   ],
+   "height": 4.6,
+   "radius": 1.75,
+   "facing": 40.0,
+   "variant": 0,
+   "label": "I",
+   "species": "evergreen",
+   "note": "yard tree in the light of a street lamp (FR-343)"
+  },
+  {
+   "id": "v_g2_lane_mound_far",
+   "kind": "garden_tree",
+   "pos": [
+    55.94,
+    88.31
+   ],
+   "height": 4.3,
+   "radius": 1.8,
+   "facing": 205.0,
+   "variant": 1,
+   "label": "I",
+   "species": "crape_myrtle",
+   "note": "yard tree in the light of a street lamp (FR-343)"
+  },
+  {
+   "id": "v_g2_p6_cross",
+   "kind": "garden_tree",
+   "pos": [
+    49.06,
+    128.56
+   ],
+   "height": 4.4,
+   "radius": 1.7,
+   "facing": 110.0,
+   "variant": 0,
+   "label": "I",
+   "species": "evergreen",
+   "note": "yard tree in the light of a street lamp (FR-343)"
+  },
+  {
+   "id": "v_g2_pref2",
+   "kind": "garden_tree",
+   "pos": [
+    277.44,
+    -20.06
+   ],
+   "height": 4.4,
+   "radius": 1.85,
+   "facing": 75.0,
+   "variant": 1,
+   "label": "I",
+   "species": "crape_myrtle",
+   "note": "yard tree in the light of a street lamp (FR-343)"
+  },
+  {
    "id": "v_cafe_olive_1",
    "kind": "potted",
    "pos": [
@@ -107924,9 +109466,49 @@
    "id": "em_ac_01",
    "kind": "ac_unit",
    "pos": [
+    267.23,
+    0.0,
+    -33.85
+   ],
+   "label": "I"
+  },
+  {
+   "id": "em_ac_02",
+   "kind": "ac_unit",
+   "pos": [
+    -14.57,
+    0.0,
+    39.05
+   ],
+   "label": "I"
+  },
+  {
+   "id": "em_ac_03",
+   "kind": "ac_unit",
+   "pos": [
+    -13.93,
+    0.0,
+    -23.61
+   ],
+   "label": "I"
+  },
+  {
+   "id": "em_ac_04",
+   "kind": "ac_unit",
+   "pos": [
     61.67,
     0.0,
     -52.82
+   ],
+   "label": "I"
+  },
+  {
+   "id": "em_ac_05",
+   "kind": "ac_unit",
+   "pos": [
+    80.86,
+    0.0,
+    -75.98
    ],
    "label": "I"
   },
@@ -107988,6 +109570,17 @@
     229.9171,
     7.78,
     -16.4199
+   ],
+   "label": "I",
+   "note": "café AC outdoor units (CD§4)"
+  },
+  {
+   "id": "em_cafe_ac_front",
+   "kind": "ac_unit",
+   "pos": [
+    238.4122,
+    4.68,
+    -26.0242
    ],
    "label": "I",
    "note": "café AC outdoor units (CD§4)"
@@ -108053,6 +109646,18 @@
    "pitch": 0.0,
    "eye_height": 1.6,
    "note": "W§3.5: the level crossing P6 seen from the railway road"
+  },
+  {
+   "id": "start",
+   "pos": [
+    0.0,
+    0.15,
+    -3.3
+   ],
+   "facing": 290.0,
+   "pitch": 0.0,
+   "eye_height": 1.6,
+   "note": "FR 07-1: a new game starts here, on the south pavement of Route 122 beside the Street View spot, looking down the street to the crossroads P1. `origin` lies on a driving line: captures and tests only"
   }
  ],
  "boundaries": [
@@ -108331,6 +109936,22 @@
    "kind": "barrier",
    "height": 1.2,
    "note": "museum car-park fence"
+  },
+  {
+   "id": "bnd_roofs_mlse",
+   "polyline": [
+    [
+     24.3,
+     58.95
+    ],
+    [
+     28.1,
+     54.9
+    ]
+   ],
+   "kind": "invisible",
+   "height": 8.5,
+   "note": "R4F-1: between the flats b_mlse_03 and b_mlse_04, 2.2 m off the lane: closes the way from the outside stairs over the roofs into the closed front yards (check_ways_back.py)"
   }
  ],
  "walk_route": [

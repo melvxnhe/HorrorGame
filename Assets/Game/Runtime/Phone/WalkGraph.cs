@@ -13,6 +13,8 @@ namespace Game
         public struct Snap { public int edge; public float t; public Vector2 point; public float distance; }
 
         public readonly MapTransform map;
+        /// <summary>The railway line of the picture, west to east (MapLocation).</summary>
+        public Vector2[] Railway { get; private set; }
         readonly Vector2[] pos;
         readonly int[] ea, eb;
         readonly float[] elen, ecost;
@@ -51,6 +53,8 @@ namespace Game
                 elen[e] = (E.a >= 0 && E.a < n && E.b >= 0 && E.b < n) ? Vector2.Distance(pos[E.a], pos[E.b]) : 0f;
                 if (E.a >= 0 && E.a < n && E.b >= 0 && E.b < n) { adj[E.a].Add(e); adj[E.b].Add(e); }
             }
+            Railway = new Vector2[f.railway != null ? f.railway.Length : 0];
+            for (int i = 0; i < Railway.Length; i++) Railway[i] = new Vector2(f.railway[i].x, f.railway[i].z);
             if (f.roads != null) foreach (var r in f.roads) if (r != null && !string.IsNullOrEmpty(r.id)) roads[r.id] = r;
             g = new float[n + 2]; prev = new int[n + 2]; prevEdge = new int[n + 2]; closed = new bool[n + 2];
         }

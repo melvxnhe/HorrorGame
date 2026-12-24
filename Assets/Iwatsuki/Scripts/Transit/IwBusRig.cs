@@ -118,6 +118,7 @@ namespace Iwatsuki
                 }
             }
             posed = true;
+            if (cabin != null) cabin.SetOuterDoor(Mathf.Max(Front01, Mid01));
         }
         bool posed;
 

@@ -3,10 +3,13 @@
 // anything; a page whose rows do not fit scrolls its `content` inside `viewport` so the focused row stays visible.
 // Input does not come here directly: MenuController reads the GameInput UI map and calls Move / Step / Submit / Cancel on the top page;
 // pointer events come from the rows (MenuRow) and end in PointerFocus / SubmitItem / ValueChanged.
+// The wheel moves the list, not the focus, and a pointer that lies still never takes the focus (findings 02-3, 02-4): the UI module sends
+// pointer-enter events whenever another row slides under it. A reading page (credits, notices) scrolls with Up / Down as well.
 using System;
 using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 namespace Game
 {
@@ -45,13 +48,31 @@ namespace Game
         [NonSerialized] public Action onCancel;
         [NonSerialized] public Action onOpened;
         [NonSerialized] public int defaultFocus = -1;
+        /// <summary>Opens without a lit row: a press of Submit does nothing until the player has moved to a row (the first card, F34-1).</summary>
+        [NonSerialized] public bool opensUnfocused;
+
+        /// <summary>Canvas units the list moves per wheel notch, and per Up / Down on a reading page (about two option rows).</summary>
+        public const float ScrollStep = 40f;
 
         int focus = -1;
-        float scroll;
+        float scroll, contentHeight;
+        MenuRow footer;                     // reading page: the row pinned under the viewport (PinFooter)
 
         public MenuRow Focused { get { return focus >= 0 && focus < items.Count ? items[focus] : null; } }
         public int FocusIndex { get { return focus; } }
         public bool IsOpen { get { return gameObject.activeSelf; } }
+        /// <summary>A page of text (credits, notices): Up / Down scroll, Back stays on screen.</summary>
+        public bool Reading { get { return footer != null; } }
+        public float ScrollY { get { return scroll; } }
+        /// <summary>How far the list can scroll (0: everything fits, or the page has no viewport).</summary>
+        public float MaxScroll
+        {
+            get
+            {
+                float h = viewport != null && content != null ? viewport.rect.height : 0f;
+                return h > 0f ? Mathf.Max(0f, contentHeight - h) : 0f;
+            }
+        }
 
         public MenuRow Find(string id)
         {
@@ -64,12 +85,13 @@ namespace Game
         {
             gameObject.SetActive(true);
             foreach (var it in items) if (it != null) it.page = this;
+            focus = -1;                                             // before Relayout, which lights the row at `focus`: the last visit's row stayed lit next to the new one (02-3)
+            RestPointer();
             Relayout();
             int want = -1;
             if (!string.IsNullOrEmpty(focusId)) { var f = Find(focusId); if (f != null && f.Focusable) want = items.IndexOf(f); }
             if (want < 0 && defaultFocus >= 0 && defaultFocus < items.Count && items[defaultFocus] != null && items[defaultFocus].Focusable) want = defaultFocus;
-            if (want < 0) want = NextFocusable(-1, 1);
-            focus = -1;
+            if (want < 0 && !opensUnfocused) want = NextFocusable(-1, 1);
             SetFocus(want, false);
             var h = onOpened; if (h != null) h();
         }
@@ -121,7 +143,7 @@ namespace Game
             float y = firstRowY; int n = 0;
             for (int i = 0; i < items.Count; i++)
             {
-                var it = items[i]; if (it == null || !it.gameObject.activeSelf) continue;
+                var it = items[i]; if (it == null || it == footer || !it.gameObject.activeSelf) continue;
                 if (stackRows)
                 {
                     var rt = (RectTransform)it.transform;
@@ -130,8 +152,10 @@ namespace Game
                 y += it.height + spacing; n++;
             }
             float rowsH = n > 0 ? y - firstRowY - spacing : 0f;
+            contentHeight = firstRowY + rowsH;
             FitFrame(rowsH);
-            if (Focused != null) ScrollTo(Focused);
+            if (Focused != null && Focused != footer) ScrollTo(Focused);
+            else if (scroll > 0f) SetScroll(scroll);                // the list may have become shorter
         }
 
         /// <summary>Cards and the dialog: body at its preferred height, rows right below it, the frame around both (DECISIONS C-48).
@@ -165,22 +189,31 @@ namespace Game
             return -1;
         }
 
-        void SetFocus(int index, bool sound)
+        /// <summary>`show`: scroll the row into view. Never for the pointer: the row is under it already, and a list that moves under a still
+        /// pointer brings the next row under it.</summary>
+        void SetFocus(int index, bool sound, bool show = true)
         {
             if (index == focus) return;
             if (Focused != null) Focused.SetFocused(false);
             focus = index;
             var f = Focused;
-            if (f != null) { f.SetFocused(true); ScrollTo(f); }
+            if (f != null) { f.SetFocused(true); if (show && f != footer) ScrollTo(f); }
             if (sound && f != null && owner != null) owner.PlayHover();
         }
 
-        /// <summary>Up (-1) / down (+1); wraps at the ends.</summary>
+        /// <summary>Up (-1) / down (+1); wraps at the ends. A reading page scrolls instead.</summary>
         public void Move(int dir)
         {
             if (dir == 0) return;
+            if (Reading) SetScroll(scroll + dir * ScrollStep);
+            else MoveFocus(dir, true);
+        }
+
+        void MoveFocus(int dir, bool wrap)
+        {
+            RestPointer();
             int n = NextFocusable(focus, dir);
-            if (n < 0) n = NextFocusable(dir > 0 ? -1 : items.Count, dir);
+            if (n < 0 && wrap) n = NextFocusable(dir > 0 ? -1 : items.Count, dir);
             if (n >= 0) SetFocus(n, true);
         }
 
@@ -189,18 +222,43 @@ namespace Game
         {
             if (leftRightMoves) { Move(dir); return; }
             var f = Focused; if (f == null) return;
-            if (f.Step(dir, f.kind == MenuRowKind.Choice)) ValueChanged(f);
+            RestPointer();                                          // a longer value can wrap and move the rows
+            if (f.Step(dir, f.kind == MenuRowKind.Choice && !f.noWrap)) ValueChanged(f);
         }
 
         public void Submit() { var f = Focused; if (f != null) SubmitItem(f); }
 
         public void Cancel() { var h = onCancel; if (h != null) { if (owner != null) owner.PlayClick(); h(); } }
 
-        /// <summary>Wheel: moves the focus (rows are short, one notch = one row).</summary>
-        public void Scroll(float notches) { if (notches > 0.1f) Move(-1); else if (notches < -0.1f) Move(1); }
+        /// <summary>Wheel, up = positive. A list that is longer than its viewport moves and the focus stays where it is (the row that comes to
+        /// lie under the pointer takes it); a short list moves the focus by one row and stops at the ends.</summary>
+        public void Scroll(float notches)
+        {
+            if (Mathf.Abs(notches) > 20f) notches /= 120f;          // Windows' own wheel unit, if the Input System is set to keep it
+            if (MaxScroll > 0.5f) { pointerRests = false; SetScroll(scroll - Mathf.Clamp(notches, -3f, 3f) * ScrollStep); }
+            else if (notches > 0.1f) MoveFocus(-1, false);
+            else if (notches < -0.1f) MoveFocus(1, false);
+        }
 
         // ---- pointer (from MenuRow) -------------------------------------------------------------------------------------------------
-        public void PointerFocus(MenuRow it) { int i = items.IndexOf(it); if (i >= 0 && i != focus && it.Focusable) SetFocus(i, true); }
+        // Where the mouse was when a key, the pad or a page change moved the focus: until it has moved from there it takes no focus.
+        static Vector2 restPoint; static bool pointerRests;
+
+        static void RestPointer()
+        {
+            var m = Mouse.current;
+            restPoint = m != null ? m.position.ReadValue() : Vector2.zero; pointerRests = true;
+        }
+
+        /// <summary>The pointer is over `it` at screen point `point` (enter and move events).</summary>
+        public void PointerFocus(MenuRow it, Vector2 point)
+        {
+            if (pointerRests) { if ((point - restPoint).sqrMagnitude <= 1f) return; pointerRests = false; }
+            int i = items.IndexOf(it); if (i >= 0 && i != focus && it.Focusable) SetFocus(i, true, false);
+        }
+
+        /// <summary>A mouse button went down on `it`: it has the focus, wherever the pointer was before.</summary>
+        public void ClickFocus(MenuRow it) { int i = items.IndexOf(it); if (i >= 0 && i != focus && it.Focusable) SetFocus(i, false, false); }
 
         public void SubmitItem(MenuRow it)
         {
@@ -233,14 +291,35 @@ namespace Game
         void ScrollTo(MenuRow it)
         {
             if (viewport == null || content == null) return;
-            CaptureContentRest();
             var rt = (RectTransform)it.transform;
             float top = -rt.anchoredPosition.y, bottom = top + it.height;
             float h = viewport.rect.height; if (h <= 0f) return;
-            if (top < scroll) scroll = top - 2f;
-            else if (bottom > scroll + h) scroll = bottom - h + 2f;
-            if (scroll < 0f) scroll = 0f;
+            float y = scroll;
+            if (top < y) y = top - 2f;
+            else if (bottom > y + h) y = bottom - h + 2f;
+            SetScroll(y);
+        }
+
+        void SetScroll(float y)
+        {
+            if (viewport == null || content == null) return;
+            CaptureContentRest();
+            scroll = Mathf.Clamp(y, 0f, MaxScroll);
             var p = content.anchoredPosition; p.y = contentRestY + scroll; content.anchoredPosition = p;
+        }
+
+        /// <summary>Makes this a reading page: `row` (Back) leaves the scrolled list and sits under the viewport, so it is on screen however
+        /// long the text is. At run time, because the pages are stored in the scenes; a second call does nothing.</summary>
+        public void PinFooter(MenuRow row)
+        {
+            if (row == null || row == footer || viewport == null) return;
+            footer = row;
+            var rt = (RectTransform)row.transform;
+            rt.SetParent(transform, false);
+            float left = viewport.offsetMin.x, right = viewport.offsetMax.x, y = viewport.offsetMin.y;
+            rt.anchorMin = Vector2.zero; rt.anchorMax = new Vector2(1f, 0f); rt.pivot = new Vector2(0.5f, 0f);
+            rt.offsetMin = new Vector2(left, y); rt.offsetMax = new Vector2(right, y + row.height);
+            viewport.offsetMin = new Vector2(left, y + row.height + 6f);
         }
 
         public void ResetScroll()

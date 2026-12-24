@@ -1,0 +1,348 @@
+[
+ {
+  "id": "11-1",
+  "severity": 1,
+  "kind": "legal",
+  "title": "CC BY cicada recordings ship without any attribution; the credits page says all sounds are our own synthesis and points to a file that no build contains",
+  "files": [
+   "Assets/Game/Runtime/Menu/MenuTexts.cs:57",
+   "Assets/Game/Runtime/Menu/MenuTexts.cs:59",
+   "CREDITS.md:147",
+   "CREDITS.md:148",
+   "CREDITS.md:150",
+   "CREDITS.md:151",
+   "CREDITS.md:152",
+   "CREDITS.md:153",
+   "CREDITS.md:154",
+   "Assets/Game/Editor/GameBuild.cs:85"
+  ],
+  "scenario": "State: any Windows build. Action: main menu > Extras > Credits. Result: line 57 says \"Sounds: our own synthesis. Voices and some effects were generated with ElevenLabs.\"; line 59 says the full list \"is in CREDITS.md next to the game\". Expected: the authors of the seven CC BY 3.0 / 4.0 recordings used in the town cicada clips are named with licence and link, in the game or in a file that really ships.",
+  "evidence": "CREDITS.md rows 147, 148, 150-154 list 7 recordings under CC BY 3.0 / 4.0 (5 different authors) as source of Assets/Iwatsuki/Audio/Town. unzip -l of the two parts of Iwatsuki_Windows_Main_Release (2026-12-20) shows no CREDITS, licence or notice file. No build script or build class copies CREDITS.md (grep over *.cs, *.sh, *.py: no hit in GameBuild.cs, GameplayBuild.cs or Tools/unity/build.sh).",
+  "player_effect": "None while playing, but handing the build to anybody else breaks the attribution condition of CC BY, and the statement on the credits page is wrong. It blocks a public or commercial release.",
+  "fix": "Add the CC BY authors, licence names and links to the in-game credits page (it can scroll), correct the \"own synthesis\" line (CC0 recordings are used too), and let GameBuild copy CREDITS.md and the OFL texts next to the exe. Add a build check that fails when the file is missing.",
+  "effort": "S",
+  "risk": "Low; the credits page needs room for about 10 more lines.",
+  "needs_unity": true,
+  "confidence": 0.95
+ },
+ {
+  "id": "11-2",
+  "severity": 2,
+  "kind": "audio",
+  "title": "Ticket gate alarm is louder than the big jump scare, and the normal gate beep is 17 dB over the evening bed",
+  "files": [
+   "Assets/Game/Runtime/Rail/TicketGate.cs:193",
+   "Assets/Game/Runtime/Rail/TicketGate.cs:92",
+   "Assets/Game/Runtime/Rail/TicketGate.cs:150",
+   "Assets/Game/Runtime/Rail/RailSounds.cs:23",
+   "Assets/Game/Runtime/Rail/RailSounds.cs:75"
+  ],
+  "scenario": "State: Iwatsuki station, night, card with too little money (or the player walks into the lane without touching). Action: touch the reader. Result: PlayAt(\"gate_low\", volume 0.8, min distance 1 m) with no per-clip gain (RailSounds.gains is never filled, so 1). Expected: a clear but ordinary beep, about 10-15 dB over the bed like the phone notification.",
+  "evidence": "Measured on the clips with code gain and 1.1 m reader distance (BS.1770, M max): gate_low -7.4 LUFS = R_E+23.7, night bed +32; gate_error -10.6 = R_E+20.5; gate_ok -14.0 = R_E+17.1, night +25.6 (every single pass). For scale: big sting measured -8.5, notification -16.1 (R_E+15). SOUNDS.md levelled the clips by peak (-6 dBFS), not by loudness; a 0.85 s steady 2.4 kHz tone at -6 dBFS peak is very loud.",
+  "player_effect": "A shrill 2.4 kHz tone hits harder than the scares of the game, on headphones it is unpleasant, and it uses up the headroom the horror stings need.",
+  "fix": "Fill RailSounds.gains in RailWiring.Sounds: gate_low about -13 dB, gate_error -9 dB, gate_ok -5 dB (target R_E+10..12), then check on a render.",
+  "effort": "S",
+  "risk": "Low.",
+  "needs_unity": true,
+  "confidence": 0.93
+ },
+ {
+  "id": "11-3",
+  "severity": 2,
+  "kind": "audio",
+  "title": "A passing train at the level crossing goes over full scale (up to +2.6 dBTP) and is 18-20 dB over the bed",
+  "files": [
+   "Assets/Iwatsuki/Scripts/Trains/IwTrainSystem.cs:506",
+   "Assets/Iwatsuki/Scripts/Trains/IwTrainSystem.cs:511",
+   "Assets/Iwatsuki/Scripts/Trains/IwTrainSystem.cs:477",
+   "Assets/Iwatsuki/Scripts/Trains/IwTrainSystem.cs:138",
+   "Assets/Iwatsuki/Editor/IwWorldBuilder.Trains.cs:239"
+  ],
+  "scenario": "State: player waits at the P6 barrier (all sources inside their min distance of 10 m / 6 m, so no roll-off) and looks to the side or down the line, so the train is on one side of the listener. Action: a six-car train passes. Result: roll (volume 1), motor (0.6), clatter (volume 1 at 15.5 m/s and more) and bell (0.9) add up in one channel over 0 dBFS. Expected: true peak <= -1.0 dBTP (S 11.3, the project rule for every render).",
+  "evidence": "Offline mix (not a player render) of the real clips with the code gains, bogie timing (20 m cars, +-6.9 m), equal-power pan and the evening bed, 6 random phases each: at 22.2 m/s track at one side +2.6 dBTP max (median +1.4, up to 77 clipped samples), with horn up to 184 clipped samples; at 17 m/s +1.8; at 12 m/s +1.0. Facing the track the peak is -0.3 dBTP. Loudness I -13.4, M max -10.8 LUFS (R_E+18 / +20), only 2 dB under the big sting. There is no limiter, by design (audio rule 8). This mix was never rendered; the asset check only looks at single clips (Train_Clack -1.5, Train_Roll -4.2, Crossing_Bell -6.5 dBTP).",
+  "player_effect": "Crackle on every wheel hit when a train passes beside the player, in one of the set pieces of the town.",
+  "fix": "Trim the train group by about -4 dB in code (rollGain 0.65, motorGain 0.4, clatter x0.6, bell 0.7) and add this mix to a committed simulate.py with a -1 dBTP check. Confirm on a player render at the barrier.",
+  "effort": "S",
+  "risk": "Low; the train gets quieter against cars, which are R_E+9.",
+  "needs_unity": true,
+  "confidence": 0.85
+ },
+ {
+  "id": "11-4",
+  "severity": 2,
+  "kind": "audio",
+  "title": "All doors, sliding doors, drawers, light switches and pickups are silent; the event for the sounds has no listener",
+  "files": [
+   "Assets/Game/Runtime/Interaction/Interactable.cs:24",
+   "Assets/Game/Runtime/Interaction/DoorHinged.cs:84",
+   "Assets/Game/Runtime/Interaction/DoorSliding.cs:64",
+   "Assets/Game/Runtime/Interaction/Drawer.cs:42",
+   "Assets/Game/Runtime/Interaction/LightSwitch.cs:51",
+   "Assets/Game/Runtime/Interaction/PickupItem.cs:64",
+   "Assets/Game/Runtime/Interaction/AutoDoor.cs:1"
+  ],
+  "scenario": "State: evening town or cafe. Action: open a door, try a locked door (it rattles visibly), pull a drawer, flip a light, take an item, walk through the automatic cafe door. Result: nothing is heard. Expected: a sound for each.",
+  "evidence": "Interactable.Feedback (line 24, comment \"Raised after any interaction or state change worth a sound\") is raised by all of them, but grep finds no subscriber in Assets/Game or Assets/Iwatsuki. Iwatsuki_Evening.unity holds 14 DoorHinged, 2 DoorSliding, 2 AutoDoor, 4 Drawer, 3 LightSwitch, 3 PickupItem. AutoDoor does not raise the event at all. DECISIONS A21 left these sounds to \"when a game needs it\"; the game has the doors since phase C.",
+  "player_effect": "The most used actions of the game feel like a prototype. In a horror game the door sound is also the main tension tool.",
+  "fix": "One InteractionAudio component per scene that subscribes to Feedback and plays an FtfAudioCue (Prop3D, Props) by class and event: about 12 own-synthesis clips (door open, close, locked rattle, unlock, slide open / close, drawer, switch, pickup, automatic door motor). Let AutoDoor raise open / close. Level target R_E+5..8 at 1 m.",
+  "effort": "M",
+  "risk": "Low; loading a save must stay silent (RestoreState does not raise the event today; keep it so).",
+  "needs_unity": true,
+  "confidence": 0.97
+ },
+ {
+  "id": "11-5",
+  "severity": 2,
+  "kind": "audio",
+  "title": "Inside the cafe the full outdoor bed and street traffic play on, and there is no room tone, fridge or machine sound",
+  "files": [
+   "Assets/Game/Editor/GameAssembler.Cafe.cs:96",
+   "Assets/Game/Editor/GameAssembler.Cafe.cs:138",
+   "Assets/Iwatsuki/Editor/IwWorldBuilder.Runtime.cs:180",
+   "HANDOVER.md:303"
+  ],
+  "scenario": "State: evening or night. Action: walk from the street through the cafe door and wait. Result: only the town layer (cicadas, bell, chime) drops by 14 dB; the FtfAmbience bed stays at -31.1 LUFS (night -39.6), cars, beats and trains keep their street level, and nothing sounds like a room. Expected: outside quieter, inside a room.",
+  "evidence": "No FtfAudioZone in any Iwatsuki scene, one IwIndoorZone (cafe). ctl.humAnchor = null (IwWorldBuilder.Runtime.cs:180), so the existing FtfRoomHum clip is never used. HANDOVER line 303 names the bed as open; DECISIONS T-9 explains why FtfAudioZone does not fit (world-axis box, cafe at 145 degrees). The train carriage already does it differently: bed -10 dB there (R-21). The taxi and car cabins have the same gap.",
+  "player_effect": "The cafe, the main indoor place, sounds like the pavement. Stepping inside gives no feeling of shelter, so the night outside is not a contrast.",
+  "fix": "Let IwIndoorZone also drive a bed offset (-10..-12 dB, 0.75 s ramp, as in R-21) and a level factor for the traffic, beat and train voices. This is level only, so audio rule 8 holds. Add two loops in the cafe: FtfRoomHum at the fridge or ice machine and a quiet air-conditioner / room tone.",
+  "effort": "M",
+  "risk": "Low; the bed level inside the house set of the Look Lab must not change.",
+  "needs_unity": true,
+  "confidence": 0.92
+ },
+ {
+  "id": "11-6",
+  "severity": 2,
+  "kind": "audio",
+  "title": "In the train carriage the rolling noise and the motor come from one point in the middle of the car: on a bench they sit almost completely in one ear",
+  "files": [
+   "Assets/Game/Runtime/Rail/RideController.cs:377",
+   "Assets/Game/Runtime/Rail/RideController.cs:378",
+   "Assets/Game/Runtime/Rail/RailSounds.cs:84",
+   "Design/Train/SOUNDS.md:22"
+  ],
+  "scenario": "State: carriage scene, player sits on a side bench at x = +-4.8 or +-8.65 m and looks across the car. Action: ride. Result: cabin_roll and cabin_motor are 3D sources (spatialBlend 1, spread 0) at the car origin x = 0, so they stand at 78 to 83 degrees to one side; standing up and walking past the middle flips them to the other ear. Expected: a bed around the player.",
+  "evidence": "Seat anchors in Train_Interior_Evening.unity: x -8.65, -4.82, 0, 4.82, 8.65, z +-1.05; Car at 0,0,0. SOUNDS.md:22 calls cabin_roll a \"2D room bed\" and delivers it in stereo; RailSounds.Loop plays every loop as 3D, which folds the stereo file to a point. The same clip is the loudest bed of all rides (-24 LUFS as a point, R_E+7).",
+  "player_effect": "During the whole ride one earphone drones and the other is nearly empty; turning the head swings the entire train around the player.",
+  "fix": "Play the two cabin loops with spatialBlend 0 (as CarCabinAudio and TransitAudio do) or with spread 180 and blend 0.3; keep joint_clack 3D at the bogies.",
+  "effort": "S",
+  "risk": "None known.",
+  "needs_unity": true,
+  "confidence": 0.88
+ },
+ {
+  "id": "11-7",
+  "severity": 3,
+  "kind": "audio",
+  "title": "The station concourse has no indoor sound: concourse_room and platform_hum are made, credited and wired but never played",
+  "files": [
+   "Assets/Iwatsuki/Station/Audio/sounds.json:168",
+   "Assets/Iwatsuki/Station/Audio/sounds.json:179",
+   "Assets/Game/Editor/Rail/RailWiring.cs:125",
+   "Assets/Game/Editor/Rail/RailScenes.cs:301",
+   "Assets/Game/Runtime/Rail/RailSounds.cs:5"
+  ],
+  "scenario": "State: either station scene. Action: walk from the plaza over the stairs through the hall to the platform. Result: the outdoor evening / night bed plays unchanged everywhere, and between trains there is nothing else. Expected: room tone in the hall, hum under the platform roof.",
+  "evidence": "grep for both ids over all C# files: no hit; they exist only in sounds.json and in the clip array. The station scenes have no zone and no town soundscape. Header line 5 of RailSounds promises room tones as loops.",
+  "player_effect": "Hall, stairs and platform sound the same, and the last train at night waits in front of an empty bed.",
+  "fix": "Two Loop() calls with distance fades by area (hall: 2D bed -14 dB while inside, bed offset -8 dB; platform: 2-3 hum points under the roof).",
+  "effort": "S",
+  "risk": "Low.",
+  "needs_unity": true,
+  "confidence": 0.95
+ },
+ {
+  "id": "11-8",
+  "severity": 3,
+  "kind": "perf",
+  "title": "40 clips of taxi, bus and station have no import rule: they load and decode on the main thread at first use",
+  "files": [
+   "Assets/Iwatsuki/Editor/IwTownAudioImportRules.cs:19",
+   "Assets/Iwatsuki/Audio/Transit/Taxi_Drive_Loop.wav.meta:14",
+   "Assets/Iwatsuki/Station/Audio/cabin_roll.wav.meta:14"
+  ],
+  "scenario": "State: fresh town scene. Action: get into the first taxi, or the first bus kneels at the stop. Result: AudioSource.Play on a clip with preloadAudioData 0, loadInBackground 0 and loadType Decompress On Load reads and decodes the whole file in that frame. Expected: preloaded like the other 130 clips.",
+  "evidence": "Metas of all 23 files in Audio/Transit and 17 in Station/Audio: loadType 0, preloadAudioData 0, loadInBackground 0. IwTownAudioImportRules.Ours() lists Town, Beats, Traffic and Trains only; Bike, Car and Share have their own rules. Not measured in a player (read-only review).",
+  "player_effect": "A short hitch or a late first sound at the moment a vehicle arrives or the door closes.",
+  "fix": "Add TransitAudioDir and the station audio folder to Ours() (long loops Compressed In Memory, one-shots Decompress On Load, preload on, 48 kHz) and reimport. A test that no .wav under Assets/ has preload off stops the next phase from repeating it.",
+  "effort": "S",
+  "risk": "Low; memory rises by about 5 MB.",
+  "needs_unity": true,
+  "confidence": 0.85
+ },
+ {
+  "id": "11-9",
+  "severity": 3,
+  "kind": "legal",
+  "title": "44 own-synthesis clips (bike 12, share 9, transit 23) have no CREDITS.md row",
+  "files": [
+   "CREDITS.md:55",
+   "Assets/Game/Audio/Bike",
+   "Assets/Game/Audio/Share",
+   "Assets/Iwatsuki/Audio/Transit"
+  ],
+  "scenario": "Project rule: \"Every audio file in the repo gets one row before it is committed\". Car, station, train and town clips have rows, these three folders do not.",
+  "evidence": "grep over CREDITS.md for Bike_, bike_audio, Share_, share_audio, Taxi_, Bus_, transit_audio: 0 hits. The generators (Tools/bike_audio, share_audio, transit_audio) say own work, no recordings, so the licence itself is fine; only the record is missing.",
+  "player_effect": "None for the player; a licence audit before release cannot be closed.",
+  "fix": "Three rows (one per folder, like row 210 for the car clips) with generator, file list and \"own work\".",
+  "effort": "S",
+  "risk": "None.",
+  "needs_unity": false,
+  "confidence": 0.97
+ },
+ {
+  "id": "11-10",
+  "severity": 3,
+  "kind": "audio",
+  "title": "Same action, very different level: taxi door 11 dB quieter than the car door, taxi indicator nearly inaudible, bus doors at R_E+19",
+  "files": [
+   "Assets/Game/Runtime/Transit/TransitAudio.cs:32",
+   "Assets/Game/Runtime/Transit/TransitAudio.cs:33",
+   "Assets/Game/Runtime/Car/CarCabinAudio.cs:29",
+   "Assets/Iwatsuki/Scripts/Transit/IwBusSystem.cs:439",
+   "Assets/Iwatsuki/Scripts/Transit/IwBusSystem.cs:466"
+  ],
+  "scenario": "State: ride in a friend's car, then in a taxi, then stand 3 m from the bus door. Result: the car door closes at -20.3 LUFS M max and the taxi door at -31.3; the indicator ticks at -39.0 and -46.5; the bus door with its chime reaches -12.3. Expected: comparable levels for comparable things.",
+  "evidence": "Offline with code gains. Masking check (1/3 octave, 40 ms frames) against engine idle + evening bed: the taxi indicator stands only 4.5 dB over the background in its best band (car tick 28 dB), the taxi air conditioner loop never does (-0.7 dB even at night standing still), so that voice is wasted. Bus one-shots have gain 1 and full level up to 7 m: brake + kneel -14.9, open + chime -12.3, close + chime -13.0 LUFS M max, true peak -2.8 dBTP.",
+  "player_effect": "The taxi feels muffled and unfinished next to the car, and every bus stop is as loud as a scare cue.",
+  "fix": "Taxi: doorCloseDb +4..5 with a new, heavier clip level, indicatorDb about -8, acDb about -14. Bus: fxGain 0.5 and the chime another -3 dB. Settle with H36 / H45 by ear.",
+  "effort": "S",
+  "risk": "Low.",
+  "needs_unity": true,
+  "confidence": 0.8
+ },
+ {
+  "id": "11-11",
+  "severity": 3,
+  "kind": "audio",
+  "title": "Train motor sound jumps by 12-14 dB in one frame when the acceleration ends and is cut off just before standstill",
+  "files": [
+   "Assets/Iwatsuki/Scripts/Trains/IwTrainSystem.cs:511",
+   "Assets/Game/Runtime/Rail/PlatformTrain.cs:420",
+   "Assets/Game/Runtime/Ride/BikeAudio.cs:73",
+   "Assets/Game/Runtime/Share/ShareAudio.cs:76"
+  ],
+  "scenario": "State: a train leaves the station beside the player. Action: it reaches its top speed (or brakes below 0.3 m/s). Result: motor volume 0.6 to 0.15 (town) or 0.6 to 0.12 (platform) in a single frame, and to 0 below 0.3 m/s. Expected: a glide over 0.5-1 s.",
+  "evidence": "IwTrainPlan.D returns a piecewise constant acceleration (0.611, 0, -0.75), and the volume is a direct function of it without smoothing. Motor loop at the ear: -24.4 LUFS at 0.6, -36.5 at 0.15; platform -26.4 to -40.3. The roll loop at that moment is -20 / -24, so the whine does not hide. The bike and scooter loops (chain, freewheel, squeal, motor factor 1 to 0.4) are switched the same way with Play / Stop; they are quieter.",
+  "player_effect": "The electric whine of a departing train is cut as if a switch was thrown.",
+  "fix": "Mathf.MoveTowards on the motor volume (about 1.5 per second) in both train classes and a 60-80 ms ramp in the two Run() helpers before Stop().",
+  "effort": "S",
+  "risk": "None known.",
+  "needs_unity": false,
+  "confidence": 0.88
+ },
+ {
+  "id": "11-12",
+  "severity": 3,
+  "kind": "audio",
+  "title": "The scooter plays its lock beep on every dismount and again when the rental ends",
+  "files": [
+   "Assets/Game/Runtime/Share/ShareAudio.cs:95",
+   "Assets/Game/Runtime/Share/ShareAudio.cs:97",
+   "Assets/Game/Runtime/Share/ShareApp.cs:643"
+  ],
+  "scenario": "State: rented scooter. Action: get off for a moment in the middle of the rental, then later return it in the app. Result: OnRide(false) plays stand + lock beep although the scooter is not locked and the rental goes on; Return raises RideEnded and OnEnded plays the lock beep a second time. Expected: stand sound when getting off, lock beep once when the ride ends.",
+  "evidence": "Read in the code: line 97 plays lockBeep for every !on with wasRidden; line 95 plays it for RideEnded; End ride needs a second step in the phone (ShareApp.EndRide sets returnStage 1), so the two always come apart.",
+  "player_effect": "The beep tells the player that the ride is over while the money clock is still running.",
+  "fix": "Remove the lock beep from OnRide.",
+  "effort": "S",
+  "risk": "None.",
+  "needs_unity": false,
+  "confidence": 0.85
+ },
+ {
+  "id": "11-13",
+  "severity": 3,
+  "kind": "audio",
+  "title": "A place beat is lost when the player enters its zone during the pause between beats",
+  "files": [
+   "Assets/Iwatsuki/Scripts/IwBeatDirector.cs:202",
+   "Assets/Iwatsuki/Scripts/IwBeatDirector.cs:203",
+   "Assets/Iwatsuki/Scripts/IwBeatDirector.cs:204"
+  ],
+  "scenario": "State: a beat has just started, the next is allowed after 20-40 s. Action: walk on into the next house zone after 15 s and stay there. Result: wasInside is set to true before the tests for quiet, full and nextAllowed, so the entry is used up; the beat cannot start until the player leaves and comes back. Expected: it starts as soon as the pause is over while the player is still inside.",
+  "evidence": "Lines 202-204: entered = inside && !wasInside[i]; wasInside[i] = inside; if (!entered || fired >= 0 || quiet || full || now < nextAllowed) continue. The same happens while the bell, the chime or the crossing bell rings.",
+  "player_effect": "Neighbours, TV or dog stay silent on a normal walk through the lane; the town feels emptier than designed.",
+  "fix": "Set wasInside[i] = true only when the beat fired or was rejected for its own reasons (cooldown, time of day); keep it false while only global gates block.",
+  "effort": "S",
+  "risk": "More beats per walk; check against the pacing numbers of TL-11.",
+  "needs_unity": false,
+  "confidence": 0.85
+ },
+ {
+  "id": "11-14",
+  "severity": 3,
+  "kind": "audio",
+  "title": "The phone is silent except for the notification",
+  "files": [
+   "Assets/Game/Runtime/Phone/PhoneController.cs:623"
+  ],
+  "scenario": "State: any scene. Action: take the phone out, open an app, scroll the feed, send a reply, put it away. Result: no sound at all. Expected: quiet handling and touch feedback.",
+  "evidence": "The only audio call in the phone code is the notification (lines 623-626). The menu has hover and click cues (FtfUI_Hover, FtfUI_Click) that could be reused. Audio rule 8 forbids a typing sound, not taps, a send sound or the cloth sound of the pocket.",
+  "player_effect": "The item the player uses most has no weight, and the feed videos play mute.",
+  "fix": "Three quiet cues at R_E-2..+3: raise / lower (cloth), tap (dampened click) and message sent. No typing sound.",
+  "effort": "S",
+  "risk": "Low.",
+  "needs_unity": true,
+  "confidence": 0.9
+ },
+ {
+  "id": "11-15",
+  "severity": 3,
+  "kind": "design",
+  "title": "Engine, road, bike, scooter and radio loops keep playing in the PreScare and Death snapshots",
+  "files": [
+   "Assets/FtfAudio/Editor/FtfAudioMixerBuilder.cs:62",
+   "Assets/FtfAudio/Editor/FtfAudioMixerBuilder.cs:63",
+   "Assets/Game/Runtime/Car/CarCabinAudio.cs:21",
+   "Assets/Game/Runtime/Ride/BikeAudio.cs:19",
+   "Assets/Game/Runtime/Share/ShareAudio.cs:17",
+   "Assets/Game/Runtime/Transit/TransitAudio.cs:24"
+  ],
+  "scenario": "State: a later story scene fires the big sting or the death stack while the player rides. Result: the snapshots mute Beds, Underscore, Positional and Located3D (Death also Footsteps); the ride loops sit in Props and go on, also under the death card. Expected: the dip to silence that makes the sting work (S 2.2).",
+  "evidence": "Mixer builder lines 62-63: Props is in neither list. The groups are chosen in the four ride classes. Train and traffic loops use Positional and do go silent, so the behaviour also differs between vehicles. No scene has a sting director yet, so nothing is wrong today.",
+  "player_effect": "The first scare inside a car, taxi or on the bike will not have its silence.",
+  "fix": "Put the continuous ride loops (not the one-shots) into Positional, or decide per story scene and write a DECISIONS row before phase story starts.",
+  "effort": "S",
+  "risk": "The \"Footsteps and effects\" slider would no longer change engine loops; the ambience slider would.",
+  "needs_unity": true,
+  "confidence": 0.7
+ },
+ {
+  "id": "11-16",
+  "severity": 4,
+  "kind": "audio",
+  "title": "Night town without insects: add a seeded cricket bed for 19:30 to 04:30",
+  "files": [
+   "Assets/Iwatsuki/Scripts/IwTownSoundProfile.cs:1",
+   "Assets/FtfAudio/Presets"
+  ],
+  "scenario": "State: Iwatsuki_Night, 21:40 in mid August. Result: the cicadas stop at 19:20 (T-4) and the only continuous sound is FtfBed_Night, a low rumble (centroid 147 Hz) at -39.6 LUFS. Above 1 kHz the town is empty between cars and beats.",
+  "evidence": "Profile hours and clip measurement. A Japanese August night is full of crickets (koorogi, kanetataki, aomatsumushi).",
+  "player_effect": "Largest gain for the horror mood per clip: a steady insect bed gives the night a place and, when it stops, a warning without any scare sound.",
+  "fix": "One or two loops of 40 s and more (own synthesis or CC0 / CC BY recording) through the existing town layer with the same hour table, level about R_N+2..4, with hotspots at gardens and the shrine. Pausing it is a ready-made story hook (story decides).",
+  "effort": "M",
+  "risk": "Must stay a bed, not a timer-driven stinger (audio rule 8).",
+  "needs_unity": true,
+  "confidence": 0.75
+ },
+ {
+  "id": "11-17",
+  "severity": 4,
+  "kind": "test",
+  "title": "One committed level table and mix check for the whole game instead of six separate checkers",
+  "files": [
+   "Tools/audio_check.py",
+   "Tools/bike_audio/simulate.py",
+   "Tools/town_audio/simulate.py"
+  ],
+  "scenario": "Each phase checked its own clips as files. Bike and town have an offline mix, car, scooter, taxi, bus, station, trains and beats have none, and findings 2, 3 and 10 are all things that a per-clip check cannot see.",
+  "evidence": "Clip checks today: 687 PASS / 3 known FAIL over 170 clips, while the mix at the crossing goes over 0 dBFS and the gate alarm beats the big sting.",
+  "player_effect": "Keeps every later sound on one scale.",
+  "fix": "Tools/audio_levels.py: table of source, gain, group, min distance and typical distance (read from code constants or a json), computes M max relative to R_E / R_N, true peak of 6-8 named worst mixes, limits per class (UI R_E+15, props +5..10, vehicles +8..12, scares +20 and more). Run it from verify_all.sh.",
+  "effort": "M",
+  "risk": "Low.",
+  "needs_unity": false,
+  "confidence": 0.85
+ }
+]

@@ -1,6 +1,6 @@
 // RailScenes.cs  -  builds the rail scenes from code (Design/Train/BUILD_PROMPT.md R2/R5/R6). Scenes are generator output, never hand-edited.
 // Per scene: new empty scene -> render settings (ambient Source Color, skybox, no fog; the town's IwTimeSet for evening / night) ->
-// sun (Realtime, soft shadows, §10.3 step 7) -> static content (StationBuilder / CarriageBuilder) -> IwatsukiRuntime (player, walking
+// sun or moon and the glow of the sky (AddSky) -> static content (StationBuilder / CarriageBuilder) -> IwatsukiRuntime (player, walking
 // rig, post volume, switcher, the ONE AudioListener, FtfAudio root and ambience, footsteps; a copy of the town's runtime essentials so
 // GameAssembler works unchanged) -> save -> build settings -> GameAssembler.Assemble (GameRuntime + StepRail) -> bake -> save.
 // Lighting settings: one .lighting asset per rail scene next to it (the town's assets are never touched); 5 texels per unit, page 512.
@@ -50,6 +50,28 @@ namespace Game.EditorTools
         public static void BuildAllBatch() { Batch(() => BuildKind(Kind.Iwatsuki) & BuildKind(Kind.Higashi) & BuildKind(Kind.Train)); }
         public static void BakeAllBatch() { Batch(() => { bool ok = true; foreach (Kind k in Enum.GetValues(typeof(Kind))) foreach (bool n in Times()) ok &= Bake(PathOf(k, n), n); return ok; }); }
 
+        static bool s_noBake;                                                    // step "make"
+        /// <summary>Several steps in one Editor: -railSeq=build:Train:evening;shot:Train_Interior_Evening;bake:Higashi:night (shot: as -railOnly of
+        /// RailCapture, 960 x 540; make: build without the bake; test: RailTests; materials: the town's materials; car: writes meshes and materials of the moving trains again, no bake needed). With -railQuick to judge a change.</summary>
+        public static void SeqBatch()
+        {
+            Batch(() =>
+            {
+                bool ok = Arg("-railSeq") != null; if (!ok) Debug.LogError("FTF-BUILD no -railSeq=<steps>");
+                foreach (var step in (Arg("-railSeq") ?? "").Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries))
+                {
+                    var p = step.Split(':'); bool done;
+                    if (p[0] == "shot") done = RailCapture.Capture(960, 540, p[1]);
+                    else if (p[0] == "car") done = CarriageBuilder.RebuildTrainAssets();
+                    else if (p[0] == "test") done = RailTests.Run();
+                    else if (p[0] == "materials") done = IwMaterialBuilder.Build();                // the town kits of the stations need them (FR-483)
+                    else { var k = (Kind)Enum.Parse(typeof(Kind), p[1]); bool night = p[2] == "night"; s_noBake = p[0] == "make"; done = p[0] == "bake" ? Bake(PathOf(k, night), night) : Build(k, night); s_noBake = false; }
+                    Debug.Log("FTF-BUILD rail step " + step + ": " + (done ? "done" : "FAIL")); ok &= done;
+                }
+                return ok;
+            });
+        }
+
         static void Batch(Func<bool> f)
         {
             int code = 1;
@@ -63,6 +85,9 @@ namespace Game.EditorTools
             return null;
         }
         static bool Has(string name) { return Array.IndexOf(Environment.GetCommandLineArgs(), name) >= 0; }
+        /// <summary>-railQuick: a coarse bake (about a quarter of the time) to judge a change by; never for scenes that are kept.</summary>
+        static bool Quick { get { return Has("-railQuick"); } }
+        static float QuickTexels { get { float t; return float.TryParse(Arg("-railTexels"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out t) ? t : 2f; } }     // -railTexels=5: steps and thin parts at their real density
         static IEnumerable<bool> Times()
         {
             string only = Arg("-railOnly");
@@ -78,6 +103,15 @@ namespace Game.EditorTools
             return ok;
         }
 
+        /// <summary>The generator code of one kind of rail scene (IwWorldStamp, FR-134): this file, the station or the carriage builder, the shared sizes and time sets.</summary>
+        public static List<string> SourceFiles(Kind k)
+        {
+            const string dir = "Assets/Game/Editor/Rail";
+            var files = Directory.GetFiles(dir, (k == Kind.Train ? "CarriageBuilder" : "StationBuilder") + "*.cs").Select(f => f.Replace('\\', '/')).ToList();
+            files.Add(dir + "/RailScenes.cs"); files.Add("Assets/Game/Runtime/Rail/RailLayout.cs"); files.Add(IwWorldConfig.Root + "/Editor/IwWorldConfig.cs");
+            return files;
+        }
+
         // ------------------------------------------------------------------ one scene
 
         public static bool Build(Kind k, bool night)
@@ -86,6 +120,7 @@ namespace Game.EditorTools
             string path = PathOf(k, night);
             var log = new List<string>();
             int fails = 0;
+            RailAssets.Begin(Path.GetFileNameWithoutExtension(path));
             Debug.Log("FTF-BUILD rail scene " + path + ": start");
             Directory.CreateDirectory(Dir);
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
@@ -101,7 +136,7 @@ namespace Game.EditorTools
             RenderSettings.reflectionIntensity = ts.reflectionIntensity;
 
             var world = new GameObject("RailWorld").transform;
-            if (k != Kind.Train) AddSun(world, ts);                                  // the carriage set brings its own (CarriageBuilder.BuildCruiseSet)
+            if (k != Kind.Train) AddSky(world, ts);                                  // the carriage set brings its own (CarriageBuilder.BuildCruiseSet)
 
             Vector3 spawn; float yaw;
             GameObject content;
@@ -125,7 +160,8 @@ namespace Game.EditorTools
             Check(ref fails, "content built (" + k + ")", content != null, content != null ? content.name : "null");
 
             Physics.SyncTransforms();
-            RailRuntimeBuilder.Build(scene, ts, spawn, yaw, ref fails);
+            var runtime = RailRuntimeBuilder.Build(scene, ts, spawn, yaw, ref fails);
+            IwWorldBuilder.Stamp(runtime, SourceFiles(k));                           // FR-134
 
             EditorSceneManager.SaveScene(scene, path);
             AssetDatabase.SaveAssets();
@@ -134,22 +170,39 @@ namespace Game.EditorTools
 
             bool asm = GameAssembler.Assemble(path);
             Check(ref fails, "GameAssembler " + Path.GetFileNameWithoutExtension(path), asm, asm ? "0 FAIL" : "FAIL lines above");
+            Check(ref fails, "every corner of every mesh is a number (FR-485)", RailAssets.Broken.Count == 0, string.Join(", ", RailAssets.Broken));
+            Check(ref fails, "no asset is shared with another scene that needs it different (R4R-2)", RailAssets.Clashes.Count == 0, RailAssets.Written + " meshes and materials written" + string.Concat(RailAssets.Clashes.Select(c => ", " + c)));
 
-            if (!Has("-railNoBake")) { if (!Bake(path, night)) fails++; }
+            if (!Has("-railNoBake") && !s_noBake) { if (!Bake(path, night)) fails++; }
             Debug.Log("FTF-BUILD rail scene " + path + ": done, " + fails + " FAIL");
             return fails == 0;
         }
 
-        static void AddSun(Transform parent, IwTimeSet ts)
+        /// <summary>Sun or moon and the bright side of the sky, as in the town (FR-290, FR-482): Baked and wide at dusk and at night, so the light of the west
+        /// has a side but no edge. Until then they were Realtime with hard shadows (§10.3 step 7): salmon patches on walls, steps and seats, although the
+        /// sun has set, and in the moving car they stood still while trees and poles went by. The trains take both from the light probes. One time set
+        /// (skyAngle 0) still gives the old light. `scale` on both. Returns the number of lights.</summary>
+        public static int AddSky(Transform parent, IwTimeSet ts, float scale = 1f)
         {
-            var go = new GameObject(ts.night ? "Moon" : "Sun"); go.transform.SetParent(parent, false);
-            var sun = go.AddComponent<Light>();
-            sun.type = LightType.Directional; sun.color = ts.sunColor; sun.intensity = ts.sunIntensity;
-            sun.shadows = LightShadows.Soft; sun.lightmapBakeType = LightmapBakeType.Realtime;      // §10.3 step 7
-            // station axes: +x = east along the line; the line runs at bearing 47 in the town, so world azimuth a maps to scene a - 47 + 90
-            var f = ts.SunForward;
-            go.transform.rotation = Quaternion.Euler(0f, 90f - 47f, 0f) * Quaternion.LookRotation(f, Vector3.up);
+            bool wide = ts.skyAngle > 0f;
+            var sun = SkyLight(parent, ts.night ? Iwatsuki.IwDrawDistance.MoonName : "Sun", ts.sunColor, (wide ? ts.skyIntensity : ts.sunIntensity) * scale, ts.sunAzimuth, wide ? ts.skyElevation : ts.sunElevation, ts.skyAngle);
             RenderSettings.sun = sun;
+            if (ts.glowIntensity <= 0f) return 1;
+            SkyLight(parent, "SkyGlow", ts.glowColor, ts.glowIntensity * scale, ts.glowAzimuth, ts.glowElevation, ts.glowAngle);
+            return 2;
+        }
+
+        static Light SkyLight(Transform parent, string name, Color color, float intensity, float azimuth, float elevation, float angle)
+        {
+            var go = new GameObject(name); go.transform.SetParent(parent, false);
+            var l = go.AddComponent<Light>();
+            l.type = LightType.Directional; l.color = color; l.intensity = intensity; l.shadows = LightShadows.Soft;
+            l.lightmapBakeType = angle > 0f ? LightmapBakeType.Baked : LightmapBakeType.Realtime; if (angle > 0f) l.shadowAngle = angle;
+            // station axes: +x = east along the line; the line runs at bearing 47 in the town, so world azimuth a maps to scene a - 47 + 90
+            var f = new IwTimeSet { sunAzimuth = azimuth, sunElevation = elevation }.SunForward;
+            go.transform.rotation = Quaternion.Euler(0f, 90f - 47f, 0f) * Quaternion.LookRotation(f, Vector3.up);
+            Debug.Log("FTF-BUILD " + name + ": " + l.lightmapBakeType + ", intensity " + intensity.ToString("0.00", CultureInfo.InvariantCulture) + ", " + angle.ToString("0", CultureInfo.InvariantCulture) + " degrees wide, forward " + go.transform.forward);
+            return l;
         }
 
         static void Check(ref int fails, string name, bool pass, object actual)
@@ -177,6 +230,11 @@ namespace Game.EditorTools
             ls.lightmapCompression = IwWorldConfig.CompressLightmaps ? LightmapCompression.HighQuality : LightmapCompression.None;
             ls.directSampleCount = IwWorldConfig.DirectSamples; ls.indirectSampleCount = IwWorldConfig.IndirectSamples;
             ls.environmentSampleCount = IwWorldConfig.EnvironmentSamples; ls.maxBounces = IwWorldConfig.Bounces;
+            if (Quick)
+            {
+                ls.lightmapResolution = QuickTexels; ls.directSampleCount = 32; ls.indirectSampleCount = 96; ls.environmentSampleCount = 64; ls.maxBounces = 2;
+                Debug.LogWarning("FTF-BAKE quick bake (-railQuick): for judging only, bake again without the switch before the scene is used");
+            }
             ls.filteringMode = LightingSettings.FilterMode.Auto;
             ls.indirectScale = ts.indirectIntensity;
             ls.ao = false;
@@ -195,7 +253,8 @@ namespace Game.EditorTools
             Debug.Log("FTF-BAKE start " + Path.GetFileNameWithoutExtension(path) + ": " + ls.lightmapResolution + " texels/unit, page " + ls.lightmapMaxSize + ", cores " + SystemInfo.processorCount);
             Lightmapping.Clear();
             var sw = Stopwatch.StartNew();
-            bool ok = Lightmapping.Bake();
+            bool ok; IwMaterialBuilder.MarksForBake(true);                                     // FR-731
+            try { ok = Lightmapping.Bake(); } finally { IwMaterialBuilder.MarksForBake(false); }
             sw.Stop();
             Debug.Log("FTF-BAKE Lightmapping.Bake() returned " + ok + " after " + sw.Elapsed.TotalSeconds.ToString("F1", CultureInfo.InvariantCulture) + " s");
             if (!ok) return false;
@@ -209,6 +268,39 @@ namespace Game.EditorTools
             var rps = UnityEngine.Object.FindObjectsByType<ReflectionProbe>(FindObjectsSortMode.None);
             Check(ref fails, "bake " + scene.name + ": reflection probes baked", rps.All(r => r.mode != ReflectionProbeMode.Baked || r.bakedTexture != null), rps.Count(r => r.bakedTexture != null) + " of " + rps.Length);
             return fails == 0;
+        }
+    }
+
+    /// <summary>Which scene wrote which mesh or material in this Editor run. The evening and the night of a station (and the trains in both stations) share
+    /// asset files; if two of them write different things to one path, the scene built last changes the other one: the evening stations showed the
+    /// burning tubes of the night (R4R-2, FR-481). Every writer of the station and carriage builders reports here; RailScenes.Build fails on a clash.
+    /// It sees what is built in one run: evening and night of a kind are (RailScenes.Times).</summary>
+    public static class RailAssets
+    {
+        static readonly Dictionary<string, KeyValuePair<string, int>> s_seen = new Dictionary<string, KeyValuePair<string, int>>();
+        static string s_scene = "?";
+        public static readonly List<string> Clashes = new List<string>(), Broken = new List<string>();
+        public static int Written { get; private set; }
+
+        public static void Begin(string scene) { s_scene = scene; Clashes.Clear(); Broken.Clear(); Written = 0; }
+
+        public static void Wrote(string path, UnityEngine.Object o)
+        {
+            int h = o is Mesh ? Hash((Mesh)o) : EditorJsonUtility.ToJson(o).GetHashCode(); KeyValuePair<string, int> was; Written++;
+            if (s_seen.TryGetValue(path, out was) && was.Key != s_scene && was.Value != h) Clashes.Add(Path.GetFileNameWithoutExtension(path) + " (" + was.Key + ")");
+            s_seen[path] = new KeyValuePair<string, int>(s_scene, h);
+            if (o is Mesh && ((Mesh)o).vertices.Any(p => float.IsNaN(p.x + p.y + p.z) || float.IsInfinity(p.x + p.y + p.z))) Broken.Add(Path.GetFileNameWithoutExtension(path));      // its bounds are wrong then: it vanishes at the edge of the picture
+        }
+
+        static int Hash(Mesh m)
+        {
+            unchecked
+            {
+                int h = 17; foreach (var p in m.vertices) h = h * 31 + p.GetHashCode();
+                foreach (var p in m.uv) h = h * 31 + p.GetHashCode();
+                for (int s = 0; s < m.subMeshCount; s++) { h = h * 31 + s; foreach (int i in m.GetTriangles(s)) h = h * 31 + i; }
+                return h;
+            }
         }
     }
 

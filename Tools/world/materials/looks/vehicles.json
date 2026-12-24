@@ -1,0 +1,301 @@
+{
+ "note": "Car paint, lamps, chrome, mirrors, rails and see-through glass (graphics loop r1: GR-7, LI-10; shaders Iwatsuki/Paint and Iwatsuki/Clear Glass). Road dirt has the colour of the road: over 0.5 m or stronger than 0.6 it takes the lower edge off a car at night (FR-582).",
+ "rules": [
+  {
+   "match": [
+    "IW_Car_Body*",
+    "IW_Taxi_Body",
+    "IW_Bus_PaintCream",
+    "IW_Bus_PaintOrange",
+    "IW_Bus_PaintTeal"
+   ],
+   "set": {
+    "shader": "Iwatsuki/Paint",
+    "props": {
+     "_MirrorFront": 0.05,
+     "_MirrorEdge": 0.6,
+     "_MirrorPower": 4,
+     "_LampStreak": 0.6,
+     "_LampLine": 6.5,
+     "_Dirt": 0.45,
+     "_DirtHeight": 0.5
+    },
+    "smoothness": 0.82
+   }
+  },
+  {
+   "match": [
+    "IW_Car_Body_White",
+    "IW_Car_Body_Black",
+    "IW_Car_Body_PaleBlue"
+   ],
+   "set": {
+    "props": {
+     "_Dirt": 0.6
+    }
+   }
+  },
+  {
+   "match": [
+    "IW_Car_Body_DarkBlue",
+    "IW_Car_Body_PinkBeige",
+    "IW_Car_Body_Red",
+    "IW_Bus_PaintCream",
+    "IW_Bus_PaintOrange",
+    "IW_Bus_PaintTeal"
+   ],
+   "set": {
+    "props": {
+     "_Dirt": 0.5
+    }
+   }
+  },
+  {
+   "match": [
+    "IW_Bus_PaintCream",
+    "IW_Bus_PaintOrange",
+    "IW_Bus_PaintTeal"
+   ],
+   "set": {
+    "props": {
+     "_DirtHeight": 0.8
+    }
+   }
+  },
+  {
+   "match": [
+    "IW_Taxi_Body"
+   ],
+   "set": {
+    "props": {
+     "_Dirt": 0.25
+    }
+   }
+  },
+  {
+   "match": [
+    "IW_Car_Headlamp",
+    "IW_Car_TailLamp"
+   ],
+   "set": {
+    "shader": "Iwatsuki/Paint",
+    "props": {
+     "_MirrorFront": 0.12,
+     "_MirrorEdge": 0.8,
+     "_MirrorPower": 4,
+     "_Dirt": 0.3
+    }
+   }
+  },
+  {
+   "match": [
+    "IW_Car_Detail"
+   ],
+   "set": {
+    "shader": "Iwatsuki/Paint",
+    "props": {
+     "_MirrorFront": 0.02,
+     "_MirrorEdge": 0.35,
+     "_MirrorPower": 4,
+     "_Dirt": 0.45,
+     "_DirtHeight": 0.6
+    }
+   }
+  },
+  {
+   "match": [
+    "IW_Car_GlassLOD"
+   ],
+   "set": {
+    "shader": "Iwatsuki/Paint",
+    "props": {
+     "_MirrorFront": 0.12,
+     "_MirrorEdge": 0.9,
+     "_MirrorPower": 3.5
+    },
+    "smoothness": 0.94
+   }
+  },
+  {
+   "match": [
+    "IW_Car_Wheel"
+   ],
+   "set": {
+    "shader": "Iwatsuki/Paint",
+    "props": {
+     "_MirrorFront": 0.25,
+     "_MirrorEdge": 0.6,
+     "_Metal": 1,
+     "_Dirt": 0.6,
+     "_DirtHeight": 0.7
+    },
+    "keywords": [
+     "IW_METAL"
+    ]
+   }
+  },
+  {
+   "match": [
+    "IW_Prop_Chrome"
+   ],
+   "set": {
+    "shader": "Iwatsuki/Paint",
+    "props": {
+     "_MirrorFront": 0.32,
+     "_MirrorEdge": 0.6,
+     "_Metal": 1
+    },
+    "smoothness": 0.85,
+    "keywords": [
+     "IW_METAL"
+    ]
+   }
+  },
+  {
+   "match": [
+    "IW_Taxi_Metal",
+    "IW_Fill_Stainless"
+   ],
+   "set": {
+    "shader": "Iwatsuki/Paint",
+    "props": {
+     "_MirrorFront": 0.6,
+     "_MirrorEdge": 0.9,
+     "_Metal": 1
+    },
+    "smoothness": 0.85,
+    "keywords": [
+     "IW_METAL"
+    ]
+   }
+  },
+  {
+   "match": [
+    "IW_Prop_Mirror",
+    "IW_Bus_Mirror"
+   ],
+   "set": {
+    "shader": "Iwatsuki/Paint",
+    "props": {
+     "_MirrorFront": 0.9,
+     "_MirrorEdge": 0.95,
+     "_Metal": 1
+    },
+    "smoothness": 0.96,
+    "keywords": [
+     "IW_METAL"
+    ]
+   }
+  },
+  {
+   "match": [
+    "IW_Rail_Head"
+   ],
+   "set": {
+    "shader": "Iwatsuki/Paint",
+    "props": {
+     "_MirrorFront": 0.2,
+     "_MirrorEdge": 0.9,
+     "_MirrorPower": 2.5,
+     "_Metal": 1
+    },
+    "keywords": [
+     "IW_METAL"
+    ]
+   }
+  },
+  {
+   "match": [
+    "IW_Bike_Frame*",
+    "IW_Fill_ScooterBlue",
+    "IW_Fill_ScooterGrey",
+    "IW_Fill_ScooterRed",
+    "IW_Fill_ScooterWhite"
+   ],
+   "set": {
+    "shader": "Iwatsuki/Paint",
+    "props": {
+     "_MirrorFront": 0.05,
+     "_MirrorEdge": 0.5,
+     "_Dirt": 0.3
+    }
+   }
+  },
+  {
+   "match": [
+    "IW_Car_Glass",
+    "IW_Car_GlassPrivacy",
+    "IW_Bus_Glass"
+   ],
+   "set": {
+    "shader": "Iwatsuki/Clear Glass",
+    "props": {
+     "_MirrorFront": 0.11,
+     "_MirrorEdge": 0.9,
+     "_MirrorPower": 3.5
+    }
+   }
+  },
+  {
+   "match": [
+    "IW_Fill_BoothGlass",
+    "IW_Fill_Polycarb",
+    "IW_Vend_Glass"
+   ],
+   "set": {
+    "shader": "Iwatsuki/Clear Glass",
+    "props": {
+     "_MirrorFront": 0.07,
+     "_MirrorEdge": 0.8,
+     "_MirrorPower": 4
+    }
+   }
+  },
+  {
+   "match": [
+    "IW_Bus_IntWall",
+    "IW_Bus_Headliner",
+    "IW_Bus_Floor",
+    "IW_Bus_StepEdge",
+    "IW_Bus_Pole",
+    "IW_Bus_Strap",
+    "IW_Bus_SeatStd",
+    "IW_Bus_SeatPriority",
+    "IW_Bus_SeatShell",
+    "IW_Bus_Frame",
+    "IW_Bus_Dash",
+    "IW_Bus_FareBox",
+    "IW_Bus_InteriorDecal",
+    "IW_Bus_StopButton",
+    "IW_Bus_ButtonHousing",
+    "IW_Bus_Trim",
+    "IW_Bus_Bag",
+    "IW_Bus_Phone"
+   ],
+   "set": {
+    "shader": "Iwatsuki/Cabin",
+    "props": {
+     "_CabinLight": [
+      0.62,
+      0.61,
+      0.56
+     ]
+    }
+   }
+  },
+  {
+   "match": [
+    "IW_People_*"
+   ],
+   "set": {
+    "props": {
+     "_CabinLight": [
+      0.62,
+      0.61,
+      0.56
+     ]
+    }
+   }
+  }
+ ]
+}

@@ -1,0 +1,114 @@
+{
+ "group": "train (letter T): Train_Interior_*, *_train, p1_*, island_*, n_front, n_rear, n_train_side, n_aboard, n_edge, Higashi platform_mid (g5/rail, 960 x 540)",
+ "checked": "all 39 pictures of the group opened at full size and compared with g4, g1, r0 where they exist. Bake logs of the six scenes: no FTF-CHECK FAIL, no StationBuilder WARN, no exception; capture log: 'light probe volumes: 6 filled' (Iwatsuki) and '11 filled' (Higashi), never 'of N filled'. No Unity run: no fix below is tested.",
+ "repaired": [
+  "C7F-1 / FR-690 one light per car: yes. Wall over the windows along the train (luma of 255). Iwatsuki island evening: first car 29 beside 56 -> 50 beside 55; p1_train evening 28-29 up to a step to 43 -> 45-50 all along; night 45-57; no step at any joint in the six pictures. Higashi evening 63-82, night 57-84, soft waves only",
+  "R10T unsure (do the doors read the volume of the body): yes, they do. n_train_side leaf 37.7 beside wall 40.1 (evening), 34.6 beside 38.1 (night). Both closer leaves and body follow the same light",
+  "C7F-2 / C7D-1 dark band at x -30: yes. p1_empty night, floor 42-44-21-15-14-19-34-41 -> 43-47-47-46-44, even; evening the same",
+  "FR-692 light of the train on the platform (IwTrainSpill): yes, and the best step of the round. Same camera with and without the train (night p1_empty / p1_train): floor before an open door 51 -> 108, 1 m away 46 -> 77, 3 m 44 -> 53, beyond 4.5 m unchanged; soft edge, no seam between cars, no flicker pattern, black joints stay black. Picture: /home/user/fr_work/scratch/c8_train/p1_ratio.png",
+  "FR-696 lamps on the track: yes. Track before the front 17.9 -> 22.7 in the evening; at night a red patch behind the rear lamps, soft edge. Quiet, right",
+  "FR-695 closed doors from inside: yes. Far door in n_train_side 26 -> 121 beside a glass panel of 159",
+  "C7F-3 / FR-691 the dentist twice: yes, left side now restaurant and dentist",
+  "C7F-5 / FR-691 open ring joints: yes in the ride (closed, round). In the standing train the rings are closed but have ten corners, see C8T-4",
+  "C7F-6 / FR-691 bar before the door screen: yes, both lines free in door_lcd, day and night picture; the raised bar looks real",
+  "C7F-4 / FR-693 pale houses: yes for the three white walls (door_lcd, bench, n_seat now show a lamp with a halo, p99 of the spot 91 -> 64); the orange wall beside them is left, see C8T-3",
+  "FR-694 dusk from the aisle: small. Windows 30-32 -> 32-34 (g1 49-69). From the seat (left) dusk is clear and good. Leave it: most of the value in the pane is mirror and base, more emission would first make the ledge of the passing building (77 -> 87) look like a neon tube",
+  "C7E-2 disc of light on the wall at Higashi (island_train, island_empty): yes, 16.6 -> 38.6 at an edge is now a slow slope 20.8 -> 38.2, no line",
+  "C7E-1 pale houses behind the tracks at Higashi at night: yes, dark now",
+  "R10S-4 crossing lamp: the cut is there in the numbers but hardly to be seen, see C8T-2"
+ ],
+ "faults": [
+  {
+   "id": "C8T-1",
+   "severity": 2,
+   "view": "Iwatsuki_Station_{Evening,Night}_near_*_n_aboard and n_train_side, against Train_Interior_*_bench / aisle",
+   "where": "whole room of a train that stands at the platform; proof side by side: /home/user/fr_work/scratch/c8_train/cut.png",
+   "cause": "Proven by measurement; not new (g4 had it, but no picture from inside a standing train existed). The same car is 1.7 to 3.7 times as bright (all but the floor) at the platform as in the ride that follows. Luma standing / ride, evening: ceiling 231 / 77, wall over the windows 177 / 91, glass panel 153 / 67, lower panel 163 / 65, door 115 / 68, seat 53 / 32, floor 82 / 82. Night: ceiling 226 / 61, wall 184 / 82, lower panel 167 / 56, door 113 / 60. The standing room has no lamps and glows by Car_AtlasEmitLit; its share per surface is set in Assets/Game/Editor/Rail/CarriageBuilder.Materials.cs:65-84 and 92-99 (ceiling 0.75, wall 0.55, partition 0.50, leaf 0.40, floor 0.30), x InteriorEmissionLit 0.86-0.90 (line 31) x gain 1.3. The ceiling is as white as the lamps in it, no surface has a shade, and the picture jumps to half at the cut on departure and back on arrival.",
+   "fix": "In BuildAtlas (CarriageBuilder.Materials.cs, line with lit[idx] = a * k) multiply k by 0.45 for everything but the lamps (tube, Led) and the floor. Estimated evening: ceiling 118, wall 99, lower panel 99, door 67, seat 35. Windows seen from the platform stay about twice as bright as the skin of the car (45-50), so the train still reads as lit; if it loses too much there, take 0.55. Only Car_AtlasEmitLit.png changes; it is used by Car_Interior_Lit and Car_Interior_Lit_Night alone (lines 167-168), no lightmap, no mesh. Written without a scene build or a bake by the step made for it: Tools/unity/run_method.sh Game.EditorTools.RailScenes.SeqBatch \"-railSeq=car;shot:Iwatsuki_Station_Evening;shot:Iwatsuki_Station_Night\" (RailScenes.cs:65, CarriageBuilder.Cruise.cs:335); C8T-4 goes with the same run. It has to run before the Linux and Windows builds of chain K.",
+   "needs": "materials",
+   "worth_a_bake": "no bake needed",
+   "confidence": "cause proven with numbers and code; the factor is calculated, not seen"
+  },
+  {
+   "id": "C8T-2",
+   "severity": 4,
+   "view": "no picture shows it; east end of the platform of Higashi, night and evening (R10S-4)",
+   "where": "road under the lamp over the level crossing, x 128-143, z -27 to -10.3",
+   "cause": "Proven in the new lightmap (Higashi_Station_Night, page 1; Evening the same page): road at the kerb under the lamp 0.43 at night, 1.13 in the evening; footway beside it, crossing deck and ground 0.004 and 0.02 (light probes), so the light ends on a straight line. Projected from the nearest place a player can stand (x 78, 48 m away, 1080p): a strip 288 pixels wide and at most 12 high, straight at the lower edge, soft on the other sides: /home/user/fr_work/scratch/c8_train/crossview.png. It reads as a lit road behind a kerb.",
+   "fix": "Leave it. If somebody is there anyway: one flat piece with the shader Iwatsuki/LightPool over footway and deck (Assets/Iwatsuki/Shaders/IwLightPool.shader; its fade must go beyond 80 m), or the footways into the batch Hi_CrossingRoad (Assets/Game/Editor/Rail/StationBuilder.Higashi.Plaza.cs:506) with some later bake.",
+   "needs": "mesh, no bake",
+   "worth_a_bake": "no",
+   "confidence": "values proven; look from a projection, not from the engine"
+  },
+  {
+   "id": "C8T-3",
+   "severity": 4,
+   "view": "Train_Interior_Night_views_*_bench, near_*_n_door, near_*_n_seat",
+   "where": "bench px (52-80, 143-170), n_door (593-612, 195-218), n_seat (357-378, 30-55): one house wall as an even orange sheet, a paper bag beside the now good lamp",
+   "cause": "Proven. scenery_far_night.png x 141-166, y 170-200 (even 50-60). FR-693 took the three white walls only (table PALE in Tools/world/station/scenery.py:79). Two more of the same kind pass by elsewhere: x 558-578, y 160-195 (up to 101) and x 1386-1412, y 163-190 (58).",
+   "fix": "Three more rows in PALE and tame() once on these rows only (a second run over the first three would darken them again). Lamps at about (152, 171), (567, 170) and (1376, 170).",
+   "needs": "materials",
+   "worth_a_bake": "no bake needed",
+   "confidence": "cause proven; lamp positions read from the picture, to be checked"
+  },
+  {
+   "id": "C8T-4",
+   "severity": 4,
+   "view": "Iwatsuki_Station_*_near_*_n_aboard",
+   "where": "px (150-230, 183-248): the ring in front of the player has ten corners, 0.7 m away; the ring of the ride is round",
+   "cause": "Proven. CarriageBuilder.Mesh.cs:669 StrapMesh(priority, fine): seg = fine ? 14 : 10, and StrapsAllMesh (line 683) takes the coarse one, though the player gets on this train.",
+   "fix": "seg 14 for both, sides stay 4: 112 instead of 80 triangles a ring. RebuildTrainAssets writes the mesh in place.",
+   "needs": "mesh, no bake",
+   "worth_a_bake": "no bake needed",
+   "confidence": "proven"
+  }
+ ],
+ "worse": [
+  {
+   "view": "Iwatsuki_Station_Evening_near_Iwatsuki_Station_Evening_n_front",
+   "against": "g4",
+   "what": "front of the train 32.6 -> 25.0, roof edge 47.7 -> 32.0, side beside it 38.5 -> 28.7; at night only lamps and display stand out",
+   "why": "FR-690: the front now takes the light of its own place (x -58, beyond the last lamps) and not that of the middle of the car. That is right, and a dark front with two burning lamps suits the game. No repair."
+  }
+ ],
+ "better": [
+  {
+   "rank": 1,
+   "view": "n_aboard, n_train_side",
+   "what": "the standing train looks like the train of the ride: a ceiling with lamps in it, shade on the panels, no jump at the cut",
+   "fix": "C8T-1",
+   "needs": "materials"
+  },
+  {
+   "rank": 2,
+   "view": "n_aboard",
+   "what": "round rings within reach of the player",
+   "fix": "C8T-4",
+   "needs": "mesh, no bake"
+  },
+  {
+   "rank": 3,
+   "view": "bench, n_door at night",
+   "what": "no paper bags left in the far row of houses",
+   "fix": "C8T-3",
+   "needs": "materials"
+  }
+ ],
+ "good": [
+  "Iwatsuki p1_train, island_train and Higashi island_train, evening and night: even steel, dark bellows at the joints, light in front of the doors",
+  "Iwatsuki n_rear at night: tail lamps, display and a breath of red on the ballast",
+  "Train_Interior: door_lcd, left, seat_eye, window_seat, end_wall, evening and night; no light seam, no blotch in the new bake (brightness within 1.5 % of g4)"
+ ],
+ "bake": "No fault of this group is worth another bake; all four can be repaired without one.",
+ "not_seen": [
+  "a moving or arriving train and closed doors on the platform side (no picture)",
+  "the east end of the platform of Higashi (no picture)"
+ ],
+ "score": {
+  "r0": 3.5,
+  "g1": 5.5,
+  "g4": 8,
+  "now": 8.5,
+  "note": "opinion; 9 with C8T-1"
+ }
+}

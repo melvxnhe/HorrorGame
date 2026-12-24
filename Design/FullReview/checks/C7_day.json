@@ -1,0 +1,94 @@
+{
+ "group": "C7H day: the 17 day views of g4 (full light bake, pictures of 2026-12-24 06:35 to 06:42 UTC), against q4 (coarse bake) and r0. No day set in g1.",
+ "status": "complete: all 17 of g4 and all 17 of q4 opened at full size, r0 opened at full size for 2 views, in crops for 8 more, measured for all. Numbers are R/G/B or luma of 255 in the 960x540 pictures. Ids use the letter K, because C7H-1 to -7 are taken by C7_nightviews.json.",
+ "repaired": [
+  "C6C-1 (FR-657): yes. spawn_plaza sunlit setts (100-300,400-520) 239/237/231 -> 220/217/210, pure white 15.6 % -> 0.3 %; shade of the canopy (0-150,340-390) 123/128/133 -> 96/101/109. Baked probes: brightest texel 20128 -> 211, share of the brightest 0.1 % of texels in all light 48 to 62 % -> 11 to 16 % (5 of the probes read, both bakes)",
+  "C6C-1, view into the sun (yaw 245, pitch -20): no picture exists. CALCULATED from the two sky files (before and after the cut) with an approximation of the bloom and an assumed gain of 1.3, without the town: white area 13.44 % -> 13.43 % of the picture, mean 190.8 both. The sun still dazzles: everything round the disc was already far over white. One real picture would settle it",
+  "C6C-2 (FR-658): mostly. The small spot at (515-560,345-362) is gone. The spill at (240,430) 97 -> 111, at (330,410) 109 -> 125, now with an edge. The one before the camera (485,415) is still 85 beside 131 to 138: C7K-2",
+  "day critic, leaves (FR-660): yes, moderate. Brightest sixth: left zelkova in gr_plaza_trees 137/145/90 -> 145/155/92, crape myrtle in li_pref2 113/115/84 -> 121/123/88, spawn_mound against the light 57/66/39 -> 64/75/43. Far versions go with them (wood in spawn_crossing 118/128/92 -> 127/138/95, willow 160/167/139 -> 169/178/146): same shader, no step between near and far seen",
+  "day critic, cafe by day (FR-659): partly. in_tables floor 124/97/71 -> 109/85/62, table under the dimmed spots 128/92/60 -> 97/73/52 (greyer, so daylight shows there); but the evening floor is 115/86/56, so in this view it is still the evening cafe. in_window is a real day picture. More would need lamps and a bake: leave it",
+  "C4G-2 black scraps (FR-637): yes. st_lane_corner (560-630,400-520): darkest 0.5 % 16 -> 30 on ground 59; the black scraps beside the gutter are gone. li_axis and spawn_start: small dark green tufts, 17 to 18 on ground 60",
+  "spawn_plaza, drinks machines: machine 008 (196-212,248-274, seen from the side and back) is dull, 64/62/51; nothing glows. The two white boxes at (690-722,250-268) are machines 006 and 007 seen from the FRONT",
+  "FR-661 (source only): good. The new cell of Streets_Vend_Kit is even grey 120/120/120 and 0 in the emission picture. Thermometer: value in the code read, not seen",
+  "FR-697 (source only): good. Drawn with the script before and after: fan instead of a bale, uneven foot. The outermost blades start up to 4 % of the height over the ground, about 2 cm on a tuft of half a metre: not visible",
+  "fence FR-612 by day: spawn_crossing and spawn_mound, brown-black wall -> silver-grey boards, good"
+ ],
+ "faults": [
+  {
+   "id": "C7K-1",
+   "severity": 4,
+   "view": "Iwatsuki_Day_day_WalkingLit_li_axis_960x540.png (425-452,381-390), also st_start, spawn_start (425-452,399-407), spawn_west (0-45,433-447)",
+   "where": "black slot at the foot of the pavement end, right at the start point: 30 beside 61 (q4 39, r0 22); in the evening 14 beside 29",
+   "cause": "Proven with rays against the meshes: at world (-6.25,-1.62) to (-6.30,-1.75) one looks past the end of the gutter of lane_a (IW_Gutter_Lid, -0.03) down to Streets_Ground_Lots_strip_decal_c09_09 at -0.076. Same kind of open crack as C7G-3. It is darker than in q4; why was not checked",
+   "fix": "Tools/world/blender/streets_edges.py slits(): let it also fill cracks at the end of a lane gutter. The strip has light texels, so it needs a bake. By day and at 27 pixels it reads as a drain inlet: accept, like C7G-3",
+   "needs": "mesh + bake",
+   "confidence": "cause proven; that it may stay is my judgement"
+  },
+  {
+   "id": "C7K-2",
+   "severity": 4,
+   "view": "Iwatsuki_Day_day_WalkingLit_gr_plaza_trees_960x540.png",
+   "where": "(455-520,400-470): dark soft spot on the setts, 85 beside 131 to 138",
+   "cause": "Rest of C6C-2: spill ((361.5,15.7), strength 0.95) in SPILLS, Tools/world/textures/town_wear.py line 172. It projects to (507,464); its far end lies on setts that are dark themselves. One texel of the wear map is 0.125 m, so no spill can have a really sharp edge",
+   "fix": "strength of this one spill 0.95 -> 0.6, run town_wear.py again. Changes the same place in the evening and at night by a little",
+   "needs": "materials (Town_WearMap.png), no bake",
+   "confidence": "cause proven by position; strength is taste"
+  },
+  {
+   "id": "C7K-3",
+   "severity": 4,
+   "view": "Iwatsuki_Day_day_WalkingLit_st_lane_corner_960x540.png",
+   "where": "(145-235,213-250): green curtain v_green_curtain_002 behind the garden wall, 116/148/62 in its bright third (q4 97/124/53)",
+   "cause": "The leaf colour of the goya curtain is (0.26, 0.41, 0.15) in Tools/world/textures/nature_fill_textures.py line 480; the wild plants were repainted to LEAF_GREEN (0.258, 0.338, 0.146) in FR-639, this cell was not. Green to red 1.28 here, 1.04 to 1.16 on all other plants measured. FR-660 made it brighter still",
+   "fix": "line 480: 0.41 -> 0.36, write Nature_GardenAtlas again. Six green curtains in the town use this or the morning-glory cell",
+   "needs": "materials (Nature_GardenAtlas), no bake",
+   "confidence": "cause proven; a real goya curtain in the sun IS bright, so this is taste"
+  }
+ ],
+ "worse": [
+  {
+   "view": "Iwatsuki_Day_day_WalkingLit_in_tables_960x540.png",
+   "what": "nothing against q4 or r0; still too close to the evening picture (see FR-659)"
+  },
+  {
+   "view": "Iwatsuki_Day_day_WalkingLit_gr_plaza_trees_960x540.png",
+   "what": "sunlit crowns still a little darker than r0 (152/162/100 against 171/182/126), but with real leaf shapes; not a loss"
+  }
+ ],
+ "better": [
+  {
+   "view": "Iwatsuki_Day_day_WalkingLit_gr_plaza_trees_960x540.png",
+   "change": "C7K-2: one number, one texture",
+   "needs": "materials"
+  },
+  {
+   "view": "Iwatsuki_Day_day_WalkingLit_st_lane_corner_960x540.png",
+   "change": "C7K-3: one number, one texture",
+   "needs": "materials"
+  }
+ ],
+ "good": [
+  "Iwatsuki_Day_day_WalkingLit_spawn_plaza_960x540.png: the largest step; the setts have their colours back, the shade under the canopy is shade",
+  "Iwatsuki_Day_day_WalkingLit_st_lane_corner_960x540.png, Iwatsuki_Day_day_WalkingLit_spawn_origin_960x540.png, Iwatsuki_Day_day_WalkingLit_st_junction_960x540.png: curtains and blinds behind dark panes instead of empty glass, clean shadows",
+  "Iwatsuki_Day_day_WalkingLit_spawn_crossing_960x540.png and spawn_mound: fence, leaves, wall with ivy",
+  "Iwatsuki_Day_day_WalkingLit_gr_lane_lot_960x540.png: the bare grey patches of the mound between the trees are gone, a fence closes the lot",
+  "Iwatsuki_Day_day_WalkingLit_in_window_960x540.png: sun on the floor, street as the light of the picture"
+ ],
+ "checked_no_fault": [
+  "difference pictures g4 / q4 of all 17 views looked through: no change found that looks like a fault; not every one was traced to its repair",
+  "no light leak at a wall foot, no seam between light map pieces, no blotches found in the 17 views",
+  "shade is a little deeper than in the coarse bake (whole pictures 0 to 7 levels lower), still readable: li_axis 21 % of the picture under 50 (q4 18, r0 52)",
+  "nothing floats or cuts through something else that I could see"
+ ],
+ "not_checked": [
+  "view into the sun as a real picture",
+  "IW_Nature_ShrineCloth uses the same shader IW/Foliage, so the cloth at the shrine is also 1.3 times brighter in the sun; no day picture shows it",
+  "fridge thermometer, grass tuft and back of the machines in the game"
+ ],
+ "score": {
+  "r0": 4,
+  "g1": "no day pictures",
+  "q4": 8,
+  "now": 8.5
+ }
+}

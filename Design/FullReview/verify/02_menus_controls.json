@@ -1,0 +1,335 @@
+[
+ {
+  "id": "02-1",
+  "verdict": "confirmed",
+  "severity": 1,
+  "same_as": "14-1",
+  "evidence": "CREDITS.md rows 147, 148, 150-154 are CC BY recordings; the cicada clips are referenced by Assets/Iwatsuki/Audio/Town/IwTownSoundProfile.asset, which all three town scenes use. MenuTexts.cs:57 says 'Sounds: our own synthesis', :59 points to 'CREDITS.md next to the game'. GameBuild.Build copies no file, and none of the 23 zips in the delivery folder holds a CREDITS, OFL or licence file.",
+  "fix": "Use the exact credit lines of 14-1 in MenuTexts.CreditsBody (authors, source, 'CC BY 4.0' / 3.0, 'edited'), change the Sounds line, add BIZ UDPGothic and the Noto Sans JP UI subset to the Fonts line. GameBuild.Build: after a successful BuildPlayer copy CREDITS.md and the licence texts (Assets/FtfLook/UI/Fonts/{Inter,LibreBaskerville,VT323}/OFL.txt, Assets/Game/Fonts/BIZUDPGothic-OFL.txt) to <build>/Licences/, return an error when a source file is missing. Assets/Game/UI/Fonts/OFL.txt is only a short note: replace it by the full Noto licence text.",
+  "test": "MenuTests: each author name of a CREDITS.md row that contains 'CC BY' occurs in CreditsBody. GameBuild: check that the files exist after the build.",
+  "rebake": false,
+  "files": [
+   "Assets/Game/Runtime/Menu/MenuTexts.cs",
+   "Assets/Game/Editor/GameBuild.cs",
+   "Assets/Game/Editor/MenuTests.cs",
+   "Assets/Game/UI/Fonts/OFL.txt",
+   "scenes: the 9 generated scenes (AssembleAllBatch), because MenuBuilder.cs:370 stores the text in the page"
+  ],
+  "effort": "S",
+  "note": "14-1 leads (it has the credit lines); 11-1 is the same. Build once. The credits and notice bodies are stored in the scenes: a change in MenuTexts.cs alone does not reach the player before the next AssembleAllBatch."
+ },
+ {
+  "id": "02-2",
+  "verdict": "confirmed",
+  "severity": 2,
+  "same_as": null,
+  "evidence": "Serialized YAML: the 3 town scenes hold 109 menu row ids, 4 phone apps, 4 dock buttons and a ShareApp; all 6 scenes in Assets/Iwatsuki/Scenes/Station hold 106 rows, 3 apps, 3 dock buttons and no ShareApp (missing rows: shareQuiz, rebind_App4, rebind_RideMode). GameAssembler.Phone.cs:50 requires four apps, so these scenes predate that check. PhoneController.OpenAppAt returns false past the array, so key 4 is dead on the train.",
+  "fix": "Run Game.EditorTools.GameAssembler.AssembleAllBatch (GameAssembler.cs:95 already includes RailScenePaths) once, after all other builder fixes are merged, and commit the 9 scenes.",
+  "test": "New batch check over GameBuild.Scenes: open each scene, compare its MenuRow ids with MenuSettingsTable.All + Rebinds and require 4 PhoneApps with ShareApp at index 3. Put it in the build check of 15-4.",
+  "rebake": false,
+  "files": [
+   "generator: none",
+   "Assets/Game/Editor/GameBuild.cs (check, with 15-4)",
+   "scenes: the 6 rail scenes"
+  ],
+  "effort": "S",
+  "note": "The rail scenes need no re-bake (StepRail reuses the Station root). AssembleAllBatch also rebuilds the 3 town scenes and drops the cafe's baked lights (15-1): assemble once, last, then BakeEveningBatch / BakeNightBatch / BakeDayBatch, or first do 15-1 part 2."
+ },
+ {
+  "id": "02-3",
+  "verdict": "confirmed",
+  "severity": 2,
+  "same_as": null,
+  "evidence": "MenuPage.Open (63-75) calls Relayout() while `focus` still holds the row of the last visit, so line 94 `it.SetFocused(i == focus)` lights it; then `focus = -1; SetFocus(want)` lights the new row and nothing unlights the old one. Picture Captures/ui_stress/r8/800x600/main_saves.png (and r7_scene/contact_1920x1080.png): 'Continue' and 'New Game' are both white and shifted.",
+  "fix": "MenuPage.Open: move `focus = -1;` above `Relayout();`. The caller's return row is passed as focusId, so nothing is lost.",
+  "test": "MenuTests: open main, focus 'newgame', close, open again with focus 'continue': exactly one row has IsFocused. Same assertion in UiStressTest after every page setup.",
+  "rebake": false,
+  "files": [
+   "Assets/Game/Runtime/Menu/MenuPage.cs",
+   "Assets/Game/Editor/MenuTests.cs",
+   "Assets/Game/Editor/UiStressTest.cs"
+  ],
+  "effort": "S",
+  "note": ""
+ },
+ {
+  "id": "02-4",
+  "verdict": "confirmed",
+  "severity": 2,
+  "same_as": null,
+  "evidence": "InputSystemUIInputModule.ProcessPointer (package source, comment there: 'we will invariably raycast on every update') sends pointer enter without mouse movement when another row slides under the pointer. MenuRow.cs:203 OnPointerEnter -> MenuPage.cs:203 PointerFocus sets the focus to that row. MenuController.cs:337 -> MenuPage.Scroll:200 only moves the focus by one row, and Move wraps. So each notch past the lower edge scrolls one row and the focus jumps back to the row under the pointer. GameUiList.cs:57-58 already has the guard (lastPoint).",
+  "fix": "MenuPage.PointerFocus: ignore the call unless the mouse moved: keep a static `Vector2 lastPointer` and compare with Mouse.current.position (threshold 1 px) as GameUiList does; a click still focuses (SubmitItem does it itself). MenuPage.Scroll: on a page with a viewport change `scroll` by one row height per notch, clamp to 0..content height - viewport height, move the content, and leave the focus alone; without a viewport keep Move but do not wrap.",
+  "test": "MenuTests: Controls page, call Scroll(-1) 40 times with a PointerFocus call to a mid-height row after each: scroll must reach its maximum. Keyboard Move still scrolls the focused row into view.",
+  "rebake": false,
+  "files": [
+   "Assets/Game/Runtime/Menu/MenuPage.cs",
+   "Assets/Game/Runtime/Menu/MenuRow.cs",
+   "Assets/Game/Editor/MenuTests.cs"
+  ],
+  "effort": "S",
+  "note": "The cause is proven from source; no Unity run needed before the fix. 02-3 and 02-4 touch the same file: one builder."
+ },
+ {
+  "id": "02-5",
+  "verdict": "confirmed",
+  "severity": 2,
+  "same_as": null,
+  "evidence": "grep over all C#: speakerNames and soundCaptions occur only in GameSettings.cs:71-72 and MenuSettingsTable.cs:147-148. No reader. The page does not say so.",
+  "fix": "Hide both rows now, keep the fields: in MenuController's row binding (where frameCap gets visibleWhen, about :574) add `if (def.id == \"speakerNames\" || def.id == \"soundCaptions\") it.visibleWhen = () => false;`. That needs no re-assembly. Take the filter away when captions exist.",
+  "test": "MenuTests: on the opened Subtitles page the two rows are inactive; the settings round-trip test stays as it is.",
+  "rebake": false,
+  "files": [
+   "Assets/Game/Runtime/Menu/MenuController.cs",
+   "Assets/Game/Editor/MenuTests.cs"
+  ],
+  "effort": "S",
+  "note": "Separate question for Melvin: build sound captions (a short line such as '[crossing bell]' for sounds that carry information)? (a) yes, for about ten cues, size M (recommended, accessibility), (b) later, (c) no."
+ },
+ {
+  "id": "02-6",
+  "verdict": "confirmed",
+  "severity": 2,
+  "same_as": null,
+  "evidence": "GameInput.KeyLabel (:73-78) always returns binding 0, the keyboard or mouse one; Interactor caches it in keyLabel / rideKey and clears it only on GameSettings.Changed (:62). PocketsView:108, TransitMenu:49, InspectView:230-232 and MenuTexts.NavHint:64 use the same. Only InspectView:229 looks at PadActive. Phase C PLAN section 4 lists 'gamepad glyphs' as later work, so it is a known gap, not a decision against it.",
+  "fix": "GameInput.KeyLabel(a): when PadActive take the first binding whose groups contain 'Gamepad' and map its path to text (buttonSouth A, buttonEast B, buttonWest X, buttonNorth Y, leftShoulder LB, rightShoulder RB, leftTrigger LT, rightTrigger RT, leftStickPress L3, rightStickPress R3, start Menu, select View, dpad D-pad). Add `static event Action DeviceChanged`, raised in PollDevices when padActive flips. Interactor clears its cached texts on it (same as OnSettings); PocketsView, TransitMenu, InspectView and the menu hint rewrite their line. The menu hint needs a pad version: 'A Select   B Back   Left / Right Change'.",
+  "test": "GameplayTests with a virtual Gamepad: prompt 'A  Open' after a pad press, 'E  Open' after a key. UiStressTest: one pass with pad labels.",
+  "rebake": false,
+  "files": [
+   "Assets/Game/Runtime/Core/GameInput.cs",
+   "Assets/Game/Runtime/Interaction/Interactor.cs",
+   "Assets/Game/Runtime/Interaction/PocketsView.cs",
+   "Assets/Game/Runtime/Interaction/InspectView.cs",
+   "Assets/Game/Runtime/Transit/TransitMenu.cs",
+   "Assets/Game/Runtime/Menu/MenuTexts.cs",
+   "Assets/Game/Runtime/Menu/MenuController.cs",
+   "Assets/Game/Editor/GameplayTests.cs"
+  ],
+  "effort": "M",
+  "note": "BenchWait.cs:22 has 'E' and 'Move' written into its text; change it in the same package. The pad list page under Controls can wait."
+ },
+ {
+  "id": "02-7",
+  "verdict": "confirmed",
+  "severity": 2,
+  "same_as": null,
+  "evidence": "MenuController.OnItemValueChanged:378 calls AskKeepDisplay() on every step of 'resolution' or 'windowMode', and MenuSettingsApplier.ApplyDisplay sets the mode on the same NotifyChanged. Choice rows wrap (MenuPage.Step), so one Left from 'Native' jumps to the smallest mode and the box opens with Revert focused. DECISIONS C-17 asks for the box, not for one per step.",
+  "fix": "Add `public static bool HoldDisplay` to MenuSettingsApplier; ApplyDisplay skips the resolution block (and does not store lastDisplay) while it is set. OnItemValueChanged: for the two rows set HoldDisplay = true and displayPendingAt = now + 0.8 instead of asking. In Update, when the time has passed, or on Enter on the row, or when the Display page closes: HoldDisplay = false, NotifyChanged(), and if DisplayDiffers() AskKeepDisplay(). The delayed save at :302 must also wait while displayPendingAt is set. No wrap on the resolution row.",
+  "test": "MenuTests: three steps within 0.8 s open one box; the applier key changes once; Revert restores the first values.",
+  "rebake": false,
+  "files": [
+   "Assets/Game/Runtime/Menu/MenuController.cs",
+   "Assets/Game/Runtime/Menu/MenuSettingsApplier.cs",
+   "Assets/Game/Editor/MenuTests.cs"
+  ],
+  "effort": "S",
+  "note": "Same lines as 02-12: one builder."
+ },
+ {
+  "id": "02-8",
+  "verdict": "confirmed",
+  "severity": 3,
+  "same_as": null,
+  "evidence": "In Assets/Game and Assets/Iwatsuki FtfMicInput occurs only in MenuSettingsApplier, MenuMicTest and MenuBuilder; FtfMicTrigger has no user at all. The card text is MenuTexts.cs:30 (not :28): 'This game can react to your microphone.' ApplyMic (:285-296) opens the recorder for the whole session once it is on.",
+  "fix": "Add `public const bool MicInUse = false;` to MenuSettingsTable. When false: BootToMenu (:643) leaves 'fl_mic' out of the card list, the Options row that opens MenuSettingsTable.Mic gets visibleWhen = false, and ApplyMic keeps gameMic closed. All code and pages stay, so the first scene that listens only flips the constant.",
+  "test": "MenuTests: the first-launch list has three cards while MicInUse is false; the existing card and page checks still pass because the pages are still built.",
+  "rebake": false,
+  "files": [
+   "Assets/Game/Runtime/Menu/MenuSettingsTable.cs",
+   "Assets/Game/Runtime/Menu/MenuController.cs",
+   "Assets/Game/Runtime/Menu/MenuSettingsApplier.cs",
+   "Assets/Game/Editor/MenuTests.cs"
+  ],
+  "effort": "S",
+  "note": "The headphones hint 'Best played with headphones' is on that card: move it to the notice card. Tell Melvin that the microphone question comes back with the first scene that uses it."
+ },
+ {
+  "id": "02-9",
+  "verdict": "confirmed_changed",
+  "severity": 4,
+  "same_as": null,
+  "evidence": "FtfRecipeLook.cs:338 `deathOn = extrasOk && deathActive && death != null` has no ReduceScreenEffects test, unlike the noise lines :330-333. Nothing in Assets/Game or Assets/Iwatsuki sets DeathActive or calls SetDeath, so no player can see it. DECISIONS C-4 lists what the option covers and does not name the death stack.",
+  "fix": "Now: only the text. MenuTexts.NoticeBody: 'In the menus and in one sequence of the game it flickers and breaks up.' becomes 'In the menus it flickers and breaks up.' Write an open item in HANDOVER.md: before the first scene calls SetDeath, make the option cover it (deathOn && !ReduceScreenEffects, with the plain picture and the death card) plus a DECISIONS row that extends C-4. The look stack is not touched in this pass.",
+  "test": "MenuTests: none needed for the text. Later: look_check with the option off must be unchanged.",
+  "rebake": false,
+  "files": [
+   "Assets/Game/Runtime/Menu/MenuTexts.cs",
+   "HANDOVER.md",
+   "scenes: the 9 generated scenes (AssembleAllBatch), because MenuBuilder.cs:374 and :427 store the text in the pages"
+  ],
+  "effort": "S",
+  "note": "Severity down from 3: latent, no player effect today."
+ },
+ {
+  "id": "02-10",
+  "verdict": "confirmed",
+  "severity": 3,
+  "same_as": null,
+  "evidence": "MenuRebinder.ResolveConflicts takes `action.actionMap` and loops only over its actions. The Ride map (make_inputactions.py: Bell F, Mode M, Pedal W, Brake S, Steer A/D, PedalHard Shift) is live together with Phone, Pause and App1-4 of the Player map: BikeRider.cs:408 reads the bell, :428 reads Phone in the same frame. Phone on F: one press rings and brakes for the phone.",
+  "fix": "Build the list of actions to check: the action's own map, plus for a Ride action {Phone, Pause, App1, App2, App3, App4} of the Player map, plus for one of those six all actions of the Ride map. Swap or refuse as today (overrides are per action, so a swap across maps works). Do not add Move, Sprint, Interact or Look: they share keys with the Ride map on purpose.",
+  "test": "MenuTests: Phone -> F swaps with the bell; default map: ResolveConflicts of every row with its own default gives no notice.",
+  "rebake": false,
+  "files": [
+   "Assets/Game/Runtime/Menu/MenuRebinder.cs",
+   "Assets/Game/Editor/MenuTests.cs"
+  ],
+  "effort": "S",
+  "note": "Enter / Space on a game key is harmless: the UI map and the Player actions are not read in the same state. Same function as 02-11: one builder."
+ },
+ {
+  "id": "02-11",
+  "verdict": "confirmed",
+  "severity": 3,
+  "same_as": null,
+  "evidence": "PhoneFocus has one mouse binding, <Mouse>/rightButton (make_inputactions.py:48). Back has the right button as binding 0 and Q as binding 1; PrimaryIndex prefers the keyboard one, so the right button of Back has no row and becomes the `blocker` (MenuRebinder:93). Setting Phone focus back to the right button is refused, although it is its default. The notice uses blocker = a.name, that is 'Back' or 'Pedal', while the rows are called 'Put back' and 'Bike: pedal'.",
+  "fix": "ResolveConflicts: when `now` equals the binding's own default path (action.bindings[index].path), skip blockers (`if (row == null) { if (isDefault) continue; ... }`); swaps with other rows stay. For the notice use the label of the first Rebinds entry with that action name, else the action name. A per-key reset (Delete on the row) is optional.",
+  "test": "MenuTests: PhoneFocus -> V -> right button ends on the right button; the existing test 'a key held by a binding without a row is refused' (Sprint -> right button) must still pass; the notice contains 'Put back'.",
+  "rebake": false,
+  "files": [
+   "Assets/Game/Runtime/Menu/MenuRebinder.cs",
+   "Assets/Game/Editor/MenuTests.cs"
+  ],
+  "effort": "S",
+  "note": "03-12 adds a keyboard binding to PhoneFocus; the row then rebinds that key and the right button always stays. Do both together."
+ },
+ {
+  "id": "02-12",
+  "verdict": "confirmed",
+  "severity": 3,
+  "same_as": null,
+  "evidence": "MenuController.cs:475: reset_page runs ResetPage, GameSettings.Save() and RefreshValues(). Save raises Changed, so the applier sets the native fullscreen mode at once; no DisplayDiffers() test, so no Keep / Revert box. RefreshValues does not re-evaluate visibleWhen, so the frame-cap row (:574, shown when V-Sync is off) stays although V-Sync is on again. keepResW / keepWindowMode keep the old values.",
+  "fix": "reset_page: ResetPage; Page(id).Relayout(); RefreshPreview(); if (id == MenuSettingsTable.Display && DisplayDiffers()) { GameSettings.NotifyChanged(); AskKeepDisplay(); } else GameSettings.Save(). KeepDisplay and RevertDisplay already save.",
+  "test": "MenuTests: V-Sync off + 1280x720 kept, reset: the confirm page is open, the frame-cap row is inactive; Revert brings 1280x720 back.",
+  "rebake": false,
+  "files": [
+   "Assets/Game/Runtime/Menu/MenuController.cs",
+   "Assets/Game/Editor/MenuTests.cs"
+  ],
+  "effort": "S",
+  "note": "With 02-7."
+ },
+ {
+  "id": "02-13",
+  "verdict": "needs_unity",
+  "severity": 3,
+  "same_as": null,
+  "evidence": "MenuSettingsApplier.ApplyDisplay: resolution 0 x 0 takes Display.main.systemWidth / systemHeight for every mode, also Windowed; ProjectSettings has resizableWindow 1. So the client area is asked to be as large as the desktop. What Windows does with it cannot be seen from the code.",
+  "fix": "Check first, on a Windows PC with the release build: Options > Display > Window mode > Windowed at Resolution Native on the desktop's own resolution. Look for: is the title bar on the screen and can it be grabbed? If not: in ApplyDisplay, when windowMode == 2 and the resolution is 0 x 0, use w = 0.8 * systemWidth and h = 0.8 * systemHeight, rounded to even numbers.",
+  "test": "Human check (HUMAN_TODO row). An edit-mode test can cover the size function if it is made static.",
+  "rebake": false,
+  "files": [
+   "Assets/Game/Runtime/Menu/MenuSettingsApplier.cs",
+   "HUMAN_TODO.md"
+  ],
+  "effort": "S",
+  "note": "The change is safe even if Windows clamps the window, so it may be built without waiting. Same function as 02-7."
+ },
+ {
+  "id": "02-14",
+  "verdict": "confirmed",
+  "severity": 3,
+  "same_as": null,
+  "evidence": "RailWiring.Subtitle puts the English line at y 26 (56 high) and the Japanese line at y 82 (40 high). MenuSettingsApplier.ApplySubtitles makes the box only for FtfSubtitle.text, the English line. SubtitleSizes[2] = 60 / 2.4 = 25 units, about 31 units per text line: two lines end at 88, three at 119, so they run into the Japanese line at 82. RailSubtitle.Follow copies colour and size, but not position or box.",
+  "fix": "RailSubtitle.Follow: when the shown text or size changed, set japanese.rectTransform.anchoredPosition.y = english bottom + english.text.preferredHeight + 4 (never under 82 at the Original size, so today's look stays). MenuSubtitleBox: add an optional second TMP_Text `also`; its rectangle is included while that text is enabled. ApplySubtitles sets `also` when the FtfSubtitle's parent has a RailSubtitle.",
+  "test": "UiStressTest: two new pages, the approach line for track 2 and the 'no more trains' line, at all three sizes with the box on: no overlap, both lines inside the box.",
+  "rebake": false,
+  "files": [
+   "Assets/Game/Runtime/Rail/RailSubtitle.cs",
+   "Assets/Game/Runtime/Menu/MenuSubtitleBox.cs",
+   "Assets/Game/Runtime/Menu/MenuSettingsApplier.cs",
+   "Assets/Game/Editor/UiStressTest.cs"
+  ],
+  "effort": "S",
+  "note": "Runtime only, no re-assembly."
+ },
+ {
+  "id": "02-15",
+  "verdict": "confirmed_changed",
+  "severity": 3,
+  "same_as": null,
+  "evidence": "(a) BikeRider.cs:420 uses GameInput.LookDegrees() raw; GamePlayer.cs:324-336 and CarPassenger.cs:115-124 each hold their own copy of the smoothing. (b) BikeRider.cs:407 RidePedalHard.IsPressed(), no sprintToggle. (c) CarRideDirector.cs:539-548 always asks for skipHoldSeconds; SkipProgress:564 has no reader. The proposed SetHold call would not show: Interactor.Update writes hud.SetHold(0) every frame while nothing is held.",
+  "fix": "(a) Move the smoothing into one helper GameInput.SmoothedLook(ref Vector2 pending, float dt) and use it in the three places. (b) BikeRider: with sprintToggle on, a press toggles a `hardLatched` flag that clears when the pedal is let go or the brake is used. (c) Interactor: add `public float RideHold` (0..1); in Update show it when `holding` is false; CarRideDirector sets it to SkipProgress and to 0 when the skip ends. With holdToPress on, WasPressedThisFrame starts the skip at once.",
+  "test": "RideTests: smoothing off gives the same yaw as before, on keeps the total angle; toggle latch. Car tests: a single press skips with holdToPress on.",
+  "rebake": false,
+  "files": [
+   "Assets/Game/Runtime/Core/GameInput.cs",
+   "Assets/Game/Runtime/Player/GamePlayer.cs",
+   "Assets/Game/Runtime/Car/CarPassenger.cs",
+   "Assets/Game/Runtime/Ride/BikeRider.cs",
+   "Assets/Game/Runtime/Car/CarRideDirector.cs",
+   "Assets/Game/Runtime/Interaction/Interactor.cs",
+   "Assets/Game/Editor/RideTests.cs"
+  ],
+  "effort": "S",
+  "note": "Only the ring part of the fix was wrong. Interactor is also touched by 02-6."
+ },
+ {
+  "id": "02-16",
+  "verdict": "confirmed",
+  "severity": 3,
+  "same_as": null,
+  "evidence": "MenuRow.OnPointerClick: right click steps a Choice row, left click runs onSubmit = load. Picture Captures/ui_stress/r8/800x600/load_5.png: each row shows 'Load', no arrows, no 'Delete'. The hint line says 'Left / Right  Change', so a keyboard player has a clue; a mouse player has none.",
+  "fix": "MenuRow.Refresh: for a focused Choice row with onSubmit set and more than one choice show '<  Load  >'. On the load page set the hint line to 'Enter  Select      Esc  Back      Left / Right or right click  Load / Delete'. SetFocused must call Refresh for such rows.",
+  "test": "UiStressTest pages load_1 and load_5_long: no overlap with the longer value. MenuTests: the focused row shows the arrows, the others do not.",
+  "rebake": false,
+  "files": [
+   "Assets/Game/Runtime/Menu/MenuRow.cs",
+   "Assets/Game/Runtime/Menu/MenuTexts.cs",
+   "Assets/Game/Runtime/Menu/MenuController.cs",
+   "Assets/Game/Editor/UiStressTest.cs"
+  ],
+  "effort": "S",
+  "note": "Delete keeps its own confirm box, so the change cannot lose a save."
+ },
+ {
+  "id": "02-17",
+  "verdict": "needs_unity",
+  "severity": 3,
+  "same_as": null,
+  "evidence": "Every game menu picture in Captures/ui_stress, also round r7_scene of the assembled evening scene, has the flat grey test background (contact_1920x1080.png). Captures/evening, /player, /greybox and /ui show the phase 1 menus only. LOOK_LOG has no menu row for a scene in Assets/Iwatsuki. Phase C PLAN section 3 item 4 asks for a mean of about 23.",
+  "fix": "Unity check: new batch method (e.g. Game.EditorTools.MenuTownCapture.CaptureBatch) that opens Iwatsuki_Evening, activates GameRuntime/MenuRig, sets MenuBackdropGlide to t = 0, 0.5 and 1, shows the main page with and without saves, and renders the rig camera at 1920x1080 and 3440x1440 into Captures/menu_town. Then python3 Tools/look_check.py Captures/menu_town. Look at: mean 19.55-26.45, the row text and the grey save line over the brightest window or lamp. Add LOOK_LOG rows.",
+  "test": "The capture itself. If it fails, the fix is a new pose or a text shade, not the look numbers.",
+  "rebake": false,
+  "files": [
+   "Assets/Game/Editor/MenuTownCapture.cs (new)",
+   "LOOK_LOG.md",
+   "Captures/menu_town/"
+  ],
+  "effort": "S",
+  "note": "Do it after the cafe re-bake (15-1): the backdrop looks at the cafe, whose baked light is missing now."
+ },
+ {
+  "id": "02-18",
+  "verdict": "question",
+  "severity": 4,
+  "same_as": null,
+  "evidence": "MenuTexts.cs:13 WorkingTitle 'IWATSUKI', :60 '[placeholder: team names]' in the credits, :50-51 headings in capitals (NOTICES, CREDITS) while the other pages use normal case.",
+  "fix": "Question: What is the game's name, and which names go into the credits? (a) you give both now, (b) keep 'IWATSUKI' and show no names for now (recommended until you decide). In both cases the placeholder line goes away (14-4) and the two headings become 'Notices' and 'Credits'.",
+  "test": "MenuTests: CreditsBody contains no '['.",
+  "rebake": false,
+  "files": [
+   "Assets/Game/Runtime/Menu/MenuTexts.cs",
+   "Assets/Game/Editor/MenuTests.cs",
+   "scenes: the 9 generated scenes (AssembleAllBatch), because MenuBuilder.cs:369-370 stores heading and body in the page"
+  ],
+  "effort": "S",
+  "note": "The placeholder part is the same as 14-4, which leads for it. The heading change needs no answer."
+ },
+ {
+  "id": "02-19",
+  "verdict": "confirmed",
+  "severity": 4,
+  "same_as": null,
+  "evidence": "GameInput.LookDegrees:122-130 uses mouseSensitivity, invertX and invertY for the stick too (180 deg/s x mouseSensitivity). A mouse player at 0.3 gets a stick of 54 deg/s.",
+  "fix": "GameSettings: stickSensitivity = 1 (0.3-2), stickInvertY = false. MenuSettingsTable Controls: 'Stick sensitivity' and 'Invert stick vertical' under the mouse rows. LookDegrees uses them when the active control is a Gamepad.",
+  "test": "MenuTests round-trips the two new entries by itself. A small test of LookDegrees with a virtual pad.",
+  "rebake": false,
+  "files": [
+   "Assets/Game/Runtime/Core/GameSettings.cs",
+   "Assets/Game/Runtime/Core/GameInput.cs",
+   "Assets/Game/Runtime/Menu/MenuSettingsTable.cs",
+   "scenes: the 9 generated scenes (AssembleAllBatch)"
+  ],
+  "effort": "S",
+  "note": "New rows are built into the scenes, so it needs the same single re-assembly as 02-2. Do it only if that run happens anyway."
+ }
+]

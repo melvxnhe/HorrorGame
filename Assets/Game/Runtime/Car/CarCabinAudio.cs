@@ -3,8 +3,8 @@
 // pitched by the car's speed, louder while it accelerates), the tyre and road noise as heard inside (by speed), the radio bed when the
 // radio is on (louder with the window open: no run-time EQ, audio rule 8), the indicator / hazard ticks on every blink edge, the
 // window motor while the glass moves. One-shots (doors, belt, radio click, glove box, visor, navi chime) play from a 3D source moved to
-// the part. The car's outside voices are muted by IwRide.CabinListener, so the cabin replaces them. All sources on Foley > Props (S§2.1),
-// made once in Awake; no allocation per frame. Own synthesis clips (Tools/car_audio/car_audio.py); levels are dB on the clips, first
+// the part. The car's outside voices are muted by IwRide.CabinListener, so the cabin replaces them. One-shots on Foley > Props, loops on
+// Ambience > Positional (S§2.1, FR-49), made once in Awake; loops start and stop softly (TransitAudio.Run); no allocation per frame. Own synthesis clips (Tools/car_audio/car_audio.py); levels are dB on the clips, first
 // values from arithmetic (cabin bed at cruise about R_E - 4 LU), calibrated by the ride render.
 using Iwatsuki;
 using UnityEngine;
@@ -18,7 +18,7 @@ namespace Game
     {
         [Header("Wiring (filled by GameAssembler.Car)")]
         public FtfAudioSourcePreset preset;
-        [Tooltip("Mixer group name (S§2.1: Foley > Props).")] public string group = "Props";
+        [Tooltip("Mixer group name of the one-shots (S§2.1: Foley > Props); the loops are on TransitAudio.LoopGroup.")] public string group = "Props";
 
         [Header("Clips (Assets/Game/Audio/Car, Tools/car_audio/car_audio.py)")]
         public AudioClip engineIdle, engineLow, engineMid, roadCabin, radioBed, windowMotor;
@@ -62,9 +62,9 @@ namespace Game
         void Awake()
         {
             var root = FtfAudioRoot.Current;
-            var g = root != null ? root.Group(group) : null;
-            sIdle = Loop("EngineIdle", engineIdle, g, 0f); sLow = Loop("EngineLow", engineLow, g, 0f); sMid = Loop("EngineMid", engineMid, g, 0f);
-            sRoad = Loop("Road", roadCabin, g, 0f); sRadio = Loop("Radio", radioBed, g, 0f); sMotor = Loop("WindowMotor", windowMotor, g, 0f);
+            var g = root != null ? root.Group(group) : null; var lg = root != null ? root.Group(TransitAudio.LoopGroup) : null;
+            sIdle = Loop("EngineIdle", engineIdle, lg, 0f); sLow = Loop("EngineLow", engineLow, lg, 0f); sMid = Loop("EngineMid", engineMid, lg, 0f);
+            sRoad = Loop("Road", roadCabin, lg, 0f); sRadio = Loop("Radio", radioBed, lg, 0f); sMotor = Loop("WindowMotor", windowMotor, lg, 0f);
             sShot = Make("OneShot", g, 1f); sShot.loop = false;
             sTick = Make("Tick", g, 0f); sTick.loop = false;
         }
@@ -87,25 +87,15 @@ namespace Game
             return s;
         }
 
-        static void Run(AudioSource s, float vol, float pitch)
-        {
-            if (s == null || s.clip == null) return;
-            s.volume = vol; s.pitch = pitch;
-            if (vol > 1e-4f) { if (!s.isPlaying) { s.time = Random.value * Mathf.Max(0f, s.clip.length - 0.1f); s.Play(); } }
-            else if (s.isPlaying) s.Stop();
-        }
-
         /// <summary>The player sat down in ride r: the cabin beds start.</summary>
         public void Begin(IwRide r, CarRideDirector d) { ride = r; director = d; lastInd = 0; smoothA = 0f; }
 
-        /// <summary>Out of the car: every loop stops.</summary>
-        public void Stop()
-        {
-            ride = null;
-            Run(sIdle, 0f, 1f); Run(sLow, 0f, 1f); Run(sMid, 0f, 1f); Run(sRoad, 0f, 1f); Run(sRadio, 0f, 1f); Run(sMotor, 0f, 1f);
-        }
+        /// <summary>Out of the car: every loop fades out (Update).</summary>
+        public void Stop() { ride = null; motor = false; }
 
-        public void WindowMotor(bool moving) { if (ride != null || moving) Run(sMotor, moving ? Db(motorDb) : 0f, 1f); }
+        /// <summary>The glass moves or stands still (the director, every frame of a ride).</summary>
+        public void WindowMotor(bool moving) { motor = moving; }
+        bool motor;
 
         public AudioClip Clip(CarSound s)
         {
@@ -149,9 +139,16 @@ namespace Game
 
         void Update()
         {
-            if (ride == null) return;
-            var f = ride.Veh;
-            if (f == null || !f.active) { Stop(); return; }
+            float dt = Mathf.Min(Time.deltaTime, 0.05f);
+            TransitAudio.Run(sMotor, motor ? Db(motorDb) : 0f, 1f, dt);
+            var f = ride != null ? ride.Veh : null;
+            if (f == null || !f.active)
+            {
+                Stop();
+                TransitAudio.Run(sIdle, 0f, 1f, dt); TransitAudio.Run(sLow, 0f, 1f, dt); TransitAudio.Run(sMid, 0f, 1f, dt);
+                TransitAudio.Run(sRoad, 0f, 1f, dt); TransitAudio.Run(sRadio, 0f, 1f, dt);
+                return;
+            }
             float v = f.v;
             smoothA = Mathf.MoveTowards(smoothA, Mathf.Clamp(f.a, -3f, 2f), 6f * Time.deltaTime);
             float throttle = Mathf.Clamp01(smoothA / 1.2f);
@@ -162,16 +159,16 @@ namespace Game
             float load = Db(engineDb) * (0.8f + 0.35f * throttle);
             float pLow = Mathf.Lerp(pitchIdle, pitchLowTop, Mathf.Clamp01(v / midFrom)) + 0.04f * throttle;
             float pMid = Mathf.Lerp(1f, pitchMidTop, Mathf.Clamp01((v - midFrom) / Mathf.Max(0.1f, midFull - midFrom))) + 0.03f * throttle;
-            Run(sIdle, load * wIdle, pitchIdle);
-            Run(sLow, load * wLow, pLow);
-            Run(sMid, load * wMid, pMid);
+            TransitAudio.Run(sIdle, load * wIdle, pitchIdle, dt);
+            TransitAudio.Run(sLow, load * wLow, pLow, dt);
+            TransitAudio.Run(sMid, load * wMid, pMid, dt);
             float u = Mathf.Clamp01(v / 11f);
-            Run(sRoad, v > 0.3f ? Db(roadDb) * Mathf.Pow(u, 0.9f) : 0f, 0.85f + 0.3f * u);
             bool radio = director != null && director.RadioOn;
             bool windowOpen = director != null && director.WindowOpen;
-            Run(sRadio, radio ? Db(radioDb) : 0f, 1f);
             // road louder with the window open (the glass no longer between): level only, no filter (audio rule 8)
-            if (windowOpen && sRoad.isPlaying) sRoad.volume *= Db(windowRoadBoostDb);
+            float road = Db(roadDb) * Mathf.Pow(u, 0.9f) * (windowOpen ? Db(windowRoadBoostDb) : 1f);
+            TransitAudio.Run(sRoad, v > 0.3f ? road : 0f, 0.85f + 0.3f * u, dt);
+            TransitAudio.Run(sRadio, radio ? Db(radioDb) : 0f, 1f, dt);
             // indicator / hazard ticks: one tick on each blink edge of the ride car's indicator lamps
             int ind = ride.Rig != null ? ride.Rig.indState : 0;
             if (ind != lastInd && indicatorTick != null) sTick.PlayOneShot(indicatorTick, Db(tickDb));

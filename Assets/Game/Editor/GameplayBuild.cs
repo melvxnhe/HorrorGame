@@ -150,15 +150,16 @@ namespace Game.EditorTools
             // prompt line "E  Open" (Inter Medium, white, under the crosshair, RP R5.2)
             var pc = Nested("PromptCanvas", root);
             var pr = Rect("Prompt", pc);
-            Anchor(pr, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 1f), new Vector2(0f, -14f), new Vector2(320f, 18f));
-            hud.prompt = Txt(pr, "", Medium, 11f, FtfUiStyle.PromptColor, TextAlignmentOptions.Top);
+            Anchor(pr, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 1f), new Vector2(0f, -14f), new Vector2(GameHud.PromptWidth, GameHud.PromptHeight));
+            hud.prompt = Txt(pr, "", Medium, 11f, FtfUiStyle.PromptColor, TextAlignmentOptions.Top, true);     // two rows with long key names (R5U-3)
 
             // toast "Took: ..." (lower centre, above the subtitle band)
             var tc = Nested("ToastCanvas", root);
             var tg = tc.gameObject.AddComponent<CanvasGroup>(); tg.alpha = 0f; tg.interactable = false; tg.blocksRaycasts = false;
             var to = Rect("Toast", tc);
-            Anchor(to, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 110f), new Vector2(420f, 18f));
-            hud.toast = Txt(to, "", Regular, 10.5f, Color.white, TextAlignmentOptions.Bottom);
+            Anchor(to, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 110f), new Vector2(420f, GameHud.ToastHeight));
+            hud.toast = Txt(to, "", Regular, 10.5f, Color.white, TextAlignmentOptions.Bottom, true);      // long notices wrap upwards (13-10)
+            hud.toast.overflowMode = TextOverflowModes.Ellipsis;
             hud.toastGroup = tg;
 
             // save indicator (bottom right, RP R7 / RM C.4)
@@ -182,21 +183,27 @@ namespace Game.EditorTools
             iv.group = g;
             var title = Rect("Title", root);
             Anchor(title, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -26f), new Vector2(640f, 22f));
-            iv.titleText = Txt(title, "", Medium, 15f, Color.white, TextAlignmentOptions.Top);
+            iv.titleText = Txt(title, "", Medium, 14f, Color.white, TextAlignmentOptions.Top);
             var hint = Rect("Hint", root);
             Anchor(hint, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 18f), new Vector2(760f, 16f));
-            iv.hintText = Txt(hint, "", Regular, 9f, Grey, TextAlignmentOptions.Bottom);
+            iv.hintText = Txt(hint, "", Regular, 9f, MenuBuilder.Grey, TextAlignmentOptions.Bottom);
+            iv.hintText.richText = true;                                              // the key lighter than what it does, as in the menus
             var panel = Rect("Transcript", root);
-            Anchor(panel, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 46f), new Vector2(620f, 150f));
-            Img(panel, null, new Color(0f, 0f, 0f, 0.82f));
-            var tt = Rect("Text", panel); Stretch(tt); tt.offsetMin = new Vector2(18f, 12f); tt.offsetMax = new Vector2(-18f, -12f);
-            iv.transcriptText = Txt(tt, "", Regular, 11.5f, Color.white, TextAlignmentOptions.TopLeft, true);
+            // as wide and as high as its text (InspectView.ShowTranscript); a hair of light around it lifts it off the paper behind
+            Anchor(panel, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 46f), new Vector2(InspectView.TranscriptMaxWidth, 150f));
+            Img(panel, null, new Color(0.2f, 0.2f, 0.21f, 0.95f));
+            var inner = Rect("Inner", panel); Stretch(inner); inner.offsetMin = new Vector2(0.6f, 0.6f); inner.offsetMax = new Vector2(-0.6f, -0.6f);
+            Img(inner, null, new Color(0.025f, 0.025f, 0.03f, 0.95f));
+            var tt = Rect("Text", panel); Stretch(tt); tt.offsetMin = new Vector2(InspectView.TranscriptPadX, InspectView.TranscriptPadY); tt.offsetMax = new Vector2(-InspectView.TranscriptPadX, -InspectView.TranscriptPadY);
+            iv.transcriptText = Txt(tt, "", Regular, 11.5f, MenuBuilder.OffWhite, TextAlignmentOptions.TopLeft, true);
+            iv.transcriptText.lineSpacing = 12f;
             iv.transcriptPanel = panel.gameObject;
             panel.gameObject.SetActive(false);
             return iv;
         }
 
-        /// <summary>Pockets list (RP R6): panel at the left, 6 rows (name + one line), empty text, footer.</summary>
+        /// <summary>Pockets list (RP R6): panel at the left, 6 rows for found items and one for each own paper (13-17; name + one line), empty
+        /// text, footer. PocketsView makes the panel as high as the rows in use.</summary>
         public static PocketsView BuildPockets(Transform parent, Interactor it)
         {
             var go = new GameObject("Pockets"); go.transform.SetParent(parent, false);
@@ -205,25 +212,26 @@ namespace Game.EditorTools
             var root = CanvasRoot("PocketsCanvas", go.transform, PocketsOrder);
             var g = root.gameObject.AddComponent<CanvasGroup>(); g.interactable = false; g.blocksRaycasts = false;
             pv.group = g;
-            const float rowH = 54f, w = 300f; int n = GameState.PocketLimit;      // two description lines per row (UI stress test)
-            float h = 34f + n * rowH + 30f;
+            const float rowH = PocketsView.RowPitch, w = 300f; int n = GameState.PocketLimit + GameState.OwnItems;      // two description lines per row (UI stress test)
+            float h = PocketsView.HeadHeight + n * rowH + PocketsView.FootHeight;
             var panel = Rect("Panel", root);
             Anchor(panel, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(34f, 0f), new Vector2(w, h));
             Img(panel, null, Panel);
             var title = Rect("Title", panel);
-            Anchor(title, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(16f, -10f), new Vector2(w - 32f, 18f));
-            Txt(title, "Pockets", Bold, 12f, Color.white, TextAlignmentOptions.TopLeft);
+            Anchor(title, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(18f, -7f), new Vector2(w - 36f, 20f));
+            Txt(title, "Pockets", Bold, 14f, Color.white, TextAlignmentOptions.Left);
+            Hairline(panel, 1f, -31.5f, 18f);
             pv.rows = new RectTransform[n]; pv.highlights = new Image[n]; pv.names = new TextMeshProUGUI[n]; pv.lines = new TextMeshProUGUI[n];
             for (int i = 0; i < n; i++)
             {
                 var row = Rect("Row" + (i + 1), panel);
-                Anchor(row, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(8f, -34f - i * rowH), new Vector2(w - 16f, rowH - 4f));
-                pv.highlights[i] = Img(row, null, new Color(1f, 1f, 1f, 0f));
+                Anchor(row, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(8f, -PocketsView.HeadHeight - i * rowH), new Vector2(w - 16f, rowH - 4f));
+                pv.highlights[i] = Img(row, null, new Color(1f, 1f, 1f, 0f)); RowMark(row);
                 var nm = Rect("Name", row);
                 Anchor(nm, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(10f, -4f), new Vector2(w - 40f, 18f));
                 pv.names[i] = Txt(nm, "", Medium, 11.5f, Color.white, TextAlignmentOptions.TopLeft);
                 var ln = Rect("Line", row);
-                Anchor(ln, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(10f, -22f), new Vector2(w - 40f, 26f));
+                Anchor(ln, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(10f, -21.5f), new Vector2(w - 40f, PocketsView.LineHeight));
                 pv.lines[i] = Txt(ln, "", Regular, 8.5f, Grey, TextAlignmentOptions.TopLeft, true);
                 pv.lines[i].overflowMode = TextOverflowModes.Ellipsis;                // wraps to two lines, longer text ends in "..."
                 pv.rows[i] = row;
@@ -260,31 +268,34 @@ namespace Game.EditorTools
             var g = root.gameObject.AddComponent<CanvasGroup>(); g.interactable = false; g.blocksRaycasts = false;
             sp.group = g;
             var dim = Rect("Dim", root); Stretch(dim); Img(dim, null, new Color(0f, 0f, 0f, 0.7f));
-            const float w = 460f, rowH = 50f;
+            const float w = 470f, rowH = 54f, top = 60f, tx = 10f + MenuBuilder.SavePicW + 14f;
             int n = SaveSystem.ManualSlots;
-            float h = 44f + n * rowH + 40f + 14f;
+            float h = top + n * rowH + 48f;
             var box = Rect("Box", root);
             Anchor(box, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(w, h));
             Img(box, null, Panel);
             var title = Rect("Title", box);
-            Anchor(title, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -14f), new Vector2(w - 32f, 20f));
-            sp.titleText = Txt(title, "Rest a while and save?", Medium, 13f, Color.white, TextAlignmentOptions.Top);
+            Anchor(title, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -18f), new Vector2(w - 48f, 22f));
+            sp.titleText = Txt(title, "Rest a while and save?", Bold, 15f, Color.white, TextAlignmentOptions.Left);
+            Hairline(box, 1f, -50f, 24f);
+            sp.pictures = new RawImage[n];
             sp.rows = new RectTransform[n + 1]; sp.highlights = new Image[n + 1]; sp.labels = new TextMeshProUGUI[n + 1]; sp.details = new TextMeshProUGUI[n];
             for (int i = 0; i < n; i++)
             {
                 var row = Rect("Slot" + (i + 1), box);
-                Anchor(row, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -44f - i * rowH), new Vector2(w - 24f, rowH - 6f));
-                sp.highlights[i] = Img(row, null, new Color(1f, 1f, 1f, 0f));
+                Anchor(row, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -top - i * rowH), new Vector2(w - 28f, rowH - 4f));
+                sp.highlights[i] = Img(row, null, new Color(1f, 1f, 1f, 0f)); RowMark(row);
+                sp.pictures[i] = MenuBuilder.SavePicture(row, new Vector2(10f, 0f));
                 var l = Rect("Label", row);
-                Anchor(l, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(12f, -5f), new Vector2(w - 60f, 18f));
+                Anchor(l, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(tx, -8f), new Vector2(w - 28f - tx - 10f, 18f));
                 sp.labels[i] = Txt(l, "Slot " + (i + 1), Bold, 11.5f, Color.white, TextAlignmentOptions.TopLeft);
                 var d = Rect("Detail", row);
-                Anchor(d, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(12f, -24f), new Vector2(w - 60f, 16f));
-                sp.details[i] = Txt(d, "Empty", Regular, 9.5f, Grey, TextAlignmentOptions.TopLeft);
+                Anchor(d, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(tx, -27f), new Vector2(w - 28f - tx - 10f, 16f));
+                sp.details[i] = Txt(d, "Empty", Regular, 9.5f, MenuBuilder.ValueGrey, TextAlignmentOptions.TopLeft);
                 sp.rows[i] = row;
             }
             var cancel = Rect("Cancel", box);
-            Anchor(cancel, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 12f), new Vector2(160f, 28f));
+            Anchor(cancel, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 14f), new Vector2(160f, 26f));
             sp.highlights[n] = Img(cancel, null, new Color(1f, 1f, 1f, 0f));
             var cl = Rect("Label", cancel); Stretch(cl);
             sp.labels[n] = Txt(cl, "Cancel", Medium, 11.5f, Color.white, TextAlignmentOptions.Center);
@@ -311,6 +322,24 @@ namespace Game.EditorTools
             sp.confirmPanel = cp.gameObject;
             cp.gameObject.SetActive(false);
             return sp;
+        }
+
+        /// <summary>The thin bar at the left of the selected row (MenuBuilder.FocusMark); GameUiList shows and hides it.</summary>
+        public static void RowMark(RectTransform row)
+        {
+            var m = Rect("Mark", row);
+            m.anchorMin = new Vector2(0f, 0f); m.anchorMax = new Vector2(0f, 1f); m.pivot = new Vector2(0f, 0.5f);
+            m.offsetMin = new Vector2(0f, 3f); m.offsetMax = new Vector2(2f, -3f);
+            Img(m, null, MenuBuilder.WordmarkRed).enabled = false;
+        }
+
+        /// <summary>The thin line of the menu panels (MenuBuilder.Hairline): `from` 1 = measured from the top, 0 = from the bottom.</summary>
+        public static void Hairline(RectTransform parent, float from, float y, float inset)
+        {
+            var r = Rect("Line", parent);
+            r.anchorMin = new Vector2(0f, from); r.anchorMax = new Vector2(1f, from); r.pivot = new Vector2(0.5f, 0.5f);
+            r.offsetMin = new Vector2(inset, y - 0.3f); r.offsetMax = new Vector2(-inset, y + 0.3f);
+            Img(r, null, MenuBuilder.Hairline);
         }
 
         // ================================================================== content checks (for GameValidate, lead)

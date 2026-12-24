@@ -1,4 +1,24 @@
-# Tools: look verification
+# Tools
+
+First the scripts of the game (each explains itself in its first lines), then the look checker in detail.
+
+| Script | What it does |
+|---|---|
+| `setup_env.sh` | The Python environments of the generators and checkers, with fixed versions |
+| `rebuild_all.sh` | The one rebuild order, from the layout to the Windows build (`--list`, `--dry-run`, `--from`, `--only`) |
+| `test_all.sh` | Every test suite, one table at the end (`--list`, `--only`, `--all`) |
+| `verify_all.sh` | The checks that need no Unity: keys, credits, look, sounds, bake links, prop list, figures in the vehicles, view from the train and printed timetables, unit tests, log guard, rebuild order, papers. Exit code 0 = all passed, 1 = a step failed, 2 = not a full run (a step was NOT CHECKED) |
+| `check_secrets.py` | No key in the tree; must print OK before every commit |
+| `check_credits.py` | Every external file has its row in CREDITS.md, every CC BY work is on the game's credits page |
+| `audio_levels.py`, `audio_levels.json` | One level table for all sounds of the game, read from the code |
+| `fr_ledger.py` | Writes `Design/FullReview/LEDGER.md` |
+| `check_docs.py` | Do the papers name things that exist (files, entry points, options, suites, rows of DECISIONS), and are the light numbers in them those of the code? Under a second |
+| `game/` | Scripted runs of the game: `town_smoke.sh`, `rail_smoke.sh`, `ride_shots.sh`, `render_census.sh` / `.bat`, `perf_walk.sh` / `.bat`, `ui_stress.sh`, `compile_check.sh`; the key file generator `make_inputactions.py`; the map (`map/`) |
+| `world/` | Generators of the town, the café, the stations and all vehicles: [world/README.md](world/README.md) |
+| `audio_synth/`, `town_audio/`, `town_life/`, `transit_audio/`, `car_audio/`, `bike_audio/`, `share_audio/`, `elevenlabs/` | Generators of the sounds |
+| `unity/` | Start the Editor or the Look Lab player without a window |
+
+# Look verification
 
 Scripts that check screenshots against the report's acceptance checks (§10.12 of
 `docs/fears-to-fathom-visuals/README.md`). The checker needs only Python 3 with numpy and Pillow, so it
@@ -10,7 +30,7 @@ also runs on Windows. The test suite uses nothing else.
 | `ftf_reference.py` | numpy port of the recipe chain, line by line from `FtfRecipeCommon.hlsl`, `builtin/FtfRecipeLook.shader` (all three under `docs/fears-to-fathom-visuals/recreation_code/`; the project copies are in `Assets/FtfLook/Runtime/`) and `FtfRecipeLook.cs`. It uses the same constants, the same PCG3D grain hash, the same C# tear/jitter generators and the same presets. It produces frames with known ground truth. |
 | `make_test_scenes.py` | Synthetic pre-filter scenes at any resolution (dark flat, dark room with lamps, bars, dark corner, fine detail, flat card, menu backdrop). `draw_text()` composites UI text before the filter (menu UI) or after it (overlay UI). |
 | `test_look_check.py` | Proves the checker with positive and negative controls built by the two scripts above. Runs in about 100 s. |
-| `walk_mean.py` | Walk-mean brightness of a scripted walk set (`Captures/evening-walk`, `Captures/night-walk`; DECISIONS G28): per-frame mean luma, p1, R/B, saturation, blue share, then the walk mean, min/max, mean R/B and saturation, p1 > 6 share and PASS/FAIL. `python3 Tools/walk_mean.py <dir> --target 23.5 --tol 0.5`; exit code 0/1. |
+| `walk_mean.py` | Walk-mean brightness of a scripted walk set (`Captures/evening-walk`, `Captures/night-walk`; DECISIONS G28): per-frame mean luma, p1, R/B, saturation, blue share, then the walk mean, min/max, mean R/B and saturation, p1 > 6 share and PASS/FAIL. `python3 Tools/walk_mean.py <dir> [<dir of route 2>] --target 23.5 --tol 0.5`; two folders = the mean of both routes is judged (the town: `walk` and `walk2`); exit code 0/1. |
 
 ## `unity/`: batch helpers for the Editor and the built player
 
@@ -23,20 +43,21 @@ All of them are bash, start the Editor headless under xvfb and read the Editor p
 | `unity/build.sh <windows\|linux>` | Builds the player into `Builds/` (git-ignored). |
 | `unity/player_capture.sh` | Runs the built Linux player with its capture flags and checks the frames; `WALK=1` adds the walk routes and `walk_mean.py`. |
 | `unity/player_tour.sh` | Functional key tour of the built Linux player: synthetic key presses drive the real debug keys; exit code 0 only if every check passed. |
-| `unity/tests/*/run.sh` | Three unit-test suites that compile and run outside the Editor. |
+| `unity/tests/*/run.sh` | Eight unit-test suites that compile and run outside the Editor (`audio_math`, `camera_feel`, `lightmap_uv`, `looklab`, `mic`, `step_event`, `town_audio`, `ui_timing`). |
 | `unity/checks/` | Shader and C# syntax checks without the Editor (glslang, standalone compile). |
-| `unity/dev_cycle.sh [set]` | Rebuilds the evening set and captures debug views (a leftover M2 helper). |
-| `unity/compile_check.sh`, `compile_check_pkg.sh` | Quick compile without the Editor. **Not reliable** (false errors seen 2026-12-03); trust the Editor's compile. |
+| `unity/log_guard.sh`, `log_allow.txt` | Fails a run whose log has an exception, a failed assertion, a shader error or a crash, also when its exit code is 0 (FR-88, FR-507). |
+| `unity/picture_diff.py` | Compares two folders of pictures pixel by pixel. |
+| `unity/zip_split.py <build folder> <name>` | Packs a Windows build into zip files under 500 MB each and fails if one file of the build is missing in them. |
 
 ## Usage
 
 ```
-python3 Tools/look_check.py Captures/evening_walk_1080.png             # uses Captures/evening_walk_1080.json if present
+python3 Tools/look_check.py Captures/evening/Evening_evening_SeatedLit_Desk_1920x1080.png   # uses the .json beside it if present
 python3 Tools/look_check.py shot.png --state WalkingLit --expect-luma 22,25 --json shot_check.json --md-row
 python3 Tools/look_check.py shot.png --ui-overlay-roi 560,900,800,120 --ui-menu-roi 100,300,420,130
 python3 Tools/look_check.py card.png --flat-field --skip a,b,d          # vignette test on a flat card
-python3 Tools/look_check.py Captures/m1/                                 # batch: summary + exit code
-python3 Tools/look_check.py Captures/m1/ --md-row --quiet >> rows.txt    # one LOOK_LOG row per frame
+python3 Tools/look_check.py Captures/evening/                                 # batch: summary + exit code
+python3 Tools/look_check.py Captures/evening/ --md-row --quiet >> rows.txt    # one LOOK_LOG row per frame
 
 python3 Tools/ftf_reference.py in.png out.png --state Menu --frame 3 --set tears=false
 python3 Tools/make_test_scenes.py /tmp/scenes --size 2560x1440

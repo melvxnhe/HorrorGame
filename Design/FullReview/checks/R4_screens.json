@@ -1,0 +1,61 @@
+{
+ "area": "screens: menus, options, save/load, credits, phone and apps, share app, prompts, subtitles, inspect view, receipts; P9, FIX4, FIX5 and their merge",
+ "verdict": "needs fix",
+ "findings": [
+  {
+   "id": "R4M-1",
+   "severity": 3,
+   "title": "After a scene change the phone's dock marks Messages although another app is open",
+   "scenario": "Open the Map (or Feed, or the share app), then go to the station, ride the train, or load a save of another place in the same run. Take the phone out: the Map is open, but the grey 'selected' plate stands under Messages and the Map's digit is dim. It stays so until another app is opened. In a new game the digit 1 of Messages is dim for the same reason. New with P9 (origin/main has no plate and no early exit).",
+   "evidence": "Assets/Game/Runtime/Phone/PhoneController.cs:696 'if (Mathf.Approximately(c.a, a)) continue;' leaves before line 698 (digit) and 699 (plate). PhoneUiBuilder.cs:179-196: icons are built with alpha 1, digits with 0.5, plate at DockX(0). Awake (line 191) takes CurrentApp from Save.lastApp, which lives on in the static GameState through a scene load; target alpha 1 == built alpha 1, so the current app is always skipped. OnStateReset (209-211) switches only when the saved app is another one. After a fresh start with Continue it is right, because Awake then sees 'messages' and SwitchTo runs. Read from the code to the end; not seen in a running player.",
+   "fix": "PhoneController.RefreshDock: set the digit colour and the plate whenever `on` belongs to an app that was not marked last (own field, start -1), not behind the alpha test. PhoneTests row: controller started with lastApp 'map' -> dockSelected x == DockX(2), digit 3 at 0.95.",
+   "confidence": "proven"
+  },
+  {
+   "id": "R4M-2",
+   "severity": 4,
+   "title": "The Feed's dark top edge is never on the phone",
+   "scenario": "Open the Feed on a bright still: clock, 'Sukima' and the tabs stand on bare sky.",
+   "evidence": "Assets/Game/Runtime/Phone/FeedApp.cs:74-75: the strip gets localScale y -1, but GameUi.TopStrip gives it the pivot (0.5, 1), so it flips upwards: it lies 150 units above the screen and the mask cuts it off. Measured on P9's phone picture against the raw still: brightness ratio at the top 1.16 / 1.14 (with the text), middle 0.87-0.93; with the shade about 0.41 is expected. The bottom shade works (0.42 down to 0.22). The top band of the stills reaches luma 127 (p95).",
+   "fix": "FeedApp.cs:75: after TopStrip set pivot (0.5, 0) and anchoredPosition (0, StatusH); then the flip fills the strip itself.",
+   "confidence": "proven"
+  },
+  {
+   "id": "R4M-3",
+   "severity": 4,
+   "title": "The test of the 'Settings are not saved' line does not test a sub page",
+   "scenario": "The row stays green even when the line is missing on Display, Audio, Controls ...",
+   "evidence": "Assets/Game/Editor/MenuTests.cs:874 mc.Push(mc.Page(\"audio\")): the page id is 'opt_audio' (MenuSettingsTable.cs:30), Page() returns null and Push(null) returns at once (MenuController.cs:228). 'below' is the hint of the options page once more. The game code itself is right on the sub pages.",
+   "fix": "MenuTests.cs:874: mc.Page(MenuSettingsTable.Audio), and check that mc.Top is that page.",
+   "confidence": "proven"
+  }
+ ],
+ "unsure": [
+  {
+   "what": "The in-game credits thank ambientCG and Poly Haven (CC0) by name, but not MakeHuman, whose CC0 data the new people come from. No licence duty; P5_result decided 'nothing for credits.txt'.",
+   "check": "owner's choice: one line in credits.txt"
+  },
+  {
+   "what": "R4M-1 and R4M-2 were not seen in a running player of this round (R4M-2 only in P9's pictures).",
+   "check": "PhoneTests row for the dock; a phone_feed picture after the fix"
+  }
+ ],
+ "checked_ok": [
+  "Merge P9 / FIX5: InspectView (hints with tags, rich text on, press beside the drag, transcript size), MenuTexts (the not-saved line has no tags), options hints in the right order (rebind, notice, read, load, not saved, keys)",
+  "11 transcripts: highest panel 139 units, all above the hint, none with '<' (script transcripts.py)",
+  "Missing glyphs: none in game texts, content JSON, credits (script glyphs.py; only U+9FFF inside a test)",
+  "Hint and prompt widths: longest hint line 270.6 of 324, riding hints 275 of 320, save picker line 309 of 337 (font advance widths)",
+  "Loading card: types with maxVisibleCharacters over the character count without tags, so the <size> place line shows no tag and does not change size; Instant and Fast too",
+  "Every setting that has a row is read by the game, except speaker names and sound captions, whose rows are hidden on purpose",
+  "Settings file of the main branch: missing fields keep their defaults; key overrides go by binding id, all old ids are still there",
+  "Save file of the main branch: version 1, missing fields and lists filled, droneNight lifted, scene chosen by the clock, no content id removed since main",
+  "Damaged, newer, empty saves; .bak; autosave in steps, waited for before every read, load and leave",
+  "Keyboard, mouse, pad in menus, small lists, picker, pockets, taxi list; a held direction moves nothing on opening; Alt+Tab / Alt+Enter; closing key does not open the pause menu",
+  "Pause, load and death close pockets, inspect view and picker and free the gate; no page without a way out found",
+  "Prompts, first hints, pockets and inspect hints are rebuilt after rebinding and after a change between keyboard and pad",
+  "First-launch cards, display keep / revert, chevrons, load page and save pictures and their lifetime",
+  "Map marks, labels and picker; share app pages: receipt 7 lines, about 147 of 194 units",
+  "'Reduce screen effects' reaches the look and the flickering tubes; no other new flashing code in this round",
+  "check_credits.py: OK (7 CC BY works, 9 fonts)"
+ ]
+}

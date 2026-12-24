@@ -1,0 +1,59 @@
+{
+  "package": "X",
+  "verdict": "fix",
+  "findings": [
+    {
+      "id": "X-C1",
+      "severity": 3,
+      "title": "The shared loop fade is too fast for the real loop levels: most bike and scooter loops are switched on and off in one frame again",
+      "files": [
+        "Assets/Game/Runtime/Transit/TransitAudio.cs:99-112 (Run, LoopFade)",
+        "Assets/Game/Runtime/Ride/BikeAudio.cs:29 and 117-124",
+        "Assets/Game/Runtime/Share/ShareAudio.cs:23 and 111-114",
+        "Assets/Game/Editor/RideTests.cs:839-849",
+        "DECISIONS.md FR-121"
+      ],
+      "scenario": "Ride the bike at 60 fps and stop pedalling: the chain loop is cut and the freewheel starts at full level, each in one frame. The same when the scooter's motor or brake loop starts or stops. This is what 11-11 was about, and package C had fixed it.",
+      "evidence": "Run moves the volume by 14 per second, which is 0.233 per frame at 60 fps (0.467 at 30, 0.097 at 144). The shipped levels are far below 1: chain -21 dB = 0.089, tyre 0.126, freewheel 0.178, scooter motor and brake 0.200. All of these reach 0 in the first frame, and Stop() follows in the same frame. Both helpers simulated at 60 fps, from full level to silent: new helper 1 frame for all of these, 2 for wind and brake rub (0.251), 3 for the squeal; the removed BikeAudio.Run 5 to 7 frames, stopped at 1 to 4 % of the level. At 30 fps wind, rub and the car's idle also end in one frame. The car, taxi and bus loops use the same constant since package D (car idle 0.316: 2 frames). 'Glide in 70 ms instead of 20' (X_result, and the AUDIO_LOG line it proposes) is true only for a loop at volume 1. The RideTests row uses a test loop at 0.5, so it passes. Not judged: how loud the click is by ear.",
+      "fix": "Keep the new guards (dt <= 0, random start) and take the removed glide back: v = RideMath.Smooth(s.volume, on ? vol : 0f, 0.02f, dt); when off and v < 0.002: volume 0 and Stop(). Test with a shipped level: a loop at 0.126 told to stop still plays after one 1/60 s step, with a volume between 0 and 0.126. Correct FR-121 and the AUDIO_LOG line."
+    },
+    {
+      "id": "X-C2",
+      "severity": 3,
+      "title": "'Long actions: Single press' still does not work for skipping a car ride, but 02-15 is reported as joined",
+      "files": [
+        "Assets/Game/Runtime/Car/CarRideDirector.cs:498-512 (Update, TickSkip)",
+        "Design/FullReview/packages/X_result.md:17 and 71"
+      ],
+      "scenario": "A player who cannot hold keys sets Options > Controls > Long actions to 'Single press' and takes a car ride they have finished before. The prompt still says 'Hold to skip the ride' and a press does nothing; E must be held for 1.5 s. Doors and other long actions do work with one press.",
+      "evidence": "Finding 02-15 (c), and the verify entry's fix: 'With holdToPress on, WasPressedThisFrame starts the skip at once'; its test: 'a single press skips with holdToPress on'. In the merged tree holdToPress has one reader in the game, Interactor.NeedsHold; CarRideDirector reads IsPressed() only. No result file says that this half is open. The ring half is done and tested.",
+      "fix": "In Update: with GameSettings.Current.holdToPress, start SkipRoutine on WasPressedThisFrame under the same conditions (and not when GameRoot.InputConsumedThisFrame), with the prompt 'Skip the ride'. One CarRideTests row."
+    }
+  ],
+  "state": {
+    "02-19 (stick values in LookDegrees)": "done",
+    "12-8 (SetDistances)": "done",
+    "build label, buildId, SceneLoadLog": "done",
+    "02-15": "partly: mouse smoothing on the bike and the ring of 'Hold to skip' are done; one press with 'Single press' is missing (X-C2). The ring is empty when the key is let go, in the pause menu, when the skip starts, on a load and when the ride ends",
+    "11-11 (one loop fade)": "partly: one helper for all rides, nothing resets under the pause menu any more, but the fade is one frame long at the real levels (X-C1)",
+    "11-14": "done: one sound per raise, lower and press, none twice; silent in the messenger, menus, loads and fades; the three clips exist (peaks -4.5 to -10 dBFS, start and end at zero); the level by ear is a question for the human",
+    "01-12 (row for damaged saves)": "done: says why, only deletes, after a question. New Game still asks only when there is a readable save (same root as G-C2)",
+    "15-12, amounts through YenEn": "done",
+    "EnterStation through RailTravel.Go(minutes)": "done",
+    "one speed formula, one boarding rule": "done",
+    "rail_smoke.sh log guard, verify_all bake links, EmojiOne rows, font licence cut, audio_levels, CREDITS rows": "done",
+    "UiStressTest pages and Mask clipping": "done in code, never rendered; the taxi pages now show the app's own button, line and pins",
+    "claims 'was done'": "confirmed one by one: BenchWait key names and arrival notice after the fade, SpawnFromTown x 1.2, skip before the capture, RailSmoke Gate / WalkUp / Boards, map names only boardable buses, 8 pocket rows and announcement pages, receipt dates through IwCalendar, scenery row in CREDITS.md",
+    "04-17 (riding captures)": "not done, said openly",
+    "05-6 step 2 (cars pass a standing taxi)": "not done, said openly",
+    "distance on the map card with the taxi route, rail loads through AtClock": "not done, said openly, both optional"
+  },
+  "must_run_in_unity": [
+    "PatchTransitBatch and PatchTrainsBatch if not run since the merge of D and E, then Game.EditorTools.GameAssembler.AssembleAllBatch",
+    "Tools/test_all.sh (changed rows in menu, gameplay, phone, ride, car, rail, transitgame, traffic; the loop rows need RideTests.RunPlayBatch)",
+    "Tools/game/ui_stress.sh <round>: look at the 11 new pages and at phone_map_taxi_call / _coming / _here",
+    "GameBuild.BuildLinux -ftfDev, then Tools/game/rail_smoke.sh (with the new taxi-to-the-station step)",
+    "after a fix of X-C1: a bike and a scooter audio render, pedal on and off, then audio_check.py",
+    "by hand: phone raise / tap / lower in the quiet night town, and a pause while the phone is up"
+  ]
+}

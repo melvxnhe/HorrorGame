@@ -1,0 +1,66 @@
+{
+ "area": "screens: menus, settings, pause, saves, loading card, phone and apps, prompts, subtitles, inspect view, receipts, notices",
+ "verdict": "accept",
+ "findings": [
+  {
+   "id": "R5U-1",
+   "severity": 3,
+   "title": "The digits under the phone's app icons do not follow the player's keys",
+   "scenario": "Options > Controls: 'Phone app 3' to another key (say M). In the game the first hint says 'M  Map', the dock under the map icon still says 3, and 3 opens nothing. The same digits stand there for a pad player, whose keys are LB / RB.",
+   "evidence": "Assets/Game/Runtime/Phone/PhoneUiBuilder.cs:196 writes (i + 1).ToString() at build time; dockKeys is used once more in PhoneController.cs:699 (colour only). App1-App4 are rebindable rows (MenuSettingsTable.cs:195-198). FirstHints.Text(Hint.Map) uses GameInput.KeyLabel(App3), so the hint and the dock disagree on the same screen. Older than round 3; not in the ledger.",
+   "fix": "PhoneController: write dockKeys[i] from GameInput.KeyLabel(App1..App4) at Awake, on GameSettings.Changed and GameInput.DeviceChanged; empty when a pad is in use.",
+   "needs": "code only",
+   "confidence": "proven"
+  },
+  {
+   "id": "R5U-2",
+   "severity": 4,
+   "title": "Inspect view and taxi list keep the old key name after a rebind in the pause menu",
+   "scenario": "The player holds the back-door key in the inspect view (or has the taxi's 'Where to?' list open), switches windows, the game pauses by itself, he binds Back or Read to another key and resumes: the line still names the old key, which no longer works.",
+   "evidence": "InspectView.cs:68 and TransitMenu.cs:100 subscribe to GameInput.DeviceChanged only; Interactor.cs:66, PocketsView.cs:48, MapApp.cs:213 and FirstHints.cs:43 also to GameSettings.Changed. Both views stay open in GameMode.Paused (InspectView.cs:76, TransitMenu.Update returns), and the pause on focus loss opens over them (MenuController.cs:360-366: pausePending does not ask for overlayNow).",
+   "fix": "Subscribe WriteHint and WriteFooter to GameSettings.Changed too (two lines each).",
+   "needs": "code only",
+   "confidence": "proven"
+  },
+  {
+   "id": "R5U-3",
+   "severity": 4,
+   "title": "Two station prompts lose their end when Interact has a longer key name",
+   "scenario": "Interact on Space, Enter or Backspace. Phone in the hand at the taxi stand of Higashi-Iwatsuki: 'Space  Taxi to Iwatsuki Station, 1,300 yen   (puts the phone...'. Seated on the platform: 'Space  Wait for the next train to Kashiwa     W/A/S/D  Stand...'.",
+   "evidence": "Prompt box 320 units, one line, no wrap, ellipsis (GameplayBuild.cs:153-154). Widths from the font asset with kerning at 11 units: taxi line 317 with E, 343 with Space; bench line to Kashiwa 326 with Space, 321 with Enter; to Omiya 340 with Backspace. With the default keys all fit (longest 318: pad, Takayanagi). UiStressTest only tries a long key with the short drawer prompt.",
+   "fix": "Prompt box 320 -> 480 units in BuildHud and the same width set in GameHud.Awake (as WrapToast does); the box is centred, nothing else is on that line.",
+   "needs": "code only",
+   "confidence": "proven"
+  },
+  {
+   "id": "R5U-4",
+   "severity": 4,
+   "title": "Two wrong spellings in English lines",
+   "scenario": "In the train the subtitle says 'This is the Local train bound for Kashiwa' ('the Section Express train'), on the platform 'The local train for Kashiwa'. The order slip reads 'iced cafe latte', the menu 'café latte'.",
+   "evidence": "RideController.cs:188 uses TypeEn as it is, PlatformTrain.cs:378 with ToLowerInvariant(); items.json:27 against cafe.json:965.",
+   "fix": "ToLowerInvariant() in RideController.cs:188; 'café' in items.json:27.",
+   "needs": "code only",
+   "confidence": "proven"
+  }
+ ],
+ "unsure": [
+  "Yellow subtitles over bright day views (car park, plaza, banners): computed contrast about 2:1 on day pictures. The report forbids outline, shadow and box; the box is an option (off by default). A person reading the captions by day decides.",
+  "Title screen, autosave made nearest to the Honcho 3-chome bus stop on a later day: the line under Continue is 321 to 331 of 320 units ('Sat 16 Aug, 18:40 · Near Honcho 3-chome bus...'). On the first evening it fits (318). The ellipsis there is a decision of the UI stress test; not counted as a finding.",
+  "Key names with letters outside Latin-1 (Polish, Czech keyboards) are in neither font. Check: rebind to such a key on that layout."
+ ],
+ "checked_ok": [
+  "R4M-1 cured: dockShown starts null, so the first RefreshDock always sets digit and plate, later once per change of app; test CheckDock covers map and messages.",
+  "R4M-2 cured in code: the feed's upper shade runs from the top edge of the screen to 150 units below the app's top. It shows after the assembly run.",
+  "R4M-3 cured: the test pushes MenuSettingsTable.Audio and checks that the page is open.",
+  "Hand merge (49ff7a9c): every added line of both parents of InspectView.cs, MenuTexts.cs and MenuTests.cs is in HEAD, except the two test lines that R4M-3 rewrote on purpose.",
+  "MenuSettingsApplier (R3F-3): mute follows the real focus each frame; volume comes back after a device change.",
+  "FareMachine.IdleText: same text at build time and at run time.",
+  "Glyphs: every character of the UI code, content JSON and credits is in Inter / VT323 / Baskerville or in the Noto fallback; the station screens' characters are in BIZ UDPGothic.",
+  "Resolutions: canvases are 800 x 450 Expand, so 16:10 lies between the tested 16:9 and 4:3 and no box gets narrower; the game has no UI size option (only subtitle size, tested up to extra large).",
+  "Widths computed with kerning: share app (all ports, quiz, states, receipts), pockets, loading card, load page, default-key prompts: all fit.",
+  "Render modes: main menu and calibration on Screen Space - Camera, everything else on Overlay, as CLAUDE.md says.",
+  "Dates: 15 August 2025 is a Friday in clock, phone, saves, receipts, rota, newspaper and bus holidays. Known story contradictions (HUMAN_TODO Q1) not repeated.",
+  "Phone contrast: smallest is messenger time stamps 3.3 to 3.7:1, the rest 3.7 or better.",
+  "Focus: page rebuilds move the focus to the next row that can take it (MenuPage.cs:123); picker, pockets and taxi list always select row 0 on opening."
+ ]
+}

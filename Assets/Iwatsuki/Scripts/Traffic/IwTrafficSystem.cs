@@ -32,10 +32,17 @@ namespace Iwatsuki
     {
         public static readonly int[] CapByQuality = { 12, 26, 36 };   // TL-31: was 8 / 16 / 24, too few to see
         public const float ObonFactor = 0.85f, SpawnMin = 60f, SpawnMinLot = 35f, SpawnMinStart = 25f, SpawnMax = 140f, DespawnFar = 170f;   // TL-31: kept near the player (was 200 / 230)
+        /// <summary>Fast fill after a start (07-8), a hold of the traffic this long or longer starts one again; seconds without a break a vehicle must be out of
+        /// sight before it goes (07-3): behind a building, and out of the picture (FR-130: a look to the side and back takes no car off the street).</summary>
+        public const float FillSeconds = 3f, FillAfterHold = 5f, HiddenHold = 0.5f, AwayHold = 3f;
+        /// <summary>A vehicle that has not moved for this long is stuck for good (a red light holds one for 45 s at most) and goes unseen.</summary>
+        public const float StuckStand = 120f;
         public const float HeadlightsFrom = 18 * 60 + 20, HeadlightsSpread = 18f, HeadlightsOffFrom = 5 * 60, HeadlightsOffSpread = 15f;
         public const float FxRange = 90f, RiderRangeLow = 60f, VoiceRange = 70f, DrawRange = 260f, DrawBack = 250f;
         public const float HybridShare = 0.35f, HybridQuietBelow = 5.5f, RoadFrom = 3f, RoadFull = 11f, RoadRange = 45f;
         public const int LoopVoices = 3;
+        /// <summary>A car parked at the end of its road switches lamps and engine off after this many seconds.</summary>
+        public const float EngineOffAfter = 2.5f;
 
         /// <summary>Town life quality from the game's options (0 Low, 1 Medium, 2 High; default Medium).</summary>
         public static int Quality = 1;
@@ -105,7 +112,7 @@ namespace Iwatsuki
         int[] poolFree;
         Camera cam;
         readonly Plane[] planes = new Plane[6];
-        float spawnTimer, camTimer, voiceTimer, startTime;
+        float spawnTimer, camTimer, voiceTimer, fillLeft, heldFor;
         Vector3 viewPos;
         AudioSource[] voices;
         int[] voiceVeh;
@@ -118,6 +125,7 @@ namespace Iwatsuki
         int[] lastSeg;
         float[] lampOn, lampOff;              // per sim vehicle: when this driver switches the lamps on / off (minute of day)
         bool[] hybrid;
+        float[] hiddenFor, stoodFor;          // per sim vehicle: seconds out of sight without a break, seconds since it last moved
 
         void Awake() { Setup(); }
 
@@ -132,7 +140,7 @@ namespace Iwatsuki
             if (signals != null) Sim.Light = signals.Light;
             objOf = new IwVehicleRig[IwTrafficSim.MaxVehicles];
             lastS = new float[IwTrafficSim.MaxVehicles]; lastSeg = new int[IwTrafficSim.MaxVehicles];
-            lampOn = new float[IwTrafficSim.MaxVehicles]; lampOff = new float[IwTrafficSim.MaxVehicles]; hybrid = new bool[IwTrafficSim.MaxVehicles];
+            lampOn = new float[IwTrafficSim.MaxVehicles]; lampOff = new float[IwTrafficSim.MaxVehicles]; hybrid = new bool[IwTrafficSim.MaxVehicles]; hiddenFor = new float[IwTrafficSim.MaxVehicles]; stoodFor = new float[IwTrafficSim.MaxVehicles];
             var rnd = new System.Random((int)seed);
             pool = new IwVehicleRig[IwTrafficSim.TypeCount][];
             poolFree = new int[IwTrafficSim.TypeCount];
@@ -160,7 +168,7 @@ namespace Iwatsuki
             }
             BuildVoices();
             BuildRides();
-            startTime = Time.time;
+            fillLeft = FillSeconds;
         }
 
         void OnDestroy() { if (Current == this) { Current = null; PlayerInSim = true; } }
@@ -186,7 +194,7 @@ namespace Iwatsuki
                 var s = go.AddComponent<AudioSource>();
                 if (vehiclePreset != null) vehiclePreset.Apply(s); else { s.spatialBlend = 1f; s.minDistance = 7f; s.maxDistance = 500f; s.dopplerLevel = 1f; }
                 s.outputAudioMixerGroup = group; s.loop = true; s.playOnAwake = false; s.volume = 0f;
-                voices[i] = s; voiceVeh[i] = -1;
+                voices[i] = FtfAudioDevice.Keep(s); voiceVeh[i] = -1;
             }
             var o = new GameObject("TrafficOneShot"); o.transform.SetParent(transform, false);
             oneShot = o.AddComponent<AudioSource>();
@@ -200,6 +208,7 @@ namespace Iwatsuki
             var all = new AudioSource[LoopVoices + 1];
             for (int i = 0; i < LoopVoices; i++) all[i] = voices[i];
             all[LoopVoices] = roadVoice;
+            FtfAudioDevice.Keep(roadVoice);
             guard = new IwDopplerGuard(all);
         }
 
@@ -258,11 +267,12 @@ namespace Iwatsuki
             }
         }
 
-        /// <summary>One frame without spawning or drawing (edit-mode tests of rides).</summary>
-        public void StepForTests(float dt)
+        /// <summary>One frame without spawning or drawing (edit-mode tests of rides); with `manage` the system also spawns and removes as in play.</summary>
+        public void StepForTests(float dt, bool manage = false)
         {
             if (Sim == null) return;
             UpdateView();
+            if (manage) Manage(dt);
             if (dt > 0f) Sim.Step(dt);
             RideTick(dt);
         }
@@ -284,15 +294,19 @@ namespace Iwatsuki
             Sim.playerFwd = moving ? PlayerMotionFwd : Vector3.zero;
         }
 
-        /// <summary>A building or wall stands between the camera and p (one ray; vehicles and triggers ignored). Only asked for
-        /// vehicles that want to leave, a few per frame at most.</summary>
-        public bool Hidden(Vector3 p)
+        /// <summary>Both bumpers and the roof of a vehicle at p are behind a building or wall (three rays; one ray to the middle let a thin pole hide a
+        /// whole car, 07-3). Only asked for vehicles that want to leave and for places to spawn at, a few per frame at most.</summary>
+        public bool Hidden(Vector3 p, Vector3 fwd, float half)
         {
-            if (cam == null) return false;
-            if (losMask == 0) losMask = ~((1 << Mathf.Max(0, LayerMask.NameToLayer("Vehicle"))) | (1 << 2));   // not vehicles, not Ignore Raycast
-            return Physics.Linecast(viewPos, p + Vector3.up * 1.2f, losMask, QueryTriggerInteraction.Ignore);
+            var e = fwd * Mathf.Max(0f, half - 0.1f);
+            return Blocked(p + e + Vector3.up * 0.8f) && Blocked(p - e + Vector3.up * 0.8f) && Blocked(p + Vector3.up * 1.5f);
         }
-        int losMask;
+
+        /// <summary>The player does not see this vehicle now: it is out of the picture or behind something. Whoever takes a vehicle away waits until
+        /// this has held for AwayHold without a break (FR-130).</summary>
+        public bool OutOfSight(IwTrafficSim.Veh f) { return !Visible(f.pos, 4f) || Hidden(f.pos, f.fwd, f.Half); }
+
+        bool Blocked(Vector3 p) { return cam != null && IwSight.Blocked(viewPos, p); }
 
         public bool Visible(Vector3 p, float radius)
         {
@@ -305,6 +319,10 @@ namespace Iwatsuki
         void Manage(float dt)
         {
             Target = Suppressed ? Sim.ActiveCount : TargetCount(IwTownClock.MinuteOfDay, Quality);
+            // the game held the traffic (menu, loading card, New Game): fill the street again while the screen is still black (07-8). The
+            // first fill ran out behind the menu; a short hold (a door, a card) keeps the cars that are there.
+            if (Suppressed) heldFor += dt;
+            else { if (heldFor > FillAfterHold || (heldFor > 0f && Sim.ActiveCount == 0)) fillLeft = FillSeconds; heldFor = 0f; }
             // despawn
             for (int i = 0; i < IwTrafficSim.MaxVehicles; i++)
             {
@@ -312,29 +330,35 @@ namespace Iwatsuki
                 if (!f.active || f.pinned) continue;               // rides are never removed (Design/CarRides 6.1)
                 float d = Flat(f.pos - viewPos);
                 bool vis = Visible(f.pos, 3f);
-                bool gone = false;
-                if (!vis && d > DespawnFar) gone = true;
-                else if (f.wantsDespawn)
-                {
-                    if ((!vis || Hidden(f.pos)) && d > 25f) gone = true;     // behind a building counts as out of sight (TL-31)
-                    else if (!f.atDeadEnd) { f.wantsDespawn = false; f.parkS = -1f; }   // seen: keep driving
-                }
-                else if (!vis && d > 80f && Sim.ActiveCount > Target + 1) gone = true;
-                else if (!vis && f.v < 0.1f && f.age > 120f && d > 40f) gone = true;   // stuck guard
+                // out of the picture or behind something without a break (07-3); out of the picture may be a glance, so that takes longer (FR-130)
+                hiddenFor[i] = !vis || (f.wantsDespawn && Hidden(f.pos, f.fwd, f.Half)) ? hiddenFor[i] + dt : 0f;
+                stoodFor[i] = f.v < 0.1f ? stoodFor[i] + dt : 0f;
+                bool gone = false, away = !vis && hiddenFor[i] > AwayHold;
+                if (away && d > DespawnFar) gone = true;
+                // a trip that ended in view drives on and stays marked: it goes at the next unseen moment (FR-52)
+                else if (f.wantsDespawn) gone = (away || (vis && hiddenFor[i] > HiddenHold)) && d > 25f;     // behind a building counts as out of sight (TL-31)
+                else if (away && d > 80f && Sim.ActiveCount > Target + 1) gone = true;
+                else if (away && stoodFor[i] > StuckStand && d > 40f) gone = true;      // stuck guard
                 if (gone) Release(f);
             }
             // spawn
-            spawnTimer -= dt;
+            if (fillLeft > 0f && !Suppressed) fillLeft -= dt;
+            spawnTimer -= dt; deadEndTimer -= dt;
             if (spawnTimer > 0f || Sim.ActiveCount >= Target) return;
-            spawnTimer = Time.time - startTime < 3f ? 0.02f : 0.4f;
-            for (int tries = 0; tries < 6; tries++) if (TrySpawn()) break;
+            spawnTimer = fillLeft > 0f ? 0.02f : 0.4f;
+            for (int tries = fillLeft > 0f ? 30 : 6; tries > 0; tries--) if (TrySpawn()) break;
         }
+
+        /// <summary>At most one vehicle in this many seconds starts on the road to the closed crossing: with little else around the player the
+        /// spawner would send one car after the other up there, only to turn round (FR-50).</summary>
+        public const float DeadEndEvery = 20f;
+        float deadEndTimer;
 
         static float Flat(Vector3 d) { d.y = 0f; return d.magnitude; }
 
         bool TrySpawn()
         {
-            bool start = Time.time - startTime < 3f;
+            bool start = fillLeft > 0f;
             int seg; float s; bool lot = false;
             if (graph.portals.Length > 0 && Sim.Rand01() < 0.4f)
             {
@@ -346,20 +370,28 @@ namespace Iwatsuki
             {
                 seg = (int)(Sim.NextRand() % (uint)graph.SegCount);
                 var g0 = graph.segs[seg];
-                if (g0.connector) return false;
+                if (g0.connector || Sim.Rand01() >= Sim.StartWeight(seg)) return false;
                 s = Sim.Rand01() * g0.length;
             }
+            if (Sim.deadEnd[seg] && (deadEndTimer > 0f || Sim.Jammed(seg))) return false;
             var g = graph.segs[seg];
             int h = 0; Vector3 pos, dir;
             graph.Eval(seg, s, ref h, out pos, out dir);
             float d = Flat(pos - viewPos);
             float min = start ? SpawnMinStart : lot ? SpawnMinLot : SpawnMin;
-            if (d < min || d > SpawnMax || Visible(pos, 4f)) return false;
+            if (d < min || d > SpawnMax) return false;
+            bool vis = Visible(pos, 4f);
+            if (vis && d < SpawnMin) return false;
             var t = PickType(g.box);
-            if (t < 0 || Sim.BadStart(seg, (IwTrafficSim.VType)t)) return false;
-            var f = Sim.Spawn((IwTrafficSim.VType)t, seg, s, lot ? 0f : Mathf.Min(g.speed, IwTrafficSim.DefaultSpec((IwTrafficSim.VType)t).v0Max) * 0.8f, 14f);
+            if (t < 0 || !Sim.CanStart(seg, s, (IwTrafficSim.VType)t)) return false;
+            var spec = IwTrafficSim.DefaultSpec((IwTrafficSim.VType)t);
+            if (!spec.kei && !Sim.RoomForFull(seg)) return false;
+            var f = Sim.Spawn((IwTrafficSim.VType)t, seg, s, lot ? 0f : Mathf.Min(g.speed, spec.v0Max) * 0.8f, 14f);
             if (f == null) return false;
+            // in the picture only behind the houses, not right at a corner or a gap (a player looking over the town would otherwise empty it)
+            for (float x = 0f; vis && x < 4.5f; x += 0.5f) if (!Hidden(f.pos + f.fwd * x, f.fwd, f.Half)) { Sim.Despawn(f); return false; }
             Bind(f);
+            if (Sim.deadEnd[seg]) deadEndTimer = DeadEndEvery;
             return true;
         }
 
@@ -407,7 +439,7 @@ namespace Iwatsuki
             if (rig.bus != null) rig.bus.ResetPose();
             rig.transform.SetPositionAndRotation(f.pos, Quaternion.LookRotation(f.fwd, Vector3.up));
             rig.gameObject.SetActive(true);
-            lastS[f.index] = f.s; lastSeg[f.index] = f.seg;
+            lastS[f.index] = f.s; lastSeg[f.index] = f.seg; hiddenFor[f.index] = 0f; stoodFor[f.index] = 0f;
             return true;
         }
 
@@ -463,7 +495,8 @@ namespace Iwatsuki
                 bool shown = rig.gameObject.activeSelf;
                 if (shown && d > DrawRange) { rig.gameObject.SetActive(false); continue; }
                 if (!shown) { if (d > DrawBack) continue; rig.gameObject.SetActive(true); rig.lampState = -1; rig.indState = -2; }
-                bool lightsOn = LampsOn(f, m);
+                bool off = f.parked && f.parkedFor > EngineOffAfter;          // parked where its road ends: switched off
+                bool lightsOn = LampsOn(f, m) && !off;
                 var rot = Quaternion.LookRotation(f.fwd, Vector3.up);
                 if (rig.body != null)
                 {
@@ -473,7 +506,7 @@ namespace Iwatsuki
                 }
                 rig.transform.SetPositionAndRotation(f.pos, rot);
                 if (d < 120f || dt <= 0f) rig.Spin(Mathf.Max(0f, ds), f.a > -0.3f && f.v > 0.3f, dt);
-                bool braking = f.a < -1f || f.v < 0.2f;
+                bool braking = !off && (f.a < -1f || f.v < 0.2f);
                 bool isBike = f.type == IwTrafficSim.VType.Bicycle;
                 int lamp = isBike ? (lightsOn ? 1 : 0) : (lightsOn ? (braking ? 3 : 1) : (braking ? 2 : 0));
                 rig.SetLamps(lamp);
@@ -547,6 +580,7 @@ namespace Iwatsuki
                         float q = dd.sqrMagnitude;
                         if (q < rbd) { rbd = q; rbest = i; }
                     }
+                IwTownSoundscape.StreetBusy = rbest >= 0 || IwTrainSystem.TrainNear;
                 if (rbest != roadVeh && (roadVeh < 0 || roadGainNow < 0.02f || rbest < 0))
                 {
                     if (rbest >= 0 && roadVeh != rbest)
@@ -559,6 +593,7 @@ namespace Iwatsuki
                 }
             }
             guard.Tick();
+            float outside = IwTownSoundscape.OutsideGain;                      // quieter while the listener is in a building (FR-58)
             for (int k = 0; k < LoopVoices; k++)
             {
                 int vi = voiceVeh[k];
@@ -572,8 +607,9 @@ namespace Iwatsuki
                 var e = types[(int)f.type];
                 float sp = Mathf.Clamp01(f.v / 12f);
                 float level = f.type == IwTrafficSim.VType.Bicycle ? (f.a <= 0.05f && f.v > 1f ? 1f : 0f) : 0.35f + 0.65f * sp;
+                if (f.parked && f.parkedFor > EngineOffAfter) level = 0f;
                 if (hybrid[vi]) level *= f.v < HybridQuietBelow ? 0.2f : 0.6f;     // hybrids: electric at town speed, the engine cuts in above
-                src.volume = e.loopGain * level * voiceGain[k];
+                src.volume = e.loopGain * level * voiceGain[k] * outside;
                 src.pitch = Mathf.Lerp(e.pitchIdle, e.pitchFast, sp);
                 src.transform.position = f.pos + Vector3.up * 0.6f;
                 if (voiceGain[k] <= 0f && !wanted) { voiceVeh[k] = -1; src.Stop(); }
@@ -592,7 +628,7 @@ namespace Iwatsuki
                 }
             }
             roadGainNow = Mathf.MoveTowards(roadGainNow, rTarget, 2f * dt);
-            roadVoice.volume = roadGain * roadGainNow;
+            roadVoice.volume = roadGain * roadGainNow * outside;
             if (roadGainNow <= 0f && roadVoice.isPlaying && roadVeh < 0) roadVoice.Stop();
             // a car honks at the player (blocked by them): tell the game (near-miss event of the bike, BK-17); no allocation
             var honk = PlayerHonked;
@@ -606,7 +642,7 @@ namespace Iwatsuki
                 var clip = f.spec.twoWheeler && f.type == IwTrafficSim.VType.Bicycle ? bell : horn;
                 if (clip == null) continue;
                 oneShot.transform.position = f.pos + Vector3.up * 0.8f;
-                oneShot.clip = clip; oneShot.volume = 1f; oneShot.Play();
+                oneShot.clip = clip; oneShot.volume = outside; oneShot.Play();
                 HornCount++;
                 break;
             }
@@ -683,7 +719,7 @@ namespace Iwatsuki
                 if (!f.active || f.pinned || r == null || r.poolType >= 0) continue;
                 int k = -1 - r.poolType;
                 if (k < 0 || k >= rideInst.Length || rideInstPrefab[k] != prefab) continue;
-                if (Visible(f.pos, 4f) && !Hidden(f.pos)) continue;            // never make a car vanish in view (review CR-R1 #8)
+                if (Visible(f.pos, 4f) && !Hidden(f.pos, f.fwd, f.Half)) continue;            // never make a car vanish in view (review CR-R1 #8)
                 Release(f);
                 rideInstUsed[k] = true; return rideInst[k];
             }
@@ -733,9 +769,9 @@ namespace Iwatsuki
             return len;
         }
 
-        /// <summary>Spawns a vehicle out of view (RideSpawnMin..RideSpawnMax m from the camera, about RideApproach route metres before
-        /// the first stop) and pins it to a route through the request's stops. Null: no free ride slot, a stop off the graph, no way to
-        /// the stops, or no free place to spawn.</summary>
+        /// <summary>Spawns a vehicle out of view (req.spawnMin, else RideSpawnMin, .. RideSpawnMax m from the camera, about RideApproach route
+        /// metres before the first stop; a strict request looks every 5 m, FR-41) and pins it to a route through the request's stops. Null: no
+        /// free ride slot, a stop off the graph, no way to the stops, or no free place to spawn.</summary>
         public IwRide RequestRide(IwRideRequest req)
         {
             if (Sim == null || req == null || req.stops == null || req.stops.Length == 0) return null;
@@ -744,22 +780,27 @@ namespace Iwatsuki
             if (!SnapStops(req)) return null;
             int bestSeg = -1; float bestS = 0f, bestScore = float.MaxValue;
             Vector3 near = req.hasSpawnNear ? req.spawnNear : viewPos;
-            float dMin = Mathf.Max(RideSpawnMin, req.spawnMin);
+            float dMin = req.spawnMin > 0f ? req.spawnMin : RideSpawnMin, step = req.strictSpawn ? 5f : 20f;
             for (int pass = 0; pass < (req.strictSpawn ? 1 : 2) && bestSeg < 0; pass++)
                 for (int k = 0; k < graph.SegCount; k++)
                 {
                     var g = graph.segs[k];
                     if (g.connector || !IwTrafficSim.Fits(req.type, g.box) || Sim.BadRideStart(k, req.type, req.ownerRemoves)) continue;
-                    for (float s = 4f; s < g.length - 4f; s += 20f)
+                    float planM = 0f, planS = -1f;               // one plan per lane: from any s on it the way is the same, only longer or shorter
+                    for (float s = 4f; s < g.length - 4f; s += step)
                     {
                         int h = 0; Vector3 pos, dir;
                         graph.Eval(k, s, ref h, out pos, out dir);
                         float d = Flat(pos - viewPos);
                         if (pass == 0 && (d < dMin || d > RideSpawnMax || Visible(pos, 4f))) continue;
                         if (!Sim.PlaceFree(k, s, 12f)) continue;
-                        float m;
-                        int ln = planner.Plan(req.type, k, s, stopSeg[0], stopS[0], legBuf, out m);
-                        if (ln == 0 || m < 30f) continue;
+                        if (planS < 0f || k == stopSeg[0])
+                        {
+                            if (planner.Plan(req.type, k, s, stopSeg[0], stopS[0], legBuf, out planM) == 0) { if (k == stopSeg[0]) continue; break; }
+                            planS = s;
+                        }
+                        float m = planM - (s - planS);
+                        if (m < 30f) continue;
                         float score = Mathf.Abs(m - RideApproach) + (req.hasSpawnNear ? Flat(pos - near) * 0.5f : 0f) + (pass == 1 ? -d : 0f);
                         if (score < bestScore) { bestScore = score; bestSeg = k; bestS = s; }
                     }
@@ -826,7 +867,7 @@ namespace Iwatsuki
             Sim.SetSpec(f.type, f.spec.length, f.spec.halfWidth, f.spec.wheelbase);
             rig.transform.SetPositionAndRotation(f.pos, Quaternion.LookRotation(f.fwd, Vector3.up));
             rig.gameObject.SetActive(true);
-            lastS[f.index] = f.s; lastSeg[f.index] = f.seg;
+            lastS[f.index] = f.s; lastSeg[f.index] = f.seg; hiddenFor[f.index] = 0f; stoodFor[f.index] = 0f;
             return true;
         }
 

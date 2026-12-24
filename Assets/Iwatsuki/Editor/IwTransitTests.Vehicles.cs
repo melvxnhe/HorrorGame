@@ -84,6 +84,7 @@ namespace Iwatsuki.EditorTools
                 var want = t.axisOut * t.openOut + t.axisBack * t.openBack;
                 bool door = (t.door.localPosition - p0 - want).sqrMagnitude < 1e-6f && Mathf.Approximately(t.Door01, 1f);
                 t.SetDoor(0f); door &= (t.door.localPosition - p0).sqrMagnitude < 1e-8f;
+                CabinStreet("taxi", t.cabin, x => t.SetDoor(x));
                 Check("taxi rig: the door slides out and back (open = out " + F(t.openOut) + " + back " + F(t.openBack) + " m) and closes again", door, V(want));
                 t.SetSign(IwTaxiSign.Hired); float w1 = StW(t.dashSign);
                 t.SetSign(IwTaxiSign.PickUp); float w3 = StW(t.dashSign);
@@ -102,6 +103,18 @@ namespace Iwatsuki.EditorTools
                 Check("taxi rig: 0 bytes allocated over 5000 SetFare / SetDoor / SetSign calls", ta1 - ta0 == 0, (ta1 - ta0) + " B");
             }
             finally { UnityEngine.Object.DestroyImmediate(go); }
+        }
+
+        /// <summary>FR-411 (R3A-2): in the closed cabin the street bed, the traffic and the trains go down with the cicadas (the zones of the prefabs store 0 dB: before,
+        /// a standing taxi was quieter than the pavement); an open door or window lets the street in again.</summary>
+        static void CabinStreet(string who, IwCabin cab, Action<float> door)
+        {
+            cab.SetOccupied(true);
+            bool shut = cab.zone.gameObject.activeSelf && cab.zone.enabled && cab.zone.bedOffsetDb <= -8f && cab.zone.bedOffsetDb >= -14f; float db = cab.zone.bedOffsetDb;
+            door(1f); bool open = !cab.zone.enabled; door(0f); bool again = cab.zone.enabled;
+            cab.Pose(0.5f, 0f, 0f, 0f); bool window = !cab.zone.enabled; cab.Pose(0f, 0f, 0f, 0f); again &= cab.zone.enabled;
+            cab.SetOccupied(false);
+            Check(who + ": the closed cabin damps the street, an open door or window lets it in", shut && open && window && again && !cab.zone.gameObject.activeSelf, db + " dB, open door " + open + ", open window " + window + ", closed again " + again);
         }
 
         static void BusPrefab(GameObject pf)
@@ -148,6 +161,7 @@ namespace Iwatsuki.EditorTools
                 bool midOutFirst = Mathf.Abs((b.doorMid.localPosition - m0).z) < 1e-5f && (b.doorMid.localPosition - m0).x < 0f;
                 b.SetDoors(0f, 0f);
                 bool shut = Quaternion.Angle(q0, b.doorFront.localRotation) < 0.01f && (b.doorMid.localPosition - m0).sqrMagnitude < 1e-8f;
+                CabinStreet("bus", b.cabin, x => b.SetDoors(0f, x));
                 Check("bus rig: front door swings 88 deg, middle door steps out then slides " + F(b.midSlide.z) + " m forward, both close again",
                       Mathf.Abs(ang - 88f) < 0.1f && mid && midOutFirst && shut, "angle " + F(ang) + ", mid " + mid + ", out first " + midOutFirst + ", shut " + shut + ", hinge " + V(free) + " rear edge " + V(rearEdge));
                 var wy = b.wheels.Select(w => w.position.y).ToArray(); float by = b.body.position.y;
@@ -328,6 +342,39 @@ namespace Iwatsuki.EditorTools
             return null;
         }
 
+        /// <summary>FR-46: the last bus (museum 18:17) comes for a player who waits for it: at the pole looking up the road it comes along (every
+        /// start place in view), and at the museum's front (every start place nearer than spawnMin), looking anywhere but at the road.</summary>
+        static void WaitingPlayer(IwTrafficSystem sys, IwBusSystem s)
+        {
+            var pole = s.CorePole(0, 0);
+            var go = new GameObject("TransitTestCamera"); go.tag = "MainCamera"; go.AddComponent<Camera>().fieldOfView = 60f;
+            try
+            {
+                s.autoSchedule = true; IwCalendar.ForcedDayIndex = 0;
+                for (int c = 0; c < 2; c++)
+                {
+                    bool front = c == 1;
+                    go.transform.position = (front ? new Vector3(362.5f, 0f, 13.9f) : pole.transform.position) + Vector3.up * 1.6f;
+                    go.transform.rotation = Quaternion.LookRotation(front ? pole.HeadingVector : -pole.HeadingVector);
+                    sys.StepForTests(0f);
+                    s.SetClockForTests(18 * 60 + 14);
+                    float began = -1f, open = -1f, far = 0f;
+                    for (int i = 0; i < 230f / Dt && open < 0f; i++)
+                    {
+                        s.StepForTests(Dt);
+                        var b = BusOfDir(s, 0);
+                        if (b == null) continue;
+                        if (began < 0f) { began = s.MinuteOfDay; var d = b.Ride.Veh.pos - go.transform.position; d.y = 0f; far = d.magnitude; }
+                        if (b.AtPole == pole && b.DoorsOpen) open = s.MinuteOfDay;
+                    }
+                    Check("schedule: the 18:17 comes for a player waiting " + (front ? "at the museum's front" : "at the pole, looking up the road") + ": it appears " + (front ? "30 m off or farther, out of view" : "at the far end of the road") + " and stands there with open doors by 18:17:30",
+                          began >= 0f && open >= 0f && open <= 18 * 60 + 17.5f && far >= (front ? 29f : 54f), "started " + Clock(began) + ", " + F(far) + " m away, doors open " + Clock(open));
+                    s.ClearForTests(); IwTrafficTests.ClearTraffic(sys);
+                }
+            }
+            finally { s.autoSchedule = false; UnityEngine.Object.DestroyImmediate(go); }
+        }
+
         /// <summary>Steps one forced run of `dir` (run `run`) until it has left the core (or maxSeconds); fills a Track. hook(bus, track, step)
         /// runs every step (HoldDoors / RequestStop tests).</summary>
         static Track DriveRun(IwBusSystem s, int dir, int run, float maxSeconds, Action<IwBusSystem.Bus, Track> hook, out long bytes, bool measure)
@@ -478,6 +525,8 @@ namespace Iwatsuki.EditorTools
                       !lateForce && lateRuns == 0 && afterLast == 0 && friRuns[0].Count == 7 && friRuns[1].Count == 7, lateForce + " / " + lateRuns + " / " + afterLast + ", runs " + friRuns[0].Count + "/" + friRuns[1].Count);
                 s.autoSchedule = false;
                 s.ClearForTests(); IwTrafficTests.ClearTraffic(sys);
+                WaitingPlayer(sys, s);
+                Check("bus sounds: the one-shots at half gain, the door chime at 0.35 (11-10, FR-47)", s.fxGain == 0.5f && s.chimeGain == 0.35f, F(s.fxGain) + " / " + F(s.chimeGain));
             }
             finally
             {

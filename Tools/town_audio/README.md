@@ -29,6 +29,9 @@ $PY Tools/audio_check.py assets Assets/Iwatsuki/Audio/Town/   # phase B asset ch
 
 After a change to a clip, run `simulate.py --calibrate`, copy the rounded values into `town_sound.json`, then `simulate.py` again.
 
+`town_crickets_night.wav` (the night bed 19:30-04:30, DECISIONS FR-59) is not built here: `Tools/audio_synth/game_foley.py` makes it.
+Its level, times and checks are here (`town_sound.json`, `simulate.py`, `check.py`).
+
 ## How the clips are made
 
 - **Bed loops** (2D, stereo, 44-56 s, -23 LUFS-I): 5-6 "individuals" (layers) per species. Each layer is a circular collage of

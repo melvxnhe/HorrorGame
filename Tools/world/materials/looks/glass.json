@@ -1,0 +1,127 @@
+{
+ "note": "Windows, shop fronts and glass walls (graphics loop r1: ST-8, ST-14, LI-10; shader Iwatsuki/Window). _Panes: panes per texture, then windows per texture. FR-618 (C5E-1): the panes mirrored the sky 0.62 times as bright as it is, head on, so every dark window was a blank sheet. Real panes: 0.08 head on, 0.16 at 60 degrees, 0.4 at 75. _MirrorFront x the strength of the scene (2.05 evening) / the sky's exposure (0.65) = 0.4 of the sky head on, _MirrorEdge twice its brightness; every pane takes 0.55 to 2.05 of that (IwWindow.shader), so 0.13 is the most a dark pane may have (FR-649: never brighter than the sky, checked in EnsureSkies); what stands behind the glass is seen first. _Within: see IwWindow.shader.",
+ "rules": [
+  {
+   "match": [
+    "IW_Window_Dark",
+    "IW_Window_LitWarmEve_Night",
+    "IW_Window_LitCoolEve_Night"
+   ],
+   "set": {
+    "shader": "Iwatsuki/Window",
+    "props": {
+     "_MirrorFront": 0.13,
+     "_MirrorEdge": 0.65,
+     "_MirrorPower": 3,
+     "_Panes": [
+      8,
+      4,
+      4,
+      4
+     ],
+     "_Tilt": 1.2,
+     "_Within": 0.1
+    },
+    "smoothness": 0.93
+   }
+  },
+  {
+   "match": [
+    "IW_Window_LitWarm",
+    "IW_Window_LitCool",
+    "IW_Window_LitWarmEve",
+    "IW_Window_LitCoolEve",
+    "IW_Window_LitNight"
+   ],
+   "set": {
+    "shader": "Iwatsuki/Window",
+    "props": {
+     "_MirrorFront": 0.07,
+     "_MirrorEdge": 0.55,
+     "_MirrorPower": 3,
+     "_Panes": [
+      8,
+      4,
+      4,
+      4
+     ],
+     "_Tilt": 1.0,
+     "_Room": 1
+    },
+    "smoothness": 0.93,
+    "keywords": [
+     "IW_ROOM"
+    ]
+   }
+  },
+  {
+   "match": [
+    "IW_Bldg_ShopGlass"
+   ],
+   "set": {
+    "shader": "Iwatsuki/Window",
+    "props": {
+     "_MirrorFront": 0.12,
+     "_MirrorEdge": 0.55,
+     "_MirrorPower": 3,
+     "_Panes": [
+      2,
+      2,
+      2,
+      2
+     ],
+     "_Tilt": 0.5
+    },
+    "smoothness": 0.94
+   }
+  },
+  {
+   "match": [
+    "IW_Bldg_CivicGlass"
+   ],
+   "set": {
+    "shader": "Iwatsuki/Window",
+    "props": {
+     "_MirrorFront": 0.13,
+     "_MirrorEdge": 0.55,
+     "_MirrorPower": 3,
+     "_Panes": [
+      2,
+      2,
+      1,
+      1
+     ],
+     "_Tilt": 0.35,
+     "_Across": 28
+    },
+    "smoothness": 0.95
+   }
+  },
+  {
+   "match": [
+    "IW_Bldg_CivicGlassLit"
+   ],
+   "set": {
+    "shader": "Iwatsuki/Window",
+    "props": {
+     "_MirrorFront": 0.07,
+     "_MirrorEdge": 0.55,
+     "_MirrorPower": 3,
+     "_Panes": [
+      2,
+      2,
+      1,
+      1
+     ],
+     "_Tilt": 0.3,
+     "_Hall": 1,
+     "_Across": 28
+    },
+    "smoothness": 0.95,
+    "keywords": [
+     "IW_HALL"
+    ]
+   }
+  }
+ ]
+}

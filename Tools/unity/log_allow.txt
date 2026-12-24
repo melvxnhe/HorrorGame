@@ -1,0 +1,4 @@
+# log_allow.txt  -  exceptions in Unity logs that are not ours and do no harm (log_guard.sh). One awk regular expression per line; it is
+# matched against the exception line and the 12 lines after it. Add a line only with the reason.
+# Editor only: Unity Search indexes the project while a play-mode batch run starts and trips over its own database (seen in every RunPlayBatch log).
+UnityEditor\.Search\.SearchDatabase

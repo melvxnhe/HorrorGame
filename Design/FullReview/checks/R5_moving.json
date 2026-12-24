@@ -1,0 +1,37 @@
+{
+ "area": "Q4: the player's own arms and legs on bike and scooter, riders, bus passengers, bus shell, car paint, bats (R4V-1 to R4V-5, critic 15 and 18)",
+ "verdict": "needs fix",
+ "findings": [
+  {
+   "id": "R5V-1",
+   "severity": 3,
+   "title": "R4V-1 is cured only while the bar is straight: the whole arm up to the shoulder turns with the bar, so at a turned bar the outer arm ends as a white capsule in the open air at ordinary look angles",
+   "scenario": "On the city bike or the rental scooter below about 3 m/s (starting, turning round, leaving a parking spot) hold A or D: at once 22 to 35 degrees of lock. Look to the outside of the turn (45 degrees to the side, 20 to 25 degrees down), or on the scooter straight ahead at the display (45 degrees down): the outer arm lies in the picture as a loose piece, its rounded white sleeve end with nothing behind it. The inner arm swings across the lap into the thigh.",
+   "evidence": "PE.arm() (Tools/world/people/people.py) makes one object from hand to shoulder; GameAssembler.Bike.cs:199 and GameAssembler.Share.cs:280 hang it under the steer pivot, so the shoulder end moves 0.48 m (bike) and 0.33 m (scooter) at 35 degrees. Q4_result.md says the opposite ('the forearm turns with the bar and the upper arm does not') and limits the rest to 'looks right round and straight down at full lock'. Measured on the rebuilt FBX (16:11), FOV 60, 16:9, bar turned right, smallest look down at which the sleeve end covers 0.7 % of the picture, for yaw -90/-60/-45/-30/0: bike 35 deg lock: 10/15/20/25/never; bike 20 deg: 20/25/35/45/70; scooter 35 deg: 15/15/20/25/45; scooter 20 deg: 25/25/30/35/55; bar straight: bike 40/50/60/65/never, scooter 40/45/45/50/60. Lock by speed: RideMath.SteerLimit 35 deg up to 1.5 m/s, 29 at 2.5, 21.6 at 3, 10 at 4.5. Inner arm in the thigh (bike): 7 to 8 cm deep at 20 and 35 deg (1 cm with the bar straight). check_figures.py does not see it: it asks for hollow parts and distance only. Pictures: /home/user/fr_work/scratch/r5_moving/evidence_sleeves.png, evidence_thigh.png; tables: mindown.py, clash.py there.",
+   "fix": "Keep the shoulder still: people.py arm() returns two parts (hand with forearm, closed at the elbow; upper arm with sleeve, ball at the elbow); BikeViewmodel.cs and ShareScooter.cs set them each frame after the bar with the two-bone formula of IwVehicleRig.Legs(): wrist from the steer pivot, shoulder fixed in the vehicle, elbow bent outwards and down as in the pose. The outer arm is too short at the lock (shoulder to wrist 0.72 m on the bike, 0.62 m on the scooter, arm 0.52 m): let the shoulder come forward by what is missing, as a rider leans. Tested in fixtest.py: with a fixed shoulder the angles at 20 and 35 degrees are those of the straight bar (40 to 65 down, never straight ahead on the bike). GameAssembler wires the two new parts; add the sleeve test to check_figures.py. If this round takes no more code: correct the 'Left' line of Q4_result.md and FR-460, so that the human knows what he will see.",
+   "needs": "assembly (after bike_build.py and share_build.py; no bake)",
+   "confidence": "proven"
+  }
+ ],
+ "unsure": [
+  "Strength of the drawn lamp line on a car close to a strong lamp or shop front (IwSkyMirror.cginc, _LampLine 6.5): by the formula its peak is about 1.4 times the brightness of a fully lit white surface on top of the paint; from about 0.6 lit brightness it passes the bloom threshold 1.0 and would glow. No picture shows a moving car under a lamp yet (the walk sets show only a few parked cars, none under a lamp). Decided by: Q4's own pv_ poses or any capture of a white or silver traffic car under a street lamp and in front of the convenience store, evening and night.",
+  "Ride, car, share, transitgame, traffic and small-life suites were not run by Q4; reading found nothing that breaks them (names, seats, JSON keys below). Decided by: Tools/test_all.sh after the bakes.",
+  "Rear window of the bus in the second detail step (from about 28 m) is solid trim, not glass: the rear is one segment there, and cell() falls back to its start x (bus_build.py shell(), 'a[reg] == b[reg]' is false). It was so before Q4, both materials are nearly black; I do not think a player sees it.",
+  "check_figures.py is in neither rebuild_all.sh nor verify_all.sh; it was started by hand for the rebuilt models (chainB/figures.txt). The next rebuild of the models is not checked."
+ ],
+ "checked_ok": [
+  "The models of the main tree (built 16:11 by the merged generators) are the ones checked; those in the commit are still the old LFS files, so the rebuilt FBX of Bike, Share and Traffic have to go into the commit",
+  "Names: every name that GameAssembler.Bike / .Share, IwWorldBuilder.Traffic / .TransitVehicles and the JSON files ask for exists in the 13 FBX (bike 15, scooter 13, bus 27, taxi 17, ride car 7, cars 8 each), no material name unknown; hip pivots equal the JSON to 0.2 mm, hip to knee equals 'thigh' to 0.5 mm",
+  "Triangles as stated: PlayerBike 10245, ShareScooter 9032, Veh_Bicycle 8571, Veh_Bus nearest step 52907",
+  "check_figures.py run by me: ALL PASS (4.8 / 0.1 / 0.5 cm2; 0.442 / 0.469 m), 6 s, 320 MB",
+  "With the bike leaning (up to 18.6 degrees at cruise speed, not tested by Q4): nearest own part 0.38 m bike, 0.37 m scooter, near plane 0.1 m; at most 2 cm2 of an inside in sight",
+  "Normal look down: own body 2 to 5 % of the picture at 30 degrees down, 8 to 10 % at 45, 11 to 19 % at 60; nothing at 0 to 15 degrees; nothing fills the picture",
+  "Hands: parts of the steer pivot, fingers round the grips on both vehicles, at both locks the same because they turn as one (looked at with the levers at rest, not pulled)",
+  "Knees and hips: closed at all pedal angles, thigh hangs exactly on the bone; same formula as IwVehicleRig.Legs(); no hole by the cut-out map in any new end, no uv outside the atlas, normals agree with the winding",
+  "R4V-3: elbow 0.980 of 0.990 m, phone still in his hand; R4V-4: woman on bus_7, shoes on the floor and under the seat in front, mirrored figure with right winding; Bus.json says bus_7, IwBusRig.SeatTaken and BusDirector.PickSeat read it by the id; the player's seats 4 to 6 stay possible",
+  "Critic 18: posts by ray test: left and right 4 to 8 cm wide, the same in both detail steps, rear window whole in the nearest step, both doors in their openings",
+  "R4V-5: 240000 points of the path per flock against all buildings with roofs estimated on top: 0 inside; lowest 9.9 m (moat) and 10.6 m (lane)",
+  "IwPaint / IwSkyMirror: compiled by the merged project without a shader error, all 15 paint materials of parked and moving vehicles carry line 6.5 and their own dirt; line only in IwPaint, base pass and probe-lit renderers; dirt pattern scale fits the uv of cars, taxi and bus (stripes stay decimetres wide); lamps' emission untouched",
+  "IwPerson and IwSitter: not changed in this round; shirt tint only through the vertex mask, the new trouser ends are not tinted"
+ ]
+}

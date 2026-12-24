@@ -1,0 +1,231 @@
+[
+ {
+  "id": "12-1",
+  "verdict": "confirmed_changed",
+  "severity": 2,
+  "same_as": null,
+  "evidence": "Rebuilt independently: Own model (scene YAML + FBX triangle counts, 11 spots x 8 headings, evening, static town only; error about 30 %, no running Unity): 3,227 renderers, 15,081 submeshes, 4.276 M tris (finding: 3,231 / 15,109 / 4.28 M). Largest meshes identical (MoundTrees 158,998; Weeds 127,436; Poles_detail 95,140; Walls 94,894; Markings 91,426). Triangles median / worst: home 14.3 / 17.7 M, lanterns 19.7 / 40.0, junction P7 21.8 / 30.0, mound 12.8 / 19.6, crossing 12.1 / 20.4: same as the finding within the error. All spots 16.7 / 40.5 M; split into 40 m cells 7.4 / 15.8 M. TWO CORRECTIONS. (1) The one-line stop-gap does not work here: Unity's own API text (UnityEngine.CoreModule.xml, Light.lightShadowCasterMode) says 'Only use this with render pipelines that can handle per light Shadowmask modes. Incompatible with the legacy renderers', i.e. not in Built-in. (2) 'The picture stays the same' is not certain: lightmap pages are capped at 512 px at 1.5 texels/m (IwWorldConfig LightmapMaxSize / LightmapResolution), so a mesh over 341 m wide is scaled down today and gets sharper light after the split.",
+  "fix": "Tools/world/blender/wlib.py: add split_cells(ob, cell) (faces grouped by centroid cell, object names '<name>_cXX_ZZ'); call it in streets_world.py and nature_ground.py / nature_build.py just before wlib.export_fbx. Split only meshes with >= 5,000 triangles that are wider than 120 m (18 meshes: Weeds, Poles, Poles_detail, Walls, Markings, Ground_decal, Ground, Wires, Wires_detail, Roads_R122 / _Pref2 / _Lanes, Roads_R122_detail, Roads_Lanes_detail, Lamps, Backdrop_1, Railway_Track, Ground_Lots) into 60 m cells, and Nature_MoundTrees (62 x 73 m, 159k tris) into 30 m cells. 60 m / >= 5k gives 6.9 / 13.9 M tris with +303 renderers; 40 m on everything gives 6.3 / 12.6 M but +1,137 renderers and 15 % more draw items. Unity makes the lightmap UVs at import (IwImportRules.cs:57), nothing to do there. Keep the names as prefixes: NoColliderTokens, nature_ground.py:44 GROUND_CHUNKS, check_clearance.py:90 and streets_preview.py select by prefix; check the exact-name tests (streets_preview.py:418, streets_world.py:2874). Then IwWorldBuilder.BuildAllBatch -> GameAssembler.AssembleAllBatch -> the three bakes. Drop the lightShadowCasterMode stop-gap; the Built-in lever is the global QualitySettings.shadowmaskMode = Shadowmask, allowed only on Low / Medium (12-8), because section 10.2 fixes Distance Shadowmask on High.",
+  "test": "check_clearance.py PASS, IwWorldValidate 0 FAIL, walk_mean on the 6 walk sets, look_check, LOOK_LOG row; census of 12-6 before / after (triangles at the lanterns and at P7 at least halved).",
+  "rebake": true,
+  "files": [
+   "generators: Tools/world/blender/wlib.py",
+   "Tools/world/blender/streets_world.py",
+   "Tools/world/blender/nature_ground.py",
+   "Tools/world/blender/nature_build.py",
+   "Tools/world/upgrade/check_clearance.py (only if an exact name is used)",
+   "generated: Assets/Iwatsuki/Art/World/Streets_*.fbx, Nature_*.fbx",
+   "scenes + bakes: Assets/Iwatsuki/Scenes/Iwatsuki_{Evening,Night,Day}"
+  ],
+  "effort": "M",
+  "note": "FIX ORDER for all of 12 (cumulative model numbers, draw items median / worst and M triangles median / worst): today with the café bake lost (15-1) 33.4k / 98.7k, 17.0 / 98.4 -> [1] 12-6 census first -> [2] 15-1 restored 32.3k / 72.2k, 16.7 / 40.5 -> [3] 12-7 31.8k / 71.2k, 15.4 / 35.4 -> [4] 12-4 as corrected 21.2k / 44.1k, 14.0 / 32.3 -> [5] 12-2 21.8k / 44.9k, 14.4 / 32.7 (visual gain, small cost) -> [6] 12-8 -> [7] 12-1 together with every other fix that needs a rebuild + re-bake, one bake for all: with 60 m cells 23.5k / 48.9k, 6.9 / 13.9 -> [8] 12-3 occlusion (own bake, after 12-1) -> [9] 12-9, 12-11, 12-10 -> [10] 12-5 only if the census still shows the CPU as the brake. RE-BAKE: only 12-1. WITHOUT: 12-2, 12-4, 12-6 to 12-12, 15-1 (by restoring IDs), 12-3 (occlusion data only), 12-5 (kit is probe-lit, geometry unchanged)."
+ },
+ {
+  "id": "12-2",
+  "verdict": "confirmed",
+  "severity": 2,
+  "same_as": null,
+  "evidence": "ProjectSettings/QualitySettings.asset:36 'lodBias: 0.3'; FtfProjectSetup.ApplyQuality (from line 91) keeps element 0 as template and never writes lodBias; no hit for lodBias in any .cs, .md or DECISIONS row; MenuSettingsApplier does not touch it. Computed from the prefab LODGroups (m_Size, screenRelativeHeight, FOV 60), bias 0.3 -> 1.0: Veh_Bicycle gone 32 -> 106 m, Veh_Scooter 30 -> 101 m, Veh_KeiTall LOD0 4 -> 13 m, box 15 -> 49 m, gone 74 -> 247 m, Minivan gone 102 m, Bus 165 m. All numbers of the finding hold. Cost in the model: +0.3 M tris median, +1.5 % items.",
+  "fix": "FtfProjectSetup.ApplyQuality: q.FindPropertyRelative(\"lodBias\").floatValue = 1f; Validate: Add(\"Quality.lodBias=1\", ...). Run FtfProjectSetup.ApplyBatch (writes QualitySettings.asset). Correct the comment in IwWorldConfig.cs:195 (parked kei car LOD0 then ends at about 27 m, today 8 m, the comment says 14 m). DECISIONS row FR-n. Low sets 0.5 in 12-8. Look Lab captures cannot change (no LODGroups there).",
+  "test": "FtfProjectSetup.ValidateBatch; captures of a bicycle at 25 / 40 / 80 m; walk_mean + LOOK_LOG row (parked cars change LOD).",
+  "rebake": false,
+  "files": [
+   "Assets/FtfLook/Editor/FtfProjectSetup.cs",
+   "ProjectSettings/QualitySettings.asset (written by ApplyBatch)",
+   "Assets/Iwatsuki/Editor/IwWorldConfig.cs (comment)",
+   "DECISIONS.md"
+  ],
+  "effort": "S",
+  "note": "The plan's 'LOD0 within about 30 m' (TownLife/PLAN.md:158) is not reached for kei cars even with 1.0 (13 m); that is the 0.22 threshold in IwWorldBuilder.Traffic.cs, leave it. 12-4 must not be built with LODGroups before this is in."
+ },
+ {
+  "id": "12-3",
+  "verdict": "confirmed",
+  "severity": 2,
+  "same_as": null,
+  "evidence": "m_OcclusionCullingData: {fileID: 0} in all 9 scenes; no OcclusionCullingData asset; IwWorldBuilder.cs:275 WorldFlags has neither OccluderStatic nor OccludeeStatic (StationBuilder.Kit.cs:190 and CarriageBuilder.cs:147 set them, but no data was ever computed). The size of the gain (10 % visible) comes from the reviewer's ID pictures; I did not repeat it.",
+  "fix": "After 12-1. IwWorldBuilder: add OccludeeStatic to WorldFlags; add OccluderStatic only to Bldg_* chunks and Streets_Walls cells whose materials are all opaque: copy the seeThrough test of StationBuilder.Kit.cs:214 (Cafe_Shell/Ext_Shell carries the glass front in the same mesh, so it must not be an occluder). New batch IwWorldBuilder.OcclusionBatch: open each town scene, StaticOcclusionCulling.smallestOccluder 4, smallestHole 0.25, StaticOcclusionCulling.Compute(), save. Existing scenes can get the flags by a patch batch, which keeps object IDs and so the light bake. IwWorldValidate: FAIL when a town scene has no occlusion data. Never on for captures without a picture diff.",
+  "test": "Picture diff of all spawns and both walk sets with camera.useOcclusionCulling on / off = 0 differing pixels; census draw calls before / after.",
+  "rebake": false,
+  "files": [
+   "Assets/Iwatsuki/Editor/IwWorldBuilder.cs",
+   "Assets/Iwatsuki/Editor/IwWorldValidate.cs",
+   "Tools/rebuild_all.sh (15-5) or HANDOVER order",
+   "scenes: the three town scenes + new OcclusionCullingData.asset per scene"
+  ],
+  "effort": "M",
+  "note": "'rebake' false = no light bake; the occlusion data itself must be recomputed after every world rebuild. If it is stale things vanish, so do it last, after 12-1."
+ },
+ {
+  "id": "12-4",
+  "verdict": "confirmed_changed",
+  "severity": 2,
+  "same_as": null,
+  "evidence": "Recount: 1,953 renderers under 2 m without LOD, 6,952 of 15,081 submeshes, 785k of 4.28 M tris (finding 1,918 / 6,727 / 756k); no script sets layerCullDistances or layerShadowCullDistances. The fix is changed: a second LOD with the same mesh and shadows off doubles the merged static-batch copies (12-10), about 2,000 LODGroups cost culling time, and it depends on 12-2. Built-in has per-layer distances for exactly this: Light.layerShadowCullDistances ('Directional lights only', UnityEngine.CoreModule.xml) and Camera.layerCullDistances. Model, on top of 12-7: sun shadows of small props end at 40 m: items median 31.8k -> 22.8k, worst 71k -> 60k; plus not drawn beyond 200 m: 21.6k / 46.9k. Sun shadows are 21k of 32k items in the median view.",
+  "fix": "(1) TagManager layer 9 = 'SmallProp'. (2) New batch IwWorldBuilder.PatchSmallPropsBatch, also called at the end of BuildKitPrefabs: for each Generated/Kit prefab without LODGroup and with bounds under 2 m, PrefabUtility.LoadPrefabContents, set layer 9 only on the GameObjects that have a MeshRenderer (the BoxCollider sits on the root and stays on Default, so raycasts and walking are unchanged), SaveAsPrefabAsset. The town scenes are prefab instances without layer overrides, so they follow without a scene rebuild. (3) New runtime component IwDrawDistance (Assets/Iwatsuki/Scripts): sun = RenderSettings.sun, layerShadowCullDistances[9] = 40; Camera.onPreCull sets layerCullDistances[9] = 200 and layerCullSpherical = true once per camera; created from code at scene load for town scenes. Values as constants, Low 20 / 60, Medium 30 / 120 (12-8).",
+  "test": "New edit-mode check: every small kit prefab renderer is on layer 9 and no collider is; picture diff at 5 spots at 1080p (only far small props may differ); census items.",
+  "rebake": false,
+  "files": [
+   "ProjectSettings/TagManager.asset",
+   "Assets/Iwatsuki/Editor/IwWorldBuilder.Kit.cs",
+   "new Assets/Iwatsuki/Scripts/IwDrawDistance.cs",
+   "generated: Assets/Iwatsuki/Generated/Kit/*.prefab"
+  ],
+  "effort": "S",
+  "note": "Do NOT rerun BuildKitPrefabs to get the layer: it saves new objects over the prefab and may change the file IDs the scenes refer to. At 200 m the largest small prop is about 9 pixels high at 1080p, the median 6. No LODGroup, no dependence on 12-2."
+ },
+ {
+  "id": "12-5",
+  "verdict": "needs_unity",
+  "severity": 3,
+  "same_as": null,
+  "evidence": "The facts hold: 416 distinct material names on the 3,227 modelled renderers, 190 of them without any texture covering 6,675 submeshes, 0 of 579 .mat files with instancing on, all kit pieces BatchingStatic. Whether the CPU (draw calls) is still the brake after 12-4, 12-7, 12-3 cannot be read from files; the '3-5 thousand draw calls' limit is a rule of thumb, and same-material static batches merge without a state change.",
+  "fix": "Decide with the census (12-6) after 12-4, 12-7, 12-1 and 12-3: dev player on Melvin's PC at P7 looking along Route 122: if render-thread time > 8 ms or batches > 5,000, do step 2 for the ten most frequent pieces only (Tree_FlowerBed, Tree_Potted_*, Tree_PottedCluster, Prop_Mailbox, Prop_WheelStop, Prop_Bicycle, planters, sheds): one palette material (point filter, no mips, colour + metal / gloss texel) in the Blender kit export. Otherwise close it.",
+  "test": "Census batches and SetPass before / after, picture diff.",
+  "rebake": false,
+  "files": [
+   "Tools/world/blender kit generators",
+   "Assets/Iwatsuki/Editor/IwMaterialBuilder.cs",
+   "generated: Assets/Iwatsuki/Art/Kit/*.fbx, Generated/Kit"
+  ],
+  "effort": "L",
+  "note": "Last in the order. Step 1 of the finding (instancing instead of static batching) fights the light probes and the extra-light pass; not worth a trial before the numbers exist. No re-bake: kit is probe-lit and its geometry does not change."
+ },
+ {
+  "id": "12-6",
+  "verdict": "confirmed",
+  "severity": 3,
+  "same_as": null,
+  "evidence": "Captures/perf/tx_evening/perf_summary_evening.json: device 'Null Device', 640x480, drawCalls 0; Tools/game/perf_walk.sh runs -batchmode -nographics by default; PerfProbe.cs:3 'draw calls / batches / SetPass calls / triangles (development builds and the Editor only)'; H26 is OPEN. Addition: ProjectSettings.asset:160 enableFrameTimingStats is 0, so FrameTimingManager would return nothing in a release build.",
+  "fix": "New Game.RenderCensus started by -renderCensus <out.json> (sibling of PerfWalk): evening scene, timeScale 0, 8 fixed spots (home, P1, R122 bus stop, P7 junction, café inside, Pref2 lanterns, mound, plaza) x 8 headings, 3 frames each, writes 'Draw Calls Count', 'Batches Count', 'SetPass Calls Count', 'Triangles Count', 'Shadow Casters Count', 'Render Textures Bytes'. Tools/game/render_census.sh runs the Linux dev player under xvfb-run -force-glcore 640x360 and compares with a committed baseline (fail at +10 %). PerfProbe: add shadow casters and FrameTimingManager GPU time, enableFrameTimingStats 1. render_census.bat for Melvin's dev build at 1080p / 1440p.",
+  "test": "The run itself; two runs must give identical counts.",
+  "rebake": false,
+  "files": [
+   "new Assets/Game/Runtime/Perf/RenderCensus.cs",
+   "Assets/Game/Runtime/Perf/PerfProbe.cs",
+   "ProjectSettings/ProjectSettings.asset",
+   "new Tools/game/render_census.sh, render_census.bat"
+  ],
+  "effort": "M",
+  "note": "First of all performance work. Take the 'before' numbers twice: as it is now and after 15-1; the difference decides how bad the lost bake is. Traffic must be off or seeded for repeatable counts."
+ },
+ {
+  "id": "12-7",
+  "verdict": "confirmed_changed",
+  "severity": 3,
+  "same_as": null,
+  "evidence": "IwWorldBuilder.cs:285 'mr.shadowCastingMode = ShadowCastingMode.On' for everything. Heights of the flat meshes rechecked: Markings -0.04..0.15, Ground_decal 0.02..0.03, *_decal -0.07..0.03, Backdrop_1 -0.05..-0.04, Roads_*_detail (gratings) -0.06..0.27 with the slope. Model: triangles 16.7 / 40.5 -> 15.4 / 35.4 M (finding: 15.0 / 42.6 -> 13.3 / 36.1). Changed: leave Streets_Ground_Lots and Streets_GroundBase On: they are the ground itself, cost only 11k triangles, and at the next bake they are what closes the scene from below.",
+  "fix": "IwWorldConfig: NoShadowTokens = { 'Markings', '_decal', 'Streets_Backdrop' } plus names that start with 'Streets_Roads_' and end with '_detail'. SetStatic: shadowCastingMode Off for those. For the existing scenes a batch IwWorldBuilder.PatchFlatShadowsBatch that sets the same flag under World/Chunks and saves (object IDs stay, so the light bake stays).",
+  "test": "IwWorldValidate: new check 'flat chunks cast no shadow'; picture diff at 5 spots.",
+  "rebake": false,
+  "files": [
+   "Assets/Iwatsuki/Editor/IwWorldConfig.cs",
+   "Assets/Iwatsuki/Editor/IwWorldBuilder.cs",
+   "Assets/Iwatsuki/Editor/IwWorldValidate.cs",
+   "scenes: the three town scenes (patch batch)"
+  ],
+  "effort": "S",
+  "note": "With 12-1 the cells keep the name prefix, so the tokens still match."
+ },
+ {
+  "id": "12-8",
+  "verdict": "confirmed_changed",
+  "severity": 3,
+  "same_as": null,
+  "evidence": "MenuSettingsApplier.cs:141-146: Low / Medium change only shadowResolution, shadowDistance (40 / 80 / 150) and on Low the mip limit. Model triangles median / worst: High 16.7 / 40.5, Medium 14.1 / 38.3, Low 12.1 / 27.3 M. DECISIONS C-25 says 'Quality levels change only shadows and mip limit, never the look', so switching off ambient occlusion or MSAA needs Melvin; shadows and draw distance do not.",
+  "fix": "Now, without a question: Low: shadowCascades 2, distance 40, shadowmaskMode = Shadowmask (static things then take lamp shadows from the bake; works in Built-in, unlike the per-light switch of 12-1), lodBias 0.5, small-prop distances 20 / 60 m, full-resolution textures. Medium: shadowCascades 2, distance 80, small props 30 / 120. High: unchanged from the project settings (section 10.2). Read base values of shadowCascades, shadowmaskMode and lodBias in the haveBaseline block (line 63) so switching back to High restores them. After 12-1, 12-2, 12-4, 12-7 the model gives Medium 17.6k / 45.0k items and 4.0 / 10.1 M, Low 11.8k / 34.6k and 2.8 / 7.9 M.",
+  "test": "MenuTests: set 0, 1, 2 and assert the six QualitySettings values, then 2 again equals the baseline; one capture per level at the junction; LOOK_LOG row.",
+  "rebake": false,
+  "files": [
+   "Assets/Game/Runtime/Menu/MenuSettingsApplier.cs",
+   "Assets/Game/Editor/MenuTests.cs",
+   "DECISIONS.md (C-25 extended)"
+  ],
+  "effort": "S",
+  "note": "Question for Melvin: May the setting 'Low' also switch off the soft contact shadows and the edge smoothing, so that weak PCs run faster but the picture looks a little harder? (a) yes, only on Low [recommended]; (b) only edge smoothing; (c) no, Low keeps the full look. Needs 15-1 first: without the café bake Shadowmask mode has no baked lamp shadows there."
+ },
+ {
+  "id": "12-9",
+  "verdict": "confirmed",
+  "severity": 3,
+  "same_as": null,
+  "evidence": "Assets/Game/Art/Share/ShareScooter.fbx parsed: 18 parts, 41 slots, 5,442 tris (2 forearms); 8 ShareScooter_* roots in the evening scene; GameAssembler.Share.cs:206-232 instantiates part by part, shadows On, not static; no LODGroup in Assets/Game.",
+  "fix": "GameAssembler.Share.BuildScooterModel: after wiring, build one combined mesh of the parts that never change while docked (Body, Deck, Frame, Seat, Stand, Plate, Steer, WheelF, WheelR), sub-meshes merged per material, saved as Assets/Game/Art/Share/Generated/ShareScooter_Parked.asset and shared by all eight; keep the lamp, bar and LED renderers separate (their materials switch). ShareScooter shows 'Parked' while docked and the player is more than 5 m away, the parts otherwise. LODGroup is not needed.",
+  "test": "ShareTests: docked and far = combined renderer only; mounted = parts only; census at port A.",
+  "rebake": false,
+  "files": [
+   "Assets/Game/Editor/GameAssembler.Share.cs",
+   "Assets/Game/Runtime/Share/ShareScooter.cs",
+   "Assets/Game/Editor/ShareTests.cs",
+   "scenes: re-assembly"
+  ],
+  "effort": "M",
+  "note": "Needs a re-assembly, so only after the 15-1 guard is in. Same files as findings 04-1 to 04-5: give it to the same builder, last. Gain is small (about 300 items near a port of 20-30k)."
+ },
+ {
+  "id": "12-10",
+  "verdict": "confirmed_changed",
+  "severity": 3,
+  "same_as": null,
+  "evidence": "GameBuild.cs:69 options = BuildOptions.None; ProjectSettings.asset:99 bakeCollisionMeshes: 0; static batching on for Standalone; 193 MeshColliders per town scene; HANDOVER.md:271 '1.24 GB' dated 2026-12-11. The 320-380 MB per scene is an estimate; nothing in the repo measures it.",
+  "fix": "GameBuild.Build: options |= BuildOptions.CompressWithLz4HC for release (CompressWithLz4 for dev); PlayerSettings.bakeCollisionMeshes = true; write the ten largest entries per type from report.packedAssets into Builds/build_game_<target>_report.txt; both scene loaders log 'FTF-LOAD <scene> <seconds>'.",
+  "test": "Build report before / after; rail_smoke still 0 FAIL; load line in the log.",
+  "rebake": false,
+  "files": [
+   "Assets/Game/Editor/GameBuild.cs",
+   "ProjectSettings/ProjectSettings.asset",
+   "Assets/Game/Runtime/Save/GameSession.cs (line 77)",
+   "Assets/Game/Runtime/Menu/MenuController.cs (line 882)"
+  ],
+  "effort": "S",
+  "note": "The zip can get larger, because the data no longer compresses: check the 500 MB per-file limit (HANDOVER.md:271) on the first build. GameBuild.cs is also touched by 15-4, 15-6, 15-13 and by the credits findings 02-1 / 11-1 / 14-1: one builder."
+ },
+ {
+  "id": "12-11",
+  "verdict": "confirmed_changed",
+  "severity": 4,
+  "same_as": null,
+  "evidence": "In Evening and Night 11 street probes have m_IntensityMultiplier 0 and m_ReflectionIntensity is 0 (Day 0.5); no reflectionProbeUsage override in the scene. That they split batches is likely but not measured; the texture read itself is not removed by dropping the probes (the shader still samples the default one).",
+  "fix": "IwWorldBuilder.Lighting.BuildProbes: when ts.reflectionIntensity <= 0 create no street probes; the bake check 'reflection probes baked' (rps.Length > 0) must then accept 0. Existing scenes: small patch that deletes Probes/ReflectionProbe_* in Evening and Night. Do not switch probe usage off on renderers: the kit prefabs are shared with the day scene.",
+  "test": "Picture diff = 0; batch counter of the census.",
+  "rebake": false,
+  "files": [
+   "Assets/Iwatsuki/Editor/IwWorldBuilder.Lighting.cs",
+   "scenes: Iwatsuki_Evening, Iwatsuki_Night"
+  ],
+  "effort": "S",
+  "note": "Do it with the next rebuild, not on its own. The three café probes stay."
+ },
+ {
+  "id": "12-12",
+  "verdict": "question",
+  "severity": 4,
+  "same_as": null,
+  "evidence": "GameSettings.cs:25 quality = 2 fixed; PerfOverlay only with GAME_DEV / DEVELOPMENT_BUILD.",
+  "fix": "Question: Should the game pick Low, Medium or High by itself on the first start? (a) yes, from the graphics card's memory (under 3 GB Low, under 6 GB Medium, else High), changeable any time [recommended, after 12-8]; (b) keep High for everybody; (c) ask the player on the first-launch cards. If (a): one function in GameSettings.Load when no file exists, SystemInfo.graphicsMemorySize; plus an option 'Show frame rate' that opens the existing overlay line.",
+  "test": "MenuTests: table of memory sizes -> level.",
+  "rebake": false,
+  "files": [
+   "Assets/Game/Runtime/Core/GameSettings.cs",
+   "Assets/Game/Runtime/Perf/PerfOverlay.cs",
+   "Assets/Game/Runtime/Menu/MenuSettingsTable.cs"
+  ],
+  "effort": "S",
+  "note": "Only useful after 12-8."
+ },
+ {
+  "id": "12-V1",
+  "verdict": "confirmed",
+  "severity": 2,
+  "same_as": "15-1",
+  "evidence": "The performance findings assume a healthy café bake; it is lost today (15-1). In Evening and Day 38 'Baked' lights therefore count as realtime, 20 of them with soft shadows: 16 point lights (6 shadow faces each) and 4 spots; the 3 Mixed ones as well. In my model that adds, for every view within 150 m of the café that has it in the frustum (even behind houses): worst triangles 40.5 -> 98.4 M, worst items 72k -> 99k, 90th percentile 29.5 -> 86.8 M; inside the café median 24.5 -> 38.8 M. Up to 22 lamp shadow maps per frame instead of 5. Upper bound: assumes each light is among the 4 per-pixel lights of at least one visible object.",
+  "fix": "15-1. It is the largest single gain in this area and needs no re-bake (IDs can be restored).",
+  "test": "Census at P7, café inside and Pref2 before / after 15-1: shadow casters must drop by more than half.",
+  "rebake": false,
+  "files": [
+   "see 15-1"
+  ],
+  "effort": "S",
+  "note": "Any frame-rate report from the builds of 2026-12-20 measures this defect, not the town."
+ }
+]

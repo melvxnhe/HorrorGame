@@ -185,5 +185,38 @@
   "truePeakDbtp": -8.23,
   "rmsDbfs": -22.0,
   "note": "indoor concourse room tone: air handling (pink noise under 1.1 kHz, slow drift), faint 100 Hz light hum; stereo, decorrelated (2D bed for the 2F deck)"
+ },
+ {
+  "id": "joint_clack_2",
+  "file": "joint_clack_2.wav",
+  "seconds": 0.35,
+  "loop": false,
+  "channels": 1,
+  "peakDbfs": -4.9,
+  "truePeakDbtp": -4.89,
+  "rmsDbfs": -20.93,
+  "note": "rail joint, narrow gap: lower and duller than joint_clack"
+ },
+ {
+  "id": "joint_clack_3",
+  "file": "joint_clack_3.wav",
+  "seconds": 0.35,
+  "loop": false,
+  "channels": 1,
+  "peakDbfs": -4.2,
+  "truePeakDbtp": -4.19,
+  "rmsDbfs": -21.53,
+  "note": "rail joint, wide gap: harder and shorter than joint_clack"
+ },
+ {
+  "id": "joint_clack_4",
+  "file": "joint_clack_4.wav",
+  "seconds": 0.405,
+  "loop": false,
+  "channels": 1,
+  "peakDbfs": -5.0,
+  "truePeakDbtp": -4.99,
+  "rmsDbfs": -20.94,
+  "note": "worn rail joint: the wheel drops in and hits the next rail end 55 ms later (played now and then)"
  }
 ]

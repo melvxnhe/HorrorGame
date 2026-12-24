@@ -1,0 +1,614 @@
+{
+ "scores": [
+  {
+   "view": "evening/spawn_origin",
+   "light": 4,
+   "materials": 3,
+   "form": 5,
+   "density": 5,
+   "composition": 5,
+   "believability": 4,
+   "note": "Garage and house are flat black slabs (7/255) beside a road at 40+; ghost roof of the sky photo above the house; no lamp in the frame lights anything."
+  },
+  {
+   "view": "evening/spawn_west",
+   "light": 5,
+   "materials": 4,
+   "form": 6,
+   "density": 6,
+   "composition": 7,
+   "believability": 5,
+   "note": "Best long street: wires, signal, lamp. Road patches glow brown-red, facades both sides are black, sign band clips to white."
+  },
+  {
+   "view": "evening/spawn_plaza",
+   "light": 4,
+   "materials": 4,
+   "form": 5,
+   "density": 4,
+   "composition": 4,
+   "believability": 5,
+   "note": "Lower half is one empty dark field; canopy and tree silhouettes carry it."
+  },
+  {
+   "view": "evening/spawn_mound",
+   "light": 5,
+   "materials": 5,
+   "form": 7,
+   "density": 6,
+   "composition": 7,
+   "believability": 3,
+   "note": "Strong wall and striped pole; the giant glasshouse of the sky HDRI fills the vista."
+  },
+  {
+   "view": "evening/spawn_crossing",
+   "light": 6,
+   "materials": 4,
+   "form": 6,
+   "density": 6,
+   "composition": 7,
+   "believability": 6,
+   "note": "Good red sky and wires; the house row is boxes with identical yellow rectangles."
+  },
+  {
+   "view": "evening/walk_000",
+   "light": 5,
+   "materials": 3,
+   "form": 6,
+   "density": 6,
+   "composition": 6,
+   "believability": 5,
+   "note": "Road = 45 % of the frame and has no variation at all; brown patches."
+  },
+  {
+   "view": "evening/walk_001",
+   "light": 5,
+   "materials": 3,
+   "form": 6,
+   "density": 6,
+   "composition": 6,
+   "believability": 4,
+   "note": "Zebra: one bar dark red, one almost gone, the others white. Shop front does not light the corner."
+  },
+  {
+   "view": "evening/walk_002",
+   "light": 4,
+   "materials": 3,
+   "form": 5,
+   "density": 5,
+   "composition": 5,
+   "believability": 4,
+   "note": "Road violet, pavement teal, patch brown under one lamp; blank white wall left; sign unreadable; no lamp pool."
+  },
+  {
+   "view": "evening/walk_003",
+   "light": 5,
+   "materials": 4,
+   "form": 5,
+   "density": 5,
+   "composition": 6,
+   "believability": 4,
+   "note": "Teal pavement, square shadow edges, window row like a dot matrix, ghost chimney."
+  },
+  {
+   "view": "evening/walk_004",
+   "light": 4,
+   "materials": 4,
+   "form": 6,
+   "density": 5,
+   "composition": 6,
+   "believability": 3,
+   "note": "Ghost building over the railway; houses without form."
+  },
+  {
+   "view": "evening/walk_005",
+   "light": 6,
+   "materials": 5,
+   "form": 7,
+   "density": 6,
+   "composition": 7,
+   "believability": 3,
+   "note": "Nicest light of the set (dusk on the wall); wall is large and plain, ghost building in the middle."
+  },
+  {
+   "view": "evening/walk_006",
+   "light": 4,
+   "materials": 4,
+   "form": 6,
+   "density": 5,
+   "composition": 6,
+   "believability": 3,
+   "note": "As 005 without the light: half of the frame is one dark wall."
+  },
+  {
+   "view": "evening/walk_007",
+   "light": 4,
+   "materials": 4,
+   "form": 6,
+   "density": 6,
+   "composition": 5,
+   "believability": 3,
+   "note": "Ghost building; good wire shadows on the facade."
+  },
+  {
+   "view": "evening/walk_008",
+   "light": 4,
+   "materials": 3,
+   "form": 6,
+   "density": 6,
+   "composition": 6,
+   "believability": 3,
+   "note": "The lane is saturated red (22, 9, 8) although its asphalt is grey."
+  },
+  {
+   "view": "evening/walk_009",
+   "light": 4,
+   "materials": 3,
+   "form": 6,
+   "density": 6,
+   "composition": 6,
+   "believability": 3,
+   "note": "The lane is olive (19, 17, 8), the next one violet; no doorway is lit."
+  },
+  {
+   "view": "evening/walk_010",
+   "light": 3,
+   "materials": 3,
+   "form": 5,
+   "density": 6,
+   "composition": 6,
+   "believability": 4,
+   "note": "46 % of the pixels under 8: black walls, blue-violet lane without a light source."
+  },
+  {
+   "view": "evening/walk_011",
+   "light": 4,
+   "materials": 3,
+   "form": 6,
+   "density": 6,
+   "composition": 6,
+   "believability": 4,
+   "note": "Gutter lids alternate white and black (light errors); no warm point at eye height."
+  },
+  {
+   "view": "evening/walk2_000",
+   "light": 4,
+   "materials": 4,
+   "form": 6,
+   "density": 7,
+   "composition": 8,
+   "believability": 5,
+   "note": "Best composition. Doll shop shows flat bars like a chart and gives no light: pavement 47 at 1 m from the glass, 48 at the kerb."
+  },
+  {
+   "view": "evening/walk2_001",
+   "light": 4,
+   "materials": 5,
+   "form": 6,
+   "density": 5,
+   "composition": 6,
+   "believability": 3,
+   "note": "Ghost building; paving has scale and colour; everything else dark."
+  },
+  {
+   "view": "evening/walk2_002",
+   "light": 5,
+   "materials": 5,
+   "form": 6,
+   "density": 6,
+   "composition": 6,
+   "believability": 3,
+   "note": "Hall glass floats as four white strips without an interior."
+  },
+  {
+   "view": "evening/walk2_003",
+   "light": 4,
+   "materials": 5,
+   "form": 6,
+   "density": 5,
+   "composition": 5,
+   "believability": 3,
+   "note": "Lamp post in front, its light is not visible on the ground."
+  },
+  {
+   "view": "evening/walk2_004",
+   "light": 5,
+   "materials": 5,
+   "form": 6,
+   "density": 6,
+   "composition": 6,
+   "believability": 3,
+   "note": "Lantern has the only visible warm pool; ghost roof behind it."
+  },
+  {
+   "view": "evening/walk2_007",
+   "light": 4,
+   "materials": 4,
+   "form": 6,
+   "density": 6,
+   "composition": 5,
+   "believability": 5,
+   "note": "Four-storey block is one black mass with stickers for windows."
+  },
+  {
+   "view": "evening/walk2_008",
+   "light": 5,
+   "materials": 5,
+   "form": 5,
+   "density": 5,
+   "composition": 6,
+   "believability": 4,
+   "note": "Blank side wall right, ghost building left."
+  },
+  {
+   "view": "evening/busstop_honcho3_0",
+   "light": 5,
+   "materials": 4,
+   "form": 6,
+   "density": 5,
+   "composition": 7,
+   "believability": 5,
+   "note": "Long street with depth; the sign band is a white bar (p95 = 255), text gone."
+  },
+  {
+   "view": "evening/busstop_honcho3_1",
+   "light": 3,
+   "materials": 4,
+   "form": 5,
+   "density": 5,
+   "composition": 5,
+   "believability": 4,
+   "note": "Left half black without a shape."
+  },
+  {
+   "view": "evening/busstop_museum_0",
+   "light": 5,
+   "materials": 5,
+   "form": 6,
+   "density": 5,
+   "composition": 6,
+   "believability": 6,
+   "note": "Calm and right; shop windows without spill."
+  },
+  {
+   "view": "evening/busstop_museum_1",
+   "light": 5,
+   "materials": 5,
+   "form": 6,
+   "density": 5,
+   "composition": 6,
+   "believability": 6,
+   "note": "Green sign gives the colour accent other streets lack."
+  },
+  {
+   "view": "evening/cafe_ext_front",
+   "light": 5,
+   "materials": 6,
+   "form": 6,
+   "density": 7,
+   "composition": 7,
+   "believability": 7,
+   "note": "The one front with a real interior: proof of what depth behind glass does."
+  },
+  {
+   "view": "evening/train_works",
+   "light": 5,
+   "materials": 4,
+   "form": 5,
+   "density": 5,
+   "composition": 6,
+   "believability": 5,
+   "note": "House row: 2 storeys, equal windows, equal colour, no aerials or balconies in the outline."
+  },
+  {
+   "view": "evening/train_side",
+   "light": 5,
+   "materials": 3,
+   "form": 4,
+   "density": 4,
+   "composition": 5,
+   "believability": 5,
+   "note": "Same row flat on; the weakest forms in the town at a place where the player waits."
+  },
+  {
+   "view": "night/spawn_origin",
+   "light": 4,
+   "materials": 3,
+   "form": 5,
+   "density": 4,
+   "composition": 5,
+   "believability": 4,
+   "note": "Moonlit wall is the brightest thing, the street lamps give nothing."
+  },
+  {
+   "view": "night/spawn_west",
+   "light": 4,
+   "materials": 3,
+   "form": 6,
+   "density": 5,
+   "composition": 6,
+   "believability": 5,
+   "note": "Lamp head visible, road under it as dark as elsewhere."
+  },
+  {
+   "view": "night/spawn_plaza",
+   "light": 3,
+   "materials": 4,
+   "form": 5,
+   "density": 4,
+   "composition": 4,
+   "believability": 5,
+   "note": "Almost nothing readable below the horizon."
+  },
+  {
+   "view": "night/spawn_mound",
+   "light": 5,
+   "materials": 5,
+   "form": 7,
+   "density": 6,
+   "composition": 7,
+   "believability": 6,
+   "note": "Moon on the wall works well."
+  },
+  {
+   "view": "night/spawn_crossing",
+   "light": 4,
+   "materials": 3,
+   "form": 6,
+   "density": 5,
+   "composition": 6,
+   "believability": 5,
+   "note": "Mean 10.7; one window row carries the picture."
+  },
+  {
+   "view": "night/committed walk 002-022",
+   "light": 4,
+   "materials": 3,
+   "form": 6,
+   "density": 5,
+   "composition": 5,
+   "believability": 4,
+   "note": "Zebra bars red-brown here too, on other bars than in the evening, so it is the bake. Norwegian hills of the night HDRI on the horizon of a flat plain."
+  },
+  {
+   "view": "night/committed walk2 000-016",
+   "light": 4,
+   "materials": 4,
+   "form": 6,
+   "density": 5,
+   "composition": 6,
+   "believability": 4,
+   "note": "Lanterns: small heads, no island of light. Closed shops show their goods drawing as grey lines."
+  },
+  {
+   "view": "day/spawn_origin",
+   "light": 7,
+   "materials": 5,
+   "form": 7,
+   "density": 7,
+   "composition": 7,
+   "believability": 7,
+   "note": "Form is good: shutters, eaves, block walls, wires. This quality is lost in the dark."
+  },
+  {
+   "view": "day/spawn_west / walk_000",
+   "light": 7,
+   "materials": 4,
+   "form": 7,
+   "density": 7,
+   "composition": 7,
+   "believability": 6,
+   "note": "Asphalt is uniform grain, no wheel tracks, no dirt at the edge."
+  },
+  {
+   "view": "day/spawn_plaza",
+   "light": 7,
+   "materials": 5,
+   "form": 6,
+   "density": 5,
+   "composition": 5,
+   "believability": 6,
+   "note": "Clean new slabs everywhere."
+  },
+  {
+   "view": "day/spawn_mound",
+   "light": 7,
+   "materials": 5,
+   "form": 7,
+   "density": 6,
+   "composition": 7,
+   "believability": 7,
+   "note": "Wall nearly plain, drip marks too faint."
+  },
+  {
+   "view": "day/walk_010",
+   "light": 7,
+   "materials": 5,
+   "form": 7,
+   "density": 7,
+   "composition": 6,
+   "believability": 6,
+   "note": "Scaffold is strong; shop glass is the same shelf drawing."
+  },
+  {
+   "view": "day/walk_013-016",
+   "light": 7,
+   "materials": 4,
+   "form": 5,
+   "density": 5,
+   "composition": 6,
+   "believability": 5,
+   "note": "House row behind the track: boxes, one window size."
+  }
+ ],
+ "changes": [
+  {
+   "id": "ST-1",
+   "title": "A sky without the glasshouse and without mountains",
+   "where": "IwWorldConfig.SkyHdrDusk / SkyHdrNight + tint, exposure, rotation; EnsureSkies; CREDITS row. Look Lab keeps its own skies.",
+   "what": "The dusk HDRI (glasshouse_sunset) contains a real glasshouse building and hills; the night HDRI (rogland) has mountains. DECISIONS G10 turned the glasshouse away from the Look Lab's south windows only. Use pure-sky HDRIs (Poly Haven, CC0, 2K): evening qwantani_dusk_2_puresky (clean gradient) or belfast_sunset_puresky (cloud bank and a burning strip), night kloppenheim_02_puresky or qwantani_night_puresky turned so that its bright spot is behind buildings (test both). Rotate so that the bright strip sits at azimuth 285 like the sun. Tint weaker than today: keep the strip orange-red, 8-12 degrees high, let the zenith go to dark blue-violet (target after gain: horizon west about (95,45,28), zenith (22,20,32), east horizon (38,28,34)). Offline fallback without a download: paint out azimuths of the building with mirrored neighbour sky and cut everything under +0.5 degrees to the horizon colour.",
+   "why": "Ghost building in walk_003-007, walk2_001-004, 008, spawn_origin, spawn_mound, train_cross_south, cafe_yard_backdoor (a third of all evening street pictures); hills in most night pictures. Iwatsuki lies on a flat plain.",
+   "gain": 5,
+   "cost": "0 triangles, 0 draw calls, texture memory unchanged (one cubemap for another); ambient is a flat colour, so no bake is needed for the sky itself",
+   "risk": "Walk mean moves: retune SkyDuskExposure / SkyNightExposure only",
+   "effort": "S",
+   "package": "A light"
+  },
+  {
+   "id": "ST-4",
+   "title": "Shop windows and signs throw light on the pavement",
+   "where": "IwWorldBuilder.Lighting (new list built from layout: buildings with ground shop_glass, shop_shutter with lit sign, p3 store, hall, café; vending machines).",
+   "what": "One Baked Rectangle area light per lit front: width = glass width, height 2.0 m, centre 1.35 m high, 0.15 m in front of the glass, facing the street and tilted 20 degrees down, colour = shop (doll shops (1.0,0.80,0.55), store and pharmacy (0.90,0.96,1.0), sweets (1.0,0.70,0.42), noodle shop (1.0,0.62,0.40)). Tune so that the pavement at 1 m reads 95-120 of 255 and falls to today's 45 at 5 m (kerb). Same at 1/3 strength for lit sign bands (thin rectangle, facing down-out) and for the 8 vending machines (0.8 x 1.4 m, cold white). 13 core fronts + 6 bands + 8 machines. Night scene: only store, vending machines and the bands that stay on.",
+   "why": "walk2_000: glass (209,166,121), pavement 1 m in front 47, at the kerb 48: no spill at all, the window looks like a sticker. Also walk_001 (corner pharmacy), walk_002, busstop_museum_0, busstop_honcho3_0.",
+   "gain": 5,
+   "cost": "0 triangles, 0 draw calls, 0 runtime light; bake +1-2 min",
+   "risk": "Needs ST-3 to have a shape. Area lights in the bake follow the report (§7). Keep the light outside the glass geometry",
+   "effort": "S",
+   "package": "A light"
+  },
+  {
+   "id": "ST-2",
+   "title": "Paint, patches, lids and pavements get the same light as the road under them",
+   "where": "Blender: streets_lib.export / wlib.export_fbx for Streets_Roads_*, Streets_Markings, Streets_Ground_Lots, Nature_Ground; IwImportRules.ApplyModel; IwWorldBuilder.BuildChunks; ProjectSettings lightmap encoding.",
+   "what": "(a) Write a second UV layer in Blender for these flat chunks: one planar top projection (world x, y) for the whole object, scaled to 0-1 with one factor for both axes; side faces of paint and kerbs may collapse. Turn generateSecondaryUV off for files that bring it. Every bar, patch, manhole and lid then reads the light of its own place on the ground, not a chart smaller than one texel (Streets_Markings_c09_10 alone has 11,666 faces, median 0.0004 m2, at 0.67 m per texel). (b) Player Settings > Standalone > Lightmap Encoding = High Quality (BC6H): the project has no Standalone entry, so check what is used today; RGBM + DXT5 holds only a few steps at our light level (median lightmap value 0.005 linear) and shifts the hue per 4 x 4 block. (c) Lamps, wires and thin pole hardware: ReceiveGI = LightProbes (Streets_Lamps_c14_09: 8,950 triangles on 32 m2, all wasted charts). (d) FIRST check the lane colours in the new pictures: in the base set p6_cross is (22,9,8) red and (19,17,8) olive, in the older committed set the same places are neutral (38,41,44); if it is still so after the re-bake, find that error before anything else.",
+   "why": "walk_001 (one bar dark red, one invisible), night walk 002 (other bars), spawn_west / walk_000 (red-brown patches), walk_002 / 003 (violet road, teal pavement), walk_008-011 (red, olive, violet lanes; lids black / white). In the day pictures all of these are neutral.",
+   "gain": 4,
+   "cost": "0 triangles, 0 draw calls; fewer charts, so smaller pages; one bake",
+   "risk": "UV2 layer must survive the FBX export (test on one chunk); overlap of paint and patch in one object is harmless because both have the same light",
+   "effort": "S",
+   "package": "A light"
+  },
+  {
+   "id": "ST-6",
+   "title": "Lit doors in the lanes",
+   "where": "buildings.py lamp_box / porch_lamp / gate_pier (IW_Bldg_PorchLamp), Prop_EntranceLight (IW_Fill_LampGlass), buildings.json, streets.json, IwWorldBuilder.Lighting.",
+   "what": "Porch and gate lamps are night_only today, so at 18:40 no door in the lanes has a light. Add an evening-lit twin (IW_Bldg_PorchLampEve, IW_Fill_LampGlassEve, night_only_emission false) for about half of the houses along lane_mound, p6_cross, lane_a, lane_b and rail_road (fixed seed; never three in a row). Give each lit lamp within 25 m of a walk route one Baked point light: warm (1.0,0.62,0.36), 0.5, range 3.2 m, 0.25 m in front of the globe. Door, step, mailbox and plants appear in a warm half circle against the cold lane. A tenth is cold white.",
+   "why": "walk_008-011, walk_003, 007, sc_port_a: only high window rectangles, nothing warm at eye height; 46 % of the pixels in walk_010 are under 8.",
+   "gain": 4,
+   "cost": "0 triangles, about 40-60 baked lights, bake +1 min, no draw calls",
+   "risk": "Entrance lamps must not sit inside the canopy mesh (light 0.25 m out)",
+   "effort": "S",
+   "package": "A light"
+  },
+  {
+   "id": "ST-5",
+   "title": "Street lamps make islands, and light the wall next to them",
+   "where": "Layout lamps y (lanes only), Streets_Lamps mesh, IwWorldConfig PoleSpotAngle / PoleLampScale, IwWorldBuilder.BuildLighting.",
+   "what": "Heads hang at 7.2 m everywhere and one 120 degree spot floods the road evenly (the gamma lightmap flattens the falloff, comment at poleLampScale). (a) Lanes (lane_mound, lane_a, lane_b, p6_cross): head at 4.8 m on the pole, arm 0.6 m. The Japanese standard for security lamps assumes 4.5 m, and the head and its pool then fit into one 60 degree picture. Route 122 and rail road stay at 7.2 m. (b) Replace the one spot by two Baked lights at the head: core spot 75 degrees, strength 1.6 x today, range 10 m; plus a Baked point light, 0.25 x, range 12 m, no tilt, which reaches the wall behind the pole, the eaves and the neighbour's fence. The few Mixed lamps keep one Mixed core spot (still at most 4 overlapping). (c) Lower the rest: between two pools the road falls to about 40 % of the pool centre. Target evening: pool centre 60-70, gap 20-25, lit wall 25-35 (today road 44, wall 7). Night: pool 40-45, gap 8-10.",
+   "why": "spawn_west, walk_000, 002, 010, 011 (even road, black walls); night walk 002-022: the ground under a lamp hardly differs from the ground between lamps.",
+   "gain": 5,
+   "cost": "0 triangles, 22 more baked lights, no runtime light",
+   "risk": "Walk mean: balance pool against gap. Agree with the light critic, same files",
+   "effort": "M",
+   "package": "A light"
+  },
+  {
+   "id": "ST-10",
+   "title": "The house row behind the railway stops being a dot matrix",
+   "where": "buildings_textures.tex_backdrop_facade, buildings.build_backdrop, materials IW_Bldg_Facade*.",
+   "what": "One 1024 atlas of 4 x 4 bays with plain filled rectangles repeats over 668 backdrop buildings. New 2048 atlas with 8 x 4 bays: four window sizes, balcony doors behind a rail, stair window, bathroom slit; lit share 28 % -> 15 %; each lit bay different: curtain gradient (bright in the middle, dark at the edges), half-closed blind, only a lamp glow in a corner, blue TV glow, cold kitchen light; brightness spread 0.25-1.0 instead of all near the maximum; colours from amber to cold white 5:1. In build_backdrop: random u/v offset per side in whole bays, no two neighbours alike; real relief on the two rows that face the railway: 0.12 m deep balcony slab + rail quad per storey on half of the houses, eaves 0.45 -> 0.6 m. Storeys: every 6th house in the second row 4-6 storeys, so that the roof line steps.",
+   "why": "walk_003-007, spawn_mound, spawn_crossing, train_side, train_works, train_cross_south, night walk 008-015: 10 or more equal yellow bars in one line at eye height pull the eye.",
+   "gain": 4,
+   "cost": "+15,000-25,000 triangles in merged chunks, 0 draw calls, +2 MB texture",
+   "risk": "The mean light of the windows drops a little; night uses the subset atlas, keep both in step",
+   "effort": "S",
+   "package": "D town outline"
+  },
+  {
+   "id": "ST-3",
+   "title": "Lightmap texels where the player walks, and shade in the corners",
+   "where": "IwWorldConfig (LightmapResolution, scale table per chunk), IwWorldBuilder.SetStatic, ApplyLightingSettings; DECISIONS row for W8.",
+   "what": "Today the whole town has 3 pages of 512 + 2 of 256 (0.9 M texels) and a sixth of that goes to Streets_GroundBase (424,935 m2, almost all hidden under roads and lots). Set per chunk: GroundBase 0.15 texels/m; backdrop 0.5 as now; roads, markings, lots, street walls, Nature_Ground (55,000 m2) 4 texels/m; core buildings whose footprint is within 25 m of a walk route 3 texels/m, the others 1.5; split Streets_Ground_Lots_1 (11,700 m2) by cell like the rest. Switch baked AO on: ls.ao = true, max distance 1.5 m, exponent indirect 1.2, direct 0.4: dark lines under eaves, balconies, kerb, wall foot, shutter boxes. Samples as now. Result: lamp edges, spill from windows and eave shadows get a shape; today one texel is 0.67 m or more.",
+   "why": "All evening and night pictures: walls have no gradient (sd 1-2 of 255 in walk_010, spawn_west), square shadow and light edges in walk_003, objects without contact.",
+   "gain": 4,
+   "cost": "about 8-9 pages of 512 x 3 maps = 9-10 MB instead of about 5 MB; bake about 30-40 min instead of 15 per scene; no triangles, a few more lightmap batches",
+   "risk": "AO lowers the walk mean by about 1: pay with ST-4 / ST-5 light, not with gain. Do ST-2 first, else the tiny charts eat the texels",
+   "effort": "M",
+   "package": "A light"
+  },
+  {
+   "id": "ST-7",
+   "title": "Road and walls with large-scale wear (own shader IW/Town instead of Standard)",
+   "where": "New Assets/Iwatsuki/Shaders/IwTown.shader (surface shader, Standard lighting, shadowmask, directional lightmap, Meta pass); IwMaterialBuilder: registry field \"wear\": road | ground | wall | none; streets.json, buildings.json, nature.json (retaining wall).",
+   "what": "Multiply albedo by a wear factor with mean 1.0. ROAD: the ribbon UV already is (offset across, distance along) in metres, so paint the lane: two wheel paths per lane, 0.55 m wide, 1.6 m apart, soft edges, +14 % and smoother; oil strip between them -12 %; outer 0.5 m to the kerb -22 % with a wavy edge (sand, wet dirt); every 12-25 m one full-width resurfacing joint with a tone step of 8-10 %; braking zones before stop lines darker. Lane width comes from a material property per road width (9.5 / 7.5 / 7.0 / 4-5 m). GROUND and pavements: world-space noise, 11 m and 37 m waves, +-12 %. WALLS: the town is flat at y 0, so use world height: splash dirt -30 % at 0-0.25 m fading out at 0.9 m with a noisy edge; vertical run-off streaks 0.3-0.8 m wide from a stretched world noise, +-12 %; storey-high tone steps of 4-6 % between buildings from the object position. One shared 512 x 512 RGBA noise texture. Retaining wall at the mound: strength x1.6, moss tint on the lower 0.6 m, panel joints every 2.0 m darker.",
+   "why": "The road fills 35-45 % of most frames and is a flat tone: the asphalt texture varies by only 0.007 (2 %) between half-metre areas, mortar 1.6 %, siding 2 %. Visible in every day picture and in walk_000, 002, 005, 007, 010.",
+   "gain": 4,
+   "cost": "0 triangles, 0 extra draw calls (material for material), one 0.35 MB texture, about 15 extra shader instructions",
+   "risk": "Keep the mean per material within +-1 % so that the walk means hold; static batching bakes object position away, so take the per-building tone from world position cells or a vertex colour written in Blender",
+   "effort": "M",
+   "package": "B surfaces"
+  },
+  {
+   "id": "ST-8",
+   "title": "Windows that mirror the dusk sky",
+   "where": "New Assets/Iwatsuki/Shaders/IwGlass.shader; IW_Window_Dark, IW_Bldg_ShopGlass(+Lit), StoreGlass, CivicGlass, car glass later.",
+   "what": "Reflections are 0 in the evening and at night, so all dark glass is a black hole. Glass gets its own small cubemap (64 px, made from the ST-1 sky, lower half = a black house-roof outline) and adds texCUBE(sky, reflect) x Fresnel (0.06 at the front, 0.75 at grazing) x strength; the normal tilts per pane by 0.5-1.5 degrees (hash of the UV cell) so that neighbouring panes catch different parts of the sky; multiply by a clamp of the lightmap brightness so that glass in narrow gaps stays dark. Evening: panes facing west show the orange strip (about 60-90 of 255), panes facing east dull violet 15-25; night: a weak cold tone, at most 10. Same term, very weak, on asphalt in ST-7 (only under 6 degrees to the surface, at most +8 of 255) so that the far road takes the colour of the sky.",
+   "why": "spawn_origin, walk_009, walk2_007, busstop_honcho3_0, train_side: facades are black masses; in real dusk pictures the panes are the brightest unlit thing on a house.",
+   "gain": 4,
+   "cost": "0 triangles, 0 draw calls, 0.1 MB, a cube lookup on glass pixels only",
+   "risk": "True blacks: clamp the strength; do not raise the global reflection intensity (G32)",
+   "effort": "M",
+   "package": "C glass"
+  },
+  {
+   "id": "ST-9",
+   "title": "Shops with goods behind the glass, closed properly at night",
+   "where": "buildings.py shopfront(); buildings_textures.tex_shopfront / tex_shutter; IW_Bldg_ShopGlassLit(_Night); walk-side fronts first: 人形の翠華, 雛人形 久寿堂, 人形のひなた堂, 菓子処 黄梅堂, ひばり堂薬局, 喫茶ひぐらし.",
+   "what": "Today one drawing (four shelves with coloured bars) is glued on every shop. (a) For the 6 fronts: cut the glass zone out and build a room 1.4 m deep: floor, side walls, back wall, ceiling with 2 tube lamps, 4-6 low-poly display blocks. Doll shops: stepped stand with red cloth, glass cases 0.45 x 0.35 x 0.5 m with plain seated court dolls as simple cones with heads (ordinary goods, seen as such), one folding gold screen; sweets: counter, glass case, noren; pharmacy: white shelves, pillar poster; café: two tables, lamp. Front edge objects 0.2-0.5 m behind the glass, so they move against the back wall when walking. 1,200-2,500 triangles per shop, 2 materials (one 1024 atlas). (b) The other fronts: 4 new picture cells (counter, curtain half drawn, plants, dark shop with one lamp), no bars. (c) Emission 0.85 -> 0.5 with a vertical gradient (tubes bright, floor dim) so that the picture does not clip; the light on the street comes from ST-4. (d) Night: _Night material = closed roller shutter or drawn curtain cell instead of the goods drawing; one shop keeps a small lamp at the back.",
+   "why": "walk2_000 (brightest and closest front of the route looks like a bar chart, 255 in red), night walk2 000 / 001 (goods drawing as grey lines), day walk_010; cafe_ext_front shows how good a real room looks.",
+   "gain": 4,
+   "cost": "about 12,000 triangles in total, +6-12 draw calls in the shop street, one 1024 atlas (0.7 MB)",
+   "risk": "No doll shown as a scare: plain goods in rows. Room must stay behind the wall line (no collider change)",
+   "effort": "M",
+   "package": "C glass"
+  },
+  {
+   "id": "ST-12",
+   "title": "Signs that can be read and give colour",
+   "where": "buildings_textures._draw_band / tex_signs, buildings.json SignBandLit, SignVertLit; streets.json IW_Sign_Store, vending fronts.",
+   "what": "Lit bands clip to a white bar (p95 = 255). Emission texture of its own: background 0.45-0.55, brighter over the tubes (two soft horizontal lobes), 15 % darker at the ends, letters full dark or full colour; colour backgrounds for half of the shops (cobalt, deep green, wine red, mustard with white letters) instead of white; letter height at least 62 % of the band; one tube flutters off-white on one old band (static, no flicker). Unlit bands: two thirds of the old shops stay off in the evening.",
+   "why": "busstop_honcho3_0, walk_002, spawn_west, night walk 004 / 005: white bars without a word. busstop_museum_1 shows how much one green sign gives.",
+   "gain": 3,
+   "cost": "0 triangles, 0 draw calls, one more 2048 emission texture (0.7 MB, may be 1024)",
+   "risk": "No real brand; the layout colours per shop stay the base",
+   "effort": "S",
+   "package": "C glass"
+  },
+  {
+   "id": "ST-11",
+   "title": "Roof outlines against the red sky",
+   "where": "buildings.py: tv_antenna for backdrop and B / C / F types, new roof_kit(); IwImportRules nothing.",
+   "what": "The strongest line in every dusk picture is roof against sky, and it is a ruler line. Add merged low-poly pieces: Yagi aerial on a 1.5-2.5 m mast with a guy wire on 40 % of the pitched backdrop roofs within 120 m of a route (elements 25 mm thick so that they survive the 240-row picture: at 40 m use 40 mm), rooftop water tank on legs (1.6 m cube) and lift hut on 4-storey blocks, railing 1.1 m on flat roofs, AC units and pipes at the parapet, a mobile-phone mast on one block (12 m, triangular), ridge tiles 0.25 m thicker at the ends. 40-150 triangles each.",
+   "why": "train_works, train_side, walk_003, 004, spawn_crossing, walk2_008, busstop_honcho3_0: long straight roof edges.",
+   "gain": 3,
+   "cost": "+20,000 triangles merged into existing chunks, 0 draw calls; no shadow casters needed on the backdrop",
+   "risk": "Thin rods flicker: keep the thickness rule and test in motion",
+   "effort": "S",
+   "package": "D town outline"
+  },
+  {
+   "id": "ST-13",
+   "title": "Blank side walls beside the route",
+   "where": "buildings.py side_fill / drain_pipe / vent_hood, new faded painted sign cells; b_west_pharmacy3 (south-east side), b_origin_garage, b_origin_cream3, b_r122wl_01, b_p2nw_08 / walk2_008 wall, walls at share ports a and b, café yard wall.",
+   "what": "Give each wall one large thing and two small ones: (large) a painted old sign 3 x 2 m, worn to 30 % (月極駐車場, 貸店舗, 日用品), or ivy card from the nature kit, or a mortar repair field with another tone, or an outside steel stair; (small) downpipe with rust foot, vent hoods with a dark drip below, meter box, cable run with brackets, expansion joint every 3 m as real 12 mm groove quads. Place the large one at 1.5-4 m height where lamp light falls.",
+   "why": "walk_002 (left third is one pale panel), sc_port_a / b, walk2_008, cafe_yard_backdoor, spawn_origin.",
+   "gain": 3,
+   "cost": "+300-800 triangles per wall, 8 walls, one 1024 atlas shared with ST-12",
+   "risk": "check_clearance.py: nothing deeper than 0.15 m below 2.2 m on the pavement side",
+   "effort": "S",
+   "package": "D town outline"
+  },
+  {
+   "id": "ST-14",
+   "title": "Lit rooms with depth behind the panes",
+   "where": "IwGlass.shader (ST-8) with a room mode; IW_Window_LitWarm / Cool / Eve / Night, IW_Bldg_CivicGlassLit (hall).",
+   "what": "Interior mapping: the pixel shader follows the view ray into a box (window width x 2.4 m x 2.2 m deep) and picks wall, floor, ceiling and a ceiling lamp from one small atlas of 4 rooms; in front of it the curtain picture of today's WinLit cell with 35-60 % cover, sharp gap in the middle or at the side. The room moves behind the curtain when the player walks. Brightness: lamp area 1.0, walls 0.35-0.6, floor 0.2, instead of one even orange. Hall café: the same with a 6 m deep room, so the four white strips become a lit hall. UV cell and seed as now, so layout and night swap stay.",
+   "why": "walk_003, 008, 009, walk2_002, walk2_007, train_cross_south, night walks: lit windows are the brightest marks in the frame and are flat stickers.",
+   "gain": 3,
+   "cost": "0 triangles, 0 draw calls, about 25 more shader instructions on few pixels, 0.7 MB atlas",
+   "risk": "Emission for the bake must come from a Meta pass with the old texture, else window spill changes",
+   "effort": "M",
+   "package": "C glass"
+  }
+ ]
+}

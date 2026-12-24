@@ -8,11 +8,12 @@ Material:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_Name: Sky_Night
-  m_Shader: {fileID: 103, guid: 0000000000000000f000000000000000, type: 0}
+  m_Shader: {fileID: 4800000, guid: ed13f4000db94315b1b0379ff06ce4f8, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
   m_ValidKeywords: []
-  m_InvalidKeywords: []
+  m_InvalidKeywords:
+  - _NIGHT_ON
   m_LightmapFlags: 4
   m_EnableInstancingVariants: 0
   m_DoubleSidedGI: 0
@@ -23,15 +24,23 @@ Material:
   m_SavedProperties:
     serializedVersion: 3
     m_TexEnvs:
+    - _ReflTex:
+        m_Texture: {fileID: 8900000, guid: 3e8c36fc0c25ef23fb2bf2e4e9e9e881, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
     - _Tex:
-        m_Texture: {fileID: 8900000, guid: afadfaae0fade083297234b9a988d252, type: 3}
+        m_Texture: {fileID: 8900000, guid: cb96b79c10a43d90e8fbe5a35fca8465, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
-    - _Exposure: 0.035
+    - _Exposure: 0.55
+    - _LightAzimuth: 120
+    - _Night: 1
+    - _ReflFullAt: 0.03
+    - _ReflStrength: 2
     - _Rotation: 0
     m_Colors:
-    - _Tint: {r: 0.32, g: 0.4, b: 0.55, a: 0.5}
+    - _Tint: {r: 0.5, g: 0.5, b: 0.5, a: 0.5}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

@@ -1,0 +1,154 @@
+{
+ "group": "cafe evening: 11 in_ views, the café from outside (in_street, li_shopwalk); st_scaffold_cafe is another café (喫茶ひぐらし), st_junction and li_junction do not show よたか",
+ "status": "complete",
+ "repaired": [
+  "C4E-1 (FR-583): yes. in_street: no dim cards on the upper wall, the drips are still there",
+  "C4E-2 (FR-584): yes. in_kitchen: two steel leaves, two handles in the middle, log, note, dial and thermometer on the leaf",
+  "C4E-3 (FR-587): yes. Stand sign median 253 -> 203, burnt area 63 % -> 0 %; 喫茶よたか can be made out from the kerb",
+  "C4E-4 (FR-586): yes. in_front: lamps and mirror images are thin lines of one thickness",
+  "C4E-5 (FR-585): not judged, night only; g3 holds no night pictures yet",
+  "C4E-6 (FR-585): evening good (board readable, 4 sheets); night not judged",
+  "C4E-7 (FR-587): yes in the evening. Pane of the staff door is as dark as the door",
+  "FR-588: telephone and sugar pots yes (in_siphon, the dial can be read); cup stacks yes, no hard block any more, top 91 to foot 64 of 255 in an even run",
+  "FR-589: leak yes (in_queue: no bright line over the staff door). The exit sign over the back door itself stands in none of the 11 evening views: judge in in_corridor night",
+  "FR-608: yes for things. Cup row in_behindbar 132/103/72 (g1 131/103/70), cup 92 -> 99, jars and cups of the siphon bar within 6 of g1, nothing black on counters and shelves. Hands and guests NOT judged: no person stands in any of the 11 views",
+  "C4D-W3: NO, see C5D-1. C4D-W4: NO, see C5D-3 (both are in C4_evestreet.json, not in C4_cafe.json)",
+  "blotches of the full bake: in_street, in_behindbar and the guest room are clean; table and chair shadows are back on the floor (they were missing in q3). The curved shadow on the side of the pastry machine (in_behindbar x 200-265 y 310-440) is the shadow of the grinders, no fault"
+ ],
+ "faults": [
+  {
+   "id": "C5D-1",
+   "severity": 2,
+   "view": "Iwatsuki_Evening_evening_WalkingLit_st_curve_960x540.png, li_gap, gr_rail_verge, spawn_crossing (all evening)",
+   "where": "board fence along the railway: st_curve x 40-590 y 255-300, li_gap x 0-330 y 260-330, gr_rail_verge x 0-440 y 225-340: a black band that reads as a hedge",
+   "cause": "This is C4D-W3 / C4C-1. The ruling 'it comes back with the full bake' is WRONG: g3 is a full bake (log run_..._BakeEveningBatch_20261223_225438: 'Iwatsuki_Evening says: full bake', 1.5 texels/unit, 64/512/256) and the boards are as black as in the quick bake. RGB g1 / q3 / g3: st_curve 21/18/17, 5/4/3, 5/4/3; li_gap 22/20/18, 5/4/3, 5/4/3; gr_rail_verge 23/21/19, 6/6/5, 6/5/4. The road beside it did get light. Why it gets none is NOT proven. Suspects: the sheet is two opposite faces in exactly one plane (streets_world.py boards() -> m.quad2(..., two_sided=True), streets_lib.py:281); the light set of P1 (first black there, C4C-1).",
+   "fix": "Before the final bake: in boards() (Tools/world/blender/streets_world.py, def board_fence) write two single quads 2 cm apart (off -0.01 and +0.01 along n, the second reversed) instead of one two-sided quad. TEST WITH A QUICK BAKE FIRST: q3 (quick) and g3 (full) give the same black, so 3 to 9 minutes show whether it helps; target about 20 of 255 in st_curve (120-420, 268-290). If it stays black, do not start the long bake on this guess: give the renderer Streets_Walls_1 light probes, or look at its lightmap UVs. LEDGER rows C4C-1 and C4D-W3 must not be closed as 'effect of the trial bake'.",
+   "needs": "mesh + bake",
+   "confidence": "symptom certain (three views, three rounds, measured); cause open"
+  },
+  {
+   "id": "C5D-2",
+   "severity": 3,
+   "view": "Iwatsuki_Evening_evening_WalkingLit_in_kitchen_960x540.png, in_staff, in_siphon (hatch)",
+   "where": "whole kitchen; staff room; in_siphon hatch x 115-265 y 238-330",
+   "cause": "The back rooms are over the level they were designed for, because the lamps were tuned on coarse bakes. cafe_place.py:41 names the evening targets: kitchen 74, staff room 45. Mean luma g1 / q3 / g3: in_kitchen 48.2 / 72.1 / 87.0, in_staff 31.2 / 43.9 / 53.5. Right wall 110 -> 135, back wall 118 -> 132 between q3 and g3; the new light fridge door explains only about 4 of the 15 steps of in_kitchen. Through the hatch the kitchen is now the brightest surface of the siphon bar that is no lamp: left edge 98 / 130 / 200 of 255 beside a wall of 128, and it draws the eye off the bar in in_siphon, in_tables and in_queue.",
+   "fix": "Tools/world/cafe/cafe_place.py:409 mixed_2 1.25 -> 1.05 (twice: value and night_mixed()), :410 mixed_3 1.1 -> 0.92 (the same). The night shares LATE_WHITE (line 41) were set on the same coarse bakes: measure night in_kitchen / in_staff on the full night bake before touching them (targets there about 74 and 45 too).",
+   "needs": "layout + bake",
+   "confidence": "levels measured, design target from the code; new values calculated in proportion"
+  },
+  {
+   "id": "C5D-3",
+   "severity": 3,
+   "view": "Iwatsuki_Evening_evening_WalkingLit_li_gap_960x540.png",
+   "where": "retaining wall under the street lamp, x 600-940 y 120-300",
+   "cause": "This is C4D-W4, and the full bake does not cure it: wall in the pool 50/55/50 in g1, 32/28/26 in q3, 32/30/27 now; wall outside 17/18/17, 31/22/21, 32/22/22. So the pool is 3 : 1 in g1 and 1.2 : 1 now; 99th percentile of the wall 87 / 47 / 52.",
+   "fix": "lamp_sec_rail_road_R03 strength 1.0 -> 1.4, as C4D-W4 and c4lamps_result.md planned for this case.",
+   "needs": "layout + bake",
+   "confidence": "measured; 1.4 is an estimate"
+  },
+  {
+   "id": "C5D-4",
+   "severity": 3,
+   "view": "Iwatsuki_Evening_evening_WalkingLit_in_kitchen_960x540.png",
+   "where": "sack of rice, x 272-340 y 376-460: a patchwork of hard rectangles, pink, green and grey, each about 11 x 12 pixels",
+   "cause": "PROVEN by calculation: sack() (Tools/world/cafe/cafe_work.py:341-355) writes 5 x 6 facets per side without a lightmap strip. A facet is 6.8 x 8.3 cm; Small_Back has 9 texels per metre (cafe_build.py:79) = 0.61 x 0.75 texel, under CRUMB 0.9 (cafe_lightmap.py:15): every facet becomes a chart of ONE texel, so neighbours differ hard. Same fault as the cup stacks of FR-588. Also in q3: not the coarse bake.",
+   "fix": "In sack(): one key per side, key = lm_key() (cafe_lib.py:149) before the loops, and give poly_n(..., lm=(key, [(a * w, b * h) for a, b in f])). One strip of about 3 x 4.5 texels, smooth.",
+   "needs": "mesh + bake",
+   "confidence": "proven by numbers, not baked"
+  },
+  {
+   "id": "C5D-5",
+   "severity": 3,
+   "view": "Iwatsuki_Evening_evening_WalkingLit_in_queue_960x540.png, in_behindbar; jars also in_siphon",
+   "where": "grinders in_queue x 580-665 y 250-263: two black discs hang in the air over the machine; coffee jars in_siphon x 385-760 y 224-252: five lids float over half-empty jars",
+   "cause": "The glass between beans and lid cannot be seen: IW_Cafe_GlassSmall covers 13 % (cafe_materials.py:186) and these pieces have no rim. Hopper: beans end at zt + 0.485, lid at zt + 0.565 (cafe_dress.py:150-154): 8 cm of nothing.",
+   "fix": "Fill the hoppers: cafe_dress.py:150 (0.072, 0.105) -> (0.072, 0.165), line 152 zt + 0.485 -> zt + 0.545. Jars, the loop `for k in range(8)` with h = 0.09 + 0.045 * ((k * 5) % 3): the glass is 0.165 high, so the emptiest jars show 7.5 cm of nothing and the fullest (0.18) run through their own lid; h = 0.130 + 0.014 * ((k * 5) % 3).",
+   "needs": "mesh + bake (small chunk)",
+   "confidence": "proven by geometry and material"
+  },
+  {
+   "id": "C5D-6",
+   "severity": 3,
+   "view": "Iwatsuki_Evening_evening_WalkingLit_in_queue_960x540.png, in_kitchen",
+   "where": "wall clock behind the bar in_queue x 707-746 y 52-108: a round clock on a square card; kitchen clock x 787-852 y 0-50 the same, only paler",
+   "cause": "Two faults. (a) sign_quad 0.28 x 0.28 m on a round case of radius 0.16 (cafe_geo.py:862-869): the corners lie 0.198 from the middle, so 3.8 cm of cream paper stick out at each corner. The kitchen clock (:911) is a bare square without a case. (b) The hands are painted at 3:58 (textures/cafe.py:983-984) while the phone in the player's hand says 18:40 in the evening, 22:30 at night, 10:00 by day.",
+   "fix": "(a) a disc with n = 24 and the picture's UVs in place of the three quads, a case for the kitchen one. (b) take both hands out of the picture and draw them as two thin boxes that a small component turns from the game clock; until then no hands is better than the wrong time.",
+   "needs": "mesh + bake for (a); code + texture for (b)",
+   "confidence": "proven"
+  },
+  {
+   "id": "C5D-7",
+   "severity": 3,
+   "view": "Iwatsuki_Evening_evening_WalkingLit_in_queue_960x540.png, in_tables",
+   "where": "menu boards over the bar, in_queue x 395-565 y 0-155",
+   "cause": "The boards cannot be read from where one orders, the coffee board least. menu_board() (textures/cafe.py:797) takes size = min(40, (h - 150) / rows / 1.45): 24 px for the eight coffees = 28 mm letters, thin (SANS_R). From 3 m that is 9 pixels at 1080p, before the smear. The middle and the lowest fifth of the board are empty.",
+   "fix": "textures/cafe.py:792-807: title 70 -> 56 px in a band of 84 px, y = y0 + 96, size = min(40, (h - 108) / (rows + 0.9 * extras) / 1.22) and line step 1.22, items in SANS_B: coffee 37 px = 43 mm (+54 %), the other boards 40 px.",
+   "needs": "materials (one texture)",
+   "confidence": "sizes proven; how well it reads through the filter is an estimate"
+  },
+  {
+   "id": "C5D-8",
+   "severity": 4,
+   "view": "Iwatsuki_Evening_evening_WalkingLit_in_front_960x540.png",
+   "where": "floor x 490-545 y 440-490: a green patch with a hard diagonal edge on the cream tiles",
+   "cause": "120/117/74 against 117/93/61 in g1; came with the glossier tile (IW_Cafe_TileGrey mirror 1.1, IN-2). LIKELY the wall lit by the green exit sign in the mirror picture: the café's reflection probes have no box projection (cafe.json: the room stands at 145 degrees), so the picture stands in the wrong place. Not proven.",
+   "fix": "Leave it, or mirror 1.1 -> 0.9 in cafe_materials.py:92 if the owner stumbles over it.",
+   "needs": "materials",
+   "confidence": "colour measured, cause likely"
+  }
+ ],
+ "worse": [
+  {
+   "view": "Iwatsuki_Evening_evening_WalkingLit_st_curve_960x540.png",
+   "against": "g1 and r0",
+   "why": "C5D-1: pale railway fence black"
+  },
+  {
+   "view": "Iwatsuki_Evening_evening_WalkingLit_li_gap_960x540.png",
+   "against": "g1",
+   "why": "C5D-3: lamp pool on the wall flat; C5D-1"
+  },
+  {
+   "view": "Iwatsuki_Evening_evening_WalkingLit_in_kitchen_960x540.png",
+   "against": "q3 (level only; far better than g1 in everything else)",
+   "why": "C5D-2"
+  }
+ ],
+ "better": [
+  {
+   "view": "Iwatsuki_Evening_evening_WalkingLit_in_kitchen_960x540.png",
+   "change": "The two fridge leaves read as one sheet: a dark joint of 6 mm between them (strip of IW_Cafe_PlasticBlack at local y 11.40) and the same tint on both (92/86/78 against 83/73/63 now)."
+  },
+  {
+   "view": "Iwatsuki_Evening_evening_WalkingLit_li_shopwalk_960x540.png",
+   "change": "From across the street the café's name is a white bar (x 17-107 y 165-187), as in g1 and r0: give the letters of the main sign in the emission picture 0.7 of their light, as FR-587 did for the stand sign; in in_street 珈琲店 opens up too."
+  },
+  {
+   "view": "Iwatsuki_Evening_evening_WalkingLit_in_street_960x540.png",
+   "change": "The outdoor unit (x 485-525 y 95-125) has the colour of the wall and vanishes but for its fan: body a step lighter and greyer."
+  }
+ ],
+ "good": [
+  "in_street: the title picture of the game, warm window under a dusk sky, clean wall, calm paving",
+  "in_siphon: the most beautiful view; telephone, glass, brick",
+  "in_booths and in_boothtable",
+  "in_tables: floor shadows back, bar front glows",
+  "in_behindbar: counter things lit right",
+  "in_queue",
+  "in_front: mirror images right",
+  "in_sofa",
+  "in_staff evening: board and calendar readable",
+  "in_kitchen: fridge, tiles, toaster (level: C5D-2)",
+  "li_shopwalk, li_shopfront, st_shop_doll: the jagged ground edge under the shop front is gone"
+ ],
+ "not_judged": [
+  "night (no g3 night pictures yet)",
+  "guests and hands (none in the views)",
+  "walks: no picture of the chainF walk was checked for the café"
+ ],
+ "score": {
+  "r0": 3.5,
+  "g1": 6.5,
+  "now": 8.5
+ }
+}

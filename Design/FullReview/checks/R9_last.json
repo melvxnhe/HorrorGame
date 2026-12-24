@@ -1,0 +1,47 @@
+{
+ "area": "last repairs before the final light: git diff 7d21774e..10b465d4 (c6cafe, c6street, c6houses, FR-657 to FR-661)",
+ "verdict": "accept",
+ "findings": [
+  {
+   "id": "R9A-1",
+   "severity": 4,
+   "title": "LIGHTING.md does not know three of the last changes to the day light",
+   "scenario": "The next worker who tunes the day reads LIGHTING.md, sees one sky exposure, eight cafe spots at full strength and one sun strength for everything, and looks in the wrong place when glare, the cafe by day or sunlit leaves are off.",
+   "evidence": "grep for FR-657, FR-659, FR-660 in LIGHTING.md: no hit. Section 14.1 line 372 (sky exposure row) lacks the cut of the day picture at 12 (make_skies.DAY_WHITE); section 15 lacks the eight ceiling spots at 0.6 by day (cafe_place.py:446); section 14 lacks the factor 1.3 of the run-time sun on leaves. Same grep: DECISIONS.md:1067, 1069, 1070 have them. DECISIONS:1070 also calls the shader Iwatsuki/Foliage; its name is IW/Foliage.",
+   "fix": "three half-sentences in LIGHTING.md (14.1 twice, 15 once), one word in DECISIONS.md:1070",
+   "needs": "documents",
+   "confidence": "proven"
+  }
+ ],
+ "note_for_the_integrator": [
+  "Not a fault, but must not be forgotten: the commit 10b465d4 holds the generators, not all of their output. Assets/Game/Content/cafe.json in 10b465d4 has none of the eight day entries of FR-659 (185 lines with \"day\" against 193 in the working copy of /home/user/HorrorGame). Same for IW_Cafe_SignsAlways_Night.mat and its .meta (untracked), iw_day_sky.exr, the drinks machine FBX, Cafe_Small_Color.png and Town_WearMap.png. A checkout of 10b465d4 alone gives the old day cafe. commitgen.sh adds them (git add -A Assets ProjectSettings Tools): check with git status after it ran."
+ ],
+ "unsure": [
+  "Day, no picture exists yet: the halo round the sun after the cut at 12 (FR-657). Decide with a view at yaw 245, pitch -20 after the day bake; if the sky is dull there, 25 instead of 12.",
+  "Day, no picture yet: in_tables (FR-659), gr_plaza_trees and spawn_plaza (FR-658, FR-660), spawn_mound: numbers agree with the critics' advice, look not seen.",
+  "Night and open cafe at night, no picture yet: in_corridor (staff-room door no pale strip, exit sign readable), in_booths (sugar pot under 10), in_yard (wall about 27), walk2_009 (strips), walk2_012 and 015 (dogwood), walk_023 (lamp at the flats).",
+  "in_kitchen at night: the two tall fridge doors fell more than the room in the evening (87 to 57 of 255, room x 0.82; the critic of C7_cafe saw it and accepted it). Part of it is the new aisle probe at local (1.25, 9.3, 0.5), which gives 38 % and 18 % of their light from the bar side. Look whether they are still readable steel at night.",
+  "Sign band of the convenience store after FR-655/656: li_store has no evening picture in g3 or g4; the geometry is proven (0 double faces), the look is not.",
+  "FR-650: whether the far version (LOD1) of the two trees gets its shared light volume filled when the near one was never on screen. Decide in the player: walk up to v_street_tree_011 from over 60 m."
+ ],
+ "not_run": [
+  "Unity, player, bakes, Unity tests, the whole of verify_all.sh (a bake was running); bake_links would fail in the middle of a bake"
+ ],
+ "checked_ok": [
+  "FR-641/642 staff-room door and aisle probes: the added row (cafe_faces.probe_sight) gives 5 FAIL on the old cafe.json (door, hand heights at y 2.7, 4.2, 5.7, 7.2) and 0 FAIL of 15 on the new one; no old probe was lost, 12 were added; each leaf face takes 100 % from its own side; clear of stops, lever and walls",
+  "FR-643 exit sign: evening keeps its strength, closed and open cafe at night both wear the _Night material (0.55)",
+  "FR-647 strips: the added row FAILs on the old mesh (3859 places), 0 on the new one; page factor at most 2.48 of 4 allowed",
+  "FR-648 rows for poles and lamps: the test (Tools/unity/tests/lightmap_uv) passes with the new table (7 PASS) and fails with the old one for exactly Streets_Poles and Streets_Lamps",
+  "FR-649 brightest pane: gate reads the real shader and materials, 0.776 to 0.969 PASS; other window materials unaffected; day far lower",
+  "FR-650 light volumes: exactly the two trees meant; 81 volumes in each of evening, night, day; row runs in town scenes only",
+  "FR-651/652 lamp at the flats: layout valid (76 lamps), generator gives the same file twice, no old fill light left, evening walk_023 shows wall and slab lit",
+  "FR-654 to 656 houses: the two added rows find 245 double faces and 28 of 69 bad sheets on the old models, 0 of 454642 and 0 of 95 on the new; signs not mirrored, same places; window rims unchanged (1812)",
+  "FR-657 day sky: sky check PASS, brightest spot still at the sun light (0.6 and 5.9 degrees, allowed 3 and 8); evening and night skies untouched",
+  "FR-658 plaza: only the spills changed, wheel marks the same",
+  "FR-659: day entries are read by the assembler, eight spots, no other time touched",
+  "FR-660: only the day town scene has a run-time sun; evening, night and the rail scenes have baked ones, headlights are spots, so nothing else changes",
+  "FR-661: the grey area behind the machines is dark and even over the whole used rectangle; machines are probe-lit, no bake touched",
+  "Stamps: nothing after the world build at c42b6207 touches the sources of the world stamp; the cafe content is in the assembly stamp and the finishing assembly follows the bakes, so build gates and resumable rebuild stay right",
+  "rebuild_all.sh --check and --selftest, check_docs.py, check_secrets.py, fr_ledger.py --check (439 rows): 0 FAIL; the running chain has 0 FAIL up to the evening bake"
+ ]
+}

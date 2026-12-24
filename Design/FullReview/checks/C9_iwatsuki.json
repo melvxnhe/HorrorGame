@@ -1,0 +1,57 @@
+{
+ "group": "Iwatsuki station evening (17) and night (23), all 40 newer than chainL/rail.ok, all opened; pixel comparison with g5/rail",
+ "status": "complete",
+ "verdict": "accept",
+ "score": {
+  "g5": 8.0,
+  "now": 8.5
+ },
+ "logs": "both scenes 0 FAIL. The one WARN each (242 / 215 lights without bake output) is written before the bake; the evening log then says 1076 s, 5 pages, 1952 light probes, 6 of 6 reflection probes; LightingData of the night scene is from 13:28 UTC. railshots.ok was not there yet (14:31 UTC): the 40 pictures of this group were complete and read from Captures/rail, not from g6",
+ "bake_again": "no",
+ "repaired": [
+  "C8I-1 / FR-740 black machine in the hall: yes. Box 366-385,248-287: median 20 -> 72 evening, 16 -> 62 night; white machine beside the lit wall. Island machines come out of the dark too (night island_train: blue 29 -> 46, white side 37 -> 78)",
+  "C8I-2 / FR-741 yellow rectangle on the hall floor: yes, gone. 360-490,395-540: 96/94/71 -> 70/73/70 evening, 90/88/66 -> 63/67/65 night; the yellow haze in the hall windows went with it",
+  "C8I-3 / FR-742 ceiling at the stair foot: yes. No front edge and no bright gap any more, the shadow runs along the beam as one piece; the white spot on bare steel is now a tube lamp. The sides of the shadow are still fairly sharp, but read as the shadow of the beam",
+  "C8I-4 / FR-743 map and name: yes. Map 173 -> 106 evening, 169 -> 103 night, name 131 / 129: the name leads. The three letters stand apart at 960 x 540 (plaza) and are well spaced in east_stairs",
+  "C8I-5 / FR-744 weeds on the way through the island: yes, gone",
+  "C8I-6 / FR-745 pale strip between the machines: yes. 53.7 -> 20.1 (night n_vending), a line of 2 px is left; plaza pair closed as well. Strap rings: round",
+  "C8T-1 / FR-747 standing train: yes. n_aboard ceiling 225 -> 118, wall 177 -> 103, door 109 -> 67, floor unchanged 77; from the platform the windows are still clearly the lit thing (evening p1_train 80 -> 57, night 81 -> 58, car body darker), so RoomGlow can stay at 0.45",
+  "C8T-3 / FR-748 head lamps on the track, night: partly. Track before the train 18.4 -> 22.9 and 17.6 -> 22.4 (x 1.25 to 1.27, as calculated), hardly seen at a glance",
+  "FR-749 bark: yes. plaza_vending: ridges and plates at 2.5 m, same brightness (23.6 -> 23.3), no glitter"
+ ],
+ "faults": [
+  {
+   "id": "C9I-1",
+   "severity": 4,
+   "view": "Night_near_p1_empty, Night_views_island_train",
+   "where": "p1_empty 244-256,242-276: white side of the island machine 38 -> 99 while the bins before it stay at 24; island_train 533-545,240-320 the same",
+   "cause": "not proven: probably the probes that are left stand before the lit fronts, so the side gets light of the front (FR-740; its builder expected brighter machines)",
+   "fix": "leave it: a white machine beside a floor pool of 110 is believable",
+   "needs": "nothing",
+   "confidence": "high (numbers), low (cause)"
+  },
+  {
+   "id": "C9I-2",
+   "severity": 4,
+   "view": "Night_near_n_front",
+   "where": "350-500,480-530: track before the head lamps only 22 of 255",
+   "cause": "strength of the lamps' light on the track (FR-748)",
+   "fix": "optional: HeadAtNight 3, as the builder says; not worth a run of its own",
+   "needs": "materials, no bake",
+   "confidence": "medium"
+  }
+ ],
+ "worse": [],
+ "not_faults": [
+  "plaza_vending: brownish strip under the two drinks machines (32 -> 45) is the concrete slab of the town's machines (FR-715), meant",
+  "paid_concourse floor 280-312,402-418 and 866-922,402-416: two faint dark spots (79 beside 91) where the stair signs were mirrored before; nobody sees them"
+ ],
+ "good": [
+  "passage_enter evening and night (largest gain)",
+  "plaza evening and night",
+  "island_empty",
+  "plaza_vending",
+  "n_aboard",
+  "unchanged and still right: taxi_rank, n_bench, n_kiosk, n_edge, fence_foot, ticket_machines, gates (mean difference below 0.6 of 255)"
+ ]
+}

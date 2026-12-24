@@ -1,0 +1,131 @@
+{
+ "group": "C9D day: streets, plants, cafe (15 pictures g6, 14 of them against g4; day_sun is new)",
+ "verdict": "repair first, small and without a bake: FR-731 (marks on walls in the shade) has no effect in the engine. The light of the day is accepted: nothing in it is broken, no new bake is needed.",
+ "means_g4_g6": {
+  "spawn_crossing": [
+   123.5,
+   113.8
+  ],
+  "spawn_plaza": [
+   145.3,
+   137.1
+  ],
+  "spawn_west": [
+   103.4,
+   99.4
+  ],
+  "spawn_start": [
+   88.1,
+   84.4
+  ],
+  "li_axis": [
+   87.2,
+   83.6
+  ],
+  "st_start": [
+   87.2,
+   83.6
+  ],
+  "gr_lane_lot": [
+   62.7,
+   60.5
+  ],
+  "in_window": [
+   72.1,
+   69.2
+  ],
+  "in_tables": [
+   56.3,
+   52.2
+  ],
+  "gr_plaza_trees": [
+   113.0,
+   112.7
+  ],
+  "st_lane_corner": [
+   100.9,
+   99.7
+  ],
+  "spawn_mound": [
+   90.4,
+   89.6
+  ],
+  "spawn_origin": [
+   107.1,
+   106.4
+  ],
+  "gr_parked_cars": [
+   68.3,
+   67.4
+  ],
+  "day_sun": [
+   null,
+   143.9
+  ]
+ },
+ "repaired": [
+  "FR-731 marks on walls in the shade (spawn_mound, 3 of 3 judges): NO. Patch (708-732, 220-280) 108/107/103 -> 89/88/85, one flat tone; wall in the shade just below it 50/52/55, wall in the sun 111. The step 108 -> 89 is the darker mortar of FR-730 (168 -> 148), no shadow falls on it. Cause C9D-1.",
+  "FR-730/752 st_lane_corner: yes. Smaller, darker (126/120/109 -> 99/94/89), shadow under the upper edge, worn ring, no straight side; reads as coat that came off.",
+  "FR-733 clouds: yes. Share of pixels with a channel >= 253: spawn_crossing 15.6 -> 1.6 %, spawn_plaza 11.1 -> 1.6 %, spawn_west 2.1 -> 0.2 %, li_axis and st_start 0.9 -> 0.1 %. In the sky of spawn_crossing alone 53 -> 6 %. Clouds have body and bright rims, sky is still brighter than the road. The narrow cream edge along the house of li_axis stays (trail of the fixed filter).",
+  "day_sun: good. Sun burnt out as it should be, about 240 px wide at the upper border, soft to the left and below, no ring, no step between the held-back clouds and the untouched part round the sun; cloud forms readable.",
+  "FR-732/753 leaf drift, gr_plaza_trees: partly. No dot screen, no ruled cut, no sharp corner any more; but a closed brown heap in which no single leaf can be told (C9D-2).",
+  "FR-732 scattered leaves, spawn_plaza: partly. Four nests instead of dots at equal distance; the nest at (60-105, 450-485) on white paving still breaks into dark dots. Drift along the channel: yes, no gap to be seen at the kerb.",
+  "FR-734 weeds, gr_lane_lot: yes. Left group 84/90/44 -> 74/86/45, right 94/99/56 -> 86/98/57; the loud yellow is gone.",
+  "FR-735 window counter, in_window: partly. Beside the sun 134/116/97 -> 123/111/96; the sunlit spot stays burnt (68 -> 64 % of its pixels >= 253): that is the sun, not the lamps.",
+  "FR-736 spill before the crescent, gr_plaza_trees: yes, no dark spot.",
+  "FR-713 net of the scaffold, li_axis, st_start, spawn_start: yes. Dark green cloth with folds instead of a pale dotted sheet.",
+  "FR-712 steel wall, gr_lane_lot: yes. Pipe, two vents, run marks; no longer an empty wall, nothing too bright.",
+  "FR-720/727 cafe by day, in_tables: yes. Dead lamp reads as a lamp that is out, light rings on the floor gone (floor 118/92/68 -> 93/75/58), less even and less cosy.",
+  "Trees: crowns full, same leaves and same place as in g4, no holes, no black or glowing leaves (gr_plaza_trees, spawn_crossing, spawn_mound, spawn_plaza).",
+  "FR-749 bark: not to be judged here; the trunks of these views are 7 m away or more and against the light."
+ ],
+ "faults": [
+  {
+   "id": "C9D-1",
+   "severity": 2,
+   "view": "Iwatsuki_Day_day_WalkingLit_spawn_mound_960x540",
+   "where": "x 690-740, y 208-296, repair patch on the retaining wall; the same material on every wall mark of town, cafe and stations",
+   "cause": "Unity takes the queue back. IW_Bldg_WallMarks and IW_Cafe_WallMarks are Standard with _Mode 2 (Fade); the editor's check of Standard materials allows 2501-3999 there and puts 2500 back to 3000. Log Logs/run_Iwatsuki_EditorTools_IwWorldCapture_CaptureBatch_20261224_124335.log lines 456 and 494: 'Render queue value outside of the allowed range (2501 - 3999) for selected Blend mode, resetting render queue to default'; at the end of that run (lines 664, 665) exactly these two files were written again, both now m_CustomRenderQueue 3000 (12:53:05). The same line stands twice in the lab run after the evening bake (LabBatch 10:33); the evening and night captures have no such line, so they most likely started from 3000 already. What is drawn later than 2500 gets no shadow in the Built-in pipeline.",
+   "fix": "Give the marks a small shader of their own without a CustomEditor, so that nothing checks the queue: surface shader, Standard lighting, decal:blend, fullforwardshadows, ZWrite Off, Queue AlphaTest+50 (= 2500), same properties (_MainTex, _Color, _Glossiness, _Metallic). Name it as 'shader' of IW_Bldg_WallMarks (buildings.py line 162 -> Tools/world/materials/buildings.json) and of IW_Cafe_WallMarks (cafe_materials.py), run IwMaterialBuilder.BuildBatch, take spawn_mound by day again: the patch must be near 50 where the wall is. One line in a test: queue of both files on disk is 2500. MarksForBake stays as it is. Setting 2501 or saving the assets after the bake does not help.",
+   "needs": "code + materials, no bake (the light pages stay valid)",
+   "confidence": "cause: high (log, files, picture agree); fix: not tried, no Unity here"
+  },
+  {
+   "id": "C9D-2",
+   "severity": 3,
+   "view": "Iwatsuki_Day_day_WalkingLit_gr_plaza_trees_960x540",
+   "where": "x 555-785, y 383-473, leaf drift lying free on the paving",
+   "cause": "The dark ground under the leaves (mould 0.40, 290 leaves) closes the cell; at 5 m the picture of the cell is averaged to one brown. Contrast inside the drift 14.8 -> 10.8 (g4 -> now), the paving beside it has 13. The ragged border is 6 to 40 texel rows, which is about 2 pixels seen from here.",
+   "fix": "Optional, only if the textures are made again anyway: town_edges.py line 188, mould 0.40 -> about 0.25 and a wider range of leaf brightness, so that paving shows through at the rim and single leaves stand out. Values not tried.",
+   "needs": "texture, no bake",
+   "confidence": "seen: high; values: low"
+  },
+  {
+   "id": "C9D-3",
+   "severity": 4,
+   "view": "Iwatsuki_Day_day_WalkingLit_in_window_960x540",
+   "where": "x 640-800, y 340-385, sunlit part of the counter",
+   "cause": "Sun on light oak under gain and bloom; the lamps were not the cause of this part.",
+   "fix": "none; a sun patch on a counter may be white",
+   "needs": "-",
+   "confidence": "high"
+  }
+ ],
+ "worse": [
+  "Nothing by day is worse than g4 as a whole. Only the leaf drift of gr_plaza_trees changed one fault for another: dotted before, closed mat now."
+ ],
+ "good": [
+  "spawn_crossing",
+  "spawn_plaza (sky)",
+  "li_axis / st_start / spawn_start (net, sky)",
+  "st_lane_corner",
+  "gr_lane_lot",
+  "in_tables",
+  "day_sun"
+ ],
+ "not_seen": "No day picture in g6 of li_pref2, st_junction, st_scaffold_cafe; not judged. Edge of the drift: my measurement of its straightness does not separate evening and day, the judgement on the cut is by eye.",
+ "score": {
+  "g4": 7.0,
+  "now": 8.0
+ }
+}

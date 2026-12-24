@@ -1,0 +1,877 @@
+{
+ "critic": "light and mood",
+ "round": 1,
+ "scale": "0-10 as a picture through the game's filter; 10 = best game of this style. Pictures: committed captures of the town (evening, night, day) and the rail scenes. LFS pointers without content were skipped.",
+ "order": "gain divided by effort (S = 1, M = 1.5, L = 3); ties by what the player sees first",
+ "scores": [
+  {
+   "view": "evening/walk_000",
+   "light": 4,
+   "materials": 5,
+   "form": 5,
+   "density": 6,
+   "composition": 6,
+   "believability": 4,
+   "note": "First street of the game. Strong wires and depth, but the sky at the end of the road is the dullest part of the dome; the lamp on the left lights nothing below it."
+  },
+  {
+   "view": "evening/walk_001",
+   "light": 5,
+   "materials": 6,
+   "form": 6,
+   "density": 7,
+   "composition": 6,
+   "believability": 5,
+   "note": "Best evening street: pharmacy glass, red sign, zebra. The pavement in front of the glass stays as grey as the rest."
+  },
+  {
+   "view": "evening/walk_002",
+   "light": 4,
+   "materials": 5,
+   "form": 5,
+   "density": 6,
+   "composition": 5,
+   "believability": 5,
+   "note": "White sign band burns, the wall and road under it stay black. The lit front on the right gives no spill."
+  },
+  {
+   "view": "evening/walk_003",
+   "light": 3,
+   "materials": 5,
+   "form": 5,
+   "density": 5,
+   "composition": 5,
+   "believability": 4,
+   "note": "Road is one flat violet-black; low red sun paints a hard patch at street level although the sun has set."
+  },
+  {
+   "view": "evening/walk_004",
+   "light": 3,
+   "materials": 4,
+   "form": 5,
+   "density": 5,
+   "composition": 5,
+   "believability": 3,
+   "note": "A huge translucent glasshouse stands in the sky over the railway."
+  },
+  {
+   "view": "evening/walk_005",
+   "light": 4,
+   "materials": 5,
+   "form": 5,
+   "density": 5,
+   "composition": 6,
+   "believability": 3,
+   "note": "Ghost glasshouse fills the middle of the frame; the pink wall is the brightest large area, not the lamp."
+  },
+  {
+   "view": "evening/walk_006",
+   "light": 3,
+   "materials": 4,
+   "form": 5,
+   "density": 4,
+   "composition": 4,
+   "believability": 3,
+   "note": "Ghost roof plus a razor-sharp red sun edge on the wall; no lamp pool on 40 m of road."
+  },
+  {
+   "view": "evening/walk_007",
+   "light": 2,
+   "materials": 4,
+   "form": 5,
+   "density": 5,
+   "composition": 4,
+   "believability": 3,
+   "note": "Unlit road section, ghost building as focal point, minivan is a black block without a highlight."
+  },
+  {
+   "view": "evening/walk_008",
+   "light": 4,
+   "materials": 5,
+   "form": 5,
+   "density": 6,
+   "composition": 6,
+   "believability": 5,
+   "note": "Good silhouette and vanishing point; needs one lamp pool to rest the eye on."
+  },
+  {
+   "view": "evening/walk_009",
+   "light": 4,
+   "materials": 4,
+   "form": 5,
+   "density": 6,
+   "composition": 5,
+   "believability": 4,
+   "note": "White box house is brighter than anything that is lit by a lamp."
+  },
+  {
+   "view": "evening/walk_010",
+   "light": 3,
+   "materials": 4,
+   "form": 5,
+   "density": 5,
+   "composition": 5,
+   "believability": 4,
+   "note": "Lane is an evenly lit violet carpet (about 33) between black walls (about 8): no pool, no source."
+  },
+  {
+   "view": "evening/walk_011",
+   "light": 3,
+   "materials": 5,
+   "form": 5,
+   "density": 6,
+   "composition": 5,
+   "believability": 5,
+   "note": "Same flat lane; the parked minivans have no reflections and no contact shadow."
+  },
+  {
+   "view": "evening/walk2_000",
+   "light": 5,
+   "materials": 6,
+   "form": 6,
+   "density": 7,
+   "composition": 7,
+   "believability": 4,
+   "note": "Best motif of the town. A 10 m wall of light, and the pavement, bicycle and chair in front of it stay black. Ghost roof top left."
+  },
+  {
+   "view": "evening/walk2_001",
+   "light": 3,
+   "materials": 6,
+   "form": 5,
+   "density": 5,
+   "composition": 5,
+   "believability": 3,
+   "note": "Ghost roof is the largest shape in the picture; paving is evenly brown."
+  },
+  {
+   "view": "evening/walk2_002",
+   "light": 4,
+   "materials": 6,
+   "form": 6,
+   "density": 6,
+   "composition": 6,
+   "believability": 3,
+   "note": "Lit hall on the right does not touch the ground or the bicycles in front; ghost roof."
+  },
+  {
+   "view": "evening/walk2_003",
+   "light": 3,
+   "materials": 6,
+   "form": 5,
+   "density": 5,
+   "composition": 5,
+   "believability": 3,
+   "note": "Lantern lit but no pool at its foot; ghost roof."
+  },
+  {
+   "view": "evening/walk2_004",
+   "light": 5,
+   "materials": 6,
+   "form": 6,
+   "density": 6,
+   "composition": 6,
+   "believability": 4,
+   "note": "Lantern close by gives the only warm ground of the set, still flat out to 12 m."
+  },
+  {
+   "view": "evening/walk2_005",
+   "light": 2,
+   "materials": 5,
+   "form": 5,
+   "density": 4,
+   "composition": 4,
+   "believability": 4,
+   "note": "Forecourt: large dark floor with a hard dim shadow edge, no lamp."
+  },
+  {
+   "view": "evening/walk2_006",
+   "light": 2,
+   "materials": 5,
+   "form": 5,
+   "density": 5,
+   "composition": 4,
+   "believability": 3,
+   "note": "Forecourt without a light source of its own; sign board unlit; ghost roof."
+  },
+  {
+   "view": "evening/walk2_007",
+   "light": 3,
+   "materials": 6,
+   "form": 6,
+   "density": 6,
+   "composition": 5,
+   "believability": 5,
+   "note": "Nice window rhythm; bollards, planter and lamp post are pure black cut-outs."
+  },
+  {
+   "view": "evening/walk2_008",
+   "light": 4,
+   "materials": 6,
+   "form": 6,
+   "density": 6,
+   "composition": 6,
+   "believability": 4,
+   "note": "Wire shadows on the red wall are lovely; ghost building left."
+  },
+  {
+   "view": "evening/spawn_origin",
+   "light": 3,
+   "materials": 5,
+   "form": 5,
+   "density": 5,
+   "composition": 4,
+   "believability": 3,
+   "note": "Left half is one dark mass, a ghost gable stands behind the house."
+  },
+  {
+   "view": "evening/spawn_west",
+   "light": 4,
+   "materials": 5,
+   "form": 5,
+   "density": 6,
+   "composition": 6,
+   "believability": 5,
+   "note": "Good street space; sky at the vanishing point must be the glow, it is flat red-brown."
+  },
+  {
+   "view": "evening/spawn_mound",
+   "light": 4,
+   "materials": 5,
+   "form": 5,
+   "density": 5,
+   "composition": 5,
+   "believability": 3,
+   "note": "Ghost building again; wall reads pink and evenly lit."
+  },
+  {
+   "view": "evening/spawn_plaza",
+   "light": 2,
+   "materials": 5,
+   "form": 5,
+   "density": 5,
+   "composition": 4,
+   "believability": 4,
+   "note": "The most beautiful sky, over an unlit square: 60 % of the frame is dead floor."
+  },
+  {
+   "view": "evening/spawn_crossing",
+   "light": 4,
+   "materials": 5,
+   "form": 5,
+   "density": 6,
+   "composition": 6,
+   "believability": 5,
+   "note": "This is what the whole sky should do: a low glow where the tracks vanish."
+  },
+  {
+   "view": "evening/busstop_honcho3_0",
+   "light": 4,
+   "materials": 5,
+   "form": 5,
+   "density": 6,
+   "composition": 6,
+   "believability": 4,
+   "note": "Bright sign band 3 m above the bench, no light on pavement or bench."
+  },
+  {
+   "view": "evening/busstop_honcho3_1",
+   "light": 2,
+   "materials": 4,
+   "form": 5,
+   "density": 5,
+   "composition": 4,
+   "believability": 4,
+   "note": "Left 40 % is black without shape."
+  },
+  {
+   "view": "evening/busstop_museum_0",
+   "light": 5,
+   "materials": 6,
+   "form": 6,
+   "density": 6,
+   "composition": 6,
+   "believability": 5,
+   "note": "Good lantern row and sky; pool under the lantern is missing."
+  },
+  {
+   "view": "evening/busstop_museum_1",
+   "light": 5,
+   "materials": 6,
+   "form": 6,
+   "density": 6,
+   "composition": 6,
+   "believability": 4,
+   "note": "Green sign and lantern work; ghost gable behind the houses."
+  },
+  {
+   "view": "evening/sc_port_a",
+   "light": 2,
+   "materials": 4,
+   "form": 5,
+   "density": 5,
+   "composition": 4,
+   "believability": 4,
+   "note": "Player has to find the scooters in the dark (mean 13); only the sign glows."
+  },
+  {
+   "view": "evening/sc_port_b",
+   "light": 1,
+   "materials": 4,
+   "form": 5,
+   "density": 4,
+   "composition": 3,
+   "believability": 4,
+   "note": "Car on the right is a black hole, walls without any light direction (mean 11)."
+  },
+  {
+   "view": "evening/sc_port_c",
+   "light": 1,
+   "materials": 3,
+   "form": 4,
+   "density": 4,
+   "composition": 3,
+   "believability": 3,
+   "note": "Nearly black foreground, mean 9."
+  },
+  {
+   "view": "evening/train_arms",
+   "light": 5,
+   "materials": 5,
+   "form": 5,
+   "density": 6,
+   "composition": 6,
+   "believability": 5,
+   "note": "Glow at the end of the track gives depth; crossing lamps leave no colour on the road."
+  },
+  {
+   "view": "evening/train_cross_north",
+   "light": 4,
+   "materials": 5,
+   "form": 5,
+   "density": 6,
+   "composition": 5,
+   "believability": 5,
+   "note": "Good silhouettes, dead dark foreground."
+  },
+  {
+   "view": "evening/train_side",
+   "light": 3,
+   "materials": 4,
+   "form": 4,
+   "density": 4,
+   "composition": 4,
+   "believability": 4,
+   "note": "All lit windows have the same yellow and the same brightness; flat row."
+  },
+  {
+   "view": "evening/bike_side",
+   "light": 1,
+   "materials": 3,
+   "form": 4,
+   "density": 3,
+   "composition": 3,
+   "believability": 4,
+   "note": "Home bike spot, mean 7: a place the player uses every day has no light."
+  },
+  {
+   "view": "night/spawn_crossing",
+   "light": 3,
+   "materials": 4,
+   "form": 5,
+   "density": 5,
+   "composition": 5,
+   "believability": 4,
+   "note": "Windows carry the picture; blue wall left; hills on the horizon."
+  },
+  {
+   "view": "night/spawn_mound",
+   "light": 3,
+   "materials": 5,
+   "form": 5,
+   "density": 5,
+   "composition": 5,
+   "believability": 3,
+   "note": "Cyan moon wall (about 47) beats every lamp (ground about 13)."
+  },
+  {
+   "view": "night/spawn_origin",
+   "light": 2,
+   "materials": 4,
+   "form": 4,
+   "density": 4,
+   "composition": 4,
+   "believability": 3,
+   "note": "A mountain stands behind the clinic; blue wall is the brightest large area."
+  },
+  {
+   "view": "night/spawn_plaza",
+   "light": 1,
+   "materials": 4,
+   "form": 4,
+   "density": 4,
+   "composition": 3,
+   "believability": 3,
+   "note": "Dark floor over two thirds, no lamp, no edge light."
+  },
+  {
+   "view": "night/spawn_west",
+   "light": 3,
+   "materials": 5,
+   "form": 5,
+   "density": 5,
+   "composition": 5,
+   "believability": 4,
+   "note": "Lamp head shines, the road beneath it is as dark as between the lamps; the road is lit by the moon."
+  },
+  {
+   "view": "night/walk_000",
+   "light": 3,
+   "materials": 5,
+   "form": 5,
+   "density": 5,
+   "composition": 5,
+   "believability": 4,
+   "note": "As spawn_west. Roof lines vanish in a sky of the same value."
+  },
+  {
+   "view": "night/walk_004",
+   "light": 3,
+   "materials": 4,
+   "form": 4,
+   "density": 5,
+   "composition": 5,
+   "believability": 3,
+   "note": "Pure white sign band, nothing under it: reads as a sticker."
+  },
+  {
+   "view": "night/walk_006",
+   "light": 3,
+   "materials": 5,
+   "form": 5,
+   "density": 5,
+   "composition": 5,
+   "believability": 4,
+   "note": "Blue moon on shutter and road; no lamp in the bend."
+  },
+  {
+   "view": "night/walk_010",
+   "light": 3,
+   "materials": 5,
+   "form": 5,
+   "density": 5,
+   "composition": 5,
+   "believability": 3,
+   "note": "Blue wall with razor-sharp wire shadows; looks like a floodlight, not a night."
+  },
+  {
+   "view": "night/walk_016",
+   "light": 3,
+   "materials": 4,
+   "form": 5,
+   "density": 5,
+   "composition": 5,
+   "believability": 3,
+   "note": "Forested mountains close the lane; the real plain is flat."
+  },
+  {
+   "view": "night/walk_020",
+   "light": 1,
+   "materials": 3,
+   "form": 4,
+   "density": 4,
+   "composition": 3,
+   "believability": 4,
+   "note": "40 m of lane with a mean near black and no pool ahead: no target for the walk."
+  },
+  {
+   "view": "night/walk2_004",
+   "light": 4,
+   "materials": 5,
+   "form": 5,
+   "density": 6,
+   "composition": 5,
+   "believability": 3,
+   "note": "Museum lights are good; no spill; hills behind the trees."
+  },
+  {
+   "view": "night/walk2_008",
+   "light": 5,
+   "materials": 6,
+   "form": 6,
+   "density": 6,
+   "composition": 6,
+   "believability": 4,
+   "note": "Best night picture: lantern close by, warm against blue. Pool needs a core and an edge."
+  },
+  {
+   "view": "night/walk2_010",
+   "light": 2,
+   "materials": 4,
+   "form": 5,
+   "density": 5,
+   "composition": 4,
+   "believability": 2,
+   "note": "A complete mountain range behind the station square."
+  },
+  {
+   "view": "night/busstop_honcho3_0",
+   "light": 3,
+   "materials": 5,
+   "form": 5,
+   "density": 5,
+   "composition": 5,
+   "believability": 3,
+   "note": "Sign band lights neither bench nor pavement."
+  },
+  {
+   "view": "night/sc_port_b",
+   "light": 2,
+   "materials": 4,
+   "form": 4,
+   "density": 4,
+   "composition": 4,
+   "believability": 3,
+   "note": "Blue wall, black car, dark scooters."
+  },
+  {
+   "view": "night/bike_side",
+   "light": 1,
+   "materials": 2,
+   "form": 3,
+   "density": 3,
+   "composition": 2,
+   "believability": 3,
+   "note": "Practically black (mean about 2)."
+  },
+  {
+   "view": "day/spawn_crossing",
+   "light": 6,
+   "materials": 6,
+   "form": 6,
+   "density": 7,
+   "composition": 6,
+   "believability": 6,
+   "note": "Solid. Facades in shade are flat grey."
+  },
+  {
+   "view": "day/spawn_plaza",
+   "light": 6,
+   "materials": 6,
+   "form": 6,
+   "density": 6,
+   "composition": 5,
+   "believability": 6,
+   "note": "Clear shadows; sky believable."
+  },
+  {
+   "view": "day/spawn_west",
+   "light": 6,
+   "materials": 6,
+   "form": 6,
+   "density": 7,
+   "composition": 6,
+   "believability": 6,
+   "note": "Good shadow shapes on the road."
+  },
+  {
+   "view": "day/walk_010",
+   "light": 7,
+   "materials": 6,
+   "form": 7,
+   "density": 7,
+   "composition": 7,
+   "believability": 6,
+   "note": "Best day picture: arcade, shop glass, cast shadow."
+  },
+  {
+   "view": "day/walk_020",
+   "light": 6,
+   "materials": 6,
+   "form": 6,
+   "density": 6,
+   "composition": 6,
+   "believability": 6,
+   "note": "Leaf shadows on the wall are excellent; windows have no sky in them."
+  },
+  {
+   "view": "rail/iwatsuki_evening_passage_gates",
+   "light": 3,
+   "materials": 5,
+   "form": 5,
+   "density": 5,
+   "composition": 5,
+   "believability": 4,
+   "note": "One burnt spot on the ceiling above the gates, floor an even grey 38, ticket machines at 11."
+  },
+  {
+   "view": "rail/iwatsuki_evening_plaza",
+   "light": 2,
+   "materials": 4,
+   "form": 4,
+   "density": 4,
+   "composition": 4,
+   "believability": 3,
+   "note": "Ghost glasshouse on the right in the station square too; unlit floor."
+  },
+  {
+   "view": "rail/iwatsuki_night_plaza",
+   "light": 1,
+   "materials": 4,
+   "form": 4,
+   "density": 4,
+   "composition": 3,
+   "believability": 3,
+   "note": "Two white vending machines, everything else black."
+  },
+  {
+   "view": "rail/iwatsuki_evening_island_empty",
+   "light": 5,
+   "materials": 5,
+   "form": 6,
+   "density": 5,
+   "composition": 6,
+   "believability": 5,
+   "note": "Clear light hierarchy: stairwell bright, platform dark. Model for the rest."
+  },
+  {
+   "view": "rail/higashi_evening_north_plaza",
+   "light": 4,
+   "materials": 5,
+   "form": 5,
+   "density": 4,
+   "composition": 5,
+   "believability": 4,
+   "note": "Vending machines blow out white and light neither ground nor wall next to them."
+  },
+  {
+   "view": "rail/train_evening_aisle",
+   "light": 6,
+   "materials": 6,
+   "form": 6,
+   "density": 6,
+   "composition": 6,
+   "believability": 6,
+   "note": "Believable light bands; floor could carry a soft reflection."
+  }
+ ],
+ "changes": [
+  {
+   "id": "LI-1",
+   "title": "Own dusk sky: no ghost building, glow where the sun sets",
+   "where": "New generator Tools/world/sky/make_skies.py -> Assets/Iwatsuki/Art/Skies/iw_dusk_2k.hdr; IwWorldConfig.cs (SkyHdrDusk, SkyDuskTint, SkyDuskExposure, SkyDuskRotation); IwWorldBuilder.cs EnsureSkies; CREDITS.md. The rail scenes read the same material and follow.",
+   "what": "Replace glasshouse_sunset_2k. Build a 2048x1024 equirect in Python: a vertical colour ramp on the glow side and one on the far side, blended with a Gaussian of sigma 48 deg around azimuth 287. Final picture values (8 bit, after gain x1.3) at elevation 0/2/5/10/18/30/50/90 deg: glow side (176,92,40)(160,80,38)(118,58,38)(78,42,40)(50,32,40)(32,25,38)(21,20,31)(15,16,26); far side (34,27,34)(38,30,37)(46,34,42)(42,32,42)(28,24,34)(23,21,31)(18,18,28)(15,16,26). Multiply by cloud detail: high-passed log luminance (detail below about 25 deg) of Poly Haven 'belfast_sunset_puresky' (CC0) x 0.75, with its own glow turned onto 287. Texture value = target / 255 / 1.3 with tint 0.5 and exposure 1; _Rotation = 360*u_glow + 180 - 287 (the displayed azimuth rule measured on the present sky). Below the horizon: far-side colour at 0 deg, darkened to 0.5. Do not use a raw Poly Haven HDR: values 5-22 round the sun blow out. After the first capture compare sky pixels at the 8 elevations with the table, tolerance 4.",
+   "why": "The present HDRI contains a real glasshouse. Its roof stands at azimuth 0-56 deg, up to 25 deg high, in walk_004 to 007, walk2_000 to 004, 006, 008, spawn_origin, spawn_mound, busstop_museum_1 and the station square. Its brightest part is at azimuth 210-240, the red sun light comes from 285, and Route 122 (281, the first view of the game) ends in flat red-brown (60/40/38). Top third of the evening frames is the brightest third (28.3 against 20.5 and 21.3). Mock: critic_light_mocks/sky_a.jpg, sky_b.jpg (mask is rough at red walls and thin wires).",
+   "gain": 5,
+   "cost": "0 draw calls, 0 passes, same cube size as now; ambient is flat colour, so no rebake.",
+   "risk": "Pictures get darker at the top: mock 24.08 -> 22.59 over 21 walk frames. Spend it on LI-4 / LI-5. Check that wires and roof lines stay readable on the far side.",
+   "effort": "S",
+   "walk_mean": "evening -1.5 (measured on the mock)"
+  },
+  {
+   "id": "LI-2",
+   "title": "Own night sky: flat horizon, faint city glow, no mountains",
+   "where": "Same generator -> Assets/Iwatsuki/Art/Skies/iw_night_2k.hdr; IwWorldConfig.cs SkyHdrNight / Tint / Exposure / Rotation; CREDITS.md only if a cloud source is used",
+   "what": "Replace rogland_clear_night_2k. Ramp in final 8-bit values: horizon (24,20,18) towards the big city (azimuth 200-250, sigma 60 deg) and (17,16,18) elsewhere, falling to (12,12,16) at 15 deg, (9,10,14) at 40 deg and (7,8,12) at the zenith. A few thin cloud bands lit from below at 8-20 deg, contrast +-3 levels. 40-60 stars, 1 px, 25-60 of 255, none below 25 deg. Rule to check: sky just above the roofs at least 6 levels brighter than roofs and poles.",
+   "why": "The present HDRI has forested hills; a mountain range stands behind the square and the lanes (walk2_008 to 011, 013 to 016, walk_016, spawn_origin, spawn_crossing). The town lies on a flat plain, so the place becomes false at a glance. Sky and roofs share luma 10-20: wires, roofs and poles have no silhouette, and silhouettes are the cheapest horror there is.",
+   "gain": 4,
+   "cost": "0 draw calls, no rebake.",
+   "risk": "True blacks: keep the zenith near 8, never lift the whole dome. City glow is a small plus at the horizon, the zenith a small minus.",
+   "effort": "S",
+   "walk_mean": "night about 0 to -0.5 (estimate, not mocked)"
+  },
+  {
+   "id": "LI-3",
+   "title": "Sun lower, moon from the other side: walls stop being the main light",
+   "where": "IwWorldConfig.cs, Evening sun azimuth / elevation, Night moon azimuth / elevation; IwWorldBuilder.Lighting.cs BuildLighting. Colour and 0.48 stay (report).",
+   "what": "Evening: azimuth 285 -> 287, elevation 10 -> 4, so houses 6-9 m high shade everything below the upper storeys and red light only touches gables, roofs, poles and wires. Night: moon from azimuth 300, elevation 15 to azimuth 120, elevation 25 (rising side), so the long retaining wall and the white boxes along the route fall into shade and moonlight draws edges from the far side. The lamps are the brightest thing at street level afterwards. Test both as capture pairs before any bake: the directional light is Realtime. If a big wall is still over 25 at night, try azimuth 100 and 140.",
+   "why": "Night: blue wall about 47, ground under a lamp 13.1 (spawn_mound, walk_010 to 014, sc_port_b): the hierarchy is upside down, 10-12 % of the pixels are blue-dominant. Evening: hard red patches at street level in walk_003, 005, 006, 007 look like a projector after sunset.",
+   "gain": 4,
+   "cost": "Same number of shadow passes. Long shadows at 4 deg may put more casters into the cascades: read SetPass and shadow casters in the per-view performance check.",
+   "risk": "Shadow acne and swimming at 4 deg: raise normal bias a little or stop at 5 deg. The wire shadows on the pink wall (walk2_008) are lovely and must survive on upper walls. Both lower the mean: that is the budget for the pools.",
+   "effort": "S",
+   "walk_mean": "evening about -0.5 to -1, night about -1 (estimate)"
+  },
+  {
+   "id": "LI-4",
+   "title": "Real light pools under all 36 street lamps",
+   "where": "New Assets/Iwatsuki/Editor/IwWorldBuilder.LightPools.cs and Assets/Iwatsuki/Shaders/IwLightPool.shader; called after the streets are built. Precedent: TL_RoadGlow / GlowMesh() in IwWorldBuilder.Traffic.cs",
+   "what": "For every lamp copy the upward-facing triangles of the ground meshes (asphalt, paving, paint +8 mm, decals, manholes) within 9 m into one mesh per chunk; store position relative to the lamp in TEXCOORD0 and the lamp colour x strength in the vertex colour. Unlit shader, queue Transparent-10, ZWrite Off, ZTest LEqual, Offset -1,-1, Blend DstColor One (result = ground x (1 + colour x k x mask)), one stencil bit so stacked layers are not lit twice. Mask pole lamp: exp(-(r/3.6)^2) + 0.22 exp(-(r/7)^2); lantern: exp(-(r/3.4)^2); fade to 0 between 8 and 9 m. k evening: pole 1.1, lantern 1.0; k night: pole 2.6, lantern 1.6. Colours: pole (0.92,1,1.05), lantern (1.25,0.95,0.62). Give each lamp a fixed k variation of +-12 % and make one or two weaker. Second step: include walls within 5 m with mask x max(0, N.L). No renderer probes, no shadow casting; off in the day scenes.",
+   "why": "Ground luma by distance to the lamp. Night pole lamps: 13.1 at 0-3 m and 12.2 at 22-40 m = 1.07 : 1, i.e. no pool. Night lanterns 19.8 to 10.6. Evening pole lamps 38.6 / 32 / 30 / 28.7 up to 12 m: a flat grey carpet. Causes: 120 deg cone at 7.1 m, only 6 of 36 lamps Mixed, lightmap texel 0.67 m. Pools give the walk a rhythm of safe and unsafe. Mock: pools_evening.jpg, pools_night.jpg.",
+   "gain": 5,
+   "cost": "1 material, about 1-4 draw calls per view, 1 pass each, no bake, a few hundred kB of mesh.",
+   "risk": "Overdraw is small. Double light at kerb edges if the stencil is missing. Raises the walk mean (mock 24.08 -> 26.79 and 12.74 -> 15.03 together with LI-5): pay with LI-1, LI-3, then evening indirect 0.7 -> 0.6. Never pay by dimming the pools.",
+   "effort": "M",
+   "walk_mean": "evening and night: see LI-5 (measured together)"
+  },
+  {
+   "id": "LI-5",
+   "title": "Shops, signs and vending machines light the street in front of them",
+   "where": "Pool mesh of LI-4 plus Baked lights in IwWorldBuilder.Lighting.cs, from the layout's `emitters` list, the shop fronts and the vending machine props. Shop glass: dollshop2, dollshop3, yellowsign, pharmacy, store, mound apartment, yotaka cafe, hall, and the lit fronts of Route 122 and Pref Rd 2",
+   "what": "(a) Pool strips on the ground, distance a in front of the glass: shop k 2.2, exp(-a/2.2), full over the width of the glass, 1 m side falloff, colour (1.15,1,0.78); vending machine k 2.5, exp(-a/1.3), colour (0.92,1,1.12); white sign band 3 m up: k 1.0, exp(-(a/2.5)^2); phone booth like a vending machine. (b) Baked area light 0.3 m outside the glass, facing the street: glass width x 1.8 m, colour (1,0.86,0.62), store and vending (0.86,0.93,1), start intensity 1.5 and set it so the wall opposite reaches 1.3x of its present value; this also feeds the light probes, so bicycles, chairs and people get a lit side. (c) At night only what is really on: store, vending machines, sign bands, phone booth, museum. The doll shops stay dark. (d) Bring Vend_Front_* emission from (1,1,1) to about (0.72,0.78,0.85) so the products are visible instead of a white sheet. Same for the vending machines at both stations.",
+   "why": "walk2_000: a 10 m lit shop window, and the pavement in front keeps the 30 of any other place; the bicycle one metre away is black. Night walk_004, busstop_honcho3_0, spawn_west: a pure white band that lights nothing reads as a sticker. Higashi north_plaza and Iwatsuki plaza: white rectangles without a floor. This is the strongest mood carrier of a Japanese street at night. Night indirect scale 0.1 probably removes what the emissive bake gave (test: one bake at 0.3).",
+   "gain": 5,
+   "cost": "0-2 extra draw calls with LI-4 (same material); bake: 20-30 Baked area lights, estimate +2-4 min per scene; no runtime lights.",
+   "risk": "Raises the mean mostly in walk2 frames; check the 8 bloom hot spots stay below a glow that eats the sign text. Area lights must not leak into shop interiors or the cafe.",
+   "effort": "M",
+   "walk_mean": "evening +2.7, night +2.3 with LI-4 (measured on the mock)"
+  },
+  {
+   "id": "LI-6",
+   "title": "A lamp at home and at the scooter ports",
+   "where": "Layout: Prop_EntranceLight / wall lamp near the home bike spot (32.70, 77.56) and one light per share port; lamp list in iwatsuki_layout.json, generator Tools/world/layout/build_layout.py (late step, so nothing else moves)",
+   "what": "Home: a small warm porch lamp 2.3 m up on the house wall beside the bike, Baked point (0.91,0.55,0.35), range 4.5, intensity 1.2, plus LI-4 pool (r 2.2 m, k 1.6 evening, 2.4 night). Ports a, b, c: a cool strip under the port sign, Baked spot 90 deg from 2.6 m, range 5, (0.86,0.93,1.0), intensity 1.2, plus pool r 2 m. In port c check why the roof area is black and move the light under the roof.",
+   "why": "bike_side: mean 7.0 in the evening, about 2 at night. sc_port_a / b / c: 13 / 11 / 9. These are the places where the player stops, looks and presses keys; today he sees a white N in the dark. A single porch lamp also tells a story: home is lit, the lane before it is not.",
+   "gain": 3,
+   "cost": "At most 1 draw call per place, 4 Baked lights, no realtime light.",
+   "risk": "Not on the walk routes, so nearly no effect on the walk mean. Keep the lane between lamp and home dark.",
+   "effort": "S",
+   "walk_mean": "about 0"
+  },
+  {
+   "id": "LI-7",
+   "title": "Lamp cones with a core and a cut-off in the bake",
+   "where": "IwWorldConfig.cs PoleSpotAngle 120, PoleSpotTilt 15, poleLampScale, lanternLampScale, Night indirectIntensity; IwWorldBuilder.Lighting.cs BuildLighting",
+   "what": "Pole lamps: outer angle 120 -> 96, inner spot angle 45, tilt 15 -> 10, range 12 kept. Night poleLampScale 0.62 -> 1.5, lanternLampScale 0.65 -> 0.9, night indirect 0.1 -> 0.3. Evening poleLampScale 2.0 -> 2.2 with the narrower cone (less light on the sky-side walls, more on the ground), lantern unchanged. Optional: baked cookie with a soft irregular edge (Project Settings > Editor > enable baked cookies). If LI-4 is built, this bake is there for walls, plants, cars and probes; then lower k at night to about 1.8 and compare both.",
+   "why": "Same measurement as LI-4: evening ground 38.6 at the lamp and still 28.7 at 9-12 m; night 1.07 : 1. The night lamps are baked so weakly that moonlight covers them.",
+   "gain": 3,
+   "cost": "One rebake per scene (now 15.2 min evening, 10.6 min night), no runtime cost.",
+   "risk": "Max 4 overlapping Mixed lamps still holds (range unchanged). Night indirect lifts dark corners: check true blacks. Mean rises at night; retune with walk_mean.py.",
+   "effort": "S",
+   "walk_mean": "night about +0.5 to +1 (estimate)"
+  },
+  {
+   "id": "LI-8",
+   "title": "Light probes where the light changes",
+   "where": "IwWorldBuilder.Lighting.cs BuildProbes",
+   "what": "Keep the 8 m road grid; add rings of 8 probes at r 1.5 and 4 m round every lamp (heights 0.4, 1.4, 3), a row every 2 m along lit shop fronts at 0.6 / 1.8 / 3.5 m from the glass, 4 probes per vending machine, and along the traffic lanes every 4 m at 0.4 and 1.4 m. Remove probes inside walls or buildings (overlap test 0.15 m).",
+   "why": "All kit props, plants, cars, bicycles and people take light only from probes 8 m apart; a pool has a radius of 3-4 m, so it falls between them. walk2_000: bicycle and chair black beside a lit window. A figure that turns warm on one side when it passes a shop is worth more than any texture.",
+   "gain": 3,
+   "cost": "+1500-2500 probes, estimate below 1 MB and below 1-2 min of bake; no draw calls.",
+   "risk": "Sudden jumps on moving cars if probes sit in shade beside a wall; check with one car ride and one walk. Pays off only after LI-5 / LI-7.",
+   "effort": "S",
+   "walk_mean": "about 0"
+  },
+  {
+   "id": "LI-9",
+   "title": "Station halls: light the floor, not the ceiling",
+   "where": "Assets/Game/Editor/Rail/StationBuilder.Lights.cs (Mixed_Gate_Free / Mixed_Gate_Paid, concourse area lights) and StationBuilder.cs constants",
+   "what": "Turn the two Mixed gate points into Spots, 140 deg, inner 90, straight down, 0.15 m under the ceiling, range 4.6, intensity 1, same shadow setting. Show the fitting: a 1.2 m emissive tube (0.88,0.94,1) at the same place. Every third concourse tube off or weak, the others Baked area at 0.2 but 2 per bay, so floor tiles fall from about 40 under a tube to about 12 between. Ticket machines: Baked spot 60 deg over each machine front.",
+   "why": "Gates at both stations (passage_gates, gates_free_side, board_free): the point light hangs 0.4 m under the ceiling and burns one white blot into it (253 of 255), while the gates below it are at 29, the floor is an even 38 and the ticket machines are at 11 (Iwatsuki evening passage_gates; night 32 / 36 / 9). paid_concourse has no visible light source at all. The platform (island_empty) shows how it should look.",
+   "gain": 3,
+   "cost": "Same number of Mixed lights, one spot shadow map instead of a cube (6 faces -> 1): cheaper. Rail rebake.",
+   "risk": "Rail scenes have their own means; keep them within +-1. Coordinate with the interior critic.",
+   "effort": "S",
+   "walk_mean": "town walk 0"
+  },
+  {
+   "id": "LI-10",
+   "title": "Bring reflections back, only on smooth materials",
+   "where": "IwMaterialBuilder.cs Write (keyword and _GlossyReflections), IwWorldBuilder.cs line 137 RenderSettings, new cubes Assets/Iwatsuki/Art/Skies/iw_refl_dusk.exr / iw_refl_night.exr (128 px, from the sky tool); car and vending materials",
+   "what": "defaultReflectionMode = Custom with a 128 px cube: the new sky above the horizon, near-black below, plus a row of 10-12 small warm window rectangles and 3 white lamp dots at 3-12 deg elevation. reflectionIntensity 0.6 evening, 0.5 night. In Write: _GlossyReflections 0 and keyword _GLOSSYREFLECTIONS_OFF for every material with smoothness < 0.5, so asphalt, plaster and leaves keep their black. Stay on for glass (0.8-0.95), car paint (0.7-0.8), polished tile, metal with smoothness >= 0.5; set steel posts and bollards to 0.5-0.55. No reflection probes, so batching stays as it is (FR-86). Check that unity_IndirectSpecColor stays near 0, because it replaces the cube when the keyword is set.",
+   "why": "Reflection intensity is 0 in evening and night: all glass, cars and metal are matt black. sc_port_b (car = black hole), walk_007 and walk_011 (minivans), walk2_007 (bollards, planter, lamp post as cut-outs), and dark windows look like painted holes. One curved highlight along a car roof is enough to give it form.",
+   "gain": 4,
+   "cost": "0 draw calls with one global cube, +0.1-0.2 MB; slightly longer fragment on glossy materials only.",
+   "risk": "This is the change that lifted blacks before; the keyword split is what prevents it. Compare black share (pixels < 3) before and after, allowed change 1 point. Day uses its own probe (0.5): look at both day views.",
+   "effort": "M",
+   "walk_mean": "evening about +0.3, night about +0.2 (estimate)"
+  },
+  {
+   "id": "LI-11",
+   "title": "Small security lamps on five poles, one gap kept dark on purpose",
+   "where": "iwatsuki_layout.json via build_layout.py (lamps on poles rail_road_R03, lane_mound_R01, lane_mound_R03, p6_cross_L01, lane_a_L01); lamp mesh in Tools/world/blender/streets_world.py; Lamp_LED_Cool",
+   "what": "The typical Japanese small LED lamp: a 25 x 12 cm flat head on a 0.4 m arm, 4.5 m up, tight pool. Baked spot 100 deg, range 7, intensity 0.8 evening and 1.2 night, colour (0.86,0.95,0.92); one of the five greener and weaker (0.80,1,0.82) x 0.6. LI-4 mask exp(-(r/2.4)^2), k 1.0 evening, 2.2 night. Leave pole rail_road_R01 and the retaining wall without a lamp: this is the long dark stretch, with the next pool visible at its end.",
+   "why": "Lamps on the railway road stand 56-65 m apart; 53 poles, only 22 with a lamp. Real spacing of these lamps is about 28-32 m at 4.5 m height (maker's data). Route 1 has 25 % of its length more than 20 m from any lamp. walk_020 (night) and walk_010 show 40 m without a target for the eye.",
+   "gain": 4,
+   "cost": "5 Baked lights, 0 Mixed, +0-1 draw call (same lamp mesh and material); part of the next bake.",
+   "risk": "Too many lamps kill the fear: five, not ten. Overlap rule not touched (Baked). Layout validator and check_walkable must pass.",
+   "effort": "M",
+   "walk_mean": "evening about +0.2, night about +0.3 (estimate)"
+  },
+  {
+   "id": "LI-12",
+   "title": "Contact shadows under everything that stands on the ground",
+   "where": "Same builder as LI-4 (second material, Blend DstColor Zero); props in `props`, poles, parked cars; IwTrafficSystem cars get one quad each",
+   "what": "Soft dark blob per prop, from its footprint in kit_sizes.py, enlarged by 0.25 m, 6 mm above ground: darkness 0.55 under cars and vending machines, 0.4 under benches, planters, bollards and poles, 0.3 under bicycles, smoothstep edge 0.35 m. One merged mesh per chunk. Buildings: a 0.4 m strip along the foot of the walls, darkness 0.25. Moving cars: one quad 4.4 x 1.9 m, shared material, instanced.",
+   "why": "Lightmap texel is 0.67 m, screen-space occlusion radius 0.25 m: nothing in between. Cars in walk_011, the bench in busstop_honcho3_0, planters in walk2_004 and the vending machines float.",
+   "gain": 3,
+   "cost": "+1-3 draw calls per view, no bake.",
+   "risk": "Lowers the mean slightly (welcome). Order against the pools: blobs after pools. Not on the paving edges of kerbs.",
+   "effort": "M",
+   "walk_mean": "about -0.2"
+  },
+  {
+   "id": "LI-13",
+   "title": "Windows as people, not as a pattern",
+   "where": "Tools/world/blender/buildings.py (IW_Window_Lit* materials, lines 159-170, and the window chooser at 418-424), Tools/world/textures/buildings_textures.py (WinLit atlas)",
+   "what": "Extend the lit window atlas to 12-16 cells: half-drawn curtain, thin curtain with a lamp behind it, paper screen, a ceiling lamp seen from below, kitchen window with bottles, stair window, one blue television cell. Brightness per cell from 0.30 to 1.0 (today all about the same), stairs and kitchens at 0.35-0.5 cool white. Share: 60 % warm, 25 % neutral, 10 % cool, 5 % television. At night only a third of the evening windows, but never a complete row. Put the brightness into the emission map, not into new materials. Ground floor mostly dim behind curtains.",
+   "why": "train_side, walk_004 to 006, spawn_crossing: rows of identical yellow rectangles, same value, same colour, in pairs. The filter smears them into orange bars, so difference must come from brightness and colour, not from detail.",
+   "gain": 3,
+   "cost": "No new draw calls if the materials stay; atlas +1 step at most (about 1-2 MB). Rebake for the spill (small).",
+   "risk": "Mean neutral if the sum of the emission stays. No figures in windows: that would be story.",
+   "effort": "M",
+   "walk_mean": "about 0"
+  },
+  {
+   "id": "LI-14",
+   "title": "Lightmap detail only where the player walks",
+   "where": "IwWorldBuilder.Lighting.cs / IwWorldBuilder.cs SetStatic (scaleInLightmap per renderer), IwWorldConfig.cs",
+   "what": "scaleInLightmap 2.5 (about 3.75 texels per metre, 27 cm) for road, pavement, front walls and garden walls within 12 m of walk_route and walk_route_2 and in front of the lit shops; everything else as now, backdrop 0.35. Page size stays 512. Filter: keep the direct filter radius at 1 near the route.",
+   "why": "The whole 585 x 267 m world sits in 6 small pages, 1 texel = 0.67 m. Baked pools are 6-10 texels wide with hard steps, and spill from a shop door cannot have a shape.",
+   "gain": 3,
+   "cost": "Estimate +8-14 pages of 512 (about 0.8 MB each with direction and shadowmask), bake x2-3. More pages split static batches: measure draw calls, limit +5 %.",
+   "risk": "Only worth it after LI-5 / LI-7. If batches rise above the limit, use 1024 pages with an own DECISIONS row. Mean unchanged.",
+   "effort": "M",
+   "walk_mean": "about 0"
+  },
+  {
+   "id": "LI-15",
+   "title": "Coloured breath of signals and crossing lamps on the road",
+   "where": "IwWorldBuilder.Traffic.cs, signal state in the traffic system, level crossing lamps; pool shader of LI-4",
+   "what": "One small pool strip per traffic signal head (radius 4 m on the stop line, k 0.5, signal colour) and per crossing lamp (radius 3.5 m, k 1.2, red, following the flashing), switched by the same material property as the lamp. Pole and nearest guard rail get it through N.L if walls are included.",
+   "why": "spawn_west, walk_001, train_arms: signals glow in the air, the wet-looking dark road under them never answers. A red pulse on the road before the train arrives is a horror beat for free.",
+   "gain": 2,
+   "cost": "1 draw call per visible junction, no realtime light.",
+   "risk": "Colour must stay small: k at most 0.5 for signals. Nearly no change of the mean.",
+   "effort": "S",
+   "walk_mean": "about 0"
+  }
+ ],
+ "walk_mean_budget": {
+  "evening": "now 23.3-24.1. LI-1 -1.5 (mock), LI-3 about -0.5 to -1 (estimate), LI-4 + LI-5 +2.7 (mock). Close the rest with indirect 0.7 -> about 0.6. Target 23.5 +-0.5.",
+  "night": "now about 12.7. LI-4 + LI-5 +2.3 (mock), LI-7 up to +1, LI-3 about -1 (estimate). Close the rest with the night sky zenith and with k of the pools away from the route, never with the pool cores. Target 12.5 +-0.5.",
+  "rule": "One bake per bundle: LI-1 to LI-3 first (no bake), captures; then LI-4 to LI-8 together with one bake, then walk_mean.py."
+ },
+ "measured_share_of_light": {
+  "evening_pixels_over_120": "1.0 % of 42 frames; 24 of 42 frames below 0.5 %",
+  "night_pixels_over_120": "33 of 41 frames below 0.5 %",
+  "evening_luma_thirds_top_mid_low": [
+   28.3,
+   20.5,
+   21.3
+  ],
+  "night_pole_pool_ratio": 1.07,
+  "night_lantern_pool_ratio": 1.9,
+  "evening_pole_pool_ratio": 2.3
+ },
+ "proposals_for_the_owner": [
+  "Damp asphalt after an August evening shower: long lamp and sign reflections on the road. The strongest single look change possible, but it changes the weather of the story and needs smoothness above 0.5 on the road.",
+  "A lower flat ambient for the outdoor scenes (report value 0.158, 0.162, 0.165 is kept in all changes above). It would give deeper gaps between the pools."
+ ],
+ "mocks": {
+  "folder": "/home/user/fr_work/graphics/r1/critic_light_mocks",
+  "files": [
+   "sky_a.jpg",
+   "sky_b.jpg",
+   "pools_evening.jpg",
+   "pools_night.jpg"
+  ],
+  "note": "Left = now, right = painted over in 2D on the committed pictures. The sky mask covers some red walls and drops thin wires; remains of the ghost building are left in places."
+ },
+ "sources": [
+  "https://www2.panasonic.biz/jp/lighting/outdoor/street_security_light/10va_fhp32.html",
+  "https://docs.unity3d.com/Manual/Cookies-baked-lights.html",
+  "https://docs.unity3d.com/ScriptReference/EditorSettings-enableCookiesInLightmapper.html",
+  "https://polyhaven.com (CC0)"
+ ]
+}

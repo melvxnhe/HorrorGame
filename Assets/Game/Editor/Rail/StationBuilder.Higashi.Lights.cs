@@ -2,7 +2,7 @@
 // for the bake (cool white station fixtures = IwWorldConfig.CoolLamp, baked area lights 0.2 under the 2F ceiling panels, a few Mixed
 // points at the stair feet, the gates and the plazas, at most 4 overlapping: the Iwatsuki overlap check); light probes over every walkable
 // place (0.5 / 1.6 / 2.8 m above floors) and along the tracks; one baked reflection probe per area. Lighting rules: CLAUDE.md "Lighting",
-// CONTRACT "Helper 1". No directional light here (the lead adds the sun). `night` does not change any light.
+// CONTRACT "Helper 1". No directional light here (the lead adds the sun). Night: Cfg.NightLight (MakeLight).
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -49,39 +49,29 @@ namespace Game.EditorTools
             float mixEsc = Mathf.Min(HL.EscStairBottomX, HL.EscStairTopX) - 1.5f, mixB = Mathf.Max(HL.StairBBottomX, HL.StairBTopX) + 1.5f;
 
             // ---- canopy: Baked points under the centre beam; beside the stairs over both walkways; Mixed at the two stair feet
-            int canopy = 0;
+            int canopy = 0, k = -1;
             for (float x = HL.CanopyX0 + 2.5f; x <= HL.CanopyX1 - 2.5f + 1e-3f; x += Cfg.CanopyLightStep)
             {
-                if (Mathf.Abs(x - mixEsc) < 1.5f || Mathf.Abs(x - mixB) < 1.5f) continue;
+                k++; if (Mathf.Abs(x - mixEsc) < 1.5f || Mathf.Abs(x - mixB) < 1.5f) continue;
                 HRect st = default(HRect); bool inStair = false;
                 foreach (var r in HStairFoot) if (x > r.x0 - 0.5f && x < r.x1 + 0.5f) { st = r; inStair = true; }
                 if (!inStair)
                 {
-                    MakeLight(root, "Canopy_" + F2(x), LightType.Point, V3(x, CanopyY - 0.5f, mid), Quaternion.identity, cool, Cfg.CanopyLightIntensity, Cfg.CanopyLightRange, LightmapBakeType.Baked);
-                    canopy++;
+                    canopy += CanopyLights(root, "Canopy", Cfg.HCanopyLightIntensity, k, x, mid - 2.3f, mid + 2.3f);
                     continue;
                 }
                 bool board = false; foreach (float b in HL.PlatformBoardX) if (Mathf.Abs(b - x) < 1.3f) board = true;
                 if (board) continue;
-                foreach (float z in new[] { (HL.IslandZ.x + st.z0) * 0.5f, (st.z1 + HL.IslandZ.y) * 0.5f })
-                {
-                    MakeLight(root, "Canopy_" + F2(x) + "_" + F2(z), LightType.Point, V3(x, CanopyY - 0.3f, z), Quaternion.identity, cool, Cfg.CanopyLightIntensity * 0.8f, Cfg.CanopyLightRange - 1f, LightmapBakeType.Baked);
-                    canopy++;
-                }
+                canopy += CanopyLights(root, "Canopy", Cfg.HCanopyLightIntensity, k, x, (HL.IslandZ.x + st.z0) * 0.5f, (st.z1 + HL.IslandZ.y) * 0.5f);
             }
-            mixed.Add(MakeLight(root, "Mixed_Island_EscFoot", LightType.Point, V3(mixEsc, CanopyY - 0.5f, mid), Quaternion.identity, cool, Cfg.MixedIntensity, Cfg.MixedRange, LightmapBakeType.Mixed));
-            mixed.Add(MakeLight(root, "Mixed_Island_StairBFoot", LightType.Point, V3(mixB, CanopyY - 0.5f, mid), Quaternion.identity, cool, Cfg.MixedIntensity, Cfg.MixedRange, LightmapBakeType.Mixed));
+            mixed.Add(StairFootLamp(root, "Island_EscFoot", "Hi_Canopy_EscFoot", mixEsc, mid)); mixed.Add(StairFootLamp(root, "Island_StairBFoot", "Hi_Canopy_StairBFoot", mixB, mid));
 
-            // ---- 2F: Baked area lights facing down under every ceiling panel; Mixed points over the gate line (both sides); booth, office
-            int area = 0;
-            foreach (var p in HConcourseLightPositions())
-            {
-                var l = MakeLight(root, "Area_" + F2(p.x) + "_" + F2(p.z), LightType.Rectangle, p + V3(0f, -0.035f, 0f), Quaternion.Euler(90f, 0f, 0f), cool, Cfg.ConcourseAreaIntensity, 0f, LightmapBakeType.Baked);
-                l.areaSize = Cfg.ConcourseAreaSize;
-                area++;
-            }
-            mixed.Add(MakeLight(root, "Mixed_Gate_Free", LightType.Point, V3(HL.GateX1 + 1.8f, CeilY - 0.4f, HL.DepartureBoardFree.z), Quaternion.identity, cool, Cfg.MixedIntensity, Cfg.MixedRange, LightmapBakeType.Mixed));
-            mixed.Add(MakeLight(root, "Mixed_Gate_Paid", LightType.Point, V3(HL.GateLineX - 1.8f, CeilY - 0.4f, HL.DepartureBoardPaid.z), Quaternion.identity, cool, Cfg.MixedIntensity, Cfg.MixedRange, LightmapBakeType.Mixed));
+            // ---- 2F: a Baked area light under every ceiling panel that burns; Mixed spots over the gates (both sides); machines, booth
+            var panels = HConcoursePanels(); int area = PanelLights(root, panels, Cfg.HConcourseAreaIntensity);
+            { var a = HPaid; HallBounce(root, "Paid", a.x0, a.x1, a.z0, a.z1); a = HPassage; HallBounce(root, "Passage", a.x0, a.x1, a.z0, a.z1); a = HEastWing; HallBounce(root, "EastWing", a.x0, a.x1, a.z0, a.z1); a = HSouthDeck; HallBounce(root, "SouthDeck", a.x0, a.x1, a.z0, a.z1); }
+            mixed.Add(GateSpot(root, "Mixed_Gate_Free", V3(HL.GateX1 + 1.8f, CeilY, HL.DepartureBoardFree.z), panels));
+            mixed.Add(GateSpot(root, "Mixed_Gate_Paid", V3(HL.GateLineX - 1.8f, CeilY, HL.DepartureBoardPaid.z), panels));
+            MachineSpot(root, "Machines", HL.TicketMachine0 + V3(HL.TicketMachinePitch * 0.5f, 0f, -0.75f)); MachineSpot(root, "FareAdjust", HL.FareAdjust + V3(-0.75f, 0f, 0f));
             MakeLight(root, "Booth", LightType.Point, V3((HL.GateLineX + HL.GateX1) * 0.5f, DeckY + 2.3f, (HBoothZ0 + HBoothZ1) * 0.5f), Quaternion.identity, cool, Cfg.SmallLightIntensity, 3f, LightmapBakeType.Baked);
 
             // ---- stairs: three Baked points along every flight, under its roof line (stairs B: under the 2F slab beyond the well)
@@ -115,35 +105,44 @@ namespace Game.EditorTools
                 }
             }
 
+            // ---- the entrances: warm lamp under the eave, what the lit name throws on the roof and the walls round it (as at Iwatsuki)
+            foreach (var e in new[] { V3((HL.NorthStairX.x + HL.NorthStairX.y) * 0.5f, 1f, HL.NorthStairBottomZ), V3((HL.SouthStairX.x + HL.SouthStairX.y) * 0.5f, -1f, HL.SouthStairBottomZ) })
+            {
+                string side = e.y > 0f ? "North" : "South";
+                MakeLight(root, "Entrance_" + side, LightType.Point, V3(e.x, RailLayout.PlazaY + HCfg.EntranceLampY - 0.16f, e.z + e.y * 0.3f), Quaternion.identity, s_night ? cool : Iwatsuki.EditorTools.IwWorldConfig.WarmLamp, s_night ? 1.2f * HCfg.EntranceNight : 1.2f, Cfg.CanopyLightRange, LightmapBakeType.Baked);
+                MakeLight(root, "Front_Spill_" + side, LightType.Point, V3(e.x, RailLayout.PlazaY + 6.2f, e.z + e.y * 2.6f), Quaternion.identity, cool, 0.45f, 11f, LightmapBakeType.Baked);      // 1.1 for the old board of 8.2 m2, now 3.2 m2
+            }
+
             // ---- plazas: spot lights under the poles (the first pole of each plaza is Mixed), police-box lamp, vending, bike parking, shop fronts
             int plaza = 0;
             foreach (var set in new[] { new { n = "North", p = HNorthPoles }, new { n = "South", p = HSouthPoles } })
                 for (int i = 0; i < set.p.Length; i++)
                 {
+                    if (HLampOut(i)) continue;                                        // StationBuilder.Higashi.Wear.cs
                     var bake = i == 0 ? LightmapBakeType.Mixed : LightmapBakeType.Baked;
-                    var l = MakeLight(root, (i == 0 ? "Mixed_" : "") + set.n + "Plaza_" + i, LightType.Spot, V3(set.p[i].x, RailLayout.PlazaY + 5.82f, set.p[i].y), Quaternion.LookRotation(Vector3.down, Vector3.forward),
-                                      cool, Cfg.PlazaLampIntensity, Cfg.PlazaLampRange, bake);
+                    var l = MakeLight(root, (i == 0 ? "Mixed_" : "") + set.n + "Plaza_" + i, LightType.Spot, PoleLight(set.p[i], HPoleCentre(set.p[i]), RailLayout.PlazaY + 5.88f), Quaternion.LookRotation(Vector3.down, Vector3.forward),
+                                      cool, i == 0 ? Cfg.PlazaLampMixed : Cfg.PlazaLampBaked, Cfg.PlazaLampRange, bake);
                     l.spotAngle = Cfg.PlazaLampAngle;
                     if (i == 0) mixed.Add(l);
                     plaza++;
                 }
             var R = HNorthPlaza;
             MakeLight(root, "Koban_Lamp", LightType.Point, V3((HCfg.KobanX.x + HCfg.KobanX.y) * 0.5f - 0.1f, RailLayout.PlazaY + 3.15f, R.z1 - 0.9f), Quaternion.identity, new Color(1f, 0.15f, 0.08f), 0.5f, 2.5f, LightmapBakeType.Baked);
-            MakeLight(root, "Vending_North", LightType.Point, V3(HL.NorthStairX.x - 2.35f, RailLayout.PlazaY + 1.2f, R.z0 + 1.6f), Quaternion.identity, cool, 0.5f, 3f, LightmapBakeType.Baked);
-            MakeLight(root, "Vending_South", LightType.Point, V3(HL.SouthStairX.y + 0.8f, RailLayout.PlazaY + 1.2f, HL.SouthStairBottomZ - 1.75f), Quaternion.identity, cool, 0.5f, 3f, LightmapBakeType.Baked);
-            foreach (var bk in new[] { new Vector3(HCfg.NBikeX.x + 6f, 0f, (HCfg.NBikeZ.x + HCfg.NBikeZ.y) * 0.5f), new Vector3(HCfg.NBikeX.y - 6f, 0f, (HCfg.NBikeZ.x + HCfg.NBikeZ.y) * 0.5f),
-                                       new Vector3((HL.SouthBikeX.x + HL.SouthBikeX.y) * 0.5f, 0f, HCfg.SBikeZ.x + 6f), new Vector3((HL.SouthBikeX.x + HL.SouthBikeX.y) * 0.5f, 0f, HCfg.SBikeZ.y - 6f) })
-                MakeLight(root, "BikePark_" + F2(bk.x) + "_" + F2(bk.z), LightType.Point, V3(bk.x, RailLayout.PlazaY + 2.2f, bk.z), Quaternion.identity, cool, Cfg.SmallLightIntensity, 6f, LightmapBakeType.Baked);
-            // lit shop fronts on the north edge (the store and the café): a soft point in front of each
-            foreach (float sx in new[] { R.x0 + 5f, R.x0 + 15.25f, HCfg.KobanX.y + 6.75f })
-                MakeLight(root, "ShopFront_" + F2(sx), LightType.Point, V3(sx, RailLayout.PlazaY + 2.4f, R.z1 - 1.2f), Quaternion.identity, new Color(0.92f, 0.92f, 0.88f), 0.6f, 5f, LightmapBakeType.Baked);
+            int glows = GlowLights(root);                                             // vending machines, frames, screens (AddGlow)
+            foreach (var bk in HBikeLamps) if (bk.z > 0f)                             // the tubes: HBikePark
+                    MakeLight(root, "BikePark_" + F2(bk.x) + "_" + F2(bk.y), LightType.Point, V3(bk.x, RailLayout.PlazaY + 2.2f, bk.y), Quaternion.identity, cool, Cfg.SmallLightIntensity, 6f, LightmapBakeType.Baked);
+            { var cl = MakeLight(root, "Crossing_Lamp", LightType.Spot, HCrossingLamp + V3(0f, -0.2f, 0f), Quaternion.LookRotation(Vector3.down, Vector3.forward), cool, 2.4f, 15f, LightmapBakeType.Baked); cl.spotAngle = 118f; }
+            MakeLight(root, "PhoneBox", LightType.Point, V3(R.x0 + 1.05f, RailLayout.PlazaY + 1.78f, R.z0 + 8.4f), Quaternion.identity, cool, 0.7f, 4.5f, LightmapBakeType.Baked);
+            // lit shop fronts on the north edge (the store, the café): a soft point in front of each
+            MakeLight(root, "ShopFront", LightType.Point, V3(R.x0 + 15.25f, RailLayout.PlazaY + 2.4f, R.z1 - 1.2f), Quaternion.identity, new Color(0.92f, 0.92f, 0.88f), 0.6f, 5f, LightmapBakeType.Baked);
+            if (!s_night) MakeLight(root, "CafeFront", LightType.Point, V3(R.x0 + 5f, RailLayout.PlazaY + 2.2f, R.z1 - 1.2f), Quaternion.identity, new Color(1f, 0.74f, 0.48f), 0.6f, 5f, LightmapBakeType.Baked);      // closed at night (HRoom)
             // under the south deck (pilotis, toilets) and at the stair feet outside
             MakeLight(root, "SouthDeck_Under", LightType.Point, V3(HSouthDeck.Cx, SlabBottom - 0.4f, (HCfg.SouthBlockZ1 + HSouthDeck.z1) * 0.5f), Quaternion.identity, cool, Cfg.SmallLightIntensity, 5f, LightmapBakeType.Baked);
 
             // ---- the 4-Mixed-overlap rule (§10.3 step 6, bounding boxes as IwWorldBuilder.MaxBoxOverlap; the Iwatsuki check)
             Vector3 at; int max = MaxOverlap(mixed, out at);
             if (max > Cfg.MaxMixedOverlap) Warn("Mixed lights: " + max + " overlap at " + Vs(at) + " (rule: at most " + Cfg.MaxMixedOverlap + ")");
-            Log("lights: " + s_lights + " (" + canopy + " canopy, " + area + " 2F area, " + stair + " stair, " + plaza + " plaza poles, " + s_mixed + " Mixed; max Mixed overlap " + max + " at " + Vs(at) +
+            Log("lights: " + s_lights + " (" + canopy + " canopy, " + area + " 2F area, " + stair + " stair, " + plaza + " plaza poles, " + glows + " in front of lit pictures, " + s_mixed + " Mixed; max Mixed overlap " + max + " at " + Vs(at) +
                 "), cool white (IwWorldConfig.CoolLamp) except the police-box lamp and the shop fronts; no sun (the lead adds it)");
         }
 
@@ -227,6 +226,7 @@ namespace Game.EditorTools
                 for (float x = RailLayout.LineX0; x <= RailLayout.LineX1 + 1e-3f; x += Mathf.Abs(x) < 100f ? 8f : 25f)
                     foreach (float h in new[] { 0.8f, 2.2f, 3.8f }) add(V3(x, h, z));
             }
+            int solid = ClearOfSolids(pts);                                       // StationBuilder.Lights.cs
             var lpg = Node(root, "LightProbes").AddComponent<LightProbeGroup>();
             lpg.probePositions = pts.ToArray();
 
@@ -237,7 +237,8 @@ namespace Game.EditorTools
             {
                 new { n = "Paid", c = V3(P.Cx, cy, P.Cz), s = V3(P.x1 - P.x0, ch, P.z1 - P.z0), box = true },
                 new { n = "Passage", c = V3(S.Cx, cy, S.Cz), s = V3(S.x1 - S.x0, ch, S.z1 - S.z0), box = true },
-                new { n = "EastWing", c = V3((E.x0 + E.x1) * 0.5f, cy, (D.z0 + E.z1) * 0.5f), s = V3(E.x1 - E.x0, ch, E.z1 - D.z0), box = true },
+                new { n = "EastWing", c = V3(E.Cx, cy, E.Cz), s = V3(E.x1 - E.x0, ch, E.z1 - E.z0), box = true },
+                new { n = "SouthDeck", c = V3(D.Cx, cy, D.Cz), s = V3(D.x1 - D.x0, ch, D.z1 - D.z0), box = true },
                 new { n = "Island", c = V3((HL.PlatformX0 + HL.PlatformX1) * 0.5f, PTop + 1.8f, mid), s = V3(HL.PlatformX1 - HL.PlatformX0, 4f, iz.y - iz.x + 3f), box = true },
                 new { n = "NorthPlaza", c = V3(N.Cx, RailLayout.PlazaY + 2.5f, N.Cz), s = V3(N.x1 - N.x0 + 4f, 12f, N.z1 - N.z0 + 4f), box = false },
                 new { n = "SouthPlaza", c = V3(So.Cx, RailLayout.PlazaY + 2.5f, So.Cz), s = V3(So.x1 - So.x0 + 4f, 12f, So.z1 - So.z0 + 4f), box = false },
@@ -247,11 +248,14 @@ namespace Game.EditorTools
             {
                 var go = Anchor(root, "Reflection_" + a.n, a.c, Quaternion.identity).gameObject;
                 var rp = go.AddComponent<ReflectionProbe>();
-                rp.mode = ReflectionProbeMode.Baked; rp.resolution = Cfg.ReflectionResolution;
+                rp.mode = ReflectionProbeMode.Baked; rp.resolution = a.c.y > DeckY ? Cfg.HallReflection : Cfg.ReflectionResolution;
                 rp.size = a.s; rp.center = Vector3.zero; rp.boxProjection = a.box;
                 rp.intensity = Cfg.ReflectionIntensity; rp.importance = a.n == "Line" ? 0 : 1; rp.blendDistance = 1f; rp.hdr = true;
             }
-            Log("probes: " + pts.Count + " light probes (island, 2F, stairs, plazas, along the tracks), " + areas.Length + " baked reflection probes");
+            AnchorFloors(root, "Hi_Floor_Paid", "Paid", "Hi_Floor_Passage", "Passage", "Hi_Floor_EastWing", "EastWing", "Hi_Floor_SouthDeck", "SouthDeck");
+            // the street stairs mirror the open sky, not the hall at their top (its windows lay as a red patch on the steps)
+            foreach (var r in s_station.GetComponentsInChildren<MeshRenderer>(true)) if (r.name.StartsWith("Hi_Stair_North") || r.name.StartsWith("Hi_Stair_South")) r.reflectionProbeUsage = ReflectionProbeUsage.Off;
+            Log("probes: " + pts.Count + " light probes (island, 2F, stairs, plazas, along the tracks; " + solid + " inside solid things left out), " + areas.Length + " baked reflection probes");
         }
     }
 }

@@ -2,9 +2,11 @@
 // Generator code only: every assembler run rebuilds GameRuntime/Transit with
 //   TransitAudio   the game side's taxi cabin loops and the taxi / bus one-shots (own synthesis, Assets/Iwatsuki/Audio/Transit/*.wav, by path),
 //   TaxiDirector   hail / call / ride / pay, with places.json (destinations, receipt names) and the no-stop zones of the layout (every zebra
-//                  of iwatsuki_layout.json "junctions[].zebras" and "roads[].markings" kind zebra, every junction centre; BUILD_PROMPT 10.2),
+//                  of iwatsuki_layout.json "junctions[].zebras" and "roads[].markings" kind zebra, every junction centre; BUILD_PROMPT 10.2; the bus
+//                  stops of iwatsuki_transit.json, FR-133),
 //   BusDirector    get on / tap card / stop button / get off, with iwatsuki_buses.json (fares, stop names),
-//   TransitMenu    the taxi's destination list (a small panel at the right, uGUI built here; GameUiList input).
+//   TransitMenu    the taxi's destination list (a small panel at the right, uGUI built here; GameUiList input),
+//   BusTimetables  one readable Inspectable per bus-stop pole, at its timetable plate (FR-48): the plate close up, the times in English on R.
 // The taxi and bus bodies (IwTaxiRig, IwBusRig, cabins, seats, Hotspot_* triggers) and IwBusSystem are built by the Iwatsuki side
 // (IwWorldBuilder.Traffic / .Transit); the directors put their TransitHotspot interactables on the hotspots at scene start (Iwatsuki never
 // references Game). Missing Iwatsuki-side pieces are WARN lines (they are being built in parallel), the game-side wiring is CHECK lines.
@@ -28,12 +30,17 @@ namespace Game.EditorTools
         public const string ItemsJsonPath = "Assets/Game/Content/items.json";
         public const string BusTimetableJsonPath = "Assets/Iwatsuki/Layout/iwatsuki_buses.json";
         public const string LayoutJsonPath = "Assets/Iwatsuki/Layout/iwatsuki_layout.json";
-        public const string StationScenePath = "Assets/Iwatsuki/Scenes/Iwatsuki_Station.unity";
+        /// <summary>The station scene that switches the taxi's station destination on (the evening one; night is built with it).</summary>
+        public static string StationScenePath { get { return GameScenes.PathOf(GameScenes.Station(RailNames.Iwatsuki, "evening")); } }
         public const int TransitMenuOrder = 37;   // above the pockets (36), below the save picker (50)
         /// <summary>Junction box radius of the no-stop zone around a junction centre (m; the stop also keeps 5 m from every lane end).</summary>
         public const float JunctionZoneRadius = 4f;
         /// <summary>A zebra given only as a road marking point (centre of the road): half its width plus the lane's offset from the road centre.</summary>
         public const float MarkingZebraRadius = 4.5f;
+        /// <summary>FR-133, a bus stop: the zone line runs along the kerb BusStopKerb m left of the lane centre (with the clearance of 5 m it covers this lane and
+        /// not the opposite one), from BusStopBehind m behind the point where the bus front stops to BusStopAhead m past it: a taxi that stands farther
+        /// back is passed before the bus pulls over, one farther ahead leaves it the room to swing out (its rear 5.2 m past that point).</summary>
+        public const float BusStopKerb = 2f, BusStopBehind = 20f, BusStopAhead = 0.6f;
 
         static partial void StepTransit(Ctx c)
         {
@@ -52,13 +59,13 @@ namespace Game.EditorTools
             List<Vector4> zones; List<float> radius;
             int zebras = ReadNoStopZones(LayoutJsonPath, out zones, out radius);
             taxi.noStopZones = zones.ToArray(); taxi.noStopRadius = radius.ToArray();
-            c.Check("transit: no-stop zones from the layout (zebras and junctions, BUILD_PROMPT 10.2)", zebras > 0 && zones.Count > zebras, zebras + " zebras, " + (zones.Count - zebras) + " junctions");
+            c.Check("transit: no-stop zones from the layout (zebras, junctions and bus stops, BUILD_PROMPT 10.2)", zebras > 0 && zones.Count > zebras, zebras + " zebras, " + (zones.Count - zebras) + " junctions and bus stops");
             var places = taxi.placesJson != null ? JsonUtility.FromJson<PlacesFile>(taxi.placesJson.text) : null;
             int found = 0;
             string[] want = { "home", "cafe", "shrine", "museum", "konbini" };
             if (places != null && places.places != null) foreach (var w in want) foreach (var p in places.places) if (p != null && p.id == w) { found++; break; }
             c.Check("transit: places.json has the five taxi destinations (home, cafe, shrine, museum, konbini)", found == want.Length, found + " of " + want.Length);
-            c.Check("transit: station destination off while no station scene exists (answer 11)", taxi.stationEnabled == File.Exists(StationScenePath), taxi.stationEnabled);
+            c.Check("transit: the taxi drives to the station (its scene exists; answer 11, FR-42)", taxi.stationEnabled, StationScenePath);
 
             var items = AssetDatabase.LoadAssetAtPath<TextAsset>(ItemsJsonPath);
             bool receipt = items != null && items.text.Contains("\"" + TransitMath.ReceiptItem + "\"");
@@ -101,6 +108,9 @@ namespace Game.EditorTools
             if (sys != null && IwTrafficSystem.MaxRides < 4)
                 c.Warn("transit: IwTrafficSystem.MaxRides = " + IwTrafficSystem.MaxRides + " (two buses, a taxi and a car lift can need 4 at once; Iwatsuki side)");
 
+            int plates = BuildBusTimetables(go.transform, c.iwRuntime.GetComponentsInChildren<IwBusStop>(true), bus.busTimetable);
+            c.Check("transit: every bus-stop pole has a readable timetable (FR-48)", plates == 4, plates + " of 4");
+
             c.Log("transit: TaxiDirector (" + zones.Count + " no-stop zones, station " + (taxi.stationEnabled ? "on" : "off") + "), BusDirector, TransitAudio, destination menu");
         }
 
@@ -113,8 +123,36 @@ namespace Game.EditorTools
             return a;
         }
 
+        /// <summary>One Inspectable per pole at its timetable plate (transit_build.py bus_stop: 0.3 x 0.48 m, 1.5 m up, 9 cm in front of the pole, facing
+        /// the pavement). Trigger only, nothing drawn in the world: the plate's sheet is a switched-off copy for the inspect view. Returns how many
+        /// have a sheet with the pole's own timetable and a transcript.</summary>
+        public static int BuildBusTimetables(Transform parent, IwBusStop[] poles, TextAsset timetable)
+        {
+            var old = parent.Find("BusTimetables"); if (old != null) Object.DestroyImmediate(old.gameObject);
+            var root = new GameObject("BusTimetables").transform; root.SetParent(parent, false);
+            var tt = timetable != null ? IwBusTimetable.FromJson(timetable.text) : null;
+            int n = 0;
+            foreach (var pole in poles)
+            {
+                Material mat = null;
+                foreach (var r in pole.GetComponentsInChildren<MeshRenderer>(true)) foreach (var m in r.sharedMaterials) if (m != null && m.name.Contains("BusTimetable")) mat = m;
+                var go = new GameObject("Timetable_" + pole.name); go.transform.SetParent(root, false);
+                go.transform.SetPositionAndRotation(pole.transform.TransformPoint(new Vector3(0f, 1.5f, -0.0905f)), pole.transform.rotation);
+                var box = go.AddComponent<BoxCollider>(); box.isTrigger = true; box.center = new Vector3(0f, 0f, -0.03f); box.size = new Vector3(0.36f, 0.54f, 0.12f);
+                var sheet = new GameObject("Sheet"); sheet.transform.SetParent(go.transform, false); sheet.transform.localScale = new Vector3(0.3f, 0.48f, 1f);
+                sheet.AddComponent<MeshFilter>().sharedMesh = Resources.GetBuiltinResource<Mesh>("Quad.fbx");
+                var mr = sheet.AddComponent<MeshRenderer>(); mr.sharedMaterial = mat; mr.enabled = false;
+                var ins = go.AddComponent<Inspectable>();
+                ins.title = "時刻表  Bus timetable";
+                ins.transcript = TransitMath.PlateText(tt, pole.stopId, pole.dir, tt != null && !tt.Boardable(pole.stopId, pole.dir));
+                if (mat != null && ins.transcript.Length > 0) n++;
+            }
+            return n;
+        }
+
         /// <summary>No-stop zones of the layout: each junction zebra as a segment a-b (radius = half its width), each road-marking zebra as a
-        /// point (MarkingZebraRadius), each junction centre as a point (JunctionZoneRadius). Returns the number of zebra zones (listed first).</summary>
+        /// point (MarkingZebraRadius), each junction centre as a point (JunctionZoneRadius), then the kerb at each bus stop (radius 0). Returns the
+        /// number of zebra zones (listed first).</summary>
         public static int ReadNoStopZones(string path, out List<Vector4> zones, out List<float> radius)
         {
             zones = new List<Vector4>(); radius = new List<float>();
@@ -149,6 +187,14 @@ namespace Game.EditorTools
                 var p = J.V2(J.Get(J.O(o), "pos")); if (p == null) continue;
                 zones.Add(new Vector4(p.Value.x, p.Value.y, p.Value.x, p.Value.y)); radius.Add(JunctionZoneRadius);
             }
+            if (File.Exists(IwWorldBuilder.TransitLayoutPath))
+                foreach (var o in J.A(J.O(IwJson.Parse(File.ReadAllText(IwWorldBuilder.TransitLayoutPath))), "poles") ?? new List<object>())
+                {
+                    var d = J.O(o); var at = J.V3(J.Get(d, "stopPoint")); if (at == null) continue;
+                    var along = Quaternion.Euler(0f, J.F(d, "busHeading"), 0f) * Vector3.forward;
+                    Vector3 kerb = at.Value + new Vector3(-along.z, 0f, along.x) * BusStopKerb, a = kerb - along * BusStopBehind, b = kerb + along * BusStopAhead;
+                    zones.Add(new Vector4(a.x, a.z, b.x, b.z)); radius.Add(0f);
+                }
             return zebras;
         }
 
@@ -172,22 +218,23 @@ namespace Game.EditorTools
             TxImg(panel, TxPanel);
             tm.panel = panel;
             var title = TxRect("Title", panel);
-            TxAnchor(title, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(16f, -10f), new Vector2(w - 32f, 18f));
-            tm.title = TxTxt(title, "Where to?", GameplayBuild.Bold, 12f, Color.white, TextAlignmentOptions.TopLeft);
+            TxAnchor(title, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(18f, -9f), new Vector2(w - 36f, 20f));
+            tm.title = TxTxt(title, "Where to?", GameplayBuild.Bold, 14f, Color.white, TextAlignmentOptions.Left);
+            GameplayBuild.Hairline(panel, 1f, -35.5f, 18f);
             tm.rows = new RectTransform[n]; tm.highlights = new Image[n]; tm.labels = new TextMeshProUGUI[n];
             for (int i = 0; i < n; i++)
             {
                 var row = TxRect("Row" + (i + 1), panel);
                 TxAnchor(row, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(8f, -head - i * rowH), new Vector2(w - 16f, rowH - 4f));
-                tm.highlights[i] = TxImg(row, new Color(1f, 1f, 1f, 0f));
+                tm.highlights[i] = TxImg(row, new Color(1f, 1f, 1f, 0f)); GameplayBuild.RowMark(row);
                 var l = TxRect("Label", row);
-                TxAnchor(l, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(10f, 0f), new Vector2(w - 40f, 18f));
+                TxAnchor(l, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(10f, 0f), new Vector2(w - 36f, 18f));
                 tm.labels[i] = TxTxt(l, "", GameplayBuild.Medium, 11.5f, Color.white, TextAlignmentOptions.MidlineLeft);
                 tm.rows[i] = row;
                 row.gameObject.SetActive(false);
             }
             var ft = TxRect("Footer", panel);
-            TxAnchor(ft, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(16f, 7f), new Vector2(w - 32f, 14f));
+            TxAnchor(ft, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(18f, 8f), new Vector2(w - 36f, 14f));
             tm.footer = TxTxt(ft, "", GameplayBuild.Regular, 8.5f, TxGrey, TextAlignmentOptions.BottomLeft);
             root.gameObject.SetActive(false);
             return tm;
