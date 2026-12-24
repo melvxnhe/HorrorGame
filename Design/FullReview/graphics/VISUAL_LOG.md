@@ -72,9 +72,7 @@ What was changed in the picture, why, what was left out, and what it costs. Rule
 - **Cost of the round:** all views together triangles -7 %, draw calls +1 %, shadows -8 to -9 % (G1, plants included, before V5 to V7 came in); textures 314.8 MB, brought down to 282.4 MB; the round's own limit of +5 % is met with +4.9 % (FR-254).
 - **Walks:** evening 23.46 (full bake), night 12.71 (quick bake).
 
-| Package | Views judged | Votes: before / after / equal | Kept |
-|---|---|---|---|
-| V1 to V7 | `PLACEHOLDER(FR-final)` | | |
+Votes: not one by one per package. This round as a whole was the second thing the final pictures were compared with: "Blind votes" below.
 
 ## Between the rounds
 
@@ -146,9 +144,7 @@ What was changed in the picture, why, what was left out, and what it costs. Rule
 ### Put together
 - `PLACEHOLDER(FR-final)`: the count of all packages together (draw calls, triangles, textures), the walks on full bakes, and what had to be repaired between the packages.
 
-| Package | Views judged | Votes: before / after / equal | Kept |
-|---|---|---|---|
-| P1 to P10 | `PLACEHOLDER(FR-final)` | | |
+Votes: the packages of this round were not voted on one by one. The judges saw the finished pictures, everything together: "Blind votes" below.
 
 ## Round 3
 
@@ -207,9 +203,7 @@ What was changed in the picture, why, what was left out, and what it costs. Rule
 - **The willow (FR-509).** Its lamp burnt out the ring of flowers and left the tree black. It is a spot from below now.
 - `PLACEHOLDER(FR-final)`: the walks on full bakes (`Tools/walk_mean.py`, LIGHTING.md section 17) and the count of the merged town (`Tools/game/render_census.sh`).
 
-| Package | Views judged | Votes: before / after / equal | Kept |
-|---|---|---|---|
-| Q1 to Q8 | `PLACEHOLDER(FR-final)` | | |
+Votes: the packages of this round were not voted on one by one. The judges saw the finished pictures, everything together: "Blind votes" below.
 
 ### Repairs of review round 5 that one can see
 東岩槻 has its own area map and route map instead of those of 岩槻 (FR-526); the display on the train says 柏方面 (FR-528); the plate in the telephone box names the museum (FR-533); the furniture in the glass hall no longer frays when seen from close by (FR-534); lamps that are turned on in the closed café glow as strongly as in the open one (FR-532); 22 props no longer stand in each other, among them the bicycles in the racks of the plaza (FR-540, FR-541).

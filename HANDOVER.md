@@ -138,7 +138,7 @@ The Linux player: `Tools/unity/run_method.sh Game.EditorTools.GameBuild.BuildLin
 The game for Windows: `Game.EditorTools.GameBuild.BuildWindows` -> `Builds/Windows-Game/Iwatsuki.exe`. `GameBuild` refuses scenes that are incomplete, old, or baked only for a trial (FR-500); `-allowIncomplete` is for trials only.
 Pack a Windows build only with `python3 Tools/unity/zip_split.py Builds/Windows-Game <folder>/<name>`: it makes zip files under 500 MB each and stops when one file of the build is missing in them. A build that was split by hand on 2026-12-20 had lost `unity default resources` and crashed at the start.
 
-After a change that can be seen: pictures with `Iwatsuki.EditorTools.IwWorldCapture.CaptureBatch -iwRes 960x540`, then `python3 Tools/look_check.py <folder>` and `python3 Tools/walk_mean.py <walk folder> --target 23.5 --tol 0.5` (night 12.5), and a row in LOOK_LOG.md. The town has two walk routes, in the folders `walk` and `walk2`; the target counts for the mean of both. A single route can say FAIL when all is right (the last evening bake: 22.42 and 24.55, mean 23.48). `rebuild_all.sh` prints `walk` only and does not stop at it: measure `walk2` by hand.
+After a change that can be seen: pictures with `Iwatsuki.EditorTools.IwWorldCapture.CaptureBatch -iwRes 960x540`, then `python3 Tools/look_check.py <folder>` and `python3 Tools/walk_mean.py <scene folder>/walk <scene folder>/walk2 --target 23.5 --tol 0.5` (night 12.5), and a row in LOOK_LOG.md. The town has two walk routes; give both folders, the target counts for the mean of both. One route alone can say FAIL when all is right (the last evening bake: 21.89 and 24.58, mean 23.24). `rebuild_all.sh` prints the result and does not stop at it.
 
 ## Phase FR (full review and graphics loop)
 

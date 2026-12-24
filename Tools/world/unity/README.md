@@ -25,7 +25,7 @@ occlusion data are not in it. Written for phase W, so some numbers are old; the 
 8. `Iwatsuki.EditorTools.IwWorldCapture.CaptureBatch` [`-iwScene Evening|Night`, `-iwRes 1920x1080`, `-iwOnly <s>`, `-iwNoWalk`;
    env `IW_WALK_STEP` metres, default 6] -> `Captures/world/unity/<Scene>/spawns/` and `.../walk/` (PNG + sidecar JSON).
 9. `python3 Tools/look_check.py Captures/world/unity/Iwatsuki_Evening/spawns` (sidecars skip `luma`: single views have no target);
-   `python3 Tools/walk_mean.py Captures/world/unity/Iwatsuki_Evening/walk --target 23.5 --tol 0.5`, night `--target 12.5`.
+   `python3 Tools/walk_mean.py Captures/world/unity/Iwatsuki_Evening/walk Captures/world/unity/Iwatsuki_Evening/walk2 --target 23.5 --tol 0.5`, night `--target 12.5`.
    Then a LOOK_LOG / AUDIO_LOG row as the phase rules say.
 
 Offline: `bash Tools/world/unity/compile_check.sh` (about 20 s; since 2026-12-13 it also compiles `Game` and `Game.Editor`; first run downloads Mono.Cecil, and unity3d.sdk if

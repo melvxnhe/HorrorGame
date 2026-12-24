@@ -114,8 +114,8 @@ captures|rail_pictures|unity|Game.EditorTools.RailCapture.CaptureBatch -iwSince 
 captures|menu_pictures|unity|Game.EditorTools.MenuTownCapture.CaptureBatch
 captures|look|run|python3 Tools/look_check.py Captures/world/unity/Iwatsuki_Evening/spawns && python3 Tools/look_check.py Captures/world/unity/Iwatsuki_Night/spawns
 captures|look_menu|soft|python3 Tools/look_check.py Captures/menu_town
-captures|walk_evening|soft|python3 Tools/walk_mean.py Captures/world/unity/Iwatsuki_Evening/walk --target 23.5 --tol 0.5
-captures|walk_night|soft|python3 Tools/walk_mean.py Captures/world/unity/Iwatsuki_Night/walk --target 12.5 --tol 0.5
+captures|walk_evening|soft|python3 Tools/walk_mean.py Captures/world/unity/Iwatsuki_Evening/walk Captures/world/unity/Iwatsuki_Evening/walk2 --target 23.5 --tol 0.5
+captures|walk_night|soft|python3 Tools/walk_mean.py Captures/world/unity/Iwatsuki_Night/walk Captures/world/unity/Iwatsuki_Night/walk2 --target 12.5 --tol 0.5
 build|linux|unity|Game.EditorTools.GameBuild.BuildLinux -ftfDev
 build|town_ride|run|bash Tools/game/town_smoke.sh
 build|rail_ride|run|bash Tools/game/rail_smoke.sh

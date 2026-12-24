@@ -1,0 +1,86 @@
+{
+ "group": "C9N night outside",
+ "verdict": "accept; no new bake, nothing to repair first",
+ "score": {
+  "g4": 8.0,
+  "now": 8.6
+ },
+ "repaired": [
+  "FR-710 gr_parked_cars wheel stops like tubes: yes. 82 -> 30 and 77 -> 28 of 255, colour (81,83,81) -> (35,29,20), as warm as the ground",
+  "FR-712 gr_shrine_steps: yes. Pipe with clamps on the steel wall, window with one black frame, pale askew sash gone",
+  "FR-711 shrine steps, left border: yes, even stone, no stretch",
+  "FR-707/717 st_shop_doll: yes. Both shutters lit (right 8.9 -> 18.9, left 26.9 -> 19.5), post no longer cuts the light, lamp hangs before the dark beam; view 8.9 -> 10.1",
+  "FR-708 li_plaza: yes. Bench 8.8 -> 17.1, lamp in the picture, planter and bin readable; view 10.1 -> 10.6. The near paving stays as it was (10.9 -> 11.0)",
+  "FR-709 spawn_crossing van flat orange: yes, orange gone (13,9,6) -> (3,4,4), but almost lost in the dark now (C9N-1)",
+  "FR-709 st_lane_corner orange wall: yes. Upper wall 18.1 -> 14.7, brightest hundredth 63 -> 53",
+  "FR-730/752 st_lane_corner wall mark: yes, no blotch, no straight line at night",
+  "FR-704 st_backdrop_row, spawn_crossing: yes. Striped boards, posts and the red-on-white sign visible (no older night picture of st_backdrop_row; spawn_crossing barrier 9.3 -> 12.3)",
+  "FR-702 spawn_mound: yes, no arch on the wall. li_lamp: mostly. The edge is softer (the light halves in about 35 px instead of 20, steepest step 12.5 -> 10 per 20 px), the lit patch itself is smaller and dimmer (peak 48 -> 38)",
+  "FR-703 rims of the near pools: yes (li_gap, li_junction, walk_001, walk_005, walk_013)",
+  "FR-701 grove green without a lamp (walk_008; gr_mound_foot has no night picture): yes, dim now, walk_008 12.3 -> 10.0",
+  "FR-706 weeds: yes. 30.6 -> 23.1, p99 94 -> 75; relay lamp seen as a lamp (spawn_mound, walk_010)",
+  "FR-700 gr_willow trunk: yes. Foot 25, at 1 m 38 of 255, no black foot, no embers in the flowers (no older night picture)",
+  "FR-713 net: yes at night. walk_004 speckled strip gone, brightest block 118 -> 64",
+  "FR-714 name band (walk_004, walk_005): yes, name stands twice",
+  "FR-715 gr_vending: yes, slab under the row, row stands on the ground",
+  "FR-716 walk_005: yes, blue line over the orange sign gone",
+  "FR-732/753 leaf drift: yes as far as night shows it. walk2_012 (map board): lower edge ragged, no straight cut; atlas cell looked at, ends unevenly before its border. gr_plaza_trees is NOT in the night list, only in the evening (before FR-753) and day lists: look there",
+  "FR-749 bark: ridges on the willow trunk visible, no glitter"
+ ],
+ "faults": [
+  {
+   "id": "C9N-1",
+   "severity": 4,
+   "view": "spawn_crossing, walk_014, walk_017",
+   "where": "spawn_crossing (0,258)-(125,322) van; walk_014 (428,145)-(502,185); walk_017 (135,145)-(215,195)",
+   "cause": "FR-709: door lamp ends before the middle of a parked car, so the car's one probe gets only sky light. Van 9.8 -> 3.5 of 255",
+   "fix": "none. Roof line and bonnet can still be made out; dark cars in the dark are credible and better than orange ones",
+   "needs": "nothing (a change would need the night bake, not worth it)",
+   "confidence": "high on the numbers, medium on the cause for walk_014 and walk_017"
+  },
+  {
+   "id": "C9N-2",
+   "severity": 4,
+   "view": "walk route 1",
+   "where": "mean of 24 pictures",
+   "cause": "route 1 is 12.19 -> 11.62 (calculated -0.25, measured -0.57), so the soft check walk_night in Tools/rebuild_all.sh line 118 (12.5 +- 0.5, route 1 only) changes from PASS to FAIL. The rule used since FR-508/FR-611 is the mean of both routes: 12.42, inside",
+   "fix": "no light change. Let the check read both routes, or note the soft FAIL in LOOK_LOG",
+   "needs": "code (check only), no bake",
+   "confidence": "high"
+  },
+  {
+   "id": "C9N-3",
+   "severity": 4,
+   "view": "spawn_mound",
+   "where": "(905,40)-(928,320), right side of the striped pole",
+   "cause": "fill of R02 is a cone now (FR-702), the side of the pole away from it gets no light",
+   "fix": "none, it is a true shadow side",
+   "needs": "nothing",
+   "confidence": "medium"
+  }
+ ],
+ "worse": [
+  "Nothing newly broken: no light leak, no hard edge, no missing object in 17 views and 41 walk pictures (block search over all walk pairs: every large change is an intended one).",
+  "Only darker, not broken: spawn_mound 16.1 -> 13.1, li_lamp 9.1 -> 8.0. The judges' first complaint in li_lamp (near half almost black, 4 of 6; right third black, 1) was not part of any package and stays: near road 4.8 -> 4.6, right third 3.7 -> 3.8"
+ ],
+ "good": [
+  "gr_parked_cars",
+  "st_shop_doll",
+  "li_plaza",
+  "gr_shrine_steps",
+  "gr_vending"
+ ],
+ "walk_means": {
+  "tool": "Tools/walk_mean.py",
+  "before": "chainH (2026-12-24 05:51)",
+  "route1": "12.19 -> 11.62",
+  "route2": "13.24 -> 13.21",
+  "mean of both routes": "12.72 -> 12.42 (target 12.5 +- 0.5: inside)",
+  "largest": "walk_010 -3.3, walk_008 -2.3, walk_011 -1.1, walk_000 -0.7, walk2_010 +0.6"
+ },
+ "looked_at_and_right": [
+  "walk_006: the pale thin post at the right is dark now, as its surroundings (same as C9A-4 in the evening)",
+  "walk_021: house wall at the right has pipes and small openings now (FR-712)"
+ ],
+ "not_seen": "No night picture of gr_plaza_trees, gr_mound_foot, li_vending, gr_bikes, li_home, li_lantern, li_store, st_junction, st_mound_wall, st_pref2_long, st_start, st_railroad, gr_shrine_gate in this set (list of 14 views + 6 spawns; 3 of them in_*, not mine). gr_willow and st_backdrop_row have no older night picture, judged alone."
+}

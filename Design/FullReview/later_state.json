@@ -358,5 +358,18 @@
  "R11L-3": "numbers of the review used",
  "R11T-1": "done: the merge keeps a copy and takes the branch's file",
  "R11T-2": "done with the last rebuild",
- "R11T-3": "repaired (FR-751)"
+ "R11T-3": "repaired (FR-751)",
+ "C9A-1": "repaired (FR-753)",
+ "C9A-2": "kept: a few dots on the net under a lamp",
+ "C9A-3": "kept",
+ "C9A-4": "kept",
+ "C9B-1": "kept: only on the evening's light page, not at night; not worth a bake",
+ "C9B-2": "kept: reads as the shadow of a bench",
+ "C9N-1": "kept: parked cars belong in the dark, only the false orange is gone",
+ "C9N-2": "repaired (FR-754)",
+ "C9N-3": "kept",
+ "C9O-1": "kept: same place, 10 to 19 % darker; value for another night bake: LATE_BOUNCE 2.5",
+ "C9O-2": "kept: readable; value for another night bake: first street cone 7.0",
+ "C9O-3": "kept",
+ "C9O-4": "kept: the same as C9B-2"
 }
