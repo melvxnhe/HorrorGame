@@ -38,17 +38,19 @@ def _min_rect(pts):
     return best[1]
 
 
-def add(objects, block=0.0, lip=None):
+def add(objects, block=0.0, lip=None, gap=GAP):
     """block > 0 (m): parts longer than that are cut, for thin crooked strips that would otherwise take the page of a whole street.
     lip (m): faces that reach below this height are the falling edge of the sheet; they read the light of the sheet's rim (FR-230: their own texels
-    lay half under the gutter and came out black)."""
+    lay half under the gutter and came out black).
+    gap (m): between packed parts. Light crosses two texels of the page in the bake, so small parts that come from different places need three
+    (streets_edges.py, C5A-3 / FR-638)."""
     for ob in objects:
         if ob.type == "MESH" and len(ob.data.polygons):
-            _add(ob, block, lip)
+            _add(ob, block, lip, gap)
     return objects
 
 
-def _add(ob, block=0.0, lip=None):
+def _add(ob, block=0.0, lip=None, gap=GAP):
     me = ob.data
     nf, nl, nv = len(me.polygons), len(me.loops), len(me.vertices)
     co = np.empty(nv * 3, np.float32); me.vertices.foreach_get("co", co)
@@ -161,15 +163,15 @@ def _add(ob, block=0.0, lip=None):
         uv[cs] = p - p.min(0)
         rects.append((np.ptp(p[:, 1]), np.ptp(p[:, 0]), cs))
     rects.sort(key=lambda r: -r[0])
-    widest, total_a = max(r[1] for r in rects), sum((r[0] + GAP) * (r[1] + GAP) for r in rects)
+    widest, total_a = max(r[1] for r in rects), sum((r[0] + gap) * (r[1] + gap) for r in rects)
     best = None
     for wide in sorted({widest} | {max(widest, math.sqrt(total_a) * q) for q in (0.9, 1.0, 1.15, 1.3, 1.6, 2.0)}):
         x, y, row, pos = 0.0, 0.0, 0.0, []
         for h, w, _ in rects:
             if x > 0 and x + w > wide + 1e-4:
-                x, y, row = 0.0, y + row + GAP, 0.0
+                x, y, row = 0.0, y + row + gap, 0.0
             pos.append((x, y))
-            x, row = x + w + GAP, max(row, h)
+            x, row = x + w + gap, max(row, h)
         if best is None or wide * (y + row) < best[0]:
             best = (wide * (y + row), pos)
     for (_, _, cs), p in zip(rects, best[1]):

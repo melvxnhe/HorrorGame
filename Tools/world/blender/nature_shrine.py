@@ -803,12 +803,12 @@ def build(M, trunks, frame):
                 top = top[::-1]
             S.face(top, [row_uv("tread", uu + (p - a).length, 0.2 + 1.2 * ((p - a).dot(Vector((o.x, o.y, 0))))) for p in top])
             for p, q in ((a, b), (e, f), (f, a), (b, e)):
-                h = 0.20
+                h = 0.38 if p is a else 0.20                                                  # beside the treads down behind them: see INNER below
                 quad = [p - Z * h, q - Z * h, q, p]
                 mid = (p + q) / 2 - (a + b + e + f) / 4
                 if NL.poly_normal(quad).dot(mid) < 0:
                     quad = [quad[1], quad[0], quad[3], quad[2]]
-                S.quad(*quad, "stone", v=(0.45, 0.65))
+                S.quad(*quad, "stone", v=(0.65 - h, 0.65))
             t = t2
         a, b = S0 + d * -0.08 + o * outer, S0 + d * (M.stair_run + 0.3) + o * outer
         L = (b - a).length
@@ -819,14 +819,11 @@ def build(M, trunks, frame):
             field_stones(S, tuple(a), tuple(b), lo, hi, tuple(o), 0.33, rng)
         else:
             field_stones(S, tuple(b), tuple(a), lambda s: lo(L - s), lambda s: hi(L - s), tuple(o), 0.46, rng)
-        # the inner side between coping and treads
-        m = 10
-        for i in range(m):
-            s0, s1 = -0.08 + (M.stair_run + 0.3) * i / m, -0.08 + (M.stair_run + 0.3) * (i + 1) / m
-            q = [C(s0, inner + 0.002, max(-0.1, ztop(s0) - 0.62)), C(s1, inner + 0.002, max(-0.1, ztop(s1) - 0.62)), C(s1, inner + 0.002, ztop(s1) - 0.18), C(s0, inner + 0.002, ztop(s0) - 0.18)]
-            if NL.poly_normal(q).dot(Vector((-o.x, -o.y, 0))) < 0:
-                q = [q[1], q[0], q[3], q[2]]
-            S.quad(*q, "stone", v=(0.0, 0.42))
+        # INNER: the side of the coping beside the treads is one face that goes on behind them. There was a second sheet under it, 2 mm further out and
+        # hidden by the treads over its whole height; the side of the coping, 0.20 m high, was too narrow for texels of its own (IwLightmapUv.ThinWidth)
+        # and read the light of that hidden sheet: a grey-blue strip along the warm stone (C5C-4, FR-640).
+        for _ in range(10):                                                                  # the numbers of everything that follows stay
+            S.rng.uniform(0, 4)
     tri["cheeks"] = sm.tris()
     # the dry stone wall under the cut edge of the mound on both sides of the steps
     tri["wall"] = edge_wall(S, M, perp, rng)
