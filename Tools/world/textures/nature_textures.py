@@ -341,6 +341,7 @@ def q_grass(rng, dry=0.0, clumps=3):
         lean = (bx - Q * 0.5) * rng.uniform(0.2, 0.9) + rng.uniform(-0.18, 0.18) * h
         blades.append((h, bx, lean))
     blades.sort(reverse=True)  # tall blades behind
+    own = random.Random("nature:grassfoot")  # C7H-3: no straight cut foot and no straight sides, or the tuft is a bale of hay (own numbers: the other cells keep their pixels)
     for h, bx, lean in blades:
         g = rng.random()
         if g < 0.12 + dry:
@@ -350,7 +351,13 @@ def q_grass(rng, dry=0.0, clumps=3):
         else:
             base = (0.30, 0.40, 0.15)
         col = jitter_col(rng, base, 0.05, rng.uniform(0.72, 1.1) * (0.8 + 0.25 * h / Q)) + (255,)
-        _blade(d, bx, Q - 1, h, lean, rng.uniform(12, 24), col, curl=rng.uniform(0, 0.35) if h > 0.6 * Q else 0.0)
+        w, curl = rng.uniform(12, 24), rng.uniform(0, 0.35) if h > 0.6 * Q else 0.0
+        side = (bx - Q * 0.5) / (0.3 * Q)                                          # -1..1: how far out the blade stands
+        h *= (1 - 0.45 * min(1, abs(side)) ** 2) * own.uniform(0.75, 1.0)
+        lean = lean * 1.25 + side * own.uniform(0.0, 0.22) * h
+        lean = max(0.03 * Q - bx, min(0.97 * Q - bx, lean))
+        foot = Q * (own.uniform(0, 0.02) + 0.03 * own.random() * min(1, abs(side)))
+        _blade(d, bx + own.gauss(0, 0.025) * Q, Q - 1 - foot, h, lean, w * own.uniform(0.6, 1.0), col, curl=curl)
     return im
 
 

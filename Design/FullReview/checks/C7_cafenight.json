@@ -1,0 +1,97 @@
+{
+ "group": "café よたか in the night town: 6 inside views of g4 (in_corridor, in_booths, in_tables, in_behindbar, in_staff, in_yard) and the street pictures. Numbers are R/G/B of 255 in the 960x540 pictures",
+ "status": "complete: all six inside views seen at full size, 4x brighter and beside q4, g1, r0; st_junction, li_junction, spawn_crossing beside q4, g1, r0; walk_002-005 and walk2_000 seen; 20 places enlarged; the open café judged by calculation only, there is no picture of it",
+ "verdict": "The closed café is right, nothing needs a new bake. The open café (19:20 to 22:00) and the front seen straight on have not been photographed on this bake: do that before the pull request.",
+ "states": {
+  "closed (as from 22:00)": "ALL pictures of the group. Proof: chainH.sh takes them without -cafeState; GameCaptureHooks.cs then leaves the scene in its saved closed state; capture log 05:53: 'café clocks: 4 at 22:30'. In the pictures: chairs on the tables, shutter curtains, lamps off",
+  "open": "no picture on this bake. The last ones are from the quick bake of 2026-12-22 (graphics/r1/CN)",
+  "café not in the picture at all": "st_junction, li_junction, walk_002 to 005 (camera about 260 m west of the café), spawn_crossing (camera at 47/134, looks away). The warm café sign of walk_005 is another shop, 喫茶ひぐらし. The only night picture with よたか from outside is walk2_000, at its left edge (640x360: x 0-95 y 25-185)"
+ },
+ "repaired": [
+  "C6B-1 staff-room door in_corridor: YES. Leaf 2/2/1 -> 4/16/7 (planned 5/16/6), panel lines visible, wall beside it 8/24/10. Pale strip x 288-299: 12/11/8 -> 3/8/5, gone",
+  "C6B-3 exit sign: YES. Green field about 45/178/106 (was 155/255/216), 非常口 and the running man readable, halo on the left 27/36/25 -> 2/10/3. The doorway beside the man is still nearly white (248/251/232) but no longer blooms. Right as it is",
+  "C6B-5 sugar pot in_booths x 30-57 y 402-425: YES. 73/57/34 (max 149) -> 10/8/5 (max 19); limit was 30. The table under it shows too",
+  "C6B-2 fridge door in_behindbar: MOSTLY. Face 3/3/5 -> 5/6/6, edge 10/11/10 as before: the pale line was 3 : 1, is 2 : 1. A hand behind the bar is in no picture",
+  "in_yard (FR-645): YES. Wall beside the lamp 17/12/7 -> 29/20/11 (planned 27), then 20, 17, 14 to the right: a pool with a run instead of one flat sheet. Door 18/14/10 -> 28/22/15, bin and stairs can be read, far end stays dark",
+  "in_kitchen fridge doors, sack, clock (C5D-2, C4E-2): no night view of the kitchen exists; right in the evening (C7_cafe). Night open: by calculation only, see C7J-1",
+  "Light behind the roller curtains: nothing leaks. walk2_000: curtain 20/21/25 beside a wall of 20/21/21, foot 13/14/16, no bright line at foot, posts or edges; slats and posts readable. Inside (in_tables x 935-960) the slats take the cool light of the pastry case, whose lit case is in the picture",
+  "C4E-6 / C4E-7 / C4E-5: still good: board in in_staff 11/16/24, pane of the staff door dark in in_booths and in_tables, back door green inside and warm outside",
+  "C5D-1 railway fence (spawn_crossing x 815-960 y 305-420): YES at night too, boards visible instead of a black band. FR-625 rent sign in st_junction / li_junction: lit, 貸店舗 readable"
+ ],
+ "faults": [
+  {
+   "id": "C7J-1",
+   "severity": 3,
+   "view": "none: that is the point",
+   "where": "the open night café (19:20 to 22:00, the player's late shift) and the closed front from across the street",
+   "cause": "A gap in the evidence, not a fault seen. chainH.sh never passes -cafeState open, and views_night.json has no view of the café's front. CN_result.md ('Not proven') and R5_cafe.json line 27 both ask for exactly these pictures after the full bake. Since the last open pictures these have changed for it: lamps of kitchen and staff room (FR-629), all charts laid out anew (FR-644), the exit sign, round clocks at 20:30, menu boards. WHAT SPEAKS FOR IT: bake log: open state baked in full, 720 renderers, 3 pages, 0 differ. I compared the light pages of the open café with the evening's (same places on pages 0 and 1; pages are linear, so value^(1/2.2) x gain 2.0 or 1.3): places lit by a lamp x 1.00 to 1.05 of the evening, guest-room floor x 1.03, tables and booths x 1.21, dark corners x 1.4 in the middle. So: bright as the evening, a little flatter in the shadows, nothing burnt out (highest value 0.6 of the evening's or less on the raw page). NOT covered by that: light probes, switch lamps, signs, reflection pictures, clocks",
+   "fix": "After the day bake, one run without a bake (24 views took 15 minutes, so about 6): IW_WARMUP=1 IW_EXTRA_SHOTS=/home/user/fr_work/scratch/c7_cafenight/open_shots.json bash Tools/unity/run_method.sh Iwatsuki.EditorTools.IwWorldCapture.CaptureBatch -iwRes 960x540 -iwScene Night -iwNoWalk -cafeState open -iwOut <new folder>. A folder of its own: the file names are the same as those of the closed pictures. The list holds in_street, in_front, in_queue, in_tables, in_kitchen, in_staff, li_shopwalk, in_corridor. Then closed_shots.json (in_street) without -cafeState. Look at: kitchen near 74 and staff room near 45 of 255, name sign and stand sign, clocks at 20:30, light on the pavement. If kitchen or staff room is off, the lever is LATE_WHITE in cafe_place.py (needs a bake) ",
+   "needs": "nothing to build: pictures, no bake",
+   "confidence": "gap certain; brightness calculated"
+  },
+  {
+   "id": "C7J-2",
+   "severity": 4,
+   "view": "Iwatsuki_Night_night_WalkingDark_in_behindbar_960x540.png",
+   "where": "paper cup stack at the lower right edge x 902-938 y 462-540: violet, 21/21/28, beside a stack of 18/19/18 (q4: light blue, 23/28/31)",
+   "cause": "The violet lamp of the insect trap does not stand on this side; most likely its light map piece reads a neighbour, the half texel of C7B-2. Not proven",
+   "fix": "none; goes with C7B-2 at the next bake",
+   "needs": "bake",
+   "confidence": "colour measured, cause likely"
+  },
+  {
+   "id": "C7J-3",
+   "severity": 4,
+   "view": "Iwatsuki_Night_night_WalkingDark_in_tables_960x540.png",
+   "where": "table at the lower left, strip of table top between the two seats x 45-135 y 450-472: slightly green, 80/58/27, in q4 93/64/33; seats beside it 91/59/28",
+   "cause": "narrow piece of the light map, same likely cause as C7B-2",
+   "fix": "none",
+   "needs": "bake",
+   "confidence": "measured, cause likely; only seen enlarged"
+  },
+  {
+   "id": "C7J-4",
+   "severity": 4,
+   "view": "Iwatsuki_Night_night_WalkingDark_in_behindbar_960x540.png",
+   "where": "milk fridge door x 462-520 y 370-540, rest of C6B-2: lit edge 10/11/10 beside a face of 5/6/6",
+   "cause": "face lit by probes, edge by its own; both within 5 of 255 now",
+   "fix": "none",
+   "needs": "bake",
+   "confidence": "measured"
+  }
+ ],
+ "worse": [
+  {
+   "view": "in_behindbar",
+   "against": "g1",
+   "why": "only the fridge door, 12/12/12 -> 5/6/6 (C7J-4); two cup stacks far back on the counter are black, as in g1 (their light in q4 was the coarse bake)"
+  }
+ ],
+ "better": [],
+ "better_note": "Nothing that is small, needs no bake and is worth the risk. in_booths is the darkest view (mean 6.3) and shall stay so: ceiling, two booth ends, lamp shades and the patch of street light carry it.",
+ "good": [
+  "in_corridor: best interior of the night: one green sign one can read, one door, a red dot, and now a second door on the left that can be a threat",
+  "in_yard: lamp, door and stairs belong together",
+  "in_tables: warm street light against the cool pastry case, chairs up; clearly better than g1",
+  "in_staff: monitor, board, lockers",
+  "in_booths: no foreign light any more"
+ ],
+ "notes": [
+  "IW_Cafe_SignsAlways_Night.mat and its .meta are untracked in the work tree (git status '??'); without them the exit sign goes back to 1.0. commitgen.sh takes them along (git add -A Assets)",
+  "Mean luma, r0 / g1 / q4 / g4: in_corridor 15.3 / 11.2 / 10.5 / 13.5, in_booths 3.4 / 5.8 / 5.9 / 6.3, in_tables 3.0 / 12.5 / 14.8 / 15.7, in_behindbar 2.6 / 8.7 / 7.9 / 8.8, in_staff 3.9 / 11.1 / 10.6 / 11.4, in_yard 26.5 / 10.5 / 11.8 / 15.4",
+  "in_yard, not a fault: treads above the lamp are lit from below, those under it are black: the lamp hangs at 2.3 m. The thin stick at x 515 is a broom",
+  "Outside my group: the scene folders Iwatsuki_Evening and _Night still hold light pages 3 to 5 and reflection pictures 4 to 14 of older bakes (21 and 22 December). Neither the scene nor its LightingData names their GUIDs: 7.3 and 5.8 MB of tracked files that nothing uses. Harmless; can go before the pull request. The station folders hold the same kind of files, not checked there"
+ ],
+ "not_judged": [
+  "the open café as a picture (C7J-1)",
+  "the café's front straight on, closed",
+  "kitchen at night, a hand or a guest, the corridor with its sensor lamp on"
+ ],
+ "score": {
+  "r0": 2.5,
+  "g1": 6.0,
+  "q4": 7.5,
+  "now": 9.0,
+  "note": "closed café only"
+ }
+}
