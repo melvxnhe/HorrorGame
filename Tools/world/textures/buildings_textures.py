@@ -639,15 +639,19 @@ def tex_cutouts():
         a[:, x:x + 8] = 1
     a[:12, :] = 1; a[-12:, :] = 1; a[:, :12] = 1; a[:, -12:] = 1
     save("Grille", rgb, alpha=a)
-    # scaffold mesh sheet: grey-green net, 2 m x 2 m (tiling 0.5)
+    # scaffold mesh sheet: dark grey-green net, 2 m x 2 m (tiling 0.5). A quarter of it is holes: with 46 % the smaller pictures of the page lay just at the cut-off
+    # of the cutout, and under the street lamp (FR-713) the sheet broke into pale dots, "a tall sign nobody can read". Now they stay closed; folds and dust are drawn.
     rng = np.random.default_rng(117); n = 512
     yy, xx = np.mgrid[0:n, 0:n]
-    holes = ((xx % 6) < 4) & ((yy % 6) < 4)
+    holes = ((xx % 8) < 4) & ((yy % 8) < 4)
     a = np.where(holes, 0.0, 1.0)
     tear = np.clip((fbm(n, 4, rng, 4) - 0.7) * 6, 0, 1)
     a = np.where(tear > 0.5, 0.0, a)
-    v = 0.45 + 0.08 * fbm(n, 6, rng, 3)
-    rgb = np.stack([v * 0.85, v, v * 0.92], -1)
+    v = 0.235 + 0.05 * fbm(n, 6, rng, 3)
+    sag = 0.030 * np.sin(2 * np.pi * (4 * xx / n + 0.16 * np.sin(2 * np.pi * yy / n))) + 0.016 * np.sin(2 * np.pi * (11 * xx / n + 0.2 * np.sin(4 * np.pi * yy / n)))
+    v = v + sag - 0.05 * np.clip(fbm(n, 3, rng, 4) - 0.45, 0, 1)
+    v = np.where((yy % 256) < 7, v * 0.72, v)                    # the rope through the eyelets, every metre
+    rgb = np.stack([v * 0.88, v, v * 0.94], -1)
     save("ScaffoldNet", rgb, alpha=a)
     # machiya lattice (koshi): dense vertical dark timber bars, 1 m x full height
     n = 512
