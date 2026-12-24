@@ -31,6 +31,7 @@ COOL = [0.92, 0.96, 1.0]
 
 # Scene states. The night scene has two (FR-260): "night" = closed, "night_open" = the shop is still open (19:20-22:00); GameAssembler.Cafe puts both
 # into the one night scene and Game.CafeHours shows one of them.
+DAY_LOW = ("down_01", "down_02", "down_03", "down_08", "down_11", "window_1", "window_2", "window_3")      # by day the ceiling spots along the two window fronts burn low, so that the daylight shows on tables and floor (FR-659)
 ALL = ["evening", "night", "night_open", "day"]
 OPEN = ["evening", "night_open", "day"]
 # The open shop at night should look as in the evening, but the night look turns everything up by 2.0 instead of 1.3 (report §4.1) and the night bake
@@ -441,6 +442,8 @@ def lights():
             if d["mode"] != "Realtime":
                 outside = d["local"][1] < 0.0 or d["local"][1] > 14.0
                 d["night_open"]["bounceIntensity"] = LATE_BOUNCE_OUT if outside else LATE_BOUNCE
+        if d["id"] in DAY_LOW:
+            d["day"] = {"intensity": round(d["intensity"] * 0.6, 3)}
     return L
 
 

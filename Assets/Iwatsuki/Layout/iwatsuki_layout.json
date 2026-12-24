@@ -69129,6 +69129,22 @@
    "label": "I"
   },
   {
+   "id": "lamp_g2_wall_flats_wakaba",
+   "pos": [
+    22.405,
+    2.25,
+    54.105
+   ],
+   "kind": "wall_box",
+   "facing": 317.0,
+   "color": "cool",
+   "mixed": false,
+   "range": 4.5,
+   "intensity": 0.8,
+   "pole": null,
+   "label": "I"
+  },
+  {
    "id": "lamp_g2_wall_flats_gable",
    "pos": [
     -27.3,

@@ -116,6 +116,9 @@ Shader "IW/Foliage"
             half through = saturate(dot(viewDir, -normalize(l + s.Normal * 0.3)));
             through *= through * _Trans * s.Open;
             half3 c = s.Albedo * gi.light.color * (nl * ao + through * _TransTint.rgb);
+        #ifdef DIRECTIONAL
+            c *= 1.3;                                                            // leaves in the August sun (FR-660); only the day has a sun at run time, dusk and night are baked
+        #endif
         #ifdef UNITY_LIGHT_FUNCTION_APPLY_INDIRECT
             c += s.Albedo * gi.indirect.diffuse;
         #endif

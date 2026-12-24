@@ -169,7 +169,7 @@ def blob(field, c, r, val, facing=None, r2=None, soft=0.6, nz=None):
 # streets_world.plaza_floor (0.6 x 0.3 m in running bond, u along the long edge). Places in world metres.
 RELAID = (((341.2, -0.9), 4.8, 1.8), ((348.6, 9.6), 3.0, 2.4), ((362.0, 16.4), 2.4, 1.5), ((327.6, 5.4), 3.6, 1.2))       # middle, size along u, across: opened for a pipe
 SPILLS = (((339.3, 1.7), 0.75, 0.95, 118, 2.0), ((337.0, 3.6), 0.50, 0.90, 60, 1.1), ((336.4, 1.9), 0.32, 0.90, 118, 0.8), ((343.6, 1.6), 0.45, 0.8, 75, 0.9), ((346.9, -1.9), 0.9, 0.8, 100, 1.7), ((350.3, 5.0), 0.5, 0.8, 145, 1.5),       # middle, half width, strength, heading, half length
-          ((361.5, 15.7), 0.50, 0.95, 30, 0.95), ((363.4, 17.0), 0.22, 0.9, None, None), ((360.6, 17.3), 0.55, 0.7, 60, 1.1), ((357.9, 14.4), 0.30, 0.8, 90, 0.5),
+          ((361.5, 15.7), 0.50, 0.95, 30, 0.95), ((360.6, 17.3), 0.55, 0.7, 60, 1.1), ((357.9, 14.4), 0.30, 0.8, 90, 0.5),
           ((325.6, 6.6), 0.5, 0.8, 150, 1.2), ((328.6, 2.9), 0.8, 0.7, 130, 1.6))
 SWEEPER = ((337.6, 20.6), (340.2, 13.6), (345.4, 6.0), (347.6, -0.6), (343.0, -5.6), (336.2, -5.2))          # the cart of the cleaners turns here every morning: two wheels 1.1 m apart
 
@@ -204,7 +204,7 @@ def plaza_wear(F, moss, gloss, n1, n3):
         shine -= 0.25 * new
     wet = np.zeros((NZ, NX), np.float32)
     for c, r, amt, h, r_2 in SPILLS:
-        blob(wet, c, r, amt, h, r_2, 0.55, n1)
+        blob(wet, c, r, 0.71 * amt, h, r_2, 0.2, n1)             # a dried spill has an edge and is no shadow at noon (C6C-2, FR-658)
     p = Path(SWEEPER, 1.2)
     wheels = np.exp(-((np.abs(p.o + 0.10 * n3[p.w]) - 0.55) / 0.10) ** 2) * smooth(0.0, 3.0, np.minimum(p.s, p.len - p.s)) * (~p.cap) * (0.45 + 0.55 * u01(n1[p.w]))
     wet[p.w] = np.maximum(wet[p.w], 0.55 * wheels)

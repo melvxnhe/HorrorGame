@@ -431,12 +431,16 @@ def sun_bearing(a):
     v = np.radians(az[x]); return float(np.degrees(np.arctan2(np.sin(v).mean(), np.cos(v).mean())) % 360), float(el[y].mean())
 
 
+DAY_WHITE = 12.0            # brightest value of the day picture. The bare sun disc (6e4) went into the reflection probes and gave half their light: wide glare on the ground, also in the shade (C6C-1, FR-657)
+
+
 def day():
     """The photograph (Poly Haven "Kloofendal 48d Partly Cloudy (Pure Sky)", CC0) turned until its sun stands where the sun light of the scene comes from:
     like the painted skies, a bearing in the picture is the bearing in the town (C4G-1: a turn in the sky material had stood 62 degrees off)."""
     a = np.minimum(read_hdr(DAY_PHOTO), 6e4)
     a = np.where(a <= 0.0031308, a * 12.92, 1.055 * np.maximum(a, 1e-9) ** (1 / 2.4) - 0.055)       # the importer's curve
     a = np.roll(a, round((DAY_SUN_AZ - sun_bearing(a)[0]) / 360 * a.shape[1]), 1)
+    a = np.minimum(a, DAY_WHITE)
     for ax in (0, 1):                                                                                     # twice the size, so that the roofs in front of it are as sharp as at dusk
         b = (a + np.roll(a, -1, ax)) / 2
         if ax == 0:
