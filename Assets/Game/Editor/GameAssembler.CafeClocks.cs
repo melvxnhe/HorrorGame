@@ -16,7 +16,7 @@ namespace Game.EditorTools
     public static partial class GameAssembler
     {
         public const string CafeClocksName = "Clocks";
-        const string CafeHandMaterial = "IW_Cafe_PlasticBlack";
+        const string CafeHandMatPath = CafeGlassDir + "/Cafe_ClockHand.mat";
         const float CafeHandSpan = 0.24f;                    // metres: the hands of one clock as a thing that ends at its `drawTo` distance
 
         /// <summary>The time a picture without a running clock shows: 18:40, 10:00, 22:30 (as the phone in the captures), and 20:30 in the open café of the night.</summary>
@@ -28,10 +28,27 @@ namespace Game.EditorTools
         static void CafeClocks(CafeState s, Dictionary<string, object> doc)
         {
             var list = J.A(doc, "clocks") ?? new List<object>();
-            var clock = CafeClockHands(CafeGroup(s.root, CafeClocksName), list, CafeRegistryMaterial(CafeHandMaterial));
+            var black = CafeHandMaterial(); var clock = CafeClockHands(CafeGroup(s.root, CafeClocksName), list, black);
             float now = CafeClockTime(s.c.sceneKey, false); clock.Show(now);
-            s.c.Check("cafe: the wall clocks have hands and show the game's time (C5D-6)", clock.hour.Length >= 4 && CafeRegistryMaterial(CafeHandMaterial) != null && CafeClocksRead(clock).All(m => m == (int)now % 720),
+            s.c.Check("cafe: the wall clocks have hands and show the game's time (C5D-6)", clock.hour.Length >= 4 && black != null && CafeClocksRead(clock).All(m => m == (int)now % 720),
                       clock.hour.Length + " clocks, " + string.Join(", ", CafeClocksRead(clock).Select(m => m < 0 ? "hands disagree" : m / 60 + ":" + (m % 60).ToString("00")).ToArray()));
+        }
+
+        /// <summary>
+        /// Matt black without highlights or reflections. The black plastic of the café will not do: the light probe beside the bar's clock is brighter than the wall
+        /// there, so the plastic mirrors the lit room before a face in the shade; the hands were 20 of 255 and the face about 26, no time to be read.
+        /// </summary>
+        static Material CafeHandMaterial()
+        {
+            IwEditorUtil.EnsureFolder(CafeGlassDir);
+            var m = AssetDatabase.LoadAssetAtPath<Material>(CafeHandMatPath); bool create = m == null;
+            if (create) m = new Material(Shader.Find("Standard"));
+            m.name = "Cafe_ClockHand"; m.SetColor("_Color", new Color(0.02f, 0.02f, 0.02f)); m.SetFloat("_Glossiness", 0f); m.SetFloat("_Metallic", 0f);
+            m.SetFloat("_SpecularHighlights", 0f); m.EnableKeyword("_SPECULARHIGHLIGHTS_OFF");
+            m.SetFloat("_GlossyReflections", 0f); m.EnableKeyword("_GLOSSYREFLECTIONS_OFF");
+            if (create) AssetDatabase.CreateAsset(m, CafeHandMatPath); else EditorUtility.SetDirty(m);
+            AssetDatabase.SaveAssets();
+            return m;
         }
 
         /// <summary>One face per entry, seen from its local -z with 12 at local up as in the stations, two bars before it. The pin they turn on is part of the chunk.</summary>
