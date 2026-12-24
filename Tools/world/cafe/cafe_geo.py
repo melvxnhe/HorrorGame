@@ -236,6 +236,10 @@ def shell():
     side_door = [(C.Y_SIDE_DOOR0, C.Y_SIDE_DOOR1, 0, 2.05)]
     wall_with_holes(ip, "y", C.X_KITCHEN_E, YS + PT / 2, Y1, 0, C.CEIL_LOW, side_door, PT, "IW_Cafe_KitchenPanel", "IW_Cafe_PaintWhite", top=False)
     wall_with_holes(ip, "y", C.X_CORR_E, YS + PT / 2, Y1, 0, C.CEIL_LOW, side_door, PT, "IW_Cafe_PaintWhite", "IW_Cafe_PaintWhite", top=False)
+    # the stops the staff-room door shuts against (its corridor face is x 4.74): the side of the opening behind them stood as a pale line beside the dark leaf, and
+    # one saw past the hinge (C6B-1, FR-641). On the corridor side, the leaf swings into the staff room; 8 mm clear of its lever
+    for (a, b, c0, c1) in ((C.Y_SIDE_DOOR0, C.Y_SIDE_DOOR0 + 0.024, 0.0, 2.05), (C.Y_SIDE_DOOR1 - 0.024, C.Y_SIDE_DOOR1, 0.0, 2.05), (C.Y_SIDE_DOOR0 + 0.024, C.Y_SIDE_DOOR1 - 0.024, 2.026, 2.05)):
+        box(ip, C.X_CORR1 - 0.004, C.X_CORR_E - 0.0215, a, b, c0, c1, "IW_Cafe_SteelGrey", skip="z" if c0 < 1.0 else "Z")
     # top track of the kitchen's sliding door on the corridor face (the leaf parks towards the back door side, +y)
     box(ip, C.X_CORR0, C.X_CORR0 + 0.07, C.Y_SIDE_DOOR0 - 0.05, C.Y_SIDE_DOOR1 + 0.9, 2.06, 2.13, "IW_Cafe_AluFrame")
     wall_with_holes(ip, "y", C.X_STAFF_E, YS + PT / 2, Y1, 0, C.CEIL_LOW, [], PT, "IW_Cafe_PaintWhite", "IW_Cafe_ToiletTile", top=False)

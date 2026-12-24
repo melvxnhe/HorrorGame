@@ -11,7 +11,11 @@ cafe.json ("lightmap"), GameAssembler.CafeChunks turns it into m_ScaleInLightmap
 """
 import math
 
-GAP = 2                     # texels between two charts
+GAP = 3                     # texels between two charts, so 4 from the edge of one to the edge of the next. A picture reads one texel over the edge, the baker spreads each
+                            # chart by one, and the block compression mixes 4 x 4: with 2 a sugar pot in the darkest booth took the street lamp of the pots on the window
+                            # counter beside it on the page (C6B-5, FR-644), and the side of the staff-room door that of the vestibule's frame (C6B-1)
+COARSE = 1.5                # the quick bake (-iwBakeQuick) has 1 texel per metre where the full one has 1.5: pictures of it have to be right too
+assert (GAP + 1) / COARSE >= 2.5, "charts too near each other (FR-613, FR-644)"
 CRUMB = 0.9                 # a side shorter than this many texels is drawn as one texel
 
 

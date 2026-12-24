@@ -39,7 +39,7 @@ LATE = 0.65                 # also the emission of the lit materials (cafe_mater
 LATE_BOUNCE = 5.5
 DAY_LOOK = 0.35             # the pictures of the lamps in glass and lacquer by day (C4G-3, FR-586): at full strength two tubes glowed over the sky outside
 LATE_WHITE = {"mixed_2": 0.43, "mixed_3": 0.39, "corridor": 0.28}   # P7: small white rooms give the bounce back several times: at 0.65 the kitchen stood at 120 of 255 and burnt out (evening 74), staff room 80 (45), corridor 97 (53)
-BACK_LAMP_SHUT = 0.26       # the lamp over the back door of the closed café (FR-492); in the open one it gives 0.52
+BACK_LAMP_SHUT = 0.38       # the lamp over the back door of the closed café (FR-492); in the open one it gives 0.52. 0.26 lit nothing one could see (FR-645)
 LATE_BOUNCE_OUT = 2.0       # lamps outside: the street has the weak bounce of the night, at 5.5 the pavement lit the whole upper wall
 
 
@@ -76,6 +76,10 @@ def r3(v):
 # from the leaf. The two faces of the leaf are two renderers, each lit at `probeSides` metres before it (GameAssembler.Cafe): one blend of both sides for the
 # whole leaf made its inside warm from the yard lamp and its outside green from the exit sign (C4E-5, FR-585)
 BACK_PROBE_IN, BACK_PROBE_OUT = Y1 - 0.09, Y1 + 0.31
+# the same for the door between corridor and staff room: its one probe took 58 % of its light from the dark staff room, and a white door beside a green wall was the
+# blackest thing of the corridor (C6B-1, FR-641)
+STAFF_PROBE = 0.2
+SIDE_DOOR_Y = (C.Y_SIDE_DOOR0 + C.Y_SIDE_DOOR1) / 2
 
 
 # ================================================================================================ interactables
@@ -96,7 +100,7 @@ def interactables():
     # open leaf does not stand in the way to the side passage.
     door("cafe_door_staff", "Cafe_Door_Staff", C.STAFF_DOOR_X0 + 0.01, YS, (1, 0), (0, 1), fields={"swingBothWays": True},
          note="floor <-> staff corridor; a swing door (swingBothWays): opens away from the player")
-    door("cafe_door_staffroom", "Cafe_Door_Plain", C.X_CORR_E, C.Y_SIDE_DOOR0 + 0.02, (0, 1), (1, 0),
+    door("cafe_door_staffroom", "Cafe_Door_Plain", C.X_CORR_E, C.Y_SIDE_DOOR0 + 0.02, (0, 1), (1, 0), probeSides=STAFF_PROBE,
          note="corridor -> staff room (y 11.55-12.40), swings into the staff room")
     door("cafe_door_back", "Cafe_Door_Back", C.BACK_DOOR_X0 + 0.01, Y1 + C.WALL_T / 2, (1, 0), (0, 1), locked=True, keyItemId="back_door_key",
          lockedPrompt="Locked", inBake=True, probeSides=round(BACK_PROBE_OUT - Y1 - C.WALL_T / 2, 3),
@@ -543,6 +547,11 @@ def light_probes():
                    (4.62, 11.15)):                               # before the light switches and the closing list (x 4.69): 57 % came from the staff room and the booths
         for z in zs:
             pts.append(U(x, y, z))
+    for x in (C.X_CORR_E - STAFF_PROBE, C.X_CORR_E + STAFF_PROBE):          # the staff-room door, both sides
+        for z in (0.5, 1.3, 1.95):
+            pts.append(U(x, SIDE_DOOR_Y, z))
+    for k in range(6):                                           # the free aisle behind the bar: without the points in counter and back bar (BURIED) the lowest ones
+        pts.append(U(1.25, round(2.05 + 1.45 * k, 2), 0.5))      # stood at z 1.3, and hands and fridge door took their light from the shop window and the kitchen (C6B-2, FR-642)
     for y in (BACK_PROBE_IN, BACK_PROBE_OUT):                    # the back door; the highest under the exit sign's box (z 2.1) and the yard lamp's glass (z 2.26)
         for z in (0.5, 1.3, 1.95):
             pts.append(U(4.15, y, z))
