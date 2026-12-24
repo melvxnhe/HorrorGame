@@ -102,7 +102,7 @@ namespace Iwatsuki.EditorTools
         // the same script. Strength; and the baked light (Gamma luma) at which a surface mirrors fully: below it the place itself is dark.
         // By day the baked reflection probes do the work, the cube only adds the flat angles.
         public const string SkyReflDusk = SkyDir + "/iw_dusk_refl.exr", SkyReflNight = SkyDir + "/iw_night_refl.exr", SkyReflDay = SkyDir + "/iw_day_refl.exr";
-        public const float ReflDusk = 2.4f, ReflNight = 2f, ReflDay = 0.5f;
+        public const float ReflDusk = 2.05f, ReflNight = 2f, ReflDay = 0.5f;           // dusk 3.15 x SkyDuskExposure, as when it was set (2.4 at 0.76): the mirror goes with the sky one sees (C5E-1, FR-618)
         public const float ReflFullAtDusk = 0.06f, ReflFullAtNight = 0.03f, ReflFullAtDay = 0.25f;
         public const string AxisProbePath = KitArtDir + "/IW_AxisProbe.fbx";
         public const string CaptureDir = "Captures/world/unity";

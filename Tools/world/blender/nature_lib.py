@@ -69,7 +69,7 @@ MATERIALS = {
     "IW_Nature_Grass": _m((0.80, 0.82, 0.72), GRASS004 + "/Grass004_1K-JPG_Color.jpg",
                           GRASS004 + "/Grass004_1K-JPG_NormalGL.jpg", tiling=(0.5, 0.5), smooth=0.05),
     # mound structures (W§3.5)
-    "IW_Nature_RetainingWall": _m((1, 1, 1), tex("RetainingWall"), tiling=(0.25, 0.25), smooth=0.1),
+    "IW_Nature_RetainingWall": _m((1, 1, 1), tex("RetainingWall"), tiling=(0.125, 0.25), smooth=0.1),
     "IW_Nature_Plaque": _m((1, 1, 1), tex("Plaque"), smooth=0.45, metal=0.6),
     # a bill that has hung there since last summer: a sheet of the notice board's picture, yellowed (nature_mound.wall_things, FR-453; no new texture)
     "IW_Nature_Bill": _m((0.60, 0.555, 0.46), TEX + "/Streets_Sign_Notice/Streets_Sign_Notice_Color.png", smooth=0.05),

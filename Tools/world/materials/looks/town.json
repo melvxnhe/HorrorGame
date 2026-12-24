@@ -602,13 +602,13 @@
    }
   },
   {
-   "note": "the retaining wall of the mound",
+   "note": "the retaining wall of the mound (its picture has runs of its own, C5E-2)",
    "match": [
     "IW_Nature_RetainingWall"
    ],
    "set": {
     "props": {
-     "_Streak": 0.5,
+     "_Streak": 0,
      "_Dust": 0.9,
      "_Moss": 0.95,
      "_Mottle": 0.3,

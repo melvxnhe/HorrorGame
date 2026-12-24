@@ -180,6 +180,13 @@ namespace Iwatsuki.EditorTools
             SkyMat(res, sh, IwWorldConfig.SkyNightMat, IwWorldConfig.SkyHdrNight, IwWorldConfig.SkyNightExposure, IwWorldConfig.SkyReflNight, IwWorldConfig.ReflNight, IwWorldConfig.ReflFullAtNight, IwWorldConfig.Night.sunAzimuth);
             SkyMat(res, sh, IwWorldConfig.SkyDayMat, IwWorldConfig.SkyHdrDay, IwWorldConfig.SkyDayExposure, IwWorldConfig.SkyReflDay, IwWorldConfig.ReflDay, IwWorldConfig.ReflFullAtDay, IwWorldConfig.Day.sunAzimuth);
             AssetDatabase.SaveAssets();
+            // C5E-1: a dark pane that mirrors the sky as bright as it is, head on, is a blank sheet. Its share x the strength of the mirror, against the brightness of the drawn sky
+            foreach (var g in new[] { "IW_Window_Dark", "IW_Bldg_CivicGlass", "IW_Bldg_ShopGlass" })
+            {
+                var pane = AssetDatabase.LoadAssetAtPath<Material>(IwWorldConfig.MaterialsDir + "/" + g + ".mat"); if (pane == null || !pane.HasProperty("_MirrorFront")) continue;      // the materials come later in a first build
+                float atDusk = pane.GetFloat("_MirrorFront") * IwWorldConfig.ReflDusk / IwWorldConfig.SkyDuskExposure, atNight = pane.GetFloat("_MirrorFront") * IwWorldConfig.ReflNight / IwWorldConfig.SkyNightExposure;
+                Check(res, g + " shows what is behind it, not only the sky", atDusk < 0.6f && atNight < 0.6f, "head on it mirrors " + F(atDusk) + " of the evening sky, " + F(atNight) + " of the night sky (0.6 at most)");
+            }
             // the turn of the sky: none in the town, the station's 43 degrees for a sun turned by as much (RailScenes.AddSun)
             float own = IwSky.TurnFor(IwWorldConfig.Evening.SunForward, IwWorldConfig.Evening.sunAzimuth), rail = IwSky.TurnFor(Quaternion.Euler(0f, 43f, 0f) * IwWorldConfig.Night.SunForward, IwWorldConfig.Night.sunAzimuth);
             Check(res, "sky follows the light", Mathf.Abs(own) < 0.1f && Mathf.Abs(rail - 43f) < 0.1f, "town " + F(own) + ", turned scene " + F(rail) + " degrees");

@@ -377,7 +377,7 @@ All numbers are in `IwTimeSet` and the constants round it in `Assets/Iwatsuki/Ed
 | Indirect light x | 0.55 | 0.1 | 1.0 |
 | Flat ambient | the report's (0.158, 0.162, 0.165) | the same | (0.41, 0.45, 0.50) (FR-593) |
 | Global reflection intensity | 0 | 0 | 0.5 |
-| Sky mirrored in glass, paint, metal (`ReflDusk` / `ReflNight` / `ReflDay`), full from a baked luma of | 2.4, 0.06 | 2.0, 0.03 | 0.5, 0.25 |
+| Sky mirrored in glass, paint, metal (`ReflDusk` / `ReflNight` / `ReflDay`), full from a baked luma of | 2.05, 0.06 | 2.0, 0.03 | 0.5, 0.25 |
 
 - All three skies carry the edge of the town along the horizon (low roofs, trees, far flats, 1 to 3.5 degrees; `with_skyline` in `make_skies.py`, FR-595): it shows only where no house stands in the way. `EnsureSkies` and `IwWorldValidate` draw the sky and check that its sun or moon stands where the light comes from.
 - In the evening and at night the town has no Realtime sun: every shadow of the sky light is in the lightmap. A change of sun, moon or glow needs a bake. Only the sky exposure and the mirror strength do not.
@@ -403,7 +403,7 @@ All numbers are in `IwTimeSet` and the constants round it in `Assets/Iwatsuki/Ed
 - The shop rooms and the store are real rooms with vertex light (`IW_Bldg_ShopRoom`, `_Light` 2.0 evening, 0 at night but for one lamp, `_LampLeft`; `IW_Bldg_StoreRoom`). No lightmap, no probes, no shadow (`IwWorldBuilder.Fronts.cs`).
 - Doors: `IW_Window_LitDoor` = hall light behind the door glass, dark at night; `IW_Window_LitDoorAll` = on all night, dimmed. 87 of 309 doors in the evening, 12 at night (FR-310).
 - Windows: 29 % lit in the evening, 14 % at night (18 % with the back yards).
-- Light of a lit window or house door on the wall round it (`Tools/world/blender/window_rims.py`, one `IW_Window_LitRim_<wall picture>` for each wall picture, shader `IwWindowRim`, FR-562): a copy of the wall 5 mm in front of it that adds light = picture of the wall x its colour x light of the room x size of the window. Strength 0.55 of the light in the window, in the evening and at night; none by day. Not in the bake.
+- Light of a lit window or house door on the wall round it (`Tools/world/blender/window_rims.py`, one `IW_Window_LitRim_<wall picture>` for each wall picture, shader `IwWindowRim`, FR-562): a copy of the wall 5 mm in front of it that adds light = picture of the wall x its colour x light of the room x size of the window. Strength 0.32 of the light in the window right under it, a third of that above it, unlike on the two sides (FR-619), in the evening and at night; none by day. Strips on the inside of the frame and on the sill take more. Not in the bake.
 - The big glass halls (`IW_HALL` in `IwWindow.shader`, FR-442) turn a little more than half of their lamps off at night. They learn that it is night from the sky material (`_Night`).
 - The night has gain x2.0 against x1.3, so what glows needs less emission there: twins `<Name>_Night` and `night_emission` in `Tools/world/materials/looks/night.json` (vending fronts and `IW_Vend_Kit` 0.6; FR-235).
 - By day the materials of `DayNoEmissionPrefixes` are dark (street lamps, lit windows, house fronts).

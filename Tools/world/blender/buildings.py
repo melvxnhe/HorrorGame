@@ -200,7 +200,7 @@ M("IW_Window_LitWarmEve_Night", (1, 1, 1), T("WinDark"), None, 0.88, note="night
 M("IW_Window_LitCoolEve", (0.86, 0.92, 1.0), T("WinLit"), None, 0.7, emission=(0.72, 0.80, 0.88), emissionTex=T("WinLit", "Emission"),
   note="fluorescent-lit window in the evening only (offices close)")
 M("IW_Window_LitCoolEve_Night", (1, 1, 1), T("WinDark"), None, 0.88, note="night state of IW_Window_LitCoolEve: unlit")
-RIM = 0.55      # light of a full-size window on the wall at its frame, as a share of the window's own (window_rims.py, FR-562)
+RIM = 0.32      # light of a full-size window on the wall under its frame, as a share of the window's own (window_rims.py, FR-562; 0.55 all round until C5E-4, FR-619)
 
 
 def rim_look(wall):
@@ -918,14 +918,14 @@ def window(mb, F, a, z, w, h, rng, small=False, office=False, amado=None, grille
             grille_bars(dm, F, a0 - 0.02, a1 + 0.02, z0 - 0.01, z1 + 0.02, 0.085)
     if fill_on() and not cheap and not small and not office and not g.startswith("IW_Bldg_Amado"):   # U2: summer sudare
         zt = min(zt, window_sudare(dm, F, a0, a1, z0, z1, bool(amado), h) or zt)
-    rim(mb, F, (a0, a1, z0, zt), g, q)
+    rim(mb, F, (a0, a1, z0, zt), g, q, frame=None if cheap else (ia0, ia1, iz0, min(iz1, zt), p_out + 0.006, pr, MATERIALS[frame]["color"][:3]))
     return g
 
 
-def rim(mb, F, rect, g, q, picture="WinLit"):
+def rim(mb, F, rect, g, q, picture="WinLit", frame=None):
     """Light of a lit opening on the wall round it (window_rims.py); rect = the part that is not behind a blind, q = its cell in the emission atlas."""
     if CTX.rims is not None and g in window_rims.WHEN:
-        CTX.rims.note(mb, F, rect, g, *window_rims.cell_light(os.path.join(REPO, T(picture, "Emission")), q, MATERIALS[g]["emission"]))
+        CTX.rims.note(mb, F, rect, g, *window_rims.cell_light(os.path.join(REPO, T(picture, "Emission")), q, MATERIALS[g]["emission"]), frame=frame)
 
 
 def grille_bars(mb, F, a0, a1, z0, z1, d, mat="IW_Bldg_AluFrame"):
