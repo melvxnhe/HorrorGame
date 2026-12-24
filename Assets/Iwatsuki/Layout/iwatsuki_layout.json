@@ -68531,7 +68531,8 @@
    "range": 7.0,
    "intensity": 1.0,
    "pole": "pole_rail_road_R03",
-   "label": "I"
+   "label": "I",
+   "fill": 1.4
   },
   {
    "id": "lamp_sec_lane_mound_R01",
@@ -68671,8 +68672,8 @@
    "facing": 137.0,
    "color": "warm",
    "mixed": false,
-   "range": 5.0,
-   "intensity": 2.2,
+   "range": 9.0,
+   "intensity": 1.3,
    "pole": null,
    "label": "I",
    "base": 0.02
@@ -68904,6 +68905,22 @@
    "label": "I"
   },
   {
+   "id": "lamp_g2_park_row",
+   "pos": [
+    367.2,
+    3.45,
+    17.3
+   ],
+   "kind": "park_post",
+   "facing": 235.0,
+   "color": "cool",
+   "mixed": false,
+   "range": 9.0,
+   "intensity": 0.7,
+   "pole": null,
+   "label": "I"
+  },
+  {
    "id": "lamp_g2_plaza_willow",
    "pos": [
     340.937,
@@ -68958,6 +68975,22 @@
     0.5
    ],
    "count": 7
+  },
+  {
+   "id": "lamp_g2_pilotis_juku",
+   "pos": [
+    145.64,
+    2.97,
+    -35.683
+   ],
+   "kind": "canopy",
+   "facing": 11.2,
+   "color": "cool",
+   "mixed": false,
+   "range": 7.0,
+   "intensity": 1.7,
+   "pole": null,
+   "label": "I"
   },
   {
    "id": "lamp_g2_eave_pref2_dollshop2",
@@ -69111,6 +69144,23 @@
    "pole": null,
    "label": "I",
    "reach": 0.44
+  },
+  {
+   "id": "lamp_g2_wall_rent",
+   "pos": [
+    -43.723,
+    4.35,
+    22.773
+   ],
+   "kind": "wall_arm",
+   "facing": 101.2,
+   "color": "warm",
+   "mixed": false,
+   "range": 6.0,
+   "intensity": 1.1,
+   "pole": null,
+   "label": "I",
+   "arm": 0.9
   },
   {
    "id": "lamp_g2_wall_mound_foot",
