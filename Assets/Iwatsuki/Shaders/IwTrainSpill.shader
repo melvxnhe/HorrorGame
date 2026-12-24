@@ -1,6 +1,7 @@
 // IwTrainSpill.shader  -  the light a train throws through its windows and open doors onto the platform (FR-692). A train comes and goes, so the
 // lightmap cannot hold it, and 24 door lights per train are not in the budget (report §10.3 step 6). One flat piece per car lies 12 mm over the platform
 // (CarriageBuilder.PlatformLight.cs); its picture is calculated from the lamps and the openings of the car (Tools/world/station/train_spill.py).
+// The same pass draws the light of the head and tail lamps on the track (CarBeam.png, FR-696).
 //   _MainTex   R = windows and closed doors, G = what open doors add; square roots, so that BC7 keeps the dark part
 //   _Gain      light on the car's own floor / light on the platform
 //   _Door      0 closed .. 1 open, _Clip = x range of the platform (world, m): set per train by PlatformTrain

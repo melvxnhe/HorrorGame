@@ -36,7 +36,7 @@ namespace Game.EditorTools
         public const string Colliders = "Colliders";
         public const string Inside = "Inside";             // BoxCollider trigger over the passenger room (layer Ignore Raycast)
         public const string Spill = "Spill";               // trains at a platform: the light on the ground beside the car (PlatformLight.cs)
-        public const string Lamps = "Lamps";               // cab cars only: Lamps/HeadP, TailP (+x end), HeadN, TailN (-x end)
+        public const string Lamps = "Lamps";               // cab cars only: Lamps/HeadP, TailP (+x end), HeadN, TailN (-x end); at a platform also HeadBeamP .. (PlatformLight.cs)
         public const string CruiseRoot = "TrainInterior";  // BuildCruiseSet root
         public const string CruiseCar = "Car";             // the static car of the cruise set, at the origin
         public const string Scenery = "Scenery";
@@ -278,7 +278,7 @@ namespace Game.EditorTools
                         bool a = k == 0;
                         float cx = dx + (a ? -1f : 1f) * LeafW * 0.5f;
                         var leaf = Child(doors.transform, CarNames.Side(s) + i + (a ? "a" : "b"), new Vector3(cx, F + LeafH * 0.5f, s * LeafZ), rot);
-                        AddRenderer(leaf, meshes.leaf, new[] { MatBody, o.glass ?? MatGlass }, false, true);
+                        AddRenderer(leaf, meshes.leaf, new[] { o.staticBake ? MatBody : interiorMat, o.glass ?? MatGlass }, false, true);      // moving cars: the inner face glows with the room (FR-695); the outside has no glow in the map
                     }
                     if (!o.simple)
                     {

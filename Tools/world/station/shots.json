@@ -665,6 +665,19 @@
   "clock": "19:00.75"
  },
  {
+  "scene": "Iwatsuki_Station_Evening",
+  "set": "near",
+  "name": "n_aboard",
+  "pos": [
+   -29.3,
+   2.75,
+   -7.45
+  ],
+  "yaw": 42,
+  "pitch": 4,
+  "clock": "19:00.75"
+ },
+ {
   "scene": "Iwatsuki_Station_Night",
   "set": "near",
   "name": "n_train_side",
@@ -675,6 +688,45 @@
   ],
   "yaw": 8,
   "pitch": 6,
+  "clock": "23:41.75"
+ },
+ {
+  "scene": "Iwatsuki_Station_Night",
+  "set": "near",
+  "name": "n_aboard",
+  "pos": [
+   -29.3,
+   2.75,
+   -7.45
+  ],
+  "yaw": 42,
+  "pitch": 4,
+  "clock": "23:41.75"
+ },
+ {
+  "scene": "Iwatsuki_Station_Night",
+  "set": "near",
+  "name": "n_front",
+  "pos": [
+   -66,
+   2.7,
+   -9.7
+  ],
+  "yaw": 62,
+  "pitch": 2,
+  "clock": "23:41.75"
+ },
+ {
+  "scene": "Iwatsuki_Station_Night",
+  "set": "near",
+  "name": "n_rear",
+  "pos": [
+   66,
+   2.7,
+   -9.7
+  ],
+  "yaw": -62,
+  "pitch": 2,
   "clock": "23:41.75"
  },
  {

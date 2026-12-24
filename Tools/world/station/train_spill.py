@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""train_spill.py - the light a standing train throws through its windows and doors onto the platform (FR-692).
+"""train_spill.py - the light a standing train throws through its windows and doors onto the platform (FR-692), and that of its lamps on the track (FR-696).
 
-    /home/user/bpyvenv/bin/python Tools/world/station/train_spill.py          # writes Assets/Iwatsuki/Station/Art/CarSpill.png (numpy, scipy, Pillow; half a minute)
+    /home/user/bpyvenv/bin/python Tools/world/station/train_spill.py          # writes CarSpill.png and CarBeam.png in Assets/Iwatsuki/Station/Art (numpy, scipy, Pillow; half a minute)
 
 Calculated, not drawn: for every point of the floor beside the car the light of the two LED strips of the ceiling (each piece of a strip that the point sees through an
 opening) and of the bright room behind (walls, ceiling). In the way: the body, the luggage racks, the panels beside the doors. The numbers are those of the car:
@@ -19,6 +19,7 @@ from scipy.ndimage import gaussian_filter
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "..", "..", "..", "Assets", "Iwatsuki", "Station", "Art", "CarSpill.png")
+BEAM = os.path.join(os.path.dirname(OUT), "CarBeam.png")
 W, H, DEPTH, LENGTH = 512, 128, 4.5, 20.0            # CarriageBuilder.SpillDepth
 PEAK = 0.5
 STEP = 0.05                                          # car floor over the platform (y = 0 here)
@@ -102,7 +103,32 @@ def light(cab, xs, zs):
     return closed.reshape(len(zs), len(xs)) / unit, np.maximum(opened, 0).reshape(len(zs), len(xs)) / unit
 
 
+# --- the lamps at the ends (CarriageBuilder.Front.cs: HeadS, LampY; TailS0..S1); picture 256 x 256, u = across the track (BEAM_W metres, 0.5 = its middle), the
+# middle line = the front of the train as above; upper half: head lamps, BEAM_L[0] metres ahead; lower half: tail lamps, BEAM_L[1] metres
+BEAM_W, BEAM_L, LAMP_H = 7.0, (60.0, 6.0), 1.62 + 0.18          # lamps over the ballast
+HEAD_Z, TAIL_Z = (0.83, 1.005), (0.56, 0.64)
+
+
+def beam():
+    x = (np.arange(256) + 0.5) / 256 * BEAM_W - BEAM_W / 2; out = np.zeros((256, 256, 3), "f4")
+    for half, lamps in enumerate((HEAD_Z, TAIL_Z)):
+        d = (np.arange(128) + 0.5) / 128 * BEAM_L[half]; X, D = np.meshgrid(x, d); e = np.zeros_like(X)
+        for z in lamps:
+            for s in (-1, 1):
+                r2 = (X - s * z) ** 2 + D ** 2 + LAMP_H ** 2; a = np.degrees(np.arctan2(X - s * z, D)); v = np.degrees(np.arctan2(LAMP_H, D))      # angle to the side, angle down
+                if half == 0: i = np.exp(-(a / 7) ** 2 - (np.maximum(v - 1, 0) / 4) ** 2) + 0.008 * np.exp(-(a / 32) ** 2 - (v / 28) ** 2)       # the beam and the stray light of its glass
+                else: i = np.cos(np.radians(np.minimum(np.hypot(a, v), 90)))
+                e += i * LAMP_H / r2 ** 1.5
+        e /= e.max(); side = np.clip((BEAM_W / 2 - np.abs(X)) / 0.9, 0, 1); far = np.clip((BEAM_L[half] - D) / (BEAM_L[half] * 0.4), 0, 1)
+        e *= side * side * (3 - 2 * side) * far * far * (3 - 2 * far) * np.clip(D / 0.4, 0, 1)
+        print("head" if half == 0 else "tail", "brightest %.1f m ahead; half of it from %.1f to %.1f m" % ((d[e.max(1).argmax()],) + tuple(d[np.nonzero(e.max(1) > 0.5)[0][[0, -1]]])))
+        q = np.sqrt(e); out[(slice(127, None, -1) if half == 0 else slice(128, 256))] = q[..., None]
+    out[0] = out[-1] = 0; out[:, 0] = out[:, -1] = 0
+    Image.fromarray((out * 255 + 0.5).astype(np.uint8), "RGB").save(BEAM, optimize=True); print("wrote", os.path.normpath(BEAM), os.path.getsize(BEAM) // 1024, "KB")
+
+
 def main():
+    if "--beam" in sys.argv: return beam()
     xs = (np.arange(W // 2) + 0.5) / (W // 2) * LENGTH - LENGTH / 2; zs = (np.arange(H // 2) + 0.5) / (H // 2) * DEPTH; rows = []
     for cab in (False, True):
         c, o = light(cab, xs, zs)
@@ -118,6 +144,7 @@ def main():
     px[0] = px[-1] = 0
     out = sys.argv[1] if len(sys.argv) > 1 else OUT
     Image.fromarray(np.clip(px + 0.5, 0, 255).astype(np.uint8), "RGB").save(out, optimize=True); print("wrote", os.path.normpath(out), os.path.getsize(out) // 1024, "KB")
+    if out == OUT: beam()
 
 
 if __name__ == "__main__":

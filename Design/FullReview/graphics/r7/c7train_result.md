@@ -32,3 +32,28 @@ Branch `fr/c7train`, local. No Unity run, no bake: everything below is proven on
 ## Dusk from the aisle: done, small (FR-694)
 - **Change:** `SceneryEmissionEvening` 0.85 -> 1. Strips and materials both come from this constant when the train scenes are built. `scenery_view.py` now reads it from the builder; `scenery.py` keeps its 0.85, which only says what the pictures were divided by.
 - **Proof:** `scenery_view.py`: land 18.5 -> 20.3 (seat), 19.0 -> 20.8 (aisle), sky unchanged at 31 to 33. If it is still too dark after the bake, 1.15 gives about 22; the constant may be over 1.
+
+## Further step: the doors of a moving car from inside (FR-695)
+- **Cause:** the room of a moving car glows by a map (no lights on moving things); the door leaves had the material of the body, which does not glow. Closed doors were black holes: 24 of 255, the panel beside them 133, the wall over them 155 (`n_train_side`).
+- **Change:** the leaves of moving cars take `Car_Interior_Lit` (`_Night`). Same atlas, same surface; the map has 74 on the inside of a leaf and 0 on its outside.
+- **Proof:** measured in `Car_AtlasEmitLit.png`: outside 0 in the first six smaller versions of the map (down to 3 pixels a door). Expected inside: 24 + 74 x 0.9 x 1.3 = about 110.
+- **Cost:** none.
+
+## Further step: the lamps light the track (FR-696)
+- **Change:** `Beams` in `CarriageBuilder.PlatformLight.cs`, `CarBeam.png`; children `HeadBeamP` and so on of `Lamps`, so `PlatformTrain` and `SetLampsForDirection` switch them without a change.
+- **Proof:** overlay on `n_front`: 28.10 -> 28.77, highest factor 1.88, the platforms stay as they are.
+- **Cost:** 2 triangles, 2 draws a train.
+
+## Compared with the town
+- The town's trains have the same steel (metal 0.6, smoothness 0.55 there, 0.35 and 0.60 here) and no light on the ground either, but one never stands beside them; its cars light the road. The station's trains now do more than both. The paint shader of the town's cars (mirrors a sky picture) was not taken over: under a canopy there is no sky to mirror, and the reflection probes of the platform do that work.
+- Left alone: an open door leaf slides past the first 0.4 m of the window beside it, because the windows begin 0.22 m from the door (a real car has 0.65 m of wall there). It shows only while the doors are open; the repair moves windows, adverts, seats' light and every carriage picture.
+
+## For the integrator
+1. Merge; no generator has to run (`CarSpill.png`, `CarBeam.png`, `scenery_far_night.png` are committed; the script is `train_spill.py`).
+2. The full bake of all six rail scenes (the rail lines of `Tools/rebuild_all.sh`) makes the meshes (`Car_Interior*`, `Car_Strap*`, new `Car_Spill_*`, `Car_Beam_*`), the materials (`Car_Spill`, `Car_Beam_*`, `Scn_*_Evening`) and the wiring of the trains. The interiors changed shape, so the train scenes need their new light too.
+3. `RailTests`: new check "cars take the light of the platform and give theirs" in all four station scenes.
+4. Pictures: `RailCapture` with the eight new shots in `shots.json`: at night `p1_train`, `island_train` (both stations), `n_train_side`, `n_aboard`, `n_front`, `n_rear`; in the evening `n_aboard`.
+
+**Look at after the bake:** joints between cars in `p1_train`, `island_train` (evening, night); light before the doors in the same (if too strong or weak: `SpillGain`, 10); inside of the far doors in `n_train_side`, `n_aboard`; track in `n_front`, `n_rear`; rings, bar and adverts in `aisle`, `door_lcd`, `bench`; dusk in `aisle`, `seat_eye`; far houses in `bench` and `n_door` at night. In the log: "light probe volumes: N filled" after every picture with a train, no "of N filled".
+
+**Files of others I touched:** `Assets/Game/Runtime/Rail/PlatformTrain.cs` (fields, end of `Init`, `RefillLight`, `SpillLight`, one line each in `Step`, `Spawn`, `ApplyDoors`), `RailWiring.cs` (one argument), `RailTests.cs` (`TrainLight`), `shots.json`. Not touched: `StationBuilder.*`.

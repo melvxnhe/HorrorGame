@@ -310,7 +310,7 @@ namespace Game.EditorTools
                 pt.speakers = speakers.Where(s => Mathf.Abs(s.position.z - tz) < 9f && s.position.y < RailLayout.ConcourseY - 1f).ToArray();
                 if (edge != null)
                 {
-                    CarriageBuilder.LightFrom(train, Mathf.Sign(edge.GetComponent<Collider>().bounds.center.z - tz));
+                    CarriageBuilder.LightFrom(train, Mathf.Sign(edge.GetComponent<Collider>().bounds.center.z - tz), st.GetComponent<RailStation>().night);
                     pt.edgeFull = edge.GetComponent<Collider>();
                     pt.gaps6 = Gaps(edge, track, 6); pt.gaps5 = Gaps(edge, track, 5);
                 }
