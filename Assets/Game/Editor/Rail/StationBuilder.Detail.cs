@@ -332,22 +332,29 @@ namespace Game.EditorTools
 
         // ================================================================== stairs
 
-        /// <summary>The tiled dado of the halls on the wall beside a flight (or a landing): from floor height ya at a to yb at b, on the side `n`.</summary>
-        static void SlopedDado(MB mb, Vector3 a, Vector3 b, float ya, float yb, Vector3 n)
+        /// <summary>The tiled dado of the halls on the wall beside a flight (or a landing): from floor height ya at a to yb at b, on the side `n`. yMax: where the wall
+        /// behind it ends (a stair well with a glass railing has none above the deck: the tiles stood there on their own, FR-681).</summary>
+        static void SlopedDado(MB mb, Vector3 a, Vector3 b, float ya, float yb, Vector3 n, float yMax = 1e9f)
         {
             const float h = 1.20f; var d = n * 0.006f; float len = (new Vector2(b.x, b.z) - new Vector2(a.x, a.z)).magnitude, u = a.x + a.z;
+            if (ya + h > yMax && ya < yMax && ya > yb)                               // falls from a to b and starts above the edge: a level top as far as the slope passes yMax
+            {
+                float t = Mathf.Min(1f, (ya + h - yMax) / (ya - yb)), ym = Mathf.Lerp(ya, yb, t); var m = Vector3.Lerp(a, b, t); float um = u + len * t;
+                mb.QuadW(V3(a.x, ya, a.z) + d, V3(a.x, yMax, a.z) + d, V3(m.x, yMax, m.z) + d, V3(m.x, ym, m.z) + d, new Vector2(u, DeckY), new Vector2(u, DeckY + yMax - ya), new Vector2(um, DeckY + h), new Vector2(um, DeckY), n, "WallInner");
+                if (t >= 1f) return; a = m; ya = ym; len *= 1f - t; u = um;
+            }
             mb.QuadW(V3(a.x, ya, a.z) + d, V3(a.x, ya + h, a.z) + d, V3(b.x, yb + h, b.z) + d, V3(b.x, yb, b.z) + d, new Vector2(u, DeckY), new Vector2(u, DeckY + h), new Vector2(u + len, DeckY + h), new Vector2(u + len, DeckY), n, "WallInner");
         }
 
         /// <summary>Dado on both walls of a StairSet: two flights with a landing between them. The steps cut into its lower edge.</summary>
-        static void StairDado(MB mb, Vector3 top, Vector3 dir, float width, float run, float drop, float landing, bool left = true, bool right = true)
+        static void StairDado(MB mb, Vector3 top, Vector3 dir, float width, float run, float drop, float landing, bool left = true, bool right = true, float yMax = 1e9f)
         {
             float fr = (run - landing) * 0.5f, fd = drop * 0.5f; var side = Vector3.Cross(Vector3.up, dir).normalized;
             foreach (float s in new[] { -1f, 1f })
             {
                 if (s < 0f ? !left : !right) continue; var o = top + side * (s * width * 0.5f); System.Func<float, Vector3> P = a => o + dir * a;
                 const float low = 0.10f;                                            // under the nosings: no gap between dado and steps
-                SlopedDado(mb, P(0f), P(fr), top.y - low, top.y - fd - low, -side * s); SlopedDado(mb, P(fr), P(fr + landing), top.y - fd - low, top.y - fd - low, -side * s); SlopedDado(mb, P(fr + landing), P(run), top.y - fd - low, top.y - drop - low, -side * s);
+                SlopedDado(mb, P(0f), P(fr), top.y - low, top.y - fd - low, -side * s, yMax); SlopedDado(mb, P(fr), P(fr + landing), top.y - fd - low, top.y - fd - low, -side * s); SlopedDado(mb, P(fr + landing), P(run), top.y - fd - low, top.y - drop - low, -side * s);
             }
         }
     }

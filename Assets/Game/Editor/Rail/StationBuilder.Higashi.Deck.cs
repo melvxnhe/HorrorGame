@@ -477,12 +477,14 @@ namespace Game.EditorTools
                 var mb = new MB("Hi_Stair_B");
                 float xt = HL.StairBTopX, xb = HL.StairBBottomX, run = HStairBRun, dirX = HStairBDir;
                 float z0 = HL.StairBZ.x, z1 = HL.StairBZ.y, zc = (z0 + z1) * 0.5f, w = z1 - z0 - 2f * wt;
-                StairSet(mb, sc, "Hi_Stair_B", V3(xt, DeckY, zc), V3(dirX, 0f, 0f), w, run, drop, 1.6f, 0.16f, "FloorTile", false); StairDado(mb, V3(xt, DeckY, zc), V3(dirX, 0f, 0f), w, run, drop, 1.6f);
+                StairSet(mb, sc, "Hi_Stair_B", V3(xt, DeckY, zc), V3(dirX, 0f, 0f), w, run, drop, 1.6f, 0.16f, "FloorTile", false); StairDado(mb, V3(xt, DeckY, zc), V3(dirX, 0f, 0f), w, run, drop, 1.6f, true, true, DeckY - 0.02f);      // the walls of the well end at the deck
                 float x0 = Mathf.Min(xt, xb), x1 = Mathf.Max(xt, xb);
                 foreach (var ws in new[] { new Vector2(z0, z0 + wt), new Vector2(z1 - wt, z1) })
                 {
                     mb.BoxMM(V3(x0, PTop, ws.x), V3(x1, SlabBottom, ws.y), "WallWhite", FXN | FXP | FZN | FZP);
                     ColMM(sc, "Hi_Stair_B_Wall_" + F2(ws.x), V3(x0, PTop, ws.x), V3(x1, SlabBottom, ws.y));
+                    // beside the well the wall goes on up to the deck: between the slab's edge and the tiles was a slot of 12 cm with nothing at its bottom (FR-681)
+                    float xw = xt + dirX * HCfg.StairBWellRun; mb.BoxMM(V3(Mathf.Min(xt, xw), SlabBottom, ws.x), V3(Mathf.Max(xt, xw), DeckY, ws.y), "WallWhite", FYP | (ws.x < 0f ? FZP : FZN));
                     float zo = ws.x < 0f ? ws.x : ws.y, sgn = ws.x < 0f ? -1f : 1f;
                     SignWall("no_rush", V3(xb - dirX * 3f, PTop + 1.5f, zo + sgn * 0.003f), V3(0f, 0f, sgn));
                     posters++;
@@ -559,7 +561,8 @@ namespace Game.EditorTools
             mb.Box((aTop + aLow) * 0.5f + rr * V3(0f, 0.12f, 0f), V3(e1 - s0 + 0.8f, 0.25f, d.magnitude), rr, "Ceiling", FYN);
             // gutter along the eave: without it the last sun (6 degrees) comes in between the roofs opposite and the eave as a bright line 8 cm high across wall and steps
             { float yE = aLow.y, z0 = zb + dirZ * 0.60f, z1 = zb + dirZ * 0.74f; mb.BoxMM(V3(s0 - 0.4f, yE - 0.20f, Mathf.Min(z0, z1)), V3(e1 + 0.4f, yE + 0.10f, Mathf.Max(z0, z1)), "RoofTile"); }
-            StationFront(mb, (s0 + e1) * 0.5f, zb, "front_higashi", dirZ);
+            StationFront(mb, (s0 + e1) * 0.5f, zb, "front_higashi", dirZ, HCfg.EntranceLampY, mb.Night ? "LampWeak" : "WindowLit");      // under the gutter, or nobody sees where the light comes from (FR-683)
+            foreach (float lx in new[] { -0.2f, 0.2f }) mb.BoxMM(V3((s0 + e1) * 0.5f + lx - 0.012f, Y + HCfg.EntranceLampY + 0.18f, zb + dirZ * 0.3f - 0.012f), V3((s0 + e1) * 0.5f + lx + 0.012f, aLow.y - 0.02f, zb + dirZ * 0.3f + 0.012f), "Steel", FXN | FXP | FZN | FZP);
             Emit(mb, parent, Lit.Lightmap, Cfg.StairLightmapScale);
             Emit(eg, parent, Lit.Probe);
         }

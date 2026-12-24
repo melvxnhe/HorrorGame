@@ -110,7 +110,7 @@ namespace Game.EditorTools
             foreach (var e in new[] { V3((HL.NorthStairX.x + HL.NorthStairX.y) * 0.5f, 1f, HL.NorthStairBottomZ), V3((HL.SouthStairX.x + HL.SouthStairX.y) * 0.5f, -1f, HL.SouthStairBottomZ) })
             {
                 string side = e.y > 0f ? "North" : "South";
-                MakeLight(root, "Entrance_" + side, LightType.Point, V3(e.x, RailLayout.PlazaY + 3.2f, e.z + e.y * 0.3f), Quaternion.identity, Iwatsuki.EditorTools.IwWorldConfig.WarmLamp, 1.2f, Cfg.CanopyLightRange, LightmapBakeType.Baked);
+                MakeLight(root, "Entrance_" + side, LightType.Point, V3(e.x, RailLayout.PlazaY + HCfg.EntranceLampY - 0.16f, e.z + e.y * 0.3f), Quaternion.identity, s_night ? cool : Iwatsuki.EditorTools.IwWorldConfig.WarmLamp, s_night ? 1.2f * HCfg.EntranceNight : 1.2f, Cfg.CanopyLightRange, LightmapBakeType.Baked);
                 MakeLight(root, "Front_Spill_" + side, LightType.Point, V3(e.x, RailLayout.PlazaY + 6.2f, e.z + e.y * 2.6f), Quaternion.identity, cool, 0.45f, 11f, LightmapBakeType.Baked);      // 1.1 for the old board of 8.2 m2, now 3.2 m2
             }
 

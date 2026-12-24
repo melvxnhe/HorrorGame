@@ -133,21 +133,21 @@ namespace Game.EditorTools
             {
                 // shelves along the back wall and two rows in the room (the goods of the picture "shop"), a counter with a register, two rows of ceiling lamps, posters in the window
                 int cnt = Mathf.Max(1, Mathf.RoundToInt((W - 2.4f) / 3.5f)); float w = (W - 2.4f) / cnt;
-                for (int i = 0; i < cnt; i++) { float x = x0 + 0.1f + (i + 0.5f) * w; LBox(mb, p, r, V3(x, 1.10f, D - 0.2f), V3(w - 0.04f, 2.2f, 0.4f), "WallWhite", FXN | FXP | FYP); ArtQuad(mb, p, r, V3(x, 1.12f, D - 0.41f), "shop", "ArtFlat", w - 0.06f, 2.16f); }
+                for (int i = 0; i < cnt; i++) { float x = x0 + 0.1f + (i + 0.5f) * w; LBox(mb, p, r, V3(x, 1.10f, D - 0.2f), V3(w - 0.04f, 2.2f, 0.4f), "WallWhite", FXN | FXP | FYP); ArtQuad(mb, p, r, V3(x, 1.12f, D - 0.41f), "shop", "Hi_Goods", w - 0.06f, 2.16f); }
                 for (int row = 0; row < 2; row++)
                 {
                     float z = 1.55f + row * 1.45f, l = (W - 2.6f - 0.9f) * 0.5f;
                     for (int i = 0; i < 2; i++)
                     {
                         float x = x0 + 0.55f + l * 0.5f + i * (l + 0.9f) + row * 0.25f; LBox(mb, p, r, V3(x, 0.66f, z + 0.25f), V3(l, 1.32f, 0.5f), "WallWhite", FXN | FXP | FYP | FZP);
-                        ArtPart(mb, p, r, V3(x, 0.68f, z - 0.005f), "shop", new Rect((row * 0.13f + i * 0.21f) % 0.3f, 0f, Mathf.Min(0.7f, l / 3.5f), 0.50f), "ArtFlat", l, 1.26f);
+                        ArtPart(mb, p, r, V3(x, 0.68f, z - 0.005f), "shop", new Rect((row * 0.13f + i * 0.21f) % 0.3f, 0f, Mathf.Min(0.7f, l / 3.5f), 0.50f), "Hi_Goods", l, 1.26f);
                         for (int k = 0; k < 6; k++) LBox(mb, p, r, V3(x - l * 0.5f + (k + 0.5f) * l / 6f, 1.38f, z + 0.2f), V3(0.26f, rg.Range(0.08f, 0.2f), 0.2f), k % 3 == 0 ? "Hi_Carton" : k % 3 == 1 ? "BellRed" : "SteelWhite", FNoBottom & ~FZP);
                     }
                 }
                 LBox(mb, p, r, V3(x1 - 1.0f, 0.5f, 2.4f), V3(0.7f, 1.0f, 2.8f), "SteelWhite", FNoBottom & ~FXP); LBox(mb, p, r, V3(x1 - 1.0f, 1.03f, 2.4f), V3(0.76f, 0.05f, 2.86f), "Desk");
                 LBox(mb, p, r, V3(x1 - 0.95f, 1.22f, 1.7f), V3(0.34f, 0.34f, 0.36f), "MachineDark", FNoBottom); LBox(mb, p, r, V3(x1 - 0.95f, 1.28f, 3.0f), V3(0.42f, 0.45f, 0.7f), "Stainless", FNoBottom);
                 foreach (float z in new[] { 1.1f, 3.0f }) LBox(mb, p, r, V3(xm, H - 0.03f, z), V3(W - 1.0f, 0.05f, 0.16f), "LedPanel", FYN | FZN | FZP);
-                ArtQuad(mb, p, r, V3(x0 + 0.65f, 1.5f, 0.075f), "poster_heat", "ArtFlat"); ArtQuad(mb, p, r, V3(x1 - 0.65f, 1.5f, 0.075f), "poster_festival", "ArtFlat");
+                ArtQuad(mb, p, r, V3(x0 + 0.65f, 1.5f, 0.075f), "poster_heat", "Hi_Goods"); ArtQuad(mb, p, r, V3(x1 - 0.65f, 1.5f, 0.075f), "poster_festival", "Hi_Goods");
                 AddGlow("Shop", p, r, V3(xm, H - 0.08f, D * 0.48f), W - 1.0f, 2.2f, 2.0f, 90f);
             }
             else if (kind == 4)
@@ -365,7 +365,7 @@ namespace Game.EditorTools
 
             Emit(ground, parent);
             Emit(props, parent); EmitShafts(shafts, parent);
-            Emit(shops, parent); Emit(rooms, parent); Emit(panes, parent, Lit.Probe); Emit(bikes, parent, Lit.Lightmap, 0.35f);
+            Emit(shops, parent); Emit(rooms, parent, Lit.Lightmap, HCfg.RoomLightmapScale); Emit(panes, parent, Lit.Probe); Emit(bikes, parent, Lit.Lightmap, 0.35f);
             Log("north plaza x " + F2(R.x0) + ".." + F2(R.x1) + " z " + F2(R.z0) + ".." + F2(R.z1) + ": loop road, island, bus stop, taxi pole, police box, " + (north.Length + west.Length) +
                 " shop fronts, car park, bike parking, boundary");
         }
@@ -444,7 +444,7 @@ namespace Game.EditorTools
 
             Emit(ground, parent);
             Emit(props, parent); EmitShafts(shafts, parent);
-            Emit(shops, parent); Emit(rooms, parent); Emit(panes, parent, Lit.Probe); Emit(bikes, parent, Lit.Lightmap, 0.35f);
+            Emit(shops, parent); Emit(rooms, parent, Lit.Lightmap, HCfg.RoomLightmapScale); Emit(panes, parent, Lit.Probe); Emit(bikes, parent, Lit.Lightmap, 0.35f);
             Log("south plaza x " + F2(R.x0) + ".." + F2(R.x1) + " z " + F2(R.z0) + ".." + F2(R.z1) + ": car loop, planted island, drop-off bays, van, covered bike parking, 2 shop fronts, boundary");
         }
 
@@ -461,6 +461,16 @@ namespace Game.EditorTools
         }
 
         // ================================================================== surroundings
+
+        /// <summary>A place far out on the line, where only the sky gives light: what stands beyond the station reads its light there (FR-680).</summary>
+        static Vector3 HFarLight(float sx, float sz) { return V3(sx * 150f, 3.8f, sz * 6f); }
+
+        /// <summary>A probe-lit mesh reads the light probes at `at` and not at the centre of its bounds (large meshes: that centre can be anywhere).</summary>
+        static void LightFrom(GameObject go, Vector3 at)
+        {
+            if (go == null) return;
+            go.GetComponent<MeshRenderer>().probeAnchor = Anchor(go.transform, "LightAnchor", at, Quaternion.identity);
+        }
 
         static void HBuildSurroundings(Transform geo, Transform cols)
         {
@@ -497,7 +507,7 @@ namespace Game.EditorTools
             walk(lc1, lc1 + 3f, -260f, -fz - 0.3f); walk(lc1, lc1 + 3f, fz + 0.3f, 260f);
             foreach (float z in new[] { -fz - 1.2f, fz + 0.8f })                                                         // stop lines
                 road.QuadN(V3(lc0 + 0.3f, ry + 0.003f, z), V3(lc0 + 0.3f, ry + 0.003f, z + 0.4f), V3(lc1 - 0.3f, ry + 0.003f, z + 0.4f), V3(lc1 - 0.3f, ry + 0.003f, z), Vector3.up, "RoadLine");
-            Emit(road, parent, Lit.Probe);
+            LightFrom(Emit(road, parent, Lit.Probe), V3(-16f, 1.6f, 59f));                                             // its centre lies on the lit island: the street shone like a lamp at night (FR-680)
 
             // ---- ground: lightmapped tiles near the station, probe-lit beyond; the line corridor (formation) is left open over the line
             var gNear = new MB("Hi_Ground_Near"); var gFar = new MB("Hi_Ground_Far");
@@ -516,19 +526,24 @@ namespace Game.EditorTools
                     }
             }
             Emit(gNear, parent, Lit.Lightmap, Cfg.GroundLightmapScale);
-            Emit(gFar, parent, Lit.Probe);
+            LightFrom(Emit(gFar, parent, Lit.Probe), HFarLight(-1f, 1f));
 
             // ---- line fences (chain-link) at ±FenceZ, open at the level crossing
-            var fence = new MB("Hi_LineFences");
+            // three meshes and not one of 520 m: a probe-lit mesh reads one spot, and theirs was the lit island (FR-680)
             foreach (float z in new[] { -fz, fz })
-                foreach (var sp in new[] { new Vector2(-260f, lc0 - 1f), new Vector2(lc1 + 1f, 260f) })
+            {
+                const float nx = 75f; float o = Mathf.Sign(z);
+                var far = new MB("Hi_LineFences_" + (z < 0f ? "S" : "N") + "_Far"); var near = new MB("Hi_LineFences_" + (z < 0f ? "S" : "N"));
+                foreach (var sp in new[] { new Vector3(-260f, -nx, 0f), new Vector3(-nx, nx, 1f), new Vector3(nx, lc0 - 1f, 0f), new Vector3(lc1 + 1f, 260f, 0f) })
                 {
-                    for (float x = sp.x; x <= sp.y + 1e-3f; x += 2.5f) fence.BoxMM(V3(x - 0.03f, gy, z - 0.03f), V3(x + 0.03f, gy + 1.8f, z + 0.03f), "FenceGrey", FNoBottom);
+                    var fence = sp.z > 0f ? near : far;
+                    for (float x = sp.x; x <= sp.y + 1e-3f; x += 2.5f) if (sp.z > 0f || Mathf.Abs(x) > nx + 1f) fence.BoxMM(V3(x - 0.03f, gy, z - 0.03f), V3(x + 0.03f, gy + 1.8f, z + 0.03f), "FenceGrey", FNoBottom);
                     fence.BoxMM(V3(sp.x, gy + 1.75f, z - 0.02f), V3(sp.y, gy + 1.8f, z + 0.02f), "FenceGrey");
                     fence.QuadN(V3(sp.x, gy + 0.05f, z), V3(sp.x, gy + 1.75f, z), V3(sp.y, gy + 1.75f, z), V3(sp.y, gy + 0.05f, z), Vector3.forward, "FenceMesh");
                     fence.QuadN(V3(sp.x, gy + 0.05f, z), V3(sp.x, gy + 1.75f, z), V3(sp.y, gy + 1.75f, z), V3(sp.y, gy + 0.05f, z), Vector3.back, "FenceMesh");
                 }
-            Emit(fence, parent, Lit.Probe);
+                LightFrom(Emit(near, parent, Lit.Probe), V3(-3f, 1.6f, o * 6f)); LightFrom(Emit(far, parent, Lit.Probe), HFarLight(-1f, o));
+            }
 
             // ---- the level crossing (scenery, idle): posts with crossbucks and unlit lamps, barrier arms raised
             var lcx = new MB("Hi_LevelCrossing");
@@ -621,7 +636,7 @@ namespace Game.EditorTools
                     var mb = sil[(pz >= 0f ? "N" : "S") + (px >= 0f ? "E" : "W")];
                     TownHouse(mb, px, pz, w, d, gy, h, gable, ++buildings, seen);
                 }
-            foreach (var k in silKeys) Emit(sil[k], parent, Lit.Probe);
+            foreach (var k in silKeys) LightFrom(Emit(sil[k], parent, Lit.Probe), HFarLight(k[1] == 'E' ? 1f : -1f, k[0] == 'N' ? 1f : -1f));      // their centres lie outside the probes: the lamps of the plaza's corner reached 200 m (FR-680)
             Log("surroundings: west / south streets, arterial road over the level crossing x " + F2(lc0) + ".." + F2(lc1) + ", footbridge at x " + F2(HL.FootbridgeX) + ", line fences at ±" + F2(fz) +
                 ", " + blk.Count + " apartment / estate blocks (" + bwn + " lit windows), " + buildings + " houses");
         }

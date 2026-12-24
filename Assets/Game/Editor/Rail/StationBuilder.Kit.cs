@@ -210,7 +210,7 @@ namespace Game.EditorTools
                 if (lightmapUV)
                 {
                     // lightmap UVs (CONTRACT "Static geometry"): whole walls and floors as one chart; Unity's unwrap gave every facet its own (V3's finding)
-                    if (unrolled.Count == 0) Iwatsuki.EditorTools.IwLightmapUv.Apply(m, Matrix4x4.identity, 2f / Cfg.AssumedTexelsPerUnit);
+                    if (unrolled.Count == 0) Iwatsuki.EditorTools.IwLightmapUv.Apply(m, Matrix4x4.identity, 2f / Cfg.AssumedTexelsPerUnit, 1f / Cfg.AssumedTexelsPerUnit);
                     else
                     {
                         // the layout reads the positions: give it the unrolled strips and carry the real positions and normals along in the other channels
@@ -218,7 +218,7 @@ namespace Game.EditorTools
                         foreach (var q in n) real.Add(new Vector4(q.x, q.y, q.z, 1f));
                         foreach (var q in unrolled) lay[q.Key] = new Vector3(q.Value.x, low + q.Value.y, q.Value.z);
                         m.vertices = lay; m.normals = pos; m.SetTangents(real);
-                        Iwatsuki.EditorTools.IwLightmapUv.Apply(m, Matrix4x4.identity, 2f / Cfg.AssumedTexelsPerUnit);
+                        Iwatsuki.EditorTools.IwLightmapUv.Apply(m, Matrix4x4.identity, 2f / Cfg.AssumedTexelsPerUnit, 1f / Cfg.AssumedTexelsPerUnit);
                         pos = m.normals; var back = m.tangents; var nor = new Vector3[back.Length]; for (int i = 0; i < nor.Length; i++) nor[i] = back[i];
                         m.vertices = pos; m.normals = nor; m.RecalculateBounds(); m.RecalculateTangents();
                     }
@@ -458,7 +458,7 @@ namespace Game.EditorTools
             ArtMaterials(t);
             t["KobanRed"] = E(1.0f, 0.15f, 0.08f, new Color(1.6f, 0.12f, 0.05f), true);
             t["WindowLit"] = E(0.9f, 0.8f, 0.6f, warm * 0.9f, false);
-            t["WindowCool"] = E(0.85f, 0.9f, 0.95f, cool * 0.6f, false);
+            t["WindowCool"] = E(0.85f, 0.9f, 0.95f, cool * 0.33f, false);          // an office with its lamps on, not a lamp: 0.6 came out white (FR-684)
             // plaza
             t["Paving"] = new MatSpec { color = new Color(1.05f, 1.03f, 1.0f), smooth = 0.24f, texAsset = TownTex("Streets_PlazaStone", "Color"), normalAsset = TownTex("Streets_PlazaStone", "Normal"), tile = 7.2f };      // ground of the town, shared: no memory of its own
             t["Kerb"] = S(0.66f, 0.66f, 0.64f, 0.15f, 0f, "Concrete", 1.5f);

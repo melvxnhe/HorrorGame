@@ -693,7 +693,7 @@ namespace Game.EditorTools
 
         /// <summary>The station's name over the East stairs, read from the forecourt (FR 06-13, DECISIONS FR-23): a lit box sign in front of
         /// the roof's low edge on two struts, and a small warm lamp under the eave (its light: "Entrance" in StationBuilder.Lights.cs).</summary>
-        static void StationFront(MB mb, float xc, float zb, string sign = "front_iwatsuki", float o = -1f)
+        static void StationFront(MB mb, float xc, float zb, string sign = "front_iwatsuki", float o = -1f, float lampY = 3.40f, string lamp = "WindowLit")
         {
             var sz = SignSize(sign); var n = V3(0f, 0f, o); System.Action<Vector3, Vector3, string> box = (a, b, mat) => mb.BoxMM(Vector3.Min(a, b), Vector3.Max(a, b), mat);
             float hw = sz.x * 0.5f + 0.06f, y0 = RailLayout.PlazaY + 3.5f, y1 = y0 + sz.y + 0.12f, zf = zb + o * 0.86f;      // the roof ends 0.7 m (Higashi: 0.6 m) past the stair
@@ -703,7 +703,7 @@ namespace Game.EditorTools
             float zr = zb - o * 0.9f, yr = RailLayout.PlazaY + 3.65f + (CeilY - RailLayout.PlazaY - 3.4f) / RailLayout.EastStairRun * 0.9f + 0.2f;   // into the roof slab
             foreach (float s in new[] { -1f, 1f })
                 mb.Beam(V3(xc + s * (hw - 0.5f), y1 - 0.3f, zf - o * 0.1f), V3(xc + s * (hw - 0.5f), yr, zr), 0.07f, 0.07f, "Steel");
-            box(V3(xc - 0.3f, RailLayout.PlazaY + 3.40f, zb + o * 0.42f), V3(xc + 0.3f, RailLayout.PlazaY + 3.58f, zb + o * 0.18f), "WindowLit");
+            box(V3(xc - 0.3f, RailLayout.PlazaY + lampY, zb + o * 0.42f), V3(xc + 0.3f, RailLayout.PlazaY + lampY + 0.18f, zb + o * 0.18f), lamp);
         }
 
         /// <summary>Walls and roof of a street stairway between zt (top, at the passage end) and zb (bottom): solid blocks outside the stair

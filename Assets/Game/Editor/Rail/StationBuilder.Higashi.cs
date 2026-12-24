@@ -89,6 +89,8 @@ namespace Game.EditorTools
             public static readonly Vector2 SBikeZ = new Vector2(-42f, -13f);
             public static readonly Vector2 SouthStreetZ = new Vector2(-19f, -12f);        // narrow street along track 1 west of the plaza
             public const float SouthStreetX1 = 4f;
+            public const float EntranceLampY = 2.96f, EntranceNight = 0.5f;      // fitting under the gutter of the stair roof (its lower edge: 3.14); at night half as bright and cold (FR-683)
+            public const float RoomLightmapScale = 1.6f;           // shop rooms: 8 texels per metre, a shelf front is 6 to 10 texels high (FR-682)
         }
 
         /// <summary>Axis-aligned rectangle in plan (x0..x1, z0..z1).</summary>
@@ -235,6 +237,7 @@ namespace Game.EditorTools
             t["Hi_CafeWall"] = S(0.60f, 0.49f, 0.37f, 0.12f, 0f, "Concrete", 3f); t["Hi_CafeWood"] = S(0.34f, 0.21f, 0.12f, 0.35f); t["Hi_Carton"] = S(0.55f, 0.42f, 0.27f, 0.12f);
             t["Hi_CafeBlue"] = S(0.12f, 0.17f, 0.30f, 0.2f, 0f, "Concrete", 3f);  // research §2: café in a dark-blue gabled house (no name)
             t["Hi_ShopWall"] = S(0.74f, 0.72f, 0.67f, 0.15f, 0f, "Concrete", 3f);
+            t["Hi_Goods"] = new MatSpec { color = new Color(0.68f, 0.68f, 0.68f), smooth = 0.35f, texAsset = ArtTex("StationArt"), emissive = true, emission = Color.white * 0.26f, glow = ArtTex("StationArt") };      // the goods and posters of a shop with its lights on: the lamp under the ceiling passes the upright fronts (FR-685)
             t["Hi_Estate"] = S(0.46f, 0.45f, 0.42f, 0.1f, 0f, "Concrete", 6f);     // long estate blocks (団地), lighter than the far silhouettes
         }
 
