@@ -87,6 +87,7 @@ class Ground:
 
 
 STRIP_TILE, STRIP_REACH, BASE_Z = 0.5, 7.0, -0.08         # m
+SLIT_BACK, SLIT_DEEP = 0.27, 1.0                          # a piece over a crack: begins so far behind its middle, is so deep (x width)
 FINE = 2                                                  # the strips look for open base plate in cells of RES / 2 (6 cm)
 
 
@@ -188,7 +189,7 @@ def strips(g, cls, core, lay, feet):
 def slits(m, g, cls, core, lay, feet, route_d, free, stats):
     """Cracks a hand wide between two grounds (yard and gravel strip, kerb and plot) show the base plate 10 cm further down. The strip that closes them
     (FR-230) lies mostly under its neighbours, so its light texel, 0.4 m wide, is black: a black wedge on lit ground (C5A-2, FR-616). Near the walk
-    routes grass, moss or gravel grows over them."""
+    routes washed-in soil fills them."""
     open_, into = open_plate(g, cls, core, lay, feet)
     res = RES / FINE
     y, x = np.mgrid[-3:4, -3:4]
@@ -200,10 +201,10 @@ def slits(m, g, cls, core, lay, feet, route_d, free, stats):
             continue
         js, is_ = np.nonzero(lab[box] == k)
         q = np.column_stack([X0 + (is_ + box[1].start + 0.5) * res, Z0 + (js + box[0].start + 0.5) * res])
-        r, left = random.Random("slit:%.2f:%.2f" % tuple(q[0])), np.ones(len(q), bool)
-        while left.any():                                # a metre at a time, along the crack
+        left = np.ones(len(q), bool)
+        while left.any():                                # a stretch at a time, along the crack
             at = q[np.argmax(left)]
-            near = left & (np.hypot(*(q - at).T) < 1.1)
+            near = left & (np.hypot(*(q - at).T) < 0.8)
             left &= ~near
             part = q[near]
             if len(part) < 12:                           # under 5 dm2
@@ -211,12 +212,14 @@ def slits(m, g, cls, core, lay, feet, route_d, free, stats):
             c = part.mean(0)
             t = np.linalg.svd(part - c, full_matrices=False)[2][0]
             s, w = (part - c) @ t, (part - c) @ np.array((-t[1], t[0]))
-            c, long, wide = c + t * (s.max() + s.min()) / 2 + np.array((-t[1], t[0])) * (w.max() + w.min()) / 2, np.ptp(s) + 0.35, np.ptp(w) + 0.34
+            c, long, wide = c + t * (s.max() + s.min()) / 2 + np.array((-t[1], t[0])) * (w.max() + w.min()) / 2, np.ptp(s), np.ptp(w) + 0.34
             if wide > 0.9 or not free(Vector(c), 0.3):    # a corner: its other arm gets a piece of its own
                 continue
-            side = Vector((-t[1], t[0])) * (1 if r.random() < 0.5 else -1)
-            if drape(m, g, Vector(c) - side * wide / 2, Vector(t), side, long, wide, r.choice((GRASS, GRASS, MOSS, GRAVEL)), r.random() < 0.5, stats, back=True):
-                stats["slits"] = stats.get("slits", 0) + 1
+            for turn in (1, -1):                         # two pieces, their thick edges meet over the crack: further out the pictures are full of holes
+                side = Vector((-t[1], t[0])) * turn
+                if any(drape(m, g, Vector(c) - side * wide * SLIT_BACK, Vector(t), side, n, wide * SLIT_DEEP, FAN, turn > 0, stats, back=True)
+                       for n in (long * 1.35 + 0.15, long + 0.2)):      # the ends of the picture are empty; the short one where the long one meets a kerb
+                    stats["slits"] = stats.get("slits", 0) + 1
 
 
 def drape(m, g, c, along, away, length, depth, cell, flip, stats, back=False):

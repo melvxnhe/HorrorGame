@@ -79,6 +79,7 @@ namespace Iwatsuki.EditorTools
             IwEditorUtil.EnsureFolder(LabDir);
             var scene = EditorSceneManager.OpenScene(IwWorldConfig.ScenePath(ts), OpenSceneMode.Single);
             EditorSceneManager.SaveScene(scene, LabScene(ts)); scene = EditorSceneManager.OpenScene(LabScene(ts), OpenSceneMode.Single);
+            Lightmapping.lightingDataAsset = null;                                               // FR-615: the copy still held the light data of the real scene, and the cut below wrote into that file
             CutDown(); EditorSceneManager.SaveScene(scene);
         }
 

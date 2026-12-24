@@ -20,7 +20,7 @@ namespace Iwatsuki.EditorTools
 {
     public class IwImportRules : AssetPostprocessor
     {
-        public const int Version = 1;
+        public const int Version = 2;
         /// <summary>World chunks whose second UV layer comes from Blender. Keep in step with ground_uv2.FILES.</summary>
         static readonly string[] PlanLightmapUv = { "Streets_Roads_R122", "Streets_Roads_Pref2", "Streets_Roads_Lanes", "Streets_Markings", "Streets_Ground_Lots", "Streets_GroundBase",
                                                     "Streets_Backdrop", "Streets_Edges", "Nature_Ground" };
