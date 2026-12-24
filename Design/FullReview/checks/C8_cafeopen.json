@@ -1,0 +1,102 @@
+{
+ "group": "C8K: café よたか in the night town while OPEN (19:20 to 22:00). 8 views of g5/open against the evening (g4/town) and the closed night (g4/town). Numbers are of 255 in the 960x540 pictures",
+ "status": "complete: all 8 open views seen at full size, enlarged and measured by zones; g5/night (in_street closed, li_home, 6 spawn views) and g5/evening (in_kitchen, gr_willow, li_lantern) seen or compared with g4; c8cafe (FR-720..728) is not in them and what it repairs is not reported",
+ "verdict": "The open café works: shop, clocks, signs, pavement are right. One real fault in the light, proven, repaired by one number in the coming bake: the bounce inside is about 7.7 times what was meant, so ceiling and shadows are twice as bright as in the evening. The same misreading sits in the pending FR-725",
+ "measured": {
+  "mean open / evening": {
+   "in_street": "37.6 / 42.4",
+   "in_front": "47.2 / 39.9",
+   "in_queue": "64.6 / 52.8",
+   "in_tables": "55.5 / 46.6",
+   "in_kitchen": "83.0 / 71.6 (wanted 74)",
+   "in_staff": "42.6 / 44.9 (wanted 45)",
+   "in_corridor": "56.7 / 56.5 (evening from the P7 table)",
+   "li_shopwalk": "11.8 / 34.2 (doll shop opposite is shut at night: right)"
+  },
+  "median": {
+   "in_front": "35.0 / 25.5",
+   "in_queue": "49.5 / 39.8",
+   "in_tables": "41.5 / 30.5",
+   "in_kitchen": "79.5 / 61.8"
+  }
+ },
+ "repaired": [
+  "C7J-1 (no picture of the open café): closed, 8 views exist now. The guess there 'bright as the evening, a little flatter' was half right: lamp-lit places x 1.02 to 1.08, ceiling x 2.2 to 2.4",
+  "Clocks: 20:30 on the bar clock (in_queue) and the kitchen clock, log 'café clocks: 4 at 20:30'",
+  "Front: name sign, hanging sign, stand sign, banners, showcase lit; pavement x 0.96, curtains x 0.97, kerb x 1.00 of the evening; nothing glows that should not",
+  "FR-266: the six spawn views of the town are the same open and closed (mean within 0.03); from the station square one now sees the lit front far off, as one should",
+  "C7J-1, closed front straight on (g5/night in_street, mean 15.2): right. Three roller curtains, joints and dents readable, 32/25/24 at the street lamp's side to 20/21/24, no light behind them or at the foot, sign and awning dead but legible (13), stand sign off, window upstairs dark. One thing lit in the picture: the neighbour's yellow sign",
+  "li_home night: as in g4 (10.9), only the plants stand differently in the wind. gr_willow evening: back of the drinks machines grey instead of white (FR-661), the brightest thing of the square is gone. li_lantern: same as g4",
+  "Evening kitchen on this bake 71.6, equal to g4: the comparison above stands",
+  "Staff room: 42.6, zones x 0.89 to 1.11 of the evening"
+ ],
+ "faults": [
+  {
+   "id": "C8K-1",
+   "severity": 2,
+   "view": "in_queue, in_front, in_tables, in_kitchen (open)",
+   "where": "everything that has only bounced light. Ceiling x 2.41 (in_queue 20-250,40-110: 25/17/9, evening 10/7/4), x 2.28 (in_front), x 2.18 to 2.41 (in_tables); ceiling beam x 2.0; upper oak slats x 2.05; low partition in in_front x 2.23; chair backs x 1.78; counter front x 1.35. Places under a lamp only x 1.02 to 1.08. So the ceiling with its ducts stands there grey-brown instead of black, the lamps no longer make pools, and at half past eight the café is brighter and flatter than at dusk",
+   "cause": "PROVEN. The comment on LATE_BOUNCE says '0.1 of the bounce instead of 0.55, multiplied back', 0.55 / 0.1 = 5.5. But Unity does not multiply the bounce by bounceIntensity, it converts it together with the intensity: LightmapperUtils.ExtractIndirect = LinearColor.Convert(color, intensity * bounceIntensity), and Convert takes (color * x).linear when lightsUseLinearIntensity is off (read in the IL of UnityEngine.CoreModule.dll 6000.3.29f1; GraphicsSettings.asset line 113: m_LightsUseLinearIntensity 0). In effect the factor counts to the power 2.2: 5.5 gives 42.5, times 0.1 / 0.55 = 7.7 times the evening's bounce. As displayed 7.7^(1/2.2) = 2.5 where all light is bounced: measured 2.2 to 2.4. Cross check outside, LATE_BOUNCE_OUT 2.0: 2^2.2 x 0.1 / 0.55 = 0.83, displayed 0.92: measured 0.87 to 0.94 on wall, fascia, awning. This is also why the kitchen stood at 120 and why LATE_WHITE had to be invented (FR-358)",
+   "fix": "Tools/world/cafe/cafe_place.py (as in wt/seam) line 40: LATE_BOUNCE = 5.5 -> 2.17 (= 5.5 ** (1 / 2.2), better written so). Line 42: LATE_WHITE = {...} -> {} (all lamps at LATE = 0.65). BOTH together: with the right bounce the three small rooms need no share of their own; keeping it would leave them too dark (LATE_WHITE cuts the direct light to 0.43 / 0.39 / 0.28). LATE_BOUNCE_OUT stays 2.0. Update the comments of lines 38 to 42 and HANDOVER line 310. Then cafe_build.py --skip-textures, GameAssembler.AssembleAllBatch, night bake (runs anyway). Expected: the evening's numbers: in_queue about 53, in_tables 47, in_front 40, in_kitchen 72, in_staff 45, corridor 56; perhaps 1 to 2 less, because the glow of lit materials keeps the weak bounce. If the kitchen comes out too dark for a night shift: LATE_BOUNCE 2.4, not LATE_WHITE",
+   "needs": "bake (night, open state). Evening, day and the closed café do not change",
+   "confidence": "cause certain (Unity code read, two independent measurements); result calculated, no bake tried"
+  },
+  {
+   "id": "C8K-2",
+   "severity": 3,
+   "view": "in_booths, closed night: a fault in the PENDING package, not in these pictures",
+   "where": "FR-725, bounce of night_street_1..3 = 7.0 / 4.5 / 1.5 instead of 5 each",
+   "cause": "Same misreading: scratch/c8cafe/bounce.py adds the factors up linearly (old = 5 * sum(a), new = sum(k * a)). Real change against 5: (7/5)^2.2 = 2.10, (4.5/5)^2.2 = 0.79, (1.5/5)^2.2 = 0.07 instead of 1.4 / 0.9 / 0.3. I ran their script again with the real factors, displayed values: ceiling near (7.4, 7.9) x 0.65 (they promise 0.75), ceiling at (7.6, 8.6) and slats x 0.30 (promised 0.58), chairs in the front room x 1.25 (promised 1.09)",
+   "fix": "cafe_place.py line 421 (wt/seam, already merged): (7.0, 4.5, 1.5) -> (5.8, 4.8, 2.9). With these the same script gives what FR-725 promises: 0.76 / 0.84 / 0.58 / 0.92 / 1.09",
+   "needs": "bake",
+   "confidence": "certain by calculation; the picture was not seen. As it stands it is not ugly, only a stronger cut than intended and brighter chairs"
+  },
+  {
+   "id": "C8K-3",
+   "severity": 3,
+   "view": "in_kitchen (open)",
+   "where": "big fridge x 415-640 y 140-500: 93/87/79 against 59/56/53 in the evening (x 1.56 to 1.74). The white magnet strip at x 600-612 y 170-205 is as bright as the door (99/91/80) and vanishes; handles and notes lose their contrast; ceiling x 1.44, floor and tiles x 1.2. The view is 83 instead of 74",
+   "cause": "C8K-1: the doors are lit by light probes, and those hold almost only bounced light",
+   "fix": "comes with C8K-1; nothing of its own. Do NOT turn LATE_WHITE down for it: that darkens the lamp and leaves the grey veil",
+   "needs": "bake",
+   "confidence": "high"
+  },
+  {
+   "id": "C8K-4",
+   "severity": 4,
+   "view": "in_corridor (open)",
+   "where": "back door x 410-560 y 175-500: cold grey between beige walls",
+   "cause": "probably the green exit lamp: its bounce (exit_back, 5.5) is raised by the same 7.7 and mixes with the warm light in the probe in front of the door (BACK_PROBE_IN). In the evening pictures of P7 the door is beige as the walls",
+   "fix": "comes with C8K-1; look at it after the bake",
+   "needs": "bake",
+   "confidence": "likely"
+  }
+ ],
+ "worse": [
+  {
+   "view": "in_front, in_queue, in_tables open",
+   "against": "evening of the same night",
+   "why": "C8K-1: no black left overhead"
+  }
+ ],
+ "better": [],
+ "good": [
+  "in_street open: the best picture of the group, warm shop in a black street",
+  "in_corridor: light through the kitchen window on the staff-room door, green sign, red dot",
+  "in_staff",
+  "li_shopwalk: the open café is the only warm thing in a dead street"
+ ],
+ "notes": [
+  "Every other bounceIntensity in cafe_place.py (dark() = 5.0, exit_back 2.5, night_monitor 2.5, back_lamp 2.0) was set by looking at pictures, so it stays. Only sums done with it are wrong. For the next time: factor f of light needs bounceIntensity f ** (1 / 2.2)",
+  "IwWorldBuilder.Lighting.cs line 100 (intensity x boost, bounce 1 / boost) is right: the product is converted",
+  "li_shopwalk: the yellow sign beside the café burns over a shut shop, as in the evening over an open one; can stay"
+ ],
+ "not_judged": [
+  "open booths, siphon bar, sofa, yard: no open pictures",
+  "guests, sensor lamp going on and off"
+ ],
+ "score": {
+  "now": 8.0,
+  "with C8K-1 in the bake (expected)": 9.0
+ }
+}

@@ -36,16 +36,18 @@ ALL = ["evening", "night", "night_open", "day"]
 OPEN = ["evening", "night_open", "day"]
 # The open shop at night should look as in the evening, but the night look turns everything up by 2.0 instead of 1.3 (report §4.1) and the night bake
 # keeps 0.1 of the bounce instead of 0.55 (IwWorldConfig indirectIntensity): the lamps give this share, their bounce is multiplied back.
+# Unity turns intensity x bounceIntensity into linear light as one number (LightmapperUtils.ExtractIndirect, Gamma project), so the factor counts to the power 2.2:
+# 5.5 times the bounce = 5.5 ** (1 / 2.2) = 2.17. With 5.5 itself the open café had 7.7 times the bounce of the evening: grey ceilings, flat and brighter than at dusk (FR-750)
 LATE = 0.65                 # also the emission of the lit materials (cafe_materials.py, <Name>_Late)
-LATE_BOUNCE = 5.5
+LATE_BOUNCE = 2.17
 DAY_LOOK = 0.35             # the pictures of the lamps in glass and lacquer by day (C4G-3, FR-586): at full strength two tubes glowed over the sky outside
-LATE_WHITE = {"mixed_2": 0.43, "mixed_3": 0.39, "corridor": 0.28}   # P7: small white rooms give the bounce back several times: at 0.65 the kitchen stood at 120 of 255 and burnt out (evening 74), staff room 80 (45), corridor 97 (53)
+LATE_WHITE = {}             # lamps of the open café with a share of their own; the small white rooms needed one (P7) only because of the wrong bounce (FR-750)
 BACK_LAMP_SHUT = 0.38       # the lamp over the back door of the closed café (FR-492); in the open one it gives 0.52. 0.26 lit nothing one could see (FR-645)
 # The baker drew the ceiling spots as discs of even light with a rim, and where two of them met the floor showed petals and dark blots that fit no piece of furniture
 # (C5E-9; four judges on in_booths, FR-720). They are baked now as the street lamps are (IwWorldBakeLights): full light in the inner share of the cone only, then it runs
 # out. The cone is a quarter wider for it; what lies under the lamp gets the same light, the floor as a whole a little less
 SOFT_CONE, SOFT_INNER = 1.25, 0.3
-LATE_BOUNCE_OUT = 2.0       # lamps outside: the street has the weak bounce of the night, at 5.5 the pavement lit the whole upper wall
+LATE_BOUNCE_OUT = 2.0       # lamps outside: 0.84 of the evening's bounce (power 2.2, as above); at 5.5 the pavement lit the whole upper wall
 
 
 def U(x, y, z=0.0):
@@ -418,13 +420,13 @@ def lights():
     # FR-356: three narrow cones that fit the opening (z 0.12 to 3.0, seen from the lamp 28 to 59 degrees down). One wide cone also lit the wall above it.
     for k, y in enumerate((3.05, 4.5, 5.95)):
         add("night_street_%d" % (k + 1), 14.6, y, 4.4, [1.0, 0.80, 0.56], 13.0, 1.6, kind="Spot", spot=aim(14.6, y, 4.4, 12.0, y, 1.93, 31.0), scenes=["night"], radius=0.04,
-            night=dark(bounceIntensity=(7.0, 4.5, 1.5)[k]))      # the one beside the step of the ceiling threw its light up to the beams, brighter than its own patch on the floor (FR-725)
+            night=dark(bounceIntensity=(5.8, 4.8, 2.9)[k]))      # the one beside the step of the ceiling threw its light up to the beams, brighter than its own patch on the floor (FR-725)
     add("night_pastry", 2.05, 1.6, 1.4, [0.80, 0.90, 1.0], 3.2, 0.5, scenes=["night"], shadows="None", night=dark())
     add("night_monitor", 7.2, 11.3, 1.05, [0.55, 0.70, 1.0], 3.0, 0.24, scenes=["night"], night={"bounceIntensity": 2.5})
     add("night_insect", 3.0, Y1 - 0.2, 2.2, [0.58, 0.52, 1.0], 3.0, 0.26, scenes=["night"], night=dark())
     # its light through the pass window onto the siphon bar: a lamp close behind the opening, so the cone misses the kitchen wall. It lies along the bar and not on the
     # floor: there it was a violet field with the sharp edge of the sill, and no lamp in sight that could make it (judges on in_behindbar, FR-723)
-    add("night_pass", 1.0, YS + 0.75, 1.52, [0.62, 0.58, 1.0], 6.0, 1.1, scenes=["night"], kind="Spot", spot=aim(1.0, YS + 0.75, 1.52, 1.95, 8.3, 1.2, 26.0), inner=SOFT_INNER, radius=0.05, night=dark())
+    add("night_pass", 1.05, YS + 0.75, 1.52, [0.62, 0.58, 1.0], 6.0, 1.1, scenes=["night"], kind="Spot", spot=aim(1.0, YS + 0.75, 1.52, 1.95, 8.3, 1.2, 26.0), inner=SOFT_INNER, radius=0.05, night=dark())
     # the three Mixed lights = the switches (CD§6). Night: switched off (LightSwitch night override) and no baked bounce.
     # the closed café by night, a wall switch turned on: no bounce is baked there, and the night's gain is 2.0, not 1.3 (§10.5). At the evening's
     # intensity what a lamp hits directly stood half as high again as in the evening: 1.25 x 2.0 (FR-497, R4 light unsure 1). LATE = 1.3 / 2.0

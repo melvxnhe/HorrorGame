@@ -1060,6 +1060,7 @@ def tex_wall_marks():
         r = np.random.default_rng(seed)
         y, x = np.mgrid[-1:1:h * 1j, -1:1:w * 1j]
         d = np.hypot(x * 0.92 + 0.10 * y, (y + 0.18) * 1.36) + 0.85 * (noise(w, h, 3, seed, 3) - 0.5)
+        d = d + 2.2 * np.clip(np.maximum(np.abs(x), np.abs(y)) - 0.68, 0, None)                          # the outline turns back before the border of the cell; cut off there it had a straight side of half a metre (R11L-1)
         fine = 0.05 * (noise(w, h, 40, seed + 3, 3) - 0.5)
         edge = np.clip((0.94 - np.maximum(np.abs(x), np.abs(y))) * 40, 0, 1)                            # nothing touches the border of the cell
         hole = (facets(w, h, seed + 5, 420, d) + fine < reach) * edge
