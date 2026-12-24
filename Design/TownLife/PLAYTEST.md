@@ -2,7 +2,7 @@
 
 Use the development build of the game (it has the dev console) for sections 1 to 6, and the release build for section 7. Both hold the whole game.
 
-The development build: `Iwatsuki_Windows_Review_Dev_part1.zip`, `_part2.zip` ... in the project's `builds` folder. Unzip all parts into one folder.
+The development build: `Iwatsuki_Windows_Review_Dev_part1.zip`, `_part2.zip` in the project's `builds` folder. Unzip all parts into one folder.
 
 To set up:
 

@@ -1,6 +1,6 @@
 # Scooter playtest (H38, H39)
 
-The development build: `Iwatsuki_Windows_Review_Dev_part1.zip`, `_part2.zip` ... in the project's `builds` folder. Unzip all parts into one folder.
+The development build: `Iwatsuki_Windows_Review_Dev_part1.zip`, `_part2.zip` in the project's `builds` folder. Unzip all parts into one folder.
 
 The development build has the console (key left of 1, or F1): `share` shows the state, `share tp a` takes you to port A, `share signup` skips the sign-up, `share battery rental 0.08` empties the battery, `share stock b 0` empties a port.
 

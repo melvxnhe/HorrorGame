@@ -55,7 +55,7 @@ Ten places. How to unzip and start the game: part 1, "Set-up". **On foot:** open
 
 ## Part 1: the playtest, in the order of a play session
 
-**The builds** (project folder `builds/`, made from the last commit of phase FR): `Iwatsuki_Windows_Review_part1.zip`, `_part2.zip` ... is the game as a player gets it; `Iwatsuki_Windows_Review_Dev_part1.zip`, `_part2.zip` ... is the development build for this list. Older zips in that folder are older than this list.
+**The builds** (project folder `builds/`, made from the last commit of phase FR): `Iwatsuki_Windows_Review_part1.zip`, `_part2.zip` is the game as a player gets it; `Iwatsuki_Windows_Review_Dev_part1.zip`, `_part2.zip` is the development build for this list. Older zips in that folder are older than this list.
 
 **Set-up.** Take the development build (it has the dev console: key left of 1, or F1). Unzip all parts into one folder, start `Iwatsuki.exe`, choose New Game. The game starts at 17:58 on Friday 15 August.
 One game minute is one real minute. With the console you can jump: type `clock 21:55`. **The light changes only at a load:** walk into the station and back to the town, or load a save.

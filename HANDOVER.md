@@ -136,7 +136,7 @@ Tools/test_all.sh --all           # also UI stress, traffic soak, the scripted t
 
 The Linux player: `Tools/unity/run_method.sh Game.EditorTools.GameBuild.BuildLinux -ftfDev` -> `Builds/Linux-Game/Iwatsuki.x86_64`. The scripted runs work only in a `-ftfDev` build.
 The game for Windows: `Game.EditorTools.GameBuild.BuildWindows` -> `Builds/Windows-Game/Iwatsuki.exe`. `GameBuild` refuses scenes that are incomplete, old, or baked only for a trial (FR-500); `-allowIncomplete` is for trials only.
-Pack a Windows build only with `python3 Tools/unity/zip_split.py Builds/Windows-Game <folder>/<name>`: it makes zip files under 500 MB each and stops when one file of the build is missing in them. A build that was split by hand on 2026-12-20 had lost `unity default resources` and crashed at the start.
+For zip files build with `-ftfZip` too: without it all data lies in one file of about 800 MB, larger than a part may be (FR-758). Pack a Windows build only with `python3 Tools/unity/zip_split.py Builds/Windows-Game <folder>/<name>`: it makes zip files under 500 MB each and stops when one file of the build is missing in them. A build that was split by hand on 2026-12-20 had lost `unity default resources` and crashed at the start.
 
 After a change that can be seen: pictures with `Iwatsuki.EditorTools.IwWorldCapture.CaptureBatch -iwRes 960x540`, then `python3 Tools/look_check.py <folder>` and `python3 Tools/walk_mean.py <scene folder>/walk <scene folder>/walk2 --target 23.5 --tol 0.5` (night 12.5), and a row in LOOK_LOG.md. The town has two walk routes; give both folders, the target counts for the mean of both. One route alone can say FAIL when all is right (the last evening bake: 21.89 and 24.58, mean 23.24). `rebuild_all.sh` prints the result and does not stop at it.
 
@@ -148,15 +148,19 @@ Started 2026-12-21. The owner asked for a review of the whole game, then for all
 - Graphics: rules [GRAPHICS_LOOP.md](Design/FullReview/GRAPHICS_LOOP.md), what was done and why [graphics/VISUAL_LOG.md](Design/FullReview/graphics/VISUAL_LOG.md), result files in `graphics/r1/` to `graphics/r6/`.
 - Decisions: DECISIONS FR-1 on (which numbers belong to whom: the head of that table). Review rounds and their answers in short: REVIEW_LOG.md, last section.
 
-**State on 2026-12-24:** graphics rounds 1 to 3, the repairs of review rounds 1 to 8 and those of the picture checks (62, 39 and 9 rows in the ledger, packages in `graphics/r4/`, `r5/` and `r6/`) are merged. The final scenes are being built and baked from this state. The evening is done and judged: mean of both walks 23.48, textures 281.4 MB.
+**State on 2026-12-24: finished, one pull request to `main`.** Graphics rounds 1 to 3, eleven review rounds, four picture checks and round 8 (what the blind judges named) are merged; all nine scenes were rebuilt and baked from that state and lie in the repository.
 
-> `PLACEHOLDER(FR-final)`: the committed town scenes are still those of 43796a20 (2026-12-22, before graphics round 1). Write here:
->
-> - the commit of the final scenes: `git log -1 --format='%h %ad' -- Assets/Iwatsuki/Scenes`
-> - the test table: `Tools/test_all.sh --all` (table at the end, files in `Logs/tests_<date>/`)
-> - the walk means of `walk` and `walk2`, evening and night: `Tools/walk_mean.py` (LIGHTING.md section 17)
-> - the texture sum of the merged registries, limit 290 MB: log line "textures of the registries" of `Iwatsuki.EditorTools.IwMaterialBuilder.BuildBatch`
-> - name and size of the builds: `du -sh Builds/Windows-Game` and the output of `Tools/unity/zip_split.py`
+| What | Value |
+|---|---|
+| Scenes | `git log -1 --format='%h %ad' -- Assets/Iwatsuki/Scenes` |
+| Walk means, both routes | evening 21.89 and 24.58 = **23.24** (target 23.5 +- 0.5), night 11.62 and 13.21 = **12.42** (12.5 +- 0.5); LIGHTING.md section 17 |
+| Textures of the town | 281.7 MB (limit 290) |
+| Tests | `Tools/test_all.sh`: 17 Editor suites, 0 FAIL (gameplay 246, menu 129, phone 139, ride 122, share 129, car 50, transit 161 + 128, rail 213, traffic 173, trains 38, beats 31, small life 52 checks, and four suites in Play Mode); `ValidateBatch` and `GameSceneChecks` 0 FAIL; traffic soak PASS; in the Linux player `town_smoke.sh` 370 PASS and `rail_smoke.sh` 118 PASS; 127 pages in 9 window sizes, 0 issues |
+| Draw calls, triangles | 64 evening views: mean 4,472 draw calls and 1.85 M triangles. In the 63 views counted both times that is 70 % fewer draw calls and 59 % fewer triangles than after graphics round 1, before the speed work; no view got heavier. The heaviest is still the station plaza looking west: 21,841 draw calls, 8.4 M triangles (`Captures/perf/render_census_fr.json`) |
+| Builds | `builds/` in the project folder: `Iwatsuki_Windows_Review_part1.zip` and `_part2.zip` (725 MB, unzipped 2.0 GB), `Iwatsuki_Windows_Review_Dev_part1.zip` and `_part2.zip` (753 MB); both from 5a597392 |
+| Pictures | before and after `Design/FullReview/graphics/final/`; all final views `Captures/world/unity/`, `Captures/rail/` |
+
+Open for the owner: HUMAN_TODO.md (questions at the top, then the playtest).
 
 ### What is different in the game now
 
@@ -208,7 +212,7 @@ Town and pictures:
 - The café's table of mirrored lamps is full: 40 of 40. One more needs a larger `IW_ROOM_LAMPS` and `IwRoomLamps.Most` (FR-350).
 - A changed wheel or seat position in a vehicle: change the pose constants in `Tools/world/people/people_prepare.py` and make that pose again; it prints how far each hand misses its grip (at most 0.005).
 - Layers 8 `Vehicle`, 9 `SmallProp`, 10 `LowProp` are in `ProjectSettings/TagManager.asset`; keep them.
-- `render_census` can write 0 for one view and count its neighbour twice: leave such views out on both sides. The baseline file `Tools/game/render_census_baseline.json` does not exist yet (`SAVE_BASELINE=1` writes it).
+- `render_census` can write 0 for one view and count its neighbour twice: leave such views out on both sides. The baseline file `Tools/game/render_census_baseline.json` is the finished evening town of 2026-12-24.
 
 Game code:
 
@@ -228,10 +232,9 @@ Sound and credits:
 
 ### Open items of this phase
 
-- Final scenes, bakes, captures, test runs, census baseline and Windows build (the placeholder above). `verify_all.sh` passed in full (exit code 0) on 2026-12-23, before the `c4*` packages came in; it must do so again after the final bakes.
-- **Look at these first on the last full bakes.** The evening of the town and the café is judged on its full bake (`checks/C5_*.json`, `C7_*.json`). Night, day and all stations were judged on coarse bakes only: `in_yard` and the kitchen at night, `li_home`, the closed front of the café (`in_street`), the shutter of `st_shop_doll` (C6B-6), `n_bench` and `n_kiosk` in 岩槻 station, `shop_windows` and `dark_shop` at 東岩槻, the café by day, the title picture. The last section of each result file in `graphics/r3/` to `r6/` says what to look for and which number to turn. Read the bake lines "no black light probes beside the roads" (evening and night) and "Mixed lamps kept Mixed": small test scenes failed them.
-- Blind judging of the graphics rounds (GRAPHICS_LOOP.md, steps 6 and 7).
-- Not measured yet: triangles and draw calls of the merged town after round 3 and the repairs `c4*`, `c5*`, `c6*` (`IwDrawCount.CountBatch`, `Tools/game/render_census.sh`).
+- **Windows.** The two builds of 2026-12-24 were made and packed here, but nobody has started them on Windows yet. The frame rate, the picture under Direct3D 11 and the sound by ear are open (HUMAN_TODO, the playtest).
+- **The station plaza looking west** is the heaviest view (21,841 draw calls): open ground, little that hides. The next gain in speed is there. Counted is the evening town only, not the night town, the day town and the stations.
+- What the last critics and judges named and what stayed: the rows without a repair in [LEDGER.md](Design/FullReview/LEDGER.md) and the last lists in `Design/FullReview/checks/`.
 - Weak spots the builders name themselves: the lanes at the mound are very dark between the lamps; people in vehicles do not move; the player has arms and legs on bike and scooter, but no body; the right side of the train ride is darker than the left; a mast stands in the title picture.
 - A gap of about 3 m between the road works in the south-west and a garden fence lets the player behind the edge of the town (at 205, -49; `packages/FIX5_result.md`).
 - Written texts that do not agree (café hours, rota, dates on papers; things that messages name and the café does not have): list in HUMAN_TODO "Questions". They are story texts, so the owner decides.

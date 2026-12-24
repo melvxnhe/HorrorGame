@@ -21,7 +21,7 @@ What was changed in the picture, why, what was left out, and what it costs. Rule
 | Judges | 2026-12-24 | evening, night and day: 96 pairs, blind, three judges for each. Against the game before this phase all 288 votes go to the new picture; against round 1 (evening and night) it is 223 of 237. See "Blind votes" |
 | Round 8 | 2026-12-24 | the judges did not know of each other and still named the same faults in the pictures they liked better: five packages `c8*` repair them, together with what the critics of the stations found on their new light; then everything is baked once more |
 
-`PLACEHOLDER(FR-final)`: **the pictures.** Before / after pairs from the same camera, both on full bakes, with their place in the repository. The pairs the packages made are on the build machine only (`/home/user/fr_work/graphics/r1/`, `r2/` and `r3/`), most of them with quick, coarse bakes.
+**The pictures.** Pairs from the same camera, the game before this phase beside the finished one, both on full bakes: [final/](final/), one picture `before` and one `after` for each place. All final views: `Captures/world/unity/Iwatsuki_*/{spawns,views,walk,walk2}`, `Iwatsuki_Night/cafe_open` and `Captures/rail/`.
 
 ## Round 1
 
@@ -142,7 +142,7 @@ Votes: not one by one per package. This round as a whole was the second thing th
 - **Cost:** +0.28 % triangles, +0.6 % draw calls, no lamp.
 
 ### Put together
-- `PLACEHOLDER(FR-final)`: the count of all packages together (draw calls, triangles, textures), the walks on full bakes, and what had to be repaired between the packages.
+- Everything together was counted once, at the end: see "The finished town" below. What had to be repaired between the packages: FR-508, FR-509 and `FIX1` to `FIX7` in `../packages/`.
 
 Votes: the packages of this round were not voted on one by one. The judges saw the finished pictures, everything together: "Blind votes" below.
 
@@ -201,7 +201,7 @@ Votes: the packages of this round were not voted on one by one. The judges saw t
 ### Put together
 - **Brightness (FR-508).** With everything merged, quick bakes gave 24.55 of 255 as the mean of the two evening walks (target 23.5) and 12.56 at night (target 12.5). The evening sky went from 0.76 to 0.69 (0.65 since the first full bake, FR-611), the street lanterns from 1.9 to 1.7, the light round lit windows from 24 to 14 in the evening, with a tint that takes the red of the dusk out of it (built anew since then: FR-562, FR-619). The night stays.
 - **The willow (FR-509).** Its lamp burnt out the ring of flowers and left the tree black. It is a spot from below now.
-- `PLACEHOLDER(FR-final)`: the walks on full bakes (`Tools/walk_mean.py`, LIGHTING.md section 17) and the count of the merged town (`Tools/game/render_census.sh`).
+- The walks and the count of the finished town: "The finished town" below.
 
 Votes: the packages of this round were not voted on one by one. The judges saw the finished pictures, everything together: "Blind votes" below.
 
@@ -299,6 +299,12 @@ Three blind judges saw the 52 views in which round 8 changed something, beside t
 - Two views of the retaining wall by the railway (`spawn_mound` in the evening and at night, `li_lamp` at night) lost: the lamp there no longer lights the ivy and the leaves above it. That was on purpose, after earlier judges had named glowing leaves; it stays.
 - `gr_plaza_trees` by day lost because of the brown mat of leaves: repaired after these pictures (FR-756). `in_kitchen` lost over the shine of one pan.
 - What won most clearly: light only where a lamp explains it (no coloured patches on floors, no glowing car or shop strip), machines that stand on a base, wear and pipes on the bare house walls, clouds that are not burnt out.
+
+## The finished town (2026-12-24)
+
+- Walks on the last full bakes: evening 21.89 and 24.58, mean 23.24 (23.5 +- 0.5); night 11.62 and 13.21, mean 12.42 (12.5 +- 0.5).
+- Textures of the town 281.7 MB (limit 290).
+- **What it costs to draw** (`Tools/game/render_census.sh`, Linux player, evening, 8 places with 8 directions each): mean 4,472 draw calls, 1.85 M triangles, 265 shadow casters. Against the count after round 1 (63 views counted both times): draw calls 14,976 -> 4,525 (-70 %), triangles 4.53 M -> 1.87 M (-59 %), shadow casters 8,001 -> 268 (-97 %), and no view is heavier than then. The heaviest view is still the station plaza looking west (`plaza_270`: 43,516 -> 21,841 draw calls, 11.6 M -> 8.4 M triangles). Counts, not frame rate: this machine has no graphics card, so `render_census.bat` and `perf_walk.bat` on Windows have to show it
 
 ## Accepted over the limit
 
