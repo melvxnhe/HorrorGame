@@ -45,8 +45,9 @@ namespace Iwatsuki.EditorTools
         static long Key(int x, int y) { return ((long)x << 32) ^ (uint)y; }
         static int Find(int[] up, int i) { while (up[i] != i) { up[i] = up[up[i]]; i = up[i]; } return i; }
 
-        /// <summary>UV per triangle corner (0..1). p: metres, y up; gap: metres between two charts.</summary>
-        public static Vector2[] Layout(Vector3[] p, int[] tri, float gap, out Stats st)
+        /// <summary>UV per triangle corner (0..1). p: metres, y up; gap: metres between two charts; inset: followers stay this far (metres) inside the chart of their
+        /// host, so that they never read past its edge (FR-682; 0: as laid out for the town, whose files are not imported again).</summary>
+        public static Vector2[] Layout(Vector3[] p, int[] tri, float gap, out Stats st, float inset = 0f)
         {
             int nt = tri.Length / 3; st = new Stats { tris = nt };
             var weld = new int[p.Length]; var seen = new Dictionary<Vector3Int, int>();
@@ -145,6 +146,7 @@ namespace Iwatsuki.EditorTools
                 foreach (int t in q.tris) for (int e = 0; e < 3; e++)
                 {
                     var f = s.Flat(p[tri[3 * t + e]]); if (follow) f = l[0] + l[1] * Mathf.Clamp(Vector2.Dot(f - l[2], l[1]), l[3].x, l[3].y);
+                    if (follow && inset > 0f) f = Inside(s, f, inset);
                     uv[3 * t + e] = s.Page(f) / st.side;
                 }
             }
@@ -247,15 +249,21 @@ namespace Iwatsuki.EditorTools
             while (hi > 0.05f && !In(s, hit + dir * hi)) hi *= 0.8f; while (lo < -0.05f && !In(s, hit + dir * lo)) lo *= 0.8f;
             return new[] { hit, dir, c, new Vector2(lo, hi) };
         }
+        /// <summary>The point moved to at least `inset` metres of the page inside the chart; a chart narrower than that: its middle line.</summary>
+        static Vector2 Inside(Sheet s, Vector2 q, float inset)
+        {
+            var d = (s.hi - s.lo) * 0.5f; float m = inset / s.scale; d = new Vector2(Mathf.Min(m, d.x), Mathf.Min(m, d.y));
+            return Vector2.Max(s.lo + d, Vector2.Min(s.hi - d, q));
+        }
         static bool In(Sheet s, Vector2 q) { return q.x >= s.lo.x && q.y >= s.lo.y && q.x <= s.hi.x && q.y <= s.hi.y; }
 
         /// <summary>Writes the layout into the second UV channel of a mesh; vertices on the border of two charts are doubled.</summary>
-        public static Stats Apply(Mesh mesh, Matrix4x4 toMetres, float gap)
+        public static Stats Apply(Mesh mesh, Matrix4x4 toMetres, float gap, float inset = 0f)
         {
             var v = mesh.vertices; var p = new Vector3[v.Length]; for (int i = 0; i < v.Length; i++) p[i] = toMetres.MultiplyPoint3x4(v[i]);
             var tris = new List<int>(); var start = new int[mesh.subMeshCount + 1];
             for (int s = 0; s < mesh.subMeshCount; s++) { tris.AddRange(mesh.GetTriangles(s)); start[s + 1] = tris.Count; }
-            Stats st; var uv = Layout(p, tris.ToArray(), gap, out st);
+            Stats st; var uv = Layout(p, tris.ToArray(), gap, out st, inset);
             // the first chart that uses a vertex keeps it, the next ones get copies at the end; never fewer vertices than before, and no Clear(): that
             // empties a mesh that is not readable for good
             var from = new List<int>(); var light = new List<Vector2>(); var used = new bool[v.Length]; for (int i = 0; i < v.Length; i++) { from.Add(i); light.Add(Vector2.zero); }

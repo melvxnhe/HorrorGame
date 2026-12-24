@@ -587,7 +587,7 @@ namespace Game.EditorTools
         {
             var lamps = All<Light>(scene).Where(l => l.transform.parent != null && l.transform.parent.name == StationNames.Lights).ToList();
             if (!night) { foreach (var l in lamps) evening[l.name] = l.intensity; Check(at + ": station lamps", lamps.Count > 20, lamps.Count); return; }
-            var bad = lamps.Where(l => { float e; return !evening.TryGetValue(l.name, out e) || Mathf.Abs(l.intensity - e * StationBuilder.Cfg.NightLight * (l.name.StartsWith("Canopy_") ? StationBuilder.Cfg.CanopyNight : 1f)) > 0.005f; }).ToList();      // FR-486: the platform tubes that burn carry the dark ones
+            var bad = lamps.Where(l => { float e; return !evening.TryGetValue(l.name, out e) || Mathf.Abs(l.intensity - e * StationBuilder.Cfg.NightLight * (l.name.StartsWith("Canopy_") ? StationBuilder.Cfg.CanopyNight : l.name.StartsWith("Entrance_") ? StationBuilder.HCfg.EntranceNight : 1f)) > 0.005f; }).ToList();      // FR-486: the platform tubes that burn carry the dark ones
             var names = new HashSet<string>(lamps.Select(l => l.name)); var off = evening.Keys.Where(n => !names.Contains(n)).ToList(); var odd = off.Where(n => !n.StartsWith("Canopy_") && !n.StartsWith("BikePark_") && !n.Contains("Cafe")).ToList();      // FR-361, FR-484: at night only groups of tubes are off
             Check(at + ": every lamp x " + StationBuilder.Cfg.NightLight.ToString("0.00") + " of the evening, platforms x " + (StationBuilder.Cfg.NightLight * StationBuilder.Cfg.CanopyNight).ToString("0.00"), lamps.Count > 20 && bad.Count == 0,
                   lamps.Count + " lamps, wrong: " + string.Join(", ", bad.Take(5).Select(l => l.name + " " + l.intensity)));
