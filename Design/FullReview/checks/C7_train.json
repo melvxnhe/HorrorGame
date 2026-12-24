@@ -1,0 +1,135 @@
+{
+ "group": "train (letter F): Train_Interior_Evening_*, Train_Interior_Night_*, trains from outside at Iwatsuki and Higashi (g4/rail, 960 x 540)",
+ "checked": "every picture of the group opened and compared with g1 and r0 where they exist; causes proven from code, materials and the baked probe data of the scenes; no Unity was run, so no fix below is tested",
+ "repaired": [
+  "Q5 / FR-360..367 scenery outside (real houses instead of flat strips): yes, evening seat_eye, left, bench; no repeat or seam found in the strips near_r, near_l, mid, far, evening and night",
+  "FR-482 salmon patches inside: yes, gone in evening aisle, window_seat, end_wall",
+  "FR-365 lamp covers with joints: yes, aisle and end_wall",
+  "FR-366 moulded seats: yes, window_seat, n_seat",
+  "FR-362 skin of the train front and side: yes, Iwatsuki n_front, n_train_side",
+  "R4R-4 / FR-528 display on the train in the running direction: yes, 大宮 and 柏方面 read right",
+  "FR-224 mirror picture in the panes: yes, adverts, straps, LED line and seats stand in the right place; weak at dusk, strong at night",
+  "R4R-1 line of sky under the fence: not seen any more in island_train of either station",
+  "FR-361 lamps in pools on the platform: partly, the pools are good, but the lamp at x -30 is covered by the track sign (C7F-1, C7F-2)"
+ ],
+ "faults": [
+  {
+   "id": "C7F-1",
+   "severity": 2,
+   "view": "Iwatsuki_Station_Evening_views_Iwatsuki_Station_Evening_island_train_960x540.png",
+   "where": "car at px x 0-78 against the car from x 123 on (hard step at the car joint); also p1_train (body up to px x 468) and n_train_side",
+   "cause": "Proven. The body of a 20 m car takes its light from one probe point: Assets/Game/Editor/Rail/CarriageBuilder.cs:98-105 LightFrom sets one LightAnchor in the middle of the car (y PlatformTopY + 1.6). At Iwatsuki the anchor of the car at x -30 lies in the shadow of the hanging track sign (Assets/Game/Editor/Rail/StationBuilder.Track.cs:262-269, x -30, y 3.62-4.08) under the canopy lamp at x -30, y 4.15. Luma of the body 22.6 beside 44.3. Baked probes, light towards the platform: evening x -30 0.007-0.009, x +30 0.001-0.003 (stairs, no canopy lamp), the others 0.023-0.057. Night: x -30 0.0014-0.0019, x +30 0.0002-0.0005, the others 0.013-0.031: from the numbers two cars are nearly black beside lit ones; there is no night picture of a train from outside in this set. Critic D has the same fault as C7D-1 with needs bake; the trains alone can be repaired without one.",
+   "fix": "In LightFrom put a LightProbeProxyVolume on each LightAnchor (boundingBoxMode Custom, originCustom 0, sizeCustom (19.5, 0.2, 0.2), resolutionMode Custom, gridResolutionX 16, Y 1, Z 1, probePositionMode CellCenter, refreshMode Automatic) and give the Car_Body renderers lightProbeUsage UseProxyVolume and lightProbeProxyVolumeOverride = the anchor. Car_Body is the Standard shader and the plants already use such volumes (IwWorldBuilder.Plants.cs:37-47). Into the baked scenes with a patch batch after the pattern of GameAssembler.PatchRailStationsBatch (Assets/Game/Editor/Rail/GameAssembler.Rail.cs:86; today it takes Higashi only). RailCapture must call IwEditorUtil.FillProbeVolumes() again after PoseClock, because PoseClock moves the trains after BindLightingNow has filled the volumes. Smallest way without a volume, Iwatsuki only: move the anchor of the car at x -30 by 5 m and that of the car at x +30 by about 12 m, towards the middle of the train.",
+   "needs": "code",
+   "confidence": "cause proven with probe values and lamp position; fix not run"
+  },
+  {
+   "id": "C7F-2",
+   "severity": 3,
+   "view": "Iwatsuki_Station_Evening_views_Iwatsuki_Station_Evening_p1_train_960x540.png",
+   "where": "dark band across platform 1 around px (509,408)-(518,379), x about -31..-29, under a burning tube; the same on the island",
+   "cause": "Proven. The same sign plate, 1.34 x 0.46 x 0.05 m, hangs 7 cm under the lamp at x -30 and in its plane. Floor luma 39 at x -31.5, 24 at -30.5 and -29.5, 38 at -28.5.",
+   "fix": "Assets/Game/Editor/Rail/StationBuilder.Track.cs:264: sign x -30f to -32.5f (between two lamps). The shadow is in the lightmap, so leave it now and take it with the next bake; do not move only the sign, the band would stay without a reason.",
+   "needs": "bake",
+   "confidence": "proven"
+  },
+  {
+   "id": "C7F-3",
+   "severity": 3,
+   "view": "Train_Interior_Evening_views_Train_Interior_Evening_left_960x540.png",
+   "where": "px (253-405, 97-140) and (562-718, 97-140), same at night: the dentist advert 歯の定期健診 twice side by side, straight opposite the seat",
+   "cause": "Proven. Assets/Game/Editor/Rail/CarriageBuilder.Mesh.cs WallAds has wall_dentist at index 1 and 6; the index f * 2 % 7 gives 6 for window 3 and 1 for window 4 of the left side. wall_dining (index 3) never comes.",
+   "fix": "WallAds[6]: \"wall_dentist\" to \"wall_dining\". Only uv0 of the interior mesh changes. The lightmap uv must stay as they are (compare uv2 before and after), otherwise leave it.",
+   "needs": "mesh, no bake",
+   "confidence": "cause proven; that uv2 stays the same is expected, not tested"
+  },
+  {
+   "id": "C7F-4",
+   "severity": 3,
+   "view": "Train_Interior_Night_views_Train_Interior_Night_bench_960x540.png",
+   "where": "bench px (50-118, 140-172), n_door px (588-642, 190-222), n_seat about px (385-420, 28-55): two evenly pale houses in the dark plain, in n_seat they read as two paper bags on a shelf",
+   "cause": "Proven. Assets/Iwatsuki/Station/Scenery/scenery_far_night.png, texture x 176-247, y about 155-210: two house walls lit evenly, luma 70-112, no lamp pool. In the picture up to 130 (bench) and 147 (n_door), surroundings 25-39.",
+   "fix": "Multiply that area of scenery_far_night.png (x 176-247, y 150-215, soft edge) by about 0.45, leave the lamp points and windows. Texture only.",
+   "needs": "materials",
+   "confidence": "cause proven; factor estimated"
+  },
+  {
+   "id": "C7F-5",
+   "severity": 3,
+   "view": "Train_Interior_Night_views_Train_Interior_Night_aisle_960x540.png",
+   "where": "strap rings, px (800-900, 230-320); bench (340-440, 90-180); door_lcd (80-190, 240-330): dark ticks at the ten joints of each ring",
+   "cause": "Proven by geometry. Assets/Game/Editor/Rail/CarriageBuilder.Mesh.cs StrapMesh: ten straight cylinders (radius 0.009, ring radius 0.065) without mitre; each joint is open on the outside by 2 x 0.009 x tan 18 deg = 5.8 mm.",
+   "fix": "One closed ring with shared cross sections, or each cylinder longer by 0.009 x tan(pi/10) = 2.9 mm at both ends. CarriageBuilder.RebuildTrainAssets rewrites the strap meshes in place.",
+   "needs": "mesh, no bake",
+   "confidence": "cause proven; fix not run"
+  },
+  {
+   "id": "C7F-6",
+   "severity": 4,
+   "view": "Train_Interior_Evening_views_Train_Interior_Evening_door_lcd_960x540.png",
+   "where": "px (403-565, 150-215): the strap bar covers the first line ご乗車 of the screen above the door",
+   "cause": "Assets/Game/Editor/Rail/CarriageBuilder.cs:143: LcdY F + 2.06, StrapBarY F + 1.98; seen from the far side of the aisle the bar crosses the screen at 0.67 of its height. Real trains have this too, therefore only 4. From the seat only the upper edge is touched.",
+   "fix": "One line of text in Assets/Game/Editor/Rail/RideWiring.cs:55 (ご乗車ありがとうございます, sits lower), or leave it.",
+   "needs": "code",
+   "confidence": "proven by geometry; low value"
+  }
+ ],
+ "worse": [
+  {
+   "view": "Iwatsuki_Station_Evening_views_Iwatsuki_Station_Evening_island_train_960x540.png",
+   "against": "g1",
+   "what": "first car 40.1 to 22.6 (body, luma) beside 44.3",
+   "why": "C7F-1: lamps in pools stand every 5 m since FR-361 and the one at the car's only probe point is covered by the sign"
+  },
+  {
+   "view": "Iwatsuki_Station_Evening_views_Iwatsuki_Station_Evening_p1_train_960x540.png",
+   "against": "g1",
+   "what": "body of the same car 30.7 to 23.5, and a dark band on the platform",
+   "why": "C7F-1, C7F-2"
+  },
+  {
+   "view": "Train_Interior_Evening_views_Train_Interior_Evening_aisle_960x540.png",
+   "against": "g1",
+   "what": "windows 49-69 to 32-39 (night 27-30): from the aisle dusk nearly looks like night",
+   "why": "the new evening strips are darker and shown at 0.85 (Assets/Game/Editor/Rail/CarriageBuilder.Cruise.cs:40 SceneryEmissionEvening); from the seat dusk is still clear"
+  }
+ ],
+ "better": [
+  {
+   "rank": 1,
+   "view": "Iwatsuki_Station_Evening_views_Iwatsuki_Station_Evening_island_train_960x540.png",
+   "what": "light along each car instead of one value per car",
+   "fix": "C7F-1",
+   "needs": "code"
+  },
+  {
+   "rank": 2,
+   "view": "Train_Interior_Evening_views_Train_Interior_Evening_aisle_960x540.png",
+   "what": "dusk stays dusk from the aisle",
+   "fix": "Assets/Game/Editor/Rail/CarriageBuilder.Cruise.cs:40 SceneryEmissionEvening 0.85 to 1.0, that is windows about x 1.18 (32-39 to about 38-46, estimated); the value also stands in the materials Scn_*_Evening and in SceneryStrip.eveningEmission in the scene, all three must agree. Check seat_eye afterwards: the sky there must not bloom.",
+   "needs": "materials"
+  },
+  {
+   "rank": 3,
+   "view": "Train_Interior_Night_views_Train_Interior_Night_aisle_960x540.png",
+   "what": "closed strap rings",
+   "fix": "C7F-5",
+   "needs": "mesh, no bake"
+  }
+ ],
+ "good": [
+  "Train_Interior_Evening: seat_eye, left, window_seat, bench, end_wall",
+  "Train_Interior_Night: seat_eye, n_window, window_seat, aisle",
+  "Iwatsuki n_front, Higashi island_train (bodies 62-74, even)",
+  "All Japanese texts are right (adverts, stickers, 優先席, 非常通報器, line map TD01 大宮 to TD10 春日部, 岩槻 TD06, 東岩槻 TD07); the map runs in the travel direction",
+  "Inside and outside are the same train: windows, doors, seat cloth, adverts, straps, end wall, stripes"
+ ],
+ "not_seen": [
+  "no night picture of a train from outside in g4/rail: the night part of C7F-1 rests on the probe values only"
+ ],
+ "score": {
+  "r0": 3.5,
+  "g1": 5.5,
+  "now": 8
+ }
+}

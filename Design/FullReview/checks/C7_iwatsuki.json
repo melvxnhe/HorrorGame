@@ -1,0 +1,138 @@
+{
+ "group": "Iwatsuki station evening (16) and night (17), g4/rail, all 33 opened; against g1, r0, r3/Q6 and the town's spawn_plaza (evening g4, night q4)",
+ "status": "complete",
+ "score": {
+  "r0": 3.0,
+  "g1": 4.5,
+  "now": 6.5
+ },
+ "repaired": [
+  "Critic 9 salmon patches: yes, gone (passage_enter glass and wall, paid_concourse left and back wall)",
+  "Critic 10 drinks machines: yes, bottles behind glass (plaza_vending, n_vending); their bodies are black on platform 1 at night, C7D-5",
+  "Critic 13 name board: yes as an object from below (east_stairs); from the arrival point it can no longer be read, C7D-3",
+  "R4R-1 sky under the fence: yes (fence_foot evening and night, island_empty right side, brightened x4)",
+  "R4R-2 evening and night tubes: yes, evening all but one group burn, night every second group (island_empty, p1)",
+  "FR-488 one working ticket machine: yes, three different ones (ticket_machines, n_machine)",
+  "FR-486 brightness: holds on the full bake, all 28 comparable views within 3.2 of 255 of Q6's quick bake; platforms within 6 % of g1",
+  "Station clocks: right, 18:50 and 00:15 as the boards (board_free)"
+ ],
+ "faults": [
+  {
+   "id": "C7D-1",
+   "severity": 2,
+   "view": "Night_near_p1_empty, Evening_views_p1_train, Evening_views_island_train",
+   "where": "p1_empty 430-740,365-415: hard dark band 2 m wide across the whole platform straight under a burning lamp, floor 14 of 255 between 31 and 44. island_train 0-75,90-430: the second car of the train is half as bright as the third (27/29/30 against 53/57/61), a step at the joint (x 75-120); the same step in p1_train at 470,215",
+   "cause": "Proven by geometry and floor profile. The track signs hang at x -30 (StationBuilder.Track.cs:264, sy = CanopyY - 0.75 = 3.85, plate 1.34 x 0.46 x 0.05 m, upper edge at 4.08); the canopy lamp of group 4 stands at the same x -30 at CanopyY - 0.45 = 4.15 (StationBuilder.Lights.cs CanopyLights / BuildLights loop from -50 in steps of 5). 7 cm over a plate it throws a shadow of +-1.09 m on the floor (measured dark from about -31 to -29). On all three tracks. The light anchor of car 2 (car centre x -30, CarriageBuilder.LightFrom) lies in that same shadow, so the whole car takes a dark probe. Since round 2 (r2/P8/after); g1 had neither. In addition platform 1 leaves out the lamps at x -20 and +40 because of the departure boards (Lights.cs, PlatformBoardX), although the tubes there burn (floor 16-20 of 255): evening platform 1 has no working lamp from -30 to -15",
+   "fix": "StationBuilder.Track.cs:264: -30f -> -32.5f (half way between the lamps at -35 and -30, clear of column -37.5, name board -42.5 / -22.5). StationBuilder.Lights.cs, P1 branch: instead of leaving the lamp out, move it 2.1 m along x (-17.9 and +42.1). RailTests: no canopy lamp nearer than 0.6 m in x to a hanging plate under it",
+   "needs": "bake (only Iwatsuki_Station_Evening and _Night: 774 s + 759 s in chainH/rail.txt = 26 minutes; the town is not touched). No good way without a bake: floor and probes both hold the shadow",
+   "confidence": "high"
+  },
+  {
+   "id": "C7D-2",
+   "severity": 2,
+   "view": "Evening_views_plaza_vending, _taxi_rank, _plaza (night too); against g4/town spawn_plaza",
+   "where": "all paving: slabs 1.2 x 0.6 m, even grey, thick black joints (plaza_vending 150-960,350-540). In the town the same plaza stone is 0.6 x 0.3 m in four granite tones with worn stones",
+   "cause": "Proven. StationBuilder.Kit.cs:463 'Paving' takes Streets_PlazaStone with tile = 7.2; that picture holds 6 x 12 setts of 0.6 x 0.3 m on 3.6 m (streets_textures.py:241), so everything is drawn at double size. And the town no longer uses it: since the ground rework its plaza has TownRoad_Plaza_Color / _Normal at 3.6 m, smoothness 0.3 (Tools/world/materials/looks/town.json, IW_Pave_PlazaStone). The asphalt is the old one as well: Kit.cs:465 Streets_Asphalt2 at 8 m, the town has TownRoad_Asphalt at 2 m",
+   "fix": "Kit.cs:463: TownRoad_Plaza Color and Normal, tile 3.6, smooth 0.30, colour x 1.12 more (mean of the picture 0.44 instead of 0.48, so the brightness stays). Kit.cs:465: TownRoad_Asphalt, tile 2. Call: TownTex(\"TownRoad\", \"Plaza_Color\"), \"Plaza_Normal\", \"Asphalt_Color\", \"Asphalt_Normal\". The same materials serve Higashi",
+   "needs": "materials (world UVs in metres, lightmaps untouched)",
+   "confidence": "high for cause; the station's Standard shader has no wear map, so it stays cleaner than the town"
+  },
+  {
+   "id": "C7D-3",
+   "severity": 3,
+   "view": "Evening_views_plaza, Night_views_plaza",
+   "where": "458-510,247-261: the station's name is a grey smudge from the arrival point (27 m); in g1 it could be read",
+   "cause": "Board 4.2 m instead of the bigger one of g1, and the new picture is darker: signs.py sign_front, lit = 0.50 + 0.40 ..., weak = 2 with share 0.68, so the third character stands on 115 of 255 (left part 170). In the view: brightest tenth 183 -> 148, spread 42 -> 34. Finding 06-13 wanted exactly this sign to show the way in",
+   "fix": "Tools/world/station/signs.py sign_front: lit floor 0.50 -> 0.72 (weaker dark band through the middle of the letters), share of the weak tube 0.68 -> 0.85, rain lines only outside the letters (x < 190 or > 830 of 1024). Size stays",
+   "needs": "materials (picture only; the light it throws is Cfg.FrontGlow)",
+   "confidence": "medium: judged at 960 x 540, at 1080 lines the letters have twice the pixels"
+  },
+  {
+   "id": "C7D-4",
+   "severity": 3,
+   "view": "Evening_views_taxi_rank, Evening_views_plaza (night too)",
+   "where": "taxi_rank 0-385,290-335: about 45 bicycle racks at a commuter station at 7 pm, not one bicycle; taxi rank and three bus stops without a vehicle, no tree, no pole on the whole plaza",
+   "cause": "StationBuilder.Plaza.cs, bike park: racks only. FR-484 gave bicycles, cars and trees to Higashi alone (BikeCard, KitCar, TownKit in StationBuilder.Higashi.Plaza.cs)",
+   "fix": "see better 1",
+   "needs": "mesh, no bake (bicycles, light probes); with the bake of C7D-1 also a car and trees with their shadow",
+   "confidence": "high"
+  },
+  {
+   "id": "C7D-5",
+   "severity": 3,
+   "view": "Night_near_n_vending",
+   "where": "245-740,400-540 and the frames: lower half of both machines 8-12 of 255, so the lit shelves float in the dark; body colours red and blue are gone (in the town at night and on the evening plaza they are there)",
+   "cause": "The kits take light probes. At night the nearest working lamps on platform 1 are at x -30 (blocked by the sign) and -10: group 7 (x -15) is off, the lamp of group 6 (x -20) is left out although its tubes burn. The machine's own light shines away from its front",
+   "fix": "the moved lamp at x -17.9 of C7D-1 stands in front of both (x -15.9 and -17.0)",
+   "needs": "bake (same one)",
+   "confidence": "medium: read from code, not tried"
+  },
+  {
+   "id": "C7D-6",
+   "severity": 4,
+   "view": "Evening_views_plaza",
+   "where": "660-860,205-330: under lit ceilings the back of the bike park is black (13-15 of 255) beside a side wall of 54",
+   "cause": "StationBuilder.Lights.cs 'BikePark_': range 5 m, tubes 2.6 m behind the front, the white back wall is 6.2 m farther in",
+   "fix": "range 5 -> 9, or a second row of lamps at 6.5 m",
+   "needs": "bake (same one)",
+   "confidence": "high"
+  },
+  {
+   "id": "C7D-7",
+   "severity": 4,
+   "view": "Evening_views_ticket_machines",
+   "where": "640-715,295-318: the two lines of the idle text touch and read as one tangle from 2 m",
+   "cause": "FareMachine.IdleText: second line at 70 % with no extra space; the first line repeats the title of the page above it",
+   "fix": "only the second line, at full size: ICカードを入れてください (FareMachine.cs:27), or a blank half line between them",
+   "needs": "code",
+   "confidence": "high"
+  },
+  {
+   "id": "C7D-8",
+   "severity": 4,
+   "view": "Evening_near_n_train_side",
+   "where": "300-465,130-455: the open door leaf stands behind the pane of the big side window",
+   "cause": "leaves travel 0.65 m between the skins (CarriageBuilder.DoorTravel), the window begins closer to the door than that. Was so in r0 and g1",
+   "fix": "none now: the body mesh is shared with the ride scenes. Old commuter cars do have such pocket windows",
+   "needs": "mesh",
+   "confidence": "medium"
+  }
+ ],
+ "worse": [
+  "island_train, p1_train, p1_empty: dark band and half-dark second car (C7D-1), not in g1",
+  "plaza evening and night: station name readable in g1, not now (C7D-3)",
+  "plaza_vending, taxi_rank: small pavers of g1 had a believable size, the new slabs are twice too big (C7D-2)"
+ ],
+ "better": [
+  {
+   "n": 1,
+   "view": "taxi_rank, plaza",
+   "what": "About 30 bicycles in the racks: the BikeCard loop of Higashi (30 % of the places empty, turned by up to 7 degrees) into the rack loop of StationBuilder.Plaza.cs, as a batch of its own, Emit(..., Lit.Probe)",
+   "needs": "mesh, no bake",
+   "cost": "about 900 triangles, picture BikeCards.png is there"
+  },
+  {
+   "n": 2,
+   "view": "plaza",
+   "what": "With the bake of C7D-1: one parked car at the taxi rank and two street trees (KitCar, TownKit Tree_StreetTree_B) on the side walks, so arriving from the town one meets the town's things again",
+   "needs": "bake (same one, for their shadows)"
+  }
+ ],
+ "one_game": "Sky, houses, lit windows, drinks machines and lamp light belong to the same game as the town. The ground does not (old picture, double size: C7D-2), and the plaza has none of the trees, poles, wires, bicycles that every town view has. Brightness: station plaza 40.8, town plaza 28.9; fits a lit station.",
+ "not_faults": [
+  "passage_enter 380-480,395-540 yellow glow on the floor: the reflection of the hanging yellow sign at 11.7 m, at the right place",
+  "n_train_side, p1_train white leaves in the doorway: glass screens at the ends of the benches",
+  "n_bench dark patches on the wall: shadows of the poster frames",
+  "east_stairs pillar warm above, cool below: shadow of the eave in the light of the name board",
+  "Higashi's track signs hang 1.5 m from their lamps: C7D-1 does not happen there",
+  "fence_foot night (13.8): the unlit end of the platform with a lit poster and light 15 m ahead is the best horror picture of the group"
+ ],
+ "good": [
+  "passage_enter, passage_gates, paid_concourse (tiled band, polished floor, no patches)",
+  "ticket_machines and n_machine",
+  "n_front (train and houses)",
+  "n_hall_wall",
+  "taxi_rank background (real houses instead of black boxes)",
+  "island_empty night (pools of light)"
+ ]
+}
