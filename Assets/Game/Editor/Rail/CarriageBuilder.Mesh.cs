@@ -5,6 +5,7 @@
 // to match), so there is no hand-kept winding order.
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -119,6 +120,32 @@ namespace Game.EditorTools
                     }
             }
 
+            /// <summary>A round bar along points of a plane z = const as one skin: two pieces share their (mitred) cross section, so no bend stands open and none
+            /// shows the end of a cylinder (FR-691). ring = closed and smooth all the way round; else straight pieces shaded like Cyl, ends open.</summary>
+            public void Tube(IList<Vector3> p, float r, int sides, Vector2 uv, bool ring)
+            {
+                int n = p.Count; var across = new Vector3[n]; var smooth = new Vector3[n];
+                for (int i = 0; i < n; i++)
+                {
+                    Vector3 to = i > 0 || ring ? (p[i] - p[(i + n - 1) % n]).normalized : (p[1] - p[0]).normalized;
+                    Vector3 on = i < n - 1 || ring ? (p[(i + 1) % n] - p[i]).normalized : to;
+                    Vector3 t = (to + on).normalized; smooth[i] = Vector3.Cross(t, Vector3.forward); across[i] = smooth[i] * (r / Mathf.Max(0.5f, Vector3.Dot(t, on)));
+                }
+                for (int i = 0; i < (ring ? n : n - 1); i++)
+                {
+                    int j = (i + 1) % n; Vector3 flat = Vector3.Cross((p[j] - p[i]).normalized, Vector3.forward);
+                    for (int k = 0; k < sides; k++)
+                    {
+                        float a0 = k * Mathf.PI * 2f / sides, a1 = (k + 1) * Mathf.PI * 2f / sides, c0 = Mathf.Cos(a0), c1 = Mathf.Cos(a1), s0 = Mathf.Sin(a0), s1 = Mathf.Sin(a1);
+                        Vector3 z0 = Vector3.forward * s0, z1 = Vector3.forward * s1; Vector3 i0 = p[i] + across[i] * c0 + z0 * r, j0 = p[j] + across[j] * c0 + z0 * r; int v = V.Count;
+                        Quad(i0, j0, p[j] + across[j] * c1 + z1 * r, p[i] + across[i] * c1 + z1 * r, uv, flat * (c0 + c1) + z0 + z1);
+                        bool turned = (V[v + 1] - j0).sqrMagnitude > 1e-10f;          // Quad changed the 2nd and the 4th corner
+                        Vector3 ni = ring ? smooth[i] : flat, nj = ring ? smooth[j] : flat, b = nj * c0 + z0, d = ni * c1 + z1;
+                        N[v] = ni * c0 + z0; N[v + 1] = turned ? d : b; N[v + 2] = nj * c1 + z1; N[v + 3] = turned ? b : d;
+                    }
+                }
+            }
+
             public void Append(MeshKit o, Matrix4x4 m)
             {
                 int b = V.Count;
@@ -231,8 +258,8 @@ namespace Game.EditorTools
             set.interior = CachedMesh("Car_Interior_C" + o.cabEnds + (o.staticBake ? "" : "_Moving"), () => InteriorMesh(o), o.staticBake, log);
             set.leaf = CachedMesh("Car_DoorLeaf", LeafMesh, false, log);
             set.lcd = o.staticBake ? CachedMesh("Car_LcdRun", () => LcdMesh("lcd_run"), false, log) : CachedMesh("Car_LcdQuad", () => LcdMesh("lcd_map"), false, log);
-            set.strap = CachedMesh("Car_Strap", () => StrapMesh(false), false, log);
-            set.strapPriority = CachedMesh("Car_StrapPriority", () => StrapMesh(true), false, log);
+            set.strap = CachedMesh("Car_Strap", () => StrapMesh(false, true), false, log);
+            set.strapPriority = CachedMesh("Car_StrapPriority", () => StrapMesh(true, true), false, log);
             set.strapsAll = CachedMesh("Car_StrapsAll_C" + o.cabEnds, () => StrapsAllMesh(o), false, log);
             set.headP = CachedMesh("Car_HeadLamps_P", () => LampMesh(+1, true), false, log);
             set.headN = CachedMesh("Car_HeadLamps_N", () => LampMesh(-1, true), false, log);
@@ -532,9 +559,20 @@ namespace Game.EditorTools
             }
             for (int s = 1; s >= -1; s -= 2)
             {
-                k.Cyl(new Vector3(xa + 0.1f, StrapBarY, s * StrapBarZ), new Vector3(xb - 0.1f, StrapBarY, s * StrapBarZ), StrapBarR, 8, UV(Cell.SteelRail));
-                for (float x = xa + 0.6f; x < xb - 0.3f; x += 2.41f)         // bar brackets to the wall
-                    k.Box(new Vector3(x - 0.012f, StrapBarY - 0.012f, Mathf.Min(s * StrapBarZ, s * InW)), new Vector3(x + 0.012f, StrapBarY + 0.012f, Mathf.Max(s * StrapBarZ, s * InW)), UV(Cell.SteelRail));
+                // the bar of the straps; between the poles of a door it rises, so that nothing hangs before the words of the screen (FR-691, C7F-6)
+                var bar = new List<Vector3> { new Vector3(xa + 0.1f, StrapBarY, s * StrapBarZ) };
+                foreach (float dx in RailLayout.DoorX)
+                {
+                    foreach (int e in new[] { -1, 1 })
+                    {
+                        Vector3 low = new Vector3(dx + e * (hw + 0.04f), StrapBarY, s * StrapBarZ), high = new Vector3(dx + e * (hw - 0.06f), StrapBarUp, s * StrapBarZ);
+                        bar.Add(e < 0 ? low : high); bar.Add(e < 0 ? high : low);
+                        if (o.staticBake) k.Cyl(new Vector3(dx + e * 0.42f, StrapBarUp, s * StrapBarZ), new Vector3(dx + e * 0.42f, CeilY, s * StrapBarZ), 0.008f, 6, UV(Cell.SteelRail));
+                    }
+                }
+                bar.Add(new Vector3(xb - 0.1f, StrapBarY, s * StrapBarZ)); k.Tube(bar, StrapBarR, o.staticBake ? 8 : 6, UV(Cell.SteelRail), false);
+                for (float x = xa + 0.6f; x < xb - 0.3f; x += 2.41f)         // bar brackets to the wall, none before a door
+                    if (RailLayout.DoorX.All(d => Mathf.Abs(x - d) > hw + 0.06f)) k.Box(new Vector3(x - 0.012f, StrapBarY - 0.012f, Mathf.Min(s * StrapBarZ, s * InW)), new Vector3(x + 0.012f, StrapBarY + 0.012f, Mathf.Max(s * StrapBarZ, s * InW)), UV(Cell.SteelRail));
             }
             if (o.staticBake && !o.simple)          // a paper somebody left on a seat
                 k.Quad(new Vector3(-0.62f, F + RailLayout.SeatHeight + 0.012f, -InW + 0.12f), new Vector3(-0.34f, F + RailLayout.SeatHeight + 0.010f, -InW + 0.17f), new Vector3(-0.40f, F + RailLayout.SeatHeight + 0.016f, -InW + 0.46f), new Vector3(-0.68f, F + RailLayout.SeatHeight + 0.014f, -InW + 0.41f),
@@ -559,7 +597,7 @@ namespace Game.EditorTools
         }
 
                 const float FloorTile = 1.2f, SeatLipV = 60f / 485f, SeatFoldV = 260f / 485f;       // station_art.py: floor, seat
-        static readonly string[] WallAds = { "wall_garden", "wall_dentist", "wall_rent", "wall_dining", "wall_school", "wall_bath", "wall_dentist" };
+        static readonly string[] WallAds = { "wall_garden", "wall_dentist", "wall_rent", "wall_dining", "wall_school", "wall_bath", "wall_dining" };      // no picture twice between two doors or opposite itself (FR-691)
         static readonly string[] HangingAds = { "ad_noodles", "ad_english", "ad_hike", "ad_books" };
         static readonly float[] HangingX = { -5.3f, -1.75f, 1.75f, 5.3f };
 
@@ -627,26 +665,22 @@ namespace Game.EditorTools
             return k;
         }
 
-        // ------------------------------------------------------------------ straps (pivot at the bar, hanging -y)
-        static MeshKit StrapMesh(bool priority)
+        // ------------------------------------------------------------------ straps (pivot at the bar, hanging -y); fine = those of the ride, seen from a hand away
+        static MeshKit StrapMesh(bool priority, bool fine)
         {
             var k = new MeshKit(1);
             k.Box(new Vector3(-0.013f, -0.25f, -0.004f), new Vector3(0.013f, 0.012f, 0.004f), UV(Cell.StrapBelt));
             Vector2 ring = UV(priority ? Cell.PoleYellow : Cell.StrapRing);
-            const int seg = 10;
-            float cy = -0.315f, r = 0.065f;
-            for (int i = 0; i < seg; i++)
-            {
-                float a0 = i * Mathf.PI * 2f / seg, a1 = (i + 1) * Mathf.PI * 2f / seg;
-                k.Cyl(new Vector3(Mathf.Sin(a0) * r, cy + Mathf.Cos(a0) * r, 0), new Vector3(Mathf.Sin(a1) * r, cy + Mathf.Cos(a1) * r, 0), 0.009f, 4, ring);
-            }
+            int seg = fine ? 14 : 10; const float cy = -0.315f, r = 0.065f; var p = new Vector3[seg];
+            for (int i = 0; i < seg; i++) { float a = i * Mathf.PI * 2f / seg; p[i] = new Vector3(Mathf.Sin(a) * r, cy + Mathf.Cos(a) * r, 0f); }
+            k.Tube(p, 0.009f, fine ? 6 : 4, ring, true);
             return k;
         }
 
         static MeshKit StrapsAllMesh(CarOptions o)
         {
             var k = new MeshKit(1);
-            var plain = StrapMesh(false); var pri = StrapMesh(true);
+            var plain = StrapMesh(false, false); var pri = StrapMesh(true, false);
             foreach (var st in StrapSpots(o)) k.Append(st.priority ? pri : plain, Matrix4x4.Translate(st.pos));
             return k;
         }

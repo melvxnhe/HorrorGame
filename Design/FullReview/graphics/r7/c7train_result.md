@@ -1,0 +1,24 @@
+# c7train: result of the train builder (round 7)
+
+Branch `fr/c7train`, local. No Unity run, no bake: everything below is proven on numbers, on the compiled mesh code (run outside Unity) and by overlays on the pictures of now.
+
+## C7F-1 one light per car: done (FR-690)
+- **Cause:** a renderer with "blend probes" has one light for all of it, taken at one anchor per 20 m car. The station's lamps (sign at x -30, stairs at x 20-33, dark groups of tubes at night) change within metres.
+- **Change:** `CarriageBuilder.PlatformLight.cs` (new): `LightFrom` moved there; the body carries a `LightProbeProxyVolume` (AutomaticLocal, 16 x 4 x 2, cell centres), two empty 1 mm renderers make the box 8.2 m wide so that its two rows stand over the platform edges (z +-2.05); door leaves use the body's volume. Not the box by hand the critic proposed: this engine reads it wrongly (FR-551).
+- **Checks asked for:** the Standard shader samples the volume per pixel (`ShadeSHPerPixel`, UnityStandardUtils.cginc); `enableLPPV` is on in all tiers of GraphicsSettings; the volume moves with the car, but its contents do not, so `PlatformTrain` calls `Update()` on it after every 0.3 m (at speed 20 times a second) and `RailCapture` fills all volumes after the clock was set.
+- **Proof** (baked probes of the four station scenes, side wall 1.6 m over the platform, largest step between two cars): Iwatsuki evening 42.9 / 47.4 / 44.9 -> 8.8 / 8.0 / 6.5, night 41.4 / 44.2 / 44.6 -> 3.7 / 4.3 / 3.8; Higashi evening 41.1 / 38.7 -> 6.8 / 7.1, night 35.6 / 35.6 -> 5.7 / 5.7. Error against the probes 11-16 -> 1-2.3 grey levels.
+- **Brightness of the cars:** evening within 12 % of now; at night 13-28 % darker on average, because the one anchor of some cars stood right under a lamp (values of now on track 1: 48, 6, 42, 37, 21, 30).
+- **Still worth it when the sign at x -30 moves:** yes. The stairs at x 20-33 and the unlit groups of tubes at night make the same steps (21 beside 40).
+- **Cost:** one small 3D texture and 128 points per car, only while the train moves; no light, no triangles.
+
+## C7F-3, C7F-5, C7F-6: done (FR-691)
+- Advert: `WallAds` has `wall_dining` instead of the second `wall_dentist`. Left side: rent, dining, dentist, bath; right side: bath, garden, school, dining; no picture twice in a bay, also in the cars with a cab.
+- Rings: `MeshKit.Tube` makes one closed skin with shared cross sections. Compiled code run outside Unity: open edges 0 (before: 80 per ring), no triangle turned the wrong way. 168 triangles for the ride's rings, 80 as before for the moving trains.
+- Screen over the door: the bar rises from 1.98 to 2.20 m between the poles of a door. Covered part of the screen, straight bar -> now: standing opposite 15.6 -> 0 %, standing in the middle 4.4 -> 0, 1.5 m along 17.8 -> 0.7, seated 6.7 -> 0 and 6.7 -> 2.0, 3 m down the aisle 4.4 -> 4.4 (there the bar of the next bay is in front).
+- **Cost:** 280 triangles per car of a moving train, 1.7 k of 86 k in `island_train`.
+
+## Further step: the train lights the platform (FR-692)
+- **Cause:** lit cars with 12 open doors stood on a platform that did not notice them.
+- **Change:** `Tools/world/station/train_spill.py` calculates the light on the floor from the lamps, windows, doors, racks and panels of the car -> `Assets/Iwatsuki/Station/Art/CarSpill.png` (512 x 256, 43 KB); `IwTrainSpill.shader` lays it on (Blend DstColor One, like the light pools of the town); one piece per car, 12 mm over the platform; `PlatformTrain` sets how far the doors are open and where the platform ends.
+- **Proof:** the compiled mesh and the written picture laid over the pictures of now with the shader's formula: `p1_train` 37.66 -> 41.29 (+9.6 %), `island_train` 44.98 -> 47.79 (+6.2 %), highest factor 2.35 in a doorway.
+- **Cost:** 2 triangles, 1 draw per car.

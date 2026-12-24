@@ -35,6 +35,7 @@ namespace Game.EditorTools
         public const string Speakers = "Speakers";
         public const string Colliders = "Colliders";
         public const string Inside = "Inside";             // BoxCollider trigger over the passenger room (layer Ignore Raycast)
+        public const string Spill = "Spill";               // trains at a platform: the light on the ground beside the car (PlatformLight.cs)
         public const string Lamps = "Lamps";               // cab cars only: Lamps/HeadP, TailP (+x end), HeadN, TailN (-x end)
         public const string CruiseRoot = "TrainInterior";  // BuildCruiseSet root
         public const string CruiseCar = "Car";             // the static car of the cruise set, at the origin
@@ -94,16 +95,6 @@ namespace Game.EditorTools
             return root;
         }
 
-        /// <summary>The body of a train at the platform takes its light from the platform side: the probe under the car sees only the dark track.</summary>
-        public static void LightFrom(GameObject train, float side)
-        {
-            foreach (Transform car in train.transform)
-            {
-                var a = Child(car, "LightAnchor", new Vector3(0f, RailLayout.PlatformTopY + 1.6f, side * 2.05f)).transform;
-                foreach (var r in car.GetComponentsInChildren<MeshRenderer>(true)) if (Array.IndexOf(r.sharedMaterials, s_mats["Car_Body"]) >= 0) r.probeAnchor = a;
-            }
-        }
-
         /// <summary>Head lamps on at the end the train moves towards (dir +1 = +x), tail lamps at the other end; works on a train root or a car.</summary>
         public static void SetLampsForDirection(GameObject trainOrCar, int dir)
         {
@@ -138,7 +129,7 @@ namespace Game.EditorTools
         const float CabDepth = 1.20f;                                // cab behind a partition at x = +-(HalfBody - CabDepth)
         const float CabWallX = HalfBody - CabDepth;
         const float SeatPitch = 0.46f;                               // 60000: 460 mm per seat
-        const float StrapBarY = F + 1.98f, StrapBarZ = 0.80f;
+        const float StrapBarY = F + 1.98f, StrapBarZ = 0.80f, StrapBarUp = F + 2.20f;      // Up: over the doorways
         const float RackY = F + 1.75f;
         const float LcdY = F + 2.06f, LcdW = 0.62f, LcdH = 0.24f;    // CONTRACT: quad 0.62 x 0.24 above each door
         const float DoorHeaderH = 0.38f, DoorHeaderD = 0.07f;

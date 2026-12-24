@@ -84,6 +84,7 @@ namespace Game.EditorTools
                     string file = group.Key + "_" + s.name + "_" + W + "x" + H;
                     if (only != null && !only.Split(',').Any(file.Contains)) continue;                       // -railOnly a,b: any of them
                     PoseClock(string.IsNullOrEmpty(s.clock) ? (night ? "23:30" : "18:50") : s.clock);    // boards show the timetable at this clock (review R1 flow #24)
+                    IwEditorUtil.FillProbeVolumes();                                                         // the trains moved: their light volumes as the running game fills them (FR-690)
                     string dir = Path.Combine(OutDir, group.Key, string.IsNullOrEmpty(s.set) ? "views" : s.set);
                     Directory.CreateDirectory(dir); string json = Path.Combine(dir, file + ".json");
                     if (IwCaptureMemory.Made(json)) { n++; kept++; continue; }

@@ -565,7 +565,7 @@ namespace Game.EditorTools
                     {
                         Physics.SyncTransforms();
                         Lamps(scene, at, evening, time == "night");
-                        Tubes(scene, at); FencesClosed(scene, at, hi); SkyLight(scene, at); TimeTwins(scene, at, time == "night"); TownKits(scene, at, id); ClosedMachines(scene, at, hi); OwnMaps(scene, at, id); SolidThings(scene, at, hi);
+                        Tubes(scene, at); FencesClosed(scene, at, hi); SkyLight(scene, at); TimeTwins(scene, at, time == "night"); TownKits(scene, at, id); ClosedMachines(scene, at, hi); OwnMaps(scene, at, id); SolidThings(scene, at, hi); TrainLight(scene, at);
                         foreach (var s in streets) StreetStairs(scene, at, s);
                         Boards(scene, at);
                         if (!hi) Entrance(scene, at);
@@ -760,6 +760,15 @@ namespace Game.EditorTools
                     if (screen != works || m.GetComponentInChildren<Collider>(true) == null) bad += " " + m.name;
                 }
             Check(at + ": one ticket machine works, the others are closed", all == (hi ? 2 : 3) && use == 1 && bad == "", all + " machines, " + use + " in use" + bad);
+        }
+
+        /// <summary>FR-690, FR-692: every car of the platform trains reads the platform's light point by point and throws its own light on the platform.</summary>
+        static void TrainLight(Scene scene, string at)
+        {
+            var bad = new List<string>(); int cars = 0;
+            foreach (var pt in All<PlatformTrain>(scene)) if (pt.train != null) foreach (Transform car in pt.train.transform)
+                { if (car.Find(CarNames.Body) == null) continue; cars++; string p = CarriageBuilder.PlatformLightProblem(car); if (p != null) bad.Add("track " + pt.track + " " + car.name + " " + p); }
+            Check(at + ": cars take the light of the platform and give theirs", cars >= 12 && bad.Count == 0, cars + " cars, wrong: " + string.Join(", ", bad.Take(4)));
         }
 
         /// <summary>FR-487: the window pictures are blended, drawn from the far one to the near one, all before the panes.</summary>

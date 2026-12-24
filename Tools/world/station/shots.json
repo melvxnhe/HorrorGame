@@ -73,6 +73,19 @@
   "clock": "19:00.75"
  },
  {
+  "scene": "Iwatsuki_Station_Night",
+  "set": "views",
+  "name": "p1_train",
+  "pos": [
+   -35,
+   2.7,
+   -11.5
+  ],
+  "yaw": 80,
+  "pitch": 3,
+  "clock": "23:41.75"
+ },
+ {
   "scene": "Iwatsuki_Station_Evening",
   "set": "views",
   "name": "island_train",
@@ -84,6 +97,19 @@
   "yaw": 95,
   "pitch": 3,
   "clock": "19:02.25"
+ },
+ {
+  "scene": "Iwatsuki_Station_Night",
+  "set": "views",
+  "name": "island_train",
+  "pos": [
+   -25,
+   2.7,
+   4.5
+  ],
+  "yaw": 95,
+  "pitch": 3,
+  "clock": "23:52.25"
  },
  {
   "scene": "Iwatsuki_Station_Evening",
@@ -183,6 +209,19 @@
   "yaw": 265,
   "pitch": 3,
   "clock": "18:57.25"
+ },
+ {
+  "scene": "Higashi_Station_Night",
+  "set": "views",
+  "name": "island_train",
+  "pos": [
+   40,
+   2.7,
+   1.5
+  ],
+  "yaw": 265,
+  "pitch": 3,
+  "clock": "23:38.25"
  },
  {
   "scene": "Higashi_Station_Evening",
@@ -624,6 +663,19 @@
   "yaw": 8,
   "pitch": 6,
   "clock": "19:00.75"
+ },
+ {
+  "scene": "Iwatsuki_Station_Night",
+  "set": "near",
+  "name": "n_train_side",
+  "pos": [
+   -33.4,
+   2.7,
+   -9.7
+  ],
+  "yaw": 8,
+  "pitch": 6,
+  "clock": "23:41.75"
  },
  {
   "scene": "Iwatsuki_Station_Night",

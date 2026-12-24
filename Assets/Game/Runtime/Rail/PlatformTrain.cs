@@ -48,6 +48,8 @@ namespace Game
         Renderer[] lamps; bool[] lampHead, lampPos;
         AudioSource roll, motor;
         Transform listener;
+        LightProbeProxyVolume[] volumes = new LightProbeProxyVolume[0]; float litAt = float.MaxValue;      // light of the platform on the cars (FR-690)
+        Renderer[] spill = new Renderer[0]; MaterialPropertyBlock spillBlock; float spillDoor = -1f;        // light of the cars on the platform (FR-692)
 
         bool inited, timeInit, paused, reopened, wasJump;
         double tLocal;                            // smoothed service seconds
@@ -109,6 +111,9 @@ namespace Game
                     }
             }
             lamps = lampList.ToArray(); lampHead = head.ToArray(); lampPos = pos.ToArray();
+            volumes = train.GetComponentsInChildren<LightProbeProxyVolume>(true); var sp = new List<Renderer>();
+            foreach (var c in cars) { var t = c.Find("Spill"); var r = t != null ? t.GetComponent<Renderer>() : null; if (r != null) sp.Add(r); }
+            spill = sp.ToArray();
             var snd = RailSounds.I;
             if (snd != null) { roll = snd.Loop("cabin_roll", transform, RailGroup.Positional, 6f); motor = snd.Loop("cabin_motor", transform, RailGroup.Positional, 5f); }
             var al = FindFirstObjectByType<AudioListener>(); listener = al != null ? al.transform : null;
@@ -199,6 +204,7 @@ namespace Game
             xc = sign * x; speed = v;
             train.transform.localPosition = new Vector3(xc, RailLayout.RailTopY, St != null ? St.TrackZ(track) : RailLayout.TrackZ(track));
             State = te < s.arr ? Phase.Approaching : te < s.dep ? Phase.Stopped : Phase.Leaving;
+            RefillLight();
 
             // door schedule and its sounds
             double openAt = s.arr + openAfter, closeAt = s.dep - closeBefore, melodyAt = s.dep - melodyBefore;
@@ -305,7 +311,24 @@ namespace Game
             }
             int moving = s.dir == 0 ? 1 : -1;                 // head lamps at the end the train moves towards
             for (int i = 0; i < lamps.Length; i++) { bool front = (moving > 0) == lampPos[i]; lamps[i].enabled = lampHead[i] ? front : !front; }
-            door = 0f; ApplyDoors(); clackT = 0f;
+            door = 0f; ApplyDoors(); clackT = 0f; litAt = float.MaxValue;
+        }
+
+        /// <summary>The volumes hold the light of the place where they were filled: again after every 0.3 m, at speed twenty times a second (128 points a car, no light, no shadow).</summary>
+        void RefillLight()
+        {
+            if (Mathf.Abs(xc - litAt) <= Mathf.Max(0.3f, speed * 0.05f)) return; litAt = xc;
+            foreach (var v in volumes) if (v != null && v.isActiveAndEnabled) v.Update();
+        }
+
+        /// <summary>Open doors (0..1) let more light out; beyond the ends of the platform there is no ground for it to lie on.</summary>
+        void SpillLight(float open)
+        {
+            if (spill.Length == 0 || Mathf.Abs(open - spillDoor) < 0.004f) return; spillDoor = open;
+            bool hi = St != null && St.IsHigashi; if (spillBlock == null) spillBlock = new MaterialPropertyBlock();
+            spillBlock.SetFloat("_Door", open);
+            spillBlock.SetVector("_Clip", hi ? new Vector4(RailLayout.Higashi.PlatformX0, RailLayout.Higashi.PlatformX1, 0f, 0f) : new Vector4(RailLayout.PlatformX0, RailLayout.PlatformX1, 0f, 0f));
+            foreach (var r in spill) r.SetPropertyBlock(spillBlock);
         }
 
         void ApplyDoors()
@@ -320,6 +343,7 @@ namespace Game
                     if (blocks[c][i] != null) blocks[c][i].enabled = door < 0.6f;
                 }
             SetEdge(door > 0.01f && cur >= 0);
+            SpillLight(k);
         }
 
         bool edgeOpen = true;
