@@ -50,9 +50,26 @@ def _heart(cx, cy, L, W, a):
     return [(cx + x * c - y * s, cy + x * s + y * c) for x, y in pts]
 
 
+# aoki and yatsude: leathery leaves, a grey olive green. (0.18, 0.34, 0.10) was the most saturated colour of the atlas (green 1.77 x red): over a garden
+# wall in lamp light it read as a green lamp (C4A-6, C4D-2; FR-558). Now 1.35 x red and 2.3 x blue, like susuki and sasa.
+SHADE_GREEN = (0.232, 0.338, 0.138)
+# kudzu and fern followed (FR-639): green 1.45 and 1.58 x red, 3.0 x blue. The ivy over the mound wall was the most saturated thing in the evening pictures
+# of the railway road; ferns in lantern light turned mustard, because next to no blue was left in them.
+LEAF_GREEN = (0.258, 0.338, 0.146)
+
+
+def _aged(rng, col):
+    """Every fifth leaf is an old one: darker, half of them brownish. Without them the plant is one even tone."""
+    if rng.random() > 0.2:
+        return col
+    k = rng.uniform(0.50, 0.72)
+    r, g, b = (0.92, 0.70, 0.72) if rng.random() < 0.5 else (0.85, 0.90, 0.95)
+    return tuple(int(c * q * k * 1.15) for c, q in zip(col, (r * 1.25, g, b)))
+
+
 def kudzu(rng):
     im, d = _new()
-    base = (0.25, 0.36, 0.12)
+    base, old = LEAF_GREEN, random.Random("nature:wildatlas:kudzu:old")
     vines = [(rng.uniform(0.12, 0.88) * S, rng.uniform(0.5, 0.97) * S) for _ in range(8)]
     for x, y1 in vines:
         pts = [(x + 26 * math.sin(k * 0.9 + x), y1 * k / 14) for k in range(15)]
@@ -68,7 +85,7 @@ def kudzu(rng):
         a0 = math.pi / 2 + rng.uniform(-0.6, 0.6)
         lit = (0.58 if back else 0.95) + rng.uniform(-0.14, 0.16)
         for da, f in ((-1.75, 0.92), (1.75, 0.92), (0.0, 1.08)):
-            col = NT.jitter_col(rng, base, 0.025, lit * rng.uniform(0.9, 1.1))
+            col = _aged(old, NT.jitter_col(rng, base, 0.025, lit * rng.uniform(0.9, 1.1)))
             p = _heart(x, y, r * f, r * 0.86 * f, a0 + da)
             d.polygon(p, fill=col + (255,))
             d.line([p[0], p[16]], fill=tuple(int(min(255, c * 1.25)) for c in col) + (255,), width=2)
@@ -170,7 +187,7 @@ def sasa(rng):
 
 def fern(rng):
     im, d = _new()
-    base = (0.22, 0.36, 0.12)
+    base = LEAF_GREEN
     n = 11
     order = sorted(range(n), key=lambda k: -abs(k - (n - 1) / 2))
     for k in order:
@@ -179,6 +196,7 @@ def fern(rng):
         bow = (1 if a0 > -math.pi / 2 else -1) * rng.uniform(0.35, 0.75)
         x, y, a = S * 0.5 + rng.uniform(-20, 20), S * 0.985, a0
         lit = rng.uniform(0.7, 1.1)
+        dry = k == 9                                                              # one low frond of last year
         m = 30
         pts = []
         for j in range(m):
@@ -191,22 +209,9 @@ def fern(rng):
         for x, y, a, t in pts[3:]:
             w = 0.105 * S * math.sin(math.pi * min(1.0, 0.16 + t * 0.84)) ** 0.8
             for side in (-1, 1):
-                _leaf(d, x, y, w, 0.026 * S, a + side * 1.15, NT.jitter_col(rng, base, 0.03, lit * (0.85 + 0.25 * t)), rib=0, tip=0.6, pts=5)
+                col = NT.jitter_col(rng, base, 0.03, lit * (0.85 + 0.25 * t))
+                _leaf(d, x, y, w, 0.026 * S, a + side * 1.15, tuple(int(c * q) for c, q in zip(col, (1.12, 0.72, 0.62))) if dry else col, rib=0, tip=0.6, pts=5)
     return im
-
-
-# aoki and yatsude: leathery leaves, a grey olive green. (0.18, 0.34, 0.10) was the most saturated colour of the atlas (green 1.77 x red): over a garden
-# wall in lamp light it read as a green lamp (C4A-6, C4D-2; FR-558). Now 1.35 x red and 2.3 x blue, like susuki and sasa.
-SHADE_GREEN = (0.232, 0.338, 0.138)
-
-
-def _aged(rng, col):
-    """Every fifth leaf is an old one: darker, half of them brownish. Without them the shrub is one even tone."""
-    if rng.random() > 0.2:
-        return col
-    k = rng.uniform(0.50, 0.72)
-    r, g, b = (0.92, 0.70, 0.72) if rng.random() < 0.5 else (0.85, 0.90, 0.95)
-    return tuple(int(c * q * k * 1.15) for c, q in zip(col, (r * 1.25, g, b)))
 
 
 def aoki(rng):
