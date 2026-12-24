@@ -65,6 +65,17 @@ def lamp(name, pos, kind, facing, rng, intensity, color="warm", **more):
     return d
 
 
+def no_arch(lp, b):
+    """Stops when the light of `lp` ends on a wall of house `b` it stands beside: its range draws a round arch there (C5E-3)."""
+    f, r, c = bdir(b["facing"]), bdir(b["facing"] + 90.0), b["center"]
+    dx, dz = lp["pos"][0] - c[0], lp["pos"][2] - c[1]
+    for along, off, half, depth in ((dx * r[0] + dz * r[1], dx * f[0] + dz * f[1], b["size"][0] / 2, b["size"][1] / 2), (dx * f[0] + dz * f[1], dx * r[0] + dz * r[1], b["size"][1] / 2, b["size"][0] / 2)):
+        d = abs(off) - depth                                                    # metres before the wall
+        far = math.sqrt(d * d + (half + abs(along)) ** 2 + max(lp["pos"][1], b["height"] - lp["pos"][1]) ** 2)
+        if d > 0 and abs(along) < half + 1.0 and d < lp["range"] / 2 and lp["range"] < far:
+            raise SystemExit("lights_r2: %s stands %.2f m before a wall of %s whose farthest corner is %.1f m away, but its light ends at %.1f m: a round arch on the wall" % (lp["id"], d, b["id"], far, lp["range"]))
+
+
 def make(layout_buildings, mound):
     out = []
     # the shrine on the mound (FR-340): a wooden lantern at the foot of the steps and one beside the torii, clear of the cheek walls; the hall has its own
@@ -77,6 +88,7 @@ def make(layout_buildings, mound):
     def at(t, s, y):
         return [sx + ux * t + px * s, y, sz + uz * t + pz * s]
     out.append(lamp("shrine_foot", at(-0.45, 1.30, 1.33), "votive", 137.0, 9.0, 1.3, base=0.02))      # 2.3 m from the wall of b_mound_boxhouse: at a range of 5 it drew a round arch there and left the risers of the steps black (FR-623)
+    no_arch(out[-1], next(q for q in layout_buildings if q["id"] == "b_mound_boxhouse"))
     out.append(lamp("shrine_top", at(4.75, -1.40, 5.98), "votive", 137.0, 5.0, 2.0, base=4.62))
     out.append(lamp("shrine_hall", [15.45, 6.62, 84.29], "votive", mound["shrine"]["facing"], 4.5, 2.0, bare=True))
     # the plaza: the canopy from the street to the museum, posts at the bicycle stands and at two benches
