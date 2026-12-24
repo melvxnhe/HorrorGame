@@ -98,9 +98,9 @@ namespace Game.EditorTools
         static readonly string[] CarKits = { "Prop_Car_Hatch", "Prop_KeiCar", "Prop_KeiCar_Van", "Prop_Minivan" }, CarPaints = { "White", "Black", "Silver", "PinkBeige", "DarkBlue", "Red", "Grey", "PaleBlue" };
 
         /// <summary>A car of the town, nose along local -z. near = 0: the far version alone (2,000 triangles), else metres.</summary>
-        static void KitCar(Transform cols, string name, Vector3 p, Quaternion r, int kit, int paint, float near = 0f)
+        static void KitCar(Transform cols, string name, Vector3 p, Quaternion r, int kit, int paint, float near = 0f, float gone = 60f)
         {
-            TownKit(CarKits[kit], name, p, r, near > 0f ? -1 : 1, "IW_Car_Body", "IW_Car_Body_" + CarPaints[paint], 1f, near, 60f);
+            TownKit(CarKits[kit], name, p, r, near > 0f ? -1 : 1, "IW_Car_Body", "IW_Car_Body_" + CarPaints[paint], 1f, near, gone);
             if (cols != null) Col(cols, name, p + Vector3.up * 0.85f, V3(1.75f, 1.7f, kit == 0 || kit == 3 ? 4.2f : 3.4f), r);
         }
     }

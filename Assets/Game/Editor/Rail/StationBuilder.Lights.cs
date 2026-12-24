@@ -48,7 +48,7 @@ namespace Game.EditorTools
             var t = Anchor(parent, name, pos, rot);
             var l = t.gameObject.AddComponent<Light>();
             l.type = type; l.color = color; l.intensity = s_night ? intensity * Cfg.NightLight : intensity;
-            if (type != LightType.Rectangle) l.range = range;
+            if (range > 0f) l.range = range;                                              // rectangles too: the baker cuts them hard at their range, Unity's 10 m stood as an edge across the plaza (FR-671)
             l.shadows = LightShadows.Soft;
             l.lightmapBakeType = bake;
             s_lights++;
@@ -101,7 +101,7 @@ namespace Game.EditorTools
                 for (float x = Cfg.CanopyX0 + 2.5f; x <= Cfg.CanopyX1 - 2.5f + 1e-3f; x += Cfg.CanopyLightStep)
                 {
                     k++; if (InStairZoneX(x, 0.5f) || Mathf.Abs(x - mixedStairX) < 0.5f) continue;
-                    if (p1) { if (!RailLayout.PlatformBoardX.Any(b => Mathf.Abs(b - x) < 1.2f)) canopy += CanopyLights(root, "Canopy_P1", Cfg.CanopyLightIntensity, k, x, mid + 0.55f); }
+                    if (p1) canopy += CanopyLights(root, "Canopy_P1", Cfg.CanopyLightIntensity, k, x + (RailLayout.PlatformBoardX.Any(b => Mathf.Abs(b - x) < 1.2f) ? 2.1f : 0f), mid + 0.55f);     // beside a departure board, not left out: 10 m without a lamp was a dark hole (FR-670)
                     else canopy += CanopyLights(root, "Canopy_Island", Cfg.CanopyLightIntensity, k, x, mid - 2.3f, mid + 2.3f);
                 }
                 mixed.Add(MakeLight(root, "Mixed_" + pn + "_StairFoot", LightType.Point, V3(mixedStairX, CanopyY - 0.5f, mid), Quaternion.identity, cool, Cfg.MixedIntensity, Cfg.MixedRange, LightmapBakeType.Mixed));
@@ -155,9 +155,11 @@ namespace Game.EditorTools
             foreach (float bx in BusShelterX)
                 MakeLight(root, "Shelter_" + F2(bx), LightType.Point, V3(bx, RailLayout.PlazaY + 2.3f, ShelterZ), Quaternion.identity, cool, 1.2f, 4f, LightmapBakeType.Baked);
             MakeLight(root, "Shelter_Taxi", LightType.Point, V3((TaxiShelterX.x + TaxiShelterX.y) * 0.5f, RailLayout.PlazaY + 2.35f, ShelterZ), Quaternion.identity, cool, 2.2f, 5f, LightmapBakeType.Baked);     // the lit taxi rank
+            MakeLight(root, "PhoneBox", LightType.Point, PhoneBoxAt + Vector3.up * 1.78f, Quaternion.identity, new Color(0.86f, 0.95f, 0.92f), 0.8f, 6f, LightmapBakeType.Baked);      // the lamp in the telephone box
             int glows = GlowLights(root);                                             // vending machines, frames, screens, the shop window (AddGlow)
             MakeLight(root, "Koban_Lamp", LightType.Point, V3((KobanX.x + KobanX.y) * 0.5f - 0.1f, RailLayout.PlazaY + 3.15f, RailLayout.PlazaZ.y - 0.9f), Quaternion.identity, new Color(1f, 0.15f, 0.08f), 0.5f, 2.5f, LightmapBakeType.Baked);
-            foreach (var t in BikeParkTubes(s_night)) if (t.w > 0f) MakeLight(root, "BikePark_" + F2(t.x) + "_" + F2(t.y), LightType.Point, V3(t.x, t.y - 0.35f, t.z), Quaternion.identity, cool, 0.8f, 5f, LightmapBakeType.Baked);
+            foreach (var t in BikeParkTubes(s_night))
+                if (t.w > 0f) { bool back = t.z > RailLayout.PlazaZ.y + 4f; MakeLight(root, "BikePark_" + F2(t.x) + "_" + F2(t.y) + (back ? "_B" : ""), LightType.Point, V3(t.x, t.y - 0.35f, t.z), Quaternion.identity, cool, back ? 0.6f : 0.8f, 5f, LightmapBakeType.Baked); }      // the row at the back is the weaker one: the view from the taxi rank keeps its brightness
 
             // ---- the 4-Mixed-overlap rule (§10.3 step 6, bounding boxes as IwWorldBuilder.MaxBoxOverlap)
             Vector3 at; int max = MaxOverlap(mixed, out at);
@@ -172,7 +174,7 @@ namespace Game.EditorTools
         {
             int nx = Mathf.Max(1, Mathf.RoundToInt((x1 - x0) / 5f)), nz = Mathf.Max(1, Mathf.RoundToInt((z1 - z0) / 5f)); float w = (x1 - x0) / nx, d = (z1 - z0) / nz;
             for (int i = 0; i < nx; i++) for (int k = 0; k < nz; k++)
-                    MakeLight(root, "Bounce_" + name + "_" + i + "_" + k, LightType.Rectangle, V3(x0 + (i + 0.5f) * w, DeckY + 0.06f, z0 + (k + 0.5f) * d), Quaternion.LookRotation(Vector3.up, Vector3.forward), new Color(0.96f, 1f, 0.98f), Cfg.HallBounceIntensity, 0f, LightmapBakeType.Baked).areaSize = new Vector2(w * 0.85f, d * 0.85f);
+                    MakeLight(root, "Bounce_" + name + "_" + i + "_" + k, LightType.Rectangle, V3(x0 + (i + 0.5f) * w, DeckY + 0.06f, z0 + (k + 0.5f) * d), Quaternion.LookRotation(Vector3.up, Vector3.forward), new Color(0.96f, 1f, 0.98f), Cfg.HallBounceIntensity, Cfg.PanelRange, LightmapBakeType.Baked).areaSize = new Vector2(w * 0.85f, d * 0.85f);
         }
 
         /// <summary>The polished floors take the reflection probe of their own hall only. By their bounds they also took others (a hall floor runs across tracks and

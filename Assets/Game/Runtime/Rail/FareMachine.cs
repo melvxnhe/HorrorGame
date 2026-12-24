@@ -23,8 +23,9 @@ namespace Game
         void Start() { Idle(); }
         void Update() { if (idleAt > 0f && Time.time > idleAt) { idleAt = -1f; Idle(); } }
 
-        /// <summary>What the screen says while nobody uses it (RailWiring writes it at build time, too: the editor's pictures show it).</summary>
-        public static string IdleText(Mode m) { return m == Mode.Charge ? "きっぷ・チャージ\n<size=70%>ICカードを入れてください</size>" : "のりこし精算機\n<size=70%>ICカードを入れてください</size>"; }
+        /// <summary>What the screen says while nobody uses it (RailWiring writes it at build time, too: the editor's pictures show it).
+        /// The machine's name stands on its own sign above; the screen says only what to do, large enough to be read (FR-675).</summary>
+        public static string IdleText(Mode m) { return "<line-height=125%>ICカードを\n入れてください"; }
 
         void Idle()
         {
