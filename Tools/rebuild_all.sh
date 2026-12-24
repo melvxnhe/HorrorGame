@@ -77,7 +77,7 @@ models|bike|run|$BPY Tools/world/bike/bike_build.py
 models|scooter|run|$BPY Tools/world/share/share_signs.py && $BPY Tools/world/share/share_build.py
 models|ride_body|run|$BPY Tools/world/car/ride_body_build.py
 models|figures|run|$BPY Tools/world/people/check_figures.py
-models|station_art|run|$BPY Tools/world/station/signs.py && $BPY Tools/world/station/station_art.py && $BPY Tools/world/station/scenery.py --missing
+models|station_art|run|$BPY Tools/world/station/signs.py && $BPY Tools/world/station/station_art.py && $BPY Tools/world/station/plaza_wear.py && $BPY Tools/world/station/train_spill.py && $BPY Tools/world/station/scenery.py --missing
 import|project|unity|FtfLook.EditorTools.FtfProjectSetup.ApplyBatch
 import|reimport|unity|Iwatsuki.EditorTools.IwImportRules.ReimportBatch
 import|materials|unity|Iwatsuki.EditorTools.IwMaterialBuilder.BuildBatch

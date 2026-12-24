@@ -133,7 +133,7 @@ namespace Game.EditorTools
             foreach (var bk in HBikeLamps) if (bk.z > 0f)                             // the tubes: HBikePark
                     MakeLight(root, "BikePark_" + F2(bk.x) + "_" + F2(bk.y), LightType.Point, V3(bk.x, RailLayout.PlazaY + 2.2f, bk.y), Quaternion.identity, cool, Cfg.SmallLightIntensity, 6f, LightmapBakeType.Baked);
             { var cl = MakeLight(root, "Crossing_Lamp", LightType.Spot, HCrossingLamp + V3(0f, -0.2f, 0f), Quaternion.LookRotation(Vector3.down, Vector3.forward), cool, 2.4f, 15f, LightmapBakeType.Baked); cl.spotAngle = 118f; }
-            MakeLight(root, "PhoneBox", LightType.Point, V3(R.x0 + 1.05f, RailLayout.PlazaY + 1.95f, R.z0 + 8.4f), Quaternion.identity, cool, 0.7f, 4.5f, LightmapBakeType.Baked);
+            MakeLight(root, "PhoneBox", LightType.Point, V3(R.x0 + 1.05f, RailLayout.PlazaY + 1.78f, R.z0 + 8.4f), Quaternion.identity, cool, 0.7f, 4.5f, LightmapBakeType.Baked);
             // lit shop fronts on the north edge (the store, the café): a soft point in front of each
             MakeLight(root, "ShopFront", LightType.Point, V3(R.x0 + 15.25f, RailLayout.PlazaY + 2.4f, R.z1 - 1.2f), Quaternion.identity, new Color(0.92f, 0.92f, 0.88f), 0.6f, 5f, LightmapBakeType.Baked);
             if (!s_night) MakeLight(root, "CafeFront", LightType.Point, V3(R.x0 + 5f, RailLayout.PlazaY + 2.2f, R.z1 - 1.2f), Quaternion.identity, new Color(1f, 0.74f, 0.48f), 0.6f, 5f, LightmapBakeType.Baked);      // closed at night (HRoom)

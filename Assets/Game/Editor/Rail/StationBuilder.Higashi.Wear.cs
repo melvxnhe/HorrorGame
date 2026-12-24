@@ -173,7 +173,7 @@ namespace Game.EditorTools
             Mark("grey", false, bx0, -1f, g0 + 6.4f, 5.2f, 1.7f, 1.9f); Mark("pale", false, bx0, -1f, g0 + 11.2f, 3.0f, 1.5f, 1.7f, true); Mark("crack", false, bx0, -1f, g0 + 10.2f, 6.3f, 1.0f, 2.2f, true);
             foreach (float z in new[] { g0 + 2.6f, g0 + 7.8f, g0 + 13.0f }) Vent(things, false, bx0, -1f, z, 3.3f, 1.2f, 0.7f);
             foreach (float z in new[] { 31.4f, 35.2f, 39.0f }) Mark("soot", false, HL.NorthStairX.x - 0.2f, -1f, z, Y + 2.58f, r.Range(0.7f, 1.2f), r.Range(1.2f, 2.0f), z > 36f);      // under the gold line
-            Downpipe(things, V3(bx0 + 0.45f, 0f, face), Vector3.forward, gy, top, 0u); Downpipe(things, V3(17.0f, 0f, face), Vector3.forward, gy, top, 1u); Downpipe(things, V3(bx0, 0f, g0 + 0.5f), Vector3.left, gy, top, 1u);
+            Downpipe(things, V3(bx0 + 0.45f, 0f, face), Vector3.forward, gy, top, 0u); Downpipe(things, V3(13.6f, 0f, face), Vector3.forward, gy, top, 1u); Downpipe(things, V3(bx0, 0f, g0 + 0.5f), Vector3.left, gy, top, 1u);
             // ivy: from the ground at the corner that nobody passes, round it on both walls
             foreach (var i in new[] { new Vector3(3.7f, 3.3f, 3.6f), new Vector3(5.9f, 2.9f, 2.6f), new Vector3(8.0f, 2.4f, 1.7f) }) Mark("ivy", true, face, 1f, i.x, gy + i.z, i.y, i.z, i.x > 5f && i.x < 7f, 0.015f + 0.001f * i.x);
             foreach (var i in new[] { new Vector3(face - 1.6f, 3.2f, 4.4f), new Vector3(face - 4.0f, 3.0f, 3.0f), new Vector3(g0 + 5.3f, 2.6f, 2.0f) }) Mark("ivy", false, bx0, -1f, i.x, gy + i.z, i.y, i.z, i.x < face - 3f, 0.015f + 0.0005f * i.x);

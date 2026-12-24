@@ -151,7 +151,7 @@ namespace Game.EditorTools
             for (int i = 0; i + 1 < p.Length; i++)
             {
                 float len = Vector3.Distance(p[i], p[i + 1]), sag = 0.015f * len + 0.00025f * len * len;
-                foreach (var k in new[] { V3(-0.72f, top - 0.24f, 0.030f), V3(0.72f, top - 0.24f, 0.030f), V3(-0.19f, top - 2.6f, 0.050f) })
+                foreach (var k in new[] { V3(-0.72f, top - 0.24f, 0.030f), V3(0.72f, top - 0.24f, 0.030f), V3(-0.19f, top - 2.1f, 0.050f) })
                     Wire(wires, p[i] + side[i] * (k.x * hold(i)) + Vector3.up * k.y, p[i + 1] + side[i + 1] * (k.x * hold(i + 1)) + Vector3.up * k.y, k.x < 0f && k.y < top - 1f ? sag * 1.5f : sag, k.z);
             }
             Emit(poles, parent, Lit.Lightmap, 0.6f);
