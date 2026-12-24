@@ -83,6 +83,7 @@ namespace Game.EditorTools
             foreach (var o in J.A(doc, "props") ?? new List<object>()) CafeProp(s, J.O(o));
             foreach (var o in J.A(doc, "interactables") ?? new List<object>()) CafeInteractable(s, J.O(o));
             CafeSensorBodies(s, doc);
+            CafeClocks(s, doc);
             CafeProbes(s, doc);
             s.lampImages = CafeLampImages(s, doc);
             CafeLeftovers(s);

@@ -22,9 +22,14 @@ namespace Game.EditorTools
             foreach (var sw in Object.FindObjectsByType<LightSwitch>(FindObjectsInactive.Include, FindObjectsSortMode.None)) { sw.ApplyNow(); n++; }
             Debug.Log("FTF-CAPTURE game start state: " + n + " light switches applied");
             var a = System.Environment.GetCommandLineArgs(); int i = System.Array.IndexOf(a, "-cafeState");
-            if (!ts.night || i < 0 || i + 1 >= a.Length) return;
-            var cafe = GameAssembler.ShowCafe(a[i + 1] == "open");
-            Debug.Log("FTF-CAPTURE café " + (cafe == null ? "has no hours in this scene" : cafe.IsOpen ? "open" : "closed"));
+            CafeHours cafe = null;
+            if (ts.night && i >= 0 && i + 1 < a.Length)
+            {
+                cafe = GameAssembler.ShowCafe(a[i + 1] == "open");
+                Debug.Log("FTF-CAPTURE café " + (cafe == null ? "has no hours in this scene" : cafe.IsOpen ? "open" : "closed"));
+            }
+            string key = GameAssembler.KeyOf(UnityEngine.SceneManagement.SceneManager.GetActiveScene().path); bool open = cafe != null && cafe.IsOpen;
+            Debug.Log("FTF-CAPTURE café clocks: " + GameAssembler.ShowCafeClocks(key, open) + " at " + System.TimeSpan.FromMinutes(GameAssembler.CafeClockTime(key, open)).ToString(@"hh\:mm"));      // C5D-6
         }
     }
 }

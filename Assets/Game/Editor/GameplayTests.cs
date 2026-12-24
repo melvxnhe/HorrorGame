@@ -221,6 +221,7 @@ namespace Game.EditorTools
                 TestStartAndPapers();
                 TestBuildSeams(r);                                               // FR X
                 TestCafeHours(r);                                                // FR CN
+                TestCafeClocks();                                                // C5D-6
                 TestKeys(r);                                                     // review round 3
                 Check("content checker on the test scene", GameplayBuild.CheckContent(SceneManager.GetActiveScene(), (n, ok, d) => Debug.Log("FTF-BUILD   " + n + ": " + (ok ? "ok" : "problem") + " " + d)) == 0, "see FTF-BUILD lines");
             }
@@ -1859,6 +1860,33 @@ namespace Game.EditorTools
             Check("FR CN: cafe.json: the open café of the night has exactly the evening's things", bad == "" && same > 100, same + " entries, wrong: " + bad);
         }
 
+        // ---- C5D-6
+        /// <summary>The wall clocks of the café (cafe.json "clocks"): what a guest reads off the hands is the game's time, whatever the café's state; the hands move
+        /// when the minute changes and only then. It was 3:58 on every clock, painted.</summary>
+        static void TestCafeClocks()
+        {
+            var doc = Iwatsuki.EditorTools.IwJson.O(Iwatsuki.EditorTools.IwJson.Parse(File.ReadAllText(GameAssembler.CafeContentPath)));
+            var list = Iwatsuki.EditorTools.IwJson.A(doc, "clocks") ?? new List<object>(); var holder = new GameObject("Clocks");
+            try
+            {
+                var clock = GameAssembler.CafeClockHands(holder.transform, list, null); string wrong = ""; int same = 0;
+                Func<string> read = () => { var m = GameAssembler.CafeClocksRead(clock); foreach (var x in m) if (x != m[0]) return "the clocks disagree"; return m.Length == 0 ? "no clocks" : m[0] < 0 ? "hands disagree" : (m[0] / 60).ToString("00") + ":" + (m[0] % 60).ToString("00"); };
+                foreach (var t in new[] { "10:00 10:00", "17:58 05:58", "18:40 06:40", "19:20 07:20", "21:59 09:59", "22:00 10:00", "22:30 10:30", "23:59 11:59", "24:00 00:00", "25:07 01:07", "36:45 00:45" })
+                {
+                    var p = t.Split(' '); var hm = p[0].Split(':'); GameState.Data.clockMinutes = int.Parse(hm[0]) * 60 + int.Parse(hm[1]) + 0.4f; CallHook(clock, "Update");
+                    if (read() == p[1]) same++; else wrong += p[0] + " reads " + read() + "; ";
+                }
+                Check("C5D-6: the café's " + clock.hour.Length + " wall clocks show the game's time, evening, night, after midnight and by day", clock.hour.Length == 4 && wrong == "", same + " times right" + (wrong != "" ? ", wrong: " + wrong : ""));
+                GameState.Data.clockMinutes = 18 * 60 + 40.1f; CallHook(clock, "Update"); var at = clock.minute[0].localRotation; clock.minute[0].localRotation = Quaternion.identity;
+                GameState.Data.clockMinutes = 18 * 60 + 40.95f; CallHook(clock, "Update"); bool still = clock.minute[0].localRotation == Quaternion.identity;
+                GameState.Data.clockMinutes = 18 * 60 + 41.0f; CallHook(clock, "Update");
+                Check("C5D-6: ... and the hands are turned once a minute", still && read() == "06:41" && Mathf.Abs(Quaternion.Angle(at, clock.minute[0].localRotation) - 6f) < 0.1f, still + ", " + read());
+                float before = 0f; foreach (var h in clock.hour) before = Mathf.Max(before, Vector3.Dot(h.GetChild(0).position - h.position, h.parent.forward));
+                Check("C5D-6: ... they stand before the face, not in it", clock.hour.Length > 0 && before < -0.004f, before.ToString("0.0000"));
+            }
+            finally { UnityEngine.Object.DestroyImmediate(holder); GameState.NewGame("evening", 18 * 60 + 40); }
+        }
+
         // ---- review round 3
         /// <summary>Real key presses in the close-up view and in the small lists: an action with several keys, a direction that is held already, Alt.</summary>
         static void TestKeys(Rig r)
@@ -1932,6 +1960,14 @@ namespace Game.EditorTools
             differs = own != probes || own != picture;
             return (shutters > 0 ? "shutters " : "no shutters ") + up + " chairs up " + down + " down, doors " + doors + "lamps " + (lamps > 0f ? "on" : "off") + ", light " + (differs ? "MIXED " + own + probes + picture : own ? "open" : "closed");
         }
+        /// <summary>The café's own clocks in the real scene against the game's clock (C5D-6).</summary>
+        static bool CafeClocksRight(out string read)
+        {
+            var c = cafe.transform.parent.GetComponentInChildren<StationClock>(); int now = Mathf.FloorToInt(GameState.Data.clockMinutes) % 720, right = 0; read = "no clocks";
+            if (c == null) return false;
+            var m = GameAssembler.CafeClocksRead(c); foreach (int x in m) if ((now - x + 720) % 720 <= 1) right++;      // a minute may have begun since the last frame
+            read = right + " of " + m.Length + " at " + GameState.ClockText(); return m.Length == 4 && right == 4;
+        }
         const string CafeOpenView = "no shutters 0 chairs up 15 down, doors free free lamps on, light open", CafeClosedView = "shutters 15 chairs up 0 down, doors locked locked lamps off, light closed";
 
         static void CafeSteps(GameRoot root, GamePlayer p, SaveSystem s, double now)
@@ -1954,6 +1990,7 @@ namespace Game.EditorTools
                 case 102:
                     if (!CafeWait(now, 6)) return;
                     PlayCheck("FR CN: 22:01 with the player at the counter: open and lit round him", cafe.IsOpen && CafeView() == CafeOpenView && cafe.Inside(p.transform.position), GameState.ClockText() + ", " + CafeView());
+                    string read; PlayCheck("C5D-6: its wall clocks show 22:01 too", CafeClocksRight(out read), read);
                     cafeInside = s.Capture(SaveKind.Manual, 1, "Café"); p.Teleport(street, z.eulerAngles.y + 180f, 0f); CafeNext(103, now); return;
                 case 103:
                     if (!CafeWait(now, 6)) return;
@@ -1968,7 +2005,8 @@ namespace Game.EditorTools
                 case 105:
                     if (!CafeWait(now, 3)) return;
                     PlayCheck("FR CN: ... and stays open", cafe.IsOpen && cafe.Inside(p.transform.position), p.transform.position);
-                    s.ApplyInPlace(cafeShut);
+                    s.ApplyInPlace(cafeShut); GameState.Data.clockMinutes = 23 * 60 + 47; var hands = cafe.transform.parent.GetComponentInChildren<StationClock>(); if (hands != null) CallHook(hands, "Update");
+                    bool goOn = CafeClocksRight(out read); PlayCheck("C5D-6: the clocks go on in the closed café", !cafe.IsOpen && goOn, read);
                     PlayCheck("FR CN: the save made after closing loads into the closed café", !cafe.IsOpen && CafeView() == CafeClosedView, CafeView());
                     GameState.Data.clockMinutes = 23 * 60 + 30; var late = s.Capture(SaveKind.Manual, 3, "Late"); late.clockMinutes = 20 * 60;
                     s.ApplyInPlace(late); PlayCheck("FR CN: a save of 20:00 opens it again", cafe.IsOpen && CafeView() == CafeOpenView, CafeView());
