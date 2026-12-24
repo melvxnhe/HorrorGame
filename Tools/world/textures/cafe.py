@@ -1373,7 +1373,7 @@ def work_prints(im, d, put):
         d.rectangle((x0, y0, x1, y1), fill=c); text_center(d, (x0 + 10, y0 + 12, x1 - 10, y1 - 12), t, HAND, (36, 34, 60))
     # a dial thermometer, the siphon card of the bar, the rubber mat of wet floors
     x0, y0, x1, y1 = put("dial", (544, 904, 640, 1000))
-    d.rectangle((x0, y0, x1, y1), fill=(214, 212, 204)); d.ellipse((x0 + 4, y0 + 4, x1 - 4, y1 - 4), fill=white, outline=(120, 120, 120), width=4)
+    d.rectangle((x0, y0, x1, y1), fill=(130, 126, 120)); d.ellipse((x0 + 4, y0 + 4, x1 - 4, y1 - 4), fill=white, outline=(120, 120, 120), width=4)
     for k in range(13):
         a = math.radians(130 + k * 23.3); d.line((x0 + 48 + 32 * math.cos(a), y0 + 48 + 32 * math.sin(a), x0 + 48 + 38 * math.cos(a), y0 + 48 + 38 * math.sin(a)), fill=ink, width=2)
     d.line((x0 + 48, y0 + 48, x0 + 68, y0 + 28), fill=red, width=3); d.ellipse((x0 + 44, y0 + 44, x0 + 52, y0 + 52), fill=ink)

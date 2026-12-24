@@ -1,0 +1,104 @@
+{
+ "group": "cafe evening, 11 in_ views of g4 against g3 (also q3, g1, r0 where named). Numbers are R/G/B or luma of 255 in the 960x540 pictures",
+ "status": "complete: all 11 views seen at full size beside g3, 22 places enlarged, brightness change mapped for 10 views (in_street by eye and block means)",
+ "verdict": "Nothing is worse in a way that needs a new bake. No fault of severity 1 or 2.",
+ "repaired": [
+  "C5D-2: yes. in_kitchen 87.0 -> 71.6 (target 74), in_staff 53.5 -> 44.9 (target 45). Kitchen through the hatch in in_siphon 195/181/162 -> 131/122/110 at its left edge: no longer the brightest surface of the bar",
+  "C5D-4: yes. Rice sack in_kitchen x 272-340 y 376-460: even, no patchwork, コシヒカリ still there",
+  "C5D-5: yes. Hoppers in_queue x 580-665 y 250-300 full up to just under the lid, no floating discs; in_behindbar the same; all eight jars in in_siphon filled",
+  "C5D-6: shape and time yes, reading partly. Kitchen clock (in_kitchen x 785-870 y 0-58): round, black rim, face 156/147/130, dark hands at 18:40, easy to read. Guest-room clock (in_behindbar x 195 y 200, 9.8 m): round, square card gone, too far to read. Bar clock: round, but dark, see C7B-1. Staff-room clock is in none of the 11 views. Hands are nowhere brighter than their face",
+  "C5D-7: yes as far as 540 lines show it. in_queue and in_tables: letters clearly larger and stronger (letter blocks +20 to +37 of 255), rows and price column stand apart, lower fifth filled. Item names cannot be read at 540 lines; whether they can at 1080 was NOT judged (no larger picture in g4)",
+  "C6B-1 staff-room door: the evening does not show the difference. Guest-room side in_queue 39/27/18 -> 40/27/18, in_behindbar 39/28/18 -> 40/28/18, wall beside it unchanged: nothing broken. The corridor side is in no evening view: judge in_corridor at night",
+  "C6B-2 milk fridge door in_behindbar x 480-505 y 430-500: 119/94/65 -> 125/99/68, evenly lit, narrow end 70/59/39: good. A hand behind the bar is in no picture",
+  "C6B-5 sugar pots: in_booths, in_boothtable, in_siphon, in_tables: no glowing pot, no foreign light on any small object. The night spot itself (in_booths x 30-57 y 402-425) has to be looked at in the night picture"
+ ],
+ "faults": [
+  {
+   "id": "C7B-1",
+   "severity": 3,
+   "view": "Iwatsuki_Evening_evening_WalkingLit_in_queue_960x540.png",
+   "where": "wall clock behind the bar x 705-748 y 56-105",
+   "cause": "Measured: face 37/25/12 in g3, 23/14/8 now, wall beside it 21/12/6; the left half of the face is 10 to 15, the hands about 9 to 12. It is a dark disc on a dark wall: the time cannot be read from the queue 3.2 m away. The place gets hardly any light, and the face now lies 1.4 cm behind the rim (cafe_shapes.py wall_clock, CLOCK_FACE 0.02, rim 0.034) where the old card stood in front: the rim shading it is likely, not proven. The hands are not the cause, they are matt black as intended.",
+   "fix": "GameAssembler.CafeClocks.cs, entry clock_bar only: a thin disc of radius 0.147 with the clock cell of Cafe_Paper, 2 mm before the baked face and behind the hands (5.5 and 8.5 mm), material of its own with an even emission of about 0.10. By calculation (0.10 x 1.3 x 255) the face rises by about 33 to 45-60 of 255: readable, still darker than the shelf boards. Not tried. The baked mesh stays untouched. Can also be left as it is.",
+   "needs": "code",
+   "confidence": "darkness measured, rim shadow likely, effect of the fix calculated"
+  },
+  {
+   "id": "C7B-2",
+   "severity": 4,
+   "view": "Iwatsuki_Evening_evening_WalkingLit_in_sofa_960x540.png",
+   "where": "sofa, top of the back x 300-410 y 290-320: a black wedge between back and cushion, looks like an open slot. Armchair x 740-753 y 295-328: a pale upright strip",
+   "cause": "Measured: slot 45/25/12 in g3, 26/14/6 now, darkest pixel 9.8 -> 1.0; strip 26/15/8 -> 58/38/21. PROVEN in the code: with GAP 2 -> 3 (FR-644) every light chart of the café moved half a texel off the grid. cafe_lightmap.py layout() puts the first corner at x + 0.5 + GAP * 0.5: that was 1.5 = the middle of a texel, as its own comment demands ('from the middle of its first texel to the middle of its last'), and is 2.0 = the border between two texels now. LIKELY, not baked: narrow charts of one or two texels (the 5 cm edge of the sofa's back dips into the cushion) now read a texel that lies inside the neighbour. Large surfaces (floor, walls, counters, tables) show no effect.",
+   "fix": "NOT worth a bake. For the next bake that comes anyway, one line: offset 1.5 instead of 0.5 + GAP * 0.5 in layout() (both axes).",
+   "needs": "bake",
+   "confidence": "changes measured, half texel proven by calculation, link between the two likely"
+  },
+  {
+   "id": "C7B-3",
+   "severity": 4,
+   "view": "Iwatsuki_Evening_evening_WalkingLit_in_kitchen_960x540.png",
+   "where": "front rail of the cold table under the worktop x 565-800 y 345-540: grey with visible air slots in g3, nearly black now, slots at x 730-800 gone",
+   "cause": "Measured: 57/50/49 in g3, 22/18/22 now (g1 68/56/51). Same kind of place as C7B-2 (narrow strip under an overhang), same likely cause. Reads as a shadow joint: a player will not stop.",
+   "fix": "none now; goes with C7B-2",
+   "needs": "bake",
+   "confidence": "difference measured, cause likely"
+  },
+  {
+   "id": "C7B-4",
+   "severity": 4,
+   "view": "Iwatsuki_Evening_evening_WalkingLit_in_kitchen_960x540.png",
+   "where": "thermometer on the fridge x 565-582 y 169-190: a round dial on a pale square card",
+   "cause": "The card is painted into the picture: textures/cafe.py, cell 'dial', d.rectangle(..., fill=(214, 212, 204)). In g3 it did not show because the door was as pale as the card (99/89/79); the door is 58/54/52 now.",
+   "fix": "textures/cafe.py, cell 'dial': corners about (130, 126, 120) instead of (214, 212, 204), so that they sink into the door. Value calculated from the brightness ratio of door and card.",
+   "needs": "materials",
+   "confidence": "cause proven, value calculated"
+  }
+ ],
+ "worse": [
+  {
+   "view": "Iwatsuki_Evening_evening_WalkingLit_in_queue_960x540.png",
+   "against": "g3",
+   "why": "only the bar clock's face, darker than the old card (C7B-1); the old one could not be read either"
+  },
+  {
+   "view": "Iwatsuki_Evening_evening_WalkingLit_in_sofa_960x540.png",
+   "against": "g3 and g1",
+   "why": "only the dark wedge and the pale strip (C7B-2)"
+  },
+  {
+   "view": "Iwatsuki_Evening_evening_WalkingLit_in_kitchen_960x540.png",
+   "against": "g3",
+   "why": "only the front rail (C7B-3). The fridge leaves fell more than the room (91/84/76 -> 58/55/51, that is x 0.65 where the room has x 0.82): cooler and darker than the frame round them (115/104/94). Reads as steel and lets the papers stand out: accepted; why they fell further is not proven"
+  }
+ ],
+ "not_worse": "in_front, in_booths, in_boothtable, in_street, in_siphon, in_tables, in_behindbar: mean within 1.0 of g3; places that changed by more than a quarter are under 4 % of any guest-room picture, and they are the letters of the boards, jars and cups. No blotch, seam, hard edge, light leak or black object found on floor, walls, counters or tables",
+ "better": [
+  {
+   "view": "Iwatsuki_Evening_evening_WalkingLit_in_queue_960x540.png",
+   "change": "C7B-1, code only"
+  },
+  {
+   "view": "Iwatsuki_Evening_evening_WalkingLit_in_kitchen_960x540.png",
+   "change": "C7B-4, one colour in one texture"
+  }
+ ],
+ "good": [
+  "in_kitchen: right level at last, clock, sack, fridge papers",
+  "in_siphon: hatch calm, the bar is the picture again",
+  "in_behindbar: full hoppers, cups and jars lit evenly, fridge door right",
+  "in_staff: gloomy and readable",
+  "in_tables and in_queue: the menu boards are menus now"
+ ],
+ "not_judged": [
+  "night and day",
+  "corridor side of the staff-room door, staff-room clock, a hand or a guest in the café (in no evening view)",
+  "reading the menu boards at 1080 lines",
+  "optional: green patch on the floor in in_front (C5D-8) is unchanged and accepted"
+ ],
+ "score": {
+  "r0": 3.5,
+  "g1": 6.5,
+  "g3": 8.5,
+  "now": 9.0
+ }
+}
