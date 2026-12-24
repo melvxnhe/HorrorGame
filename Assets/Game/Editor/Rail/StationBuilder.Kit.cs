@@ -475,12 +475,19 @@ namespace Game.EditorTools
             t["Kerb"] = S(1f, 1f, 0.98f, 0.12f).Worn("Concrete", 2f, "Kerb");
             t["Asphalt"] = S(0.90f, 0.90f, 0.90f, 0.12f).Worn("Asphalt", 2f, "Asphalt");
             t["RoadLine"] = S(0.982f, 0.982f, 0.949f, 0.25f).Worn("Paint", 2f, "Paint", false);
+            t["Gutter"] = S(0.80f, 0.80f, 0.78f, 0.12f).Worn("Concrete", 2f, "Kerb");
+            t["Lid"] = new MatSpec { color = new Color(1.15f, 1.15f, 1.15f), smooth = 0.35f, metal = 0.15f, texAsset = TownTex("TownRoad", "Lids_Color"), normalAsset = TownTex("TownRoad", "Lids_Normal") };
             foreach (var k in new[] { "Paving", "Kerb", "Asphalt", "RoadLine" }) t["Hi_" + k] = t[k].HWear();
             t["Ground"] = S(0.24f, 0.24f, 0.19f, 0.05f, 0f, "Ground", 6f);
             t["Soil"] = new MatSpec { color = new Color(0.85f, 0.85f, 0.85f), smooth = 0.05f, texAsset = TownTex("TownGround", "Soil_Color"), normalAsset = TownTex("TownGround", "Soil_Normal"), tile = 2f };
             t["Shrub"] = S(0.62f, 0.72f, 0.60f, 0.1f).Art("T_Leaves_Color", 0.9f);
             t["PoleGreen"] = S(0.12f, 0.30f, 0.20f, 0.4f, 0.1f);
             t["PoleGrey"] = S(0.55f, 0.56f, 0.57f, 0.4f, 0.15f);
+            t["PoleConcrete"] = new MatSpec { color = new Color(0.72f, 0.72f, 0.70f), smooth = 0.1f, texAsset = TownTex("TownRoad", "Concrete_Color"), tile = 2f };
+            t["Cable"] = S(0.03f, 0.03f, 0.03f, 0.3f);
+            t["Weeds"] = new MatSpec { color = Color.white, smooth = 0.1f, texAsset = TownTex("Nature_WeedAtlas", "Color"), cutout = true };
+            t["Hi_BikeCard"] = new MatSpec { color = Color.white, smooth = 0.25f, texAsset = ArtTex("BikeCards"), cutout = true }; t["Hi_BikeDark"] = S(0.10f, 0.10f, 0.11f, 0.4f, 0.15f);      // the parked bicycles of both stations (BikeCard)
+            t["Hi_BikeBasket"] = new MatSpec { color = new Color(0.55f, 0.56f, 0.57f), smooth = 0.3f, metal = 0.15f, tex = "Mesh", tile = 0.16f, cutout = true };
             t["ShelterRoof"] = S(0.74f, 0.77f, 0.80f, 0.4f, 0.3f);
             t["KobanWall"] = new MatSpec { color = new Color(1f, 1.05f, 1.08f), smooth = 0.25f, texAsset = TownTex("Bldg_BrickTile", "Color"), normalAsset = TownTex("Bldg_BrickTile", "Normal"), tile = 2f };      // small brown tiles, as on the houses of the town
             foreach (var w in new[] { new KeyValuePair<string, Color>("SilWallA", new Color(0.62f, 0.56f, 0.47f)), new KeyValuePair<string, Color>("SilWallB", new Color(0.50f, 0.51f, 0.53f)) })      // houses round the station: the facades of the town

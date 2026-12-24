@@ -34,11 +34,15 @@ namespace Game.EditorTools
         static float ShelterZ { get { return RotaryZ.y + 2.0f; } }
         static Vector2 TaxiShelterX { get { return new Vector2(15.5f, 19.5f); } }
         static Vector2 KobanX { get { return new Vector2(-16f, -11f); } }
-        /// <summary>Tubes under the ceilings of the bike park (x, ceiling y, z, w = light): one is dead, at night only the ground floor and every second one above burn.</summary>
+        /// <summary>Tubes under the ceilings of the bike park (x, ceiling y, z, w = light): two are dead, at night only the ground floor and every second one above burn.</summary>
         static List<Vector4> BikeParkTubes(bool night)
         {
             var l = new List<Vector4>(); const float fh = 2.7f;
-            for (int f = 0; f < 3; f++) for (int i = 0; i < 4; i++) { bool on = !(f == 1 && i == 2) && (!night || f == 0 || (f + i) % 2 == 0); l.Add(new Vector4(BikeParkX.x + 2.1f + i * 4f, (f + 1) * fh - 0.25f, RailLayout.PlazaZ.y + 2.6f, on ? 1f : 0f)); }
+            for (int row = 0; row < 2; row++) for (int f = 0; f < 3; f++) for (int i = 0; i < 4; i++)                      // the second row, 4 m further in, lights the rear wall: the front alone left a black hole behind it
+                {
+                    bool on = !(f == 1 && i == 2 && row == 0) && !(f == 2 && i == 0 && row == 1) && (!night || f == 0 || (f + i + row) % 2 == 0);
+                    l.Add(new Vector4(BikeParkX.x + 2.1f + i * 4f, (f + 1) * fh - 0.25f, RailLayout.PlazaZ.y + 2.6f + row * 4f, on ? 1f : 0f));
+                }
             return l;
         }
         static Vector2 BikeParkX { get { return new Vector2(10f, RailLayout.PlazaX.y - 1f); } }
@@ -56,19 +60,17 @@ namespace Game.EditorTools
 
             // ---- paving bands around the rotary (kerb faces towards the asphalt), the asphalt, the planted island
             System.Action<string, Vector3, Vector3> walk = (n, a, b) => { ground.BoxMM(a, b, "Paving", FYP); ground.BoxMM(a, b, "Kerb", FXN | FXP | FZN | FZP); ColMM(pc, n, a, b); };
-            walk("Walk_S", V3(X0, Y - 0.2f, Z0), V3(X1, Y, rz.x));
+            PlazaWays(ground, pc, walk);                                             // south walk with the ways to the road, gutter, tactile path (StationBuilder.PlazaLife.cs)
             walk("Walk_N", V3(X0, Y - 0.2f, rz.y), V3(X1, Y, Z1));
             walk("Walk_W", V3(X0, Y - 0.2f, rz.x), V3(rx.x, Y, rz.y));
             walk("Walk_E", V3(rx.y, Y - 0.2f, rz.x), V3(X1, Y, rz.y));
             // kerb stones along the rotary edge (a lighter strip on the walk)
-            foreach (var k in new[] { new Vector4(rx.x, rz.x - 0.18f, rx.y, rz.x), new Vector4(rx.x, rz.y, rx.y, rz.y + 0.18f), new Vector4(rx.x - 0.18f, rz.x, rx.x, rz.y), new Vector4(rx.y, rz.x, rx.y + 0.18f, rz.y) })
+            foreach (var k in new[] { new Vector4(rx.x, rz.y, rx.y, rz.y + 0.18f), new Vector4(rx.x - 0.18f, rz.x, rx.x, rz.y), new Vector4(rx.y, rz.x, rx.y + 0.18f, rz.y) })
                 ground.QuadN(V3(k.x, Y + 0.002f, k.y), V3(k.x, Y + 0.002f, k.w), V3(k.z, Y + 0.002f, k.w), V3(k.z, Y + 0.002f, k.y), Vector3.up, "Kerb");
             ground.BoxMM(V3(rx.x, ay - 0.15f, rz.x), V3(rx.y, ay, rz.y), "Asphalt", FYP);
             ColMM(pc, "Rotary", V3(rx.x, ay - 0.15f, rz.x), V3(rx.y, ay, rz.y));
             // lane markings: a white edge line inside the kerb, stop bars at the bus berths
-            float lw = 0.15f;
             ground.QuadN(V3(rx.x + 0.3f, ay + 0.002f, rz.y - 0.45f), V3(rx.x + 0.3f, ay + 0.002f, rz.y - 0.3f), V3(rx.y - 0.3f, ay + 0.002f, rz.y - 0.3f), V3(rx.y - 0.3f, ay + 0.002f, rz.y - 0.45f), Vector3.up, "RoadLine");
-            ground.QuadN(V3(rx.x + 0.3f, ay + 0.002f, rz.x + 0.3f), V3(rx.x + 0.3f, ay + 0.002f, rz.x + 0.3f + lw), V3(rx.y - 0.3f, ay + 0.002f, rz.x + 0.3f + lw), V3(rx.y - 0.3f, ay + 0.002f, rz.x + 0.3f), Vector3.up, "RoadLine");
             foreach (float bx in BusShelterX)
                 ground.QuadN(V3(bx - 3.3f, ay + 0.002f, rz.y - 3.2f), V3(bx - 3.3f, ay + 0.002f, rz.y - 0.45f), V3(bx - 3.15f, ay + 0.002f, rz.y - 0.45f), V3(bx - 3.15f, ay + 0.002f, rz.y - 3.2f), Vector3.up, "RoadLine");
             var ix = IslandXR; var iz = IslandZR;
@@ -95,7 +97,7 @@ namespace Game.EditorTools
                 Shelter(props, pglass, pc, "BusShelter_" + (i + 1), bsx - 2.5f, bsx + 2.5f, z0, z1, true);
                 var pole = V3(bsx - 3.0f, Y, rz.y + 0.45f);
                 props.Cyl(pole, 0.045f, 2.55f, 10, "PoleGrey");
-                props.Disc(pole + V3(0f, 2.3f, 0f), Vector3.forward, 0.24f, 0.03f, 20, "SignPlate");
+                props.Disc(pole + V3(0f, 2.3f, 0f), Vector3.forward, 0.24f, 0.03f, 16, "SignPlate");
                 SignWall("bus_stop_" + (i + 1), pole + V3(0f, 2.3f, -0.017f), Vector3.back);
                 SignWall("bus_stop_" + (i + 1), pole + V3(0f, 2.3f, 0.017f), Vector3.forward);
                 props.BoxMM(pole + V3(0.05f, 1.05f, -0.03f), pole + V3(0.45f, 1.6f, 0.03f), "SignPlate");
@@ -122,9 +124,13 @@ namespace Game.EditorTools
                 props.BoxMM(V3(kx.x - 0.1f, kh, kz0 - 0.1f), V3(kx.y + 0.1f, kh + 0.5f, kz1 + 0.1f), "WallWhite", FNoBottom);   // parapet
                 float kc = (kx.x + kx.y) * 0.5f;
                 props.BoxMM(V3(kc - 0.8f, Y, kz0 - 0.03f), V3(kc + 0.6f, Y + 2.3f, kz0), "GlassDark", FZN | FXN | FXP | FYP);          // door
+                WindowFrame(props, kc - 0.8f, kc + 0.6f, Y, Y + 2.3f, kz0, false); WindowFrame(props, kx.x + 0.4f, kc - 1.2f, Y + 0.9f, Y + 2.2f, kz0, true);
                 props.BoxMM(V3(kx.x + 0.4f, Y + 0.9f, kz0 - 0.03f), V3(kc - 1.2f, Y + 2.2f, kz0), "WindowCool", FZN);              // lit ground-floor window
                 for (int w = 0; w < 2; w++)
+                {
                     props.BoxMM(V3(kx.x + 0.6f + w * 2.3f, 3.9f, kz0 - 0.03f), V3(kx.x + 2.0f + w * 2.3f, 5.5f, kz0), "GlassDark", FZN | FXN | FXP | FYP | FYN);
+                    WindowFrame(props, kx.x + 0.6f + w * 2.3f, kx.x + 2.0f + w * 2.3f, 3.9f, 5.5f, kz0, true);
+                }
                 props.BoxMM(V3(kc - 1.3f, Y + 2.6f, kz0 - 1.0f), V3(kc + 1.1f, Y + 2.72f, kz0), "SteelWhite");                      // canopy over the door
                 var lamp = V3(kc - 0.1f, Y + 3.15f, kz0 - 0.32f);
                 props.BoxMM(lamp - V3(0.04f, 0f, -0.04f), lamp + V3(0.04f, 0.04f, 0.32f), "Steel");                                     // bracket
@@ -153,10 +159,12 @@ namespace Game.EditorTools
                     {
                         float z = bz0 + 2.5f + row * 3.0f;
                         props.BoxMM(V3(x - 0.015f, Y, z - 0.3f), V3(x + 0.015f, Y + 0.75f, z - 0.27f), "Stainless", FXN | FXP | FZN);
-                        props.BoxMM(V3(x - 0.015f, Y, z + 0.27f), V3(x + 0.015f, Y + 0.75f, z + 0.3f), "Stainless", FXN | FXP | FZN);
-                        props.BoxMM(V3(x - 0.015f, Y + 0.72f, z - 0.3f), V3(x + 0.015f, Y + 0.75f, z + 0.3f), "Stainless", FXN | FXP | FYP);
+                        props.BoxMM(V3(x - 0.015f, Y, z + 0.27f), V3(x + 0.015f, Y + 0.75f, z + 0.3f), "Stainless", FXN | FXP);
+                        props.BoxMM(V3(x - 0.015f, Y + 0.72f, z - 0.3f), V3(x + 0.015f, Y + 0.75f, z + 0.3f), "Stainless", FXN | FXP);
                     }
-                foreach (var t in BikeParkTubes(props.Night)) TubeFitting(props, t.x, t.z, t.y, t.w > 0f);
+                foreach (var t in BikeParkTubes(props.Night))
+                    if (t.z < Z1 + 4f) TubeFitting(props, t.x, t.z, t.y, t.w > 0f);
+                    else { props.BoxMM(V3(t.x - 0.62f, t.y - 0.06f, t.z - 0.10f), V3(t.x + 0.62f, t.y, t.z + 0.10f), "SteelWhite", FYN | FZN); props.BoxMM(V3(t.x - 0.60f, t.y - 0.097f, t.z - 0.045f), V3(t.x + 0.60f, t.y - 0.0601f, t.z + 0.045f), t.w > 0f ? "LedPanel" : "LedOff", FYN | FZN); }      // deep inside: nobody comes under them
                 props.QuadN(V3(bx.x, Y + 0.003f, bz0), V3(bx.x, Y + 0.003f, bz1), V3(bx.y, Y + 0.003f, bz1), V3(bx.y, Y + 0.003f, bz0), Vector3.up, "Asphalt");
                 ColMM(pc, "BikePark", V3(bx.x, Y, bz0), V3(bx.y, 3 * fh, bz1));
             }
@@ -170,12 +178,14 @@ namespace Game.EditorTools
             Bins(props, pc, "Bins_Plaza", V3(VendingX[1] - 1.25f, Y, Z1 - 0.6f), Quaternion.identity, false);
 
             // ---- planters on the side and south walks
+            var greenW = new MB("PlazaGreen_W"); var greenE = new MB("PlazaGreen_E"); var greenS = new MB("PlazaGreen_S"); var hedgeW = new MB("PlazaHedge_W"); var hedgeE = new MB("PlazaHedge_E");      // of their own: from most places most of them are out of the picture
             foreach (var pl in new[] { new Vector4(X0 + 3f, rz.x + 3f, X0 + 5f, rz.y - 3f), new Vector4(X1 - 5f, rz.x + 3f, X1 - 3f, rz.y - 3f),
-                                       new Vector4(-15.5f, Z0 + 3f, -12.5f, Z0 + 5f), new Vector4(12.5f, Z0 + 3f, 15.5f, Z0 + 5f) })
+                                       new Vector4(-23.5f, Z0 + 3f, -20.5f, Z0 + 5f), new Vector4(20.5f, Z0 + 3f, 23.5f, Z0 + 5f) })
             {
-                props.BoxMM(V3(pl.x, Y, pl.y), V3(pl.z, Y + 0.5f, pl.w), "Kerb", FNoBottom);
-                props.BoxMM(V3(pl.x + 0.12f, Y + 0.5f, pl.y + 0.12f), V3(pl.z - 0.12f, Y + 0.52f, pl.w - 0.12f), "Soil", FYP);
-                Shrubs(props, pl.x + 0.3f, pl.z - 0.3f, pl.y + 0.3f, pl.w - 0.3f, Y + 0.52f, (int)(pl.x * 13 + pl.y * 7));
+                var g = pl.y < rz.x ? greenS : pl.x < 0f ? greenW : greenE;
+                g.BoxMM(V3(pl.x, Y, pl.y), V3(pl.z, Y + 0.5f, pl.w), "Kerb", FNoBottom);
+                g.BoxMM(V3(pl.x + 0.12f, Y + 0.5f, pl.y + 0.12f), V3(pl.z - 0.12f, Y + 0.52f, pl.w - 0.12f), "Soil", FYP);
+                Shrubs(g, pl.x + 0.3f, pl.z - 0.3f, pl.y + 0.3f, pl.w - 0.3f, Y + 0.52f, (int)(pl.x * 13 + pl.y * 7));
                 ColMM(pc, "Planter_" + F2(pl.x) + "_" + F2(pl.y), V3(pl.x, Y, pl.y), V3(pl.z, Y + 1.0f, pl.w));
             }
 
@@ -183,7 +193,7 @@ namespace Game.EditorTools
             foreach (var p in PlazaPoles)
             {
                 float by = (p.x > IslandXR.x && p.x < IslandXR.y && p.y > IslandZR.x && p.y < IslandZR.y) ? Y + 0.37f : Y;
-                shafts.Cyl(V3(p.x, by, p.y), 0.09f, 6.0f - (by - Y), 10, "PoleGreen");
+                shafts.Cyl(V3(p.x, by, p.y), 0.09f, 6.0f - (by - Y), 10, "PoleGreen", false);
                 shafts.BoxMM(V3(p.x - 0.14f, by, p.y - 0.14f), V3(p.x + 0.14f, by + 0.6f, p.y + 0.14f), "PoleGreen");
                 PoleHead(props, p, 0f, Y + 6f, "PoleGreen");
                 ColMM(pc, "Pole_" + F2(p.x) + "_" + F2(p.y), V3(p.x - 0.15f, by, p.y - 0.15f), V3(p.x + 0.15f, 3f, p.y + 0.15f));
@@ -191,7 +201,7 @@ namespace Game.EditorTools
 
             // ---- low hedges along the plaza's sides (the invisible boundary sits just inside them)
             foreach (float hx in new[] { X0 - 0.9f, X1 + 0.1f })
-                Hedge(props, V3(hx, Y - 0.2f, Z0 + 1.5f), V3(hx + 0.8f, Y + 0.9f, Z1 - 0.5f));
+                Hedge(hx < 0f ? hedgeW : hedgeE, V3(hx, Y - 0.2f, Z0 + 1.5f), V3(hx + 0.8f, Y + 0.9f, Z1 - 0.5f));
 
             // ---- invisible boundary (the town edge band at the far side is a trigger, StationBuilder.Lights.cs)
             var sx = StreetStairX;
@@ -204,8 +214,18 @@ namespace Game.EditorTools
             Emit(ground, parent);
             Emit(props, parent); EmitShafts(shafts, parent);
             Emit(pglass, parent, Lit.Probe);
+            foreach (var g in new[] { greenW, greenE, greenS, hedgeW, hedgeE }) Emit(g, parent);
+            PlazaLife(parent, pc);
             Log("plaza x " + F2(X0) + ".." + F2(X1) + " z " + F2(Z0) + ".." + F2(Z1) + ": rotary, island, bus stops 1-3, taxi rank, police box, bike park, 2 vending machines, " +
                 PlazaPoles.Length + " lamp poles, boundary");
+        }
+
+        /// <summary>Aluminium frame (6 cm) round a pane that stands 3 cm out of a wall facing -z; middle = a mullion.</summary>
+        static void WindowFrame(MB mb, float x0, float x1, float y0, float y1, float z, bool middle)
+        {
+            const float w = 0.06f; mb.BoxMM(V3(x0 - w, y0 - (middle ? w : 0f), z - 0.02f), V3(x1 + w, y1 + w, z), "WinFrame", FZN | FXN | FXP | FYP | FYN);
+            mb.BoxMM(V3((x0 + x1) * 0.5f - 0.025f, y0, z - 0.045f), V3((x0 + x1) * 0.5f + 0.025f, y1, z - 0.03f), "WinFrame", FZN | FXN | FXP);
+            if (middle) mb.BoxMM(V3(x0 - w - 0.03f, y0 - w - 0.03f, z - 0.09f), V3(x1 + w + 0.03f, y0 - w, z), "WinFrame", FAll & ~FZP);       // sill
         }
 
         /// <summary>Bus / taxi shelter between x0..x1, z0 (front, rotary side) .. z1 (back): posts at the back, glass back panel, roof
@@ -264,8 +284,8 @@ namespace Game.EditorTools
             float rz1 = Z0, rz0 = Z0 - RoadWidth, rxL = -150f, rxR = 150f, ry = Y - 0.15f;
             road.BoxMM(V3(rxL, ry - 0.15f, rz0), V3(rxR, ry, rz1), "Asphalt", FYP);
             for (float x = rxL; x < rxR; x += 6f) road.QuadN(V3(x, ry + 0.002f, (rz0 + rz1) * 0.5f - 0.075f), V3(x, ry + 0.002f, (rz0 + rz1) * 0.5f + 0.075f), V3(x + 3f, ry + 0.002f, (rz0 + rz1) * 0.5f + 0.075f), V3(x + 3f, ry + 0.002f, (rz0 + rz1) * 0.5f - 0.075f), Vector3.up, "RoadLine");
-            foreach (float z in new[] { rz1 - 0.4f, rz0 + 0.25f })
-                road.QuadN(V3(rxL, ry + 0.002f, z), V3(rxL, ry + 0.002f, z + 0.15f), V3(rxR, ry + 0.002f, z + 0.15f), V3(rxR, ry + 0.002f, z), Vector3.up, "RoadLine");
+            foreach (var s in new[] { V3(rxL, rz0 + 0.25f, rxR), V3(rxL, rz1 - 0.4f, WayIn.x), V3(WayIn.y, rz1 - 0.4f, WayOut.x), V3(WayOut.y, rz1 - 0.4f, rxR) })      // edge lines, open where the rotary's ways come out
+                Flat(road, s.x, s.z, s.y, s.y + 0.15f, ry + 0.002f, "RoadLine");
             for (float z = rz0 + 0.6f; z < rz1 - 0.6f; z += 0.9f)
                 road.QuadN(V3(-2f, ry + 0.003f, z), V3(-2f, ry + 0.003f, z + 0.45f), V3(2f, ry + 0.003f, z + 0.45f), V3(2f, ry + 0.003f, z), Vector3.up, "RoadLine");
             float wz0 = rz0 - 3f;
@@ -288,31 +308,37 @@ namespace Game.EditorTools
             {
                 bool lineHere = x + tile > RailLayout.LineX0 + 1e-3f && x < RailLayout.LineX1 - 1e-3f;
                 foreach (var band in lineHere ? bandsIn : bandsOut)
+                {
+                    float far0 = band.x;                                             // far tiles are lit by one probe anyway: one strip to a run of them (736 triangles -> 116)
+                    System.Action<float> strip = z => { if (z > far0 + 1e-3f) gFar.QuadN(V3(x, gy, far0), V3(x, gy, z), V3(x + tile, gy, z), V3(x + tile, gy, far0), Vector3.up, "Ground"); };
                     for (float z = band.x; z < band.y - 1e-3f; z += tile)
                     {
                         float z1 = Mathf.Min(z + tile, band.y);
-                        bool near = x >= -100f && x + tile <= 100f && z >= -150f && z1 <= 100f;
-                        (near ? gNear : gFar).QuadN(V3(x, gy, z), V3(x, gy, z1), V3(x + tile, gy, z1), V3(x + tile, gy, z), Vector3.up, "Ground");
+                        if (!(x >= -100f && x + tile <= 100f && z >= -150f && z1 <= 100f)) continue;
+                        strip(z); far0 = z1; gNear.QuadN(V3(x, gy, z), V3(x, gy, z1), V3(x + tile, gy, z1), V3(x + tile, gy, z), Vector3.up, "Ground");
                     }
+                    strip(band.y);
+                }
             }
             Emit(gNear, parent, Lit.Lightmap, Cfg.GroundLightmapScale);
             Emit(gFar, parent, Lit.Probe);
 
             // ---- line-side fences (chain-link) along both corridor edges
-            var fence = new MB("LineFences");
+            var fences = new[] { new MB("LineFences_W"), new MB("LineFences"), new MB("LineFences_E") };                    // in three parts: a view from the plaza needs one of them
             foreach (float fz in new[] { Cfg.CorridorZ0, RailLayout.NorthFenceZ })
             {
-                float fx0 = -200f, fx1 = 200f;
-                var spans = fz < 0f ? new[] { new Vector2(fx0, -12.5f), new Vector2(12.5f, fx1) } : new[] { new Vector2(fx0, fx1) };
+                float fx0 = -200f, fx1 = 200f, cut = 60f;
+                var spans = fz < 0f ? new[] { new Vector2(fx0, -cut), new Vector2(-cut, -12.5f), new Vector2(12.5f, cut), new Vector2(cut, fx1) } : new[] { new Vector2(fx0, -cut), new Vector2(-cut, cut), new Vector2(cut, fx1) };
                 foreach (var sp in spans)
                 {
-                    for (float x = sp.x; x <= sp.y + 1e-3f; x += 2.5f) fence.BoxMM(V3(x - 0.03f, gy, fz - 0.03f), V3(x + 0.03f, gy + 1.8f, fz + 0.03f), "FenceGrey", FNoBottom);
-                    fence.BoxMM(V3(sp.x, gy + 1.75f, fz - 0.02f), V3(sp.y, gy + 1.8f, fz + 0.02f), "FenceGrey");
+                    var fence = fences[sp.y <= -cut + 0.1f ? 0 : sp.x >= cut - 0.1f ? 2 : 1]; bool last = sp.y > fx1 - 0.1f || sp.y < 0f && sp.y > -13f;
+                    for (float x = sp.x; x <= sp.y - (last ? 0f : 1.25f) + 1e-3f; x += 2.5f) fence.BoxMM(V3(x - 0.03f, gy, fz - 0.03f), V3(x + 0.03f, gy + 1.77f, fz + 0.03f), "FenceGrey", fence == fences[1] ? FXN | FXP | FZN | FZP : FZN | FZP);      // no lids: they end inside the rail; far away only the broad sides
+                    fence.BoxMM(V3(sp.x, gy + 1.75f, fz - 0.032f), V3(sp.y, gy + 1.8f, fz + 0.032f), "FenceGrey");
                     fence.QuadN(V3(sp.x, gy + 0.05f, fz), V3(sp.x, gy + 1.75f, fz), V3(sp.y, gy + 1.75f, fz), V3(sp.y, gy + 0.05f, fz), Vector3.forward, "FenceMesh");
                     fence.QuadN(V3(sp.x, gy + 0.05f, fz), V3(sp.x, gy + 1.75f, fz), V3(sp.y, gy + 1.75f, fz), V3(sp.y, gy + 0.05f, fz), Vector3.back, "FenceMesh");
                 }
             }
-            Emit(fence, parent, Lit.Probe);
+            foreach (var f in fences) Emit(f, parent, Lit.Probe);
 
             // ---- distant silhouettes: low houses and blocks on a jittered grid, kept off the line, the plaza, the roads and the west stair
             var silKeys = new[] { "NW", "NE", "SW", "SE" };

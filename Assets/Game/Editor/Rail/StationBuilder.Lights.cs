@@ -155,9 +155,11 @@ namespace Game.EditorTools
             foreach (float bx in BusShelterX)
                 MakeLight(root, "Shelter_" + F2(bx), LightType.Point, V3(bx, RailLayout.PlazaY + 2.3f, ShelterZ), Quaternion.identity, cool, 1.2f, 4f, LightmapBakeType.Baked);
             MakeLight(root, "Shelter_Taxi", LightType.Point, V3((TaxiShelterX.x + TaxiShelterX.y) * 0.5f, RailLayout.PlazaY + 2.35f, ShelterZ), Quaternion.identity, cool, 2.2f, 5f, LightmapBakeType.Baked);     // the lit taxi rank
+            MakeLight(root, "PhoneBox", LightType.Point, PhoneBoxAt + Vector3.up * 1.78f, Quaternion.identity, new Color(0.86f, 0.95f, 0.92f), 0.8f, 6f, LightmapBakeType.Baked);      // the lamp in the telephone box
             int glows = GlowLights(root);                                             // vending machines, frames, screens, the shop window (AddGlow)
             MakeLight(root, "Koban_Lamp", LightType.Point, V3((KobanX.x + KobanX.y) * 0.5f - 0.1f, RailLayout.PlazaY + 3.15f, RailLayout.PlazaZ.y - 0.9f), Quaternion.identity, new Color(1f, 0.15f, 0.08f), 0.5f, 2.5f, LightmapBakeType.Baked);
-            foreach (var t in BikeParkTubes(s_night)) if (t.w > 0f) MakeLight(root, "BikePark_" + F2(t.x) + "_" + F2(t.y), LightType.Point, V3(t.x, t.y - 0.35f, t.z), Quaternion.identity, cool, 0.8f, 5f, LightmapBakeType.Baked);
+            foreach (var t in BikeParkTubes(s_night))
+                if (t.w > 0f) { bool back = t.z > RailLayout.PlazaZ.y + 4f; MakeLight(root, "BikePark_" + F2(t.x) + "_" + F2(t.y) + (back ? "_B" : ""), LightType.Point, V3(t.x, t.y - 0.35f, t.z), Quaternion.identity, cool, back ? 0.6f : 0.8f, 5f, LightmapBakeType.Baked); }      // the row at the back is the weaker one: the view from the taxi rank keeps its brightness
 
             // ---- the 4-Mixed-overlap rule (§10.3 step 6, bounding boxes as IwWorldBuilder.MaxBoxOverlap)
             Vector3 at; int max = MaxOverlap(mixed, out at);

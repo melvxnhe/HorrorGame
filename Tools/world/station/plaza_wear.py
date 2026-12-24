@@ -155,7 +155,7 @@ def iwatsuki(preview):
     for x in (-17, -10, 11, 17.5): m.gum(x, -53.2, 1.5, 0.6, 45, paving); m.kerb([(x - 2.4, -52.2), (x + 2.4, -52.2)], paving, w=0.16, k=0.6); m.t -= 0.12 * np.exp(-((m.Z + 54.35) / 0.10) ** 2) * m.rect(x - 2.5, x + 2.5, -55, -53, 0.2) * paving      # what drips from the roof's edge
     m.gum(0.6, -49.5, 2.2, 1.8, 90, paving); m.gum(-6.9, -49.2, 0.9, 0.6, 40, paving)
     for x, z, r in ((-6.2, -49.1, 0.30), (-7.6, -49.5, 0.20), (-9.4, -48.7, 0.26), (12.1, -53.3, 0.22), (-16.2, -53.4, 0.25), (3.4, -51.2, 0.20)): m.spill(x, z, r, paving)
-    for x, z in ((-6.4, -53.0), (6.2, -53.2)): m.tree(x, z, 2.1, paving)
+    for x, z in ((-5.9, -53.0), (6.2, -53.2)): m.tree(x, z, 2.1, paving)
     m.patch(-14.9, -12.8, -51.4, -49.3, 0.07, paving, False); m.patch(8.2, 11.6, -79.4, -78.2, 0.06, paving, False); m.patch(20.5, 22.0, -53.2, -50.1, -0.06, paving, False)
     m.save("PlazaWear_Iwatsuki", asphalt, paving, preview)
 
