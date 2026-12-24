@@ -1,0 +1,8 @@
+{
+  "scene": "Iwatsuki_Station_Night", "timeOfDay": "night", "cameraState": "WalkingDark",
+  "resolution": [960, 540],
+  "gitCommit": "30c7b907-dirty", "capturedUtc": "2026-12-24T14:50:41Z",
+  "camera": {"pos": [-25, 2.7, 4.5], "euler": [3, 95, 0], "fov": 60},
+  "skip": ["bleed", "luma"],
+  "notes": "rail view island_train at 23:52.25; single view: no luma target, (b) skipped as in the street sets; fixed clock frame 1000; mean luma 44.764"
+}

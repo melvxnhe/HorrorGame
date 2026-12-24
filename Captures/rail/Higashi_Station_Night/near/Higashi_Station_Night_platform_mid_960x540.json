@@ -1,0 +1,8 @@
+{
+  "scene": "Higashi_Station_Night", "timeOfDay": "night", "cameraState": "WalkingDark",
+  "resolution": [960, 540],
+  "gitCommit": "832c05c2-dirty", "capturedUtc": "2026-12-24T14:34:45Z",
+  "camera": {"pos": [31, 2.7, -3.2], "euler": [4, 290, 0], "fov": 60},
+  "skip": ["bleed", "luma"],
+  "notes": "rail view platform_mid at 23:50; single view: no luma target, (b) skipped as in the street sets; fixed clock frame 1000; mean luma 42.046"
+}
