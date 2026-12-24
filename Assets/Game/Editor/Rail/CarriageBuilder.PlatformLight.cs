@@ -96,12 +96,12 @@ namespace Game.EditorTools
             return k;
         }
 
-        const float BeamWide = 7f, BeamGain = 3f; static readonly float[] BeamLong = { 60f, 6f };                // train_spill.py BEAM_W, BEAM_L; lamp : light on the track in the evening
+        const float BeamWide = 7f, BeamGain = 3f, HeadAtNight = 2f; static readonly float[] BeamLong = { 60f, 6f };                // train_spill.py BEAM_W, BEAM_L; lamp : light on the track in the evening
         static readonly Color[] BeamColour = { new Color(1f, 0.98f, 0.90f), new Color(1f, 0.07f, 0.04f) };
 
         /// <summary>The lamps light the track before and behind the train, as those of the town's cars light the road (Iwatsuki/Road Glow). They hang beside the lamps
         /// under names that begin and end like theirs, so whatever turns the lamps on for a direction turns these on as well. The station's lamps go down at night
-        /// (NightLight) and those of the train do not, so there they count for more.</summary>
+        /// (NightLight) and those of the train do not, so there they count for more; the white ones twice that, or only the plate between the rails shows that they burn (FR-748).</summary>
         static void Beams(Transform car, bool night)
         {
             var lamps = car.Find(CarNames.Lamps); if (lamps == null) return;
@@ -109,7 +109,7 @@ namespace Game.EditorTools
                 for (int t = 0; t < 2; t++)
                 {
                     int end = e; bool head = t == 0; string kind = head ? "Head" : "Tail", id = kind + "Beam" + (e > 0 ? "P" : "N"); if (lamps.Find(kind + (e > 0 ? "P" : "N")) == null || lamps.Find(id) != null) continue;
-                    var mat = SpillMaterial("Car_Beam_" + kind + (night ? "_Night" : ""), "CarBeam", BeamColour[t], BeamGain / (night ? StationBuilder.Cfg.NightLight : 1f)); if (mat == null) return;
+                    var mat = SpillMaterial("Car_Beam_" + kind + (night ? "_Night" : ""), "CarBeam", BeamColour[t], BeamGain * (night ? (head ? HeadAtNight : 1f) / StationBuilder.Cfg.NightLight : 1f)); if (mat == null) return;
                     var mesh = CachedMesh("Car_Beam_" + kind + (e > 0 ? "P" : "N"), () => BeamMesh(end, head), false, null);
                     var r = AddRenderer(Child(lamps, id), mesh, new[] { mat }, false, false, false); r.lightProbeUsage = LightProbeUsage.Off; r.receiveShadows = false;
                 }

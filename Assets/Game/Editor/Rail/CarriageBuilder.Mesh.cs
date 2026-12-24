@@ -665,15 +665,15 @@ namespace Game.EditorTools
             return k;
         }
 
-        // ------------------------------------------------------------------ straps (pivot at the bar, hanging -y); fine = those of the ride, seen from a hand away
+        // ------------------------------------------------------------------ straps (pivot at the bar, hanging -y); fine = those of the ride, seen from a hand away; those of the trains at the platforms are seen from 0.7 m: more corners, fewer sides, 78 triangles (10 x 4 = 80 were a polygon, FR-745)
         static MeshKit StrapMesh(bool priority, bool fine)
         {
             var k = new MeshKit(1);
             k.Box(new Vector3(-0.013f, -0.25f, -0.004f), new Vector3(0.013f, 0.012f, 0.004f), UV(Cell.StrapBelt));
             Vector2 ring = UV(priority ? Cell.PoleYellow : Cell.StrapRing);
-            int seg = fine ? 14 : 10; const float cy = -0.315f, r = 0.065f; var p = new Vector3[seg];
+            int seg = fine ? 14 : 13; const float cy = -0.315f, r = 0.065f; var p = new Vector3[seg];
             for (int i = 0; i < seg; i++) { float a = i * Mathf.PI * 2f / seg; p[i] = new Vector3(Mathf.Sin(a) * r, cy + Mathf.Cos(a) * r, 0f); }
-            k.Tube(p, 0.009f, fine ? 6 : 4, ring, true);
+            k.Tube(p, fine ? 0.009f : 0.0105f, fine ? 6 : 3, ring, true);
             return k;
         }
 

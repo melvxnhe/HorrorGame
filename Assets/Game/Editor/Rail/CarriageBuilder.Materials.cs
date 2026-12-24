@@ -87,6 +87,9 @@ namespace Game.EditorTools
 
         const int CellPx = 32, CellCols = 8;
         const float WoodLit = 0.45f;
+        /// <summary>Share of its glow that a room without lamps (the trains at the platforms) keeps: it was 1.7 to 3.7 times as bright as the same car in the ride, and its ceiling as white
+        /// as the tubes in it (FR-747). Not for the lamps, and not for the floor, which was right.</summary>
+        const float RoomGlow = 0.45f;
 
         /// <summary>What the pictures of CarArt.png are made of: metallic, smoothness, self-glow factor of the moving-car interior. Not listed: paper.</summary>
         static readonly Dictionary<string, Vector3> Surfaces = new Dictionary<string, Vector3>
@@ -277,6 +280,7 @@ namespace Game.EditorTools
                     }
                     else if (wood) { a = WoodColour(Mathf.Max(0, x), Mathf.Max(0, y)); sm = 0.40f; k = WoodLit; }
                     else if (floor) sm *= Mathf.Lerp(0.72f, 1.06f, Mathf.Clamp01(a.grayscale * 1.7f));               // trodden dirt is dull
+                    if (!light && !floor && !(cells && e.r > 0f)) k *= RoomGlow;
                     if (light) e = a;                                                                              // its colour is its light
                     a.a = 1f; alb[idx] = a; met[idx] = new Color(mt, 0f, 0f, sm); led[idx] = e; lit[idx] = new Color(a.r * k, a.g * k, a.b * k, 1f);
                 }

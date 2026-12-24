@@ -76,7 +76,8 @@ def grade(a, tod, gain=1.0):
 
 # A lamp on a pole before a white wall: seen from 300 m the whole wall is one pale sheet, a paper bag in the row of dark houses (C7F-4). The walls keep their light round the
 # lamp and lose it with the distance: file -> (x0, x1, y0, y1 of the wall, x, y of the lamp in pixels, reach in pixels, share that is left far away)
-PALE = {"scenery_far_night.png": ((177.5, 207.5, 160, 204.5, 204, 171, 8.0, 0.26), (216.5, 244, 168, 204.5, 206, 171, 16.0, 0.34), (372.5, 399.5, 158, 201, 377, 170, 8.0, 0.32))}
+PALE = {"scenery_far_night.png": ((177.5, 207.5, 160, 204.5, 204, 171, 8.0, 0.26), (216.5, 244, 168, 204.5, 206, 171, 16.0, 0.34), (372.5, 399.5, 158, 201, 377, 170, 8.0, 0.32),
+                                   (141.5, 170, 166, 203, 151, 171, 8.0, 0.36), (548, 593, 160, 205, 570.5, 171, 9.0, 0.34), (1384.5, 1415, 155, 207, 1383, 170, 8.0, 0.36))}      # the second three: C8T-3
 
 
 def tame(im, name):
