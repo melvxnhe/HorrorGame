@@ -148,6 +148,7 @@ namespace Iwatsuki.EditorTools
                 default:
                     s.lantern = true; s.angle = IwWorldConfig.LanternSpotAngle; s.tilt = 0f; s.scale = ts.lanternLampScale; s.fillRange = 8f; break;
             }
+            s.fill *= lp.fill;                                                                  // a lamp whose wall needs more than others (FR-624)
             return s;
         }
 

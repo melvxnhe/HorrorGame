@@ -580,7 +580,7 @@ TURNABLE = ("Prop_Bicycle", "Prop_GasCylinder", "Prop_WaterHeater", "Prop_ACUnit
             "Prop_OrangePost", "Prop_StoneBollard")
 # props that stand square to the wall / street they belong to (no yaw step)
 SQUARE = ("Prop_BicycleShelter", "Prop_VendingMachine", "Prop_NoticeBoard", "Prop_InfoBoard", "Prop_PayMachine", "Prop_PostBox")
-IN_CEILING, CEILING_TOL = ("Light_Fittings_Canopy", "Light_Fittings_Eave", "Light_Fittings_StoreCanopy"), 0.2      # small lamps let into a ceiling / hanging from an eave: their mount is in it
+IN_CEILING, CEILING_TOL = ("Light_Fittings_Canopy", "Light_Fittings_Eave", "Light_Fittings_StoreCanopy", "Light_Fittings_Pilotis"), 0.2      # small lamps let into a ceiling / hanging from an eave: their mount is in it
 ON_WALL = ("Prop_WaterHeater", "Prop_GasCylinder", "Prop_ACUnit")      # square to the wall, or turned 90 / 180 deg to another
 PATH_Z = 0.7            # --suggest: height of the old -> new straight line that must not cross a wall
 VOX = 0.025             # --suggest: voxel size of the surface prefilter (exact triangle test after it)
