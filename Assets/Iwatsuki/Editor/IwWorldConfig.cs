@@ -144,7 +144,7 @@ namespace Iwatsuki.EditorTools
         public const float LampFillRange = 7.5f;                                       // road poles (7.2 m: ends at the road); the smaller lamps in LampKind (IwWorldBuilder.Lighting.cs)
         // The Mixed lamps the player stands under light at run time with the legacy falloff in gamma space (0.1 at 7 m of 12), so the same number
         // is far dimmer than in a bake: their realtime core gets this factor, their bounce its inverse.
-        public const float MixedCoreBoost = 1.5f;
+        public const float MixedCoreBoost = 1.8f;
         public static float LampInner = 0.3f;                                           // FR-291: share of a street lamp's cone in full light, then a smooth fall to its rim
         // The small lamps of FR-292: a bulb behind paper, a bulb under an enamel shade (both redder than the lantern posts), the plaza's neutral white.
         public static readonly Color PaperLamp = new Color(1.00f, 0.60f, 0.30f), BulbLamp = new Color(1.00f, 0.66f, 0.38f), CanopyLamp = new Color(0.95f, 0.96f, 0.92f);
@@ -205,7 +205,7 @@ namespace Iwatsuki.EditorTools
             // G27 / G32): reflections 0 and indirect 0.3 from tuning round 1 (the G32 lever, now also at night). Proposed DECISIONS row.
             reflectionIntensity = 0.0f, indirectIntensity = 0.1f,
             poleLampScale = 1.0f, laneLampScale = 1.0f, securityLampScale = 1.15f, lanternLampScale = 1.05f, portLampScale = 0.55f, lampFillScale = 0.55f, smallLampScale = 0.6f, parkLampScale = 0.95f,
-            shopLight = 0.45f, signLight = 0.45f, vendingLight = 0.7f, boothLight = 0.55f, porchLight = 0.5f, breathStrength = 1.2f,
+            shopLight = 0.45f, signLight = 0.45f, vendingLight = 0.7f, boothLight = 0.55f, porchLight = 0.42f, breathStrength = 1.2f,
             preset = "WalkingDark",
         };
 

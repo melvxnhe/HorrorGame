@@ -185,7 +185,7 @@ poles       [{id, pos: [x,z], height, crossarms, transformer: bool, lamp: lamp i
 wires       [{id, from: pole id, to: pole id | [x,y,z] (service drop to a house), count, sag}]
 lamps       [{id, pos: [x,y,z], kind: pole_arm|lantern3|security|port_post|votive|eave_bulb|canopy|canopy_eve|park_post|relay_mast|
               wall_arm|wall_box|board_arm|soffit_row|ground_spot, facing, color: cool|warm|green, mixed: bool, range, intensity, pole: pole id | null, bare?: true, fitting?: name, aim?: degrees up,
-              fill?: factor of the second light alone (FR-624), reach?: metres from the wall (FR-576), size?: [w, d] and count?: panels of a soffit_row (FR-580)}]
+              fill?: factor of the second light alone (FR-624), throw?: {to: bearing, down: degrees under the horizon, cone, range, strength} a second soft cone (FR-702), reach?: metres from the wall (FR-576), size?: [w, d] and count?: panels of a soffit_row (FR-580)}]
               the kinds from votive on: one weak light in a fitting of its own (light_build.py). bare = the fitting belongs to somebody else;
               fitting = the fitting of another name than the kind (FR-456); aim = where a ground_spot points. Written by lights_r2.py; what each kind does: `LampKind` in IwWorldBuilder.Lighting.cs
 props       [{id, kit: Prop_<Name>, pos: [x,y,z], facing, variant, text?, label}]   vending machines, signals, signs, mirrors,
