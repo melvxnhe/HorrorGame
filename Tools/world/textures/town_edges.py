@@ -185,7 +185,7 @@ def bleed(cell):
 def main():
     dry = [(122, 88, 46), (104, 70, 36), (140, 108, 60), (88, 62, 38), (112, 104, 58)]
     pink = [(196, 112, 140), (178, 92, 122), (206, 140, 158), (150, 96, 104)]
-    cells = [chips(3, 0.75, 0.10), soil(20, True), tufts(30), leaves(41, 230, dry, 26, 0.10, sizes=(0.6, 1.65), mould=0.12, crumbs=300, edge=(46, 36, 24)),
+    cells = [chips(3, 0.75, 0.10), soil(20, True), tufts(30), leaves(41, 130, dry, 26, 0.0, sizes=(0.6, 1.65), mould=0.05, crumbs=260, edge=(46, 36, 24)),
              leaves(43, 36, dry, 28, 0.0, sizes=(0.45, 1.45), nests=4, mould=0.12, crumbs=150, edge=(66, 54, 40)), moss(50),
              grass(60), leaves(70, 330, pink, 8.5, 0.0, 0.8)]
     out = np.zeros((1024, 1024, 4), np.float32)
