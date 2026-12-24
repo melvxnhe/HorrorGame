@@ -20,7 +20,7 @@ Text, JSON and PNG outputs are byte-identical on a re-run; FBX files differ in t
 | Folder | Owner | What |
 |---|---|---|
 | `layout/` | layout | `build_layout.py`, `validate_layout.py`, `draw_map.py`, `NAMES.md` (every invented name) |
-| `blender/buildings*.py`, `backdrop_kit.py`, `shop_rooms.py`, `entrances.py` | buildings | 824 buildings, the outline of the far ones, rooms behind shop windows, doors and porches; `buildings_README.md` |
+| `blender/buildings*.py`, `backdrop_kit.py`, `shop_rooms.py`, `entrances.py` | buildings | 839 buildings, the outline of the far ones, rooms behind shop windows, doors and porches; `buildings_README.md` |
 | `blender/streets*.py` | streets | roads, markings, lots, walls, railway, poles, wires, lamps; about 100 kit props; `streets_README.md` |
 | `blender/nature*.py` | nature | mound + retaining wall + shrine, trees, weeds, soft ground; kit plants; `nature_README.md` |
 | `blender/ground_uv2.py`, `blender/fbx_diff.py` | streets | lightmap UVs of flat ground; is a mesh really changed? |

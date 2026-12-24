@@ -38,7 +38,7 @@ The small questions are in part 2.
 
 ## Look at these first
 
-Ten places. **On foot:** open the phone map in its large view (hold the right mouse button), choose the place as destination and follow the line. **Faster:** the console of the development build (key left of 1, or F1); the commands are in the last column.
+Ten places. How to unzip and start the game: part 1, "Set-up". **On foot:** open the phone map in its large view (hold the right mouse button), choose the place as destination and follow the line. **Faster:** the console of the development build (key left of 1, or F1); the commands are in the last column.
 
 | | Place | What to look at | On foot | Console |
 |---|---|---|---|---|
@@ -50,7 +50,7 @@ Ten places. **On foot:** open the phone map in its large view (hold the right mo
 | 6 | The train | The view from the window on both sides, once in the evening and once at night. Does it look like a real ride? | Map: Iwatsuki Station; charge your card at the machine that works | |
 | 7 | 東岩槻 station | Platform, and the square on the north side: shops, trees, bicycles | One stop with the train | |
 | 8 | Bike and rental scooter | Look down at your arms and hands, then turn the bar as far as it goes | Bike: "Home" on the map. Scooter: phone, key 4 | `bike tp` for the bike, `share tp a` for the scooter |
-| 9 | The bus | A seat at the window: posts, passengers, lamps, the street outside | One of the two bus stops on the map; the last bus leaves the museum at 18:17 | `bus next` moves the clock to two minutes before a bus |
+| 9 | The bus | A seat at the window: posts, passengers, lamps, the street outside | One of the two bus stops on the map. The last bus leaves the museum at 18:17: go there first, right after New Game | first `clock 18:10`, then `bus next`: it moves the clock to two minutes before the bus (after 18:14 it only says "no more buses today") |
 | 10 | The night | The sky, the lanes, the square; after 22:00 the café with its roller curtains down | Play on after 19:20 and walk into 岩槻 station and back | `clock 19:25`, then into the station and back; at the café `cafe closed` |
 
 ## Part 1: the playtest, in the order of a play session
@@ -119,8 +119,8 @@ You can do it in four sittings: A (20 minutes), B (one evening, about 90 minutes
 
 | No. | Do this | Send me |
 |---|---|---|
-| F1 | Copy `Tools/game/render_census.bat` next to `Iwatsuki.exe` of the **development** build, double-click (4 minutes) | the folder `perf_results` |
-| F2 (H26) | Copy `Tools/game/perf_walk.bat` next to `Iwatsuki.exe` of the **release** build, double-click (12 minutes) | the folder `perf_results` |
+| F1 | Copy `render_census.bat` (it lies beside the zip files; in the project: `Tools/game/`) next to `Iwatsuki.exe` of the **development** build, double-click (4 minutes) | the folder `perf_results` |
+| F2 (H26) | Copy `perf_walk.bat` (it lies beside the zip files too) next to `Iwatsuki.exe` of the **release** build, double-click (12 minutes) | the folder `perf_results` |
 
 ## Part 2: questions
 

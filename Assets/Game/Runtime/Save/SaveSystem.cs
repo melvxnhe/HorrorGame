@@ -440,21 +440,23 @@ namespace Game
         /// <summary>Tools that drive the game (the perf walk, Town life M0) set this so they never touch the player's saves.</summary>
         public static bool SuppressWrites;
 
-        /// <summary>No Unity object and no cache is touched: the autosave calls it on a worker thread (JsonUtility is thread safe).</summary>
+        /// <summary>No Unity object and no cache is touched: the autosave calls it on a worker thread (JsonUtility is thread safe).
+        /// A picture that cannot be written (held open by another program) does not cost the save (FR-663).</summary>
         static bool WriteFile(SaveData d, string path, byte[] png)
         {
             try
             {
-                if (png != null)
-                {
-                    string pp = Path.ChangeExtension(path, ".png");
-                    AtomicFile.WriteAllBytes(pp, png);
-                    d.thumbnailFile = Path.GetFileName(pp);
-                }
+                if (png != null) d.thumbnailFile = WritePicture(Path.ChangeExtension(path, ".png"), png) ? Path.GetFileName(Path.ChangeExtension(path, ".png")) : "";
                 AtomicFile.WriteAllText(path, JsonUtility.ToJson(d, true));
                 return true;
             }
             catch (Exception e) { Debug.LogWarning("SaveSystem: could not write " + path + ": " + e.Message); return false; }
+        }
+
+        static bool WritePicture(string path, byte[] png)
+        {
+            try { AtomicFile.WriteAllBytes(path, png); return true; }
+            catch (Exception e) { Debug.LogWarning("SaveSystem: saved without its picture " + path + ": " + e.Message); return false; }
         }
 
         /// <summary>Writes a manual slot (1-3). With mirrorAutosave the autosave gets the same state (RM C.4 (b)).</summary>
@@ -528,7 +530,7 @@ namespace Game
                 string prev = replace ? null : Usable(a0) ? a0 : Usable(a0 + ".bak") ? a0 + ".bak" : null;
                 if (prev != null)
                 {
-                    if (File.Exists(p0)) AtomicFile.WriteAllBytes(p1, File.ReadAllBytes(p0)); else TryDelete(p1);
+                    if (File.Exists(p0)) WritePicture(p1, File.ReadAllBytes(p0)); else TryDelete(p1);
                     AtomicFile.WriteAllText(a1, File.ReadAllText(prev));
                 }
             }

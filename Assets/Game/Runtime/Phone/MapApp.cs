@@ -386,9 +386,9 @@ namespace Game
         public void OnScroll(PointerEventData e)
         {
             if (!useMode || picker.gameObject.activeSelf) return;
-            if (e.scrollDelta.y > 0.01f) ZoomLevel = Mathf.Min(Zooms.Length - 1, ZoomLevel + 1);
-            else if (e.scrollDelta.y < -0.01f) ZoomLevel = Mathf.Max(0, ZoomLevel - 1);
+            WalkScroll(wheel.Step(GameInput.WheelNotches(e), Time.unscaledTime));
         }
+        GameInput.Wheel wheel;
 
         public override void Tick(float dt, bool use)
         {

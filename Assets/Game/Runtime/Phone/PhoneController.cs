@@ -117,6 +117,7 @@ namespace Game
         float up, use, lastUse;
         bool focusFromHold;
         int padScrollDir;
+        GameInput.Wheel wheel;
         string bannerThread; float bannerTime = -100f;
         // step sway (TL M1): an eased kick per step, decays; lean from the yaw rate
         GamePlayer swayPlayer; FtfHeadBob swayBob;
@@ -387,7 +388,7 @@ namespace Game
             }
         }
 
-        /// <summary>Phone in hand: PhoneScroll (wheel: one step per frame with a non-zero value; pad d-pad: one step per press), the arrow
+        /// <summary>Phone in hand: PhoneScroll (wheel: one step per notch; pad d-pad: one step per press), the arrow
         /// keys up / down (one step per press, DECISIONS FR-109) and PhoneSelect go to the current app (TL M1). Zero allocations.</summary>
         void WalkInput()
         {
@@ -399,7 +400,7 @@ namespace Game
                 float v = sc.ReadValue<float>();
                 int dir = v > 0.01f ? 1 : v < -0.01f ? -1 : 0;
                 if (GameInput.FromPad(sc)) { if (dir != 0 && dir != padScrollDir) app.WalkScroll(dir); padScrollDir = dir; }
-                else { padScrollDir = 0; if (dir != 0) app.WalkScroll(dir); }
+                else { padScrollDir = 0; dir = wheel.Step(v, Time.unscaledTime); if (dir != 0) app.WalkScroll(dir); }
             }
             var kb = UnityEngine.InputSystem.Keyboard.current;
             if (kb != null)

@@ -28,7 +28,7 @@ shown by tests, captures and performance numbers. One pull request to `main`, ne
    visuals and sound, polish, documents. Taste and new features go to Melvin.
 5. **Build + check**: one package = one builder with exclusive files + one fresh checker. A package fails -> back to its builder.
 6. **Integrate**: merge, regenerate scenes, all suites 0 FAIL, perf not worse than the baseline, walk means on target, UI stress 0 issues.
-7. **Next round** on what changed, until a round brings no new severity 1-2 finding (planned: at most three rounds; five were made, because each graphics round needed one of its own: REVIEW_LOG.md).
+7. **Next round** on what changed, until a round brings no new severity 1-2 finding (planned: at most three rounds; eight were made and three picture checks, because each graphics round and each round of repairs needed one of its own: REVIEW_LOG.md).
 8. **Graphics loop** (Melvin, 2026-12-21): `GRAPHICS_LOOP.md` + `VISUAL_LOG.md`. Rounds that only raise the picture quality: fixed views, critics, builders,
    blind before/after judges, log. Ends after two rounds in a row without a clear gain. The look filter stays, performance stays inside the numbers after stage 6.
 9. **Deliver**: final reviews, PR, Windows release + dev build (`Tools/unity/zip_split.py`), playtest list, HANDOVER.

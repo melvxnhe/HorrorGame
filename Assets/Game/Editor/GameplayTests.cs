@@ -508,6 +508,19 @@ namespace Game.EditorTools
             File.WriteAllText(p2, "{ this is not json");
             var c2 = SaveSystem.Read(SaveKind.Manual, 2);
             Check("save: corrupt file falls back to .bak", c2 != null && c2.placeName == "first", c2 != null ? c2.placeName : "null");
+            // a picture that cannot be written (Windows: held open by a scanner; here: a folder in its place) does not cost the save (FR-663)
+            string pic = Path.ChangeExtension(p2, ".png"); Directory.CreateDirectory(Path.Combine(pic, "x"));
+            bool kept = s.WriteManual(2, "no picture", false, new byte[] { 1, 2, 3 }); var np = SaveSystem.Read(SaveKind.Manual, 2);
+            Directory.Delete(pic, true); if (File.Exists(pic + ".tmp")) File.Delete(pic + ".tmp");
+            Check("save: written also when its picture cannot be (FR-663)", kept && np != null && np.placeName == "no picture" && string.IsNullOrEmpty(np.thumbnailFile), np != null ? np.placeName + " '" + np.thumbnailFile + "'" : "null");
+            // the wheel in whole notches: a mouse gives 1 at once, a touchpad many small parts (FR-664)
+            var wheel = new GameInput.Wheel(); int whole = 0, parts = 0;
+            for (int i = 0; i < 3; i++) whole += wheel.Step(1f, i);
+            for (int i = 0; i < 24; i++) parts += wheel.Step(-0.125f, 10f + i * 0.01f);
+            int late = wheel.Step(-0.6f, 20f) + wheel.Step(-0.6f, 21f), turned = wheel.Step(-0.6f, 21.1f) + wheel.Step(0.6f, 21.2f);
+            Check("input: three notches give three steps, 24 eighths of a notch give three back, a rest is forgotten (FR-664)", whole == 3 && parts == -3 && late == 0 && turned == -1, whole + " / " + parts + " / " + late + " / " + turned);
+            GameInput.SetPadForTests(true); bool gone = GameInput.PadLost(), again = GameInput.PadLost();
+            Check("input: a gamepad that is unplugged while in use pauses once, the hints go back to the keyboard (FR-665)", gone && !again && !GameInput.PadActive, gone + " / " + again);
             // list / newest / delete / version guard
             var list = SaveSystem.List();
             Check("save: list has 5 entries (2 auto + 3 manual)", list.Count == 5 && list[0].exists && list[2].exists && !list[4].exists, list.Count + " entries");

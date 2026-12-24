@@ -448,3 +448,22 @@ Written by `Tools/fr_ledger.py` from `findings/`, `verify/`, `packages/` and `le
 | R8-3 | 3 | The check "a dark pane mirrors at most 0.6 of the sky head on" (FR-618) tests only the material's number | fixed (FR-649) |
 | R8-4 | 4 | Two papers do not match the code | fixed |
 | R8-5 | 4 | run() sets `fill` but never takes it away | fixed (FR-652) |
+| R9A-1 | 4 | LIGHTING.md does not know three of the last changes to the day light | repaired (LIGHTING.md, DECISIONS.md) |
+| R9P-1 | 3 | PR draft: the counts of rounds, areas, picture checks and packages are out of date | repaired (papers) |
+| R9P-2 | 3 | HUMAN_TODO 'Look at these first', place 9: `bus next` finds no bus when the places are done in order | repaired (papers) |
+| R9P-3 | 3 | HUMAN_TODO: the lists to do first do not say how to start the game | repaired (papers) |
+| R9P-4 | 3 | HANDOVER: state, folders and row numbers are behind the merged state; the town-only rule is lost | repaired (papers) |
+| R9P-5 | 3 | WORLD.md contradicts the shader and LIGHTING 14.3 on the light round windows; lamp fields and four checks are missing | repaired (papers) |
+| R9P-6 | 3 | DECISIONS: 24 replaced or changed FR rows are not marked | repaired (papers) |
+| R9P-7 | 4 | REVIEW_LOG and VISUAL_LOG lack the third picture check | repaired (papers) |
+| R9P-8 | 3 | LOOK_LOG has no walk row of the merged town since graphics round 1 | repaired (papers) |
+| R9P-9 | 3 | The owner's rule 'no story on your own' stands in no paper a new session must read | repaired (papers) |
+| R9P-10 | 4 | README names the pad buttons Back / Start, the game shows View / Menu | repaired (papers) |
+| R9P-11 | 4 | LIGHTING.md lacks FR-657, FR-659, FR-660 and has an old number of light probes | repaired (papers) |
+| R9P-12 | 4 | Tools/README says seven unit-test suites (is eight, lightmap_uv is missing); Tools/world/README says 824 buildings (is 839, FR-596) | repaired (papers) |
+| R9P-13 | 4 | CLAUDE_MD_PROPOSAL: no hard rule lost, but its table lacks four papers | repaired (papers) |
+| R9P-14 | 4 | Design/FullReview/PLAN.md:31 'five were made' | repaired (papers) |
+| R9P-15 | 4 | The owner has to fetch two .bat files out of the repository | repaired (papers) |
+| R9W-1 | 3 | Town trains judder: their smoothed time is a float in seconds of the day, so in the evening and at night it moves only in whole 7.8 ms steps | repaired (FR-662) |
+| R9W-2 | 3 | A locked save picture costs the whole save | repaired (FR-663) |
+| R9W-3 | 4 | Touchpads and free-running wheels: every small scroll event counts as a whole notch | repaired (FR-664) |

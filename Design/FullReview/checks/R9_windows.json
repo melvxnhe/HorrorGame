@@ -1,0 +1,54 @@
+{
+ "area": "game code and shaders as they run in a Windows player (Direct3D 11, 1080p-4K, 60-240 fps, mouse, keyboard, gamepad)",
+ "verdict": "needs fix",
+ "method": "Reading of code and Unity's own includes, grep, two small float32 simulations. No Unity, no player, no shader compile and no Windows run.",
+ "findings": [
+  {
+   "id": "R9W-1",
+   "severity": 3,
+   "title": "Town trains judder: their smoothed time is a float in seconds of the day, so in the evening and at night it moves only in whole 7.8 ms steps",
+   "scenario": "A player at the level crossing or beside the line at 18:40 or 23:40 watches a train pass at 80 km/h. At 60 fps every eighth frame jumps 52 cm instead of 35; at 144 fps the train stands still in 11 % of the frames (about 16 times a second), at 165 fps in 22 %, at 240 fps in 47 %, and moves 17 cm in the others. The Linux runs at a few fps hid it.",
+   "evidence": "Assets/Iwatsuki/Scripts/Trains/IwTrainSystem.cs:71 (float tEff), :266-267 (tNext = sl.tEff + dt, about 67200 s at 18:40; float spacing from 65536 s, 18:12, is 0.0078 s, 0.0039 s from 09:06), :283-284; IwTrainPlan.cs:61-73 (D takes a float t). The comment at :261-265 says the train follows the frame dt 'whatever the frame rate'. float32 simulation of these lines: /home/user/fr_work/scratch/r9_windows/train.py. It also runs up to 0.28 s (144 fps) and 0.47 s (240 fps) ahead of the clock the crossing reads. The platform trains use doubles (PlatformTrain.cs:53, :187) and do not have the fault. IwTrainTests.cs:348-352 steps this path at 60 fps only and checks arrival time, rails and sound levels, never the length of a step, so it passes.",
+   "fix": "Slot.tEff, tSched, tNext and err as double, and IwTrainPlan.D with a double t (tau = (float)(tr.tA - t), s = (float)(t - tr.tD)). Add a test: at 18:40 and dt = 1/144 every step of a train at full speed lies within 2 % of v * dt.",
+   "needs": "code only",
+   "confidence": "proven (simulation of the arithmetic, not seen in a player)"
+  },
+  {
+   "id": "R9W-2",
+   "severity": 3,
+   "title": "A locked save picture costs the whole save",
+   "scenario": "On Windows another program (virus scanner, indexer, picture viewer) holds slot_1.png or auto_0.png open without delete sharing at the moment of saving. The save fails completely, although only the thumbnail could not be written. On Linux an open file can always be deleted, so it never showed. The older save stays intact.",
+   "evidence": "Assets/Game/Runtime/Save/SaveSystem.cs:443-458 WriteFile: AtomicFile.WriteAllBytes(png) stands in the same try before the JSON, any exception returns false. GameSettings.cs:184-192 WriteAllBytes: File.Delete + File.Move, no retry. Same pattern at SaveSystem.cs:531: a locked auto_1.png skips the copy auto_0 -> auto_1.",
+   "fix": "Give the picture its own try/catch in WriteFile (log, save without the new picture) and at :531; in AtomicFile repeat Delete / Move / Replace up to 3 times, 50 ms apart, on IOException and UnauthorizedAccessException.",
+   "needs": "code only",
+   "confidence": "proven for the code path; how often a scanner does this is not known"
+  },
+  {
+   "id": "R9W-3",
+   "severity": 4,
+   "title": "Touchpads and free-running wheels: every small scroll event counts as a whole notch",
+   "scenario": "A laptop player swipes with two fingers over the phone map, or scrolls with the phone in hand or while inspecting an object: one swipe runs to the end (map: 3 zoom levels; message list and share app: one row per frame; inspect: 3 cm per frame).",
+   "evidence": "Assets/Game/Runtime/Phone/MapApp.cs:386-391, PhoneController.cs:395-401, Interaction/InspectView.cs:371: |value| > 0.01 gives one full step per frame. FeedApp (snap guard) and the menu lists (proportional) are fine.",
+   "fix": "One helper in GameInput that adds up the wheel value and returns whole notches (reset after 0.3 s without input), used in the three places.",
+   "needs": "code only",
+   "confidence": "likely (needs a Windows laptop with a precision touchpad)"
+  }
+ ],
+ "unsure": [
+  "32:9 (5120x1440): the width-matched 800x600 canvases (rail subtitles, loading card) are only 225 units high, so subtitles are twice as large against the picture as at 16:9. By computation they stay on the screen. UiStressTest covers up to 3440x1440. Deciding check: UiStressTest with 5120x1440 and 1920x1200 added.",
+  "AsyncGPUReadback path of the save picture (AutosaveSteps): row order on D3D11 looks right from the code, but it was not run. Deciding check: the save list picture in the Windows build is upright.",
+  "Head bob and FOV kick step at 50 Hz by documented decision (DECISIONS C3, report 8.1). On 144-240 Hz screens this may look less smooth than the mouse look; for the owner to judge.",
+  "Gamepad pulled out while playing: no pause and prompts stay on pad labels until another device is used (GameInput has no onDeviceChange). Read only, not tried."
+ ],
+ "checked_ok": [
+  "By reading only, no compile for D3D11: own shaders - reversed Z via LinearEyeDepth and ComputeScreenPos, flipped sources via _MainTex_TexelSize.y, NaN clamps, constant loop counts without gradient reads, outputs initialised, below 16 samplers; half and fixed are float on desktop D3D11 (HLSLSupport.cginc)",
+  "Shaders needed at run time are serialized references, no Shader.Find on a stripped shader found",
+  "Frame rate: mouse look not scaled by time, exponential smoothing by dt, bike / scooter / kerb / traffic / player steps hold at 240 fps by reading, no FixedUpdate or Rigidbody movement",
+  "Game clock adds up in a double (GameState.Tick); platform trains and rail ride use doubles",
+  "Focus loss, cursor lock, Alt+Tab / Alt+Enter guard, display change with 15 s revert",
+  "Culture: player texts, saves, RenderCensus and PerfWalk JSON / CSV use the invariant culture; no Turkish i fault; no hard-coded path separators; non-ASCII user names are fine",
+  "Key labels follow the keyboard layout (QWERTZ)",
+  "Audio device change is handled (FtfAudioRoot / FtfAudioDevice)",
+  "Build: D3D11 only, Mono2x, default stripping, resizable window, GameBuild checks, .bat files with CRLF, zip_split.py logic (its self-test was not run)"
+ ]
+}

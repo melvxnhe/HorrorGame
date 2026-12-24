@@ -4,7 +4,7 @@ Contract for everyone who builds the outdoor game world. Brief: `Tools/world/bri
 project's world design prompt; "W§" = its sections, e.g. "W§3.5"). Labels [V] verified / [M] measured / [I] inferred are the brief's.
 CLAUDE.md hard rules stay in force (Built-in, Gamma, Forward, FtfLook post stack unchanged, no fog, no flashlight, free assets only,
 CREDITS.md for every external asset, nothing taken from Fears to Fathom). Deviations from the brief get a DECISIONS.md row `W<n>`.
-Updated 2026-12-23 for phase FR (full review, graphics loop rounds 1 to 3; DECISIONS FR rows). The order in which everything is built:
+Updated 2026-12-24 for phase FR (full review, graphics loop, repairs after three picture checks; DECISIONS FR rows). The order in which everything is built:
 `Tools/rebuild_all.sh --list`; which steps it leaves out: HANDOVER.md "Rebuild".
 
 ## Decided by the human (2026-12-08)
@@ -46,7 +46,7 @@ Helpers of the generators (phase FR; none of them runs alone unless it says so i
 
 | Called by | Helpers |
 |---|---|
-| `buildings.py` | `entrances.py` (doors, porches), `shop_rooms.py` (rooms behind shop windows, the store), `window_rims.py` (light of a lit window on the wall round it, FR-436), `backdrop_kit.py` (outline of far houses); pictures: `door_textures.py`, `store_textures.py`, `shop_textures.py`, `win_things.py` |
+| `buildings.py` | `entrances.py` (doors, porches), `shop_rooms.py` (rooms behind shop windows, the store), `window_rims.py` (light of a lit window on the wall under and round it and on its frame, FR-562, FR-619), `backdrop_kit.py` (outline of far houses); pictures: `door_textures.py`, `store_textures.py`, `shop_textures.py`, `win_things.py` |
 | `streets_build.py` | `streets_vending.py`, `streets_poles.py`, `streets_small.py`, `streets_ao.py` (corner shade for `Iwatsuki/Prop`), `car_dress.py`, `ground_uv2.py` (lightmap UVs of flat ground); picture of the phone box: `phone_box.py` (FR-440) |
 | `nature_build.py` | `nature_trees.py`, `nature_mound.py`, `nature_shrine.py`, `nature_verge.py`, `nature_border.py`, `nature_ground.py`; picture: `nature_shrine_textures.py` |
 | `nature_lib.py`, `streets_world.py`, `streets_edges.py` | `winding.py`: stops the generator when faces look the wrong way (FR-450). Unity does not draw such faces, a Blender preview does |
@@ -64,6 +64,9 @@ Checks (all with the bpy venv). The layout checks are steps of `Tools/rebuild_al
 | the layout | `Tools/world/upgrade/check_clearance.py` (`--pairs-only` for the last part alone) | a prop or a parked car sticks in a house, a wall or a pole, or a prop in another prop or in a small lamp (FR-542) |
 | the layout, houses, walls | `Tools/world/layout/check_ways_back.py` (6 minutes; `--at x z` for one place) | the player can get or drop somewhere and has no way back (FR-430) |
 | any model | `Tools/world/blender/winding.py <fbx>...` | faces look the wrong way |
+| houses, signs, lit windows | `Tools/world/blender/check_houses.py` (a minute) | the light of windows is laid twice or adds up too high, a sign has two planes, a cable hooks on a window (FR-562, FR-655, FR-656) |
+| the ground or its borders | `Tools/world/blender/streets_edges.py --check`, `Tools/world/textures/town_road.py --check` | there is a hole beside a house (FR-574), pieces lie too near on the light page (FR-638, FR-647), a paving loses its joints (FR-575) |
+| the café | `Tools/world/cafe/cafe_faces.py` (`cafe_build.py` runs it) | one can see through a wall, or a thing takes its light from another room (FR-585, FR-608, FR-642) |
 | people, bike, scooter, bus | `Tools/world/people/check_figures.py` (seconds) | one can look into an open arm or leg, also with the bar turned (FR-523), or a passenger sticks in the bus |
 | the view from the train | `Tools/world/station/scenery_view.py --check` | pictures do not join, or their brightness is wrong. `--out DIR` shows the view as a passenger has it |
 
@@ -101,7 +104,7 @@ feet `build_layout.py --small` (`fill_small.py`, ids `pr_p4_*`), small lamps `li
 | `Iwatsuki/Window`, `Iwatsuki/Shop Room`, `Iwatsuki/Shop Pane` | house windows with a room behind them, shop rooms, their panes |
 | `IW/Interior`, `IW/InteriorGlass` | café: polished things and window glass, with the pictures of its lamps (FR-350) |
 | `Iwatsuki/Sky`, `Iwatsuki/ContactShadow`, `Iwatsuki/LightPool`, `Iwatsuki/Road Glow` | sky; shadow and light on the ground |
-| `Iwatsuki/Window Rim` | light of a lit window on the wall round it (FR-436); brightens what is there, black stays black |
+| `Iwatsuki/Window Rim` | light of a lit window on the wall round it (FR-562, FR-619): added like the light of a lamp, so a dark wall takes it too |
 | `Iwatsuki/Scenery` | the blended pictures behind the train's windows (FR-471) |
 | `Iwatsuki/Cloth`, `Iwatsuki/Insects`, `Iwatsuki/Sitter`, `Iwatsuki/Birds`, `Iwatsuki/Drip`, `Iwatsuki/Rotor`, `Iwatsuki/Steam`, `Iwatsuki/TvGlow`, `Iwatsuki/LampDip` | small life (FR-380 on) |
 | `Iwatsuki/Hidden` | a slot that draws nothing |
@@ -141,8 +144,8 @@ The names of phase W, when five agents shared one tree. They still say which gen
   round 5 on 2026-12-23: 1.85 M in all, the largest chunk 168 k.
 - Chunks are split by area so lightmaps and culling stay sane (e.g. `Streets_R122`, `Bldg_R122_North`).
 - Lightmap density: by chunk and by distance to the walk routes, pages 1024 (`IwWorldBuilder.LightmapScale.cs`, FR-182).
-- All textures of the registries together stay under 290 MB (`IwMaterialBuilder` checks it). `PLACEHOLDER(FR-final)`: the sum after the merge of graphics round 3
-  (`Tools/unity/run_method.sh Iwatsuki.EditorTools.IwMaterialBuilder.BuildBatch`, log line "textures of the registries"). Single packages measured 275 to 288 MB in round 2 and 280.7 MB in round 3.
+- All textures of the registries together stay under 290 MB (`IwMaterialBuilder` checks it). The sum on 2026-12-24, everything merged: 281.4 MB
+  (`Tools/unity/run_method.sh Iwatsuki.EditorTools.IwMaterialBuilder.BuildBatch`, log line "textures of the registries").
 - A new chunk or prop must not make a fixed view more than 5 % heavier; graphics rounds 2 and 3 worked with 2 %; what went over it stands in VISUAL_LOG.md, "Accepted over the limit" (`IwDrawCount.CountBatch`, `Tools/game/render_census.sh`).
 - Mixed lights: at most 4 overlapping anywhere (§10.3 step 6); street lamps Baked except the few the layout marks `mixed: true`.
 
@@ -181,7 +184,8 @@ walls       [{id, polyline, kind: block|block_fence|aluminium_fence|bamboo_fence
 poles       [{id, pos: [x,z], height, crossarms, transformer: bool, lamp: lamp id | null, guard_sleeve: bool, plates: [text]}]
 wires       [{id, from: pole id, to: pole id | [x,y,z] (service drop to a house), count, sag}]
 lamps       [{id, pos: [x,y,z], kind: pole_arm|lantern3|security|port_post|votive|eave_bulb|canopy|canopy_eve|park_post|relay_mast|
-              wall_arm|wall_box|ground_spot, facing, color: cool|warm|green, mixed: bool, range, intensity, pole: pole id | null, bare?: true, fitting?: name, aim?: degrees up}]
+              wall_arm|wall_box|board_arm|soffit_row|ground_spot, facing, color: cool|warm|green, mixed: bool, range, intensity, pole: pole id | null, bare?: true, fitting?: name, aim?: degrees up,
+              fill?: factor of the second light alone (FR-624), reach?: metres from the wall (FR-576), size?: [w, d] and count?: panels of a soffit_row (FR-580)}]
               the kinds from votive on: one weak light in a fitting of its own (light_build.py). bare = the fitting belongs to somebody else;
               fitting = the fitting of another name than the kind (FR-456); aim = where a ground_spot points. Written by lights_r2.py; what each kind does: `LampKind` in IwWorldBuilder.Lighting.cs
 props       [{id, kit: Prop_<Name>, pos: [x,y,z], facing, variant, text?, label}]   vending machines, signals, signs, mirrors,

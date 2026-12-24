@@ -1,6 +1,6 @@
 # Visual log of the graphics loop (phase FR)
 
-What was changed in the picture, why, what was left out, and what it costs. Rules of the loop: [GRAPHICS_LOOP.md](../GRAPHICS_LOOP.md). Details, all numbers and all places in the code: the result files in `r1/` to `r4/`. Decisions: DECISIONS.md, the numbers in brackets.
+What was changed in the picture, why, what was left out, and what it costs. Rules of the loop: [GRAPHICS_LOOP.md](../GRAPHICS_LOOP.md). Details, all numbers and all places in the code: the result files in `r1/` to `r6/`. Decisions: DECISIONS.md, the numbers in brackets.
 
 **How to read the costs.** "Views" are fixed cameras in the town, the same in every round. Triangles and draw calls are what the graphics card gets for one of them. Each count belongs to its own package; they do not add up to one number.
 **What never changed:** the filter with its numbers, the brightness of the walks (evening 23.5, night 12.5 of 255), the map, what the player can do, no real brands, no story hints.
@@ -13,6 +13,8 @@ What was changed in the picture, why, what was left out, and what it costs. Rule
 | Round 2 | 2026-12-23 | ten packages P1 to P10, each critic and builder in one |
 | Round 3 | 2026-12-23 | one critic lists twenty points (`R3_CRITIC.md`), eight packages Q1 to Q8 (`R3_PLAN.md`) work through them together with the findings of review round 4 |
 | Picture check | 2026-12-23 | seven critics look at the merged town on a coarse trial bake, seven packages `c4*` repair what they found, three fresh checkers look at the repairs before the light is baked |
+| Second picture check | 2026-12-24 | five critics look at the evening on its first full bake, three at night and day on a coarse one; eight packages `c5*` and `c6*` and the lead repair what they found |
+| Third look | 2026-12-24 | two critics look at the last full bake of the evening: nothing that needs a new bake |
 | Judges | | `PLACEHOLDER(FR-final)`: blind votes on the pictures of the final bakes |
 
 `PLACEHOLDER(FR-final)`: **the pictures.** Before / after pairs from the same camera, both on full bakes, with their place in the repository. The pairs the packages made are on the build machine only (`/home/user/fr_work/graphics/r1/`, `r2/` and `r3/`), most of them with quick, coarse bakes.
@@ -197,7 +199,7 @@ What was changed in the picture, why, what was left out, and what it costs. Rule
 - **Cost:** none in the picture.
 
 ### Put together
-- **Brightness (FR-508).** With everything merged, quick bakes gave 24.55 of 255 as the mean of the two evening walks (target 23.5) and 12.56 at night (target 12.5). The evening sky went from 0.76 to 0.69, the street lanterns from 1.9 to 1.7, the light round lit windows from 24 to 14 in the evening, with a tint that takes the red of the dusk out of it. The night stays.
+- **Brightness (FR-508).** With everything merged, quick bakes gave 24.55 of 255 as the mean of the two evening walks (target 23.5) and 12.56 at night (target 12.5). The evening sky went from 0.76 to 0.69 (0.65 since the first full bake, FR-611), the street lanterns from 1.9 to 1.7, the light round lit windows from 24 to 14 in the evening, with a tint that takes the red of the dusk out of it (built anew since then: FR-562, FR-619). The night stays.
 - **The willow (FR-509).** Its lamp burnt out the ring of flowers and left the tree black. It is a spot from below now.
 - `PLACEHOLDER(FR-final)`: the walks on full bakes (`Tools/walk_mean.py`, LIGHTING.md section 17) and the count of the merged town (`Tools/game/render_census.sh`).
 
@@ -237,7 +239,9 @@ After the first full bake of the evening five critics looked at 50 views and bot
 | `c6street`, `c6houses` | light on poles, ground strips, signs, window frames | Finer light on poles; signs in one plane without a dark box; no frame lit twice (FR-647 to FR-656) |
 | lead | day, brightness | No glare of the sun disc in the shade, leaves brighter in the sun, café by day lit from its windows (FR-657 to FR-660); evening sky 0.69 -> 0.65 (FR-611) |
 
-`PLACEHOLDER(FR-final)`: the same views on the last full bake.
+**Third look, on the last full bake of the evening** (`../checks/C7_*.json`): of the repaired points one had got worse, the back of the drinks machine at the plaza, and it is repaired without a bake (FR-661). Eight small new points, one of them repaired, seven accepted. Both evening walks together 23.48 of 255 (22.42 and 24.55; target 23.5 ± 0.5).
+
+`PLACEHOLDER(FR-final)`: night, day and the stations on the last full bake.
 
 ## Accepted over the limit
 

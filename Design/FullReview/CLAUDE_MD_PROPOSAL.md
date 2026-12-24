@@ -15,7 +15,7 @@ The project is a playable first-person game world (Iwatsuki, one summer evening)
 
 **In progress: phase FR** (full review of the whole game, repairs, graphics loop), branch `claude/project-thread-1dr5wr`: HANDOVER.md "Phase FR", `Design/FullReview/PLAN.md`, `GRAPHICS_LOOP.md`, DECISIONS FR-1 on.
 
-Before you change something, read its HANDOVER section and the papers named there:
+Before you change something, read its HANDOVER section and the papers named there (rows FR-* exist for every area; the HANDOVER section names them):
 
 | Area | Folders | HANDOVER section | Papers | DECISIONS |
 |---|---|---|---|---|
@@ -26,11 +26,12 @@ Before you change something, read its HANDOVER section and the papers named ther
 | Town sound | `Assets/Iwatsuki/Audio/Town/`, `Tools/town_audio/` | Phase T | `Design/TownAudio/PLAN.md` | T |
 | Traffic, trains, place beats | `Assets/Iwatsuki/Scripts/Traffic/`, `Trains/`, `Tools/town_life/` | Phase TL | `Design/TownLife/PLAN.md` | TL |
 | Train ride, stations | `Assets/Game/Runtime/Rail/`, `Assets/Iwatsuki/Station/` | Phase R | `Design/Train/BUILD_PROMPT.md` | R |
-| Bike, scooter | `Assets/Game/Runtime/Ride/`, `Share/` | Phase BK, Phase SC | `Design/Bike/PLAN.md`, `Design/Scooter/PLAN.md` | BK, SC |
-| Car, taxi, bus | `Assets/Game/Runtime/Car/`, `Transit/`, `Assets/Iwatsuki/Scripts/Transit/` | Phase CR, Phase TX | `Design/CarRides/BUILD_PROMPT.md`, `Design/Transit/BUILD_PROMPT.md` | CR, TX |
+| Bike, scooter | `Assets/Game/Runtime/Ride/`, `Share/` | Phase BK, Phase SC | `PLAN.md` and `BUILD_PROMPT.md` in `Design/Bike/` and `Design/Scooter/` | BK, SC |
+| Car, taxi, bus | `Assets/Game/Runtime/Car/`, `Transit/`, `Assets/Iwatsuki/Scripts/Transit/` | Phase CR, Phase TX | `Design/CarRides/BUILD_PROMPT.md` and `RIDE_BODY_CONTRACT.md`, `Design/Transit/BUILD_PROMPT.md` and `RUNTIME_CONTRACT.md` | CR, TX |
 
 **Rebuild:** `Tools/rebuild_all.sh` (the one order; `--list`). **Test:** `Tools/test_all.sh`; before every commit `python3 Tools/check_secrets.py`.
 Scenes are made by code and never edited by hand. One Unity process at a time.
+No story on your own: ask the owner before you write or change messages, notes, names or events (rule of 2026-12-12).
 
 Build what the human asks for in the session, and only that. The hard rules below stay in force; the phase-1 "out of scope" list no longer limits new work.
 ```

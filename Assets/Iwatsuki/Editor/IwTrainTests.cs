@@ -375,6 +375,18 @@ namespace Iwatsuki.EditorTools
                 Check("live: cars on the eastbound rails (lateral and height)", maxOff < 0.05f, F(maxOff) + " m");
                 sys.TrainApproaching -= a1; sys.TrainPassing -= a2; sys.TrainCleared -= a3; sys.TrainPassing -= ap;
                 Check("live: events TrainApproaching, TrainPassing, TrainCleared once each, in order", string.Join(",", ev) == "approach0,pass0,clear0", string.Join(",", ev));
+                // a fast screen: every step of a train at full speed is as long as its frame (FR-662; a float clock gave steps of 0 or 8 ms)
+                float shortest = float.MaxValue, longest = 0f, was = float.NaN; const float fast = 1f / 144f;
+                sys.Init(); clockMin = (tr.tD + IwTrainPlan.VMax / IwTrainPlan.Accel) / 60.0;                  // it has just reached full speed
+                for (float tf = 0f; tf < 10f; tf += fast)
+                {
+                    clockMin += fast / 60.0; sys.Step((float)clockMin * 60f, fast);
+                    if (!sys.Info(0, out float sf, out float vf, out _) || vf < IwTrainPlan.VMax - 1e-3f) { was = float.NaN; continue; }
+                    if (!float.IsNaN(was) && tf > 4f) { shortest = Mathf.Min(shortest, sf - was); longest = Mathf.Max(longest, sf - was); }
+                    was = sf;
+                }
+                float even = IwTrainPlan.VMax * fast;
+                Check("live: at 144 fps a train at full speed moves evenly (each step within 3 % of speed x frame; FR-662)", longest > 0f && shortest > even * 0.97f && longest < even * 1.03f, F(shortest * 100f) + ".." + F(longest * 100f) + " cm, wanted " + F(even * 100f));
                 Check("live: on a float game clock the front reaches the crossing at the planned time (within 0.3 s)", Mathf.Abs(passAt - tr.tHit) < 0.3f, "passing " + F(passAt - tr.tHit) + " s from the plan");
                 // westbound: the bell starts before the train enters the world; all three events still come, in order
                 int kw = -1;

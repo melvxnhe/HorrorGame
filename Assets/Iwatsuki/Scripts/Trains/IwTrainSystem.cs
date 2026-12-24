@@ -68,7 +68,8 @@ namespace Iwatsuki
         class Slot
         {
             public int train = -1, consist = -1;
-            public float tEff, delay, v, d, dPrev, hornTimer, wait, clearD;
+            public double tEff;      // seconds of the day, smoothed: finer than a float can hold in the evening (FR-662)
+            public float delay, v, d, dPrev, hornTimer, wait, clearD;
             public int taps;
             public bool holding, passRaised, clearRaised, squealed, blasted, stopped, near;
         }
@@ -263,7 +264,7 @@ namespace Iwatsuki
             // or once at full speed. The delay keeps the crossing closed while the train is near it (CrossingState).
             // on schedule the train time is the clock minus the delay, smoothed: frame dt, pulled towards the clock (time constant 0.5 s,
             // snapped after a 1 s difference), so the crossing (which reads the clock) and the train agree whatever the frame rate
-            float tSched = t - sl.delay, tNext = sl.tEff + dt, err = tSched - tNext;
+            double tSched = t - sl.delay, tNext = sl.tEff + dt; float err = (float)(tSched - tNext);
             tNext = Mathf.Abs(err) > 1f ? tSched : tNext + err * Mathf.Min(1f, 2f * dt);
             bool obstacle = PlayerAhead(sl, tr, dir, out float ahead);
             float vCap = obstacle ? Mathf.Sqrt(2f * IwTrainPlan.Emergency * Mathf.Max(0f, ahead - 5f)) : float.MaxValue;
@@ -294,7 +295,7 @@ namespace Iwatsuki
                 sl.d += sl.v * dt;
                 if (dOld < 0f && sl.d > -0.3f && !obstacle) { sl.d = 0f; sl.v = 0f; sl.tEff = tr.tA; sl.holding = false; }   // at the platform: dwell, late
                 else if (sl.d > 0f && sl.v >= IwTrainPlan.VMax - 1e-3f) { sl.tEff = IwTrainPlan.TimeAt(ref tr, sl.d); sl.holding = false; }
-                sl.delay = Mathf.Max(0f, t - sl.tEff);     // only a hold makes a train late; on schedule the delay stays as it is
+                sl.delay = Mathf.Max(0f, (float)(t - sl.tEff));     // only a hold makes a train late; on schedule the delay stays as it is
             }
             if (obstacle && sl.holding)
             {

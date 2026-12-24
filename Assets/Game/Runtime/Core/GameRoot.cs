@@ -106,6 +106,7 @@ namespace Game
             Iwatsuki.IwTrafficSystem.Suppressed = BeatsQuiet(mode);
             if (Application.isPlaying)                                // helpers without wiring: no scene has to be built again for them
             {
+                UnityEngine.InputSystem.InputSystem.onDeviceChange += DeviceChanged;
                 if (GetComponent<InteractionAudio>() == null) gameObject.AddComponent<InteractionAudio>();
                 if (GetComponent<FirstHints>() == null) gameObject.AddComponent<FirstHints>();
             }
@@ -119,6 +120,7 @@ namespace Game
         {
             if (I != this) return;                                   // a disabled second root owns nothing
             I = null;
+            UnityEngine.InputSystem.InputSystem.onDeviceChange -= DeviceChanged;
             GameState.Reset -= TownClockJumped;
             Iwatsuki.IwTownClock.Uninstall(townClock); if (Iwatsuki.IwCalendar.DayIndexSource == townDay) Iwatsuki.IwCalendar.DayIndexSource = null;              // back to the world's default clock (only our own delegate); clears the hold
             Iwatsuki.IwBeatDirector.BeatFired -= beatFlag; Iwatsuki.IwBeatDirector.Suppressed = false; Iwatsuki.IwTrafficSystem.Suppressed = false;
@@ -193,6 +195,13 @@ namespace Game
         {
             if (focus) ApplyCursor();
             else if (mode == GameMode.Playing && GameSettings.Current.pauseOnFocusLoss) { var h = FocusLost; if (h != null) h(); }
+        }
+
+        /// <summary>The gamepad in use is gone (cable, battery): the pause menu opens, as when the window loses the focus (FR-665).</summary>
+        void DeviceChanged(UnityEngine.InputSystem.InputDevice d, UnityEngine.InputSystem.InputDeviceChange c)
+        {
+            bool gone = c == UnityEngine.InputSystem.InputDeviceChange.Disconnected || c == UnityEngine.InputSystem.InputDeviceChange.Removed;
+            if (gone && d is UnityEngine.InputSystem.Gamepad && GameInput.PadLost()) OnApplicationFocus(false);
         }
 
         /// <summary>Raised when the window loses focus during play; the menu system opens the pause menu (RM C.6).</summary>

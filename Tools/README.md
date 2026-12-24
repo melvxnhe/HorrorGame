@@ -43,7 +43,7 @@ All of them are bash, start the Editor headless under xvfb and read the Editor p
 | `unity/build.sh <windows\|linux>` | Builds the player into `Builds/` (git-ignored). |
 | `unity/player_capture.sh` | Runs the built Linux player with its capture flags and checks the frames; `WALK=1` adds the walk routes and `walk_mean.py`. |
 | `unity/player_tour.sh` | Functional key tour of the built Linux player: synthetic key presses drive the real debug keys; exit code 0 only if every check passed. |
-| `unity/tests/*/run.sh` | Seven unit-test suites that compile and run outside the Editor (`audio_math`, `camera_feel`, `looklab`, `mic`, `step_event`, `town_audio`, `ui_timing`). |
+| `unity/tests/*/run.sh` | Eight unit-test suites that compile and run outside the Editor (`audio_math`, `camera_feel`, `lightmap_uv`, `looklab`, `mic`, `step_event`, `town_audio`, `ui_timing`). |
 | `unity/checks/` | Shader and C# syntax checks without the Editor (glslang, standalone compile). |
 | `unity/log_guard.sh`, `log_allow.txt` | Fails a run whose log has an exception, a failed assertion, a shader error or a crash, also when its exit code is 0 (FR-88, FR-507). |
 | `unity/picture_diff.py` | Compares two folders of pictures pixel by pixel. |

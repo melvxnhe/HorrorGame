@@ -48,7 +48,7 @@ Open on the owner's side: [HUMAN_TODO.md](HUMAN_TODO.md) (one playtest list and 
 
 **References go one way:** `Game` -> `Iwatsuki` -> `FtfAudio` -> `FtfLook` / `FtfLook.UI`. Each has an `.Editor` assembly. `LookLab` uses the packages; nobody uses `LookLab`.
 
-**Scenes** (`Assets/Iwatsuki/Scenes/`): `Iwatsuki_Evening` (holds the main menu), `Iwatsuki_Night`, `Iwatsuki_Day`, and in `Station/` the two stations and the train carriage, each for evening and night. All nine are **made by code and never edited by hand**.
+**Scenes** (`Assets/Iwatsuki/Scenes/`): `Iwatsuki_Evening` (holds the main menu), `Iwatsuki_Night`, `Iwatsuki_Day`, and in `Station/` the two stations and the train carriage, each for evening and night. All nine are **made by code and never edited by hand**. The café, the bike, the car rides, the scooter ports, the taxis and the bus are in the three town scenes only (`GameAssembler`).
 The Look Lab scenes are in `Assets/LookLab/Scenes/`.
 
 ## Setting up a fresh cloud session
@@ -138,17 +138,17 @@ The Linux player: `Tools/unity/run_method.sh Game.EditorTools.GameBuild.BuildLin
 The game for Windows: `Game.EditorTools.GameBuild.BuildWindows` -> `Builds/Windows-Game/Iwatsuki.exe`. `GameBuild` refuses scenes that are incomplete, old, or baked only for a trial (FR-500); `-allowIncomplete` is for trials only.
 Pack a Windows build only with `python3 Tools/unity/zip_split.py Builds/Windows-Game <folder>/<name>`: it makes zip files under 500 MB each and stops when one file of the build is missing in them. A build that was split by hand on 2026-12-20 had lost `unity default resources` and crashed at the start.
 
-After a change that can be seen: pictures with `Iwatsuki.EditorTools.IwWorldCapture.CaptureBatch -iwRes 960x540`, then `python3 Tools/look_check.py <folder>` and `python3 Tools/walk_mean.py <walk folder> --target 23.5 --tol 0.5` (night 12.5), and a row in LOOK_LOG.md. The town has two walk routes, in the folders `walk` and `walk2`; the target counts for the mean of both. `rebuild_all.sh` prints `walk` only and does not stop at it: measure `walk2` by hand.
+After a change that can be seen: pictures with `Iwatsuki.EditorTools.IwWorldCapture.CaptureBatch -iwRes 960x540`, then `python3 Tools/look_check.py <folder>` and `python3 Tools/walk_mean.py <walk folder> --target 23.5 --tol 0.5` (night 12.5), and a row in LOOK_LOG.md. The town has two walk routes, in the folders `walk` and `walk2`; the target counts for the mean of both. A single route can say FAIL when all is right (the last evening bake: 22.42 and 24.55, mean 23.48). `rebuild_all.sh` prints `walk` only and does not stop at it: measure `walk2` by hand.
 
 ## Phase FR (full review and graphics loop)
 
 Started 2026-12-21. The owner asked for a review of the whole game, then for all faults to be repaired, then for the best graphics the project can have. It is the current phase, on branch `claude/project-thread-1dr5wr`.
 
 - Plan [Design/FullReview/PLAN.md](Design/FullReview/PLAN.md). All findings with their state: [LEDGER.md](Design/FullReview/LEDGER.md) (written by `Tools/fr_ledger.py`). Result of each package: `Design/FullReview/packages/*_result.md`.
-- Graphics: rules [GRAPHICS_LOOP.md](Design/FullReview/GRAPHICS_LOOP.md), what was done and why [graphics/VISUAL_LOG.md](Design/FullReview/graphics/VISUAL_LOG.md), result files in `graphics/r1/` to `graphics/r4/`.
+- Graphics: rules [GRAPHICS_LOOP.md](Design/FullReview/GRAPHICS_LOOP.md), what was done and why [graphics/VISUAL_LOG.md](Design/FullReview/graphics/VISUAL_LOG.md), result files in `graphics/r1/` to `graphics/r6/`.
 - Decisions: DECISIONS FR-1 on (which numbers belong to whom: the head of that table). Review rounds and their answers in short: REVIEW_LOG.md, last section.
 
-**State on 2026-12-23:** graphics rounds 1 to 3, the repairs of review rounds 1 to 6 and those of the picture check (seven critics, 62 points in the ledger, packages `graphics/r4/c4*_result.md`) are merged. The final scenes are being built and baked from this state.
+**State on 2026-12-24:** graphics rounds 1 to 3, the repairs of review rounds 1 to 8 and those of the picture checks (62, 39 and 9 rows in the ledger, packages in `graphics/r4/`, `r5/` and `r6/`) are merged. The final scenes are being built and baked from this state. The evening is done and judged: mean of both walks 23.48, textures 281.4 MB.
 
 > `PLACEHOLDER(FR-final)`: the committed town scenes are still those of 43796a20 (2026-12-22, before graphics round 1). Write here:
 >
@@ -200,7 +200,7 @@ Town and pictures:
 - **After a change of people, bike, scooter or bus** `Tools/world/people/check_figures.py`.
 - **How a material looks** is set in `Tools/world/materials/looks/*.json`, **how strong each lamp is** in `IwTimeSet` in `Assets/Iwatsuki/Editor/IwWorldConfig.cs`.
 - A material with holes (leaves, letters) needs a shader that can cut out (FR-250); `IwMaterialBuilder` stops on others.
-- **All town textures together must stay under 290 MB**, `IwMaterialBuilder` stops above it. Single packages stood at 287.9 (round 2) and 280.7 (round 3). First thing to give back: the people at 512 pixels (`size=512` in `CHARS`, `people_prepare.py`), 3 MB.
+- **All town textures together must stay under 290 MB**, `IwMaterialBuilder` stops above it. Everything merged stands at 281.4 (2026-12-24), so 8.6 MB are left. First thing to give back: the people at 512 pixels (`size=512` in `CHARS`, `people_prepare.py`), 3 MB.
 - **Names that code looks for.** Small life finds laundry by `IW_Bldg_Cloth*`, a hose, a fan and a curtain rod by `IW_Bldg_PipeGrey`, `ACBody`, `SteelDark` (`KEEP` in `buildings.py`). Lit door glass goes dark by day because its name begins with `IW_Window_Lit`. The stations take `Streets_PlazaStone`, `Streets_Asphalt2` and `Bldg_Facade` by name. Do not rename these.
 - `Iwatsuki/Prop` reads its dirt by world position: only for things that stand still. Things that move keep `Iwatsuki/Paint`. `streets_ao.py` skips meshes that already have a colour layer `Col`.
 - In `TownRoad_Paint_Color` (and in the road texts above 0.5) alpha is the order in which the paint wears off, not opacity (FR-302).
@@ -228,9 +228,9 @@ Sound and credits:
 ### Open items of this phase
 
 - Final scenes, bakes, captures, test runs, census baseline and Windows build (the placeholder above). `verify_all.sh` passed in full (exit code 0) on 2026-12-23, before the `c4*` packages came in; it must do so again after the final bakes.
-- **Look at these first after the full bakes**, because they were judged only under small quick bakes: `st_start`, `st_mound_wall`, `li_gap` (poles and railing), the sign of the convenience store, `in_yard` and the kitchen at night, the shrine, `n_bench` and `n_kiosk` in 岩槻 station, the scaffold on the station road. From round 3: the light round lit windows (`spawn_west`, `st_railroad`, `gr_junipers`), the six wall lamps (`spawn_origin`, `st_curve`, night `li_home`), the willow and the phone box on the plaza, the wall and the fence at `spawn_mound` and `li_gap`, the closed front of the café (`in_street`) and the title picture, `shop_windows` and `dark_shop` at 東岩槻, the line on the car paint. The last section of each `graphics/r3/Q*_result.md` says what to look for and which number to turn. Read the bake lines "no black light probes beside the roads" (evening and night) and "Mixed lamps kept Mixed": small test scenes failed them.
+- **Look at these first on the last full bakes.** The evening of the town and the café is judged on its full bake (`checks/C5_*.json`, `C7_*.json`). Night, day and all stations were judged on coarse bakes only: `in_yard` and the kitchen at night, `li_home`, the closed front of the café (`in_street`), the shutter of `st_shop_doll` (C6B-6), `n_bench` and `n_kiosk` in 岩槻 station, `shop_windows` and `dark_shop` at 東岩槻, the café by day, the title picture. The last section of each result file in `graphics/r3/` to `r6/` says what to look for and which number to turn. Read the bake lines "no black light probes beside the roads" (evening and night) and "Mixed lamps kept Mixed": small test scenes failed them.
 - Blind judging of the graphics rounds (GRAPHICS_LOOP.md, steps 6 and 7).
-- Not measured yet: triangles and draw calls of the merged town after round 3 and the `c4*` packages (`IwDrawCount.CountBatch`, `Tools/game/render_census.sh`).
+- Not measured yet: triangles and draw calls of the merged town after round 3 and the repairs `c4*`, `c5*`, `c6*` (`IwDrawCount.CountBatch`, `Tools/game/render_census.sh`).
 - Weak spots the builders name themselves: the lanes at the mound are very dark between the lamps; people in vehicles do not move; the player has arms and legs on bike and scooter, but no body; the right side of the train ride is darker than the left; a mast stands in the title picture.
 - A gap of about 3 m between the road works in the south-west and a garden fence lets the player behind the edge of the town (at 205, -49; `packages/FIX5_result.md`).
 - Written texts that do not agree (café hours, rota, dates on papers; things that messages name and the café does not have): list in HUMAN_TODO "Questions". They are story texts, so the owner decides.
@@ -287,7 +287,7 @@ Open: the owner's listening (H10), microphone on Windows (H11), sounds too close
 
 ## Phase W (the Iwatsuki street world)
 
-Contract [WORLD.md](WORLD.md); generators [Tools/world/README.md](Tools/world/README.md); rows W1-W33, U1-1..U1-7, U2-1..U2-5, and from phase FR: FR-82..FR-86, FR-90..FR-95, FR-160..FR-208, FR-230..FR-236, FR-250..FR-257, FR-270..FR-274, FR-290..FR-344, FR-380..FR-389, FR-430..FR-457, FR-465, FR-466, FR-500, FR-502, FR-508..FR-512, FR-533, FR-534, FR-540..FR-542. The later passes U1 (cars, building depth) and U2 (filled empty land) are in `Tools/world/upgrade/` and `Tools/world/fill/`.
+Contract [WORLD.md](WORLD.md); generators [Tools/world/README.md](Tools/world/README.md); rows W1-W33, U1-1..U1-7, U2-1..U2-5, and from phase FR: FR-82..FR-86, FR-90..FR-95, FR-160..FR-208, FR-230..FR-236, FR-250..FR-257, FR-270..FR-274, FR-290..FR-344, FR-380..FR-389, FR-430..FR-457, FR-465, FR-466, FR-500, FR-502, FR-508..FR-512, FR-533, FR-534, FR-540..FR-542, FR-550..FR-582, FR-591..FR-597, FR-610..FR-628, FR-636..FR-640, FR-647..FR-658, FR-660, FR-661; town trains FR-662. The later passes U1 (cars, building depth) and U2 (filled empty land) are in `Tools/world/upgrade/` and `Tools/world/fill/`.
 
 - Everything starts from one file, `Assets/Iwatsuki/Layout/iwatsuki_layout.json`, written by `Tools/world/layout/build_layout.py` and then changed by `Tools/world/cafe/cafe_layout.py`. `build_layout.py --banners` writes only the words of the banners.
 - The dev console (key left of 1, or F1) exists in the Editor and in `-ftfDev` builds: `help` lists all commands, for example `spawn origin`, `clock 21:55`, `cafe open`, `fly`. `time` and the key N are switched off in the game: set the clock, then load a save or walk into the station and back.
@@ -300,7 +300,7 @@ Contract [WORLD.md](WORLD.md); generators [Tools/world/README.md](Tools/world/RE
 
 ## Phase C (playable core and café)
 
-Plan and design `Design/PhaseC/` (PLAN.md, CAFE_DESIGN.md); rows C-1..C-52; from phase FR the café: FR-210..FR-218, FR-260..FR-266, FR-350..FR-358, FR-490..FR-497, FR-513, FR-532; player, menus, saving and phone: FR-1, FR-2, FR-60..FR-78, FR-100..FR-109, FR-145, FR-240..FR-249, FR-370..FR-378, FR-400..FR-409, FR-505, FR-530, FR-531, FR-535.
+Plan and design `Design/PhaseC/` (PLAN.md, CAFE_DESIGN.md); rows C-1..C-52; from phase FR the café: FR-210..FR-218, FR-260..FR-266, FR-350..FR-358, FR-490..FR-497, FR-513, FR-532, FR-583..FR-589, FR-608, FR-629..FR-635, FR-641..FR-645, FR-659; player, menus, saving and phone: FR-1, FR-2, FR-60..FR-78, FR-100..FR-109, FR-145, FR-240..FR-249, FR-370..FR-378, FR-400..FR-409, FR-505, FR-530, FR-531, FR-535, FR-601, FR-609.
 
 - `GameRoot` holds the mode of the game and the services; `GameSettings` the options (`settings.json`); `SaveSystem` 3 manual slots and 2 autosaves; `GamePlayer` the walker; `Interaction/` doors, drawers, switches, things to take and read; `Phone/` four apps: Kotozute (messages), Sukima (short clips), Michishirube (map), Noriba (scooters).
 - Keys: `Assets/Game/Resources/GameControls.inputactions` is written by `Tools/game/make_inputactions.py`; never edit it by hand.
@@ -380,6 +380,7 @@ Plan and design `Design/PhaseC/` (PLAN.md, CAFE_DESIGN.md); rows C-1..C-52; from
 - **Containers stop.** Background jobs die a few minutes after a turn ends, files stay. Watch long jobs in the foreground and commit often.
 - **Cloud sessions cannot create GitHub releases or push tags** (HTTP 403).
 - `python3 Tools/check_secrets.py` prints OK before every commit (about two minutes).
+- **No story on your own.** The story is worked out with the owner (rule of 2026-12-12; `Design/FullReview/PLAN.md`, "Not touched"). Build places, things and systems; ask before you write or change messages, notes, names or events. All texts of that kind in the game today are placeholders.
 
 ## Known leftovers of the look (accepted)
 

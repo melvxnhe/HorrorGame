@@ -368,8 +368,9 @@ namespace Game
             }
             float z = GameInput.Zoom.ReadValue<float>();
             if (GameInput.FromPad(GameInput.Zoom)) dist = Mathf.Clamp(dist - z * padZoomSpeed * dt, minDistance, maxDistance);   // triggers: continuous
-            else if (Mathf.Abs(z) > 0.01f) dist = Mathf.Clamp(dist - Mathf.Sign(z) * zoomStep, minDistance, maxDistance);
+            else dist = Mathf.Clamp(dist - wheel.Step(z, Time.unscaledTime) * zoomStep, minDistance, maxDistance);
         }
+        GameInput.Wheel wheel;
 
         void Pose()
         {

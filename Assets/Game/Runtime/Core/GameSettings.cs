@@ -170,15 +170,17 @@ namespace Game
         {
             var dir = Path.GetDirectoryName(path);
             if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
-            string tmp = path + ".tmp";
+            string tmp = path + ".tmp", bak = path + ".bak";
             File.WriteAllText(tmp, text);
-            if (File.Exists(path))
+            Retry(() =>
             {
-                string bak = path + ".bak";
-                try { File.Replace(tmp, path, bak); return; }
-                catch (Exception) { File.Copy(path, bak, true); File.Delete(path); }
-            }
-            File.Move(tmp, path);
+                if (File.Exists(path))
+                {
+                    try { File.Replace(tmp, path, bak); return; }
+                    catch (Exception) { if (File.Exists(path)) { File.Copy(path, bak, true); File.Delete(path); } }
+                }
+                File.Move(tmp, path);
+            });
         }
 
         public static void WriteAllBytes(string path, byte[] bytes)
@@ -187,8 +189,15 @@ namespace Game
             if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
             string tmp = path + ".tmp";
             File.WriteAllBytes(tmp, bytes);
-            if (File.Exists(path)) File.Delete(path);
-            File.Move(tmp, path);
+            Retry(() => { if (File.Exists(path)) File.Delete(path); File.Move(tmp, path); });
+        }
+
+        /// <summary>On Windows a virus scanner or a picture viewer can hold a file for a moment: three tries, 50 ms apart (FR-663).</summary>
+        static void Retry(Action move)
+        {
+            for (int k = 0; ; k++)
+                try { move(); return; }
+                catch (Exception e) when (k < 2 && (e is IOException || e is UnauthorizedAccessException)) { System.Threading.Thread.Sleep(50); }
         }
     }
 }

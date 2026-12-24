@@ -249,6 +249,8 @@ namespace Game
             padActive = on;
             var h = DeviceChanged; if (h != null) h();
         }
+        /// <summary>A gamepad was unplugged or its battery is empty: true when it was the device in use; the hints go back to the keyboard (FR-665).</summary>
+        public static bool PadLost() { bool was = padActive; SetPad(false); return was; }
 #if UNITY_EDITOR
         /// <summary>Tests only: play as if this device had been used last. Holds until a real device is used.</summary>
         public static void SetPadForTests(bool on) { trackedFrame = Time.frameCount; SetPad(on); }
@@ -286,6 +288,30 @@ namespace Game
 
         /// <summary>A pad or the arrow keys drive the UI selection: the phone keeps a selected button with a focus frame.</summary>
         public static bool NavFocus { get { PollDevices(); return padActive || keyNav; } }
+
+        /// <summary>Whole notches of the wheel. A touchpad and a fine wheel send many small parts of a notch: they are added up, and forgotten
+        /// after 0.3 s or when the direction turns (FR-664). Step returns -1, 0 or 1 for one frame.</summary>
+        public struct Wheel
+        {
+            float sum, last;
+            public int Step(float notches, float now)
+            {
+                if (Mathf.Abs(notches) < 0.01f) return 0;
+                if (now - last > 0.3f || notches * sum < 0f) sum = 0f;
+                last = now; sum += notches;
+                if (Mathf.Abs(sum) < 0.99f) return 0;
+                int s = sum > 0f ? 1 : -1;
+                sum = Mathf.Abs(sum) < 1f ? 0f : sum % 1f;
+                return s;
+            }
+        }
+
+        /// <summary>The wheel of a UI event in notches (the input module multiplies them for scroll rects).</summary>
+        public static float WheelNotches(UnityEngine.EventSystems.PointerEventData e)
+        {
+            var es = UnityEngine.EventSystems.EventSystem.current; var m = es != null ? es.currentInputModule : null;
+            return m != null ? m.ConvertPointerEventScrollDeltaToTicks(e.scrollDelta).y : e.scrollDelta.y;
+        }
 
         /// <summary>True when `a` is driven by a gamepad control right now.</summary>
         public static bool FromPad(InputAction a) { return a != null && a.activeControl != null && a.activeControl.device is Gamepad; }

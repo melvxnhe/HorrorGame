@@ -28,7 +28,7 @@ A new game starts at **17:58 on Friday 15 August 2025**. One minute in the game 
 
 ## Controls
 
-The hints on screen show the keys of what you use, keyboard or gamepad. Keyboard keys can be changed in Options > Controls. Pad names are those of an Xbox pad.
+The hints on screen show the keys of what you use, keyboard or gamepad. Keyboard keys can be changed in Options > Controls. Pad names are those of an Xbox pad, as the game shows them (View and Menu are called Back and Start on older pads).
 
 **On foot**
 
@@ -41,9 +41,9 @@ The hints on screen show the keys of what you use, keyboard or gamepad. Keyboard
 | Use, take, open, get in | E or left mouse | A |
 | Put back, close | right mouse or Q | B |
 | Read a note in text form | R | X |
-| Pockets | I | Back |
+| Pockets | I | View |
 | Phone up / down | Tab or middle mouse | Y |
-| Pause | Esc | Start |
+| Pause | Esc | Menu |
 
 **Phone**
 
