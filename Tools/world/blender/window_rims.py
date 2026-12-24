@@ -73,7 +73,7 @@ class Rims:
     def flush(self, walls, wall_look):
         """Called when the walls of `walls` are written: they know their openings now. wall_look(material) -> (name of its picture, colour)."""
         for mb, F, (a0, a1, z0, z1), when, light, lit, frame in self.want:
-            n0 = len(self.F); k = min(1.0, math.sqrt((a1 - a0) * (z1 - z0) * lit / FULL))
+            n0 = len(self.F); k = min(1.0, math.sqrt((a1 - a0) * (z1 - z0) * lit / FULL)); line = []
             for w in walls:
                 if w.mb is not mb or w.d[0] * F.r[0] + w.d[1] * F.r[1] < 0.999:
                     continue
@@ -82,9 +82,11 @@ class Rims:
                     continue
                 s = ox * w.d[0] + oy * w.d[1]; picture, colour = wall_look(w.mat)
                 bright = random.Random(repr([round(v, 2) for v in (*F.o[:2], a0, z0)])).random() < 0.5      # the side on which more light falls out
-                self._ring(w, F.n, a0 + s, a1 + s, z0, z1, when, [k * v * c for v, c in zip(light, colour)], k, picture, bright)
-                if frame:
-                    self._reveal(w, F.n, s, a0, a1, z0, z1, frame, when, light, picture)
+                self._ring(w, F.n, a0 + s, a1 + s, z0, z1, when, [k * v * c for v, c in zip(light, colour)], k, picture, bright); line.append((w, s, picture))
+            if frame and line:                                   # one frame, one light (FR-654): from the wall that holds the window, not once more from the wall under or over it
+                u, z = (a0 + a1) / 2, (z0 + z1) / 2
+                w, s, picture = next((q for q in line if 0 <= u + q[1] <= q[0].L and q[0].z0 <= z <= q[0].z1), line[0])
+                self._reveal(w, F.n, s, a0, a1, z0, z1, frame, when, light, picture)
             STATS["openings"] += 1
             STATS["cut_away"] += len(self.F) == n0
         self.want = []

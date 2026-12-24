@@ -522,22 +522,18 @@ def bg_uv_mid(r):
     return (u0 + 0.0015, vm - 0.0015, u0 + 0.004, vm + 0.0015)
 
 
+def board_face(mb, F, a0, a1, z0, z1, d, mat, r, aspect=4.0):
+    """Face of a sign: the text cell r in the middle at its own aspect (no stretched characters), plain board in its background colour left and right of it, all in ONE plane
+    (C6B-4, FR-656): a text 4 mm before the board got a piece of the light map of its own and stood on the sign as a darker or brighter rectangle."""
+    w = min(a1 - a0, aspect * (z1 - z0)); c0, c1 = (a0 + a1 - w) / 2, (a0 + a1 + w) / 2
+    if c0 - a0 > 0.002:
+        frect(mb, F, a0, c0, z0, z1, d, mat, rect_uv(bg_uv(r)))
+        frect(mb, F, c1, a1, z0, z1, d, mat, rect_uv(bg_uv(r)))
+    frect(mb, F, c0, c1, z0, z1, d, mat, rect_uv(r))
+
+
 def text_board(mb, F, a0, a1, z0, z1, d, key, mat, aspect=4.0, atlas="band"):
-    """Sign face: plain board in the sign's background colour over [a0, a1], the text cell centred on it at its own
-    aspect (no stretched characters)."""
-    r = SIGNS[atlas][key]
-    frect(mb, F, a0, a1, z0, z1, d, mat, rect_uv(bg_uv(r)))
-    h = z1 - z0
-    w = min(a1 - a0, aspect * h)
-    ac = (a0 + a1) / 2
-    frect(mb, F, ac - w / 2, ac + w / 2, z0, z1, d + 0.004, mat, rect_uv(r))
-
-
-def text_board_n(mb, center, n, W, h, key, mat, aspect=4.0):
-    r = SIGNS["band"][key]
-    sign_quad(mb, center, n, W, h, mat, bg_uv(r))
-    w = min(W, aspect * h)
-    sign_quad(mb, add(center, mul(n, 0.004)), n, w, h, mat, r)
+    board_face(mb, F, a0, a1, z0, z1, d, mat, SIGNS[atlas][key], aspect)
 
 
 # =============================================================================================== global stats
@@ -3387,16 +3383,13 @@ def build_shop_house(mb, b, rng):
         r = SIGNS["band"]["store"]
         hh = (r[3] - r[1])
         z0f, z1f = zt + 0.12, top - 0.27
-        frect(mb, F, -0.2, W + 0.2, z0f, z0f + 0.3, 0.305, "IW_Bldg_SignBandLit", rect_uv(bg_uv_mid(r)))
-        frect(mb, F, -0.2, W + 0.2, z0f + 0.3, z1f, 0.305, "IW_Bldg_SignBandLit", rect_uv(bg_uv((r[0], r[1] + hh * 0.2, r[2], r[3]))))
+        frect(mb, F, -0.2, W + 0.2, z0f + 0.28, z0f + 0.3, 0.305, "IW_Bldg_SignBandLit", rect_uv(bg_uv_mid(r)))      # all of the fascia in one plane (FR-656)
+        board_face(mb, F, -0.2, W + 0.2, z0f + 0.3, z1f, 0.305, "IW_Bldg_SignBandLit", (r[0], r[1] + hh * 0.2, r[2], r[3]))
         # brand stripes (yellow over purple, review 2026-12-09) along the whole fascia, sampled from the stripe rows of the cell
         purple = (r[0] + 0.001, r[1] + hh * 0.03, r[0] + 0.003, r[1] + hh * 0.06)
         yellow = (r[0] + 0.001, r[1] + hh * 0.12, r[0] + 0.003, r[1] + hh * 0.15)
-        frect(mb, F, -0.2, W + 0.2, z0f, z0f + 0.14, 0.309, "IW_Bldg_SignBandLit", rect_uv(purple))
-        frect(mb, F, -0.2, W + 0.2, z0f + 0.14, z0f + 0.28, 0.309, "IW_Bldg_SignBandLit", rect_uv(yellow))
-        th = z1f - z0f - 0.3
-        frect(mb, F, W / 2 - 2 * th, W / 2 + 2 * th, z0f + 0.3, z1f, 0.311, "IW_Bldg_SignBandLit",
-              rect_uv((r[0], r[1] + hh * 0.2, r[2], r[3])))
+        frect(mb, F, -0.2, W + 0.2, z0f, z0f + 0.14, 0.305, "IW_Bldg_SignBandLit", rect_uv(purple))
+        frect(mb, F, -0.2, W + 0.2, z0f + 0.14, z0f + 0.28, 0.305, "IW_Bldg_SignBandLit", rect_uv(yellow))
         fbox(mb, F, -0.2, W + 0.2, 2.6, 2.75, 0, 1.2, "IW_Bldg_WhitePanel")   # flat canopy over the glass front
     elif "band" in sb:
         sign_band(mb, F, 0.25, W - 0.25, zt + 0.05, zt + 0.75, sb["band"], lit_sign)
@@ -3795,7 +3788,7 @@ def build_civic(mb, b, rng):
             mb.poly(top, "IW_Bldg_Solar", uv=[(0, 0), (x1 - x0 - 3, 0), (x1 - x0 - 3, 1.65), (0, 1.65)])
             obox(mb, (x0 + 1.5, yy, zc), (x1 - x0 - 3, 0, 0), (0, 0.08, 0), (0, 0, 0.35), "IW_Bldg_SteelGrey", skip=[(0, 0, -1)])
         if "plate" in sb:
-            text_board_n(mb, F.P(W / 2, 3.1, 0.25), (0, -1, 0), 6.0, 0.75, sb["plate"], "IW_Bldg_SignBand")
+            text_board(mb, F, W / 2 - 3.0, W / 2 + 3.0, 3.1 - 0.375, 3.1 + 0.375, 0.25, sb["plate"], "IW_Bldg_SignBand")
             fbox(mb, F, W / 2 - 3.1, W / 2 + 3.1, 2.7, 3.5, 0.05, 0.24, "IW_Bldg_SteelDark")
     else:
         z_eave = H - 1.4
@@ -4082,8 +4075,8 @@ def build_backdrop(mb, b, rng):
     sb = SIGNS["by_building"].get(b["id"], {})
     key = sb.get("band") or sb.get("roof")
     if key:
-        text_board_n(mb, (0, -D / 2 - 0.05, 3.2), (0, -1, 0), min(W * 0.85, 7.0), 0.6, key,
-                     "IW_Bldg_SignBandLit" if rng.random() < 0.5 else "IW_Bldg_SignBand")
+        half = min(W * 0.85, 7.0) / 2
+        text_board(mb, Fa((0, -D / 2, 0), (1, 0, 0), (0, -1, 0), W / 2), -half, half, 2.9, 3.5, 0.05, key, "IW_Bldg_SignBandLit" if rng.random() < 0.5 else "IW_Bldg_SignBand")
     if "vert" in sb:
         sign_quad(mb, (W / 2 - 0.6, -D / 2 - 0.05, 5.0), (0, -1, 0), 0.6, 2.4, "IW_Bldg_SignVertLit", SIGNS["vert"][sb["vert"]])
 

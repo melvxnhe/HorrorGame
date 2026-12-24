@@ -1,9 +1,11 @@
-"""check_houses.py - three things of the houses and the street kit that a picture shows only by chance (repairs before the big bake, DECISIONS FR-562 to FR-564).
+"""check_houses.py - five things of the houses and the street kit that a picture shows only by chance (repairs before the big bake, DECISIONS FR-562 to FR-564, FR-655, FR-656).
 
     /home/user/bpyvenv/bin/python Tools/world/blender/check_houses.py          # about a minute, reads the finished FBX files
 
 rims    light of the lit windows on their walls: every piece carries the uv of its wall, and all lights on one point of a wall together stay under half of white, evening
         and night (round 3 multiplied them: a strip between two windows was brighter than both)
+twice   no face of a house is built twice in one place (R8-1: the light on a window's frame came once from every wall in line with it, and light ADDS: twice as bright)
+signs   the face of a sign is one plane: no sheet of it hangs a few mm before another (C6B-4: each gets its own piece of the light map, so the text field stood out as a rectangle)
 plates  corner shade of kit pieces (streets_ao.py): no face over 200 cm2 whose corners are much darker than its middle really is (plates in frames were black)
 hooks   service cables: no hook within 0.2 m of a window, a door, a shutter or a sign
 """
@@ -75,6 +77,37 @@ def rims(ob):
     return bad, len(P), most
 
 
+def twice(ob):
+    """Faces of one object with the same corners that look the same way. Light of windows (<chunk>_glow_decal) only when it also falls off the same way and burns at the same
+    hour: the strip of wall between two windows is lit from both sides, and that is two lights."""
+    me, glow, seen, bad = ob.data, ob.name.split(".")[0].endswith("_glow_decal"), {}, []
+    co = [ob.matrix_world @ v.co for v in me.vertices]; mm = [tuple(round(c * 1000) for c in v) for v in co]; m3 = ob.matrix_world.to_3x3()
+    uv = me.uv_layers[0].data if glow else None; col = me.color_attributes[0].data if glow else None
+    for p in me.polygons:
+        k = tuple(sorted(mm[v] + ((round(uv[i].uv[0], 1), round(uv[i].uv[1], 1)) if glow else ()) for i, v in zip(p.loop_indices, p.vertices)))
+        n = m3 @ p.normal; when = col[p.loop_indices[0]].color_srgb[3] if glow else 0.5
+        for m, w, i in seen.get(k, ()):
+            if m.dot(n) > 0.9 and (min(when, w) > 0.25 or max(when, w) < 0.75):
+                bad.append("%s: twice at %s, %s and %s" % (ob.name, [round(x, 2) for x in co[p.vertices[0]]], me.materials[i].name, me.materials[p.material_index].name)); break
+        seen.setdefault(k, []).append((n, when, p.material_index))
+    return bad
+
+
+def signs(ob):
+    """Sheets of a sign's face (IW_Bldg_SignBand*) that hang 0.5 to 20 mm before another one; number of sheets."""
+    me, P, bad = ob.data, [], []
+    for p in me.polygons:
+        if me.materials[p.material_index].name.startswith("IW_Bldg_SignBand"):
+            v = [ob.matrix_world @ me.vertices[i].co for i in p.vertices]; n = (ob.matrix_world.to_3x3() @ p.normal).normalized(); t = Vector((-n.y, n.x, 0)); a = [q.dot(t) for q in v]
+            P.append((v[0], n, min(a), max(a), min(q.z for q in v), max(q.z for q in v)))
+    for i, q in enumerate(P):
+        for r in P[:i]:
+            w, h = min(q[3], r[3]) - max(q[2], r[2]), min(q[5], r[5]) - max(q[4], r[4])
+            if q[1].dot(r[1]) > 0.999 and 0.0005 < abs((q[0] - r[0]).dot(q[1])) < 0.02 and min(w, h) > 0.02:
+                bad.append("%s: %.2f x %.2f m of one sheet %.0f mm before another at %s" % (ob.name, w, h, 1000 * abs((q[0] - r[0]).dot(q[1])), [round(x, 1) for x in q[0]]))
+    return bad, len(P)
+
+
 def plates(name):
     bad = []
     for o in load(os.path.join(wlib.REPO, "Assets", "Iwatsuki", "Art", "Kit", "Prop_%s.fbx" % name)):
@@ -112,11 +145,12 @@ def hooks(faces):
 
 def main():
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    V, F, L, bad, n, most = [], [], [], [], 0, 0.0
+    V, F, L, bad, n, most, double, sheets, faces, ns = [], [], [], [], 0, 0.0, [], [], 0, 0
     for f in sorted(glob.glob(os.path.join(wlib.WORLD_DIR, "Bldg_*.fbx"))):
         if "Backdrop" in f:
             continue
         for o in load(f):
+            double += twice(o); faces += len(o.data.polygons); b, k = signs(o); sheets += b; ns += k
             if o.name.split(".")[0].endswith("_glow_decal"):
                 b, k, m = rims(o); bad += b; n += k; most = max(most, m)
             if "decal" in o.name:
@@ -128,6 +162,8 @@ def main():
                     if soft[p.material_index]:
                         F.append(tuple(i + n0 for i in p.vertices)); L.append((o.name, o.data.materials[p.material_index].name))
     say("rims", bad or ([] if n else ["none found"]), "%d pieces of wall with the light of a window, at most %.2f of white" % (n, most))
+    say("twice", double or ([] if faces else ["none found"]), "%d faces, %d of them built twice" % (faces, len(double)))
+    say("signs", sheets or ([] if ns else ["none found"]), "%d sheets of sign faces" % ns)
     say("plates", [b for k in PLATES for b in plates(k)], "%d kit pieces" % len(PLATES))
     bad, n = hooks((V, F, L))
     say("hooks", bad or ([] if n else ["none found"]), "%d brackets" % n)
