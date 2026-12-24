@@ -8,8 +8,8 @@ import random
 
 import cafe_common as C
 from cafe_dress import BLACK, BRASS, CER, PAPER, SMALL, STEEL, WOOD, Y1, YS, quad
-from cafe_lib import MB, add, box, cyl, rod, sphere
-from cafe_shapes import arc, cup, disc, lathe, rbox, sweep, tube
+from cafe_lib import MB, add, box, cyl, lm_key, rod, sphere
+from cafe_shapes import arc, cup, disc, lathe, rbox, sweep, tube, wall_clock
 
 K0 = YS + C.PART_T / 2                                       # kitchen face of the wall to the guest room
 X0 = C.WALL_T
@@ -37,7 +37,7 @@ def wrap(mb, x, y, z0, z1, r, name, n=12, turns=1.0, a0=0.0):
     """A printed band round a tin or a cup: the atlas cell `turns` times round it, its middle at the angle a0 + 180 degrees (kept on the corners of the lathe under it)."""
     from cafe_geo import cellr
     u1, v0, u0, v1 = cellr("small", name)                                                   # the café's axes are left-handed: the print runs against the angle
-    a0 = round(a0 / (2 * math.pi / n)) * 2 * math.pi / n
+    a0 = round(a0 / (2 * math.pi / n)) * 2 * math.pi / n; key, w = lm_key(), 2 * math.pi * r / n
     for i in range(n):
         a, b = a0 + 2 * math.pi * i / n, a0 + 2 * math.pi * (i + 1) / n
         f, g = (i * turns / n) % 1.0, ((i + 1) * turns / n) % 1.0 or 1.0
@@ -45,7 +45,8 @@ def wrap(mb, x, y, z0, z1, r, name, n=12, turns=1.0, a0=0.0):
         m = (a + b) / 2
         mb.poly_n([(*pa, z0), (*pb, z0), (*pb, z1), (*pa, z1)], (math.cos(m), math.sin(m), 0), SMALL,
                   uv=[(u0 + (u1 - u0) * f, v0), (u0 + (u1 - u0) * g, v0), (u0 + (u1 - u0) * g, v1), (u0 + (u1 - u0) * f, v1)],
-                  nrm=[(math.cos(a), math.sin(a), 0), (math.cos(b), math.sin(b), 0), (math.cos(b), math.sin(b), 0), (math.cos(a), math.sin(a), 0)])
+                  nrm=[(math.cos(a), math.sin(a), 0), (math.cos(b), math.sin(b), 0), (math.cos(b), math.sin(b), 0), (math.cos(a), math.sin(a), 0)],
+                  lm=(key, [(i * w, z0), ((i + 1) * w, z0), ((i + 1) * w, z1), (i * w, z1)]))
 
 
 def cloth(mb, x, y, z, w, drop, back, rgb, axis="x", out=1, wave=40.0):
@@ -347,12 +348,14 @@ def sack(s, x, y, z, d, w, h, name, lean=0.0):
         bulge = (1 - abs(a) ** 3) * (0.55 + 0.45 * math.sin(math.pi * min(1.0, b * 1.15))) * (1.0 if b < 0.86 else (1.0 - b) / 0.14 * 0.8 + 0.2)
         return (x + side * d / 2 * (0.25 + 0.75 * bulge) + lean * b, y + a * w / 2 * (1.0 - 0.06 * math.sin(b * 6.0)), z + h * b * (1 - 0.03 * a * a))
     for side in (1, -1):
+        key = lm_key()                                           # one lightmap strip per side: facet by facet each got one texel, a patchwork (C5D-4, FR-631)
         for i in range(n):
             for k in range(m):
                 q = [p(i, k, side), p(i + 1, k, side), p(i + 1, k + 1, side), p(i, k + 1, side)]
                 f = [(i / n, k / m), ((i + 1) / n, k / m), ((i + 1) / n, (k + 1) / m), (i / n, (k + 1) / m)]
                 sh = [0.8 + 0.2 * min(1.0, b * 4) - 0.06 * ((ii + kk) % 2) for (a, b), (ii, kk) in zip(f, ((i, k), (i + 1, k), (i + 1, k + 1), (i, k + 1)))]
-                s.poly_n(q, (side, 0, 0.1), SMALL, uv=[(u0 + (u1 - u0) * (0.04 + 0.92 * (1 - a if side > 0 else a)), v0 + (v1 - v0) * (0.02 + 0.96 * b)) for a, b in f], col=[(c, c, c) for c in sh])
+                s.poly_n(q, (side, 0, 0.1), SMALL, uv=[(u0 + (u1 - u0) * (0.04 + 0.92 * (1 - a if side > 0 else a)), v0 + (v1 - v0) * (0.02 + 0.96 * b)) for a, b in f], col=[(c, c, c) for c in sh],
+                         lm=(key, [(a * w, b * h) for a, b in f]))
 
 
 # ================================================================================================ the till's place
@@ -478,12 +481,7 @@ def staff_room(bk, s):
         rbox(s, 7.685, 7.715, ya + 0.03, yb - 0.03, 0.30, 0.66, CLOTH, b=0.012); rbox(s, 7.71, 7.735, ya + 0.03, yb - 0.03, 0.68, 0.82, CLOTH, b=0.01)
     # over the lockers and on the cartons: prints; a clock that is as plain as the room
     quad(s, (6.3, Y1 - 0.451, 1.95), "-y", 0.42, 0.267, "carton_up"); quad(s, (7.1, Y1 - 0.451, 2.02), "-y", 0.6, 0.38, "carton_milk"); quad(s, (5.67, Y1 - 0.421, 0.2), "-y", 0.36, 0.23, "carton_up")
-    with paint(bk, WHITE):
-        lathe(bk, (5.9, K0, 1.98), [(0.15, 0), (0.15, 0.025), (0.138, 0.032), (0.138, 0.02)], PLAIN, n=20, axis="y", creases=(1, 2))
-    from cafe_geo import cellr, sign_quad
-    u0, v0, u1, v1 = cellr("paper", "clock")
-    pts = [(0.137 * math.cos(a * math.pi / 10), 0.137 * math.sin(a * math.pi / 10)) for a in range(20)]
-    bk.poly_n([(5.9 + p, K0 + 0.021, 1.98 + q) for p, q in pts], (0, 1, 0), "IW_Cafe_Paper", uv=[((u0 + u1) / 2 - p / 0.28 * (u1 - u0), (v0 + v1) / 2 + q / 0.28 * (v1 - v0)) for p, q in pts])
+    wall_clock(bk, *C.CLOCKS["staff"])
 
 
 def corridor(bk, s):

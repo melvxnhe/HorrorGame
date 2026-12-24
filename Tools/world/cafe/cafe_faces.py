@@ -207,6 +207,48 @@ def buried_probes(tree, meta, dirs):
     return fails
 
 
+def wall_clocks(tree, meta):
+    """C5D-6 (FR-633): where Unity puts the hands (cafe.json "clocks") there is a round face that looks at the room: paper up to its rim in every direction and
+    none beyond it (it was a square card on a round case), the numerals the right way round for somebody who looks at it, and a wall close behind."""
+    with open(CONTENT, encoding="utf-8") as f:
+        clocks = json.load(f)["clocks"]
+    u0, v0, u1, v1 = G.cellr("paper", "clock"); faces = []
+    groups = [*G.props().values()]
+    for objs in groups:
+        for mb in objs.values():
+            for f, uv, mi in zip(mb.F, mb.UV, mb.MI):
+                if mb.mats[mi] == "IW_Cafe_Paper" and all(u0 - 1e-4 <= u <= u1 + 1e-4 and v0 - 1e-4 <= v <= v1 + 1e-4 for u, v in uv):
+                    faces.append(([Vector(mb.V[i]) for i in f], uv))
+    fails = 0
+    for e in clocks:
+        fx, fy = min(((1, 0), (-1, 0), (0, 1), (0, -1)), key=lambda v: abs((C.bearing_of_local(*v) - e["facing"] + 180.0) % 360.0 - 180.0))
+        o, n, side = Vector(e["local"]), Vector((fx, fy, 0.0)), Vector((fy, -fx, 0.0))          # side: to the right of the one who looks (the plan is left-handed)
+        near = [q for q in faces if (sum(q[0], Vector()) / len(q[0]) - o).length < 0.02]
+        why = "" if len(near) == 1 else "%d faces there" % len(near)
+        if not why:
+            pts, uv = near[0]; rs = [(p - o).length for p in pts]
+            if max(rs) - min(rs) > 0.002 or abs(max(rs) - e["face"]) > 0.002:
+                why = "not round: %.3f to %.3f m" % (min(rs), max(rs))
+            elif max((p - o).dot(side) * (u - (u0 + u1) / 2) for p, (u, _) in zip(pts, uv)) <= 0 or min((p - o).dot(side) * (u - (u0 + u1) / 2) for p, (u, _) in zip(pts, uv)) < -1e-6:
+                why = "its picture is mirrored"
+            elif min(p.z * v for p, (_, v) in ((q - o, (a, b - (v0 + v1) / 2)) for q, (a, b) in zip(pts, uv))) < -1e-6:
+                why = "its picture stands on its head"
+        if not why:
+            for a in range(0, 360, 45):                                          # beyond the case: the wall, not a corner of the card
+                p = o + (side * math.cos(math.radians(a)) + Vector((0, 0, math.sin(math.radians(a))))) * (e["face"] + C.CLOCK_RIM + 0.012)
+                _, _, idx, dist = tree.ray_cast(p + n * 0.1, -n, 0.3)
+                if idx is None or meta[idx][1] == "IW_Cafe_Paper" or dist < 0.1 + C.CLOCK_FACE * 0.5:
+                    why = "something stands out beyond the case at %d degrees" % a
+        if why:
+            fails += 1
+            print("  FAIL %-20s %s" % (e["id"], why))
+    if len(faces) != len(clocks):
+        fails += 1
+        print("  FAIL %d clock faces, hands for %d" % (len(faces), len(clocks)))
+    print("[faces] wall clocks: %d with hands, %d wrong" % (len(clocks), fails))
+    return fails
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("-v", action="store_true", help="list every back-face cluster")
@@ -239,7 +281,7 @@ def main():
         if bad or a.v:
             for k, v in sorted(clusters.items(), key=lambda kv: -kv[1])[:12]:
                 print("       %4d rays  %-16s %-24s near (%.1f, %.1f, %.1f)" % (v, k[0], k[1], k[2], k[3], k[4]))
-    fails += fridge_fronts(tree, meta) + probe_sight(tree, meta) + buried_probes(tree, meta, fib_dirs(200))
+    fails += fridge_fronts(tree, meta) + probe_sight(tree, meta) + buried_probes(tree, meta, fib_dirs(200)) + wall_clocks(tree, meta)
     print("[faces] %s (%d failing rooms)" % ("OK" if fails == 0 else "FAILED", fails))
     sys.exit(1 if fails else 0)
 

@@ -5,7 +5,7 @@ its old outline (soft parts lie inside the old boxes), and small things go to th
 import math
 
 import cafe_common as C
-from cafe_lib import MB, add, box, cyl, mul, rod, sphere
+from cafe_lib import MB, add, box, cyl, lm_key, mul, rod, sphere
 from cafe_shapes import (arc, bulb, button, channel_back, cup, cup_stack, disc, lathe, paper_cup, rbox, ring_stain, roll_profile, seat_profile, sweep,
                          tube, tumbler, window_glint)
 
@@ -137,7 +137,7 @@ def change_machine(bar):
 
 
 def grinder(bar, s, y):
-    """A conical grinder: body, dosing fork, clear hopper half full of beans."""
+    """A conical grinder: body, dosing fork, clear hopper full of beans."""
     zt = 0.92
     rbox(bar, 1.80, 2.0, y - 0.075, y + 0.075, zt, zt + 0.03, BLACK, b=0.01, skip="z")
     rbox(bar, 1.88, 2.02, y - 0.07, y + 0.07, zt + 0.03, zt + 0.36, BLACK, b=0.018, skip="z")
@@ -147,9 +147,8 @@ def grinder(bar, s, y):
         rod(bar, (1.88, y + sy * 0.022, zt + 0.17), (1.80, y + sy * 0.022, zt + 0.165), 0.005, STEEL, n=4)
     lathe(bar, (1.945, y, zt + 0.36), [(0.045, 0.0), (0.045, 0.02)], STEEL, n=12)
     lathe(s, (1.945, y, zt + 0.38), [(0.038, 0.0), (0.078, 0.075), (0.08, 0.19)], "IW_Cafe_GlassSmall", n=12)
-    lathe(s, (1.945, y, zt + 0.38), [(0.034, 0.0), (0.072, 0.074), (0.072, 0.105)], "IW_Cafe_BeanJar", n=12)
-    sphere(s, 1.945, y, zt + 0.40, 0.072, "IW_Cafe_BeanJar", n=12, m=8, zcut=(0.9, 1.0))
-    disc(s, (1.945, y, zt + 0.485), 0.071, "IW_Cafe_BeanJar", n=12)
+    lathe(s, (1.945, y, zt + 0.38), [(0.034, 0.0), (0.072, 0.074), (0.072, 0.165)], "IW_Cafe_BeanJar", n=12)      # full: 8 cm of clear glass under the lid cannot be seen (C5D-5, FR-632)
+    disc(s, (1.945, y, zt + 0.545), 0.071, "IW_Cafe_BeanJar", n=12)
     lathe(s, (1.945, y, zt + 0.565), [(0.083, 0.0), (0.083, 0.012), (0.02, 0.02), (0.018, 0.034), (0.0, 0.034)], BLACK, n=12, creases=(1,))
 
 
@@ -413,9 +412,9 @@ def siphon_corner(bar, s, rims):
     for y in (8.98, 9.13):
         jug(s, 0.45, y, zb, 0.055, 0.22)
     for k in range(8):
-        y, h = 7.6 + k * 0.32, 0.09 + 0.045 * ((k * 5) % 3)
+        y, h = 7.6 + k * 0.32, 0.124 + 0.012 * ((k * 5) % 3)       # nearly full, below the shoulder: a lid over 7 cm of clear glass floats (C5D-5, FR-632)
         lathe(s, (0.31, y, 1.44), [(0.059, 0), (0.06, 0.15), (0.05, 0.165)], "IW_Cafe_GlassSmall", n=8)
-        lathe(s, (0.31, y, 1.44), [(0.055, 0.003), (0.055, h)], "IW_Cafe_BeanJar", n=8)
+        lathe(s, (0.31, y, 1.44), [(0.055, 0.003), (0.055, h), (0.0, h + 0.008)], "IW_Cafe_BeanJar", n=8, creases=(1,))
         lathe(s, (0.31, y, 1.605), [(0.054, 0), (0.054, 0.02), (0.0, 0.034)], WOOD if k % 2 else BRASS, n=8, creases=(1,))
         quad(s, (0.3705, y, 1.505), "+x", 0.05, 0.035, "slip_%d" % (1 + k % 4))
     # the cup wall (review B4): cups of many services, tapered, with handles, on their saucers
@@ -700,6 +699,9 @@ def jacket(mb):
     """A jacket laid over the arm of the sofa (x 11.4, y 8.9; arm at its +y end, top z 0.60)."""
     y0 = 9.47; n = 8
     prof = [(-0.05, 0.36), (-0.02, 0.50), (-0.012, 0.60), (0.03, 0.622), (0.09, 0.625), (0.138, 0.612), (0.148, 0.48), (0.152, 0.30)]
+    key, t = lm_key(), [0.0]
+    for p, q in zip(prof, prof[1:]):
+        t.append(t[-1] + math.dist(p, q))
     for k in range(n):
         a, b = 11.12 + k * 0.045, 11.12 + (k + 1) * 0.045
         w = lambda x: 0.006 * math.sin((x - 11.12) * 60.0)
@@ -709,7 +711,7 @@ def jacket(mb):
             f = lambda x, r: (x, y0 + r[0] + w(x) * (1 if r[0] > 0.1 else -1 if r[0] < 0 else 0), r[1] + (dr(x) if r in (prof[0], prof[-1]) else 0) + (0.004 * math.sin(x * 90) if r[1] > 0.61 else 0))
             pts = [f(a, p), f(b, p), f(b, q), f(a, q)]
             out = (0, (p[0] + q[0]) / 2 - 0.05, (p[1] + q[1]) / 2 - 0.45)
-            mb.poly_n(pts, out, "IW_Cafe_FabricNavy")
+            mb.poly_n(pts, out, "IW_Cafe_FabricNavy", lm=(key, [(a, t[i]), (b, t[i]), (b, t[i + 1]), (a, t[i + 1])]))
     tube(mb, [(11.18, y0 - 0.03, 0.44), (11.2, y0 - 0.055, 0.34), (11.19, y0 - 0.06, 0.23)], 0.035, "IW_Cafe_FabricNavy", n=8, rs=[0.03, 0.036, 0.03])
 
 

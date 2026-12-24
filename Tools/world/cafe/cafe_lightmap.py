@@ -82,6 +82,37 @@ def charts(mb, newell, density, name):
     return out
 
 
+PATCH_TEXEL, PATCH_MOST = 1.35, 5      # facets smaller than this on both sides (texels); so many of them may lie side by side
+
+
+def patchwork(mb, newell, density, name):
+    """A bent surface whose facets are charts of one texel each: neighbours differ hard, it looks like a patchwork quilt (the cup stacks of FR-588, the sack of rice of
+    C5D-4, FR-631). Such a surface needs one strip (lm=). [(facets, material, corner)] of every group of facets with a common edge, one material and much the same normal."""
+    ch, of, small = charts(mb, newell, density, name), {}, []
+    for k, (faces, uv, d) in enumerate(ch):
+        s = [p[0] for f in faces for p in uv[f]]; t = [p[1] for f in faces for p in uv[f]]
+        small.append(max(max(s) - min(s), max(t) - min(t)) * d < PATCH_TEXEL)
+        of.update((f, k) for f in faces)
+    edges, up = {}, list(range(len(ch)))
+
+    def find(a):
+        while up[a] != a:
+            up[a] = up[up[a]]; a = up[a]
+        return a
+    for i, f in enumerate(mb.F):
+        if small[of[i]]:
+            q = [tuple(round(c, 4) for c in mb.V[j]) for j in f]; n = newell([mb.V[j] for j in f])
+            for a, b in zip(q, q[1:] + q[:1]):
+                for j, m in edges.setdefault((min(a, b), max(a, b)), []):
+                    if of[i] != of[j] and mb.MI[i] == mb.MI[j] and sum(x * y for x, y in zip(n, m)) > 0.85:
+                        up[find(of[i])] = find(of[j])
+                edges[(min(a, b), max(a, b))].append((i, n))
+    groups = {}
+    for k in range(len(ch)):
+        groups.setdefault(find(k), []).append(k)
+    return [(len(g), mb.mats[mb.MI[ch[g[0]][0][0]]], tuple(round(c, 2) for c in mb.V[mb.F[ch[g[0]][0][0]][0]])) for g in groups.values() if len(g) > PATCH_MOST]
+
+
 def pack(sizes):
     """Shelves of falling height in a square; [(x, y)], side."""
     order = sorted(range(len(sizes)), key=lambda i: (-sizes[i][1], -sizes[i][0]))

@@ -790,21 +790,31 @@ def food_icon(d, cx, cy, name, s=1.0):
 
 
 def menu_board(d, x0, y0, w, h, title, items, extra=None, dark=True):
+    """Read from the queue, 3 to 4 m away (C5D-7, FR-635): a narrow title, bold rows as high as the board allows, up to the lower frame."""
     bg, fg, acc = ((34, 32, 30), (240, 234, 220), (226, 160, 60)) if dark else ((240, 232, 214), (40, 30, 22), (150, 70, 30))
     d.rectangle((x0, y0, x0 + w, y0 + h), fill=bg)
     d.rectangle((x0 + 10, y0 + 10, x0 + w - 10, y0 + h - 10), outline=acc, width=4)
-    text_center(d, (x0 + 30, y0 + 20, x0 + w - 30, y0 + 100), title, SERIF_B, acc, 70)
-    size = min(40, int((h - 150) / (len(items) + (len(extra) + 1 if extra else 0)) / 1.45))
-    y = y0 + 120
-    f = font(SANS_R, size)
-    for name, price in items:
-        d.text((x0 + 50, y), name, font=f, fill=fg)
-        d.text((x0 + w - 50, y), price + ("円" if price[-1].isdigit() else ""), font=f, fill=fg, anchor="ra")
-        y += size * 1.45
-    if extra:
-        y += size * 0.5
-        for ln in extra:
-            d.text((x0 + 50, y), ln, font=font(SANS_R, int(size * 0.8)), fill=acc); y += size * 1.2
+    text_center(d, (x0 + 30, y0 + 16, x0 + w - 30, y0 + 84), title, SERIF_B, acc, 56)
+    extra = extra or []; rows, small = len(items) + 0.76 * len(extra), 0.72
+    top, room = y0 + 88, h - 88 - 24
+    size = min(46, int(room / (1.2 * rows)))
+    pad = 36
+    wide = lambda px: max(d.textlength(a + b, font=font(SANS_B, px)) for a, b in ((n, price(p)) for n, p in items))
+    while wide(size) > w - 2 * pad - size:                                                # a free em between a name and its price
+        size -= 1
+    step = min(1.42, room / (size * rows)); y = top + max(0.0, (room - size * step * rows) / 2)      # few rows: more air between them
+    f = font(SANS_B, size)
+    for name, p in items:
+        d.text((x0 + pad, y + size * step / 2), name, font=f, fill=fg, anchor="lm")
+        d.text((x0 + w - pad, y + size * step / 2), price(p), font=f, fill=fg, anchor="rm")
+        y += size * step
+    for ln in extra:
+        fs = fit_font(d, ln, SANS_B, w - 2 * pad, size, start=int(size * small))
+        d.text((x0 + pad, y + size * step * 0.38), ln, font=fs, fill=acc, anchor="lm"); y += size * step * 0.76
+
+
+def price(p):
+    return p + ("円" if p[-1].isdigit() else "")
 
 
 def menu_atlas():
@@ -856,6 +866,19 @@ def menu_atlas():
     em = im.copy()
     ImageDraw.Draw(em).rectangle((0, 1024, 2048, 2048), fill=(0, 0, 0))            # only the boards glow
     save("Menu", im, emission=em)
+
+
+def clock_face(n, k=4):
+    """Face of the wall clocks without hands (cafe_shapes.wall_clock cuts the disc out, Game.StationClock turns the hands): numerals, minute track. Drawn k times as large."""
+    N = n * k; im = Image.new("RGB", (N, N), (242, 239, 230)); d = ImageDraw.Draw(im); c = N / 2; ink = (28, 28, 30)
+    at = lambda deg, r: (c + r * N * math.sin(math.radians(deg)), c - r * N * math.cos(math.radians(deg)))
+    for m in range(60):
+        big = m % 5 == 0
+        d.line((*at(m * 6, 0.418 if big else 0.436), *at(m * 6, 0.462)), fill=ink, width=round(N * (0.018 if big else 0.006)))
+    f = font(SANS_B, round(N * 0.115))
+    for h in range(1, 13):
+        d.text(at(h * 30, 0.345), str(h), font=f, fill=ink, anchor="mm")
+    return im.resize((n, n), Image.LANCZOS)
 
 
 PAPER = (248, 246, 238)
@@ -973,15 +996,9 @@ def paper_atlas():
             d.polygon([(x0 + int(r2.uniform(-100, 400)), y0 + 512), (x0 + int(r2.uniform(100, 400)), y0 + 512 - hh), (x0 + int(r2.uniform(250, 600)), y0 + 512)], fill=col)
         d.ellipse((x0 + 330, y0 + 70, x0 + 420, y0 + 160), fill=(245, 232, 200))
         cell("paper", "print_%d" % (k + 1), (x0, y0, 512, 512), (W, H))
-    # clock face (256), newspaper (256 x 512), order slip (256 x 256) in the last column
+    # clock face (256; the hands are parts that turn, C5D-6), newspaper (256 x 512), order slip (256 x 256) in the last column
     x0, y0 = 1536, 1536
-    d.rectangle((x0, y0, x0 + 256, y0 + 256), fill=(240, 236, 226))
-    d.ellipse((x0 + 8, y0 + 8, x0 + 248, y0 + 248), outline=(30, 30, 30), width=8)
-    for i in range(12):
-        a = i / 12 * 2 * math.pi
-        d.line((x0 + 128 + 100 * math.sin(a), y0 + 128 - 100 * math.cos(a), x0 + 128 + 112 * math.sin(a), y0 + 128 - 112 * math.cos(a)), fill=(30, 30, 30), width=6)
-    d.line((x0 + 128, y0 + 128, x0 + 128 + 55, y0 + 128 + 30), fill=(30, 30, 30), width=8)
-    d.line((x0 + 128, y0 + 128, x0 + 128 - 20, y0 + 128 - 90), fill=(30, 30, 30), width=5)
+    im.paste(clock_face(256), (x0, y0))
     cell("paper", "clock", (x0, y0, 256, 256), (W, H))
     x0, y0 = 1792, 1536
     d.rectangle((x0, y0, x0 + 256, y0 + 512), fill=(226, 222, 210))
