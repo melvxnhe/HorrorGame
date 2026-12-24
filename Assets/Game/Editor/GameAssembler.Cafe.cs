@@ -146,7 +146,7 @@ namespace Game.EditorTools
         {
             return t.position.ToString("F3") + t.eulerAngles.ToString("F1") + string.Join("|", v.Select(o => o is float ? ((float)o).ToString("F3") : o is Vector3 ? ((Vector3)o).ToString("F3") : o.ToString()).ToArray());
         }
-        static string CafeKey(Light l) { return CafeKey(l.transform, l.type, l.lightmapBakeType, l.shadows, l.enabled, l.range, l.intensity, l.bounceIntensity, l.type == LightType.Spot ? l.spotAngle : l.type == LightType.Rectangle ? l.areaSize.x + l.areaSize.y * 100f : 0f, l.shadowRadius, l.color.r, l.color.g, l.color.b); }
+        static string CafeKey(Light l) { return CafeKey(l.transform, l.type, l.lightmapBakeType, l.shadows, l.enabled, l.range, l.intensity, l.bounceIntensity, l.type == LightType.Spot ? l.spotAngle + l.innerSpotAngle * 0.001f : l.type == LightType.Rectangle ? l.areaSize.x + l.areaSize.y * 100f : 0f, l.shadowRadius, l.color.r, l.color.g, l.color.b); }
         static string CafeKey(ReflectionProbe p) { return CafeKey(p.transform, p.size, p.center, p.boxProjection, p.resolution); }
 
         /// <summary>The scene has this entry. The night scene has those of the closed café ("night") and of the open one ("night_open", FR-261).</summary>
@@ -579,6 +579,7 @@ namespace Game.EditorTools
                 var dir = CafeV3(d, "direction");
                 if (dir.sqrMagnitude > 1e-6f) go.transform.rotation = Quaternion.LookRotation(dir.normalized, Mathf.Abs(dir.normalized.y) > 0.99f ? Vector3.forward : Vector3.up);
                 l.spotAngle = J.F(d, "spotAngle", 50f);
+                l.innerSpotAngle = l.spotAngle * Mathf.Clamp01(J.F(d, "inner", 1f));          // below 1: baked with a soft rim (FR-720, IwWorldBuilder.SoftRoomCone); a real-time spot of this pipeline knows no inner angle
             }
             var col = J.Col(J.Get(d, "color"));
             l.color = col ?? Color.white;

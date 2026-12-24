@@ -89,7 +89,8 @@ def M(name, color, albedo=None, normal=None, smooth=0.1, metal=0.0, emission=Non
 
 
 # floors (surface = footsteps, S§5.2)
-M("IW_Cafe_TileGrey", (1, 1, 1), T("TileGrey"), T("TileGrey", "Normal"), 0.78, tiling=(1 / 2.4, 1 / 2.4), surface="Paving", mirror=1.1, gloss=(1.6, 0.74), note="600 mm porcelain tile, front half (CD§5); half gloss, lamps stand in it (IN-2)")
+M("IW_Cafe_TileGrey", (1, 1, 1), T("TileGrey"), T("TileGrey", "Normal"), 0.78, tiling=(1 / 2.4, 1 / 2.4), surface="Paving", mirror=1.1, gloss=(0.8, 0.74), lamps=0.7,
+  note="600 mm porcelain tile, front half (CD§5); half gloss, lamps stand in it (IN-2), a third weaker and with half the difference from tile to tile since FR-722")
 M("IW_Cafe_Checker", (1, 1, 1), T("Checker"), T("Checker", "Normal"), 0.3, tiling=(1 / 1.2, 1 / 1.2), surface="Paving", note="風除室 checker")
 M("IW_Cafe_AntiSlip", (1, 1, 1), T("AntiSlip"), T("AntiSlip", "Normal"), 0.3, tiling=(1 / 1.2, 1 / 1.2), surface="Paving", mirror=0.5, bump=0.6, note="bar, kitchen, toilets")
 M("IW_Cafe_PlankDark", (1, 1, 1), T("PlankDark"), T("PlankDark", "Normal"), 0.7, tiling=(0.5, 0.5), surface="Wood", mirror=1.1, gloss=(1.0, 0.21), note="dark oak-look plank, waxed, back half")
@@ -164,7 +165,7 @@ M("IW_Cafe_Chalk", (1, 1, 1), T("Chalk"), None, 0.05)
 # lights and emissive fixtures
 M("IW_Cafe_LightWarm", (1.0, 0.92, 0.80), None, None, 0.5, emission=(1.0, 0.78, 0.52), night_off=True,
   note="2700 K downlight discs, track-spot lenses, pick-up and toilet lamps (review C2-B M3: 1.25 -> 1.0, every channel clipped)")
-M("IW_Cafe_LightBack", (1.0, 0.92, 0.80), None, None, 0.5, emission=(1.0, 0.78, 0.52), night_off=True, night_em=(0.33, 0.25, 0.165),
+M("IW_Cafe_LightBack", (1.0, 0.92, 0.80), None, None, 0.5, emission=(1.0, 0.78, 0.52), night_off=True, night_em=(0.36, 0.25, 0.145), night_col=(0.60, 0.50, 0.38),
   note="the bulkhead lamp over the back door: as LightWarm, but it burns on, weakly, when the café is closed (FR-492)")
 M("IW_Cafe_LightGlobe", (0.95, 0.88, 0.75), None, None, 0.5, emission=(0.80, 0.58, 0.36), night_off=True,
   note="2700 K opal globes and shades: siphon pendants, floor lamp, banquette pendants. Brightest channel x 1.3 gain = 1.04, so the centre "
