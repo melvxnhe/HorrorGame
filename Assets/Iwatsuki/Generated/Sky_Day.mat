@@ -28,13 +28,14 @@ Material:
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _Tex:
-        m_Texture: {fileID: 8900000, guid: 00ac6b57aa67fe557948ec9d7efa435f, type: 3}
+        m_Texture: {fileID: 8900000, guid: 9b1f30a4094e49118041f62e1efedfa5, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
-    - _Exposure: 0.55
+    - _Exposure: 0.8
     - _LightAzimuth: 245
+    - _Night: 0
     - _ReflFullAt: 0.25
     - _ReflStrength: 0.5
     - _Rotation: 149

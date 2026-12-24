@@ -13,6 +13,7 @@ Material:
   m_ModifiedSerializedProperties: 0
   m_ValidKeywords:
   - _ALPHATEST_ON
+  - _TOWN_PAINT
   m_InvalidKeywords: []
   m_LightmapFlags: 4
   m_EnableInstancingVariants: 0
@@ -77,7 +78,7 @@ Material:
     - _DetailNormalMapScale: 1
     - _DstBlend: 0
     - _Dust: 0.55
-    - _Fade: 0.85
+    - _Fade: 0.77
     - _Gloss: 0.1
     - _GlossMapScale: 1
     - _Glossiness: 0.25
@@ -88,6 +89,7 @@ Material:
     - _Mottle: 0.18
     - _OcclusionStrength: 1
     - _Parallax: 0.02
+    - _SkySheen: 1
     - _SmoothnessTextureChannel: 0
     - _SpecularHighlights: 1
     - _SplashHeight: 0.75

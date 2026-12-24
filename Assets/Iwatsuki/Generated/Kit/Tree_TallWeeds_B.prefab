@@ -129,6 +129,10 @@ PrefabInstance:
       value: Tree_TallWeeds_B
       objectReference: {fileID: 0}
     - target: {fileID: 919132149155446097, guid: 3d78443f726f54f65966afda593e09b2, type: 3}
+      propertyPath: m_Layer
+      value: 9
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: 3d78443f726f54f65966afda593e09b2, type: 3}
       propertyPath: m_StaticEditorFlags
       value: 85
       objectReference: {fileID: 0}

@@ -25,7 +25,7 @@ Material:
     serializedVersion: 3
     m_TexEnvs:
     - _BumpMap:
-        m_Texture: {fileID: 2800000, guid: c3cc389eb9daddc61b19ceb54f6a88d7, type: 3}
+        m_Texture: {fileID: 2800000, guid: 4ab308413e23d72d9807a28a787518b1, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _EmissionMap:
@@ -33,8 +33,8 @@ Material:
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _MainTex:
-        m_Texture: {fileID: 2800000, guid: 4c85a2f003722e496870837f60e4234b, type: 3}
-        m_Scale: {x: 0.138889, y: 0.138889}
+        m_Texture: {fileID: 2800000, guid: 559fb9107e80c762095f18571e22f0ac, type: 3}
+        m_Scale: {x: 0.277778, y: 0.277778}
         m_Offset: {x: 0, y: 0}
     - _TownMap:
         m_Texture: {fileID: 2800000, guid: a1d5eba3e434bb394b29dc4cd57d9f52, type: 3}
@@ -59,6 +59,7 @@ Material:
     - _Mode: 0
     - _Moss: 0.85
     - _Mottle: 0.24
+    - _SkySheen: 1
     - _SplashHeight: 0.75
     - _SrcBlend: 1
     - _Streak: 0.24

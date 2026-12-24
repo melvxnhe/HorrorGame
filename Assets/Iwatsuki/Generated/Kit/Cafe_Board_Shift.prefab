@@ -130,7 +130,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 919132149155446097, guid: cd85ea3c1f7b4b0f49ff39e88564fc0a, type: 3}
       propertyPath: m_Layer
-      value: 9
+      value: 10
       objectReference: {fileID: 0}
     - target: {fileID: 919132149155446097, guid: cd85ea3c1f7b4b0f49ff39e88564fc0a, type: 3}
       propertyPath: m_StaticEditorFlags

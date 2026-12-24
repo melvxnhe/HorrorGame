@@ -125,6 +125,10 @@ PrefabInstance:
       value: Cafe_WetStrip_Decal
       objectReference: {fileID: 0}
     - target: {fileID: 919132149155446097, guid: f60daf04618507063bba645b450c6168, type: 3}
+      propertyPath: m_Layer
+      value: 10
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: f60daf04618507063bba645b450c6168, type: 3}
       propertyPath: m_StaticEditorFlags
       value: 85
       objectReference: {fileID: 0}

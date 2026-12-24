@@ -87,6 +87,7 @@ Material:
     - _Mottle: 0.45
     - _OcclusionStrength: 1
     - _Parallax: 0.02
+    - _SkySheen: 1
     - _SmoothnessTextureChannel: 0
     - _SpecularHighlights: 1
     - _SplashHeight: 0.75

@@ -129,6 +129,10 @@ PrefabInstance:
       value: Tree_Weeds
       objectReference: {fileID: 0}
     - target: {fileID: 919132149155446097, guid: 9f238245ab4fd6d2aab7abf2f4d1c118, type: 3}
+      propertyPath: m_Layer
+      value: 9
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: 9f238245ab4fd6d2aab7abf2f4d1c118, type: 3}
       propertyPath: m_StaticEditorFlags
       value: 85
       objectReference: {fileID: 0}

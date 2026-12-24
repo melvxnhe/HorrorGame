@@ -12,6 +12,7 @@ Material:
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
   m_ValidKeywords:
+  - IW_LAMP
   - _EMISSION
   - _NORMALMAP
   m_InvalidKeywords: []
@@ -42,7 +43,7 @@ Material:
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _EmissionMap:
-        m_Texture: {fileID: 2800000, guid: 634681f6449f2c320876cb9885247aaf, type: 3}
+        m_Texture: {fileID: 2800000, guid: 9f57d169a0a53192cb2a963f70dc01d8, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _MainTex:
@@ -72,6 +73,8 @@ Material:
     - _GlossMapScale: 1
     - _Glossiness: 0.9
     - _GlossyReflections: 1
+    - _Lamp: 1
+    - _LampLine: 0
     - _LampStreak: 1
     - _Metal: 0
     - _Metallic: 0
@@ -88,6 +91,7 @@ Material:
     - _ZWrite: 1
     m_Colors:
     - _Color: {r: 1, g: 1, b: 1, a: 1}
-    - _EmissionColor: {r: 1.3, g: 0.06, b: 0.04, a: 1}
+    - _EmissionColor: {r: 2.4, g: 0.12, b: 0.07, a: 1}
+    - _LampMix: {r: 1, g: 0, b: 0, a: 0}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

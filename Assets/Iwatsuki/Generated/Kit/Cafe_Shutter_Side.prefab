@@ -119,15 +119,11 @@ PrefabInstance:
     - target: {fileID: -7511558181221131132, guid: 472c947dab49204de8a9ec65c928c5bb, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
       value: 
-      objectReference: {fileID: 2100000, guid: b2d428d2fd730324cb380f5212355f94, type: 2}
+      objectReference: {fileID: 2100000, guid: 8fe52577f6ae2eab88ee8fe249eafc71, type: 2}
     - target: {fileID: -7511558181221131132, guid: 472c947dab49204de8a9ec65c928c5bb, type: 3}
       propertyPath: 'm_Materials.Array.data[1]'
       value: 
       objectReference: {fileID: 2100000, guid: 8fd06ca5290f36a92bc8cbcbfafc677a, type: 2}
-    - target: {fileID: -7511558181221131132, guid: 472c947dab49204de8a9ec65c928c5bb, type: 3}
-      propertyPath: 'm_Materials.Array.data[2]'
-      value: 
-      objectReference: {fileID: 2100000, guid: d51546d8484957baba74e7f6aacb4386, type: 2}
     - target: {fileID: 919132149155446097, guid: 472c947dab49204de8a9ec65c928c5bb, type: 3}
       propertyPath: m_Name
       value: Cafe_Shutter_Side

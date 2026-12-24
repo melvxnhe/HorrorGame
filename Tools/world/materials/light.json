@@ -212,5 +212,43 @@
    1.0,
    1.0
   ]
+ },
+ "IW_Light_Wood": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Nature_Bark/Nature_Bark_Color.png",
+  "color": [
+   0.3,
+   0.22,
+   0.16
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.1,
+  "tiling": [
+   1.0,
+   1.0
+  ]
+ },
+ "IW_Light_WoodDark": {
+  "albedo": null,
+  "color": [
+   0.06,
+   0.05,
+   0.04
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.05,
+  "tiling": [
+   1.0,
+   1.0
+  ]
  }
 }

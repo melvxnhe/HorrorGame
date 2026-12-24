@@ -222,6 +222,9 @@ MonoBehaviour:
   - id: em_cafe_ac_roof
     hum: 1
     pos: {x: 229.9171, y: 7.78, z: -16.4199}
+  - id: em_cafe_ac_front
+    hum: 1
+    pos: {x: 238.4122, y: 4.68, z: -26.0242}
   - id: em_tr_r122_L00
     hum: 2
     pos: {x: -31.13, y: 10.5, z: 13.79}

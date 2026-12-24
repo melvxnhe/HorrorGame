@@ -60,6 +60,7 @@ Material:
     - _Mode: 1
     - _Moss: 0
     - _Mottle: 0.2
+    - _SkySheen: 1
     - _SplashHeight: 0.75
     - _SrcBlend: 1
     - _Streak: 0.24

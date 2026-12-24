@@ -128,10 +128,10 @@ PrefabInstance:
       propertyPath: 'm_Materials.Array.data[2]'
       value: 
       objectReference: {fileID: 2100000, guid: b30e1ffeddce7018caafe56bef0a48c2, type: 2}
-    - target: {fileID: -7511558181221131132, guid: 0be86f5d1c3621520a1f0a7efe350bd8, type: 3}
-      propertyPath: 'm_Materials.Array.data[3]'
-      value: 
-      objectReference: {fileID: 2100000, guid: a8dbe1219b1e6c3569eecaf941706345, type: 2}
+    - target: {fileID: -2636029405910351645, guid: 0be86f5d1c3621520a1f0a7efe350bd8, type: 3}
+      propertyPath: m_StaticEditorFlags
+      value: 85
+      objectReference: {fileID: 0}
     - target: {fileID: 919132149155446097, guid: 0be86f5d1c3621520a1f0a7efe350bd8, type: 3}
       propertyPath: m_Name
       value: Cafe_Door_Back
@@ -140,6 +140,26 @@ PrefabInstance:
       propertyPath: m_StaticEditorFlags
       value: 85
       objectReference: {fileID: 0}
+    - target: {fileID: 8293232166174279133, guid: 0be86f5d1c3621520a1f0a7efe350bd8, type: 3}
+      propertyPath: m_ReceiveGI
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 8293232166174279133, guid: 0be86f5d1c3621520a1f0a7efe350bd8, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 8fd06ca5290f36a92bc8cbcbfafc677a, type: 2}
+    - target: {fileID: 8293232166174279133, guid: 0be86f5d1c3621520a1f0a7efe350bd8, type: 3}
+      propertyPath: 'm_Materials.Array.data[1]'
+      value: 
+      objectReference: {fileID: 2100000, guid: d51546d8484957baba74e7f6aacb4386, type: 2}
+    - target: {fileID: 8293232166174279133, guid: 0be86f5d1c3621520a1f0a7efe350bd8, type: 3}
+      propertyPath: 'm_Materials.Array.data[2]'
+      value: 
+      objectReference: {fileID: 2100000, guid: b30e1ffeddce7018caafe56bef0a48c2, type: 2}
+    - target: {fileID: 8293232166174279133, guid: 0be86f5d1c3621520a1f0a7efe350bd8, type: 3}
+      propertyPath: 'm_Materials.Array.data[3]'
+      value: 
+      objectReference: {fileID: 2100000, guid: a8dbe1219b1e6c3569eecaf941706345, type: 2}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []

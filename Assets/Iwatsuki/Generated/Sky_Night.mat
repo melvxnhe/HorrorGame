@@ -12,7 +12,8 @@ Material:
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
   m_ValidKeywords: []
-  m_InvalidKeywords: []
+  m_InvalidKeywords:
+  - _NIGHT_ON
   m_LightmapFlags: 4
   m_EnableInstancingVariants: 0
   m_DoubleSidedGI: 0
@@ -35,6 +36,7 @@ Material:
     m_Floats:
     - _Exposure: 0.55
     - _LightAzimuth: 120
+    - _Night: 1
     - _ReflFullAt: 0.03
     - _ReflStrength: 2
     - _Rotation: 0

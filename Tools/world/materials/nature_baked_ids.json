@@ -912,6 +912,78 @@
    "height": 8.28,
    "trunk_radius": 0.375,
    "collider_height": 2.4
+  },
+  {
+   "id": "edge_0_0",
+   "kind": "broadleaf",
+   "pos": [
+    -16.75,
+    67.75
+   ],
+   "ground_y": 0.228,
+   "height": 8.156,
+   "trunk_radius": 0.13,
+   "collider_height": 2.4
+  },
+  {
+   "id": "edge_0_1",
+   "kind": "broadleaf",
+   "pos": [
+    -15.75,
+    65.05
+   ],
+   "ground_y": 0.146,
+   "height": 6.925,
+   "trunk_radius": 0.163,
+   "collider_height": 2.4
+  },
+  {
+   "id": "edge_0_2",
+   "kind": "broadleaf",
+   "pos": [
+    -14.55,
+    62.75
+   ],
+   "ground_y": 0.046,
+   "height": 6.62,
+   "trunk_radius": 0.186,
+   "collider_height": 2.4
+  },
+  {
+   "id": "edge_1_0",
+   "kind": "broadleaf",
+   "pos": [
+    -7.724,
+    76.928
+   ],
+   "ground_y": 4.395,
+   "height": 6.752,
+   "trunk_radius": 0.119,
+   "collider_height": 2.4
+  },
+  {
+   "id": "edge_1_1",
+   "kind": "broadleaf",
+   "pos": [
+    -4.667,
+    79.368
+   ],
+   "ground_y": 4.531,
+   "height": 7.353,
+   "trunk_radius": 0.123,
+   "collider_height": 2.4
+  },
+  {
+   "id": "edge_1_2",
+   "kind": "broadleaf",
+   "pos": [
+    -1.795,
+    82.593
+   ],
+   "ground_y": 4.317,
+   "height": 8.007,
+   "trunk_radius": 0.122,
+   "collider_height": 2.4
   }
  ],
  "kind_to_kit": {
@@ -3409,10 +3481,11 @@
  },
  "chunks": {
   "Nature_Mound": {
-   "tris": 5319
+   "tris": 5319,
+   "wall_things": 696
   },
   "Nature_MoundTrees": {
-   "tris": 152453,
+   "tris": 154552,
    "moved": {
     "v_broadleaf_015": [
      4.35,
@@ -3426,12 +3499,12 @@
   },
   "Nature_Shrine": {
    "steps": 1500,
-   "cheeks": 2640,
+   "cheeks": 2600,
    "wall": 350,
-   "solid": 6503,
-   "detail": 1974,
+   "solid": 6463,
+   "detail": 2074,
    "tree": "v_broadleaf_008",
-   "tris": 8477,
+   "tris": 8537,
    "lamp": [
     15.451,
     6.668,
@@ -3443,7 +3516,7 @@
    "decal_tris": 48587
   },
   "Nature_Weeds": {
-   "tris": 66212,
+   "tris": 65028,
    "groups": {
     "railway": 1193,
     "lots": 730,
@@ -3458,39 +3531,43 @@
    },
    "site": {
     "flat_cards": 2945,
-    "flat_lifted": 1557,
-    "moved_out": 124,
-    "skip_car": 106,
-    "skip_inside": 134,
-    "skip_pit": 2,
+    "flat_lifted": 1660,
+    "moved_out": 122,
+    "skip_car": 102,
+    "skip_inside": 136,
+    "skip_lid": 177,
+    "skip_rim": 80,
     "skip_solid": 8,
-    "snapped": 8792
+    "snapped": 8531
    }
   },
   "Nature_WeedsVerge": {
-   "tris": 31670,
-   "low_belt": 20116,
-   "railway": 17420,
+   "tris": 29996,
+   "low_belt": 19108,
+   "railway": 17400,
    "kudzu": 2402,
    "lots": 2144,
    "lot_clumps": 334,
    "borders": {
-    "tufts": 1128,
-    "tuft_tris": 4128,
-    "climber_tris": 1422,
-    "feet": 740,
-    "feet_tris": 2904,
-    "shrubs": 109,
-    "shrub_tris": 1250
+    "tufts": 970,
+    "tuft_tris": 3540,
+    "climber_tris": 1496,
+    "feet": 684,
+    "feet_tris": 2496,
+    "shrubs": 32,
+    "shrub_tris": 518,
+    "shrub_top": 2.05
    },
-   "drawn_in": 196,
+   "drawn_in": 68,
    "site": {
-    "skip_car": 17,
-    "skip_inside": 103,
-    "skip_solid": 6,
-    "snapped": 5633
+    "skip_car": 36,
+    "skip_front": 29,
+    "skip_inside": 91,
+    "skip_lid": 24,
+    "skip_solid": 1,
+    "snapped": 5308
    }
   }
  },
- "chunk_tris_total": 334103
+ "chunk_tris_total": 333404
 }

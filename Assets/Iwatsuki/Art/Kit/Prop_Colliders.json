@@ -168,6 +168,8 @@
     1.3095
    ]
   },
+  "Prop_BoxStack": null,
+  "Prop_BucketCorner": null,
   "Prop_BusStop": {
    "center": [
     -0.0329,
@@ -216,6 +218,8 @@
     5.0
    ]
   },
+  "Prop_CatBottles": null,
+  "Prop_CatBottles_B": null,
   "Prop_ChainBarrier": {
    "center": [
     0.0,
@@ -1032,6 +1036,7 @@
     0.5608
    ]
   },
+  "Prop_UmbrellaStand": null,
   "Prop_UtilityBox": {
    "center": [
     0.0,
@@ -1056,6 +1061,30 @@
     0.82
    ]
   },
+  "Prop_VendingMachine_B": {
+   "center": [
+    0.0,
+    0.935,
+    0.0
+   ],
+   "size": [
+    1.028,
+    1.87,
+    0.82
+   ]
+  },
+  "Prop_VendingMachine_B_BinsR": {
+   "center": [
+    0.408,
+    0.935,
+    0.0
+   ],
+   "size": [
+    1.844,
+    1.87,
+    0.82
+   ]
+  },
   "Prop_VendingMachine_BinsL": {
    "center": [
     -0.408,
@@ -1069,6 +1098,30 @@
    ]
   },
   "Prop_VendingMachine_BinsR": {
+   "center": [
+    0.408,
+    0.935,
+    0.0
+   ],
+   "size": [
+    1.844,
+    1.87,
+    0.82
+   ]
+  },
+  "Prop_VendingMachine_C": {
+   "center": [
+    0.0,
+    0.935,
+    0.0
+   ],
+   "size": [
+    1.028,
+    1.87,
+    0.82
+   ]
+  },
+  "Prop_VendingMachine_C_BinsR": {
    "center": [
     0.408,
     0.935,

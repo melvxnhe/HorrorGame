@@ -25,7 +25,7 @@ Material:
     serializedVersion: 3
     m_TexEnvs:
     - _BumpMap:
-        m_Texture: {fileID: 2800000, guid: 34ce792bddc42ddc9afee66c6584edf0, type: 3}
+        m_Texture: {fileID: 2800000, guid: 2ec316743c2db3aa99343ff0a3b22287, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _DetailAlbedoMap:
@@ -45,8 +45,8 @@ Material:
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _MainTex:
-        m_Texture: {fileID: 2800000, guid: 21cf517804c885bb3851d13e4766a4a9, type: 3}
-        m_Scale: {x: 0.25, y: 0.25}
+        m_Texture: {fileID: 2800000, guid: 5d62bcb9c91bb3034b94627921f5e558, type: 3}
+        m_Scale: {x: 0.333333, y: 0.333333}
         m_Offset: {x: 0, y: 0}
     - _MetallicGlossMap:
         m_Texture: {fileID: 0}
@@ -87,6 +87,7 @@ Material:
     - _Mottle: 0.45
     - _OcclusionStrength: 1
     - _Parallax: 0.02
+    - _SkySheen: 1
     - _SmoothnessTextureChannel: 0
     - _SpecularHighlights: 1
     - _SplashHeight: 0.75
@@ -96,7 +97,7 @@ Material:
     - _UVSec: 0
     - _ZWrite: 1
     m_Colors:
-    - _Color: {r: 1, g: 1, b: 1, a: 1}
+    - _Color: {r: 0.896, g: 0.849, b: 0.796, a: 1}
     - _DustColor: {r: 0.4, g: 0.355, b: 0.28, a: 1}
     - _EmissionColor: {r: 0, g: 0, b: 0, a: 1}
     - _FadeColor: {r: 0.3, g: 0.3, b: 0.305, a: 1}

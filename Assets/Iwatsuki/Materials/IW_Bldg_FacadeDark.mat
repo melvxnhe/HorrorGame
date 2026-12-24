@@ -47,7 +47,7 @@ Material:
         m_Offset: {x: 0, y: 0}
     - _MainTex:
         m_Texture: {fileID: 2800000, guid: bfed840947253a7d3b71c34336c28ee4, type: 3}
-        m_Scale: {x: 0.0625, y: 0.086207}
+        m_Scale: {x: 0.03125, y: 0.086207}
         m_Offset: {x: 0, y: 0}
     - _MetallicGlossMap:
         m_Texture: {fileID: 0}
@@ -88,6 +88,7 @@ Material:
     - _Mottle: 0.14
     - _OcclusionStrength: 1
     - _Parallax: 0.02
+    - _SkySheen: 1
     - _SmoothnessTextureChannel: 0
     - _SpecularHighlights: 1
     - _SplashHeight: 0.75
@@ -99,7 +100,7 @@ Material:
     m_Colors:
     - _Color: {r: 0.36, g: 0.37, b: 0.39, a: 1}
     - _DustColor: {r: 0.4, g: 0.355, b: 0.28, a: 1}
-    - _EmissionColor: {r: 0.85, g: 0.72, b: 0.52, a: 1}
+    - _EmissionColor: {r: 0.9, g: 0.86, b: 0.78, a: 1}
     - _FadeColor: {r: 0.3, g: 0.3, b: 0.305, a: 1}
     - _MossColor: {r: 0.15, g: 0.17, b: 0.085, a: 1}
     - _TownRect: {r: -90, g: -95, b: 512, a: 256}
