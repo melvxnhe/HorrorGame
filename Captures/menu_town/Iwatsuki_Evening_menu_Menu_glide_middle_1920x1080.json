@@ -1,0 +1,8 @@
+{
+  "scene": "Iwatsuki_Evening", "timeOfDay": "menu", "cameraState": "Menu",
+  "resolution": [1920, 1080],
+  "gitCommit": "2d841e83-dirty", "capturedUtc": "2026-12-24T16:30:15Z",
+  "camera": {"pos": [234.772, 1.52, -46.71], "euler": [356.5, 25.292, 0], "fov": 47.3},
+  "skip": ["bleed"],
+  "notes": "main menu over the town, glide_middle; (b) skipped: no sharp flat-surround edge in a street view; fixed clock frame 1000; measured mean luma 38.14; RT capture"
+}

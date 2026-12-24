@@ -1,0 +1,8 @@
+{
+  "scene": "Iwatsuki_Evening", "timeOfDay": "evening", "cameraState": "WalkingLit",
+  "resolution": [640, 360],
+  "gitCommit": "1286889e-dirty", "capturedUtc": "2026-12-24T10:40:22Z",
+  "camera": {"pos": [357.34, 1.746, 39.848], "euler": [5, 55.037, 0], "fov": 60},
+  "skip": ["bleed", "luma"],
+  "notes": "walk_route_2 frame 16 of 17 at 192 m, yaw 55.037; no per-frame luma target: the walk mean is judged (Tools/walk_mean.py, G28); (b) skipped: no sharp flat-surround edge in a street view (checked in the grey-box); fixed clock frame 1000; measured mean luma 20.069; RT capture"
+}

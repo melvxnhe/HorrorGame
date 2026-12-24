@@ -1,0 +1,8 @@
+{
+  "scene": "Iwatsuki_Evening", "timeOfDay": "evening", "cameraState": "WalkingLit",
+  "resolution": [960, 540],
+  "gitCommit": "1286889e-dirty", "capturedUtc": "2026-12-24T10:51:18Z",
+  "camera": {"pos": [-35.8, 1.57, 37], "euler": [356, 62, 0], "fov": 60},
+  "skip": ["bleed", "luma"],
+  "notes": "extra view from views_evening.json; no luma target; (b) skipped: no sharp flat-surround edge in a street view (checked in the grey-box); fixed clock frame 1000; measured mean luma 24.664; RT capture"
+}
