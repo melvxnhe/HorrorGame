@@ -10,7 +10,7 @@ namespace Iwatsuki.EditorTools
     public class IwLayout
     {
         public class Spawn { public string id, note; public Vector3 pos; public float facing, pitch, eyeHeight = 1.6f; }
-        public class Lamp { public string id, kind, color; public Vector3 pos; public float facing, range, intensity, reach, aim; public Vector2 size; public bool mixed; }      // reach, aim, size: some of the small lamps only (lights_r2.py)
+        public class Lamp { public string id, kind, color; public Vector3 pos; public float facing, range, intensity, reach, aim, fill = 1f; public Vector2 size; public bool mixed; }      // reach, aim, size: some of the small lamps only; fill: x the second light of a street lamp (lights_r2.py)
         public class Prop { public string id, kit; public Vector3 pos; public float facing; public int variant; }
         public class Veg { public string id, kind, kit; public Vector2 pos; public float height, radius, facing; public int variant; }
         public class Boundary { public string id, kind; public List<Vector2> polyline; public float height; }
@@ -60,7 +60,7 @@ namespace Iwatsuki.EditorTools
                 var d = J.O(o); var p = J.V3(J.Get(d, "pos")); if (p == null) continue;
                 L.lamps.Add(new Lamp { id = J.S(d, "id", "lamp" + L.lamps.Count), kind = J.S(d, "kind", "pole_arm"), color = J.S(d, "color", "cool"), pos = p.Value,
                                        facing = J.F(d, "facing"), range = J.F(d, "range", 10f), intensity = J.F(d, "intensity", 1f), mixed = J.B(d, "mixed"),
-                                       reach = J.F(d, "reach"), aim = J.F(d, "aim", 62f), size = J.V2(J.Get(d, "size")) ?? Vector2.zero });
+                                       reach = J.F(d, "reach"), fill = J.F(d, "fill", 1f), aim = J.F(d, "aim", 62f), size = J.V2(J.Get(d, "size")) ?? Vector2.zero });
             }
             foreach (var o in J.A(root, "props") ?? new List<object>())
             {

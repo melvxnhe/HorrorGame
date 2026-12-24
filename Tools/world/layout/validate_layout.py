@@ -217,11 +217,16 @@ def validate(L, gaps=None, verbose=True):
     things += [("pole " + p["id"], tuple(p["pos"])) for p in L["poles"]]
     things += [("lamp " + p["id"], (p["pos"][0], p["pos"][2])) for p in L["lamps"] if p["kind"] != "wall_box"]      # a wall box hangs on the built wall; the outline here is larger than the house (R5M-1)
     things += [("tree " + p["id"], tuple(p["pos"])) for p in L["vegetation"] if p["kind"] not in ("weeds", "grass_patch")]
+    under_slab = {"lamp " + p["id"] for p in L["lamps"] if p["kind"] == "canopy" and p["pos"][1] < 3.0}
     for nm, p in things:
         gx, gz = int(np.floor(p[0] / cell)), int(np.floor(p[1] / cell))
         for k in grid.get((gx, gz), []):
             if bld[k]["type"] in ("canopy", "bell_tower"):
                 continue
+            if nm in under_slab and bld[k].get("ground") == "pilotis":      # the front half of such a house is an open hall: a lamp under its slab stands free (FR-627)
+                f, c = np.radians(bld[k]["facing"]), bld[k]["center"]
+                if (p[0] - c[0]) * np.sin(f) + (p[1] - c[1]) * np.cos(f) > 0.5:
+                    continue
             if point_in_poly(p, polys[k]):
                 err("%s inside building %s" % (nm, k))
     # ---- mixed lamps -------------------------------------------------------------------------------------------
