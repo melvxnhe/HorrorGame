@@ -6,13 +6,14 @@ Why: the build of 2026-12-20 was split by hand and lost `Iwatsuki_Data/Resources
 then crashes at the start with "Internal-ErrorShader.shader could not be loaded from the resource file".
 Every part is a zip of its own: unzip all of them into one folder. Older parts of the same prefix are replaced. MB = 1,000,000 bytes, the smaller reading of the limit.
 
-  python3 Tools/unity/zip_split.py <build folder> <out prefix> [--limit-mb 480]     -> <out prefix>_part1.zip, _part2.zip ... (<out prefix>.zip if it fits in one)
+  python3 Tools/unity/zip_split.py <build folder> <out prefix> [--limit-mb 460]     -> <out prefix>_part1.zip, _part2.zip ... (<out prefix>.zip if it fits in one)
   python3 Tools/unity/zip_split.py <build folder> <out prefix> --verify             only checks the parts that are there
   python3 Tools/unity/zip_split.py --selftest
 The build has to be made with -ftfZip (GameBuild), else all its data lies in one file that fits in no part.
 Exit code 0 only when the parts hold the whole build.
 """
 import argparse
+import concurrent.futures
 import contextlib
 import glob
 import io
@@ -49,11 +50,24 @@ def parts_of(prefix):
                   key=lambda p: int(p[len(prefix) + 5:-4] or 0))
 
 
+def packed_size(path):
+    """About what the file takes in a zip: deflate at its fastest, so rather a little more than in the part."""
+    c, n = zlib.compressobj(1, zlib.DEFLATED, -15), 0
+    with open(path, "rb") as f:
+        while True:
+            b = f.read(1 << 20)
+            if not b:
+                return n + len(c.flush())
+            n += len(c.compress(b))
+
+
 def pack(files, prefix, limit):
-    """Fills one part after another by the raw size: the assets are compressed already, a part never gets larger than its files."""
+    """Fills one part after another by the packed size (by the raw size a build of 2.0 GB made six parts of 37 to 177 MB instead of two)."""
     parts, size = [[]], 0
+    with concurrent.futures.ThreadPoolExecutor(os.cpu_count()) as pool:
+        need = dict(zip(sorted(files), pool.map(lambda r: packed_size(files[r]), sorted(files))))
     for r in sorted(files):
-        s = os.path.getsize(files[r])
+        s = need[r]
         if parts[-1] and size + s > limit:
             parts.append([])
             size = 0
@@ -177,7 +191,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("build_dir", nargs="?")
     ap.add_argument("out_prefix", nargs="?")
-    ap.add_argument("--limit-mb", type=float, default=480, help="raw size of the files of one part (default 480)")
+    ap.add_argument("--limit-mb", type=float, default=460, help="packed size of one part (default 460)")
     ap.add_argument("--verify", action="store_true", help="pack nothing, check the parts that are there")
     ap.add_argument("--selftest", action="store_true")
     a = ap.parse_args()
