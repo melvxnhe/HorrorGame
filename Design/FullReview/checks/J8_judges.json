@@ -1,0 +1,204 @@
+{
+ "area": "Faults that the blind judges (a1 to c3) named in the pictures they preferred, 2026-12-24",
+ "how": "Put together by the lead from the votes (graphics/blind_votes.json and the day set). 'judges' = how many of the three to six that saw the view named it.",
+ "findings": [
+  {
+   "id": "J8-1",
+   "severity": 3,
+   "title": "gr_willow evening: The trunk of the willow is lit as a hard wedge above a black foot",
+   "judges": 6
+  },
+  {
+   "id": "J8-2",
+   "severity": 3,
+   "title": "gr_mound_foot evening: The grove is lit evenly green and no lamp is in the picture",
+   "judges": 6
+  },
+  {
+   "id": "J8-3",
+   "severity": 3,
+   "title": "spawn_mound, li_lamp, st_lane_corner: The lamp light on the wall ends with a hard edge",
+   "judges": 4
+  },
+  {
+   "id": "J8-4",
+   "severity": 3,
+   "title": "st_backdrop_row, spawn_crossing: Barrier and sign of the level crossing are lost in the dark",
+   "judges": 5
+  },
+  {
+   "id": "J8-5",
+   "severity": 3,
+   "title": "li_vending evening: The white upper wall down the street is burnt out",
+   "judges": 3
+  },
+  {
+   "id": "J8-6",
+   "severity": 4,
+   "title": "five evening views: A clump of weeds by the railway road glows",
+   "judges": 1
+  },
+  {
+   "id": "J8-7",
+   "severity": 4,
+   "title": "st_shop_doll: The lamp light on the shutter stops hard; a bare bulb seems to hang behind the glass",
+   "judges": 3
+  },
+  {
+   "id": "J8-8",
+   "severity": 3,
+   "title": "li_plaza night: Nothing can be read in the front of the picture",
+   "judges": 6
+  },
+  {
+   "id": "J8-9",
+   "severity": 3,
+   "title": "spawn_crossing night: The parked van is flat orange",
+   "judges": 5
+  },
+  {
+   "id": "J8-10",
+   "severity": 3,
+   "title": "gr_parked_cars night: The wheel stops glow like blue tubes",
+   "judges": 5
+  },
+  {
+   "id": "J8-11",
+   "severity": 3,
+   "title": "gr_shrine_gate evening: Stretched stone on risers and border, a loose handrail post, floating papers",
+   "judges": 5
+  },
+  {
+   "id": "J8-12",
+   "severity": 3,
+   "title": "gr_shrine_steps: The house wall is one large plain surface with a crude bright window frame",
+   "judges": 5
+  },
+  {
+   "id": "J8-13",
+   "severity": 3,
+   "title": "st_railroad evening: A tall sign is an unreadable speckle",
+   "judges": 3
+  },
+  {
+   "id": "J8-14",
+   "severity": 4,
+   "title": "st_r122_long evening: A sign strip is an empty white bar",
+   "judges": 1
+  },
+  {
+   "id": "J8-15",
+   "severity": 4,
+   "title": "li_vending evening: The row of machines hovers over the kerb; a dark block stands before the red one",
+   "judges": 2
+  },
+  {
+   "id": "J8-16",
+   "severity": 4,
+   "title": "st_scaffold_cafe evening: A bluish strip above the café sign without a light source",
+   "judges": 3
+  },
+  {
+   "id": "J8-17",
+   "severity": 4,
+   "title": "gr_vending night: The cans on the shelves flicker into stripes, specks hang above the machines",
+   "judges": 3
+  },
+  {
+   "id": "J8-18",
+   "severity": 3,
+   "title": "in_booths, in_tables evening: Blotchy shadows on the café floor that fit no furniture",
+   "judges": 5
+  },
+  {
+   "id": "J8-19",
+   "severity": 3,
+   "title": "in_front evening: A green stain on the café floor",
+   "judges": 5
+  },
+  {
+   "id": "J8-20",
+   "severity": 4,
+   "title": "in_queue evening: Arrows and patches of sheen on the floor are too bright",
+   "judges": 5
+  },
+  {
+   "id": "J8-21",
+   "severity": 3,
+   "title": "in_behindbar night: A purple patch with a hard edge on the floor, a big white box without details",
+   "judges": 6
+  },
+  {
+   "id": "J8-22",
+   "severity": 4,
+   "title": "in_booths night: The ceiling glows without a source",
+   "judges": 3
+  },
+  {
+   "id": "J8-23",
+   "severity": 4,
+   "title": "in_yard night: The lamp is lit by half",
+   "judges": 3
+  },
+  {
+   "id": "J8-24",
+   "severity": 4,
+   "title": "in_kitchen, in_staff evening: Pan highlight burnt out, a loose mark under the fan",
+   "judges": 3
+  },
+  {
+   "id": "J8-25",
+   "severity": 4,
+   "title": "six café views evening: The café is cosy and evenly lit",
+   "judges": 6
+  },
+  {
+   "id": "J8-26",
+   "severity": 2,
+   "title": "spawn_mound, st_lane_corner day: A pale patch with a cut-out edge on the wall",
+   "judges": 3
+  },
+  {
+   "id": "J8-27",
+   "severity": 3,
+   "title": "gr_plaza_trees, spawn_plaza day: Leaf litter like a flat stippled sticker",
+   "judges": 3
+  },
+  {
+   "id": "J8-28",
+   "severity": 3,
+   "title": "li_axis, st_start, spawn_plaza, spawn_crossing day: White halo and burnt-out clouds",
+   "judges": 3
+  },
+  {
+   "id": "J8-29",
+   "severity": 4,
+   "title": "gr_lane_lot day: Weeds too yellow",
+   "judges": 3
+  },
+  {
+   "id": "J8-30",
+   "severity": 3,
+   "title": "in_window day: The counter top is burnt out",
+   "judges": 3
+  },
+  {
+   "id": "J8-31",
+   "severity": 4,
+   "title": "spawn_crossing day: The crossing signal is lost against the houses",
+   "judges": 3
+  },
+  {
+   "id": "J8-32",
+   "severity": 4,
+   "title": "night views: Foregrounds sink into plain black",
+   "judges": 6
+  },
+  {
+   "id": "J8-33",
+   "severity": 4,
+   "title": "evening and night: Light pools on the road without a lamp in the picture",
+   "judges": 5
+  }
+ ]
+}

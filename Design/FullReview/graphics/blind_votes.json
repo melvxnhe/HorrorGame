@@ -3163,5 +3163,347 @@
     "why": "Lamp over the door, lit scaffold wall and broken cloud give depth; the right has a hard diagonal shadow edge across the road."
    }
   ]
+ },
+ "start_vs_final_day": {
+  "Day/gr_lane_lot": [
+   {
+    "judge": "c1",
+    "vote": "after",
+    "strength": 3,
+    "why": "Trees have leaves, light and depth against dark shade; on the right they are flat cut-out blobs with a pale patch."
+   },
+   {
+    "judge": "c2",
+    "vote": "after",
+    "strength": 2,
+    "why": "The wood behind the house has real foliage, depth and shade, and the plot has mixed grass and soil; the right is moodier, but its trees are flat grey cut-outs before a plain dark wall."
+   },
+   {
+    "judge": "c3",
+    "vote": "after",
+    "strength": 2,
+    "why": "Trees have leaves and dappled light, the ground is rough earth and grass, a proper stair; the left is a near-black mass with smooth green blotches."
+   }
+  ],
+  "Day/gr_parked_cars": [
+   {
+    "judge": "c1",
+    "vote": "after",
+    "strength": 3,
+    "why": "A real lit interior behind the glass, readable plates and natural asphalt; on the left the windows are flat beige panels."
+   },
+   {
+    "judge": "c2",
+    "vote": "after",
+    "strength": 3,
+    "why": "Behind the glass is a real lit lobby with ceiling lights, counter and plants, and the vans have legible plates; the left shows a flat striped panel with glowing bands."
+   },
+   {
+    "judge": "c3",
+    "vote": "after",
+    "strength": 3,
+    "why": "A real lobby with ceiling lights, desk and exit sign behind the glass, readable plates and scuffed bay lines; the right has striped panels as windows and blank plates."
+   }
+  ],
+  "Day/gr_plaza_trees": [
+   {
+    "judge": "c1",
+    "vote": "after",
+    "strength": 3,
+    "why": "Dappled shade, stained slabs, bench, bin and fallen leaves make a used square; the left is an empty clean plane."
+   },
+   {
+    "judge": "c2",
+    "vote": "after",
+    "strength": 3,
+    "why": "Leafy trees, dappled shade, bench, bin and dirty paving make a used little square; the left is an empty clean floor with painted-looking blob trees."
+   },
+   {
+    "judge": "c3",
+    "vote": "after",
+    "strength": 3,
+    "why": "Bench, bin, planter, leaf litter, drain and stained paving in broken tree shade feel like a used square; the left is an empty clean floor with paddle-shaped foliage."
+   }
+  ],
+  "Day/in_tables": [
+   {
+    "judge": "c1",
+    "vote": "after",
+    "strength": 2,
+    "why": "Counter, booths, bentwood chairs and shelves can be read and the lamps really light the wall; the left counter and booths sink into black slabs, though it is more uneasy."
+   },
+   {
+    "judge": "c2",
+    "vote": "after",
+    "strength": 2,
+    "why": "Light pools on counter, wall and floor explain themselves and show slats, green booths and bentwood chairs; on the right counter and booths sink into flat brown murk."
+   },
+   {
+    "judge": "c3",
+    "vote": "after",
+    "strength": 2,
+    "why": "Warm pools of light, lit counter front, bentwood chairs and booth shapes give depth and material while the ceiling stays dark; the left counter and booths sink into one murky mass."
+   }
+  ],
+  "Day/in_window": [
+   {
+    "judge": "c1",
+    "vote": "after",
+    "strength": 3,
+    "why": "Leafy pot plant, whole stool rings, sheen on the seats and dusty reflecting glass make a real café; the right has a ball plant, broken rings and dead black glass."
+   },
+   {
+    "judge": "c2",
+    "vote": "after",
+    "strength": 2,
+    "why": "Reflections and smears make the glass real, stools have padded seats and full foot rings, and the plant is a plant; the left has a flat disc for a plant and broken foot rings."
+   },
+   {
+    "judge": "c3",
+    "vote": "after",
+    "strength": 3,
+    "why": "Real plant, glossy stools, glass reflections and clear daylight outside; the left has a ball-shaped plant and a dull grey view."
+   }
+  ],
+  "Day/li_axis": [
+   {
+    "judge": "c1",
+    "vote": "after",
+    "strength": 2,
+    "why": "Stained render, chipped line and natural asphalt; the left wall and road show unexplained dark bands and an embossed surface."
+   },
+   {
+    "judge": "c2",
+    "vote": "after",
+    "strength": 2,
+    "why": "Streaked plaster, worn road paint and finer asphalt read as a real street; the left has flat wall bands and coarse, bumpy asphalt."
+   },
+   {
+    "judge": "c3",
+    "vote": "after",
+    "strength": 2,
+    "why": "Rain-streaked wall, worn stop line and clear shade detail; the right house is murky with flat bands and its road is noisy."
+   }
+  ],
+  "Day/li_pref2": [
+   {
+    "judge": "c1",
+    "vote": "after",
+    "strength": 3,
+    "why": "Shrub in a weathered planter, dirt and weeds along the kerb and a stocked shop front; the right has cactus-like balls and clean tiles."
+   },
+   {
+    "judge": "c2",
+    "vote": "after",
+    "strength": 2,
+    "why": "A real shrub in a stained planter, weedy kerbs, tyre-worn road and a tree with proper leaves; the left has a planter of melon-like balls and clean, evenly coloured surfaces."
+   },
+   {
+    "judge": "c3",
+    "vote": "after",
+    "strength": 2,
+    "why": "Real leafy planter, weathered bollard and weeds along the kerb read as a lived-in street; the left planter holds smooth melon-like balls."
+   }
+  ],
+  "Day/spawn_crossing": [
+   {
+    "judge": "c1",
+    "vote": "after",
+    "strength": 2,
+    "why": "Leafy trees, lived-in verge, natural patched asphalt and a varied skyline; the left has flat dark tree cut-outs and a bumpy road, though its mood is heavier."
+   },
+   {
+    "judge": "c2",
+    "vote": "after",
+    "strength": 2,
+    "why": "Worn asphalt, corrugated fence with weeds, leafy trees and a varied skyline read as a real place; the left has a bumpy road and dark lumps for trees, though its sky is moodier."
+   },
+   {
+    "judge": "c3",
+    "vote": "after",
+    "strength": 1,
+    "why": "Leafy trees, weeds along the line and believable worn asphalt beat the black tree mass and uniform noisy road on the right."
+   }
+  ],
+  "Day/spawn_mound": [
+   {
+    "judge": "c1",
+    "vote": "after",
+    "strength": 3,
+    "why": "Ivy, damp stains and moss on the wall, cracked road and richer pole give age and place; the right wall is bare and new."
+   },
+   {
+    "judge": "c2",
+    "vote": "after",
+    "strength": 3,
+    "why": "Leafy overhang, damp-stained wall, patched road and a properly built pole give depth and age; the left has a bare wall, blotchy tree and a smooth stretched-looking pole."
+   },
+   {
+    "judge": "c3",
+    "vote": "after",
+    "strength": 2,
+    "why": "Damp-stained wall with overhanging leaves, pipes on the pole and worn asphalt give age and material; the left wall and trees are flat."
+   }
+  ],
+  "Day/spawn_origin": [
+   {
+    "judge": "c1",
+    "vote": "after",
+    "strength": 2,
+    "why": "Cracked, patched road, worn green lane and stained white wall read as a real street; the right side is clean and flat."
+   },
+   {
+    "judge": "c2",
+    "vote": "after",
+    "strength": 2,
+    "why": "Cracked worn road, faded wall lettering and a shutter notice make it a lived-in street; the right is clean with a hard-edged seam across the road."
+   },
+   {
+    "judge": "c3",
+    "vote": "after",
+    "strength": 2,
+    "why": "Cracked and tyre-worn asphalt, notice on the shutter, mossy wall foot and faded wall lettering look lived in; the left road is flat with a wavy line and hard tone change."
+   }
+  ],
+  "Day/spawn_plaza": [
+   {
+    "judge": "c1",
+    "vote": "after",
+    "strength": 2,
+    "why": "Dappled tree shade, stained slabs, a drain with debris and real planters; on the right the planters are black lumps and the tree is a dark blob."
+   },
+   {
+    "judge": "c2",
+    "vote": "after",
+    "strength": 2,
+    "why": "The tree lets light through and casts a dappled shadow, and the paving has stains, a drain line and litter; the left has a black lump of a tree on spotless tiles, though its heavier sky is moodier."
+   },
+   {
+    "judge": "c3",
+    "vote": "after",
+    "strength": 2,
+    "why": "Sunlit tree, stained and varied paving, drain channel and wire shadows give depth and wear; on the right tree and planters are near-black blobs."
+   }
+  ],
+  "Day/spawn_start": [
+   {
+    "judge": "c1",
+    "vote": "after",
+    "strength": 2,
+    "why": "Rain-streaked render, worn paint and believable asphalt in readable shade; the left wall is a flat dark block with a bumpy, over-relieved road."
+   },
+   {
+    "judge": "c2",
+    "vote": "after",
+    "strength": 2,
+    "why": "Streaked plaster, chipped give-way line, weeds in the gutter and natural asphalt; the right has hard colour bands on wall and road and a blank white sign strip."
+   },
+   {
+    "judge": "c3",
+    "vote": "after",
+    "strength": 2,
+    "why": "Streaked walls, chipped stop line and readable shade make a real old street; the left wall is flat banded and the asphalt noisy."
+   }
+  ],
+  "Day/spawn_west": [
+   {
+    "judge": "c1",
+    "vote": "after",
+    "strength": 2,
+    "why": "Worn road with tyre tracks and cracks, clearer cable shadows and readable brick flats; the left road is an embossed carpet."
+   },
+   {
+    "judge": "c2",
+    "vote": "after",
+    "strength": 2,
+    "why": "Finer asphalt with tyre wear and cracks and a readable shaded side on the left; the other has gravel-coarse asphalt and a blank white glowing sign strip."
+   },
+   {
+    "judge": "c3",
+    "vote": "after",
+    "strength": 2,
+    "why": "Asphalt with tyre-worn lanes, broken paint and wire shadows, plus readable shade on the left; the other road is a uniform noisy grain."
+   }
+  ],
+  "Day/st_junction": [
+   {
+    "judge": "c1",
+    "vote": "after",
+    "strength": 2,
+    "why": "Chipped crossing paint, streaked concrete and readable houses in shade; the left has clean wavy paint and nearly black, flat houses."
+   },
+   {
+    "judge": "c2",
+    "vote": "after",
+    "strength": 3,
+    "why": "Broken-up crossing paint, stained concrete with a faded sign and fine asphalt give age and scale; the right is clean and plastic with a pebbly road."
+   },
+   {
+    "judge": "c3",
+    "vote": "after",
+    "strength": 3,
+    "why": "Worn crossing paint, stained concrete with a faded sign and visible fronts in the shade make an aged junction; the left has flat grey boxes and wavy clean paint."
+   }
+  ],
+  "Day/st_lane_corner": [
+   {
+    "judge": "c1",
+    "vote": "after",
+    "strength": 2,
+    "why": "Mouldy block wall, worn kerb line, dirt and weeds in the gutter and an even road; the right is cleaner, with hard bands on the wall and an outlined road patch."
+   },
+   {
+    "judge": "c2",
+    "vote": "after",
+    "strength": 2,
+    "why": "Weeds, dirty kerbs, tyre-worn road and wall stains give wear and depth; the left is flatter with clean lines and a coarse road."
+   },
+   {
+    "judge": "c3",
+    "vote": "after",
+    "strength": 2,
+    "why": "Overgrown wall foot, broken kerb, worn paint and stained facade tell of neglect; the left facade has odd flat bands and a clean noisy road."
+   }
+  ],
+  "Day/st_scaffold_cafe": [
+   {
+    "judge": "c1",
+    "vote": "after",
+    "strength": 3,
+    "why": "A real café interior with tables, red seats, half curtains and a lamp; the right shows a glowing flat bookshelf picture and a black rectangle."
+   },
+   {
+    "judge": "c2",
+    "vote": "after",
+    "strength": 3,
+    "why": "The window shows an actual cafe with half curtains, red seats and a lamp; the right has a glowing shop-shelf picture that does not fit the cafe sign and has a black rectangle in it."
+   },
+   {
+    "judge": "c3",
+    "vote": "after",
+    "strength": 3,
+    "why": "A real cafe interior with lamps, red seats and half curtains behind the glass; the right shows a glowing flat bookshelf picture that looks like a convenience store."
+   }
+  ],
+  "Day/st_start": [
+   {
+    "judge": "c1",
+    "vote": "after",
+    "strength": 2,
+    "why": "Streaked render, chipped paint and even asphalt; the left has odd dark bands on wall and road and a clumsy step block."
+   },
+   {
+    "judge": "c2",
+    "vote": "after",
+    "strength": 2,
+    "why": "Same view as pair 1: streaked wall, chipped road paint and finer asphalt look real; the left's shaded side is flat and its sunlit asphalt is coarse as gravel."
+   },
+   {
+    "judge": "c3",
+    "vote": "after",
+    "strength": 2,
+    "why": "Stained house wall, block wall and worn stop line read as real; the left house is dim with flat colour bands and the road is noisy."
+   }
+  ]
  }
 }
