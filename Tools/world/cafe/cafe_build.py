@@ -204,6 +204,10 @@ def write_registry(names):
         for state in ("_Night", "_Late"):
             if n + state in CM.MATERIALS:
                 reg[n + state] = CM.MATERIALS[n + state]
+    # C6B-3 (FR-643): a lit picture at the evening's strength is a white blob under the night's gain (2.0, not 1.3)
+    white = [n for n, d in reg.items() if d.get("emissionTex") and max(d["emission"] or [0]) > 0.7 and not n.endswith(("_Night", "_Late")) and n + "_Night" not in reg]
+    if white:
+        raise SystemExit("lit pictures without a night state (cafe_materials.py, FR-643): " + ", ".join(white))
     with open(REGISTRY_OUT, "w", encoding="utf-8") as f:
         json.dump(reg, f, ensure_ascii=False, indent=1, sort_keys=True)
         f.write("\n")

@@ -82,6 +82,7 @@
    "locked": false,
    "keyItemId": "",
    "verb": "Use",
+   "probeSides": 0.2,
    "note": "corridor -> staff room (y 11.55-12.40), swings into the staff room",
    "scenes": [
     "evening",
@@ -4825,7 +4826,7 @@
    "switch": 0,
    "shadows": "Soft",
    "night": {
-    "intensity": 0.26,
+    "intensity": 0.38,
     "bounceIntensity": 2.0
    },
    "night_open": {
@@ -7815,6 +7816,66 @@
    -15.587
   ],
   [
+   233.0361,
+   0.68,
+   -14.8768
+  ],
+  [
+   233.0361,
+   1.48,
+   -14.8768
+  ],
+  [
+   233.0361,
+   2.13,
+   -14.8768
+  ],
+  [
+   232.7084,
+   0.68,
+   -15.1063
+  ],
+  [
+   232.7084,
+   1.48,
+   -15.1063
+  ],
+  [
+   232.7084,
+   2.13,
+   -15.1063
+  ],
+  [
+   241.4402,
+   0.68,
+   -21.1084
+  ],
+  [
+   240.6085,
+   0.68,
+   -19.9206
+  ],
+  [
+   239.7769,
+   0.68,
+   -18.7328
+  ],
+  [
+   238.9452,
+   0.68,
+   -17.5451
+  ],
+  [
+   238.1135,
+   0.68,
+   -16.3573
+  ],
+  [
+   237.2818,
+   0.68,
+   -15.1695
+  ],
+  [
    232.3768,
    0.68,
    -13.2204
@@ -7884,178 +7945,178 @@
  },
  "lightmap": {
   "Floor_Tile": {
-   "side": 208,
+   "side": 209,
    "charts": 1,
    "area": 70.044,
-   "uv": 0.651682
+   "uv": 0.645461
   },
   "Floor_Checker": {
-   "side": 41,
+   "side": 42,
    "charts": 1,
    "area": 2.976,
-   "uv": 0.745984
+   "uv": 0.710884
   },
   "Floor_Service": {
-   "side": 278,
+   "side": 279,
    "charts": 2,
    "area": 42.2516,
-   "uv": 0.220296
+   "uv": 0.218719
   },
   "Floor_Wood": {
-   "side": 208,
+   "side": 209,
    "charts": 1,
    "area": 33.5524,
-   "uv": 0.311731
+   "uv": 0.308755
   },
   "Floor_Carpet": {
-   "side": 100,
+   "side": 101,
    "charts": 1,
    "area": 10.752,
-   "uv": 0.4365
+   "uv": 0.427899
   },
   "Ext_Shell": {
-   "side": 238,
+   "side": 265,
    "charts": 961,
    "area": 1655.6214,
-   "uv": 0.285228
+   "uv": 0.230067
   },
   "Ext_Decals": {
-   "side": 33,
+   "side": 39,
    "charts": 23,
    "area": 11.8669,
-   "uv": 0.225502
+   "uv": 0.161454
   },
   "Int_Walls": {
-   "side": 140,
+   "side": 141,
    "charts": 55,
    "area": 111.3549,
-   "uv": 0.55615
+   "uv": 0.548289
   },
   "Int_Partitions": {
-   "side": 178,
-   "charts": 147,
-   "area": 151.9601,
-   "uv": 0.469709
+   "side": 197,
+   "charts": 162,
+   "area": 152.582,
+   "uv": 0.388113
   },
   "Int_Cladding": {
-   "side": 151,
+   "side": 161,
    "charts": 97,
    "area": 69.751,
-   "uv": 0.499009
+   "uv": 0.438945
   },
   "Int_Ceiling": {
-   "side": 179,
+   "side": 195,
    "charts": 117,
    "area": 235.7576,
-   "uv": 0.43242
+   "uv": 0.36437
   },
   "Int_Joinery": {
-   "side": 341,
+   "side": 369,
    "charts": 1328,
    "area": 253.1078,
-   "uv": 0.440874
+   "uv": 0.376505
   },
   "Int_BarProps": {
-   "side": 193,
+   "side": 227,
    "charts": 1152,
    "area": 27.8351,
-   "uv": 0.211754
+   "uv": 0.153072
   },
   "Small_Bar": {
-   "side": 183,
+   "side": 216,
    "charts": 984,
    "area": 8.9036,
-   "uv": 0.189859
+   "uv": 0.136278
   },
   "Small_Rims": {
-   "side": 20,
+   "side": 25,
    "charts": 18,
    "area": 0.4423,
-   "uv": 0.031787
+   "uv": 0.020344
   },
   "Int_FloorProps": {
-   "side": 343,
+   "side": 401,
    "charts": 2079,
    "area": 94.3293,
-   "uv": 0.243422
+   "uv": 0.178098
   },
   "Int_Lamps": {
-   "side": 70,
+   "side": 80,
    "charts": 82,
    "area": 4.065,
-   "uv": 0.274897
+   "uv": 0.210468
   },
   "Small_Floor": {
-   "side": 140,
+   "side": 166,
    "charts": 635,
    "area": 4.1984,
-   "uv": 0.11423
+   "uv": 0.081249
   },
   "Small_Open": {
-   "side": 103,
+   "side": 125,
    "charts": 358,
    "area": 2.0705,
-   "uv": 0.151889
+   "uv": 0.103129
   },
   "Int_BackProps": {
-   "side": 141,
+   "side": 173,
    "charts": 719,
    "area": 24.6006,
-   "uv": 0.180464
+   "uv": 0.119877
   },
   "Small_Back": {
-   "side": 143,
+   "side": 173,
    "charts": 892,
    "area": 11.4514,
-   "uv": 0.116456
+   "uv": 0.079569
   },
   "Small_Staff": {
-   "side": 101,
+   "side": 122,
    "charts": 459,
    "area": 3.2743,
-   "uv": 0.096979
+   "uv": 0.066466
   },
   "Ext_Outside": {
-   "side": 150,
+   "side": 178,
    "charts": 722,
    "area": 200.3742,
-   "uv": 0.162417
+   "uv": 0.115338
   },
   "Small_Yard": {
-   "side": 93,
+   "side": 112,
    "charts": 322,
    "area": 6.6182,
-   "uv": 0.121509
+   "uv": 0.083779
   },
   "Cafe_RollCurtain_1": {
-   "side": 67,
+   "side": 71,
    "charts": 26,
    "area": 23.6648,
-   "uv": 0.369936
+   "uv": 0.329427
   },
   "Cafe_RollCurtain_2": {
-   "side": 67,
+   "side": 71,
    "charts": 25,
    "area": 23.6876,
-   "uv": 0.371875
+   "uv": 0.331154
   },
   "Cafe_RollCurtain_3": {
-   "side": 69,
+   "side": 70,
    "charts": 35,
    "area": 23.7076,
-   "uv": 0.352923
+   "uv": 0.342912
   },
   "Cafe_RollPost": {
-   "side": 36,
+   "side": 41,
    "charts": 21,
    "area": 1.5618,
-   "uv": 0.171255
+   "uv": 0.132032
   },
   "Cafe_WetStrip_Decal": {
-   "side": 55,
+   "side": 56,
    "charts": 1,
    "area": 1.8253,
-   "uv": 0.246449
+   "uv": 0.237726
   }
  }
 }

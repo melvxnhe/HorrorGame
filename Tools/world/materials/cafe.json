@@ -4252,6 +4252,30 @@
    1
   ]
  },
+ "IW_Cafe_SignsAlways_Night": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Cafe_Signs/Cafe_Signs_Color.png",
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "cutout": false,
+  "emission": [
+   0.55,
+   0.55,
+   0.55
+  ],
+  "emissionTex": "Assets/Iwatsuki/Art/Textures/Cafe_Signs/Cafe_Signs_Emission.png",
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "note": "exit signs in the night scene, café open or closed: at 1.0 x the night's gain the running man and the doorway were one white blob with a halo (C6B-3, FR-643). An entry of its own and not night_off: that takes the picture away",
+  "smoothness": 0.3,
+  "tiling": [
+   1,
+   1
+  ]
+ },
  "IW_Cafe_SignsFlat": {
   "albedo": "Assets/Iwatsuki/Art/Textures/Cafe_Signs/Cafe_Signs_Color.png",
   "color": [

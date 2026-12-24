@@ -5,7 +5,7 @@ Colours are sRGB 0-1 (Gamma project). UVs are metric (1 UV = 1 m) unless the ent
 texture covers). Emission above about 0.5 blooms (WORLD.md). Night handling (IwNightEmissives / GameAssembler.Cafe):
   - "<Name>" lit, "<Name>_Night" listed with no emission: lit in the evening and day scenes, dark at night (signs, guest-area
     fixtures, menu boards, showcase, the lit upper window). Same mechanism as buildings' *Eve materials.
-  - always lit: exit signs, fridge / standby LEDs (no _Night entry);
+  - always lit: fridge / standby LEDs (no _Night entry); exit signs, at night weaker, because the night look turns everything up by 2.0 instead of 1.3 (FR-643);
   - "<Name>_Late": the lit state with a weaker emission for the night scene while the shop is open (Game.CafeHours, FR-260).
   - switch fixtures (bar strip, kitchen and staff panels) are lit in every scene; LightSwitch turns them off at run time.
 Look Lab ambientCG textures (CC0, credited) are referenced by path: PaintedPlaster017, Metal009.
@@ -153,6 +153,9 @@ M("IW_Cafe_SignsFlat", (1, 1, 1), T("Signs"), None, 0.3, own=False, note="unlit 
 M("IW_Cafe_SignsLit", (1, 1, 1), T("Signs"), None, 0.3, own=False, emission=(1.0, 1.0, 1.0), emissionTex=T("Signs", "Emission"), night_off=True,
   note="fascia, projecting sign, stand sign, pick-up lamp, 使用中: lit evening / day")
 M("IW_Cafe_SignsAlways", (1, 1, 1), T("Signs"), None, 0.3, own=False, emission=(1.0, 1.0, 1.0), emissionTex=T("Signs", "Emission"), note="exit signs, always on")
+M("IW_Cafe_SignsAlways_Night", (1, 1, 1), T("Signs"), None, 0.3, own=False, emission=(0.55, 0.55, 0.55), emissionTex=T("Signs", "Emission"),
+  note="exit signs in the night scene, café open or closed: at 1.0 x the night's gain the running man and the doorway were one white blob with a halo (C6B-3, FR-643). "
+       "An entry of its own and not night_off: that takes the picture away")
 M("IW_Cafe_Menu", (1, 1, 1), T("Menu"), None, 0.3, emission=(0.85, 0.85, 0.85), emissionTex=T("Menu", "Emission"), night_off=True, note="lit menu boards")
 M("IW_Cafe_MenuFlat", (1, 1, 1), T("Menu"), None, 0.25)
 M("IW_Cafe_Paper", (1, 1, 1), T("Paper"), None, 0.1)

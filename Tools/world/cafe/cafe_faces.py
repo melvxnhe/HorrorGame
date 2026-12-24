@@ -61,6 +61,7 @@ DOOR_PROXIES = [
 CONTENT = os.path.join(REPO, "Assets", "Game", "Content", "cafe.json")
 FRONT_FREE = 0.5
 HIDDEN_TOL = 0.3
+HAND_FAR = 2.5              # metres: light for a hand at work comes from nearer than that
 BURIED_TOL = 0.35           # part of all directions in which a light probe may see back faces first (a loose cup or a leaf near it is no harm)
 STRUCTURE = ("Int_Walls", "Int_Partitions", "Int_Ceiling", "Ext_Shell", "Floor_")
 
@@ -153,9 +154,14 @@ def fridge_fronts(tree, meta):
     return fails + (n < 3)
 
 
+TWO_ROOMS = ("cafe_door_staffroom", "cafe_door_back")          # doors one stands before in the dark while the other room has another light
+
+
 def probe_sight(tree, meta):
     """C4E-6 (FR-585): things that hang on a wall are lit by the light probes of their own room. Unity blends the four probes of the
-    tetrahedron round the thing; those behind a wall or a closed door may weigh HIDDEN_TOL at most. Doors have two sides: not tested."""
+    tetrahedron round the thing; those behind a wall or a closed door may weigh HIDDEN_TOL at most. A door leaf in two halves (`probeSides`) takes its light so
+    far before each face, there the same holds; the doors in TWO_ROOMS have to have such halves (C6B-1, FR-641). A hand at work behind the bar takes no more than that
+    from places HAND_FAR away (C6B-2, FR-642)."""
     from scipy.spatial import Delaunay
     import numpy as np
     with open(CONTENT, encoding="utf-8") as f:
@@ -163,18 +169,35 @@ def probe_sight(tree, meta):
     probes = np.array([(*C.to_local(p[0], p[2]), p[1] - C.FFL) for p in d["lightProbes"]])
     net = Delaunay(probes)
     n = fails = 0
+    looks = []                                                 # (name, place, the way it looks)
+    along = lambda deg: min(((1, 0), (-1, 0), (0, 1), (0, -1)), key=lambda v: abs((C.bearing_of_local(*v) - deg + 180.0) % 360.0 - 180.0))
     for e in d["interactables"]:
-        if e.get("type") not in ("Inspectable", "LightSwitch") or "local" not in e or e["local"][2] > 3.0:
-            continue
-        q = np.array(e["local"], float)
+        side = along(e["facing"]) if "facing" in e else None
+        if e.get("type") in ("Inspectable", "LightSwitch") and "local" in e and e["local"][2] <= 3.0:
+            looks.append((e["id"], e["local"], side))
+        elif "probeSides" in e:                                # before the middle of the leaf, on both sides
+            (x, y, z), leaf, m, p = e["local"], along(e["facing"] - 90.0), 0.415 if "Plain" in e["kit"] else 0.48, e["probeSides"]
+            for k in (1, -1):
+                looks.append((e["id"] + (" front" if k > 0 else " back"), (x + leaf[0] * m + k * side[0] * p, y + leaf[1] * m + k * side[1] * p, z + 1.0), (k * side[0], k * side[1])))
+        elif e["id"] in TWO_ROOMS:
+            fails += 1
+            print("  FAIL %-20s one leaf, one light for two rooms: it needs probeSides (C6B-1)" % e["id"])
+    looks += [("hand at the bar, y %.1f" % y, (1.25, y, 0.9), None) for y in (2.7, 4.2, 5.7, 7.2, 8.6)]
+    for name, q, look in looks:
+        q = np.array(q, float) + 1e-4
         s = int(net.find_simplex(q))
         if s < 0:
+            if q[1] < C.DEPTH and (look is None or name.startswith("cafe_door")):          # in the yard the town's probes join in
+                fails += 1
+                print("  FAIL %-20s stands outside the net of the light probes" % name)
             continue
-        fx, fy = min(((1, 0), (-1, 0), (0, 1), (0, -1)), key=lambda v: abs((C.bearing_of_local(*v) - e["facing"] + 180.0) % 360.0 - 180.0))
         b = net.transform[s, :3] @ (q - net.transform[s, 3])
         hidden = 0.0
         for w, i in zip((*b, 1.0 - b.sum()), net.simplices[s]):
-            o = Vector(q) + Vector((fx * 0.06, fy * 0.06, 0.02))
+            if look is None:                                   # a hand has no front: it counts how far away the light was taken
+                hidden += w * (np.linalg.norm(probes[i] - q) > HAND_FAR)
+                continue
+            o = Vector(q) + Vector((look[0] * 0.06, look[1] * 0.06, 0.02))
             v = Vector(probes[i]) - o
             left, way = v.length, v.normalized()
             while left > 0.0:                                  # through furniture, to the first wall
@@ -188,8 +211,8 @@ def probe_sight(tree, meta):
         n += 1
         if hidden > HIDDEN_TOL:
             fails += 1
-            print("  FAIL %-20s %2.0f %% of its probe light comes from behind a wall" % (e["id"], hidden * 100.0))
-    print("[faces] probe light of wall things: %d tested, %d from the wrong room" % (n, fails))
+            print("  FAIL %-20s %2.0f %% of its probe light comes from %s" % (name, hidden * 100.0, "behind a wall" if look else "more than %.1f m away" % HAND_FAR))
+    print("[faces] probe light of wall things, two-sided doors and hands: %d tested, %d from the wrong room" % (n, fails))
     return fails
 
 

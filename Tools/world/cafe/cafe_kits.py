@@ -56,20 +56,25 @@ def door_staff():
     return {"Cafe_Door_Staff": (m, (0, 0, 0))}
 
 
-def door_plain(w=0.83, h=2.03, name="Cafe_Door_Plain", mat="IW_Cafe_PaintWhite", sign=None, indicator=False):
-    m = MB(); t = 0.04
-    box(m, 0, w, -t / 2, t / 2, 0, h, mat)
+def door_plain(w=0.83, h=2.03, name="Cafe_Door_Plain", mat="IW_Cafe_PaintWhite", sign=None, indicator=False, halves=False):
+    """White leaf with applied panels. halves: the +Y half with its panels and its lever is an object of its own, Side_In, a child of the other half, so the leaf
+    turns as one while each face takes the light of its own room (as door_back; C6B-1, FR-641)."""
+    m = MB(); t = 0.04; side = {-1: m, 1: MB() if halves else m}
+    if halves:
+        box(m, 0, w, -t / 2, 0, 0, h, mat, skip="Y"); box(side[1], 0, w, 0, t / 2, 0, h, mat, skip="y")
+    else:
+        box(m, 0, w, -t / 2, t / 2, 0, h, mat)
     for s in (-1, 1):                                  # shallow applied panels
         y = s * t / 2
         for (z0, z1) in ((0.25, 0.95), (1.15, 1.85)):
             for (a, b, c, d) in ((0.1, w - 0.1, z0, z0 + 0.02), (0.1, w - 0.1, z1 - 0.02, z1), (0.1, 0.12, z0, z1), (w - 0.12, w - 0.1, z0, z1)):
-                box(m, a, b, min(y, y + s * 0.006), max(y, y + s * 0.006), c, d, mat)
-    _lever(m, w - 0.07, 1.0, t)
+                box(side[s], a, b, min(y, y + s * 0.006), max(y, y + s * 0.006), c, d, mat)
+        _lever(side[s], w - 0.07, 1.0, t, sides=(s,))
     if sign:
         _sign(m, (w / 2, -t / 2 - 0.007, 1.55), "-y", 0.16, 0.16, "IW_Cafe_SignsFlat", "signs", sign)
     if indicator:                                      # 使用中 / 空き indicator above the lever (outer side)
         _sign(m, (w - 0.07, -t / 2 - 0.007, 1.13), "-y", 0.07, 0.035, "IW_Cafe_SignsFlat", "signs", "vacant")
-    return {name: (m, (0, 0, 0))}
+    return {name: (m, (0, 0, 0)), **({"Side_In": (side[1], (0, 0, 0))} if halves else {})}
 
 
 def door_back(inside=-1, name="Cafe_Door_Back", sign="back_door", w=0.86, halves=False):
@@ -662,7 +667,7 @@ def all_kits():
     """Kit name -> {object name: (MB, location)}. The kit name is the FBX file name."""
     k = {}
     k["Cafe_Door_Staff"] = door_staff()
-    k["Cafe_Door_Plain"] = door_plain()
+    k["Cafe_Door_Plain"] = door_plain(halves=True)                           # only the staff-room door
     k["Cafe_Door_WC"] = door_plain(w=0.68, name="Cafe_Door_WC", mat="IW_Cafe_PaintWhite", sign="toilet_wc", indicator=True)
     k["Cafe_Door_Back"] = door_back(inside=1, w=0.96, halves=True)           # review D1: 1.0 m opening
     k["Cafe_Door_Upper"] = door_back(inside=-1, name="Cafe_Door_Upper", sign=None)
