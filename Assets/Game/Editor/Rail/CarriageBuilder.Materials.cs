@@ -88,8 +88,8 @@ namespace Game.EditorTools
         const int CellPx = 32, CellCols = 8;
         const float WoodLit = 0.45f;
         /// <summary>Share of its glow that a room without lamps (the trains at the platforms) keeps: it was 1.7 to 3.7 times as bright as the same car in the ride, and its ceiling as white
-        /// as the tubes in it (FR-747). Not for the lamps, and not for the floor, which was right.</summary>
-        const float RoomGlow = 0.45f;
+        /// as the tubes in it (FR-747). Not for the lamps, and not for the floor, which was right. 0.45 for all was too little: from the platform the train looked switched off (FR-757).</summary>
+        const float RoomGlow = 0.8f, CeilingGlow = 0.6f;
 
         /// <summary>What the pictures of CarArt.png are made of: metallic, smoothness, self-glow factor of the moving-car interior. Not listed: paper.</summary>
         static readonly Dictionary<string, Vector3> Surfaces = new Dictionary<string, Vector3>
@@ -271,16 +271,16 @@ namespace Game.EditorTools
                 for (int y = -pad; y < h + pad; y++) for (int x = -pad; x < w + pad; x++)
                 {
                     int px = x0 + x, py = y0 + y; if (px < 0 || py < 0 || px >= W || py >= H) continue; int idx = py * W + px;
-                    Color a = alb[idx]; float mt = sf.x, sm = sf.y, k = sf.z; Color e = Color.black;
+                    Color a = alb[idx]; float mt = sf.x, sm = sf.y, k = sf.z, room = RoomGlow; Color e = Color.black;
                     if (cells)
                     {
                         int ci = Mathf.Clamp((h - 1 - y) / CellPx, 0, h / CellPx - 1) * CellCols + Mathf.Clamp(x / CellPx, 0, CellCols - 1);
                         if (ci >= defs.Length) continue;
-                        var d = defs[ci]; a = d.c; mt = d.metal; sm = d.smooth; k = d.lit; if (ci == (int)Cell.Led) { e = Color.white; k = 1f; }
+                        var d = defs[ci]; a = d.c; mt = d.metal; sm = d.smooth; k = d.lit; if (ci == (int)Cell.CeilingWhite) room = CeilingGlow; if (ci == (int)Cell.Led) { e = Color.white; k = 1f; }
                     }
                     else if (wood) { a = WoodColour(Mathf.Max(0, x), Mathf.Max(0, y)); sm = 0.40f; k = WoodLit; }
                     else if (floor) sm *= Mathf.Lerp(0.72f, 1.06f, Mathf.Clamp01(a.grayscale * 1.7f));               // trodden dirt is dull
-                    if (!light && !floor && !(cells && e.r > 0f)) k *= RoomGlow;
+                    if (!light && !floor && !(cells && e.r > 0f)) k *= room;
                     if (light) e = a;                                                                              // its colour is its light
                     a.a = 1f; alb[idx] = a; met[idx] = new Color(mt, 0f, 0f, sm); led[idx] = e; lit[idx] = new Color(a.r * k, a.g * k, a.b * k, 1f);
                 }
