@@ -1,6 +1,6 @@
 # Flowers, pots, green curtains, vegetable plots (families F and P)
 
-State: 15 August, Iwatsuki; day, evening 18:40, night. Version 1: the ten most important species and the containers; section 6 (other species) follows.
+State: 15 August, Iwatsuki; day, evening 18:40, night. Short on time? Read sections 1, 2, 5 and 8, then your species.
 
 ## 0. How to read this
 - **[P]** = I saw or measured it in a photograph in `/home/user/pw/ref/<name>/` (number = position in its `index.json`). **[S1]** ... = source in section 9. **[K]** = general gardening knowledge, no source opened: right in kind, treat the number as +-20 %.
@@ -188,16 +188,20 @@ Bottom: to a pole weighed down with bricks or tied to the planters. It leans 10-
 
 ## 5. How people set it up
 
-**Numbers**: 126 alleys in Kyoto: 13,464 pots; averages between about 1 and 5 pots per metre of alley, more in dead ends and narrow alleys [S30]. Around Nezu (Tokyo) more pots where the street is narrower, the house front closer to the street and the house narrower [S31].
-In Tsukishima pots also stand on air-conditioner units, sheds and sign boards [S32]. For Iwatsuki (wider streets, small front strips): 0-1 per metre on most houses, **one house in five or six is "the pot house" with 15-40 pots** [K]. Better one full front than pots everywhere.
+**Numbers**: 126 alleys in Kyoto, 13,464 pots counted. Pots per metre of alley by width: under 2 m 5.1, 2-4 m 3.4, 4-6 m 3.4, 6-8 m 2.9, 8-10 m 1.9; dead ends 4.6, through streets 2.8 [S30, figures 14 and 15]. Around Nezu (Tokyo) more pots where the street is
+narrower, the house front closer to the street and the house narrower [S31].
+In Tsukishima pots also stand on air-conditioner units, sheds and sign boards [S32]. For Iwatsuki (wider streets, own front strips) my estimate: 0-1 per metre on most houses, **one house in five or six is "the pot house" with 15-40 pots** [K]. Better one full front than pots everywhere.
+Photographs of whole arrangements: `pakutaso_pots` (6), `pots_wall`, `planter`.
 
 **A. By the door (玄関先)**: 3-9 pots on one or both sides of the step, never in the swing of the door. Behind 1-2 tall ones (8-10号, 0.8-1.4 m: オリヅルラン on a stand, 金のなる木, ハイビスカス, 南天), in front small ones (4-6号), one glazed or stoneware pot in the middle of attention,
 two brown clay ones, one plastic. Edge distance 0-60 mm; nobody measures. On the step a bonsai or 万年青. Beside it: umbrella stand, shoe-scraper mat, meter lid free. [P `pots_wall` 5: sliding door, brown pot with red geranium, blue glazed pot with only soil, christmas cactus hanging over a wooden box.]
 
 **B. Along the wall in the street (下町)**: one line 250-350 mm deep, 2-6 m long, against wall, fence or block wall. On **something**: bricks, concrete blocks (390 x 190 x 100), beer crates, planks on blocks, slatted boards, old shelves: 2-3 steps of 150-250 mm. Back row high, front row low, gaps closed with small pots.
-Typical mix for 3 m: 3 long planters, 4 clay pots 5-7号, 3 plastic pots, 1 glazed, 1 styrofoam box, 1 reused thing, 1 empty pot, 1 pot with a dead plant. Colours of the pots: 50 % brown, 20 % white or ivory, 15 % green or grey-green, 15 % blue or black.
+Seen in `pakutaso_pots` 1 (alley, daylight): geranium and marigold mass left, clay and white pots, **a styrofoam box on a yellow beer crate, a traffic cone, a planter with brick relief, a natural stone as a step**, fallen petals in the joints with moss. Seen in 0: pots on top of a low block wall in front of a bamboo
+fence: grey-blue plastic, terracotta with a wavy rim, dead vines hanging in the fence. Seen in 5: a bamboo in a grey bucket, blue barrel, crates, bicycle and air conditioner in the same line.
+My mix for 3 m: 3 long planters, 4 clay pots 5-7号, 3 plastic pots, 1 glazed, 1 styrofoam box, 1 reused thing, 1 empty pot, 1 pot with a dead plant. Colours of the pots: 50 % brown, 20 % white or ivory, 15 % green or grey-green, 15 % blue or black.
 
-**C. The garden corner "stock"**: stacked empty pots (clay 3-6 high, plastic 5-15, lying or upside down), a bag of soil folded over, a rake, a watering can (green or blue, 6-8 l), hose reel or a loose hose of 15 mm, a bucket, bundles of poles against the wall, saucers in a pile. Weeds round it: nobody moves it.
+**C. The garden corner "stock"**: stacked empty pots (clay 3-6 high, plastic 5-15, lying or upside down), a bag of soil folded over, a rake, a watering can (green or blue, 6-8 l), hose reel or a loose hose of 15 mm, a bucket, bundles of poles against the wall, saucers in a pile. Weeds round it: nobody moves it. Seen under a floor edge (`pakutaso_pots` 3, 4): ribbed brown pot in a yellow saucer with shells, pale-green watering can with a grey pot stuck in it, big glass jars, a branch cutter, a scrubber, all with dust and earth splashes.
 
 **D. Flower bed at the foot of a wall or by the road**: 300-600 mm deep. Edging: bricks 210 x 100 x 60 laid flat, half buried or set at 45 degrees as a saw tooth; concrete blocks; field stones 150-250; 縁石 concrete 600 x 120 x 100; round timber 60-80 high; low **white or green plastic fence** 300-450 high in pieces of 400-600.
 Soil 20-50 mm below or a little above the edge; washed over it in one place. Planting in 2-3 rows at 200-300 mm [S8], tall behind (celosia, zinnia, canna), marigold, salvia in the middle, portulaca over the edge. One plant missing in eight; self-sown オシロイバナ or エノコログサ between.
@@ -211,3 +215,187 @@ Town planting by the road, one species in regular bushes with bare soil between:
 - Soil here is dark volcanic loam (黒ボク / 関東ローム) [K]: dry 147 143 125 (105 105 84 / 189 192 165), fresh or damp 117 104 96 (46 35 31 dark).
 - Poles: pairs crossed at 1.6 m with a pole laid on top (合掌), 16-20 mm x 2.1 m, tied with jute; aubergine 3 poles as an X through one point; one net on arches for cucumber. Straw or dry grass around the stems. Birds: silver tape. At the edge a water barrel, crates, a folding chair.
 - Mix on 15 August: aubergine and okra full; tomato and cucumber dying; taro at its best; sweet potato covers all; one ridge empty, freshly dug with lime for autumn; much weed in the paths.
+
+## 6. The other species (same order: size and leaf | flower | share, August state, evening and night | colour | three checks)
+
+**ペチュニア** (`petunia`) 300-600 mm, all parts with sticky hairs [S35]; leaf 20-60 mm, oval, soft, pale green. | Funnel of one piece, 40-90 mm across, 50 mm tube, 5 shallow lobes with a dark vein star, throat dark or yellow; seen from the side a trumpet in a cup of 5 narrow fingers.
+| Open 55 / rolled buds 15 / withered, wet, dark rags sticking on the leaves 30 [P 3: 22 / 5 / 12]. In August **leggy**: bare brown middle, flowers only at the rim, hanging over the pot. Stays open at night. | pink 234 71 182 (191 45 178 / 247 89 201); violet 120 65 206 (78 38 174 / 158 92 233); leaf 78 101 54.
+| Funnel depth? / brown bare middle? / collapsed old flowers?
+
+**インパチェンス** (`impatiens`) shade beds and north doors, 200-400 mm, domed; leaf 40-80 mm, egg-shaped, fine teeth with a hair, glassy stems. | 25-40 mm, 5 flat petals, the lower two pairs heart-shaped, a thin bent **spur** 15-25 mm behind. | Open 65 / buds 25 / fallen on the soil 10. Limp at midday, upright in the evening.
+| orange-red 234 77 73; leaf 102 136 71. | Spur? / glassy stem? / not in full sun.
+
+**ベゴニア** 四季咲き (`begonia`) 150-450 mm [S36], compact, fleshy; leaf 40-80 x 30-80 mm, lopsided, **waxy gloss**, green or bronze, red rim [S36]. | About 20 mm (large kinds 40): male 4 tepals, 2 big round + 2 narrow, yellow button; female 5 equal with a three-winged pink ovary. | Open 60 / buds 20 / old 20; the old drop
+clean. The commonest road-bed plant with marigold. | pink 195 95 107 (153 60 70 / 223 136 152); leaf 96 129 75. | Crooked leaf base? / two petal sizes? / gloss?
+
+**松葉牡丹** (`portulaca`) mat, stems under 300 mm; leaf **round like a needle**, 5-30 x 1-5 mm, tufts of white hair in the axils. | 25-55 mm, 5 petals (often double like a rose) 15-25 x 15-20 mm, silky, notched, 40+ stamens [S37]. **ポーチュラカ** (`portulaca_ole`) flat spoon leaves 10-35 x 2-15 mm, red stem and leaf rim.
+| Day 25 open / 45 buds / 30 glassy remains; **evening and night all shut**: only green mats with dots of colour. Hangs over kerbs and pot rims. | magenta 234 2 202 (195 2 145 / 226 56 201); leaf 120 145 97 (75 91 49 / 161 187 138); portulaca leaf 104 131 60. | Shut at 18:40? / round against flat leaves? / hangs over the edge?
+
+**千日紅** (`gomphrena`) 200-600 mm; leaf 35-130 x 15-50 mm, opposite, long white hairs, wavy [S38]. | A ball of stiff scales, 20-25 mm [S38], on a long bare stalk with **two leaf-like bracts** right under it; tiny yellow-white dots = the true flowers. | Good 80 / small 15 / drawn-out with a pale foot 5: nothing withers. Best heat plant with vinca.
+| purple 186 20 162 (123 17 110 / 210 52 187); pink 198 113 149; leaf 119 152 94. | Two bracts? / scale relief? / different heights?
+
+**コリウス** (`coleus`) 300-700 mm, square stem, leaf opposite 50-150 mm, toothed, soft. Pattern: wine middle, yellow-green rim 2-5 mm, or all wine. Flower spike thin, pale blue, 100-150 mm (people pinch it off). August: bleached pale in the sun, clean in shade. | wine 141 51 83 (98 35 54 / 176 71 116); rim 180 187 73. | Rim follows
+the teeth? / veins colour the picture? / limp in heat?
+
+**芙蓉** (`hibiscus_fuyo`) shrub 1.5-3 m, many stems from the ground; leaf 100-200 mm, 3-7 shallow points, heart base, stalk 50-120 mm, both sides downy, matt [S5]. | 100-140 mm, 5 petals overlapping like a propeller, fine veins, dark eye; column of stamens 30 mm. Outer cup of 10 narrow bracts [S5]. | Per 1 m2 day: 3 open, 5 rolled
+old ones, 10 buds [P 5]; evening: 0-1 half open, 5-8 rolled, pink-red, like a wet cigar, some on the ground. | pink 233 134 208 (201 110 164 / 240 165 218); leaf 94 139 90 (54 86 50 / 136 188 135). | Rolled old flowers? / five-sided leaf? / veins in the petal?
+
+**木槿** (`mukuge`) upright shrub 2-3 m, stiff grey branches; leaf 30-100 x 20-40 mm, **three-lobed diamond**, coarse teeth [S39]. | 50-60 mm [S39], white, lilac or pink with a crimson eye that runs out in rays; stamen column 25 mm. | Open 30 / buds 40 / rolled 30; fallen rolls under the bush. Evening: closing. White ones with a red eye
+read well at dusk. | lilac 179 125 213; eye 119 6 67; leaf 97 133 67. | Flowers along the whole branch? / diamond leaf? / rolls on the ground?
+
+**ハイビスカス** (`hibiscus_rosa`) pot of 6-8号 on the sunny step, 0.6-1.2 m; leaf 40-90 x 20-50 mm, toothed, **strong gloss** [S40]. | 80-150 mm, 5 petals, the column longer than the petals, sticks out 60-90 mm; red, yellow, orange. | 1-3 flowers a day per plant, buds 5-8, old ones rolled in. Mostly open for one day, closes in the evening. |
+red 224 39 62 (198 25 47 / 241 55 80). | Long column? / gloss? / only 1-3 flowers?
+
+**サルスベリ blossom** (`sarusuberi`) panicle 70-200 mm; leaf 25-70 x 15-40 mm, nearly no stalk [S41]. | Six petals, each a **crinkled fan on a thread** (claw 7-11 mm [S41], blade 8-12 mm, frilled like crepe paper): from 2 m a loose foam with holes, not a ball. Yellow stamen tuft, 6 longer curled ones. Round shiny buds 6-8 mm, green-red. | Peak
+in mid-August: 60 % open, tip of the panicle in bud, below green berries 8 mm; **pink drift of petals on the ground**, on car roofs and in gutters. | pink 200 81 135 (155 51 92 / 223 116 168); leaf 73 89 55 (49 63 38 / 120 142 90). | Petals on threads? / petal fall? / round buds?
+
+**カンナ** (`canna`) 1-2 m; leaf 200-700 x 150-300 mm, like a banana, sheathing, green or bronze [S42], torn along the side veins, brown rims in August. | Raceme; 3-4 soft tongue-shaped, wavy "petals" (in truth stamens) 70-80 mm long [S42], red, orange, yellow or spotted. | Per stalk 2-3 open, 3-5 buds above, below withered paper
+and **green warty capsules** 25 mm. | orange-red 233 66 56 (191 45 36 / 242 89 39); leaf 93 130 51 (51 80 39 / 139 178 111). | Tears in the leaf? / limp old flowers? / warty capsules?
+
+**夕顔, 夜顔** (`yorugao`, `bottlegourd`) 夜顔: leaf heart-shaped 100-200 mm [S43], soft thorns on the stem; flower a flat white disc **150 mm** [S2] on a tube of 80-120 mm, 5 greenish ribs, scented; buds like a screw 60-100 mm, pale green. 夕顔 (gourd): 5 thin crinkled white petals, 60-100 mm, leaf round 150-300 mm, white down; hanging gourds.
+| Night: 2-6 open per m2 of net. Day: limp brown-white rags. Rare in gardens (1 house in 30 [K]): use **once, at a lamp**. | white 235 236 228 with green ribs 190 205 160 [K]; leaf 89 119 63. | Only open at night? / tube behind the disc? / spiral buds?
+
+**ノウゼンカズラ** (`campsis`) climbs walls and poles up to 10 m [S44]; leaf of 7-9 leaflets 30-60 x 15-30 mm, coarse teeth, long tip. | Hanging panicle; trumpet 50 mm long [S44], 60-80 mm wide, 5 round lobes, inside orange-red with dark lines, outside paler; green five-pointed cup 30 mm. | August: second flush, open 40 / buds 30 / rest; **whole
+flowers lie on the street** below, limp and brown-orange. Unchanged at night. | orange 206 105 65 (161 69 32 / 228 136 88); leaf 102 132 61. | Hangs over the wall top? / fallen trumpets? / leaflets with teeth?
+
+**ゼラニウム** (`pelargonium`, `planter` 3-6) woody brown stems, 250-500 mm; leaf round 40-90 mm, scalloped, often a dark horseshoe zone, velvety. | Umbel 60-100 mm on a stalk of 150-250 mm, 10-30 flowers of 25-35 mm, 5 petals: two up, three down; buds hang, open ones stand. | **August is its worst month**: in P `planter` 6 (4 August) every umbel
+is dead: brown stars on stalks, over yellow leaves. Good 25 / buds 15 / brown 60; fallen petals [P 3]. | red 235 4 8 (186 5 15 / 241 39 20): clip it to 200 25 25 before the factor; leaf 97 136 57, old leaf yellow with a brown rim. | Brown umbels? / knobbly stem? / buds that hang?
+
+**アロエ** キダチアロエ (`aloe`) the old lady's plant: 0.5-1.2 m, many heads on bare woody stems with grey dead leaves; leaf 300 x 30-40 mm, **10-15 mm thick**, sickle-shaped, grey-green, thorn teeth at the edge [S45]. No flower in August (it blooms in winter [S45]). Tips dry brown, red tint in the sun. Pot far too small, leaning. |
+110 134 83 (68 89 46 / 160 184 126). | Thickness? / teeth? / dead leaves below?
+
+**サボテン** (`cactus`, `smallpots`) balls 80-150 mm in clusters (短毛丸: 8-14 ribs, woolly dots, short spines) or a leaning column; brown corky foot, offsets all round; night flower white, tube 200 mm, one evening only. Pots 4-6号, gravel on top. | Offsets? / corky foot? / spines as geometry in LOD0 near the rim?
+
+**金のなる木** (`crassula`) 0.4-1 m tree with thick grey jointed trunk; leaf opposite, 25-90 x 19-38 mm, thick, oval, red rim in sun, shiny [S46]. Leaves lie in the pot. | 98 133 72 (49 72 31 / 152 187 74). | Thick leaf edge? / leaves only at the ends? / jointed trunk?
+
+**オリヅルラン** (`chlorophytum`) leaf 300 x 20 mm, gutter-shaped, white middle or white rims; runners to 1 m with **hanging little plants**, white stars under 20 mm [S47]. On a stand, under the eave, or gone wild at the foot of the pot row. Brown leaf tips. | 95 119 61 (55 75 28 / 141 168 120); stripe 215 220 190 [K]. | Runners? / gutter section? / brown tips?
+
+**万年青** (`rohdea`) 200-400 mm; leaves in two rows, 200-400 x 30-60 mm, leathery, upright then arching, deep groove; in black glazed tall pots with gold lines, 3-5 on a shelf in shade. Berries green in August. | 102 144 89 (61 94 53 / 143 191 140). | Two rows? / leather gloss? / dust?
+
+**シダ** in a pot (`fern_pot`) タマシダ: fronds 300-600 x 40-60 mm, 40-80 pairs of leaflets, gold-brown tips; also ヤブソテツ self-sown in cracks of pots and between wall and pot: free detail that nobody models.
+
+**盆栽** (`smallpots` 9) pine, juniper, maple, 200-600 mm; flat unglazed pot 250-400 x 180-280 x 50-90, dark brown, on a bench of planks on blocks; moss and 赤玉土; wire, a tag. Maple leaves burnt at the tips in August. Iwatsuki lies next to 大宮盆栽村, so 1-2 gardens with a bench of 5-10 are right [K].
+
+**ミント** (`mint`) leaf 30-60 mm, wrinkled, sharply toothed, opposite, spreads out of its pot; flower spikes pale lilac, brown below. **シソ** see below.
+
+## 7. Vegetables on 15 August
+
+| Crop (folder) | Size, distance | Leaf | Flower, fruit | State | Colour (photo) | Three checks |
+|---|---|---|---|---|---|---|
+| ナス (`eggplant`) | 0.8-1.4 m, 600 apart [S48], 3 main shoots at poles in V | 60-180 x 50-110, egg-shaped, wavy lobes, lopsided base, star hairs, **violet midrib**, stem black-violet [S49] | nodding violet star 30-50, yellow cone of anthers; fruit 100-180, black-violet, mirror gloss, thorny cap, pale band under the cap | best or just cut back by a third to a half in late July - mid-August, then short bush with fresh leaves; holes, yellow blotched leaves below | leaf 98 123 74; flower 142 120 167; fruit 36 34 28, one white highlight | violet stem? holes? fruit half hidden? |
+| トマト (`tomato`, `vegplot`) | 1.8-2.1 m at the pole, 400-500 apart [S48] | 100-400, feather with 5-9 uneven leaflets of 50-70 [S50], rolled up, limp | yellow star 20-25; trusses of 3-12, red top to green end | **dying from below**: bare yellow-brown stem to 1 m, grey-brown rags hanging, few split fruits, some on the ground | leaf 99 128 92; dead 122 97 66 (78 62 39 / 194 160 121); fruit 200 50 35 | rags below? green, orange and red on one truss? ties? |
+| キュウリ (`cucumber`) | net or poles to 1.8 m, 400-500 apart [S48] | 70-200, five-pointed, heart base, bristly [S51], pale mildew | yellow 5-lobed 30-40; fruit 180-220, dark, bumpy, one forgotten fat yellow one | nearly over: half the leaves brown paper, mildew; many people clear it now | leaf 105 139 94 (60 86 55 / 148 186 131) | mildew? papery leaves? yellow giant? |
+| サトイモ (`taro`) | 1.0-1.5 m, 400 apart, ridge 1 m [K] | shield 130-450 x 100-350 [S52], hangs from a stalk of 300-1000, dull wax, **water rolls as balls**, pale vein net below | none | at its peak; edges burnt brown where dry, 1-2 yellow old leaves lying | leaf 104 137 82 (67 94 50 / 142 178 125); old 182 175 82 | hangs at 45-80 degrees? light through? stalk joins inside the edge? |
+| 長ネギ (`negi`) | 400-700 high, 50 apart in a trench 150 wide, 300 deep [S48] | tubes 10-20 thick, blue-green, wax bloom, some kinked, dry tips | none in August | thin, resting, weeds between | 115 143 84 (67 95 56 / 153 180 113) | round tubes? kinks? earthed up? |
+| オクラ (`okra`) | 1.2-1.8 m, 300 apart [K] | 100-300, 3-7 lobes, rough, long stalks | pale yellow 50-80, dark eye, **morning only**; pods 60-100 point **up**, five edges | at its peak; lower stem bare with leaf scars; one woody pod of 200 | petal 221 228 142; leaf 109 133 95 | pods upright? shut flower in the evening? |
+| トウモロコシ (`corn`) | 1.5-2 m, 300 x 500 [S48] | 500-900 x 30-120, wavy rim, pale midrib [S53] | tassel straw, cob with brown silk | harvested in July: standing straw-yellow or cut; late sowing green | leaf 90 124 67; dry 190 165 110 [K] | dry lower leaves? cobs gone? |
+| サツマイモ (`sweetpotato`) | carpet 200-400 high, 300 apart on a high ridge | 60-140 heart, 3 points, red veins and shoot tips | rare | covers ridge and path | 106 148 90 (69 101 54 / 139 185 130) | leaves face the sun as a roof? holes? |
+| シソ (`shiso`) | 0.5-1.0 m, self-sown everywhere, also in joints and pots | 45-130 x 28-100 [S54], deep teeth, crinkled, long tip; green, or red-violet | spikes begin at the end of August | full of grasshopper holes, tops cut off | green 97 132 64; red 89 50 54 (58 36 39 / 155 106 118) | holes? opposite crosswise pairs? |
+| ゴーヤ | 3.7 | | | | | |
+
+Evening: crops do not change, except okra, cucumber and tomato flowers that shut; leaves that hung at noon stand again. Night: the taro shields and the silver mulch or tape take the lamp light; nothing else does.
+
+## 8. Ranking
+
+Value = how much of the picture it takes x how wrong it is today x how well our light shows it.
+
+**Species**
+1. **オシロイバナ**: opens for our evening scene, big bush, grows out of cracks, in white and magenta; no game has it right. All three times of day look different.
+2. **ゴーヤ curtain**: largest area of all (4-8 m2 a piece), leaves lit through by day and by the window at night, yellow flowers and one orange burst fruit.
+3. **朝顔 on あんどん or strings, closed**: the wilted rags and rolled buds are the best proof of botany in the evening.
+4. **マリーゴールド**: most frequent bed flower; orange carries at dusk and under the lamp.
+5. **日々草, white and pale pink**: dense, healthy, reads at night at 2 x the leaf.
+6. **鶏頭**: vertical red and magenta form that nothing else gives; relief of scales under a lamp.
+7. **サルスベリ blossom** with its petals on the road (with family T).
+8. **サルビア** with beige lower whorls.
+9. **サトイモ**: large shields, best silhouette of the plots at night.
+10. **ひまわり, nodding and half dead**: tall outline against the evening sky; right mood without any story.
+After these: アジサイ after bloom, 芙蓉 rolled, 百日草, アロエ, トマト dying, one 夜顔 at a lamp.
+
+**Arrangements**
+1. **The pot house** (B, 3-6 m of pots at the wall on crates and planks): the strongest sign of an old Japanese street, all three lights.
+2. **By the door** (A, 3-9 pots at the step, door lamp above): seen from nearest, at night often the only lit plants.
+3. **Green curtain on two or three planters** (E), lit window behind it at night.
+4. **Bed at the foot of a wall** (D) with a gap, dead heads and a self-sown オシロイバナ.
+5. **Vegetable plot** (F) with aubergine, dying tomato on poles, taro.
+6. **The stock corner** (C): empty stacked pots, watering can, poles. Cheap, no leaves, breaks the "game" look most per triangle.
+
+**Which light gains what**: day - pots with real soil, ゴーヤ, celosia, crape myrtle. Dusk under a lamp - marigold, open オシロイバナ, vinca, glazed pots, glossy leaves of aubergine and geranium. Night - white オシロイバナ and vinca, 夜顔, taro, white styrofoam and pale planters (they reflect like the flowers: 1.9 x the leaf), hanging leaf shadows.
+
+**How to mix the states** (share of heads; vary per plant +-15, one plant in ten is dead or bare)
+
+| | open | bud / young | faded, brown, dropped |
+|---|---|---|---|
+| オシロイバナ evening, night | 45 | 35 | 20 |
+| オシロイバナ day | 0-5 | 70 | 25 |
+| 朝顔 evening, night | 0 | 35 (rolled) | 40 rags + 25 capsules |
+| マリーゴールド | 60 | 15 | 25 |
+| サルビア (spikes) | 50 | 15 | 35 |
+| 日々草 | 75 | 20 | 5 + flowers on the ground |
+| 鶏頭 | 60 | 25 | 15 |
+| 百日草 | 60 | 20 | 20 |
+| ペチュニア | 55 | 15 | 30 |
+| ゼラニウム | 25 | 15 | 60 |
+| 千日紅 | 80 | 15 | 5 |
+| 松葉牡丹 day / evening | 25 / 0 | 45 / 65 | 30 / 35 |
+| ひまわり | 30 | 0 | 45 past + 25 seed heads |
+| ゴーヤ flowers | 40 (evening 15) | 45 | 15 |
+| サルスベリ | 60 | 25 | 15 + ground |
+
+Bed as a whole: 5-15 % of the visible area flower, 60-70 % leaf, 15-25 % soil and dead matter; two to three species, one dominant (60 / 25 / 15); three sizes of plant; heads turned at random with a pull to the south or to the street; build **5 head variants per species: fresh, half-open, bud, tired, brown** - that gains more than a sixth species.
+
+**Costs**: real geometry in LOD0 pays for: オシロイバナ tubes and stamens, celosia side spikes, outer rays of marigold and zinnia, petunia funnels, pot rims with 24-32 sides near the eye (12 show corners at the rim), wire rings, the net cords only in the lowest metre. Cards are enough for: goya leaves behind the first layer, tomato rags, spider plant leaves (bent strips), soil grains (relief map).
+
+## 9. Limits and sources
+
+Limits: Wikimedia Commons refused most requests on this day (429, shared address), so photographs of styrofoam boxes, water bowls, 菊鉢 and whole pot rows in 下町 are fewer than wanted; sizes of these are partly [K]. Colours come from unknown cameras. Comb-shaped celosia and 夕顔 on a net at night: no good photograph found. Heights of poles above
+the soil, ring distances and the mix of pots per metre are my estimate.
+
+| | |
+|---|---|
+| S1 | Mirabilis jalapa: https://mikawanoyasou.org/data/osiroibana.htm |
+| S2, S3 | Hours and size of 夜顔, 夕顔: https://weathernews.jp/news/202508/160086/ , https://tenki.jp/suppl/romisan/2018/07/13/28259.html (from about 20:00) |
+| S4 | 朝顔 opens about 10 h after sunset, wilts from heat: https://weathernews.jp/news/202507/030126/ |
+| S5, S6 | 芙蓉: https://mikawanoyasou.org/data/huyou.htm ; 酔芙蓉: https://botanic.jp/plants-sa/suifuy.htm , https://www.sekisuihouse.co.jp/planting/fuyou_book.pdf |
+| S7 | Tagetes: https://mikawanoyasou.org/data/kouousou.htm |
+| S8 | Spacing in beds, August care: https://hananowa.city.nagoya.jp (花壇づくりのヒント 8月, PDF 2025) |
+| S9 | Marigold weak in heat, cut back by half: https://www.sekisuihouse.co.jp/planting/marigold_book.pdf |
+| S10 | Salvia splendens: https://plants.ces.ncsu.edu/plants/salvia-splendens/ |
+| S11 | Catharanthus: https://mikawanoyasou.org/data/nitinitisou.htm |
+| S12 | Celosia: https://mikawanoyasou.org/data/keitou.htm |
+| S13, S14 | Ipomoea nil: https://mikawanoyasou.org/data/asagao.htm ; flowers per day over the summer in Tokyo: https://www.tokyo-aff.or.jp/uploaded/attachment/7230.pdf |
+| S15 | Momordica: https://mikawanoyasou.org/data/nigauri.htm |
+| S16 | Hydrangea: https://mikawanoyasou.org/data/ajisai.htm |
+| S17 | Helianthus: https://mikawanoyasou.org/data/himawari.htm |
+| S18 | Zinnia: https://mikawanoyasou.org/data/hyakunitisou.htm |
+| S19 | 号 sizes, soil volumes: https://allabout.co.jp/gm/gc/72841/ |
+| S20 | 素焼鉢 and 駄温鉢 (glaze on the rim only, fired hotter): https://www.komeri.com/contents/howto/html/03160.html |
+| S21 | Planter 65 x 23 x 19 cm, 13 l: https://www.cainz.com/g/4941961010119.html |
+| S22 | Styrofoam box: https://nafco-online.com/products/detail.php?product_id=10051085 |
+| S23 | 90 mm nursery pot, 76 high: S14, second link |
+| S24, S32 | Street gardening, reused containers, pots on units and signs: https://yomuno.jp/posts/19253 , https://yomuno.jp/posts/21619 |
+| S25 | White crust on clay: https://extension.umd.edu/resource/mineral-and-fertilizer-salt-deposits-indoor-plants |
+| S26 | Poles 8 / 11 / 16 / 20 mm and lengths: https://www.komeri.com/contents/event/17_shichu/ |
+| S27, S28 | Ring supports 7 mm, 600-1200: https://store.shopping.yahoo.co.jp/plusys/8047.html ; 280 mm wide at 1200: https://www.cainz.com/g/4549509906797.html |
+| S29 | Net with 10 cm mesh: https://www.city.funabashi.lg.jp/machi/kankyou/004/p082228_d/fil/Sodatekata.pdf , https://www.city.fujisawa.kanagawa.jp/documents/11862/tebikitatemonoryokuka4.pdf |
+| S30 | Pots per metre in 126 Kyoto alleys: https://www.consortium.or.jp/wp-content/uploads/kenkyuseikahoukokusho_2011_mizugami.pdf |
+| S31 | Pots and alleys around Nezu: https://www.jstage.jst.go.jp/article/aija/83/745/83_447/_article/-char/en |
+| S33 | Ridge 20 cm high, about 1 m wide: https://www.city.suzuka.lg.jp/_res/projects/default_project/_page_/001/010/027/02.pdf |
+| S34 | Mulch film 95 and 135 cm: https://agri.mynavi.jp/2023_03_01_218222 |
+| S35 | Petunia: https://ja.wikipedia.org/wiki/ペチュニア |
+| S36 | Begonia: https://mikawanoyasou.org/data/sikizakibegonia.htm |
+| S37 | Portulaca grandiflora: https://mikawanoyasou.org/data/matubabotan.htm , P. umbraticola: .../hanasuberihiyu.htm |
+| S38 | Gomphrena: https://mikawanoyasou.org/data/sennitikou.htm |
+| S39 | Hibiscus syriacus: https://mikawanoyasou.org/data/mukuge.htm |
+| S40 | Hibiscus rosa-sinensis: https://mikawanoyasou.org/data/bussouge.htm |
+| S41 | Lagerstroemia: https://mikawanoyasou.org/data/sarusuberi.htm |
+| S42 | Canna: https://mikawanoyasou.org/data/kanna.htm |
+| S43 | Ipomoea alba: https://plants.ces.ncsu.edu/plants/ipomoea-alba/ |
+| S44 | Campsis: https://mikawanoyasou.org/data/nouzenkazura.htm |
+| S45 | Aloe arborescens: https://mikawanoyasou.org/data/kidatiaroe.htm |
+| S46 | Crassula: https://plants.ces.ncsu.edu/plants/crassula-ovata/ |
+| S47 | Chlorophytum: https://mikawanoyasou.org/data/oridururan.htm |
+| S48 | Distances of vegetables: https://www.honda.co.jp/tiller/yasai/popular/ (eggplant, tomato, cucumber, corn, greenonion, sweetpotato) |
+| S49-S54 | https://mikawanoyasou.org/data/ : nasu.htm, tomato.htm, kyuuri.htm, satoimo.htm, toumorokosi.htm, siso.htm |
+
+Photographs: iNaturalist (`in*` and named files), Wikimedia Commons (`cm*`), PAKUTASO; author, licence, date and page of each in `/home/user/pw/ref/<name>/index.json`.
