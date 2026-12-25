@@ -261,3 +261,9 @@ KINDS = {
     "tall_weeds": {"pieces": ["Tree_TallWeeds", "Tree_TallWeeds_B", "Tree_TallWeeds_C", "Tree_TallWeeds_D"], "scale_clamp": [0.6, 1.3], "collider": "none", "turn": "free",
                    "note": "patches of 1.0 to 1.5 m radius; 1.2-1.5 m apart for 70-90 % cover; height 0.6-1.25"},
 }
+
+
+def chunks(lay):
+    import grass_town
+    import pl_grass
+    return grass_town.chunks(pl_grass, lay)

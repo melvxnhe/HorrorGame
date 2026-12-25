@@ -1,5 +1,36 @@
 {
- "chunks": {},
+ "chunks": {
+  "Nature_Weeds": {
+   "cells": 554,
+   "fbx": "Assets/Iwatsuki/Art/World/Nature_Weeds.fbx",
+   "lod_metres": [
+    6,
+    16,
+    60
+   ],
+   "lod_tris": [
+    370149,
+    55956,
+    11564
+   ],
+   "tris": 370149
+  },
+  "Nature_WeedsVerge": {
+   "cells": 136,
+   "fbx": "Assets/Iwatsuki/Art/World/Nature_WeedsVerge.fbx",
+   "lod_metres": [
+    6,
+    16,
+    60
+   ],
+   "lod_tris": [
+    428865,
+    43612,
+    9800
+   ],
+   "tris": 428865
+  }
+ },
  "kind_to_kit": {
   "grass_patch": {
    "pieces": [
