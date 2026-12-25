@@ -94,7 +94,7 @@ after step 7. Run it once before step 3 for the old numbers. The log line `FTF-C
 
 ## 7. The real scenes: first with a coarse bake (1.5 to 3 hours for all nine scenes)
 
-Thread C owns the scenes and the shared files: agree on the moment, and let the changes listed in `Design/AssetQuality/plants/results/unity.md` go in first (without the one in `IwWorldBuilder.Far.cs` the validator fails as soon as `Nature_MoundTrees` has levels).
+Thread C owns the scenes and the shared files: agree on the moment, and let the changes listed in `Design/AssetQuality/plants/results/unity.md` go in first.
 Commit everything before; **this removes the bakes of the working copy**, and a scene with a coarse bake is never committed.
 
 ```

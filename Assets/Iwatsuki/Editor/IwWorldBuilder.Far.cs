@@ -30,7 +30,7 @@ namespace Iwatsuki.EditorTools
         };
 
         public static bool IsFarPart(string renderer) { return renderer.EndsWith(FarSuffix, StringComparison.Ordinal) || renderer.IndexOf(CellMark, StringComparison.Ordinal) >= 0; }
-        public static bool WantsFar(string renderer) { return !IsFarPart(renderer) && FarRules.Any(r => r.name(renderer)); }
+        public static bool WantsFar(string renderer) { return !IsFarPart(renderer) && !IsPlantLevel(renderer) && FarRules.Any(r => r.name(renderer)); }      // plants with levels bring their own far mesh
         public static bool WantsCells(string renderer) { return renderer.EndsWith(RoofKitSuffix, StringComparison.Ordinal); }
 
         /// <summary>Makes (or renews) the far version or the cells of one chunk renderer. Returns whether anything changed.</summary>

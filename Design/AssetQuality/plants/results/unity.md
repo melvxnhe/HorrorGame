@@ -108,8 +108,8 @@ the shade of its whole card), and so do two helpers of the station builder. The 
 
 ## For thread C (shared files; not changed by me)
 
-1. **Needed as soon as `Nature_MoundTrees` has levels:** `IwWorldBuilder.Far.cs`, `WantsFar`: add `&& !IsPlantLevel(renderer)`. Otherwise it wants far versions of the levels and `IwWorldValidate` fails.
-2. **Needed as soon as `Tree_StreetTree_*` has more than two levels:** `StationBuilder.TownKit.cs` sets only the first and the last height of a LODGroup. Spread those between them (geometric steps), or the order can break and `SetLODs` refuses.
+1. **Done by us, agreed (05:15):** `IwWorldBuilder.Far.cs`, `WantsFar`: `&& !IsPlantLevel(renderer)`. Chunks with levels bring their own far mesh; without this the validator wanted a second one as soon as `Nature_MoundTrees` has levels.
+2. **Done by us, agreed (05:15):** `StationBuilder.TownKit.cs`: the heights between the first and the last level are spread in even (geometric) steps. Nothing changes for things with two levels. A station that was built before needs a new build once `Tree_StreetTree_*` has more than two.
 3. `IwMaterialBuilder.cs`: the picture limit `TextureLimitMb` is 290 and the town is at 281.7: raise it by the budget of the plants. Line 274 sets `enableInstancing = false` for all: leave plant materials out,
    else `BuildBatch` alone switches it off until `PlantPrefabsBatch` or a world build runs.
 4. `IwWorldBuilder.SourceFiles()`: `Layout/plants/*.json` belongs into the world stamp, so that a changed place asks for a new world.
