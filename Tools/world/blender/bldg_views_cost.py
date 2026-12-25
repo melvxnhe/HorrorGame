@@ -35,6 +35,7 @@ FAMILY = {"walls": "walls", "wall_build": "walls", "wall_stains": "walls", "wall
           "sheds": "forms", "blocks": "forms", "scaffold": "forms", "forms": "forms", "far": "far version", "backdrop": "far town", "backdrop_kit": "far town", "backdrop_cells": "far town", "landmarks": "far town"}
 FAMS = ["walls", "roofs", "windows", "doors", "balconies", "fittings", "yard", "shops", "forms", "far town", "far version", "other"]
 KINDS = [("_roofkit_detail", "kit"), ("_glow_decal", "glow"), ("_decal", "decal"), ("_shop_detail", "room"), ("_pane", "pane"), ("_fine_detail", "fine"), ("_detail", "detail"), ("_far", "far"), ("_Merged", "merged")]
+TABLE = 1                                               # one more when generated() counts something else (its results are kept)
 W, H = 256, 144                                         # the depth picture
 KIT_CELL, KIT_END, ROOM_FAR, ROOM_KEEPS = 60.0, 130.0, 45.0, 0.745      # IwWorldBuilder.Far.cs; the far version of a room keeps three quarters of its triangles (LO_result.md)
 # rule -> {kind: (from, to)} in metres from the middle of the object (LODGroup), None = no end
@@ -64,7 +65,7 @@ class Face(tuple):
 
 def generated(where):
     """Table of a version from its generator, without Blender meshes: the faces are counted where the objects would be made."""
-    v = versions.Version(where); f = os.path.join(scene.CACHE, "cost", "%s_%s.pkl" % (v.key, scene.sha(os.path.abspath(__file__))[:6]))
+    v = versions.Version(where); f = os.path.join(scene.CACHE, "cost", "%s_%d.pkl" % (v.key, TABLE))
     if os.path.exists(f):
         with open(f, "rb") as h:
             return pickle.load(h), v
@@ -74,9 +75,16 @@ def generated(where):
         B = g.B; core = sys.modules["bldg.core"]; MB = core.MB; shade = sys.modules.get("bldg.shade")
         if shade is not None:
             shade.FAST = True
-        old = core.REPO if hasattr(core, "REPO") else None
-        if old:                                           # write_parts() writes pictures: not into the repository
-            core.REPO = os.path.join(scene.CACHE, "parts", "cost%d" % os.getpid()); os.makedirs(core.REPO, exist_ok=True)
+        paints = getattr(B, "write_parts", None)
+
+        def aside():                                      # write_parts() writes pictures: not into the repository
+            old = core.REPO; core.REPO = os.path.join(scene.CACHE, "parts", "cost%d" % os.getpid()); os.makedirs(core.REPO, exist_ok=True)
+            try:
+                paints()
+            finally:
+                core.REPO = old
+        if paints is not None:
+            B.write_parts = aside
         code = {}; poly, append = MB.poly, MB.append
 
         def where_from():
@@ -109,7 +117,7 @@ def generated(where):
         def rows(self, name, location=(0, 0, 0), collection=None):
             for f_ in getattr(core, "DRESS", []):
                 f_(self)
-            mats, mi = self.share_parts() if hasattr(self, "share_parts") else (self.mats, self.MI)
+            mats, mi = self.share_parts() or (self.mats, self.MI)             # main changes the mesh itself and returns nothing
             V = np.array(self.V, np.float64) + np.array(location); n = np.array([len(f_) for f_ in self.F]); first = np.concatenate([[0], np.cumsum(n)[:-1]]); ix = np.fromiter((i for f_ in self.F for i in f_), np.int64, int(n.sum())); P = V[ix][:, [0, 2, 1]]
             lo, hi = np.minimum.reduceat(P, first), np.maximum.reduceat(P, first); tri = n - 2; mi = np.array(mi); groups = [(name, np.arange(len(n)))]
             if name.endswith("_roofkit_detail"):
@@ -139,8 +147,6 @@ def generated(where):
                 for m, k in ((mb, "near"), (det, "detail"), (dec, "near"), (B.KITS.get(b["id"]), "detail")):
                     for q in (m.F if m is not None else ()):
                         c[k][getattr(q, "tag", Face.tag)[0]] += len(q) - 2
-        if old:
-            core.REPO = old
     scene.wipe(); finish(t); os.makedirs(os.path.dirname(f), exist_ok=True)
     with open(f + ".tmp%d" % os.getpid(), "wb") as h:
         pickle.dump(t, h)
