@@ -31,7 +31,7 @@ State 2026-12-25, 14:00 (round 1, last part). Work folder `/home/user/pw/work/gr
 6. Thin cells of a 16 m square are one cell: 234 cells = 702 meshes fewer.
 
 ## Open, for the lead
-- About 45 patches of weeds of the layout stand 0.0 to 0.4 m from the edge of the carriageway (the row at the railway fence, `v_weeds_007` to `v_weeds_087`; `v_weeds_055` and `v_tall_weeds_010` 0.3 to 0.5 m inside it), as on main. Their outer leaves still cover 0.2 to 1.2 m of the lane and here and there the white
+- 43 patches of weeds of the layout stand 0.0 to 0.4 m from the edge of the carriageway (the row at the railway fence, `v_weeds_007` to `v_weeds_087`; `v_weeds_055` and `v_tall_weeds_010` 0.3 to 0.5 m inside it), as on main. Their outer leaves still cover 0.2 to 1.2 m of the lane and here and there the white
   line. The grass family can only make the pieces narrower (done). To free the line: a smaller factor for these ids in `variants.json` (third value; `variants.py` belongs to the engine family) or their places 0.4 m towards the fence in the layout. `line.py` prints them with distance and radius.
 - After `--merge`: `variants.py` again (scale clamp and radii have changed), then census.
 - Weaker than the best: from near to middle level the tall weeds get 8 % brighter by day and 19 % beside a lantern (cards look up more than blades); outline shared 64 to 73 %. Culms are flat ribbons (two crossed ones on the tall plants). Mats follow no unevenness of the soil. No wind check in Unity yet.
