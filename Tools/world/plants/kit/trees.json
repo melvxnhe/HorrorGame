@@ -170,15 +170,15 @@
     0
    ],
    "lod_tris": [
-    14110,
-    3914,
+    15836,
+    3912,
     1088,
     246
    ],
-   "model_height": 4.564,
-   "model_radius": 2.298,
+   "model_height": 4.508,
+   "model_radius": 2.32,
    "note": "crape myrtle in bloom without a grate",
-   "tris": 14110,
+   "tris": 15836,
    "trunk_radius": 0.24
   },
   "Tree_Ginkgo": {
@@ -262,15 +262,15 @@
     0
    ],
    "lod_tris": [
-    15634,
-    4902,
+    15806,
+    4920,
     1088,
     246
    ],
-   "model_height": 4.875,
-   "model_radius": 2.542,
+   "model_height": 4.942,
+   "model_radius": 2.519,
    "note": "crape myrtle in bloom, several stems, grate",
-   "tris": 15634,
+   "tris": 15806,
    "trunk_radius": 0.24
   },
   "Tree_StreetTree_D": {
@@ -400,15 +400,15 @@
     0
    ],
    "lod_tris": [
-    15868,
-    4394,
+    15790,
+    4388,
     1088,
     246
    ],
-   "model_height": 4.7,
-   "model_radius": 2.304,
+   "model_height": 4.765,
+   "model_radius": 2.302,
    "note": "second crape myrtle",
-   "tris": 15868,
+   "tris": 15790,
    "trunk_radius": 0.24
   },
   "Tree_WeepingWillow": {
@@ -423,15 +423,15 @@
     0
    ],
    "lod_tris": [
-    24012,
-    6637,
+    24806,
+    6767,
     1588,
     346
    ],
-   "model_height": 5.563,
-   "model_radius": 3.372,
+   "model_height": 5.538,
+   "model_radius": 3.455,
    "note": "willow of the plaza: topped long ago, leaning, a curtain down to 1.4 to 2.1 m",
-   "tris": 24012,
+   "tris": 24806,
    "trunk_radius": 0.32
   },
   "Tree_Yard_Kaki": {
@@ -492,15 +492,15 @@
     0
    ],
    "lod_tris": [
-    15846,
-    1442,
-    562,
+    11690,
+    1764,
+    812,
     246
    ],
-   "model_height": 3.514,
-   "model_radius": 1.311,
+   "model_height": 3.594,
+   "model_radius": 1.418,
    "note": "clipped shirakashi of a yard",
-   "tris": 15846,
+   "tris": 11690,
    "trunk_radius": 0.12
   }
  }

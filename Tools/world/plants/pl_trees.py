@@ -277,6 +277,7 @@ def crape(rng, H=5.1, R=2.05, r0=0.050, stems=5, bloom=0.88, fists=3, shoot=(0.6
             break
         nearset.add(k)
         count += 4
+    count = 0
     for k, m in enumerate(shoots):
         nr = k in nearset
         for z in t.rope(m[1:-1], ["crape_d", "crape_e"], gap=0.098, size=(0.78, 1.08), rolls=1, spread=0.45, tilt=0.6, near=lambda p: nr):
@@ -288,8 +289,17 @@ def crape(rng, H=5.1, R=2.05, r0=0.050, stems=5, bloom=0.88, fists=3, shoot=(0.6
             t.spray(c, tip - dd * 0.16, dd, up, rng.uniform(0.95, 1.2), k, small=False)
             sd = unit(np.cross(dd, up))
             q = flower * rng.uniform(0.75, 1.15)
+            fd = unit(dd - Z * 0.25)
+            low = tip[2] < 3.3 and count < 60                                      # a panicle a player stands below: a core of three cards and round it a dozen tufts, no large flat card
+            count += low
             for w in (sd, unit(up * 0.6 + sd), unit(up - sd * 0.5)):
-                t.spray(("flower_a", "flower_b")[int(rng.random() * 2)], tip + dd * 0.045, unit(dd - Z * 0.25), w, q * rng.uniform(0.9, 1.1), k, flower=True)
+                t.spray(("flower_a", "flower_b")[int(rng.random() * 2)], tip + dd * 0.045, fd, w, q * rng.uniform(0.9, 1.1) * (0.74 if low else 1.0), k, flower=True)
+            for j in range(12 if low else 0):
+                h = (j + 0.5) / 12
+                a = j * 2.4 + k
+                rad = sd * math.cos(a) + unit(np.cross(fd, sd)) * math.sin(a)
+                c0 = tip + dd * 0.045 + fd * (0.01 + 0.15 * h) * q + rad * 0.030 * q * (1 - 0.6 * h)
+                t.spray(("flower_a", "flower_b")[j % 2], c0 - rad * 0.02 * q, unit(rad * (0.95 - 0.5 * h) + fd * (0.35 + 0.8 * h)), unit(fd * 0.6 - rad * 0.8 + rand_unit(rng) * 0.4), q * (0.46 - 0.14 * h), k, flower=True, small=True)
         else:
             for w in (up, unit(np.cross(dd, up))):
                 t.spray(("crape_d", "crape_e")[k % 2], tip - dd * 0.12, dd, w, rng.uniform(0.75, 0.95), k)
@@ -501,7 +511,8 @@ def willow(rng, H=6.05, R=3.3, r0=0.25, n_near=34, size=1.0, lean=None):
         dd = t.dir(i)
         o = unit(np.array((dd[0], dd[1], 0.15)) * 0.8 + rand_unit(rng) * 0.6)
         out = min(1.0, math.hypot(*t.p[i][:2]) / (0.72 * R))
-        end = hem[b] + 0.30 * rng.random() + 1.0 * rng.random() * (1 - out) + (1 - out) * 0.45
+        inner = 0.0 if rng.random() < 0.45 else (1 - out) * (0.45 + rng.random())      # half of the inner ones hang as low as the hem: into the light of the ground spot at the trunk
+        end = hem[b] + 0.30 * rng.random() + inner
         ends.append((i, b, o, max(0.45, (z - end) * (1.0 if rng.random() < 0.55 + 0.35 * out else rng.uniform(0.45, 0.8)))))
     r2 = np.random.default_rng(5)
     for n, (i, b, o, ln) in enumerate(ends):
@@ -513,7 +524,7 @@ def willow(rng, H=6.05, R=3.3, r0=0.25, n_near=34, size=1.0, lean=None):
         i = tr[rng.randint(3, len(tr) - 1)]
         az = rng.uniform(0, 6.28)
         t.hang(t.p[i] + polar(az, 0) * t.r[i], polar(az, 0.9), rng.uniform(0.35, 0.6), ["willow_f"], ["willow_f", "willow_e"], size=0.7, rolls=1)
-    return Plan(t, mats("willow", WILLOW), wood=(6800, 2300, 480, 90), nv=(2, 1, 1, 1), flat_z=99.0, over=(1, 1, 0.8, 0.8), light=dict(bend=0.30, reach=0.7, floor=0.50, top=70))
+    return Plan(t, mats("willow", WILLOW), wood=(6800, 2300, 480, 90), nv=(2, 1, 1, 1), flat_z=99.0, over=(1, 1, 0.8, 0.8), light=dict(bend=0.30, reach=0.7, floor=0.62, top=70))
 
 
 # ---------------------------------------------------------------- icho, planted 1896
@@ -771,7 +782,7 @@ def tree(name, grate=False, cls="tree", **k):
 
 
 P = PC.Piece
-_yard_oak = dict(H=3.4, R=0.95, r0=0.045, fork=0.75, limbs=4, lobes=12, base=1.35, gap=0.140, size=(0.85, 1.1), n_near=70, wood=(3200, 1200, 280, 50))
+_yard_oak = dict(H=3.4, R=0.95, r0=0.045, fork=0.75, limbs=4, lobes=12, base=1.35, gap=0.118, size=(0.85, 1.1), n_near=44, wood=(3200, 1200, 280, 50))
 PIECES = [
     P("Tree_StreetTree", "street_tree", tree("zelkova", True), "tree", collider="trunk", note="zelkova 7.8 m, 28 cm trunk, cast-iron grate"),
     P("Tree_StreetTree_B", "street_tree", tree("dogwood", True), "tree", collider="trunk", note="flowering dogwood 5.3 m, fruit and brown edges of August, grate"),

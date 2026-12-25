@@ -350,9 +350,10 @@ def moss_post(lich):
         y, x = np.mgrid[0:h, 0:w]
         d = np.hypot(x / w - 0.5, y / h - 0.5) * 2 * (1 + 0.14 * np.sin(3 * np.arctan2(y / h - 0.5, x / w - 0.5) + lich) + 0.08 * np.sin(7 * np.arctan2(y / h - 0.5, x / w - 0.5)))
         if lich:
-            c, z = T.rosettes(r, h, w, 26, (9, 34))
+            c, z = T.rosettes(r, h, w, 58, (4, 24))
             c *= 1 - T.sm(0.62, 0.86, d)
-            col = np.array((0.50, 0.535, 0.46)) * (0.84 + 0.22 * T.tfbm(r, h, w, 6, 6, 3))[..., None]
+            c *= np.clip(0.75 + 0.9 * T.tfbm(r, h, w, 34, 34, 3), 0, 1)                         # crumbs, old middles that fell out
+            col = np.array((0.415, 0.455, 0.375)) * (0.86 + 0.30 * T.tfbm(r, h, w, 9, 9, 4) - 0.10 * (c < 0.45))[..., None]
             hh = T.tfbm(r, h, w, 6, 6, 3) * 1.2 + c * 3
             al = np.clip(c * 1.5 - 0.1, 0, 1)
         else:
