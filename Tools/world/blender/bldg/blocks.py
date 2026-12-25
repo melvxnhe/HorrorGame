@@ -1203,7 +1203,7 @@ def _hall_door(mb, F, a, z, mat="IW_Window_Dark", w=0.95, h=2.1, side=0.55):
         fbox(dm, F, q0, q1, c0, c1, e - 0.04, e + 0.05, f, skip_back=False)
     for q0, q1, c0, c1 in ((a0, a1 - 0.025, z + 0.01, z + 0.22), (a0, a1 - 0.025, z + h - 0.09, z + h), (a0, a0 + 0.075, z + 0.22, z + h - 0.09), (a1 - 0.10, a1 - 0.025, z + 0.22, z + h - 0.09), (a1 + 0.025, b1, z, z + 0.12)):
         fbox(dm, F, q0, q1, c0, c1, e - 0.02, e + 0.022, f)
-    _glass(mb, F, a0 + 0.075, a1 - 0.10, z + 0.22, z + h - 0.09, e, STAIR, BARE, mat, u1=0.58); _glass(mb, F, a1 + 0.025, b1, z + 0.12, z + h, e, STAIR, BARE, mat, u0=0.64)      # one stair hall behind both panes
+    _glass(mb, F, a0 + 0.075, a1 - 0.10, z + 0.22, z + h - 0.09, e, STAIR, BARE, mat, u1=7 / 12); _glass(mb, F, a1 + 0.025, b1, z + 0.12, z + h, e, STAIR, BARE, mat, u0=8 / 12)      # one stair hall behind both panes
     fbox(dm, F, a0 + 0.10, a0 + 0.125, z + 0.85, z + 1.35, e + 0.055, e + 0.080, "IW_Bldg_SteelGrey", skip_back=False)
     for c in (0.90, 1.28):
         fbox(dm, F, a0 + 0.105, a0 + 0.12, z + c, z + c + 0.02, e + 0.02, e + 0.055, "IW_Bldg_SteelGrey")
