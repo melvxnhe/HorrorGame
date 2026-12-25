@@ -561,6 +561,32 @@ def _bounds(mb, kind):
         mb.co[i] = (x, y, max(z, 0.004))
 
 
+def _even(mb, k=0.65, most=16):
+    """The light inside a plant is measured at the corners; on a card with several leaves one covered corner drew a round black blot. Each card moves towards its own mean."""
+    import nature_lib as NL
+    boss = {}
+
+    def root(v):
+        while boss.setdefault(v, v) != v:
+            boss[v] = boss[boss[v]]
+            v = boss[v]
+        return v
+    cards = [i for i in range(len(mb.faces)) if NL.one_sheet(mb.mats[i]) and mb.cols[i] is not None and min(q[0] for q in mb.uvs[i]) < 1.0]
+    for i in cards:
+        f = mb.faces[i]
+        for v in f[1:]:
+            boss[root(v)] = root(f[0])
+    group = {}
+    for i in cards:
+        group.setdefault(root(mb.faces[i][0]), []).append(i)
+    for g in group.values():
+        if len(g) > most:
+            continue
+        m = float(np.mean([c[0] for i in g for c in mb.cols[i]]))
+        for i in g:
+            mb.cols[i] = [(c[0] + (m - c[0]) * k, *c[1:]) for c in mb.cols[i]]
+
+
 def piece(fn, cls="pots", kind="", bend=0.0, rays=40, reach=1.0):
     """Builder for PC.Piece: writes the group; a group that is over its limit leaves out some leaves (SQUEEZE) until it fits, the others grow by as much."""
     def build(mb, rng, lod):
@@ -580,6 +606,7 @@ def piece(fn, cls="pots", kind="", bend=0.0, rays=40, reach=1.0):
         mb.extend(t)
         if lod < 2:
             PC.openness(mb, 0, rays=rays if lod == 0 else 24, reach=reach, bend=bend)
+            _even(mb)
     build.__name__, build.fn = fn.__name__, fn
     return build
 

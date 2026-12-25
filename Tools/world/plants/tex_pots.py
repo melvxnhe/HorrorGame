@@ -356,7 +356,8 @@ def pelargonium(seed=0, brown=False):
         else:
             fl = F.petals_round(pt, 5, 0.0012, 0.25, r.uniform(0.85, 1.1), seed=(seed, i), jitter=0.10)
         out += [m.frame(R, p) for m in fl]
-    out.append(L.tube([(0, -0.055, -0.018), (0, -0.02, -0.012), (0, -0.004, -0.008)], 0.0022, 0.0019, (0.27, 0.27, 0.13) if not brown else (0.27, 0.215, 0.12)))
+    if brown:
+        out.append(L.tube([(0, -0.055, -0.018), (0, -0.02, -0.012), (0, -0.004, -0.008)], 0.0022, 0.0019, (0.27, 0.215, 0.12)))
     return out
 
 
@@ -544,9 +545,9 @@ CELLS = {                                                                       
     "negi": (40, 256, ("strip", negi, (0.235, 0.315, 0.200), 0.016, 0.50)), "blade": (64, 256, ("blade",)), "stems": (120, 256, ("stems",)),
     # flowers, fruit
     "goyaF": (76, 76, lambda: goya_flower(0)), "goyaS": (96, 160, ("pic", lambda w, h: goya_skin(0, 0, w, h))), "goyaR": (72, 112, ("pic", lambda w, h: goya_skin(1, 0.75, w, h))),
-    "asaB": (44, 104, lambda: asagao_bud(0)), "asaR": (60, 72, lambda: asagao_rag(0)), "okraB": (40, 72, lambda: okra_bud(0)),
+    "asaB": (44, 104, lambda: asagao_bud(0)), "asaR": (60, 72, lambda: asagao_rag(0)), "asaF": (88, 88, lambda: __import__("flowers").morning_glory(3, 1.0, 0.085, ((0.27, 0.27, 0.74), (0.56, 0.42, 0.80)))), "okraB": (40, 72, lambda: okra_bud(0)),
     "tomaF": (44, 44, lambda: star5(0, (0.76, 0.64, 0.10), (0.70, 0.56, 0.05), (0.74, 0.50, 0.04))), "nasuF": (60, 60, lambda: eggplant_flower(0)),
-    "pelaF": (92, 100, lambda: pelargonium(0)), "pelaD": (80, 88, lambda: pelargonium(1, True)),
+    "pelaF": (92, 88, lambda: pelargonium(0)), "pelaD": (80, 88, lambda: pelargonium(1, True)),
     "mariF": (92, 92, lambda: F.marigold(3, "orange")), "mariD": (48, 76, lambda: dead_marigold(0)),
     "vincaF": (76, 76, lambda: vinca_flower(VINCA_W, "w")),
     "vincaP": (64, 64, lambda: vinca_flower(VINCA_P, "p")), "vincaCW": (172, 156, lambda: vinca_spray(0, VINCA_W)), "vincaCP": (172, 156, lambda: vinca_spray(1, VINCA_P)),
@@ -571,19 +572,24 @@ LIFT = (1.30, 1.36, 1.18)
 def gain(n):
     stem = n.rstrip("0123456789")
     if stem in GREENS or stem in ("goyaC", "asagaoC", "kyuriC", "tomatoC", "nasuC", "mameC", "hibiC"):
-        k = {"taro": 0.86, "nasu": 0.88, "nasuC": 0.86, "kyuri": 0.95, "kyuriC": 0.95}.get(stem, 1.0)
+        k = {"taro": 0.77, "nasu": 0.88, "nasuC": 0.86, "kyuri": 0.95, "kyuriC": 0.95, "hibiC": 0.80}.get(stem, 1.0)
         return tuple(k * v for v in LIFT)
-    return (1.08, 1.08, 1.05) if stem in ("vincaCW", "vincaCP", "mariC") else (1.10, 1.10, 1.06) if stem in ("goyaY", "asagaoY", "nasuY", "okraY") else (1, 1, 1)
+    return (1.08, 1.08, 1.05) if stem in ("vincaCW", "vincaCP", "mariC") else (1.10, 1.10, 1.06) if stem in ("goyaY", "asagaoY", "nasuY") else (0.88, 0.90, 0.90) if stem == "okraY" else (1, 1, 1)
 
 
 def lifted(pic, k):
     return {**pic, "albedo": np.clip(pic["albedo"] * np.array([k, k * 1.03, k * 0.95], np.float32), 0, 0.85)}
 
 
+def matt(c, s, a):
+    """A card with many glossy leaves shines as one slab beside a lamp: less gloss than the single leaf."""
+    return c, np.dstack([s[..., :3], s[..., 3] * 0.45]) if s.ndim == 3 and s.shape[2] == 4 else s, a
+
+
 def paint(at, n):
     w, h, p = CELLS[n]
     if callable(p):
-        return at.cell(n, p(), pad=3, gain=gain(n))
+        return at.cell(n, p(), pad=3, gain=gain(n), post=matt if n == "hibiC" else None)
     kind = p[0]
     r = rng_of("strip", n)
     if kind == "strip":
