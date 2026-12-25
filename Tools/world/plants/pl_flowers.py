@@ -651,8 +651,9 @@ def pick(r, states):
     return states[-1][0]
 
 
-def marigold(seed, num, p, h=0.27, w=0.26, c="o", states=(("open", 74), ("bud", 10), ("tired", 7), ("old", 9)), heads=13, full=0.22):
-    """French marigold in a good August: a low bush of feather leaves, closed over with heads. heads = how many, full = share of those whose petals are single."""
+def marigold(seed, num, p, h=0.27, w=0.26, c="o", states=(("open", 74), ("bud", 10), ("tired", 7), ("old", 9)), heads=13, full=0.22, up=0.5, odd=0.11, big=1.0):
+    """French marigold in a good August: a low bush of feather leaves, closed over with heads. heads = how many, full = share of those whose petals are single, up = how much they look to the sky, odd = share of brown-red heads among the orange,
+    big = size of the heads (1 = French, 4 to 7 cm; 1.2 = African, up to 9 cm)."""
     q = Plant(seed, num, p, "im_mari_" + ("y" if c == "y" else "o"), h * 1.02, w * 1.18)
     q.keep = (0.62, 1.25, "far")
     r = q.rng
@@ -678,16 +679,16 @@ def marigold(seed, num, p, h=0.27, w=0.26, c="o", states=(("open", 74), ("bud", 
             b, dd = at(pts, t)
             e = out(az + (k * 2 - 1) * 1.1 + r.gauss(0, 0.4), r.uniform(0.25, 0.8))
             q.leaf("mg_spray%d" % (1 if k == 0 and r.random() < 0.35 else 0), b, unit(e + dd * 0.4), UP + e * 0.3, r.uniform(0.95, 1.25), "strip", droop=r.uniform(0.2, 0.7), fold=0, twist=r.gauss(0, 0.3), wind=(0.2 * t, 0.3 + 0.5 * t), dry=0.85 if k == 0 else 1.0)
-    for i, (hp, f) in enumerate(q.crown(int(round(heads * r.uniform(0.9, 1.1))), h, w * 1.02, 0.44, -0.10)):
+    for i, (hp, f) in enumerate(q.crown(int(round(heads * r.uniform(0.9, 1.1))), h, w * 1.02, 0.44, -0.10, up)):
         st = pick(r, states)
         if st == "bud":
             hp = hp + UP * 0.012
         base = q.p + (hp - q.p) * 0.80 - UP * 0.012
-        q.head(h_marigold, hp, f, st, c if r.random() > (0.11 if c == "o" else 0.04) else "m" if c == "o" else "o", r.uniform(1.04, 1.50) * (0.75 if st == "old" else 1), stalk=base, lite=st in ("open", "tired") and r.random() > full)
+        q.head(h_marigold, hp, f, st, c if r.random() > (odd if c == "o" else 0.04) else "m" if c == "o" else "o", big * r.uniform(1.04, 1.50) * (0.75 if st == "old" else 1), stalk=base, lite=st in ("open", "tired") and r.random() > full)
     return q
 
 
-def vinca(seed, num, p, h=0.27, w=0.26, c="w", states=(("open", 80), ("bud", 16), ("tired", 4)), flowers=17, full=0.30):
+def vinca(seed, num, p, h=0.27, w=0.26, c="w", states=(("open", 80), ("bud", 16), ("tired", 4)), flowers=17, full=0.30, up=0.62):
     """Madagascar periwinkle: the healthiest flower of August; dense, crosswise leaves, flat propellers all over it."""
     q = Plant(seed, num, p, "im_vinca_" + c, h * 1.02, w * 1.16)
     q.keep = (0.60, 1.25, "far")
@@ -714,7 +715,7 @@ def vinca(seed, num, p, h=0.27, w=0.26, c="w", states=(("open", 80), ("bud", 16)
                 e = out(ax + sgn, r.uniform(0.05, 0.55))
                 q.leaf("vi_leaf%d" % (3 if r.random() < 0.06 else r.randrange(3)), b, unit(e + dd * 0.25), UP + e * 0.1, r.uniform(1.0, 1.32) * (1.0 - 0.15 * t), "oval", droop=r.uniform(0.1, 0.7), fold=r.uniform(0.1, 0.4), twist=r.gauss(0, 0.25),
                        wind=(0.2 + 0.5 * t, 0.4 + 0.5 * t))
-    for hp, f in q.crown(int(round(flowers * r.uniform(0.9, 1.1))), h, w, 0.46, -0.05, 0.62):
+    for hp, f in q.crown(int(round(flowers * r.uniform(0.9, 1.1))), h, w, 0.46, -0.05, up):
         st = pick(r, states)
         q.head(h_vinca, hp, f if st != "bud" else unit(f + UP), st, c, r.uniform(0.98, 1.16), lite=st == "open" and r.random() > full)
     return q
@@ -1458,8 +1459,22 @@ def rows(r, ys, n, x0=-0.42, x1=0.42, jx=0.03, jy=0.025, gap=None):
     return got
 
 
+HEADS = ("mg_ray", "mg_front", "mg_crest", "vi_petal", "vi_front", "zi_ray", "zi_front", "mi_limb", "sa_calyx0", "sa_calyx1", "sa_spike_fresh", "sa_spike_half", "ce_plume", "hi_petal", "su_ray", "su_front")
+
+
 def finish(o, bend=0.30):
-    PC.openness(o.mb, bend=bend, reach=0.7, top=78)
+    """Openness of everything; the heads (petals, cushions, photographed heads) stand outside the leaves and look at the sky: never darker than 0.8, or a full bed goes out at dusk."""
+    mb = o.mb
+    PC.openness(mb, bend=bend, reach=0.7, top=78)
+    if o.lod == 2:
+        return
+    boxes = np.array([c.rect for n, c in cells().items() if n.startswith(HEADS)])
+    for i, uv in enumerate(mb.uvs):
+        if mb.mats[i] != MAT or mb.cols[i] is None:
+            continue
+        u, v = float(np.mean([q[0] % 1.0 for q in uv])), float(np.mean([q[1] for q in uv]))
+        if ((boxes[:, 0] <= u) & (u <= boxes[:, 2]) & (boxes[:, 1] <= v) & (v <= boxes[:, 3])).any():
+            mb.cols[i] = [(max(c[0], 0.8),) + tuple(c[1:]) for c in mb.cols[i]]
 
 
 def ground(o, r, x=(-0.47, 0.47), y=(-0.24, 0.31), z=0.07, edge=0.05, free="b", **k):
@@ -1715,7 +1730,7 @@ def town_bed(seed, plan, gap=(), weeds=(), curved=True):
             if i in gap:
                 dead_plant(o, r, (x, y, hh(x, y)), 0.16, 10)
                 continue
-            f = {"v": lambda *q: vinca(*q, c, flowers=k, full=full), "m": lambda *q: marigold(*q, c, heads=k, full=full), "s": lambda *q: salvia(*q, spikes=k, full=full)}[kind]
+            f = {"v": lambda *q: vinca(*q, c, flowers=k, full=full, up=1.1 if curved else 0.62), "m": lambda *q: marigold(*q, c, heads=k, full=full, up=1.2 if curved else 0.7, odd=0.05 if curved else 0.11, big=1.22 if curved else 1.0), "s": lambda *q: salvia(*q, spikes=k, full=full)}[kind]
             f(("town", seed, i), n, (x, y, hh(x, y)), h * r.uniform(0.94, 1.06), w * r.uniform(0.96, 1.05)).emit(o)
             n += 1
         for i, (a, t, h) in enumerate(weeds):
@@ -1727,11 +1742,12 @@ def town_bed(seed, plan, gap=(), weeds=(), curved=True):
     return build
 
 
-# the ring: orange, with one yellow plant in every piece (it has to glow at dusk from across the plaza), white periwinkle on the side of the tree
+# the ring: light orange at the kerb, yellow in the middle, white periwinkle on the side of the tree; closed over with heads that look to the sky (at dusk the light comes from there: a head
+# turned to the side gets half of it), so that it is read as flowers from across the plaza
 def _ring(k):
     r = random.Random("ringplan%d" % k)
-    return ([("m", (-0.372 + 0.248 * i) * 1.03, 0.82, "o", 0.235, 0.30, 14, 0.11) for i in range(4)] + [("m", (-0.31 + 0.31 * i) * 0.98, 0.46, "y" if i == k % 3 else "o", 0.315, 0.34, 14, 0.03) for i in range(3)]
-            + [("v", -0.20 + r.uniform(-0.03, 0.03), 0.14, "w", 0.27, 0.32, 14, 0.10), ("v", 0.20 + r.uniform(-0.03, 0.03), 0.14, "w", 0.28, 0.32, 14, 0.10)])
+    return ([("m", (-0.372 + 0.248 * i) * 1.03, 0.82, "o", 0.235, 0.30, 17, 0.03) for i in range(4)] + [("m", (-0.31 + 0.31 * i) * 0.98, 0.45, "y", 0.315, 0.35, 18, 0.02) for i in range(3)]
+            + [("v", s + r.uniform(-0.02, 0.02), 0.14, "w", 0.205, 0.38, 26, 0.0) for s in (-0.20, 0.20)])
 
 
 # the straight strips of the plaza and the streets: orange at the kerb, yellow in the middle, red sage at the wall

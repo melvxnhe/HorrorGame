@@ -31,7 +31,7 @@ FIXED = {"crape_a": (0, 0, 192, 224), "crape_b": (192, 0, 160, 224), "crape_youn
 # How bright the picture is: factor on what the painter makes (first match counts). Round 1, second part: the beds were 0.6 as bright as main's. Petals now have their colour in daylight, leaves the
 # green of main's garden plants (mean about 62, 88, 37) with green : red at 1.3 to 1.45, so that a warm lamp leaves them green (AQ-B7). The blossom of the crape myrtle stays: the trees builder set it.
 GAIN = (("crape*", 1.0), ("im_*", 1.0),
-        ("mg_*_o*", (1.46, 1.44, 1.9)), ("mg_*_y*", (1.46, 1.62, 3.0)), ("mg_*_m*", (1.55, 1.70, 1.8)), ("mg_bud", (1.25, 1.40, 1.2)), ("mg_old", 1.2),
+        ("mg_*_o*", (1.50, 1.98, 3.0)), ("mg_*_y*", (1.48, 1.55, 2.6)), ("mg_*_m*", (1.55, 1.70, 1.8)), ("mg_bud", (1.25, 1.40, 1.2)), ("mg_old", 1.2),
         ("vi_*_w*", (1.22, 1.24, 1.23)), ("vi_*_p*", (1.44, 1.75, 1.50)),
         ("sa_calyx_old", 1.25), ("sa_spike_brown", 1.25), ("sa_spike_half", (1.60, 1.50, 1.45)), ("sa_calyx*", (1.68, 3.0, 2.2)), ("sa_tube", (1.42, 3.0, 2.2)), ("sa_spike*", (1.68, 3.0, 2.2)),
         ("ce_*_m*", (1.82, 1.70, 1.85)), ("ce_*_y*", (1.85, 2.00, 1.7)), ("ce_crest", (1.78, 1.25, 1.35)), ("ce_leaf1", (1.30, 1.20, 1.2)),
