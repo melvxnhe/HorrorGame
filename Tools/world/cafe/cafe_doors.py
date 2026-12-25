@@ -76,7 +76,7 @@ def lever(mb, x, z, t, both=True, mat=STEEL, sides=None):
     """Lever handle at (x, z) on a leaf of thickness t, the lever pointing back towards the hinge (-X); a cylinder rose under it."""
     for s in sides or ((-1, 1) if both else (-1,)):
         y0 = s * t / 2; y1 = y0 + s * 0.06
-        cyl(mb, x, z, min(y0, y0 + s * 0.008), max(y0, y0 + s * 0.008), 0.026, mat, n=10, axis="y", caps=(s < 0, s > 0))
+        cyl(mb, x, z, min(y0, y0 + s * 0.008), max(y0, y0 + s * 0.008), 0.026, mat, n=8, axis="y", caps=(s < 0, s > 0))
         cyl(mb, x, z, min(y0, y1), max(y0, y1), 0.009, mat, n=6, axis="y", caps=(False, False))
         box(mb, x - 0.12, x + 0.010, min(y1, y1 - s * 0.016), max(y1, y1 - s * 0.016), z - 0.010, z + 0.010, mat)
 
@@ -207,7 +207,7 @@ def wc_slide():
         q = (a + 0.16, -a - 0.10, 0.27, 1.87); face(m, s, t, a, -a, h, PLAIN, tone, [q])
         ring(m, s, *q, [(0.0, t / 2), (0.009, t / 2 - 0.004)], PLAIN, lambda i, p: tuple(v * (1.06, 0.76)[i] for v in tone(p))); quad(m, s, t / 2 - 0.004, q[0] + 0.009, q[1] - 0.009, q[2] + 0.009, q[3] - 0.009, PLAIN, tone)
         kick(m, s, t, a + 0.02, -a - 0.02, 0.012, 0.22)
-        y0, y1 = sorted((s * (t / 2 + 0.022), s * (t / 2 + 0.030))); cyl(m, a + 0.065, (y0 + y1) / 2, 0.70, 1.30, 0.009, STEEL, n=8)
+        y0, y1 = sorted((s * (t / 2 + 0.022), s * (t / 2 + 0.030))); cyl(m, a + 0.065, (y0 + y1) / 2, 0.70, 1.30, 0.009, STEEL, n=6)
         for z in (0.75, 1.25):
             box(m, a + 0.060, a + 0.070, min(s * t / 2, (y0 + y1) / 2), max(s * t / 2, (y0 + y1) / 2), z - 0.005, z + 0.005, STEEL, skip="yY")
     _sign(m, (0, -t / 2 - 0.002, 1.55), "-y", 0.2, 0.2, "IW_Cafe_SignsFlat", "signs", "toilet_acc")
@@ -243,7 +243,7 @@ def inner_leaf():
     _glazed(m, w, h, t, f, 0.12, BLACK)
     G.sign_quad(m, (x0 + 0.2, -0.0035, 1.3), "-y", 0.14, 0.07, "IW_Cafe_Extra", G.cellr("extra", "qr"), flip=True)       # shop QR / payment sticker on the street face (review A3)
     for s in (-1, 1):
-        cyl(m, x1 - 0.1, (s * (t / 2 + 0.035)), 0.75, 1.35, 0.012, BRASS, n=8)
+        cyl(m, x1 - 0.1, (s * (t / 2 + 0.035)), 0.75, 1.35, 0.012, BRASS, n=6)
         for z in (0.8, 1.3):
             box(m, x1 - 0.105, x1 - 0.095, min(s * t / 2, s * (t / 2 + 0.035)), max(s * t / 2, s * (t / 2 + 0.035)), z - 0.005, z + 0.005, BRASS)
     return {"Cafe_Door_Inner": (m, (0, 0, 0))}

@@ -280,7 +280,7 @@ def timber(ce, y, w, h, straps, cut=None):
         box(ce, x - 0.035, x + 0.035, y0, y1, z0, zt, CHAR, skip="Z")
         for s, yy in ((-1, y0), (1, y1)):
             for zz in (z0 + 0.045, zt - 0.045):
-                ce.tint = (1.15, 1.10, 1.02); box(ce, x - 0.011, x + 0.011, yy, yy + s * 0.007, zz - 0.011, zz + 0.011, CHAR, skip="Y" if s < 0 else "y")
+                yb = yy + s * 0.005; ce.poly_n([(x - 0.011, yb, zz - 0.011), (x + 0.011, yb, zz - 0.011), (x + 0.011, yb, zz + 0.011), (x - 0.011, yb, zz + 0.011)], (0, s, 0), CHAR, col=[(1.15, 1.10, 1.02)] * 4)
         ce.tint = None
 
 
