@@ -1,7 +1,8 @@
 """families.py - prepared houses and cameras for the families of Design/AssetQuality/buildings/PLAN.md (bldg_lab.py --family=F3). "houses": (building id, shots of shots.py),
-"views": names of engine views, "cams": (name, (x, y, z, yaw, pitch, fov)). A family should show its range: the good, the usual and the worst, near and from the street."""
+"views": names of engine views, "cams": (name, (x, y, z, yaw, pitch, fov)). A family shows its range: the good, the usual and the worst, near (1.5 to 3 m), from the pavement (8 m) and down the street (30 m)."""
 FAMILIES = {
-    "F1": {"title": "house forms", "houses": [("b_r122s_00", "quarter"), ("b_mlse_01", "quarter,side"), ("b_p2se_09", "front"), ("b_rrd_03", "quarter,walk"), ("b_r122s_06", "front"), ("b_p2nw_08", "quarter"), ("b_mound_blueroof", "quarter"), ("b_lar_02", "walk")], "views": ["st_lane_corner"]},
+    "F1": {"title": "house forms", "houses": [("b_r122s_00", "quarter"), ("b_mlse_01", "quarter,side"), ("b_p2se_09", "front"), ("b_rrd_03", "quarter,walk"), ("b_r122s_06", "front"), ("b_p2nw_08", "quarter"), ("b_mound_blueroof", "quarter"), ("b_lar_02", "walk")], "views": ["st_lane_corner"],
+           "cams": [("lane_a_30m", (32.0, 1.6, -42.0, 38, -3, 60))]},
     "F2": {"title": "walls", "houses": [("b_origin_cream3", "side,base"), ("b_rrd_03", "base"), ("b_r122s_14", "side"), ("b_r122n_09", "walk,base"), ("b_west_brown4", "base"), ("b_r122n_12", "base"), ("b_lar_06", "quarter"), ("b_mound_apartment80s", "base"), ("b_p2_clinic", "base")], "views": []},
     "F3": {"title": "roofs", "houses": [("b_r122s_00", "roofedge,eaves"), ("b_mound_blueroof", "roofedge,quarter"), ("b_r122n_16", "eaves"), ("b_lar_02", "roofedge"), ("b_pref2_yellowsign", "quarter"), ("b_p2se_08", "roofedge"), ("b_r122s_05", "roofedge"), ("b_origin_cream3", "roofedge"), ("b_u2_j_023", "eaves")],
            "cams": [("over_the_roofs", (60.0, 11.0, -20.0, 130, 14, 60))]},
@@ -9,6 +10,10 @@ FAMILIES = {
     "F5": {"title": "shops", "houses": [("b_r122s_01", "front,walk,door"), ("b_r122n_04", "front,walk"), ("b_p2se_08", "front,walk,door"), ("b_p3_store", "front,quarter"), ("b_west_pharmacy3", "front"), ("b_pref2_yellowsign", "front")], "views": ["st_shop_doll"]},
     "F6": {"title": "blocks", "houses": [("b_west_brown4", "quarter,walk,door"), ("b_mlse_07", "front"), ("b_r122n_12", "quarter,walk"), ("b_p2_clinic", "quarter,door"), ("b_mound_apartment80s", "quarter,walk"), ("b_rrw_00", "front"), ("b_r122s_03", "walk")]},
     "F7": {"title": "boxes and sheds", "houses": [("b_mlse_00", "quarter,door"), ("b_r122n_10", "quarter,walk"), ("b_mound_boxhouse", "quarter"), ("b_p6l_03", "front"), ("b_rrd_04", "front"), ("b_u2_j_023", "quarter,front"), ("b_u2_j_025", "quarter"), ("b_u2_j_031", "quarter")]},
-    "F8": {"title": "things on houses", "houses": [("b_r122s_00", "door,balcony"), ("b_mlse_05", "balcony,fittings"), ("b_rrd_03", "door,fittings"), ("b_p6l_04", "door,balcony"), ("b_origin_cream3", "fittings"), ("b_lar_03", "door,balcony"), ("b_r122s_03", "fittings"), ("b_r122n_08", "balcony")]},
+    "F8": {"title": "things on houses", "houses": [("b_r122s_00", "door,balcony"), ("b_mlse_05", "balcony,fittings"), ("b_rrd_03", "door,fittings"), ("b_p6l_04", "door,balcony"), ("b_origin_cream3", "fittings"), ("b_lar_03", "door,balcony"), ("b_r122s_03", "fittings"), ("b_mlse_01", "balcony")]},
     "F9": {"title": "far town and landmarks", "houses": [("b_bell_tower", "quarter,walk"), ("b_station_p12", "front"), ("b_condo_tower", "quarter"), ("b_hall_p9", "quarter,walk"), ("b_museum_p10", "quarter"), ("b_plaza_canopy", "quarter")], "views": ["st_backdrop_row", "st_railroad", "spawn_plaza"]},
+    # the café comes from its FBX files as they lie in the worktree: run Tools/world/cafe/cafe_build.py first
+    "F10": {"title": "cafe shell", "houses": [], "views": ["in_street", "in_front", "in_booths", "in_tables", "in_behindbar", "in_window", "in_kitchen", "in_corridor", "in_staff"],
+            "cams": [("shop_30m", (262.8, 1.6, -19.7, 256, -3, 60)), ("shop_walk", (245.5, 1.6, -23.8, 257, -8, 60)), ("shop_upper", (241.6, 1.6, -29.6, 325, -24, 60)), ("shop_door", (240.2, 1.6, -27.6, 325, 2, 50)), ("shop_window", (243.6, 1.6, -24.6, 325, 4, 50)), ("room_wall", (236.0, 1.6, -24.0, 235, 0, 50)),
+                     ("room_floor", (236.5, 1.6, -21.5, 100, 48, 50)), ("room_ceiling", (236.5, 1.6, -21.5, 10, -42, 60))]},
 }
