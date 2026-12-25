@@ -281,7 +281,7 @@ def corner_piece(mb, x, y, sx, sy, z0, z1, wx, wy, mat, t=0.010, top=True):
         mb.poly_n([(X, Y, z1), (xb, Y, z1), (xb, y, z1), (x, y, z1), (x, yb, z1), (X, yb, z1)], Z, mat)
 
 
-CORNER = {"metal": (0.060, 0.010), "board": (0.075, 0.005)}          # leg, how proud: bent sheet / corner board of ceramic siding (F2 2.3, 2.4); render has none
+CORNER = {"metal": (0.060, 0.010), "board": (0.075, 0.0065)}          # leg, how proud: bent sheet / corner board of ceramic siding (F2 2.3, 2.4); render has none
 
 
 def finish(sol, plain=(), tops=None, drip=True):
@@ -299,7 +299,7 @@ def finish(sol, plain=(), tops=None, drip=True):
         if tops and abs(z1 - zt) < 0.02:
             z1 = max(z1, tops(x, y))
         leg, t = CORNER[kind]; k = len(mb.F)
-        corner_piece(mb, x, y, sx, sy, z0 + 0.006, z1 - 0.004, min(leg, wx - 0.004 if wx < 0.1 else leg), min(leg, wy - 0.004 if wy < 0.1 else leg), m, t, top=z1 < zt - 0.05)
+        corner_piece(mb, x, y, sx, sy, z0 + 0.006, z1 - 0.004, min(leg, wx / 2 - 0.001), min(leg, wy / 2 - 0.001), m, t, top=z1 < zt - 0.05)
         if kind == "metal":
             CTX.notes.setdefault("tone_of", []).extend((mb, i, tone + SEAL) for i in range(k, len(mb.F)))
     if not drip:
@@ -398,7 +398,7 @@ def coping(dm, x0, x1, y0, y1, z, mat, h=0.035, out=0.022, along=None, ends=(Tru
         F = Fa((x0, y0, 0.0), (1, 0, 0), (0, -1, 0), x1 - x0); t = y1 - y0
     else:
         F = Fa((x1, y0, 0.0), (0, 1, 0), (1, 0, 0), y1 - y0); t = x1 - x0
-    a0, a1 = 0.0, F.L
+    a0, a1 = -0.004, F.L + 0.004                                          # (its ends stand proud of the wall below, else two faces fight in one plane)
     fbox(dm, F, a0, a1, z - h, z, -t - out, out, mat, skip_back=False, extra_skip=[mul(F.r, -1 if not ends[0] else 0), mul(F.r, 1 if not ends[1] else 0)])
     n = int(F.L // 3.64)
     for i in range(n):

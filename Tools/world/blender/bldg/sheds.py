@@ -52,8 +52,11 @@ class _Shed:
         s.Fs = rect_facades(s.x0, s.x1, s.y0, s.y1)
         s.lit = (CTX.fill or {}).get("shop_lit", 0.4)
 
-    def slab(s, h=0.08, mat="IW_Bldg_WConcrete_Old"):
-        box(s.mb, s.x0, s.x1, s.y0, s.y1, -0.22, h, mat); s.base = h                # (goes into the ground: the back land lies up to 10 cm lower)
+    def slab(s, h=0.08, mat="IW_Bldg_WConcrete_Old", foot=-0.22):
+        """Goes into the ground (the back land lies up to 10 cm lower). In two rings: a side whose texels of the light map lie half in the ground comes out black."""
+        zm = h - 0.17; s.base = h
+        box(s.mb, s.x0, s.x1, s.y0, s.y1, zm, h, mat, skip=(DOWN,))
+        if foot < zm: box(s.mb, s.x0, s.x1, s.y0, s.y1, foot, zm, mat, skip=(DOWN, Z))
 
     def box_facades(s, x0, x1, y0, y1):
         return rect_facades(x0, x1, y0, y1)
@@ -123,7 +126,7 @@ class _Shed:
         obox(s.mb, o, A, mul(F.n, 0.035), up, mat)
         L = a1 - a0; at = lambda a, z: F.P(a0 + a, z0 + z - droop * a / L, d + 0.035)
         for z in (0.0, (z1 - z0) * 0.48, z1 - z0 - 0.05):
-            obox(s.dm, at(0.0, z), sub(at(L, z), at(0.0, z)), mul(F.n, 0.012), (0, 0, 0.05), mat, [mul(F.n, -1)])
+            obox(s.dm, at(0.003, z), sub(at(L - 0.003, z), at(0.003, z)), mul(F.n, 0.012), (0, 0, 0.05), mat, [mul(F.n, -1)])
         for a in (0.0, L - 0.05):
             obox(s.dm, at(a, 0.0), sub(at(a + 0.05, 0.0), at(a, 0.0)), mul(F.n, 0.011), up, mat, [mul(F.n, -1), Z, DOWN])
         if brace:
@@ -171,7 +174,7 @@ class _Shed:
         P = lambda x, y, d=0.0: (x, y, z(x, y) + d)          # noqa: E731
         lo, hi = ((x0, x1) if sg < 0 else (x1, x0)) if ax == "x" else ((y0, y1) if sg < 0 else (y1, y0)); L = abs(hi - lo); n = max(1, int(round(L / 1.75)))
         for i in range(n):                                    # rows of sheets, each one over the edge of the lower
-            a, b = lo + (hi - lo) * i / n, lo + (hi - lo) * (i + 1) / n; h0, h1 = 0.034, 0.024
+            a, b = lo + (hi - lo) * i / n + (sg * 0.012 if i == 0 else 0.0), lo + (hi - lo) * (i + 1) / n; h0, h1 = 0.034, 0.024
             q = [P(a, y0, h0), P(a, y1, h0), P(b, y1, h1), P(b, y0, h1)] if ax == "x" else [P(x0, a, h0), P(x1, a, h0), P(x1, b, h1), P(x0, b, h1)]
             mb.poly_n(q, Z, look, None, e)
             v = (sg, 0, 0) if ax == "x" else (0, sg, 0)
@@ -182,8 +185,8 @@ class _Shed:
             up = (ax == "x" and nx == -sg) or (ax == "y" and ny == -sg)
             if up and ridge:
                 continue
-            p, q = c[i], c[(i + 1) % 4]; N = (nx, ny, 0.0); h = 0.10 if (nx if ax == "x" else ny) == 0 else 0.075
-            obox(dm, (p[0] - nx * 0.022, p[1] - ny * 0.022, p[2] - h), sub(q, p), (nx * 0.022, ny * 0.022, 0.0), (0, 0, h + 0.018), board)
+            p, q = c[i], c[(i + 1) % 4]; N = (nx, ny, 0.0); h, o = (0.10, 0.022) if (nx if ax == "x" else ny) == 0 else (0.075, 0.026)
+            obox(dm, (p[0] - nx * o, p[1] - ny * o, p[2] - h), sub(q, p), (nx * 0.022, ny * 0.022, 0.0), (0, 0, h + 0.018), board)
         if ridge:
             w = 0.17; t = [P(hi, y0, 0.052), P(hi, y1, 0.052), P(hi + (w * sg), y1, 0.045), P(hi + (w * sg), y0, 0.045)] if ax == "x" else [P(x0, hi, 0.052), P(x1, hi, 0.052), P(x1, hi + w * sg, 0.045), P(x0, hi + w * sg, 0.045)]
             mb.poly_n(t, Z, GALV); mb.poly_n([t[2], t[3], sub(t[3], (0, 0, 0.02)), sub(t[2], (0, 0, 0.02))], (sg, 0, 0) if ax == "x" else (0, sg, 0), GALV)
@@ -360,7 +363,9 @@ def _unit(s, cx, cy, turn, w, d, h, n, body, leaf, side, lean, z=0.08):
     z1 = zb + h - 0.13; zs = zb + 0.09
     for i in (1, 2, 3):
         L = F[i].L; frect(m, F[i], 0.0, L, zs, z1, -0.012, side)
-        for a in (0.0, L - 0.05): fbox(t, F[i], a, a + 0.05, zs, z1, -0.012, 0.0, body, extra_skip=[Z, DOWN])
+        for k, a in enumerate((0.0, L - 0.05)):
+            if (i, k) not in ((1, 0), (3, 1)):                     # (the front posts stand there)
+                fbox(t, F[i], a, a + 0.05, zs, z1, -0.012, 0.0, body, extra_skip=[Z, DOWN] + ([mul(F[i].r, (-1, 1)[k])] if i == 2 else []))
     # front: posts, head, doors one behind the other
     f = F[0]; frect(m, f, 0.05, w - 0.05, zs, z1, -0.075, DARK)
     for a in (0.0, w - 0.06): fbox(m, f, a, a + 0.06, zs, z1, -0.08, 0.0, body, skip_back=False, extra_skip=[Z, DOWN])

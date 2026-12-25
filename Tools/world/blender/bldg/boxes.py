@@ -283,7 +283,7 @@ class _House:
         for (side, inn), row in s.pieces.items():
             for a0, a1, z0, z1, mat in row:
                 if mat == WOOD and a1 - a0 > 0.05:
-                    boards(self.mb, s.F(side, inn), a0, a1, max(z0, 0.155), z1)
+                    boards(self.mb, s.F(side, inn), a0, a1, max(z0, 0.155), z1, d=0.012)
         for x0, x1, y0, y1, z in self.ceil:
             soffit_boards(self.mb, x0, x1, y0, y1, z - 0.010, "x" if x1 - x0 > y1 - y0 else "y")
         for x0, x1, y0, y1, z, m in self.caps:
@@ -922,7 +922,7 @@ HOUSES = {
     "b_mound_boxhouse": (_frame, dict(main=W("Kakunami_Black"), acc=W("Roller_White"))),
     "b_mlse_00": (_over, dict(main=W("Groove_White"), acc=W("Ledge_Umber"), out=0.30, out_back=0.75, low_side="left", show=2)),
     "b_mlnw_00": (_slant, dict(main=W("Ledge_Grey"), acc=W("Groove_Ivory"), box=W("Groove_Ivory"), sash=S_WHITE, pitch=0.15, up="left", f2=3.25, roof="IW_Roof_Galvalume", gas=False)),
-    "b_mlnw_03": (_slant, dict(main=W("Roller_White"), acc=W("Spandrel_Wood"), box=W("Spandrel_Wood"), pitch=0.18, up="left", bal=4.10, gas=False)),
+    "b_mlnw_03": (_slant, dict(main=W("Roller_White"), acc=W("Spandrel_Wood"), box=W("Spandrel_Wood"), pitch=0.18, up="left", bal=4.10, gas=False, tap=False)),
     "b_rrd_01": (_gable, dict(main=W("Groove_Blue"), sash=S_WHITE, pitch=0.4, f2=3.20, lining=WOOD, lid_mat=_W, pipe_front=True)),
     "b_rrd_02": (_hip, dict(main=W("Groove_Beige"), low=W("Ledge_Umber"), sash=S_BRONZE, pitch=0.38, f2=3.25, full=True, bay=True, roof="IW_Roof_SlateGrey")),
     "b_rrd_04": (_ridge, dict(main=W("Groove_Ivory"), low=W("Ledge_Stone"), sash=S_GREY, pitch=(0.30, 0.30), f2=3.20, roof="IW_Roof_SlateGrey", pipe=_W)),
@@ -933,7 +933,7 @@ HOUSES = {
     "b_lbl_01": (_steps, dict(main=W("Stucco_WarmGrey"), acc=W("Groove_White"), f2=3.25, gas=False, tap=False)),
     # on their own
     "b_p2se2_00": (_cube, dict(main=W("Roller_White"), ground=W("Ledge_Umber"), open_corner=True, rail=DARK)),
-    "b_u2_b_018": (_steps, dict(main=W("Groove_Ivory"), acc=W("BrickBoard_Brown"), sash=S_WHITE, flank=True, f2=3.20, gas=False)),
+    "b_u2_b_018": (_steps, dict(main=W("Groove_Ivory"), acc=W("BrickBoard_Brown"), sash=S_WHITE, flank=True, f2=3.20, gas=False, tap=False)),
     "b_u2_b_020": (_over, dict(main=W("Groove_White"), acc=W("Ledge_Slate"), out=0.55)),
     "b_u2_b_024": (_gable, dict(main=W("Stucco_Cream"), sash=S_WHITE, pitch=0.4, f2=3.20, lid_mat=_W, same_edge=True, roof="IW_Roof_SlateGrey")),
 }
