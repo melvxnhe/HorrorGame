@@ -8,6 +8,7 @@ import fnmatch
 import json
 import math
 import os
+import re
 import sys
 import time
 
@@ -28,6 +29,7 @@ PROBE_LIT = ("Streets_Wires", "Streets_Railway_Wires", "Nature_MoundTrees", "Nat
 SOURCES = (("IW_Bldg_ShopGlassLit", "shop"), ("IW_Bldg_StoreGlass", "store"), ("IW_Bldg_CivicGlassLit", "civic"), ("IW_Bldg_SignBandLit", "sign"), ("IW_Sign_Store", "sign"), ("IW_Vend_Front_", "vending"),
            ("IW_Bldg_PorchLamp", "porch"), ("IW_Fill_LampGlass", "porch"), ("IW_Fill_BoothLight", "booth"))
 PORCH_ROADS = ("lane_mound", "p6_cross", "lane_a", "lane_b", "rail_road")
+LOD_ROWS = [("Streets_Poles", (16, 45, 90)), ("Streets_Lamps", (16, 45, 90)), ("Streets_Walls", (12, 35, 80)), ("Streets_Roads", (10, 28, 70)), ("Streets_Edges", (10, 28, 70)), ("", (14, 40, 90))]   # IwWorldBuilder.Lods.cs
 PINNED = ((73.46, 102.73), (269.61, -28.54))
 NEAR, KEEP = 60.0, 45.0                                                  # metres: full pictures on the surfaces; everything round the camera, also behind it (shadows)
 
@@ -62,13 +64,20 @@ class Town:
         wd = os.path.join(root, "Assets/Iwatsuki/Art/World")
         for f in sorted(os.listdir(wd)):
             if f.endswith(".fbx"):
+                things = {}                                                # the levels of one thing (X_LOD0, X_LOD1 ...) are one item; X_COL is never drawn
                 for p in self.lib.load(os.path.join(wd, f)):
-                    lit = "probe" if p.name.startswith(PROBE_LIT) else "map"
-                    self.items.append(Item(p.name, [p], Matrix(), None, lit, "Backdrop" in f))
+                    if not p.name.endswith("_COL"):
+                        things.setdefault(re.sub(r"_LOD\d$", "", p.name), []).append(p)
+                for name, ps in things.items():
+                    ps.sort(key=lambda p: p.lod or 0)
+                    self.items.append(Item(name, ps, Matrix(), None, "probe" if name.startswith(PROBE_LIT) else "map", "Backdrop" in f))
         self.chunks = self.items
         self.lod0 = self.cfg.num(self.cfg.src, "KitLod0ScreenHeight", 0.11)
         self.cull = self.cfg.num(self.cfg.src, "KitLodCullScreenHeight", 0.012)
         self.at, self.glows, self.tris = None, {}, {}
+        f = os.path.join(root, "Assets/Iwatsuki/Editor/IwWorldBuilder.Lods.cs")
+        rows = re.findall(r'new LodRow \{ name = "(\w*)", to = new\[\] \{ ([^}]+) \}', open(f, encoding="utf-8").read()) if os.path.exists(f) else []
+        self.lod_rows = [(n, [float(q.strip().rstrip("f")) for q in t.split(",")]) for n, t in rows] or LOD_ROWS
         print("town: %d meshes of the chunks, %.1f s" % (len(self.chunks), time.time() - t), flush=True)
 
     def go(self, x, z):
@@ -166,8 +175,13 @@ class Town:
     def shown(self, it, eye, fov):
         """Parts of the LOD that the game shows at this distance (IwWorldBuilder.SetKitLods)."""
         lods = sorted({p.lod for p in it.parts if p.lod is not None})
-        if len(lods) < 2 or it.lit == "map":
-            return [p for p in it.parts if p.lod is None or p.lod == lods[0]] if lods else it.parts
+        if len(lods) < 2:
+            return it.parts
+        if it.lit == "map":                                                # IwWorldBuilder.Lods.cs: metres from the edge of the thing, seen from above
+            e = (it.hi - it.lo)[:2] / 2
+            d = float(np.linalg.norm((it.lo + it.hi) / 2 - eye)) - float(np.linalg.norm(e))
+            row = next(r for n, r in self.lod_rows if it.id.startswith(n))
+            return [p for p in it.parts if p.lod == lods[min(sum(d > q for q in row), len(lods) - 1)]]
         d = max(float(np.linalg.norm((it.lo + it.hi) / 2 - eye)), 0.3)
         h = float(max(it.hi - it.lo)) / (2 * d * math.tan(math.radians(fov / 2)))
         for i, l in enumerate(lods):
@@ -503,7 +517,7 @@ def main(argv=None):
                 inside = ang < half + math.atan2(it.size / 2, max(float(np.linalg.norm(c)), 0.1)) + 0.05 or it.size > 80
                 if not (inside and gap < (400 if it.lit == "map" else 120) or gap < KEEP):
                     continue
-                parts = town.shown(it, eye, v["fov"]) if it.lit == "probe" else it.parts
+                parts = town.shown(it, eye, v["fov"])
                 if not parts:
                     continue
                 pr = None
