@@ -5,8 +5,8 @@ import math
 
 from .core import CTX, M, Z, bevel_slab, dmb, fbox, frect, own_rng, rect_uv, tube
 from .walls import wall_mat_of
-from .roofs import flat_rainpipe, rainpipe
-from .fittings import acunit, elec_meter, gas_meter, porch_lamp, pot_plant, tv_antenna, vent_hood
+from .roofs import flat_rainpipe, pent_roof, rainpipe
+from .fittings import acunit, elec_meter, gas_meter, porch_lamp, services, tv_antenna
 from .house import back_fill, side_fill, side_windows, storey_plan
 from .marks import mark
 from .shopkit import Shop, board_of
@@ -40,7 +40,7 @@ def _yugiri(s):
 def _nobe(s):
     """Motorcycles and cars, 1979: steel frame, sheet front, three wide shutters; one hangs half open on the dark workshop."""
     F, W = s.F, s.W
-    s.shell("IW_Bldg_SidingIvory", "IW_Bldg_SidingMetal", "lean", z_side=5.75, roof="IW_Roof_MetalBlue")
+    s.shell("IW_Bldg_WKakunami_White", "IW_Bldg_SidingMetal", "lean", z_side=5.75, roof="IW_Roof_MetalBlue")
 
     def workshop(s, a0, a1, deep):
         s.tyres(a1 - 0.45, -1.55, 5); s.tyres(a1 - 1.12, -1.65, 3); s.tin(a1 - 1.75, -1.5, 2); s.tin(a1 - 2.05, -1.42, 1, mat="IW_Bldg_ShopRed")
@@ -134,7 +134,7 @@ def _miura(s):
 def _yukishita(s):
     """Butcher, 1978: white tiles, red and white cloth, the counter under a dark sales window, one shutter."""
     F, W = s.F, s.W
-    s.shell("IW_Bldg_SidingIvory", "IW_Bldg_WhitePanel", "mask", roof="IW_Roof_Galvalume"); s.frame("IW_Bldg_ShopSqWhite", 0.46, 0.40, 0.0, z1=3.26)
+    s.shell("IW_Bldg_WKakunami_White", "IW_Bldg_WhitePanel", "mask", roof="IW_Roof_Galvalume"); s.frame("IW_Bldg_ShopSqWhite", 0.46, 0.40, 0.0, z1=3.26)
     s.shutters(0.60, 2.75, [(1, "steel", 0.0)], h=2.40, post="IW_Bldg_ShopRed", notices=[_note(OBON, 0)])
     s.front_glass(2.95, 5.35, [(1, "blind"), (1, "win")], z0=1.26, z1=2.40, transom=2.02, base_mat="IW_Bldg_ShopSqWhite"); s.showcase(4.15, 2.2, d0=0.012, depth=0.46)
     s.skin(2.75, 2.95, 0.1, 2.46, "IW_Bldg_ShopSqWhite", d=0.04); s.skin(5.35, 5.60, 0.1, 2.46, "IW_Bldg_ShopSqWhite", d=0.04); s.paper("p_croquette", 3.35, 1.62, -0.052)
@@ -157,14 +157,7 @@ def _aoyagi(s):
     F, W = s.F, s.W; T_ = "IW_Bldg_TimberDark"
     s.shell("IW_Bldg_MortarGrey", "IW_Bldg_MortarGrey", "gable", low=T_, z_low=3.10, roof="IW_Roof_TileGrey", pitch=0.42); z = 3.42; e = 0.62; k = 0.30
     s.shutters(0.70, 5.90, [(1, "brown", 0.0), (1, "brown", 0.0), (1, "brown", 0.02)], h=2.30, post=T_, notices=[_note(OBON, 1)]); s.board("aoyagi", 3.30, 2.46, depth=0.05, rim=T_)
-    P = F.P; m = "IW_Roof_MetalRed"
-    s.mb.poly_n([P(-0.12, z, 0.0), P(W + 0.12, z, 0.0), P(W + 0.12, z - k, e), P(-0.12, z - k, e)], (F.n[0], F.n[1], 2.0), m); s.mb.poly_n([P(-0.12, z - 0.04, 0.0), P(W + 0.12, z - 0.04, 0.0), P(W + 0.12, z - k - 0.04, e), P(-0.12, z - k - 0.04, e)], (-F.n[0], -F.n[1], -2.0), "IW_Bldg_Soffit")
-    frect(s.mb, F, -0.12, W + 0.12, z - k - 0.04, z - k, e, m)
-    for x, sg in ((-0.12, -1), (W + 0.12, 1)):
-        s.mb.poly_n([P(x, z, 0), P(x, z - 0.04, 0), P(x, z - k - 0.04, e), P(x, z - k, e)], (F.r[0] * sg, F.r[1] * sg, 0), m)
-    for i in range(int(W / 0.9) + 1):
-        x = 0.06 + (W - 0.20) * i / int(W / 0.9); fbox(s.dm, F, x, x + 0.075, 2.94, 3.02, 0.0, e - 0.08, T_); fbox(s.dm, F, x + 0.005, x + 0.070, 2.60, 2.94, 0.0, 0.07, T_)
-    tube(s.dm, [P(-0.10, z - k - 0.02, e + 0.06), P(W + 0.10, z - k - 0.045, e + 0.06)], 0.05, "IW_Bldg_PipeBrown", sides=5, half=True, up=(0, 0, 1))
+    pent_roof(s.mb, F, 0.0, W, z, e, k / e, "IW_Roof_MetalRed", verge=0.10, sheet="bar", arms=True)
     door(s.mb, F, 7.11, 0.8, 2.0, "back", z=s.base, canopy=False, frame=BROWN); s.blade("aoyagi_v", W - 0.42, 3.62, rim=RUST)
     for a in (1.9, 4.9):
         s.win(a, 4.15, 1.65, 1.15, frame=BROWN); frect(s.dm, F, a - 0.92, a + 0.92, 4.05, 5.38, 0.085, "IW_Bldg_Lattice", [(0, 0), (1.84, 0), (1.84, 1), (0, 1)])
@@ -302,10 +295,10 @@ def _garage(s, kind):
         s.shutters(s0 + 0.04, s1, [(1, "cream", 0.0), (1, "grey_rust", 0.0)], h=2.46, post=RUST, notices=[_note(("n_parking", 0.52, 0.332), 0)]); s.frame_only(sm, sw - 0.1, 3.12, out=0.80); s.board("gone_a", sm, 3.30, depth=0.08, rim=RUST)
         door(s.mb, F, ad, 0.85, 2.0, "back", z=s.base, canopy=True); porch_lamp(s.mb, F, ad, 0.85, s.base, z_canopy=s.base + 2.22); s.win(W * 0.30, 4.40, 1.65, 1.10, cover="tin", rail=True); s.win(W * 0.72, 4.40, 1.20, 1.10, cover="tin", amado="IW_Bldg_AmadoBrown", closed_p=1.0)
     elif kind == "barn":                                                                 # store with a loft door
-        tone = r.choice(("IW_Bldg_SidingCream", "IW_Bldg_SidingGreen", "IW_Bldg_SidingIvory")); s.shell(tone, tone, "gable", roof="IW_Roof_MetalRed", pitch=0.30); s.shutters(s0, s1, [(1, "green", 0.0)], h=2.62, notices=[_note(("n_parking", 0.52, 0.332), 0)]); hood(s, s0, s1, 2.62, 0.34)
+        tone = r.choice(("IW_Bldg_SidingCream", "IW_Bldg_SidingGreen", "IW_Bldg_WKakunami_White")); s.shell(tone, tone, "gable", roof="IW_Roof_MetalRed", pitch=0.30); s.shutters(s0, s1, [(1, "green", 0.0)], h=2.62, notices=[_note(("n_parking", 0.52, 0.332), 0)]); hood(s, s0, s1, 2.62, 0.34)
         door(s.mb, F, ad, 0.85, 2.0, "steel", z=s.base, canopy=True); porch_lamp(s.mb, F, ad, 0.85, s.base, z_canopy=s.base + 2.22); a = W / 2; zf = 3.42
         for x0, x1 in ((a - 0.95, a + 0.01), (a - 0.01, a + 0.95)):
-            fbox(s.mb, F, x0, x1, zf, zf + 1.85, 0.0, 0.05 if x0 < a - 0.5 else 0.056, "IW_Bldg_SidingBrown")
+            fbox(s.mb, F, x0, x1, zf, zf + 1.85, 0.0, 0.05 if x0 < a - 0.5 else 0.056, "IW_Bldg_WCorrugated_Rust")
         fbox(s.dm, F, a - 1.15, a + 1.15, zf + 1.85, zf + 1.95, 0.0, 0.12, DARK); fbox(s.dm, F, a - 1.15, a + 1.15, zf - 0.06, zf, 0.0, 0.10, DARK); fbox(s.dm, F, a + 0.08, a + 0.11, zf + 0.7, zf + 1.0, 0.056, 0.10, STEEL)
         pipe = [F.P(a, zf + 2.25, 0.0), F.P(a, zf + 2.25, 0.85)]; tube(s.dm, pipe, 0.04, DARK, sides=4); tube(s.dm, [F.P(a, zf + 2.25, 0.75), F.P(a, zf + 1.98, 0.75)], 0.012, DARK, sides=4)
         if wide > 1.6:

@@ -7,9 +7,9 @@ import math
 import os
 
 from .core import (CTX, M, REPO, T, Z, add, bevel_slab, box, cross, dmb, dot, fbox, fprofile, frect, mul, norm, own_rng, pipe4, pole_pieces, rect, rect_facades, rect_uv, sub, tube)
-from .walls import TRIM_WALLS, corner_finish, cut, walls, wallq
+from .walls import TRIM_WALLS, cut, wallq, whole_wall
 from .windows import window
-from .roofs import ROOF_STYLE, ridge_stack, roof_flat, roof_plane
+from .roofs import gable_roof_on, roof_flat
 from .balcony import balcony
 from .marks import mark
 
@@ -33,8 +33,6 @@ for _n, _c in {"Brown": (0.50, 0.33, 0.25), "Navy": (0.25, 0.31, 0.42), "Cream":
     M(f"IW_Bldg_ShopTile{_n}", _c, T("ShopTile"), T("ShopTile", "Normal"), 0.40, tiling=(1 / 0.908, 1 / 0.90), note="tile slips round a shop front")
 for _n, _c in {"White": (1.0, 1.0, 0.97), "Aqua": (0.66, 0.86, 0.88), "Green": (0.42, 0.62, 0.50)}.items():
     M(f"IW_Bldg_ShopSq{_n}", _c, T("ShopTileSq"), T("ShopTileSq", "Normal"), 0.60, tiling=(1 / 0.60, 1 / 0.60), note="100 mm square tiles, glazed")
-M("IW_Bldg_SidingBrown", (0.52, 0.42, 0.34), T("Siding"), T("Siding", "Normal"), 0.35, 0.15, tiling=(0.5, 0.5))
-M("IW_Bldg_SidingIvory", (0.93, 0.90, 0.80), T("Siding"), T("Siding", "Normal"), 0.35, 0.15, tiling=(0.5, 0.5))
 for _n, _c in {"Brown": (0.58, 0.46, 0.38), "Green": (0.56, 0.68, 0.60), "Cream": (0.92, 0.85, 0.70), "Blue": (0.56, 0.66, 0.78)}.items():
     M(f"IW_Bldg_Shutter{_n}", _c, T("Shutter"), T("Shutter", "Normal"), 0.30, 0.15, note="painted roller shutter")
 # plain paints
@@ -67,40 +65,6 @@ def _sub(q, u0, v0, u1, v1):
     return (q[0] + (q[2] - q[0]) * u0, q[1] + (q[3] - q[1]) * v0, q[0] + (q[2] - q[0]) * u1, q[1] + (q[3] - q[1]) * v1)
 
 
-# =============================================================================================== roofs (stand-ins until P3)
-def _low_gable(mb, x0, x1, y0, y1, z_eave, pitch, axis, mat, wall_mat, over=(0.28, 0.30), hidden=(), gutter=True, t=0.06, oni=0.0, layers=2):
-    """Gable roof over a rectangle with the triangles of wall under it. axis "y": the ridge runs from the street to the back, "x": along the street. pitch = rise / run.
-    over = (eaves, verges); hidden: ends ("y0", "x1" ...) that stand against a wall and get neither overhang nor triangle. Returns the height of the ridge.
-    # stand-in until P3 (gable_roof_on)"""
-    st = ROOF_STYLE.get(mat, "metal"); swap = axis == "x"
-    u0, u1, v0, v1 = (y0, y1, x0, x1) if swap else (x0, x1, y0, y1)                    # u across the ridge, v along it
-    n0, n1 = ("x0", "x1") if swap else ("y0", "y1"); half = (u1 - u0) / 2; zr = z_eave + half * pitch; um = (u0 + u1) / 2
-    P = (lambda u, v, z: (v, u, z)) if swap else (lambda u, v, z: (u, v, z)); a, b = v0 - (0 if n0 in hidden else over[1]), v1 + (0 if n1 in hidden else over[1]); e = over[0]; lift = t + 0.01
-    for s in (-1, 1):
-        q = [P(um + s * (half + e), a, z_eave - e * pitch + lift), P(um + s * (half + e), b, z_eave - e * pitch + lift), P(um, b, zr + lift), P(um, a, zr + lift)]
-        nn = cross(sub(q[1], q[0]), sub(q[2], q[0]))
-        if nn[2] < 0:
-            q = [q[1], q[0], q[3], q[2]]
-        def keep(i, q=q):
-            k0, k1 = q[i], q[(i + 1) % 4]; va, vb = (k0[0], k1[0]) if swap else (k0[1], k1[1])
-            return i == 0 or i != 2 and not (abs(va - a) < 1e-6 and n0 in hidden or abs(va - b) < 1e-6 and n1 in hidden)
-        roof_plane(mb, q, mat, t, keep, st)
-        if gutter:
-            dm = dmb(mb); d = um + s * (half + e + 0.06); z = z_eave - e * pitch + lift - 0.03
-            tube(dm, [P(d, a + 0.02, z + 0.012), P(d, b - 0.02, z - 0.012)], 0.055, "IW_Bldg_PipeBrown", sides=5, half=True, up=(0, 0, 1))
-            w = um + s * (half + 0.05); vb = b - 0.45 if n1 not in hidden else b - 0.2
-            tube(dm, [P(d, vb, z - 0.05), P(w, vb, z - 0.34), P(w, vb, 0.05)], 0.028, "IW_Bldg_PipeBrown", sides=6)
-    ridge_stack(mb, P(um, a, zr + lift), P(um, b, zr + lift), mat, st, layers=layers, oni_a=0 if n0 in hidden else oni, oni_b=0 if n1 in hidden else oni)
-    for v, nm, s in ((v0, n0, -1), (v1, n1, 1)):
-        if nm in hidden:
-            continue
-        nrm = (s, 0, 0) if swap else (0, s, 0); mb.poly_n([P(u0, v, z_eave), P(u1, v, z_eave), P(um, v, zr)], nrm, wall_mat)
-        for q in (-1, 1):                                                              # barge boards
-            o = v + s * over[1]; p0, p1 = P(um + q * (half + e), o - s * 0.01, z_eave - e * pitch - 0.06), P(um, o - s * 0.01, zr - 0.06)
-            r = [p0, p1, add(p1, (0, 0, 0.12)), add(p0, (0, 0, 0.12))]; off = mul(nrm, 0.012); mb.poly_n([add(k, off) for k in r], nrm, "IW_Bldg_FasciaBrown")
-    return zr
-
-
 class Shop:
     """One shop house while it is being built: its frame (a = metres from the left end of the front seen from the street, z, d out of the wall) and the parts."""
 
@@ -109,56 +73,39 @@ class Shop:
         s.Fs = rect_facades(-s.W / 2, s.W / 2, -s.D / 2, s.D / 2); s.F = s.Fs[0]; s.R, s.B, s.L = s.Fs[1], s.Fs[2], s.Fs[3]; s.r = own_rng("shop"); s.reach = max(0.25, float(b.get("yard_depth") or 0.5))
 
     # ------------------------------------------------------------------------------------------- the house
-    def shell(s, front, side, kind="mask", low=None, z_low=3.2, z_side=None, roof="IW_Roof_Galvalume", pitch=0.22, coping="IW_Bldg_SteelGrey", tm=0.16):
+    def shell(s, front, side, kind="mask", low=None, z_low=3.2, z_side=None, roof="IW_Roof_Galvalume", pitch=0.22, coping="IW_Bldg_SteelGrey", tm=0.16, **look):
         """Walls and roof. "mask": the front goes up as a flat board to the height of the house and hides a low gable; "lean": it hides a roof that falls to the back;
-        "flat": concrete or steel frame with a parapet. low = other material of the front up to z_low."""
-        mb, W, D, H, x, y = s.mb, s.W, s.D, s.H, s.W / 2, s.D / 2
-        box(mb, -x, x, -y, y, 0, s.base, "IW_Bldg_Base"); s.kind, s.front, s.side = kind, front, side
+        "flat": concrete or steel frame with a parapet; "gable": an ordinary house with its gable to the street. low = other material of the front up to z_low. look: words of the roof."""
+        mb, W, D, H, x, y = s.mb, s.W, s.D, s.H, s.W / 2, s.D / 2; front, side, low = whole_wall(front), whole_wall(side), whole_wall(low) if low else None
+        box(mb, -x, x, -y, y, 0, s.base, "IW_Bldg_Base"); s.kind, s.front, s.side = kind, front, side; low_edge = (0, 0, -1)
         def face(z0, z1, m):
             wallq(mb, (-x, -y), (x, -y), z0, z1, m)
-        if kind == "flat":
-            s.top = H
-        elif kind == "gable":
-            s.top = z_side or H - 0.12 - W / 2 * pitch
-        elif kind == "lean":
-            s.top = z_side or H - 1.4
-        else:
-            s.top = z_side or H - 0.25 - W / 2 * pitch
+        s.top = z_side or {"flat": H, "gable": H - 0.12 - W / 2 * pitch, "lean": H - 1.4}.get(kind, H - 0.25 - W / 2 * pitch); zf = H if kind != "gable" else s.top
         if low:
-            face(s.base, z_low, low); face(z_low, H if kind != "gable" else s.top, front)
+            face(s.base, z_low, low); face(z_low, zf, front)
         else:
-            face(s.base, H if kind != "gable" else s.top, front)
+            face(s.base, zf, front)
         for p, q in (((x, -y), (x, y)), ((x, y), (-x, y)), ((-x, y), (-x, -y))):
             wallq(mb, p, q, s.base, s.top, side)
         if side in TRIM_WALLS:
-            for F, ends in ((s.R, (1,)), (s.L, (0,))):                                 # the two back corners; the front corners belong to the front
-                for k in ends:
-                    a0, a1 = (-0.01, 0.07) if k == 0 else (F.L - 0.07, F.L + 0.012)
-                    fbox(s.dm, F, a0, a1, s.base + 0.012, s.top - 0.004, 0.0, 0.011, side, extra_skip=[(0, 0, -1)])
+            for F, k in ((s.R, 1), (s.L, 0)):                                            # the two back corners; the front corners belong to the front
+                a0, a1 = (-0.01, 0.07) if k == 0 else (F.L - 0.07, F.L + 0.012); fbox(s.dm, F, a0, a1, s.base + 0.012, s.top - 0.004, 0.0, 0.011, side, extra_skip=[low_edge])
         if kind == "flat":
-            roof_flat(mb, rect(W, D), H, 0.5, coping)
-            return
-        if kind == "gable":                                                            # an ordinary house: the gable looks at the street
-            _low_gable(mb, -x, x, -y, y, s.top, pitch, "y", roof, front, over=(0.45, 0.40), oni=0.30 if ROOF_STYLE.get(roof) == "jtile" else 0.0, layers=3); return
-        zs = s.top; yb = -y + tm                                                        # the board: its back, its two ends, its cap
-        ends = [(x, 1), (-x, -1)]
+            roof_flat(mb, rect(W, D), H, 0.5, coping); return
+        if kind == "gable":
+            gable_roof_on(mb, -x, x, -y, y, s.top, pitch, "y", roof, side, **look); return
+        zs = s.top; yb = -y + tm; ends = [(x, 1), (-x, -1)]                              # the board: its back, its two ends, its cap
         for X, sg in ends:
             mb.poly_n([(X, -y, zs), (X, yb, zs), (X, yb, H), (X, -y, H)], (sg, 0, 0), front)
-        mb.poly_n([(-x, yb, zs - 0.3 if kind == "lean" else zs), (x, yb, zs - 0.3 if kind == "lean" else zs), (x, yb, H), (-x, yb, H)], (0, 1, 0), "IW_Bldg_SidingIvory" if kind == "mask" else side)
+        z0 = zs - 0.05; mb.poly_n([(-x, yb, z0), (x, yb, z0), (x, yb, H), (-x, yb, H)], (0, 1, 0), "IW_Bldg_WCorrugated_Zinc" if kind == "mask" else side)
         box(mb, -x - 0.03, x + 0.03, -y - 0.035, yb + 0.03, H, H + 0.045, coping, skip=())
         for X, sg in ends:
             F = s.R if sg > 0 else s.L; a = 0.0 if sg > 0 else s.D - 0.09
-            fbox(mb, F, a, a + 0.09, s.base, zs, 0.0, 0.010, front, extra_skip=[Z, (0, 0, -1)])            # the material of the front goes 90 mm round the corner
+            fbox(mb, F, a, a + 0.09, s.base, zs, 0.0, 0.010, front, extra_skip=[Z, low_edge])                # the material of the front goes 90 mm round the corner
         if kind == "mask":
-            _low_gable(mb, -x, x, yb, y, zs, pitch, "y", roof, side, hidden=("y0",))
+            gable_roof_on(mb, -x, x, yb, y, zs, pitch, "y", roof, side, ends=("wall", "gable"), **look)
         else:                                                                            # lean-to: high behind the board, low at the back
-            zf = H - 0.42; e = 0.35; k = (zf - zs) / (y - yb); t = 0.05
-            q = [(x + 0.2, y + e, zs - e * k + t), (-x - 0.2, y + e, zs - e * k + t), (-x - 0.2, yb, zf + t), (x + 0.2, yb, zf + t)]
-            roof_plane(mb, q, roof, t, lambda i: i != 2, ROOF_STYLE.get(roof, "metal"))
-            for X, sg in ends:
-                mb.poly_n([(X, yb, zs), (X, y, zs), (X, yb, zf)], (sg, 0, 0), side)
-            tube(s.dm, [(-x - 0.18, y + e + 0.06, zs - e * k + 0.02), (x + 0.18, y + e + 0.06, zs - e * k)], 0.055, "IW_Bldg_PipeGrey", sides=5, half=True, up=(0, 0, 1))
-            tube(s.dm, [(x - 0.2, y + e + 0.06, zs - e * k - 0.05), (x - 0.2, y + 0.05, zs - 0.42), (x - 0.2, y + 0.05, 0.05)], 0.028, "IW_Bldg_PipeGrey", sides=6)
+            gable_roof_on(mb, -x, x, yb, y, zs, (H - 0.40 - zs) / (y - yb), "x", roof, side, kind="shed", high=-1, high_eave=0.0, walls=[(-x - 1, x + 1, -y - 1, yb, H)], **look)
 
     def frame(s, mat, left=0.5, right=0.5, top=0.42, z0=0.1, z1=None, d=0.055, sill=None):
         """Tile frame round the front (research 2.1: piers 0.45 to 0.60 m, beam 0.4 m; the field stands 50 mm behind) with returns of 0.10 m on the sides."""
