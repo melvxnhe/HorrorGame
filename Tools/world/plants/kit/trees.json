@@ -1,6 +1,70 @@
 {
  "chunks": {},
- "kind_to_kit": {},
+ "kind_to_kit": {
+  "broadleaf": {
+   "collider": "trunk",
+   "note": "trees of the lots (2 to 3.2 m): persimmon, maple, clipped oak; the large Tree_Broadleaf_0/_1 stand for the 10 to 17 m trees, which the mound wood builds itself",
+   "pieces": [
+    "Tree_Yard_Kaki",
+    "Tree_Yard_Maple",
+    "Tree_Yard_Oak"
+   ],
+   "scale_clamp": [
+    0.6,
+    1.15
+   ]
+  },
+  "crape_myrtle": {
+   "collider": "trunk",
+   "pieces": [
+    "Tree_StreetTree_C",
+    "Tree_StreetTree_I"
+   ],
+   "scale_clamp": [
+    0.8,
+    1.2
+   ],
+   "sets": [
+    [
+     "Tree_StreetTree_C",
+     "Tree_StreetTree_I"
+    ]
+   ]
+  },
+  "street_tree": {
+   "collider": "trunk",
+   "pieces": [
+    "Tree_StreetTree",
+    "Tree_StreetTree_B",
+    "Tree_StreetTree_E",
+    "Tree_StreetTree_D",
+    "Tree_StreetTree_F",
+    "Tree_StreetTree_G",
+    "Tree_StreetTree_H"
+   ],
+   "scale_clamp": [
+    0.8,
+    1.2
+   ],
+   "sets": [
+    [
+     "Tree_StreetTree",
+     "Tree_StreetTree_F"
+    ],
+    [
+     "Tree_StreetTree_B",
+     "Tree_StreetTree_G"
+    ],
+    [
+     "Tree_StreetTree_E",
+     "Tree_StreetTree_H"
+    ],
+    [
+     "Tree_StreetTree_D"
+    ]
+   ]
+  }
+ },
  "kit": {
   "Tree_Broadleaf_0": {
    "class": "landmark",
@@ -8,21 +72,22 @@
    "fbx": "Assets/Iwatsuki/Art/Kit/Tree_Broadleaf_0.fbx",
    "kind": "broadleaf",
    "lod_metres": [
-    15,
-    35,
-    90,
+    20,
+    45,
+    110,
     0
    ],
    "lod_tris": [
-    16112,
-    5596,
+    16488,
+    5462,
     1588,
     346
    ],
    "model_height": 12.879,
    "model_radius": 6.338,
-   "note": "",
-   "tris": 16112
+   "note": "large zelkova",
+   "tris": 16488,
+   "trunk_radius": 0.34
   },
   "Tree_Broadleaf_1": {
    "class": "landmark",
@@ -30,9 +95,9 @@
    "fbx": "Assets/Iwatsuki/Art/Kit/Tree_Broadleaf_1.fbx",
    "kind": "broadleaf",
    "lod_metres": [
-    15,
-    35,
-    90,
+    20,
+    45,
+    110,
     0
    ],
    "lod_tris": [
@@ -43,8 +108,9 @@
    ],
    "model_height": 13.475,
    "model_radius": 6.81,
-   "note": "",
-   "tris": 19604
+   "note": "camphor",
+   "tris": 19604,
+   "trunk_radius": 0.45
   },
   "Tree_Cherry": {
    "class": "landmark",
@@ -52,21 +118,22 @@
    "fbx": "Assets/Iwatsuki/Art/Kit/Tree_Cherry.fbx",
    "kind": "cherry",
    "lod_metres": [
-    15,
-    35,
-    90,
+    20,
+    45,
+    110,
     0
    ],
    "lod_tris": [
-    22794,
-    5370,
+    22656,
+    5344,
     1588,
     346
    ],
-   "model_height": 7.422,
-   "model_radius": 4.746,
-   "note": "",
-   "tris": 22794
+   "model_height": 7.675,
+   "model_radius": 4.72,
+   "note": "old Somei-yoshino, one nest of the webworm",
+   "tris": 22656,
+   "trunk_radius": 0.24
   },
   "Tree_GardenTree": {
    "class": "tree",
@@ -74,21 +141,22 @@
    "fbx": "Assets/Iwatsuki/Art/Kit/Tree_GardenTree.fbx",
    "kind": "garden_tree",
    "lod_metres": [
-    12,
-    30,
-    80,
+    16,
+    40,
+    100,
     0
    ],
    "lod_tris": [
-    15846,
+    15802,
     4970,
     1088,
     246
    ],
-   "model_height": 4.675,
-   "model_radius": 1.644,
-   "note": "",
-   "tris": 15846
+   "model_height": 4.682,
+   "model_radius": 1.713,
+   "note": "kinmokusei cut to an egg",
+   "tris": 15802,
+   "trunk_radius": 0.2
   },
   "Tree_GardenTree_B": {
    "class": "tree",
@@ -96,21 +164,22 @@
    "fbx": "Assets/Iwatsuki/Art/Kit/Tree_GardenTree_B.fbx",
    "kind": "garden_tree",
    "lod_metres": [
-    12,
-    30,
-    80,
+    16,
+    40,
+    100,
     0
    ],
    "lod_tris": [
-    15802,
-    2614,
+    13844,
+    3430,
     1088,
     246
    ],
-   "model_height": 4.338,
-   "model_radius": 2.032,
-   "note": "",
-   "tris": 15802
+   "model_height": 4.225,
+   "model_radius": 2.334,
+   "note": "crape myrtle in bloom without a grate",
+   "tris": 13844,
+   "trunk_radius": 0.24
   },
   "Tree_Ginkgo": {
    "class": "landmark",
@@ -118,9 +187,9 @@
    "fbx": "Assets/Iwatsuki/Art/Kit/Tree_Ginkgo.fbx",
    "kind": "ginkgo",
    "lod_metres": [
-    15,
-    35,
-    90,
+    20,
+    45,
+    110,
     0
    ],
    "lod_tris": [
@@ -131,8 +200,9 @@
    ],
    "model_height": 19.635,
    "model_radius": 6.558,
-   "note": "",
-   "tris": 25780
+   "note": "planted 1896: five trunks, chichi, props, skirt of suckers",
+   "tris": 25780,
+   "trunk_radius": 0.95
   },
   "Tree_StreetTree": {
    "class": "tree",
@@ -140,21 +210,22 @@
    "fbx": "Assets/Iwatsuki/Art/Kit/Tree_StreetTree.fbx",
    "kind": "street_tree",
    "lod_metres": [
-    12,
-    30,
-    80,
+    16,
+    40,
+    100,
     0
    ],
    "lod_tris": [
-    15862,
-    4656,
+    15794,
+    4970,
     1088,
     246
    ],
-   "model_height": 7.794,
-   "model_radius": 3.293,
-   "note": "",
-   "tris": 15862
+   "model_height": 7.81,
+   "model_radius": 3.5,
+   "note": "zelkova 7.8 m, 28 cm trunk, cast-iron grate",
+   "tris": 15794,
+   "trunk_radius": 0.17
   },
   "Tree_StreetTree_B": {
    "class": "tree",
@@ -162,21 +233,22 @@
    "fbx": "Assets/Iwatsuki/Art/Kit/Tree_StreetTree_B.fbx",
    "kind": "street_tree",
    "lod_metres": [
-    12,
-    30,
-    80,
+    16,
+    40,
+    100,
     0
    ],
    "lod_tris": [
-    12126,
-    2528,
+    11254,
+    3110,
     1088,
     246
    ],
-   "model_height": 5.157,
-   "model_radius": 2.21,
-   "note": "",
-   "tris": 12126
+   "model_height": 5.251,
+   "model_radius": 2.283,
+   "note": "flowering dogwood 5.3 m, fruit and brown edges of August, grate",
+   "tris": 11254,
+   "trunk_radius": 0.12
   },
   "Tree_StreetTree_C": {
    "class": "tree",
@@ -184,21 +256,22 @@
    "fbx": "Assets/Iwatsuki/Art/Kit/Tree_StreetTree_C.fbx",
    "kind": "crape_myrtle",
    "lod_metres": [
-    12,
-    30,
-    80,
+    16,
+    40,
+    100,
     0
    ],
    "lod_tris": [
-    15794,
-    3388,
+    15036,
+    4476,
     1088,
     246
    ],
-   "model_height": 4.197,
-   "model_radius": 2.168,
-   "note": "",
-   "tris": 15794
+   "model_height": 4.501,
+   "model_radius": 2.539,
+   "note": "crape myrtle in bloom, several stems, grate",
+   "tris": 15036,
+   "trunk_radius": 0.24
   },
   "Tree_StreetTree_D": {
    "class": "tree",
@@ -206,21 +279,22 @@
    "fbx": "Assets/Iwatsuki/Art/Kit/Tree_StreetTree_D.fbx",
    "kind": "street_tree",
    "lod_metres": [
-    12,
-    30,
-    80,
+    16,
+    40,
+    100,
     0
    ],
    "lod_tris": [
-    15836,
-    3908,
+    15842,
+    3972,
     1088,
     246
    ],
-   "model_height": 7.579,
-   "model_radius": 1.615,
-   "note": "",
-   "tris": 15836
+   "model_height": 7.776,
+   "model_radius": 1.656,
+   "note": "young ginkgo 7.7 m, a narrow spire, grate",
+   "tris": 15842,
+   "trunk_radius": 0.16
   },
   "Tree_StreetTree_E": {
    "class": "tree",
@@ -228,21 +302,114 @@
    "fbx": "Assets/Iwatsuki/Art/Kit/Tree_StreetTree_E.fbx",
    "kind": "street_tree",
    "lod_metres": [
-    12,
-    30,
-    80,
+    16,
+    40,
+    100,
     0
    ],
    "lod_tris": [
-    14354,
-    3335,
+    14626,
+    3882,
     1088,
     246
    ],
-   "model_height": 6.182,
-   "model_radius": 3.367,
-   "note": "",
-   "tris": 14354
+   "model_height": 6.134,
+   "model_radius": 3.598,
+   "note": "cherry 6 m, low umbrella, stubs and suckers, grate",
+   "tris": 14626,
+   "trunk_radius": 0.18
+  },
+  "Tree_StreetTree_F": {
+   "class": "tree",
+   "collider": "trunk",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_StreetTree_F.fbx",
+   "kind": "street_tree",
+   "lod_metres": [
+    16,
+    40,
+    100,
+    0
+   ],
+   "lod_tris": [
+    15784,
+    4562,
+    1088,
+    246
+   ],
+   "model_height": 7.616,
+   "model_radius": 3.084,
+   "note": "second zelkova: lower fork, four stems",
+   "tris": 15784,
+   "trunk_radius": 0.16
+  },
+  "Tree_StreetTree_G": {
+   "class": "tree",
+   "collider": "trunk",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_StreetTree_G.fbx",
+   "kind": "street_tree",
+   "lod_metres": [
+    16,
+    40,
+    100,
+    0
+   ],
+   "lod_tris": [
+    11964,
+    3300,
+    1088,
+    246
+   ],
+   "model_height": 4.787,
+   "model_radius": 2.377,
+   "note": "second dogwood",
+   "tris": 11964,
+   "trunk_radius": 0.12
+  },
+  "Tree_StreetTree_H": {
+   "class": "tree",
+   "collider": "trunk",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_StreetTree_H.fbx",
+   "kind": "street_tree",
+   "lod_metres": [
+    16,
+    40,
+    100,
+    0
+   ],
+   "lod_tris": [
+    15457,
+    3812,
+    1088,
+    246
+   ],
+   "model_height": 5.974,
+   "model_radius": 3.533,
+   "note": "second cherry: three limbs, more stubs",
+   "tris": 15457,
+   "trunk_radius": 0.19
+  },
+  "Tree_StreetTree_I": {
+   "class": "tree",
+   "collider": "trunk",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_StreetTree_I.fbx",
+   "kind": "crape_myrtle",
+   "lod_metres": [
+    16,
+    40,
+    100,
+    0
+   ],
+   "lod_tris": [
+    14700,
+    4388,
+    1088,
+    246
+   ],
+   "model_height": 5.06,
+   "model_radius": 2.382,
+   "note": "second crape myrtle",
+   "tris": 14700,
+   "trunk_radius": 0.24
   },
   "Tree_WeepingWillow": {
    "class": "landmark",
@@ -250,21 +417,22 @@
    "fbx": "Assets/Iwatsuki/Art/Kit/Tree_WeepingWillow.fbx",
    "kind": "weeping_willow",
    "lod_metres": [
-    15,
-    35,
-    90,
+    20,
+    45,
+    110,
     0
    ],
    "lod_tris": [
-    25962,
-    7967,
+    23698,
+    6651,
     1588,
     346
    ],
-   "model_height": 5.789,
-   "model_radius": 3.652,
-   "note": "",
-   "tris": 25962
+   "model_height": 5.556,
+   "model_radius": 3.443,
+   "note": "willow of the plaza: topped long ago, leaning, a curtain down to 1.4 to 2.1 m",
+   "tris": 23698,
+   "trunk_radius": 0.32
   },
   "Tree_Yard_Kaki": {
    "class": "tree",
@@ -272,9 +440,9 @@
    "fbx": "Assets/Iwatsuki/Art/Kit/Tree_Yard_Kaki.fbx",
    "kind": "broadleaf",
    "lod_metres": [
-    12,
-    30,
-    80,
+    16,
+    40,
+    100,
     0
    ],
    "lod_tris": [
@@ -283,10 +451,11 @@
     1022,
     246
    ],
-   "model_height": 3.434,
-   "model_radius": 1.829,
-   "note": "",
-   "tris": 10054
+   "model_height": 3.435,
+   "model_radius": 1.823,
+   "note": "persimmon of a yard, green fruit",
+   "tris": 10054,
+   "trunk_radius": 0.1
   },
   "Tree_Yard_Maple": {
    "class": "tree",
@@ -294,9 +463,9 @@
    "fbx": "Assets/Iwatsuki/Art/Kit/Tree_Yard_Maple.fbx",
    "kind": "broadleaf",
    "lod_metres": [
-    12,
-    30,
-    80,
+    16,
+    40,
+    100,
     0
    ],
    "lod_tris": [
@@ -305,10 +474,11 @@
     998,
     246
    ],
-   "model_height": 3.12,
-   "model_radius": 1.819,
-   "note": "",
-   "tris": 10880
+   "model_height": 3.124,
+   "model_radius": 1.824,
+   "note": "iroha maple of a yard",
+   "tris": 10880,
+   "trunk_radius": 0.08
   },
   "Tree_Yard_Oak": {
    "class": "tree",
@@ -316,21 +486,22 @@
    "fbx": "Assets/Iwatsuki/Art/Kit/Tree_Yard_Oak.fbx",
    "kind": "broadleaf",
    "lod_metres": [
-    12,
-    30,
-    80,
+    16,
+    40,
+    100,
     0
    ],
    "lod_tris": [
-    15938,
-    1064,
-    462,
+    15812,
+    1190,
+    562,
     246
    ],
-   "model_height": 3.579,
-   "model_radius": 1.412,
-   "note": "",
-   "tris": 15938
+   "model_height": 3.576,
+   "model_radius": 1.408,
+   "note": "clipped shirakashi of a yard",
+   "tris": 15812,
+   "trunk_radius": 0.12
   }
  }
 }

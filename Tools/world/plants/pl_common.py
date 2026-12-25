@@ -144,6 +144,8 @@ def build_piece(p, scale=1.0):
     out.update({"tris": tris[0], "lod_tris": tris, "lod_metres": list(p.dist), "class": p.cls, "fbx": os.path.relpath(path, wlib.REPO), "kind": p.kind, "note": p.note})
     if p.collider:
         out["collider"] = p.collider
+    if getattr(p, "trunk", None):                                  # radius of the capsule, metres of the model (PlantSpec.trunk)
+        out["trunk_radius"] = p.trunk
     if p.height:
         out["model_height"] = p.height
     print("%-28s %s  h %.2f r %.2f" % (p.name, " / ".join(str(t) for t in tris), out["model_height"], out["model_radius"]), flush=True)

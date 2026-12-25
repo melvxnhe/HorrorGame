@@ -367,14 +367,14 @@ class Tree:
             self.spray(c, foot, d, up, sz, self.branch[i], near=bool(near and near(q)), dry=1.0 - rng.random() * dry - (0.35 if rng.random() < dry else 0), **k)
         return self.sp[first:]
 
-    def hang(self, p, out, length, cells, tails, size=1.0, branch=0, rolls=2, near=False, dry=1.0):
+    def hang(self, p, out, length, cells, tails, size=1.0, branch=0, rolls=2, near=False, dry=1.0, uneven=0.72):
         """A strand of hanging shoots (willow) from the point p: leaves in direction `out`, is vertical after 0.3 m. cells = strand cells (foot at the top, hanging to -y, 1.17 m long), tails = shorter ones for its
-        lower end; rolls = cards crossed on one another. Each metre swings more than the one above."""
+        lower end; rolls = cards crossed on one another, uneven = shortest of them as a share of the length. Each metre swings more than the one above."""
         rng = self.rng
         a0 = rng.uniform(0, 3.14)
         for z in range(rolls):
             u, q, o = 0.0, np.asarray(p, float), unit(out)
-            ln = length * rng.uniform(0.72, 1.12)
+            ln = length * rng.uniform(uneven, 1.12 - 0.3 * (uneven - 0.72))
             az = a0 + z * math.pi / rolls + rng.uniform(-0.4, 0.4)
             while u < ln - 0.12:
                 left = ln - u
@@ -558,8 +558,8 @@ class Tree:
         rk = (0.0065, 0.013, 0.024, 0.05)[lod]                                   # limbs of this size must be there: rings and sides give way
         easy = 1.0
         if budget:
-            for easy in (1.0, 1.2, 1.45, 1.75, 2.1, 2.6, 3.2):
-                if sum(self._cost(c, r0, lod, ring[lod] * easy, sides) for c, r0, _ in todo if r0 >= rk) < budget * 0.92:
+            for easy in (1.0, 1.2, 1.45, 1.75, 2.1, 2.6, 3.2) + ((4.5, 6.5, 9.0) if lod == 3 else ()):
+                if sum(self._cost(c, r0, lod, ring[lod] * easy, sides) for c, r0, _ in todo if r0 >= rk or c[0] == 0) < budget * 0.92:
                     break
         spent = 0
         rings_P, rings_C, rings_D, own, meta, R_ = [], [], [], [], [], []

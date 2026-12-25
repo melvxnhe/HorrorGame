@@ -27,7 +27,7 @@ LEAFSET, BARKSET = "TreeLeaf", "TreeBark"
 MATT = PC.leaf_material("IW_Plant_TreeLeaf", LEAFSET, trans=0.80, gloss=0.22, bump=1.0, sway=0.045, flutter=0.012, under=0.35, under_tint=(0.43, 0.56, 0.26), dust=0.03, variation=0.45, inside=0.28, facet=0.55)
 WAX = PC.leaf_material("IW_Plant_TreeLeafWax", LEAFSET, trans=0.50, gloss=0.42, bump=1.0, sway=0.035, flutter=0.008, under=0.55, under_tint=(0.42, 0.50, 0.28), dust=0.04, variation=0.55, inside=0.25, facet=0.55)
 WILLOW = PC.leaf_material("IW_Plant_TreeLeafWillow", LEAFSET, trans=0.80, gloss=0.24, bump=1.0, sway=0.11, flutter=0.016, under=0.5, under_tint=(0.50, 0.60, 0.34), dust=0.02, variation=0.5, inside=0.36, facet=0.45)
-CRAPE = PC.leaf_material("IW_Plant_TreeLeafCrape", LEAFSET, trans=0.65, trans_tint=(1.0, 0.96, 0.80), gloss=0.24, bump=1.0, sway=0.05, flutter=0.012, under=0.15, under_tint=(0.50, 0.55, 0.34), dust=0.02,
+CRAPE = PC.leaf_material("IW_Plant_TreeLeafCrape", LEAFSET, trans=0.65, trans_tint=(1.0, 0.94, 0.90), gloss=0.24, bump=1.0, sway=0.05, flutter=0.012, under=0.15, under_tint=(0.50, 0.55, 0.34), dust=0.02,
                          variation=0.22, inside=0.32, facet=0.55)
 BARK = PC.plain_material("IW_Plant_TreeBark", (0.80, 0.80, 0.80), PC.tex_path(BARKSET), PC.tex_path(BARKSET, "Normal"), smooth=0.10, bump=1.0)
 SKIN = PC.plain_material("IW_Plant_TreeSkin", (0.84, 0.84, 0.84), PC.tex_path(BARKSET), PC.tex_path(BARKSET, "Normal"), smooth=0.30, bump=0.8)
@@ -50,8 +50,10 @@ def mats(sp, leaf=MATT, bark=BARK):
 class Plan:
     """A grown tree and how it is written into the levels."""
 
-    def __init__(self, tree, m, extra=None, **emit):
+    def __init__(self, tree, m, extra=None, light=None, **emit):
+        """light: other values for pl_common.openness."""
         self.t, self.m, self.extra, self.arg = tree, m, extra, emit
+        self.light = {"bend": 0.7, "reach": 2.0, **(light or {})}
 
     def emit(self, mb, lod, at=None, yaw=0.0, scale=1.0, **over):
         a = {**self.arg, **over}
@@ -179,7 +181,7 @@ def dogwood(rng, H=5.35, R=1.95, r0=0.082, first=1.85, gap=0.150, n_near=60, siz
 
 # ---------------------------------------------------------------- sarusuberi
 
-def crape(rng, H=4.9, R=1.95, r0=0.042, stems=5, bloom=0.62, fists=2, shoot=(0.65, 1.15), n_near=110, single=False, knob=1.0, per=(8, 11)):
+def crape(rng, H=5.1, R=2.05, r0=0.050, stems=5, bloom=0.88, fists=3, shoot=(0.60, 1.05), n_near=60, single=False, knob=1.0, per=(9, 12), flower=1.25):
     """Several snaking stems with a skin like a cat's, a fist at each old cut, straight shoots of this year out of the fists, each ending in a panicle with buds, flowers and green capsules."""
     t = G.Tree("crape", rng, young="smooth", young_r=0.0075)
     t.flutes = (0.10, 4, 0.8)
@@ -197,9 +199,9 @@ def crape(rng, H=4.9, R=1.95, r0=0.042, stems=5, bloom=0.62, fists=2, shoot=(0.6
             t.p.append(np.array((math.cos(az) * 0.10, math.sin(az) * 0.10, -0.06))); t.par.append(0); t.order.append(0); t.branch.append(k)
             st = len(t.p) - 1
         zt = H * rng.uniform(0.54, 0.66)
-        rr = R * rng.uniform(0.34, 0.52) * (0.35 if k == stems - 1 and stems > 3 else 1)
+        rr = R * rng.uniform(0.46, 0.64) * (0.30 if k == stems - 1 and stems > 3 else 1)
         e = np.array((math.cos(az) * rr, math.sin(az) * rr, zt))
-        m = t.reach(st, e, polar(az, math.radians(rng.uniform(66, 80) if not single else rng.uniform(45, 65))), unit(np.array((math.cos(az) * 0.5, math.sin(az) * 0.5, 1))), order=1, branch=k + 1, step=0.09, wob=0.05,
+        m = t.reach(st, e, polar(az, math.radians(rng.uniform(62, 76) if not single else rng.uniform(45, 65))), unit(np.array((math.cos(az) * 0.5, math.sin(az) * 0.5, 1))), order=1, branch=k + 1, step=0.09, wob=0.05,
                     kink=0.38, kink_every=0.30)
         ends.append((m[-1], az))
         for f in range(fists):                                                     # side arms, each with a fist
@@ -257,8 +259,9 @@ def crape(rng, H=4.9, R=1.95, r0=0.042, stems=5, bloom=0.62, fists=2, shoot=(0.6
             c = ("crape_a", "crape_b", "crape_c")[int(rng.random() * 3)]
             t.spray(c, tip - dd * 0.16, dd, up, rng.uniform(0.95, 1.2), k, small=False)
             sd = unit(np.cross(dd, up))
-            for w in (sd, unit(up * 0.6 + sd)):
-                t.spray(("flower_a", "flower_b")[int(rng.random() * 2)], tip + dd * 0.055, dd, w, rng.uniform(0.85, 1.1), k, flower=True)
+            q = flower * rng.uniform(0.75, 1.15)
+            for w in (sd, unit(up * 0.6 + sd), unit(up - sd * 0.5)):
+                t.spray(("flower_a", "flower_b")[int(rng.random() * 2)], tip + dd * 0.045, unit(dd - Z * 0.25), w, q * rng.uniform(0.9, 1.1), k, flower=True)
         else:
             for w in (up, unit(np.cross(dd, up))):
                 t.spray(("crape_d", "crape_e")[k % 2], tip - dd * 0.12, dd, w, rng.uniform(0.75, 0.95), k)
@@ -365,7 +368,7 @@ def cherry(rng, H=6.0, R=2.8, r0=0.150, fork=1.45, edge=2.05, limbs=4, gap=0.235
 
 # ---------------------------------------------------------------- kinmokusei and other clipped evergreens
 
-def osmanthus(rng, H=4.8, R=1.35, r0=0.034, stems=4, bottom=1.35, gap=0.122, n_near=60, size=(0.72, 1.02), sp="osm", cell=("osm_a", "osm_b", "osm_c"), shape="egg", bark="smooth"):
+def osmanthus(rng, H=4.8, R=1.55, r0=0.034, stems=4, bottom=1.35, gap=0.122, n_near=60, size=(0.72, 1.02), sp="osm", cell=("osm_a", "osm_b", "osm_c"), shape="egg", bark="smooth"):
     """Garden tree cut to an egg every winter: a net of grey stems inside, a closed skin of stiff folded leaves outside, young shoots standing out of the cut face."""
     t = G.Tree(bark, rng, young="smooth", young_r=0.02)
     az0, tops = rng.uniform(0, 6.28), []
@@ -401,14 +404,14 @@ def osmanthus(rng, H=4.8, R=1.35, r0=0.034, stems=4, bottom=1.35, gap=0.122, n_n
 
 # ---------------------------------------------------------------- shidare-yanagi, topped and grown again
 
-def willow(rng, H=6.05, R=3.2, r0=0.25, cut_z=2.15, n_near=34, size=1.0):
+def willow(rng, H=6.05, R=3.3, r0=0.25, n_near=34, size=1.0, lean=None):
     """An old willow whose head was sawn off years ago: leaning, ridged trunk, thick limbs with round scars and fists, from them new branches that rise, arch over within a metre and then hang to the walker's face:
     strands of unequal length with slits between them, cut off along a line over the walkway, a few longer."""
     t = G.Tree("willow", rng, young="willow", young_r=0.0)
     t.flutes = (0.10, 7, 0.35)
     t.bump = 0.09
-    laz = rng.uniform(0, 6.28)
-    tr = t.limb(0, polar(laz, math.radians(81)), 2.15, order=0, step=0.14, wob=0.07, trop=(0, 0, 0.12))
+    laz = 0.5 if lean is None else lean
+    tr = t.limb(0, polar(laz, math.radians(73)), 2.25, order=0, step=0.14, wob=0.07, trop=(0, 0, 0.16))
     for k in range(5):
         t.knob(t.p[tr[rng.randint(1, len(tr) - 1)]] + polar(rng.uniform(0, 6.28), 0) * r0 * 0.80, r0 * rng.uniform(0.28, 0.48), r0 * 0.5)
     t.hollow(t.p[tr[4]] + polar(laz + 2.0, 0) * r0 * 1.12, r0 * 0.40, r0 * 0.3)
@@ -421,26 +424,27 @@ def willow(rng, H=6.05, R=3.2, r0=0.25, cut_z=2.15, n_near=34, size=1.0):
         q = r0 * rng.uniform(0.34, 0.46)
         t.cut(m[-1], q)
         t.knob(t.p[m[-1]] - t.dir(m[-1]) * q * 0.7, q * 1.22, q * 0.9)
-        heads = [(m[-2], az, 6), (m[-4], az + 0.8, 3), (m[len(m) // 2], az - 0.9, 2)]
+        heads = [(m[-2], az, 4), (m[-4], az + 0.8, 2), (m[len(m) // 2], az - 0.9, 1)]
         for j in range(2):                                                         # side arms, sawn too
             i = m[int(len(m) * (0.45 + 0.25 * j))]
             a2 = az + (0.9 if j else -0.9) * rng.uniform(0.8, 1.2)
             m2 = t.limb(i, polar(a2, math.radians(rng.uniform(20, 50))), rng.uniform(0.45, 0.85), order=1, step=0.12, trop=(0, 0, 0.5), wob=0.2, kink=0.3, kink_every=0.3, branch=k + 1)
             t.cut(m2[-1], q * 0.62)
             t.knob(t.p[m2[-1]] - t.dir(m2[-1]) * q * 0.4, q * 0.80, q * 0.6)
-            heads.append((m2[-1], a2, 4))
+            heads.append((m2[-1], a2, 2))
         for i, a, n in heads:
             for j in range(n):                                                     # the new branches: up, over, down
-                aa = a + rng.uniform(-1.0, 1.0)
-                far = R * rng.uniform(0.62, 1.0) - math.hypot(t.p[i][0], t.p[i][1]) * 0.75
-                far = max(0.5, far)
-                top = min(H - 0.05 - 0.5 * rng.random() ** 2, t.p[i][2] + rng.uniform(1.0, 2.2))
+                aa = a + (j - (n - 1) / 2) * 0.62 + rng.uniform(-0.25, 0.25)
                 p0 = t.p[i]
-                e = p0 + polar(aa, 0) * far + Z * (top - p0[2] - rng.uniform(0.15, 0.55))
+                rr = R * (rng.uniform(0.66, 0.98) if j or n < 4 else rng.uniform(0.10, 0.42))              # one of the many goes up over the middle: the crown is a dome
+                e = np.array((math.cos(aa) * rr, math.sin(aa) * rr, H * (0.95 - 0.27 * (rr / R) ** 1.6) - rng.uniform(0.0, 0.35)))
+                if np.linalg.norm(e[:2] - p0[:2]) < 0.45:
+                    e[:2] += polar(aa, 0)[:2] * 0.45
+                aa = math.atan2(e[1] - p0[1], e[0] - p0[0])
                 mm = t.reach(i, e, unit(polar(aa, math.radians(rng.uniform(58, 78)))), unit(polar(aa, 0) * 0.55 - Z * rng.uniform(0.35, 0.8)), order=2, branch=len(arch), step=0.14, pull=1.15, wob=0.05)
                 t.rmin[mm[len(mm) // 3]] = rng.uniform(0.010, 0.020)
                 arch.append(mm)
-                for w in range(rng.randint(1, 3)):                                 # its side branches go the same way
+                for w in range(rng.randint(0, 2)):                                 # its side branches go the same way
                     i2 = mm[int(len(mm) * rng.uniform(0.35, 0.8))]
                     dd = t.dir(i2)
                     a3 = math.atan2(dd[1], dd[0]) + rng.choice((-1, 1)) * rng.uniform(0.4, 0.9)
@@ -455,21 +459,22 @@ def willow(rng, H=6.05, R=3.2, r0=0.25, cut_z=2.15, n_near=34, size=1.0):
             z = t.p[i][2]
             if u < s0 or z < 2.4:
                 continue
-            s0 = u + (0.17 if t.dir(i)[2] < 0.25 else 0.30) * rng.uniform(0.7, 1.4)
+            s0 = u + (0.15 if t.dir(i)[2] < 0.25 else 0.34) * rng.uniform(0.7, 1.4)
             if t.dir(i)[2] > 0.75:
                 continue
             strands.append((i, b, z))
         strands.append((mm[-1], b, t.p[mm[-1]][2]))
-    low_ = 1.95
     ends = []
-    for i, b, z in strands:
+    hem = [1.36 + 0.72 * rng.random() ** 1.2 for _ in arch]                        # every bough has its own length: tresses with an uneven hem
+    for i, b, z in strands:                                                        # the curtain: outside down to 1.6 to 2.0 m all round, shorter towards the trunk, so that the lantern shines into it from below
         dd = t.dir(i)
         o = unit(np.array((dd[0], dd[1], 0.15)) * 0.8 + rand_unit(rng) * 0.6)
-        end = low_ + 0.35 * rng.random() + (0.8 * rng.random() ** 2) + 0.55 * max(0.0, 1 - math.hypot(*t.p[i][:2]) / (0.6 * R)) - (0.55 if rng.random() < 0.07 else 0)
-        ends.append((i, b, o, max(0.45, (z - end) * (1.0 if rng.random() < 0.8 else rng.uniform(0.45, 0.8)))))
+        out = min(1.0, math.hypot(*t.p[i][:2]) / (0.72 * R))
+        end = hem[b] + 0.30 * rng.random() + 1.0 * rng.random() * (1 - out) + (1 - out) * 0.45
+        ends.append((i, b, o, max(0.45, (z - end) * (1.0 if rng.random() < 0.55 + 0.35 * out else rng.uniform(0.45, 0.8)))))
     r2 = np.random.default_rng(5)
     for n, (i, b, o, ln) in enumerate(ends):
-        t.hang(t.p[i], o, ln, ["willow_a", "willow_b", "willow_c", "willow_d"], ["willow_e", "willow_f"], size=size, branch=b, rolls=2 if ln > 1.0 else 1)
+        t.hang(t.p[i], o, ln, ["willow_a", "willow_b", "willow_c", "willow_d"], ["willow_e", "willow_f"], size=size, branch=b, rolls=2 if ln > 1.0 else 1, uneven=0.90)
     cand = sorted((k for k, s in enumerate(t.sp) if "hang" in s), key=lambda k: t.sp[k]["p"][2] - 1.1 * t.sp[k]["size"] - 0.35 * math.hypot(*t.sp[k]["p"][:2]) + 0.3 * r2.random())
     for k in cand[:n_near]:
         t.sp[k]["near"] = True
@@ -477,7 +482,7 @@ def willow(rng, H=6.05, R=3.2, r0=0.25, cut_z=2.15, n_near=34, size=1.0):
         i = tr[rng.randint(3, len(tr) - 1)]
         az = rng.uniform(0, 6.28)
         t.hang(t.p[i] + polar(az, 0) * t.r[i], polar(az, 0.9), rng.uniform(0.35, 0.6), ["willow_f"], ["willow_f", "willow_e"], size=0.7, rolls=1)
-    return Plan(t, mats("willow", WILLOW), wood=(6800, 2300, 480, 90), nv=(2, 2, 1, 1), flat_z=99.0, over=(1, 1, 0.8, 0.8))
+    return Plan(t, mats("willow", WILLOW), wood=(6800, 2300, 480, 90), nv=(2, 1, 1, 1), flat_z=99.0, over=(1, 1, 0.8, 0.8), light=dict(bend=0.30, reach=0.7, floor=0.50, top=70))
 
 
 # ---------------------------------------------------------------- icho, planted 1896
@@ -720,26 +725,44 @@ def tree(name, grate=False, cls="tree", **k):
             import nature_fill as NF
             NF.tree_grate(mb)
         _grown[key].emit(mb, lod, total=[a - b - c for a, b, c in zip(PC.LIMITS[cls], (60, 30, 12, 4), [mb.tris()] * 4)])
-        PC.openness(mb, bend=0.7, reach=2.0, rays=40 if lod < 2 else 24)
+        PC.openness(mb, rays=40 if lod < 2 else 24, **_grown[key].light)
     return build
 
 
 P = PC.Piece
+_yard_oak = dict(H=3.4, R=0.95, r0=0.045, fork=0.75, limbs=4, lobes=12, base=1.35, gap=0.140, size=(0.85, 1.1), n_near=70, wood=(3200, 1200, 280, 50))
 PIECES = [
-    P("Tree_StreetTree", "street_tree", tree("zelkova", True), "tree", collider="trunk"),
-    P("Tree_StreetTree_B", "street_tree", tree("dogwood", True), "tree", collider="trunk"),
-    P("Tree_StreetTree_C", "crape_myrtle", tree("crape", True), "tree", collider="trunk"),
-    P("Tree_StreetTree_D", "street_tree", tree("ginkgo", True), "tree", collider="trunk"),
-    P("Tree_StreetTree_E", "street_tree", tree("cherry", True), "tree", collider="trunk"),
-    P("Tree_GardenTree", "garden_tree", tree("osmanthus"), "tree", collider="trunk"),
-    P("Tree_GardenTree_B", "garden_tree", tree("crape", H=4.8, R=1.8, stems=4, knob=1.5, per=(9, 13), fists=1), "tree", collider="trunk"),
-    P("Tree_Cherry", "cherry", tree("cherry", H=7.4, R=3.9, r0=0.17, fork=1.5, limbs=5, gap=0.30, size=(1.25, 1.7), wood=(6500, 2300, 480, 90), n_near=130, web=True, stubs=3, second=3, cls="landmark"), "landmark",
-      collider="trunk"),
-    P("Tree_WeepingWillow", "weeping_willow", tree("willow", cls="landmark"), "landmark", collider="trunk"),
-    P("Tree_Ginkgo", "ginkgo", tree("ginkgo_old", cls="landmark"), "landmark", collider="trunk"),
-    P("Tree_Broadleaf_0", "broadleaf", tree("zelkova", H=12.7, R=5.2, r0=0.24, fork=3.0, edge=4.3, gap=0.41, size=(1.7, 2.3), wood=(7000, 2400, 480, 90), n_near=60, roots=7, cls="landmark"), "landmark", collider="trunk"),
-    P("Tree_Broadleaf_1", "broadleaf", tree("camphor", cls="landmark"), "landmark", collider="trunk"),
-    P("Tree_Yard_Kaki", "broadleaf", tree("kaki"), "tree", collider="trunk"),
-    P("Tree_Yard_Maple", "broadleaf", tree("maple"), "tree", collider="trunk"),
-    P("Tree_Yard_Oak", "broadleaf", tree("oak", H=3.4, R=0.95, r0=0.045, fork=0.75, limbs=4, lobes=12, base=1.35, gap=0.140, size=(0.85, 1.1), n_near=70, wood=(3200, 1200, 280, 50)), "tree", collider="trunk"),
+    P("Tree_StreetTree", "street_tree", tree("zelkova", True), "tree", collider="trunk", note="zelkova 7.8 m, 28 cm trunk, cast-iron grate"),
+    P("Tree_StreetTree_B", "street_tree", tree("dogwood", True), "tree", collider="trunk", note="flowering dogwood 5.3 m, fruit and brown edges of August, grate"),
+    P("Tree_StreetTree_C", "crape_myrtle", tree("crape", True), "tree", collider="trunk", note="crape myrtle in bloom, several stems, grate"),
+    P("Tree_StreetTree_D", "street_tree", tree("ginkgo", True), "tree", collider="trunk", note="young ginkgo 7.7 m, a narrow spire, grate"),
+    P("Tree_StreetTree_E", "street_tree", tree("cherry", True), "tree", collider="trunk", note="cherry 6 m, low umbrella, stubs and suckers, grate"),
+    P("Tree_StreetTree_F", "street_tree", tree("zelkova", True, H=7.6, R=2.6, fork=2.25, stems=4, r0=0.132, low_lobes=4), "tree", collider="trunk", note="second zelkova: lower fork, four stems"),
+    P("Tree_StreetTree_G", "street_tree", tree("dogwood", True, H=5.0, R=1.85, first=1.7, r0=0.088), "tree", collider="trunk", note="second dogwood"),
+    P("Tree_StreetTree_H", "street_tree", tree("cherry", True, H=5.8, R=2.7, fork=1.65, limbs=3, second=3, r0=0.158, suckers=8, stubs=3), "tree", collider="trunk", note="second cherry: three limbs, more stubs"),
+    P("Tree_StreetTree_I", "crape_myrtle", tree("crape", True, H=4.9, R=1.95, stems=4, per=(10, 14), bloom=0.80), "tree", collider="trunk", note="second crape myrtle"),
+    P("Tree_GardenTree", "garden_tree", tree("osmanthus"), "tree", collider="trunk", note="kinmokusei cut to an egg"),
+    P("Tree_GardenTree_B", "garden_tree", tree("crape", H=4.8, R=1.9, stems=4, knob=1.4, per=(10, 14), fists=2), "tree", collider="trunk", note="crape myrtle in bloom without a grate"),
+    P("Tree_Cherry", "cherry", tree("cherry", H=7.4, R=3.9, r0=0.20, fork=1.5, limbs=5, gap=0.30, size=(1.25, 1.7), wood=(6500, 2300, 480, 90), n_near=130, web=True, stubs=3, second=3, cls="landmark"), "landmark",
+      collider="trunk", note="old Somei-yoshino, one nest of the webworm"),
+    P("Tree_WeepingWillow", "weeping_willow", tree("willow", cls="landmark"), "landmark", collider="trunk", note="willow of the plaza: topped long ago, leaning, a curtain down to 1.4 to 2.1 m"),
+    P("Tree_Ginkgo", "ginkgo", tree("ginkgo_old", cls="landmark"), "landmark", collider="trunk", note="planted 1896: five trunks, chichi, props, skirt of suckers"),
+    P("Tree_Broadleaf_0", "broadleaf", tree("zelkova", H=12.7, R=5.2, r0=0.27, fork=3.0, edge=4.3, gap=0.41, size=(1.7, 2.3), wood=(7000, 2400, 480, 90), n_near=60, roots=7, cls="landmark"), "landmark", collider="trunk",
+      note="large zelkova"),
+    P("Tree_Broadleaf_1", "broadleaf", tree("camphor", cls="landmark"), "landmark", collider="trunk", note="camphor"),
+    P("Tree_Yard_Kaki", "broadleaf", tree("kaki"), "tree", collider="trunk", note="persimmon of a yard, green fruit"),
+    P("Tree_Yard_Maple", "broadleaf", tree("maple"), "tree", collider="trunk", note="iroha maple of a yard"),
+    P("Tree_Yard_Oak", "broadleaf", tree("oak", **_yard_oak), "tree", collider="trunk", note="clipped shirakashi of a yard"),
 ]
+TRUNKS = {"Tree_StreetTree": 0.17, "Tree_StreetTree_B": 0.12, "Tree_StreetTree_C": 0.24, "Tree_StreetTree_D": 0.16, "Tree_StreetTree_E": 0.18, "Tree_StreetTree_F": 0.16, "Tree_StreetTree_G": 0.12, "Tree_StreetTree_H": 0.19,
+          "Tree_StreetTree_I": 0.24, "Tree_GardenTree": 0.20, "Tree_GardenTree_B": 0.24, "Tree_Cherry": 0.24, "Tree_WeepingWillow": 0.32, "Tree_Ginkgo": 0.95, "Tree_Broadleaf_0": 0.34, "Tree_Broadleaf_1": 0.45,
+          "Tree_Yard_Kaki": 0.10, "Tree_Yard_Maple": 0.08, "Tree_Yard_Oak": 0.12}      # radius of the capsule in metres of the model
+for _p in PIECES:
+    _p.trunk = TRUNKS[_p.name]
+_far = "trees of the lots (2 to 3.2 m): persimmon, maple, clipped oak; the large Tree_Broadleaf_0/_1 stand for the 10 to 17 m trees, which the mound wood builds itself"
+KINDS = {
+    "street_tree": {"pieces": ["Tree_StreetTree", "Tree_StreetTree_B", "Tree_StreetTree_E", "Tree_StreetTree_D", "Tree_StreetTree_F", "Tree_StreetTree_G", "Tree_StreetTree_H"], "scale_clamp": [0.8, 1.2], "collider": "trunk",
+                    "sets": [["Tree_StreetTree", "Tree_StreetTree_F"], ["Tree_StreetTree_B", "Tree_StreetTree_G"], ["Tree_StreetTree_E", "Tree_StreetTree_H"], ["Tree_StreetTree_D"]]},
+    "crape_myrtle": {"pieces": ["Tree_StreetTree_C", "Tree_StreetTree_I"], "scale_clamp": [0.8, 1.2], "collider": "trunk", "sets": [["Tree_StreetTree_C", "Tree_StreetTree_I"]]},
+    "broadleaf": {"pieces": ["Tree_Yard_Kaki", "Tree_Yard_Maple", "Tree_Yard_Oak"], "scale_clamp": [0.6, 1.15], "collider": "trunk", "note": _far},
+}
