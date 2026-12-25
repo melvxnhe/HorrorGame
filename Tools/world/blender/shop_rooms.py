@@ -215,15 +215,39 @@ def paper_lamp(R, x, y, z_top, z, s=0.17, col=AMBER, power=0.7, cell="lampwarm",
 
 
 def shelf_unit(R, x0, x1, y1, z0, z1, cell, rows, wood="wood", depth=0.28, side=True, seg=3):
-    """Open shelf: picture of goods on its back, real boards in front of it (they move against each other)."""
-    R.quad(x0, x1, z0, z1, y1 - 0.02, cell, nu=seg, nv=rows)
-    h = (z1 - z0) / rows
+    """Open shelf with real boards. The goods are boxes where the atlas knows the runs of its picture ("<cell>#row.run"), each run at a depth of its own, some places empty;
+    else (bottles, files) the picture itself stands on the back."""
+    h = (z1 - z0) / rows; runs = _runs(R.c, cell)
+    if runs:
+        R.quad(x0, x1, z0, z1, y1 - 0.015, "shade" if "shade" in R.c else wood, nu=1, nv=rows); u0, v0, u1, v1 = R.c[cell]; n = max(runs) + 1; r = random.Random(int(x0 * 100) + rows * 7 + len(cell)); s = r.randrange(n)
+        for k in range(rows):
+            zb = z0 + k * h + 0.012; row = runs.get((s + k * 2 + (k // n)) % n, []); vh = (v1 - v0) / n
+            for key in row:
+                if r.random() < 0.07:
+                    continue
+                q = R.c[key]; a0 = x0 + (q[0] - u0) / (u1 - u0) * (x1 - x0); a1 = x0 + (q[2] - u0) / (u1 - u0) * (x1 - x0); top = zb + (q[3] - q[1]) / vh * h; y0 = y1 - depth + r.uniform(0.015, 0.075); e = 1 if a0 > R.W * 0.5 else 0
+                R.quad(a0, a1, zb, top, y0, key)
+                for a, sg in ((a0, 0), (a1, 1)):                                          # the side that looks to the middle of the front is the one that is seen
+                    if sg != e:
+                        R.grid((a, y1 - 0.03, zb) if sg == 0 else (a, y0, zb), (0, y0 - y1 + 0.03, 0) if sg == 0 else (0, y1 - 0.03 - y0, 0), (0, 0, top - zb), key, uv=(0.02, 0.02, 0.05, 0.10) if sg == 0 else (0.93, 0.02, 0.96, 0.10))
+                if top < R.floor + 1.55:
+                    R.grid((a0, y0, top), (a1 - a0, 0, 0), (0, y1 - 0.03 - y0, 0), key, uv=(0.02, 0.02, 0.05, 0.10))
+    else:
+        R.quad(x0, x1, z0, z1, y1 - 0.02, cell, nu=seg, nv=rows)
     for k in range(rows + 1):
         z = z0 + k * h
         R.box(x0, x1, y1 - (depth if k < rows else depth), y1 - 0.03, z - 0.012 if k else z, z + 0.012, wood, sides=False, seg=seg, bottom=z > 1.4)
     if side:
         for x in (x0 - 0.025, x1):
             R.box(x, x + 0.025, y1 - depth, y1, z0, z1 + 0.012, wood)
+
+
+def _runs(cells, cell):
+    """{row: [names of the runs]} of a shelf picture, from the left."""
+    out = {}
+    for k in sorted(c for c in cells if c.startswith(cell + "#")):
+        out.setdefault(int(k.split("#")[1].split(".")[0]), []).append(k)
+    return out
 
 
 def tag(R, x, y, z, k, s=0.075):
