@@ -2,7 +2,7 @@
 
 State 2026-12-25. Written and compiled without a signed-in Editor: **no line of this has run in Unity.** How to run it: [UNITY_RUN.md](../UNITY_RUN.md).
 
-**Round 1 (orders/engine.md), state of the tasks:** 1 no twins: done, 2 light bake: done, 3 contact shadows: done, 4 light volumes: done. (The others follow below as they are finished.)
+**Round 1 (orders/engine.md), state of the tasks:** 1 no twins: done, 2 light bake: done, 3 contact shadows: done, 4 light volumes: done, 5 pictures with 2 samples: done. (The others follow below as they are finished.)
 
 ## What is there
 
@@ -89,6 +89,15 @@ machines: a green curtain 35 m from the next lamp varies from 10 to 75. So once 
 - **When:** after every bake, before the scene is saved (`IwPlantBake.cs`), in `PatchPerfBatch`, in the plant stage, and when the probes are placed. In a scene never baked only the trees at machines get theirs. `PlantSceneProblems` says when the scene does not fit its probes.
 - Checked: grid, points and height of the box of the C# code run outside Unity for all plants, equal to the Python side to 0.03 mm. The reading of the probes (`LightProbes.GetInterpolatedProbe`) and the volumes themselves have not run.
 
+## Pictures with 2 samples (task 5)
+
+`IwPlantStage.CaptureBatch` draws with 2 samples for each pixel, as the game does; `-iwAA 1` draws like every other capture tool. **Compare with a committed picture only with `-iwAA 1`** (they have one sample), and give a blind vote pairs with the same number.
+
+`IwWorldCapture` makes its picture with one sample and belongs to thread C, so the stage changes that picture from outside: at the log line that `IwCaptureMemory` writes between "picture made" and "first view" it makes it again with 2 samples. Every render is checked: a run whose pictures do not have
+the number wanted ends with an error, and the line `FTF-CAPTURE samples:` says with how many the camera drew before the post stack. If this fails, `-iwAA 1` is the old way without a change.
+
+The bench (`bench.py --msaa`) uses 4 samples unless told otherwise: its leaf edges are a little softer than the game's. For a last judgement of edges: `--msaa 2`.
+
 ## Rules for the builders of the families
 
 - Kit entry: `"lod_metres": [a, b, c]`, one number per level, rising; the last is where the piece ends, 0 = never. `"collider"`: `"trunk"`, `"box"` or nothing.
@@ -135,7 +144,8 @@ machines: a green curtain 35 m from the next lamp varies from 10 to 75. So once 
 5. `IwWorldValidate`: one line that calls `IwWorldBuilder.PlantSceneProblems(out counted)`.
 6. The dark spots under trees at lamps (LightPools) read the capsules of `World/Vegetation` only: also `World/Plants`.
 7. `Tools/rebuild_all.sh`: a step `plants` in stage `meshes`: `$BPY Tools/world/plants/build.py --all`, after `nature`.
-8. `IwWorldCapture` draws without MSAA, the game has 2x: leaf edges in pictures are harder than in the game. An option for 2 samples would show the truth.
+8. `IwWorldCapture` draws without MSAA, the game has 2x: leaf edges in pictures are harder than in the game. The plant stage now helps itself (task 5). Cleaner, whenever that file is open anyway: `public static int Samples = 1;` and `antiAliasing = Samples` in the line that makes `IwCaptureRT`;
+   then the class `Samples` in `IwPlantStage.cs` shrinks to one assignment.
 9. **Quality menu (`MenuSettingsApplier.ApplyQuality`), a proposal, nothing needed now.** Low already halves `lodBias`, so plants change level at half the distance (near mesh to 3 to 6 m, end at 30 to 45 m), and shadows follow the level.
    If Medium is too slow on the owner's machine, 0.75 there is the first thing to try. No own setting for plants.
 10. **Done by us, agreed (05:15):** the one line in `BakeOpenScene` (`IwWorldBuilder.Lighting.cs`): `bool ok = BakeWithSimplePlants(scene, () => BakeStates(ts, scene, res));` in place of `bool ok = BakeStates(ts, scene, res);`. Everything else is in `IwPlantBake.cs`.

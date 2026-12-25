@@ -9,6 +9,7 @@
 //     -iwPieces p.json                 single pieces and views of them, see below
 //     -iwLod n                         every plant shows level n (0 ..), whatever the distance
 //     -iwPlayer                        with the simple casters of the player build (IwPlantBuildStep)
+//     -iwAA 1|2                        samples for each pixel; default 2, as the game draws (Quality Settings). 1 = as every other capture tool, to compare with the committed pictures
 //     -iwMake                          materials and kit prefabs of the plants first (IwWorldBuilder.PlantPrefabsBatch)
 //   -iwPieces: { "pieces": [ { "piece": "Plant_X", "at": [[x, y or null, z, yaw, scale], ...] },                 the format of Layout/plants
 //                            { "piece": "Tree_StreetTree_B", "instead": ["v_street_tree_003"], "scale": 1 } ],   at the place and with the bearing of a thing of World/Vegetation, Plants or Kit, which goes away
@@ -52,12 +53,42 @@ namespace Iwatsuki.EditorTools
             Environment.SetEnvironmentVariable("IW_EXTRA_SHOTS", ViewFile);
             var times = (Arg("-iwScene") ?? "Evening,Night,Day").Split(',').Select(t => t.Trim()).Where(t => t.Length > 0).ToList();
             foreach (var t in times) if (!IwWorldConfig.All.Any(x => string.Equals(x.name, t, StringComparison.OrdinalIgnoreCase))) { Debug.LogError("FTF-CAPTURE no time of day " + t); return false; }
+            int samples; if (!int.TryParse(Arg("-iwAA") ?? "2", out samples) || samples != 1 && samples != 2) { Debug.LogError("FTF-CAPTURE -iwAA " + Arg("-iwAA") + ": 1 or 2"); return false; }
             Action<IwTimeSet> dress = ts => Dress(ts, views);
             IwWorldCapture.BeforeCapture += dress;                                                    // after the start state of the game (GameCaptureHooks registers when the Editor starts)
             bool ok = true;
+            var aa = new Samples(samples);
             try { foreach (var t in times) { IwWorldCapture.TimeOverride = t; ok &= IwWorldCapture.Execute(); } }
-            finally { IwWorldCapture.BeforeCapture -= dress; IwWorldCapture.TimeOverride = null; }
-            return ok;
+            finally { IwWorldCapture.BeforeCapture -= dress; IwWorldCapture.TimeOverride = null; aa.End(); }
+            return ok && aa.Said();
+        }
+
+        /// <summary>IwWorldCapture draws into a picture with one sample. That file is shared, so the picture is changed from outside: when it has been made, and before the first view is
+        /// drawn, IwCaptureMemory writes its line "scene open"; at that moment the picture is made again with the samples wanted. Every render is checked, a run with the wrong number fails.</summary>
+        sealed class Samples
+        {
+            const string Target = "IwCaptureRT", Moment = "FTF-CAPTURE memory scene open";
+            readonly int want; int renders, wrong, drawn = -1; string error = "";
+            public Samples(int samples) { want = samples; if (want > 1) Application.logMessageReceived += Listen; Camera.onPostRender += Look; }
+            public void End() { Application.logMessageReceived -= Listen; Camera.onPostRender -= Look; }
+
+            void Listen(string text, string stack, LogType type)                                     // no log line in here: it would call itself
+            {
+                if (!text.StartsWith(Moment, StringComparison.Ordinal)) return;
+                try { foreach (var rt in Resources.FindObjectsOfTypeAll<RenderTexture>().Where(r => r.name == Target && r.antiAliasing != want)) { rt.Release(); rt.antiAliasing = want; if (!rt.Create()) error = "the picture could not be made with " + want + " samples"; } }
+                catch (Exception e) { error = e.Message; }
+            }
+            void Look(Camera c)
+            {
+                if (c.targetTexture == null || c.targetTexture.name != Target) return; renders++; if (c.targetTexture.antiAliasing != want) wrong++;
+                var now = RenderTexture.active; if (now != null) drawn = now.antiAliasing;               // what the camera has just drawn into, before the post stack
+            }
+            public bool Said()
+            {
+                bool ok = wrong == 0 && error.Length == 0; string line = "FTF-CAPTURE samples: " + want + " wanted, " + renders + " renders, " + wrong + " into a picture with another number; the camera drew into one with " + (drawn < 0 ? "?" : drawn.ToString()) + (error.Length > 0 ? "; " + error : "");
+                if (ok && (drawn < 0 || drawn == want)) Debug.Log(line); else if (ok) Debug.LogWarning(line + ": edges may be as hard as with 1 sample, compare with -iwAA 1"); else Debug.LogError(line + " (-iwAA 1 draws without this)");
+                return ok;
+            }
         }
 
         /// <summary>The view lists as one text without its brackets; null = a list cannot be read.</summary>

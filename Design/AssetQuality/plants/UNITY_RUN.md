@@ -44,7 +44,7 @@ From here on the present town scenes show the new prefabs whenever they are open
 ## 4. The street as it was, with the new shader only (evening 10 minutes)
 
 ```
-U Iwatsuki.EditorTools.IwPlantStage.CaptureBatch -iwScene Evening -iwSwap none -iwViews $V/ground_evening.json,$V/streets_evening.json -iwNoWalk -iwRes 960x540 -iwOut $R/none -iwSince $(cat $R/since)
+U Iwatsuki.EditorTools.IwPlantStage.CaptureBatch -iwScene Evening -iwSwap none -iwViews $V/ground_evening.json,$V/streets_evening.json -iwNoWalk -iwRes 960x540 -iwAA 1 -iwOut $R/none -iwSince $(cat $R/since)
 python3 Tools/unity/picture_diff.py Captures/world/unity/Iwatsuki_Evening/views $R/none/Iwatsuki_Evening/gfx --min-step 4     # "missing" lines are normal: more views lie there than these
 ```
 
@@ -60,6 +60,7 @@ stage -iwScene Night   -iwViews $V/ground_night.json,$V/streets_night.json,$V/li
 stage -iwScene Day     -iwViews $V/ground_day.json,$V/streets_day.json,$V/light_day.json             -iwNoWalk -iwOut $R/new
 ```
 
+- The stage draws with 2 samples for each pixel like the game (`-iwAA 1|2`, default 2; the line `FTF-CAPTURE samples:` must say 2 wanted and 2 drawn). The committed pictures have one: for a fair pair beside them, and for step 4, add `-iwAA 1`.
 - Names and camera are those of the committed pictures: `$R/new/Iwatsuki_Evening/gfx/<name>.png` beside `Captures/world/unity/Iwatsuki_Evening/views/<name>.png`. For the blind vote copy pairs under neutral names.
 - What is swapped: `-iwSwap veg` (plants of the layout), `places` (`Assets/Iwatsuki/Layout/plants/*.json`), `chunks` (all `Nature_*`; `chunks:Nature_Weeds+Nature_WeedsVerge` = only these). Default: all three.
 - **Large pictures for judging detail:** `-iwRes 1920x1080 -iwOnly gr_ -iwOut $R/large`.
