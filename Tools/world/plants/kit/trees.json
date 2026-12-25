@@ -1,0 +1,336 @@
+{
+ "chunks": {},
+ "kind_to_kit": {},
+ "kit": {
+  "Tree_Broadleaf_0": {
+   "class": "landmark",
+   "collider": "trunk",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_Broadleaf_0.fbx",
+   "kind": "broadleaf",
+   "lod_metres": [
+    15,
+    35,
+    90,
+    0
+   ],
+   "lod_tris": [
+    16112,
+    5596,
+    1588,
+    346
+   ],
+   "model_height": 12.879,
+   "model_radius": 6.338,
+   "note": "",
+   "tris": 16112
+  },
+  "Tree_Broadleaf_1": {
+   "class": "landmark",
+   "collider": "trunk",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_Broadleaf_1.fbx",
+   "kind": "broadleaf",
+   "lod_metres": [
+    15,
+    35,
+    90,
+    0
+   ],
+   "lod_tris": [
+    19604,
+    7970,
+    1588,
+    346
+   ],
+   "model_height": 13.475,
+   "model_radius": 6.81,
+   "note": "",
+   "tris": 19604
+  },
+  "Tree_Cherry": {
+   "class": "landmark",
+   "collider": "trunk",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_Cherry.fbx",
+   "kind": "cherry",
+   "lod_metres": [
+    15,
+    35,
+    90,
+    0
+   ],
+   "lod_tris": [
+    22794,
+    5370,
+    1588,
+    346
+   ],
+   "model_height": 7.422,
+   "model_radius": 4.746,
+   "note": "",
+   "tris": 22794
+  },
+  "Tree_GardenTree": {
+   "class": "tree",
+   "collider": "trunk",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_GardenTree.fbx",
+   "kind": "garden_tree",
+   "lod_metres": [
+    12,
+    30,
+    80,
+    0
+   ],
+   "lod_tris": [
+    15846,
+    4970,
+    1088,
+    246
+   ],
+   "model_height": 4.675,
+   "model_radius": 1.644,
+   "note": "",
+   "tris": 15846
+  },
+  "Tree_GardenTree_B": {
+   "class": "tree",
+   "collider": "trunk",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_GardenTree_B.fbx",
+   "kind": "garden_tree",
+   "lod_metres": [
+    12,
+    30,
+    80,
+    0
+   ],
+   "lod_tris": [
+    15802,
+    2614,
+    1088,
+    246
+   ],
+   "model_height": 4.338,
+   "model_radius": 2.032,
+   "note": "",
+   "tris": 15802
+  },
+  "Tree_Ginkgo": {
+   "class": "landmark",
+   "collider": "trunk",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_Ginkgo.fbx",
+   "kind": "ginkgo",
+   "lod_metres": [
+    15,
+    35,
+    90,
+    0
+   ],
+   "lod_tris": [
+    25780,
+    7970,
+    1588,
+    346
+   ],
+   "model_height": 19.635,
+   "model_radius": 6.558,
+   "note": "",
+   "tris": 25780
+  },
+  "Tree_StreetTree": {
+   "class": "tree",
+   "collider": "trunk",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_StreetTree.fbx",
+   "kind": "street_tree",
+   "lod_metres": [
+    12,
+    30,
+    80,
+    0
+   ],
+   "lod_tris": [
+    15862,
+    4656,
+    1088,
+    246
+   ],
+   "model_height": 7.794,
+   "model_radius": 3.293,
+   "note": "",
+   "tris": 15862
+  },
+  "Tree_StreetTree_B": {
+   "class": "tree",
+   "collider": "trunk",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_StreetTree_B.fbx",
+   "kind": "street_tree",
+   "lod_metres": [
+    12,
+    30,
+    80,
+    0
+   ],
+   "lod_tris": [
+    12126,
+    2528,
+    1088,
+    246
+   ],
+   "model_height": 5.157,
+   "model_radius": 2.21,
+   "note": "",
+   "tris": 12126
+  },
+  "Tree_StreetTree_C": {
+   "class": "tree",
+   "collider": "trunk",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_StreetTree_C.fbx",
+   "kind": "crape_myrtle",
+   "lod_metres": [
+    12,
+    30,
+    80,
+    0
+   ],
+   "lod_tris": [
+    15794,
+    3388,
+    1088,
+    246
+   ],
+   "model_height": 4.197,
+   "model_radius": 2.168,
+   "note": "",
+   "tris": 15794
+  },
+  "Tree_StreetTree_D": {
+   "class": "tree",
+   "collider": "trunk",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_StreetTree_D.fbx",
+   "kind": "street_tree",
+   "lod_metres": [
+    12,
+    30,
+    80,
+    0
+   ],
+   "lod_tris": [
+    15836,
+    3908,
+    1088,
+    246
+   ],
+   "model_height": 7.579,
+   "model_radius": 1.615,
+   "note": "",
+   "tris": 15836
+  },
+  "Tree_StreetTree_E": {
+   "class": "tree",
+   "collider": "trunk",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_StreetTree_E.fbx",
+   "kind": "street_tree",
+   "lod_metres": [
+    12,
+    30,
+    80,
+    0
+   ],
+   "lod_tris": [
+    14354,
+    3335,
+    1088,
+    246
+   ],
+   "model_height": 6.182,
+   "model_radius": 3.367,
+   "note": "",
+   "tris": 14354
+  },
+  "Tree_WeepingWillow": {
+   "class": "landmark",
+   "collider": "trunk",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_WeepingWillow.fbx",
+   "kind": "weeping_willow",
+   "lod_metres": [
+    15,
+    35,
+    90,
+    0
+   ],
+   "lod_tris": [
+    25962,
+    7967,
+    1588,
+    346
+   ],
+   "model_height": 5.789,
+   "model_radius": 3.652,
+   "note": "",
+   "tris": 25962
+  },
+  "Tree_Yard_Kaki": {
+   "class": "tree",
+   "collider": "trunk",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_Yard_Kaki.fbx",
+   "kind": "broadleaf",
+   "lod_metres": [
+    12,
+    30,
+    80,
+    0
+   ],
+   "lod_tris": [
+    10054,
+    1879,
+    1022,
+    246
+   ],
+   "model_height": 3.434,
+   "model_radius": 1.829,
+   "note": "",
+   "tris": 10054
+  },
+  "Tree_Yard_Maple": {
+   "class": "tree",
+   "collider": "trunk",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_Yard_Maple.fbx",
+   "kind": "broadleaf",
+   "lod_metres": [
+    12,
+    30,
+    80,
+    0
+   ],
+   "lod_tris": [
+    10880,
+    1556,
+    998,
+    246
+   ],
+   "model_height": 3.12,
+   "model_radius": 1.819,
+   "note": "",
+   "tris": 10880
+  },
+  "Tree_Yard_Oak": {
+   "class": "tree",
+   "collider": "trunk",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_Yard_Oak.fbx",
+   "kind": "broadleaf",
+   "lod_metres": [
+    12,
+    30,
+    80,
+    0
+   ],
+   "lod_tris": [
+    15938,
+    1064,
+    462,
+    246
+   ],
+   "model_height": 3.579,
+   "model_radius": 1.412,
+   "note": "",
+   "tris": 15938
+  }
+ }
+}

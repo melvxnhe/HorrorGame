@@ -8,6 +8,7 @@ Pictures: tex_flowers.py, set Flowers; every leaf and petal lies flat in its cel
 Botany and shares of the states (bud, open, tired, brown) on the 15th of August: research/flowers_pots_crops.md chapters 2, 3, 6, 8. Imported by the pots builder: marigold(), vinca(), ... take
 an Out and a place; see `Out` and `PLANT_KINDS`.
 """
+import json
 import math
 import os
 import random
@@ -20,11 +21,8 @@ import atlas as A
 FAMILY = "flowers"
 SET = "Flowers"
 MAT = PC.leaf_material("IW_Plant_Flowers", SET, trans=0.75, gloss=0.42, bump=1.0, sway=0.022, flutter=0.006, under=0.35, dust=0.10, variation=0.35, inside=0.34, facet=0.55, give=0.05)
-CONCRETE = PC.plain_material("IW_Plant_BedConcrete", (0.80, 0.79, 0.74), PC.TEX + "/Streets_Concrete/Streets_Concrete_Color.png", smooth=0.05, tiling=(1.0, 1.0))
-BRICK = PC.plain_material("IW_Plant_BedBrick", (0.74, 0.44, 0.34), PC.TEX + "/Streets_Concrete/Streets_Concrete_Color.png", smooth=0.05, tiling=(1.4, 1.4))
-WOOD = PC.plain_material("IW_Plant_BedWood", (0.62, 0.56, 0.48), PC.TEX + "/Streets_Fill_Wood/Streets_Fill_Wood_Color.png", smooth=0.08)
-PLASTIC = PC.plain_material("IW_Plant_BedPlastic", (0.72, 0.72, 0.67), smooth=0.25)
-SOIL, STONE, POLE = "IW_Nature_Soil", "IW_Nature_Stone", "IW_Nature_GardenPole"
+WARE = PC.plain_material("IW_Plant_BedWare", (1.0, 1.0, 1.0), PC.TEX + "/Plant_BedWare/Plant_BedWare_Color.png", smooth=0.07)
+SOIL = "IW_Nature_Soil"
 
 _cells = None
 
@@ -293,6 +291,8 @@ class Plant:
         self.far, self.h, self.w = far, h, w                      # cell, height and width of the far picture
         self.n = 0
         self.yaw = self.rng.uniform(0, math.pi)
+        self.keep = (0.62, 1.20, "far")                            # level 1: share of the leaves, how much they grow, their outline
+        self.stem_dry = 1.0
 
     def ph(self, n=None):
         self.n += 1
@@ -328,14 +328,13 @@ class Plant:
             return
         for pts, r0, r1, strip, wind, sides, thin, ph in self.stems:
             if o.lod == 0:
-                o.tube(pts, r0, r1, strip, sides, ph, wind)
+                o.tube(pts, r0, r1, strip, sides, ph, wind, self.stem_dry)
             elif not thin and o.lod == 1:
-                o.tube([pts[0], pts[-1]], max(r0, 0.0040), max(r1, 0.0032), strip, 1, ph, wind)
-        keep = 1.0 if o.lod == 0 else 0.62
-        grow = 1.0 if o.lod == 0 else 1.20
+                o.tube(pts if len(pts) > 5 else [pts[0], pts[-1]], max(r0, 0.0040), max(r1, 0.0032), strip, 1, ph, wind, self.stem_dry)
+        keep, grow, far = (1.0, 1.0, "") if o.lod == 0 else self.keep
         for cell, p, d, up, s, tess, ph, rank, k in self.leaves:
             if rank < keep:
-                o.sheet(cell, p, d, up, s * grow, tess if o.lod == 0 else "flat" if tess == "strip" else "far", ph=ph, **k)
+                o.sheet(cell, p, d, up, s * grow, tess if o.lod == 0 else "flat" if tess == "strip" else far, ph=ph, **k)
         for fn, a, k, ph, seed in self.heads:
             fn(o, random.Random(seed), ph, *a, **k)
 
@@ -484,24 +483,24 @@ def h_comb(o, r, ph, p, d, s=1.0, w=0.11, h=0.055):
     """Cockscomb: a thick velvet ribbon that runs to and fro like a brain, on a neck that widens like a fan; pale seed scales below."""
     d = unit(d)
     c = cells()["ce_crest"].rect
-    n = 19 if o.lod == 0 else 6
+    n = 32 if o.lod == 0 else 5
     a = unit(np.cross(d, out(r.uniform(-0.5, 0.5) + math.pi / 2)))                      # across: mostly parallel to the bed
     b = np.cross(d, a)
     k1, k2 = r.uniform(0, 6), r.uniform(0, 6)
-    waves = r.uniform(8.5, 11.0)
-    amp = 0.021 * s * (1 if o.lod == 0 else 0.35)
+    waves = r.uniform(21.0, 26.0)
+    amp = 0.0135 * s * (1 if o.lod == 0 else 0.2)
 
     def spine(f):
         env = 1 - 0.55 * f * f
-        return a * (f * w * 0.5 * s + 0.004 * s * math.sin(f * 14 + k2)) + b * (amp * env * math.sin(f * waves + k1)), h * s * (0.60 + 0.42 * math.cos(f * 1.35)) * (1 + 0.07 * math.sin(f * 11 + k2))
+        return a * (f * w * 0.5 * s + 0.004 * s * math.sin(f * 14 + k2)) + b * (amp * env * math.sin(f * waves + k1)), h * s * (0.62 + 0.40 * math.cos(f * 1.30)) * (1 + 0.06 * math.sin(f * 7 + k2) + 0.05 * math.cos(f * waves * 2 + k1))
     rows, uv, nor = [[] for _ in range(7)], [[] for _ in range(7)], [[] for _ in range(7)]
     for i in range(n + 1):
         f = i / n * 2 - 1
         q, z = spine(f)
-        q1, _ = spine(min(1, f + 0.04))
-        q0, _ = spine(max(-1, f - 0.04))
+        q1, _ = spine(min(1, f + 0.02))
+        q0, _ = spine(max(-1, f - 0.02))
         wid = unit(np.cross(d, unit(q1 - q0)))
-        th = 0.0125 * s * (1 - 0.35 * f * f) * (1 + 0.18 * math.sin(f * 23 + k2)) * (1 if o.lod == 0 else 1.7)
+        th = 0.0068 * s * (1 - 0.25 * f * f) * (1 if o.lod == 0 else 2.6)
         neck = p + a * (f * 0.014 * s) + d * 0.001
         bulge = p + q * 0.80 + d * z * 0.52
         top = p + q + d * z
@@ -671,13 +670,13 @@ def salvia(seed, num, p, h=0.36, w=0.26, states=(("fresh", 46), ("young", 16), (
         az = a0 + i * 2 * math.pi / (n - 1) + r.gauss(0, 0.25)
         lean = 0.08 if i == 0 else r.uniform(0.35, 0.8)
         spike = i < 4 and r.random() < 0.92
-        sl = r.uniform(0.085, 0.150) if i else 0.15
-        ln = (h - (sl if spike else 0)) * (0.98 if i == 0 else r.uniform(0.66, 0.92)) / math.cos(lean * 0.45)
+        sl = r.uniform(0.105, 0.165) if i else 0.17
+        ln = (h - (sl if spike else 0)) * (0.98 if i == 0 else r.uniform(0.72, 0.98)) / math.cos(lean * 0.45)
         pts = q.path(q.p + out(az) * 0.008 - UP * 0.01, unit(out(az) * math.tan(lean) + UP), ln, 3, 1.0, 0.08)
         q.stem(pts, 0.0038, 0.0020, 0, (0.0, 0.55))
-        nodes = 4
+        nodes = 3
         for k in range(nodes):
-            t = 0.25 + 0.75 * (k + r.uniform(0.3, 0.6)) / nodes
+            t = 0.40 + 0.60 * (k + r.uniform(0.3, 0.6)) / nodes
             b, dd = at(pts, t)
             ax = az + (k % 2) * 1.57 + r.gauss(0, 0.2)
             for sgn in (0, math.pi):
@@ -685,6 +684,11 @@ def salvia(seed, num, p, h=0.36, w=0.26, states=(("fresh", 46), ("young", 16), (
                 old = t < 0.45 and r.random() < 0.35
                 q.leaf("sa_leaf2" if old else "sa_leaf%d" % r.randrange(2), b, unit(e + dd * 0.2), UP + e * 0.15, r.uniform(0.80, 1.12) * (1.05 - 0.25 * t), "leaf", droop=r.uniform(0.4, 1.1), fold=r.uniform(0.15, 0.45), twist=r.gauss(0, 0.2),
                        wind=(0.15 + 0.4 * t, 0.4 + 0.5 * t), dry=0.6 if old else 1.0)
+        for k in range(3):                                         # the inside of the bush
+            t = 0.10 + 0.27 * k + r.uniform(0, 0.08)
+            b, dd = at(pts, t)
+            e = out(az + (k - 1) * 1.8 + r.gauss(0, 0.4), r.uniform(0.3, 0.8))
+            q.leaf("sa_spray%d" % (1 if k == 0 and r.random() < 0.6 else 0), b, unit(e + dd * 0.4), UP + e * 0.3, r.uniform(0.80, 1.02), "strip", droop=r.uniform(0.3, 0.8), fold=0, twist=r.gauss(0, 0.3), wind=(0.1, 0.5), dry=0.8 if k == 0 else 1.0)
         tip, dd = at(pts, 1.0)
         if spike:
             st = pick(r, states)
@@ -692,7 +696,7 @@ def salvia(seed, num, p, h=0.36, w=0.26, states=(("fresh", 46), ("young", 16), (
     return q
 
 
-def celosia(seed, num, p, h=0.42, w=0.20, c="m", form="plume"):
+def celosia(seed, num, p, h=0.42, w=0.20, c="m", form="plume", side=3, leaves=24):
     """Celosia: one strong stem, alternate leaves, a feather (or a comb) on top and small ones from the axils."""
     q = Plant(seed, num, p, "im_celo_" + c if form == "plume" else "im_comb", h * 1.0, w * 1.3)
     r = q.rng
@@ -701,7 +705,7 @@ def celosia(seed, num, p, h=0.42, w=0.20, c="m", form="plume"):
     az = r.uniform(0, 6.28)
     pts = q.path(q.p - UP * 0.01, unit(out(az) * lean + UP), top, 4, 0.2, 0.05)
     q.stem(pts, 0.0062, 0.0045, 1, (0.0, 0.4), 4)
-    n = 24
+    n = leaves
     for k in range(n):
         t = 0.08 + 0.92 * (k + 0.5) / n
         b, dd = at(pts, t)
@@ -713,7 +717,7 @@ def celosia(seed, num, p, h=0.42, w=0.20, c="m", form="plume"):
     if form == "plume":
         ln = h - top
         q.head(h_plume, tip - dd * 0.012, unit(dd + UP * 0.6), c, r.uniform(0.9, 1.1), ln + 0.012)
-        for k in range(3):
+        for k in range(side):
             t = r.uniform(0.62, 0.9)
             b, dd = at(pts, t)
             e = out(az + k * 2.2 + r.random(), 0.6)
@@ -778,7 +782,7 @@ def mirabilis(seed, num, p, h=0.48, w=0.55, c="m", stems=5, states=(("open", 45)
     return q
 
 
-def zinnia(seed, num, p, h=0.45, w=0.26, c="p", stems=4, states=(("open", 58), ("bud", 20), ("tired", 22))):
+def zinnia(seed, num, p, h=0.45, w=0.26, c="p", stems=4, states=(("open", 58), ("bud", 20), ("tired", 22)), nodes=5):
     """Zinnia: stiff stems with clasping pairs of leaves, roofed heads on long bare stalks, uneven heights."""
     q = Plant(seed, num, p, "im_zinnia_" + c, h * 1.0, w * 1.15)
     r = q.rng
@@ -789,7 +793,6 @@ def zinnia(seed, num, p, h=0.45, w=0.26, c="p", stems=4, states=(("open", 58), (
         ln = h * (0.97 if i == 0 else r.uniform(0.55, 0.90)) / math.cos(lean * 0.5)
         pts = q.path(q.p + out(az) * 0.008 - UP * 0.01, unit(out(az) * math.tan(lean) + UP), ln, 3, 0.7, 0.08)
         q.stem(pts, 0.0042, 0.0024, 0, (0.0, 0.8))
-        nodes = 5
         for k in range(nodes):
             t = 0.10 + 0.70 * (k + r.uniform(0.3, 0.6)) / nodes
             b, dd = at(pts, t)
@@ -826,35 +829,248 @@ def gomphrena(seed, num, p, h=0.30, w=0.26):
                 e = out(az + (k % 2) * 1.57 + sgn, r.uniform(0.1, 0.6))
                 q.leaf("zi_leaf%d" % r.randrange(2), b, unit(e + dd * 0.3), UP + e * 0.1, r.uniform(0.6, 0.9), "kite", droop=r.uniform(0.2, 0.9), fold=0.3, wind=(0.2, 0.6))
         tip, dd = at(pts, 1.0)
-        q.head(h_gomphrena, tip, unit(dd + UP * 0.6), r.uniform(0.85, 1.1))
+        q.head(h_gomphrena, tip, unit(dd + UP * 0.6), r.uniform(1.10, 1.40))
+        for k in range(2):
+            b, dd = at(pts, 0.12 + 0.3 * k)
+            e = out(az + (k * 2 - 1) * 1.3 + r.gauss(0, 0.4), r.uniform(0.3, 0.8))
+            q.leaf("zi_spray", b, unit(e + dd * 0.4), UP + e * 0.3, r.uniform(0.60, 0.78), "strip", droop=r.uniform(0.3, 0.8), fold=0, twist=r.gauss(0, 0.3), wind=(0.1, 0.5))
+        b, dd = at(pts, r.uniform(0.55, 0.75))
+        e = out(az + r.choice((-1, 1)) * 1.2, 0.8)
+        m = b + e * 0.05 + UP * 0.05
+        q.stem([b, m], 0.0018, 0.0012, 0, (0.4, 0.9), 3, True)
+        q.head(h_gomphrena, m, unit(e * 0.5 + UP), r.uniform(0.9, 1.2))
     return q
 
 
-PLANT_KINDS = {"marigold": marigold, "vinca": vinca, "salvia": salvia, "celosia": celosia, "mirabilis": mirabilis, "zinnia": zinnia, "gomphrena": gomphrena}
+def h_sunflower(o, r, ph, p, d, state="open", s=1.0):
+    """Sunflower head: two rows of boat-shaped rays round a domed disc, green bracts behind; past = rays limp, crumpled, half of them gone; seed = only the heavy disc with a few dry rags."""
+    d = unit(d)
+    old = state == "seed"
+    if o.lod:
+        o.dome("su_front" + ("" if state == "open" else "_old"), p, d, (0.135 if not old else 0.105) * s, 0.012 * s, 10, ph, roll=r.uniform(0, 6), down=0.12 if state == "open" else 0.45, dry=1.0 if not old else 0.6, uv_r=None if not old else 0.088)
+        return o.cone("mg_cup", p - d * 0.030 * s, d, 0.012 * s, 0.058 * s, 0.028 * s, 5, ph, dry=1.0 if not old else 0.5)
+    a = unit(np.cross(d, V(0.2, 0.31, 1)) if abs(d[2]) < 0.95 else np.cross(d, V(1, 0.1, 0)))
+    o.cone("mg_cup", p - d * 0.034 * s, d, 0.011 * s, 0.060 * s, 0.030 * s, 8, ph, dry=1.0 if not old else 0.5)
+    o.dome("su_seeds" if old else "su_disc", p - d * 0.004 * s, d, 0.066 * s, (0.024 if old else 0.016 if state == "past" else 0.011) * s, 14, ph, roll=r.uniform(0, 6), rings=2)
+    k0 = r.uniform(0, 6)
+    for i in range(14):                                            # bracts, their tips bent out
+        e = turned(a, d, k0 + i * 2 * math.pi / 14 + r.gauss(0, 0.08))
+        o.sheet("su_bract", p - d * 0.012 * s + e * 0.040 * s, unit(e * 1.0 - d * r.uniform(-0.1, 0.5)), -d, s * r.uniform(0.95, 1.3), "ray2", droop=-r.uniform(0.0, 0.6), fold=0.2, ph=ph, wind=(1, 1), dry=1.0 if not old else 0.4)
+    for row, n, ln in ((0, 17, 1.0), (1, 15, 0.92)):
+        for i in range(n):
+            x = r.random()
+            if state == "past" and x < 0.42 or old and x < 0.82:
+                continue
+            e = turned(a, d, k0 + (i + 0.5 * row) * 2 * math.pi / n + r.gauss(0, 0.06))
+            lift = (r.gauss(0.05, 0.10) + 0.10 * row) if state == "open" else r.gauss(-0.15, 0.25)
+            cell = "su_ray%d" % r.randrange(3) if state == "open" else "su_ray3"
+            o.sheet(cell, p + e * 0.054 * s + d * (0.001 + 0.002 * row) * s, e * math.cos(lift) + d * math.sin(lift), d, s * ln * r.uniform(0.85, 1.12) * (1.0 if state == "open" else 0.85), "ray", droop=r.uniform(-0.15, 0.45) if state == "open" else r.uniform(0.7, 2.0),
+                    fold=r.uniform(0.15, 0.45) * (1 if state == "open" else 2.2), twist=r.gauss(0, 0.25 if state == "open" else 0.9), ph=ph, wind=(1, 1), dry=1.0 if state == "open" else 0.75 if state == "past" else 0.45)
+
+
+def h_hydrangea(o, r, ph, p, d, state="a", s=1.0):
+    """Mophead weeks after bloom: a ball of papery sepals, green, dusky wine and brown side by side."""
+    d = unit(d)
+    cell = "hy_head_" + state
+    o.dome(cell, p, d, 0.076 * s, 0.050 * s, 10 if o.lod == 0 else 7, ph, roll=r.uniform(0, 6), rings=2 if o.lod == 0 else 1, down=0.35, wave=0.006 * s, rng=r, dry=r.uniform(0.75, 1.0))
+    if o.lod:
+        return
+    a = unit(np.cross(d, V(0.2, 0.31, 1)) if abs(d[2]) < 0.95 else np.cross(d, V(1, 0.1, 0)))
+    n = 24
+    for i in range(n):
+        el = 1.35 * math.sqrt((i + 0.5) / n) + 0.10
+        e = turned(a, d, i * 2.399963 + r.gauss(0, 0.2))
+        o_ = unit(d * math.cos(el) + e * math.sin(el))
+        q = p + e * math.sin(el) * 0.074 * s + d * (math.cos(el) * 0.066 - 0.012) * s
+        if i % 3 == 2:
+            o.sheet("hy_sepal_%s" % r.choice("gwb"), q, unit(turned(unit(np.cross(o_, a)), o_, r.uniform(0, 6)) + o_ * 0.5), o_, s * r.uniform(1.0, 1.4), "flat", 0, 0, ph=ph, wind=(1, 1), dry=r.uniform(0.6, 1.0))
+        else:
+            x = turned(unit(np.cross(o_, V(0.3, 0.2, 1))), o_, r.uniform(0, 6))
+            o.sheet("hy_floret", q, x, unit(o_ + V(r.gauss(0, 0.25), r.gauss(0, 0.25), r.gauss(0, 0.25))), s * r.uniform(0.95, 1.25), "flat", droop=r.uniform(-0.2, 0.5), fold=0, ph=ph, wind=(1, 1), dry=r.uniform(0.6, 1.0))
+
+
+def h_fuyo(o, r, ph, p, d, state="rolled", s=1.0):
+    """Cotton rose: open for one day; in the evening most are rolled up like a wet cigar, some half open."""
+    d = unit(d)
+    if state == "bud":
+        for k in range(2 if o.lod == 0 else 1):
+            o.sheet("hi_bud", p, d, out(k * 1.57 + r.random()) if o.lod == 0 else V(0, -1, 0.3), s, "flat", 0, 0, ph=ph, wind=(1, 1))
+        return
+    if state == "rolled":
+        for k in range(3 if o.lod == 0 else 1):
+            o.sheet("hi_rolled", p, d, out(k * 1.05 + r.random()) if o.lod == 0 else V(0, -1, 0.3), s * 1.05, "strip" if o.lod == 0 else "flat", 0.35, 0, ph=ph, wind=(1, 1))
+        return
+    lift0 = 0.28 if state == "open" else 0.95
+    a = unit(np.cross(d, V(0.2, 0.31, 1)) if abs(d[2]) < 0.95 else np.cross(d, V(1, 0.1, 0)))
+    k0 = r.uniform(0, 6)
+    for i in range(5):
+        e = turned(a, d, k0 + i * 2 * math.pi / 5 + r.gauss(0, 0.05))
+        lift = lift0 + r.gauss(0, 0.10)
+        o.sheet("hi_petal%d" % r.randrange(2), p + e * 0.003 + d * 0.010, e * math.cos(lift) + d * math.sin(lift), turned(d, e, 0.22), s * r.uniform(0.92, 1.05), "petal" if o.lod == 0 else "petal1", droop=r.uniform(0.2, 0.6), fold=r.uniform(0.0, 0.3), ph=ph, wind=(1, 1))
+    if o.lod == 0:
+        o.tube([p, p + d * 0.045 * s], 0.0022, 0.0040, 1, 4, ph, (1, 1), 0.5)
+        o.dome("mg_crest_y", p + d * 0.040 * s, d, 0.0075 * s, 0.010 * s, 5, ph)
+        o.sheet("hi_bud", p - d * 0.012, d, out(k0), s * 0.9, "flat", 0, 0, ph=ph, wind=(1, 1))
+
+
+def sunflower(seed, num, p, h=1.8, state="open", face=0.0, leaves=14, lean=0.05):
+    """One sunflower: rough stem as thick as a thumb, heart leaves that hang from their stalks, the lower ones dead; the head looks to the front, nods, or hangs."""
+    q = Plant(seed, num, p, "im_sun" if state in ("open", "past") else "im_sun_old", h, None)
+    q.keep = (1.0, 1.0, "kite")
+    r = q.rng
+    az = r.uniform(0, 6.28)
+    f = out(-math.pi / 2 + face)                                   # where the head looks
+    pts = q.path(q.p - UP * 0.01, unit(out(az) * lean + UP), h * 0.88, 5, 0.12, 0.06)
+    tip, dd = pts[-1], unit(pts[-1] - pts[-2])
+    bow = {"open": (0.55, 0.40), "bud": (0.2, 0.2), "past": (0.85, 0.75), "seed": (1.0, 1.7)}[state]       # the neck
+    n1 = tip + unit(dd + f * bow[0] * 0.5) * h * 0.050
+    n2 = n1 + unit(UP * (1.0 - bow[1] * 0.75) + f * bow[0]) * h * 0.042
+    pts = pts + [n1, n2]
+    dry = {"seed": 0.35, "past": 0.85}.get(state, 1.0)
+    q.stems.append((pts, 0.0145 * (h / 1.8) ** 0.5, 0.0080, 0, (0.0, 0.5), 5, False, q.ph(0)))
+    if dry < 1:
+        q.stem_dry = dry
+    for k in range(leaves):
+        t = 0.10 + 0.78 * (k + r.uniform(0.2, 0.7)) / leaves
+        b, d1 = at(pts, t)
+        a = az + k * 2.399963 + r.gauss(0, 0.25)
+        e = out(a)
+        dead = t < (0.30 if state == "open" else 0.46 if state == "past" else 2.0) and r.random() < 0.85
+        ls = r.uniform(0.85, 1.15) * (0.75 + 1.05 * math.sin(min(1.0, t * 1.25 + 0.15) * math.pi)) * (0.92 if dead else 1.0) * min(1.0, h / 1.6 + 0.1)
+        pl = r.uniform(0.07, 0.13) * ls
+        if dead:
+            m = b + e * (0.02 + pl * 0.45) + UP * 0.02
+            t2 = m + e * 0.02 - UP * pl * 0.6
+            dl, dr = unit(e * r.uniform(0.0, 0.35) - UP), r.uniform(-0.3, 0.5)
+        else:
+            m = b + unit(e + UP * 0.55) * pl * 0.6
+            t2 = b + unit(e + UP * 0.30) * pl * 1.1
+            dl, dr = unit(e - UP * r.uniform(0.15, 0.9)), r.uniform(0.5, 1.3)
+        q.stem([b, m, t2], 0.0042, 0.0030, 2 if dead else 0, (0.2, 0.6), 3)
+        q.leaf("su_leaf2" if dead else "su_leaf%d" % (0 if r.random() < 0.3 + 0.6 * (t < 0.5) else 1), t2, dl, UP + e * 0.3 if not dead else e, ls, "big", droop=dr, fold=r.uniform(0.15, 0.5) * (1.8 if dead else 1), twist=r.gauss(0, 0.25 if not dead else 0.8),
+               wind=(0.4, 0.9), dry=0.8 if dead else 1.0)
+    hd = {"open": f + UP * r.uniform(0.0, 0.35), "past": f - UP * r.uniform(0.35, 0.8), "seed": f * 0.35 - UP, "bud": f * 0.4 + UP}[state]
+    if state == "bud":
+        q.head(h_sunbud, n2, unit(hd), 1.0)
+    else:
+        q.head(h_sunflower, n2 + unit(hd) * 0.030, unit(hd), state, {"open": 1.0, "past": 1.05, "seed": 1.0}[state] * r.uniform(0.9, 1.12) * min(1.0, h / 1.5))
+    return q
+
+
+def h_sunbud(o, r, ph, p, d, s=1.0):
+    d = unit(d)
+    a = unit(np.cross(d, V(1, 0.1, 0)))
+    o.cone("mg_cup", p - d * 0.01, d, 0.010 * s, 0.030 * s, 0.030 * s, 6, ph)
+    for i in range(12 if o.lod == 0 else 4):
+        e = turned(a, d, i * 2.399963)
+        o.sheet("su_bract", p + e * 0.024 * s + d * 0.012 * s, unit(d + e * (0.7 - 0.07 * i)), e, s * r.uniform(1.1, 1.4) * (1 if o.lod == 0 else 1.6), "ray2" if o.lod == 0 else "flat", droop=-0.8, fold=0.2, ph=ph, wind=(1, 1))
+
+
+def hydrangea(seed, num, p, h=1.0, w=1.1, stems=26, heads=0.42):
+    """Hydrangea in the middle of August: a round bush of glossy leaves in pairs, some burnt, old heads nobody cut, two fresh leaves where they were cut."""
+    q = Plant(seed, num, p, "im_hydr", h, w)
+    q.keep = (0.80, 1.12, "kite")
+    r = q.rng
+    for i in range(stems):
+        el = math.asin(min(1.0, 0.10 + 0.90 * (i + 0.5) / stems))                # the tips lie on a dome
+        az = i * 2.399963 + r.gauss(0, 0.15)
+        tip = q.p + out(az) * math.cos(el) * w * 0.40 * r.uniform(0.85, 1.05) + UP * (0.18 * h + math.sin(el) * h * 0.66 * r.uniform(0.92, 1.04))
+        base = q.p + out(az) * r.uniform(0.02, 0.10)
+        mid = base + (tip - base) * 0.5 + out(az) * w * 0.06 * math.cos(el) - UP * 0.02 * h
+        pts = [base, mid, tip]
+        q.stem(pts, 0.0055, 0.0032, 2, (0.0, 0.5), 3)
+        nodes = 4
+        for k in range(nodes):
+            t = 0.42 + 0.58 * (k + 0.5) / nodes
+            b, dd = at(pts, t)
+            ax = az + 0.8 + (k % 2) * 1.57 + r.gauss(0, 0.15)
+            for sgn in (0, math.pi):
+                e = out(ax + sgn, r.uniform(0.0, 0.5))
+                old = r.random() < (0.30 if t < 0.6 else 0.10)
+                q.leaf("hy_leaf2" if old else "hy_leaf%d" % r.randrange(2), b + e * 0.008, unit(e + dd * 0.35), UP + e * 0.15 + out(az) * 0.2, r.uniform(0.72, 1.0) * (1.0 - 0.28 * (k == nodes - 1)), "leaf", droop=r.uniform(0.4, 1.0), fold=r.uniform(0.15, 0.45), twist=r.gauss(0, 0.2),
+                       wind=(0.2 + 0.3 * t, 0.5 + 0.4 * t), dry=0.8 if old else 1.0)
+        if r.random() < heads and el > 0.15:
+            dd = unit(tip - mid + UP * 0.05)
+            hp = tip + dd * 0.05
+            q.stem([tip, hp], 0.0030, 0.0026, 0, (0.5, 0.8), 3, True)
+            q.head(h_hydrangea, hp, unit(dd + out(az) * r.uniform(0.0, 0.5) - UP * r.uniform(0, 0.25)), r.choice("ab"), r.uniform(0.80, 1.12))
+    return q
+
+
+def fuyo(seed, num, p, h=1.1, w=1.1, stems=9, evening=True):
+    """Cotton rose (fuyo): stems from the ground, five-cornered matt leaves on long stalks, at the tips buds, rolled flowers and one or two still half open."""
+    q = Plant(seed, num, p, "im_fuyo", h, w)
+    q.keep = (0.85, 1.10, "kite")
+    r = q.rng
+    opened = 0
+    for i in range(stems):
+        az = i * 2.399963 + r.gauss(0, 0.2)
+        lean = 0.06 if i == 0 else 0.12 + 0.55 * math.sqrt(i / stems)
+        ln = h * (0.95 if i == 0 else r.uniform(0.74, 0.92)) / math.cos(lean * 0.6)
+        pts = q.path(q.p + out(az) * 0.03 - UP * 0.01, unit(out(az) * math.tan(lean) * (w / h) + UP), ln, 4, 0.5, 0.07)
+        q.stem(pts, 0.0080, 0.0038, 2 if i % 3 else 0, (0.0, 0.6), 4)
+        n = 11
+        for k in range(n):
+            t = 0.18 + 0.80 * (k + r.uniform(0.2, 0.7)) / n
+            b, dd = at(pts, t)
+            a = az + k * 2.399963 + r.gauss(0, 0.3)
+            e = out(a)
+            big = r.uniform(0.95, 1.30) * (1.12 - 0.50 * t)
+            pl = r.uniform(0.05, 0.10) * big
+            t2 = b + unit(e + dd * 0.55) * pl
+            if t < 0.75:
+                q.stem([b, t2], 0.0022, 0.0018, 0, (0.2, 0.6), 3, True)
+            q.leaf("hi_leaf%d" % r.randrange(2), t2, unit(e - UP * r.uniform(-0.1, 0.5)), UP + e * 0.35, big, "leaf", droop=r.uniform(0.2, 0.9), fold=r.uniform(0.05, 0.35), twist=r.gauss(0, 0.2), wind=(0.3 + 0.3 * t, 0.6 + 0.4 * t), dry=0.75 if t < 0.3 and r.random() < 0.4 else 1.0)
+        tip, dd = at(pts, 1.0)
+        for k in range(r.randint(3, 4)):
+            a = az + k * 1.9 + r.random()
+            fd = unit(out(a) * r.uniform(0.35, 0.9) + dd + V(0, -0.35, 0))
+            hp = tip + fd * r.uniform(0.03, 0.06)
+            q.stem([tip - dd * 0.02, hp], 0.0024, 0.0020, 0, (0.6, 0.9), 3, True)
+            x = r.random()
+            st = "bud" if x < 0.55 or k == 0 else "rolled"
+            if k == 1 and i in (1, 4) and opened < 2:
+                st, opened = "half", opened + 1
+                fd = unit(fd + V(0, -0.7, 0.1))
+            q.head(h_fuyo, hp, fd, st, r.uniform(0.9, 1.1))
+    return q
+
+
+PLANT_KINDS = {"marigold": marigold, "vinca": vinca, "salvia": salvia, "celosia": celosia, "mirabilis": mirabilis, "zinnia": zinnia, "gomphrena": gomphrena,
+               "sunflower": sunflower, "hydrangea": hydrangea, "fuyo": fuyo}
 
 
 # ---------------------------------------------------------------- soil, edging, litter
 
-def soil(mb, r, x0, x1, y0, y1, z, edge=0.0, nx=10, ny=6, rough=0.010, dip=0.02, mat=SOIL):
-    """Uneven earth: higher in the middle, washed at the borders; edge = height at the border (under the edging or sunk into the ground)."""
+def soil(mb, r, x0, x1, y0, y1, z, edge=0.0, nx=10, ny=6, rough=0.010, dip=0.02, mat=SOIL, free=""):
+    """Uneven earth: higher in the middle, washed at the borders; edge = height at a border with an edging. free = borders without one (l, r, b, f): there the earth runs out below the ground in a crooked line."""
     ph = [r.uniform(0, 6.28) for _ in range(6)]
-    P, N = [], []
+    out_ = -0.022
+    d = {"l": lambda x, y: x - x0, "r": lambda x, y: x1 - x, "f": lambda x, y: y - y0, "b": lambda x, y: y1 - y}
 
     def hh(x, y):
         fx, fy = (x - x0) / (x1 - x0), (y - y0) / (y1 - y0)
         b = min(1.0, min(fx, 1 - fx, fy, 1 - fy) * 5.0)
         b = b * b * (3 - 2 * b)
         w = rough * (math.sin(x * 21 + ph[0]) * math.cos(y * 25 + ph[1]) + 0.6 * math.sin(x * 43 + y * 37 + ph[2]) + 0.4 * math.cos(x * 71 - y * 59 + ph[3]))
-        return edge + (z + dip * math.sin(math.pi * fx) - edge) * b + w * (0.3 + 0.7 * b)
+        h = edge + (z + dip * math.sin(math.pi * min(max(fx, 0), 1)) - edge) * b + w * (0.3 + 0.7 * b)
+        for k in free:
+            f = min(1.0, max(0.0, d[k](x, y) / 0.13))
+            h = out_ + (h - out_) * math.sin(f * math.pi / 2)
+        return h
     ids, uvs = [], []
     for j in range(ny + 1):
         a, b = [], []
         for i in range(nx + 1):
-            x, y = x0 + (x1 - x0) * i / nx, y0 + (y1 - y0) * j / ny
-            if edge < 0 and (i in (0, nx) or j in (0, ny)):       # a free border is never a straight line
-                x += r.uniform(-0.02, 0.035) * (1 if i == nx else -1 if i == 0 else 0)
-                y += r.uniform(-0.02, 0.03) * (1 if j == ny else -1 if j == 0 else 0)
-            a.append(mb.v((x, y, hh(min(max(x, x0), x1), min(max(y, y0), y1)))))
+            fx, fy = i / nx, j / ny
+            if free and nx > 3:                                    # more rows where the earth runs out
+                fx, fy = fx - 0.35 * math.sin(2 * math.pi * fx) / (2 * math.pi) * (("l" in free) + ("r" in free)) / 2, fy - 0.35 * math.sin(2 * math.pi * fy) / (2 * math.pi) * (("f" in free) + ("b" in free)) / 2
+            x, y = x0 + (x1 - x0) * fx, y0 + (y1 - y0) * fy
+            zz = hh(x, y)
+            if nx > 2:                                             # a free border is never a straight line
+                x += r.uniform(-0.03, 0.03) * ("r" in free and i == nx or "l" in free and i == 0)
+                y += r.uniform(-0.03, 0.03) * ("b" in free and j == ny or "f" in free and j == 0)
+            a.append(mb.v((x, y, zz)))
             b.append((x, y))
         ids.append(a), uvs.append(b)
     for j in range(ny):
@@ -869,54 +1085,78 @@ def soil(mb, r, x0, x1, y0, y1, z, edge=0.0, nx=10, ny=6, rough=0.010, dip=0.02,
     return hh
 
 
-def block(mb, c, size, mat, yaw=0.0, tilt=(0.0, 0.0), ch=0.004, uv0=(0, 0), top=None, keep_bottom=False):
-    """Box with a chamfer round its top edge, metric UVs; c = middle of the bottom face."""
-    sx, sy, sz = (v / 2 for v in size)
-    sz *= 2
-    cy, sy_ = math.cos(yaw), math.sin(yaw)
+_ware = None
+
+
+def ware(name):
+    """(u0, v0, u1, v1, metres wide, metres high) of a cell of Plant_BedWare."""
+    global _ware
+    if _ware is None:
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "cells", "BedWare.json"), encoding="utf-8") as f:
+            _ware = json.load(f)["cells"]
+    return _ware[name]
+
+
+def wuv(c, x, y):
+    return (c[0] + (c[2] - c[0]) * min(max(x / c[4], 0.0), 1.0), c[1] + (c[3] - c[1]) * min(max(y / c[5], 0.0), 1.0))
+
+
+def frame(yaw=0.0, lean=0.0, roll=0.0):
+    """Rotation of a thing on the ground: roll about its depth axis, lean about its length axis, then yaw."""
+    a, b, c = (np.array(m, float) for m in (((math.cos(yaw), -math.sin(yaw), 0), (math.sin(yaw), math.cos(yaw), 0), (0, 0, 1)), ((1, 0, 0), (0, math.cos(lean), -math.sin(lean)), (0, math.sin(lean), math.cos(lean))),
+                                            ((math.cos(roll), 0, math.sin(roll)), (0, 1, 0), (-math.sin(roll), 0, math.cos(roll)))))
+    return a @ b @ c
+
+
+def wbox(mb, r, c, size, front, top, end=None, M=None, ch=0.004, z0=0.0, faces="fbeot", taper=0.0):
+    """Box with a chamfer round its top edge (ch = 0: none) out of cells of the ware; c = middle of its foot, z0 = height in the picture where the foot lies. faces: f front, b back, e ends, t top."""
+    L_, D, H = size
+    M = np.eye(3) if M is None else M
+    c = np.asarray(c, float)
+    cf, ct, ce = ware(front), ware(top), ware(end or front)
+    of, ot, oe = r.uniform(0, max(0.0, cf[4] - L_)), r.uniform(0, max(0.0, ct[4] - L_)), r.uniform(0, max(0.0, ce[4] - D))
+    k = max(1.0, L_ / cf[4])
 
     def P(x, y, z):
-        z2 = z + x * tilt[0] + y * tilt[1]
-        return mb.v((c[0] + x * cy - y * sy_, c[1] + x * sy_ + y * cy, c[2] + z2))
-    lo = [P(a * sx, b * sy, 0) for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
-    mi = [P(a * sx, b * sy, sz - ch) for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
-    hi = [P(a * (sx - ch), b * (sy - ch), sz) for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
-    w = (2 * sx, 2 * sy, 2 * sx, 2 * sy)
-    u = uv0[0]
-    for i in range(4):
-        j = (i + 1) % 4
-        mb.face([lo[i], lo[j], mi[j], mi[i]], [(u, uv0[1]), (u + w[i], uv0[1]), (u + w[i], uv0[1] + sz - ch), (u, uv0[1] + sz - ch)], mat)
-        mb.face([mi[i], mi[j], hi[j], hi[i]], [(u, uv0[1] + sz - ch), (u + w[i], uv0[1] + sz - ch), (u + w[i], uv0[1] + sz), (u, uv0[1] + sz)], mat)
-        u += w[i]
-    if top is None:
-        mb.face(hi, [(uv0[0], uv0[1] + sz), (uv0[0] + 2 * sx, uv0[1] + sz), (uv0[0] + 2 * sx, uv0[1] + sz + 2 * sy), (uv0[0], uv0[1] + sz + 2 * sy)], mat)
-    if keep_bottom:
-        mb.face(lo[::-1], [(0, 0), (2 * sx, 0), (2 * sx, 2 * sy), (0, 2 * sy)], mat)
+        f = 1 - taper * z / H
+        return mb.v(tuple(c + M @ V(x * f, y * f, z)))
+    hx, hy = L_ / 2, D / 2
+    for tag_, a, b, cell, o in (("f", (-hx, -hy), (hx, -hy), cf, of), ("e", (hx, -hy), (hx, hy), ce, oe), ("b", (hx, hy), (-hx, hy), cf, of), ("e", (-hx, hy), (-hx, -hy), ce, oe)):
+        if tag_ not in faces:
+            continue
+        ln = math.hypot(b[0] - a[0], b[1] - a[1])
+        kk = k if tag_ != "e" else max(1.0, D / ce[4])
+        q = [P(*a, 0), P(*b, 0), P(*b, H - ch), P(*a, H - ch)]
+        mb.face(q, [wuv(cell, o, z0), wuv(cell, o + ln / kk, z0), wuv(cell, o + ln / kk, z0 + H - ch), wuv(cell, o, z0 + H - ch)], WARE)
+        if ch:
+            s = (1 - ch / hx, 1 - ch / hy)
+            mb.face([q[3], q[2], P(b[0] * s[0], b[1] * s[1], H), P(a[0] * s[0], a[1] * s[1], H)], [wuv(ct, ot, 0), wuv(ct, ot + ln / kk, 0), wuv(ct, ot + ln / kk, ch * 1.5), wuv(ct, ot, ch * 1.5)], WARE)
+    if "t" in faces:
+        x, y = hx - ch, hy - ch
+        kt = max(1.0, L_ / ct[4])
+        mb.face([P(-x, -y, H), P(x, -y, H), P(x, y, H), P(-x, y, H)], [wuv(ct, ot, 0), wuv(ct, ot + 2 * x / kt, 0), wuv(ct, ot + 2 * x / kt, 2 * y), wuv(ct, ot, 2 * y)], WARE)
 
 
 def hollow_block(mb, r, c, yaw, h=0.13, length=0.39, width=0.10, holes=3, lod=0):
     """Concrete hollow block (390 x 190 x 100) on edge, half buried: the holes in its top are full of earth and moss."""
-    tilt = (r.gauss(0, 0.012), r.gauss(0, 0.02))
-    uv0 = (r.uniform(0, 1), r.uniform(0, 1))
+    M = frame(yaw, r.gauss(0, 0.02), r.gauss(0, 0.012))
     if lod:
-        return block(mb, c, (length, width, h), CONCRETE, yaw, tilt, uv0=uv0)
-    block(mb, c, (length, width, h), CONCRETE, yaw, tilt, uv0=uv0, top=False)
-    cy, sy = math.cos(yaw), math.sin(yaw)
-    ch = 0.004
+        return wbox(mb, r, c, (length, width, h), "con_face", "con_top", M=M, ch=0, faces="fbet" if lod == 1 else "ft")
+    wbox(mb, r, c, (length, width, h), "con_face", "con_top", M=M, ch=0.005, faces="fbe")
+    ct = ware("con_top")
+    c = np.asarray(c, float)
+    ch = 0.005
     hx, hy = length / 2 - ch, width / 2 - ch
+    fl = r.random() < 0.5
 
     def P(x, y, z):
-        z2 = z + x * tilt[0] + y * tilt[1]
-        return mb.v((c[0] + x * cy - y * sy, c[1] + x * sy + y * cy, c[2] + z2))
+        return mb.v(tuple(c + M @ V(x, y, z)))
 
-    def quad(q, mat=CONCRETE):
-        mb.face([P(*v) for v in q], [(uv0[0] + v[0], uv0[1] + v[1] + v[2]) for v in q], mat)
+    def quad(q, mat=WARE, dark=1.0):
+        mb.face([P(*v) for v in q], [wuv(ct, (length / 2 + (-v[0] if fl else v[0])), width / 2 + v[1] * dark) for v in q] if mat == WARE else [(v[0], v[1]) for v in q], mat)
     ih = 0.024                                                     # half width of a hole
     pitch = length / holes
-    xs = []
-    for k in range(holes):
-        m = -length / 2 + pitch * (k + 0.5)
-        xs.append((m - pitch * 0.30, m + pitch * 0.30))
+    xs = [(-length / 2 + pitch * (k + 0.2), -length / 2 + pitch * (k + 0.8)) for k in range(holes)]
     quad([(-hx, -hy, h), (hx, -hy, h), (hx, -ih, h), (-hx, -ih, h)])
     quad([(-hx, ih, h), (hx, ih, h), (hx, hy, h), (-hx, hy, h)])
     prev = -hx
@@ -924,13 +1164,142 @@ def hollow_block(mb, r, c, yaw, h=0.13, length=0.39, width=0.10, holes=3, lod=0)
         quad([(prev, -ih, h), (a, -ih, h), (a, ih, h), (prev, ih, h)])
         prev = b
     for a, b in xs:
-        dz = h - r.uniform(0.018, 0.045)
+        dz = h - r.uniform(0.012, 0.045)
         quad([(a, ih, dz), (b, ih, dz), (b, ih, h), (a, ih, h)])
         quad([(b, -ih, dz), (a, -ih, dz), (a, -ih, h), (b, -ih, h)])
         quad([(a, -ih, dz), (a, ih, dz), (a, ih, h), (a, -ih, h)])
         quad([(b, ih, dz), (b, -ih, dz), (b, -ih, h), (b, ih, h)])
-        q = [(a, -ih, dz), (b, -ih, dz), (b, ih, dz), (a, ih, dz)]
-        mb.face([P(*v) for v in q], [(v[0], v[1]) for v in q], SOIL, [(0, 0, 1.0)] * 4)
+        quad([(a, -ih, dz), (b, -ih, dz), (b, ih, dz), (a, ih, dz)], SOIL)
+
+
+def saw_bricks(mb, r, a, b, z, lod, lean=0.66, pitch=0.0745, ch=0.004):
+    """Bricks set on edge in a saw-tooth, each leaning on the next, from a to b (x, y)."""
+    a, b = V(*a, 0), V(*b, 0)
+    ln = float(np.linalg.norm(b - a))
+    yaw = math.atan2(b[1] - a[1], b[0] - a[0])
+    if lod == 2:
+        return wbox(mb, r, tuple((a + b) / 2 + V(0, 0, z - 0.05)), (ln, 0.09, 0.135), "brick_a", "brick_b", M=frame(yaw), ch=0, faces="ft")
+    n = max(1, int(ln / pitch + 0.5))
+    for i in range(n):
+        p = a + (b - a) * ((i + 0.5) / n) + V(r.gauss(0, 0.003), r.gauss(0, 0.004), z - 0.075 + r.gauss(0, 0.004))
+        cell = r.choice(("brick_a", "brick_b", "brick_a"))
+        wbox(mb, r, tuple(p), (0.060, 0.098, 0.205), cell, "brick_c", end=cell, M=frame(yaw + r.gauss(0, 0.035), r.gauss(0, 0.03), lean + r.gauss(0, 0.03)), ch=ch if lod == 0 else 0, faces="fbet" if lod == 0 else "fet")
+
+
+def roof_tiles(mb, r, a, b, z, lod, h=0.13):
+    """Old pantiles stood on end as the border of a bed: the S of the tile looks to the front."""
+    a, b = V(*a, 0), V(*b, 0)
+    ln = float(np.linalg.norm(b - a))
+    d = (b - a) / ln
+    nrm = V(d[1], -d[0], 0)
+    n = max(1, int(ln / 0.255 + 0.5))
+    ce = ware("tile")
+    cols = 7 if lod == 0 else 3 if lod == 1 else 1
+    for i in range(n):
+        w = ln / n * 1.03
+        m = a + d * (ln * (i + 0.5) / n) + V(0, 0, z - 0.05 + r.gauss(0, 0.006))
+        lean, tilt = r.gauss(0.05, 0.05), r.gauss(0, 0.025)
+        up = unit(UP - nrm * lean + d * tilt)
+        rows_, uv, back, buv, topf = [[], []], [[], []], [[], []], [[], []], []
+        hh = h + 0.05
+        for j in range(cols + 1):
+            f = j / cols
+            s = 0.020 * math.sin(f * 2 * math.pi * 0.95 + 0.3) + (0.006 if i % 2 else 0)
+            e = m + d * ((f - 0.5) * w) + nrm * s
+            for q in range(2):
+                rows_[q].append(tuple(e + up * (hh * q)))
+                uv[q].append(wuv(ce, f * 0.27, 0.15 * q))
+                back[1 - q].append(tuple(e - nrm * 0.016 + up * (hh * q)))
+                buv[1 - q].append(wuv(ce, f * 0.27, 0.15 * q))
+        NL_grid(mb, rows_, uv)
+        if lod < 2:
+            NL_grid(mb, back, buv)
+        NL_grid(mb, [rows_[1], back[0]], [[wuv(ce, k / cols * 0.27, 0.136) for k in range(cols + 1)], [wuv(ce, k / cols * 0.27, 0.150) for k in range(cols + 1)]])
+        if lod == 0:
+            for j in (0, cols):
+                q = [rows_[0][j], back[1][j], back[0][j], rows_[1][j]]
+                mb.face([mb.v(v) for v in (q if j else q[::-1])], [wuv(ce, 0.0 + 0.016 * (k in (1, 2)), 0.15 * (k > 1)) for k in range(4)], WARE)
+
+
+def NL_grid(mb, rows, uv, mat=None):
+    """Smooth sheet of the ware: rows from the foot up, points from left to right (seen from its front)."""
+    nor = PC._grid_normals(rows)
+    ids = [[mb.v(tuple(p)) for p in row] for row in rows]
+    for j in range(len(rows) - 1):
+        for i in range(len(rows[0]) - 1):
+            q = ((j, i), (j, i + 1), (j + 1, i + 1), (j + 1, i))
+            mb.face([ids[a][b] for a, b in q], [uv[a][b] for a, b in q], mat or WARE, [tuple(nor[a][b]) for a, b in q])
+
+
+def stone(mb, r, c, size, lod, cell=None):
+    """Field stone, sunk into the earth: a lump with its broad side down."""
+    cell = ware(cell or r.choice(("stone_a", "stone_b", "stone_c")))
+    sides, rings = ((8, 3), (6, 2), (4, 1))[lod]
+    yaw = r.uniform(-0.4, 0.4)
+    k1, k2, k3 = r.uniform(0, 6), r.uniform(0, 6), r.uniform(0.10, 0.22)
+    M = frame(yaw, r.gauss(0, 0.10), r.gauss(0, 0.10))
+    c = np.asarray(c, float)
+    P, U, N = [], [], []
+    for j in range(rings + 1):
+        f = j / rings
+        el = -0.45 + (math.pi / 2 + 0.45) * f * 0.94
+        row, ru, rn = [], [], []
+        for i in range(sides + 1):
+            a = 2 * math.pi * (i % sides) / sides
+            k = 1 + k3 * math.sin(2 * a + k1) * math.cos(el) + 0.5 * k3 * math.sin(3 * a + k2 + 2 * f)
+            box = (abs(math.cos(a)) ** 3 + abs(math.sin(a)) ** 3) ** (-1 / 3.0) * 0.93
+            e = V(math.cos(a) * math.cos(el) * box * size[0] / 2, math.sin(a) * math.cos(el) * box * size[1] / 2, math.copysign(abs(math.sin(el)) ** 0.7, math.sin(el)) * size[2]) * k
+            row.append(tuple(c + M @ e))
+            rn.append(tuple(unit(M @ V(e[0] / size[0] ** 2 * 4, e[1] / size[1] ** 2 * 4, e[2] / size[2] ** 2 + 0.001))))
+            ru.append(wuv(cell, cell[4] * abs(((2.0 * i / sides) % 2.0) - 1.0), cell[5] * f))
+        P.append(row), U.append(ru), N.append(rn)
+    ids = [[mb.v(p) for p in row[:-1]] for row in P]
+    for j in range(rings):
+        for i in range(sides):
+            q = ((j, i), (j, i + 1), (j + 1, i + 1), (j + 1, i))
+            mb.face([ids[a][b % sides] for a, b in q], [U[a][b] for a, b in q], WARE, [N[a][b % sides] for a, b in q])
+    m = mb.v(tuple(np.mean([P[-1][i] for i in range(sides)], 0) + M @ V(0, 0, size[2] * 0.04)))
+    for i in range(sides):
+        mb.face([ids[-1][i], ids[-1][(i + 1) % sides], m], [U[-1][i], U[-1][i + 1], wuv(cell, cell[4] / 2, cell[5])], WARE, [N[-1][i], N[-1][(i + 1) % sides], (0, 0, 1)])
+
+
+def rod(mb, a, b, r0, cell="pole", sides=5, r1=None):
+    """Pole, cane or peg between two points out of an upright cell; the picture runs up and down along it."""
+    c = ware(cell)
+    a, b = np.asarray(a, float), np.asarray(b, float)
+    d = unit(b - a)
+    x = unit(np.cross(d, V(0.2, 1, 0.1)))
+    y = np.cross(d, x)
+    ln = float(np.linalg.norm(b - a))
+    n = max(1, int(ln / c[5] + 0.7))
+    rows_ = []
+    for k in range(n + 1):
+        rr = r0 + ((r1 or r0) - r0) * k / n
+        rows_.append([(mb.v(tuple(a + (b - a) * (k / n) + (x * math.cos(t) + y * math.sin(t)) * rr)), tuple(x * math.cos(t) + y * math.sin(t))) for t in (2 * math.pi * i / sides for i in range(sides))])
+    for k in range(n):
+        v0, v1 = (0.0, min(c[5], ln / n)) if k % 2 == 0 else (min(c[5], ln / n), 0.0)
+        for i in range(sides):
+            j = (i + 1) % sides
+            u0, u1 = c[4] * abs(2.0 * i / sides - 1), c[4] * abs(2.0 * (i + 1) / sides - 1)
+            q = (rows_[k][i], rows_[k][j], rows_[k + 1][j], rows_[k + 1][i])
+            mb.face([p[0] for p in q], [wuv(c, u0, v0), wuv(c, u1, v0), wuv(c, u1, v1), wuv(c, u0, v1)], WARE, [p[1] for p in q])
+    q = rows_[-1]
+    mb.face([p[0] for p in q], [wuv(c, c[4] * (0.5 + 0.4 * math.cos(6.28 * i / sides)), c[5] * 0.9 + 0.004 * math.sin(6.28 * i / sides)) for i in range(sides)], WARE, [tuple(d)] * sides)
+
+
+def twine(mb, a, b, sag=0.02, w=0.0050, n=3, flat=UP):
+    """Garden twine as a flat strip between two points, a little slack."""
+    a, b = np.asarray(a, float), np.asarray(b, float)
+    c = ware("string")
+    s = unit(np.cross(unit(b - a), V(0.1, -1, 0.35))) * (w / 2)
+    lo, hi, ul, uh = [], [], [], []
+    for i in range(n + 1):
+        f = i / n
+        p = a + (b - a) * f - UP * (4 * sag * f * (1 - f))
+        lo.append(tuple(p - s)), hi.append(tuple(p + s))
+        ul.append(wuv(c, 0, 0.1 * (i % 2))), uh.append(wuv(c, c[4], 0.1 * (i % 2)))
+    NL_grid(mb, [lo, hi], [ul, uh])
+    NL_grid(mb, [hi, lo], [uh, ul])
 
 
 def litter(o, r, hh, n, xr, yr, what, num=15):
@@ -961,7 +1330,13 @@ def grass(o, r, p, n, h=0.12, num=14, spread=0.03):
 
 def tag(mb, r, p, yaw):
     """White plastic label of the garden shop, faded, nothing written on it."""
-    block(mb, (p[0], p[1], p[2] - 0.03), (0.020, 0.0016, 0.105), PLASTIC, yaw, (r.gauss(0, 0.15), 0), ch=0.0007)
+    c = ware("label")
+    M = frame(yaw, r.gauss(0, 0.15), r.gauss(0, 0.12))
+    p = np.asarray(p, float) - UP * 0.02
+    lo, hi = [tuple(p + M @ V(x, 0, 0)) for x in (-0.010, 0.010)], [tuple(p + M @ V(x, 0, 0.092)) for x in (-0.010, 0.010)]
+    u = [[wuv(c, 0, 0), wuv(c, c[4], 0)], [wuv(c, 0, c[5]), wuv(c, c[4], c[5])]]
+    NL_grid(mb, [lo, hi], u)
+    NL_grid(mb, [[tuple(np.array(q) + M @ V(0, 0.001, 0)) for q in k[::-1]] for k in (lo, hi)], [k[::-1] for k in u])
 
 
 # ---------------------------------------------------------------- beds (1 m along X, 0.6 m deep, front -Y)
@@ -994,10 +1369,54 @@ def finish(o, bend=0.30):
     PC.openness(o.mb, bend=bend, reach=0.7)
 
 
+def ground(o, r, x=(-0.47, 0.47), y=(-0.24, 0.31), z=0.07, edge=0.05, free="b", **k):
+    nx, ny = ((10, 6), (5, 3), (2, 1))[o.lod]
+    return soil(o.mb, r, x[0], x[1], y[0], y[1], z, edge, nx, ny, free=free, **k)
+
+
+def dead_plant(o, r, p, h=0.22, num=13):
+    """What August killed: bare brown stems, a few leaves that hang on them."""
+    if o.lod == 2:
+        return
+    p = np.asarray(p, float)
+    for i in range(4 if o.lod == 0 else 2):
+        a = r.uniform(0, 6.28)
+        tip = p + out(a) * h * r.uniform(0.2, 0.7) + UP * h * r.uniform(0.5, 1.0)
+        mid = (p + tip) / 2 + out(a + 1) * 0.02 + UP * 0.03
+        o.tube([p, mid, tip], 0.0034, 0.0026, 2, 3 if o.lod == 0 else 1, PC.phase(num, i), (0.0, 0.3), 0.0)
+        for k in range(3 if o.lod == 0 else 1):
+            f = r.uniform(0.35, 1.0)
+            q = p + (tip - p) * f + UP * 0.01
+            o.sheet(r.choice(("dead0", "dead1", "su_leaf2" if h > 0.4 else "dead0")), q, out(r.uniform(0, 6.28), -0.9), out(a, 0.2), r.uniform(0.8, 1.2), "kite", droop=r.uniform(0.2, 0.9), fold=0.5, ph=PC.phase(num, 4 + k + i), wind=(0.2, 0.7), dry=0.75)
+
+
+def foxtail(o, r, p, n=7, h=0.34, num=14):
+    """Green foxtail between the flowers: blades, and some stalks with their nodding brushes."""
+    if o.lod == 2:
+        return
+    grass(o, r, p, n, h * 0.62, num, 0.03)
+    for i in range(3 if o.lod == 0 else 1):
+        a = r.uniform(0, 6.28)
+        b = np.asarray(p, float) + out(a) * 0.012
+        t = b + out(a) * h * r.uniform(0.15, 0.4) + UP * h * r.uniform(0.75, 1.0)
+        m = (b + t) / 2 + UP * 0.03
+        o.tube([b, m, t], 0.0020, 0.0016, 0, 3 if o.lod == 0 else 1, PC.phase(num, i + 3), (0.1, 1.0), 0.9)
+        d = unit(t - m)
+        e = unit(np.cross(d, UP))
+        for k in range(2 if o.lod == 0 else 1):
+            o.sheet("ear", t, unit(d + out(a) * 0.5), turned(UP, d, k * 1.57), r.uniform(0.85, 1.15), "strip", droop=1.1 + r.uniform(0, 0.5), fold=0, ph=PC.phase(num, i + 3), wind=(0.9, 1.0), dry=0.9)
+        del e
+
+
+PETALS = {"marigold": [("mg_ray_o0", 0.9, 5, 0.5), ("mg_ray_y1", 0.9, 2, 0.5)], "vinca_w": [("vi_petal_w0", 0.95, 6, 0.9), ("vi_petal_w1", 0.95, 3, 0.6)], "vinca_p": [("vi_petal_p0", 0.95, 6, 0.9), ("vi_petal_p1", 0.95, 3, 0.6)],
+          "salvia": [("sa_tube", 0.9, 8, 0.8), ("sa_calyx_old", 0.9, 4, 0.2)], "mirabilis": [("mi_string", 1.0, 5, 0.4), ("mi_tube_m", 0.9, 2, 0.6), ("mi_seed", 1.0, 3, 0.3)], "zinnia": [("zi_ray_f", 1.0, 4, 0.3), ("zi_ray_p1", 0.9, 1, 0.8)],
+          "dead": [("dead1", 0.7, 3, 0.85), ("dead0", 0.7, 2, 0.75)]}
+
+
 def bed_blocks(mb, rng, lod):
     """Tree_FlowerBed: marigolds in a border of half-buried hollow concrete blocks, one plant missing, weeds in the holes."""
     o, r = Out(mb, lod), random.Random("bed_blocks")
-    hh = soil(mb, r, -0.455, 0.455, -0.215, 0.30, 0.075, 0.055, 10 if lod == 0 else 5 if lod == 1 else 2, 6 if lod == 0 else 3 if lod == 1 else 1)
+    hh = ground(o, r, (-0.455, 0.455), (-0.215, 0.30), 0.075, 0.055)
     x = -0.5
     for ln, holes in ((0.39, 3), (0.39, 3), (0.19, 1)):
         hollow_block(mb, r, (x + ln / 2, -0.25 + r.gauss(0, 0.004), -0.03 + r.gauss(0, 0.004)), r.gauss(0, 0.012), 0.135, ln, 0.10, holes, lod)
@@ -1006,15 +1425,318 @@ def bed_blocks(mb, rng, lod):
         hollow_block(mb, r, (sx * 0.452, 0.0 + 0.005, -0.03 + r.gauss(0, 0.005)), math.pi / 2 + r.gauss(0, 0.015), 0.133, 0.39, 0.10, 3, lod)
     P = rows(r, (-0.11, 0.04, 0.20), (3, 3, 3), -0.38, 0.38, gap=4)
     for i, (x, y) in enumerate(P):
-        k = r.random()
-        q = marigold(("blocks", i), i, (x, y, hh(x, y)), h=(0.25, 0.31, 0.36)[min(2, int((y + 0.2) / 0.14))] * r.uniform(0.92, 1.1), w=0.25, c="y" if (i * 7) % 10 < 3 else "o")
-        q.emit(o)
+        marigold(("blocks", i), i, (x, y, hh(x, y)), h=(0.25, 0.31, 0.36)[min(2, int((y + 0.2) / 0.14))] * r.uniform(0.92, 1.1), w=0.25, c="y" if (i * 7) % 10 < 3 else "o", heads=0.92).emit(o)
     for x, y in ((0.13, 0.03), (-0.44, -0.24), (0.33, -0.25)):
         grass(o, r, V(x, y, 0.09), 9 if lod == 0 else 4, 0.13)
-    litter(o, r, hh, 34, (-0.42, 0.42), (-0.19, 0.28), [("mg_ray_o0", 0.9, 5, 0.5), ("mg_ray_y1", 0.9, 2, 0.5), ("mg_leaf3", 0.7, 4, 0.2), ("dead1", 0.7, 2, 0.6)])
+    litter(o, r, hh, 34, (-0.42, 0.42), (-0.19, 0.28), PETALS["marigold"] + [("mg_leaf3", 0.7, 4, 0.2), ("dead1", 0.7, 2, 0.8)])
     if lod < 2:
         tag(mb, r, (0.05, -0.15, hh(0.05, -0.15)), 0.4)
     finish(o)
+
+
+def bed_wild(mb, rng, lod):
+    """Tree_FlowerBed_B: no border at all, the strip at the wall that sows itself: a four-o'clock, white periwinkle, foxtail, dead leaves blown together."""
+    o, r = Out(mb, lod), random.Random("bed_wild")
+    hh = ground(o, r, (-0.53, 0.53), (-0.30, 0.34), 0.040, 0.03, "lrfb", rough=0.014)
+    mirabilis("wild0", 0, (-0.20, 0.10, hh(-0.20, 0.10)), 0.45, 0.50, "m", 4).emit(o)
+    for i, (x, y, h) in enumerate(((0.24, -0.03, 0.27), (0.38, 0.17, 0.32), (0.05, -0.17, 0.17))):
+        vinca(("wild", i), i + 1, (x, y, hh(x, y)), h, 0.27, "w").emit(o)
+    foxtail(o, r, V(0.16, 0.20, hh(0.16, 0.2)), 9, 0.40)
+    foxtail(o, r, V(-0.44, -0.12, hh(-0.44, -0.12)), 7, 0.30, 12)
+    grass(o, r, V(0.44, -0.18, hh(0.44, -0.18)), 9, 0.12)
+    litter(o, r, hh, 34, (-0.46, 0.46), (-0.24, 0.30), PETALS["mirabilis"] + PETALS["vinca_w"][:1] + PETALS["dead"] * 2)
+    finish(o)
+
+
+def bed_bricks(mb, rng, lod):
+    """Tree_FlowerBed_C: periwinkle, white with a little pink, behind a saw-tooth of old bricks."""
+    o, r = Out(mb, lod), random.Random("bed_bricks")
+    hh = ground(o, r, (-0.48, 0.48), (-0.23, 0.31), 0.075, 0.045)
+    saw_bricks(mb, r, (-0.50, -0.27), (0.50, -0.27), 0.03, lod)
+    for sx in (-1, 1):
+        saw_bricks(mb, r, (sx * 0.475, -0.20), (sx * 0.475, 0.06), 0.025, lod, ch=0)
+    P = rows(r, (-0.10, 0.14), (3, 3), -0.40, 0.40, 0.025, 0.02)
+    for i, (x, y) in enumerate(P):
+        vinca(("bricks", i), i, (x, y, hh(x, y)), (0.27, 0.36)[y > 0.02] * r.uniform(0.92, 1.08), 0.31, "p" if i in (2, 3) else "w").emit(o)
+    grass(o, r, V(-0.36, -0.20, 0.06), 8, 0.11)
+    litter(o, r, hh, 24, (-0.44, 0.44), (-0.22, 0.28), PETALS["vinca_w"] + PETALS["vinca_p"][:1] + PETALS["dead"])
+    finish(o)
+
+
+def bed_planks(mb, rng, lod):
+    """Tree_FlowerBed_D: scarlet sage behind a grey plank on pegs; the old spikes were not cut."""
+    o, r = Out(mb, lod), random.Random("bed_planks")
+    hh = ground(o, r, (-0.485, 0.485), (-0.25, 0.31), 0.095, 0.075)
+    M = frame(0.012, 0.07, 0.010)
+    wbox(mb, r, (-0.02, -0.268, -0.02), (0.96, 0.022, 0.138), "plank", "plank_b", "plank_end", M, 0.002 if lod == 0 else 0, faces="fbet" if lod == 0 else "ft")
+    for sx in (-1, 1):
+        wbox(mb, r, (sx * 0.488, -0.08, -0.02), (0.36, 0.020, 0.118), "plank_b", "plank", "plank_end", frame(math.pi / 2 * sx + r.gauss(0, 0.02), 0.04, 0.02), 0, faces="fet" if lod < 2 else "f")
+    if lod < 2:
+        for x in (-0.36, 0.05, 0.40):
+            wbox(mb, r, (x, -0.296, -0.03), (0.036, 0.030, 0.20 + r.uniform(-0.02, 0.03)), "stake", "plank_end", None, frame(r.gauss(0, 0.1), 0.05 + r.gauss(0, 0.03), r.gauss(0, 0.05)), 0, faces="fet")
+    P = rows(r, (-0.13, 0.03, 0.19), (3, 2, 2), -0.41, 0.41, 0.03, 0.02)
+    for i, (x, y) in enumerate(P):
+        salvia(("planks", i), i, (x, y, hh(x, y)), (0.30, 0.36, 0.39)[0 if y < -0.05 else 1 if y < 0.11 else 2] * r.uniform(0.94, 1.05), 0.28).emit(o)
+    foxtail(o, r, V(0.02, 0.24, hh(0.02, 0.24)), 5, 0.34)
+    litter(o, r, hh, 34, (-0.43, 0.43), (-0.22, 0.28), PETALS["salvia"] + PETALS["dead"])
+    finish(o)
+
+
+def bed_stones(mb, rng, lod):
+    """Tree_FlowerBed_E: feather celosia, magenta with one gold, behind a row of field stones; marigolds at their feet."""
+    o, r = Out(mb, lod), random.Random("bed_stones")
+    hh = ground(o, r, (-0.49, 0.49), (-0.25, 0.31), 0.075, 0.03)
+    x = -0.50
+    while x < 0.40:
+        w = r.uniform(0.13, 0.21)
+        stone(mb, r, (x + w / 2, -0.265 + r.gauss(0, 0.012), 0.020), (w * 1.06, r.uniform(0.11, 0.14), r.uniform(0.075, 0.115)), lod)
+        x += w
+    for sx in (-1, 1):
+        for y in (-0.13, 0.03):
+            stone(mb, r, (sx * 0.475, y + r.gauss(0, 0.01), 0.02), (r.uniform(0.11, 0.13), r.uniform(0.14, 0.18), r.uniform(0.06, 0.10)), lod)
+    for i, (x, y, c, h) in enumerate(((-0.33, 0.13, "m", 0.40), (-0.10, 0.20, "m", 0.44), (0.15, 0.15, "y", 0.39), (0.36, 0.19, "m", 0.42), (0.02, 0.03, "m", 0.36))):
+        celosia(("stones", i), i, (x, y, hh(x, y)), h, 0.2, c, side=(3, 2, 3, 2, 1)[i]).emit(o)
+    for i, (x, y) in enumerate(((-0.27, -0.10), (0.24, -0.09))):
+        marigold(("stones", i), 6 + i, (x, y, hh(x, y)), 0.22, 0.25, "o", heads=0.7).emit(o)
+    grass(o, r, V(0.44, -0.17, 0.05), 8, 0.12)
+    grass(o, r, V(-0.05, -0.18, 0.06), 6, 0.10)
+    litter(o, r, hh, 28, (-0.44, 0.44), (-0.18, 0.28), PETALS["marigold"] + PETALS["dead"] * 2)
+    finish(o)
+
+
+def bed_tiles(mb, rng, lod):
+    """Tree_FlowerBed_F: cockscomb, the flower of the temple gardens, in a border of old roof tiles stood on end; globe amaranth in front."""
+    o, r = Out(mb, lod), random.Random("bed_tiles")
+    hh = ground(o, r, (-0.472, 0.472), (-0.242, 0.32), 0.085, 0.055)
+    roof_tiles(mb, r, (-0.505, -0.275), (0.505, -0.275), 0.02, lod)
+    for sx in (-1, 1):
+        a, b = (sx * 0.488, -0.24), (sx * 0.488, 0.06)
+        roof_tiles(mb, r, *((a, b) if sx > 0 else (b, a)), 0.015, lod, 0.115)
+    for i, (x, y, h) in enumerate(((-0.35, 0.16, 0.37), (-0.12, 0.09, 0.32), (0.12, 0.19, 0.40), (0.35, 0.12, 0.34), (-0.20, 0.24, 0.42))):
+        celosia(("tiles", i), i, (x, y, hh(x, y)), h, 0.2, "m", "comb").emit(o)
+    for i, (x, y) in enumerate(((-0.30, -0.11), (0.03, -0.12), (0.31, -0.09))):
+        gomphrena(("tiles", i), 6 + i, (x, y, hh(x, y)), 0.24, 0.24).emit(o)
+    grass(o, r, V(0.20, 0.02, 0.09), 7, 0.13)
+    litter(o, r, hh, 22, (-0.43, 0.43), (-0.21, 0.28), PETALS["dead"] * 2 + [("ce_leaf2", 0.7, 2, 0.4)])
+    finish(o)
+
+
+def bed_zinnia(mb, rng, lod):
+    """Tree_FlowerBed_G: zinnias of uneven height that somebody tied to poles; a concrete kerb, labels of the garden shop."""
+    o, r = Out(mb, lod), random.Random("bed_zinnia")
+    hh = ground(o, r, (-0.52, 0.52), (-0.25, 0.33), 0.070, 0.05, "lrb")
+    x = -0.503
+    for k in range(2):
+        wbox(mb, r, (x + 0.25, -0.272 + r.gauss(0, 0.003), -0.03 + r.gauss(0, 0.004)), (0.497, 0.085, 0.135), "kerb", "kerb_top", M=frame(r.gauss(0, 0.008), r.gauss(0, 0.03), r.gauss(0, 0.008)), ch=0.007 if lod == 0 else 0, faces="fbet" if lod == 0 else "ft")
+        x += 0.506
+    P = rows(r, (-0.09, 0.16), (3, 3), -0.40, 0.40, 0.03, 0.025)
+    for i, (x, y) in enumerate(P):
+        zinnia(("bedz", i), i, (x, y, hh(x, y)), (0.31, 0.45)[y > 0.03] * r.uniform(0.88, 1.06), 0.27, "r" if i in (1,) else "p").emit(o)
+    if lod < 2:
+        A_, B_ = V(-0.44, -0.01, 0.02), V(0.45, 0.01, 0.02)
+        Ta, Tb = A_ + V(-0.01, 0.01, 0.44), B_ + V(0.02, -0.01, 0.41)
+        rod(mb, A_, Ta, 0.0062, "pole", 5 if lod == 0 else 3)
+        rod(mb, B_, Tb, 0.0058, "bamboo", 5 if lod == 0 else 3)
+    if lod == 0:
+        for z in (0.80, 0.52):
+            twine(mb, A_ + (Ta - A_) * z, B_ + (Tb - B_) * z, 0.025)
+        tag(mb, r, (0.20, -0.19, hh(0.20, -0.19)), -0.3)
+        tag(mb, r, (-0.28, -0.20, hh(-0.28, -0.20)), 0.5)
+    grass(o, r, V(-0.10, -0.21, 0.05), 7, 0.10)
+    litter(o, r, hh, 24, (-0.44, 0.44), (-0.22, 0.28), PETALS["zinnia"] + PETALS["dead"])
+    finish(o)
+
+
+def bed_tired(mb, rng, lod):
+    """Tree_FlowerBed_H: the bed nobody waters: two marigolds left, dead sticks, foxtail and grass; hollow blocks, one of them out of line."""
+    o, r = Out(mb, lod), random.Random("bed_tired")
+    hh = ground(o, r, (-0.51, 0.51), (-0.215, 0.33), 0.055, 0.035, "lrb", rough=0.013)
+    for k, (x, y, yaw, ln, holes) in enumerate(((-0.305, -0.25, 0.02, 0.39, 3), (0.125, -0.268, -0.11, 0.39, 3), (0.425, -0.25, 0.03, 0.15, 1))):
+        hollow_block(mb, r, (x, y, -0.035 - 0.008 * k), yaw, 0.13, ln, 0.10, holes, lod)
+    marigold("tired0", 0, (-0.28, 0.10, hh(-0.28, 0.10)), 0.33, 0.30, "o", (("open", 30), ("bud", 5), ("tired", 25), ("old", 40))).emit(o)
+    marigold("tired1", 1, (0.31, -0.06, hh(0.31, -0.06)), 0.24, 0.26, "y", (("open", 30), ("bud", 5), ("tired", 25), ("old", 40))).emit(o)
+    for i, (x, y, h) in enumerate(((0.02, 0.09, 0.24), (0.16, 0.16, 0.30), (-0.10, -0.08, 0.17), (0.35, 0.17, 0.26))):
+        dead_plant(o, r, (x, y, hh(x, y)), h, 3 + i)
+    for i, (x, y, h, n) in enumerate(((-0.06, 0.19, 0.46, 12), (0.23, 0.05, 0.36, 9), (-0.40, -0.10, 0.30, 8), (0.42, 0.24, 0.42, 10), (0.06, -0.12, 0.22, 6))):
+        foxtail(o, r, V(x, y, hh(x, y)), n, h, 8 + i)
+    for x, y in ((-0.17, -0.14), (0.10, 0.02), (-0.33, 0.23), (-0.22, -0.25)):
+        grass(o, r, V(x, y, hh(x, y) if y > -0.2 else 0.085), 8, 0.13, 7)
+    litter(o, r, hh, 44, (-0.42, 0.42), (-0.19, 0.28), PETALS["marigold"][:1] + PETALS["dead"] * 4)
+    finish(o)
+
+
+# ---------------------------------------------------------------- the ring at the willow: 20 beds on a circle of 3 m, each one 18 degrees of it
+
+RING = 3.0
+
+
+def ring_at(rho, a):
+    """Place on the ring: rho = distance from the willow, a = angle from the middle of this piece (rad); x, y of the piece (its front looks outwards)."""
+    return rho * math.sin(a), RING - rho * math.cos(a)
+
+
+def ring(seed, plan, gap=(), weeds=()):
+    """One eighteen-degree piece: a curved concrete kerb outside, two rows of white periwinkle, orange and yellow marigold along the kerb: the planting of the town, one scheme all round."""
+    def build(mb, rng, lod):
+        o, r = Out(mb, lod), random.Random("ring" + seed)
+        H = math.radians(9.0)
+        nx, ny = ((8, 5), (4, 2), (2, 1))[lod]
+        ph = [r.uniform(0, 6.28) for _ in range(4)]
+
+        def hh(x, y):
+            rho, a = math.hypot(x, RING - y), math.atan2(x, RING - y)
+            f = (rho - 2.60) / 0.62
+            e = max(0.0, 1 - abs(a) / H)                          # the ends are the same on all pieces, so that the ring closes
+            return -0.015 + 0.085 * math.sin(min(1.0, max(0.0, f * 1.25)) * math.pi / 2) - 0.02 * max(0.0, f - 0.8) / 0.2 + min(1.0, e * 4) * 0.010 * (math.sin(x * 23 + ph[0]) * math.cos(y * 27 + ph[1]) + 0.5 * math.sin(x * 51 + y * 44 + ph[2]))
+        P = [[ring_at(2.60 + 0.62 * j / ny, H * 1.01 * (2 * i / nx - 1) * (1 if j else 1)) for i in range(nx, -1, -1)] for j in range(ny + 1)]
+        ids = [[mb.v((x, y, hh(x, y))) for x, y in row] for row in P]
+        e = 0.01
+        for j in range(ny):
+            for i in range(nx):
+                q = ((j, i), (j, i + 1), (j + 1, i + 1), (j + 1, i))
+                nn = [tuple(unit(V(-(hh(P[a][b][0] + e, P[a][b][1]) - hh(P[a][b][0] - e, P[a][b][1])) / (2 * e), -(hh(P[a][b][0], P[a][b][1] + e) - hh(P[a][b][0], P[a][b][1] - e)) / (2 * e), 1))) for a, b in q]
+                mb.face([ids[a][b] for a, b in q], [P[a][b] for a, b in q], SOIL, nn)
+        for k in range(2):                                         # kerb stones, half a metre each, straight as they are cast
+            a = H * (k - 0.5)
+            x, y = ring_at(3.268, a)
+            wbox(mb, r, (x, y, -0.02), (0.507, 0.100, 0.130 + r.gauss(0, 0.002)), "kerb", "kerb_top", M=frame(a, r.gauss(0, 0.012), 0.0), ch=0.008 if lod == 0 else 0, faces="fbet" if lod == 0 else "ft")
+        n = 0
+        for i, (kind, a, rho, c, h) in enumerate(plan):
+            if i in gap:
+                continue
+            x, y = ring_at(rho + r.gauss(0, 0.012), math.radians(a) + r.gauss(0, 0.004))
+            f = {"v": vinca, "m": marigold}[kind]
+            f(("ring", seed, i), n, (x, y, hh(x, y)), h * r.uniform(0.93, 1.07), 0.30 if kind == "v" else 0.24, c).emit(o)
+            n += 1
+        for i, (a, rho, h) in enumerate(weeds):
+            x, y = ring_at(rho, math.radians(a))
+            foxtail(o, r, V(x, y, hh(x, y)), 7, h, 11 + i)
+        for i in gap:
+            x, y = ring_at(plan[i][2], math.radians(plan[i][1]))
+            dead_plant(o, r, (x, y, hh(x, y)), 0.16, 10)
+        litter(o, r, hh, 26, (-0.38, 0.38), (-0.17, 0.32), PETALS["vinca_w"] + PETALS["marigold"] + PETALS["dead"])
+        finish(o)
+    return build
+
+
+_V = [("v", -6.2, 2.80, "w", 0.35), ("v", 0.0, 2.77, "w", 0.37), ("v", 6.1, 2.81, "w", 0.34)]
+RINGS = {"Plant_RingBed": ring("a", _V + [("m", -6.9, 3.08, "o", 0.25), ("m", -2.4, 3.06, "y", 0.26), ("m", 2.3, 3.09, "o", 0.24), ("m", 6.8, 3.07, "o", 0.26)]),
+         "Plant_RingBed_B": ring("b", [("v", -5.6, 2.79, "w", 0.36), ("v", 0.7, 2.82, "w", 0.33), ("v", 6.5, 2.78, "w", 0.37)] + [("m", -6.6, 3.09, "y", 0.25), ("m", -2.0, 3.06, "o", 0.25), ("m", 2.5, 3.07, "o", 0.27), ("m", 7.0, 3.08, "y", 0.24)]),
+         "Plant_RingBed_C": ring("c", _V + [("m", -7.0, 3.07, "o", 0.24), ("m", -2.6, 3.08, "o", 0.27), ("m", 2.0, 3.07, "y", 0.25), ("m", 6.6, 3.09, "o", 0.25)], gap=(4,), weeds=((-1.2, 3.12, 0.30),)),
+         "Plant_RingBed_D": ring("d", [("v", -6.4, 2.82, "w", 0.33), ("v", -0.4, 2.78, "w", 0.38), ("v", 5.8, 2.80, "w", 0.35)] + [("m", -6.8, 3.06, "o", 0.26), ("m", -2.2, 3.09, "o", 0.24), ("m", 2.4, 3.06, "y", 0.26), ("m", 6.9, 3.08, "o", 0.25)], weeds=((4.3, 2.95, 0.36),))}
+
+
+# ---------------------------------------------------------------- sunflowers and front-garden mixes
+
+def heap(o, r, x, y, z=0.05, **k):
+    """The dug earth under a group: runs out into the yard on every side."""
+    n = (9, 5, 2)[o.lod]
+    return soil(o.mb, r, x[0], x[1], y[0], y[1], z, z * 0.7, n, n - (n > 2), free="lrfb", **k)
+
+
+def sun_group(name, plan, extra=None):
+    """plan: (x, y, height, state, where it looks, leaves, lean). A clump of the kitchen garden, sown too close as always."""
+    def build(mb, rng, lod):
+        o, r = Out(mb, lod), random.Random("sun" + name)
+        hh = heap(o, r, (-0.42, 0.42), (-0.36, 0.36), 0.04, rough=0.012)
+        for i, (x, y, h, st, face, n, lean) in enumerate(plan):
+            sunflower((name, i), i, (x, y, hh(x, y)), h, st, face, n, lean).emit(o)
+        if extra:
+            extra(o, r, hh)
+        litter(o, r, hh, 22, (-0.36, 0.36), (-0.32, 0.30), [("su_ray3", 1.0, 5, 0.8), ("dead0", 0.9, 3, 0.8), ("dead1", 0.8, 2, 0.8)])
+        for k, (x, y) in enumerate(((0.26, -0.20), (-0.28, 0.02), (0.05, 0.24))):
+            grass(o, r, V(x, y, hh(x, y)), 8, 0.16, 10 + k)
+        finish(o, 0.20)
+    return build
+
+
+def _tied(o, r, hh):                                               # a cane pushed in beside them, tied with twine
+    if o.lod < 2:
+        rod(o.mb, (0.09, 0.06, 0.0), (0.05, 0.03, 1.34), 0.0085, "bamboo", 5 if o.lod == 0 else 3)
+    if o.lod == 0:
+        for z in (0.62, 1.12):
+            for k in range(2):
+                twine(o.mb, (0.075 - 0.02 * k, 0.045, z + 0.01 * k), (-0.10, 0.02 + 0.03 * k, z + 0.03), 0.01, 0.005, 2)
+
+
+def _weeds(o, r, hh):
+    foxtail(o, r, V(0.22, -0.12, hh(0.22, -0.12)), 9, 0.42, 13)
+    foxtail(o, r, V(-0.20, -0.22, hh(-0.20, -0.22)), 8, 0.34, 14)
+
+
+sun_open = sun_group("open", ((-0.12, 0.04, 1.80, "open", 0.15, 15, 0.05), (0.16, -0.04, 1.52, "open", -0.35, 13, 0.08), (0.02, -0.20, 1.12, "bud", 0.2, 11, 0.10), (-0.26, -0.10, 1.34, "past", 0.45, 12, 0.10)), _tied)
+sun_nod = sun_group("nod", ((0.06, 0.06, 1.76, "past", -0.25, 14, 0.06), (-0.20, -0.02, 1.58, "past", 0.40, 13, 0.08), (0.24, -0.12, 1.40, "seed", -0.10, 12, 0.10), (-0.02, -0.20, 1.02, "open", 0.05, 10, 0.12)), _weeds)
+sun_dry = sun_group("dry", ((-0.08, 0.05, 1.72, "seed", 0.20, 12, 0.07), (0.17, 0.02, 1.50, "seed", -0.45, 11, 0.12), (-0.24, -0.14, 1.26, "seed", 0.65, 10, 0.20), (0.05, -0.20, 1.36, "past", -0.05, 12, 0.10)), _weeds)
+
+
+def mix_hydrangea(mb, rng, lod):
+    """Tree_GardenMix: the hydrangea by the door after its time, field stones round it, two marigolds that were put in where there was light."""
+    o, r = Out(mb, lod), random.Random("mix_hydrangea")
+    hh = heap(o, r, (-0.80, 0.80), (-0.62, 0.62), 0.06)
+    for k in range(9):
+        a = -2.75 + 2.35 * k / 8
+        stone(mb, r, (0.70 * math.cos(a), 0.50 * math.sin(a) - 0.02, 0.015), (r.uniform(0.15, 0.22), r.uniform(0.11, 0.15), r.uniform(0.08, 0.13)), lod)
+    hydrangea("mix", 0, (0.0, 0.14, hh(0, 0.14)), 1.06, 1.12).emit(o)
+    marigold("mixh0", 14, (0.42, -0.33, hh(0.42, -0.33)), 0.25, 0.26, "o").emit(o)
+    marigold("mixh1", 15, (-0.36, -0.37, hh(-0.36, -0.37)), 0.23, 0.25, "y").emit(o)
+    foxtail(o, r, V(0.66, -0.10, hh(0.66, -0.1)), 8, 0.36, 12)
+    litter(o, r, hh, 36, (-0.62, 0.62), (-0.44, 0.2), [("hy_sepal_b", 1.2, 6, 0.7), ("hy_floret", 1.0, 2, 0.6), ("dead0", 1.0, 3, 0.8), ("hy_leaf2", 0.7, 1, 0.5)])
+    finish(o, 0.35)
+
+
+def mix_fuyo(mb, rng, lod):
+    """Tree_GardenMix_B: a young cotton rose, its flowers of today rolled up, yesterday's on the ground; white periwinkle at its foot."""
+    o, r = Out(mb, lod), random.Random("mix_fuyo")
+    hh = heap(o, r, (-0.78, 0.78), (-0.60, 0.58), 0.05)
+    fuyo("mix", 0, (0.02, 0.12, hh(0.02, 0.12)), 1.12, 1.05).emit(o)
+    for i, (x, y, h) in enumerate(((-0.40, -0.24, 0.29), (0.10, -0.38, 0.25), (0.46, -0.20, 0.30))):
+        vinca(("mixf", i), 12 + i, (x, y, hh(x, y)), h, 0.30, "w").emit(o)
+    grass(o, r, V(-0.12, -0.36, hh(-0.12, -0.36)), 9, 0.14, 11)
+    if lod < 2:
+        for i in range(6 if lod == 0 else 3):
+            a = r.uniform(0, 6.28)
+            x, y = r.uniform(-0.5, 0.5), r.uniform(-0.48, 0.0)
+            o.sheet("hi_rolled", V(x, y, hh(x, y) + 0.008), out(a), UP, 1.0, "strip", 0.2, 0, ph=PC.phase(9, i), wind=(0, 0), dry=0.7)
+    litter(o, r, hh, 26, (-0.6, 0.6), (-0.46, 0.2), PETALS["vinca_w"][:1] + PETALS["dead"] * 2)
+    finish(o, 0.35)
+
+
+def mix_mirabilis(mb, rng, lod):
+    """Tree_GardenMix_C: four-o'clocks that have been here longer than the people, magenta and white in one bush; feather celosia, a pole that held something once."""
+    o, r = Out(mb, lod), random.Random("mix_mirabilis")
+    hh = heap(o, r, (-0.80, 0.80), (-0.60, 0.60), 0.05)
+    mirabilis("mixm0", 0, (-0.24, 0.02, hh(-0.24, 0.02)), 0.86, 0.86, "m", 6).emit(o)
+    mirabilis("mixm1", 1, (0.36, -0.16, hh(0.36, -0.16)), 0.60, 0.62, "w", 4).emit(o)
+    for i, (x, y, h, c) in enumerate(((0.26, 0.30, 0.98, "m"), (0.44, 0.24, 0.84, "y"), (0.10, 0.38, 0.88, "m"))):
+        celosia(("mixm", i), 12 + i, (x, y, hh(x, y)), h, 0.24, c, leaves=30).emit(o)
+    if lod < 2:
+        rod(mb, (0.60, 0.20, 0.0), (0.585, 0.18, 1.08), 0.0080, "pole", 6 if lod == 0 else 3)
+    foxtail(o, r, V(-0.62, -0.16, hh(-0.62, -0.16)), 9, 0.40, 11)
+    litter(o, r, hh, 40, (-0.64, 0.64), (-0.48, 0.2), PETALS["mirabilis"] + PETALS["dead"])
+    finish(o, 0.35)
+
+
+def mix_zinnia(mb, rng, lod):
+    """Tree_GardenMix_D: grandmother's cutting garden: tall zinnias tied to two poles, sage, cockscomb for the family altar."""
+    o, r = Out(mb, lod), random.Random("mix_zinnia")
+    hh = heap(o, r, (-0.80, 0.80), (-0.58, 0.60), 0.06)
+    for i, (x, y, h, c) in enumerate(((-0.42, 0.24, 0.98, "p"), (-0.14, 0.16, 0.86, "r"), (0.14, 0.26, 1.02, "p"), (0.42, 0.18, 0.84, "p"))):
+        zinnia(("mixz", i), i, (x, y, hh(x, y)), h, 0.34, c, 3, nodes=8).emit(o)
+    for i, (x, y) in enumerate(((-0.50, -0.20), (-0.22, -0.28))):
+        salvia(("mixz", i), 8 + i, (x, y, hh(x, y)), 0.40, 0.29).emit(o)
+    for i, (x, y, h) in enumerate(((0.16, -0.18, 0.44), (0.40, -0.24, 0.38))):
+        celosia(("mixz", i), 11 + i, (x, y, hh(x, y)), h, 0.22, "m", "comb").emit(o)
+    if lod < 2:
+        a, b = V(-0.62, 0.12, 0), V(0.62, 0.08, 0)
+        ta, tb = a + V(0.02, 0, 0.92), b + V(-0.03, 0.02, 0.98)
+        rod(mb, a, ta, 0.0085, "bamboo", 6 if lod == 0 else 3)
+        rod(mb, b, tb, 0.0080, "pole", 6 if lod == 0 else 3)
+        if lod == 0:
+            for z in (0.62, 0.88):
+                twine(mb, a + (ta - a) * z, b + (tb - b) * z, 0.05, 0.005, 5)
+    grass(o, r, V(0.02, -0.34, hh(0.02, -0.34)), 9, 0.13, 13)
+    litter(o, r, hh, 34, (-0.62, 0.62), (-0.46, 0.3), PETALS["zinnia"] + PETALS["salvia"][:1] + PETALS["dead"] * 2)
+    finish(o, 0.35)
 
 
 def _test(species, *args, n=(3, 3, 3), **kw):
@@ -1034,7 +1756,8 @@ def standalone(name):
     return {"im_mari_o": lambda: marigold("im1", 1, p, 0.30, 0.26, "o"), "im_mari_y": lambda: marigold("im2", 1, p, 0.30, 0.26, "y"), "im_vinca_w": lambda: vinca("im3", 1, p, 0.28, 0.27, "w"),
             "im_vinca_p": lambda: vinca("im4", 1, p, 0.28, 0.27, "p"), "im_salvia": lambda: salvia("im5", 1, p, 0.38, 0.27), "im_celo_m": lambda: celosia("im6", 1, p, 0.44, 0.2, "m"), "im_celo_y": lambda: celosia("im7", 1, p, 0.44, 0.2, "y"),
             "im_mira_m": lambda: mirabilis("im8", 1, p, 0.48, 0.52, "m"), "im_mira_w": lambda: mirabilis("im9", 1, p, 0.48, 0.52, "w"), "im_zinnia_p": lambda: zinnia("im10", 1, p, 0.46, 0.27, "p"),
-            "im_zinnia_r": lambda: zinnia("im11", 1, p, 0.46, 0.27, "r"), "im_comb": lambda: celosia("im12", 1, p, 0.36, 0.2, "m", "comb")}[name]()
+            "im_zinnia_r": lambda: zinnia("im11", 1, p, 0.46, 0.27, "r"), "im_comb": lambda: celosia("im12", 1, p, 0.36, 0.2, "m", "comb"),
+            "im_sun": lambda: sunflower("im13", 1, p, 1.7, "open"), "im_sun_old": lambda: sunflower("im14", 1, p, 1.7, "seed"), "im_hydr": lambda: hydrangea("im15", 1, p, 1.0, 1.1), "im_fuyo": lambda: fuyo("im16", 1, p, 1.1, 1.1)}[name]()
 
 
 def as_scene(mb):
@@ -1070,9 +1793,24 @@ def photograph_plants(at_):
         print(n, mb.tris(), "triangles")
 
 
+BED = 0.475                                                       # the layout knows beds of 0.45 and 0.50 m: scale 0.95 or 1.05, whatever the flowers in them measure
 PIECES = [
-    PC.Piece("Tree_FlowerBed", "flower_bed", bed_blocks, "bed", note="1 m bed: marigolds in half-buried hollow blocks; tiles along X"),
-]
+    PC.Piece("Tree_FlowerBed", "flower_bed", bed_blocks, "bed", note="marigolds in half-buried hollow blocks; 1 m, tiles along X", height=BED),
+    PC.Piece("Tree_FlowerBed_B", "flower_bed", bed_wild, "bed", note="no border: four-o'clock, white periwinkle, foxtail, sown by themselves", height=BED),
+    PC.Piece("Tree_FlowerBed_C", "flower_bed", bed_bricks, "bed", note="periwinkle white and pink behind a saw-tooth of bricks", height=BED),
+    PC.Piece("Tree_FlowerBed_D", "flower_bed", bed_planks, "bed", note="scarlet sage behind a plank on pegs", height=BED),
+    PC.Piece("Tree_FlowerBed_E", "flower_bed", bed_stones, "bed", note="feather celosia and marigold behind field stones", height=BED),
+    PC.Piece("Tree_FlowerBed_F", "flower_bed", bed_tiles, "bed", note="cockscomb and globe amaranth behind roof tiles", height=BED),
+    PC.Piece("Tree_FlowerBed_G", "flower_bed", bed_zinnia, "bed", note="zinnias tied to poles, concrete kerb", height=BED),
+    PC.Piece("Tree_FlowerBed_H", "flower_bed", bed_tired, "bed", note="a bed nobody waters: two plants left, foxtail", height=BED),
+] + [PC.Piece(k, "flower_bed", f, "bed", note="eighteen degrees of the ring at the willow (radius 3 m), kerb outside", height=0.45) for k, f in RINGS.items()] + [
+    PC.Piece("Tree_Sunflower", "sunflower", sun_open, "shrub", note="four sunflowers, two open, tied to a cane", height=1.80),
+    PC.Piece("Tree_Sunflower_B", "sunflower", sun_nod, "shrub", note="sunflowers past their time, heads nodding", height=1.80),
+    PC.Piece("Tree_Sunflower_C", "sunflower", sun_dry, "shrub", note="dry sunflowers, seed heads hanging", height=1.80),
+    PC.Piece("Tree_GardenMix", "garden_mix", mix_hydrangea, "shrub", note="hydrangea after bloom, field stones, marigolds", height=1.08),
+    PC.Piece("Tree_GardenMix_B", "garden_mix", mix_fuyo, "shrub", note="cotton rose with rolled flowers, white periwinkle", height=1.08),
+    PC.Piece("Tree_GardenMix_C", "garden_mix", mix_mirabilis, "shrub", note="four-o'clocks magenta and white, feather celosia", height=1.08),
+    PC.Piece("Tree_GardenMix_D", "garden_mix", mix_zinnia, "shrub", note="tall zinnias on poles, sage, cockscomb", height=1.08)]
 TESTS = [PC.Piece("Plant_T%s%s" % (k, "".join(str(x) for x in a[2:3])), "x", _test(k, *a, **kw), "landmark", levels=1) for k, a, kw in (
     ("vinca", (0.27, 0.26, "w"), {}), ("vinca", (0.27, 0.26, "p"), {}), ("salvia", (), {}), ("celosia", (0.42, 0.2, "m"), {}), ("celosia", (0.42, 0.2, "y"), {}), ("mirabilis", (0.48, 0.55, "m"), {"n": (0, 1, 1)}), ("mirabilis", (0.48, 0.55, "w"), {"n": (0, 1, 1)}),
     ("zinnia", (0.45, 0.26, "p"), {"n": (3, 2, 3)}), ("gomphrena", (), {}))]

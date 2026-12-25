@@ -1,0 +1,779 @@
+{
+ "chunks": {},
+ "kind_to_kit": {
+  "crop_row": {
+   "by": {
+    "crop": {
+     "cucumber": [
+      "Tree_CropRow_C"
+     ],
+     "edamame": [
+      "Tree_CropRow_Mame"
+     ],
+     "eggplant": [
+      "Tree_CropRow_B",
+      "Tree_CropRow_E"
+     ],
+     "taro": [
+      "Tree_CropRow_Taro",
+      "Tree_CropRow_Taro_B"
+     ],
+     "tomato": [
+      "Tree_CropRow",
+      "Tree_CropRow_D"
+     ]
+    }
+   },
+   "collider": "box",
+   "note": "3 m row along local X on a ridge line (nature_baked_ids.json vegetable_ridges, planted: false); facing = ridge direction + 90",
+   "pieces": [
+    "Tree_CropRow",
+    "Tree_CropRow_B",
+    "Tree_CropRow_C",
+    "Tree_CropRow_Taro",
+    "Tree_CropRow_D",
+    "Tree_CropRow_E",
+    "Tree_CropRow_Taro_B",
+    "Tree_CropRow_Okra",
+    "Tree_CropRow_Negi",
+    "Tree_CropRow_Imo",
+    "Tree_CropRow_Mame"
+   ],
+   "scale_clamp": [
+    0.92,
+    1.08
+   ],
+   "segment": 3.0
+  },
+  "green_curtain": {
+   "collider": "box",
+   "note": "1.8 m wide net plane at local y = 0, front -Y; back (+Y) 0.15-0.3 m from the house wall, facing = wall's outward bearing; height 2.2-2.5",
+   "pieces": [
+    "Tree_GreenCurtain",
+    "Tree_GreenCurtain_B",
+    "Tree_GreenCurtain_C"
+   ],
+   "scale_clamp": [
+    0.95,
+    1.08
+   ]
+  },
+  "potted": {
+   "pieces": [
+    "Tree_Potted_0",
+    "Tree_Potted_1",
+    "Tree_Potted_2",
+    "Tree_Potted_3",
+    "Tree_Potted_4",
+    "Tree_Potted_5",
+    "Tree_Potted_6",
+    "Tree_Potted_7",
+    "Tree_Potted_8",
+    "Tree_Potted_9",
+    "Tree_Potted_10",
+    "Tree_Potted_11"
+   ],
+   "scale_clamp": [
+    0.95,
+    1.08
+   ],
+   "weights": {
+    "Tree_Potted_10": 0.8,
+    "Tree_Potted_11": 0.6,
+    "Tree_Potted_2": 0.6,
+    "Tree_Potted_3": 0.5
+   }
+  },
+  "potted_cluster": {
+   "collider": "box",
+   "note": "1.3 x 0.5 m along local X, back edge (+Y, y = 0.25) against the house wall, front -Y; pots keep their true sizes",
+   "pieces": [
+    "Tree_PottedCluster",
+    "Tree_PottedCluster_B",
+    "Tree_PottedCluster_C",
+    "Tree_PottedCluster_D",
+    "Tree_PottedCluster_E",
+    "Tree_PottedCluster_F",
+    "Tree_PottedCluster_G",
+    "Tree_PottedCluster_H"
+   ],
+   "scale_clamp": [
+    0.95,
+    1.06
+   ],
+   "weights": {
+    "Tree_PottedCluster_F": 0.7
+   }
+  }
+ },
+ "kit": {
+  "Tree_CropRow": {
+   "class": "row",
+   "collider": "box",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_CropRow.fbx",
+   "kind": "crop_row",
+   "lod_metres": [
+    7,
+    20,
+    90
+   ],
+   "lod_tris": [
+    7710,
+    1602,
+    36
+   ],
+   "model_height": 1.869,
+   "model_radius": 1.633,
+   "note": "tomatoes on a frame, dying from below",
+   "tris": 7710
+  },
+  "Tree_CropRow_B": {
+   "class": "row",
+   "collider": "box",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_CropRow_B.fbx",
+   "kind": "crop_row",
+   "lod_metres": [
+    7,
+    20,
+    90
+   ],
+   "lod_tris": [
+    5725,
+    1558,
+    32
+   ],
+   "model_height": 0.809,
+   "model_radius": 1.631,
+   "note": "egg-plants on stakes",
+   "tris": 5725
+  },
+  "Tree_CropRow_C": {
+   "class": "row",
+   "collider": "box",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_CropRow_C.fbx",
+   "kind": "crop_row",
+   "lod_metres": [
+    7,
+    20,
+    90
+   ],
+   "lod_tris": [
+    7059,
+    1510,
+    16
+   ],
+   "model_height": 1.818,
+   "model_radius": 1.635,
+   "note": "cucumbers on a net, nearly over",
+   "tris": 7059
+  },
+  "Tree_CropRow_D": {
+   "class": "row",
+   "collider": "box",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_CropRow_D.fbx",
+   "kind": "crop_row",
+   "lod_metres": [
+    7,
+    20,
+    90
+   ],
+   "lod_tris": [
+    6372,
+    1772,
+    36
+   ],
+   "model_height": 1.844,
+   "model_radius": 1.631,
+   "note": "tomatoes, more of them dead",
+   "tris": 6372
+  },
+  "Tree_CropRow_E": {
+   "class": "row",
+   "collider": "box",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_CropRow_E.fbx",
+   "kind": "crop_row",
+   "lod_metres": [
+    7,
+    20,
+    90
+   ],
+   "lod_tris": [
+    3435,
+    638,
+    32
+   ],
+   "model_height": 0.772,
+   "model_radius": 1.633,
+   "note": "egg-plants cut back for autumn",
+   "tris": 3435
+  },
+  "Tree_CropRow_Imo": {
+   "class": "row",
+   "collider": "box",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_CropRow_Imo.fbx",
+   "kind": "crop_row",
+   "lod_metres": [
+    7,
+    20,
+    90
+   ],
+   "lod_tris": [
+    3852,
+    659,
+    18
+   ],
+   "model_height": 0.353,
+   "model_radius": 1.64,
+   "note": "sweet potatoes",
+   "tris": 3852
+  },
+  "Tree_CropRow_Mame": {
+   "class": "row",
+   "collider": "box",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_CropRow_Mame.fbx",
+   "kind": "crop_row",
+   "lod_metres": [
+    7,
+    20,
+    90
+   ],
+   "lod_tris": [
+    7410,
+    1362,
+    48
+   ],
+   "model_height": 0.543,
+   "model_radius": 1.659,
+   "note": "green soya",
+   "tris": 7410
+  },
+  "Tree_CropRow_Negi": {
+   "class": "row",
+   "collider": "box",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_CropRow_Negi.fbx",
+   "kind": "crop_row",
+   "lod_metres": [
+    7,
+    20,
+    90
+   ],
+   "lod_tris": [
+    3410,
+    871,
+    64
+   ],
+   "model_height": 0.62,
+   "model_radius": 1.768,
+   "note": "leeks",
+   "tris": 3410
+  },
+  "Tree_CropRow_Okra": {
+   "class": "row",
+   "collider": "box",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_CropRow_Okra.fbx",
+   "kind": "crop_row",
+   "lod_metres": [
+    7,
+    20,
+    90
+   ],
+   "lod_tris": [
+    5712,
+    1743,
+    44
+   ],
+   "model_height": 1.246,
+   "model_radius": 1.637,
+   "note": "okra, flowers shut",
+   "tris": 5712
+  },
+  "Tree_CropRow_Taro": {
+   "class": "row",
+   "collider": "box",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_CropRow_Taro.fbx",
+   "kind": "crop_row",
+   "lod_metres": [
+    7,
+    20,
+    90
+   ],
+   "lod_tris": [
+    4506,
+    965,
+    36
+   ],
+   "model_height": 1.037,
+   "model_radius": 1.825,
+   "note": "taro",
+   "tris": 4506
+  },
+  "Tree_CropRow_Taro_B": {
+   "class": "row",
+   "collider": "box",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_CropRow_Taro_B.fbx",
+   "kind": "crop_row",
+   "lod_metres": [
+    7,
+    20,
+    90
+   ],
+   "lod_tris": [
+    4306,
+    921,
+    36
+   ],
+   "model_height": 1.134,
+   "model_radius": 1.806,
+   "note": "taro, lower",
+   "tris": 4306
+  },
+  "Tree_GreenCurtain": {
+   "class": "pots",
+   "collider": "box",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_GreenCurtain.fbx",
+   "kind": "green_curtain",
+   "lod_metres": [
+    6,
+    16,
+    70
+   ],
+   "lod_tris": [
+    7920,
+    1583,
+    87
+   ],
+   "model_height": 2.23,
+   "model_radius": 1.003,
+   "note": "morning glory on a net, closed in the evening",
+   "tris": 7920
+  },
+  "Tree_GreenCurtain_B": {
+   "class": "pots",
+   "collider": "box",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_GreenCurtain_B.fbx",
+   "kind": "green_curtain",
+   "lod_metres": [
+    6,
+    16,
+    70
+   ],
+   "lod_tris": [
+    7875,
+    1491,
+    54
+   ],
+   "model_height": 2.29,
+   "model_radius": 0.997,
+   "note": "bitter melon on a net, fruit, straw on the planters",
+   "tris": 7875
+  },
+  "Tree_GreenCurtain_C": {
+   "class": "pots",
+   "collider": "box",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_GreenCurtain_C.fbx",
+   "kind": "green_curtain",
+   "lod_metres": [
+    6,
+    16,
+    70
+   ],
+   "lod_tris": [
+    7994,
+    1553,
+    100
+   ],
+   "model_height": 2.25,
+   "model_radius": 0.976,
+   "note": "bitter melon, half a net full, fish boxes",
+   "tris": 7994
+  },
+  "Tree_PottedCluster": {
+   "class": "pots",
+   "collider": "box",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_PottedCluster.fbx",
+   "kind": "potted_cluster",
+   "lod_metres": [
+    6,
+    16,
+    70
+   ],
+   "lod_tris": [
+    7851,
+    1585,
+    158
+   ],
+   "model_height": 0.531,
+   "model_radius": 0.712,
+   "note": "at the door: fish box of onions, geranium, aloe, spider plant on a block, one dead, empties",
+   "tris": 7851
+  },
+  "Tree_PottedCluster_B": {
+   "class": "pots",
+   "collider": "box",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_PottedCluster_B.fbx",
+   "kind": "potted_cluster",
+   "lod_metres": [
+    6,
+    16,
+    70
+   ],
+   "lod_tris": [
+    5397,
+    1572,
+    111
+   ],
+   "model_height": 1.286,
+   "model_radius": 0.662,
+   "note": "tomatoes and egg-plant in a fish box and a tin, stakes, bucket of water",
+   "tris": 5397
+  },
+  "Tree_PottedCluster_C": {
+   "class": "pots",
+   "collider": "box",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_PottedCluster_C.fbx",
+   "kind": "potted_cluster",
+   "lod_metres": [
+    6,
+    16,
+    70
+   ],
+   "lod_tris": [
+    7057,
+    1572,
+    210
+   ],
+   "model_height": 0.527,
+   "model_radius": 0.633,
+   "note": "plank on two blocks with a row of small pots, larger ones before it",
+   "tris": 7057
+  },
+  "Tree_PottedCluster_D": {
+   "class": "pots",
+   "collider": "box",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_PottedCluster_D.fbx",
+   "kind": "potted_cluster",
+   "lod_metres": [
+    6,
+    16,
+    70
+   ],
+   "lod_tris": [
+    7873,
+    1579,
+    209
+   ],
+   "model_height": 0.661,
+   "model_radius": 0.658,
+   "note": "row of blocks as a shelf, chrysanthemums on stakes",
+   "tris": 7873
+  },
+  "Tree_PottedCluster_E": {
+   "class": "pots",
+   "collider": "box",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_PottedCluster_E.fbx",
+   "kind": "potted_cluster",
+   "lod_metres": [
+    6,
+    16,
+    70
+   ],
+   "lod_tris": [
+    6307,
+    1595,
+    174
+   ],
+   "model_height": 0.641,
+   "model_radius": 0.689,
+   "note": "fish boxes askew on a plank: onions, chives, perilla",
+   "tris": 6307
+  },
+  "Tree_PottedCluster_F": {
+   "class": "pots",
+   "collider": "box",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_PottedCluster_F.fbx",
+   "kind": "potted_cluster",
+   "lod_metres": [
+    6,
+    16,
+    70
+   ],
+   "lod_tris": [
+    4628,
+    1459,
+    212
+   ],
+   "model_height": 0.947,
+   "model_radius": 0.702,
+   "note": "stacks of empty pots, bucket of poles, hose, watering can",
+   "tris": 4628
+  },
+  "Tree_PottedCluster_G": {
+   "class": "pots",
+   "collider": "box",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_PottedCluster_G.fbx",
+   "kind": "potted_cluster",
+   "lod_metres": [
+    6,
+    16,
+    70
+   ],
+   "lod_tris": [
+    6229,
+    1466,
+    148
+   ],
+   "model_height": 1.345,
+   "model_radius": 0.732,
+   "note": "old house: lady palm in the blue pot, kumquat, fern, omoto",
+   "tris": 6229
+  },
+  "Tree_PottedCluster_H": {
+   "class": "pots",
+   "collider": "box",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_PottedCluster_H.fbx",
+   "kind": "potted_cluster",
+   "lod_metres": [
+    6,
+    16,
+    70
+   ],
+   "lod_tris": [
+    7971,
+    1540,
+    154
+   ],
+   "model_height": 0.776,
+   "model_radius": 0.691,
+   "note": "crate as a table, geranium, egg-plant in a fish box",
+   "tris": 7971
+  },
+  "Tree_Potted_0": {
+   "class": "pot",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_Potted_0.fbx",
+   "kind": "potted",
+   "lod_metres": [
+    6,
+    16,
+    70
+   ],
+   "lod_tris": [
+    2995,
+    634,
+    75
+   ],
+   "model_height": 0.529,
+   "model_radius": 0.465,
+   "note": "three pots: geranium, money tree, marigold",
+   "tris": 2995
+  },
+  "Tree_Potted_1": {
+   "class": "pot",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_Potted_1.fbx",
+   "kind": "potted",
+   "lod_metres": [
+    6,
+    16,
+    70
+   ],
+   "lod_tris": [
+    2995,
+    693,
+    26
+   ],
+   "model_height": 0.459,
+   "model_radius": 0.389,
+   "note": "salmon planter: marigold and white periwinkle",
+   "tris": 2995
+  },
+  "Tree_Potted_10": {
+   "class": "pot",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_Potted_10.fbx",
+   "kind": "potted",
+   "lod_metres": [
+    6,
+    16,
+    70
+   ],
+   "lod_tris": [
+    2370,
+    657,
+    59
+   ],
+   "model_height": 1.172,
+   "model_radius": 0.406,
+   "note": "tomato that dies from below, bucket of water",
+   "tris": 2370
+  },
+  "Tree_Potted_11": {
+   "class": "pot",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_Potted_11.fbx",
+   "kind": "potted",
+   "lod_metres": [
+    6,
+    16,
+    70
+   ],
+   "lod_tris": [
+    1726,
+    579,
+    92
+   ],
+   "model_height": 0.603,
+   "model_radius": 0.459,
+   "note": "a dead one, one full of weeds, the watering can",
+   "tris": 1726
+  },
+  "Tree_Potted_2": {
+   "class": "pot",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_Potted_2.fbx",
+   "kind": "potted",
+   "lod_metres": [
+    6,
+    16,
+    70
+   ],
+   "lod_tris": [
+    1830,
+    591,
+    34
+   ],
+   "model_height": 1.058,
+   "model_radius": 0.305,
+   "note": "blue school pot, morning glory on rings",
+   "tris": 1830
+  },
+  "Tree_Potted_3": {
+   "class": "pot",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_Potted_3.fbx",
+   "kind": "potted",
+   "lod_metres": [
+    6,
+    16,
+    70
+   ],
+   "lod_tris": [
+    2054,
+    632,
+    18
+   ],
+   "model_height": 1.017,
+   "model_radius": 0.351,
+   "note": "planter with a bar and strings, morning glory",
+   "tris": 2054
+  },
+  "Tree_Potted_4": {
+   "class": "pot",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_Potted_4.fbx",
+   "kind": "potted",
+   "lod_metres": [
+    6,
+    16,
+    70
+   ],
+   "lod_tris": [
+    1789,
+    330,
+    38
+   ],
+   "model_height": 0.57,
+   "model_radius": 0.37,
+   "note": "aloe in a brown glazed pot",
+   "tris": 1789
+  },
+  "Tree_Potted_5": {
+   "class": "pot",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_Potted_5.fbx",
+   "kind": "potted",
+   "lod_metres": [
+    6,
+    16,
+    70
+   ],
+   "lod_tris": [
+    2002,
+    340,
+    22
+   ],
+   "model_height": 1.109,
+   "model_radius": 0.438,
+   "note": "lady palm in a blue glazed pot",
+   "tris": 2002
+  },
+  "Tree_Potted_6": {
+   "class": "pot",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_Potted_6.fbx",
+   "kind": "potted",
+   "lod_metres": [
+    6,
+    16,
+    70
+   ],
+   "lod_tris": [
+    2746,
+    694,
+    38
+   ],
+   "model_height": 0.544,
+   "model_radius": 0.434,
+   "note": "fish box: onions, chives, perilla",
+   "tris": 2746
+  },
+  "Tree_Potted_7": {
+   "class": "pot",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_Potted_7.fbx",
+   "kind": "potted",
+   "lod_metres": [
+    6,
+    16,
+    70
+   ],
+   "lod_tris": [
+    2420,
+    542,
+    75
+   ],
+   "model_height": 0.475,
+   "model_radius": 0.464,
+   "note": "spider plant on a block, stacks of empty pots",
+   "tris": 2420
+  },
+  "Tree_Potted_8": {
+   "class": "pot",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_Potted_8.fbx",
+   "kind": "potted",
+   "lod_metres": [
+    6,
+    16,
+    70
+   ],
+   "lod_tris": [
+    2642,
+    696,
+    75
+   ],
+   "model_height": 0.767,
+   "model_radius": 0.454,
+   "note": "three pots of chrysanthemums on stakes",
+   "tris": 2642
+  },
+  "Tree_Potted_9": {
+   "class": "pot",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_Potted_9.fbx",
+   "kind": "potted",
+   "lod_metres": [
+    6,
+    16,
+    70
+   ],
+   "lod_tris": [
+    2231,
+    564,
+    41
+   ],
+   "model_height": 0.721,
+   "model_radius": 0.453,
+   "note": "hydrangea after bloom, omoto",
+   "tris": 2231
+  }
+ }
+}

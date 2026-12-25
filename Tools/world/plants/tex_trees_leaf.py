@@ -44,15 +44,16 @@ MEAN = {"zel": (0.262, 0.342, 0.158), "cher": (0.255, 0.336, 0.150), "dog": (0.2
 SP = {                                                                             # own species: base in leaves.SPECIES and what differs
     "zel": ("zelkova", dict(length=0.062)),
     "cher": ("cherry", {}),
-    "dog": ("dogwood", {}),
-    "crape": ("crape_myrtle", {}),
+    "dog": ("dogwood", dict(tail=0.13, ratio=0.54)),
+    "crape": ("crape_myrtle", dict(length=0.054, spacing=0.026)),
     "cam": ("camphor", {}),
     "shii": ("oak", dict(length=0.090, ratio=0.36, teeth=0, tail=0.12, gloss=0.6, top=(0.170, 0.255, 0.095), under=(0.41, 0.38, 0.28), lay="alternate", petiole=0.010, spacing=0.018)),
     "oak": ("oak", dict(length=0.100, ratio=0.30, lay="spiral", spacing=0.008, under=(0.40, 0.44, 0.34))),
     "osm": ("oak", dict(length=0.095, ratio=0.36, teeth=7, tooth=0.0008, a=0.75, b=0.85, tail=0.05, lay="opposite", spacing=0.026, petiole=0.008, gloss=0.5, quilt=0.0005, fold=(0.25, 0.5), age=0.15, tip_dry=0.5)),
     "gink": ("ginkgo", dict(length=0.052)),
-    "kaki": ("dogwood", dict(length=0.105, ratio=0.62, a=0.6, b=0.75, tail=0.04, gloss=0.8, vein_to=0.8, lay="alternate", spacing=0.030, under=(0.40, 0.45, 0.32), tip_dry=0.2, age=0.1, wave=(0.001, 0.003))),
-    "maple": ("maple", {}),
+    "kaki": ("dogwood", dict(length=0.108, ratio=0.60, a=0.6, b=0.75, tail=0.10, gloss=0.8, vein_to=0.8, lay="alternate", spacing=0.030, under=(0.40, 0.45, 0.32), tip_dry=0.2, age=0.1, wave=(0.001, 0.003))),
+    "maple": ("maple", dict(length=0.060, lobes=dict(lobes=(0.62, 0.90, 1.0, 0.90, 0.62, 0.32, 0.32), angles=(-1.42, -0.72, 0, 0.72, 1.42, 2.2, -2.2), spread=(0.40, 0.46, 0.48, 0.46, 0.40, 0.34, 0.34), bay=0.40, sharp=1.0),
+                            petiole=0.026)),
     "willow": ("willow", {}),
 }
 SLOTS = {"willow": (14, 2)}                                                        # columns, rows of the leaf cell; else 4 x 2
@@ -115,7 +116,7 @@ def cher(i):
 
 def dog(i):
     """Opposite pairs, crowded at the shoot ends, leaves folded like a boat, brown edges."""
-    ls = leaves("dog", 6, 300 + 10 * i) * 2 + leaves("dog", 4, 350 + i, age=0.55, tip_dry=1.0, spots=7, holes=1.0) * 2 + leaves("dog", 1 + (i == 2), 380 + i, top=(0.33, 0.17, 0.09), vein=(0.42, 0.30, 0.15), age=0.4)
+    ls = leaves("dog", 6, 300 + 10 * i) * 2 + leaves("dog", 4, 350 + i, age=0.30, tip_dry=1.6, spots=7, holes=1.0) * 2 + leaves("dog", 1 + (i == 2), 380 + i, top=(0.33, 0.17, 0.09), vein=(0.42, 0.30, 0.15), age=0.4)
     r = L.rng_of("dog", i)
     main = L.stem((0, 0, 0), (0.05, 1, 0), 0.30, 0.0034, 0.0015, wobble=0.5, n=20, seed=(i, "dm"))
     out = [main.tube((0.27, 0.24, 0.20), (0.33, 0.30, 0.18), kind="bark")]
@@ -148,11 +149,11 @@ PINK = [(0.80, 0.42, 0.55), (0.84, 0.27, 0.43)]
 
 def crape(i):
     """Straight shoots of the year with leaves in close pairs; a, b, c end in a panicle with buds, open flowers and green capsules; d, e only leaves."""
-    ls = leaves("crape", 8, 400 + 10 * i, ppm=1500) * 3 + leaves("crape", 2, 440 + i, age=0.4, spots=4, holes=1) + leaves("crape", 1, 460 + i, top=(0.42, 0.20, 0.09))
-    arg = dict(spacing=0.021, flat=0.86, jitter=0.13, sizes=(0.8, 1.0, 1.0, 0.8), bark=(0.36, 0.25, 0.17), tip=(0.38, 0.27, 0.16))
+    ls = leaves("crape", 9, 400 + 10 * i, ppm=1500) * 6 + leaves("crape", 3, 440 + i, age=0.3, spots=4, holes=1) + (leaves("crape", 1, 460 + i, top=(0.40, 0.22, 0.10)) if i in (1, 4) else [])
+    arg = dict(spacing=0.027, flat=0.86, jitter=0.13, sizes=(0.8, 1.0, 1.0, 0.8), bark=(0.36, 0.25, 0.17), tip=(0.38, 0.27, 0.16))
     if i >= 3:
-        return L.twig(ls, length=0.36, side=(6, 4)[i - 3], side_len=0.6, seed=50 + i, side_angle=0.7, depth=0.2, scale=0.95, **arg)
-    out = L.twig(ls, length=0.25, side=(3, 4, 3)[i], side_len=0.62, seed=50 + i, side_angle=0.6, depth=0.2, scale=0.9, start=0.10, **arg)
+        return L.twig(ls, length=0.36, side=(4, 3)[i - 3], side_len=0.62, seed=50 + i, side_angle=0.62, depth=0.2, scale=1.05, **arg)
+    out = L.twig(ls, length=0.25, side=(3, 4, 3)[i], side_len=0.62, seed=50 + i, side_angle=0.6, depth=0.2, scale=1.0, start=0.10, **arg)
     out += A.moved(F.crape_myrtle(3 + i, flowers=(58, 40, 24)[i], buds=(36, 60, 80)[i], length=(0.15, 0.14, 0.13)[i], width=(0.12, 0.11, 0.10)[i], color=PINK[0], ppm=2500), d=(0.0, 0.238, 0.012))
     if i == 1:
         out += A.moved(A.moved(F.crape_myrtle(9, flowers=26, buds=40, length=0.09, width=0.08, color=PINK[0], ppm=2500), axis=(0, 0, 1), angle=0.7), d=(-0.075, 0.185, 0.02))
@@ -194,7 +195,7 @@ def oak(i):
 
 
 def osm(i):
-    ls = leaves("osm", 9, 800 + 10 * i) * 3 + leaves("osm", 3, 840 + i, age=0.55, tip_dry=1.0, spots=6, holes=1.5) + (leaves("osm", 2, 860 + i, top=(0.36, 0.30, 0.12)) if i == 1 else [])
+    ls = leaves("osm", 9, 800 + 10 * i) * 4 + leaves("osm", 4, 840 + i, age=0.30, tip_dry=1.2, spots=6, holes=1.5) + (leaves("osm", 1, 860 + i, top=(0.34, 0.30, 0.12)) if i == 1 else [])
     return L.twig(ls, length=(0.32, 0.30, 0.33)[i], seed=81 + i, side=(8, 7, 9)[i], side_len=(0.5, 0.55, 0.45)[i], side_angle=0.70, spacing=0.026, flat=0.62, scale=0.80, jitter=0.2, lay="opposite", depth=0.3)
 
 
@@ -226,7 +227,7 @@ def gink(i):
 
 
 def kaki(i):
-    ls = leaves("kaki", 8, 1000 + 10 * i) * 3 + leaves("kaki", 2, 1040 + i, age=0.4, spots=6, holes=1)
+    ls = leaves("kaki", 8, 1000 + 10 * i) * 4 + leaves("kaki", 3, 1040 + i, age=0.25, spots=6, holes=1)
     out = L.twig(ls, length=0.30, seed=91 + i, side=(5, 6)[i], side_len=0.6, side_angle=0.8, spacing=0.030, flat=0.72, scale=0.82, jitter=0.2, depth=0.3)
     c = (0.36, 0.42, 0.17)
     for q, (x, y) in enumerate(((0.05, 0.13), (-0.07, 0.17))[:2 - i]):             # green fruit with its four-lobed collar
@@ -321,9 +322,16 @@ def web():
     ls = leaves("cher", 7, 1400, top=(0.34, 0.25, 0.14), age=0.95, holes=9, chew=4, spots=10) * 2
     out = spurs(ls, 141, 0.30, 0.055, 3, side=4, scale=0.75)
     r = L.rng_of("web", 0)
-    P = np.stack([r.normal(0, 0.075, 420), r.uniform(0.04, 0.34, 420), r.normal(0.02, 0.03, 420)], 1)
-    Qq = P + r.normal(0, 0.055, P.shape)
-    out.append(F.hairs(P, Qq, 0.0016, (0.62, 0.61, 0.57), through=0.9, gloss=0.3, tip=0.9))
+    ends = np.stack([r.uniform(-0.12, 0.12, 40), r.uniform(0.03, 0.33, 40), r.normal(0.015, 0.02, 40)], 1)   # silk from twig to twig: sheets of nearly parallel threads
+    P, Qq = [], []
+    for k in range(60):
+        a, b, c, d = ends[r.integers(0, 40, 4)]
+        for t in np.linspace(0, 1, 26):
+            u = t + r.normal(0, 0.02)
+            P.append(a + (b - a) * u + r.normal(0, 0.002, 3)); Qq.append(c + (d - c) * u + r.normal(0, 0.002, 3))
+    P, Qq = np.array(P), np.array(Qq)
+    m = np.linalg.norm(P - Qq, axis=1) < 0.16
+    out.append(F.hairs(P[m], Qq[m], 0.0007, (0.60, 0.59, 0.55), through=0.9, gloss=0.3, tip=0.9))
     return out
 
 
@@ -339,17 +347,17 @@ def moss_post(lich):
         import tex_trees as T
         r = np.random.default_rng(77 + lich)
         y, x = np.mgrid[0:h, 0:w]
-        d = np.maximum(np.abs(x / w - 0.5), np.abs(y / h - 0.5)) * 2
+        d = np.hypot(x / w - 0.5, y / h - 0.5) * 2 * (1 + 0.14 * np.sin(3 * np.arctan2(y / h - 0.5, x / w - 0.5) + lich) + 0.08 * np.sin(7 * np.arctan2(y / h - 0.5, x / w - 0.5)))
         if lich:
             c, z = T.rosettes(r, h, w, 26, (9, 34))
-            c *= 1 - T.sm(0.80, 0.98, d)
+            c *= 1 - T.sm(0.62, 0.86, d)
             col = np.array((0.50, 0.535, 0.46)) * (0.84 + 0.22 * T.tfbm(r, h, w, 6, 6, 3))[..., None]
             hh = T.tfbm(r, h, w, 6, 6, 3) * 1.2 + c * 3
             al = np.clip(c * 1.5 - 0.1, 0, 1)
         else:
             f1, f2 = T.tfbm(r, h, w, 60, 60, 5, 0.62), T.tfbm(r, h, w, 5, 5, 3)
             v = f1 + 0.25 * f2 + 0.55 * (1 - d) - 0.12
-            al = np.clip(v * 9 + 0.5, 0, 1) * (1 - T.sm(0.88, 0.99, d))
+            al = np.clip(v * 9 + 0.5, 0, 1) * (1 - T.sm(0.80, 0.94, d))
             t = 0.5 + 0.5 * f2
             col = np.array((0.125, 0.145, 0.060)) * (1 - t[..., None]) + np.array((0.285, 0.315, 0.125)) * t[..., None]
             col = col * (1 + 0.35 * T.tfbm(r, h, w, 40, 40, 2))[..., None]

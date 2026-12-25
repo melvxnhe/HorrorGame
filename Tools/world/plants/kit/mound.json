@@ -1,5 +1,31 @@
 {
- "chunks": {},
+ "chunks": {
+  "Nature_MoundTrees": {
+   "cells": 46,
+   "fbx": "Assets/Iwatsuki/Art/World/Nature_MoundTrees.fbx",
+   "lod_metres": [
+    4,
+    20,
+    0
+   ],
+   "lod_tris": [
+    662932,
+    148628,
+    35616
+   ],
+   "moved": {
+    "v_broadleaf_015": [
+     4.35,
+     70.84
+    ],
+    "v_broadleaf_033": [
+     20.8,
+     83.87
+    ]
+   },
+   "tris": 847176
+  }
+ },
  "kind_to_kit": {
   "bamboo": {
    "pieces": [

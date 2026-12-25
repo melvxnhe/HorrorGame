@@ -264,6 +264,13 @@ KINDS = {
 
 
 def chunks(lay):
+    """GRASS_CHUNKS=lawn or town: only one of them (for work on it)."""
+    import grass_lawn
     import grass_town
     import pl_grass
-    return grass_town.chunks(pl_grass, lay)
+    only, out = os.environ.get("GRASS_CHUNKS", ""), {}
+    if only != "lawn":
+        out.update(grass_town.chunks(pl_grass, lay))
+    if only != "town":
+        out.update(grass_lawn.chunk(pl_grass, lay))
+    return out

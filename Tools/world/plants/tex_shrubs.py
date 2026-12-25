@@ -329,7 +329,7 @@ def web(seed, n=128):
     felt = smooth(-0.10, 0.30, fbm(rng, n, n, n / 9, 4) + 0.75 - 1.05 * q)   # closed in the middle, ragged holes outwards
     net = th * smooth(1.05, 0.80, q)
     al = np.clip(np.maximum(felt, net), 0, 1) * smooth(1.10, 0.98, q)
-    c = np.full((n, n, 3), (0.270, 0.258, 0.225), np.float32) * (0.80 + 0.26 * fbm(rng, n, n, 9, 3) + 0.18 * th)[..., None]
+    c = np.full((n, n, 3), (0.270, 0.258, 0.225), np.float32) * (0.62 + 0.22 * fbm(rng, n, n, 9, 3) + 0.22 * th)[..., None]
     crumbs = smooth(0.66, 0.80, noise(rng, n, n, 5) * 0.5 + 0.5) * felt
     c = mix(c, (0.15, 0.11, 0.07), crumbs * 0.85)
     return {"albedo": c, "normal": np.dstack([fbm(rng, n, n, 14, 3) * 0.25] * 2), "through": 0.45, "gloss": 0.08, "alpha": np.maximum(al, crumbs)}
@@ -465,9 +465,9 @@ def bark_juniper(w, h, px):
 def bark_grey(w, h, px):
     """Camellia, osmanthus, aoki foot: smooth pale grey-brown, lenticels, algae and dust below."""
     rng = rng_of("bark", "grey")
-    a, b = _per(rng, h, w, 60, 26, 4), _per(rng, h, w, 4, 9, 3)
-    c = mix(np.full((h, w, 3), (0.385, 0.335, 0.285), np.float32), (0.500, 0.460, 0.400), smooth(-0.2, 0.7, a))
-    len_ = smooth(0.55, 0.75, _per(rng, h, w, 3.2, 8, 1))
+    a, b = _per(rng, h, w, 70, 14, 4), _per(rng, h, w, 9, 6, 3)
+    c = mix(np.full((h, w, 3), (0.300, 0.255, 0.212), np.float32), (0.400, 0.362, 0.308), smooth(-0.2, 0.7, a))
+    len_ = smooth(0.60, 0.80, _per(rng, h, w, 3.2, 8, 1) * smooth(-0.1, 0.5, _per(rng, h, w, 30, 14, 2)))
     c = mix(c, (0.250, 0.205, 0.165), 0.55 * len_)
     c = mix(c, (0.300, 0.325, 0.225), 0.55 * smooth(0.15, 0.7, _per(rng, h, w, 34, 18, 4)))
     c *= (0.96 + 0.10 * b)[..., None]

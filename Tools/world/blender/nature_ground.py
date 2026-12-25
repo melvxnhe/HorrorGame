@@ -1,8 +1,9 @@
 """nature_ground.py - soft ground and loose weeds as world chunks at true position (W§3.2, W§3.5, W§6).
 
-  Nature_Ground  grass / dirt surfaces of layout.lots with use garden, empty_lot and vegetable_plot, 2 cm above street level;
-                 vegetable plots get soil with ridged furrows and rows of leafy crops (the reserved player-house lot
-                 lot_hiraya_reserved stays flat weedy ground, W§9). Asphalt and paving are the streets owner's.
+  Nature_Ground  soft surfaces of layout.lots with use garden, yard, empty_lot and vegetable_plot, 2 cm above street level; vegetable
+                 plots get soil with ridges (the reserved player-house lot lot_hiraya_reserved stays flat weedy ground, W§9). Asphalt and
+                 paving are the streets owner's. The surfaces themselves (trodden lines, damp corners, ridges, stones) are made by
+                 Tools/world/plants/pl_earth.py since the asset quality update; this file keeps what decides about places and heights.
   Nature_Weeds   grass and weed cards that are not layout items: the railway edge and both sides of the board fence, the
                  empty-lot margins and floors, and tufts in the gutters / wall feet along the core roads (W§6 [V]).
                  The layout's own weeds / grass_patch items stay kit instances (Tree_Weeds, Tree_GrassPatch).
@@ -315,13 +316,6 @@ def _placed(mb, p, z, h, away=None):
     return mb, r[0], r[1]
 
 
-def flat_poly(mb, outline, z, mat):
-    pts, tris = NL.triangulate(outline, interior_step=2.0, boundary_step=2.0)
-    idx = [mb.v((p[0], p[1], z)) for p in pts]
-    for t in tris:
-        mb.face([idx[i] for i in t], [(pts[i][0], pts[i][1]) for i in t], mat, (0.0, 0.0, 1.0))
-
-
 def rim(mb, poly, mat, rng, core, routes, others):
     """The earth edge of a soft lot (graphics loop r1, GR-9). A lot is a sheet 10 cm over the base plate and ends 5-15 cm before the gutter; without
     a side one looked under it, a black ruler line along every lane. The edge falls 11 cm on 6-13 cm: ragged near the walk routes, one plain
@@ -408,11 +402,9 @@ def clip_line(poly, o, d):
     return min(ts), max(ts)
 
 
-def furrows(mb, rng, poly, lot_id=None):
-    """Ridges (畝) along the lot's longest edge, 0.9 m pitch: trapezoid 0.6 m at the foot, 0.24 m flat hoed top (Nature_SoilDry,
-    u along the row: hoe marks across), 0.18 m high, worn soil sides and furrow floors (Nature_Soil). U2: every third ridge is
-    planted with low leafy greens (as U1); the other ridges are tilled and free for the layout's crop_row items (ridge lines in
-    VEG_RIDGES -> nature_baked_ids.json vegetable_ridges)."""
+def ridge_lines(poly):
+    """Ridges (畝) along the lot's longest edge, 0.9 m pitch: [(end, end, entry of VEG_RIDGES)]. The top lies at 0.18 m over the ground. Every third one is planted by us (crop rows in
+    Layout/plants/earth.json), the others are free for the layout's crop_row items."""
     n = len(poly)
     best = max(range(n), key=lambda i: (Vector(poly[(i + 1) % n]) - Vector(poly[i])).length)
     d = (Vector(poly[(best + 1) % n]) - Vector(poly[best])).normalized()
@@ -420,10 +412,9 @@ def furrows(mb, rng, poly, lot_id=None):
     inner = inset_poly(poly, 0.6)
     proj = [Vector(p).dot(nrm) for p in inner]
     o0 = Vector(inner[0])
-    pitch, hw, tw, hh = 0.9, 0.3, 0.12, 0.18
+    pitch, hw, hh = 0.9, 0.3, 0.18
     off = min(proj) + pitch / 2
-    row = 0
-    ridges = []
+    row, out = 0, []
     while off < max(proj) - hw:
         o = o0 + nrm * (off - o0.dot(nrm))
         iv = clip_line(inner, o, d)
@@ -431,56 +422,27 @@ def furrows(mb, rng, poly, lot_id=None):
         row += 1
         if not iv or iv[1] - iv[0] < 1.0:
             continue
-        a = o + d * iv[0]
-        b = o + d * iv[1]
-        L = iv[1] - iv[0]
-        z0 = Z_GROUND
-        prof = [(-hw, z0), (-tw, z0 + hh), (tw, z0 + hh), (hw, z0)]
-        A = [(*(a + nrm * y), z) for y, z in prof]
-        B = [(*(b + nrm * y), z) for y, z in prof]
-        for i in range(3):
-            quad = [A[i], B[i], B[i + 1], A[i + 1]]
-            if i == 1:    # hoed top: UV u along the row, v across (metres)
-                ua, ub = a.dot(d), b.dot(d)
-                va, vb = (a + nrm * -tw).dot(nrm), (a + nrm * tw).dot(nrm)
-                NL.add_poly(mb, quad, "IW_Nature_SoilDry", uv=[(ua, va), (ub, va), (ub, vb), (ua, vb)], ln=(0, 0, 1))
-            else:
-                side = -1 if i == 0 else 1
-                NL.add_poly(mb, quad, "IW_Nature_Soil", ln=(side * nrm.x * 0.5, side * nrm.y * 0.5, 1.0))
-        NL.add_poly(mb, A, "IW_Nature_Soil")
-        NL.add_poly(mb, B[::-1], "IW_Nature_Soil")
-        planted = row % 3 == 1
-        ridges.append({"a": [round(a.x, 3), round(a.y, 3)], "b": [round(b.x, 3), round(b.y, 3)], "top": round(z0 + hh, 3),
-                       "planted": planted})
-        if planted:
-            s = 0.3
-            while s < L - 0.2:
-                p = a + d * s
-                h = rng.uniform(0.3, 0.55)
-                NL.tuft(mb, rng, (p.x, p.y, z0 + hh - 0.03), h, h * 1.1, NL.QUAD[NL.LEAF_BROAD], n=2, mat="IW_Tree_LeafAtlas")
-                s += rng.uniform(0.45, 0.6)
-    if lot_id:
-        VEG_RIDGES[lot_id] = ridges
+        a, b = o + d * iv[0], o + d * iv[1]
+        out.append(((a.x, a.y), (b.x, b.y), {"a": [round(a.x, 3), round(a.y, 3)], "b": [round(b.x, 3), round(b.y, 3)], "top": round(Z_GROUND + hh, 3), "planted": row % 3 == 1}))
+    return out
 
 
 def _poly_area(poly):
     return abs(NL.signed_area(poly))
 
 
-def _stone(mb, rng, c, r, z):
-    """Flat stepping stone: irregular 7-gon top at z, 12 mm skirt down to the soft ground (decal object, no collider)."""
-    k = 7
-    ph = rng.uniform(0, 6.28)
-    pts = [(c[0] + math.cos(ph + 2 * math.pi * i / k) * r * rng.uniform(0.82, 1.08),
-            c[1] + math.sin(ph + 2 * math.pi * i / k) * r * rng.uniform(0.72, 0.95)) for i in range(k)]
-    NL.add_poly(mb, [(x, y, z) for x, y in pts], "IW_Nature_Stone", scale=1.0, ln=(0, 0, 1))
-    for i in range(k):
-        a, b = pts[i], pts[(i + 1) % k]
-        NL.add_poly(mb, [(a[0], a[1], Z_GROUND - 0.004), (b[0], b[1], Z_GROUND - 0.004), (b[0], b[1], z), (a[0], a[1], z)], "IW_Nature_Stone")
+def earth():
+    """Tools/world/plants/pl_earth.py; only when the ground is built: it registers materials of its own, and the plant families import this module for its Site"""
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "plants"))
+    import pl_earth
+    return pl_earth
+
+
+STONES = []                         # (centre, radius, outline) of every stepping stone of the run
 
 
 def stepping_stones(mb, rng, poly, avoid=()):
-    """A path of 5-9 stepping stones through the lot centre along its longest edge, 0.62 m pitch (飛び石)."""
+    """A path of 5-9 stepping stones through the lot centre along its longest edge, 0.62 m pitch (飛び石). -> their centres"""
     n = len(poly)
     best = max(range(n), key=lambda i: (Vector(poly[(i + 1) % n]) - Vector(poly[i])).length)
     d = (Vector(poly[(best + 1) % n]) - Vector(poly[best])).normalized()
@@ -489,15 +451,19 @@ def stepping_stones(mb, rng, poly, avoid=()):
     inner = inset_poly(poly, 0.5)
     iv = clip_line(inner, Vector((cx, cy)), d)
     if not iv:
-        return 0
+        return []
     side = Vector((-d.y, d.x))
-    cnt = 0
+    cnt = []
     t = iv[0] + 0.3
-    while t < iv[1] - 0.3 and cnt < 9:
+    while t < iv[1] - 0.3 and len(cnt) < 9:
         p = Vector((cx, cy)) + d * t + side * (0.12 * math.sin(t * 1.7) + rng.uniform(-0.05, 0.05))
         if NL.inside((p.x, p.y), inner) and not any(NL.inside((p.x, p.y), q) for q in avoid):
-            _stone(mb, rng, (p.x, p.y), rng.uniform(0.19, 0.25), Z_DECAL_STONE)
-            cnt += 1
+            r2 = random.Random("stone:%.2f:%.2f" % (p.x, p.y))
+            rad = rng.uniform(0.19, 0.25)
+            for _ in range(15):                    # what the old outline drew: the places of the later stones stay
+                rng.random()
+            STONES.append(earth().stone(mb, r2, (p.x, p.y), rad, Z_DECAL_STONE))
+            cnt.append((p.x, p.y))
         t += 0.62 * rng.uniform(0.95, 1.1)
     return cnt
 
@@ -523,55 +489,14 @@ def concrete_pad(mb, rng, poly):
     return None
 
 
-def gravel_band(mb, poly, w=0.45):
-    """Gravel band (砂利) along the inside of a garden's outline (between the lawn and the plot walls)."""
-    if NL.signed_area(poly) < 0:
-        poly = poly[::-1]
-    inner = inset_poly(poly, w)
-    n = len(poly)
-    for i in range(n):
-        j = (i + 1) % n
-        q = [(poly[i][0], poly[i][1], Z_DECAL_LOW), (poly[j][0], poly[j][1], Z_DECAL_LOW),
-             (inner[j][0], inner[j][1], Z_DECAL_LOW), (inner[i][0], inner[i][1], Z_DECAL_LOW)]
-        if NL.poly_normal([Vector(p) for p in q]).z < 0:
-            q = q[::-1]
-        NL.add_poly(mb, q, "IW_Nature_Gravel", ln=(0, 0, 1))
-    return inner
-
-
 def build_ground(lay, path=None):
     wlib.reset_scene()
     mb = NL.MB()
     dec = NL.MB()
-    rng = random.Random("nature:ground")
     VEG_RIDGES.clear()
-    core = [tuple(p[:2]) for p in lay["boundaries"][0]["polyline"]]
-    routes = [(tuple(a[:2]), tuple(b[:2])) for k in ("walk_route", "walk_route_2") for a, b in zip(lay[k][:-1], lay[k][1:])]
-    rims = 0
-    soft = [[tuple(p[:2]) for p in lot["outline"]] for lot in lay["lots"] if lot["use"] in SOFT]
-    soft = [(min(p[0] for p in o), min(p[1] for p in o), max(p[0] for p in o), max(p[1] for p in o), o) for o in soft]
-    for lot in lay["lots"]:
-        use = lot["use"]
-        if use not in SOFT:
-            continue
-        mat = SOFT[use]
-        if lot["id"] in RESERVED:
-            mat = "IW_Nature_DirtGrass"
-        flat_poly(mb, lot["outline"], Z_GROUND, mat)
-        poly = [tuple(p) for p in lot["outline"]]
-        rims += rim(mb, poly, mat, random.Random("nature:rim:" + lot["id"]), core, routes, soft)
-        if use == "vegetable_plot" and lot["id"] not in RESERVED:
-            furrows(mb, random.Random("nature:furrows:" + lot["id"]), poly, lot["id"])
-        elif use == "yard":            # U2: concrete pad in a corner + stepping stones (飛び石) through the yard
-            r2 = random.Random("nature:yard:" + lot["id"])
-            pad = concrete_pad(dec, r2, poly) if _poly_area(poly) > 25.0 else None
-            stepping_stones(dec, r2, poly, avoid=[pad] if pad else ())
-        elif use == "garden" and _poly_area(poly) > 12.0:      # U2: gravel band at the edge + stepping stones over the lawn
-            r2 = random.Random("nature:garden:" + lot["id"])
-            gravel_band(dec, poly)
-            stepping_stones(dec, r2, poly)
-    _fix_winding(mb)
-    wlib.log("ground rims", rims, "tris")
+    STONES.clear()
+    stats = earth().ground(mb, dec, lay, sys.modules[__name__])
+    wlib.log("ground", stats)
     obs = [mb.to_object("Nature_Ground")]
     if dec.faces:
         obs.append(dec.to_object("Nature_Ground_decal"))

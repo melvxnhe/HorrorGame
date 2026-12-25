@@ -44,15 +44,29 @@ def new_mesh():
     import nature_lib as NL
 
     class Cells(NL.MB):
-        """MB that remembers for every face the place (x, y) that decides about its cell: set mb.at before a part is made."""
+        """MB that remembers for every face the place (x, y) that decides about its cell (set mb.at before a part is made) and what it is: "l" leaves, "w" wood, "f" floor, "s" stone (mb.what)."""
+        LISTS = ("faces", "uvs", "mats", "lnor", "cols", "where", "part")
 
         def __init__(self):
             super().__init__()
-            self.at, self.where = (0.0, 0.0), []
+            self.at, self.what, self.where, self.part = (0.0, 0.0), "l", [], []
 
         def face(self, *a, **k):
             super().face(*a, **k)
             self.where.append(self.at)
+            self.part.append(self.what)
+
+        def filled(self):
+            """After lists were written directly (herbs' put()): fills where and part up."""
+            n = len(self.faces) - len(self.where)
+            self.where += [self.at] * n
+            self.part += [self.what] * n
+
+        def only(self, keep):
+            """Keeps the faces with these numbers."""
+            for a in self.LISTS:
+                old = getattr(self, a)
+                setattr(self, a, [old[i] for i in keep])
     return Cells()
 
 
@@ -175,9 +189,11 @@ def culm_wood(mb, c, lod, rich=False, top=1.0, cell_of=True, r_open=(0.55, 1.0))
             e += 1
         if cell_of:
             mb.at = tuple(P[k][:2])
+        old, mb.what = getattr(mb, "what", "l"), "w"
         low = S[k] < 2.6
         sides = ((6 if low else 5) if rich else (5 if low else 4), 4 if low else 3, 3, 3)[lod]
         strip_tube(mb, P[k:e + 1], R[k:e + 1], sides, c.age, V[k:e + 1], cols[k:e + 1], c.turn)
+        mb.what = old
         k = e
 
 
@@ -640,7 +656,7 @@ def leaf_on(mb, cell, p, d, L, W, col, nu=2, nv=2, droop=0.5, fold=0.22, roll=0.
     cell_card(mb, cell, place, col, nu, nv, solid=True)
 
 
-def aoki(mb, key, p, n=(0, 0, 1), S=1.1, lod=0, dim=0.9):
+def aoki(mb, key, p, n=(0, 0, 1), S=1.1, lod=0, dim=0.9, fine=True):
     """Aucuba: forked green stems, at every end a whorl of large glossy leaves with coarse teeth; one plant in three has the yellow speckled leaf."""
     rng = random.Random("aoki:" + key)
     br = rng.randrange(16)
@@ -679,7 +695,7 @@ def aoki(mb, key, p, n=(0, 0, 1), S=1.1, lod=0, dim=0.9):
             up = min(1.0, max(0.0, (q2[2] - p[2]) / S))
             pa = PC.phase(br, leaf)
             r = dim * lerp(0.35, 1.0, up)
-            leaf_on(mb, cell, s0, d, L, 1.18, lambda x, y: (r * lerp(0.6, 1.0, max(0, y) / 0.18), 1 - 0.18 * up - 0.10 * max(0, y) / 0.18, 1.0, pa), (2, 1, 1)[lod], (2, 1, 1)[lod], lerp(0.25, 0.95, q[3]), 0.16, (q[4] - 0.5) * 0.7)
+            leaf_on(mb, cell, s0, d, L, 1.18, lambda x, y: (r * lerp(0.6, 1.0, max(0, y) / 0.18), 1 - 0.18 * up - 0.10 * max(0, y) / 0.18, 1.0, pa), (2 if fine else 1, 1, 1)[lod], (2 if fine or L > 0.15 else 1, 1, 1)[lod], lerp(0.25, 0.95, q[3]), 0.16, (q[4] - 0.5) * 0.7)
 
 
 def yatsude(mb, key, p, n=(0, 0, 1), S=1.2, lod=0, dim=0.9):

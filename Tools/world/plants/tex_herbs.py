@@ -41,7 +41,7 @@ KARA = _sp(name="karasu", points=[(0, 0), (0.10, -0.11), (0.36, -0.20), (0.68, -
 OXALIS = _sp(name="oxalis", points=[(0, 0), (0.30, 0.14), (0.66, 0.36), (0.93, 0.62), (1.0, 0.80), (0.86, 0.95), (0.58, 1.0), (0.28, 0.92), (0.10, 0.80), (0, 0.72)], length=0.0115, ratio=1.15, pairs=4, angle=0.6, sec=0.00012,
              midrib=0.0003, quilt=0.00005, groove=0.00012, net_relief=0, tert_relief=0, rim=0.00005, top=(0.215, 0.290, 0.115), gloss=0.2, petiole=0.0, holes=0.1, chew=0.05, spots=0.4, mottle=0.12, tip_dry=0, vein_to=0.6)      # katabami
 OXALIS_RED = dict(OXALIS, name="oxalisred", top=(0.225, 0.172, 0.108), vein=(0.31, 0.25, 0.15), under=(0.28, 0.18, 0.15))                                               # aka-katabami of the hot joints (2.7)
-SPURGE = _sp(name="spurge", a=0.85, b=0.5, length=0.0105, ratio=0.42, pairs=5, sec=0.00012, midrib=0.0003, quilt=0.00004, groove=0.00005, tert_relief=0, net_relief=0, rim=0.00005, top=(0.185, 0.248, 0.155), gloss=0.3, petiole=0.0006,
+SPURGE = _sp(name="spurge", a=0.85, b=0.5, length=0.0128, ratio=0.44, pairs=5, sec=0.00012, midrib=0.0003, quilt=0.00004, groove=0.00005, tert_relief=0, net_relief=0, rim=0.00005, top=(0.185, 0.248, 0.155), gloss=0.3, petiole=0.0006,
              petiole_r=0.0003, holes=0, chew=0, spots=0.2, tip_dry=0.05, edge=(0.42, 0.24, 0.22), edge_width=0.00015)                                                        # konishikiso (2.6)
 HORSE = _sp(name="horse", a=0.9, b=0.95, length=0.080, ratio=0.145, pairs=7, angle=0.6, arch=0.7, quilt=0.00025, midrib=0.0010, sec=0.0003, teeth=5, tooth=0.0010, top=(0.212, 0.272, 0.146), under=(0.33, 0.38, 0.24), gloss=0.12,
             petiole=0.0, lay="spiral", tip_dry=0.6, age=0.15)                                                                                                               # oo-arechinogiku (2.8)
@@ -317,15 +317,15 @@ def spurge_spray(seed, length=0.125, side=7, mean=1.0):
     """Konishikiso: one branch pressed to the ground, seen from above: leaves in pairs in one plane, purple mark on the midrib, pink stem and knots of fruit (2.6)."""
     g = rng_of("spurge", seed)
     lf = [spot(q) for q in L.leaf_set(SPURGE, 7, seed=1, ppm=5200)]
-    old = [spot(q) for q in L.leaf_set(SPURGE, 3, seed=4, ppm=5200, top=(0.36, 0.19, 0.12), age=0.3)]
-    P = (0.47, 0.26, 0.22)
+    old = [spot(q) for q in L.leaf_set(SPURGE, 3, seed=4, ppm=5200, top=(0.275, 0.195, 0.130), age=0.2)]
+    P = (0.40, 0.25, 0.20)
     out = []
 
     def shoot(p, d, ln, r, sd, sizes):
         st = L.stem(p, d, ln, r, r * 0.6, wobble=0.45, zigzag=0.05, n=max(8, int(ln / 0.006)), seed=(seed, sd), gravity=(0, 0, 0.001))
         st.p[:, 2] = np.clip(st.p[:, 2], -0.002, 0.004)
-        out.append(st.tube(P, (0.42, 0.33, 0.20), sides=6))
-        out.extend(L.leafy(st, lf * 3 + old, lay="opposite", spacing=0.0062, start=0.10, angle=1.05, sizes=sizes, facing=(0, 0, 1), flat=0.95, jitter=0.10, seed=(seed, sd), nu=3, nv=5, fold=0.12, droop=0.1))
+        out.append(st.tube(P, (0.36, 0.32, 0.19), sides=6))
+        out.extend(L.leafy(st, lf * 5 + old, lay="opposite", spacing=0.0062, start=0.10, angle=1.05, sizes=sizes, facing=(0, 0, 1), flat=0.95, jitter=0.10, seed=(seed, sd), nu=3, nv=5, fold=0.12, droop=0.1))
         for i in range(int(ln / 0.0075)):
             q, T, _ = st.at(ln * (0.15 + 0.8 * i / max(1, int(ln / 0.0075))))
             for _ in range(3):
@@ -402,7 +402,7 @@ def leaves_of():
     dk = dict(ppm=P)
     d.update(doku0=L.leaf("dokudami", "1.0", **dk), doku1=L.leaf("dokudami", "1.2", **dk), doku2=L.leaf("dokudami", "7.1", top=(0.245, 0.248, 0.122), spots=20, age=0.3, tip_dry=0.6, **dk), doku3=L.tone(L.leaf("dokudami", "8.0", age=0.7, spots=9, **dk), sat=0.75),
              doku4=L.leaf("dokudami", "3.1", top=(0.170, 0.250, 0.115), edge=(0.24, 0.26, 0.12), **dk), doku5=dead(L.leaf("dokudami", "8.3", age=0.5, spots=4, chew=1.0, **dk)))
-    d.update(mug0=L.leaf("mugwort", "1.0", P, **LEAFLET_MUG), mug1=L.leaf("mugwort", "1.2", P, **LEAFLET_MUG), mug2=L.leaf("mugwort", "2.1", P, length=0.050, ratio=0.62, top=(0.240, 0.315, 0.165)), mug3=L.leaf("mugwort", "1.4", P, top=(0.47, 0.50, 0.42), vein=(0.56, 0.58, 0.48), spots=0),
+    d.update(mug0=L.leaf("mugwort", "1.0", P, **LEAFLET_MUG), mug1=L.leaf("mugwort", "1.2", P, **LEAFLET_MUG), mug2=L.leaf("mugwort", "2.1", P, length=0.050, ratio=0.62, top=(0.240, 0.315, 0.165)), mug3=L.leaf("mugwort", "1.4", P, top=(0.37, 0.40, 0.31), vein=(0.46, 0.48, 0.38), spots=0),
              mugo=L.tone(L.leaf("mugwort", "6.0", P, age=0.75, tip_dry=1.0, spots=5), sat=0.78), mugd=dead(L.leaf("mugwort", "6.1", P, age=0.4)))
     d.update(horse0=L.leaf(HORSE, "1.0", P), horse1=L.leaf(HORSE, "1.2", P), horsed=dead(L.leaf(HORSE, "3.0", P, age=0.5)), flea0=L.leaf(FLEA, "1.0", P), flea1=L.leaf(FLEA, "1.2", P), gold0=L.leaf("lance", "1.0", P, top=(0.190, 0.268, 0.120)), gold1=L.leaf("lance", "1.1", P, length=0.095, spots=3))
     d.update(comm0=L.leaf("commelina", "1.1", P, length=0.068), comm1=L.leaf("commelina", "1.2", P, length=0.068, mines=1.5, tip_dry=0.9), poke0=L.leaf("pokeweed", "1.0", K), poke1=L.leaf("pokeweed", "1.1", K, holes=1.0, age=0.3))

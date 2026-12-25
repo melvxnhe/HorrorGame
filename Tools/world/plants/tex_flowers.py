@@ -4,6 +4,7 @@
   /home/user/bpyvenv/bin/python Tools/world/plants/tex_flowers.py                 everything (about 2 minutes with a warm leaf cache)
   ... tex_flowers.py parts                                                        only leaves, petals, heads (not the pictures of whole plants)
   ... tex_flowers.py plants                                                       only the pictures of whole plants (LOD2), photographed from the meshes of pl_flowers.py
+  ... tex_flowers.py ware                                                         only Plant_BedWare_Color.png (1024 x 512, 0.7 MB): concrete, brick, plank, roof tile, stones, poles of the beds
   ... tex_flowers.py mg_leaf0,vi_petal_w0                                         only these cells (the places of the cells stay as long as PARTS is unchanged)
 
 Leaves and petals lie flat in their cells (foot at x = 0, y = 0, tip up, true scale): the meshes bend them. The four `crape_` cells belong to the trees builder (blossom of the crape
@@ -186,6 +187,10 @@ def sa_leaf(k):
     return flat(lf, petiole=0.012)
 
 
+def sa_spray(k):
+    return spray([sa_leaf(i) for i in ((0, 1, 0, 1), (0, 2, 1, 2))[k]], ("sa", k), 0.125, 0.030, 1.0, turn=0.5 + k, col=(0.26, 0.31, 0.14), r=0.0020, angle=1.05, sizes=(1.05, 1.05, 0.9, 0.6))
+
+
 def sa_calyx(col, seed=0, torn=0.0):
     """Bell with two pointed lips from the side; foot at 0, 0, mouth up."""
     rng = rng_of("calyx", seed)
@@ -287,14 +292,14 @@ def ce_crest(w=192, h=80, seed=5):
     v = (1 - (np.arange(h * 2) + 0.5) / (h * 2))[:, None].repeat(w * 2, 1).astype(np.float32)
     u = ((np.arange(w * 2) + 0.5) / (w * 2))[None].repeat(h * 2, 0).astype(np.float32)
     big, fine = L.fbm(rng, h * 2, w * 2, 40, 3), L.fbm(rng, h * 2, w * 2, 4, 3)
-    ph = u * 2 * math.pi * 11 + 1.6 * big + 2.2 * smooth(0.5, 1.0, v) * np.sin(u * 2 * math.pi * 5 + 1)
+    ph = u * 2 * math.pi * 17 + 1.6 * big + 2.2 * smooth(0.5, 1.0, v) * np.sin(u * 2 * math.pi * 5 + 1)
     fold = 0.5 + 0.5 * np.cos(ph)                                                   # ridges that fan out towards the edge
     worm = 0.5 + 0.5 * np.cos(ph * 2 + 9 * v + 2 * big)
     k = smooth(0.45, 0.75, v)
     ridge = fold * (1 - 0.45 * k) + worm * 0.45 * k
-    c = np.ones((h * 2, w * 2, 3), np.float32) * np.asarray((0.44, 0.022, 0.12), np.float32)
-    c = c * (0.55 + 0.62 * ridge + 0.10 * fine)[..., None]
-    pale = smooth(0.42, 0.12, v + 0.10 * big + 0.05 * fine)
+    c = np.ones((h * 2, w * 2, 3), np.float32) * np.asarray((0.47, 0.022, 0.13), np.float32)
+    c = c * (0.42 + 0.80 * ridge + 0.10 * fine)[..., None]
+    pale = smooth(0.58, 0.22, v + 0.10 * big + 0.05 * fine)
     seeds = smooth(0.25, 0.7, L.fbm(rng, h * 2, w * 2, 5, 2, cell_x=4))
     c = mix(c, np.asarray((0.44, 0.33, 0.25)) * (0.75 + 0.35 * seeds)[..., None], pale * 0.8)
     c = mix(c, (0.52, 0.06, 0.17), smooth(0.88, 1.0, v) * 0.6)
@@ -568,7 +573,7 @@ def go_head(seed=0):
 
 def dead_leaf(k):
     lf = L.leaf(("four_oclock", "cherry")[k], ("dead", k), 1870, age=0.95, length=0.062, spots=9, holes=2)
-    return flat(L.tone(lf, mean=((0.34, 0.24, 0.13), (0.37, 0.27, 0.12))[k], spread=1.1), petiole=0.012, sabre=0.2)
+    return flat(L.tone(lf, mean=((0.300, 0.235, 0.160), (0.345, 0.275, 0.175))[k], spread=1.1), petiole=0.012, sabre=0.2)
 
 
 # ---------------------------------------------------------------- the list of cells: name -> (pixels per metre, scene, further arguments of Atlas.cell)
@@ -593,6 +598,8 @@ def parts():
     add("mg_bud", 1800, mg_bud)
     for k in range(2):
         add("vi_spray%d" % k, 1150, lambda k=k: vi_spray(k))
+    for k in range(2):
+        add("sa_spray%d" % k, 900, lambda k=k: sa_spray(k))
     add("mi_spray", 900, lambda: mi_spray(0))
     add("zi_spray", 900, lambda: zi_spray(0))
     for k in range(4):
@@ -656,6 +663,7 @@ def parts():
     add("hy_head_a", 950, lambda: hy_head("gw", 1))
     add("hy_head_b", 950, lambda: hy_head("wb", 2))
     add("go_head", 1900, go_head)
+    add("ear", 1500, lambda: F.foxtail_ear(3, length=0.050, width=0.0085, bristle=0.0062, bend=0.10, ppm=2400, dense=1.25, col=(0.33, 0.38, 0.17), hair=(0.45, 0.45, 0.25), hair_tip=(0.46, 0.38, 0.26)))
     add("dead0", 1200, lambda: dead_leaf(0))
     add("dead1", 1200, lambda: dead_leaf(1))
     add("stems", None, lambda: L.stem_strip(cols=((0.265, 0.310, 0.130), (0.36, 0.20, 0.13), (0.33, 0.29, 0.17), (0.40, 0.035, 0.05)), seed=3, w=96, h=128, kinds=("green", "green", "bark", "green")), strip=(96, 128))
@@ -664,7 +672,8 @@ def parts():
 
 
 PLANTS = {"im_mari_o": (112, 112), "im_mari_y": (112, 112), "im_vinca_w": (112, 112), "im_vinca_p": (112, 112), "im_salvia": (112, 144), "im_celo_m": (96, 160), "im_celo_y": (96, 160), "im_mira_m": (128, 128),
-          "im_mira_w": (128, 128), "im_zinnia_p": (112, 160), "im_zinnia_r": (112, 160), "im_comb": (96, 160)}        # whole plants for LOD2, photographed from the meshes
+          "im_mira_w": (128, 128), "im_zinnia_p": (112, 160), "im_zinnia_r": (112, 160), "im_comb": (96, 160),
+          "im_sun": (96, 240), "im_sun_old": (96, 240), "im_hydr": (152, 152), "im_fuyo": (152, 152)}        # whole plants for LOD2, photographed from the meshes
 
 CRAPE = {"crape_a": lambda: F.crape_myrtle(1, length=0.185, width=0.15, flowers=78, buds=46, color=(0.60, 0.17, 0.40)),
          "crape_b": lambda: F.crape_myrtle(7, length=0.17, width=0.11, flowers=50, buds=60, color=(0.60, 0.17, 0.40)),
@@ -750,5 +759,108 @@ def main(only=()):
         at.save()
 
 
+# ---------------------------------------------------------------- the edging of the beds: Plant_BedWare_Color.png, 1024 x 512, colour only (0.7 MB)
+
+WARE = {                                                           # name: metres wide, metres high (760 pixels per metre)
+    "con_face": (0.39, 0.19), "con_top": (0.39, 0.10), "kerb": (0.50, 0.12), "kerb_top": (0.50, 0.10), "brick_a": (0.21, 0.10), "brick_b": (0.21, 0.10), "brick_c": (0.21, 0.06), "plank": (0.90, 0.14), "plank_b": (0.90, 0.12), "plank_end": (0.05, 0.05),
+    "tile": (0.27, 0.15), "stone_a": (0.22, 0.15), "stone_b": (0.18, 0.14), "stone_c": (0.18, 0.12), "pole": (0.022, 0.42), "bamboo": (0.022, 0.42), "stake": (0.045, 0.36), "label": (0.022, 0.10), "string": (0.012, 0.10), "dark": (0.02, 0.02), "bark": (0.05, 0.30),
+}
+WARE_PPM = 760
+
+
+def ware():
+    """Painted with the tools of the pots family (pots_ware.py: CC0 scans, lime, algae, splashes of earth); own names, own picture."""
+    import json
+    import pots_ware as W
+    from PIL import Image
+    W.CELLS.update({"bw_" + k: (int(round(w * WARE_PPM)), int(round(h * WARE_PPM))) for k, (w, h) in WARE.items()})
+    MOSS, WET = (0.215, 0.250, 0.115), (0.20, 0.19, 0.16)
+
+    def concrete(n, mean, scale=1.5, at_=(0, 0), top=0.45, seed=0, grain=1400, algae=0.75):
+        w = W.Wall("bw_" + n, lambda s: W.tone(W.src("Concrete036", s.h, s.w, scale, at=at_), mean, 1.6, 0.4))
+        W.lumps(w, int(grain * w.w * w.h / 40000), (0.7, 2.0), [(0.45, 0.44, 0.40), (0.25, 0.24, 0.22), (0.35, 0.34, 0.31), (0.30, 0.27, 0.23)], 20 + seed, 0.3, 0.5)
+        w.lay(WET, 0.50 * smooth(-0.1, 0.8, w.f(70)))
+        w.runs((0.17, 0.165, 0.14), 0.55, 14, 1.0, (0.3, 1.0), (1.5, 6))
+        w.algae(top, algae, side=0.3, col=MOSS)
+        return w.splash(260, 0.45, veil=0.45)
+
+    def flat(w, amount=0.5, cell=34):                              # seen from above: moss in patches, dust
+        k = smooth(0.10, 0.45, w.f(cell) + 0.30 * w.f(8))
+        m = W.tone(W.src("Moss002", w.h, w.w, 0.9), (0.185, 0.225, 0.080), 1.3, 0.6)
+        w.c = w.c * (1 - amount * k[..., None]) + m * (amount * k[..., None])
+        return w
+
+    def brick(n, mean, seed, lime=0.35):
+        w = W.Wall("bw_" + n, lambda s: W.tone(W.src("Clay005", s.h, s.w, 1.6, at=(seed * 97, seed * 53)), mean, 1.7, 0.6)).clouds(0.20, 26)
+        W.lumps(w, 170, (0.7, 2.2), [(0.22, 0.12, 0.09), (0.48, 0.30, 0.22), (0.30, 0.16, 0.12)], 30 + seed, 0.2, 0.45)
+        e = np.minimum(np.minimum(w.u, 1 - w.u) * w.w, np.minimum(w.v, 1 - w.v) * w.h)
+        w.lay((0.47, 0.34, 0.27), 0.55 * smooth(5, 1, e + 3 * w.f(12)))
+        return flat(w.lime(0.1, 1.0, lime).splash(90, 0.6, veil=0.3), 0.55, 40)
+
+    def plank(n, seed, mean):
+        w = W.Wall("bw_" + n, lambda s: W.tone(W.src("Planks009", s.h, s.w, 0.85, at=(10 + 300 * seed, 60 + 140 * seed), turn=True), mean, 2.0, 0.35))
+        w.mul(1 + 0.20 * w.f(4, 150, 3) + 0.12 * w.f(34, 200))
+        w.mul(1 - 0.60 * smooth(0.60, 0.86, w.f(3.2, 130, 2) * 0.5 + 0.5))
+        yy, xx = np.mgrid[0:w.h, 0:w.w]
+        for x, y in ((0.05, 0.3), (0.05, 0.72), (0.52, 0.34), (0.95, 0.68)):         # nails with rust below
+            d = np.hypot(xx - x * w.w, yy - (1 - y) * w.h)
+            w.lay((0.28, 0.13, 0.06), 0.75 * smooth(5, 1.5, d)).lay((0.26, 0.15, 0.09), 0.5 * np.exp(-((xx - x * w.w) / 2.6) ** 2) * smooth(0, 4, yy - (1 - y) * w.h) * smooth(46, 6, yy - (1 - y) * w.h))
+        w.lay((0.19, 0.21, 0.12), 0.45 * smooth(0.0, 0.8, w.f(40))).algae(0.45, 0.65, side=0.6, col=MOSS)
+        return w.splash(300, 0.5, veil=0.5).mul(1 - 0.35 * smooth(0.10, 0.0, np.minimum(w.v, 1 - w.v)))
+
+    def tile_():                                                   # old roof tile, silver-grey smoked clay, set upright
+        w = W.Wall("bw_tile", lambda s: W.tone(W.src("Clay005", s.h, s.w, 1.2, at=(40, 300)), (0.235, 0.240, 0.245), 1.2, 0.15)).clouds(0.16, 60)
+        w.lay((0.36, 0.37, 0.37), 0.35 * smooth(0.1, 0.8, w.f(44))).lay((0.43, 0.42, 0.36), 0.6 * smooth(0.62, 0.72, w.f(12) * 0.5 + 0.5))         # smoke worn off, lichen
+        return w.algae(0.40, 0.7, side=0.2, col=MOSS).splash(160, 0.5, veil=0.4).chips(2, (0.33, 0.32, 0.30), (3, 8))
+
+    def stone(n, seed, mean, moss):
+        w = W.Wall("bw_" + n, lambda s: W.tone(W.src("Concrete036", s.h, s.w, 0.8, at=(90 * seed, 170 * seed)), mean, 1.5, 0.4)).clouds(0.24, 34).mul(1 + 0.16 * W.Wall("bw_" + n, mean).f(5, oct=2))
+        w.lay(np.array(mean) * 1.5, 0.5 * smooth(0.55, 0.75, w.f(16, 60) * 0.5 + 0.5))
+        w.lay((0.46, 0.46, 0.38), 0.55 * smooth(0.70, 0.80, w.f(9) * 0.5 + 0.5))
+        return flat(w.algae(0.45, 0.6, col=MOSS).splash(110, 0.5, veil=0.45), moss, 30)
+
+    def rod(n, like):
+        w0, h0 = W.CELLS[like]
+        c = np.asarray(W.paint(like), np.float32)
+        w = W.Wall("bw_" + n, (0, 0, 0))
+        w.c = np.asarray(Image.fromarray((np.clip(c, 0, 1) * 255).astype(np.uint8)).resize((w.w, h0), Image.LANCZOS), np.float32)[np.minimum(np.arange(w.h) * h0 // w.h, h0 - 1)] / 255
+        x = np.abs(w.u - 0.5) * 2
+        return w.mul(1 - 0.35 * x ** 3).splash(30, 0.2)
+
+    def plain(n, col, amount=0.12, cell=9):
+        return W.Wall("bw_" + n, col).clouds(amount, cell)
+    make = {
+        "con_face": lambda: concrete("con_face", (0.330, 0.322, 0.295), 1.5, (0, 0), 0.50, 1), "con_top": lambda: flat(concrete("con_top", (0.300, 0.290, 0.262), 1.3, (300, 80), 0.0, 2, algae=0.0).lay((0.20, 0.17, 0.13), 0.35), 0.65),
+        "kerb": lambda: concrete("kerb", (0.355, 0.348, 0.325), 0.9, (500, 40), 0.40, 3, 700, 0.6), "kerb_top": lambda: flat(concrete("kerb_top", (0.345, 0.337, 0.312), 0.9, (120, 400), 0.0, 4, 700, 0.0), 0.35),
+        "brick_a": lambda: brick("brick_a", (0.370, 0.190, 0.135), 1), "brick_b": lambda: brick("brick_b", (0.310, 0.165, 0.125), 2, 0.2), "brick_c": lambda: brick("brick_c", (0.400, 0.225, 0.155), 3, 0.45),
+        "plank": lambda: plank("plank", 0, (0.300, 0.270, 0.225)), "plank_b": lambda: plank("plank_b", 1, (0.255, 0.225, 0.185)), "plank_end": lambda: plain("plank_end", (0.25, 0.215, 0.165)),
+        "tile": tile_, "stone_a": lambda: stone("stone_a", 1, (0.270, 0.262, 0.242), 0.55), "stone_b": lambda: stone("stone_b", 2, (0.235, 0.238, 0.230), 0.70), "stone_c": lambda: stone("stone_c", 3, (0.300, 0.270, 0.230), 0.35),
+        "pole": lambda: rod("pole", "pole_green"), "bamboo": lambda: rod("bamboo", "bamboo"), "stake": lambda: W.Wall("bw_stake", lambda s: W.tone(W.src("Planks009", s.h, s.w, 0.8, at=(400, 20)), (0.27, 0.235, 0.185), 1.9, 0.35)).algae(0.3, 0.6, col=MOSS).splash(60, 0.4),
+        "label": lambda: plain("label", (0.50, 0.495, 0.455), 0.08, 12).lay((0.30, 0.27, 0.21), 0.4 * smooth(0.45, 0.0, W.Wall("bw_label", (0, 0, 0)).v)).splash(30, 0.6), "string": lambda: plain("string", (0.42, 0.34, 0.22), 0.25, 3), "dark": lambda: plain("dark", (0.05, 0.045, 0.04)),
+        "bark": lambda: plain("bark", (0.24, 0.205, 0.165), 0.22, 7),
+    }
+    size = (1024, 512)
+    rects, used = W.pack({k: W.CELLS["bw_" + k] for k in WARE}, size, 3)
+    pic = np.zeros((size[1], size[0], 3), np.float32) + 0.2
+    js = {}
+    for n, (x, y, w, h) in rects.items():
+        c = make[n]().c
+        assert c.shape == (h, w, 3), n
+        pic[y - 3:y + h + 3, x - 3:x + w + 3] = np.pad(c, ((3, 3), (3, 3), (0, 0)), "edge")
+        js[n] = [round((x + 0.5) / size[0], 6), round(1 - (y + h - 0.5) / size[1], 6), round((x + w - 0.5) / size[0], 6), round(1 - (y + 0.5) / size[1], 6), *WARE[n]]
+    d = os.path.join(A.TEX, "Plant_BedWare")
+    os.makedirs(d, exist_ok=True)
+    f = os.path.join(d, "Plant_BedWare_Color.png")
+    Image.fromarray((np.clip(pic, 0, 1) * 255 + 0.5).astype(np.uint8), "RGB").save(f, compress_level=9)
+    with open(os.path.join(A.CELLS, "BedWare.json"), "w", encoding="utf-8") as fh:
+        json.dump({"set": "BedWare", "size": list(size), "cells": js}, fh, separators=(",", ":"), sort_keys=True)
+        fh.write("\n")
+    print("Plant_BedWare: %d cells, %.0f %% used" % (len(js), used * 100), flush=True)
+    return f
+
+
 if __name__ == "__main__":
-    main(set(",".join(sys.argv[1:]).split(",")) if len(sys.argv) > 1 else ())
+    if sys.argv[1:] in ([], ["ware"]):
+        ware()
+    if sys.argv[1:] != ["ware"]:
+        main(set(",".join(sys.argv[1:]).split(",")) if len(sys.argv) > 1 else ())

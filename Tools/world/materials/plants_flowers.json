@@ -1,0 +1,68 @@
+{
+ "IW_Plant_BedWare": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Plant_BedWare/Plant_BedWare_Color.png",
+  "color": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.07,
+  "tiling": [
+   1,
+   1
+  ]
+ },
+ "IW_Plant_Flowers": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Plant_Flowers/Plant_Flowers_Color.png",
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "cutoff": 0.5,
+  "cutout": true,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "props": {
+   "_Bump": 1.0,
+   "_Dust": 0.1,
+   "_Facet": 0.55,
+   "_Flutter": 0.006,
+   "_Give": 0.05,
+   "_Gloss": 0.42,
+   "_Inside": 0.34,
+   "_SurfTex": "Assets/Iwatsuki/Art/Textures/Plant_Flowers/Plant_Flowers_Surf.png",
+   "_Sway": 0.022,
+   "_Trans": 0.75,
+   "_TransTint": [
+    0.95,
+    1.0,
+    0.6,
+    1.0
+   ],
+   "_Under": 0.35,
+   "_UnderTint": [
+    0.55,
+    0.6,
+    0.48,
+    1.0
+   ],
+   "_Variation": 0.35
+  },
+  "shader": "IW/Foliage",
+  "smoothness": 0.0,
+  "tiling": [
+   1,
+   1
+  ]
+ }
+}

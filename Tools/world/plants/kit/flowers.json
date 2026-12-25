@@ -1,0 +1,25 @@
+{
+ "chunks": {},
+ "kind_to_kit": {},
+ "kit": {
+  "Tree_FlowerBed": {
+   "class": "bed",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_FlowerBed.fbx",
+   "kind": "flower_bed",
+   "lod_metres": [
+    6,
+    16,
+    70
+   ],
+   "lod_tris": [
+    5763,
+    1037,
+    126
+   ],
+   "model_height": 0.469,
+   "model_radius": 0.578,
+   "note": "1 m bed: marigolds in half-buried hollow blocks; tiles along X",
+   "tris": 5763
+  }
+ }
+}

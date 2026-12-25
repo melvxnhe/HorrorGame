@@ -265,11 +265,12 @@ def dogwood(w, r):
             d1 = np.where(m, q, d1)
     e = d2 - d1
     fine, mid = tfbm(r, H, w, 5, 5, 3), tfbm(r, H, w, 90, 60, 3)
-    h = sm(0.02, 0.34, e + fine * 0.05) * (0.75 + 0.25 * top) + fine * 0.10
+    scale_ = tfbm(r, H, w, 3, 9, 3)                                              # each block is flaky and cracked a second time, finer
+    h = sm(0.0, 0.17, e + fine * 0.035) * (0.70 + 0.30 * top) + fine * 0.07 + scale_ * 0.07 - 0.16 * sm(0.55, 0.9, np.abs(tfbm(r, H, w, 9, 14, 2))) * (e > 0.12)
     t = np.clip(h, 0, 1)
     crack, side_, face = np.array((38, 31, 25)), np.array((92, 77, 61)), np.array((152, 134, 114))
     c = np.where((t < 0.45)[..., None], crack + (side_ - crack) * (t / 0.45)[..., None], side_ + (face - side_) * ((t - 0.45) / 0.55)[..., None]) / 255
-    c = c * (0.84 + 0.26 * own + 0.12 * fine + 0.10 * mid)[..., None] * np.where((own > 0.78)[..., None], np.array((1.05, 0.97, 0.93)), 1.0)
+    c = c * (0.80 + 0.30 * own + 0.12 * fine + 0.14 * scale_ + 0.10 * mid)[..., None] * np.where((own > 0.78)[..., None], np.array((1.05, 0.97, 0.93)), 1.0)
     a, _ = rosettes(r, H, w, 14, (5, 16))
     a = (a * 0.5 * sm(0.5, 0.8, t))[..., None]
     c = c * (1 - a) + np.array((128, 142, 120)) / 255 * a
@@ -288,19 +289,20 @@ def crape(w, r):
     tones = [np.array(v) / 255 for v in ((128, 116, 106), (165, 149, 133), (198, 184, 163), (112, 92, 76), (181, 158, 137))]
     c = np.repeat(np.repeat(tones[0][None, None], H, 0), w, 1).astype(float)
     h = np.zeros((H, w))
-    for (ch, cw, k, i, lift) in ((330, 60, 0.45, 1, -0.7), (210, 42, 0.66, 2, -0.8), (260, 36, 0.80, 4, -0.6), (240, 26, 0.88, 3, 0.7)):
+    for (ch, cw, k, i, lift) in ((330, 60, 0.45, 1, -0.35), (210, 42, 0.66, 2, -0.4), (260, 36, 0.80, 4, -0.3), (240, 26, 0.90, 3, 0.35)):
         f = patch(ch, cw, k)
-        m = sm(-0.006, 0.012, f)[..., None]
-        edge = np.exp(-(f / 0.018) ** 2)[..., None]                               # the rim of the sheet curls up and throws a thin shade
+        soft = 0.012 + 0.05 * sm(-0.2, 0.5, tfbm(r, H, w, 70, 40, 2))             # in places the sheet has long gone and the border has faded
+        m = sm(-soft, soft, f)[..., None]
+        edge = np.exp(-(f / 0.016) ** 2)[..., None] * (0.014 / soft)[..., None]    # the rim of the sheet curls up and throws a thin shade
         c = c * (1 - m) + tones[i] * m
-        c = c * (1 - 0.30 * edge)
+        c = c * (1 - 0.26 * edge)
         h += lift * m[..., 0]
     grain = tfbm(r, H, w, 60, 4, 3)
     rip = tfbm(r, H, w, 420, 34, 2)
     c = c * (1 + 0.055 * grain + 0.09 * rip + 0.03 * tfbm(r, H, w, 5, 5, 2))[..., None]
     streak = sm(0.42, 0.75, tfbm(r, H, w, 500, 16, 3))[..., None]                 # dark run-off lines
     c = c * (1 - 0.38 * streak) + np.array((70, 52, 38)) / 255 * 0.38 * streak
-    return np.clip(c, 0, 1), normal_of(ndi.gaussian_filter(h, 0.8, mode="wrap") * 1.6 + rip * 7 + grain * 0.6, 1.0)
+    return np.clip(c, 0, 1), normal_of(ndi.gaussian_filter(h, 1.3, mode="wrap") * 1.5 + rip * 7 + grain * 0.6, 1.0)
 
 
 def smooth(w, r):

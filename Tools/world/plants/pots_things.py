@@ -54,7 +54,7 @@ class Group:
         yaw = r.uniform(0, 6.283) if yaw is None else yaw
         tilt = abs(r.normal(0, 0.016)) if tilt is None else tilt
         F = Frame((x, y, z + lift), yaw=yaw, lean=tilt, lean_to=r.uniform(0, 6.28))
-        s = (sides or (20 if d > 0.21 else 16 if d > 0.14 else 14)) if self.lod == 0 else (10 if d > 0.21 else 8) if self.lod == 1 else 6
+        s = (sides or (20 if d > 0.21 else 16 if d > 0.14 else 14)) if self.lod == 0 else (10 if d > 0.21 else 8) if self.lod == 1 else 6 if d > 0.2 else 5 if d > 0.14 else 4
         o = circle(s, 2, u0=r.uniform(0, 2))
         rb = R - bw
         zb = H * (1 - band)
@@ -79,7 +79,7 @@ class Group:
             soil_round(self.mb, F, rb - wall, fz, soil, 6, r, mound, stems, rings=0)
         else:
             loft(self.mb, F, o, [(rf, -0.004, 0.0), (R, H, 0.99)], cell, m)
-            soil_round(self.mb, F, R, fz + 0.02, soil, 6, r, 0.0, stems, rings=0)
+            soil_round(self.mb, F, R, fz + 0.02, soil, s, r, 0.0, stems, rings=0)
         S = F.then(Frame((0, 0, fz + mound * 0.8)))
         if plant:
             self.plant(plant, S.then(Frame(yaw=r.uniform(0, 6.283) if yaw is None else 0.0, lean=lean, lean_to=r.uniform(0, 6.28))), k, thin)
@@ -87,8 +87,10 @@ class Group:
 
     def saucer(self, x, y, R, z, kind="brown"):
         cell, m = ("pl_" + kind, SHINE) if kind in ("brown", "green", "white") else ("clay_lime", MATT)
+        if self.lod == 2:
+            return z + 0.009
         F = Frame((x, y, z))
-        o = circle((18, 10, 6)[self.lod])
+        o = circle((18, 10)[self.lod])
         if self.lod < 2:
             loft(self.mb, F, o, [(R * 0.86, -0.003, 0.80), (R, 0.024, 0.97)], cell, m)
             loft(self.mb, F, o, [(R, 0.024, 0.97), (R - 0.003, 0.0245, 0.985), (R * 0.86, 0.008, 0.85)], cell, m)
@@ -110,8 +112,14 @@ class Group:
             base = Frame((x, y, z + R * 0.999), yaw=yaw).then(Frame(R=_rx(tl)))
         elif upside:
             base = Frame((x, y, z + H), yaw=yaw).then(Frame(R=_rx(math.pi)))
-        s = (16, 8, 6)[self.lod] if d > 0.15 else (12, 7, 5)[self.lod]
-        for i in range(n if self.lod < 2 else 1):
+        s = (16, 8, 5)[self.lod] if d > 0.15 else (12, 7, 4)[self.lod]
+        if self.lod == 2:
+            hh = H * (1 + (n - 1) * (band + 0.045))
+            o = circle(s, 2)
+            loft(self.mb, base, o, [(R * foot, 0, 0.0), (R, hh, 0.985)], cell, m)
+            soil_round(self.mb, base.then(Frame((0, 0, 0), R=_rx(math.pi))) if upside else base, R * foot if upside else R, 0.0 if upside else hh, "inner_plastic", s, r, 0.0, rings=0, rough=0.0)
+            return
+        for i in range(n):
             dz = i * H * (band + 0.045)
             F = base.then(Frame((r.normal(0, 0.0015), r.normal(0, 0.0015), dz), yaw=r.uniform(0, 6.28), lean=r.normal(0, 0.012)))
             o = circle(s, 2, u0=r.uniform(0, 2))
@@ -123,9 +131,9 @@ class Group:
             loft(self.mb, F, o, [(R, zb, vb), (R, H, 0.985)], cell, m)
             if self.lod == 0:
                 loft(self.mb, F, o, [(rb, zb, vb), (R, zb, vb + 0.01)], cell, m, flat=True)
-            if self.lod == 0 or i == n - 1 or self.lod == 2:
+            if self.lod == 0 or i == n - 1:
                 loft(self.mb, F, o, [(R, H, 0.985), (R - wall, H, 0.95)], cell, m, flat=True)
-            if i == n - 1 or self.lod == 2:
+            if i == n - 1:
                 loft(self.mb, F, o, [(R - wall, H, 0.95), (R * foot, H * 0.12, 0.05)], inner, MATT)
                 soil_round(self.mb, F, R * foot, H * 0.12, "inner_plastic", s, r, 0.0, rings=0, rough=0.0)
 

@@ -15,6 +15,21 @@
    ],
    "tris": 370149
   },
+  "Nature_WeedsLawn": {
+   "cells": 134,
+   "fbx": "Assets/Iwatsuki/Art/World/Nature_WeedsLawn.fbx",
+   "lod_metres": [
+    5,
+    13,
+    32
+   ],
+   "lod_tris": [
+    706753,
+    185756,
+    28386
+   ],
+   "tris": 706753
+  },
   "Nature_WeedsVerge": {
    "cells": 136,
    "fbx": "Assets/Iwatsuki/Art/World/Nature_WeedsVerge.fbx",

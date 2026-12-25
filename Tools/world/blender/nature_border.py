@@ -215,6 +215,7 @@ def climb(mb, rng, a, b, top, kind, ground, both=True):
 
 # ---------------------------------------------------------------- shrubs behind walls
 
+CARD_SHRUBS = False                                    # False: the shrubs are pieces of their own (Tools/world/plants/pl_shrubs.py places()); the places, the ivy and every random number stay as they were
 GATE = 0.60                                            # m: this far to both sides the wall has to stand (gates, car pads)
 
 
@@ -319,6 +320,8 @@ def shrubs(mb, rng, a, b, back, h, light, keep):
             else:
                 sink, _, z = NG._placed(mb, (q.x, q.y), 0.0, 0.4)
                 kind = NL.W_AOKI if rng.random() < 0.68 else NL.W_YATSUDE
+                if not CARD_SHRUBS:
+                    sink = NL.MB()                                                   # drawn beside the chunk: only its height goes into PLACES
                 v0 = len(sink.co)
                 shrub(sink, rng, (q.x, q.y), z, d, h + rng.uniform(0.10, 0.40), kind)
                 for i in range(v0, len(sink.co)):                                    # the cards are wider than the bed is deep: nothing through the wall
