@@ -8,7 +8,7 @@ State: 15 August, Iwatsuki; day, evening 18:40, night. Short on time? Read secti
 - **Colours** are sRGB values from daylight phone photographs: median (dark = 16 %, light = 84 % of the pixels by brightness). They are lit, processed pictures, **not albedo**. The photographed leaf median over all
   species is about 97 132 70; the green parts of the present atlases average 61 91 38 (`Nature_GardenAtlas`), 70 92 37 (`Nature_PlantAtlas`). So: **albedo = photo value x 0.68**, for leaves and petals alike. That keeps
   the limit "mean albedo within 8 %" and keeps petal against leaf right. The ratio petal : leaf is the thing to get right, not the absolute value.
-- Reference folders were only looked at. Most photographs are CC BY-NC: **looking only, no texture source**.
+- In `index.json` an entry with `"use": "skip"` is a poor or wrong picture. Reference folders were only looked at. Most photographs are CC BY-NC: **looking only, no texture source**.
 
 ## 1. What a sceptic sees first in game flower beds and pots
 1. **All flowers open, all the same age, all facing the camera.** Real beds in August: about 1/2 to 2/3 of the heads good, the rest buds, half-opened heads, browned heads and bare stalks. Heads face up and outwards to the light, +-40 degrees.
@@ -35,7 +35,7 @@ State: 15 August, Iwatsuki; day, evening 18:40, night. Short on time? Read secti
 | ゴーヤ | open | a few still open (seen at 18:15 on 17 August [P `greencurtain` 4]) | shut or dropped |
 | marigold, salvia, zinnia, celosia, gomphrena, vinca, petunia, impatiens, begonia, geranium, canna, crape myrtle, trumpet vine | open | open, unchanged | open, unchanged |
 
-**Reading colours in our light** (the game multiplies in gamma; lights from CLAUDE.md, leaf = 1.0, luma relative to the leaf beside it):
+**Reading colours in our light** (simple estimate: photo colour x light, light = directional + ambient or lamp from CLAUDE.md, in gamma, before bloom and gain; luma relative to the leaf beside it = 1.0):
 
 | Petal | day | dusk | night | lamp |
 |---|---|---|---|---|
@@ -161,7 +161,7 @@ So at night only **white and yellow** carry; red and magenta sink into the leave
 | 睡蓮鉢, water bowl (`flickr_pots` 0-5) | diameter 350-600, height 200-350 [K] | wide bowl, thick lip, no hole; speckled dark blue or turquoise with brown edge | 88 97 116 (32 37 50 / 166 175 196) | water 30-60 below the lip, duckweed and frogbit (leaves 3-30 mm, 175 201 61) on 30-80 %, clay pots with water lily standing in it, メダカ; a bamboo mat or net against cats |
 | Round plastic pot | 6-12号 | wall 2-3, wide **rolled rim** 15-25, 2-4 steps or ribs, ring of 5-8 holes at the foot | grey-green 106 106 95; white-ivory 187 192 188, dirty 110 132 96; choco 96 78 73 | chalky and pale on top of the rim, dirt splash 60 mm up, crack from the rim |
 | 65 cm planter | **650 x 230 x 190, 13 l** [S21] | box with 8 degrees slope, rolled rim 20, two ribs or panels per side, corners radius 40; plug hole at the short end; a slotted grid (すのこ) lies on the floor | brown 91 78 66 to 100 92 89; **salmon / terracotta-pink 234 199 185** faded; white; moss green | salmon ones bleach nearly to white-pink on the sun side; bulging long sides; brittle corner broken out |
-| 発泡スチロール, fish box トロ箱 | outer about 400 x 330 x 260 (one shop size) [S22]; flat fish boxes about 550-600 x 330-400 x 120-200 [K]; wall 20-25 | sharp box, rounded inner corners, step for the lid, 4-6 holes poked with a stick; tape or print remains (no readable print) | 188 186 184 lit, 135 134 133 in shade [P `street_pots` 4]; keep it below the white of a wall | bead structure, rim **gnawed to half height**, brown tape, dents, soil streaks, crumbs on the ground |
+| 発泡スチロール, fish box トロ箱 | outer about 400 x 330 x 260 (one shop size) [S22]; flat fish boxes about 550-600 x 330-400 x 120-200 [K]; wall 20-25 | sharp box, rounded inner corners, step for the lid, 4-6 holes poked with a stick; tape or print remains (no readable print) | 188 186 184 lit, 135 134 133 in shade [P `street_pots` cm04]; keep it below the white of a wall | bead structure, rim **gnawed to half height**, brown tape, dents, soil streaks, crumbs on the ground |
 | Black nursery pots | 90 x 76 high [S23] and 105, 120, 150 | thin 0.5, soft, dented | 35 35 36, grey with dust | stacked 5-15 high, leaning, nested 15-20 apart; also in black carrying trays |
 | School planter (朝顔セット) | about 300 square, 250 high [K] | blue tub, slot for a water bottle, yellow rings and blue poles | tub 43 59 142; ring 214 187 49 (light 246 248 67); pole 8 50 114 (light 4 128 240) [P `pots_wall` 2, `asagao_andon` 1, 5] | name written with a pen: **leave the name out**; goes home in the summer holidays: in front of houses with children |
 | Saucer | 1号 larger than the pot, 20-35 high | thin, ribbed bottom | brown, green, white | 5-10 mm water, green film, drowned leaves, brown lime rings |
@@ -199,7 +199,9 @@ two brown clay ones, one plastic. Edge distance 0-60 mm; nobody measures. On the
 **B. Along the wall in the street (下町)**: one line 250-350 mm deep, 2-6 m long, against wall, fence or block wall. On **something**: bricks, concrete blocks (390 x 190 x 100), beer crates, planks on blocks, slatted boards, old shelves: 2-3 steps of 150-250 mm. Back row high, front row low, gaps closed with small pots.
 Seen in `pakutaso_pots` 1 (alley, daylight): geranium and marigold mass left, clay and white pots, **a styrofoam box on a yellow beer crate, a traffic cone, a planter with brick relief, a natural stone as a step**, fallen petals in the joints with moss. Seen in 0: pots on top of a low block wall in front of a bamboo
 fence: grey-blue plastic, terracotta with a wavy rim, dead vines hanging in the fence. Seen in 5: a bamboo in a grey bucket, blue barrel, crates, bicycle and air conditioner in the same line.
+
 **Four real rows, counted (`flickr_pots`, own numbering in index.json)**: copy these before you invent one.
+
 - **12, blank grey wall at a corner**: a rail of about 9 hollow concrete blocks laid **on their side, holes to the street**, end to end, touching the wall; on it 13 pots of 4-6号 in one line, none the same (white cylinder, brown plastic, terracotta, one big ball pot half off the rail), heights 0.15-0.8 m,
   a trailing plant hanging over the rail; **at both ends one tall plant in a large pot on the ground**; a red traffic cone at the corner; opposite, 9 pots in line at a wire fence and small ones on top of the gate pillar.
 - **11, house front on a road**: 11 pots of 6-9号 on the kerb, 0-150 mm apart, in front of a brown shade net. **10 of 11 are terracotta-coloured** (plastic and clay, five different shapes and stages of fading), one is blue. Plants 0.2-0.6 m, two climb up strings to 2.5 m. The colour family is one, the shapes are not.
@@ -207,10 +209,10 @@ fence: grey-blue plastic, terracotta with a wavy rim, dead vines hanging in the 
   depth 1-3 pots, floor visible between the groups. Nothing blocks the middle of the door.
 - **10, corner of an entrance, winter**: 9 pots pushed together: aloe, 金のなる木 with bare trunks, geranium; the white ones are **grey-beige with streaks**, 174 168 153 (144 135 117 / 191 185 173); one deep blue tall pot; behind it a yellow-green rubbish bin; wet concrete with a dark ring.
 - Also **16**: plank on a guard rail, 10 pots, white ribbed plastic, a pink double pot, a blue-grey octagon 142 174 197; aloe, 金のなる木, geranium. **6**: small shop with a shelf, pots on two hollow blocks. **19**: the stock: pink planter with a slotted black floor grid, a clay pot, a hanging bowl, a small trowel. **17**: about 20 stacks of white and blue plastic pots, 1 m high, beside a ditch.
-- **`street_pots` 4, fish boxes on a village street**: 5 white styrofoam boxes, short side to the road, in front of a weathered wooden wall, standing askew on **flat stones, a plank and a dented tin tray** so that water runs out; no two level or parallel. Front wall with moulded handle recesses; one rim gnawed down to half its height, one
+- **`street_pots` cm04, fish boxes on a village street**: 5 white styrofoam boxes, short side to the road, in front of a weathered wooden wall, standing askew on **flat stones, a plank and a dented tin tray** so that water runs out; no two level or parallel. Front wall with moulded handle recesses; one rim gnawed down to half its height, one
   mended with brown tape that peels, one with nothing but soil and two weeds. Soil 30-60 mm below the rim. Crumbs of styrofoam and moss in the joint to the asphalt.
-- **`street_pots` 0, stock beside a rusty tin shed**: about 30 empty pots on an old bench: clay in stacks of 2-4, bowls, two white plastic ones fallen over, planters nested upside down, three rusty pipes, wood, green poles leaning. Dark and dirty: 75 52 45 (50 34 30 / 116 77 62), one third of the brightness of new clay.
-- **`street_pots` 2**: hanging pots of 100-150 mm by the hundred on wire at a block wall and gate: one house of this kind in the town is enough. **5**: by a door: peach plastic pot 209 165 125, boulder, brick, wide bowl.
+- **`street_pots` cm00, stock beside a rusty tin shed**: about 30 empty pots on an old bench: clay in stacks of 2-4, bowls, two white plastic ones fallen over, planters nested upside down, three rusty pipes, wood, green poles leaning. Dark and dirty: 75 52 45 (50 34 30 / 116 77 62), one third of the brightness of new clay.
+- **`street_pots` cm02**: hanging pots of 100-150 mm by the hundred on wire at a block wall and gate: one house of this kind in the town is enough. **cm05**: by a door: peach plastic pot 209 165 125, boulder, brick, wide bowl.
 
 **What stands in these rows is mostly not a flower**: aloe, 金のなる木, シュロチク, orchids (シンビジウム), オリヅルラン, ferns, 万年青, young trees, then geranium, then annuals. Take **60 % foliage and succulents, 25 % flowering, 15 % bare, dead or weeds**. **シュロチク** (lady palm): 1.2-2 m, 5-12 thin canes 15-20 mm with brown fibre, leaves of 6-10 blunt, ribbed
 fingers 200-300 x 20-35 mm, dark green, yellowish in sun; also **オモト, 君子蘭**.
@@ -253,7 +255,7 @@ clean. The commonest road-bed plant with marigold. | pink 195 95 107 (153 60 70 
 **コリウス** (`coleus`) 300-700 mm, square stem, leaf opposite 50-150 mm, toothed, soft. Pattern: wine middle, yellow-green rim 2-5 mm, or all wine. Flower spike thin, pale blue, 100-150 mm (people pinch it off). August: bleached pale in the sun, clean in shade. | wine 141 51 83 (98 35 54 / 176 71 116); rim 180 187 73. | Rim follows
 the teeth? / veins colour the picture? / limp in heat?
 
-**芙蓉** (`hibiscus_fuyo`) shrub 1.5-3 m, many stems from the ground; leaf 100-200 mm, 3-7 shallow points, heart base, stalk 50-120 mm, both sides downy, matt [S5]. | 100-140 mm, 5 petals overlapping like a propeller, fine veins, dark eye; column of stamens 30 mm. Outer cup of 10 narrow bracts [S5]. | Per 1 m2 day: 3 open, 5 rolled
+**芙蓉** (`hibiscus_fuyo`) shrub 1.5-3 m, many stems from the ground; leaf 100-200 mm, 3-7 shallow points, heart base, stalk 50-120 mm, both sides downy, matt [S5]. | 100-140 mm, 5 petals overlapping like a propeller, fine darker veins, **pale middle without a strong eye** (the crimson eye belongs to 木槿); cream-yellow column of stamens 30 mm. Outer cup of 10 narrow bracts [S5]. | Per 1 m2 day: 3 open, 5 rolled
 old ones, 10 buds [P 5]; evening: 0-1 half open, 5-8 rolled, pink-red, like a wet cigar, some on the ground. | pink 233 134 208 (201 110 164 / 240 165 218); leaf 94 139 90 (54 86 50 / 136 188 135). | Rolled old flowers? / five-sided leaf? / veins in the petal?
 
 **木槿** (`mukuge`) upright shrub 2-3 m, stiff grey branches; leaf 30-100 x 20-40 mm, **three-lobed diamond**, coarse teeth [S39]. | 50-60 mm [S39], white, lilac or pink with a crimson eye that runs out in rays; stamen column 25 mm. | Open 30 / buds 40 / rolled 30; fallen rolls under the bush. Evening: closing. White ones with a red eye
