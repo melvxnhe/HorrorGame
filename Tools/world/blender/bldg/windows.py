@@ -79,7 +79,7 @@ def in_sash(q):
 
 
 def window(mb, F, a, z, w, h, rng, small=False, office=False, amado=None, grille=False, frame="IW_Bldg_AluFrame",
-           cheap=False, glass=None, closed_p=0.3):
+           cheap=False, glass=None, closed_p=0.3, kind=None, era=None, hisashi=None, screen=None):
     """Aluminium sash window (R§2.1). U1: set in an opening cut into the wall; frame face 20 mm proud, frame depth 90 mm, two
     sliding panes stepped back 45 / 75 mm behind the frame face with a meeting-stile pair, sill flashing 25 mm proud;
     roll-shutter box 0.22 x 0.22 with guide rails; grille as real bars 85 mm off the wall. `cheap` keeps the old flat build."""

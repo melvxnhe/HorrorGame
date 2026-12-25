@@ -31,10 +31,17 @@ def T(name, kind="Color"):
 MATERIALS = {}
 
 
+FINISHES = ("alu", "alu_bronze", "steel_paint", "galvanised", "rust", "plastic", "rubber", "wood", "wood_paint", "concrete", "render", "ceramic", "cloth", "paper", "earth", "leaf")
+FINISH = {}             # paint -> finish, None = not said
+
+
 def M(name, color, albedo=None, normal=None, smooth=0.1, metal=0.0, emission=None, emissionTex=None, tiling=(1, 1),
-      cutout=False, night=False, note="", transparent=None, extra=None):
-    """Registers one material. Every module registers its own at its top; a name belongs to one module."""
+      cutout=False, night=False, note="", transparent=None, extra=None, finish=None):
+    """Registers one material. Every module registers its own at its top; a name belongs to one module. finish (plain paints only) = what the
+    thing is made of, one of FINISHES: it chooses relief, gloss and wear of the shared material of all small parts."""
     assert name not in MATERIALS, (name, "registered twice")
+    assert finish is None or finish in FINISHES, (name, finish)
+    FINISH[name] = finish
     MATERIALS[name] = {"color": [round(c, 4) for c in color], "albedo": albedo, "normal": normal, "smoothness": smooth,
                        "metallic": metal, "emission": list(emission) if emission else None, "emissionTex": emissionTex,
                        "tiling": [round(t, 6) for t in tiling], "cutout": cutout, "night_only_emission": night,
@@ -91,6 +98,32 @@ def seed_of(*parts):
 def own_rng(*what):
     """A random row of its own for one thing of the current building, e.g. own_rng("vent", round(a, 2)): the way to a new choice that moves no other (P3)."""
     return random.Random(seed_of(CTX.bid, "p3", *what))
+
+
+# =============================================================================================== age and compass of a building
+PERIODS = {"s40": 1970, "s50": 1980, "h1": 1990, "h10": 2002, "r1": 2017}     # 1965-75, 1975-85, 1985-95, 1996-2008, 2010-25 (research/F1_house_forms.md)
+_AGES = {"A_old": (("s40", 0.40), ("s50", 0.45), ("h1", 0.15)), "A": (("s50", 0.30), ("h1", 0.35), ("h10", 0.30), ("r1", 0.05)), "B": (("h10", 0.40), ("r1", 0.60)),
+         "C": (("s40", 0.30), ("s50", 0.50), ("h1", 0.20)), "D": (("s40", 1.0),), "E": (("s50", 0.20), ("h1", 0.50), ("h10", 0.30)), "F": (("s50", 0.35), ("h1", 0.40), ("h10", 0.25)),
+         "J": (("s40", 0.35), ("s50", 0.45), ("h1", 0.20))}
+
+
+def era_of(b):
+    """Building period of a house, a key of PERIODS: every part of it (windows, doors, meters, roof, wall) is of that time or was put on later."""
+    if b.get("era"):
+        return b["era"]
+    r, table = random.Random(seed_of(b["id"], "era")).random(), _AGES.get("A_old" if b["type"] == "A" and b.get("roof") == "hip_tile" else b["type"], _AGES["A"])
+    for k, share in table:
+        r -= share
+        if r < 0:
+            return k
+    return table[-1][0]
+
+
+def compass(F):
+    """Bearing a facade of the current building looks to: 0 = north, 90 = east (algae and driving rain: north; large windows, laundry: south)."""
+    rot = CTX.xf[0] if CTX.xf else 0.0
+    c, s_ = math.cos(rot), math.sin(rot)
+    return math.degrees(math.atan2(F.n[0] * c - F.n[1] * s_, F.n[0] * s_ + F.n[1] * c)) % 360.0
 
 
 # =============================================================================================== mesh builder
@@ -313,6 +346,7 @@ class _Ctx:
     shop_floor = 0.1    # ST-9: floor level of the shop whose front is being built
     antenna = None      # U2: (x, y) of the TV antenna mast of the current building
     roof_overhang = None
+    era = "s50"         # building period of the current building, a key of PERIODS (era_of)
     notes = {}          # what a module wants to remember of the current building (emptied for every building): CTX.notes["yard_gate"] = ...
 
 

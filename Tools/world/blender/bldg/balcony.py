@@ -7,7 +7,7 @@ from .fittings import acunit, bs_dish, faces_sw, hang_laundry, pot_plant
 M("IW_Bldg_Rail", (0.85, 0.85, 0.85), T("Rail"), None, 0.4, 0.5, cutout=True)
 
 
-def balcony(mb, F, a0, a1, zf, rng, depth=0.9, solid=False, wall_mat=None, laundry=True, ac=False, units=1, unit_ac=False):
+def balcony(mb, F, a0, a1, zf, rng, depth=0.9, solid=False, wall_mat=None, laundry=True, ac=False, units=1, unit_ac=False, kind=None):
     """Balcony (R§2.4). U1: 0.20 slab with bevelled edges and a drip groove, FRP upstand, real bar railing at 1.1 m
     (posts every ~1.6 m, bars 18 mm at 0.11 m), laundry poles 32 mm on wall brackets at 1.55 m."""
     dm = dmb(mb)

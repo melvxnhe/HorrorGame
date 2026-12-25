@@ -174,6 +174,7 @@ def build_mesh(b):
     CTX.det, CTX.walls, CTX.dec = det, ([] if core else None), dec
     CTX.xf = (math.radians(180 - b["facing"]), b["center"][0], b["center"][1])
     CTX.home = tuple(b["center"])
+    CTX.era = era_of(b)
     CTX.bid, CTX.rooms, CTX.panes = b["id"], ([] if core else None), ([] if core else None)
     CTX.kit = MB()
     CTX.rims = window_rims.Rims() if core else None
