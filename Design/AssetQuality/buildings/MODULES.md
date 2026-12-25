@@ -151,12 +151,13 @@ Solids: `fbox(mb, F, a0, a1, z0, z1, d0, d1, mat, skip_back=True, extra_skip=())
 |---|---|---|---|---|---|
 | `<id>` | `mb` | yes | yes | yes | hides what is behind it through its opaque parts (`OccluderPrefixes`, `SolidPrefixes` "Bldg_") |
 | `<id>_detail` | `dmb(mb)` | **no** (token `detail`) | yes, one caster together with `<id>` (`IwShadowMerge.House`) | yes | everything small. What a player can walk into below 2 m belongs to `mb` |
+| `<id>_detail_fine` | `dmb(mb)`, by `bldg/far.py` | **no** | yes, a caster of its own | yes | its pieces under 30 mm thick or 150 mm long; ends 40 m from its nearest corner (section 12) |
 | `<id>_pane` | `CTX.panes` | yes | yes | yes | clear glass before a room |
 | `<id>_shop_detail` | `CTX.rooms` | no | no | no | own light in the vertex colours; from 45 m on a version without small parts |
 | `<chunk>_roofkit_detail` | `CTX.kit` | no | no | no | ambient light and sun only; cells of 60 m, gone from 130 m on |
-| `<chunk>_decal` | `CTX.dec` | no | no | yes | contact shadows, stains, wall marks |
-| `<chunk>_glow_decal` | `window_rims` | no | no | no | light of lit windows; UV layers `UVMap` and `Wall`, colours `Col` |
-| `<chunk>_Merged` | far houses | yes | yes | yes, 0.4 texels per metre | |
+| `<chunk>_c14_12_decal` | `CTX.dec` | no | no | yes | contact shadows, stains, wall marks |
+| `<chunk>_c14_12_glow_decal` | `window_rims` | no | no | no | light of lit windows; UV layers `UVMap` and `Wall`, colours `Col` |
+| `<chunk>_c14_12_Merged` | far houses, cells of 80 m | yes | yes | yes, 0.4 texels per metre | |
 
 - **No collider** for any object or chunk whose name contains `wire cable leaves leaf foliage canopy decal marking weed trees detail` (`IwWorldConfig.NoColliderTokens`). No shadow: `_decal`, `_shop_detail`, `_roofkit_detail`. So no building id and no new object name may contain these words by chance (`b_plaza_canopy` does: one walks through its posts, as before).
 - `IwLightmapUv` makes the lightmap UVs of all `Bldg_*` files at import: pieces under 0.18 m wide or 0.08 m2 read the light of the sheet next to them. Large flat faces are cheap, thousands of 0.2 m tiles cost light-page room. Density: 2.5 / 1.25 / 0.6 texels per metre near a route / within 30 m / beyond.
@@ -328,3 +329,14 @@ List of `(F, a, z, width, what)`, `what` = `hood` `grease` `drain` `bracket` `ov
 | `IW_Bldg_ClothDay*` | by day only: `ChunkCloth` in `IwWorldBuilder.SmallLife.cs` hides it in the evening and at night. **The house lab does not**, there it hangs at every hour |
 
 A piece of washing is one connected body, so that `ChunkCloth` finds and moves it; pegs and hangers are painted parts and stay. No other material may begin with `IW_Bldg_Cloth`.
+
+## 12. Cost (P12)
+
+Budget, numbers per view and what is still to be had: [COST.md](COST.md). `bldg/far.py` works on the finished meshes of every house, so nobody has to call it:
+
+- **Faces nobody sees go** (`unseen`): backs towards the wall, undersides near the ground, tops above the eye, insides. Tested with rays to eyes at 1.6 and 1.0 m on all sides (and from the mound and the outside stairs of `b_mlse_03`). So you need not think
+  of `skip_back` for small parts any more; but a part that is half in the open costs its hidden faces only when something within 1.2 m really covers them. Large faces of the house itself (over 0.3 m2 and 0.25 m) always stay.
+- **Thin and tiny pieces end early** (`fine`): a connected piece under 30 mm thick or under 150 mm long goes to `<id>_detail_fine`. Pieces that share corners are one piece: a clip welded to a long rail stays with the rail. Materials with
+  `Cloth Lamp Light Sign Glass Window Lit` in the name always stay in `<id>_detail`.
+- Round things: 8 sides stand up to 2 m, 4 to 6 are enough under 25 mm (`lay_pipe` chooses). A step of less than 6 mm on a pipe or gutter needs no end face.
+- What does my change cost? `$P Tools/world/blender/bldg_views_cost.py --b=<worktree> --rules=far` (2 minutes): triangles and draws in 133 views against main, the whole picture against the limit, per family; `--functions=40` = where to cut, `--types` = the budget.

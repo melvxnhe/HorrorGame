@@ -1,0 +1,31 @@
+diff --git a/Assets/Iwatsuki/Editor/IwWorldBuilder.Far.cs b/Assets/Iwatsuki/Editor/IwWorldBuilder.Far.cs
+index 73fa46d6..287489ff 100644
+--- a/Assets/Iwatsuki/Editor/IwWorldBuilder.Far.cs
++++ b/Assets/Iwatsuki/Editor/IwWorldBuilder.Far.cs
+@@ -3,6 +3,8 @@
+ // vertices, normals, colours and UVs, only fewer triangles, saved in Generated/Far.
+ //   far versions   a second level of a LODGroup without the parts that are under half a pixel (1080 rows, walking FOV) where it takes over:
+ //                  twigs in the wood on the mound; rods, tops and crumbs in the shop rooms. Same materials, same probe light, no lightmap on either.
++//   ends           the thin and tiny parts of a house (pipes under 30 mm, clips, pegs: Tools/world/blender/bldg/far.py) are an object of their own that ends where
++//                  they are under half a pixel.
+ //   cells          the thin roof parts of a chunk are one mesh of up to 300 m that is always in the picture: cut into cells that the houses can hide
+ //                  and that end where a rod of 40 mm is a quarter of a pixel.
+ using System;
+@@ -19,6 +21,9 @@ namespace Iwatsuki.EditorTools
+         public const string FarSuffix = "_far", CellMark = "_cell_";
+         public static readonly string FarMeshDir = IwWorldConfig.GeneratedDir + "/Far";
+         const float RoofKitCell = 60f, RoofKitEnd = 130f;
++        /// <summary>"&lt;building&gt;_detail_fine": rods under 30 mm and crumbs under 150 mm. The end counts from the nearest corner of the object: a block of flats is 30 m long.</summary>
++        public const string FineSuffix = "_detail_fine";
++        const float FineEnd = 40f;
+ 
+         /// <summary>Which renderers get a far version. metres = where it takes over (from the middle of the mesh); left out are rods and twigs thinner
+         /// than `thin`, parts smaller than `small` all round, and (flat) level faces under 0.1 m2: seen from 45 m at eye height they are edge-on.</summary>
+@@ -38,6 +43,7 @@ namespace Iwatsuki.EditorTools
+         {
+             if (IsFarPart(r.name)) return false;
+             if (WantsCells(r.name)) return SetCells(r);
++            if (r.name.EndsWith(FineSuffix, StringComparison.Ordinal)) return EndAt(r.gameObject, FineEnd + r.bounds.extents.magnitude);
+             var rule = FarRules.FirstOrDefault(x => x.name(r.name));
+             var src = r.GetComponent<MeshFilter>().sharedMesh;
+             if (rule == null || src == null) return false;

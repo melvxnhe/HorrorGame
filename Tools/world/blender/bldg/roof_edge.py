@@ -264,7 +264,7 @@ def gutter(det, S, run, ends, look, r, top=None, drops=(), over=1.0):
         for (x0, z0), (x1, z1) in zip(big[:-1], big[1:]):
             nn = norm(add(mul(out3, (x0 + x1) / 2), (0, 0, (z0 + z1) / 2)))
             det.poly_n([P(u, x0, z0), P(u + 0.07, x0, z0), P(u + 0.07, x1, z1), P(u, x1, z1)], nn, m)
-        for uu, sg in ((u, -1), (u + 0.07, 1)):
+        for uu, sg in ((u, -1), (u + 0.07, 1)) if zt < 2.6 else ():             # P12: a step of 4 mm: under a pixel where it hangs higher
             for (p, q, p2, q2) in zip(sec[:-1], sec[1:], big[:-1], big[1:]):
                 det.poly_n([P(uu, *p), P(uu, *q), P(uu, *q2), P(uu, *p2)], mul(S.e3, sg), m)
         k += 1
@@ -281,11 +281,12 @@ def gutter(det, S, run, ends, look, r, top=None, drops=(), over=1.0):
 
 
 def ring(det, c, d, r0, r1, h, mat, sides=8):
-    """Short wide sleeve round a pipe: middle c, direction d, inner radius r0, outer r1, length h. Its upper end is left out where nobody can look down on it."""
+    """Short wide sleeve round a pipe: middle c, direction d, inner radius r0, outer r1, length h. Its ends are left out where nobody can look at them: where they are thinner than 6 mm
+    (the pipe goes on behind them), and the upper one above the eye."""
     d = norm(d); e1 = norm(cross(d, Z if abs(d[2]) < 0.9 else (1.0, 0.0, 0.0))); e2 = cross(d, e1)
     dirs = [add(mul(e1, math.cos(2 * math.pi * i / sides)), mul(e2, math.sin(2 * math.pi * i / sides))) for i in range(sides + 1)]
     a, b = add(c, mul(d, -h / 2)), add(c, mul(d, h / 2))
-    ends = [q for q in ((a, -1), (b, 1)) if (c[2] < 3.0 or r1 - r0 > 0.02) and not (c[2] > 1.9 and d[2] * q[1] > 0.7) and not (c[2] < 1.0 and d[2] * q[1] < -0.7)]
+    ends = [q for q in ((a, -1), (b, 1)) if r1 - r0 > 0.007 and not (c[2] > 1.9 and d[2] * q[1] > 0.7) and not (c[2] < 1.0 and d[2] * q[1] < -0.7)]
     for p, q in zip(dirs[:-1], dirs[1:]):
         nn = norm(add(p, q))
         det.poly_n([add(a, mul(p, r1)), add(a, mul(q, r1)), add(b, mul(q, r1)), add(b, mul(p, r1))], nn, mat)
@@ -293,7 +294,7 @@ def ring(det, c, d, r0, r1, h, mat, sides=8):
             det.poly_n([add(o, mul(p, r0)), add(o, mul(q, r0)), add(o, mul(q, r1)), add(o, mul(p, r1))], mul(d, s), mat)
 
 
-def pipe_run(det, pts, r, mat, sides=10):
+def pipe_run(det, pts, r, mat, sides=8):
     """Pipe along points, mitred at the bends (rings turn with the path), with a sleeve at every bend."""
     ds = [norm(sub(q, p)) for p, q in zip(pts[:-1], pts[1:])]
     rings, ref = [], None

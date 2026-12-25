@@ -189,6 +189,7 @@ def build_mesh(b):
         flush_walls()
         end_fill()
         shade.house(b, [mb, det, CTX.kit], parts_cells(), MATERIALS, CTX.era)         # P0: corner shade, touching sides, wear of the small parts
+        far.unseen(b, mb, det, CTX.kit)
     else:
         build_backdrop(mb, b, rng)
     if CTX.rims is not None:
@@ -215,14 +216,11 @@ def core_objects(item, collection):
     rot, at = place(b)
     part = MB()
     part.append(mb, rot=rot)
-    objs = [part.to_object(b["id"], location=at, collection=collection)]
-    if det is not None and det.F:   # U1: small parts without collider (IwWorldConfig.NoColliderTokens "detail")
+    objs = far.objects(part, mb.gone, b["id"], at, collection)          # P12: without the faces nobody sees
+    if det is not None and det.F:   # U1: small parts without collider (IwWorldConfig.NoColliderTokens "detail"); P12: the thin and tiny ones as <id>_detail_fine, which end at 40 m
         dpart = MB()
         dpart.append(det, rot=rot)
-        dpart, fine = far.split(dpart)          # P12: what ends at 45 m
-        objs.append(dpart.to_object(b["id"] + "_detail", location=at, collection=collection))
-        if fine is not None:
-            objs.append(fine.to_object(b["id"] + "_detail_fine", location=at, collection=collection))
+        objs += far.objects(dpart, det.gone, b["id"] + "_detail", at, collection, split=True)
     if b["id"] in ROOMS:   # ST-9: "_pane" (collider in the glass plane, never an occluder) and "_shop_detail" (no collider)
         rooms, panes = ROOMS[b["id"]]
         pp = MB()
@@ -235,31 +233,43 @@ def core_objects(item, collection):
 
 
 def shared_objects(name, items, collection):
-    """What several buildings have in one object, already at its place in the world: <name>_Merged, _roofkit_detail, _decal, _glow_decal."""
+    """What several buildings have in one object, already at its place in the world: <name>_roofkit_detail, and per cell <name>_c14_12_Merged, _decal, _glow_decal."""
     objs = []
-    merged = MB()
-    decals = MB()
     kits = MB()
-    for b, mb, core, _, dec in items:
-        rot, at = place(b)
+    for b, *_ in items:
         if b["id"] in KITS:
-            kits.append(KITS[b["id"]], rot=rot, off=at)
-        if not core:
-            merged.append(mb, rot=rot, off=at)
-        elif dec is not None and dec.F:
-            decals.append(dec, rot=rot, off=at)
-    if merged.F:
-        objs.append(merged.to_object(name + "_Merged", collection=collection))
-    if kits.F:     # ST-10 / ST-11: thin roof and balcony parts, one object per chunk (no collider "detail", no shadow: IwWorldBuilder.Fronts.cs)
+            rot, at = place(b); kits.append(KITS[b["id"]], rot=rot, off=at)
+    if kits.F:     # ST-10 / ST-11: thin roof and balcony parts, one object per chunk (no collider "detail", no shadow: IwWorldBuilder.Fronts.cs; cut into cells there: IwWorldBuilder.Far.cs)
         objs.append(kits.to_object(name + "_roofkit_detail", collection=collection))
         wlib.log(f"{name}: roof kit {kits.tris()} tris")
-    if decals.F:   # U1 round 2: transparent contact shadows / oil stains, one object per chunk (no collider, "decal")
-        objs.append(decals.to_object(name + "_decal", collection=collection))
-    rims = [p for b, *_ in items for p in RIMS.get(b["id"], [])]
-    if rims:       # r3: light of the lit windows on the wall round them ("_decal": no collider, no shadow; IwWorldBuilder.Fronts.cs: no lightmap)
-        objs.append(window_rims.to_object(bpy, name + "_glow_decal", rims, get_bmat, collection))
-        wlib.log(f"{name}: window rims {2 * len(rims)} tris")
+    # P12: far houses, decals and light on walls in cells: one mesh of 300 m stood in every picture with all its triangles; 80 m hide behind the houses before them (a third of the triangles, 3 draws more)
+    for cell, part in cells(items, 80.0).items():
+        merged, decals = MB(), MB()
+        for b, mb, core, _, dec in part:
+            rot, at = place(b)
+            if not core:
+                merged.append(mb, rot=rot, off=at)
+            elif dec is not None and dec.F:
+                decals.append(dec, rot=rot, off=at)
+        if merged.F:
+            objs.append(merged.to_object(name + cell + "_Merged", collection=collection))
+        if decals.F:   # U1 round 2: transparent contact shadows / oil stains (no collider, "decal")
+            objs.append(decals.to_object(name + cell + "_decal", collection=collection))
+        rims = [p for b, *_ in part for p in RIMS.get(b["id"], [])]
+        if rims:       # r3: light of the lit windows on the wall round them ("_decal": no collider, no shadow; IwWorldBuilder.Fronts.cs: no lightmap)
+            objs.append(window_rims.to_object(bpy, name + cell + "_glow_decal", rims, get_bmat, collection))
+            wlib.log(f"{name}{cell}: window rims {2 * len(rims)} tris")
     return objs
+
+
+def cells(items, size):
+    """The buildings of a chunk by the cell of `size` metres their middle stands in: {"_c14_12": [items]}; {"": items} when there is one building only."""
+    if len(items) < 2:
+        return {"": items}
+    out = {}
+    for it in items:
+        out.setdefault("_c%02d_%02d" % tuple(math.floor((q + 1000) / size) for q in it[0]["center"]), []).append(it)
+    return dict(sorted(out.items()))
 
 
 def build_one(b, collection=None):
@@ -344,6 +354,7 @@ def main():
     wlib.log("outline (ST-10, ST-11, ST-13): " + ", ".join(f"{k} {v}" for k, v in sorted(backdrop_kit.STATS.items())))
     wlib.log("entrances (P3): " + ", ".join(f"{k} {v}" for k, v in entrances.STAT.items()))
     wlib.log("window rims (r3): " + ", ".join(f"{k} {v}" for k, v in window_rims.STATS.items()) + f", {sum(len(v) for v in RIMS.values()) * 2} tris near the walk routes")
+    wlib.log("cost (P12): " + ", ".join(f"{k} {v}" for k, v in far.STATS.items()))
     wlib.log("fill (U2): " + ", ".join(f"{k} {v}" for k, v in FILL.items()))
     if "--preview" in args:
         import buildings_preview

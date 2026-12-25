@@ -35,11 +35,11 @@ FAMILY = {"walls": "walls", "wall_build": "walls", "wall_stains": "walls", "wall
           "sheds": "forms", "blocks": "forms", "scaffold": "forms", "forms": "forms", "far": "far version", "backdrop": "far town", "backdrop_kit": "far town", "backdrop_cells": "far town", "landmarks": "far town"}
 FAMS = ["walls", "roofs", "windows", "doors", "balconies", "fittings", "yard", "shops", "forms", "far town", "far version", "other"]
 KINDS = [("_roofkit_detail", "kit"), ("_glow_decal", "glow"), ("_decal", "decal"), ("_shop_detail", "room"), ("_pane", "pane"), ("_detail_fine", "fine"), ("_detail", "detail"), ("_far", "far"), ("_Merged", "merged")]
-TABLE = 1                                               # one more when generated() counts something else (its results are kept)
+TABLE = 2                                               # one more when generated() counts something else (its results are kept)
 W, H = 256, 144                                         # the depth picture
 KIT_CELL, KIT_END, ROOM_FAR, ROOM_KEEPS = 60.0, 130.0, 45.0, 0.745      # IwWorldBuilder.Far.cs; the far version of a room keeps three quarters of its triangles (LO_result.md)
-# rule -> {kind: (from, to)} in metres from the middle of the object (LODGroup), None = no end
-RULES = {"today": {"kit": (0, KIT_END)}, "far": {"kit": (0, KIT_END), "fine": (0, 45.0)}}
+# rule -> {kind: (from, to)} in metres from the middle of the object (LODGroup), None = no end, "40" = 40 m from its nearest corner (half its diagonal more)
+RULES = {"today": {"kit": (0, KIT_END)}, "far": {"kit": (0, KIT_END), "fine": (0, "40")}}
 EDITOR = {"st_shop_doll": (155, 453), "st_r122_long": (814, 3139), "st_pref2_long": (467, 2282), "st_lane_dark": (733, 2062), "st_lane_corner": (529, 1952), "st_mound_wall": (340, 765), "in_street": (412, 1658)}      # LO_result.md: IwDrawCount after occlusion
 WIDER = 3                                               # pixels by which gaps in the depth picture are widened: 3 fits the engine best (it hides less than rays do)
 SHADOW = ("near", "detail", "fine", "pane", "merged"); SHADOW_M = 40.0
@@ -111,26 +111,15 @@ def generated(where):
             for i, q in enumerate(other.F):
                 x = Face(self.F[n + i]); x.tag = getattr(q, "tag", Face.tag); self.F[n + i] = x
 
-        far = sys.modules.get("bldg.far")
-        if far is not None:
-            part = far.part
-
-            def part2(mb, faces):
-                out = part(mb, faces)
-                for k, i in enumerate(faces):
-                    x = Face(out.F[k]); x.tag = getattr(mb.F[i], "tag", Face.tag); out.F[k] = x
-                return out
-            far.part = part2
-
         class Stub:
             type = "NONE"
 
-        def rows(self, name, location=(0, 0, 0), collection=None):
+        def rows(self, name, location=(0, 0, 0), collection=None, only=None):
             for f_ in getattr(core, "DRESS", []):
                 f_(self)
             mats, mi = self.share_parts() or (self.mats, self.MI)             # main changes the mesh itself and returns nothing
             V = np.array(self.V, np.float64) + np.array(location); n = np.array([len(f_) for f_ in self.F]); first = np.concatenate([[0], np.cumsum(n)[:-1]]); ix = np.fromiter((i for f_ in self.F for i in f_), np.int64, int(n.sum())); P = V[ix][:, [0, 2, 1]]
-            lo, hi = np.minimum.reduceat(P, first), np.maximum.reduceat(P, first); tri = n - 2; mi = np.array(mi); groups = [(name, np.arange(len(n)))]
+            lo, hi = np.minimum.reduceat(P, first), np.maximum.reduceat(P, first); tri = n - 2; mi = np.array(mi); groups = [(name, np.arange(len(n)) if only is None else np.nonzero(only)[0])]
             if name.endswith("_roofkit_detail"):
                 c = np.floor((lo + hi)[:, [0, 2]] / 2 / KIT_CELL).astype(int); key = c[:, 0] * 10000 + c[:, 1]; groups = [("%s_cell_%d_roofkit_detail" % (name[:-15], k), np.nonzero(key == k)[0]) for k in np.unique(key)]
             for nm, idx in groups:
@@ -139,7 +128,16 @@ def generated(where):
                     a, b = getattr(self.F[i], "tag", Face.tag); fam[a] += int(tri[i]); fun[b] += int(tri[i])
                 put(t, nm, chunk, lo[idx].min(0), hi[idx].max(0), tri[idx].sum(), len(np.unique(mi[idx])), dict(fam), dict(fun))
             return Stub()
-        MB.poly, MB.append, MB.to_object = poly2, append2, rows
+        MB.poly, MB.append, MB.to_object = poly2, append2, rows; far = sys.modules.get("bldg.far")
+        if far is not None:
+
+            def objects(mb, gone, name, at, collection, split=False):
+                gone = np.zeros(len(mb.F), bool) if gone is None else gone; f = far.fine(mb) if split else np.zeros(len(mb.F), bool)
+                for nm, m in ((name, ~gone & ~f), (name + "_fine", ~gone & f)):
+                    if m.any():
+                        rows(mb, nm, at, collection, m)
+                return [Stub()]
+            far.objects = objects
         L = B.load_data(); chunks = {}; col = bpy.context.scene.collection
         for b in L["buildings"]:
             if b["type"] != "cafe":
@@ -151,13 +149,18 @@ def generated(where):
                     s = scene.from_objects([o]); p = s.v["p"]; fam = "shops" if o.name.endswith("_shop_detail") else "windows"; put(t, scene.clean(o.name), chunk, p.min(0), p.max(0), len(s), len(set(s.mat.tolist())), {fam: len(s)}, {"room" if fam == "shops" else "rims": len(s)})
         types = {b["id"]: b["type"] if B.is_core(b) else "backdrop" for b in L["buildings"]}
         # per building, for the budget: what the merged objects hide
-        t["types"] = {}
+        t["types"] = {}; small = collections.Counter()
+        for i, k in enumerate(t["kind"]):
+            if k == "fine":
+                small[types[t["name"][i][:-len("_detail_fine")]]] += t["tris"][i]
         for chunk in chunks:
             for b, mb, core_, det, dec in chunks[chunk]:
-                c = t["types"].setdefault(types[b["id"]], {"n": 0, "near": collections.Counter(), "detail": collections.Counter()}); c["n"] += 1
+                c = t["types"].setdefault(types[b["id"]], {"n": 0, "near": collections.Counter(), "detail": collections.Counter(), "fine": int(small[types[b["id"]]])}); c["n"] += 1
                 for m, k in ((mb, "near"), (det, "detail"), (dec, "near"), (B.KITS.get(b["id"]), "detail")):
-                    for q in (m.F if m is not None else ()):
-                        c[k][getattr(q, "tag", Face.tag)[0]] += len(q) - 2
+                    gone = getattr(m, "gone", None)
+                    for i, q in enumerate(m.F if m is not None else ()):
+                        if gone is None or i >= len(gone) or not gone[i]:
+                            c[k][getattr(q, "tag", Face.tag)[0]] += len(q) - 2
     scene.wipe(); finish(t); os.makedirs(os.path.dirname(f), exist_ok=True)
     with open(f + ".tmp%d" % os.getpid(), "wb") as h:
         pickle.dump(t, h)
@@ -284,7 +287,7 @@ def count(t, V, depth, rules, more=None):
     """Per view and object: triangles that the camera draws, draws, and what casts shadows near the eye."""
     lo, hi = t["lo"], t["hi"]; mid = (lo + hi) / 2; kind = np.array(t["kind"]); begin, end = np.zeros(len(lo)), np.full(len(lo), 1e9)
     for k, (a, b) in rules.items():
-        m = kind == k; begin[m] = a; end[m] = 1e9 if b is None else b
+        m = kind == k; begin[m] = a; end[m] = 1e9 if b is None else float(b) + np.linalg.norm(hi - lo, axis=1)[m] / 2 if isinstance(b, str) else b
     if "end" in t:
         begin, end = t["begin"], t["end"]
     room = kind == "room"; out = []
@@ -325,18 +328,22 @@ def pc(a, b):
     return "%+5.0f %%" % (100.0 * (b - a) / a) if a else "     -"
 
 
+def the_rest(T):
+    f = os.path.join(scene.CACHE, "cost", "rest_%s.pkl" % os.path.basename(os.path.abspath(T.repo)))
+    if os.path.exists(f):
+        with open(f, "rb") as h:
+            return pickle.load(h)
+    r = rest_of_town(T)
+    with open(f, "wb") as h:
+        pickle.dump(r, h)
+    return r
+
+
 def calibrate(T, V, depth):
     """All of main against the engine's census (all passes) at its 64 places."""
     with open(os.path.join(scene.REPO, "Tools/game/render_census_baseline.json")) as f:
         C = {v["view"]: v for v in json.load(f)["views"]}
-    b, _ = from_fbx("git:bq-base"); f = os.path.join(scene.CACHE, "cost", "rest_%s.pkl" % os.path.basename(T.repo))
-    if os.path.exists(f):
-        with open(f, "rb") as h:
-            r = pickle.load(h)
-    else:
-        r = rest_of_town(T)
-        with open(f, "wb") as h:
-            pickle.dump(r, h)
+    b, _ = from_fbx("git:bq-base"); r = the_rest(T)
     bt, bs, bh, bo = count(b, V, depth, RULES["today"]); rt, rs, rh, ro = count(r, V, depth, {})
     k = [i for i, v in enumerate(V) if v[0] in C]; E = np.array([[C[V[i][0]][x] for x in ("triangles", "drawCalls", "visibleRenderers")] for i in k], float); M = np.array([[bt[i].sum(), rt[i].sum(), bh[i].sum() + rh[i].sum(), bs[i].sum() + rs[i].sum(), bo[i].sum() + ro[i].sum()] for i in k], float)
     print("%-20s %10s %10s %10s | %9s %6s | %9s %6s" % ("view", "buildings", "all", "shadow", "engine", "x", "renderers", "engine"))
@@ -358,6 +365,8 @@ def main():
     for s in dict.fromkeys(v[1] for v in V):
         m = np.array([v[1] == s for v in V]); x, y = [[q[m].sum(1).mean() for q in Q[:3]] for Q in (A, B)]
         print("%-7s %3d views: triangles %8d -> %8d %s   draws %6.0f -> %6.0f %s   shadow %8d -> %8d %s" % (s, m.sum(), x[0], y[0], pc(x[0], y[0]), x[1], y[1], pc(x[1], y[1]), x[2], y[2], pc(x[2], y[2])))
+    R = count(the_rest(T), V, depth, {})[0].sum(1); e = np.array([v[1] == "engine" for v in V]); e = e if e.any() else ~e; x, y, z = A[0][e].sum(1), B[0][e].sum(1), R[e]
+    print("the whole picture (the rest of the town as at main, %d triangles): %s of triangles in the mean, limit +8 %%; views over +8 %%: %d of %d, worst %s" % (z.mean(), pc((x + z).mean(), (y + z).mean()).strip(), (y + z > 1.08 * (x + z)).sum(), e.sum(), ", ".join("%s %s" % (V[np.nonzero(e)[0][i]][0], pc((x + z)[i], (y + z)[i]).strip()) for i in np.argsort(-(y + z) / (x + z))[:4])))
     for title, get in (("family", None), ("object", "kind")):
         rows = []
         if get is None:
@@ -387,7 +396,7 @@ def main():
             print("%-10s %3d houses, per house: near %6d (%s)  detail %6d (%s)" % (t, c["n"], sum(c["near"].values()) / c["n"], " ".join("%s %d" % (k, n / c["n"]) for k, n in c["near"].most_common(8)), sum(c["detail"].values()) / c["n"], " ".join("%s %d" % (k, n / c["n"]) for k, n in c["detail"].most_common(8))))
     if opt("json"):
         with open(opt("json"), "w") as f:
-            json.dump({"views": [v[0] for v in V], "a": {"tris": A[0].sum(1).tolist(), "draws": A[1].sum(1).tolist()}, "b": {"tris": B[0].sum(1).tolist(), "draws": B[1].sum(1).tolist()}, "types": tb.get("types")}, f)
+            json.dump({"views": [v[0] for v in V], "a": {"tris": A[0].sum(1).tolist(), "draws": A[1].sum(1).tolist()}, "b": {"tris": B[0].sum(1).tolist(), "draws": B[1].sum(1).tolist()}, "types": tb.get("types"), "atypes": ta.get("types"), "rest": R.tolist()}, f)
     print("%.0f s" % (time.time() - t0))
 
 

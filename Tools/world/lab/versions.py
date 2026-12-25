@@ -67,7 +67,7 @@ def resolve(where):
             raise SystemExit("no such commit: " + where)
 
         def make(d):
-            archive(rev, d, ("Tools/world/blender", "Tools/world/materials", "Tools/world/lab/shaders", "Assets/Iwatsuki/Layout", "Assets/Iwatsuki/Editor/IwWorldConfig.cs", "Assets/Iwatsuki/Shaders")); stored(rev, d)
+            archive(rev, d, ("Tools/world/blender", "Tools/world/layout/backdrop_sight.json", "Tools/world/materials", "Tools/world/lab/shaders", "Assets/Iwatsuki/Layout", "Assets/Iwatsuki/Editor/IwWorldConfig.cs", "Assets/Iwatsuki/Shaders")); stored(rev, d)
         return os.path.join(once("git2/" + rev, make), "Tools/world/blender")
     for d in (where, os.path.join(where, "Tools/world/blender"), os.path.join(FROZEN, where, "Tools/world/blender")):
         if os.path.isfile(os.path.join(d, "buildings.py")):
@@ -83,6 +83,8 @@ def freeze(name):
     tmp = d + ".tmp%d" % os.getpid()
     for rel in ("Tools/world/blender", "Tools/world/materials", "Tools/world/lab/shaders", "Assets/Iwatsuki/Layout", "Assets/Iwatsuki/Shaders", "Assets/Iwatsuki/Art/Skies", "Assets/Iwatsuki/Art/Kit"):
         shutil.copytree(os.path.join(REPO, rel), os.path.join(tmp, rel), ignore=shutil.ignore_patterns("__pycache__", "*.fbx"))
+    if os.path.exists(os.path.join(REPO, "Tools/world/layout/backdrop_sight.json")):          # what the far town leaves out (backdrop_kit.plan)
+        os.makedirs(tmp + "/Tools/world/layout"); shutil.copy2(os.path.join(REPO, "Tools/world/layout/backdrop_sight.json"), tmp + "/Tools/world/layout/")
     os.makedirs(tmp + "/Assets/Iwatsuki/Editor"); shutil.copy2(os.path.join(REPO, "Assets/Iwatsuki/Editor/IwWorldConfig.cs"), tmp + "/Assets/Iwatsuki/Editor/")
     shutil.copytree(os.path.join(REPO, "Assets/Iwatsuki/Art/Textures"), tmp + "/Assets/Iwatsuki/Art/Textures"); os.replace(tmp, d); log("frozen:", d); return d
 

@@ -179,7 +179,7 @@ def nearest_building(xz, R):
 
 def building_of(name):
     """Object name in a Bldg_ chunk -> building id, None for the merged objects of a chunk."""
-    return re.sub(r"(_shop_detail|_detail|_pane)$", "", re.sub(r"_c\d\d_\d\d$", "", clean(name))) if name.startswith("b_") else None
+    return re.sub(r"(_shop_detail|_detail_fine|_detail|_pane)$", "", re.sub(r"_c\d\d_\d\d$", "", clean(name))) if name.startswith("b_") else None
 
 
 NO_COLLIDER = ("wire", "cable", "leaves", "leaf", "foliage", "canopy", "decal", "marking", "weed", "trees", "detail")      # IwWorldConfig.NoColliderTokens

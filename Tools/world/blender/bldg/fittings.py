@@ -59,6 +59,10 @@ OLD = ("s40", "s50")            # periods whose services lie bare on the wall
 def lay_pipe(mb, pts, r, mat, sides=6, bend=0.0, caps=(False, False)):
     """Pipe along a polyline with mitred joints (one closed skin, no overlapping ends as in core.tube). bend = length cut off each corner, so that an elbow has two
     knees. 2 x sides triangles per piece."""
+    k = sides; high = min(p[2] for p in pts) > 2.9          # P12: as many sides as one can tell from the nearest place of an eye, 2 m (from 2.9 m up: 3 m); shaded round either way
+    sides = min(sides, 3 if r < 0.0036 else 4 if r < (0.010 if high else 0.0065) else 6 if high or r < 0.012 else 8)
+    if sides < min(k, 5):
+        r *= 1.18                                            # as wide as the round one on average
     if bend:
         q = [pts[0]]
         for a, b, c in zip(pts[:-2], pts[1:-1], pts[2:]):
@@ -733,7 +737,7 @@ def pot_plant(dm, F, a, z, d, v):
     h = 0.16 + 0.14 * v.random()
     c = F.P(a, z, d)
     pm = "IW_Bldg_PotTerracotta" if v.random() < 0.55 else "IW_Bldg_PotWhite"
-    n = 10; q = random.Random(int((r * 7919 + h * 104729) * 1e6)); k_ = q.random()
+    n = 10 if z < 2.6 else 8; q = random.Random(int((r * 7919 + h * 104729) * 1e6)); k_ = q.random()
     if pm == "IW_Bldg_PotWhite" and k_ < 0.5:
         pm = "IW_Bldg_F8Blue" if k_ < 0.22 else "IW_Bldg_SteelBrown"
     ring = lambda rr, zz: [(c[0] + rr * math.cos(2 * math.pi * i / n), c[1] + rr * math.sin(2 * math.pi * i / n), zz) for i in range(n)]

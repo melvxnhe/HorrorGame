@@ -2425,6 +2425,7 @@ class Obstacles:
                     if o in prev or o.type != "MESH":
                         continue
                     name = o.name.split(".")[0]
+                    name = name[:-5] if name.endswith("_detail_fine") else name          # the thin parts of a house (bldg/far.py) belong to its small parts
                     bid = name[:-7] if name.endswith("_detail") else name
                     mw = o.matrix_world
                     vs = [mw @ v.co for v in o.data.vertices]

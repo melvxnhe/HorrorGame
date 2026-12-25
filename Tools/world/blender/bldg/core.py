@@ -258,6 +258,7 @@ class MB:
         self.C = {}
         self.V, self.F, self.UV, self.MI, self.mats, self._mi = [], [], [], [], [], {}
         self.X = []         # one entry per face: what shade.house() found out about it, or None
+        self.gone = None    # bool per face: nobody sees it (far.unseen)
 
     def _m(self, name):
         assert name in MATERIALS, name
