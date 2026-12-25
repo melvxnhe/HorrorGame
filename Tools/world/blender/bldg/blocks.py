@@ -501,7 +501,8 @@ def _stair(mb, S, fl, sh, top, sp, straight, homes_light):
             S.box(mb, 0.0, 0.12, tl, d - 0.12, zm - 0.24, zm + 1.10, tile, "T")
             S.box(dm, -0.02, 0.14, tl, d - 0.14, zm + 1.10, zm + 1.15, "IW_Bldg_AluFrame", "T")
             zs, (l0, l1) = (za_, (g, tl)) if not straight else (zb_, (tl, g))   # the flight on the outer side carries the sloping parapet
-            S.prism(mb, 0.0, 0.12, [(l0, zs(l0) - 0.34), (l1, zs(l1) - 0.34), (l1, zs(l1) + 0.94), (l0, zs(l0) + 0.94)], tile)
+            lo0, lo1 = zs(l0) - 0.34, zs(l1) - 0.34; foot = [(l0, lo0)] if lo0 >= za else [(l0, za), (l0 + (l1 - l0) * (za - lo0) / (lo1 - lo0), za)]      # it stands on the floor, not in it
+            S.prism(mb, 0.0, 0.12, foot + [(l1, lo1), (l1, zs(l1) + 0.94), (l0, zs(l0) + 0.94)], tile)
             S.prism(dm, -0.02, 0.14, [(l0, zs(l0) + 0.94), (l1, zs(l1) + 0.94), (l1, zs(l1) + 0.99), (l0, zs(l0) + 0.99)], "IW_Bldg_AluFrame")
             for zq, lane, (l0, l1) in ((za_, a, (g, tl)), (zb_, b, (tl, g))):
                 s = lane[1] + 0.05 if lane[0] < 1 else lane[0] - 0.05
