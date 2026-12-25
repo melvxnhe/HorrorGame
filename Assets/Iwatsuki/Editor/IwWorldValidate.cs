@@ -327,6 +327,9 @@ namespace Iwatsuki.EditorTools
                     else if (IwWorldBuilder.WantsCells(r.name)) { fars++; if (r.enabled || r.transform.childCount == 0) far.Add(r.name); }
                 }
             Check(n + "far versions and roof cells", fars > 0 && far.Count == 0, fars + " renderers" + (far.Count > 0 ? ", missing: " + string.Join(", ", far.Take(6).ToArray()) + " (IwWorldBuilder.PatchPerfBatch)" : ""));
+            var levels = new List<string>(); int things = 0;
+            foreach (var chunk in IwWorldBuilder.ChunksOf(UnityEngine.SceneManagement.SceneManager.GetActiveScene())) { int k; levels.AddRange(IwWorldBuilder.LodProblems(chunk, out k)); things += k; }
+            Check(n + "things with levels of detail in the chunks", levels.Count == 0, things + " things" + (levels.Count > 0 ? "; " + string.Join("; ", levels.Take(6).ToArray()) : ""));
             var plants = new List<string>(); int weeds = 0;
             foreach (var chunk in IwWorldBuilder.ChunksOf(UnityEngine.SceneManagement.SceneManager.GetActiveScene()))
                 foreach (var r in chunk.GetComponentsInChildren<MeshRenderer>(true)) if (r.name.StartsWith("Nature_Weeds", StringComparison.Ordinal)) { weeds++; var w = IwWorldBuilder.PlantLightProblem(r); if (w != null) plants.Add(w); }

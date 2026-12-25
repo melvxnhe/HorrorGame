@@ -54,12 +54,13 @@ namespace Iwatsuki.EditorTools
                 if (SetFrontLight(r)) { Record(r); changed = true; }
                 var old = GameObjectUtility.GetStaticEditorFlags(r.gameObject);
                 var now = (old | StaticEditorFlags.OccludeeStatic) & ~StaticEditorFlags.OccluderStatic;
-                if (IsOccluder(chunk, r)) now |= StaticEditorFlags.OccluderStatic;
+                if (IsOccluder(chunk, r) && !IsLowLevel(r.name)) now |= StaticEditorFlags.OccluderStatic;
                 if (now != old) { GameObjectUtility.SetStaticEditorFlags(r.gameObject, now); Record(r.gameObject); changed = true; }
+                if (LodLevel(r.name) >= 0) continue;                                      // SetChunkLods ends it
                 if (EndsNear.Any(p => r.name.StartsWith(p, StringComparison.Ordinal))) changed |= EndAt(r.gameObject, EndsNearMetres);
                 changed |= SetFar(r);                                                     // IwWorldBuilder.Far.cs
             }
-            return changed;
+            return changed | SetChunkLods(chunk, inst);                                   // IwWorldBuilder.Lods.cs
         }
 
         /// <summary>Cells of thin pieces on the ground (edges, strips, contact shadows): beyond this distance from the middle of a cell they are less than
@@ -210,7 +211,7 @@ namespace Iwatsuki.EditorTools
                 if (!IwWorldConfig.SolidPrefixes.Any(p => chunk.name.StartsWith(p, StringComparison.Ordinal)) && Array.IndexOf(IwWorldConfig.SolidChunks, chunk.name) < 0) continue;
                 foreach (var r in chunk.GetComponentsInChildren<MeshRenderer>())
                 {
-                    if (!r.enabled || (GameObjectUtility.GetStaticEditorFlags(r.gameObject) & StaticEditorFlags.OccluderStatic) != 0 || IsFarPart(r.name) || IsFrontPart(r.name)) continue;
+                    if (!r.enabled || (GameObjectUtility.GetStaticEditorFlags(r.gameObject) & StaticEditorFlags.OccluderStatic) != 0 || IsFarPart(r.name) || IsLowLevel(r.name) || IsFrontPart(r.name)) continue;
                     var src = r.GetComponent<MeshFilter>().sharedMesh; var mats = r.sharedMaterials; var ix = new List<int>(); Material solid = null;
                     for (int s = 0; src != null && s < src.subMeshCount && s < mats.Length; s++) if (IsOpaque(mats[s])) { ix.AddRange(src.GetIndices(s)); solid = mats[s]; }
                     if (solid == null) continue;

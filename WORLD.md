@@ -126,6 +126,24 @@ feet `build_layout.py --small` (`fill_small.py`, ids `pr_p4_*`), small lamps `li
   less than 60 m: High 100 m, Medium and Low 60 m. The kit builder sets the layer; a thing that glows or has LODs stays on Default.
 - Emission above about 0.5 blooms (vending machines, store sign, signal lenses, crossing lights, lit windows, W§8).
 
+## Levels of detail in a chunk
+
+For things that stand in a world chunk and are worth more triangles near than far: poles, wall sections, road pieces. One rule for all (`IwWorldBuilder.Lods.cs`, phase AQ; `assetlib.lod_group` makes it in Blender):
+
+| Object in the FBX | What it is |
+|---|---|
+| `Streets_Poles_017` | an empty at the origin, **one per thing**; the name begins with the name of the chunk file |
+| `Streets_Poles_017_LOD0` | under it: what one sees near. Only this level hides things behind it and is read for light sources, ground heights and cloth |
+| `Streets_Poles_017_LOD1`, `_LOD2` | under it: fewer triangles, same place, the same materials or fewer. No level left out, at least two |
+| `Streets_Poles_017_COL` | under it, may be missing: a low closed mesh to bump into, never drawn; its material gives the footstep sound. Without it LOD0 is the collider. A thing without levels may have one too: `X` and `X_COL` |
+
+- Switch distances: `LodRows` in `IwWorldBuilder.Lods.cs`, by the beginning of the name, in metres from the edge of the thing to the eye: poles and lamps 16 / 45, walls 12 / 35, roads 10 / 28, others 14 / 40. Nothing ends
+  unless the row says so. A family adds or changes its row. A thing may be at most about 2.3 times as long as its first distance (walls 25 m), or LOD1 comes too late.
+- Import: nothing to set. Lightmap UVs come as for the rest of the file (`IwLightmapUv` for walls, poles and lamps, `ground_uv2.add` for roads: run it on every level, not on `_COL`). Every level has a lightmap of its own,
+  LOD1 with half and LOD2 with a quarter of the texels per metre: about a third more light page. Unity bakes each level as if the others were not there.
+- Things of one kind may share one mesh (objects with a transform): one mesh in memory, a lightmap place for each.
+- `FTF-CHECK <chunk>: things with levels of detail` in the build and the same line in `IwWorldValidate` FAIL when two things lie under one parent (the importer would switch them together), a level is missing or a `_COL` is drawn.
+
 ## Folders and what writes them
 
 The names of phase W, when five agents shared one tree. They still say which generator owns a file: never edit an output by hand, change its generator.

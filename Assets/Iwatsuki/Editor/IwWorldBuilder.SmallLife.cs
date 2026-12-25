@@ -291,7 +291,7 @@ namespace Iwatsuki.EditorTools
                 var cells = new SortedDictionary<string, LifeMesh>(StringComparer.Ordinal); int pieces = 0; Material look = null; var kept = new List<Vector3>();
                 foreach (var r in f.world.Find("Chunks").GetComponentsInChildren<MeshRenderer>(true))
                 {
-                    if (IsFarPart(r.name) || !r.enabled) continue;
+                    if (IsFarPart(r.name) || IsLowLevel(r.name) || !r.enabled) continue;
                     var ms = r.sharedMaterials; bool changed = false; Iwatsuki_MeshTris d = null;
                     for (int s = 0; s < ms.Length; s++)
                     {
@@ -448,7 +448,7 @@ namespace Iwatsuki.EditorTools
             Panel best = null; float score = float.MaxValue;
             foreach (var r in rs)
             {
-                if (r.name.EndsWith("_LOD1", StringComparison.Ordinal) || IsFarPart(r.name) || near.HasValue && r.bounds.SqrDistance(near.Value) > within * within) continue;
+                if (IsLowLevel(r.name) || IsFarPart(r.name) || near.HasValue && r.bounds.SqrDistance(near.Value) > within * within) continue;
                 var ms = r.sharedMaterials; Iwatsuki_MeshTris d = null;
                 for (int s = 0; s < ms.Length; s++)
                 {
@@ -473,7 +473,7 @@ namespace Iwatsuki.EditorTools
             var pts = new List<Vector3>(); Vector3 n = Vector3.zero;
             foreach (var r in t.GetComponentsInChildren<MeshRenderer>(true))
             {
-                if (r.name.EndsWith("_LOD1", StringComparison.Ordinal)) continue; var ms = r.sharedMaterials;
+                if (IsLowLevel(r.name)) continue; var ms = r.sharedMaterials;
                 for (int s = 0; s < ms.Length; s++)
                 {
                     if (ms[s] == null || !ms[s].name.StartsWith(material, StringComparison.Ordinal)) continue;

@@ -67,7 +67,7 @@ namespace Iwatsuki.EditorTools
                     if (!w.name.StartsWith("Streets_Roads", StringComparison.Ordinal) && !w.name.StartsWith("Streets_Ground", StringComparison.Ordinal) && w.name != "Nature_Ground" && w.name != "Cafe_Outside") continue;
                     foreach (var mf in w.GetComponentsInChildren<MeshFilter>())
                     {
-                        if (mf.sharedMesh == null || mf.name.IndexOf("detail", StringComparison.OrdinalIgnoreCase) >= 0 || mf.name.IndexOf("decal", StringComparison.OrdinalIgnoreCase) >= 0) continue;
+                        if (mf.sharedMesh == null || IsLowLevel(mf.name) || mf.name.IndexOf("detail", StringComparison.OrdinalIgnoreCase) >= 0 || mf.name.IndexOf("decal", StringComparison.OrdinalIgnoreCase) >= 0) continue;
                         var mr = mf.GetComponent<MeshRenderer>(); if (mr == null || !mr.enabled) continue;
                         var d = new Iwatsuki_MeshTris(mf.sharedMesh, mf.transform.localToWorldMatrix); var mats = mr.sharedMaterials;
                         for (int s = 0; s < mats.Length; s++)

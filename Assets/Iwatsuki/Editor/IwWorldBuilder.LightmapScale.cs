@@ -60,7 +60,9 @@ namespace Iwatsuki.EditorTools
                 if (Array.Exists(ProbeLitChunks, p => mr.name.StartsWith(p, StringComparison.Ordinal))) { mr.receiveGI = ReceiveGI.LightProbes; continue; }
                 if (mr.name.StartsWith(FittingsChunk, StringComparison.Ordinal)) { OutOfTheBake(mr); continue; }
                 float t = TexelsPerMetre(mr.name, mr.bounds); if (t <= 0f) t = TexelsPerMetre(chunk.name, mr.bounds);        // buildings are named by their id
+                if (t <= 0f && IsLowLevel(mr.name)) t = IwWorldConfig.LightmapResolution;
                 if (t <= 0f) continue;
+                t *= LodTexels(mr.name);                                                  // LOD1 half, LOD2 a quarter of the texels per metre (IwWorldBuilder.Lods.cs)
                 float metres; t *= PageFactor(mr, out metres); sum += t * t * metres;
                 var so = new SerializedObject(mr); so.FindProperty("m_ScaleInLightmap").floatValue = t / IwWorldConfig.LightmapResolution; so.ApplyModifiedPropertiesWithoutUndo();
             }

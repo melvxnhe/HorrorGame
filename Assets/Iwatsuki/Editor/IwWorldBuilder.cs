@@ -453,24 +453,8 @@ namespace Iwatsuki.EditorTools
                 string name = Path.GetFileNameWithoutExtension(f);
                 if (model == null) { Warn(res, "chunk " + f + " did not import (not a model?)"); continue; }
                 var wrap = Wrapper(name, root);
-                var inst = (GameObject)PrefabUtility.InstantiatePrefab(model, wrap);
-                AssignMaterials(res, inst);
-                SetStatic(inst, true, 1f);
-                SetChunkPerf(name, inst);
-                SetPlantLight(name, inst);
+                PutChunk(res, name, model, wrap, surfaceCounts);         // IwWorldBuilder.Lods.cs
                 res.chunks++;
-                foreach (var mf in inst.GetComponentsInChildren<MeshFilter>(true))
-                {
-                    if (mf.sharedMesh == null || mf.GetComponent<MeshRenderer>() == null) continue;
-                    res.chunkRenderers++;
-                    if (IwEditorUtil.NameHasAny(mf.name, IwWorldConfig.NoColliderTokens) || IwEditorUtil.NameHasAny(name, IwWorldConfig.NoColliderTokens)) continue;
-                    var mc = mf.GetComponent<MeshCollider>(); if (mc == null) mc = mf.gameObject.AddComponent<MeshCollider>();     // no "??": Unity fake-null
-                    mc.sharedMesh = mf.sharedMesh;
-                    string surface = SurfaceOf(res, mf);
-                    mc.sharedMaterial = SurfaceMaterial(surface);
-                    int c; surfaceCounts.TryGetValue(surface, out c); surfaceCounts[surface] = c + 1;
-                    res.meshColliders++;
-                }
             }
             Debug.Log("FTF-BUILD chunks: " + res.chunks + " FBX, " + res.chunkRenderers + " renderers, " + res.meshColliders + " MeshColliders; surfaces " +
                       string.Join(", ", surfaceCounts.OrderBy(k => k.Key).Select(k => k.Key + " " + k.Value).ToArray()));

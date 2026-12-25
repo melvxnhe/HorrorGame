@@ -72,6 +72,7 @@ namespace Iwatsuki.EditorTools
             foreach (var mf in root.GetComponentsInChildren<MeshFilter>(true))
             {
                 if (mf.sharedMesh == null || !done.Add(mf.sharedMesh)) continue;
+                if (IwWorldBuilder.IsColliderMesh(mf.name)) continue;                                          // only a collider (IwWorldBuilder.Lods.cs)
                 if (mf.name.EndsWith(IwWorldBuilder.WindowRimSuffix, StringComparison.Ordinal)) continue;      // window rims have no lightmap; their second UVs are those of the wall (FR-562)
                 var st = IwLightmapUv.Apply(mf.sharedMesh, mf.transform.localToWorldMatrix, gap); charts += st.sheets; had += st.before; has += st.vertices; area += st.area; page += st.page;
             }
@@ -137,7 +138,7 @@ namespace Iwatsuki.EditorTools
             if (folder != null && folder.StartsWith("Asset_", StringComparison.Ordinal)) ApplyAssetSet(ti, assetPath, normal);
         }
 
-        /// <summary>Texture sets of single assets (phase AQ, Tools/world/blender/assetlib.py: Textures/Asset_&lt;Set&gt;/Asset_&lt;Set&gt;_Color, _Normal, _Mask, _Emission).
+        /// <summary>Texture sets of single assets (phase AQ, Tools/world/blender/assetlib.py: Textures/Asset_&lt;Set&gt;/Asset_&lt;Set&gt;_Color or _ColorMark, _Normal, _Mask, _Emission).
         /// Size = the file's own (512, 1024, 2048): the generator chose it by the pixels per metre. Formats by quality per MB, all of them 1 byte per pixel except the emission:
         ///   colour BC7, not DXT1 (half the memory): DXT1 keeps 5 / 6 / 5 bits per end colour, so grey enamel and concrete get green and violet blocks, and the look lifts the
         ///     dark by x1.3 to x2.0; BC7 costs 0.67 MB more per 1024 picture. The same size as DXT5, so cut-outs lose nothing;
@@ -151,6 +152,7 @@ namespace Iwatsuki.EditorTools
             bool data = normal || file.EndsWith("_Mask", StringComparison.Ordinal) || file.EndsWith("_Pack", StringComparison.Ordinal), glow = file.EndsWith("_Emission", StringComparison.Ordinal);
             ti.sRGBTexture = !data;
             if (!normal) ti.alphaIsTransparency = false;                                       // the generator has filled the colour under the holes; alpha of a mask is smoothness
+            // _Color with alpha: holes, whose share must not shrink in the small mips. _ColorMark: the alpha is a number per pixel (Iwatsuki/Asset) and is averaged like the rest
             if (file.EndsWith("_Color", StringComparison.Ordinal) && ti.DoesSourceTextureHaveAlpha()) { ti.mipMapsPreserveCoverage = true; ti.alphaTestReferenceValue = 0.5f; }
             ti.mipmapFilter = TextureImporterMipFilter.KaiserFilter;                           // prints and thin edges stay sharp one level longer
             int size = Mathf.Clamp(PngOrJpgSize(path), 32, 2048);
