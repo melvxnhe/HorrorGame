@@ -7,6 +7,8 @@
     t.shut        True where something stands: walls, houses, poles, posts, cars, solid props (cut 12 to 45 cm over the ground)
     t.prop        True where a thing stands that somebody can move (planter, machine, bench): part of t.shut; leaves gather there, soil and moss do not
     t.use         which soft lot: 0 none, 1 yard, 2 garden, 3 vegetable_plot, 4 empty_lot
+    t.mark        True on white, orange and ochre marks (edge lines, tactile paving): nothing lies on them for long;  t.kerb  True on a kerb
+    t.swept       2 before a shop, the café, a lobby (a yard somebody sweeps every morning), 1 round the step of a house door, 0 elsewhere
 """
 import hashlib
 import json
@@ -25,9 +27,12 @@ import bench_gl as B  # noqa: E402
 X0, Z0, RES = -90.0, -95.0, 0.0625
 NX, NZ = 8192, 4096
 NONE, SOFT, ROAD, PAVE, LID, PLATE, STONE = range(7)
+KERB = 7                                                      # only while the plan is drawn: t.kind says PAVE there
 USES = [None, "yard", "garden", "vegetable_plot", "empty_lot"]
 GROUND = ("Streets_Roads_", "Streets_GroundBase", "Streets_Ground_Lots", "Streets_Markings", "Nature_Ground")
 THINGS = ("Bldg_", "Cafe_Shell", "Cafe_Outside", "Streets_Walls", "Streets_Poles", "Streets_Lamps", "Streets_Railway.", "Nature_Shrine", "Nature_Mound.")
+PADS = ("IW_Bldg_ConcretePad", "IW_Bldg_Stone", "IW_Bldg_PorchTile", "IW_Bldg_PilotisFloor", "IW_Bldg_Concrete", "IW_Cafe_Tile", "IW_Cafe_Slab", "IW_Cafe_AntiSlip", "IW_Cafe_Plank")     # ground that belongs to a house: drives, steps
+DOOR = ("IW_Bldg_PorchTile", "IW_Bldg_Stone", "IW_Cafe_")
 CARS = ("Prop_KeiCar", "Prop_Minivan", "Prop_Car", "Prop_Van", "Prop_Truck")
 CACHE = os.environ.get("EARTH_CACHE", "/home/user/pw/work/earth/cache")
 VERT = """#version 430
@@ -46,7 +51,9 @@ def kind_of(mat, obj):
         return STONE
     if mat.startswith("IW_Nature_ConcretePad"):
         return PAVE
-    if mat.startswith(("IW_Nature_", "IW_Lot_Dirt", "IW_Lot_Soil", "IW_Plant_Edge")):
+    if mat.startswith("IW_Kerb_"):
+        return KERB
+    if mat.startswith(("IW_Nature_", "IW_Lot_Dirt", "IW_Lot_Soil", "IW_Plant_Edge", "IW_Ground_Edges")):
         return SOFT
     if mat.startswith("IW_Ground_Base"):
         return PLATE
@@ -94,6 +101,32 @@ def _raster(ctx, prog, meshes, kinds, slab, lines=False):
             out[ty * tile:(ty + 1) * tile, tx * tile:(tx + 1) * tile] = np.frombuffer(tex.read(), "f4").reshape(tile, tile, 2)
     ctx.wireframe = False
     return out
+
+
+def _cut(mask, m, y, h):
+    """cells where the faces of a mesh pass the height y, 3 to 14 cm over the ground h"""
+    if m.lo[1] > y or m.hi[1] < y:
+        return
+    q = m.v["pos"][m.i].reshape(-1, 3, 3).astype(float)
+    q = q[(q[..., 1].min(1) < y) & (q[..., 1].max(1) > y)]
+    if not len(q):
+        return
+    e = np.roll(q, -1, 1)
+    d = e[..., 1] - q[..., 1]
+    hit = (q[..., 1] - y) * (e[..., 1] - y) < 0                                      # two sides of three
+    ok = hit.sum(1) == 2
+    q, e, d, hit = q[ok], e[ok], d[ok], hit[ok]
+    p = (q + (e - q) * ((y - q[..., 1]) / np.where(hit, d, 1))[..., None])[hit][:, [0, 2]].reshape(-1, 2, 2)
+    k = np.maximum(2, np.ceil(np.hypot(*(p[:, 1] - p[:, 0]).T) / (0.6 * RES)).astype(int) + 1)
+    r = np.repeat(np.arange(len(p)), k)
+    t = (np.arange(len(r)) - np.repeat(np.cumsum(k) - k, k)) / (k[r] - 1)
+    x, z = (p[r, 0] + (p[r, 1] - p[r, 0]) * t[:, None]).T
+    i, j = ((x - X0) / RES).astype(int), ((z - Z0) / RES).astype(int)
+    ok = (x > X0) & (z > Z0) & (i < NX) & (j < NZ)
+    i, j = i[ok], j[ok]
+    over = y - np.nan_to_num(h[j, i], nan=-0.08)
+    ok = (over > 0.03) & (over < 0.14)
+    mask[j[ok], i[ok]] = True
 
 
 def _props(lay):
@@ -172,12 +205,17 @@ def town(lay=None, world=None, cache=True):
         flat = [m for m in g if "arking" not in m.name]
         a = _raster(ctx, prog, flat, kind_of, (-0.25, 0.34))
         t.h, t.kind = np.where(a[..., 0] > -1, a[..., 0], np.nan).astype(np.float32), a[..., 1].round().astype(np.uint8)
-        a = _raster(ctx, prog, [m for m in g if "arking" in m.name], lambda *k: 1, (-0.25, 0.34))
-        t.paint = a[..., 1] > 0
+        a = _raster(ctx, prog, [m for m in g if "arking" in m.name], lambda mat, obj: 2 if mat.startswith("IW_Mark") else 1, (-0.25, 0.34))
+        t.paint, t.mark = a[..., 1] > 0, a[..., 1] > 1.5
         th = load(things)
-        a = _raster(ctx, prog, th, lambda *k: 1, (0.12, 0.45), lines=True)
-        b = _raster(ctx, prog, th, lambda *k: 1, (0.12, 0.45))
-        shut = (a[..., 1] > 0) | (b[..., 1] > 0)
+        a = _raster(ctx, prog, th, lambda mat, obj: (2 if mat.startswith(DOOR) else 1) if mat.startswith(PADS) else None, (-0.25, 0.34))       # drives and steps lie on the plate and on the lots
+        on = (a[..., 1] > 0) & (a[..., 0] > np.nan_to_num(t.h, nan=-9.0) - 0.004)
+        t.h, t.kind = np.where(on, a[..., 0], t.h).astype(np.float32), np.where(on, PAVE, t.kind).astype(np.uint8)
+        t.door = on & (a[..., 1] > 1.5)
+        shut = ndi.binary_opening(_raster(ctx, prog, th, lambda *k: 1, (0.12, 0.45))[..., 1] > 0, np.ones((3, 3), bool))        # what is broad; the pipes of a railing a hand over the pavement hold no leaf
+        for m in th:                                                                 # a wall straight up has no width from above: where its faces cut the air 3 to 14 cm over the ground
+            for y in np.arange(-0.04, 0.36, 0.055):
+                _cut(shut, m, float(y), t.h)
         im = Image.new("L", (NX, NZ), 0)
         dr = ImageDraw.Draw(im)
         for cx, cz, sn, cs, hl, hw in _props(lay):
@@ -186,6 +224,8 @@ def town(lay=None, world=None, cache=True):
         house = polygon([[p[:2] for p in _outline(b)] for b in lay["buildings"] if b.get("wall") != "none"]) > 0          # the roof on posts in the plaza is no house
         t.prop = (np.asarray(im) > 0) & ~shut
         t.shut = shut | t.prop
+        t.kerb = (t.kind == KERB) & ~t.door
+        t.kind[t.kind == KERB] = PAVE
         t.house = house
         use = np.zeros((NZ, NX), np.uint8)
         for k, u in enumerate(USES):
@@ -197,11 +237,25 @@ def town(lay=None, world=None, cache=True):
             for f in os.listdir(CACHE):
                 if f.startswith("town_"):
                     os.remove(os.path.join(CACHE, f))
-            np.savez_compressed(path + ".tmp.npz", h=t.h, kind=t.kind, paint=t.paint, shut=t.shut, prop=t.prop, use=t.use, house=t.house)
+            np.savez_compressed(path + ".tmp.npz", h=t.h, kind=t.kind, paint=t.paint, shut=t.shut, prop=t.prop, use=t.use, house=t.house, mark=t.mark, kerb=t.kerb, door=t.door)
             os.replace(path + ".tmp.npz", path)
     t.core = polygon([lay["boundaries"][0]["polyline"]]) > 0
     t.route = line([lay["walk_route"], lay["walk_route_2"]], 2)
+    near = far(half(t.door), 2) < 0.9
+    t.swept = np.maximum((near.repeat(2, 0).repeat(2, 1) & ~t.house).astype(np.uint8), polygon([_before(b) for b in lay["buildings"] if b.get("ground") in SHOPS], 2))
     return t
+
+
+SHOPS = {"shop_glass": 3.4, "lobby": 2.6, "shop_shutter": 1.6}          # how far from the front somebody sweeps
+
+
+def _before(b):
+    """the ground before the front of a shop, half a metre into the house and to both sides"""
+    f = math.radians(b.get("facing", 0.0))
+    s, k, (w, d) = math.sin(f), math.cos(f), b["size"][:2]
+    x, z = b["center"][:2]
+    out = d / 2 + SHOPS[b["ground"]]
+    return [(x + k * u * (w / 2 + 0.5) + s * v, z - s * u * (w / 2 + 0.5) + k * v) for u, v in ((1, out), (1, d / 2 - 0.5), (-1, d / 2 - 0.5), (-1, out))]
 
 
 def _outline(b):

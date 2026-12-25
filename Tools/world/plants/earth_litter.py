@@ -120,7 +120,7 @@ def lay_mound(t):
 
 
 def settle(t, seed=7, cache=True):
-    key = hashlib.md5(open(__file__, "rb").read() + t.h[::16, ::16].tobytes() + t.shut[::8, ::8].tobytes()).hexdigest()[:12]
+    key = hashlib.md5(open(__file__, "rb").read() + t.h[::16, ::16].tobytes() + t.shut[::8, ::8].tobytes() + t.kerb[::8, ::8].tobytes() + t.swept[::16, ::16].tobytes()).hexdigest()[:12]
     path = os.path.join(T.CACHE, "litter_%s.npz" % key)
     if cache and os.path.exists(path):
         with np.load(path) as z:
@@ -194,7 +194,19 @@ def settle(t, seed=7, cache=True):
     gone |= hard[j, i] & (foot[j, i] > 0.45) & (rng.random(n) < 0.72)
     gone |= T.polygon([lay_mound(t)])[k2, k2][j, i] > 0                                      # the floor of the wood is the mound builder's
     gone |= (k == K["straw"]) & (rng.random(n) < 0.5)
+    mark, kerb, swept = ndi.binary_dilation(t.mark, iterations=1)[k2, k2], t.kerb[k2, k2], t.swept[k2, k2]
+    gone |= (mark[j, i] & (rng.random(n) < 0.95)) | (kerb[j, i] & (rng.random(n) < 0.85))       # tyres and feet: the edge line and the kerb stay bright
+    broom = np.where(foot[j, i] > 0.16, 0.94, 0.72) * np.where(swept[j, i] == 2, 1.0, 0.8)       # before a shop somebody sweeps every morning, what is left lies along the edges
+    gone |= (swept[j, i] > 0) & (rng.random(n) < broom)
     x, y, k = x[~gone], y[~gone], k[~gone]
+    # paving in this town is kept: against a wall a thin broken line of leaves, on the lane side of a kerb single ones, never a bank
+    j, i = cell(x, y)
+    f = np.zeros((nz, nx), np.float32)
+    np.add.at(f, (j, i), SIZE[k])
+    f = ndi.gaussian_filter(f, 1.3)[j, i] / res ** 2
+    most = np.where(road[j, i], 9.0, np.where(wall[j, i] < 0.30, 46.0, 10.0)) * np.clip(fb(x, y, 1.3, 36, 2) * 3.0 - 0.85, 0.08, 1.3)
+    ok = ~hard[j, i] | (rng.random(len(x)) < most / np.maximum(f, 1e-3))
+    x, y, k = x[ok], y[ok], k[ok]
     # the plaza: placed by hand
     px, py, pk = [], [], []
 
@@ -230,6 +242,7 @@ def settle(t, seed=7, cache=True):
     fx, fy, fk = (np.concatenate(q) for q in (fx, fy, fk))
     j, i = cell(fx, fy)
     ok = ~((walk[j, i] < 0.6) & (rng.random(len(fx)) < 0.55)) & ~((lane[j, i] > 0.5) & (rng.random(len(fx)) < 0.80)) & reach[j, i]
+    ok &= ~((mark[j, i] | (swept[j, i] > 0)) & (rng.random(len(fx)) < 0.8))
     x, y, k = np.concatenate([x, fx[ok]]), np.concatenate([y, fy[ok]]), np.concatenate([k, fk[ok]])
     fresh = np.arange(len(x)) >= old
     # exact place inside the cell, away from the wall; order in the pile

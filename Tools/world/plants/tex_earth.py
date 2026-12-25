@@ -3,7 +3,7 @@
 
   Plant_Earth<X>_Color.png   RGB albedo (no light painted in but a little depth between crumbs), A = height, evenly spread over 0..1, so that a share s of the pixels lies above 1 - s:
                              IW/Earth lets two grounds meet, and a thin layer end, along the crumbs and leaves themselves
-  Plant_Earth<X>_Surf.png    R, G = normal x right, y up; B = how open a pixel is (1 = free, 0 = deep between crumbs); A = smoothness
+  Plant_Earth<X>_Surf.png    512 x 512: R, G = normal x right, y up; B = how open a pixel is (1 = free, 0 = deep between crumbs); A = smoothness
   X       side of the tile   what
   Yard    2.0 m    trodden yard: grey-brown, fines gone, stones of 3 to 30 mm set in flush
   Soil    1.6 m    black ash soil of the plots, crumbs of 1 to 5 mm between rounded clods
@@ -227,6 +227,7 @@ def finish(name, s, bump=1.0, depth=0.45, smooth=(0.02, 0.22), even=0.0):
     os.makedirs(d, exist_ok=True)
     col = np.dstack([c, h])
     surf = np.dstack([n[..., 0] * 0.5 + 0.5, n[..., 1] * 0.5 + 0.5, o, g])
+    surf = surf.reshape(OUT // 2, 2, OUT // 2, 2, 4).mean((1, 3))                      # the relief at half the size: the light falls flat at dusk, the outlines come from the height in Color
     for part, a in (("Color", col), ("Surf", surf)):
         Image.fromarray((np.clip(a, 0, 1) * 255 + 0.5).astype(np.uint8), "RGBA").save(os.path.join(d, "Plant_Earth%s_%s.png" % (name, part)), optimize=True)
     y = c @ LUM * 255

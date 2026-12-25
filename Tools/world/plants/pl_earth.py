@@ -78,6 +78,7 @@ class Plan:
         self.wall = T.far(T.half(t.shut | t.house), 2)
         self.walk = T.far(T.half(t.route), 2)
         self.hard = T.far(T.half(np.isin(t.kind, (T.ROAD, T.PAVE, T.LID))), 2)
+        self.swept = T.far(T.half(t.swept > 0), 2)
 
     def __call__(self, name, x, y):
         j, i = T.at(x, y)
@@ -146,6 +147,9 @@ def _marks(use, x, y, plan, ctx):
         for w in ctx.get("weeds", ()):                                          # old leaves and shade round the clumps: dark earth
             second = np.maximum(second, 0.8 * (1 - ramp(0.5 * w[2], 1.3 * w[2] + 0.2, np.hypot(x - w[0], y - w[1]))))
         damp = np.maximum(damp, 0.4 * ramp(0.6, 0.85, fb(x, y, 5.0, 66)))
+    if use in ("yard", "garden"):                                                # before a door the ground is trodden and clean
+        d = 1 - ramp(0.0, 0.5 + 0.4 * n1, plan("swept", x, y))
+        worn, second, damp = np.maximum(worn, 0.85 * d), second * (1 - 0.8 * d), damp * (1 - 0.8 * d)
     tap = ctx.get("tap")
     if tap is not None:                                                         # where the hose drips and is dragged away
         a, b = tap
@@ -483,7 +487,8 @@ def films(lay, closed=None):
 
 
 def _films_cell(out, key, corner, t, walk, heavy, closed, box, i0, j0, i1, j1, ndi):
-    kind_, house, shut, paint, core_ = t.kind[box], t.house[box], t.shut[box], t.paint[box], t.core[box]
+    kind_, house, shut, paint, core_, swept = t.kind[box], t.house[box], t.shut[box], t.paint[box], t.core[box], t.swept[box]
+    kept = T.far(t.mark[box] | (t.kerb[box] & ~shut))                             # edge lines, tactile paving, kerbs: they stay bright everywhere
     solid = (shut & ~t.prop[box]) | house
     hf = np.where(np.isfinite(t.h[box]), t.h[box], -0.076)
     hard = np.isin(kind_, (T.ROAD, T.PAVE, T.LID))
@@ -506,7 +511,7 @@ def _films_cell(out, key, corner, t, walk, heavy, closed, box, i0, j0, i1, j1, n
 
         def s(a, f=1):
             return a[np.ix_(np.minimum(jj // f, a.shape[0] - 1), np.minimum(ii // f, a.shape[1] - 1))]
-        d_wall, d_walk, d_soft, d_in, d_kerb, d_lane = s(wall), s(walk, 2), s(soft), s(inside), s(kerb), s(lane)
+        d_wall, d_walk, d_soft, d_in, d_kerb, d_lane, d_kept, tidy = s(wall), s(walk, 2), s(soft), s(inside), s(kerb), s(lane), s(kept), s(swept)
         kind = kind_[g]
         # fine or coarse by blocks of 0.375 m, so that the two grids fill the plan without a gap
         r = 0.375 / cell
@@ -531,34 +536,44 @@ def _films_cell(out, key, corner, t, walk, heavy, closed, box, i0, j0, i1, j1, n
         firm = np.isin(kind, (T.ROAD, T.PAVE, T.LID))
         # -- soil and moss: washed over the borders, blown against walls and kerbs; never as wide for two metres
         w = 0.03 + 0.62 * np.clip(n1 * 1.5 - 0.28, 0, 1) ** 1.6 * (0.35 + 1.1 * n2)
-
+        gone = 1.3 * (1 - ramp(0.36, 0.52, n1 + 0.35 * (n2 - 0.5)))                  # on paving half of the length has none at all
+        thin = 0.25                                                                 # and nowhere a hand's length more: this is a kept Japanese street
+        w = np.where(firm, np.minimum(w, thin), w)
 
         def fall(d, w):                                                            # 0 at the distance w; never steeper than the grid can draw, or the edge follows the triangles
             return (w - d) / np.maximum(w, cell)
         border = np.where(firm, fall(d_soft, w), fall(np.maximum(d_in - 0.05, 0), 0.4 * w + 0.03)) + 0.12
         border = np.where(d_in > 0.5, -1, border)
         w = 0.02 + 0.30 * np.clip(n1 * 1.6 - 0.35, 0, 1) * (0.3 + 1.2 * n2) * (1 + 1.1 * damp)
+        w = np.where(firm, np.minimum(w, thin), w)
         foot = fall(np.maximum(d_wall - 0.05, 0), w) + 0.05
         w = 0.02 + 0.26 * np.clip(n2 * 1.8 - 0.55 + 0.4 * damp, 0, 1) * (0.4 + n1)
-        gut = np.where(firm, fall(np.maximum(d_kerb - 0.03, 0), w), -1)
+        gut = np.where(firm, fall(np.maximum(d_kerb - 0.03, 0), np.minimum(w, 0.14)) - 0.15, -1)
         cover = np.maximum.reduce([border, foot, gut])
         cover -= 0.9 * (1 - ramp(0.35, 1.0, d_walk)) + 1.2 * ramp(0.25, 0.7, np.where(np.isin(kind, (T.ROAD, T.LID)), d_lane, 0)) * (d_wall > 0.3)
         cover -= 0.8 * paint[g] + 0.55 * (kind == T.LID) + 0.5 * (kind == T.STONE)
         cover = np.where(n3 < 0.30, cover - 0.35, cover)                       # whole stretches somebody keeps clean
+        clean = 1.6 * (1 - ramp(0.02, 0.02 + 0.6 * cell, d_kept))
+        cover -= np.where(firm, gone, 0) + clean + np.where(tidy == 2, 1.1, np.where(tidy == 1, 0.6, 0))
         if crack is not None:
             cover = np.maximum(cover, 1.25 - s(crack) / max(0.16, 0.7 * cell))
-        moss = np.clip(ramp(0.30, 0.62, damp + 0.5 * (n2 - 0.5)) * ramp(0.25, 0.6, n1) * 1.1, 0, 1)
+        moss = np.clip(ramp(0.30, 0.62, damp + 0.5 * (n2 - 0.5)) * ramp(0.25, 0.6, n1) * 1.1, 0, 1) * np.where(tidy > 0, 0.25, 1)
         marks = np.stack([moss, 0.6 * damp, 0.25 * (1 - moss) * n2], -1)
         u = s(yard, 2)
         stony = np.clip(np.where(u == 1, (n2 - 0.46) * 14, np.where(u == 2, (n3 - 0.55) * 20, -1.0)), -1, 1.5)       # yards and gardens: gravel here, soil there
         _mesh(out, key, z, X, Y, np.minimum(cover, 0.9 - stony), marks, EDGE, cell, 0.005, 0.014, keep, "soil")
         # -- the band of gravel along the inside of the gardens
         band = np.where((u == 2) & (kind == T.SOFT), 1.15 - np.maximum(d_in - 0.10, 0) / (0.18 + 0.42 * n1), -1)
+        # -- before a shop fine gravel where the rain drips from the eaves, trodden earth between: raked, no leaf lies there long
+        rain = np.where((tidy == 2) & ~firm, 1.1 - np.maximum(d_wall - 0.16 - 0.10 * n1, 0) / max(0.16, 0.8 * cell) - 0.5 * (n2 < 0.36), -1)
+        band = np.maximum(band, np.minimum(rain, 1.1))
         _mesh(out, key, z, X, Y, np.maximum(band, np.minimum(cover, 0.6 + stony)), marks * (0.3, 0.7, 1.0), GRAVEL, cell, 0.007, 0.012, keep, "gravel")
         # -- leaves, where many lie: the layer under them
         f = s(heavy, 2)
         straw = np.clip(ramp(0.45, 0.65, n2) * 0.5, 0, 1)
-        _mesh(out, key, z, X, Y, np.minimum((f - 24) / 55 - 0.5 * (n1 - 0.5), 1.05), np.stack([straw, 0.45 * damp, 0 * damp], -1), LITTER, cell, 0.009, 0.028, keep, "litter")
+        bed = np.minimum((f - 24) / 55 - 0.5 * (n1 - 0.5), 1.05)
+        bed = np.where(firm, np.minimum(bed, (thin - 0.04 - np.maximum(d_wall - 0.05, 0)) / max(thin, cell)) - 0.6 * gone, bed) - clean - np.where(tidy > 0, 1.2, 0) - np.where(np.isin(kind, (T.ROAD, T.LID)), 0.8, 0)
+        _mesh(out, key, z, X, Y, bed, np.stack([straw, 0.45 * damp, 0 * damp], -1), LITTER, cell, 0.009, 0.028, keep, "litter")
 
 
 # ---------------------------------------------------------------- Nature_LeafLitter
@@ -765,6 +780,47 @@ def _dress(t, plan, lay):
     return out
 
 
+def join(cells, least=160, wide=23.0, few=40):
+    """squares with little in them go to a neighbour until each group has `least` near triangles or would be wider than `wide` m: every mesh costs a draw and its lines in the scene file.
+    What then still has fewer than `few` goes to the nearest group, or, alone on its street, is left out"""
+    box = {}
+    for k, ms in list(cells.items()):
+        if not any(m.faces for m in ms) or not ms[0].faces:
+            del cells[k]
+            continue
+        c = np.array(ms[0].co)[:, :2]
+        box[k] = np.concatenate([c.min(0), c.max(0)])
+
+    def union(a, b):
+        return np.concatenate([np.minimum(a[:2], b[:2]), np.maximum(a[2:], b[2:])])
+
+    def size(b):
+        return float(np.hypot(*(b[2:] - b[:2])))
+    n = {k: ms[0].tris() for k, ms in cells.items()}
+    done = set()
+    while True:
+        rest = [k for k in n if k not in done]
+        if not rest:
+            break
+        k = min(rest, key=lambda q: (n[q], q))
+        if n[k] >= least:
+            break
+        limit = wide if n[k] >= few else 1.5 * wide
+        near = [(size(union(box[k], box[q])), q) for q in n if q != k]
+        d, q = min(near)
+        if d > limit:
+            done.add(k)
+            if n[k] < few:
+                del cells[k], box[k], n[k]
+            continue
+        for a, b in zip(cells[q], cells.pop(k)):
+            a.extend(b)
+        box[q] = union(box[q], box.pop(k))
+        n[q] += n.pop(k)
+        done.discard(q)
+    return cells
+
+
 def litter(lay):
     import nature_lib as NL
     import wlib
@@ -833,25 +889,27 @@ def litter(lay):
             shell(mb_of(x, y, 0), p, r)
             continue
         size = min(0.035, 0.006 + r.expovariate(1 / 0.0065))
+        if t.swept[j, i] and size > 0.012 or t.mark[j, i] or t.kerb[j, i]:
+            continue
         if what == "clod":
             size *= 1.5
         third = None if what == "clod" else r.randrange(3)
         lump(mb_of(x, y, 0), p, what, r, size, third=third)
         if size > 0.016:
             lump(mb_of(x, y, 1), p, what, r, size, sides=4, third=third)
+    small = len(cells)
+    cells = join(cells)
     wlib.reset_scene()
     obs, tris, worst = [], [0, 0, 0], 0
     for (i, j), ms in sorted(cells.items()):
-        if ms[0].tris() < 1:
-            continue
         for lod, (m, tag) in enumerate(zip(ms, ("near", "mid", "away"))):
-            if m.faces:
+            if m.tris() >= (1, 8, 16)[lod]:                                          # a level of three leaves costs more than it shows: the group ends before it
                 obs.append(m.to_object("Nature_LeafLitter_%02d_%02d_%s" % (i, j, tag)))
                 tris[lod] += m.tris()
         worst = max(worst, ms[0].tris())
     path = os.path.join(wlib.WORLD_DIR, "Nature_LeafLitter.fbx")
     wlib.export_fbx(path, obs)
-    print("Nature_LeafLitter: %d cells, triangles %s, fullest cell %d (%.0f per m2), pieces %s, %.1f MB" % (len(cells), tris, worst, worst / CELL ** 2, n, os.path.getsize(path) / 1e6), flush=True)
+    print("Nature_LeafLitter: %d cells of %d squares, %d meshes, leanest %d, triangles %s, fullest cell %d (%.0f per m2), pieces %s, %.1f MB" % (len(cells), small, len(obs), min(m[0].tris() for m in cells.values()), tris, worst, worst / CELL ** 2, n, os.path.getsize(path) / 1e6), flush=True)
     return {"tris": sum(tris), "lod_tris": tris, "lod_metres": list(METRES), "cells": len(cells), "pieces": n}
 
 

@@ -1,6 +1,6 @@
 # Plants: soil, moss, litter, bare ground (family E, "earth")
 
-State 2026-12-25, 09:40. Work folder `/home/user/pw/work/earth/` (scans in `dl/`, 1.2 GB, may be deleted: the script fetches them again; scripts in `scripts/`), pictures `/home/user/pw/show/earth/`.
+State 2026-12-25, 14:00 (last part of round 1 at work, ROUND1C). Work folder `/home/user/pw/work/earth/` (scans in `dl/`, 1.2 GB, may be deleted: the script fetches them again; scripts in `scripts/`), pictures `/home/user/pw/show/earth/`.
 
 | File | What it is |
 |---|---|
@@ -29,3 +29,12 @@ State 2026-12-25, 09:40. Work folder `/home/user/pw/work/earth/` (scans in `dl/`
 - Leaves in the old bar and crescent on the plaza: now rows the wind drives, drifts at the drain, under the benches, a loose fall under every crown with yellow and green ones, pink petals round the crape myrtles.
 
 Commands: `/home/user/pw/work/earth/scripts/all.sh ground edges litter` (3 to 5 minutes, at most 1.5 GB) or `build.py --family earth --chunks`; views: `scripts/views.py out.png names light ref`.
+
+## Last part of round 1 (ROUND1C)
+| Order | State |
+|---|---|
+| 1 bank over edge line and kerb | gone. Cause: the pipe of the railing, 30 cm over the pavement, counted as a wall, leaves and soil piled up against it. `earth_town.py` now counts as a wall only what stands 3 to 14 cm over the ground, closes thin walls, and knows marks, kerbs, drives and swept yards. On paving a film is at most 25 cm wide and broken, none on marks and kerbs |
+| 2 drive under the car | back, with about 60 other drives and door steps: they belong to the house chunks, which the plan did not read |
+| 3 shops | `t.swept`: no leaf mould, no moss, fine gravel under the eaves; the open strip (`IW_Ground_Base`) wears the trodden yard instead of cracked crust; round house doors the same, weaker |
+| 4 cells | 1,912 -> 850 meshes, 334 cells, leanest 42 near triangles (`pl_earth.join`) |
+| 5 pictures | all were 1024 already; the eight Surf pictures are 512 now |
