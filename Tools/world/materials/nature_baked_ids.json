@@ -999,11 +999,13 @@
     0.98,
     1.02
    ],
-   "note": "five plants of their own height (2.25-3.15 m) and width: the row in the forecourt is not five copies (GR-15)"
+   "note": "five plants of their own height (2.25-3.15 m) and width; the third one is half dead"
   },
   "pine_niwaki": {
    "pieces": [
-    "Tree_PineNiwaki"
+    "Tree_PineNiwaki",
+    "Tree_PineNiwaki_B",
+    "Tree_PineNiwaki_C"
    ]
   },
   "weeping_willow": {
@@ -1023,55 +1025,274 @@
   },
   "broadleaf": {
    "pieces": [
-    "Tree_Broadleaf_0",
-    "Tree_Broadleaf_1"
+    "Tree_Yard_Kaki",
+    "Tree_Yard_Maple",
+    "Tree_Yard_Oak"
+   ],
+   "collider": "trunk",
+   "note": "trees of the lots (2 to 3.2 m): persimmon, maple, clipped oak; the large Tree_Broadleaf_0/_1 stand for the 10 to 17 m trees, which the mound wood builds itself",
+   "scale_clamp": [
+    0.6,
+    1.15
    ]
   },
   "bamboo": {
    "pieces": [
-    "Tree_Bamboo"
+    "Tree_Bamboo",
+    "Tree_Bamboo_B",
+    "Tree_Bamboo_C"
    ]
   },
   "shrub": {
    "pieces": [
     "Tree_Shrub",
-    "Tree_Shrub_B"
-   ]
+    "Tree_Shrub_B",
+    "Tree_Shrub_C",
+    "Tree_Shrub_D",
+    "Tree_Shrub_E",
+    "Tree_Shrub_F",
+    "Tree_Shrub_G",
+    "Tree_Shrub_H",
+    "Tree_Shrub_I"
+   ],
+   "note": "kinmokusei, sasanqua, tsubaki, privet, yatsude, aoki, oleander in flower, nandina; scale = height / model_height",
+   "by": {
+    "id": {
+     "v_shrub_015": [
+      "Tree_Shrub_B"
+     ],
+     "v_shrub_016": [
+      "Tree_Shrub_H"
+     ],
+     "v_shrub_017": [
+      "Tree_Shrub_G"
+     ],
+     "v_shrub_018": [
+      "Tree_Shrub"
+     ],
+     "v_shrub_019": [
+      "Tree_Shrub_D"
+     ],
+     "v_shrub_020": [
+      "Tree_Shrub_E",
+      "Tree_Shrub_F"
+     ],
+     "v_shrub_021": [
+      "Tree_Shrub_C"
+     ],
+     "v_shrub_022": [
+      "Tree_Shrub_G"
+     ]
+    }
+   }
   },
   "hedge": {
    "pieces": [
     "Tree_Hedge",
     "Tree_Hedge_B",
-    "Tree_Hedge_C"
+    "Tree_Hedge_C",
+    "Tree_Hedge_D",
+    "Tree_Hedge_E",
+    "Tree_Hedge_F",
+    "Tree_Hedge_G",
+    "Tree_Hedge_H",
+    "Tree_Hedge_I",
+    "Tree_Hedge_J",
+    "Tree_Hedge_K",
+    "Tree_Hedge_L"
    ],
-   "note": "1.35 m piece along local X for a pitch of 1.2 m (0.15 m overlap, no joints); scale = height / model_height"
+   "note": "1.35 m piece along local X for a pitch of 1.2 m (0.15 m overlap, no joints between pieces of one species); variants 0-3 photinia, 4-6 inutsuge, 7-9 sasanqua, 10-11 privet",
+   "by": {
+    "id": {
+     "v_hedge_001": [
+      "Tree_Hedge_K",
+      "Tree_Hedge_L"
+     ],
+     "v_hedge_002": [
+      "Tree_Hedge_E",
+      "Tree_Hedge_F",
+      "Tree_Hedge_G"
+     ],
+     "v_hedge_003": [
+      "Tree_Hedge_E",
+      "Tree_Hedge_F",
+      "Tree_Hedge_G"
+     ],
+     "v_hedge_004": [
+      "Tree_Hedge_E",
+      "Tree_Hedge_F",
+      "Tree_Hedge_G"
+     ],
+     "v_hedge_005": [
+      "Tree_Hedge",
+      "Tree_Hedge_B",
+      "Tree_Hedge_C",
+      "Tree_Hedge_D"
+     ],
+     "v_hedge_006": [
+      "Tree_Hedge",
+      "Tree_Hedge_B",
+      "Tree_Hedge_C",
+      "Tree_Hedge_D"
+     ],
+     "v_hedge_007": [
+      "Tree_Hedge_H",
+      "Tree_Hedge_I",
+      "Tree_Hedge_J"
+     ],
+     "v_hedge_008": [
+      "Tree_Hedge_H",
+      "Tree_Hedge_I",
+      "Tree_Hedge_J"
+     ],
+     "v_hedge_009": [
+      "Tree_Hedge",
+      "Tree_Hedge_B",
+      "Tree_Hedge_C",
+      "Tree_Hedge_D"
+     ],
+     "v_hedge_010": [
+      "Tree_Hedge",
+      "Tree_Hedge_B",
+      "Tree_Hedge_C",
+      "Tree_Hedge_D"
+     ],
+     "v_hedge_011": [
+      "Tree_Hedge",
+      "Tree_Hedge_B",
+      "Tree_Hedge_C",
+      "Tree_Hedge_D"
+     ],
+     "v_hedge_012": [
+      "Tree_Hedge",
+      "Tree_Hedge_B",
+      "Tree_Hedge_C",
+      "Tree_Hedge_D"
+     ]
+    }
+   },
+   "symmetric": [
+    "Tree_Hedge",
+    "Tree_Hedge_B",
+    "Tree_Hedge_C",
+    "Tree_Hedge_D",
+    "Tree_Hedge_E",
+    "Tree_Hedge_F",
+    "Tree_Hedge_G",
+    "Tree_Hedge_H",
+    "Tree_Hedge_I",
+    "Tree_Hedge_J",
+    "Tree_Hedge_K",
+    "Tree_Hedge_L"
+   ],
+   "turn_by": {
+    "id": {
+     "v_hedge_001": 90,
+     "v_hedge_002": 90,
+     "v_hedge_003": 90,
+     "v_hedge_004": 90,
+     "v_hedge_005": 90,
+     "v_hedge_006": 90,
+     "v_hedge_007": 90,
+     "v_hedge_008": 90,
+     "v_hedge_009": 90,
+     "v_hedge_010": 90,
+     "v_hedge_011": 90,
+     "v_hedge_012": 90
+    }
+   }
   },
   "weeds": {
    "pieces": [
-    "Tree_Weeds"
-   ]
+    "Tree_Weeds",
+    "Tree_Weeds_B",
+    "Tree_Weeds_C",
+    "Tree_Weeds_D",
+    "Tree_Weeds_E"
+   ],
+   "scale_clamp": [
+    0.55,
+    1.25
+   ],
+   "turn": "free"
   },
   "grass_patch": {
    "pieces": [
-    "Tree_GrassPatch"
-   ]
+    "Tree_GrassPatch",
+    "Tree_GrassPatch_B",
+    "Tree_GrassPatch_C",
+    "Tree_GrassPatch_D"
+   ],
+   "scale_clamp": [
+    0.55,
+    1.45
+   ],
+   "turn": "free"
   },
   "potted": {
    "pieces": [
     "Tree_Potted_0",
     "Tree_Potted_1",
     "Tree_Potted_2",
-    "Tree_Potted_3"
+    "Tree_Potted_3",
+    "Tree_Potted_4",
+    "Tree_Potted_5",
+    "Tree_Potted_6",
+    "Tree_Potted_7",
+    "Tree_Potted_8",
+    "Tree_Potted_9",
+    "Tree_Potted_10",
+    "Tree_Potted_11",
+    "Tree_Potted_12",
+    "Tree_Potted_13",
+    "Tree_Potted_14",
+    "Tree_Potted_15"
    ],
    "scale_clamp": [
-    0.75,
-    1.3
-   ]
+    0.95,
+    1.08
+   ],
+   "weights": {
+    "Tree_Potted_10": 0.8,
+    "Tree_Potted_11": 0.6,
+    "Tree_Potted_14": 0.4,
+    "Tree_Potted_15": 0.4,
+    "Tree_Potted_2": 0.6,
+    "Tree_Potted_3": 0.5
+   },
+   "by": {
+    "note": {
+     "potted olive by the café door (CD§4)": [
+      "Tree_Potted_14",
+      "Tree_Potted_15"
+     ]
+    }
+   }
   },
   "flower_bed": {
    "pieces": [
     "Tree_FlowerBed",
-    "Tree_FlowerBed_B"
+    "Tree_FlowerBed_B",
+    "Tree_FlowerBed_C",
+    "Tree_FlowerBed_D",
+    "Tree_FlowerBed_E",
+    "Tree_FlowerBed_F",
+    "Tree_FlowerBed_G",
+    "Tree_FlowerBed_H",
+    "Plant_RingBed",
+    "Plant_RingBed_B",
+    "Plant_RingBed_C",
+    "Plant_RingBed_D",
+    "Plant_RingBed_E",
+    "Plant_RingBed_F",
+    "Plant_StripBed",
+    "Plant_StripBed_B",
+    "Plant_StripBed_C",
+    "Plant_StripBed_D",
+    "Plant_StripBed_E",
+    "Plant_StripBed_F",
+    "Plant_StripBed_G",
+    "Plant_StripBed_H"
    ],
    "scale_clamp": [
     0.85,
@@ -1079,16 +1300,2334 @@
    ],
    "segment": 1.0,
    "collider": "box",
-   "note": "1 m bed along local X, 0.6 m deep, front -Y; tile like hedge; height 0.5-0.65"
+   "note": "1 m bed along local X, 0.6 m deep, front -Y; tile like hedge; height 0.5-0.65",
+   "by": {
+    "id": {
+     "v_flower_bed_001": [
+      "Tree_FlowerBed",
+      "Tree_FlowerBed_B",
+      "Tree_FlowerBed_C",
+      "Tree_FlowerBed_D",
+      "Tree_FlowerBed_E",
+      "Tree_FlowerBed_F",
+      "Tree_FlowerBed_G",
+      "Tree_FlowerBed_H"
+     ],
+     "v_flower_bed_002": [
+      "Tree_FlowerBed",
+      "Tree_FlowerBed_B",
+      "Tree_FlowerBed_C",
+      "Tree_FlowerBed_D",
+      "Tree_FlowerBed_E",
+      "Tree_FlowerBed_F",
+      "Tree_FlowerBed_G",
+      "Tree_FlowerBed_H"
+     ],
+     "v_flower_bed_003": [
+      "Plant_StripBed",
+      "Plant_StripBed_B",
+      "Plant_StripBed_C",
+      "Plant_StripBed_D",
+      "Plant_StripBed_E",
+      "Plant_StripBed_F",
+      "Plant_StripBed_G",
+      "Plant_StripBed_H"
+     ],
+     "v_flower_bed_004": [
+      "Plant_StripBed",
+      "Plant_StripBed_B",
+      "Plant_StripBed_C",
+      "Plant_StripBed_D",
+      "Plant_StripBed_E",
+      "Plant_StripBed_F",
+      "Plant_StripBed_G",
+      "Plant_StripBed_H"
+     ],
+     "v_flower_bed_005": [
+      "Plant_StripBed",
+      "Plant_StripBed_B",
+      "Plant_StripBed_C",
+      "Plant_StripBed_D",
+      "Plant_StripBed_E",
+      "Plant_StripBed_F",
+      "Plant_StripBed_G",
+      "Plant_StripBed_H"
+     ],
+     "v_flower_bed_006": [
+      "Plant_StripBed",
+      "Plant_StripBed_B",
+      "Plant_StripBed_C",
+      "Plant_StripBed_D",
+      "Plant_StripBed_E",
+      "Plant_StripBed_F",
+      "Plant_StripBed_G",
+      "Plant_StripBed_H"
+     ],
+     "v_flower_bed_007": [
+      "Plant_StripBed",
+      "Plant_StripBed_B",
+      "Plant_StripBed_C",
+      "Plant_StripBed_D",
+      "Plant_StripBed_E",
+      "Plant_StripBed_F",
+      "Plant_StripBed_G",
+      "Plant_StripBed_H"
+     ],
+     "v_flower_bed_008": [
+      "Plant_StripBed",
+      "Plant_StripBed_B",
+      "Plant_StripBed_C",
+      "Plant_StripBed_D",
+      "Plant_StripBed_E",
+      "Plant_StripBed_F",
+      "Plant_StripBed_G",
+      "Plant_StripBed_H"
+     ],
+     "v_flower_bed_009": [
+      "Plant_StripBed",
+      "Plant_StripBed_B",
+      "Plant_StripBed_C",
+      "Plant_StripBed_D",
+      "Plant_StripBed_E",
+      "Plant_StripBed_F",
+      "Plant_StripBed_G",
+      "Plant_StripBed_H"
+     ],
+     "v_flower_bed_010": [
+      "Plant_StripBed",
+      "Plant_StripBed_B",
+      "Plant_StripBed_C",
+      "Plant_StripBed_D",
+      "Plant_StripBed_E",
+      "Plant_StripBed_F",
+      "Plant_StripBed_G",
+      "Plant_StripBed_H"
+     ],
+     "v_flower_bed_011": [
+      "Plant_StripBed",
+      "Plant_StripBed_B",
+      "Plant_StripBed_C",
+      "Plant_StripBed_D",
+      "Plant_StripBed_E",
+      "Plant_StripBed_F",
+      "Plant_StripBed_G",
+      "Plant_StripBed_H"
+     ],
+     "v_flower_bed_012": [
+      "Plant_StripBed",
+      "Plant_StripBed_B",
+      "Plant_StripBed_C",
+      "Plant_StripBed_D",
+      "Plant_StripBed_E",
+      "Plant_StripBed_F",
+      "Plant_StripBed_G",
+      "Plant_StripBed_H"
+     ],
+     "v_flower_bed_013": [
+      "Plant_StripBed",
+      "Plant_StripBed_B",
+      "Plant_StripBed_C",
+      "Plant_StripBed_D",
+      "Plant_StripBed_E",
+      "Plant_StripBed_F",
+      "Plant_StripBed_G",
+      "Plant_StripBed_H"
+     ],
+     "v_flower_bed_014": [
+      "Plant_StripBed",
+      "Plant_StripBed_B",
+      "Plant_StripBed_C",
+      "Plant_StripBed_D",
+      "Plant_StripBed_E",
+      "Plant_StripBed_F",
+      "Plant_StripBed_G",
+      "Plant_StripBed_H"
+     ],
+     "v_flower_bed_015": [
+      "Plant_StripBed",
+      "Plant_StripBed_B",
+      "Plant_StripBed_C",
+      "Plant_StripBed_D",
+      "Plant_StripBed_E",
+      "Plant_StripBed_F",
+      "Plant_StripBed_G",
+      "Plant_StripBed_H"
+     ],
+     "v_flower_bed_016": [
+      "Plant_StripBed",
+      "Plant_StripBed_B",
+      "Plant_StripBed_C",
+      "Plant_StripBed_D",
+      "Plant_StripBed_E",
+      "Plant_StripBed_F",
+      "Plant_StripBed_G",
+      "Plant_StripBed_H"
+     ],
+     "v_flower_bed_017": [
+      "Plant_StripBed",
+      "Plant_StripBed_B",
+      "Plant_StripBed_C",
+      "Plant_StripBed_D",
+      "Plant_StripBed_E",
+      "Plant_StripBed_F",
+      "Plant_StripBed_G",
+      "Plant_StripBed_H"
+     ],
+     "v_flower_bed_018": [
+      "Plant_StripBed",
+      "Plant_StripBed_B",
+      "Plant_StripBed_C",
+      "Plant_StripBed_D",
+      "Plant_StripBed_E",
+      "Plant_StripBed_F",
+      "Plant_StripBed_G",
+      "Plant_StripBed_H"
+     ],
+     "v_flower_bed_019": [
+      "Plant_StripBed",
+      "Plant_StripBed_B",
+      "Plant_StripBed_C",
+      "Plant_StripBed_D",
+      "Plant_StripBed_E",
+      "Plant_StripBed_F",
+      "Plant_StripBed_G",
+      "Plant_StripBed_H"
+     ],
+     "v_flower_bed_020": [
+      "Plant_StripBed",
+      "Plant_StripBed_B",
+      "Plant_StripBed_C",
+      "Plant_StripBed_D",
+      "Plant_StripBed_E",
+      "Plant_StripBed_F",
+      "Plant_StripBed_G",
+      "Plant_StripBed_H"
+     ],
+     "v_flower_bed_021": [
+      "Plant_StripBed",
+      "Plant_StripBed_B",
+      "Plant_StripBed_C",
+      "Plant_StripBed_D",
+      "Plant_StripBed_E",
+      "Plant_StripBed_F",
+      "Plant_StripBed_G",
+      "Plant_StripBed_H"
+     ],
+     "v_flower_bed_022": [
+      "Plant_StripBed",
+      "Plant_StripBed_B",
+      "Plant_StripBed_C",
+      "Plant_StripBed_D",
+      "Plant_StripBed_E",
+      "Plant_StripBed_F",
+      "Plant_StripBed_G",
+      "Plant_StripBed_H"
+     ],
+     "v_flower_bed_023": [
+      "Plant_StripBed",
+      "Plant_StripBed_B",
+      "Plant_StripBed_C",
+      "Plant_StripBed_D",
+      "Plant_StripBed_E",
+      "Plant_StripBed_F",
+      "Plant_StripBed_G",
+      "Plant_StripBed_H"
+     ],
+     "v_flower_bed_024": [
+      "Plant_StripBed",
+      "Plant_StripBed_B",
+      "Plant_StripBed_C",
+      "Plant_StripBed_D",
+      "Plant_StripBed_E",
+      "Plant_StripBed_F",
+      "Plant_StripBed_G",
+      "Plant_StripBed_H"
+     ],
+     "v_flower_bed_025": [
+      "Plant_StripBed",
+      "Plant_StripBed_B",
+      "Plant_StripBed_C",
+      "Plant_StripBed_D",
+      "Plant_StripBed_E",
+      "Plant_StripBed_F",
+      "Plant_StripBed_G",
+      "Plant_StripBed_H"
+     ],
+     "v_flower_bed_026": [
+      "Plant_StripBed",
+      "Plant_StripBed_B",
+      "Plant_StripBed_C",
+      "Plant_StripBed_D",
+      "Plant_StripBed_E",
+      "Plant_StripBed_F",
+      "Plant_StripBed_G",
+      "Plant_StripBed_H"
+     ],
+     "v_flower_bed_027": [
+      "Plant_StripBed",
+      "Plant_StripBed_B",
+      "Plant_StripBed_C",
+      "Plant_StripBed_D",
+      "Plant_StripBed_E",
+      "Plant_StripBed_F",
+      "Plant_StripBed_G",
+      "Plant_StripBed_H"
+     ],
+     "v_flower_bed_028": [
+      "Plant_StripBed",
+      "Plant_StripBed_B",
+      "Plant_StripBed_C",
+      "Plant_StripBed_D",
+      "Plant_StripBed_E",
+      "Plant_StripBed_F",
+      "Plant_StripBed_G",
+      "Plant_StripBed_H"
+     ],
+     "v_flower_bed_029": [
+      "Plant_StripBed",
+      "Plant_StripBed_B",
+      "Plant_StripBed_C",
+      "Plant_StripBed_D",
+      "Plant_StripBed_E",
+      "Plant_StripBed_F",
+      "Plant_StripBed_G",
+      "Plant_StripBed_H"
+     ],
+     "v_flower_bed_030": [
+      "Plant_StripBed",
+      "Plant_StripBed_B",
+      "Plant_StripBed_C",
+      "Plant_StripBed_D",
+      "Plant_StripBed_E",
+      "Plant_StripBed_F",
+      "Plant_StripBed_G",
+      "Plant_StripBed_H"
+     ],
+     "v_flower_bed_031": [
+      "Plant_RingBed",
+      "Plant_RingBed_B",
+      "Plant_RingBed_C",
+      "Plant_RingBed_D",
+      "Plant_RingBed_E",
+      "Plant_RingBed_F"
+     ],
+     "v_flower_bed_032": [
+      "Plant_RingBed",
+      "Plant_RingBed_B",
+      "Plant_RingBed_C",
+      "Plant_RingBed_D",
+      "Plant_RingBed_E",
+      "Plant_RingBed_F"
+     ],
+     "v_flower_bed_033": [
+      "Plant_RingBed",
+      "Plant_RingBed_B",
+      "Plant_RingBed_C",
+      "Plant_RingBed_D",
+      "Plant_RingBed_E",
+      "Plant_RingBed_F"
+     ],
+     "v_flower_bed_034": [
+      "Plant_RingBed",
+      "Plant_RingBed_B",
+      "Plant_RingBed_C",
+      "Plant_RingBed_D",
+      "Plant_RingBed_E",
+      "Plant_RingBed_F"
+     ],
+     "v_flower_bed_035": [
+      "Plant_RingBed",
+      "Plant_RingBed_B",
+      "Plant_RingBed_C",
+      "Plant_RingBed_D",
+      "Plant_RingBed_E",
+      "Plant_RingBed_F"
+     ],
+     "v_flower_bed_036": [
+      "Plant_RingBed",
+      "Plant_RingBed_B",
+      "Plant_RingBed_C",
+      "Plant_RingBed_D",
+      "Plant_RingBed_E",
+      "Plant_RingBed_F"
+     ],
+     "v_flower_bed_037": [
+      "Plant_RingBed",
+      "Plant_RingBed_B",
+      "Plant_RingBed_C",
+      "Plant_RingBed_D",
+      "Plant_RingBed_E",
+      "Plant_RingBed_F"
+     ],
+     "v_flower_bed_038": [
+      "Plant_RingBed",
+      "Plant_RingBed_B",
+      "Plant_RingBed_C",
+      "Plant_RingBed_D",
+      "Plant_RingBed_E",
+      "Plant_RingBed_F"
+     ],
+     "v_flower_bed_039": [
+      "Plant_RingBed",
+      "Plant_RingBed_B",
+      "Plant_RingBed_C",
+      "Plant_RingBed_D",
+      "Plant_RingBed_E",
+      "Plant_RingBed_F"
+     ],
+     "v_flower_bed_040": [
+      "Plant_RingBed",
+      "Plant_RingBed_B",
+      "Plant_RingBed_C",
+      "Plant_RingBed_D",
+      "Plant_RingBed_E",
+      "Plant_RingBed_F"
+     ],
+     "v_flower_bed_041": [
+      "Plant_RingBed",
+      "Plant_RingBed_B",
+      "Plant_RingBed_C",
+      "Plant_RingBed_D",
+      "Plant_RingBed_E",
+      "Plant_RingBed_F"
+     ],
+     "v_flower_bed_042": [
+      "Plant_RingBed",
+      "Plant_RingBed_B",
+      "Plant_RingBed_C",
+      "Plant_RingBed_D",
+      "Plant_RingBed_E",
+      "Plant_RingBed_F"
+     ],
+     "v_flower_bed_043": [
+      "Plant_RingBed",
+      "Plant_RingBed_B",
+      "Plant_RingBed_C",
+      "Plant_RingBed_D",
+      "Plant_RingBed_E",
+      "Plant_RingBed_F"
+     ],
+     "v_flower_bed_044": [
+      "Plant_RingBed",
+      "Plant_RingBed_B",
+      "Plant_RingBed_C",
+      "Plant_RingBed_D",
+      "Plant_RingBed_E",
+      "Plant_RingBed_F"
+     ],
+     "v_flower_bed_045": [
+      "Plant_RingBed",
+      "Plant_RingBed_B",
+      "Plant_RingBed_C",
+      "Plant_RingBed_D",
+      "Plant_RingBed_E",
+      "Plant_RingBed_F"
+     ],
+     "v_flower_bed_046": [
+      "Plant_RingBed",
+      "Plant_RingBed_B",
+      "Plant_RingBed_C",
+      "Plant_RingBed_D",
+      "Plant_RingBed_E",
+      "Plant_RingBed_F"
+     ],
+     "v_flower_bed_047": [
+      "Plant_RingBed",
+      "Plant_RingBed_B",
+      "Plant_RingBed_C",
+      "Plant_RingBed_D",
+      "Plant_RingBed_E",
+      "Plant_RingBed_F"
+     ],
+     "v_flower_bed_048": [
+      "Plant_RingBed",
+      "Plant_RingBed_B",
+      "Plant_RingBed_C",
+      "Plant_RingBed_D",
+      "Plant_RingBed_E",
+      "Plant_RingBed_F"
+     ],
+     "v_flower_bed_049": [
+      "Plant_RingBed",
+      "Plant_RingBed_B",
+      "Plant_RingBed_C",
+      "Plant_RingBed_D",
+      "Plant_RingBed_E",
+      "Plant_RingBed_F"
+     ],
+     "v_flower_bed_050": [
+      "Plant_RingBed",
+      "Plant_RingBed_B",
+      "Plant_RingBed_C",
+      "Plant_RingBed_D",
+      "Plant_RingBed_E",
+      "Plant_RingBed_F"
+     ],
+     "v_flower_bed_051": [
+      "Plant_StripBed",
+      "Plant_StripBed_B",
+      "Plant_StripBed_C",
+      "Plant_StripBed_D",
+      "Plant_StripBed_E",
+      "Plant_StripBed_F",
+      "Plant_StripBed_G",
+      "Plant_StripBed_H"
+     ],
+     "v_flower_bed_052": [
+      "Plant_StripBed",
+      "Plant_StripBed_B",
+      "Plant_StripBed_C",
+      "Plant_StripBed_D",
+      "Plant_StripBed_E",
+      "Plant_StripBed_F",
+      "Plant_StripBed_G",
+      "Plant_StripBed_H"
+     ],
+     "v_flower_bed_053": [
+      "Plant_StripBed",
+      "Plant_StripBed_B",
+      "Plant_StripBed_C",
+      "Plant_StripBed_D",
+      "Plant_StripBed_E",
+      "Plant_StripBed_F",
+      "Plant_StripBed_G",
+      "Plant_StripBed_H"
+     ],
+     "v_flower_bed_054": [
+      "Plant_StripBed",
+      "Plant_StripBed_B",
+      "Plant_StripBed_C",
+      "Plant_StripBed_D",
+      "Plant_StripBed_E",
+      "Plant_StripBed_F",
+      "Plant_StripBed_G",
+      "Plant_StripBed_H"
+     ],
+     "v_flower_bed_055": [
+      "Plant_StripBed",
+      "Plant_StripBed_B",
+      "Plant_StripBed_C",
+      "Plant_StripBed_D",
+      "Plant_StripBed_E",
+      "Plant_StripBed_F",
+      "Plant_StripBed_G",
+      "Plant_StripBed_H"
+     ],
+     "v_flower_bed_056": [
+      "Plant_StripBed",
+      "Plant_StripBed_B",
+      "Plant_StripBed_C",
+      "Plant_StripBed_D",
+      "Plant_StripBed_E",
+      "Plant_StripBed_F",
+      "Plant_StripBed_G",
+      "Plant_StripBed_H"
+     ],
+     "v_flower_bed_057": [
+      "Plant_StripBed",
+      "Plant_StripBed_B",
+      "Plant_StripBed_C",
+      "Plant_StripBed_D",
+      "Plant_StripBed_E",
+      "Plant_StripBed_F",
+      "Plant_StripBed_G",
+      "Plant_StripBed_H"
+     ],
+     "v_flower_bed_058": [
+      "Plant_StripBed",
+      "Plant_StripBed_B",
+      "Plant_StripBed_C",
+      "Plant_StripBed_D",
+      "Plant_StripBed_E",
+      "Plant_StripBed_F",
+      "Plant_StripBed_G",
+      "Plant_StripBed_H"
+     ],
+     "v_flower_bed_059": [
+      "Plant_StripBed",
+      "Plant_StripBed_B",
+      "Plant_StripBed_C",
+      "Plant_StripBed_D",
+      "Plant_StripBed_E",
+      "Plant_StripBed_F",
+      "Plant_StripBed_G",
+      "Plant_StripBed_H"
+     ],
+     "v_flower_bed_060": [
+      "Plant_StripBed",
+      "Plant_StripBed_B",
+      "Plant_StripBed_C",
+      "Plant_StripBed_D",
+      "Plant_StripBed_E",
+      "Plant_StripBed_F",
+      "Plant_StripBed_G",
+      "Plant_StripBed_H"
+     ],
+     "v_flower_bed_061": [
+      "Plant_StripBed",
+      "Plant_StripBed_B",
+      "Plant_StripBed_C",
+      "Plant_StripBed_D",
+      "Plant_StripBed_E",
+      "Plant_StripBed_F",
+      "Plant_StripBed_G",
+      "Plant_StripBed_H"
+     ],
+     "v_flower_bed_062": [
+      "Plant_StripBed",
+      "Plant_StripBed_B",
+      "Plant_StripBed_C",
+      "Plant_StripBed_D",
+      "Plant_StripBed_E",
+      "Plant_StripBed_F",
+      "Plant_StripBed_G",
+      "Plant_StripBed_H"
+     ],
+     "v_flower_bed_063": [
+      "Plant_StripBed",
+      "Plant_StripBed_B",
+      "Plant_StripBed_C",
+      "Plant_StripBed_D",
+      "Plant_StripBed_E",
+      "Plant_StripBed_F",
+      "Plant_StripBed_G",
+      "Plant_StripBed_H"
+     ],
+     "v_flower_bed_064": [
+      "Plant_StripBed",
+      "Plant_StripBed_B",
+      "Plant_StripBed_C",
+      "Plant_StripBed_D",
+      "Plant_StripBed_E",
+      "Plant_StripBed_F",
+      "Plant_StripBed_G",
+      "Plant_StripBed_H"
+     ],
+     "v_flower_bed_065": [
+      "Plant_StripBed",
+      "Plant_StripBed_B",
+      "Plant_StripBed_C",
+      "Plant_StripBed_D",
+      "Plant_StripBed_E",
+      "Plant_StripBed_F",
+      "Plant_StripBed_G",
+      "Plant_StripBed_H"
+     ],
+     "v_flower_bed_066": [
+      "Plant_StripBed",
+      "Plant_StripBed_B",
+      "Plant_StripBed_C",
+      "Plant_StripBed_D",
+      "Plant_StripBed_E",
+      "Plant_StripBed_F",
+      "Plant_StripBed_G",
+      "Plant_StripBed_H"
+     ],
+     "v_flower_bed_067": [
+      "Plant_StripBed",
+      "Plant_StripBed_B",
+      "Plant_StripBed_C",
+      "Plant_StripBed_D",
+      "Plant_StripBed_E",
+      "Plant_StripBed_F",
+      "Plant_StripBed_G",
+      "Plant_StripBed_H"
+     ],
+     "v_flower_bed_068": [
+      "Plant_StripBed",
+      "Plant_StripBed_B",
+      "Plant_StripBed_C",
+      "Plant_StripBed_D",
+      "Plant_StripBed_E",
+      "Plant_StripBed_F",
+      "Plant_StripBed_G",
+      "Plant_StripBed_H"
+     ],
+     "v_flower_bed_069": [
+      "Plant_StripBed",
+      "Plant_StripBed_B",
+      "Plant_StripBed_C",
+      "Plant_StripBed_D",
+      "Plant_StripBed_E",
+      "Plant_StripBed_F",
+      "Plant_StripBed_G",
+      "Plant_StripBed_H"
+     ],
+     "v_flower_bed_070": [
+      "Plant_StripBed",
+      "Plant_StripBed_B",
+      "Plant_StripBed_C",
+      "Plant_StripBed_D",
+      "Plant_StripBed_E",
+      "Plant_StripBed_F",
+      "Plant_StripBed_G",
+      "Plant_StripBed_H"
+     ],
+     "v_flower_bed_071": [
+      "Plant_StripBed",
+      "Plant_StripBed_B",
+      "Plant_StripBed_C",
+      "Plant_StripBed_D",
+      "Plant_StripBed_E",
+      "Plant_StripBed_F",
+      "Plant_StripBed_G",
+      "Plant_StripBed_H"
+     ],
+     "v_flower_bed_072": [
+      "Plant_StripBed",
+      "Plant_StripBed_B",
+      "Plant_StripBed_C",
+      "Plant_StripBed_D",
+      "Plant_StripBed_E",
+      "Plant_StripBed_F",
+      "Plant_StripBed_G",
+      "Plant_StripBed_H"
+     ],
+     "v_flower_bed_073": [
+      "Plant_StripBed",
+      "Plant_StripBed_B",
+      "Plant_StripBed_C",
+      "Plant_StripBed_D",
+      "Plant_StripBed_E",
+      "Plant_StripBed_F",
+      "Plant_StripBed_G",
+      "Plant_StripBed_H"
+     ],
+     "v_flower_bed_074": [
+      "Plant_StripBed",
+      "Plant_StripBed_B",
+      "Plant_StripBed_C",
+      "Plant_StripBed_D",
+      "Plant_StripBed_E",
+      "Plant_StripBed_F",
+      "Plant_StripBed_G",
+      "Plant_StripBed_H"
+     ],
+     "v_flower_bed_075": [
+      "Plant_StripBed",
+      "Plant_StripBed_B",
+      "Plant_StripBed_C",
+      "Plant_StripBed_D",
+      "Plant_StripBed_E",
+      "Plant_StripBed_F",
+      "Plant_StripBed_G",
+      "Plant_StripBed_H"
+     ],
+     "v_flower_bed_076": [
+      "Plant_StripBed",
+      "Plant_StripBed_B",
+      "Plant_StripBed_C",
+      "Plant_StripBed_D",
+      "Plant_StripBed_E",
+      "Plant_StripBed_F",
+      "Plant_StripBed_G",
+      "Plant_StripBed_H"
+     ],
+     "v_flower_bed_077": [
+      "Plant_StripBed",
+      "Plant_StripBed_B",
+      "Plant_StripBed_C",
+      "Plant_StripBed_D",
+      "Plant_StripBed_E",
+      "Plant_StripBed_F",
+      "Plant_StripBed_G",
+      "Plant_StripBed_H"
+     ],
+     "v_flower_bed_078": [
+      "Plant_StripBed",
+      "Plant_StripBed_B",
+      "Plant_StripBed_C",
+      "Plant_StripBed_D",
+      "Plant_StripBed_E",
+      "Plant_StripBed_F",
+      "Plant_StripBed_G",
+      "Plant_StripBed_H"
+     ],
+     "v_flower_bed_079": [
+      "Plant_StripBed",
+      "Plant_StripBed_B",
+      "Plant_StripBed_C",
+      "Plant_StripBed_D",
+      "Plant_StripBed_E",
+      "Plant_StripBed_F",
+      "Plant_StripBed_G",
+      "Plant_StripBed_H"
+     ],
+     "v_flower_bed_080": [
+      "Plant_StripBed",
+      "Plant_StripBed_B",
+      "Plant_StripBed_C",
+      "Plant_StripBed_D",
+      "Plant_StripBed_E",
+      "Plant_StripBed_F",
+      "Plant_StripBed_G",
+      "Plant_StripBed_H"
+     ],
+     "v_flower_bed_081": [
+      "Plant_StripBed",
+      "Plant_StripBed_B",
+      "Plant_StripBed_C",
+      "Plant_StripBed_D",
+      "Plant_StripBed_E",
+      "Plant_StripBed_F",
+      "Plant_StripBed_G",
+      "Plant_StripBed_H"
+     ],
+     "v_flower_bed_082": [
+      "Tree_FlowerBed",
+      "Tree_FlowerBed_B",
+      "Tree_FlowerBed_C",
+      "Tree_FlowerBed_D",
+      "Tree_FlowerBed_E",
+      "Tree_FlowerBed_F",
+      "Tree_FlowerBed_G",
+      "Tree_FlowerBed_H"
+     ],
+     "v_flower_bed_083": [
+      "Tree_FlowerBed",
+      "Tree_FlowerBed_B",
+      "Tree_FlowerBed_C",
+      "Tree_FlowerBed_D",
+      "Tree_FlowerBed_E",
+      "Tree_FlowerBed_F",
+      "Tree_FlowerBed_G",
+      "Tree_FlowerBed_H"
+     ],
+     "v_flower_bed_084": [
+      "Tree_FlowerBed",
+      "Tree_FlowerBed_B",
+      "Tree_FlowerBed_C",
+      "Tree_FlowerBed_D",
+      "Tree_FlowerBed_E",
+      "Tree_FlowerBed_F",
+      "Tree_FlowerBed_G",
+      "Tree_FlowerBed_H"
+     ],
+     "v_flower_bed_085": [
+      "Tree_FlowerBed",
+      "Tree_FlowerBed_B",
+      "Tree_FlowerBed_C",
+      "Tree_FlowerBed_D",
+      "Tree_FlowerBed_E",
+      "Tree_FlowerBed_F",
+      "Tree_FlowerBed_G",
+      "Tree_FlowerBed_H"
+     ],
+     "v_flower_bed_086": [
+      "Tree_FlowerBed",
+      "Tree_FlowerBed_B",
+      "Tree_FlowerBed_C",
+      "Tree_FlowerBed_D",
+      "Tree_FlowerBed_E",
+      "Tree_FlowerBed_F",
+      "Tree_FlowerBed_G",
+      "Tree_FlowerBed_H"
+     ],
+     "v_flower_bed_087": [
+      "Tree_FlowerBed",
+      "Tree_FlowerBed_B",
+      "Tree_FlowerBed_C",
+      "Tree_FlowerBed_D",
+      "Tree_FlowerBed_E",
+      "Tree_FlowerBed_F",
+      "Tree_FlowerBed_G",
+      "Tree_FlowerBed_H"
+     ],
+     "v_flower_bed_088": [
+      "Tree_FlowerBed",
+      "Tree_FlowerBed_B",
+      "Tree_FlowerBed_C",
+      "Tree_FlowerBed_D",
+      "Tree_FlowerBed_E",
+      "Tree_FlowerBed_F",
+      "Tree_FlowerBed_G",
+      "Tree_FlowerBed_H"
+     ],
+     "v_flower_bed_089": [
+      "Tree_FlowerBed",
+      "Tree_FlowerBed_B",
+      "Tree_FlowerBed_C",
+      "Tree_FlowerBed_D",
+      "Tree_FlowerBed_E",
+      "Tree_FlowerBed_F",
+      "Tree_FlowerBed_G",
+      "Tree_FlowerBed_H"
+     ],
+     "v_flower_bed_090": [
+      "Tree_FlowerBed",
+      "Tree_FlowerBed_B",
+      "Tree_FlowerBed_C",
+      "Tree_FlowerBed_D",
+      "Tree_FlowerBed_E",
+      "Tree_FlowerBed_F",
+      "Tree_FlowerBed_G",
+      "Tree_FlowerBed_H"
+     ],
+     "v_flower_bed_091": [
+      "Tree_FlowerBed",
+      "Tree_FlowerBed_B",
+      "Tree_FlowerBed_C",
+      "Tree_FlowerBed_D",
+      "Tree_FlowerBed_E",
+      "Tree_FlowerBed_F",
+      "Tree_FlowerBed_G",
+      "Tree_FlowerBed_H"
+     ],
+     "v_flower_bed_092": [
+      "Tree_FlowerBed",
+      "Tree_FlowerBed_B",
+      "Tree_FlowerBed_C",
+      "Tree_FlowerBed_D",
+      "Tree_FlowerBed_E",
+      "Tree_FlowerBed_F",
+      "Tree_FlowerBed_G",
+      "Tree_FlowerBed_H"
+     ],
+     "v_flower_bed_093": [
+      "Tree_FlowerBed",
+      "Tree_FlowerBed_B",
+      "Tree_FlowerBed_C",
+      "Tree_FlowerBed_D",
+      "Tree_FlowerBed_E",
+      "Tree_FlowerBed_F",
+      "Tree_FlowerBed_G",
+      "Tree_FlowerBed_H"
+     ],
+     "v_flower_bed_094": [
+      "Tree_FlowerBed",
+      "Tree_FlowerBed_B",
+      "Tree_FlowerBed_C",
+      "Tree_FlowerBed_D",
+      "Tree_FlowerBed_E",
+      "Tree_FlowerBed_F",
+      "Tree_FlowerBed_G",
+      "Tree_FlowerBed_H"
+     ],
+     "v_flower_bed_095": [
+      "Tree_FlowerBed",
+      "Tree_FlowerBed_B",
+      "Tree_FlowerBed_C",
+      "Tree_FlowerBed_D",
+      "Tree_FlowerBed_E",
+      "Tree_FlowerBed_F",
+      "Tree_FlowerBed_G",
+      "Tree_FlowerBed_H"
+     ],
+     "v_flower_bed_096": [
+      "Tree_FlowerBed",
+      "Tree_FlowerBed_B",
+      "Tree_FlowerBed_C",
+      "Tree_FlowerBed_D",
+      "Tree_FlowerBed_E",
+      "Tree_FlowerBed_F",
+      "Tree_FlowerBed_G",
+      "Tree_FlowerBed_H"
+     ],
+     "v_flower_bed_097": [
+      "Tree_FlowerBed",
+      "Tree_FlowerBed_B",
+      "Tree_FlowerBed_C",
+      "Tree_FlowerBed_D",
+      "Tree_FlowerBed_E",
+      "Tree_FlowerBed_F",
+      "Tree_FlowerBed_G",
+      "Tree_FlowerBed_H"
+     ],
+     "v_flower_bed_098": [
+      "Tree_FlowerBed",
+      "Tree_FlowerBed_B",
+      "Tree_FlowerBed_C",
+      "Tree_FlowerBed_D",
+      "Tree_FlowerBed_E",
+      "Tree_FlowerBed_F",
+      "Tree_FlowerBed_G",
+      "Tree_FlowerBed_H"
+     ],
+     "v_flower_bed_099": [
+      "Tree_FlowerBed",
+      "Tree_FlowerBed_B",
+      "Tree_FlowerBed_C",
+      "Tree_FlowerBed_D",
+      "Tree_FlowerBed_E",
+      "Tree_FlowerBed_F",
+      "Tree_FlowerBed_G",
+      "Tree_FlowerBed_H"
+     ],
+     "v_flower_bed_100": [
+      "Tree_FlowerBed",
+      "Tree_FlowerBed_B",
+      "Tree_FlowerBed_C",
+      "Tree_FlowerBed_D",
+      "Tree_FlowerBed_E",
+      "Tree_FlowerBed_F",
+      "Tree_FlowerBed_G",
+      "Tree_FlowerBed_H"
+     ],
+     "v_flower_bed_101": [
+      "Tree_FlowerBed",
+      "Tree_FlowerBed_B",
+      "Tree_FlowerBed_C",
+      "Tree_FlowerBed_D",
+      "Tree_FlowerBed_E",
+      "Tree_FlowerBed_F",
+      "Tree_FlowerBed_G",
+      "Tree_FlowerBed_H"
+     ],
+     "v_flower_bed_102": [
+      "Tree_FlowerBed",
+      "Tree_FlowerBed_B",
+      "Tree_FlowerBed_C",
+      "Tree_FlowerBed_D",
+      "Tree_FlowerBed_E",
+      "Tree_FlowerBed_F",
+      "Tree_FlowerBed_G",
+      "Tree_FlowerBed_H"
+     ],
+     "v_flower_bed_103": [
+      "Tree_FlowerBed",
+      "Tree_FlowerBed_B",
+      "Tree_FlowerBed_C",
+      "Tree_FlowerBed_D",
+      "Tree_FlowerBed_E",
+      "Tree_FlowerBed_F",
+      "Tree_FlowerBed_G",
+      "Tree_FlowerBed_H"
+     ],
+     "v_flower_bed_104": [
+      "Tree_FlowerBed",
+      "Tree_FlowerBed_B",
+      "Tree_FlowerBed_C",
+      "Tree_FlowerBed_D",
+      "Tree_FlowerBed_E",
+      "Tree_FlowerBed_F",
+      "Tree_FlowerBed_G",
+      "Tree_FlowerBed_H"
+     ],
+     "v_flower_bed_105": [
+      "Tree_FlowerBed",
+      "Tree_FlowerBed_B",
+      "Tree_FlowerBed_C",
+      "Tree_FlowerBed_D",
+      "Tree_FlowerBed_E",
+      "Tree_FlowerBed_F",
+      "Tree_FlowerBed_G",
+      "Tree_FlowerBed_H"
+     ],
+     "v_flower_bed_106": [
+      "Tree_FlowerBed",
+      "Tree_FlowerBed_B",
+      "Tree_FlowerBed_C",
+      "Tree_FlowerBed_D",
+      "Tree_FlowerBed_E",
+      "Tree_FlowerBed_F",
+      "Tree_FlowerBed_G",
+      "Tree_FlowerBed_H"
+     ],
+     "v_flower_bed_107": [
+      "Tree_FlowerBed",
+      "Tree_FlowerBed_B",
+      "Tree_FlowerBed_C",
+      "Tree_FlowerBed_D",
+      "Tree_FlowerBed_E",
+      "Tree_FlowerBed_F",
+      "Tree_FlowerBed_G",
+      "Tree_FlowerBed_H"
+     ],
+     "v_flower_bed_108": [
+      "Tree_FlowerBed",
+      "Tree_FlowerBed_B",
+      "Tree_FlowerBed_C",
+      "Tree_FlowerBed_D",
+      "Tree_FlowerBed_E",
+      "Tree_FlowerBed_F",
+      "Tree_FlowerBed_G",
+      "Tree_FlowerBed_H"
+     ],
+     "v_flower_bed_109": [
+      "Tree_FlowerBed",
+      "Tree_FlowerBed_B",
+      "Tree_FlowerBed_C",
+      "Tree_FlowerBed_D",
+      "Tree_FlowerBed_E",
+      "Tree_FlowerBed_F",
+      "Tree_FlowerBed_G",
+      "Tree_FlowerBed_H"
+     ],
+     "v_flower_bed_110": [
+      "Tree_FlowerBed",
+      "Tree_FlowerBed_B",
+      "Tree_FlowerBed_C",
+      "Tree_FlowerBed_D",
+      "Tree_FlowerBed_E",
+      "Tree_FlowerBed_F",
+      "Tree_FlowerBed_G",
+      "Tree_FlowerBed_H"
+     ],
+     "v_flower_bed_111": [
+      "Tree_FlowerBed",
+      "Tree_FlowerBed_B",
+      "Tree_FlowerBed_C",
+      "Tree_FlowerBed_D",
+      "Tree_FlowerBed_E",
+      "Tree_FlowerBed_F",
+      "Tree_FlowerBed_G",
+      "Tree_FlowerBed_H"
+     ],
+     "v_flower_bed_112": [
+      "Tree_FlowerBed",
+      "Tree_FlowerBed_B",
+      "Tree_FlowerBed_C",
+      "Tree_FlowerBed_D",
+      "Tree_FlowerBed_E",
+      "Tree_FlowerBed_F",
+      "Tree_FlowerBed_G",
+      "Tree_FlowerBed_H"
+     ],
+     "v_flower_bed_113": [
+      "Tree_FlowerBed",
+      "Tree_FlowerBed_B",
+      "Tree_FlowerBed_C",
+      "Tree_FlowerBed_D",
+      "Tree_FlowerBed_E",
+      "Tree_FlowerBed_F",
+      "Tree_FlowerBed_G",
+      "Tree_FlowerBed_H"
+     ],
+     "v_flower_bed_114": [
+      "Tree_FlowerBed",
+      "Tree_FlowerBed_B",
+      "Tree_FlowerBed_C",
+      "Tree_FlowerBed_D",
+      "Tree_FlowerBed_E",
+      "Tree_FlowerBed_F",
+      "Tree_FlowerBed_G",
+      "Tree_FlowerBed_H"
+     ],
+     "v_flower_bed_115": [
+      "Tree_FlowerBed",
+      "Tree_FlowerBed_B",
+      "Tree_FlowerBed_C",
+      "Tree_FlowerBed_D",
+      "Tree_FlowerBed_E",
+      "Tree_FlowerBed_F",
+      "Tree_FlowerBed_G",
+      "Tree_FlowerBed_H"
+     ],
+     "v_flower_bed_116": [
+      "Tree_FlowerBed",
+      "Tree_FlowerBed_B",
+      "Tree_FlowerBed_C",
+      "Tree_FlowerBed_D",
+      "Tree_FlowerBed_E",
+      "Tree_FlowerBed_F",
+      "Tree_FlowerBed_G",
+      "Tree_FlowerBed_H"
+     ],
+     "v_flower_bed_117": [
+      "Tree_FlowerBed",
+      "Tree_FlowerBed_B",
+      "Tree_FlowerBed_C",
+      "Tree_FlowerBed_D",
+      "Tree_FlowerBed_E",
+      "Tree_FlowerBed_F",
+      "Tree_FlowerBed_G",
+      "Tree_FlowerBed_H"
+     ],
+     "v_flower_bed_118": [
+      "Tree_FlowerBed",
+      "Tree_FlowerBed_B",
+      "Tree_FlowerBed_C",
+      "Tree_FlowerBed_D",
+      "Tree_FlowerBed_E",
+      "Tree_FlowerBed_F",
+      "Tree_FlowerBed_G",
+      "Tree_FlowerBed_H"
+     ],
+     "v_flower_bed_119": [
+      "Tree_FlowerBed",
+      "Tree_FlowerBed_B",
+      "Tree_FlowerBed_C",
+      "Tree_FlowerBed_D",
+      "Tree_FlowerBed_E",
+      "Tree_FlowerBed_F",
+      "Tree_FlowerBed_G",
+      "Tree_FlowerBed_H"
+     ],
+     "v_flower_bed_120": [
+      "Tree_FlowerBed",
+      "Tree_FlowerBed_B",
+      "Tree_FlowerBed_C",
+      "Tree_FlowerBed_D",
+      "Tree_FlowerBed_E",
+      "Tree_FlowerBed_F",
+      "Tree_FlowerBed_G",
+      "Tree_FlowerBed_H"
+     ],
+     "v_flower_bed_121": [
+      "Tree_FlowerBed",
+      "Tree_FlowerBed_B",
+      "Tree_FlowerBed_C",
+      "Tree_FlowerBed_D",
+      "Tree_FlowerBed_E",
+      "Tree_FlowerBed_F",
+      "Tree_FlowerBed_G",
+      "Tree_FlowerBed_H"
+     ],
+     "v_flower_bed_122": [
+      "Tree_FlowerBed",
+      "Tree_FlowerBed_B",
+      "Tree_FlowerBed_C",
+      "Tree_FlowerBed_D",
+      "Tree_FlowerBed_E",
+      "Tree_FlowerBed_F",
+      "Tree_FlowerBed_G",
+      "Tree_FlowerBed_H"
+     ],
+     "v_flower_bed_123": [
+      "Tree_FlowerBed",
+      "Tree_FlowerBed_B",
+      "Tree_FlowerBed_C",
+      "Tree_FlowerBed_D",
+      "Tree_FlowerBed_E",
+      "Tree_FlowerBed_F",
+      "Tree_FlowerBed_G",
+      "Tree_FlowerBed_H"
+     ],
+     "v_flower_bed_124": [
+      "Tree_FlowerBed",
+      "Tree_FlowerBed_B",
+      "Tree_FlowerBed_C",
+      "Tree_FlowerBed_D",
+      "Tree_FlowerBed_E",
+      "Tree_FlowerBed_F",
+      "Tree_FlowerBed_G",
+      "Tree_FlowerBed_H"
+     ],
+     "v_flower_bed_125": [
+      "Tree_FlowerBed",
+      "Tree_FlowerBed_B",
+      "Tree_FlowerBed_C",
+      "Tree_FlowerBed_D",
+      "Tree_FlowerBed_E",
+      "Tree_FlowerBed_F",
+      "Tree_FlowerBed_G",
+      "Tree_FlowerBed_H"
+     ],
+     "v_flower_bed_126": [
+      "Tree_FlowerBed",
+      "Tree_FlowerBed_B",
+      "Tree_FlowerBed_C",
+      "Tree_FlowerBed_D",
+      "Tree_FlowerBed_E",
+      "Tree_FlowerBed_F",
+      "Tree_FlowerBed_G",
+      "Tree_FlowerBed_H"
+     ],
+     "v_flower_bed_127": [
+      "Tree_FlowerBed",
+      "Tree_FlowerBed_B",
+      "Tree_FlowerBed_C",
+      "Tree_FlowerBed_D",
+      "Tree_FlowerBed_E",
+      "Tree_FlowerBed_F",
+      "Tree_FlowerBed_G",
+      "Tree_FlowerBed_H"
+     ],
+     "v_flower_bed_128": [
+      "Tree_FlowerBed",
+      "Tree_FlowerBed_B",
+      "Tree_FlowerBed_C",
+      "Tree_FlowerBed_D",
+      "Tree_FlowerBed_E",
+      "Tree_FlowerBed_F",
+      "Tree_FlowerBed_G",
+      "Tree_FlowerBed_H"
+     ],
+     "v_flower_bed_129": [
+      "Tree_FlowerBed",
+      "Tree_FlowerBed_B",
+      "Tree_FlowerBed_C",
+      "Tree_FlowerBed_D",
+      "Tree_FlowerBed_E",
+      "Tree_FlowerBed_F",
+      "Tree_FlowerBed_G",
+      "Tree_FlowerBed_H"
+     ],
+     "v_flower_bed_130": [
+      "Tree_FlowerBed",
+      "Tree_FlowerBed_B",
+      "Tree_FlowerBed_C",
+      "Tree_FlowerBed_D",
+      "Tree_FlowerBed_E",
+      "Tree_FlowerBed_F",
+      "Tree_FlowerBed_G",
+      "Tree_FlowerBed_H"
+     ],
+     "v_flower_bed_131": [
+      "Tree_FlowerBed",
+      "Tree_FlowerBed_B",
+      "Tree_FlowerBed_C",
+      "Tree_FlowerBed_D",
+      "Tree_FlowerBed_E",
+      "Tree_FlowerBed_F",
+      "Tree_FlowerBed_G",
+      "Tree_FlowerBed_H"
+     ],
+     "v_flower_bed_132": [
+      "Tree_FlowerBed",
+      "Tree_FlowerBed_B",
+      "Tree_FlowerBed_C",
+      "Tree_FlowerBed_D",
+      "Tree_FlowerBed_E",
+      "Tree_FlowerBed_F",
+      "Tree_FlowerBed_G",
+      "Tree_FlowerBed_H"
+     ],
+     "v_flower_bed_133": [
+      "Tree_FlowerBed",
+      "Tree_FlowerBed_B",
+      "Tree_FlowerBed_C",
+      "Tree_FlowerBed_D",
+      "Tree_FlowerBed_E",
+      "Tree_FlowerBed_F",
+      "Tree_FlowerBed_G",
+      "Tree_FlowerBed_H"
+     ],
+     "v_flower_bed_134": [
+      "Tree_FlowerBed",
+      "Tree_FlowerBed_B",
+      "Tree_FlowerBed_C",
+      "Tree_FlowerBed_D",
+      "Tree_FlowerBed_E",
+      "Tree_FlowerBed_F",
+      "Tree_FlowerBed_G",
+      "Tree_FlowerBed_H"
+     ],
+     "v_flower_bed_135": [
+      "Tree_FlowerBed",
+      "Tree_FlowerBed_B",
+      "Tree_FlowerBed_C",
+      "Tree_FlowerBed_D",
+      "Tree_FlowerBed_E",
+      "Tree_FlowerBed_F",
+      "Tree_FlowerBed_G",
+      "Tree_FlowerBed_H"
+     ],
+     "v_flower_bed_136": [
+      "Tree_FlowerBed",
+      "Tree_FlowerBed_B",
+      "Tree_FlowerBed_C",
+      "Tree_FlowerBed_D",
+      "Tree_FlowerBed_E",
+      "Tree_FlowerBed_F",
+      "Tree_FlowerBed_G",
+      "Tree_FlowerBed_H"
+     ],
+     "v_flower_bed_137": [
+      "Tree_FlowerBed",
+      "Tree_FlowerBed_B",
+      "Tree_FlowerBed_C",
+      "Tree_FlowerBed_D",
+      "Tree_FlowerBed_E",
+      "Tree_FlowerBed_F",
+      "Tree_FlowerBed_G",
+      "Tree_FlowerBed_H"
+     ],
+     "v_flower_bed_138": [
+      "Tree_FlowerBed",
+      "Tree_FlowerBed_B",
+      "Tree_FlowerBed_C",
+      "Tree_FlowerBed_D",
+      "Tree_FlowerBed_E",
+      "Tree_FlowerBed_F",
+      "Tree_FlowerBed_G",
+      "Tree_FlowerBed_H"
+     ],
+     "v_flower_bed_139": [
+      "Tree_FlowerBed",
+      "Tree_FlowerBed_B",
+      "Tree_FlowerBed_C",
+      "Tree_FlowerBed_D",
+      "Tree_FlowerBed_E",
+      "Tree_FlowerBed_F",
+      "Tree_FlowerBed_G",
+      "Tree_FlowerBed_H"
+     ],
+     "v_flower_bed_140": [
+      "Tree_FlowerBed",
+      "Tree_FlowerBed_B",
+      "Tree_FlowerBed_C",
+      "Tree_FlowerBed_D",
+      "Tree_FlowerBed_E",
+      "Tree_FlowerBed_F",
+      "Tree_FlowerBed_G",
+      "Tree_FlowerBed_H"
+     ],
+     "v_flower_bed_141": [
+      "Tree_FlowerBed",
+      "Tree_FlowerBed_B",
+      "Tree_FlowerBed_C",
+      "Tree_FlowerBed_D",
+      "Tree_FlowerBed_E",
+      "Tree_FlowerBed_F",
+      "Tree_FlowerBed_G",
+      "Tree_FlowerBed_H"
+     ],
+     "v_flower_bed_142": [
+      "Tree_FlowerBed",
+      "Tree_FlowerBed_B",
+      "Tree_FlowerBed_C",
+      "Tree_FlowerBed_D",
+      "Tree_FlowerBed_E",
+      "Tree_FlowerBed_F",
+      "Tree_FlowerBed_G",
+      "Tree_FlowerBed_H"
+     ],
+     "v_flower_bed_143": [
+      "Tree_FlowerBed",
+      "Tree_FlowerBed_B",
+      "Tree_FlowerBed_C",
+      "Tree_FlowerBed_D",
+      "Tree_FlowerBed_E",
+      "Tree_FlowerBed_F",
+      "Tree_FlowerBed_G",
+      "Tree_FlowerBed_H"
+     ],
+     "v_flower_bed_144": [
+      "Tree_FlowerBed",
+      "Tree_FlowerBed_B",
+      "Tree_FlowerBed_C",
+      "Tree_FlowerBed_D",
+      "Tree_FlowerBed_E",
+      "Tree_FlowerBed_F",
+      "Tree_FlowerBed_G",
+      "Tree_FlowerBed_H"
+     ],
+     "v_flower_bed_145": [
+      "Tree_FlowerBed",
+      "Tree_FlowerBed_B",
+      "Tree_FlowerBed_C",
+      "Tree_FlowerBed_D",
+      "Tree_FlowerBed_E",
+      "Tree_FlowerBed_F",
+      "Tree_FlowerBed_G",
+      "Tree_FlowerBed_H"
+     ],
+     "v_flower_bed_146": [
+      "Tree_FlowerBed",
+      "Tree_FlowerBed_B",
+      "Tree_FlowerBed_C",
+      "Tree_FlowerBed_D",
+      "Tree_FlowerBed_E",
+      "Tree_FlowerBed_F",
+      "Tree_FlowerBed_G",
+      "Tree_FlowerBed_H"
+     ],
+     "v_flower_bed_147": [
+      "Tree_FlowerBed",
+      "Tree_FlowerBed_B",
+      "Tree_FlowerBed_C",
+      "Tree_FlowerBed_D",
+      "Tree_FlowerBed_E",
+      "Tree_FlowerBed_F",
+      "Tree_FlowerBed_G",
+      "Tree_FlowerBed_H"
+     ],
+     "v_flower_bed_148": [
+      "Tree_FlowerBed",
+      "Tree_FlowerBed_B",
+      "Tree_FlowerBed_C",
+      "Tree_FlowerBed_D",
+      "Tree_FlowerBed_E",
+      "Tree_FlowerBed_F",
+      "Tree_FlowerBed_G",
+      "Tree_FlowerBed_H"
+     ],
+     "v_flower_bed_149": [
+      "Tree_FlowerBed",
+      "Tree_FlowerBed_B",
+      "Tree_FlowerBed_C",
+      "Tree_FlowerBed_D",
+      "Tree_FlowerBed_E",
+      "Tree_FlowerBed_F",
+      "Tree_FlowerBed_G",
+      "Tree_FlowerBed_H"
+     ],
+     "v_flower_bed_150": [
+      "Tree_FlowerBed",
+      "Tree_FlowerBed_B",
+      "Tree_FlowerBed_C",
+      "Tree_FlowerBed_D",
+      "Tree_FlowerBed_E",
+      "Tree_FlowerBed_F",
+      "Tree_FlowerBed_G",
+      "Tree_FlowerBed_H"
+     ],
+     "v_flower_bed_151": [
+      "Tree_FlowerBed",
+      "Tree_FlowerBed_B",
+      "Tree_FlowerBed_C",
+      "Tree_FlowerBed_D",
+      "Tree_FlowerBed_E",
+      "Tree_FlowerBed_F",
+      "Tree_FlowerBed_G",
+      "Tree_FlowerBed_H"
+     ],
+     "v_flower_bed_152": [
+      "Tree_FlowerBed",
+      "Tree_FlowerBed_B",
+      "Tree_FlowerBed_C",
+      "Tree_FlowerBed_D",
+      "Tree_FlowerBed_E",
+      "Tree_FlowerBed_F",
+      "Tree_FlowerBed_G",
+      "Tree_FlowerBed_H"
+     ],
+     "v_flower_bed_153": [
+      "Tree_FlowerBed",
+      "Tree_FlowerBed_B",
+      "Tree_FlowerBed_C",
+      "Tree_FlowerBed_D",
+      "Tree_FlowerBed_E",
+      "Tree_FlowerBed_F",
+      "Tree_FlowerBed_G",
+      "Tree_FlowerBed_H"
+     ],
+     "v_flower_bed_154": [
+      "Tree_FlowerBed",
+      "Tree_FlowerBed_B",
+      "Tree_FlowerBed_C",
+      "Tree_FlowerBed_D",
+      "Tree_FlowerBed_E",
+      "Tree_FlowerBed_F",
+      "Tree_FlowerBed_G",
+      "Tree_FlowerBed_H"
+     ],
+     "v_flower_bed_155": [
+      "Tree_FlowerBed",
+      "Tree_FlowerBed_B",
+      "Tree_FlowerBed_C",
+      "Tree_FlowerBed_D",
+      "Tree_FlowerBed_E",
+      "Tree_FlowerBed_F",
+      "Tree_FlowerBed_G",
+      "Tree_FlowerBed_H"
+     ],
+     "v_flower_bed_156": [
+      "Tree_FlowerBed",
+      "Tree_FlowerBed_B",
+      "Tree_FlowerBed_C",
+      "Tree_FlowerBed_D",
+      "Tree_FlowerBed_E",
+      "Tree_FlowerBed_F",
+      "Tree_FlowerBed_G",
+      "Tree_FlowerBed_H"
+     ],
+     "v_flower_bed_157": [
+      "Tree_FlowerBed",
+      "Tree_FlowerBed_B",
+      "Tree_FlowerBed_C",
+      "Tree_FlowerBed_D",
+      "Tree_FlowerBed_E",
+      "Tree_FlowerBed_F",
+      "Tree_FlowerBed_G",
+      "Tree_FlowerBed_H"
+     ],
+     "v_flower_bed_158": [
+      "Tree_FlowerBed",
+      "Tree_FlowerBed_B",
+      "Tree_FlowerBed_C",
+      "Tree_FlowerBed_D",
+      "Tree_FlowerBed_E",
+      "Tree_FlowerBed_F",
+      "Tree_FlowerBed_G",
+      "Tree_FlowerBed_H"
+     ],
+     "v_flower_bed_159": [
+      "Tree_FlowerBed",
+      "Tree_FlowerBed_B",
+      "Tree_FlowerBed_C",
+      "Tree_FlowerBed_D",
+      "Tree_FlowerBed_E",
+      "Tree_FlowerBed_F",
+      "Tree_FlowerBed_G",
+      "Tree_FlowerBed_H"
+     ],
+     "v_flower_bed_160": [
+      "Tree_FlowerBed",
+      "Tree_FlowerBed_B",
+      "Tree_FlowerBed_C",
+      "Tree_FlowerBed_D",
+      "Tree_FlowerBed_E",
+      "Tree_FlowerBed_F",
+      "Tree_FlowerBed_G",
+      "Tree_FlowerBed_H"
+     ],
+     "v_flower_bed_161": [
+      "Tree_FlowerBed",
+      "Tree_FlowerBed_B",
+      "Tree_FlowerBed_C",
+      "Tree_FlowerBed_D",
+      "Tree_FlowerBed_E",
+      "Tree_FlowerBed_F",
+      "Tree_FlowerBed_G",
+      "Tree_FlowerBed_H"
+     ],
+     "v_flower_bed_162": [
+      "Tree_FlowerBed",
+      "Tree_FlowerBed_B",
+      "Tree_FlowerBed_C",
+      "Tree_FlowerBed_D",
+      "Tree_FlowerBed_E",
+      "Tree_FlowerBed_F",
+      "Tree_FlowerBed_G",
+      "Tree_FlowerBed_H"
+     ],
+     "v_flower_bed_163": [
+      "Tree_FlowerBed",
+      "Tree_FlowerBed_B",
+      "Tree_FlowerBed_C",
+      "Tree_FlowerBed_D",
+      "Tree_FlowerBed_E",
+      "Tree_FlowerBed_F",
+      "Tree_FlowerBed_G",
+      "Tree_FlowerBed_H"
+     ],
+     "v_flower_bed_164": [
+      "Tree_FlowerBed",
+      "Tree_FlowerBed_B",
+      "Tree_FlowerBed_C",
+      "Tree_FlowerBed_D",
+      "Tree_FlowerBed_E",
+      "Tree_FlowerBed_F",
+      "Tree_FlowerBed_G",
+      "Tree_FlowerBed_H"
+     ],
+     "v_flower_bed_165": [
+      "Tree_FlowerBed",
+      "Tree_FlowerBed_B",
+      "Tree_FlowerBed_C",
+      "Tree_FlowerBed_D",
+      "Tree_FlowerBed_E",
+      "Tree_FlowerBed_F",
+      "Tree_FlowerBed_G",
+      "Tree_FlowerBed_H"
+     ],
+     "v_flower_bed_166": [
+      "Tree_FlowerBed",
+      "Tree_FlowerBed_B",
+      "Tree_FlowerBed_C",
+      "Tree_FlowerBed_D",
+      "Tree_FlowerBed_E",
+      "Tree_FlowerBed_F",
+      "Tree_FlowerBed_G",
+      "Tree_FlowerBed_H"
+     ],
+     "v_flower_bed_167": [
+      "Tree_FlowerBed",
+      "Tree_FlowerBed_B",
+      "Tree_FlowerBed_C",
+      "Tree_FlowerBed_D",
+      "Tree_FlowerBed_E",
+      "Tree_FlowerBed_F",
+      "Tree_FlowerBed_G",
+      "Tree_FlowerBed_H"
+     ],
+     "v_flower_bed_168": [
+      "Tree_FlowerBed",
+      "Tree_FlowerBed_B",
+      "Tree_FlowerBed_C",
+      "Tree_FlowerBed_D",
+      "Tree_FlowerBed_E",
+      "Tree_FlowerBed_F",
+      "Tree_FlowerBed_G",
+      "Tree_FlowerBed_H"
+     ],
+     "v_flower_bed_169": [
+      "Tree_FlowerBed",
+      "Tree_FlowerBed_B",
+      "Tree_FlowerBed_C",
+      "Tree_FlowerBed_D",
+      "Tree_FlowerBed_E",
+      "Tree_FlowerBed_F",
+      "Tree_FlowerBed_G",
+      "Tree_FlowerBed_H"
+     ],
+     "v_flower_bed_170": [
+      "Tree_FlowerBed",
+      "Tree_FlowerBed_B",
+      "Tree_FlowerBed_C",
+      "Tree_FlowerBed_D",
+      "Tree_FlowerBed_E",
+      "Tree_FlowerBed_F",
+      "Tree_FlowerBed_G",
+      "Tree_FlowerBed_H"
+     ],
+     "v_flower_bed_171": [
+      "Tree_FlowerBed",
+      "Tree_FlowerBed_B",
+      "Tree_FlowerBed_C",
+      "Tree_FlowerBed_D",
+      "Tree_FlowerBed_E",
+      "Tree_FlowerBed_F",
+      "Tree_FlowerBed_G",
+      "Tree_FlowerBed_H"
+     ],
+     "v_flower_bed_172": [
+      "Tree_FlowerBed",
+      "Tree_FlowerBed_B",
+      "Tree_FlowerBed_C",
+      "Tree_FlowerBed_D",
+      "Tree_FlowerBed_E",
+      "Tree_FlowerBed_F",
+      "Tree_FlowerBed_G",
+      "Tree_FlowerBed_H"
+     ],
+     "v_flower_bed_173": [
+      "Tree_FlowerBed",
+      "Tree_FlowerBed_B",
+      "Tree_FlowerBed_C",
+      "Tree_FlowerBed_D",
+      "Tree_FlowerBed_E",
+      "Tree_FlowerBed_F",
+      "Tree_FlowerBed_G",
+      "Tree_FlowerBed_H"
+     ],
+     "v_flower_bed_174": [
+      "Tree_FlowerBed",
+      "Tree_FlowerBed_B",
+      "Tree_FlowerBed_C",
+      "Tree_FlowerBed_D",
+      "Tree_FlowerBed_E",
+      "Tree_FlowerBed_F",
+      "Tree_FlowerBed_G",
+      "Tree_FlowerBed_H"
+     ],
+     "v_flower_bed_175": [
+      "Tree_FlowerBed",
+      "Tree_FlowerBed_B",
+      "Tree_FlowerBed_C",
+      "Tree_FlowerBed_D",
+      "Tree_FlowerBed_E",
+      "Tree_FlowerBed_F",
+      "Tree_FlowerBed_G",
+      "Tree_FlowerBed_H"
+     ],
+     "v_flower_bed_176": [
+      "Tree_FlowerBed",
+      "Tree_FlowerBed_B",
+      "Tree_FlowerBed_C",
+      "Tree_FlowerBed_D",
+      "Tree_FlowerBed_E",
+      "Tree_FlowerBed_F",
+      "Tree_FlowerBed_G",
+      "Tree_FlowerBed_H"
+     ],
+     "v_flower_bed_177": [
+      "Tree_FlowerBed",
+      "Tree_FlowerBed_B",
+      "Tree_FlowerBed_C",
+      "Tree_FlowerBed_D",
+      "Tree_FlowerBed_E",
+      "Tree_FlowerBed_F",
+      "Tree_FlowerBed_G",
+      "Tree_FlowerBed_H"
+     ],
+     "v_flower_bed_178": [
+      "Tree_FlowerBed",
+      "Tree_FlowerBed_B",
+      "Tree_FlowerBed_C",
+      "Tree_FlowerBed_D",
+      "Tree_FlowerBed_E",
+      "Tree_FlowerBed_F",
+      "Tree_FlowerBed_G",
+      "Tree_FlowerBed_H"
+     ],
+     "v_flower_bed_179": [
+      "Tree_FlowerBed",
+      "Tree_FlowerBed_B",
+      "Tree_FlowerBed_C",
+      "Tree_FlowerBed_D",
+      "Tree_FlowerBed_E",
+      "Tree_FlowerBed_F",
+      "Tree_FlowerBed_G",
+      "Tree_FlowerBed_H"
+     ],
+     "v_flower_bed_180": [
+      "Tree_FlowerBed",
+      "Tree_FlowerBed_B",
+      "Tree_FlowerBed_C",
+      "Tree_FlowerBed_D",
+      "Tree_FlowerBed_E",
+      "Tree_FlowerBed_F",
+      "Tree_FlowerBed_G",
+      "Tree_FlowerBed_H"
+     ],
+     "v_flower_bed_181": [
+      "Tree_FlowerBed",
+      "Tree_FlowerBed_B",
+      "Tree_FlowerBed_C",
+      "Tree_FlowerBed_D",
+      "Tree_FlowerBed_E",
+      "Tree_FlowerBed_F",
+      "Tree_FlowerBed_G",
+      "Tree_FlowerBed_H"
+     ],
+     "v_flower_bed_182": [
+      "Tree_FlowerBed",
+      "Tree_FlowerBed_B",
+      "Tree_FlowerBed_C",
+      "Tree_FlowerBed_D",
+      "Tree_FlowerBed_E",
+      "Tree_FlowerBed_F",
+      "Tree_FlowerBed_G",
+      "Tree_FlowerBed_H"
+     ],
+     "v_flower_bed_183": [
+      "Tree_FlowerBed",
+      "Tree_FlowerBed_B",
+      "Tree_FlowerBed_C",
+      "Tree_FlowerBed_D",
+      "Tree_FlowerBed_E",
+      "Tree_FlowerBed_F",
+      "Tree_FlowerBed_G",
+      "Tree_FlowerBed_H"
+     ],
+     "v_flower_bed_184": [
+      "Tree_FlowerBed",
+      "Tree_FlowerBed_B",
+      "Tree_FlowerBed_C",
+      "Tree_FlowerBed_D",
+      "Tree_FlowerBed_E",
+      "Tree_FlowerBed_F",
+      "Tree_FlowerBed_G",
+      "Tree_FlowerBed_H"
+     ],
+     "v_flower_bed_185": [
+      "Tree_FlowerBed",
+      "Tree_FlowerBed_B",
+      "Tree_FlowerBed_C",
+      "Tree_FlowerBed_D",
+      "Tree_FlowerBed_E",
+      "Tree_FlowerBed_F",
+      "Tree_FlowerBed_G",
+      "Tree_FlowerBed_H"
+     ],
+     "v_flower_bed_186": [
+      "Tree_FlowerBed",
+      "Tree_FlowerBed_B",
+      "Tree_FlowerBed_C",
+      "Tree_FlowerBed_D",
+      "Tree_FlowerBed_E",
+      "Tree_FlowerBed_F",
+      "Tree_FlowerBed_G",
+      "Tree_FlowerBed_H"
+     ],
+     "v_flower_bed_187": [
+      "Tree_FlowerBed",
+      "Tree_FlowerBed_B",
+      "Tree_FlowerBed_C",
+      "Tree_FlowerBed_D",
+      "Tree_FlowerBed_E",
+      "Tree_FlowerBed_F",
+      "Tree_FlowerBed_G",
+      "Tree_FlowerBed_H"
+     ],
+     "v_flower_bed_188": [
+      "Tree_FlowerBed",
+      "Tree_FlowerBed_B",
+      "Tree_FlowerBed_C",
+      "Tree_FlowerBed_D",
+      "Tree_FlowerBed_E",
+      "Tree_FlowerBed_F",
+      "Tree_FlowerBed_G",
+      "Tree_FlowerBed_H"
+     ],
+     "v_flower_bed_189": [
+      "Tree_FlowerBed",
+      "Tree_FlowerBed_B",
+      "Tree_FlowerBed_C",
+      "Tree_FlowerBed_D",
+      "Tree_FlowerBed_E",
+      "Tree_FlowerBed_F",
+      "Tree_FlowerBed_G",
+      "Tree_FlowerBed_H"
+     ],
+     "v_flower_bed_190": [
+      "Tree_FlowerBed",
+      "Tree_FlowerBed_B",
+      "Tree_FlowerBed_C",
+      "Tree_FlowerBed_D",
+      "Tree_FlowerBed_E",
+      "Tree_FlowerBed_F",
+      "Tree_FlowerBed_G",
+      "Tree_FlowerBed_H"
+     ],
+     "v_flower_bed_191": [
+      "Tree_FlowerBed",
+      "Tree_FlowerBed_B",
+      "Tree_FlowerBed_C",
+      "Tree_FlowerBed_D",
+      "Tree_FlowerBed_E",
+      "Tree_FlowerBed_F",
+      "Tree_FlowerBed_G",
+      "Tree_FlowerBed_H"
+     ],
+     "v_flower_bed_192": [
+      "Tree_FlowerBed",
+      "Tree_FlowerBed_B",
+      "Tree_FlowerBed_C",
+      "Tree_FlowerBed_D",
+      "Tree_FlowerBed_E",
+      "Tree_FlowerBed_F",
+      "Tree_FlowerBed_G",
+      "Tree_FlowerBed_H"
+     ],
+     "v_flower_bed_195": [
+      "Tree_FlowerBed",
+      "Tree_FlowerBed_B",
+      "Tree_FlowerBed_C",
+      "Tree_FlowerBed_D",
+      "Tree_FlowerBed_E",
+      "Tree_FlowerBed_F",
+      "Tree_FlowerBed_G",
+      "Tree_FlowerBed_H"
+     ],
+     "v_flower_bed_196": [
+      "Tree_FlowerBed",
+      "Tree_FlowerBed_B",
+      "Tree_FlowerBed_C",
+      "Tree_FlowerBed_D",
+      "Tree_FlowerBed_E",
+      "Tree_FlowerBed_F",
+      "Tree_FlowerBed_G",
+      "Tree_FlowerBed_H"
+     ],
+     "v_flower_bed_197": [
+      "Tree_FlowerBed",
+      "Tree_FlowerBed_B",
+      "Tree_FlowerBed_C",
+      "Tree_FlowerBed_D",
+      "Tree_FlowerBed_E",
+      "Tree_FlowerBed_F",
+      "Tree_FlowerBed_G",
+      "Tree_FlowerBed_H"
+     ],
+     "v_flower_bed_198": [
+      "Tree_FlowerBed",
+      "Tree_FlowerBed_B",
+      "Tree_FlowerBed_C",
+      "Tree_FlowerBed_D",
+      "Tree_FlowerBed_E",
+      "Tree_FlowerBed_F",
+      "Tree_FlowerBed_G",
+      "Tree_FlowerBed_H"
+     ],
+     "v_flower_bed_199": [
+      "Tree_FlowerBed",
+      "Tree_FlowerBed_B",
+      "Tree_FlowerBed_C",
+      "Tree_FlowerBed_D",
+      "Tree_FlowerBed_E",
+      "Tree_FlowerBed_F",
+      "Tree_FlowerBed_G",
+      "Tree_FlowerBed_H"
+     ],
+     "v_flower_bed_200": [
+      "Tree_FlowerBed",
+      "Tree_FlowerBed_B",
+      "Tree_FlowerBed_C",
+      "Tree_FlowerBed_D",
+      "Tree_FlowerBed_E",
+      "Tree_FlowerBed_F",
+      "Tree_FlowerBed_G",
+      "Tree_FlowerBed_H"
+     ],
+     "v_flower_bed_201": [
+      "Tree_FlowerBed",
+      "Tree_FlowerBed_B",
+      "Tree_FlowerBed_C",
+      "Tree_FlowerBed_D",
+      "Tree_FlowerBed_E",
+      "Tree_FlowerBed_F",
+      "Tree_FlowerBed_G",
+      "Tree_FlowerBed_H"
+     ],
+     "v_flower_bed_202": [
+      "Tree_FlowerBed",
+      "Tree_FlowerBed_B",
+      "Tree_FlowerBed_C",
+      "Tree_FlowerBed_D",
+      "Tree_FlowerBed_E",
+      "Tree_FlowerBed_F",
+      "Tree_FlowerBed_G",
+      "Tree_FlowerBed_H"
+     ],
+     "v_flower_bed_203": [
+      "Tree_FlowerBed",
+      "Tree_FlowerBed_B",
+      "Tree_FlowerBed_C",
+      "Tree_FlowerBed_D",
+      "Tree_FlowerBed_E",
+      "Tree_FlowerBed_F",
+      "Tree_FlowerBed_G",
+      "Tree_FlowerBed_H"
+     ],
+     "v_flower_bed_204": [
+      "Tree_FlowerBed",
+      "Tree_FlowerBed_B",
+      "Tree_FlowerBed_C",
+      "Tree_FlowerBed_D",
+      "Tree_FlowerBed_E",
+      "Tree_FlowerBed_F",
+      "Tree_FlowerBed_G",
+      "Tree_FlowerBed_H"
+     ],
+     "v_flower_bed_205": [
+      "Tree_FlowerBed",
+      "Tree_FlowerBed_B",
+      "Tree_FlowerBed_C",
+      "Tree_FlowerBed_D",
+      "Tree_FlowerBed_E",
+      "Tree_FlowerBed_F",
+      "Tree_FlowerBed_G",
+      "Tree_FlowerBed_H"
+     ],
+     "v_flower_bed_206": [
+      "Tree_FlowerBed",
+      "Tree_FlowerBed_B",
+      "Tree_FlowerBed_C",
+      "Tree_FlowerBed_D",
+      "Tree_FlowerBed_E",
+      "Tree_FlowerBed_F",
+      "Tree_FlowerBed_G",
+      "Tree_FlowerBed_H"
+     ],
+     "v_flower_bed_207": [
+      "Tree_FlowerBed",
+      "Tree_FlowerBed_B",
+      "Tree_FlowerBed_C",
+      "Tree_FlowerBed_D",
+      "Tree_FlowerBed_E",
+      "Tree_FlowerBed_F",
+      "Tree_FlowerBed_G",
+      "Tree_FlowerBed_H"
+     ],
+     "v_flower_bed_208": [
+      "Tree_FlowerBed",
+      "Tree_FlowerBed_B",
+      "Tree_FlowerBed_C",
+      "Tree_FlowerBed_D",
+      "Tree_FlowerBed_E",
+      "Tree_FlowerBed_F",
+      "Tree_FlowerBed_G",
+      "Tree_FlowerBed_H"
+     ],
+     "v_flower_bed_209": [
+      "Tree_FlowerBed",
+      "Tree_FlowerBed_B",
+      "Tree_FlowerBed_C",
+      "Tree_FlowerBed_D",
+      "Tree_FlowerBed_E",
+      "Tree_FlowerBed_F",
+      "Tree_FlowerBed_G",
+      "Tree_FlowerBed_H"
+     ],
+     "v_flower_bed_210": [
+      "Tree_FlowerBed"
+     ],
+     "v_flower_bed_211": [
+      "Tree_FlowerBed",
+      "Tree_FlowerBed_B",
+      "Tree_FlowerBed_C",
+      "Tree_FlowerBed_D",
+      "Tree_FlowerBed_E",
+      "Tree_FlowerBed_F",
+      "Tree_FlowerBed_G",
+      "Tree_FlowerBed_H"
+     ],
+     "v_flower_bed_212": [
+      "Tree_FlowerBed",
+      "Tree_FlowerBed_B",
+      "Tree_FlowerBed_C",
+      "Tree_FlowerBed_D",
+      "Tree_FlowerBed_E",
+      "Tree_FlowerBed_F",
+      "Tree_FlowerBed_G",
+      "Tree_FlowerBed_H"
+     ],
+     "v_flower_bed_213": [
+      "Tree_FlowerBed",
+      "Tree_FlowerBed_B",
+      "Tree_FlowerBed_C",
+      "Tree_FlowerBed_D",
+      "Tree_FlowerBed_E",
+      "Tree_FlowerBed_F",
+      "Tree_FlowerBed_G",
+      "Tree_FlowerBed_H"
+     ],
+     "v_flower_bed_214": [
+      "Tree_FlowerBed",
+      "Tree_FlowerBed_B",
+      "Tree_FlowerBed_C",
+      "Tree_FlowerBed_D",
+      "Tree_FlowerBed_E",
+      "Tree_FlowerBed_F",
+      "Tree_FlowerBed_G",
+      "Tree_FlowerBed_H"
+     ],
+     "v_flower_bed_215": [
+      "Tree_FlowerBed",
+      "Tree_FlowerBed_B",
+      "Tree_FlowerBed_C",
+      "Tree_FlowerBed_D",
+      "Tree_FlowerBed_E",
+      "Tree_FlowerBed_F",
+      "Tree_FlowerBed_G",
+      "Tree_FlowerBed_H"
+     ],
+     "v_flower_bed_216": [
+      "Tree_FlowerBed",
+      "Tree_FlowerBed_B",
+      "Tree_FlowerBed_C",
+      "Tree_FlowerBed_D",
+      "Tree_FlowerBed_E",
+      "Tree_FlowerBed_F",
+      "Tree_FlowerBed_G",
+      "Tree_FlowerBed_H"
+     ],
+     "v_flower_bed_217": [
+      "Tree_FlowerBed",
+      "Tree_FlowerBed_B",
+      "Tree_FlowerBed_C",
+      "Tree_FlowerBed_D",
+      "Tree_FlowerBed_E",
+      "Tree_FlowerBed_F",
+      "Tree_FlowerBed_G",
+      "Tree_FlowerBed_H"
+     ],
+     "v_flower_bed_218": [
+      "Tree_FlowerBed",
+      "Tree_FlowerBed_B",
+      "Tree_FlowerBed_C",
+      "Tree_FlowerBed_D",
+      "Tree_FlowerBed_E",
+      "Tree_FlowerBed_F",
+      "Tree_FlowerBed_G",
+      "Tree_FlowerBed_H"
+     ],
+     "v_flower_bed_219": [
+      "Tree_FlowerBed",
+      "Tree_FlowerBed_B",
+      "Tree_FlowerBed_C",
+      "Tree_FlowerBed_D",
+      "Tree_FlowerBed_E",
+      "Tree_FlowerBed_F",
+      "Tree_FlowerBed_G",
+      "Tree_FlowerBed_H"
+     ],
+     "v_flower_bed_220": [
+      "Tree_FlowerBed",
+      "Tree_FlowerBed_B",
+      "Tree_FlowerBed_C",
+      "Tree_FlowerBed_D",
+      "Tree_FlowerBed_E",
+      "Tree_FlowerBed_F",
+      "Tree_FlowerBed_G",
+      "Tree_FlowerBed_H"
+     ],
+     "v_flower_bed_221": [
+      "Tree_FlowerBed",
+      "Tree_FlowerBed_B",
+      "Tree_FlowerBed_C",
+      "Tree_FlowerBed_D",
+      "Tree_FlowerBed_E",
+      "Tree_FlowerBed_F",
+      "Tree_FlowerBed_G",
+      "Tree_FlowerBed_H"
+     ],
+     "v_flower_bed_222": [
+      "Tree_FlowerBed",
+      "Tree_FlowerBed_B",
+      "Tree_FlowerBed_C",
+      "Tree_FlowerBed_D",
+      "Tree_FlowerBed_E",
+      "Tree_FlowerBed_F",
+      "Tree_FlowerBed_G",
+      "Tree_FlowerBed_H"
+     ],
+     "v_flower_bed_223": [
+      "Tree_FlowerBed",
+      "Tree_FlowerBed_B",
+      "Tree_FlowerBed_C",
+      "Tree_FlowerBed_D",
+      "Tree_FlowerBed_E",
+      "Tree_FlowerBed_F",
+      "Tree_FlowerBed_G",
+      "Tree_FlowerBed_H"
+     ],
+     "v_flower_bed_224": [
+      "Tree_FlowerBed",
+      "Tree_FlowerBed_B",
+      "Tree_FlowerBed_C",
+      "Tree_FlowerBed_D",
+      "Tree_FlowerBed_E",
+      "Tree_FlowerBed_F",
+      "Tree_FlowerBed_G",
+      "Tree_FlowerBed_H"
+     ],
+     "v_flower_bed_225": [
+      "Tree_FlowerBed",
+      "Tree_FlowerBed_B",
+      "Tree_FlowerBed_C",
+      "Tree_FlowerBed_D",
+      "Tree_FlowerBed_E",
+      "Tree_FlowerBed_F",
+      "Tree_FlowerBed_G",
+      "Tree_FlowerBed_H"
+     ],
+     "v_flower_bed_226": [
+      "Tree_FlowerBed",
+      "Tree_FlowerBed_B",
+      "Tree_FlowerBed_C",
+      "Tree_FlowerBed_D",
+      "Tree_FlowerBed_E",
+      "Tree_FlowerBed_F",
+      "Tree_FlowerBed_G",
+      "Tree_FlowerBed_H"
+     ],
+     "v_flower_bed_227": [
+      "Tree_FlowerBed",
+      "Tree_FlowerBed_B",
+      "Tree_FlowerBed_C",
+      "Tree_FlowerBed_D",
+      "Tree_FlowerBed_E",
+      "Tree_FlowerBed_F",
+      "Tree_FlowerBed_G",
+      "Tree_FlowerBed_H"
+     ],
+     "v_flower_bed_228": [
+      "Tree_FlowerBed",
+      "Tree_FlowerBed_B",
+      "Tree_FlowerBed_C",
+      "Tree_FlowerBed_D",
+      "Tree_FlowerBed_E",
+      "Tree_FlowerBed_F",
+      "Tree_FlowerBed_G",
+      "Tree_FlowerBed_H"
+     ],
+     "v_flower_bed_229": [
+      "Tree_FlowerBed",
+      "Tree_FlowerBed_B",
+      "Tree_FlowerBed_C",
+      "Tree_FlowerBed_D",
+      "Tree_FlowerBed_E",
+      "Tree_FlowerBed_F",
+      "Tree_FlowerBed_G",
+      "Tree_FlowerBed_H"
+     ],
+     "v_flower_bed_230": [
+      "Tree_FlowerBed",
+      "Tree_FlowerBed_B",
+      "Tree_FlowerBed_C",
+      "Tree_FlowerBed_D",
+      "Tree_FlowerBed_E",
+      "Tree_FlowerBed_F",
+      "Tree_FlowerBed_G",
+      "Tree_FlowerBed_H"
+     ],
+     "v_flower_bed_231": [
+      "Tree_FlowerBed",
+      "Tree_FlowerBed_B",
+      "Tree_FlowerBed_C",
+      "Tree_FlowerBed_D",
+      "Tree_FlowerBed_E",
+      "Tree_FlowerBed_F",
+      "Tree_FlowerBed_G",
+      "Tree_FlowerBed_H"
+     ],
+     "v_flower_bed_232": [
+      "Tree_FlowerBed",
+      "Tree_FlowerBed_B",
+      "Tree_FlowerBed_C",
+      "Tree_FlowerBed_D",
+      "Tree_FlowerBed_E",
+      "Tree_FlowerBed_F",
+      "Tree_FlowerBed_G",
+      "Tree_FlowerBed_H"
+     ],
+     "v_flower_bed_233": [
+      "Tree_FlowerBed",
+      "Tree_FlowerBed_B",
+      "Tree_FlowerBed_C",
+      "Tree_FlowerBed_D",
+      "Tree_FlowerBed_E",
+      "Tree_FlowerBed_F",
+      "Tree_FlowerBed_G",
+      "Tree_FlowerBed_H"
+     ],
+     "v_flower_bed_234": [
+      "Tree_FlowerBed",
+      "Tree_FlowerBed_B",
+      "Tree_FlowerBed_C",
+      "Tree_FlowerBed_D",
+      "Tree_FlowerBed_E",
+      "Tree_FlowerBed_F",
+      "Tree_FlowerBed_G",
+      "Tree_FlowerBed_H"
+     ],
+     "v_flower_bed_235": [
+      "Tree_FlowerBed",
+      "Tree_FlowerBed_B",
+      "Tree_FlowerBed_C",
+      "Tree_FlowerBed_D",
+      "Tree_FlowerBed_E",
+      "Tree_FlowerBed_F",
+      "Tree_FlowerBed_G",
+      "Tree_FlowerBed_H"
+     ],
+     "v_flower_bed_236": [
+      "Tree_FlowerBed",
+      "Tree_FlowerBed_B",
+      "Tree_FlowerBed_C",
+      "Tree_FlowerBed_D",
+      "Tree_FlowerBed_E",
+      "Tree_FlowerBed_F",
+      "Tree_FlowerBed_G",
+      "Tree_FlowerBed_H"
+     ],
+     "v_flower_bed_237": [
+      "Tree_FlowerBed",
+      "Tree_FlowerBed_B",
+      "Tree_FlowerBed_C",
+      "Tree_FlowerBed_D",
+      "Tree_FlowerBed_E",
+      "Tree_FlowerBed_F",
+      "Tree_FlowerBed_G",
+      "Tree_FlowerBed_H"
+     ],
+     "v_flower_bed_238": [
+      "Tree_FlowerBed",
+      "Tree_FlowerBed_B",
+      "Tree_FlowerBed_C",
+      "Tree_FlowerBed_D",
+      "Tree_FlowerBed_E",
+      "Tree_FlowerBed_F",
+      "Tree_FlowerBed_G",
+      "Tree_FlowerBed_H"
+     ]
+    }
+   }
   },
   "green_curtain": {
    "pieces": [
     "Tree_GreenCurtain",
-    "Tree_GreenCurtain_B"
+    "Tree_GreenCurtain_B",
+    "Tree_GreenCurtain_C"
    ],
    "scale_clamp": [
-    0.9,
-    1.12
+    0.95,
+    1.08
    ],
    "collider": "box",
    "note": "1.8 m wide net plane at local y = 0, front -Y; back (+Y) 0.15-0.3 m from the house wall, facing = wall's outward bearing; height 2.2-2.5"
@@ -1098,63 +3637,128 @@
     "Tree_CropRow",
     "Tree_CropRow_B",
     "Tree_CropRow_C",
-    "Tree_CropRow_Taro"
+    "Tree_CropRow_Taro",
+    "Tree_CropRow_D",
+    "Tree_CropRow_E",
+    "Tree_CropRow_Taro_B",
+    "Tree_CropRow_Okra",
+    "Tree_CropRow_Negi",
+    "Tree_CropRow_Imo",
+    "Tree_CropRow_Mame"
    ],
    "scale_clamp": [
-    0.85,
-    1.15
+    0.92,
+    1.08
    ],
    "segment": 3.0,
    "collider": "box",
-   "note": "3 m row along local X on a ridge line (nature_baked_ids.json vegetable_ridges, planted: false); facing = ridge direction + 90"
+   "note": "3 m row along local X on a ridge line (nature_baked_ids.json vegetable_ridges, planted: false); facing = ridge direction + 90",
+   "by": {
+    "crop": {
+     "cucumber": [
+      "Tree_CropRow_C"
+     ],
+     "edamame": [
+      "Tree_CropRow_Mame"
+     ],
+     "eggplant": [
+      "Tree_CropRow_B",
+      "Tree_CropRow_E"
+     ],
+     "taro": [
+      "Tree_CropRow_Taro",
+      "Tree_CropRow_Taro_B"
+     ],
+     "tomato": [
+      "Tree_CropRow",
+      "Tree_CropRow_D"
+     ]
+    }
+   }
   },
   "sunflower": {
    "pieces": [
-    "Tree_Sunflower"
+    "Tree_Sunflower",
+    "Tree_Sunflower_B",
+    "Tree_Sunflower_C"
    ],
    "scale_clamp": [
     0.8,
     1.15
    ],
    "collider": "none",
-   "note": "clump radius 0.4 m; heads nod to the front (-Y): facing about 90 (east, as real August heads) or towards the walk route; height 1.6-2.2"
+   "note": "clump radius 0.4 m; heads nod to the front (-Y): facing about 90 (east, as real August heads) or towards the walk route; height 1.6-2.2",
+   "weights": {
+    "Tree_Sunflower": 2.0,
+    "Tree_Sunflower_C": 0.6
+   }
   },
   "tall_weeds": {
    "pieces": [
     "Tree_TallWeeds",
-    "Tree_TallWeeds_B"
+    "Tree_TallWeeds_B",
+    "Tree_TallWeeds_C",
+    "Tree_TallWeeds_D"
    ],
    "scale_clamp": [
     0.6,
     1.3
    ],
    "collider": "none",
-   "note": "A: patch radius 1 m, B (U2 round 2): dense foxtail / mugwort mat radius 1.5 m, taller rim; radius = scale x (1.0 | 1.5); 1.2-1.5 m apart for 70-90 % cover; height 0.6-1.25"
+   "note": "patches of 1.0 to 1.5 m radius; 1.2-1.5 m apart for 70-90 % cover; height 0.6-1.25",
+   "turn": "free"
   },
   "street_tree": {
    "pieces": [
     "Tree_StreetTree",
     "Tree_StreetTree_B",
     "Tree_StreetTree_E",
-    "Tree_StreetTree_D"
+    "Tree_StreetTree_D",
+    "Tree_StreetTree_F",
+    "Tree_StreetTree_G",
+    "Tree_StreetTree_H"
    ],
    "scale_clamp": [
     0.8,
     1.2
    ],
    "collider": "trunk",
-   "note": "1.2 m tree grate at the origin (flush with the pavement); keep the grate clear of kerbs and benches; zelkova, dogwood, cherry, young ginkgo by variant (GR-5)"
+   "note": "1.2 m tree grate at the origin (flush with the pavement); keep the grate clear of kerbs and benches; zelkova, dogwood, cherry, young ginkgo by variant (GR-5)",
+   "sets": [
+    [
+     "Tree_StreetTree",
+     "Tree_StreetTree_F"
+    ],
+    [
+     "Tree_StreetTree_B",
+     "Tree_StreetTree_G"
+    ],
+    [
+     "Tree_StreetTree_E",
+     "Tree_StreetTree_H"
+    ],
+    [
+     "Tree_StreetTree_D"
+    ]
+   ]
   },
   "crape_myrtle": {
    "pieces": [
-    "Tree_StreetTree_C"
+    "Tree_StreetTree_C",
+    "Tree_StreetTree_I"
    ],
    "scale_clamp": [
     0.8,
     1.2
    ],
    "collider": "trunk",
-   "note": "サルスベリ in bloom, 4.2 m, multi-stem round crown r 2.0 m, same 1.2 m tree grate; plaza accent (1-3), height 3.8-4.8"
+   "note": "サルスベリ in bloom, 4.2 m, multi-stem round crown r 2.0 m, same 1.2 m tree grate; plaza accent (1-3), height 3.8-4.8",
+   "sets": [
+    [
+     "Tree_StreetTree_C",
+     "Tree_StreetTree_I"
+    ]
+   ]
   },
   "garden_tree": {
    "pieces": [
@@ -1170,10 +3774,15 @@
   },
   "vine_wall": {
    "pieces": [
-    "Tree_VineWall"
+    "Tree_VineWall",
+    "Tree_VineWall_B",
+    "Tree_VineWall_C",
+    "Tree_VineWall_D",
+    "Tree_VineWall_E",
+    "Tree_VineWall_F"
    ],
    "scale_clamp": [
-    0.7,
+    0.56,
     1.3
    ],
    "collider": "none",
@@ -1182,7 +3791,9 @@
   "garden_mix": {
    "pieces": [
     "Tree_GardenMix",
-    "Tree_GardenMix_B"
+    "Tree_GardenMix_B",
+    "Tree_GardenMix_C",
+    "Tree_GardenMix_D"
    ],
    "scale_clamp": [
     0.8,
@@ -1195,14 +3806,24 @@
    "pieces": [
     "Tree_PottedCluster",
     "Tree_PottedCluster_B",
-    "Tree_PottedCluster_C"
+    "Tree_PottedCluster_C",
+    "Tree_PottedCluster_D",
+    "Tree_PottedCluster_E",
+    "Tree_PottedCluster_F",
+    "Tree_PottedCluster_G",
+    "Tree_PottedCluster_H",
+    "Tree_PottedCluster_I",
+    "Tree_PottedCluster_J"
    ],
    "scale_clamp": [
-    0.85,
-    1.15
+    0.95,
+    1.06
    ],
    "collider": "box",
-   "note": "1.3 x 0.5 m along local X, back edge (+Y, y = 0.25) against the house wall, front -Y; height = model height"
+   "note": "1.3 x 0.5 m along local X, back edge (+Y, y = 0.25) against the house wall, front -Y; pots keep their true sizes",
+   "weights": {
+    "Tree_PottedCluster_F": 0.7
+   }
   }
  },
  "vegetable_ridges": {
@@ -3083,400 +5704,2941 @@
  },
  "kit": {
   "Tree_JuniperColumn": {
-   "tris": 2518,
-   "model_height": 2.78,
-   "model_radius": 0.684,
+   "class": "shrub",
    "fbx": "Assets/Iwatsuki/Art/Kit/Tree_JuniperColumn.fbx",
    "kind": "juniper_column",
-   "note": "clipped columnar Kaizuka juniper, W§3.1"
+   "lod_metres": [
+    12,
+    30,
+    120
+   ],
+   "lod_tris": [
+    7284,
+    1426,
+    266
+   ],
+   "model_height": 2.686,
+   "model_radius": 0.747,
+   "note": "Kaizuka, shorn in June: cushions with black gaps",
+   "tris": 7284
   },
   "Tree_JuniperColumn_B": {
-   "tris": 2532,
-   "model_height": 3.072,
-   "model_radius": 0.643,
+   "class": "shrub",
    "fbx": "Assets/Iwatsuki/Art/Kit/Tree_JuniperColumn_B.fbx",
    "kind": "juniper_column",
-   "note": "narrow, open foot with the stem showing"
+   "lod_metres": [
+    12,
+    30,
+    120
+   ],
+   "lod_tris": [
+    5964,
+    1118,
+    234
+   ],
+   "model_height": 3.004,
+   "model_radius": 0.784,
+   "note": "narrow, open foot with the twisted stem, long flames",
+   "tris": 5964
   },
   "Tree_JuniperColumn_C": {
-   "tris": 2518,
-   "model_height": 2.569,
-   "model_radius": 0.845,
+   "class": "shrub",
    "fbx": "Assets/Iwatsuki/Art/Kit/Tree_JuniperColumn_C.fbx",
    "kind": "juniper_column",
-   "note": "broad and low"
+   "lod_metres": [
+    12,
+    30,
+    120
+   ],
+   "lod_tris": [
+    5262,
+    994,
+    246
+   ],
+   "model_height": 2.489,
+   "model_radius": 0.927,
+   "note": "the half dead one: grey stubble on the side that was cut back, green cap",
+   "tris": 5262
   },
   "Tree_JuniperColumn_D": {
-   "tris": 2546,
-   "model_height": 3.23,
-   "model_radius": 0.801,
+   "class": "shrub",
    "fbx": "Assets/Iwatsuki/Art/Kit/Tree_JuniperColumn_D.fbx",
    "kind": "juniper_column",
-   "note": "tall, leans"
+   "lod_metres": [
+    12,
+    30,
+    120
+   ],
+   "lod_tris": [
+    6996,
+    1294,
+    266
+   ],
+   "model_height": 3.12,
+   "model_radius": 0.885,
+   "note": "tall, leans to the light",
+   "tris": 6996
   },
   "Tree_JuniperColumn_E": {
-   "tris": 2546,
-   "model_height": 2.375,
-   "model_radius": 0.639,
+   "class": "shrub",
    "fbx": "Assets/Iwatsuki/Art/Kit/Tree_JuniperColumn_E.fbx",
    "kind": "juniper_column",
-   "note": "the replanted one: small"
+   "lod_metres": [
+    12,
+    30,
+    120
+   ],
+   "lod_tris": [
+    5512,
+    1100,
+    212
+   ],
+   "model_height": 2.239,
+   "model_radius": 0.662,
+   "note": "the replanted one: small, prickly shoots after a hard cut",
+   "tris": 5512
   },
   "Tree_PineNiwaki": {
-   "tris": 1276,
-   "model_height": 3.171,
-   "model_radius": 1.511,
+   "class": "shrub",
    "fbx": "Assets/Iwatsuki/Art/Kit/Tree_PineNiwaki.fbx",
    "kind": "pine_niwaki",
-   "note": "cloud-pruned pine, W§3.6"
+   "lod_metres": [
+    12,
+    30,
+    120
+   ],
+   "lod_tris": [
+    7528,
+    1826,
+    266
+   ],
+   "model_height": 3.281,
+   "model_radius": 1.634,
+   "note": "black pine in clouds, S-shaped trunk",
+   "tris": 7528
   },
   "Tree_WeepingWillow": {
-   "tris": 6068,
-   "model_height": 5.76,
-   "model_radius": 3.641,
+   "class": "landmark",
+   "collider": "trunk",
    "fbx": "Assets/Iwatsuki/Art/Kit/Tree_WeepingWillow.fbx",
    "kind": "weeping_willow",
-   "note": "old weeping willow (shidare-yanagi), W§3.6"
+   "lod_metres": [
+    20,
+    45,
+    110,
+    0
+   ],
+   "lod_tris": [
+    23140,
+    5903,
+    1588,
+    346
+   ],
+   "model_height": 5.882,
+   "model_radius": 3.101,
+   "note": "willow of the plaza: topped long ago, leaning, a curtain down to 1.4 to 2.1 m",
+   "tris": 23140,
+   "trunk_radius": 0.32
   },
   "Tree_Ginkgo": {
-   "tris": 4824,
-   "model_height": 18.946,
-   "model_radius": 7.947,
+   "class": "landmark",
+   "collider": "trunk",
    "fbx": "Assets/Iwatsuki/Art/Kit/Tree_Ginkgo.fbx",
    "kind": "ginkgo",
-   "note": "large old ginkgo by the bell tower, W§3.7"
+   "lod_metres": [
+    20,
+    45,
+    110,
+    0
+   ],
+   "lod_tris": [
+    25774,
+    7970,
+    1588,
+    346
+   ],
+   "model_height": 19.833,
+   "model_radius": 6.63,
+   "note": "planted 1896: five trunks, chichi, props, skirt of suckers",
+   "tris": 25774,
+   "trunk_radius": 0.95
   },
   "Tree_Bamboo": {
-   "tris": 4716,
-   "model_height": 7.342,
-   "model_radius": 3.548,
+   "class": "tree",
    "fbx": "Assets/Iwatsuki/Art/Kit/Tree_Bamboo.fbx",
    "kind": "bamboo",
-   "note": "bamboo clump"
+   "lod_metres": [
+    16,
+    40,
+    100,
+    0
+   ],
+   "lod_tris": [
+    13492,
+    1672,
+    544,
+    218
+   ],
+   "model_height": 8.254,
+   "model_radius": 4.968,
+   "note": "stand of moso, eleven culms of five ages",
+   "tris": 13492
   },
   "Tree_Shrub": {
-   "tris": 1086,
-   "model_height": 2.317,
-   "model_radius": 1.184,
+   "class": "shrub",
    "fbx": "Assets/Iwatsuki/Art/Kit/Tree_Shrub.fbx",
    "kind": "shrub",
-   "note": "evergreen garden shrub on several stems"
+   "lod_metres": [
+    12,
+    30,
+    120
+   ],
+   "lod_tris": [
+    7994,
+    1586,
+    284
+   ],
+   "model_height": 2.373,
+   "model_radius": 0.975,
+   "note": "kinmokusei, once shorn to an egg, shaggy again",
+   "tris": 7994
   },
   "Tree_Shrub_B": {
-   "tris": 936,
-   "model_height": 2.355,
-   "model_radius": 1.071,
+   "class": "shrub",
    "fbx": "Assets/Iwatsuki/Art/Kit/Tree_Shrub_B.fbx",
    "kind": "shrub",
-   "note": "same, leaning, thin on one side"
+   "lod_metres": [
+    12,
+    30,
+    120
+   ],
+   "lod_tris": [
+    7844,
+    1650,
+    276
+   ],
+   "model_height": 2.312,
+   "model_radius": 1.057,
+   "note": "sasanqua, loose, thin on one side",
+   "tris": 7844
   },
   "Tree_Hedge": {
-   "tris": 444,
-   "model_height": 1.467,
-   "model_radius": 0.928,
+   "class": "shrub",
    "fbx": "Assets/Iwatsuki/Art/Kit/Tree_Hedge.fbx",
    "kind": "hedge",
-   "note": "1.35 m clipped hedge piece along X, grown over the line"
+   "lod_metres": [
+    12,
+    30,
+    120
+   ],
+   "lod_tris": [
+    6862,
+    1108,
+    276
+   ],
+   "model_height": 1.345,
+   "model_radius": 0.767,
+   "note": "photinia (red robin), 1.35 m along X for a pitch of 1.2 m; red regrowth seven weeks after the June cut",
+   "tris": 6862
   },
   "Tree_Hedge_B": {
-   "tris": 400,
-   "model_height": 1.438,
-   "model_radius": 0.945,
+   "class": "shrub",
    "fbx": "Assets/Iwatsuki/Art/Kit/Tree_Hedge_B.fbx",
    "kind": "hedge",
-   "note": "with a thin place"
+   "lod_metres": [
+    12,
+    30,
+    120
+   ],
+   "lod_tris": [
+    6454,
+    1044,
+    276
+   ],
+   "model_height": 1.353,
+   "model_radius": 0.758,
+   "note": "photinia with a place one can look through",
+   "tris": 6454
   },
   "Tree_Hedge_C": {
-   "tris": 444,
-   "model_height": 1.44,
-   "model_radius": 0.922,
+   "class": "shrub",
    "fbx": "Assets/Iwatsuki/Art/Kit/Tree_Hedge_C.fbx",
    "kind": "hedge",
-   "note": "with a brown patch"
+   "lod_metres": [
+    12,
+    30,
+    120
+   ],
+   "lod_tris": [
+    6002,
+    1004,
+    276
+   ],
+   "model_height": 1.338,
+   "model_radius": 0.768,
+   "note": "photinia, one plant died",
+   "tris": 6002
   },
   "Tree_Weeds": {
-   "tris": 178,
-   "model_height": 0.651,
-   "model_radius": 1.179,
+   "class": "bed",
    "fbx": "Assets/Iwatsuki/Art/Kit/Tree_Weeds.fbx",
    "kind": "weeds",
-   "note": "weed patch, radius 1 m"
+   "lod_metres": [
+    9,
+    24,
+    80
+   ],
+   "lod_tris": [
+    3549,
+    848,
+    78
+   ],
+   "model_height": 0.56,
+   "model_radius": 0.944,
+   "note": "crabgrass and green foxtail, a fleabane, radius 0.65 m",
+   "tris": 3549
   },
   "Tree_GrassPatch": {
-   "tris": 172,
-   "model_height": 0.437,
-   "model_radius": 1.058,
+   "class": "row",
    "fbx": "Assets/Iwatsuki/Art/Kit/Tree_GrassPatch.fbx",
    "kind": "grass_patch",
-   "note": "grass patch, radius 1 m"
+   "lod_metres": [
+    9,
+    24,
+    80
+   ],
+   "lod_tris": [
+    6904,
+    1162,
+    140
+   ],
+   "model_height": 0.937,
+   "model_radius": 1.541,
+   "note": "chigaya with crabgrass at its foot, radius 1.3 m",
+   "tris": 6904
   },
   "Tree_Potted_0": {
-   "tris": 222,
-   "model_height": 0.556,
-   "model_radius": 0.476,
+   "class": "pot",
    "fbx": "Assets/Iwatsuki/Art/Kit/Tree_Potted_0.fbx",
    "kind": "potted",
-   "note": "three terracotta pots"
+   "lod_metres": [
+    9,
+    24,
+    80
+   ],
+   "lod_tris": [
+    2973,
+    644,
+    75
+   ],
+   "model_height": 0.586,
+   "model_radius": 0.47,
+   "note": "three pots: geranium, white periwinkle, money tree",
+   "tris": 2973
   },
   "Tree_Potted_1": {
-   "tris": 28,
-   "model_height": 0.443,
-   "model_radius": 0.396,
+   "class": "pot",
    "fbx": "Assets/Iwatsuki/Art/Kit/Tree_Potted_1.fbx",
    "kind": "potted",
-   "note": "plastic planter with annuals"
+   "lod_metres": [
+    9,
+    24,
+    80
+   ],
+   "lod_tris": [
+    1784,
+    533,
+    34
+   ],
+   "model_height": 0.484,
+   "model_radius": 0.409,
+   "note": "salmon planter full of pink periwinkle",
+   "tris": 1784
   },
   "Tree_Potted_2": {
-   "tris": 314,
-   "model_height": 0.905,
-   "model_radius": 0.218,
+   "class": "pot",
    "fbx": "Assets/Iwatsuki/Art/Kit/Tree_Potted_2.fbx",
    "kind": "potted",
-   "note": "morning glory on an andon trellis (sticks + rings)"
+   "lod_metres": [
+    9,
+    24,
+    80
+   ],
+   "lod_tris": [
+    2042,
+    625,
+    34
+   ],
+   "model_height": 1.099,
+   "model_radius": 0.305,
+   "note": "blue school pot, morning glory on rings",
+   "tris": 2042
   },
   "Tree_Potted_3": {
-   "tris": 72,
-   "model_height": 1.0,
-   "model_radius": 0.332,
+   "class": "pot",
    "fbx": "Assets/Iwatsuki/Art/Kit/Tree_Potted_3.fbx",
    "kind": "potted",
-   "note": "planter, strings to a bar, morning glory climbing"
+   "lod_metres": [
+    9,
+    24,
+    80
+   ],
+   "lod_tris": [
+    1802,
+    584,
+    18
+   ],
+   "model_height": 0.997,
+   "model_radius": 0.396,
+   "note": "planter with a bar and strings, morning glory",
+   "tris": 1802
   },
   "Tree_Cherry": {
-   "tris": 4430,
-   "model_height": 7.444,
-   "model_radius": 4.054,
-   "lod1_tris": 750,
-   "lod1_q": 0.7,
+   "class": "landmark",
+   "collider": "trunk",
    "fbx": "Assets/Iwatsuki/Art/Kit/Tree_Cherry.fbx",
    "kind": "cherry",
-   "note": "cherry, summer leaf, W§3.4"
+   "lod_metres": [
+    20,
+    45,
+    110,
+    0
+   ],
+   "lod_tris": [
+    22470,
+    4898,
+    1588,
+    346
+   ],
+   "model_height": 7.543,
+   "model_radius": 4.111,
+   "note": "old Somei-yoshino, one nest of the webworm",
+   "tris": 22470,
+   "trunk_radius": 0.24
   },
   "Tree_Broadleaf_0": {
-   "tris": 6370,
-   "model_height": 12.685,
-   "model_radius": 5.607,
-   "lod1_tris": 1146,
-   "lod1_q": 0.7,
+   "class": "landmark",
+   "collider": "trunk",
    "fbx": "Assets/Iwatsuki/Art/Kit/Tree_Broadleaf_0.fbx",
    "kind": "broadleaf",
-   "note": "zelkova, vase crown"
+   "lod_metres": [
+    20,
+    45,
+    110,
+    0
+   ],
+   "lod_tris": [
+    17104,
+    5720,
+    1588,
+    346
+   ],
+   "model_height": 12.81,
+   "model_radius": 6.31,
+   "note": "large zelkova",
+   "tris": 17104,
+   "trunk_radius": 0.34
   },
   "Tree_Broadleaf_1": {
-   "tris": 6432,
-   "model_height": 12.876,
-   "model_radius": 6.282,
-   "lod1_tris": 1240,
-   "lod1_q": 0.7,
+   "class": "landmark",
+   "collider": "trunk",
    "fbx": "Assets/Iwatsuki/Art/Kit/Tree_Broadleaf_1.fbx",
    "kind": "broadleaf",
-   "note": "camphor, cloud dome"
+   "lod_metres": [
+    20,
+    45,
+    110,
+    0
+   ],
+   "lod_tris": [
+    21280,
+    7950,
+    1588,
+    346
+   ],
+   "model_height": 13.359,
+   "model_radius": 6.787,
+   "note": "camphor",
+   "tris": 21280,
+   "trunk_radius": 0.45
   },
   "Tree_FlowerBed": {
-   "tris": 86,
-   "model_height": 0.636,
-   "model_radius": 0.73,
+   "class": "bed",
    "fbx": "Assets/Iwatsuki/Art/Kit/Tree_FlowerBed.fbx",
    "kind": "flower_bed",
-   "note": "1 m bed segment in a brick edging, marigold / petunia / salvia; tiles along X"
+   "lod_metres": [
+    9,
+    24,
+    80
+   ],
+   "lod_tris": [
+    5809,
+    805,
+    56
+   ],
+   "model_height": 0.475,
+   "model_radius": 0.647,
+   "note": "marigolds in half-buried hollow blocks; 1 m, tiles along X",
+   "tris": 5809
   },
   "Tree_FlowerBed_B": {
-   "tris": 70,
-   "model_height": 0.536,
-   "model_radius": 0.816,
+   "class": "bed",
    "fbx": "Assets/Iwatsuki/Art/Kit/Tree_FlowerBed_B.fbx",
    "kind": "flower_bed",
-   "note": "1 m informal flower strip (fence / wall foot), no edging; tiles along X"
+   "lod_metres": [
+    9,
+    24,
+    80
+   ],
+   "lod_tris": [
+    5769,
+    1191,
+    28
+   ],
+   "model_height": 0.475,
+   "model_radius": 0.65,
+   "note": "no border: two four-o'clocks, white periwinkle, foxtail, sown by themselves",
+   "tris": 5769
   },
   "Tree_GreenCurtain": {
-   "tris": 214,
-   "model_height": 2.432,
-   "model_radius": 1.256,
+   "class": "pots",
+   "collider": "box",
    "fbx": "Assets/Iwatsuki/Art/Kit/Tree_GreenCurtain.fbx",
    "kind": "green_curtain",
-   "note": "morning-glory green curtain on a net, 1.8 x 2.2 m, planters at the foot"
+   "lod_metres": [
+    9,
+    24,
+    80
+   ],
+   "lod_tris": [
+    7401,
+    1565,
+    87
+   ],
+   "model_height": 2.269,
+   "model_radius": 1.014,
+   "note": "morning glory on a net, closed in the evening",
+   "tris": 7401
   },
   "Tree_GreenCurtain_B": {
-   "tris": 228,
-   "model_height": 2.408,
-   "model_radius": 1.233,
+   "class": "pots",
+   "collider": "box",
    "fbx": "Assets/Iwatsuki/Art/Kit/Tree_GreenCurtain_B.fbx",
    "kind": "green_curtain",
-   "note": "goya green curtain on a net, 1.8 x 2.2 m, styrofoam planters"
+   "lod_metres": [
+    9,
+    24,
+    80
+   ],
+   "lod_tris": [
+    7797,
+    1569,
+    54
+   ],
+   "model_height": 2.36,
+   "model_radius": 1.01,
+   "note": "bitter melon on a net, fruit, straw on the planters",
+   "tris": 7797
   },
   "Tree_CropRow": {
-   "tris": 200,
-   "model_height": 1.851,
-   "model_radius": 1.794,
+   "class": "row",
+   "collider": "box",
    "fbx": "Assets/Iwatsuki/Art/Kit/Tree_CropRow.fbx",
    "kind": "crop_row",
-   "note": "3 m row of tomatoes on an A-frame of garden poles"
+   "lod_metres": [
+    10,
+    28,
+    100
+   ],
+   "lod_tris": [
+    7984,
+    1710,
+    36
+   ],
+   "model_height": 1.869,
+   "model_radius": 1.668,
+   "note": "tomatoes on a frame, dying from below",
+   "tris": 7984
   },
   "Tree_CropRow_B": {
-   "tris": 90,
-   "model_height": 1.0,
-   "model_radius": 1.671,
+   "class": "row",
+   "collider": "box",
    "fbx": "Assets/Iwatsuki/Art/Kit/Tree_CropRow_B.fbx",
    "kind": "crop_row",
-   "note": "3 m row of eggplants on stakes"
+   "lod_metres": [
+    10,
+    28,
+    100
+   ],
+   "lod_tris": [
+    5835,
+    1532,
+    67
+   ],
+   "model_height": 1.031,
+   "model_radius": 1.631,
+   "note": "egg-plants on stakes",
+   "tris": 5835
   },
   "Tree_CropRow_C": {
-   "tris": 168,
-   "model_height": 2.182,
-   "model_radius": 1.686,
+   "class": "row",
+   "collider": "box",
    "fbx": "Assets/Iwatsuki/Art/Kit/Tree_CropRow_C.fbx",
    "kind": "crop_row",
-   "note": "3 m row of cucumbers on a net between poles"
+   "lod_metres": [
+    10,
+    28,
+    100
+   ],
+   "lod_tris": [
+    6785,
+    1606,
+    16
+   ],
+   "model_height": 1.922,
+   "model_radius": 1.693,
+   "note": "cucumbers on a net, nearly over",
+   "tris": 6785
   },
   "Tree_CropRow_Taro": {
-   "tris": 40,
-   "model_height": 1.285,
-   "model_radius": 1.744,
+   "class": "row",
+   "collider": "box",
    "fbx": "Assets/Iwatsuki/Art/Kit/Tree_CropRow_Taro.fbx",
    "kind": "crop_row",
-   "note": "3 m row of taro clumps"
+   "lod_metres": [
+    10,
+    28,
+    100
+   ],
+   "lod_tris": [
+    6242,
+    1800,
+    36
+   ],
+   "model_height": 1.057,
+   "model_radius": 1.913,
+   "note": "taro",
+   "tris": 6242
   },
   "Tree_Sunflower": {
-   "tris": 436,
-   "model_height": 2.041,
-   "model_radius": 0.588,
+   "class": "shrub",
    "fbx": "Assets/Iwatsuki/Art/Kit/Tree_Sunflower.fbx",
    "kind": "sunflower",
-   "note": "clump of 3-5 sunflowers 1.6-2.0 m, heads nod to -Y"
+   "lod_metres": [
+    12,
+    30,
+    120
+   ],
+   "lod_tris": [
+    4259,
+    675,
+    66
+   ],
+   "model_height": 1.8,
+   "model_radius": 0.682,
+   "note": "five sunflowers, four open, tied to a cane",
+   "tris": 4259
   },
   "Tree_TallWeeds": {
-   "tris": 254,
-   "model_height": 0.972,
-   "model_radius": 1.245,
+   "class": "row",
    "fbx": "Assets/Iwatsuki/Art/Kit/Tree_TallWeeds.fbx",
    "kind": "tall_weeds",
-   "note": "empty-lot summer weeds 0.6-1.1 m, patch radius 1 m"
+   "lod_metres": [
+    9,
+    24,
+    80
+   ],
+   "lod_tris": [
+    7422,
+    1602,
+    192
+   ],
+   "model_height": 0.8,
+   "model_radius": 1.229,
+   "note": "susuki, tall foxtail, fleabane in flower, radius 0.95 m",
+   "tris": 7422
   },
   "Tree_TallWeeds_B": {
-   "tris": 556,
-   "model_height": 1.063,
-   "model_radius": 1.76,
+   "class": "row",
    "fbx": "Assets/Iwatsuki/Art/Kit/Tree_TallWeeds_B.fbx",
    "kind": "tall_weeds",
-   "note": "U2 r2: dense empty-lot weed mat, radius 1.5 m, foxtail / mugwort layer under tall stalks"
+   "lod_metres": [
+    9,
+    24,
+    80
+   ],
+   "lod_tris": [
+    6289,
+    1690,
+    212
+   ],
+   "model_height": 0.84,
+   "model_radius": 1.63,
+   "note": "dense foxtail with fleabane and goldenrod, radius 1.2 m",
+   "tris": 6289
   },
   "Tree_StreetTree": {
-   "tris": 4288,
-   "model_height": 7.792,
-   "model_radius": 3.82,
-   "lod1_tris": 800,
-   "lod1_q": 0.7,
+   "class": "tree",
+   "collider": "trunk",
    "fbx": "Assets/Iwatsuki/Art/Kit/Tree_StreetTree.fbx",
    "kind": "street_tree",
-   "note": "young zelkova 7.2 m in a 1.2 m cast-iron tree grate"
+   "lod_metres": [
+    16,
+    40,
+    100,
+    0
+   ],
+   "lod_tris": [
+    15810,
+    4974,
+    1088,
+    246
+   ],
+   "model_height": 7.863,
+   "model_radius": 3.518,
+   "note": "zelkova 7.8 m, 28 cm trunk, cast-iron grate",
+   "tris": 15810,
+   "trunk_radius": 0.17
   },
   "Tree_StreetTree_B": {
-   "tris": 2546,
-   "model_height": 5.085,
-   "model_radius": 2.578,
-   "lod1_tris": 540,
-   "lod1_q": 0.7,
+   "class": "tree",
+   "collider": "trunk",
    "fbx": "Assets/Iwatsuki/Art/Kit/Tree_StreetTree_B.fbx",
    "kind": "street_tree",
-   "note": "dogwood 4.6 m in a 1.2 m cast-iron tree grate"
+   "lod_metres": [
+    16,
+    40,
+    100,
+    0
+   ],
+   "lod_tris": [
+    15828,
+    4580,
+    1088,
+    246
+   ],
+   "model_height": 5.128,
+   "model_radius": 2.598,
+   "note": "flowering dogwood 5.3 m, fruit and brown edges of August, grate",
+   "tris": 15828,
+   "trunk_radius": 0.12
   },
   "Tree_StreetTree_C": {
-   "tris": 1822,
-   "model_height": 4.702,
-   "model_radius": 2.633,
-   "lod1_tris": 394,
-   "lod1_q": 0.7,
+   "class": "tree",
+   "collider": "trunk",
    "fbx": "Assets/Iwatsuki/Art/Kit/Tree_StreetTree_C.fbx",
    "kind": "crape_myrtle",
-   "note": "U2 r2: crape myrtle 4.2 m in pink bloom, 1.2 m tree grate"
+   "lod_metres": [
+    16,
+    40,
+    100,
+    0
+   ],
+   "lod_tris": [
+    15874,
+    4912,
+    1088,
+    246
+   ],
+   "model_height": 5.004,
+   "model_radius": 2.515,
+   "note": "crape myrtle in bloom, several stems, grate",
+   "tris": 15874,
+   "trunk_radius": 0.24
   },
   "Tree_StreetTree_D": {
-   "tris": 2440,
-   "model_height": 7.672,
-   "model_radius": 1.849,
-   "lod1_tris": 386,
-   "lod1_q": 0.7,
+   "class": "tree",
+   "collider": "trunk",
    "fbx": "Assets/Iwatsuki/Art/Kit/Tree_StreetTree_D.fbx",
    "kind": "street_tree",
-   "note": "GR-5: young ginkgo 7.4 m, a narrow spire"
+   "lod_metres": [
+    16,
+    40,
+    100,
+    0
+   ],
+   "lod_tris": [
+    15840,
+    4134,
+    1088,
+    246
+   ],
+   "model_height": 7.71,
+   "model_radius": 1.6,
+   "note": "young ginkgo 7.7 m, a narrow spire, grate",
+   "tris": 15840,
+   "trunk_radius": 0.16
   },
   "Tree_StreetTree_E": {
-   "tris": 4746,
-   "model_height": 5.964,
-   "model_radius": 3.731,
-   "lod1_tris": 820,
-   "lod1_q": 0.7,
+   "class": "tree",
+   "collider": "trunk",
    "fbx": "Assets/Iwatsuki/Art/Kit/Tree_StreetTree_E.fbx",
    "kind": "street_tree",
-   "note": "GR-5: cherry 5.6 m, a wide low umbrella"
+   "lod_metres": [
+    16,
+    40,
+    100,
+    0
+   ],
+   "lod_tris": [
+    15844,
+    4886,
+    1088,
+    246
+   ],
+   "model_height": 6.162,
+   "model_radius": 3.558,
+   "note": "cherry 6 m, low umbrella, stubs and suckers, grate",
+   "tris": 15844,
+   "trunk_radius": 0.18
   },
   "Tree_GardenTree": {
-   "tris": 2662,
-   "model_height": 4.825,
-   "model_radius": 2.365,
-   "lod1_tris": 502,
-   "lod1_q": 0.7,
+   "class": "tree",
+   "collider": "trunk",
    "fbx": "Assets/Iwatsuki/Art/Kit/Tree_GardenTree.fbx",
    "kind": "garden_tree",
-   "note": "round evergreen of a front garden (金木犀 / 木斛), 4.4 m, for a place beside a street lamp (FR-343)"
+   "lod_metres": [
+    16,
+    40,
+    100,
+    0
+   ],
+   "lod_tris": [
+    15818,
+    4970,
+    1088,
+    246
+   ],
+   "model_height": 4.85,
+   "model_radius": 1.846,
+   "note": "kinmokusei cut to an egg",
+   "tris": 15818,
+   "trunk_radius": 0.2
   },
   "Tree_GardenTree_B": {
-   "tris": 2106,
-   "model_height": 4.618,
-   "model_radius": 2.548,
-   "lod1_tris": 422,
-   "lod1_q": 0.7,
+   "class": "tree",
+   "collider": "trunk",
    "fbx": "Assets/Iwatsuki/Art/Kit/Tree_GardenTree_B.fbx",
    "kind": "garden_tree",
-   "note": "crape myrtle in bloom without a grate, 4.1 m (FR-343)"
+   "lod_metres": [
+    16,
+    40,
+    100,
+    0
+   ],
+   "lod_tris": [
+    15796,
+    3988,
+    1088,
+    246
+   ],
+   "model_height": 4.662,
+   "model_radius": 2.421,
+   "note": "crape myrtle in bloom without a grate",
+   "tris": 15796,
+   "trunk_radius": 0.24
   },
   "Tree_VineWall": {
-   "tris": 254,
-   "model_height": 2.195,
-   "model_radius": 1.304,
+   "class": "shrub",
    "fbx": "Assets/Iwatsuki/Art/Kit/Tree_VineWall.fbx",
    "kind": "vine_wall",
-   "note": "ivy patch 2 m wide on a wall face (local y = 0), grows to -Y"
+   "lod_metres": [
+    12,
+    30,
+    120
+   ],
+   "lod_tris": [
+    7876,
+    1940,
+    176
+   ],
+   "model_height": 1.4,
+   "model_radius": 1.048,
+   "note": "ivy (Hedera) from the foot of a wall: old wood, leaf mosaic, young shoots over the coping",
+   "tris": 7876
   },
   "Tree_GardenMix": {
-   "tris": 446,
-   "model_height": 1.178,
-   "model_radius": 0.994,
+   "class": "shrub",
    "fbx": "Assets/Iwatsuki/Art/Kit/Tree_GardenMix.fbx",
    "kind": "garden_mix",
-   "note": "front-garden mix 1.5 m: shrub, rocks, flowers, moss"
+   "lod_metres": [
+    12,
+    30,
+    120
+   ],
+   "lod_tris": [
+    7271,
+    1822,
+    142
+   ],
+   "model_height": 1.08,
+   "model_radius": 0.9,
+   "note": "hydrangea after bloom, field stones, marigolds, white periwinkle",
+   "tris": 7271
   },
   "Tree_GardenMix_B": {
-   "tris": 446,
-   "model_height": 0.953,
-   "model_radius": 0.906,
+   "class": "shrub",
    "fbx": "Assets/Iwatsuki/Art/Kit/Tree_GardenMix_B.fbx",
    "kind": "garden_mix",
-   "note": "front-garden mix 1.5 m, lower shrub"
+   "lod_metres": [
+    12,
+    30,
+    120
+   ],
+   "lod_tris": [
+    6759,
+    1689,
+    162
+   ],
+   "model_height": 1.08,
+   "model_radius": 0.83,
+   "note": "cotton rose, some flowers open, some rolled up; periwinkle",
+   "tris": 6759
   },
   "Tree_PottedCluster": {
-   "tris": 394,
-   "model_height": 0.694,
-   "model_radius": 0.749,
+   "class": "pots",
+   "collider": "box",
    "fbx": "Assets/Iwatsuki/Art/Kit/Tree_PottedCluster.fbx",
    "kind": "potted_cluster",
-   "note": "6 pots + styrofoam box of green onions, 1.3 x 0.5 m"
+   "lod_metres": [
+    9,
+    24,
+    80
+   ],
+   "lod_tris": [
+    7807,
+    1584,
+    132
+   ],
+   "model_height": 0.894,
+   "model_radius": 0.719,
+   "note": "at the door: hydrangea after bloom in a blue pot, geranium, fish box of onions, one dead, empties",
+   "tris": 7807
   },
   "Tree_PottedCluster_B": {
-   "tris": 246,
-   "model_height": 1.26,
-   "model_radius": 0.77,
+   "class": "pots",
+   "collider": "box",
    "fbx": "Assets/Iwatsuki/Art/Kit/Tree_PottedCluster_B.fbx",
    "kind": "potted_cluster",
-   "note": "3 pots + styrofoam box with a staked tomato"
+   "lod_metres": [
+    9,
+    24,
+    80
+   ],
+   "lod_tris": [
+    5649,
+    1583,
+    111
+   ],
+   "model_height": 1.219,
+   "model_radius": 0.719,
+   "note": "tomatoes and egg-plant in a fish box and a tin, stakes, bucket of water",
+   "tris": 5649
   },
   "Tree_PottedCluster_C": {
-   "tris": 570,
-   "model_height": 0.727,
-   "model_radius": 0.822,
+   "class": "pots",
+   "collider": "box",
    "fbx": "Assets/Iwatsuki/Art/Kit/Tree_PottedCluster_C.fbx",
    "kind": "potted_cluster",
-   "note": "8 items, back row on a low plank stand"
+   "lod_metres": [
+    9,
+    24,
+    80
+   ],
+   "lod_tris": [
+    6737,
+    1527,
+    213
+   ],
+   "model_height": 0.905,
+   "model_radius": 0.713,
+   "note": "plank on two blocks with a row of small pots, red hibiscus beside it",
+   "tris": 6737
+  },
+  "Tree_GrassPatch_B": {
+   "class": "row",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_GrassPatch_B.fbx",
+   "kind": "grass_patch",
+   "lod_metres": [
+    9,
+    24,
+    80
+   ],
+   "lod_tris": [
+    6940,
+    1248,
+    144
+   ],
+   "model_height": 0.779,
+   "model_radius": 1.75,
+   "note": "kazekusa and foxtail",
+   "tris": 6940
+  },
+  "Tree_GrassPatch_C": {
+   "class": "row",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_GrassPatch_C.fbx",
+   "kind": "grass_patch",
+   "lod_metres": [
+    9,
+    24,
+    80
+   ],
+   "lod_tris": [
+    6422,
+    1038,
+    116
+   ],
+   "model_height": 0.854,
+   "model_radius": 1.461,
+   "note": "a young susuki in chigaya",
+   "tris": 6422
+  },
+  "Tree_GrassPatch_D": {
+   "class": "row",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_GrassPatch_D.fbx",
+   "kind": "grass_patch",
+   "lod_metres": [
+    9,
+    24,
+    80
+   ],
+   "lod_tris": [
+    5967,
+    1238,
+    142
+   ],
+   "model_height": 0.935,
+   "model_radius": 1.508,
+   "note": "foxtail with old straw below",
+   "tris": 5967
+  },
+  "Tree_TallWeeds_C": {
+   "class": "row",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_TallWeeds_C.fbx",
+   "kind": "tall_weeds",
+   "lod_metres": [
+    9,
+    24,
+    80
+   ],
+   "lod_tris": [
+    5926,
+    1314,
+    156
+   ],
+   "model_height": 0.78,
+   "model_radius": 1.361,
+   "note": "chigaya and kazekusa with a susuki at the side",
+   "tris": 5926
+  },
+  "Tree_TallWeeds_D": {
+   "class": "row",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_TallWeeds_D.fbx",
+   "kind": "tall_weeds",
+   "lod_metres": [
+    9,
+    24,
+    80
+   ],
+   "lod_tris": [
+    6165,
+    1444,
+    200
+   ],
+   "model_height": 0.81,
+   "model_radius": 1.347,
+   "note": "horseweed and fleabane over foxtail",
+   "tris": 6165
+  },
+  "Tree_Weeds_B": {
+   "class": "bed",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_Weeds_B.fbx",
+   "kind": "weeds",
+   "lod_metres": [
+    9,
+    24,
+    80
+   ],
+   "lod_tris": [
+    2620,
+    570,
+    66
+   ],
+   "model_height": 0.48,
+   "model_radius": 0.856,
+   "note": "low: lying crabgrass, goosegrass, a few sedges",
+   "tris": 2620
+  },
+  "Tree_Weeds_C": {
+   "class": "bed",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_Weeds_C.fbx",
+   "kind": "weeds",
+   "lod_metres": [
+    9,
+    24,
+    80
+   ],
+   "lod_tris": [
+    3349,
+    872,
+    66
+   ],
+   "model_height": 0.54,
+   "model_radius": 0.959,
+   "note": "golden foxtail over crabgrass, old straw below",
+   "tris": 3349
+  },
+  "Tree_Weeds_D": {
+   "class": "bed",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_Weeds_D.fbx",
+   "kind": "weeds",
+   "lod_metres": [
+    9,
+    24,
+    80
+   ],
+   "lod_tris": [
+    3234,
+    784,
+    70
+   ],
+   "model_height": 0.56,
+   "model_radius": 0.787,
+   "note": "kazekusa tufts with their violet haze over crabgrass",
+   "tris": 3234
+  },
+  "Tree_Weeds_E": {
+   "class": "bed",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_Weeds_E.fbx",
+   "kind": "weeds",
+   "lod_metres": [
+    9,
+    24,
+    80
+   ],
+   "lod_tris": [
+    2784,
+    938,
+    74
+   ],
+   "model_height": 0.54,
+   "model_radius": 1.015,
+   "note": "a long stand of foxtail with mugwort",
+   "tris": 2784
+  },
+  "Tree_VineWall_B": {
+   "class": "shrub",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_VineWall_B.fbx",
+   "kind": "vine_wall",
+   "lod_metres": [
+    12,
+    30,
+    120
+   ],
+   "lod_tris": [
+    7866,
+    1874,
+    176
+   ],
+   "model_height": 1.4,
+   "model_radius": 1.043,
+   "note": "yabugarashi (Cayratia japonica) hanging over a wall, five leaflets, flat umbels",
+   "tris": 7866
+  },
+  "Tree_VineWall_C": {
+   "class": "shrub",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_VineWall_C.fbx",
+   "kind": "vine_wall",
+   "lod_metres": [
+    12,
+    30,
+    120
+   ],
+   "lod_tris": [
+    7762,
+    1936,
+    176
+   ],
+   "model_height": 1.4,
+   "model_radius": 0.984,
+   "note": "hekusokazura (Paederia foetida) in flower over a wall",
+   "tris": 7762
+  },
+  "Tree_VineWall_D": {
+   "class": "shrub",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_VineWall_D.fbx",
+   "kind": "vine_wall",
+   "lod_metres": [
+    12,
+    30,
+    120
+   ],
+   "lod_tris": [
+    7848,
+    1932,
+    160
+   ],
+   "model_height": 1.4,
+   "model_radius": 1.107,
+   "note": "tsuta (Parthenocissus tricuspidata) from the foot of a wall",
+   "tris": 7848
+  },
+  "Tree_VineWall_E": {
+   "class": "shrub",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_VineWall_E.fbx",
+   "kind": "vine_wall",
+   "lod_metres": [
+    12,
+    30,
+    120
+   ],
+   "lod_tris": [
+    7772,
+    1550,
+    176
+   ],
+   "model_height": 1.4,
+   "model_radius": 1.003,
+   "note": "ivy that comes over the wall from the garden and hangs",
+   "tris": 7772
+  },
+  "Tree_VineWall_F": {
+   "class": "shrub",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_VineWall_F.fbx",
+   "kind": "vine_wall",
+   "lod_metres": [
+    12,
+    30,
+    120
+   ],
+   "lod_tris": [
+    7828,
+    1208,
+    176
+   ],
+   "model_height": 1.4,
+   "model_radius": 0.969,
+   "note": "karasu-uri (Trichosanthes cucumeroides) with green fruits over a wall",
+   "tris": 7828
+  },
+  "Tree_Bamboo_B": {
+   "class": "tree",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_Bamboo_B.fbx",
+   "kind": "bamboo",
+   "lod_metres": [
+    16,
+    40,
+    100,
+    0
+   ],
+   "lod_tris": [
+    11330,
+    1266,
+    424,
+    174
+   ],
+   "model_height": 7.921,
+   "model_radius": 5.71,
+   "note": "thinner stand, two dead culms, two that lean",
+   "tris": 11330
+  },
+  "Tree_Bamboo_C": {
+   "class": "tree",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_Bamboo_C.fbx",
+   "kind": "bamboo",
+   "lod_metres": [
+    16,
+    40,
+    100,
+    0
+   ],
+   "lod_tris": [
+    14284,
+    1718,
+    568,
+    236
+   ],
+   "model_height": 8.497,
+   "model_radius": 3.365,
+   "note": "dense stand",
+   "tris": 14284
+  },
+  "Tree_Hedge_D": {
+   "class": "shrub",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_Hedge_D.fbx",
+   "kind": "hedge",
+   "lod_metres": [
+    12,
+    30,
+    120
+   ],
+   "lod_tris": [
+    7114,
+    1124,
+    276
+   ],
+   "model_height": 1.385,
+   "model_radius": 0.779,
+   "note": "photinia, cut once less: long red shoots",
+   "tris": 7114
+  },
+  "Tree_Hedge_E": {
+   "class": "shrub",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_Hedge_E.fbx",
+   "kind": "hedge",
+   "lod_metres": [
+    12,
+    30,
+    120
+   ],
+   "lod_tris": [
+    7264,
+    1598,
+    276
+   ],
+   "model_height": 1.332,
+   "model_radius": 0.757,
+   "note": "inutsuge (Japanese holly), clean cut",
+   "tris": 7264
+  },
+  "Tree_Hedge_F": {
+   "class": "shrub",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_Hedge_F.fbx",
+   "kind": "hedge",
+   "lod_metres": [
+    12,
+    30,
+    120
+   ],
+   "lod_tris": [
+    6882,
+    1518,
+    276
+   ],
+   "model_height": 1.332,
+   "model_radius": 0.772,
+   "note": "inutsuge with a thin place",
+   "tris": 6882
+  },
+  "Tree_Hedge_G": {
+   "class": "shrub",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_Hedge_G.fbx",
+   "kind": "hedge",
+   "lod_metres": [
+    12,
+    30,
+    120
+   ],
+   "lod_tris": [
+    7286,
+    1664,
+    276
+   ],
+   "model_height": 1.332,
+   "model_radius": 0.773,
+   "note": "inutsuge, regrown",
+   "tris": 7286
+  },
+  "Tree_Hedge_H": {
+   "class": "shrub",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_Hedge_H.fbx",
+   "kind": "hedge",
+   "lod_metres": [
+    12,
+    30,
+    120
+   ],
+   "lod_tris": [
+    7620,
+    1668,
+    276
+   ],
+   "model_height": 1.387,
+   "model_radius": 0.751,
+   "note": "sasanqua hedge",
+   "tris": 7620
+  },
+  "Tree_Hedge_I": {
+   "class": "shrub",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_Hedge_I.fbx",
+   "kind": "hedge",
+   "lod_metres": [
+    12,
+    30,
+    120
+   ],
+   "lod_tris": [
+    6766,
+    1534,
+    274
+   ],
+   "model_height": 1.404,
+   "model_radius": 0.764,
+   "note": "sasanqua, one plant died",
+   "tris": 6766
+  },
+  "Tree_Hedge_J": {
+   "class": "shrub",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_Hedge_J.fbx",
+   "kind": "hedge",
+   "lod_metres": [
+    12,
+    30,
+    120
+   ],
+   "lod_tris": [
+    7970,
+    1714,
+    276
+   ],
+   "model_height": 1.441,
+   "model_radius": 0.749,
+   "note": "sasanqua with a fringe of uncut shoots",
+   "tris": 7970
+  },
+  "Tree_Hedge_K": {
+   "class": "shrub",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_Hedge_K.fbx",
+   "kind": "hedge",
+   "lod_metres": [
+    12,
+    30,
+    120
+   ],
+   "lod_tris": [
+    7202,
+    1774,
+    282
+   ],
+   "model_height": 1.351,
+   "model_radius": 0.794,
+   "note": "privet",
+   "tris": 7202
+  },
+  "Tree_Hedge_L": {
+   "class": "shrub",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_Hedge_L.fbx",
+   "kind": "hedge",
+   "lod_metres": [
+    12,
+    30,
+    120
+   ],
+   "lod_tris": [
+    7976,
+    1806,
+    282
+   ],
+   "model_height": 1.398,
+   "model_radius": 0.764,
+   "note": "privet, shaggy",
+   "tris": 7976
+  },
+  "Tree_PineNiwaki_B": {
+   "class": "shrub",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_PineNiwaki_B.fbx",
+   "kind": "pine_niwaki",
+   "lod_metres": [
+    12,
+    30,
+    120
+   ],
+   "lod_tris": [
+    6660,
+    1650,
+    248
+   ],
+   "model_height": 2.8,
+   "model_radius": 1.668,
+   "note": "low, a long arm on a pole",
+   "tris": 6660
+  },
+  "Tree_PineNiwaki_C": {
+   "class": "shrub",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_PineNiwaki_C.fbx",
+   "kind": "pine_niwaki",
+   "lod_metres": [
+    12,
+    30,
+    120
+   ],
+   "lod_tris": [
+    7174,
+    1762,
+    262
+   ],
+   "model_height": 3.053,
+   "model_radius": 1.584,
+   "note": "seven clouds, old thick foot",
+   "tris": 7174
+  },
+  "Tree_Shrub_C": {
+   "class": "shrub",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_Shrub_C.fbx",
+   "kind": "shrub",
+   "lod_metres": [
+    12,
+    30,
+    120
+   ],
+   "lod_tris": [
+    7930,
+    1366,
+    272
+   ],
+   "model_height": 2.446,
+   "model_radius": 1.023,
+   "note": "tsubaki: small tree with pale stems, bare to the knee",
+   "tris": 7930
+  },
+  "Tree_Shrub_D": {
+   "class": "shrub",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_Shrub_D.fbx",
+   "kind": "shrub",
+   "lod_metres": [
+    12,
+    30,
+    120
+   ],
+   "lod_tris": [
+    7984,
+    1808,
+    272
+   ],
+   "model_height": 2.254,
+   "model_radius": 1.072,
+   "note": "privet run wild",
+   "tris": 7984
+  },
+  "Tree_Shrub_E": {
+   "class": "shrub",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_Shrub_E.fbx",
+   "kind": "shrub",
+   "lod_metres": [
+    12,
+    30,
+    120
+   ],
+   "lod_tris": [
+    5816,
+    1690,
+    222
+   ],
+   "model_height": 2.072,
+   "model_radius": 1.217,
+   "note": "yatsude (fatsia): umbrellas of lobed leaves",
+   "tris": 5816
+  },
+  "Tree_Shrub_F": {
+   "class": "shrub",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_Shrub_F.fbx",
+   "kind": "shrub",
+   "lod_metres": [
+    12,
+    30,
+    120
+   ],
+   "lod_tris": [
+    7280,
+    1388,
+    224
+   ],
+   "model_height": 1.896,
+   "model_radius": 1.047,
+   "note": "aoki of the wood's edge, black tips",
+   "tris": 7280
+  },
+  "Tree_Shrub_G": {
+   "class": "shrub",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_Shrub_G.fbx",
+   "kind": "shrub",
+   "lod_metres": [
+    12,
+    30,
+    120
+   ],
+   "lod_tris": [
+    7956,
+    1806,
+    294
+   ],
+   "model_height": 2.589,
+   "model_radius": 1.102,
+   "note": "oleander in flower",
+   "tris": 7956
+  },
+  "Tree_Shrub_H": {
+   "class": "shrub",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_Shrub_H.fbx",
+   "kind": "shrub",
+   "lod_metres": [
+    12,
+    30,
+    120
+   ],
+   "lod_tris": [
+    6388,
+    1920,
+    298
+   ],
+   "model_height": 1.784,
+   "model_radius": 1.299,
+   "note": "nandina with green panicles",
+   "tris": 6388
+  },
+  "Plant_Aoki": {
+   "class": "shrub",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Plant_Aoki.fbx",
+   "kind": null,
+   "lod_metres": [
+    12,
+    30,
+    120
+   ],
+   "lod_tris": [
+    4744,
+    934,
+    146
+   ],
+   "model_height": 1.766,
+   "model_radius": 0.737,
+   "note": "aoki behind a wall; its front leans on the wall",
+   "tris": 4744
+  },
+  "Plant_Aoki_B": {
+   "class": "shrub",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Plant_Aoki_B.fbx",
+   "kind": null,
+   "lod_metres": [
+    12,
+    30,
+    120
+   ],
+   "lod_tris": [
+    4744,
+    934,
+    146
+   ],
+   "model_height": 1.717,
+   "model_radius": 0.807,
+   "note": "the same with gold dust",
+   "tris": 4744
+  },
+  "Plant_Aoki_C": {
+   "class": "shrub",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Plant_Aoki_C.fbx",
+   "kind": null,
+   "lod_metres": [
+    12,
+    30,
+    120
+   ],
+   "lod_tris": [
+    4754,
+    880,
+    144
+   ],
+   "model_height": 1.727,
+   "model_radius": 0.68,
+   "note": "",
+   "tris": 4754
+  },
+  "Plant_Nandina": {
+   "class": "shrub",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Plant_Nandina.fbx",
+   "kind": null,
+   "lod_metres": [
+    12,
+    30,
+    120
+   ],
+   "lod_tris": [
+    5684,
+    1700,
+    264
+   ],
+   "model_height": 1.906,
+   "model_radius": 1.016,
+   "note": "nandina at a corner of a wall",
+   "tris": 5684
+  },
+  "Plant_Yatsude": {
+   "class": "shrub",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Plant_Yatsude.fbx",
+   "kind": null,
+   "lod_metres": [
+    12,
+    30,
+    120
+   ],
+   "lod_tris": [
+    3492,
+    1026,
+    210
+   ],
+   "model_height": 1.826,
+   "model_radius": 0.867,
+   "note": "fatsia behind a wall",
+   "tris": 3492
+  },
+  "Plant_Yatsude_B": {
+   "class": "shrub",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Plant_Yatsude_B.fbx",
+   "kind": null,
+   "lod_metres": [
+    12,
+    30,
+    120
+   ],
+   "lod_tris": [
+    3644,
+    1096,
+    236
+   ],
+   "model_height": 1.938,
+   "model_radius": 0.979,
+   "note": "",
+   "tris": 3644
+  },
+  "Tree_Yard_Kaki": {
+   "class": "tree",
+   "collider": "trunk",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_Yard_Kaki.fbx",
+   "kind": "broadleaf",
+   "lod_metres": [
+    16,
+    40,
+    100,
+    0
+   ],
+   "lod_tris": [
+    10056,
+    1945,
+    1022,
+    246
+   ],
+   "model_height": 3.435,
+   "model_radius": 1.823,
+   "note": "persimmon of a yard, green fruit",
+   "tris": 10056,
+   "trunk_radius": 0.1
+  },
+  "Tree_Yard_Maple": {
+   "class": "tree",
+   "collider": "trunk",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_Yard_Maple.fbx",
+   "kind": "broadleaf",
+   "lod_metres": [
+    16,
+    40,
+    100,
+    0
+   ],
+   "lod_tris": [
+    11264,
+    1668,
+    998,
+    246
+   ],
+   "model_height": 3.124,
+   "model_radius": 1.824,
+   "note": "iroha maple of a yard",
+   "tris": 11264,
+   "trunk_radius": 0.08
+  },
+  "Tree_Yard_Oak": {
+   "class": "tree",
+   "collider": "trunk",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_Yard_Oak.fbx",
+   "kind": "broadleaf",
+   "lod_metres": [
+    16,
+    40,
+    100,
+    0
+   ],
+   "lod_tris": [
+    14544,
+    2524,
+    1088,
+    246
+   ],
+   "model_height": 3.573,
+   "model_radius": 1.303,
+   "note": "clipped shirakashi of a yard",
+   "tris": 14544,
+   "trunk_radius": 0.12
+  },
+  "Tree_CropRow_D": {
+   "class": "row",
+   "collider": "box",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_CropRow_D.fbx",
+   "kind": "crop_row",
+   "lod_metres": [
+    10,
+    28,
+    100
+   ],
+   "lod_tris": [
+    7212,
+    1780,
+    36
+   ],
+   "model_height": 1.844,
+   "model_radius": 1.647,
+   "note": "tomatoes, more of them dead",
+   "tris": 7212
+  },
+  "Tree_CropRow_E": {
+   "class": "row",
+   "collider": "box",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_CropRow_E.fbx",
+   "kind": "crop_row",
+   "lod_metres": [
+    10,
+    28,
+    100
+   ],
+   "lod_tris": [
+    3675,
+    688,
+    67
+   ],
+   "model_height": 1.03,
+   "model_radius": 1.633,
+   "note": "egg-plants cut back for autumn",
+   "tris": 3675
+  },
+  "Tree_CropRow_Imo": {
+   "class": "row",
+   "collider": "box",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_CropRow_Imo.fbx",
+   "kind": "crop_row",
+   "lod_metres": [
+    10,
+    28,
+    100
+   ],
+   "lod_tris": [
+    5652,
+    1109,
+    18
+   ],
+   "model_height": 0.353,
+   "model_radius": 1.64,
+   "note": "sweet potatoes",
+   "tris": 5652
+  },
+  "Tree_CropRow_Mame": {
+   "class": "row",
+   "collider": "box",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_CropRow_Mame.fbx",
+   "kind": "crop_row",
+   "lod_metres": [
+    10,
+    28,
+    100
+   ],
+   "lod_tris": [
+    5412,
+    1039,
+    48
+   ],
+   "model_height": 0.629,
+   "model_radius": 1.636,
+   "note": "green soya",
+   "tris": 5412
+  },
+  "Tree_CropRow_Negi": {
+   "class": "row",
+   "collider": "box",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_CropRow_Negi.fbx",
+   "kind": "crop_row",
+   "lod_metres": [
+    10,
+    28,
+    100
+   ],
+   "lod_tris": [
+    5282,
+    1483,
+    64
+   ],
+   "model_height": 0.662,
+   "model_radius": 1.668,
+   "note": "leeks",
+   "tris": 5282
+  },
+  "Tree_CropRow_Okra": {
+   "class": "row",
+   "collider": "box",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_CropRow_Okra.fbx",
+   "kind": "crop_row",
+   "lod_metres": [
+    10,
+    28,
+    100
+   ],
+   "lod_tris": [
+    5756,
+    1739,
+    44
+   ],
+   "model_height": 1.306,
+   "model_radius": 1.708,
+   "note": "okra, flowers shut",
+   "tris": 5756
+  },
+  "Tree_CropRow_Taro_B": {
+   "class": "row",
+   "collider": "box",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_CropRow_Taro_B.fbx",
+   "kind": "crop_row",
+   "lod_metres": [
+    10,
+    28,
+    100
+   ],
+   "lod_tris": [
+    6098,
+    1758,
+    36
+   ],
+   "model_height": 1.158,
+   "model_radius": 1.922,
+   "note": "taro, lower",
+   "tris": 6098
+  },
+  "Tree_GreenCurtain_C": {
+   "class": "pots",
+   "collider": "box",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_GreenCurtain_C.fbx",
+   "kind": "green_curtain",
+   "lod_metres": [
+    9,
+    24,
+    80
+   ],
+   "lod_tris": [
+    7928,
+    1553,
+    100
+   ],
+   "model_height": 2.25,
+   "model_radius": 1.001,
+   "note": "bitter melon, half a net full, fish boxes",
+   "tris": 7928
+  },
+  "Tree_PottedCluster_D": {
+   "class": "pots",
+   "collider": "box",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_PottedCluster_D.fbx",
+   "kind": "potted_cluster",
+   "lod_metres": [
+    9,
+    24,
+    80
+   ],
+   "lod_tris": [
+    7367,
+    1579,
+    215
+   ],
+   "model_height": 0.86,
+   "model_radius": 0.677,
+   "note": "row of blocks as a shelf, chrysanthemums on stakes, hibiscus",
+   "tris": 7367
+  },
+  "Tree_PottedCluster_E": {
+   "class": "pots",
+   "collider": "box",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_PottedCluster_E.fbx",
+   "kind": "potted_cluster",
+   "lod_metres": [
+    9,
+    24,
+    80
+   ],
+   "lod_tris": [
+    6947,
+    1563,
+    170
+   ],
+   "model_height": 0.648,
+   "model_radius": 0.689,
+   "note": "fish boxes askew on a plank: onions, chives, perilla",
+   "tris": 6947
+  },
+  "Tree_PottedCluster_F": {
+   "class": "pots",
+   "collider": "box",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_PottedCluster_F.fbx",
+   "kind": "potted_cluster",
+   "lod_metres": [
+    9,
+    24,
+    80
+   ],
+   "lod_tris": [
+    5414,
+    1596,
+    208
+   ],
+   "model_height": 0.947,
+   "model_radius": 0.702,
+   "note": "stacks of empty pots, bucket of poles, hose, watering can",
+   "tris": 5414
+  },
+  "Tree_PottedCluster_G": {
+   "class": "pots",
+   "collider": "box",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_PottedCluster_G.fbx",
+   "kind": "potted_cluster",
+   "lod_metres": [
+    9,
+    24,
+    80
+   ],
+   "lod_tris": [
+    6688,
+    1541,
+    151
+   ],
+   "model_height": 1.345,
+   "model_radius": 0.732,
+   "note": "old house: lady palm in the blue pot, kumquat, fern, omoto",
+   "tris": 6688
+  },
+  "Tree_PottedCluster_H": {
+   "class": "pots",
+   "collider": "box",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_PottedCluster_H.fbx",
+   "kind": "potted_cluster",
+   "lod_metres": [
+    9,
+    24,
+    80
+   ],
+   "lod_tris": [
+    7973,
+    1530,
+    154
+   ],
+   "model_height": 0.835,
+   "model_radius": 0.73,
+   "note": "crate as a table, geranium, egg-plant in a fish box",
+   "tris": 7973
+  },
+  "Tree_Potted_10": {
+   "class": "pot",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_Potted_10.fbx",
+   "kind": "potted",
+   "lod_metres": [
+    9,
+    24,
+    80
+   ],
+   "lod_tris": [
+    2398,
+    627,
+    59
+   ],
+   "model_height": 1.111,
+   "model_radius": 0.406,
+   "note": "tomato that dies from below, bucket of water",
+   "tris": 2398
+  },
+  "Tree_Potted_11": {
+   "class": "pot",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_Potted_11.fbx",
+   "kind": "potted",
+   "lod_metres": [
+    9,
+    24,
+    80
+   ],
+   "lod_tris": [
+    1726,
+    579,
+    92
+   ],
+   "model_height": 0.604,
+   "model_radius": 0.459,
+   "note": "a dead one, one full of weeds, the watering can",
+   "tris": 1726
+  },
+  "Tree_Potted_4": {
+   "class": "pot",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_Potted_4.fbx",
+   "kind": "potted",
+   "lod_metres": [
+    9,
+    24,
+    80
+   ],
+   "lod_tris": [
+    2213,
+    390,
+    38
+   ],
+   "model_height": 0.621,
+   "model_radius": 0.38,
+   "note": "aloe in a brown glazed pot",
+   "tris": 2213
+  },
+  "Tree_Potted_5": {
+   "class": "pot",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_Potted_5.fbx",
+   "kind": "potted",
+   "lod_metres": [
+    9,
+    24,
+    80
+   ],
+   "lod_tris": [
+    2002,
+    340,
+    22
+   ],
+   "model_height": 1.109,
+   "model_radius": 0.438,
+   "note": "lady palm in a blue glazed pot",
+   "tris": 2002
+  },
+  "Tree_Potted_6": {
+   "class": "pot",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_Potted_6.fbx",
+   "kind": "potted",
+   "lod_metres": [
+    9,
+    24,
+    80
+   ],
+   "lod_tris": [
+    2994,
+    675,
+    38
+   ],
+   "model_height": 0.55,
+   "model_radius": 0.407,
+   "note": "fish box: onions, chives, perilla",
+   "tris": 2994
+  },
+  "Tree_Potted_7": {
+   "class": "pot",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_Potted_7.fbx",
+   "kind": "potted",
+   "lod_metres": [
+    9,
+    24,
+    80
+   ],
+   "lod_tris": [
+    2420,
+    542,
+    75
+   ],
+   "model_height": 0.475,
+   "model_radius": 0.464,
+   "note": "spider plant on a block, stacks of empty pots",
+   "tris": 2420
+  },
+  "Tree_Potted_8": {
+   "class": "pot",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_Potted_8.fbx",
+   "kind": "potted",
+   "lod_metres": [
+    9,
+    24,
+    80
+   ],
+   "lod_tris": [
+    2998,
+    676,
+    75
+   ],
+   "model_height": 0.767,
+   "model_radius": 0.465,
+   "note": "three pots of chrysanthemums on stakes",
+   "tris": 2998
+  },
+  "Tree_Potted_9": {
+   "class": "pot",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_Potted_9.fbx",
+   "kind": "potted",
+   "lod_metres": [
+    9,
+    24,
+    80
+   ],
+   "lod_tris": [
+    2841,
+    606,
+    41
+   ],
+   "model_height": 0.919,
+   "model_radius": 0.49,
+   "note": "hydrangea after bloom, omoto",
+   "tris": 2841
+  },
+  "Tree_FlowerBed_C": {
+   "class": "bed",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_FlowerBed_C.fbx",
+   "kind": "flower_bed",
+   "lod_metres": [
+    9,
+    24,
+    80
+   ],
+   "lod_tris": [
+    5514,
+    1078,
+    48
+   ],
+   "model_height": 0.475,
+   "model_radius": 0.681,
+   "note": "periwinkle white and pink behind a saw-tooth of bricks",
+   "tris": 5514
+  },
+  "Tree_FlowerBed_D": {
+   "class": "bed",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_FlowerBed_D.fbx",
+   "kind": "flower_bed",
+   "lod_metres": [
+    9,
+    24,
+    80
+   ],
+   "lod_tris": [
+    5433,
+    955,
+    44
+   ],
+   "model_height": 0.475,
+   "model_radius": 0.579,
+   "note": "scarlet sage behind a plank on pegs",
+   "tris": 5433
+  },
+  "Tree_FlowerBed_E": {
+   "class": "bed",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_FlowerBed_E.fbx",
+   "kind": "flower_bed",
+   "lod_metres": [
+    9,
+    24,
+    80
+   ],
+   "lod_tris": [
+    5457,
+    948,
+    164
+   ],
+   "model_height": 0.475,
+   "model_radius": 0.605,
+   "note": "feather celosia and marigold behind field stones",
+   "tris": 5457
+  },
+  "Tree_FlowerBed_F": {
+   "class": "bed",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_FlowerBed_F.fbx",
+   "kind": "flower_bed",
+   "lod_metres": [
+    9,
+    24,
+    80
+   ],
+   "lod_tris": [
+    5940,
+    1002,
+    72
+   ],
+   "model_height": 0.475,
+   "model_radius": 0.604,
+   "note": "cockscomb and globe amaranth behind roof tiles",
+   "tris": 5940
+  },
+  "Tree_FlowerBed_G": {
+   "class": "bed",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_FlowerBed_G.fbx",
+   "kind": "flower_bed",
+   "lod_metres": [
+    9,
+    24,
+    80
+   ],
+   "lod_tris": [
+    5312,
+    720,
+    36
+   ],
+   "model_height": 0.475,
+   "model_radius": 0.652,
+   "note": "zinnias tied to poles, concrete kerb",
+   "tris": 5312
+  },
+  "Tree_FlowerBed_H": {
+   "class": "bed",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_FlowerBed_H.fbx",
+   "kind": "flower_bed",
+   "lod_metres": [
+    9,
+    24,
+    80
+   ],
+   "lod_tris": [
+    4475,
+    665,
+    40
+   ],
+   "model_height": 0.475,
+   "model_radius": 0.656,
+   "note": "a bed left to itself: marigolds as broad as they like, foxtail, a dead plant",
+   "tris": 4475
+  },
+  "Plant_RingBed": {
+   "class": "bed",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Plant_RingBed.fbx",
+   "kind": "flower_bed",
+   "lod_metres": [
+    9,
+    24,
+    80
+   ],
+   "lod_tris": [
+    5706,
+    976,
+    56
+   ],
+   "model_height": 0.45,
+   "model_radius": 0.643,
+   "note": "eighteen degrees of the ring at the willow (radius 3 m), kerb outside and inside",
+   "tris": 5706
+  },
+  "Plant_RingBed_B": {
+   "class": "bed",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Plant_RingBed_B.fbx",
+   "kind": "flower_bed",
+   "lod_metres": [
+    9,
+    24,
+    80
+   ],
+   "lod_tris": [
+    5913,
+    990,
+    56
+   ],
+   "model_height": 0.45,
+   "model_radius": 0.623,
+   "note": "eighteen degrees of the ring at the willow (radius 3 m), kerb outside and inside",
+   "tris": 5913
+  },
+  "Plant_RingBed_C": {
+   "class": "bed",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Plant_RingBed_C.fbx",
+   "kind": "flower_bed",
+   "lod_metres": [
+    9,
+    24,
+    80
+   ],
+   "lod_tris": [
+    5859,
+    986,
+    56
+   ],
+   "model_height": 0.45,
+   "model_radius": 0.664,
+   "note": "eighteen degrees of the ring at the willow (radius 3 m), kerb outside and inside",
+   "tris": 5859
+  },
+  "Plant_RingBed_D": {
+   "class": "bed",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Plant_RingBed_D.fbx",
+   "kind": "flower_bed",
+   "lod_metres": [
+    9,
+    24,
+    80
+   ],
+   "lod_tris": [
+    5600,
+    932,
+    56
+   ],
+   "model_height": 0.45,
+   "model_radius": 0.643,
+   "note": "eighteen degrees of the ring at the willow (radius 3 m), kerb outside and inside",
+   "tris": 5600
+  },
+  "Plant_RingBed_E": {
+   "class": "bed",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Plant_RingBed_E.fbx",
+   "kind": "flower_bed",
+   "lod_metres": [
+    9,
+    24,
+    80
+   ],
+   "lod_tris": [
+    5139,
+    916,
+    52
+   ],
+   "model_height": 0.45,
+   "model_radius": 0.621,
+   "note": "eighteen degrees of the ring at the willow (radius 3 m), kerb outside and inside",
+   "tris": 5139
+  },
+  "Plant_RingBed_F": {
+   "class": "bed",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Plant_RingBed_F.fbx",
+   "kind": "flower_bed",
+   "lod_metres": [
+    9,
+    24,
+    80
+   ],
+   "lod_tris": [
+    5706,
+    964,
+    56
+   ],
+   "model_height": 0.45,
+   "model_radius": 0.621,
+   "note": "eighteen degrees of the ring at the willow (radius 3 m), kerb outside and inside",
+   "tris": 5706
+  },
+  "Plant_StripBed": {
+   "class": "bed",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Plant_StripBed.fbx",
+   "kind": "flower_bed",
+   "lod_metres": [
+    9,
+    24,
+    80
+   ],
+   "lod_tris": [
+    5939,
+    998,
+    64
+   ],
+   "model_height": 0.45,
+   "model_radius": 0.636,
+   "note": "a metre of the town's long beds: marigold yellow and orange, red sage, cast kerb",
+   "tris": 5939
+  },
+  "Plant_StripBed_B": {
+   "class": "bed",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Plant_StripBed_B.fbx",
+   "kind": "flower_bed",
+   "lod_metres": [
+    9,
+    24,
+    80
+   ],
+   "lod_tris": [
+    5451,
+    936,
+    64
+   ],
+   "model_height": 0.45,
+   "model_radius": 0.66,
+   "note": "a metre of the town's long beds: marigold yellow and orange, red sage, cast kerb",
+   "tris": 5451
+  },
+  "Plant_StripBed_C": {
+   "class": "bed",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Plant_StripBed_C.fbx",
+   "kind": "flower_bed",
+   "lod_metres": [
+    9,
+    24,
+    80
+   ],
+   "lod_tris": [
+    5709,
+    984,
+    64
+   ],
+   "model_height": 0.45,
+   "model_radius": 0.632,
+   "note": "a metre of the town's long beds: marigold yellow and orange, red sage, cast kerb",
+   "tris": 5709
+  },
+  "Plant_StripBed_D": {
+   "class": "bed",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Plant_StripBed_D.fbx",
+   "kind": "flower_bed",
+   "lod_metres": [
+    9,
+    24,
+    80
+   ],
+   "lod_tris": [
+    5791,
+    934,
+    64
+   ],
+   "model_height": 0.45,
+   "model_radius": 0.65,
+   "note": "a metre of the town's long beds: marigold yellow and orange, red sage, cast kerb",
+   "tris": 5791
+  },
+  "Plant_StripBed_E": {
+   "class": "bed",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Plant_StripBed_E.fbx",
+   "kind": "flower_bed",
+   "lod_metres": [
+    9,
+    24,
+    80
+   ],
+   "lod_tris": [
+    5453,
+    950,
+    64
+   ],
+   "model_height": 0.45,
+   "model_radius": 0.647,
+   "note": "a metre of the town's long beds: marigold yellow and orange, red sage, cast kerb",
+   "tris": 5453
+  },
+  "Plant_StripBed_F": {
+   "class": "bed",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Plant_StripBed_F.fbx",
+   "kind": "flower_bed",
+   "lod_metres": [
+    9,
+    24,
+    80
+   ],
+   "lod_tris": [
+    5114,
+    886,
+    60
+   ],
+   "model_height": 0.45,
+   "model_radius": 0.656,
+   "note": "a metre of the town's long beds: marigold yellow and orange, red sage, cast kerb",
+   "tris": 5114
+  },
+  "Plant_StripBed_G": {
+   "class": "bed",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Plant_StripBed_G.fbx",
+   "kind": "flower_bed",
+   "lod_metres": [
+    9,
+    24,
+    80
+   ],
+   "lod_tris": [
+    5645,
+    954,
+    64
+   ],
+   "model_height": 0.45,
+   "model_radius": 0.644,
+   "note": "a metre of the town's long beds: marigold yellow and orange, red sage, cast kerb",
+   "tris": 5645
+  },
+  "Plant_StripBed_H": {
+   "class": "bed",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Plant_StripBed_H.fbx",
+   "kind": "flower_bed",
+   "lod_metres": [
+    9,
+    24,
+    80
+   ],
+   "lod_tris": [
+    5411,
+    942,
+    64
+   ],
+   "model_height": 0.45,
+   "model_radius": 0.648,
+   "note": "a metre of the town's long beds: marigold yellow and orange, red sage, cast kerb",
+   "tris": 5411
+  },
+  "Tree_GardenMix_C": {
+   "class": "shrub",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_GardenMix_C.fbx",
+   "kind": "garden_mix",
+   "lod_metres": [
+    12,
+    30,
+    120
+   ],
+   "lod_tris": [
+    7643,
+    1432,
+    54
+   ],
+   "model_height": 1.08,
+   "model_radius": 0.867,
+   "note": "four-o'clocks magenta and white, feather celosia, marigolds",
+   "tris": 7643
+  },
+  "Tree_GardenMix_D": {
+   "class": "shrub",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_GardenMix_D.fbx",
+   "kind": "garden_mix",
+   "lod_metres": [
+    12,
+    30,
+    120
+   ],
+   "lod_tris": [
+    7844,
+    1321,
+    188
+   ],
+   "model_height": 1.08,
+   "model_radius": 0.981,
+   "note": "tall zinnias on poles, sage, cockscomb",
+   "tris": 7844
+  },
+  "Tree_Sunflower_B": {
+   "class": "shrub",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_Sunflower_B.fbx",
+   "kind": "sunflower",
+   "lod_metres": [
+    12,
+    30,
+    120
+   ],
+   "lod_tris": [
+    3587,
+    563,
+    56
+   ],
+   "model_height": 1.8,
+   "model_radius": 0.736,
+   "note": "four sunflowers, two open, two past their time and nodding",
+   "tris": 3587
+  },
+  "Tree_Sunflower_C": {
+   "class": "shrub",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_Sunflower_C.fbx",
+   "kind": "sunflower",
+   "lod_metres": [
+    12,
+    30,
+    120
+   ],
+   "lod_tris": [
+    3111,
+    527,
+    56
+   ],
+   "model_height": 1.8,
+   "model_radius": 0.74,
+   "note": "dry sunflowers, seed heads hanging, one late flower",
+   "tris": 3111
+  },
+  "Plant_GourdFlowers": {
+   "class": "tuft",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Plant_GourdFlowers.fbx",
+   "kind": "night",
+   "lod_metres": [
+    6,
+    16,
+    45
+   ],
+   "lod_tris": [
+    352,
+    88,
+    22
+   ],
+   "model_height": 1.4,
+   "model_radius": 0.81,
+   "note": "flowers of karasu-uri (Trichosanthes cucumeroides) on Tree_VineWall_F: night scene only",
+   "tris": 352
+  },
+  "Tree_PottedCluster_I": {
+   "class": "pots",
+   "collider": "box",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_PottedCluster_I.fbx",
+   "kind": "potted_cluster",
+   "lod_metres": [
+    9,
+    24,
+    80
+   ],
+   "lod_tris": [
+    7933,
+    1582,
+    182
+   ],
+   "model_height": 1.092,
+   "model_radius": 0.749,
+   "note": "oleander in the big pot, box of pink periwinkle, marigold: watered twice a day",
+   "tris": 7933
+  },
+  "Tree_PottedCluster_J": {
+   "class": "pots",
+   "collider": "box",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_PottedCluster_J.fbx",
+   "kind": "potted_cluster",
+   "lod_metres": [
+    9,
+    24,
+    80
+   ],
+   "lod_tris": [
+    7528,
+    1561,
+    121
+   ],
+   "model_height": 0.853,
+   "model_radius": 0.704,
+   "note": "two long boxes of white periwinkle and marigold, hydrangea and hibiscus behind",
+   "tris": 7528
+  },
+  "Tree_Potted_12": {
+   "class": "pot",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_Potted_12.fbx",
+   "kind": "potted",
+   "lod_metres": [
+    9,
+    24,
+    80
+   ],
+   "lod_tris": [
+    2687,
+    674,
+    53
+   ],
+   "model_height": 0.985,
+   "model_radius": 0.436,
+   "note": "red hibiscus on a cane, marigold",
+   "tris": 2687
+  },
+  "Tree_Potted_13": {
+   "class": "pot",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_Potted_13.fbx",
+   "kind": "potted",
+   "lod_metres": [
+    9,
+    24,
+    80
+   ],
+   "lod_tris": [
+    2963,
+    686,
+    22
+   ],
+   "model_height": 1.142,
+   "model_radius": 0.527,
+   "note": "oleander in a blue glazed pot",
+   "tris": 2963
+  },
+  "Tree_StreetTree_F": {
+   "class": "tree",
+   "collider": "trunk",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_StreetTree_F.fbx",
+   "kind": "street_tree",
+   "lod_metres": [
+    16,
+    40,
+    100,
+    0
+   ],
+   "lod_tris": [
+    15776,
+    4616,
+    1088,
+    246
+   ],
+   "model_height": 7.527,
+   "model_radius": 3.109,
+   "note": "second zelkova: lower fork, four stems",
+   "tris": 15776,
+   "trunk_radius": 0.16
+  },
+  "Tree_StreetTree_G": {
+   "class": "tree",
+   "collider": "trunk",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_StreetTree_G.fbx",
+   "kind": "street_tree",
+   "lod_metres": [
+    16,
+    40,
+    100,
+    0
+   ],
+   "lod_tris": [
+    15790,
+    4554,
+    1088,
+    246
+   ],
+   "model_height": 4.885,
+   "model_radius": 2.398,
+   "note": "second dogwood",
+   "tris": 15790,
+   "trunk_radius": 0.12
+  },
+  "Tree_StreetTree_H": {
+   "class": "tree",
+   "collider": "trunk",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_StreetTree_H.fbx",
+   "kind": "street_tree",
+   "lod_metres": [
+    16,
+    40,
+    100,
+    0
+   ],
+   "lod_tris": [
+    15795,
+    4974,
+    1088,
+    246
+   ],
+   "model_height": 5.955,
+   "model_radius": 3.59,
+   "note": "second cherry: three limbs, more stubs",
+   "tris": 15795,
+   "trunk_radius": 0.19
+  },
+  "Tree_StreetTree_I": {
+   "class": "tree",
+   "collider": "trunk",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_StreetTree_I.fbx",
+   "kind": "crape_myrtle",
+   "lod_metres": [
+    16,
+    40,
+    100,
+    0
+   ],
+   "lod_tris": [
+    15790,
+    4540,
+    1088,
+    246
+   ],
+   "model_height": 4.882,
+   "model_radius": 2.389,
+   "note": "second crape myrtle",
+   "tris": 15790,
+   "trunk_radius": 0.24
+  },
+  "Tree_Shrub_I": {
+   "class": "shrub",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_Shrub_I.fbx",
+   "kind": "shrub",
+   "lod_metres": [
+    12,
+    30,
+    120
+   ],
+   "lod_tris": [
+    7872,
+    1908,
+    278
+   ],
+   "model_height": 1.552,
+   "model_radius": 1.157,
+   "note": "oomurasaki azalea, wide and round, seven weeks after the cut: for the low places of the layout",
+   "tris": 7872
+  },
+  "Plant_Yatsude_C": {
+   "class": "shrub",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Plant_Yatsude_C.fbx",
+   "kind": null,
+   "lod_metres": [
+    12,
+    30,
+    120
+   ],
+   "lod_tris": [
+    3570,
+    1020,
+    208
+   ],
+   "model_height": 1.924,
+   "model_radius": 0.906,
+   "note": "",
+   "tris": 3570
+  },
+  "Plant_GourdFlowers_B": {
+   "class": "tuft",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Plant_GourdFlowers_B.fbx",
+   "kind": "night",
+   "lod_metres": [
+    6,
+    16,
+    45
+   ],
+   "lod_tris": [
+    544,
+    136,
+    34
+   ],
+   "model_height": 1.4,
+   "model_radius": 1.338,
+   "note": "flowers of karasu-uri (Trichosanthes cucumeroides) on the fence herbs:run5.0 of Nature_WeedsHerbs: night scene only",
+   "tris": 544
+  },
+  "Plant_GourdFlowers_C": {
+   "class": "tuft",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Plant_GourdFlowers_C.fbx",
+   "kind": "night",
+   "lod_metres": [
+    6,
+    16,
+    45
+   ],
+   "lod_tris": [
+    544,
+    136,
+    34
+   ],
+   "model_height": 1.4,
+   "model_radius": 1.32,
+   "note": "flowers of karasu-uri (Trichosanthes cucumeroides) on the fence herbs:run5.1 of Nature_WeedsHerbs: night scene only",
+   "tris": 544
+  },
+  "Tree_Potted_14": {
+   "class": "pot",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_Potted_14.fbx",
+   "kind": "potted",
+   "lod_metres": [
+    9,
+    24,
+    80
+   ],
+   "lod_tris": [
+    1634,
+    316,
+    22
+   ],
+   "model_height": 1.373,
+   "model_radius": 0.445,
+   "note": "olive in a pale pot (the cafe door)",
+   "tris": 1634
+  },
+  "Tree_Potted_15": {
+   "class": "pot",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_Potted_15.fbx",
+   "kind": "potted",
+   "lod_metres": [
+    9,
+    24,
+    80
+   ],
+   "lod_tris": [
+    1450,
+    292,
+    22
+   ],
+   "model_height": 1.339,
+   "model_radius": 0.394,
+   "note": "olive in a pale pot, its neighbour",
+   "tris": 1450
   }
  },
  "chunks": {
@@ -3485,7 +8647,18 @@
    "wall_things": 696
   },
   "Nature_MoundTrees": {
-   "tris": 154552,
+   "cells": 42,
+   "fbx": "Assets/Iwatsuki/Art/World/Nature_MoundTrees.fbx",
+   "lod_metres": [
+    9,
+    24,
+    0
+   ],
+   "lod_tris": [
+    489284,
+    164019,
+    49558
+   ],
    "moved": {
     "v_broadleaf_015": [
      4.35,
@@ -3495,7 +8668,8 @@
      20.8,
      83.87
     ]
-   }
+   },
+   "tris": 702861
   },
   "Nature_Shrine": {
    "steps": 1500,
@@ -3516,58 +8690,95 @@
    "decal_tris": 48587
   },
   "Nature_Weeds": {
-   "tris": 65028,
-   "groups": {
-    "railway": 1193,
-    "lots": 730,
-    "walls": 1727,
-    "yard_walls": 354,
-    "edge": 699,
-    "edge_joint": 254,
-    "back": 463,
-    "kerb_moss": 133,
-    "kerb": 219,
-    "poles": 47
-   },
-   "site": {
-    "flat_cards": 2945,
-    "flat_lifted": 1660,
-    "moved_out": 122,
-    "skip_car": 102,
-    "skip_inside": 136,
-    "skip_lid": 177,
-    "skip_rim": 80,
-    "skip_solid": 8,
-    "snapped": 8531
-   }
+   "cells": 331,
+   "fbx": "Assets/Iwatsuki/Art/World/Nature_Weeds.fbx",
+   "lod_metres": [
+    9,
+    24,
+    70
+   ],
+   "lod_tris": [
+    370539,
+    71056,
+    11558
+   ],
+   "tris": 370539
   },
   "Nature_WeedsVerge": {
-   "tris": 29996,
-   "low_belt": 19108,
-   "railway": 17400,
-   "kudzu": 2402,
-   "lots": 2144,
-   "lot_clumps": 334,
-   "borders": {
-    "tufts": 970,
-    "tuft_tris": 3540,
-    "climber_tris": 1496,
-    "feet": 684,
-    "feet_tris": 2496,
-    "shrubs": 32,
-    "shrub_tris": 518,
-    "shrub_top": 2.05
+   "cells": 126,
+   "fbx": "Assets/Iwatsuki/Art/World/Nature_WeedsVerge.fbx",
+   "lod_metres": [
+    9,
+    24,
+    70
+   ],
+   "lod_tris": [
+    369945,
+    57396,
+    10982
+   ],
+   "tris": 369945
+  },
+  "Nature_WeedsHerbs": {
+   "fbx": "Assets/Iwatsuki/Art/World/Nature_WeedsHerbs.fbx",
+   "lod_metres": [
+    9,
+    24,
+    70
+   ],
+   "lod_tris": [
+    442286,
+    206812,
+    40024
+   ],
+   "tris": 442286
+  },
+  "Nature_WeedsLawn": {
+   "cells": 132,
+   "fbx": "Assets/Iwatsuki/Art/World/Nature_WeedsLawn.fbx",
+   "lod_metres": [
+    9,
+    24,
+    70
+   ],
+   "lod_tris": [
+    416463,
+    216557,
+    37148
+   ],
+   "tris": 416463
+  },
+  "Nature_LeafLitter": {
+   "cells": 335,
+   "lod_metres": [
+    9.0,
+    24.0,
+    60.0
+   ],
+   "lod_tris": [
+    187789,
+    41644,
+    12722
+   ],
+   "pieces": {
+    "bamboo": 1027,
+    "cam": 2628,
+    "cher": 1929,
+    "clod": 354,
+    "crape": 2166,
+    "husk": 112,
+    "mulch": 176,
+    "needle": 1027,
+    "oak": 4251,
+    "petal": 6304,
+    "shii": 2484,
+    "stone": 2972,
+    "straw": 3916,
+    "twig": 563,
+    "zel": 6971
    },
-   "drawn_in": 68,
-   "site": {
-    "skip_car": 36,
-    "skip_front": 29,
-    "skip_inside": 91,
-    "skip_lid": 24,
-    "skip_solid": 1,
-    "snapped": 5308
-   }
+   "tris": 242155
   }
  },
- "chunk_tris_total": 333404
+ "chunk_tris_total": 2628077
 }

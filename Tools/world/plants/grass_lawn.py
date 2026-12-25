@@ -443,7 +443,13 @@ def split(s, key, by, lod):
     """Triangles of a soup into the cells of the grid (by the first corner of their card or blade)."""
     c = np.floor((s["V"][s["F"][:, 0]][:, :2] - np.array(ORIGIN)) / CELL).astype(int)
     k = c[:, 0] * 1000 + c[:, 1]
-    for q in np.unique(k):
+    import earth_town as E
+    if not hasattr(split, "kind"):
+        split.kind = E.town().kind
+    p = s["V"][s["F"][:, 0]]
+    paved = split.kind[E.at(p[:, 0], p[:, 1])] == E.PAVE                                     # the outline of a lot also runs over drives and paths: no blade on concrete
+    k = np.where(paved, -1, k)
+    for q in np.unique(k[k >= 0]):
         F = s["F"][k == q]
         used, inv = np.unique(F, return_inverse=True)
         by.setdefault((int(q) // 1000, int(q) % 1000), ([], [], []))[lod].append({**{n: s[n][used] for n in ("V", "UV", "N", "C")}, "F": inv.reshape(-1, 3)})

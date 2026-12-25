@@ -154,8 +154,8 @@ namespace Iwatsuki.EditorTools
             return problems.Count == 0;
         }
 
-        /// <summary>Limit of the graphics loop: 5 % over the 269 MB the registries had before its first round, plus a little room (FR-254).</summary>
-        const float TextureLimitMb = 290f;
+        /// <summary>Limit of phase AQ (Design/AssetQuality/other/PLAN.md "Budgets"): the 282 MB of 2026-12-24 plus room for the texture sets of the new assets. Before: 290 (FR-254).</summary>
+        const float TextureLimitMb = 420f;
 
         /// <summary>Video memory of all different textures the registries name, with their mip levels.</summary>
         static float TextureMegabytes(IEnumerable<Spec> specs)

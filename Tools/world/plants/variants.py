@@ -22,6 +22,7 @@ A family can say more in its KINDS (pl_<family>.py), all optional:
   "sets": [["Tree_StreetTree", "Tree_StreetTree_F"], ["Tree_StreetTree_B"], ...]      pieces that may stand for each other (one species); the layout's variant picks the set. Without it every
                                                piece of the kind may stand anywhere, but street trees, garden trees, broadleaf trees and junipers stay the piece the layout says
   "by": {"crop": {"taro": ["Tree_CropRow_Taro"], ...}}      pieces for a value of the layout (crop, species): taken when it costs no twin
+  "turn_by": {"id": {"v_hedge_001": 90, ...}}               degrees added to the bearing of the layout, for a value of the layout
   "weights": {"Tree_Potted_7": 0.3}            seldom ones (a dead plant); 1 = as often as the others
 """
 import argparse
@@ -47,6 +48,7 @@ TURN = {"weeds": "free", "tall_weeds": "free", "grass_patch": "free", "shrub": "
 OWN = ("street_tree", "garden_tree", "broadleaf", "juniper_column")                 # without "sets" the piece of the layout stays: species, or a height of its own
 ONLY_IF_TWIN = TREES + ("shrub",)
 SCALE = (0.92, 1.08)
+SMALLEST = 0.66
 LAYOUT_KEYS = ("kind", "variant", "facing", "pos", "crop", "species")
 
 
@@ -159,7 +161,27 @@ def yaws(kinds, p, piece):
     how = kinds.turn(p.kind)
     if how == "fixed" and piece in (kinds.kinds[p.kind].get("symmetric") or ()) or how == "fixed" and (kinds.kit.get(piece) or {}).get("symmetric"):
         how = "half"
-    return {"free": [5.0 * k for k in range(72)], "quarter": [0.0, 90.0, 180.0, 270.0], "half": [0.0, 180.0]}.get(how, [0.0])
+    more = next((float(t[p.lay[k]]) for k, t in (kinds.kinds[p.kind].get("turn_by") or {}).items() if p.lay and p.lay.get(k) in t), 0.0)          # a bearing of the layout that means something else
+    return [(y + more) % 360 for y in {"free": [5.0 * k for k in range(72)], "quarter": [0.0, 90.0, 180.0, 270.0], "half": [0.0, 180.0]}.get(how, [0.0])]
+
+
+ROADS = []
+
+
+def keep_off_the_road(kinds, p):
+    """The size with which a patch of grass reaches at most 15 cm over the edge of a carriageway (cars and brooms keep it short there), down to SMALLEST."""
+    if not ROADS:
+        lay = json.loads(_read(LAYOUT))
+        ROADS.extend((a, b, r["width"] / 2) for r in lay["roads"] for a, b in zip(r["polyline"], r["polyline"][1:]))
+    edge = 1e9
+    for a, b, half in ROADS:
+        dx, dz = b[0] - a[0], b[1] - a[1]
+        t = min(1.0, max(0.0, ((p.x - a[0]) * dx + (p.z - a[1]) * dz) / max(dx * dx + dz * dz, 1e-9)))
+        edge = min(edge, math.hypot(p.x - a[0] - t * dx, p.z - a[1] - t * dz) - half)
+    k = kinds.kit.get(p.piece) or {}
+    size = p.lay["height"] / k.get("model_height", 1.0)
+    reach = k.get("model_radius", 0.5) * size
+    return round(min(p.scale, max(SMALLEST, (edge + 0.15) / reach)), 3)
 
 
 def solve(kinds, ps):
@@ -175,7 +197,7 @@ def solve(kinds, ps):
         for p in own:
             p.near = [(q, d) for q, d in p.near if q.fixed or q.kind == kind or q.kind < kind or set(q.options) & set(p.options)]
         lone = kind in ONLY_IF_TWIN
-        move = [p for p in own if not lone or any(is_twin(p, q, d) for q, d in p.near)]
+        move = [p for p in own if not lone or p.wish and p.piece not in p.wish or any(is_twin(p, q, d) for q, d in p.near)]
         if not move:
             continue
         moving = {id(p) for p in move}
@@ -230,6 +252,8 @@ def solve(kinds, ps):
         if free:
             for p in move:
                 p.scale = round(SCALE[0] + (SCALE[1] - SCALE[0]) * rnd(p.id, "scale"), 3)
+                if kind in ("weeds", "tall_weeds", "grass_patch"):
+                    p.scale = keep_off_the_road(kinds, p)
 
 
 def source_hash(kinds, ps):
@@ -238,7 +262,7 @@ def source_hash(kinds, ps):
     for p in ps:
         h.update((p.id + json.dumps({k: p.lay.get(k) for k in LAYOUT_KEYS}, sort_keys=True) if p.lay else "%s %.3f %.3f %.1f" % (p.id, p.x, p.z, p.facing)).encode())
     used = sorted({p.kind for p in ps if not p.fixed})
-    h.update(json.dumps({k: {q: kinds.kinds[k].get(q) for q in ("pieces", "turn", "symmetric", "sets", "by", "weights")} for k in used}, sort_keys=True).encode())
+    h.update(json.dumps({k: {q: kinds.kinds[k].get(q) for q in ("pieces", "turn", "symmetric", "sets", "by", "turn_by", "weights")} for k in used}, sort_keys=True).encode())
     h.update(json.dumps(sorted(p for k in used for p in kinds.pieces(k) if (kinds.kit.get(p) or {}).get("symmetric"))).encode())
     return h.hexdigest()[:16]
 
