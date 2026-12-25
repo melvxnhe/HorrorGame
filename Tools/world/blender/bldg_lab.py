@@ -34,7 +34,7 @@ def arguments():
     a("--closed", action="store_true", help="night: the café closed (else open, its lamps turned down)")
     a("--sharp", action="store_true", help="light as fine as the picture instead of the 0.4 m texels of the game's lightmaps"); a("--res", default="960x540"); a("--draft", action="store_true", help="half size, fewer samples"); a("--threads", type=int, default=2); a("--tex", type=int, default=2048, help="largest picture size loaded")
     g = p.add_argument_group("where"); a = g.add_argument
-    a("--out", help="folder; default <BQ_HOME>/out/<name of the worktree>/lab"); a("--name", default="", help="put before every file name"); a("--sheet-only", action="store_true"); a("--columns", type=int, default=3); a("--no-slot", action="store_true", help="do not wait for one of the three slots of the machine"); a("--freeze", help="keep a copy of today's generator and pictures under this name, for --pair"); a("--timing", action="store_true")
+    a("--out", help="folder; default <BQ_HOME>/out/<name of the worktree>/lab"); a("--name", default="", help="put before every file name"); a("--sheet-only", action="store_true"); a("--columns", type=int, default=3); a("--no-slot", action="store_true", help="do not wait for one of the three slots of the machine"); a("--freeze", help="keep a copy of today's generator and pictures under this name, for --pair"); a("--resume", action="store_true", help="leave out pictures that are in the folder already"); a("--part", help="k/n: only the k-th of n parts of the cameras, for several processes"); a("--timing", action="store_true")
     return p.parse_args()
 
 
@@ -146,7 +146,7 @@ def main():
         with open(A.same_as) as f:
             for d in json.load(f)["shots"]:
                 if d.get("time") in (None, *times):
-                    fixed.append(shots.Shot(d["name"], d["cam"], d.get("note", ""), d.get("near", 0.08), d.get("id"), d.get("time"), d.get("engine")))
+                    fixed.append(shots.Shot(d["name"], d["cam"], d.get("note", ""), d.get("near", 0.08), d.get("id"), d.get("time"), d.get("engine") or (views.get(d["name"], {}).get(times[0], (0, None))[1] if len(times) == 1 and not d.get("id") else None)))
     if not want and not fixed:
         raise SystemExit("nothing chosen: --ids, --types, --near, --family, --view, --cam or --same-as")
     names = [q for n in A.shots.split(",") for q in shots.SETS.get(n, (n,))]; bad = [n for n in names if n not in shots.ALL]
@@ -188,9 +188,14 @@ def main():
             m = np.nonzero(~np.array([bool(re.search("Wires|Weeds", o)) for o in q.objs])[q.obj])[0]; q = q.take(m); tr = scene.Tracer(q, solid(scene, len(q.mats)), np.zeros(1, np.uint8), A.threads); h = shots.House(b, one, tr, town)
             plan += h.shots([z for n in names_i for z in shots.SETS.get(n, (n,))] if names_i else names); tr.close()
         log("cameras for %d houses (%.1f s)" % (len(want), time.time() - t))
-    plan += fixed; res = tuple(int(x) for x in A.res.split("x")); res = (res[0] // 2 // 2 * 2, res[1] // 2 // 2 * 2) if A.draft else (res[0] // 2 * 2, res[1] // 2 * 2)
+    plan += fixed
+    if A.part:
+        k, n = (int(x) for x in A.part.split("/")); plan = plan[len(plan) * (k - 1) // n:len(plan) * k // n]
+    res = tuple(int(x) for x in A.res.split("x")); res = (res[0] // 2 // 2 * 2, res[1] // 2 // 2 * 2) if A.draft else (res[0] // 2 * 2, res[1] // 2 * 2)
     out = A.out or os.path.join(BQ, "out", os.path.basename(scene.REPO), "lab"); os.makedirs(out, exist_ok=True); mode = next((m for m in ("clay", "texel", "checker", "wire") if getattr(A, m)), "")
-    with open(os.path.join(out, A.name + "shots.json"), "w") as f:
+    named = lambda s, t: "%s%s_%s" % (A.name, "%s_%s" % (s.id, s.name) if s.id else s.name, t) + ("_" + mode if mode else "")
+    there = lambda s, t: A.resume and all(os.path.exists(os.path.join(out, named(s, t) + e + ".png")) for e in ([""] if not A.filter or A.both else []) + (["_f"] if A.filter or A.both else []))
+    with open(os.path.join(out, A.name + ("part%s_" % A.part.split("/")[0] if A.part else "") + "shots.json"), "w") as f:
         json.dump({"command": sys.argv[1:], "shots": [dict(name=s.name, id=s.id, cam=s.cam, near=s.near, note=s.note, time=s.time, engine=s.engine) for s in plan]}, f, indent=1)
     # ---- pictures: places close together share a scene
     import gl, post       # noqa: E401
@@ -205,6 +210,9 @@ def main():
         g[1].append(s)
     vers = [main_v] + ([other] if other else []); C2 = np.array([b["center"] for b in town.layout["buildings"]]); B2 = town.layout["buildings"]
     for places, ss in groups:
+        ss = [s for s in ss if any(s.time in (None, t) and not there(s, t) for t in times)]
+        if not ss:
+            continue
         cams = [s.cam for s in ss]; need = {s.id for s in ss if s.id}
         if not A.fbx and A.fresh > 0 and not A.no_context:
             for s in ss:
@@ -217,7 +225,7 @@ def main():
         for t in times:
             pics = {}
             for k, (v, q) in enumerate(soups):
-                mine = [s for s in ss if s.time in (None, t)]
+                mine = [s for s in ss if s.time in (None, t) and not there(s, t)]
                 if not mine:
                     continue
                 reg = materials.Registry(v.repo if v else scene.REPO, v.materials if v else None, v.parts if v else None, v.ports if v else None); S = gl.Scene(G, scene.at_time(q, t), reg, t, L, [s.cam for s in mine], mode, A.tex, 0.5 if A.draft else 1.0, texel=0.0 if A.sharp else 0.4)
@@ -229,7 +237,7 @@ def main():
             for s in ss:
                 if (id(s), 0) not in pics:
                     continue
-                name = "%s%s_%s" % (A.name, "%s_%s" % (s.id, s.name) if s.id else s.name, t) + ("_" + mode if mode else ""); label = "%s  %s  %s  %.1f,%.2f,%.1f,%.0f,%.0f,%.0f  %s" % ("%s (%s)" % (s.id, by[s.id]["type"]) if s.id else s.name, s.name if s.id else "", t, *s.cam, s.note)
+                name = named(s, t); label = "%s  %s  %s  %.1f,%.2f,%.1f,%.0f,%.0f,%.0f  %s" % ("%s (%s)" % (s.id, by[s.id]["type"]) if s.id else s.name, s.name if s.id else "", t, *s.cam, s.note)
                 for form, on in ((0, not A.filter or A.both), (1, A.filter or A.both)):
                     a = pics[(id(s), 0)][form]
                     if not on or a is None:
@@ -245,7 +253,7 @@ def main():
                     elif A.engine:
                         e = np.asarray(Image.open(s.engine).convert("RGB").resize(res) if res != (960, 540) else Image.open(s.engine).convert("RGB")); W = np.array([0.299, 0.587, 0.114]); a = beside(e, a, "engine, mean %.1f" % (e.mean((0, 1)) @ W), "lab, mean %.1f" % (a.mean((0, 1)) @ W))
                     if not A.sheet_only:
-                        Image.fromarray(a).save(os.path.join(out, name + ("_f" if form else "") + ".png"))
+                        q = os.path.join(out, name + ("_f" if form else "")); Image.fromarray(a).save(q + ".tmp%d.png" % os.getpid()); os.replace(q + ".tmp%d.png" % os.getpid(), q + ".png")
                     done[t].append((label, a, form))
         for _, q in soups:
             if getattr(q, "vbo", None):
