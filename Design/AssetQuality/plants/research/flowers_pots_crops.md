@@ -158,7 +158,7 @@ So at night only **white and yellow** carry; red and magenta sink into the leave
 | 駄温鉢, the brown clay pot of every garden | 4-10号; wall 7-12 | cone 10-12 degrees; upright rim band 1/5 of the height; **only the rim has a brown glaze**, body matt [S20]; one 15-25 hole | body 147 94 65 (125 73 52 / 153 100 75) [P `pots_wall` 12]; rim [K] 110 60 40, gloss 0.7 | white lime bloom in clouds from the lower third up, dark damp ring at the foot, green algae on the shaded side, chips at the rim |
 | 素焼鉢, plain terracotta | 3-8号 | same, no glaze, softer edges, thicker lip | 170 110 80 [K]; bloomed 181 147 129 [P `asagao_andon` 4] | strongest bloom, moss in the pores, flaking |
 | 化粧鉢 / 菊鉢, glazed ware | 5-10号, wall 8-15 | drum or bell, thick rolled lip, 3 small feet or a foot ring; deep blue (なまこ), brown, black, celadon | blue 23 51 88 (2 26 57 / 57 80 114) [P `pots_wall` 5]; stoneware 80 65 55 | glaze thins to brown on the edge, runs and pools at the foot, crazing, dust in the grooves, water line inside |
-| 睡蓮鉢, water bowl | diameter 350-600, height 200-350 | wide bowl, thick lip, no hole | dark blue, brown | water 30-60 below the lip, duckweed 30-80 %, green coat, a brick inside, メダカ |
+| 睡蓮鉢, water bowl (`flickr_pots` 0-5) | diameter 350-600, height 200-350 [K] | wide bowl, thick lip, no hole; speckled dark blue or turquoise with brown edge | 88 97 116 (32 37 50 / 166 175 196) | water 30-60 below the lip, duckweed and frogbit (leaves 3-30 mm, 175 201 61) on 30-80 %, clay pots with water lily standing in it, メダカ; a bamboo mat or net against cats |
 | Round plastic pot | 6-12号 | wall 2-3, wide **rolled rim** 15-25, 2-4 steps or ribs, ring of 5-8 holes at the foot | grey-green 106 106 95; white-ivory 187 192 188, dirty 110 132 96; choco 96 78 73 | chalky and pale on top of the rim, dirt splash 60 mm up, crack from the rim |
 | 65 cm planter | **650 x 230 x 190, 13 l** [S21] | box with 8 degrees slope, rolled rim 20, two ribs or panels per side, corners radius 40; plug hole at the short end; a slotted grid (すのこ) lies on the floor | brown 91 78 66 to 100 92 89; **salmon / terracotta-pink 234 199 185** faded; white; moss green | salmon ones bleach nearly to white-pink on the sun side; bulging long sides; brittle corner broken out |
 | 発泡スチロール, fish box トロ箱 | outer about 400 x 330 x 260 (one shop size) [S22]; flat fish boxes about 550-600 x 330-400 x 120-200 [K]; wall 20-25 | sharp box, rounded inner corners, step for the lid, 4-6 holes poked with a stick; tape or print remains (no readable print) | white 225 228 225 [K], dirty yellow-grey 190 188 170 | bead structure, corners gnawed, green algae below, dents, soil streaks |
@@ -191,7 +191,7 @@ Bottom: to a pole weighed down with bricks or tied to the planters. It leans 10-
 **Numbers**: 126 alleys in Kyoto, 13,464 pots counted. Pots per metre of alley by width: under 2 m 5.1, 2-4 m 3.4, 4-6 m 3.4, 6-8 m 2.9, 8-10 m 1.9; dead ends 4.6, through streets 2.8 [S30, figures 14 and 15]. Around Nezu (Tokyo) more pots where the street is
 narrower, the house front closer to the street and the house narrower [S31].
 In Tsukishima pots also stand on air-conditioner units, sheds and sign boards [S32]. For Iwatsuki (wider streets, own front strips) my estimate: 0-1 per metre on most houses, **one house in five or six is "the pot house" with 15-40 pots** [K]. Better one full front than pots everywhere.
-Photographs of whole arrangements: `pakutaso_pots` (6), `pots_wall`, `planter`.
+Photographs of whole arrangements: **`flickr_pots`** (30), `pakutaso_pots` (6), `street_pots`, `pots_wall`, `planter`.
 
 **A. By the door (玄関先)**: 3-9 pots on one or both sides of the step, never in the swing of the door. Behind 1-2 tall ones (8-10号, 0.8-1.4 m: オリヅルラン on a stand, 金のなる木, ハイビスカス, 南天), in front small ones (4-6号), one glazed or stoneware pot in the middle of attention,
 two brown clay ones, one plastic. Edge distance 0-60 mm; nobody measures. On the step a bonsai or 万年青. Beside it: umbrella stand, shoe-scraper mat, meter lid free. [P `pots_wall` 5: sliding door, brown pot with red geranium, blue glazed pot with only soil, christmas cactus hanging over a wooden box.]
@@ -199,7 +199,19 @@ two brown clay ones, one plastic. Edge distance 0-60 mm; nobody measures. On the
 **B. Along the wall in the street (下町)**: one line 250-350 mm deep, 2-6 m long, against wall, fence or block wall. On **something**: bricks, concrete blocks (390 x 190 x 100), beer crates, planks on blocks, slatted boards, old shelves: 2-3 steps of 150-250 mm. Back row high, front row low, gaps closed with small pots.
 Seen in `pakutaso_pots` 1 (alley, daylight): geranium and marigold mass left, clay and white pots, **a styrofoam box on a yellow beer crate, a traffic cone, a planter with brick relief, a natural stone as a step**, fallen petals in the joints with moss. Seen in 0: pots on top of a low block wall in front of a bamboo
 fence: grey-blue plastic, terracotta with a wavy rim, dead vines hanging in the fence. Seen in 5: a bamboo in a grey bucket, blue barrel, crates, bicycle and air conditioner in the same line.
-My mix for 3 m: 3 long planters, 4 clay pots 5-7号, 3 plastic pots, 1 glazed, 1 styrofoam box, 1 reused thing, 1 empty pot, 1 pot with a dead plant. Colours of the pots: 50 % brown, 20 % white or ivory, 15 % green or grey-green, 15 % blue or black.
+**Four real rows, counted (`flickr_pots`, own numbering in index.json)**: copy these before you invent one.
+- **12, blank grey wall at a corner**: a rail of about 9 hollow concrete blocks laid **on their side, holes to the street**, end to end, touching the wall; on it 13 pots of 4-6号 in one line, none the same (white cylinder, brown plastic, terracotta, one big ball pot half off the rail), heights 0.15-0.8 m,
+  a trailing plant hanging over the rail; **at both ends one tall plant in a large pot on the ground**; a red traffic cone at the corner; opposite, 9 pots in line at a wire fence and small ones on top of the gate pillar.
+- **11, house front on a road**: 11 pots of 6-9号 on the kerb, 0-150 mm apart, in front of a brown shade net. **10 of 11 are terracotta-coloured** (plastic and clay, five different shapes and stages of fading), one is blue. Plants 0.2-0.6 m, two climb up strings to 2.5 m. The colour family is one, the shapes are not.
+- **18, old house with wooden lattice** (low sun, strongly processed photograph): left two シュロチク of 1.6 m in blue glazed pots; then a plank on two short stone blocks with 4 white pots of orchids and grass-like leaves; then dark and white tall pots; two low brown bowls; right 7 black and grey plastic pots with tall chrysanthemums at sticks. 17 pots on 5 m,
+  depth 1-3 pots, floor visible between the groups. Nothing blocks the middle of the door.
+- **10, corner of an entrance, winter**: 9 pots pushed together: aloe, 金のなる木 with bare trunks, geranium; the white ones are **grey-beige with streaks**, 174 168 153 (144 135 117 / 191 185 173); one deep blue tall pot; behind it a yellow-green rubbish bin; wet concrete with a dark ring.
+- Also **16**: plank on a guard rail, 10 pots, white ribbed plastic, a pink double pot, a blue-grey octagon 142 174 197; aloe, 金のなる木, geranium. **6**: small shop with a shelf, pots on two hollow blocks. **19**: the stock: pink planter with a slotted black floor grid, a clay pot, a hanging bowl, a small trowel. **17**: 25 stacks of nursery pots.
+
+**What stands in these rows is mostly not a flower**: aloe, 金のなる木, シュロチク, orchids (シンビジウム), オリヅルラン, ferns, 万年青, young trees, then geranium, then annuals. Take **60 % foliage and succulents, 25 % flowering, 15 % bare, dead or weeds**. **シュロチク** (lady palm): 1.2-2 m, 5-12 thin canes 15-20 mm with brown fibre, leaves of 6-10 blunt, ribbed
+fingers 200-300 x 20-35 mm, dark green, yellowish in sun; also **オモト, 君子蘭**.
+
+My mix for 3 m of an untidy row: 3 long planters, 4 clay pots 5-7号, 3 plastic pots, 1 glazed, 1 styrofoam box, 1 reused thing, 1 empty pot, 1 pot with a dead plant. Colours of the pots: 50 % brown and terracotta, 25 % white gone grey, 10 % grey-green, 15 % blue or black; a single house keeps to one family (row 11).
 
 **C. The garden corner "stock"**: stacked empty pots (clay 3-6 high, plastic 5-15, lying or upside down), a bag of soil folded over, a rake, a watering can (green or blue, 6-8 l), hose reel or a loose hose of 15 mm, a bucket, bundles of poles against the wall, saucers in a pile. Weeds round it: nobody moves it. Seen under a floor edge (`pakutaso_pots` 3, 4): ribbed brown pot in a yellow saucer with shells, pale-green watering can with a grey pot stuck in it, big glass jars, a branch cutter, a scrubber, all with dust and earth splashes.
 
@@ -225,7 +237,7 @@ Town planting by the road, one species in regular bushes with bare soil between:
 **インパチェンス** (`impatiens`) shade beds and north doors, 200-400 mm, domed; leaf 40-80 mm, egg-shaped, fine teeth with a hair, glassy stems. | 25-40 mm, 5 flat petals, the lower two pairs heart-shaped, a thin bent **spur** 15-25 mm behind. | Open 65 / buds 25 / fallen on the soil 10. Limp at midday, upright in the evening.
 | orange-red 234 77 73; leaf 102 136 71. | Spur? / glassy stem? / not in full sun.
 
-**ベゴニア** 四季咲き (`begonia`) 150-450 mm [S36], compact, fleshy; leaf 40-80 x 30-80 mm, lopsided, **waxy gloss**, green or bronze, red rim [S36]. | About 20 mm (large kinds 40): male 4 tepals, 2 big round + 2 narrow, yellow button; female 5 equal with a three-winged pink ovary. | Open 60 / buds 20 / old 20; the old drop
+**ベゴニア** 四季咲き (`begonia`) 150-450 mm [S36], compact, fleshy; leaf 40-80 x 30-80 mm, lopsided, **waxy gloss**, green or bronze [S36], often a red rim. | About 20 mm (large kinds 40): male 4 tepals, 2 big round + 2 narrow, yellow button; female 5 equal with a three-winged pink ovary. | Open 60 / buds 20 / old 20; the old drop
 clean. The commonest road-bed plant with marigold. | pink 195 95 107 (153 60 70 / 223 136 152); leaf 96 129 75. | Crooked leaf base? / two petal sizes? / gloss?
 
 **松葉牡丹** (`portulaca`) mat, stems under 300 mm; leaf **round like a needle**, 5-30 x 1-5 mm, tufts of white hair in the axils. | 25-55 mm, 5 petals (often double like a rose) 15-25 x 15-20 mm, silky, notched, 40+ stamens [S37]. **ポーチュラカ** (`portulaca_ole`) flat spoon leaves 10-35 x 2-15 mm, red stem and leaf rim.
@@ -313,7 +325,7 @@ Value = how much of the picture it takes x how wrong it is today x how well our 
 After these: アジサイ after bloom, 芙蓉 rolled, 百日草, アロエ, トマト dying, one 夜顔 at a lamp.
 
 **Arrangements**
-1. **The pot house** (B, 3-6 m of pots at the wall on crates and planks): the strongest sign of an old Japanese street, all three lights.
+1. **The pot house** (B, 3-6 m of pots at the wall on hollow blocks and planks, rows 12 and 11 of `flickr_pots`): the strongest sign of an old Japanese street, all three lights.
 2. **By the door** (A, 3-9 pots at the step, door lamp above): seen from nearest, at night often the only lit plants.
 3. **Green curtain on two or three planters** (E), lit window behind it at night.
 4. **Bed at the foot of a wall** (D) with a gap, dead heads and a self-sown オシロイバナ.
@@ -348,7 +360,7 @@ Bed as a whole: 5-15 % of the visible area flower, 60-70 % leaf, 15-25 % soil an
 
 ## 9. Limits and sources
 
-Limits: Wikimedia Commons refused most requests on this day (429, shared address), so photographs of styrofoam boxes, water bowls, 菊鉢 and whole pot rows in 下町 are fewer than wanted; sizes of these are partly [K]. Colours come from unknown cameras. Comb-shaped celosia and 夕顔 on a net at night: no good photograph found. Heights of poles above
+Limits: Wikimedia Commons refused most requests on this day (429, shared address), so photographs of styrofoam boxes and 菊鉢 are fewer than wanted; street rows come from Flickr (CC, looking only). Sizes marked [K] are not measured. Colours come from unknown cameras. Comb-shaped celosia and 夕顔 on a net at night: no good photograph found. Heights of poles above
 the soil, ring distances and the mix of pots per metre are my estimate.
 
 | | |
@@ -358,7 +370,7 @@ the soil, ring distances and the mix of pots per metre are my estimate.
 | S4 | 朝顔 opens about 10 h after sunset, wilts from heat: https://weathernews.jp/news/202507/030126/ |
 | S5, S6 | 芙蓉: https://mikawanoyasou.org/data/huyou.htm ; 酔芙蓉: https://botanic.jp/plants-sa/suifuy.htm , https://www.sekisuihouse.co.jp/planting/fuyou_book.pdf |
 | S7 | Tagetes: https://mikawanoyasou.org/data/kouousou.htm |
-| S8 | Spacing in beds, August care: https://hananowa.city.nagoya.jp (花壇づくりのヒント 8月, PDF 2025) |
+| S8 | Spacing in beds, August care: https://hananowa.city.nagoya.jp/wp-content/uploads/2025/07/花壇づくりのヒント１２か月_8月_夏の花壇管理.pdf |
 | S9 | Marigold weak in heat, cut back by half: https://www.sekisuihouse.co.jp/planting/marigold_book.pdf |
 | S10 | Salvia splendens: https://plants.ces.ncsu.edu/plants/salvia-splendens/ |
 | S11 | Catharanthus: https://mikawanoyasou.org/data/nitinitisou.htm |
@@ -398,4 +410,4 @@ the soil, ring distances and the mix of pots per metre are my estimate.
 | S48 | Distances of vegetables: https://www.honda.co.jp/tiller/yasai/popular/ (eggplant, tomato, cucumber, corn, greenonion, sweetpotato) |
 | S49-S54 | https://mikawanoyasou.org/data/ : nasu.htm, tomato.htm, kyuuri.htm, satoimo.htm, toumorokosi.htm, siso.htm |
 
-Photographs: iNaturalist (`in*` and named files), Wikimedia Commons (`cm*`), PAKUTASO; author, licence, date and page of each in `/home/user/pw/ref/<name>/index.json`.
+Photographs: iNaturalist (`in*` and named files), Flickr CC (`fl*`), Wikimedia Commons (`cm*`), PAKUTASO; author, licence, date and page of each in `/home/user/pw/ref/<name>/index.json`.
