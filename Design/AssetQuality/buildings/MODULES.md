@@ -32,7 +32,8 @@ Import runs one way, in this order; import from the left only, never back. What 
 | `window_rims.py` | light of lit openings on the wall (`Rims`, `cell_light`, `rim_look`, `WHEN`, `RIM`) |
 | `bldg/walls.py` | wall materials, `WALL_MAT`, pending walls and openings, free places on a wall, corner trims, siding of ground floors, base vents |
 | `bldg/signs.py`, `bldg/windows.py`, `bldg/fittings.py` | sign boards / windows, grilles, sudare, `rim()` / air conditioners, meters, hoods, lamps, pots, laundry, dishes, tanks, aerials |
-| `bldg/roofs.py` | roof materials, `roof_pitched`, `roof_flat`, `add_roof`, downpipes, solar heater, roof things of the core (`roof_kit`) |
+| `bldg/roofs.py` | `add_roof`, `gable_roof_on`, `roofs_on`, `pent_roof`, `roof_pitched`, `roof_flat`, solar heater, roof things of the core (`roof_kit`) |
+| `bldg/roof_shape.py`, `roof_cover.py`, `roof_edge.py` | plan of the planes and the look by era; pantiles, flat tiles, slate, metal, ridges; soffits, barge boards, gutters, downpipes, flashing (all roof materials are here) |
 | `entrances.py` | door leaves, `doorset`, `entrance` (porch), `door`, `back_door` |
 | `bldg/balcony.py`, `bldg/marks.py`, `bldg/yard.py` | balconies and railings / marks on blank side walls (`WALL_MARKS` by id) / front yard, garden wall, piers, pad, carport |
 | `bldg/house.py` | type A, and what other types borrow: `storey_plan`, `side_windows`, `back_fill`, `side_fill` |
@@ -42,7 +43,7 @@ Import runs one way, in this order; import from the left only, never back. What 
 | `backdrop_kit.py`, `bldg/backdrop.py` | far houses |
 | `buildings.py` | layout, chunks, `build_mesh`, `build_one`, export, registry. Nobody but the integrator changes it; only a **new module** needs a line there |
 
-Pictures: `Tools/world/textures/bldg_tex/` `walls` (also garden wall, ground decals, wall marks), `roofs`, `windows`, `signs` (also shutters, shop fronts, goods), `facade` (far town, landmarks), `fittings` (doors, air conditioner, railing, fence, net), `common` (`save`, noise, fonts); drawings behind them in `door_textures.py`, `shop_textures.py`, `store_textures.py`, `win_things.py`. A new picture: a function with its own fixed seed, added to `ALL` of its module. Only `tex_roofslate` depends on another one (`tex_rooftile`, runs before it).
+Pictures: `Tools/world/textures/bldg_tex/` `walls` (also garden wall, ground decals, wall marks), `roofs`, `windows`, `signs` (also shutters, shop fronts, goods), `facade` (far town, landmarks), `fittings` (doors, air conditioner, railing, fence, net), `common` (`save`, noise, fonts); drawings behind them in `door_textures.py`, `shop_textures.py`, `store_textures.py`, `win_things.py`. A new picture: a function with its own fixed seed, added to `ALL` of its module.
 
 So that eleven branches merge: change only your own modules; new material, new helper, new counter in your own file; a public name exists once in the whole package (`buildings` re-exports all of them, the last import would win), private helpers begin with `_`. You need a change in a foreign function: add a keyword argument whose default keeps today's result, one line, and say so in your report.
 
@@ -98,6 +99,9 @@ Name, order of arguments, return value and the "stays" column are the contract. 
 | `railing(mb, F, a0, a1, z0, z1, d, mat, posts, pitch)` | bar railing at depth `d`; use it for every railing near a walk route (cut-out cards only far away) | |
 | `add_roof(mb, b, W, D, z_eave, wall_mat, rng, overhang, caps, t, gutter, shed_mat)` | the roof the layout names (`hip hip_tile gable shed flat`), top at `b["height"]`; sets `CTX.roof_style` | height; gable triangles are its part, the wall ring ends at `z_eave` |
 | `roof_pitched(mb, W, D, z_eave, z_ridge, kind, mat, wall_mat, ...)` | hip or gable roof over a box round the origin, ridge along the longer side, with gutters and downpipes (for another place: own `MB`, then `mb.append(roof, off=(x, y, 0))`). Returns the height of the eave's edge | |
+| `gable_roof_on(mb, x0, x1, y0, y1, z_eave, pitch, axis, mat, wall_mat, kind="gable", ends=None, eave=None, verge=None, high=1, setback=0.91, high_eave=None, meets=(), walls=(), valleys=True, gutter=True, pipes=None, z_foot=0.0, steps=None, tri=True, era=None, **look)` | pitched roof over any rectangle of the plan, with eaves, soffit, barge boards, ridge, gutters and downpipes. `z_eave` = top of the wall (the plane crosses the outer wall face there). Returns (height of the ridge, height of the eave edge). Details below | the wall ring ends at `z_eave`; the gable triangles are the roof's part (`tri=False`: the caller's) |
+| `roofs_on(mb, specs, wall_mat, mat=None, walls=())` | several roofs that meet: L and T plans, cross gables, porch gables. `specs` = dicts with the arguments of `gable_roof_on`; each roof is cut by the others, each valley made once. Returns a list of (ridge, eave edge) | |
+| `pent_roof(mb, F, a0, a1, z_wall, depth, pitch, mat, ends=(True, True), corner=None, gutter=True, wall_d=0.0, wall_mat=None, verge=None, pipes=None, z_foot=0.0, steps=None, arms=None, era=None, **look)` | lean-to roof (下屋) or canopy (庇) on facade `F`: top edge on the wall at `z_wall`, falls `depth` outwards. Returns (height of the plane over the lower wall, height of the eave edge). Details below | the lower wall ends at `z_wall - wall_d * slope` (= the first value returned) |
 | `roof_flat(mb, pts, z_top, parapet, coping, inset)` | roof surface, parapet inside, coping. The outside of the parapet is wall: `walls(..., z_top, ...)` | |
 | `rainpipe`, `flat_rainpipe`, `acunit(mb, F, a, z, d0, bracket)`, `gas_meter(mb, F, a)`, `elec_meter(mb, F, a, z)`, `vent_hood(mb, F, a, z)`, `lamp_box`, `porch_lamp`, `drain_pipe`, `tv_antenna(mb, x, y, z0, rng)` | one thing on facade `F` at `a`; nothing looks for free room by itself: ask `free_spot` / `spot` first | `lamp_box`: its lit face carries `IW_Bldg_PorchLamp` |
 | `storey_plan(b, base, ground_h=None, parapet=0.5)` | (floor heights, storey height, height of the eave) | |
@@ -107,6 +111,25 @@ Name, order of arguments, return value and the "stays" column are the contract. 
 | `shutter(mb, F, a0, a1, h, paint)`, `sign_band(mb, F, a0, a1, z0, z1, key, lit, ...)`, `sign_blade`, `text_board(mb, F, a0, a1, z0, z1, d, key, mat, aspect=4.0)` | `key` = text cell in `SIGNS["band"]` / `["vert"]` (`Bldg_Signs_index.json`, from the names in the layout); missing key = no sign | the face of a sign is **one plane** (`check_houses.py`: signs) |
 | `mark(F, name, a, z0, w, h, d=0.010, flip)` | decal of `Bldg_WallMarks` into `CTX.dec` | |
 | `pole_pieces(F, a0, a1, z, d)`, `poles_on`, `props_on` | cut a part back round a pole of the layout: everything that stands out more than 5 cm and is longer than 1 m asks | |
+
+**Roofs, the exact words** (`bldg/roofs.py`; covers in `roof_cover.py`, eaves and gutters in `roof_edge.py`, plans in `roof_shape.py`):
+- `pitch`: rise in 寸 per 10 of run (`4.5`) or as a slope (`0.45`); from 0.9 up it is read as 寸. Two values = (side with the lower y or x, other side): the ridge stands off centre. `axis` = direction of the ridge (`"x"` = eaves to the street, `"y"` = gable to the street).
+- `mat`: `IW_Roof_TileGrey TileDark` (smoked) `TileBlue TileBrown TileGreen` (glazed) pantiles, `IW_Roof_STileOrange STileBrown` (S-shaped, 1975 to 1990 villas), `IW_Roof_FTileDark FTileBrown` (flat tiles), `IW_Roof_SlateGrey SlateDark SlateBrown SlateGreen`, `IW_Roof_MetalDark Galvalume MetalRed MetalBlue`. `sheet="seam" "bar" "fold" "wave"` = standing seam, 瓦棒, 折板, corrugated (default by era).
+- `kind`: `"gable" "hip" "half_hip" "irimoya" "shed"` (shed: `high=1` the side with the larger y or x is the high one, `-1` the other, `high_eave` its overhang). `ends` = (end at the lower x or y, other end) out of the same words, `"wall"` (dies against a higher wall) and `"open"` (hidden in another roof). `eave`, `verge` = overhangs; two values = (side with the lower y or x, other side), like `pitch`. None = by era (`ERA_EAVE`), then cut back per side so that it stays clear of the next house (`eave_room(x0, x1, y0, y1, z, want, side)` tells the room there; 63 of the 86 pitched houses stand closer than 1.4 m to a neighbour). A value you give is used as it is. Hip and irimoya roofs have one depth all round (the default takes the smallest room, a pair you give its larger value).
+- `walls=[(x0, x1, y0, y1, z_top)]`: higher volumes of the house; the roof is cut there and flashed. `meets=[roof_plan(...)]`: other roofs (prefer `roofs_on`).
+- `pipes`: None = where they usually are, False = none, or `[(x, y)]` / `[(x, y, z_foot)]` on the wall line (`pent_roof`: `[(a, z_foot)]`). A downpipe of an upper roof that ends on a lower one: its `z_foot` = the height there.
+- `pent_roof`: `ends` = per side as seen from outside True (finished edge), `"wall"` (dies against a wall that stands out from `F`), False (plain). `corner` = per side `"hip"` (goes round an outer corner), `"valley"` (inner corner), a number (the neighbour is that deep; + hip, - valley) or None. Call it for both facades with the same `z_wall` and `pitch`; the call whose RIGHT end is the corner lays the hip or valley line.
+  `wall_d` = how far the ground floor under it stands out of `F` (0 = canopy; gets brackets by era, `arms=`), `wall_mat` closes the triangles at finished ends.
+- `**look`: `age` (0 new .. 1 old), `eave_kind` (`"box" "open" "slope"`), `fascia barge soffit timber pipe bracket mat_cap` (materials), `fascia_h barge_h`, `band` (`"holes" "boards" "wood" "narrow"`), `gutter_kind` (`"round" "square"`), `cap` (`"scroll" "arch" "step"`), `layers` (のし瓦). All parts of one building share one look (kept in `CTX.notes`), so give a word at the first roof.
+- Which cover: `cover_of(b)` (material, sheet) draws for the whole town at once by type and era, so that no two houses within 24 m are alike; `roof_mat_of(b)` gives its material alone. Take it for every pitched part of a house that is not fixed by the design.
+- Flat roofs: `roof_flat` picks grey, green or silver waterproofing; `roof_kit` (tank, lift hut, outdoor units, aerial) does nothing when `CTX.notes["own_roof"]` is set.
+
+```python
+gable_roof_on(mb, -4, 4, -3, 3, z_top, 4.5, "x", roof_mat_of(b), wall_mat)                                        # the plain house
+roofs_on(mb, [dict(x0=-4, x1=4, y0=-3, y1=3, z_eave=z, pitch=4.5, axis="x"), dict(x0=0, x1=4, y0=-5, y1=0, z_eave=z, pitch=4.5, axis="y")], wall_mat, mat)      # L plan: let the wing run into the main roof
+z1, _ = pent_roof(mb, front, 0, front.L, 3.3, 1.8 + 0.5, 4, mat, wall_d=1.8, wall_mat=wall_mat, corner=(None, "hip"))      # ground floor 1.8 m deeper, wraps round the right corner; its wall ends at z1
+pent_roof(mb, front, a - 1.0, a + 1.0, 2.6, 0.9, 1.5, "IW_Roof_MetalDark")                                        # canopy
+```
 
 Solids: `fbox(mb, F, a0, a1, z0, z1, d0, d1, mat, skip_back=True, extra_skip=())` leaves out the face to the wall; `extra_skip` = outward directions of more faces nobody sees. `bevel_slab` for edges that catch light, `tube(..., sides=6)`, `fprofile(mb, F, a0, a1, [(d, z), ...], mat)` for mouldings. `mb.poly(pts, mat, uv, basis)`: **corners counter-clockwise seen from outside** (Unity draws one side only); `mb.poly_n(pts, n, mat, uv)` turns them so that they look along `n`. Two planes closer than 3 mm flicker (`buildings_zfight.py`).
 
@@ -153,7 +176,7 @@ Solids: `fbox(mb, F, a0, a1, z0, z1, d0, d1, mat, skip_back=True, extra_skip=())
 | names with `Window Glass Sign Door Amado Shutter StoreGoods` | service cables hook nothing there (`streets_world.SOFT`): a new opening or sign has one of these words in its material |
 | words like `Grass Wood Timber Tile Stone Concrete Steel` | sound of steps on it (`IwWorldConfig.SurfaceKeywords`; the surface with the most triangles counts for the whole object) |
 
-- Pictures: at most 1024 px in Unity unless the file is 2048 or more (`IwImportRules`); `Bldg_RoofTile`, `Bldg_RoofSlate` 512, `Bldg_Grille` 256: a sharper roof picture needs its row there changed. `*_Normal` = normal map, 1 byte per pixel; without alpha half a byte.
+- Pictures: at most 1024 px in Unity unless the file is 2048 or more (`IwImportRules`); `Bldg_RoofTile` 512 (far roofs; near ones use `Bldg_RoofJ`, `Bldg_Slate`, `Bldg_RoofFTile`, `Bldg_RoofSheet`), `Bldg_Grille` 256: a sharper roof picture needs its row there changed. `*_Normal` = normal map, 1 byte per pixel; without alpha half a byte.
 
 ## 7. Things outside that count on today's houses
 
