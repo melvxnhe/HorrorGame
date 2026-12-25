@@ -86,8 +86,9 @@ def main():
     a = ap.parse_args()
     import bench_gl as G
     import bench_world as W
-    rows = plants(W.Town(G.Source()))
+    town = plants(W.Town(G.Source()))
     for tm in a.time.split(","):
+        rows = [r for r in town if W.at_time(r[0], tm)]
         e = judge(G.Probes(tm), [(r[2], r[3]) for r in rows], [r[4] for r in rows], [0.0] * len(rows), [k for k, r in enumerate(rows) if r[5]])
         vol = sorted((k for k in range(len(rows)) if e[k]["volume"]), key=lambda k: -e[k]["spread"])
         moved = [k for k in range(len(rows)) if not e[k]["volume"] and (e[k]["anchor"] != rows[k][4]).any()]

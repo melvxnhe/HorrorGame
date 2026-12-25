@@ -21,6 +21,7 @@ import variants
 
 LAYOUT = "Assets/Iwatsuki/Layout/iwatsuki_layout.json"
 PLACES = "Assets/Iwatsuki/Layout/plants"
+TIMES = ("evening", "night", "day")
 VIEWS = os.path.join(G.REPO, "Design/FullReview/graphics/views")
 NO_COLLIDER = ("wire", "cable", "leaves", "leaf", "foliage", "canopy", "decal", "marking", "weed", "trees", "detail")                    # IwWorldConfig.NoColliderTokens
 DAY_OFF = ("IW_Lamp_LED", "IW_Lamp_Lantern", "IW_Light_", "IW_Window_Lit", "IW_Bldg_Facade", "IW_Bldg_SignSpot")                          # IwWorldConfig.DayNoEmissionPrefixes
@@ -98,7 +99,8 @@ class Town:
         return vs[abs(int(variant)) % len(vs)] if vs else None
 
     def placed(self):
-        """[(id, piece, x, y or None, z, facing, scale, swaps, snap)] of everything in the layout and the places files."""
+        """[(id, piece, x, y or None, z, facing, scale, swaps, snap)] of everything in the layout and the places files. What stands at one time of day only (Layout/plants/night/*.json)
+        has it in front of its id: "night/Plant_GourdFlowers_000" (at_time)."""
         out = []
         for p in self.L["props"]:
             own = self.own.get(p["id"]) or {}
@@ -120,12 +122,13 @@ class Town:
             if "scale_clamp" in k:
                 s = min(max(s, k["scale_clamp"][0]), k["scale_clamp"][1])
             out.append((v["id"], self.swap.get(n, n), v["pos"][0], 0.0, v["pos"][1], v.get("facing", 0.0) + turn, s, {}, True))
-        for f in self.source.listdir(PLACES):
+        for f in self.source.listdir(PLACES) + [t + "/" + f for t in TIMES for f in self.source.listdir(PLACES + "/" + t)]:
             if f.endswith(".json") and f != variants.NAME:
+                only = f[:f.rfind("/") + 1]
                 for p in json.loads(self.source.read(PLACES + "/" + f)).get("pieces", []):
                     for k, row in enumerate(p["at"]):
                         x, y, z, yaw, s = (list(row) + [0.0, 1.0][len(row) - 3:])[:5]
-                        out.append(("%s_%03d" % (p["piece"], k), self.swap.get(p["piece"], p["piece"]), x, 0.0 if y is None else y, z, yaw, s, {}, y is None))
+                        out.append(("%s%s_%03d" % (only, p["piece"], k), self.swap.get(p["piece"], p["piece"]), x, 0.0 if y is None else y, z, yaw, s, {}, y is None))
         return out
 
     def ground(self, x, z, y, wide=False):
@@ -157,6 +160,11 @@ class Town:
             return float(h[mound].max())
         h = h[(h >= y - 0.15) & (h <= y + 0.25)]
         return float(h.max()) if len(h) else y
+
+
+def at_time(pid, when):
+    """Does the thing with this id (Town.placed) stand in the scene of this time of day?"""
+    return "/" not in pid or pid.split("/")[0] == when
 
 
 def day_names(when):
@@ -263,7 +271,7 @@ def scene(town, cam, aspect, when, P, R):
     rows = []
     for row in town.placed():
         d = math.hypot(row[2] - cam.pos[0], row[4] - cam.pos[2])
-        if d < FAR["kit"]:
+        if d < FAR["kit"] and at_time(row[0], when):
             rows.append((d, row))
     for d, (pid, name, x, y, z, facing, s, swaps, snap) in sorted(rows, key=lambda q: q[0]):
         if name not in town.files:

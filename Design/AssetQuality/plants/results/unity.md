@@ -9,7 +9,7 @@ State 2026-12-25. Written and compiled without a signed-in Editor: **no line of 
 
 | File | What it does |
 |---|---|
-| `Assets/Iwatsuki/Editor/IwWorldBuilder.Plants.cs` | light of the plants (as before, now with levels), `BuildPlants`: places of `Assets/Iwatsuki/Layout/plants/<family>.json` under `World/Plants/<family>/<piece>_NNN`, on the ground when y is null (a mound's surface first, then `SnapY`), colliders only by the kit entry (`trunk`: capsule, radius from the optional field `trunk_radius`; `box`: bounds) |
+| `Assets/Iwatsuki/Editor/IwWorldBuilder.Plants.cs` | light of the plants (as before, now with levels), `BuildPlants`: places of `Assets/Iwatsuki/Layout/plants/<family>.json` under `World/Plants/<family>/<piece>_NNN`, on the ground when y is null (a mound's surface first, then `SnapY`), colliders only by the kit entry (`trunk`: capsule, radius from the optional field `trunk_radius`; `box`: bounds). `Layout/plants/night/<family>.json` (also `evening/`, `day/`) stands in the scene of that time only, under `World/Plants/night_<family>` |
 | `Assets/Iwatsuki/Editor/IwWorldBuilder.PlantLods.cs` | levels of kit pieces and of cells of chunks, shadows, instancing; batches `PlantImportBatch`, `PlantPrefabsBatch` |
 | `Assets/Iwatsuki/Editor/IwPlantBuildStep.cs` | what only a player (and play mode) gets: soft change between levels, simple casters |
 | `Assets/Iwatsuki/Editor/IwPlantMesh.cs` | small corners at import: 24 bytes instead of 28 in the player and 60 in the Editor; plain copies for the light baker |
@@ -196,6 +196,9 @@ All 11 files of the plants, as somebody who wants the first run in Unity to fail
 | plants with small corners stayed in static batches in play mode | the build step took them out only for a player |
 | copies for the light baker had picture coordinates below 0 (real geometry is stored as u - 1) | nobody promises that the baker repeats a picture downwards; they now lie at 0 to 2, as the generators write them |
 | a mesh imported before its materials were in the registry keeps tangents for ever | `PlantCheckBatch` names it: import again |
+| `Layout/plants/night/herbs.json` (flowers of karasu-uri that open at night, written by `pl_herbs.py --places`) was read by nobody | the flowers would have stood nowhere, without a word. Scene builder, stage, check, bench, light rule and census now read a folder for each time of day; tried with one plant: it stands in the night count and not in the evening's. The call in `IwWorldBuilder.cs` (our own hook) got one more argument, `ts.name` |
+
+Looked for and not found: a plant that keeps its collider from the kit, a chunk whose levels are swapped, a group that is measured by its bounds and not by metres, a leaf material that the day or night swap of the scene builder replaces, a bake that leaves stand-ins in the scene.
 
 ## Rules for the builders of the families
 
@@ -239,7 +242,7 @@ All 11 files of the plants, as somebody who wants the first run in Unity to fail
 2. **Done by us, agreed (05:15):** `StationBuilder.TownKit.cs`: the heights between the first and the last level are spread in even (geometric) steps. Nothing changes for things with two levels. A station that was built before needs a new build once `Tree_StreetTree_*` has more than two.
 3. `IwMaterialBuilder.cs`: the picture limit `TextureLimitMb` is 290 and the town is at 281.7: raise it by the budget of the plants. Line 274 sets `enableInstancing = false` for all: leave plant materials out,
    else `BuildBatch` alone switches it off until `PlantPrefabsBatch` or a world build runs.
-4. `IwWorldBuilder.SourceFiles()`: `Layout/plants/*.json` belongs into the world stamp, so that a changed place asks for a new world.
+4. `IwWorldBuilder.SourceFiles()`: `Layout/plants/*.json` and `Layout/plants/*/*.json` belong into the world stamp, so that a changed place asks for a new world.
 5. `IwWorldValidate`: one line that calls `IwWorldBuilder.PlantSceneProblems(out counted)`.
 6. The dark spots under trees at lamps (LightPools) read the capsules of `World/Vegetation` only: also `World/Plants`.
 7. `Tools/rebuild_all.sh`: a step `plants` in stage `meshes`: `$BPY Tools/world/plants/build.py --all`, after `nature`.

@@ -129,9 +129,23 @@ namespace Iwatsuki.EditorTools
         /// <summary>One plant of a places file (pl_common.write_places): layout axes x east, y up, z north; y null = on the ground; yaw = compass bearing of the front.</summary>
         public sealed class PlantPlace { public string family, piece; public Vector3 pos; public bool onGround; public float yaw, scale = 1f; }
 
-        public static List<string> PlantPlaceFiles()
+        /// <summary>The places files of a scene: those of the folder, for all three times of day, and those of its own folder evening/, night/ or day/ (flowers that open at night). null = only the first.</summary>
+        public static List<string> PlantPlaceFiles(string time)
         {
-            return Directory.Exists(PlantPlacesDir) ? Directory.GetFiles(PlantPlacesDir, "*.json").Select(f => f.Replace('\\', '/')).Where(f => !f.EndsWith("/" + VariantsName, StringComparison.Ordinal)).OrderBy(f => f, StringComparer.Ordinal).ToList() : new List<string>();
+            var l = new List<string>();
+            foreach (var d in string.IsNullOrEmpty(time) ? new[] { PlantPlacesDir } : new[] { PlantPlacesDir, PlantPlacesDir + "/" + time.ToLowerInvariant() })
+                if (Directory.Exists(d)) l.AddRange(Directory.GetFiles(d, "*.json").Select(f => f.Replace('\\', '/')).Where(f => !f.EndsWith("/" + VariantsName, StringComparison.Ordinal)).OrderBy(f => f, StringComparer.Ordinal));
+            return l;
+        }
+        /// <summary>Name of the group of a places file below World/Plants: herbs.json = herbs, night/herbs.json = night_herbs.</summary>
+        public static string PlantGroupName(string file)
+        {
+            string dir = Path.GetDirectoryName(file).Replace('\\', '/'), name = Path.GetFileNameWithoutExtension(file); return dir == PlantPlacesDir ? name : Path.GetFileName(dir) + "_" + name;
+        }
+        /// <summary>The time of day of the open scene by its name ("Night"); null = none of the three town scenes.</summary>
+        static string OpenSceneTime()
+        {
+            string n = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name; var ts = IwWorldConfig.All.FirstOrDefault(t => t.sceneName == n); return ts != null ? ts.name : null;
         }
 
         public const string VariantsName = "variants.json";
@@ -196,19 +210,19 @@ namespace Iwatsuki.EditorTools
             return SnapY(new Vector3(x, 0f, z), out state);
         }
 
-        /// <summary>World/Plants/&lt;family&gt;/&lt;piece&gt;_&lt;number&gt; from every file in PlantPlacesDir. A collider only where the kit entry asks for one: "trunk" (a post under the crown) or
+        /// <summary>World/Plants/&lt;family&gt;/&lt;piece&gt;_&lt;number&gt; from every places file of this time of day. A collider only where the kit entry asks for one: "trunk" (a post under the crown) or
         /// "box" (what is too dense to walk through); BuildVegetation gives the plants of the layout theirs by kind.</summary>
-        static void BuildPlants(Result res, Transform world, IwLayout L, Dictionary<string, KitInfo> kits)
+        static void BuildPlants(Result res, Transform world, IwLayout L, Dictionary<string, KitInfo> kits, string time)
         {
-            var files = PlantPlaceFiles(); if (files.Count == 0) return;
+            var files = PlantPlaceFiles(time); if (files.Count == 0) return;
             var root = Group(PlantsRootName, world); var specs = PlantSpecs(); Physics.SyncTransforms();
             var missing = new HashSet<string>(); var lost = new List<string>(); int placed = 0, solid = 0;
             foreach (var f in files)
             {
                 List<PlantPlace> places;
-                try { places = ReadPlaces(File.ReadAllText(f), Path.GetFileNameWithoutExtension(f)); }
+                try { places = ReadPlaces(File.ReadAllText(f), PlantGroupName(f)); }
                 catch (Exception e) { Check(res, "places of the plants " + f, false, e.Message); continue; }
-                var group = Group(Path.GetFileNameWithoutExtension(f), root); var number = new Dictionary<string, int>();
+                var group = Group(PlantGroupName(f), root); var number = new Dictionary<string, int>();
                 foreach (var p in places)
                 {
                     int n; number.TryGetValue(p.piece, out n); number[p.piece] = n + 1; string id = p.piece + "_" + n.ToString("000");

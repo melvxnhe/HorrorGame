@@ -152,7 +152,7 @@ namespace Iwatsuki.EditorTools
             var world = GameObject.Find("/" + WorldRootName).transform; chunksRoot = world.Find("Chunks"); var L = IwLayout.Load(); var kits = PlantKits(); Physics.SyncTransforms();
             string before = PlantMemory(world); var what = swap.Split(',').Select(s => s.Trim()).ToList();
             if (what.Contains("veg")) { Drop(world.Find("Vegetation")); BuildVegetation(res, world, L, kits); }
-            if (what.Contains("places")) { Drop(world.Find(PlantsRootName)); BuildPlants(res, world, L, kits); }
+            if (what.Contains("places")) { Drop(world.Find(PlantsRootName)); BuildPlants(res, world, L, kits, ts.name); }
             foreach (var c in what.Where(s => s.StartsWith("chunks", StringComparison.Ordinal)))
             {
                 var names = c.IndexOf(':') >= 0 ? c.Substring(c.IndexOf(':') + 1).Split('+').ToList() : PlantChunkFiles();

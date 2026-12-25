@@ -56,6 +56,7 @@ class Copies:
         for pid, name, x, y, z, facing, s, _, _ in town.placed():
             if name in town.files:
                 self.piece(name, (x, y, z), facing, s, name.startswith(("Tree_", "Plant_")))
+                self.rows[-1]["id"] = pid
         cells = {}
         for m in town.chunks:
             if m.level is None:
@@ -73,6 +74,7 @@ class Copies:
         self.cast = np.array([r["cast"] for r in self.rows])
         self.plant = np.array([r["plant"] for r in self.rows])
         self.inst = np.array([r["inst"] for r in self.rows])
+        self.when = {t: np.array([W.at_time(r.get("id", ""), t) for r in self.rows]) for t in W.TIMES}
         names = sorted({r["name"] for r in self.rows})
         self.names, self.which = names, np.array([names.index(r["name"]) for r in self.rows])
 
@@ -122,12 +124,12 @@ class Copies:
         own = [k for k, r in enumerate(self.rows) if r["kind"] == "piece" and r["plant"]]        # the same order as plant_light.plants
         out = np.zeros(len(self.rows), bool)
         out[[own[k] for k, q in enumerate(e) if q["volume"]]] = True
-        return out
+        return out & self.when[when]
 
-    def view(self, cam, volume):
+    def view(self, cam, volume, when):
         r, u, f = cam.axes()
         t = TAN if cam.fov == 60.0 else math.tan(math.radians(cam.fov) / 2)
-        seen = np.ones(len(self.rows), bool)
+        seen = self.when[when].copy()
         for n in (f, r + f * t * 16 / 9, -r + f * t * 16 / 9, u + f * t, -u + f * t):
             seen &= np.where(n > 0, self.hi, self.lo) @ n >= cam.pos @ n
         d = np.linalg.norm(self.mid - cam.pos, axis=1)
@@ -137,6 +139,7 @@ class Copies:
         k = np.arange(len(level))
         tris, slots = self.tris[k, level] * there, self.slots[k, level] * there
         near = np.linalg.norm(np.maximum(0, np.maximum(self.lo - cam.pos, cam.pos - self.hi)), axis=1) < SHADOW
+        near &= self.when[when]
         out = {"rest": int(tris[seen & ~self.plant].sum()), "rest_draws": int(slots[seen & ~self.plant].sum()), "sun": int((self.cast[k, level] * there)[near & self.plant].sum())}
         p = seen & self.plant & there
         one = p & self.inst & ~volume
@@ -271,10 +274,10 @@ def main():
         vol = now.volumes(when)
         for name, cam in W.views("*", when):
             if fnmatch.fnmatch(name, a.views):
-                e = {"time": when, "view": name, "now": now.view(cam, vol)}
+                e = {"time": when, "view": name, "now": now.view(cam, vol, when)}
                 by += e["now"]["by"]
                 if a.ref:
-                    e["main"] = trees[1][1].view(cam, np.zeros(len(trees[1][1].rows), bool))
+                    e["main"] = trees[1][1].view(cam, np.zeros(len(trees[1][1].rows), bool), when)
                     old += e["main"]["by"]
                 table.append(e)
     if table:

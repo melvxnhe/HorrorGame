@@ -174,9 +174,9 @@ namespace Iwatsuki.EditorTools
             var world = go.transform; chunksRoot = world.Find("Chunks"); Physics.SyncTransforms(); var specs = PlantSpecs();
             // pieces: what the files name stands there, at its place, on the ground
             var root = world.Find(PlantsRootName); int placed = 0;
-            foreach (var f in PlantPlaceFiles())
+            foreach (var f in PlantPlaceFiles(OpenSceneTime()))
             {
-                List<PlantPlace> places; string family = Path.GetFileNameWithoutExtension(f); try { places = ReadPlaces(File.ReadAllText(f), family); } catch (Exception e) { bad.Add(f + ": " + e.Message); continue; }
+                List<PlantPlace> places; string family = PlantGroupName(f); try { places = ReadPlaces(File.ReadAllText(f), family); } catch (Exception e) { bad.Add(f + ": " + e.Message); continue; }
                 var group = root != null ? root.Find(family) : null; if (group == null) { if (places.Count > 0) bad.Add(places.Count + " plants of " + family + " are not in the scene (world build)"); continue; }
                 var number = new Dictionary<string, int>();
                 foreach (var p in places)
