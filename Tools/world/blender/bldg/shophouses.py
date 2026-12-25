@@ -10,6 +10,7 @@ from .fittings import acunit, elec_meter, gas_meter, porch_lamp, services, tv_an
 from .house import back_fill, side_fill, side_windows, storey_plan
 from .marks import mark
 from .shopkit import Shop, board_of
+from .shopstore import build_store        # at the top: its materials must be registered before the paints are counted
 from .windows import window
 from entrances import door
 
@@ -331,7 +332,6 @@ _GARAGES = {"b_origin_garage": "sheet", "b_r122n_02": "home", "b_p2nw_01": "barn
 def build_shop_house(mb, b, rng):
     """W§4 C: a shop, a former shop or a garage on the ground floor, the family above."""
     if b["id"] == "b_p3_store":
-        from .shopstore import build_store
         return build_store(mb, b, rng)
     roof0 = b.setdefault("_roof", b["roof"]); b["roof"] = roof0; base = 0.1; fl, sh, _ = storey_plan(b, base, ground_h=3.2)
     s = Shop(mb, b, base, fl, rng); rng.random()                                           # (the old choice of a lit sign: the places of the doors follow after it)

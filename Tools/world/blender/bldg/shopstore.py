@@ -12,8 +12,8 @@ from .shopkit import Shop, _sub, board_of
 _LIT, _EM = T("ShopLit"), T("ShopLit", "Emission")
 M("IW_Bldg_SignVertLitWeak", (0.90, 0.88, 0.82), _LIT, None, 0.35, emission=(0.30, 0.28, 0.23), emissionTex=_EM, note="sheet of the store with old tubes behind it, evening and night")
 M("IW_Bldg_StoreSilver", (0.80, 0.81, 0.81), None, None, 0.55, 0.35, note="bars and mullions of the store", finish="alu")
-M("IW_Bldg_StorePanel", (0.90, 0.90, 0.87), None, None, 0.45, note="white sheet of the fascia above and below the lit band", finish="steel_paint")
-M("IW_Bldg_StoreSoffit", (0.80, 0.80, 0.77), None, None, 0.30, note="underside of the fascia", finish="steel_paint")
+M("IW_Bldg_StorePanel", (0.90, 0.90, 0.87), None, None, 0.45, note="white sheet of the fascia above and below the lit band", finish="alu_paint")
+M("IW_Bldg_StoreSoffit", (0.80, 0.80, 0.77), None, None, 0.30, note="underside of the fascia", finish="alu_paint")
 
 Z_SOFFIT, OUT = 2.60, 1.20                     # underside and depth of the fascia box
 BAND = (3.03, 4.08)                            # the lit band: 0.72 m white, 0.26 m stripes, 0.07 m white
