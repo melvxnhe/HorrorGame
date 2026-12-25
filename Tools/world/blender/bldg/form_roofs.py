@@ -407,6 +407,11 @@ def plan(bodies, blocks=()):
             a, b = l.p3(); ua, ub = S.uw(*l.a), S.uw(*l.b)
             if l.L() < 0.05:
                 continue
+            e = l.L(); d = tuple((y - x) / e * 0.012 for x, y in zip(a, b))        # past the corner of the wall it stands on: else its end lies in the plane of the next wall
+            if not here(l.a, ("wall",), l):
+                a = tuple(x - k for x, k in zip(a, d))
+            if not here(l.b, ("wall",), l):
+                b = tuple(x + k for x, k in zip(b, d))
             if (ua[0] > ub[0]) if abs(ua[1] - ub[1]) < 0.02 else (ua[1] > ub[1]):
                 a, b = b, a
             n = (-(l.b[1] - l.a[1]) / l.L(), (l.b[0] - l.a[0]) / l.L())

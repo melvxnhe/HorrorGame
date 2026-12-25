@@ -502,7 +502,7 @@ def house_edge(f, b):
                 a0, a1 = -(wide[nxt[0]] if q.ends[0] else 0.0), F.L + (wide[nxt[1]] if q.ends[1] else 0.0)
             else:
                 nxt = {"R": ("F", "B"), "L": ("B", "F")}[q.side]
-                a0, a1 = 0.0 if q.ends[0] else wide[nxt[1]], F.L - (0.0 if q.ends[1] else wide[nxt[0]])
+                a0, a1 = 0.02 if q.ends[0] else wide[nxt[1]], F.L - (0.02 if q.ends[1] else wide[nxt[0]])
             parts = [(a0, a1)]
             if q.side == "F" and pad and q.depth > f.D / 2 - 0.05:              # the pad's concrete runs up to the wall
                 x = sorted(((c - F.o[0]) * F.r[0] for c in pad))

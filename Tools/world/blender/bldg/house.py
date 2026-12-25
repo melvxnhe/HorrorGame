@@ -265,8 +265,9 @@ def services(f, b):
                 return q, a
         return None
     base = f.base
+    room = {k: f.front_clear if k == "F" else f.gap(k) for k in "FRBL"}         # a door or a cooler needs a passage one can stand in
     for k, x in f.back:
-        if v.random() < 0.85:
+        if v.random() < 0.85 and room[k] > 0.85:
             h = hang(k, 1, [x + d for d in (0, 0.4, -0.4, 0.8, -0.8, 1.2, -1.2)], 1.44, 0.05, base + 2.3, 0.2)
             if h:
                 back_door(mb, h[0].F, h[1], base, h[0].occ)
@@ -290,7 +291,7 @@ def services(f, b):
     for k in (f.sun, "R", "L", "B", f.shade):
         if left == 0:
             break
-        if k == "F" and f.front_clear < 0.9:
+        if room[k] < 0.9:
             continue
         h = hang(k, 1, [n(k) * t for t in ((0.93, 0.42, 0.55, 0.3) if k == "F" else (0.9, 0.6, 0.35, 0.75, 0.2, 0.48))], 1.05, 0.0, 2.35)
         if h:
@@ -305,7 +306,7 @@ def services(f, b):
             continue
         if q.floor == 1:
             up = [(o[0] + d, o[1] + d, o[2], o[3]) for p in f.runs if p.floor == 2 and p.side == q.side and abs(p.line - q.line) < 1e-4 for d in [(p.F.o[0] - q.F.o[0]) * q.F.r[0] + (p.F.o[1] - q.F.o[1]) * q.F.r[1]] for o in p.occ]
-            fittings.services(mb, q.F, base, fl, q.occ + up)
+            fittings.services(mb, q.F, base, fl, q.occ + up, want=None if room[q.pside] >= 0.9 else {"hood", "stack", "waste", "gas"})
         elif not any(p.floor == 1 and p.side == q.side and abs(p.line - q.line) < 1e-4 for p in f.runs):
             fittings.services(mb, q.F, base, fl, q.occ, want={"hood"})
 

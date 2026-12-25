@@ -167,10 +167,10 @@ def porch_posts(f):
         f.mb.poly_n([(x0, y, z - 0.01), (x1, y, z - 0.01), (x1, b.y1, z - 0.01), (x0, b.y1, z - 0.01)], (0, 0, -1), "IW_Bldg_Soffit")
 
 
-def lintel(f, F, a0, a1, z, plate, bodies, mat, t=0.13):
-    """Wall over an open side: from z up to the plate and the roof."""
+def lintel(f, F, a0, a1, z, plate, bodies, mat, t=0.13, no=()):
+    """Wall over an open side: from z up to the plate and the roof. no: directions of ends that lie in the plane of the next side's lintel."""
     mb = f.mb
-    fbox(mb, F, a0, a1, z, plate, -t, 0.0, mat, skip_back=False, extra_skip=[(0, 0, 1)])
+    fbox(mb, F, a0, a1, z, plate, -t, 0.0, mat, skip_back=False, extra_skip=[(0, 0, 1), *no])
     f.gable_part(F, a0, a1, plate, bodies, mat)
 
 
@@ -183,7 +183,7 @@ def cutout(f):
     F = Fa((x0, y0, 0), (1, 0, 0), (0, -1, 0), x1 - x0)
     right = not f.mirror
     G = Fa((x1, y0, 0), (0, 1, 0), (1, 0, 0), y1 - y0) if right else Fa((x0, y1, 0), (0, -1, 0), (-1, 0, 0), y1 - y0)
-    lintel(f, F, 0.0, F.L, zc, f.zp, f.hi, f.high)
+    lintel(f, F, 0.0, F.L, zc, f.zp, f.hi, f.high, no=[(1 if right else -1, 0, 0)])
     lintel(f, G, *((0.0, G.L) if right else (0.0, G.L)), zc, f.zp, f.hi, f.high)
     f.mb.poly_n([(x0, y0, zc + 0.10), (x1, y0, zc + 0.10), (x1, y1, zc + 0.10), (x0, y1, zc + 0.10)], (0, 0, -1), "IW_Bldg_Soffit")
     d = next(d for d in f.decks if d["kind"] == "box")
