@@ -408,7 +408,19 @@ def leaves_of():
     d.update(comm0=L.leaf("commelina", "1.1", P, length=0.068), comm1=L.leaf("commelina", "1.2", P, length=0.068, mines=1.5, tip_dry=0.9), poke0=L.leaf("pokeweed", "1.0", K), poke1=L.leaf("pokeweed", "1.1", K, holes=1.0, age=0.3))
     d.update(plan0=L.leaf("plantain", "1.1", P, length=0.075, dust=0.5), plan1=L.leaf("plantain", "1.2", P, length=0.075, dust=0.5, holes=2.5))
     d.update(dry0=L.scan_leaf("hornbeam_dry", 1, scale=0.8), dry1=L.scan_leaf("hornbeam_dry", 3, scale=0.8))
+    for k, m in MEAN.items():
+        d[k] = L.tone(d[k], gain=m, sat=1.05) if isinstance(m, float) else L.tone(d[k], mean=m, sat=1.04)
     return d
+
+
+# Mean colour of the green leaves (or a factor), set by eye beside main's climbers and weeds, whose leaves are 0.27 to 0.29 bright: ours were 0.20 to 0.25 and read as black by day.
+# G / R 1.25 to 1.5: below 1.17 the shader takes a leaf for a dry one and lets it turn gold beside a warm lantern (AQ-B7).
+MEAN = {
+    **{"ivy%d" % i: (0.222, 0.328, 0.134) for i in range(4)}, "ivyy0": (0.275, 0.365, 0.135), "ivyy1": (0.250, 0.345, 0.125), "ivyy2": (0.290, 0.385, 0.145),
+    "bush0": (0.228, 0.312, 0.160), "bush1": (0.235, 0.310, 0.152), "bush2": (0.240, 0.316, 0.152), "bush3": (0.268, 0.318, 0.165), "tsuta0": 1.12, "tsuta1": 1.12, "tsuta2": (0.285, 0.345, 0.140), "tsuta3": (0.330, 0.235, 0.120), "skw0": 1.06, "skw1": 1.16, "skw2": 1.14, "skn0": 1.14, "skn1": 1.12, "sky": 1.08,
+    "kara0": (0.232, 0.325, 0.160), "kara1": (0.244, 0.336, 0.160), "kudzu0": 1.08, "kudzu1": 1.10, "kudzu2": 1.10, "kudzuy": 1.06, "doku0": (0.246, 0.305, 0.140), "doku1": (0.242, 0.306, 0.138), "doku4": (0.222, 0.300, 0.140),
+    "comm0": 1.13, "comm1": 1.08, "gold0": 1.12, "gold1": 1.12, "horse0": (0.252, 0.322, 0.168), "horse1": (0.256, 0.328, 0.172),
+}
 
 
 STEMS = {"green": (0.32, 0.36, 0.17), "bark": (0.30, 0.235, 0.165), "wine": (0.36, 0.205, 0.165), "pink": (0.47, 0.27, 0.23), "poke": (0.42, 0.105, 0.175), "straw": (0.42, 0.34, 0.21), "olive": (0.32, 0.30, 0.18), "ribbed": (0.38, 0.41, 0.22)}

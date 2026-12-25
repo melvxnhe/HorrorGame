@@ -37,114 +37,114 @@
    "fbx": "Assets/Iwatsuki/Art/Kit/Tree_VineWall.fbx",
    "kind": "vine_wall",
    "lod_metres": [
-    8,
-    22,
-    110
+    12,
+    30,
+    120
    ],
    "lod_tris": [
-    7836,
-    1948,
+    7762,
+    1944,
     176
    ],
    "model_height": 1.4,
    "model_radius": 1.042,
-   "note": "ivy (Hedera rhombea) from the foot of a wall: old wood, leaf mosaic, young shoots over the coping",
-   "tris": 7836
+   "note": "ivy (Hedera) from the foot of a wall: old wood, leaf mosaic, young shoots over the coping",
+   "tris": 7762
   },
   "Tree_VineWall_B": {
    "class": "shrub",
    "fbx": "Assets/Iwatsuki/Art/Kit/Tree_VineWall_B.fbx",
    "kind": "vine_wall",
    "lod_metres": [
-    8,
-    22,
-    110
+    12,
+    30,
+    120
    ],
    "lod_tris": [
-    7862,
-    1962,
+    7644,
+    1834,
     176
    ],
    "model_height": 1.4,
-   "model_radius": 0.961,
+   "model_radius": 1.004,
    "note": "yabugarashi (Cayratia japonica) hanging over a wall, five leaflets, flat umbels",
-   "tris": 7862
+   "tris": 7644
   },
   "Tree_VineWall_C": {
    "class": "shrub",
    "fbx": "Assets/Iwatsuki/Art/Kit/Tree_VineWall_C.fbx",
    "kind": "vine_wall",
    "lod_metres": [
-    8,
-    22,
-    110
+    12,
+    30,
+    120
    ],
    "lod_tris": [
-    7662,
-    1654,
+    7570,
+    1924,
     176
    ],
    "model_height": 1.4,
-   "model_radius": 0.976,
+   "model_radius": 0.98,
    "note": "hekusokazura (Paederia foetida) in flower over a wall",
-   "tris": 7662
+   "tris": 7570
   },
   "Tree_VineWall_D": {
    "class": "shrub",
    "fbx": "Assets/Iwatsuki/Art/Kit/Tree_VineWall_D.fbx",
    "kind": "vine_wall",
    "lod_metres": [
-    8,
-    22,
-    110
+    12,
+    30,
+    120
    ],
    "lod_tris": [
-    6912,
-    1506,
+    7728,
+    1952,
     160
    ],
    "model_height": 1.4,
-   "model_radius": 1.081,
+   "model_radius": 1.098,
    "note": "tsuta (Parthenocissus tricuspidata) from the foot of a wall",
-   "tris": 6912
+   "tris": 7728
   },
   "Tree_VineWall_E": {
    "class": "shrub",
    "fbx": "Assets/Iwatsuki/Art/Kit/Tree_VineWall_E.fbx",
    "kind": "vine_wall",
    "lod_metres": [
-    8,
-    22,
-    110
+    12,
+    30,
+    120
    ],
    "lod_tris": [
-    6854,
-    1074,
-    160
+    7282,
+    1194,
+    176
    ],
    "model_height": 1.4,
-   "model_radius": 0.986,
+   "model_radius": 0.967,
    "note": "ivy that comes over the wall from the garden and hangs",
-   "tris": 6854
+   "tris": 7282
   },
   "Tree_VineWall_F": {
    "class": "shrub",
    "fbx": "Assets/Iwatsuki/Art/Kit/Tree_VineWall_F.fbx",
    "kind": "vine_wall",
    "lod_metres": [
-    8,
-    22,
-    110
+    12,
+    30,
+    120
    ],
    "lod_tris": [
-    4582,
-    660,
-    160
+    6658,
+    1114,
+    176
    ],
    "model_height": 1.4,
-   "model_radius": 0.98,
+   "model_radius": 1.007,
    "note": "karasu-uri (Trichosanthes cucumeroides) with green fruits over a wall",
-   "tris": 4582
+   "tris": 6658
   }
  }
 }

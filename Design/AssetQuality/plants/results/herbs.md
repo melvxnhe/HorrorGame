@@ -2,11 +2,13 @@
 
 Builder's log. Orders: `../orders/herbs.md`. Modules: `Tools/world/plants/tex_herbs.py` (pictures), `Tools/world/plants/pl_herbs.py` (meshes, chunk, places). Work folder `/home/user/pw/work/herbs/`.
 
-## Where it stands
+## Where it stands (round 1B)
 
-1. **Pictures** `Plant_Herbs` 2048 x 1024 (one set for the whole family, 5.6 MB as BC7): 99 cells, every leaf photographed from a 3D leaf. Done; `tex_herbs.py --look [cells]` writes a preview.
-2. **Wall pieces** (`vine_wall`, 62 places): six pieces built and seen at their places in the bench.
-3. Next: climbers on fences and copings (`pl_spots.climber_runs`), then the chunk `Nature_WeedsHerbs`, then the night flower of karasu-uri.
+1. **Pictures** `Plant_Herbs` 2048 x 1024 (5.6 MB as BC7): green leaves raised to the brightness of main's climbers (table `MEAN` in `tex_herbs.py`; ivy 0.198 -> 0.27), G / R 1.2 to 1.5 so that lanterns do not turn them gold. Done.
+2. **Wall pieces** (`vine_wall`, 62 places): six pieces rebuilt: `Climber.fill()` closes the mat with larger leaves (small and light at the rim), `Climber.under()` lays pictures of leaves behind them. Twice the covered area, day 0.77-0.85 of main at 2 m
+   (the rest is real shade of leaf on leaf; no field of the material changes it), lantern 1.1-1.3.
+3. **Chunk** `Nature_WeedsHerbs`: near meshes by the distance to the ways of the player (`detail()`): bent leaves beside the walks and lamps, plain ones beside roads, light ones further off, cards beyond. Being tuned to 450,000 near triangles.
+4. Next: look at the chunk in the town, night flower of karasu-uri, old climbers off in `nature_border.py`, two rounds of self-disproof, show folder.
 
 ## Commands
 
