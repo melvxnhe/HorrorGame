@@ -553,7 +553,7 @@ def add_roof(mb, b, W, D, z_eave, wall_mat, rng, overhang=0.6, caps=None, t=0.14
 
 def roof_kit(mb, b):
     """ST-11 on the core buildings: tank, lift hut, railing and aerial on flat roofs of offices, flats and shops of 3 and more storeys."""
-    if b.get("roof") != "flat" or b["type"] not in ("C", "E", "F") or CTX.kit is None or b["id"] in ("b_p2_clinic", "b_p3_store") or b.get("scaffolding"):
+    if b.get("roof") != "flat" or b["type"] not in ("C", "E", "F") or CTX.kit is None or b["id"] in ("b_p2_clinic", "b_p3_store") or b.get("scaffolding") or CTX.notes.get("own_roof"):
         return
     k = backdrop_kit; kit = CTX.kit
     r = random.Random(seed_of(b["id"], b["variant"], "v5 roof"))

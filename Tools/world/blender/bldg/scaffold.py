@@ -49,7 +49,7 @@ def _standard(mb, F, a, d, top, sole, rings, r, sleeve=False):
     fbox(dm, F, a - 0.075, a + 0.075, z0 + jack - 0.030, z0 + jack - 0.012, d - 0.014, d + 0.014, "IW_Bldg_ScaffoldWedge", skip_back=False)      # nut with its two wings
     zf = z0 + jack - 0.02
     tube(mb, [F.P(a, zf, d), F.P(a, 2.90, d)], RT, old, sides=6)
-    tube(dm, [F.P(a, 2.90, d), F.P(a, top, d)], RT, "IW_Bldg_ScaffoldTube" if r.random() < 0.6 else old, sides=5 if top - 2.9 < 9 else 4)
+    tube(dm, [F.P(a, 2.90, d), F.P(a, top, d)], RT, "IW_Bldg_ScaffoldTube" if r.random() < 0.6 else old, sides=5 if rings > 3.5 else 4)
     tube(dm, [F.P(a, top - 0.004, d), F.P(a, top, d)], RT * 0.98, "IW_Bldg_ScaffoldWedge", sides=5, caps=True)
     z = zf + 0.10
     while z < rings:                                                         # pocket rings of the kit
@@ -65,7 +65,7 @@ def _standard(mb, F, a, d, top, sole, rings, r, sleeve=False):
 
 
 def _ledger(dm, F, a0, a1, z, d, r, heads=True, mat=None):
-    tube(dm, [F.P(a0 + RT, z, d), F.P(a1 - RT, z, d)], RL, mat or ("IW_Bldg_ScaffoldTubeOld" if r.random() < 0.35 else "IW_Bldg_ScaffoldTube"), sides=5 if heads else 4)
+    tube(dm, [F.P(a0 + RT, z, d), F.P(a1 - RT, z, d)], RL, mat or ("IW_Bldg_ScaffoldTubeOld" if r.random() < 0.35 else "IW_Bldg_ScaffoldTube"), sides=5 if heads else 3)
     if heads:                                                                # wedge head: a cast shoe round the ring, the wedge sticks out above
         for a, s in ((a0, 1), (a1, -1)):
             fbox(dm, F, min(a + s * 0.030, a + s * 0.085), max(a + s * 0.030, a + s * 0.085), z - 0.032, z + 0.032, d - 0.019, d + 0.019, "IW_Bldg_ScaffoldWedge", skip_back=False)
@@ -140,9 +140,9 @@ def _net(mb, F, a0, a1, z0, z1, d, belly, seam_l, seam_r, r):
         while z < z1 - 0.05:                                                 # eyelet and cord every 450 mm, here and there one came loose and hangs
             s = r.uniform(-0.006, 0.006)
             if r.random() < 0.93:
-                fbox(dm, F, a - 0.034 + s, a + 0.034 + s, z, z + 0.011, d + 0.010, d + 0.020, "IW_Bldg_NetCord")
+                frect(dm, F, a - 0.034 + s, a + 0.034 + s, z, z + 0.012, d + 0.014, "IW_Bldg_NetCord")
             else:
-                fbox(dm, F, a - 0.006, a + 0.006, z - 0.17, z + 0.01, d + 0.010, d + 0.018, "IW_Bldg_NetCord")
+                frect(dm, F, a - 0.006, a + 0.006, z - 0.17, z + 0.01, d + 0.014, "IW_Bldg_NetCord")
             z += 0.45
 
 
@@ -203,10 +203,9 @@ def scaffolding(mb, W, D, H, rng):
             near = k == 0
             for d in (IN, IN + WIDTH):
                 _ledger(dm, front, a0, a1, z - 0.075, d, r, heads=near)
-                if d > 0.5 or not corner:
-                    for q in ((0.95, 0.475) if d > 0.5 else (0.95,)):
-                        _ledger(dm, front, a0, a1, z + q, d, r, heads=False)
-            _plank(dm, front, a0, a1, z, k < 2)
+            for q in (0.95, 0.475):                                          # rails: on the inner side the house stands near enough
+                _ledger(dm, front, a0, a1, z + q, IN + WIDTH, r, heads=False)
+            _plank(dm, front, a0, a1, z, near)
             fbox(dm, front, a0 + 0.03, a1 - 0.03, z + 0.004, z + 0.155, IN + WIDTH - 0.034, IN + WIDTH - 0.030, "IW_Bldg_ScaffoldPlank", skip_back=False)
         for k, z in enumerate(decks):
             _transom(dm, front, a0, z - 0.032, "IW_Bldg_ScaffoldTube")
@@ -242,7 +241,7 @@ def scaffolding(mb, W, D, H, rng):
     for i, a in enumerate(bt):
         for d in (IN, IN + WIDTH):
             if i:                                                            # the first pair stands at the corner already
-                _standard(mb, side, a, d, top - (0.0 if d > 0.5 else 0.45), True, top - 0.3 if i > 1 else 3.3, r)
+                _standard(mb, side, a, d, top - (0.0 if d > 0.5 else 0.45), True, 6.2 if i > 1 and d > 0.5 else 3.3, r)
     st = 2                                                                   # the stair's bay
     for i, (a0, a1) in enumerate(zip(bt, bt[1:])):
         opn = i >= st
@@ -252,12 +251,12 @@ def scaffolding(mb, W, D, H, rng):
             if k == 0 and i < 1:
                 continue
             for d in (IN, IN + WIDTH):
-                _ledger(dm, side, a0, a1, z - 0.075, d, r, heads=opn or k < 2)
+                _ledger(dm, side, a0, a1, z - 0.075, d, r, heads=k < 2 or opn and k < 3)
                 for q in ((0.95, 0.475) if d > 0.5 else (0.95,)):
                     if not (i == st and d < 0.5):
-                        _ledger(dm, side, a0, a1, z + q, d, r, heads=opn and d > 0.5)
+                        _ledger(dm, side, a0, a1, z + q, d, r, heads=opn and d > 0.5 and k == 1)
             if i != st:
-                _plank(dm, side, a0, a1, z, opn or k < 2)
+                _plank(dm, side, a0, a1, z, k < 2 or opn and k == 2)
             fbox(dm, side, a0 + 0.03, a1 - 0.03, z + 0.004, z + 0.155, IN + WIDTH - 0.034, IN + WIDTH - 0.030, "IW_Bldg_ScaffoldPlank", skip_back=False)
             _transom(dm, side, a1, z - 0.032, "IW_Bldg_ScaffoldTube")
             if i == len(bt) - 2:
