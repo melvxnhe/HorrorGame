@@ -2,7 +2,7 @@
 
 State 2026-12-25. Written and compiled without a signed-in Editor: **no line of this has run in Unity.** How to run it: [UNITY_RUN.md](../UNITY_RUN.md).
 
-**Round 1 (orders/engine.md), state of the tasks:** 1 no twins: done, 2 light bake: done, 3 contact shadows: done. (The others follow below as they are finished.)
+**Round 1 (orders/engine.md), state of the tasks:** 1 no twins: done, 2 light bake: done, 3 contact shadows: done, 4 light volumes: done. (The others follow below as they are finished.)
 
 ## What is there
 
@@ -70,6 +70,25 @@ the shade of its whole card), and so do two helpers of the station builder. The 
 - With wind and push at 0 (Editor, capture tool) the only change in pictures is the direction of the leaves' normals and their back faces: crowns and hedges lose false dark spots. Mean luma of views full of leaves can rise a little.
 - To go back: Project Settings > Graphics > Depth Normals = built-in.
 
+## Light volumes (task 4)
+
+`Assets/Iwatsuki/Editor/IwWorldBuilder.PlantLight.cs`; the same rule in Python for the bench and for counting: `Tools/world/plants/plant_light.py` (5 seconds, `--list` names the plants).
+
+**The rule is the light itself, not 6 m from a lamp.** Measured on the baked probes of the three scenes (levels of 255 of the probe light, gamma): of the 118 plants over 1.5 m whose light is uneven, 32 stand within 6 m of a street lamp. The others stand at doors, lit windows and
+machines: a green curtain 35 m from the next lamp varies from 10 to 75. So once probes are baked:
+
+| Plant | Gets | Evening | Night | Day |
+|---|---|---|---|---|
+| 1.5 m or more, light varies by 10 levels or more inside it | a volume, all levels of the plant read the same one: 2 to 4 points across, 2, 4 or 8 up (tree 4 x 8 x 4, green curtain 2 x 4 x 2, low planter 2 x 2 x 2); at most 80 in a scene, the most uneven first | 58 | 24 | 19 |
+| any other, whose single light value is 6 levels or more beside the mean of the plant | the point where it reads its light moves to another place inside it: no cost | 65 | 44 | 55 |
+| street trees beside a phone box or a drinks machine | always a volume, as before | 1 | 1 | 1 |
+
+- **Seen in the bench**, evening, `gr_lane_lot`: the tuft beside the lamp post was black, because the middle of it reads a probe in the shade of the post; now it is lit like its neighbours, and the grass in front has a bright and a dark side.
+- **Cost:** a plant with a volume leaves instancing and batches. Over the fixed views the plants with volumes are 5 draws in the middle and at most 36 for each pass (evening), 6 and 19 (night), 4 and 18 (day), hidden ones included; there are three passes (depth, normals, colour).
+  About half of these plants would be a draw of their own without a volume too, because no copy of them stands in the same view. A volume is 1 to 4 kB, filled once at load.
+- **When:** after every bake, before the scene is saved (`IwPlantBake.cs`), in `PatchPerfBatch`, in the plant stage, and when the probes are placed. In a scene never baked only the trees at machines get theirs. `PlantSceneProblems` says when the scene does not fit its probes.
+- Checked: grid, points and height of the box of the C# code run outside Unity for all plants, equal to the Python side to 0.03 mm. The reading of the probes (`LightProbes.GetInterpolatedProbe`) and the volumes themselves have not run.
+
 ## Rules for the builders of the families
 
 - Kit entry: `"lod_metres": [a, b, c]`, one number per level, rising; the last is where the piece ends, 0 = never. `"collider"`: `"trunk"`, `"box"` or nothing.
@@ -95,7 +114,7 @@ the shade of its whole card), and so do two helpers of the station builder. The 
    The fade is Unity's dither pattern. Report section 10.11 excludes ordered dithering as a look; `research/craft.md` 4.9 proposes to dissolve leaf by leaf instead. That works with this code unchanged; the lead decides.
 2. **Instancing instead of static batching from 500 corners over all levels.** Batching copies every corner of every instance (28 to 44 bytes). With the layout's 1,772 plants at the limits of BRIEF.md that is 456 to 684 MB a scene;
    instanced 28 to 41 MB; today's plants need about 36 MB. Smaller pieces stay batched. Not instanced by Unity: objects with a light probe volume (trees, chunks) and the extra lights of the forward pass.
-3. **One volume per plant or cell.** Near mesh owns it, the others use it, so brightness does not jump at a change of level.
+3. **One volume per plant or cell.** Near mesh owns it, the others use it, so brightness does not jump at a change of level. Single plants get one by the unevenness of their light (task 4), not by their distance to a lamp as craft.md 4.12 proposes.
 4. **Colours are not bled again by the importer** (`alphaIsTransparency` off): the generators did it. Mips keep their coverage at 0.5, which is also the cutoff the check asks for.
 5. **Only one level counts in the light bake**: level 0 of light pieces, level 1 or `_mid` of heavy ones (task 2).
 

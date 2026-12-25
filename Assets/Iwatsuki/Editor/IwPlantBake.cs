@@ -35,7 +35,11 @@ namespace Iwatsuki.EditorTools
                 foreach (var g in made) if (g != null) UnityEngine.Object.DestroyImmediate(g);
                 foreach (var kv in was) if (kv.Key != null) GameObjectUtility.SetStaticEditorFlags(kv.Key, kv.Value);
             }
-            if (PlantNote(world.transform) == before) return ok;
+            if (PlantNote(world.transform) == before)
+            {
+                if (ok) { Physics.SyncTransforms(); chunksRoot = world.transform.Find("Chunks"); SetTreeLights(world.transform); }             // the new probes say which plants need a volume (IwWorldBuilder.PlantLight.cs); saved with the bake
+                return ok;
+            }
             Debug.LogError("FTF-BAKE the plants are not as they were before the bake: the scene is not saved, bake again"); return false;
         }
 

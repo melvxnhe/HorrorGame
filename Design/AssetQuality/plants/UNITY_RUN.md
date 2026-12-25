@@ -104,6 +104,7 @@ watch -n 20 free -m                                           # in a second term
 
 The point of the coarse bake is its **memory and time**: the light baker sees level 1 of the heavy plants, about 2 million triangles instead of 0.5 (results/unity.md, task 2; the log line `FTF-BAKE plants:` says how many). It leaves out what is lower than 1.3 m, so count on more in the full bake.
 Above 9 GB, or killed: lower `BakeWhole` in `Assets/Iwatsuki/Editor/IwPlantBake.cs`, do not start the full bake. `FTF-BAKE the plants are not as they were` is an error of the restore: the scene was not saved, tell the engine builder.
+`light of the plants:` in the same log names the plants that got a light volume (about 60 in the evening, 25 at night, 20 by day); `plant_light.py --list` says what to expect from the last bake.
 **Look at the shade once:** a full bake of the evening with and one without `-iwBakeWhole` (needs the memory), same views, `picture_diff.py`: ground under trees and hedges must agree.
 
 ## 8. Tests

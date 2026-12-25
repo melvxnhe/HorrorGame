@@ -141,6 +141,7 @@ namespace Iwatsuki.EditorTools
                 }
             }
             var other = VariantsNotShown(world); if (other.Count > 0) bad.Add(other.Count + " plants of the layout show another piece than variants.json gives them (world build): " + string.Join(", ", other.Take(6).ToArray()));
+            string light; int dull = PlantLights(world, false, out light); if (dull > 0) bad.Add(dull + " plants do not take the light the probes of this scene ask for (PatchPerfBatch)");
             // cells of the chunks
             int cells = 0; float slack = 0f;
             foreach (Transform chunk in chunksRoot != null ? chunksRoot.Cast<Transform>() : new Transform[0])

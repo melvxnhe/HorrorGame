@@ -3,7 +3,7 @@
 
 What stands in the picture: every chunk of Art/World, the props and plants of the layout and the plants of Layout/plants/*.json, placed as IwWorldBuilder does it (ground snap, kind_to_kit,
 variants.json, Prop_Instances.json with its material swaps, levels by distance). People, traffic, trains and small life are not there.
-Light: plants and props take the light probes of the baked town at their middle, as in the game. Walls and ground have lightmaps in the game; here they take the same probes from a grid of
+Light: plants and props take the light probes of the baked town at their middle, as in the game, and the plants with uneven light a volume (plant_light.py). Walls and ground have lightmaps in the game; here they take the same probes from a grid of
 1.4 m round the view, so pools of lamps are softer than in the game. By day the sun with two shadow maps; the few lamps that shine at run time (layout
 `mixed`: rail road, plaza lanterns, willow) throw no shadows here. Probes come from the last bake: a plant moved to a place without probes takes what the neighbours have.
 """
@@ -16,6 +16,7 @@ import time
 
 import bench_gl as G
 import numpy as np
+import plant_light
 import variants
 
 LAYOUT = "Assets/Iwatsuki/Layout/iwatsuki_layout.json"
@@ -26,6 +27,7 @@ DAY_OFF = ("IW_Lamp_LED", "IW_Lamp_Lantern", "IW_Light_", "IW_Window_Lit", "IW_B
 DARK = ("IW_Window_LitWarm", "IW_Window_LitWarmEve", "IW_Window_LitCool", "IW_Window_LitCoolEve", "IW_Window_LitNight")                  # IwWorldConfig.DayDarkWindows
 OVERLAYS = ("Iwatsuki/Window Rim", "Iwatsuki/WallMark")                                                                                   # light and stains laid over a wall: left out
 LEVELS = ("_near", "_mid", "_away")                                                                                                       # IwWorldBuilder.PlantLods.cs
+VOLUMES = True                                                                                                                            # plants with uneven light have a volume of their own
 FAR = {"kit": 130.0, "small": 45.0}                                                                                                       # metres: kit pieces, those under 1.2 m
 
 
@@ -164,14 +166,13 @@ def in_view(cam, aspect, lo, hi, reach=900.0):
     return float(np.linalg.norm(np.maximum(0, np.maximum(lo - cam.pos, cam.pos - hi)))) < reach
 
 
-def volume(R, P, cam, size=(90.0, 22.0, 90.0), step=1.4):
-    """Probe light of the air round the view as three pictures with depth (the L2 part of the probes is left out, as in a LightProbeProxyVolume)."""
-    _, _, f = cam.axes()
-    n = [int(math.ceil(s / step)) for s in size]
-    c = cam.pos + np.array((f[0], 0, f[2])) * 30.0
-    lo = np.array((c[0] - n[0] * step / 2, cam.pos[1] - 1.9, c[2] - n[2] * step / 2))
-    g = np.stack(np.meshgrid(*[(np.arange(k) + 0.5) * step for k in n], indexing="ij"), -1).reshape(-1, 3) + lo
-    sh = P.at(g).reshape(*n, 3, 9)
+def light_volume(R, P, lo, hi, n):
+    """The LightProbeProxyVolume of one plant."""
+    g = np.stack(np.meshgrid(*[(np.arange(k) + 0.5) / k for k in n], indexing="ij"), -1).reshape(-1, 3) * (hi - lo) + lo
+    return pictures(R, P.at(g).reshape(*n, 3, 9), n), lo, hi - lo
+
+
+def pictures(R, sh, n):
     tx = []
     for k in range(3):
         a = np.stack([sh[..., k, 3], sh[..., k, 1], sh[..., k, 2], sh[..., k, 0] - sh[..., k, 6]], -1).transpose(2, 1, 0, 3).astype("f4")
@@ -179,7 +180,17 @@ def volume(R, P, cam, size=(90.0, 22.0, 90.0), step=1.4):
         t.filter = (R.gl.LINEAR, R.gl.LINEAR)
         t.repeat_x = t.repeat_y = t.repeat_z = False
         tx.append(t)
-    return tx, lo, np.array(n) * step
+    return tx
+
+
+def volume(R, P, cam, size=(90.0, 22.0, 90.0), step=1.4):
+    """Probe light of the air round the view as three pictures with depth (the L2 part of the probes is left out, as in a LightProbeProxyVolume)."""
+    _, _, f = cam.axes()
+    n = [int(math.ceil(s / step)) for s in size]
+    c = cam.pos + np.array((f[0], 0, f[2])) * 30.0
+    lo = np.array((c[0] - n[0] * step / 2, cam.pos[1] - 1.9, c[2] - n[2] * step / 2))
+    g = np.stack(np.meshgrid(*[(np.arange(k) + 0.5) * step for k in n], indexing="ij"), -1).reshape(-1, 3) + lo
+    return pictures(R, P.at(g).reshape(*n, 3, 9), n), lo, np.array(n) * step
 
 
 def lamps(town, cam, when):
@@ -268,10 +279,20 @@ def scene(town, cam, aspect, when, P, R):
             plants.append((pid, name, it))
             it.mask = min(len(plants), 254) / 255
         items.append(it)
-    own = [it for it in items if it.light is not None]
+    own, many = [it for it in items if it.light is not None], {}
+    if VOLUMES and town.source.ref is None and plants:
+        boxes = [q[2].bounds() for q in plants]
+        middle = [(lo + hi) / 2 for lo, hi in boxes]
+        for m, (_, _, it) in zip(middle, plants):
+            m[1] = max(m[1], it.inst[0, 1] + 0.45 * it.inst[0, 3])                                    # LightAnchor
+        judged = plant_light.judge(P, boxes, middle, [it.inst[0, 1] for _, _, it in plants])
+        for (_, _, it), e in zip(plants, judged):
+            it.light = e["anchor"]
+            if e["volume"]:
+                many[id(it)] = light_volume(R, P, *e["volume"])
     if own:
         for it, sh in zip(own, P.at([it.light for it in own])):
-            it.light = G.Light(sh, when, sun=when == "day")
+            it.light = G.Light(sh, when, sun=when == "day", volume=many.get(id(it)))
             it.light.lamps = L.lamps
     return items, L, plants
 
@@ -336,7 +357,7 @@ def main(a, lights):
                 rgb, mask, leaf = R.render(items, cam, L, wind=B.wind_at(a.wind) if a.wind is not None else None, push=(cam.pos[0], cam.pos[1] - 1.56, cam.pos[2], 1.0) if a.push is not None else None,
                                            focus=cascades(cam))
                 img = B.finish(rgb, L, not a.no_filter)
-                for x in L.volume[0]:
+                for x in [x for v in [L.volume] + [it.light.volume for it in items if it.light is not None] if v for x in v[0]]:
                     x.release()
                 tris = sum(it.mesh.tris for it in items if it.seen)
                 print("%s %s%s: %d plants, %d things, %.0f k triangles, mean brightness %.1f%s, pictures %.0f MB, %.1f s" % (name, tm, " " + tag if tag else "", len(plants), len(items), tris / 1000, float((img @ B.W).mean()),
