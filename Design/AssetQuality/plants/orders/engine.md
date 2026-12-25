@@ -1,0 +1,17 @@
+# ENGINE SIDE (L)
+Unity is installed but has no licence here: everything is checked offline (`bash Tools/world/plants/offline_compile.sh all`; `python3 Tools/world/plants/shader_check.py`) and runs later. Read `results/unity.md`, `UNITY_RUN.md`, `research/craft.md` part 4,
+`Assets/Iwatsuki/Editor/IwWorldBuilder.Plants.cs`, `.PlantLods.cs`, `.Kit.cs`, `.Perf.cs`, `.Far.cs`, `.Probes.cs`, `IwPlantBuildStep.cs`, `IwPlantStage.cs`, `IwPlantCheck.cs`, `Assets/Iwatsuki/Scripts/IwWind.cs`, `IwPlantLight.cs`, `Assets/Iwatsuki/Shaders/IwFoliage.shader`.
+Tasks in this order, each finished, compiled, documented in `results/unity.md` and committed on its own:
+1. **No twins.** Layout items choose their piece by pieces[variant % n] and a fixed yaw. A deterministic choice for the plant kinds: no two equal pieces within 6 m (trees 15 m) whose yaw differs by less than 40 degrees, with all variants the families deliver (kind_to_kit grows); free yaw and a scale
+   spread of 0.92 to 1.08 only for kinds without a front (weeds, shrubs, trees); beds, pots, hedges, curtains, crop rows stand along a wall: only the variant may change, or a turn by 180 degrees where the piece says it is symmetric. Made once as data: `Tools/world/plants/variants.py`
+   writes `Assets/Iwatsuki/Layout/plants/variants.json` (id -> piece, yaw offset, scale factor), a small reader in `IwWorldBuilder.Plants.cs`, one line of hook in `IwWorldBuilder.Kit.cs`, and `bench_world.py` places the same. Items named by code (stations' TownKit) stay. With a check that counts twins.
+2. **Light bake.** Level 1 stands in for level 0 while baking for plants above 1,500 triangles in level 0; chunks bake with their `_mid` mesh; shadows on ground and walls stay; the scene is restored exactly even after a failure. The bake file is shared with another thread: only one call of a function
+   in our own file; the exact lines go into `results/unity.md`, "For thread C".
+3. **Contact shadows** (Scalable Ambient Obscurance reads the DepthNormals picture, drawn with Unity's replacement shader without wind, push and bent faces; craft.md 4.11): custom Internal-DepthNormalsTexture in GraphicsSettings with a SubShader for a RenderType of ours that moves the vertex as
+   IwFoliage does and writes the face normal. Shared vertex code in an include (keep `shader_check.py` working; `IwWorldValidate` scans shader sources for words). Check what else uses RenderType TransparentCutout before you rename the tag.
+4. **Light volumes** for trees and big plants within 6 m of a lamp (craft.md 4.12): 4 x 8 x 4 for crowns, 2 x 2 x 2 for green curtains and long planters; count what it costs in draw calls.
+5. `IwPlantStage` takes its pictures with 2 samples of MSAA like the game: option `-iwAA 1|2`, default 2.
+6. **Census offline**: `Tools/world/plants/census.py` reads kit files, chunk entries, layout, places, and reports per fixed view of `bench_world.py`: triangles by level at those distances, instances, estimated draw calls, texture MB as BC7 against the budget, compared with main's plants. Under a minute.
+7. The shader once more as a hostile reviewer: Direct3D 11 (alpha to coverage with discard, VFACE with instancing, half precision of world positions, NaN from normalising zero vectors, u + 1 at the seam), cost of added lights from car headlights, the shadow pass. Repair what you can prove; keep the copy
+   in `bench_gl.py` the same.
+Not yours: `pl_common.py`, `atlas.py`, `leaves.py`, `flowers.py`, files of the family builders.
