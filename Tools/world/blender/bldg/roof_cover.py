@@ -9,17 +9,17 @@ geometry exist on roofs whose edge hangs low beside a way. Neighbouring columns 
 """
 import math
 
-from .core import CTX, M, MB, T, Z, add, cross, dot, mul, norm, sub
+from .core import M, T, Z, add, cross, dot, mul, norm, sub
 
 # ------------------------------------------------------------------------------------------------ materials
 # The names without a letter behind IW_Roof_ are for flat planes (far houses, scenery along the railway); a near roof gets its own twin (NEAR).
-M("IW_Roof_TileGrey", (0.66, 0.67, 0.68), T("RoofTile"), T("RoofTile", "Normal"), 0.25, tiling=(0.5, 0.5))
-M("IW_Roof_TileDark", (0.40, 0.41, 0.43), T("RoofTile"), T("RoofTile", "Normal"), 0.25, tiling=(0.5, 0.5))
-M("IW_Roof_TileBlue", (0.32, 0.44, 0.66), T("RoofTile"), T("RoofTile", "Normal"), 0.6, tiling=(0.5, 0.5), note="blue glazed tile (W§3.5)")
-M("IW_Roof_MetalDark", (0.26, 0.27, 0.28), T("RoofSeam"), T("RoofSeam", "Normal"), 0.45, 0.5, tiling=(0.5, 0.5))
-M("IW_Roof_Galvalume", (0.40, 0.41, 0.43), T("RoofSeam"), T("RoofSeam", "Normal"), 0.45, 0.5, tiling=(0.5, 0.5))
-M("IW_Roof_MetalRed", (0.52, 0.30, 0.24), T("RoofSeam"), T("RoofSeam", "Normal"), 0.4, 0.35, tiling=(0.5, 0.5))   # U2 r2: J roofs
-M("IW_Roof_MetalBlue", (0.34, 0.44, 0.54), T("RoofSeam"), T("RoofSeam", "Normal"), 0.4, 0.35, tiling=(0.5, 0.5))
+M("IW_Roof_TileGrey", (0.66, 0.67, 0.68), T("RoofTile"), T("RoofTile", "Normal"), 0.25, tiling=(1 / 2.12, 1 / 2.115))
+M("IW_Roof_TileDark", (0.40, 0.41, 0.43), T("RoofTile"), T("RoofTile", "Normal"), 0.25, tiling=(1 / 2.12, 1 / 2.115))
+M("IW_Roof_TileBlue", (0.32, 0.44, 0.66), T("RoofTile"), T("RoofTile", "Normal"), 0.6, tiling=(1 / 2.12, 1 / 2.115), note="blue glazed tile (W§3.5)")
+M("IW_Roof_MetalDark", (0.26, 0.27, 0.28), T("RoofSeam"), T("RoofSeam", "Normal"), 0.45, 0.5, tiling=(1 / 2.09, 1 / 2.09))
+M("IW_Roof_Galvalume", (0.40, 0.41, 0.43), T("RoofSeam"), T("RoofSeam", "Normal"), 0.45, 0.5, tiling=(1 / 2.09, 1 / 2.09))
+M("IW_Roof_MetalRed", (0.52, 0.30, 0.24), T("RoofSeam"), T("RoofSeam", "Normal"), 0.4, 0.35, tiling=(1 / 2.09, 1 / 2.09))   # U2 r2: J roofs
+M("IW_Roof_MetalBlue", (0.34, 0.44, 0.54), T("RoofSeam"), T("RoofSeam", "Normal"), 0.4, 0.35, tiling=(1 / 2.09, 1 / 2.09))
 _J = dict(albedo=T("RoofJ"), normal=T("RoofJ", "Normal"))
 M("IW_Roof_JGrey", (0.70, 0.71, 0.72), smooth=0.38, note="near pantiles, smoked silver (ibushi)", **_J)
 M("IW_Roof_JDark", (0.43, 0.44, 0.46), smooth=0.45, note="near pantiles, dark grey and black glaze", **_J)
@@ -77,10 +77,12 @@ class Slope:
         self.n = (-self.g[0] * tan / self.k, -self.g[1] * tan / self.k, 1 / self.k)
         self.s = (self.g[0] / self.k, self.g[1] / self.k, tan / self.k)
         self.e3 = (e[0], e[1], 0.0)
+        self.dip = None                                                         # old roofs: how much lower the plane has settled at (x, y, w)
 
     def P(self, u, w, h=0.0):
         o, e, g, n = self.o, self.e, self.g, self.n
-        return (o[0] + e[0] * u + g[0] * w + n[0] * h, o[1] + e[1] * u + g[1] * w + n[1] * h, o[2] + self.tan * w + n[2] * h)
+        x, y = o[0] + e[0] * u + g[0] * w, o[1] + e[1] * u + g[1] * w
+        return (x + n[0] * h, y + n[1] * h, o[2] + self.tan * w + n[2] * h - (self.dip(x, y, w) if self.dip else 0.0))
 
     def uw(self, x, y):
         dx, dy = x - self.o[0], y - self.o[1]
@@ -188,7 +190,7 @@ def riser(mb, S, poly, a, b, w, ha, hb, t, mat, slot, xa, xb):
     hp, hq = ha + (hb - ha) * (p - a) / (b - a), ha + (hb - ha) * (q - a) / (b - a)
     x = [xa + (xb - xa) * (z - a) / (b - a) for z in (p, q)]
     mb.poly_n([S.P(p, w, hp - 0.004), S.P(q, w, hq - 0.004), S.P(q, w, hq + t), S.P(p, w, hp + t)], mul(S.s, -1), mat,
-              [juv(DARK, x[0], 0.1), juv(DARK, x[1], 0.1), juv(DARK, x[1], 0.3), juv(DARK, x[0], 0.3)])
+              [juv(slot, x[0], 0.985), juv(slot, x[1], 0.985), juv(slot, x[1], 1.10), juv(slot, x[0], 1.10)])       # the dark line of the lap below, tile above
 
 
 def eave_tiles(mb, S, ua, ub, mat, r, age, phase, pitch, lift, drop=0.024):
@@ -210,6 +212,9 @@ def eave_tiles(mb, S, ua, ub, mat, r, age, phase, pitch, lift, drop=0.024):
             hs = [JB + lift + JH[i] + (JH[i + 1] - JH[i]) * ((z - x0) / f - JX[i]) / (JX[i + 1] - JX[i]) for z in (a, b)]
             mb.poly_n([S.P(a, w, -low), S.P(b, w, -low), S.P(b, w, hs[1]), S.P(a, w, hs[0])], mul(S.s, -1), mat,
                       [juv(FACE, xs[0], row + 0.02), juv(FACE, xs[1], row + 0.02), juv(FACE, xs[1], row + 0.02 + (hs[1] + low) * 8), juv(FACE, xs[0], row + 0.02 + (hs[0] + low) * 8)])
+        if hi - x0 > pitch - 0.01 and hi < ub - 0.01:                           # behind the hairline to the next tile: dark, not the daylight under the roof
+            mb.poly_n([S.P(hi - 0.006, 0.0, -low), S.P(hi + 0.008, 0.0, -low), S.P(hi + 0.008, 0.0, JB + lift + 0.026), S.P(hi - 0.006, 0.0, JB + lift + 0.024)], mul(S.s, -1), mat,
+                      [juv(DARK, 0.1, 0.1), juv(DARK, 0.2, 0.1), juv(DARK, 0.2, 0.4), juv(DARK, 0.1, 0.4)])
         mb.poly_n([S.P(lo, w, -low), S.P(hi, w, -low), S.P(hi, w + 0.022, -low), S.P(lo, w + 0.022, -low)], mul(S.n, -1), mat,
                   [juv(DARK, 0.1, 0.1), juv(DARK, 0.9, 0.1), juv(DARK, 0.9, 0.2), juv(DARK, 0.1, 0.2)])
 
@@ -245,12 +250,13 @@ def verge_tiles(mb, S, u, side, w0, w1, mat, r, age, north=False, lift=0.0):
 
 def flat_courses(mb, S, polys, mat, r, course, rows, width, across, step=0.0, h0=0.012, own_rows=None):
     """Flat covers in courses (slates, flat tiles): one strip per course that takes a random row of the picture, so that nothing repeats up the slope. The picture holds
-    `rows` courses and `across` metres of pieces `width` wide; its uv are metres (the tiling of the material scales them). step: each course stands proud by so much."""
+    `rows` courses and `across` metres of pieces `width` wide; its uv are metres (the tiling of the material scales them). step: each course stands proud by so much.
+    own_rows(j) = the rows course j may take."""
     lo = min(p[1] for q in polys for p in q) * S.k; hi = max(p[1] for q in polys for p in q) * S.k
     for j in range(int(math.floor(lo / course + 1e-6)), int(math.ceil(hi / course - 1e-6))):
         v0, v1 = j * course, (j + 1) * course
-        row = r.choice(own_rows) if own_rows else r.randrange(rows)
-        row += (j - row) % 2                                                    # odd courses keep their half shift: the picture staggers row by row
+        row = r.choice(own_rows(j)) if own_rows else r.randrange(rows)
+        row -= (row - j) % 2                                                    # odd courses keep their half shift: the picture staggers row by row
         row %= rows
         du = r.randrange(int(round(across / width))) * width
         for q in polys:
@@ -279,10 +285,11 @@ def sheets(mb, S, polys, mat, r, kind="seam", phase=0.0, age=0.3, pitch=None, ov
     lo = min(p[1] for q in polys for p in q)
     broad = {"fold": 3, "wave": 10}.get(kind, 1)                                # how many folds one sheet has
     pan, dv = 0, 0.0
+    pans = (0, 1, 2) if age < 0.35 else (0, 1, 2, 3, 4, 3) if age < 0.65 else (1, 3, 4, 3, 4, 5)       # clean, streaked, rusty
     for k in range(int(math.floor((u0 - phase) / pitch + 1e-6)), int(math.ceil((u1 - phase) / pitch - 1e-6))):
         x0 = phase + k * pitch
         if k % broad == 0 or k == int(math.floor((u0 - phase) / pitch + 1e-6)):
-            pan, dv = r.randrange(PANS), r.random() * 0.5
+            pan, dv = r.choice(pans), r.random() * 0.5
         for q in polys:
             col = clip2(clip2(q, 1, 0, -x0), -1, 0, x0 + pitch)
             if not col:

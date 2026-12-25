@@ -3,8 +3,8 @@ Used by roofs.py. A roof plane is a roof_cover.Slope: u along the eave, w up the
 Contracts: Design/AssetQuality/buildings/MODULES.md. Numbers with [n.m]: research/F2_F3_walls_roofs.md."""
 import math
 
-from .core import M, T, Z, add, cross, dot, mul, norm, obox, pipe4, sub
-from .roof_cover import Slope  # noqa: F401  (the type the functions here work on)
+from .core import M, T, Z, add, cross, dot, fbox, mul, norm, obox, pipe4, sub
+from .roof_cover import Slope, cross_u  # noqa: F401  (Slope: the type the functions here work on)
 
 M("IW_Bldg_Fascia", (0.86, 0.85, 0.82), None, None, 0.3, finish="wood_paint", note="painted fascia / barge boards (hana-kakushi, hafu)")
 M("IW_Bldg_FasciaBrown", (0.36, 0.29, 0.23), None, None, 0.3, finish="wood_paint")
@@ -69,6 +69,8 @@ def eave_box(mb, det, S, run, over, look, verge=(0.0, 0.0)):
     wood, soff = "IW_Bldg_RafterWood", look.soffit
     kind = look.eave if over >= 0.16 else "slope"
     t = 0.022
+    if kind == "plate":                                                         # folded plate on steel: nothing under it but a filler above the wall
+        return ze
     slope_quad(mb, S, run, -0.002 if look.style in ("jtile", "ftile") else 0.0, wf, -0.012, wood)          # under the edge of the cover
     if kind == "box":
         zs = ze - look.fascia_h
@@ -366,3 +368,61 @@ def flashing(mb, p, q, n, mat, up=0.10, apron=0.11, lift=0.05, run=None):
     for x, s in ((a, -1), (b, 1)):
         mb.poly_n([P(x, 0, lift - 0.045), P(x, 0, lift), P(x, apron, lift - 0.002), P(x, apron, lift - 0.045)], mul(d, s), mat)
         mb.poly_n([P(x, 0, lift), P(x, 0, lift + up), add(P(x, 0, lift + up), mul(n, -0.013)), add(P(x, 0, lift), mul(n, -0.013))], mul(d, s), mat)
+
+
+def snow_guards(det, S, polys, over, style, mat, r):
+    """雪止め: small brackets in two staggered rows above the wall line (slate), or a hoop on every second tile of one course."""
+    lo, hi = min(p[1] for q in polys for p in q), max(p[1] for q in polys for p in q)
+    rows = [(over + 0.10, 0.0)] if style != "slate" else [(over + 0.12, 0.0), (over + 0.12 + 0.364 / S.k, 0.455)]
+    step, h0 = (0.91, 0.012) if style == "slate" else (0.53, 0.045)
+    for w, off in rows:
+        if w > hi - 0.4 or w < lo:
+            continue
+        for q in polys:
+            c = cross_u(q, w)
+            if not c:
+                continue
+            u = c[0] + 0.25 + off
+            while u < c[1] - 0.2:
+                a, b, h = u - 0.018, u + 0.018, h0 + 0.042
+                det.poly_n([S.P(a, w, h0 - 0.01), S.P(b, w, h0 - 0.01), S.P(b, w, h), S.P(a, w, h)], mul(S.s, 1), mat)
+                det.poly_n([S.P(a, w - 0.006, h0 - 0.01), S.P(b, w - 0.006, h0 - 0.01), S.P(b, w - 0.006, h), S.P(a, w - 0.006, h)], mul(S.s, -1), mat)
+                det.poly_n([S.P(a, w - 0.006, h), S.P(b, w - 0.006, h), S.P(b, w, h), S.P(a, w, h)], S.n, mat)
+                det.poly_n([S.P(a, w - 0.05, h0 + 0.002), S.P(b, w - 0.05, h0 + 0.002), S.P(b, w - 0.006, h0 + 0.004), S.P(a, w - 0.006, h0 + 0.004)], S.n, mat)
+                u += step
+
+
+def wall_pipe(det, F, a, ztop, look, r, foot=0.0, R=0.038, gap=0.032):
+    """Downpipe of a flat roof on facade F at a: outlet through the parapet, hopper (集水器), pipe with clamps every 1.2 m, joints, shoe or collar at the foot."""
+    m, d = look.pipe, gap + R
+    z1, z0 = ztop - 0.30, ztop - 0.50
+
+    def ringq(sec0, sec1, mat):                                                 # sides of a tapered box between two levels (half width, depth, z)
+        (w0, d0, za), (w1, d1, zb) = sec0, sec1
+        A = [(a - w0, 0.004), (a - w0, d0), (a + w0, d0), (a + w0, 0.004)]
+        B = [(a - w1, 0.004), (a - w1, d1), (a + w1, d1), (a + w1, 0.004)]
+        for i, nn in ((0, mul(F.r, -1)), (1, F.n), (2, F.r)):
+            det.poly_n([F.P(A[i][0], za, A[i][1]), F.P(A[i + 1][0], za, A[i + 1][1]), F.P(B[i + 1][0], zb, B[i + 1][1]), F.P(B[i][0], zb, B[i][1])], nn, mat)
+    ringq((0.105, 0.155, z1 - 0.10), (0.105, 0.155, z1), m)
+    ringq((0.115, 0.165, z1), (0.115, 0.165, z1 + 0.022), m)                    # its rim
+    ringq((0.045, d + 0.045, z0), (0.105, 0.155, z1 - 0.10), m)
+    det.poly_n([F.P(a - 0.115, z1 + 0.022, 0.004), F.P(a + 0.115, z1 + 0.022, 0.004), F.P(a + 0.115, z1 + 0.022, 0.165), F.P(a - 0.115, z1 + 0.022, 0.165)], Z, "IW_Bldg_SteelDark")
+    det.poly_n([F.P(a - 0.115, z1, 0.155), F.P(a + 0.115, z1, 0.155), F.P(a + 0.115, z1, 0.165), F.P(a - 0.115, z1, 0.165)], (0, 0, -1), m)
+    det.poly_n([F.P(a - 0.045, z0, 0.004), F.P(a + 0.045, z0, 0.004), F.P(a + 0.045, z0, d + 0.045), F.P(a - 0.045, z0, d + 0.045)], (0, 0, -1), m)
+    fbox(det, F, a - 0.06, a + 0.06, z1 + 0.022, z1 + 0.115, 0.0, 0.075, m, extra_skip=((0, 0, -1),))        # the outlet
+    shoe = foot < 0.02 and r.random() < 0.5
+    end = foot + (0.11 if shoe else 0.0)
+    pts = [F.P(a, z0 + 0.01, d), F.P(a, end, d)] + ([F.P(a, foot + 0.03, d + 0.10)] if shoe else [])
+    pipe_run(det, pts, R, m)
+    if not shoe and foot < 0.02:
+        ring(det, F.P(a, 0.04, d), Z, R, R + 0.014, 0.08, "IW_Bldg_PipeGrey")
+    z = z0 - 0.35
+    inw = mul(F.n, -1)
+    while z > end + 0.3:
+        ring(det, F.P(a, z, d), Z, R, R + 0.005, 0.026, look.bracket, sides=8)
+        pipe4(det, add(F.P(a, z, d), mul(inw, R)), F.P(a, z, -0.002), 0.014, look.bracket)
+        z -= 1.2 if z - 1.2 > end + 0.3 else 0.8
+    z = z0 - 0.02
+    while z - 3.6 > end + 0.5:                                                  # sleeves where two lengths meet
+        z -= 3.6
+        ring(det, F.P(a, z, d), Z, R, R + 0.005, 0.075, m)

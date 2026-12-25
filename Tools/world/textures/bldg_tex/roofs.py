@@ -83,9 +83,9 @@ def tex_roofj():
     rgb = rgb * (1 - 0.18 * flake[..., None]) + 0.18 * flake[..., None] * np.array([0.80, 0.70, 0.58])
     lich = _spots(w, h, rng, 520, 2, 8, lambda px, py: 5 <= px * 16 // w <= 11) * np.clip(0.5 + 2 * mid, 0, 1)
     rgb = rgb * (1 - 0.45 * lich[..., None]) + 0.45 * lich[..., None] * np.array([0.80, 0.80, 0.70])
-    m = np.where(moss, np.clip(1.5 * np.clip((y - 0.60) / 0.36, 0, 1) + 0.9 * np.clip(1 - hgt / 10, 0, 1) + 3.2 * mid - 0.75, 0, 1), 0)
+    m = np.where(moss, np.clip(1.5 * np.clip((y - 0.60) / 0.36, 0, 1) + 0.9 * np.clip(1 - hgt / 10, 0, 1) + 3.4 * mid - 0.92, 0, 1), 0)
     m = np.maximum(m, np.where(worn & ~moss, np.clip(1.4 * np.clip((y - 0.82) / 0.16, 0, 1) + 3.0 * mid - 0.95, 0, 1), 0))
-    rgb = rgb * (1 - 0.8 * m[..., None]) + 0.8 * m[..., None] * (np.array([0.40, 0.46, 0.26]) * (1 + 0.9 * fine[..., None]))
+    rgb = rgb * (1 - 0.8 * m[..., None]) + 0.8 * m[..., None] * (np.array([0.37, 0.40, 0.27]) * (1 + 1.1 * fine[..., None]))
     # gaps: the side lap and the shade under the front edge of the next course
     side = np.clip(1 - np.minimum(x, 1 - x) / 0.012, 0, 1) * 0.55
     lap = np.clip((y - 0.945) / 0.02, 0, 1) * 0.62
@@ -110,12 +110,12 @@ def tex_roofj():
     rgb = np.where(k[..., None], grey3(vc), rgb)
     rgb = np.where((c == 15)[..., None], grey3(0.13 + 0.10 * (mid + 0.2)), rgb)
     # relief
-    flat = np.interp(x * 265, _JX, _JH); i = np.clip(np.searchsorted(_JX, x * 265, "right") - 1, 0, 5)
+    i = np.clip(np.searchsorted(_JX, x * 265, "right") - 1, 0, 5)
     sf = (_JH[i + 1] - _JH[i]) / (_JX[i + 1] - _JX[i])
     dx = np.tan(np.arctan(slope) - np.arctan(sf)) * top
     dy = np.where(top, -0.055 + np.clip(1 - y / 0.026, 0, 1) * 1.1 - 0.3 * np.clip((y - 0.965) / 0.03, 0, 1), 0.0)
     dy = dy + np.where(k, np.exp(-((y - 0.80) / 0.010) ** 2) * 1.0 - np.exp(-((y - 0.99) / 0.010) ** 2) * 1.0, 0.0)
-    gr = fbm(w, 128, rng, 2)[:h]; amp = np.where(worn | f, 0.9, 0.35)
+    gr = fbm(w, 128, rng, 2)[:h]; amp = np.where(worn, 0.8, np.where(f, 0.22, 0.35))
     dx = dx + (np.roll(gr, -1, 1) - np.roll(gr, 1, 1)) * amp; dy = dy - (np.roll(gr, -1, 0) - np.roll(gr, 1, 0)) * amp
     nm = _normal(dx, dy)
     save("RoofJ", np.clip(rgb, 0, 1), np.stack([_half_xy(nm[..., q]) for q in range(3)], -1))
@@ -183,7 +183,7 @@ def tex_slate():
     rng = np.random.default_rng(142); n = 1024
     c, x, j, y = _grid(n, n, 1, 20)
     X = x * 3.64
-    v = np.zeros((n, n)); gap = np.zeros((n, n)); lift = np.zeros((n, n)); edge = np.zeros((n, n))
+    v = np.zeros((n, n)); gap = np.zeros((n, n)); lift = np.zeros((n, n))
     for r in range(20):
         cuts = [0.0]
         base = (r % 2) * 0.455
