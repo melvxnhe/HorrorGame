@@ -20,7 +20,7 @@ State 2026-12-25, 14:45: **round 1 finished, the family is whole** (pictures, 36
 | `Tree_Shrub` A-I: kinmokusei, sasanqua, tsubaki, privet, yatsude, aoki, oleander, nandina, azalea | 7994 / 1920 / 298 | 8 of the layout (001-014 are drawn by the mound) |
 | `Plant_Aoki` A-C, `Plant_Yatsude` A-C, `Plant_Nandina` behind walls | 5684 / 1700 / 264 | 32, `Assets/Iwatsuki/Layout/plants/shrubs.json` |
 
-36 pieces, 25 MB of FBX. The old shrubs of `nature_border.py` are off (`CARD_SHRUBS = False`). `check_clearance.py`: PASS (it reads the layout, so it does not test the leaves over the wall tops).
+36 pieces, 25 MB of FBX. The old shrubs of `nature_border.py` are off (`CARD_SHRUBS = False`). `check_clearance.py`: PASS (it reads the layout; the 32 places of `shrubs.json` are not in it).
 
 Brightness against main at 3 m (new : main): hedge 0.97 day / 1.38 lamp / 1.36 lantern; junipers 0.94-1.06 / 1.36-1.40 / 1.35; pine 1.08 / 1.45 / 1.34; shrubs 0.96-0.99 / 1.17-1.25 / 1.12-1.20 (aim: day 0.9-1.1, lantern 1.0-1.4).
 Changes of level (four sides, day and evening): near to middle within 16 %, middle to far within 10 % for most; largest left: `Tree_Hedge_H` +28 % and `Tree_Hedge_E` +21 % in the evening at 30 m (mean 1.5 of 255 there).
@@ -49,9 +49,10 @@ The patch, in case the work folder is gone:
 ```
 
 ## Still weaker than the best
-- Large aoki leaves have straight edges at 0.6 m (four triangles a leaf); in the town the nearest stand 2.5 m away.
-- Junipers at 0.6 m: single sprays seen from their edge look like strips of paper; behind their wall nobody comes closer than 3 m.
+- Large aoki leaves have straight edges at 0.6 m (four triangles a leaf). A player who stands at a garden wall is under 1 m from those behind it.
+- Junipers at 0.6 m in the bench: single sprays seen from their edge look like strips of paper. They stand 0.95 m behind the fence at the start, so a player can come that close; looked at from there by day and in the evening
+  (`junipers_close.png`) none is seen and they beat main clearly. The half dead one covers the porch lamp from straight in front of it (main's tree leaves it free).
 - Under one cool lamp all greens are close to each other; gloss of waxy leaves hardly shows (probe light has no direction).
 - In the evening junipers and pines in the shade are black outlines, no better and no worse than main's.
-- Webs exist as a cell and a function (`webs()`), no hedge uses them (`web` = 0): from the eye they were grey smears.
+- Spider webs exist as a cell and a function (`webs()`), but every hedge has `web` = 0 (set before my part, reason not written down); not tried again.
 - Fans of yatsude and nandina cover 20 to 25 % less from 30 m on.
