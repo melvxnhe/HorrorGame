@@ -202,7 +202,7 @@ IwLook LookIn(vec2 cell, vec2 q, vec2 S, vec3 d, vec3 c, vec2 gx, vec2 gy, float
 // a = share of open sky. It stands where the mirrored ray meets a plane, so it slides along the glass as one walks. day, night: 1 in that scene, both 0 = dusk.
 vec4 FacingRow(vec3 w, vec3 r, vec3 t1, vec3 n1, float across, float fp, float dist, float day, float night)
 {
-    float away = across / max(-dot(r, n1), 0.06); vec3 h = w + r * away; float f = max(fp * (1.0 + away / dist), 0.002), row = floor(dot(w, n1) / 7.0 + 0.31), u = dot(h, t1) / 40.0 + 0.37 * row, v = (h.y + 0.4) * 0.1;
+    float lean = max(-dot(r, n1), 0.06), away = across / lean; vec3 h = w + r * away; float f = max(fp * (1.0 + away / dist) / sqrt(lean), 0.002), row = floor(dot(w, n1) / 7.0 + 0.31), u = dot(h, t1) / 40.0 + 0.37 * row, v = (h.y + 0.4) * 0.1;
     float lod = clamp(log2(f * 51.2), 0.0, 6.0), m = 0.0012 * exp2(lod), at = clamp(v, m, 1.0 - m) * 0.5; vec4 s = tex2Dlod(_StreetTex, vec4(u, 0.5 + at, 0.0, lod)); vec3 lamps = tex2Dlod(_StreetTex, vec4(u, at, 0.0, lod)).rgb;
     float house = floor(fract(u) * 5.0 + 0.04) + 3.0 * row; float on = step(night > 0.5 ? 0.62 : 0.25, fract(sin(house * 12.9898 + 4.1) * 437.585)), open = 1.0 - s.a * saturate((1.0 - v) * 40.0);
     vec3 col = day > 0.5 ? s.rgb * 0.92 : s.rgb * mix(vec3(0.19, 0.16, 0.16), vec3(0.045, 0.05, 0.06), night) + lamps * (on * mix(0.64, 0.56, night));
