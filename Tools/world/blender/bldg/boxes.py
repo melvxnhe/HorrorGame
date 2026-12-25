@@ -10,11 +10,11 @@ import os
 from .core import CTX, M, REPO, V, Z, Fa, add, bevel_slab, compass, dmb, dot, fbox, fill_on, frect, mul, norm, own_rng, pipe4, poles_on, props_on, sub, to_local, tube
 from .walls import base_look, holes_on, wall_covers
 from .windows import style, window
-from .roofs import gable_roof_on, pent_roof
+from .roofs import gable_roof_on, pent_roof, roofs_on
 from entrances import doorset, intercom
-from .balcony import balcony_fill, railing
-from .fittings import acunit, elec_meter, gas_meter, is_free, lamp_box, pot_plant, services, vent_hood
-from .boxkit import BASE_TOP, E, Opening, Solid, boards, box_gutter, coping, finish, pipe_down, soffit_boards, strip, trim_of
+from .balcony import railing
+from .fittings import acunit, elec_meter, empty_line, gas_meter, hang_laundry, is_free, lamp_box, pot_plant, services, vent_hood
+from .boxkit import BASE_TOP, E, Opening, Solid, boards, box_gutter, coping, finish, pipe_down, soffit_boards, strip, top_rail, trim_of
 from .yard import front_yard, yard_cars
 
 M("IW_Bldg_FrpGrey", (0.60, 0.61, 0.60), None, None, 0.2, note="floor of balconies and loggias", finish="plastic")
@@ -139,7 +139,10 @@ class _House:
             fbox(self.dm, F, aa - 0.02, aa + 0.02, zl - 0.02, zl + 0.16, 0.0, 0.03, ALU)
             pipe4(self.dm, F.P(aa, zl, 0.02), F.P(aa, zl, depth * 0.72), 0.022, ALU)
         tube(self.dm, [F.P(a0 + 0.15, zl + 0.025, depth * 0.62), F.P(a1 - 0.15, zl + 0.025, depth * 0.62)], 0.016, ALU, sides=6, caps=True)
-        balcony_fill(self.mb, F, a0, a1, zf, depth, False, zl=zl + 0.025, poles=(depth * 0.62,), rail=False)
+        if self.p.get("wash"):
+            hang_laundry(self.dm, F, a0 + 0.3, min(a1 - 0.3, a0 + 0.3 + self.p["wash"]), zl + 0.025, depth * 0.62, V(), clear=depth * 0.3)
+        else:
+            empty_line(self.dm, F, a0 + 0.3, a1 - 0.3, zl + 0.025, depth * 0.62, own_rng("line", round(a0, 2)))
 
     # ---- openings
     def put(self, side, a, name, floor=1, inn=0.0, z=None, exact=False, **kw):
@@ -153,7 +156,7 @@ class _House:
         self.wins.append((side, inn, a, z, w, h, name, floor))
 
         def make(F):
-            g = dict(small=kind in ("small", "frosted", "slit"), grille=bool(grille) and floor == 1, frame=self.sash, kind=kind, cheap=self.gap[side] < 0.55 and abs(inn) < E)
+            g = dict(hisashi=None if self.p.get("hoods") else 0.0, small=kind in ("small", "frosted", "slit"), grille=bool(grille) and floor == 1, frame=self.sash, kind=kind, cheap=self.gap[side] < self.p.get("blind", 1.0) and abs(inn) < E)
             g.update(kw)
             window(self.mb, F, a, z, w, h, self.win, **g)
         self.sol.opening(side, a, z, w, h, make, inn)
@@ -232,6 +235,18 @@ class _House:
             if low == "left" and s in ("front", "back"): q[0] = x0
             self.caps.append((*q, top, cap))
         return zl
+
+    def roof(self, x0, x1, y0, y1, z, k, axis, pipes=(), eave=0.42, high_eave=None, pipe=None, **kw):
+        """A pitched roof with square gutters (roofs.py) and plain pipes; pipes = [(side, a, z_foot)]. Returns the height of its eave edge."""
+        m = pipe or self.trim
+        _, ze = gable_roof_on(self.mb, x0, x1, y0, y1, z, k, axis, self.p.get("roof", "IW_Roof_MetalDark"), self.main, eave=eave, high_eave=high_eave, pipes=False, gutter_kind="square", tri=False, snow=False,
+                              pipe=m, **kw)
+        for side, a, zf in pipes:
+            self.pipe(side, a, ze, eave, zf, m)
+        return ze
+
+    def pipe(self, side, a, ze, eave, zf, m, inn=0.0):
+        pipe_down(self.dm, self.sol.F(side, inn), a, ze - 0.125, zf, m, swan=max(0.0, eave - 0.02))
 
     def crown(self, prof):
         """Walls above the eave under a pitched roof: prof(x, y) = height of the roof plane there; peak = lines where it breaks."""
@@ -471,9 +486,8 @@ def _wedge(h):
         h.dress(q)
     h.raise_(ze)
     wood = p.get("eave_wood", True)
-    gable_roof_on(h.mb, h.x0, h.x1, h.y0 + (inn if ac else 0.0), h.y1, low + (0.0 if fr else k * 0.0), k, "x", p.get("roof", "IW_Roof_MetalDark"), h.main, kind="shed", eave=0.18, verge=0.12, high=1 if fr else -1,
-                  high_eave=0.12 if fr else 0.45, tri=False, snow=False, fascia=p.get("fascia", _K), soffit="IW_Bldg_BoardMid" if wood else "IW_Bldg_Soffit", pipe=h.trim, fascia_h=0.13,
-                  pipes=[(h.x0 + 0.14, h.y0 if fr else h.y1)])
+    h.roof(h.x0, h.x1, h.y0 + (inn if ac else 0.0), h.y1, low, k, "x", [(0, 0.14, 0.0) if fr else (2, W - 0.14, 0.0)], kind="shed", eave=0.18, verge=0.12, high=1 if fr else -1,
+           high_eave=0.12 if fr else 0.45, fascia=p.get("fascia", _K), soffit="IW_Bldg_BoardMid" if wood else "IW_Bldg_Soffit", fascia_h=0.13)
 
 
 def _slant(h):
@@ -517,8 +531,8 @@ def _slant(h):
     for q in (1, 2, 3):
         h.dress(q)
     h.raise_(low)
-    gable_roof_on(h.mb, h.x0, h.x1, h.y0, h.y1, low, k, "y", p.get("roof", "IW_Roof_MetalDark"), h.main, kind="shed", eave=0.22, verge=0.28, high=1 if up == "right" else -1, high_eave=0.30,
-                  tri=False, snow=False, fascia=p.get("fascia", _K), soffit="IW_Bldg_Soffit", pipe=h.trim, fascia_h=0.14, pipes=[(h.x0 if up == "right" else h.x1, h.y1 - 0.14)])
+    h.roof(h.x0, h.x1, h.y0, h.y1, low, k, "y", [(3, 0.14, 0.0) if up == "right" else (1, D - 0.14, 0.0)], kind="shed", eave=0.22, verge=0.28, high=1 if up == "right" else -1, high_eave=0.30,
+           fascia=p.get("fascia", _K), soffit="IW_Bldg_Soffit", fascia_h=0.14)
 
 
 def _gable(h):
@@ -554,8 +568,8 @@ def _gable(h):
     for q in (1, 2, 3):
         h.dress(q)
     h.raise_(ze, {0: [W / 2], 2: [W / 2]})
-    gable_roof_on(h.mb, h.x0, h.x1, h.y0, h.y1, ze, k, "y", p.get("roof", "IW_Roof_MetalDark"), h.main, eave=0.06, verge=0.07, tri=False, snow=False, fascia=h.trim if p.get("same_edge") else _K,
-                  soffit="IW_Bldg_Soffit", pipe=h.trim, fascia_h=0.12, pipes=[(h.x0, h.y0 + 0.14 if p.get("pipe_front") else h.y1 - 0.14), (h.x1, h.y1 - 0.14)])
+    h.roof(h.x0, h.x1, h.y0, h.y1, ze, k, "y", [(3, D - 0.14 if p.get("pipe_front") else 0.14, 0.0), (1, D - 0.14, 0.0)], eave=0.06, verge=0.07, fascia=h.trim if p.get("same_edge") else _K,
+           soffit="IW_Bldg_Soffit", fascia_h=0.12)
 
 
 def _ridge(h):
@@ -592,8 +606,7 @@ def _ridge(h):
     h.raise_(ze, {1: [wr], 3: [D - wr]})
     for i, F in enumerate(h.sol.Fs):                             # the belt between the tones
         strip(h.dm, F, -0.02, F.L + 0.02, belt - 0.02, 0.06, 0.022, h.trim)
-    gable_roof_on(h.mb, h.x0, h.x1, h.y0, h.y1, ze, k, "x", p.get("roof", "IW_Roof_SlateDark"), h.main, eave=0.42, verge=0.30, tri=False, snow=False, fascia=p.get("fascia", "IW_Bldg_Fascia"), soffit="IW_Bldg_Soffit",
-                  pipe=p.get("pipe", "IW_Bldg_Fascia"), pipes=[(h.x1 - 0.14, h.y0), (h.x0 + 0.14, h.y1)])
+    h.roof(h.x0, h.x1, h.y0, h.y1, ze, k, "x", [(0, W - 0.14, 0.0), (2, W - 0.14, 0.0)], eave=0.42, verge=0.30, fascia=p.get("fascia", "IW_Bldg_Fascia"), soffit="IW_Bldg_Soffit", pipe=p.get("pipe", "IW_Bldg_Fascia"))
 
 
 def _hip(h):
@@ -605,7 +618,7 @@ def _hip(h):
     low = p.get("low", h.main)
     full = al > W - 0.1
     y_up = h.y0 + sb
-    ze = H - 0.08 - k * min(W, D - (sb if full else 0.0)) / 2
+    ze = H - 0.08 - k * min(W, D - sb) / 2
     h.top = ze
     h.prof = lambda x, y: ze
     zl = zw - kp * sb
@@ -634,9 +647,16 @@ def _hip(h):
     F2 = h.sol.F(0, sb)
     wh = p.get("pipe", "IW_Bldg_Fascia")
     pent_roof(h.mb, F2, 0.0, al, zw, sb + 0.32, kp, p.get("roof", "IW_Roof_SlateDark"), ends=(True, True if full else "wall"), wall_d=sb, wall_mat=low if full else h.main, verge=0.22,
-              snow=False, fascia="IW_Bldg_Fascia", pipe=wh, soffit="IW_Bldg_Soffit", pipes=[(0.14, 0.0)])
-    gable_roof_on(h.mb, h.x0, h.x1, y_up if full else h.y0, h.y1, ze, k, "x", p.get("roof", "IW_Roof_SlateDark"), h.main, kind="hip", eave=0.42, tri=False, snow=False, fascia="IW_Bldg_Fascia", soffit="IW_Bldg_Soffit", pipe=wh,
-                  pipes=[(h.x1 - 0.14, y_up if full else h.y0, zw - 0.1 if full else 0.0), (h.x0 + 0.14, h.y1)])
+              snow=False, fascia="IW_Bldg_Fascia", pipe=wh, soffit="IW_Bldg_Soffit", pipes=False, gutter_kind="square")
+    pipe_down(h.dm, h.sol.Fs[0], 0.14, zw - kp * (sb + 0.32) - 0.125, 0.0, wh, swan=0.30)
+    if full:
+        e = h.roof(h.x0, h.x1, y_up, h.y1, ze, k, "x", [(2, W - 0.14, 0.0)], kind="hip", eave=0.42, fascia="IW_Bldg_Fascia", soffit="IW_Bldg_Soffit", pipe=wh)
+        h.pipe(0, W - 0.14, e, 0.42, zw - 0.1, wh, inn=sb)
+    else:                                                        # L plan: the deep half gets its own hip that dies into the main one
+        t = dict(eave=0.42, pipes=False, gutter_kind="square", tri=False, snow=False, fascia="IW_Bldg_Fascia", soffit="IW_Bldg_Soffit", pipe=wh, pitch=k, z_eave=ze, kind="hip")
+        xa = h.x0 + al
+        (_, e), _ = roofs_on(h.mb, [dict(t, x0=h.x0, x1=h.x1, y0=y_up, y1=h.y1, axis="x"), dict(t, x0=xa, x1=h.x1, y0=h.y0, y1=y_up + (W - al), axis="y", ends=("hip", "open"))], h.main, p.get("roof", "IW_Roof_SlateDark"))
+        h.pipe(2, W - 0.14, e, 0.42, 0.0, wh); h.pipe(0, W - 0.14, e, 0.42, 0.0, wh)
     if not full:
         for i in (1, 2, 3):
             strip(h.dm, h.sol.Fs[i], -0.02, h.sol.Fs[i].L + 0.02, belt - 0.02, 0.06, 0.022, h.trim)
@@ -841,9 +861,9 @@ def _steps(h):
 
         def late():
             F = h.sol.Fs[0]
-            railing(h.dm, F, 0.06, al - 0.03, zc + 0.05, h.f2 + 1.08, -0.055, DARK)
+            top_rail(h.dm, F, 0.06, al - 0.03, zc + 0.02, h.f2 + 1.08, -0.055, DARK)
             G = h.sol.Fs[3]
-            railing(h.dm, G, D - sb + 0.02, D - 0.10, zc + 0.05, h.f2 + 1.077, -0.055, DARK)
+            top_rail(h.dm, G, D - sb + 0.02, D - 0.10, zc + 0.02, h.f2 + 1.077, -0.055, DARK)
             if fill_on():
                 pot_plant(h.dm, h.sol.F(0, sb), 0.45, deck + 0.004, 0.5, h.r); pot_plant(h.dm, h.sol.F(0, sb), 0.85, deck + 0.004, 0.35, h.r)
         h.after.append(late)
@@ -877,10 +897,10 @@ def _steps(h):
 
     def late():
         F = h.sol.Fs[1]
-        railing(h.dm, F, 0.06, D - 0.06, zc + 0.05, h.f2 + 1.08, -0.055, DARK)
+        top_rail(h.dm, F, 0.06, D - 0.06, zc + 0.02, h.f2 + 1.08, -0.055, DARK)
         for i, G in ((0, h.sol.Fs[0]), (2, h.sol.Fs[2])):
             b0, b1 = (W - al + 0.03, W - 0.10) if i == 0 else (0.10, al - 0.03)
-            railing(h.dm, G, b0, b1, zc + 0.05, h.f2 + 1.077, -0.055, DARK)
+            top_rail(h.dm, G, b0, b1, zc + 0.02, h.f2 + 1.077, -0.055, DARK)
         if fill_on():
             h.laundry(h.sol.F(1, al), D * 0.45, D * 0.98, 1.2)
     h.after.append(late)

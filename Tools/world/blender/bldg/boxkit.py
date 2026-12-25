@@ -429,3 +429,16 @@ def box_gutter(dm, F, a0, a1, z, d0, mat, w=0.105, h=0.085, fall=0.02):
     dm.poly_n([F.P(a0, za, d0 + w - 0.006), F.P(a1, zb, d0 + w - 0.006), F.P(a1, zb, d0 + w), F.P(a0, za, d0 + w)], Z, mat)
     for a, zz, s in ((a0, za, -1), (a1, zb, 1)):
         dm.poly_n([F.P(a, zz - h, d0), F.P(a, zz - h, d0 + w), F.P(a, zz, d0 + w), F.P(a, zz + 0.02, d0)], mul(F.r, s), mat)
+
+
+def top_rail(dm, F, a0, a1, z0, z1, d, mat, bars=2):
+    """Rail of flat aluminium on a low parapet: posts every 1.2 m, a hand rail, thin bars between (lying: what builders put on a parapet since about 2005)."""
+    G = Fa(F.P(0.0, 0.0, d), F.r, F.n, F.L)
+    n = max(1, int(round((a1 - a0) / 1.2)))
+    for i in range(n + 1):
+        a = a0 + 0.03 + (a1 - a0 - 0.06) * i / n
+        fbox(dm, G, a - 0.02, a + 0.02, z0, z1 - 0.032, -0.012, 0.012, mat, skip_back=False, extra_skip=[Z, (0, 0, -1)])
+    fbox(dm, G, a0, a1, z1 - 0.032, z1, -0.028, 0.028, mat, skip_back=False)
+    for i in range(bars):
+        z = z0 + (z1 - 0.032 - z0) * (i + 1) / (bars + 1)
+        fbox(dm, G, a0 + 0.012, a1 - 0.012, z - 0.012, z + 0.012, -0.006, 0.006, mat, skip_back=False)
