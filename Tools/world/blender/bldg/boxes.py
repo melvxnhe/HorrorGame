@@ -7,33 +7,29 @@ import json
 import math
 import os
 
-from .core import CTX, M, REPO, T, V, Z, Fa, add, bevel_slab, compass, dmb, dot, fbox, fill_on, frect, mul, norm, own_rng, pipe4, poles_on, props_on, sub, to_local, tube
-from .walls import holes_on, spot
-from .windows import window
+from .core import CTX, M, REPO, V, Z, Fa, add, bevel_slab, compass, dmb, dot, fbox, fill_on, frect, mul, norm, own_rng, pipe4, poles_on, props_on, sub, to_local, tube
+from .walls import base_look, holes_on, wall_covers
+from .windows import style, window
+from .roofs import gable_roof_on, pent_roof
 from entrances import doorset, intercom
 from .balcony import balcony, balcony_fill, railing
-from .fittings import acunit, bs_dish, elec_meter, faces_sw, gas_meter, lamp_box, pot_plant, vent_hood
-from .boxkit import (BASE_TOP, E, TRIM, Opening, Solid, boards, box_gutter, coping, duct, finish, gable_roof_on, pent_roof, pipe_down, soffit_boards, strip, trim_of)
+from .fittings import acunit, elec_meter, gas_meter, is_free, lamp_box, pot_plant, services, vent_hood
+from .boxkit import BASE_TOP, E, Opening, Solid, boards, box_gutter, coping, finish, pipe_down, soffit_boards, strip, trim_of
 from .yard import front_yard, yard_cars
 
-# walls of the builders' catalogues that walls.py has not: tints of its pictures until P2's finishes take the names over (looks as in looks/town.json)
-_TOWN = {"shader": "IW/Town", "keywords": ["_TOWN_WALL"], "props": {"_TownMap": "Assets/Iwatsuki/Art/Textures/Town/Town_PlotMap.png",
-         "_TownNoise": "Assets/Iwatsuki/Art/Textures/Town/Town_Noise.png", "_Streak": 0.16, "_Dust": 0.55, "_Moss": 0.4, "_Mottle": 0.12}}
-for _n, _c, _t, _k, _s in (("Greige", (0.76, 0.71, 0.63), "Mortar", 0.25, 0.10), ("Taupe", (0.50, 0.44, 0.38), "Mortar", 0.25, 0.12), ("Slate", (0.34, 0.355, 0.375), "Mortar", 0.25, 0.14),
-                           ("Sand", (0.88, 0.80, 0.67), "Mortar", 0.25, 0.08), ("Seam", (0.235, 0.24, 0.25), "RoofSeam", 0.5, 0.42), ("BlueGrey", (0.50, 0.57, 0.63), "Siding", 0.5, 0.35)):
-    M("IW_Bldg_Box" + _n, _c, T(_t), T(_t, "Normal"), _s, tiling=(_k, _k), extra=_TOWN, note="builder house siding, " + _n)
-M("IW_Bldg_SashWhite", (0.86, 0.86, 0.84), None, None, 0.4, note="white resin-clad sash of younger houses", finish="plastic")
 M("IW_Bldg_FrpGrey", (0.60, 0.61, 0.60), None, None, 0.2, note="floor of balconies and loggias", finish="plastic")
 
-WHITE, PANEL, LIGHT, BLACK, SILVER = "IW_Bldg_PlasterWhite", "IW_Bldg_WhitePanel", "IW_Bldg_ConcreteWhite", "IW_Bldg_Galvalume", "IW_Bldg_SidingMetal"
-GREIGE, TAUPE, SLATE, SAND, SEAM, BLUE = ("IW_Bldg_Box" + n for n in ("Greige", "Taupe", "Slate", "Sand", "Seam", "BlueGrey"))
-B_CREAM, B_GREY, B_BROWN = ("IW_Bldg_SidingBrick" + n for n in ("Cream", "Grey", "Brown"))
+
+def W(look):
+    """Name of a wall look (wall_looks.py: finish and tone)."""
+    return "IW_Bldg_W" + look
+
+
 WOOD = "IW_Bldg_BoardDeep"                                    # behind the boards of a lining
-TILE, DARK, ALU, SASH = "IW_Bldg_PorchTileGrey", "IW_Bldg_SteelDark", "IW_Bldg_AluFrame", "IW_Bldg_SashWhite"
-_W, _G, _T, _S, _K = ("IW_Bldg_Trim" + n for n in ("White", "Greige", "Taupe", "Slate", "Black"))
-TRIM.update({WHITE: _W, PANEL: _W, LIGHT: _W, SILVER: "IW_Bldg_SteelGrey", BLACK: _K, SEAM: _K, GREIGE: _G, SAND: _G, TAUPE: _T, SLATE: _S, BLUE: _S, B_CREAM: _G,
-             B_GREY: "IW_Bldg_SteelGrey", B_BROWN: _T})
-PLAIN = {WOOD, "IW_Bldg_Base", TILE, "IW_Bldg_FrpGrey"}
+TILE, DARK, ALU = "IW_Bldg_PorchTileGrey", "IW_Bldg_SteelDark", "IW_Bldg_AluFrame"
+S_BLACK, S_WHITE, S_GREY, S_SILVER, S_BRONZE = ("IW_Bldg_Sash" + n for n in ("Black", "White", "Grey", "Silver", "Bronze"))
+_K, _W = "IW_Bldg_TrimBlack", "IW_Bldg_TrimWhite"
+PLAIN = {WOOD, "IW_Bldg_Base", TILE, "IW_Bldg_FrpGrey"} | {"IW_Bldg_WBase_" + t for t in ("Grey", "Light", "Dark")}
 
 # openings: name -> kind, width, height, sill over the floor, grille
 OPEN = {
@@ -59,7 +55,9 @@ class _House:
         self.sol = Solid(self.x0, self.x1, self.y0, self.y1)
         self.f1, self.f2 = 0.50, p.get("f2", 3.30)
         self.main, self.acc = p["main"], p.get("acc", p["main"])
-        self.sash = p.get("sash", DARK)
+        self.sash = p.get("sash", S_BLACK)
+        style().mat = self.sash                                 # one colour of sashes for the whole house: windows, balcony and door follow it
+        self.found = "IW_Bldg_W" + base_look()
         self.trim = trim_of(self.main)
         self.r = own_rng("box")
         self.win = own_rng("box windows")
@@ -82,7 +80,7 @@ class _House:
         """A volume that stands on its foundation (a strip 20 mm behind the siding)."""
         if z0 is None:
             i = 0.02
-            self.sol.add(x0 + i, x1 - i, y0 + i, y1 - i, 0.0, BASE_TOP, "IW_Bldg_Base", None, None)
+            self.sol.add(x0 + i, x1 - i, y0 + i, y1 - i, 0.0, BASE_TOP, self.found, None, None)
             z0 = BASE_TOP
         self.sol.add(x0, x1, y0, y1, z0, z1, mat, top, under or (None if z0 == BASE_TOP else "IW_Bldg_Soffit"))
 
@@ -141,7 +139,7 @@ class _House:
             fbox(self.dm, F, aa - 0.02, aa + 0.02, zl - 0.02, zl + 0.16, 0.0, 0.03, ALU)
             pipe4(self.dm, F.P(aa, zl, 0.02), F.P(aa, zl, depth * 0.72), 0.022, ALU)
         tube(self.dm, [F.P(a0 + 0.15, zl + 0.025, depth * 0.62), F.P(a1 - 0.15, zl + 0.025, depth * 0.62)], 0.016, ALU, sides=6, caps=True)
-        balcony_fill(self.mb, F, a0, a1, zf, depth, False)
+        balcony_fill(self.mb, F, a0, a1, zf, depth, False, zl=zl + 0.025, poles=(depth * 0.62,), rail=False)
 
     # ---- openings
     def put(self, side, a, name, floor=1, inn=0.0, z=None, exact=False, **kw):
@@ -341,68 +339,41 @@ class _House:
         self.after.append(late)
 
     def services(self, back=2):
-        """What hangs on the walls nobody looks at first: coolers with their ducts, heater, meters, hoods beside the wet rooms."""
-        s, dm = self.sol, self.dm
+        """What hangs on the walls nobody looks at first (fittings.py): meters, one or two coolers, then per wall hoods, waste pipes and lines between its openings; air inlets of the rooms."""
+        s, mb = self.sol, self.mb
         r = own_rng("services")
-        for side in (1, 2, 3, 0):
-            F = s.Fs[side]
-            for sd, inn, a, z, w, h, name, floor in self.wins:
-                if sd == side and inn == 0.0 and name in WET and (side or r.random() < 0.6):
-                    for x in (a + w / 2 + 0.24, a - w / 2 - 0.24):
-                        x = spot(self.mb, F, [], [x], 0.2, z + h - 0.24, z + h, margin=0.25)
-                        if x is not None:
-                            self.hood(F, x, z + h - 0.20); break
         order = sorted((1, 2, 3), key=lambda k: (self.gap[k] < 0.7, self.sun[k] + (0.4 if k == self.p.get("show") else 0.0) + (0.0 if k == back else 0.15)))
-        occ = {k: [] for k in range(4)}
         L = [s.Fs[k].L for k in range(4)]
+        room = lambda k, w, z0, z1, cands, m=0.3: next((x for x in cands if m + w / 2 < x < L[k] - m - w / 2 and is_free(mb, s.Fs[k], x - w / 2, x + w / 2, z0, z1, gap=0.05)
+                                                        and wall_covers(mb, s.Fs[k], x - w / 2, x + w / 2, 1.2)), None)
         k = order[0]
         if self.gap[k] > 0.5:
-            x = spot(self.mb, s.Fs[k], occ[k], _tries(L[k], r), 0.95, 0.0, 1.3)
+            x = room(k, 0.9, 0.0, 1.3, _tries(L[k], r))
             if x is not None:
-                gas_meter(self.mb, s.Fs[k], x - 0.2); occ[k].append((x - 0.6, x + 0.6, 0.0, 1.4))
+                gas_meter(mb, s.Fs[k], x)
+        k = 1 if self.gap[1] >= self.gap[3] else 3
+        if self.gap[k] > 0.5:
+            x = room(k, 0.3, 1.5, 2.1, [0.45, 0.65, 0.95] if k == 1 else [L[k] - 0.45, L[k] - 0.65, L[k] - 0.95], 0.2)
+            if x is not None:
+                elec_meter(mb, s.Fs[k], x)
         n = 0
         for k in order[:2] + order[:1]:
             if self.gap[k] < 0.75 or n == 2:
                 continue
-            F = s.Fs[k]
-            x = spot(self.mb, F, occ[k], _tries(L[k], r), 0.95, 0.0, 0.75)
-            if x is None:
-                continue
-            occ[k].append((x - 0.5, x + 0.6, 0.0, 0.8))
-            if n == 0:
-                acunit(self.mb, F, x, 0.08, 0.10)
-            else:                                                 # serves the upper floor
-                acunit(self.mb, F, x, 0.08, 0.10)
-            xd = spot(self.mb, F, [], [x - 0.50, x + 0.62, x - 0.62], 0.1, BASE_TOP, self.f2 + 1.9, margin=0.1)
-            if xd is not None and self.f2 + 1.9 < self.top - 0.6:
-                duct(dm, F, xd, 0.30, self.f2 + 1.85, self.trim)
-                fbox(dm, F, min(xd, x), max(xd, x), 0.24, 0.31, 0.02, 0.09, self.trim, skip_back=False)
-            n += 1
-        k = 1 if self.gap[1] >= self.gap[3] else 3
-        F = s.Fs[k]
-        x = spot(self.mb, F, occ[k], [0.55, 0.75, 0.95] if k == 1 else [F.L - 0.55, F.L - 0.75, F.L - 0.95], 0.3, 1.5, 1.9, margin=0.3)
-        if x is not None and self.gap[k] > 0.5:
-            elec_meter(self.mb, F, x)
-        for side in (2, 1, 3, 0):                                 # round air inlets of the rooms (24 h ventilation since 2003)
+            x = room(k, 1.1, 0.0, 0.8, _tries(L[k], r))
+            if x is not None:
+                acunit(mb, s.Fs[k], x, 0.08); n += 1
+        for k in (2, 1, 3):
+            if self.gap[k] > 0.35:
+                services(mb, s.Fs[k], BASE_TOP, want={"hood", "waste", "tap"})
+        for side in (2, 1, 3):                                    # round air inlets of the rooms (24 h ventilation since 2003)
             if CTX.era != "r1" or self.gap[side] < 0.5:
                 continue
-            F = s.Fs[side]
-            for sd, inn, a, z, w, h, name, floor in list(self.wins):
-                if sd == side and inn == 0.0 and name.startswith(("sash", "low", "bal")) and r.random() < 0.7:
-                    x = spot(self.mb, F, [], [a + w / 2 + 0.30, a - w / 2 - 0.30], 0.16, z + h - 0.2, z + h, margin=0.2)
+            for sd, inn, a, z, w, h, name, floor in self.wins:
+                if sd == side and abs(inn) < E and name.startswith(("sash", "low", "bal")) and r.random() < 0.5:
+                    x = room(side, 0.2, z + h - 0.2, z + h, [a + w / 2 + 0.28, a - w / 2 - 0.28], 0.2)
                     if x is not None:
-                        c = z + h - 0.08
-                        tube(dm, [F.P(x, c, 0.0), F.P(x, c, 0.045)], 0.075, self.trim, sides=10, caps=True)
-                        fbox(dm, F, x - 0.05, x + 0.05, c - 0.055, c - 0.04, 0.045, 0.049, DARK, skip_back=False)
-
-    def hood(self, F, a, z):
-        """A flat hood in the colour of the wall."""
-        dm, m = self.dm, self.trim
-        dm.poly_n([F.P(a - 0.10, z + 0.20, 0.0), F.P(a + 0.10, z + 0.20, 0.0), F.P(a + 0.10, z + 0.08, 0.10), F.P(a - 0.10, z + 0.08, 0.10)], norm(add(mul(F.n, 0.12), (0, 0, 0.1))), m)
-        dm.poly_n([F.P(a - 0.10, z, 0.10), F.P(a + 0.10, z, 0.10), F.P(a + 0.10, z + 0.08, 0.10), F.P(a - 0.10, z + 0.08, 0.10)], F.n, m)
-        for x, k in ((a - 0.10, -1), (a + 0.10, 1)):
-            dm.poly_n([F.P(x, z, 0.0), F.P(x, z, 0.10), F.P(x, z + 0.08, 0.10), F.P(x, z + 0.20, 0.0)], mul(F.r, k), m)
-        dm.poly_n([F.P(a - 0.09, z + 0.004, 0.0), F.P(a + 0.09, z + 0.004, 0.0), F.P(a + 0.09, z + 0.004, 0.095), F.P(a - 0.09, z + 0.004, 0.095)], (0, 0, -1), DARK)
+                        vent_hood(mb, s.Fs[side], x, z + h - 0.20, room="air")
 
 
 SIDES_ = ("front", "right", "back", "left")
@@ -927,30 +898,30 @@ def _steps(h):
 # ================================================================================================ which house is which
 HOUSES = {
     # the row on route 122, seen from the street
-    "b_r122n_03": (_wedge, dict(main=WHITE, acc=TAUPE, box=WHITE, field=2.5, sash=DARK)),
-    "b_r122n_09": (_cube, dict(main=BLACK, sash=DARK, deck="IW_Roof_MetalDark")),
-    "b_r122n_10": (_gable, dict(main=WHITE, sash=DARK, pitch=0.5, balcony=True, lid=0.5)),
-    "b_r122n_15": (_ridge, dict(main=LIGHT, low=B_CREAM, sash=SASH, pitch=0.25, f2=3.25, roof="IW_Roof_SlateDark", pipe=_W)),
-    "b_r122s_04": (_hip, dict(main=SAND, low=B_BROWN, sash=ALU, pitch=0.35, full=False, part=0.60, f2=3.20, roof="IW_Roof_SlateGrey")),
-    "b_r122s_05": (_wedge, dict(main=SILVER, sash=DARK, fall="front", lining=WOOD, eave_wood=False, porch=0.91)),
+    "b_r122n_03": (_wedge, dict(main=W("Groove_White"), acc=W("Ledge_Umber"), field=2.5)),
+    "b_r122n_09": (_cube, dict(main=W("Kakunami_Black"))),
+    "b_r122n_10": (_gable, dict(main=W("Stucco_White"), pitch=0.5, balcony=True, lid=0.5)),
+    "b_r122n_15": (_ridge, dict(main=W("Groove_Ivory"), low=W("SmallTile_Cream"), sash=S_WHITE, pitch=0.25, f2=3.25, roof="IW_Roof_SlateDark", pipe=_W)),
+    "b_r122s_04": (_hip, dict(main=W("Stucco_Sand"), low=W("BrickBoard_Brown"), sash=S_BRONZE, pitch=0.35, full=False, part=0.60, f2=3.20, roof="IW_Roof_SlateGrey")),
+    "b_r122s_05": (_wedge, dict(main=W("Kakunami_Silver"), fall="front", lining=WOOD, eave_wood=False, porch=0.91)),
     # back lanes
-    "b_mound_boxhouse": (_frame, dict(main=SEAM, acc=WHITE, sash=DARK, seams=True)),
-    "b_mlse_00": (_over, dict(main=WHITE, acc=TAUPE, sash=DARK, out=0.30, out_back=0.75, low_side="left", show=2)),
-    "b_mlnw_00": (_slant, dict(main=B_GREY, acc=LIGHT, box=LIGHT, sash=SASH, pitch=0.15, up="left", f2=3.25, roof="IW_Roof_Galvalume")),
-    "b_mlnw_03": (_slant, dict(main=WHITE, acc=TAUPE, box=TAUPE, sash=DARK, pitch=0.18, up="left", bal=4.10)),
-    "b_rrd_01": (_gable, dict(main=BLUE, sash=SASH, pitch=0.4, f2=3.20, lining=WOOD, lid_mat=_W, pipe_front=True)),
-    "b_rrd_02": (_hip, dict(main=SAND, low=TAUPE, sash=ALU, pitch=0.38, f2=3.25, full=True, bay=True, roof="IW_Roof_SlateGrey")),
-    "b_rrd_04": (_ridge, dict(main=GREIGE, low=B_GREY, sash=ALU, pitch=(0.30, 0.30), f2=3.20, roof="IW_Roof_SlateGrey", pipe=_W)),
-    "b_p6l_03": (_ridge, dict(main=WHITE, low=B_BROWN, box=WHITE, sash=ALU, pitch=0.35, half=True, f2=3.25, roof="IW_Roof_SlateDark")),
-    "b_p6l_06": (_wedge, dict(main=GREIGE, acc=WHITE, box=WHITE, sash=DARK, left_balcony=True, pitch=0.14, f2=3.20)),
-    "b_p1sl_02": (_hip, dict(main=WHITE, low=B_GREY, sash=ALU, pitch=0.35, full=True, f2=3.25, roof="IW_Roof_SlateDark")),
-    "b_southl_00": (_slant, dict(main=SAND, acc=B_BROWN, box=SAND, sash=SASH, field=0.52, pitch=0.13, up="right", f2=3.20)),
-    "b_lbl_01": (_steps, dict(main=GREIGE, acc=WHITE, sash=DARK, f2=3.25)),
+    "b_mound_boxhouse": (_frame, dict(main=W("Kakunami_Black"), acc=W("Roller_White"))),
+    "b_mlse_00": (_over, dict(main=W("Groove_White"), acc=W("Ledge_Umber"), out=0.30, out_back=0.75, low_side="left", show=2)),
+    "b_mlnw_00": (_slant, dict(main=W("Ledge_Grey"), acc=W("Groove_Ivory"), box=W("Groove_Ivory"), sash=S_WHITE, pitch=0.15, up="left", f2=3.25, roof="IW_Roof_Galvalume")),
+    "b_mlnw_03": (_slant, dict(main=W("Roller_White"), acc=W("Spandrel_Wood"), box=W("Spandrel_Wood"), pitch=0.18, up="left", bal=4.10)),
+    "b_rrd_01": (_gable, dict(main=W("Groove_Blue"), sash=S_WHITE, pitch=0.4, f2=3.20, lining=WOOD, lid_mat=_W, pipe_front=True)),
+    "b_rrd_02": (_hip, dict(main=W("Groove_Beige"), low=W("Ledge_Umber"), sash=S_BRONZE, pitch=0.38, f2=3.25, full=True, bay=True, roof="IW_Roof_SlateGrey")),
+    "b_rrd_04": (_ridge, dict(main=W("Groove_Ivory"), low=W("Ledge_Stone"), sash=S_GREY, pitch=(0.30, 0.30), f2=3.20, roof="IW_Roof_SlateGrey", pipe=_W)),
+    "b_p6l_03": (_ridge, dict(main=W("Groove_White"), low=W("BrickBoard_Red"), box=W("Groove_White"), sash=S_BRONZE, pitch=0.35, half=True, f2=3.25, roof="IW_Roof_SlateDark")),
+    "b_p6l_06": (_wedge, dict(main=W("Roller_Greige"), acc=W("Groove_White"), box=W("Groove_White"), left_balcony=True, pitch=0.14, f2=3.20)),
+    "b_p1sl_02": (_hip, dict(main=W("Groove_White"), low=W("Ledge_Grey"), sash=S_GREY, pitch=0.35, full=True, f2=3.25, roof="IW_Roof_SlateDark")),
+    "b_southl_00": (_slant, dict(main=W("Groove_Beige"), acc=W("BrickBoard_Brown"), box=W("Groove_Beige"), sash=S_WHITE, field=0.52, pitch=0.13, up="right", f2=3.20)),
+    "b_lbl_01": (_steps, dict(main=W("Stucco_WarmGrey"), acc=W("Groove_White"), f2=3.25)),
     # on their own
-    "b_p2se2_00": (_cube, dict(main=WHITE, ground=TAUPE, sash=DARK, open_corner=True, rail=DARK)),
-    "b_u2_b_018": (_steps, dict(main=LIGHT, acc=B_BROWN, sash=SASH, flank=True, f2=3.20)),
-    "b_u2_b_020": (_over, dict(main=LIGHT, acc=SLATE, sash=DARK, out=0.55)),
-    "b_u2_b_024": (_gable, dict(main=SAND, sash=SASH, pitch=0.4, f2=3.20, lid_mat=_W, same_edge=True)),
+    "b_p2se2_00": (_cube, dict(main=W("Roller_White"), ground=W("Ledge_Umber"), open_corner=True, rail=DARK)),
+    "b_u2_b_018": (_steps, dict(main=W("Groove_Ivory"), acc=W("BrickBoard_Brown"), sash=S_WHITE, flank=True, f2=3.20)),
+    "b_u2_b_020": (_over, dict(main=W("Groove_White"), acc=W("Ledge_Slate"), out=0.55)),
+    "b_u2_b_024": (_gable, dict(main=W("Stucco_Cream"), sash=S_WHITE, pitch=0.4, f2=3.20, lid_mat=_W, same_edge=True)),
 }
 _PAD = {"b_r122n_10": -1, "b_p2se2_00": -1, "b_mlse_00": -1, "b_u2_b_018": -1, "b_u2_b_024": -1, "b_mlnw_00": 1, "b_u2_b_020": 1}          # side of the parking pad where no car says it
 
@@ -974,7 +945,7 @@ def build_box_house(mb, b, rng):
     form, p = HOUSES.get(b["id"], (None, None))
     if form is None:
         r = own_rng("form")
-        form, p = r.choice([v for k, v in sorted(HOUSES.items()) if v[1]["main"] not in (BLACK, SEAM)])
+        form, p = r.choice([v for k, v in sorted(HOUSES.items()) if v[1]["main"] != W("Kakunami_Black")])
     h = _House(mb, b, rng, p)
     form(h)
     h.services()
