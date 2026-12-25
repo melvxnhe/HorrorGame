@@ -736,7 +736,7 @@ def _over(h):
         h.put(0, x, "floor165", 1); h.put(0, x, "sash165t", 2, -of); h.put(0, h.door, "sash119", 2, -of)
     elif p.get("trio"):                                           # the staircase behind three tall slits, a small square over the door, a wide sill window below
         for t in (-1, 0, 1):
-            h.put(0, x + t * h.pitch(0) * 0.75, "slit2", 2, -of, exact=True)
+            h.put(0, x + t * 0.66, "slit2", 2, -of, exact=True)
         h.put(0, h.door, "square60", 2, -of); h.put(0, x, "low165", 1)
     else:                                                         # north: one ribbon under the parapet, a slit pair below
         h.put(0, x - h.pitch(0) / 2, "slit3", 1); h.put(0, x + h.pitch(0) / 2, "slit3", 1)

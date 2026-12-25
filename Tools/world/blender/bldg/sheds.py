@@ -53,11 +53,11 @@ class _Shed:
         s.lit = (CTX.fill or {}).get("shop_lit", 0.4)
 
     def slab(s, h=0.08, mat="IW_Bldg_WConcrete_Old", foot=-0.22):
-        """Goes into the ground (the back land lies up to 10 cm lower). In two rings: a side whose texels of the light map lie half in the ground comes out black."""
-        zm = h - 0.17; s.base = h
-        s.mb.poly_n([(s.x0, s.y0, h), (s.x1, s.y0, h), (s.x1, s.y1, h), (s.x0, s.y1, h)], Z, mat)
-        for z0, z1 in ((zm, h), (foot, zm)):                      # (its sides in plain concrete: the dirt that walls carry at their foot would cover all of them)
-            box(s.mb, s.x0, s.x1, s.y0, s.y1, z0, z1, "IW_Bldg_F8Concrete", skip=(DOWN, Z))
+        """Goes into the ground (the back land lies up to 10 cm lower). Its sides in plain concrete, for the dirt that walls carry at their foot would cover all of them, and in two rings that do
+        not touch: corners under z = 0 get no light from shade.py, and corners in one place share their value."""
+        s.base = h; s.mb.poly_n([(s.x0, s.y0, h), (s.x1, s.y0, h), (s.x1, s.y1, h), (s.x0, s.y1, h)], Z, mat)
+        for i, z0, z1 in ((0.0, 0.0, h), (0.003, foot, 0.002)):
+            box(s.mb, s.x0 + i, s.x1 - i, s.y0 + i, s.y1 - i, z0, z1, "IW_Bldg_F8Concrete", skip=(DOWN, Z))
 
     def box_facades(s, x0, x1, y0, y1):
         return rect_facades(x0, x1, y0, y1)
@@ -175,7 +175,7 @@ class _Shed:
         P = lambda x, y, d=0.0: (x, y, z(x, y) + d)          # noqa: E731
         lo, hi = ((x0, x1) if sg < 0 else (x1, x0)) if ax == "x" else ((y0, y1) if sg < 0 else (y1, y0)); L = abs(hi - lo); n = max(1, int(round(L / 1.75)))
         for i in range(n):                                    # rows of sheets, each one over the edge of the lower
-            a, b = lo + (hi - lo) * i / n + (sg * 0.012 if i == 0 else 0.0), lo + (hi - lo) * (i + 1) / n; h0, h1 = 0.034, 0.024
+            a, b = lo + (hi - lo) * i / n + (sg * 0.018 if i == 0 else 0.0), lo + (hi - lo) * (i + 1) / n; h0, h1 = 0.034, 0.024
             q = [P(a, y0, h0), P(a, y1, h0), P(b, y1, h1), P(b, y0, h1)] if ax == "x" else [P(x0, a, h0), P(x1, a, h0), P(x1, b, h1), P(x0, b, h1)]
             mb.poly_n(q, Z, look, None, e)
             v = (sg, 0, 0) if ax == "x" else (0, sg, 0)
