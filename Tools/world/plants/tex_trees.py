@@ -368,7 +368,8 @@ def bark(sheet="/home/user/pw/work/trees/bark_sheet.png"):
         C[:, x0:x0 + w], N[:, x0:x0 + w] = c[:, i], n[:, i]
         print("bark %-8s %4d px  %.3f m  mean %.3f %.3f %.3f" % (name, w, (w - 2 * GUT) / PPM, *c.mean((0, 1))), flush=True)
     os.makedirs(OUT, exist_ok=True)
-    Image.fromarray((C.clip(0, 1) * 255 + 0.5).astype(np.uint8), "RGB").save(os.path.join(OUT, "Plant_TreeBark_Color.png"), compress_level=6)
+    # half the width, full height (2.7 MB instead of 5.3): the filter smears 22 pixels to the side and leaves rows sharp, so across the trunk half the pixels are lost anyway
+    Image.fromarray((C.reshape(SIZE, SIZE // 2, 2, 3).mean(2).clip(0, 1) * 255 + 0.5).astype(np.uint8), "RGB").save(os.path.join(OUT, "Plant_TreeBark_Color.png"), compress_level=6)
     half = N.reshape(SIZE // 2, 2, SIZE // 2, 2, 3).mean((1, 3))                  # relief at half size: BC7 1.3 MB instead of 5.3; the colour carries the form (results/bench.md)
     half /= np.linalg.norm(half, axis=2, keepdims=True)
     Image.fromarray(((half * 0.5 + 0.5) * 255 + 0.5).astype(np.uint8), "RGB").save(os.path.join(OUT, "Plant_TreeBark_Normal.png"), compress_level=6)

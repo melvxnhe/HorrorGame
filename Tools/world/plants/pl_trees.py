@@ -24,10 +24,10 @@ FAMILY = "trees"
 LEAFSET, BARKSET = "TreeLeaf", "TreeBark"
 
 # one atlas, four leaf surfaces. Matt street leaves; wax leaves (camphor, oaks, osmanthus, persimmon); willow with its pale underside and long swing; bark pictures twice (rough, half gloss)
-MATT = PC.leaf_material("IW_Plant_TreeLeaf", LEAFSET, trans=0.72, gloss=0.30, bump=1.0, sway=0.045, flutter=0.012, under=0.55, under_tint=(0.46, 0.53, 0.33), dust=0.10, variation=0.22, inside=0.30, facet=0.55)
-WAX = PC.leaf_material("IW_Plant_TreeLeafWax", LEAFSET, trans=0.42, gloss=0.50, bump=1.0, sway=0.035, flutter=0.008, under=0.75, under_tint=(0.44, 0.47, 0.34), dust=0.12, variation=0.45, inside=0.26, facet=0.55)
-WILLOW = PC.leaf_material("IW_Plant_TreeLeafWillow", LEAFSET, trans=0.70, gloss=0.30, bump=1.0, sway=0.11, flutter=0.016, under=0.7, under_tint=(0.52, 0.57, 0.42), dust=0.05, variation=0.5, inside=0.36, facet=0.45)
-CRAPE = PC.leaf_material("IW_Plant_TreeLeafCrape", LEAFSET, trans=0.55, trans_tint=(1.0, 0.96, 0.90), gloss=0.34, bump=1.0, sway=0.05, flutter=0.012, under=0.25, under_tint=(0.50, 0.55, 0.40), dust=0.06,
+MATT = PC.leaf_material("IW_Plant_TreeLeaf", LEAFSET, trans=0.80, gloss=0.22, bump=1.0, sway=0.045, flutter=0.012, under=0.35, under_tint=(0.43, 0.56, 0.26), dust=0.03, variation=0.45, inside=0.28, facet=0.55)
+WAX = PC.leaf_material("IW_Plant_TreeLeafWax", LEAFSET, trans=0.50, gloss=0.42, bump=1.0, sway=0.035, flutter=0.008, under=0.55, under_tint=(0.42, 0.50, 0.28), dust=0.04, variation=0.55, inside=0.25, facet=0.55)
+WILLOW = PC.leaf_material("IW_Plant_TreeLeafWillow", LEAFSET, trans=0.80, gloss=0.24, bump=1.0, sway=0.11, flutter=0.016, under=0.5, under_tint=(0.50, 0.60, 0.34), dust=0.02, variation=0.5, inside=0.36, facet=0.45)
+CRAPE = PC.leaf_material("IW_Plant_TreeLeafCrape", LEAFSET, trans=0.65, trans_tint=(1.0, 0.96, 0.80), gloss=0.24, bump=1.0, sway=0.05, flutter=0.012, under=0.15, under_tint=(0.50, 0.55, 0.34), dust=0.02,
                          variation=0.22, inside=0.32, facet=0.55)
 BARK = PC.plain_material("IW_Plant_TreeBark", (0.80, 0.80, 0.80), PC.tex_path(BARKSET), PC.tex_path(BARKSET, "Normal"), smooth=0.10, bump=1.0)
 SKIN = PC.plain_material("IW_Plant_TreeSkin", (0.84, 0.84, 0.84), PC.tex_path(BARKSET), PC.tex_path(BARKSET, "Normal"), smooth=0.30, bump=0.8)
@@ -96,7 +96,7 @@ def dead_twigs(t, crown, n, rng, cells_=("twig_a", "twig_b")):
 
 # ---------------------------------------------------------------- keyaki
 
-def zelkova(rng, H=7.8, R=2.6, r0=0.075, fork=2.55, edge=3.15, stems=5, gap=0.235, n_near=85, size=(1.05, 1.4), limb_r=None, wood=(4300, 1500, 330, 70), roots=5, lift=0.30,
+def zelkova(rng, H=7.8, R=2.75, r0=0.140, fork=2.55, edge=3.15, stems=5, gap=0.235, n_near=85, size=(1.05, 1.4), limb_r=None, wood=(4300, 1500, 330, 70), roots=5, lift=0.30,
             low_lobes=3, inner=0.62):
     """Broom: short trunk, 3 to 5 steep stems out of one zone that turn upright and arch out late, flat two-rowed sprays that lie over each other like tiles, a vault underneath."""
     t = G.Tree("zelkova", rng, young="smooth", young_r=0.013)
@@ -140,7 +140,7 @@ def zelkova(rng, H=7.8, R=2.6, r0=0.075, fork=2.55, edge=3.15, stems=5, gap=0.23
 
 # ---------------------------------------------------------------- hanamizuki
 
-def dogwood(rng, H=5.35, R=1.75, r0=0.055, first=1.85, gap=0.165, n_near=75, size=(0.95, 1.25)):
+def dogwood(rng, H=5.35, R=1.95, r0=0.082, first=1.85, gap=0.150, n_near=60, size=(1.0, 1.3)):
     """One stem with a leader, limbs in opposite pairs that leave flat and turn up at their ends: storeys with air between them. Leaves folded and hanging, brown edges, fruit."""
     t = G.Tree("dogwood", rng, young="smooth", young_r=0.012)
     tr = t.limb(0, polar(rng.uniform(0, 6.28), math.radians(88)), H * 0.86, order=0, step=0.12, wob=0.10, kink=0.07, kink_every=0.5)
@@ -267,7 +267,7 @@ def crape(rng, H=4.9, R=1.95, r0=0.042, stems=5, bloom=0.62, fists=2, shoot=(0.6
 
 # ---------------------------------------------------------------- icho, young street tree
 
-def ginkgo(rng, H=7.7, R=1.25, r0=0.085, first=2.35, limbs=31, n_near=40, storeys=7, gap=0.155):
+def ginkgo(rng, H=7.7, R=1.35, r0=0.128, first=2.35, limbs=31, n_near=40, storeys=7, gap=0.155):
     """One leader to the top, storeys of short stiff limbs with necks between them, every limb a green rope: tufts of fans on short shoots; bunches of sprouts at the old cuts."""
     t = G.Tree("ginkgo", rng, young="smooth", young_r=0.012)
     tr = t.limb(0, (0.01, 0.0, 1), H - 0.25, order=0, step=0.16, wob=0.05)
@@ -314,7 +314,7 @@ def ginkgo(rng, H=7.7, R=1.25, r0=0.085, first=2.35, limbs=31, n_near=40, storey
 
 # ---------------------------------------------------------------- someiyoshino
 
-def cherry(rng, H=6.0, R=2.7, r0=0.085, fork=1.45, edge=2.05, limbs=4, gap=0.235, n_near=75, size=(1.05, 1.4), wood=(4300, 1500, 330, 70), web=False, suckers=5, stubs=2, inner=0.55,
+def cherry(rng, H=6.0, R=2.8, r0=0.150, fork=1.45, edge=2.05, limbs=4, gap=0.235, n_near=75, size=(1.05, 1.4), wood=(4300, 1500, 330, 70), web=False, suckers=5, stubs=2, inner=0.55,
            second=2):
     """Umbrella: low fork, long limbs that leave at 45 to 65 degrees from the vertical and end level, tips hanging; bare and dark inside; leaves hang in rosettes; stubs, suckers, one nest of the webworm."""
     t = G.Tree("cherry", rng, young="cherry", young_r=0.0)

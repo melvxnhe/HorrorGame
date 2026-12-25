@@ -35,29 +35,29 @@
   "normal": null,
   "props": {
    "_Bump": 1.0,
-   "_Dust": 0.1,
+   "_Dust": 0.03,
    "_Facet": 0.55,
    "_Flutter": 0.012,
    "_Give": 0.0,
-   "_Gloss": 0.3,
-   "_Inside": 0.3,
+   "_Gloss": 0.22,
+   "_Inside": 0.28,
    "_SurfTex": "Assets/Iwatsuki/Art/Textures/Plant_TreeLeaf/Plant_TreeLeaf_Surf.png",
    "_Sway": 0.045,
-   "_Trans": 0.72,
+   "_Trans": 0.8,
    "_TransTint": [
     0.95,
     1.0,
     0.6,
     1.0
    ],
-   "_Under": 0.55,
+   "_Under": 0.35,
    "_UnderTint": [
-    0.46,
-    0.53,
-    0.33,
+    0.43,
+    0.56,
+    0.26,
     1.0
    ],
-   "_Variation": 0.22
+   "_Variation": 0.45
   },
   "shader": "IW/Foliage",
   "smoothness": 0.0,
@@ -82,26 +82,26 @@
   "normal": null,
   "props": {
    "_Bump": 1.0,
-   "_Dust": 0.06,
+   "_Dust": 0.02,
    "_Facet": 0.55,
    "_Flutter": 0.012,
    "_Give": 0.0,
-   "_Gloss": 0.34,
+   "_Gloss": 0.24,
    "_Inside": 0.32,
    "_SurfTex": "Assets/Iwatsuki/Art/Textures/Plant_TreeLeaf/Plant_TreeLeaf_Surf.png",
    "_Sway": 0.05,
-   "_Trans": 0.55,
+   "_Trans": 0.65,
    "_TransTint": [
     1.0,
     0.96,
-    0.9,
+    0.8,
     1.0
    ],
-   "_Under": 0.25,
+   "_Under": 0.15,
    "_UnderTint": [
     0.5,
     0.55,
-    0.4,
+    0.34,
     1.0
    ],
    "_Variation": 0.22
@@ -129,29 +129,29 @@
   "normal": null,
   "props": {
    "_Bump": 1.0,
-   "_Dust": 0.12,
+   "_Dust": 0.04,
    "_Facet": 0.55,
    "_Flutter": 0.008,
    "_Give": 0.0,
-   "_Gloss": 0.5,
-   "_Inside": 0.26,
+   "_Gloss": 0.42,
+   "_Inside": 0.25,
    "_SurfTex": "Assets/Iwatsuki/Art/Textures/Plant_TreeLeaf/Plant_TreeLeaf_Surf.png",
    "_Sway": 0.035,
-   "_Trans": 0.42,
+   "_Trans": 0.5,
    "_TransTint": [
     0.95,
     1.0,
     0.6,
     1.0
    ],
-   "_Under": 0.75,
+   "_Under": 0.55,
    "_UnderTint": [
-    0.44,
-    0.47,
-    0.34,
+    0.42,
+    0.5,
+    0.28,
     1.0
    ],
-   "_Variation": 0.45
+   "_Variation": 0.55
   },
   "shader": "IW/Foliage",
   "smoothness": 0.0,
@@ -176,26 +176,26 @@
   "normal": null,
   "props": {
    "_Bump": 1.0,
-   "_Dust": 0.05,
+   "_Dust": 0.02,
    "_Facet": 0.45,
    "_Flutter": 0.016,
    "_Give": 0.0,
-   "_Gloss": 0.3,
+   "_Gloss": 0.24,
    "_Inside": 0.36,
    "_SurfTex": "Assets/Iwatsuki/Art/Textures/Plant_TreeLeaf/Plant_TreeLeaf_Surf.png",
    "_Sway": 0.11,
-   "_Trans": 0.7,
+   "_Trans": 0.8,
    "_TransTint": [
     0.95,
     1.0,
     0.6,
     1.0
    ],
-   "_Under": 0.7,
+   "_Under": 0.5,
    "_UnderTint": [
-    0.52,
-    0.57,
-    0.42,
+    0.5,
+    0.6,
+    0.34,
     1.0
    ],
    "_Variation": 0.5

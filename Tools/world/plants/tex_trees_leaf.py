@@ -1,4 +1,4 @@
-"""tex_trees_leaf.py - Plant_TreeLeaf (2048 x 2048): sprays, single leaves, blossom, moss of the trees. Called by tex_trees.py; layout CELLS; cells JSON plants/cells/TreeLeaf.json.
+"""tex_trees_leaf.py - Plant_TreeLeaf (colour 2048 x 2048, relief 1024 x 1024): sprays, single leaves, blossom, moss of the trees. Called by tex_trees.py; layout CELLS; cells JSON plants/cells/TreeLeaf.json.
 
 Every spray: foot of its twig at (0, 0), growing to +y, upper side of the leaves to the eye, true scale (about 600 pixels a metre). "<species>_leaf": single leaves for real geometry, slots of SLOTS
 (leaf_boxes() gives the five points of tree_grow.leaf_quad). Other families may use the cells (material IW_Plant_TreeLeaf... of pl_trees.py): zel, cher, dog, crape, cam, shii, oak, osm, gink, kaki, maple, willow.
@@ -38,8 +38,9 @@ _row(1792, ["moss", "lichen", "web", "litter", "flower_b"], x=768)
 
 # what replaces what: mean albedo of the covered pixels (0-1 sRGB). Old: StreetLeafAtlas zelkova 0.265 0.357 0.117, crape 0.331 0.378 0.199 (with blossom), dogwood 0.236 0.349 0.142; wood x (0.82, 0.76, 0.66);
 # LeafAtlas ginkgo 0.269 0.340 0.117, broad 0.161 0.224 0.087; willow 0.334 0.406 0.189. Hue from research/trees_shrubs.md section 7, value (0.3 R + 0.59 G + 0.11 B) within 8 % of the old cell.
-MEAN = {"zel": (0.262, 0.342, 0.158), "cher": (0.255, 0.336, 0.150), "dog": (0.268, 0.326, 0.140), "crape": (0.250, 0.338, 0.150), "cam": (0.218, 0.272, 0.118), "shii": (0.196, 0.262, 0.112),
-        "oak": (0.210, 0.262, 0.140), "osm": (0.252, 0.312, 0.140), "gink": (0.262, 0.334, 0.146), "kaki": (0.228, 0.322, 0.150), "maple": (0.262, 0.336, 0.168), "willow": (0.322, 0.386, 0.218)}
+MEAN = {"zel": (0.250, 0.350, 0.122), "cher": (0.246, 0.342, 0.118), "dog": (0.254, 0.336, 0.114), "crape": (0.240, 0.344, 0.120), "cam": (0.210, 0.286, 0.096), "shii": (0.190, 0.268, 0.092),
+        "oak": (0.204, 0.272, 0.112), "osm": (0.238, 0.322, 0.110), "gink": (0.256, 0.344, 0.112), "kaki": (0.224, 0.326, 0.118), "maple": (0.250, 0.344, 0.128), "willow": (0.296, 0.400, 0.165)}
+# G / R 1.30 to 1.45 (AQ-B7: under 1.17 a warm lamp turns green into autumn gold; far crowns looked grey-blue with less colour)
 
 SP = {                                                                             # own species: base in leaves.SPECIES and what differs
     "zel": ("zelkova", dict(length=0.062)),
@@ -416,7 +417,18 @@ def leaf_boxes(sp, cells):
     return out
 
 
+def surf_size(n):
+    """The relief picture is kept at half the size of the colours (1.3 MB instead of 5.3): under the smear of the filter nobody sees its last octave, the form is in the colour."""
+    p = os.path.join(A.TEX, "Plant_TreeLeaf", "Plant_TreeLeaf_Surf.png")
+    im = A.Image.open(p).convert("RGBA")
+    if im.size[0] != n:
+        bands = [b.resize((n, n), A.Image.NEAREST if n > im.size[0] else A.Image.BOX) for b in im.split()]
+        A.Image.merge("RGBA", bands).save(p, compress_level=6)
+
+
 def main(only=()):
+    if only:
+        surf_size(2048)
     at = A.Atlas("TreeLeaf", (2048, 2048), CELLS, update=bool(only))
     fam = {"zel": zel, "cher": cher, "dog": dog, "crape": crape, "cam": cam, "shii": shii, "oak": oak, "osm": osm, "gink": gink, "kaki": kaki, "maple": maple, "willow": willow, "twig": bare, "flower": flower}
     for n in CELLS:
@@ -443,6 +455,7 @@ def main(only=()):
             else:
                 at.cell(n, fam[sp](k), mean=m, thin=0.3 if sp == "twig" else 0.0)
     at.save()
+    surf_size(1024)
 
 
 if __name__ == "__main__":
