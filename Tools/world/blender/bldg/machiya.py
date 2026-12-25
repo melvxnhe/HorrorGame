@@ -198,19 +198,6 @@ class Machiya(Shop):
                 for f0, f1 in ((0.0, 0.5), (0.5, 1.0)):
                     P = [pt(j, f1), pt(j + 1, f1), pt(j + 1, f0), pt(j, f0)]; dm.poly_n(P, F.n, mat); dm.poly_n([add(p, mul(F.n, -0.005)) for p in P], mul(F.n, -1), mat)
 
-    def sun_cloth(s, a, z_top, d_top, d_foot, key="sun_cloth", z_foot=0.62):
-        """Slanted cloth from the eave to a pole near the ground (日除け暖簾)."""
-        F, dm, q = s.F, s.dm, board_of(key); w = q["w"] / 2; n = 8
-        def pt(i, x):
-            f = i / n; return F.P(a + x, z_top + (z_foot - z_top) * f, d_top + (d_foot - d_top) * f + 0.05 * math.sin(math.pi * f))
-        for i in range(n):
-            v0, v1 = q["uv"][3] - (q["uv"][3] - q["uv"][1]) * i / n, q["uv"][3] - (q["uv"][3] - q["uv"][1]) * (i + 1) / n
-            P = [pt(i + 1, -w), pt(i + 1, w), pt(i, w), pt(i, -w)]; U = [(q["uv"][0], v1), (q["uv"][2], v1), (q["uv"][2], v0), (q["uv"][0], v0)]; dm.poly_n(P, F.n, "IW_Bldg_ShopBoards", U); dm.poly_n([add(p, mul(F.n, -0.006)) for p in P], mul(F.n, -1), "IW_Bldg_ShopBoards", U)
-        for z, d in ((z_top, d_top), (z_foot, d_foot)):
-            tube(dm, [F.P(a - w - 0.10, z, d), F.P(a + w + 0.10, z, d)], 0.017, "IW_Bldg_Pallet", sides=6)
-        for x in (a - w - 0.05, a + w + 0.05):
-            tube(dm, [F.P(x, z_foot, d_foot), F.P(x, 0.02, d_foot + 0.02)], 0.005, IRON, sides=4); fbox(dm, F, x - 0.07, x + 0.07, 0.0, 0.13, d_foot - 0.05, d_foot + 0.09, STONE, skip_back=False, extra_skip=[DOWN])
-
     def sides(s, **kw):
         """Windows and services of the two sides and the back, then boards, battens and timber round them."""
         s.sideholes = {}; r = own_rng("sides")
