@@ -229,6 +229,8 @@ def strips(cl):
     strip((2.5, 7.2), (X1 - 0.02, 7.2), 0.032, brass)
     strip((4.75, 8.3), (4.75, YG - 0.02), 0.026, brass); strip((9.55, 8.3), (9.55, YG - 0.02), 0.026, brass); strip((4.737, 8.3), (9.563, 8.3), 0.026, brass)
     strip((C.STAFF_DOOR_X0 + 0.003, YG + 0.012), (C.STAFF_DOOR_X1 - 0.003, YG + 0.012), 0.036, brass); strip((9.703, YG + 0.012), (10.497, YG + 0.012), 0.036, brass)
+    x = C.STAFF_DOOR_X0                                                     # cover of the floor spring the staff door turns on (フロアヒンジ)
+    box_tint(cl, x + 0.006, x + 0.25, C.Y_SERVICE - 0.028, C.Y_SERVICE + 0.036, 0.0, 0.003, STEEL, "z", (0.8, 0.79, 0.77))
     strip((C.X_CORR1 + 0.012, D0 + 0.024), (C.X_CORR1 + 0.012, D1 - 0.024), 0.034, alu)
     for y, a, b in ((1.80, 9.33, 11.35),):                                 # floor rail of the inner automatic door
         strip((a, y + 0.06), (b, y + 0.06), 0.060, alu); strip((a, y + 0.06), (b, y + 0.06), 0.014, (0.10, 0.10, 0.10), h=0.0042)
