@@ -216,15 +216,15 @@
     0
    ],
    "lod_tris": [
-    15794,
-    4970,
+    15858,
+    4974,
     1088,
     246
    ],
-   "model_height": 7.81,
-   "model_radius": 3.5,
+   "model_height": 7.863,
+   "model_radius": 3.518,
    "note": "zelkova 7.8 m, 28 cm trunk, cast-iron grate",
-   "tris": 15794,
+   "tris": 15858,
    "trunk_radius": 0.17
   },
   "Tree_StreetTree_B": {
@@ -262,15 +262,15 @@
     0
    ],
    "lod_tris": [
-    15036,
-    4476,
+    15836,
+    4828,
     1088,
     246
    ],
    "model_height": 4.501,
    "model_radius": 2.539,
    "note": "crape myrtle in bloom, several stems, grate",
-   "tris": 15036,
+   "tris": 15836,
    "trunk_radius": 0.24
   },
   "Tree_StreetTree_D": {
@@ -423,15 +423,15 @@
     0
    ],
    "lod_tris": [
-    23698,
-    6651,
+    24012,
+    6637,
     1588,
     346
    ],
-   "model_height": 5.556,
-   "model_radius": 3.443,
+   "model_height": 5.563,
+   "model_radius": 3.372,
    "note": "willow of the plaza: topped long ago, leaning, a curtain down to 1.4 to 2.1 m",
-   "tris": 23698,
+   "tris": 24012,
    "trunk_radius": 0.32
   },
   "Tree_Yard_Kaki": {

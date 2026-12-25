@@ -286,10 +286,10 @@ def crape(w, r):
         f = tfbm(r, H, w, ch, cw, 4, 0.5)
         f = f[(np.arange(H)[:, None] + (wy * 26).astype(int)) % H, (np.arange(w)[None] + (wx * 9).astype(int)) % w]
         return f - np.quantile(f, k)
-    tones = [np.array(v) / 255 for v in ((128, 116, 106), (165, 149, 133), (198, 184, 163), (112, 92, 76), (181, 158, 137))]
+    tones = [np.array(v) / 255 for v in ((122, 110, 99), (166, 148, 131), (206, 193, 172), (104, 82, 65), (184, 154, 130))]
     c = np.repeat(np.repeat(tones[0][None, None], H, 0), w, 1).astype(float)
     h = np.zeros((H, w))
-    for (ch, cw, k, i, lift) in ((330, 60, 0.45, 1, -0.35), (210, 42, 0.66, 2, -0.4), (260, 36, 0.80, 4, -0.3), (240, 26, 0.90, 3, 0.35)):
+    for (ch, cw, k, i, lift) in ((170, 70, 0.45, 1, -0.35), (120, 52, 0.62, 2, -0.4), (140, 46, 0.78, 4, -0.3), (120, 34, 0.87, 3, 0.35)):
         f = patch(ch, cw, k)
         soft = 0.012 + 0.05 * sm(-0.2, 0.5, tfbm(r, H, w, 70, 40, 2))             # in places the sheet has long gone and the border has faded
         m = sm(-soft, soft, f)[..., None]

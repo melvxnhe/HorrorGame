@@ -75,6 +75,30 @@ def feet(t, r, n, rng, reach=2.2, up=0.30, az0=None, wide=0.75):
         t.root(az, r * reach * rng.uniform(0.75, 1.3), r * wide * rng.uniform(0.75, 1.1), r * 0.22, drop=r * 0.5, z0=r * up * 10 * rng.uniform(0.7, 1.1) * 0.35, k=r * 1.5)
 
 
+def crust(t, r, rng, moss=(), lichen=(), side=None):
+    """Moss at the foot and lichen at eye height: moss, lichen = heights of the patches; most of them on the damp side."""
+    side = rng.uniform(0, 6.28) if side is None else side
+    for k, z in enumerate(moss):
+        a = rng.uniform(0.85, 1.25)
+        t.film("moss", z, side + (0.0 if k == 0 else rng.uniform(-1.5, 1.5)), min(0.44, 2.6 * r) * a, (0.36 if z > 0.25 else 0.40) * a)
+    for z in lichen:
+        a = rng.uniform(0.6, 1.0)
+        t.film("lichen", z, side + rng.uniform(-2.2, 2.2), min(0.36, 2.2 * r) * a, 0.36 * a)
+
+
+def grate_litter(mb, rng):
+    """Leaves that the grate has caught: two pieces of the litter cell, flat, inside its 1.2 m."""
+    c = cells()["litter"]
+    for k in range(2):
+        a, w = rng.uniform(0, 6.28), rng.uniform(0.17, 0.21)
+        d = rng.uniform(0.25, 0.33)
+        x, y = math.cos(a) * d, math.sin(a) * d
+        q = rng.uniform(0, 6.28)
+        P_ = [(x + w * (u * math.cos(q) - v * math.sin(q)), y + w * (u * math.sin(q) + v * math.cos(q)), 0.021 + 0.003 * k) for u, v in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+        x0, y0, x1, y1 = c.window
+        mb.face([mb.v(p) for p in P_], [c.uv(*z) for z in ((x0, y0), (x1, y0), (x1, y1), (x0, y1))], MATT, [(0.0, 0.0, 1.0)] * 4, [(1.0, 1.0, 1.0, PC.phase(k, 5))] * 4)
+
+
 def lowest(pts, n):
     """The n lowest places: what a player can come near to."""
     keep = {tuple(np.round(p, 4)) for p in sorted(pts, key=lambda p: p[2])[:n]}
@@ -135,6 +159,7 @@ def zelkova(rng, H=7.8, R=2.75, r0=0.140, fork=2.55, edge=3.15, stems=5, gap=0.2
     t.fill(pts, step=0.13, kill=0.16, infl=1.4, order=2, keep=0.7, trop=(0, 0, 0.10))
     t.radii(tip=0.0021, root=r0)
     feet(t, r0, roots, rng)
+    crust(t, r0, rng, moss=(0.10, 0.12, 0.34), lichen=(0.95, 1.45, 1.75) if H < 9 else (0.8, 1.3, 1.7, 2.2))
     dead_twigs(t, crown, 14, rng)
     t.sprays_on(pts, ["zel_a", "zel_b", "zel_c", "zel_d"], crown, size=size, out=0.40, light=0.10, faces=((0.45, -10, 16), (0.55, 46, 82)), near=lowest(pts, n_near))
     return Plan(t, mats("zel"), droop=0.55, wood=wood, flat_z=4.2)
@@ -174,6 +199,7 @@ def dogwood(rng, H=5.35, R=1.95, r0=0.082, first=1.85, gap=0.150, n_near=60, siz
     t.fill(pts, step=0.11, kill=0.13, infl=1.1, order=2, keep=0.6, trop=(0, 0, 0.12))
     t.radii(tip=0.0022, root=r0)
     feet(t, r0, 5, rng)
+    crust(t, r0, rng, moss=(0.08,), lichen=(0.7, 1.35))
     dead_twigs(t, crown, 10, rng)
     t.sprays_on(pts, ["dog_a", "dog_b", "dog_c", "dog_d"], crown, size=size, out=0.30, light=0.10, faces=((0.55, -10, 14), (0.45, 45, 80)), near=lowest(pts, n_near))
     return Plan(t, mats("dog"), droop=0.35, wood=(3900, 1400, 320, 60), flat_z=3.2)
@@ -265,7 +291,7 @@ def crape(rng, H=5.1, R=2.05, r0=0.050, stems=5, bloom=0.88, fists=3, shoot=(0.6
         else:
             for w in (up, unit(np.cross(dd, up))):
                 t.spray(("crape_d", "crape_e")[k % 2], tip - dd * 0.12, dd, w, rng.uniform(0.75, 0.95), k)
-    return Plan(t, mats("crape", CRAPE, SKIN), droop=0.25, wood=(5200, 1500, 330, 60), rmin=(0.0025, 0.005, 0.014, 0.03), flat_z=3.0)
+    return Plan(t, mats("crape", CRAPE, SKIN), droop=0.25, wood=(7600, 1700, 330, 60), nv0=2, rmin=(0.0025, 0.005, 0.014, 0.03), flat_z=3.0)
 
 
 # ---------------------------------------------------------------- icho, young street tree
@@ -302,6 +328,7 @@ def ginkgo(rng, H=7.7, R=1.35, r0=0.128, first=2.35, limbs=31, n_near=40, storey
         h = t.p[i][2] / H
         t.r[i] = r0 * (1 - 0.28 * h) if h < 0.6 else r0 * (0.832 - 0.70 * ((h - 0.6) / 0.4) ** 1.2)
     feet(t, r0, 5, rng, reach=1.9)
+    crust(t, r0, rng, moss=(0.10, 0.30), lichen=(1.1, 1.7))
     low_ = sorted(range(len(ropes)), key=lambda k: min(t.p[i][2] for i in ropes[k]))
     nr = {k for k in low_[:n_near]}
     for k, m in enumerate(ropes):
@@ -311,7 +338,7 @@ def ginkgo(rng, H=7.7, R=1.35, r0=0.128, first=2.35, limbs=31, n_near=40, storey
     for k in range(9):                                                             # tufts out of the trunk
         i = tr[rng.randint(5, int(len(tr) * 0.6))]
         az = rng.uniform(0, 6.28)
-        t.spray("gink_c" if k % 2 else "gink_b", t.p[i] + polar(az, 0) * t.r[i] * 0.8, polar(az, 0.7), Z, rng.uniform(0.45, 0.65), 0)
+        t.spray("gink_c" if k % 2 else "gink_b", t.p[i] + polar(az, 0) * t.r[i] * 0.8, polar(az, 0.7), Z, rng.uniform(0.45, 0.65), 0, near=True)
     return Plan(t, mats("gink"), droop=0.30, wood=(3900, 1300, 300, 60), flat_z=3.6)
 
 
@@ -352,6 +379,7 @@ def cherry(rng, H=6.0, R=2.8, r0=0.150, fork=1.45, edge=2.05, limbs=4, gap=0.235
         t.cut(m[-1], r0 * rng.uniform(0.40, 0.55))
     t.radii(tip=0.0022, root=r0)
     feet(t, r0, 6, rng, reach=2.5)
+    crust(t, r0, rng, moss=(0.10, 0.14, 0.42, 0.95), lichen=(0.8, 1.2))
     for k in range(3):
         t.knob(t.p[tr[rng.randint(2, len(tr) - 2)]] + polar(rng.uniform(0, 6.28), 0) * r0 * 0.75, r0 * rng.uniform(0.35, 0.55), r0 * 0.5)
     dead_twigs(t, crown, 16, rng)
@@ -407,7 +435,7 @@ def osmanthus(rng, H=4.8, R=1.55, r0=0.034, stems=4, bottom=1.35, gap=0.122, n_n
 def willow(rng, H=6.05, R=3.3, r0=0.25, n_near=34, size=1.0, lean=None):
     """An old willow whose head was sawn off years ago: leaning, ridged trunk, thick limbs with round scars and fists, from them new branches that rise, arch over within a metre and then hang to the walker's face:
     strands of unequal length with slits between them, cut off along a line over the walkway, a few longer."""
-    t = G.Tree("willow", rng, young="willow", young_r=0.0)
+    t = G.Tree("willow", rng, root=(-0.07, -0.04, -0.34), young="willow", young_r=0.0)
     t.flutes = (0.10, 7, 0.35)
     t.bump = 0.09
     laz = 0.5 if lean is None else lean
@@ -450,7 +478,8 @@ def willow(rng, H=6.05, R=3.3, r0=0.25, n_near=34, size=1.0, lean=None):
                     a3 = math.atan2(dd[1], dd[0]) + rng.choice((-1, 1)) * rng.uniform(0.4, 0.9)
                     arch.append(t.limb(i2, unit(polar(a3, 0.35)), rng.uniform(0.45, 0.95), order=3, step=0.12, trop=(0, 0, -1.0), wob=0.1, branch=len(arch)))
     t.radii(tip=0.0030, root=r0)
-    feet(t, r0, 7, rng, reach=2.1, wide=0.6)
+    feet(t, r0, 9, rng, reach=2.3, wide=0.46, up=0.42)
+    crust(t, r0, rng, moss=(0.16, 0.20, 0.55, 1.0, 1.5), lichen=(1.2, 1.7), side=laz + 0.3)
     strands = []
     for b, mm in enumerate(arch):
         s0, u = rng.uniform(0.02, 0.10), 0.0
@@ -543,6 +572,7 @@ def ginkgo_old(rng, H=18.9, R=6.2, r0=0.72, n_near=60, gap=0.24):
             t.rmin[j] = q * (1 - 0.72 * (h / (len(mm) - 1)) ** 1.6)
     t.radii(tip=0.0045, root=r0)
     feet(t, r0, 9, rng, reach=1.75, wide=0.42, up=0.5)
+    crust(t, 0.30, rng, moss=(0.18, 0.22, 0.20, 0.55, 0.95, 1.6, 2.3), lichen=(1.2, 1.5, 1.9, 2.4))
     for k in range(6):
         t.knob(t.p[tr[rng.randint(1, len(tr) - 2)]] + polar(rng.uniform(0, 6.28), 0) * r0 * 0.85, r0 * rng.uniform(0.16, 0.30), r0 * 0.25)
     t.hollow(polar(az0 + 1.0, 0) * r0 * 1.32 + Z * 0.45, r0 * 0.34, r0 * 0.25)
@@ -650,6 +680,7 @@ def dome(rng, sp="cam", bark="camphor", H=12.9, R=6.0, r0=0.38, fork=2.7, limbs=
     t.fill(pts, step=gap * 0.55, kill=gap * 0.72, infl=gap * 6, order=2, keep=0.65, trop=(0, 0, 0.05))
     t.radii(tip=0.0025 if H < 6 else 0.004, root=r0)
     feet(t, r0, 7, rng, reach=2.4)
+    crust(t, r0, rng, moss=(0.12, 0.16, 0.5) if H > 6 else (0.08,), lichen=(1.3, 1.8) if H > 6 else (0.5,))
     dead_twigs(t, crown, 14, rng)
     t.sprays_on(pts, list(cell), crown, size=size, out=0.45, light=0.10, faces=faces, near=lowest(pts, n_near))
     return Plan(t, mats(sp, WAX), droop=0.35, wood=wood, flat_z=5.0 if H > 8 else 2.8)
@@ -725,6 +756,8 @@ def tree(name, grate=False, cls="tree", **k):
             import nature_fill as NF
             NF.tree_grate(mb)
         _grown[key].emit(mb, lod, total=[a - b - c for a, b, c in zip(PC.LIMITS[cls], (60, 30, 12, 4), [mb.tris()] * 4)])
+        if grate and lod < 2:
+            grate_litter(mb, random.Random("litter" + str(len(mb.co))))
         PC.openness(mb, rays=40 if lod < 2 else 24, **_grown[key].light)
     return build
 

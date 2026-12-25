@@ -116,6 +116,7 @@ class Tree:
         self._chains = None
         self.flutes = (0.0, 5, 0.0)         # amplitude as a share of the radius, number, twist per metre
         self.bump = 0.05                    # uneven wood, share of the radius
+        self.films = []                     # moss and lichen that lie on the wood: film()
 
     # ------------------------------------------------------------ skeleton
     def add(self, p, par, order=None, branch=None):
@@ -315,6 +316,62 @@ class Tree:
     def hollow(self, c, r, k=None):
         self.holes.append((np.asarray(c, float), r, k or r * 0.5))
 
+    def film(self, cell, z, az, w=0.30, h=0.40, line=None):
+        """A patch of moss or lichen (cells of the leaf picture) on the bark: height z, side az, size in metres; line = nodes of another limb than the trunk. Levels 0 and 1."""
+        self.films.append((cell, z, az, w, h, line))
+
+    def _films(self, mb, out, f0, lod, mats, cells):
+        """Lays the patches on the wood faces f0.. of the mesh: rays from outside against them."""
+        from mathutils import Vector
+        from mathutils.bvhtree import BVHTree
+        used = sorted({v for f in mb.faces[f0:] for v in f})
+        if not used:
+            return
+        lo = used[0]
+        tree = BVHTree.FromPolygons(mb.co[lo:], [[v - lo for v in f] for f in mb.faces[f0:]], all_triangles=False)
+        nu, nv = ((6, 5), (3, 2))[lod]
+        s = out.s
+
+        def world(p):
+            return Vector((out.o[0] + s * (p[0] * out.cy - p[1] * out.sy), out.o[1] + s * (p[0] * out.sy + p[1] * out.cy), out.o[2] + s * p[2]))
+        for n, (cell, z, az, w, h, line) in enumerate(self.films):
+            line = line or self.chains()[0]
+            P = np.array([self.p[i] for i in line])
+            rad = np.array([self.r[i] for i in line])
+            x0, y0, x1, y1 = cells[cell].window
+            mir = -1 if n % 2 else 1
+            G_ = []
+            for j in range(nv + 1):
+                v = j / nv
+                zz = z + (v - 0.5) * h
+                k = int(np.argmin(abs(P[:, 2] - zz)))
+                row = []
+                for i in range(nu + 1):
+                    u = i / nu
+                    c = np.array([np.interp(zz, P[:, 2], P[:, a]) for a in range(2)] + [zz]) if np.all(np.diff(P[:, 2]) > 0) else P[k]
+                    r = float(rad[k])
+                    a = az + (u - 0.5) * min(2.4, w / max(r * 1.15, 0.03))
+                    d = np.array((math.cos(a), math.sin(a), 0.0))
+                    A_, B_ = world(c + d * (r * 3 + 0.15)), world(c)
+                    hit = tree.ray_cast(A_, (B_ - A_).normalized(), (B_ - A_).length)
+                    if hit[0] is None:
+                        row = None
+                        break
+                    nn = hit[1] if hit[1].dot(A_ - B_) > 0 else -hit[1]
+                    q = hit[0] + nn * (0.0045 * s) + (A_ - B_).normalized() * (0.002 * s)
+                    row.append((q, nn, cells[cell].uv(x0 + (x1 - x0) * (0.02 + 0.96 * (u if mir > 0 else 1 - u)), y0 + (y1 - y0) * (0.02 + 0.96 * v))))
+                if row is None:
+                    break
+                G_.append(row)
+            if len(G_) < nv + 1:
+                continue
+            ph = PC.phase(n, 3)
+            ids = [[mb.v(tuple(q[0])) for q in r] for r in G_]
+            for j in range(nv):
+                for i in range(nu):
+                    k4 = [(j, i), (j, i + 1), (j + 1, i + 1), (j + 1, i)]
+                    mb.face([ids[a][b] for a, b in k4], [G_[a][b][2] for a, b in k4], mats.leaf, [tuple(G_[a][b][1]) for a, b in k4], [(1.0, 1.0, 1.0, ph)] * 4)
+
     # ------------------------------------------------------------ leaves
     def spray(self, cell, p, d, up, size=1.0, branch=0, near=False, dry=1.0, **k):
         """One leaf spray: cell name, place and direction of its twig, up = where the upper side looks. near: real leaves in level 0."""
@@ -421,17 +478,20 @@ class Tree:
 
     # ------------------------------------------------------------ all of one level
     def emit(self, mb, lod, mats, cells, at=None, yaw=0.0, scale=1.0, wood=(4200, 1500, 330, 70), total=(15900, 4950, 1080, 245), over=(1.0, 1.0, 0.80, 0.80), droop=0.45, fold=0.14, wind=(0.02, 0.75),
-             nv=(2, 1, 1, 1), col=(1, 1, 1, 1), rmin=(0.0035, 0.006, 0.014, 0.03), twig=None, flat_z=3.6):
+             nv=(2, 1, 1, 1), nv0=3, col=(1, 1, 1, 1), rmin=(0.0035, 0.006, 0.014, 0.03), twig=None, flat_z=3.6):
         """Wood and leaves of one level. wood = most triangles of the wood, total = most triangles of everything: the sprays marked near are built leaf by leaf, the lowest first, as long as that leaves room
-        for the others as cards; where there are more sprays than room, one card stands for n of them, over x sqrt(n) as large. Cards above flat_z have no bend."""
+        for the others as cards; where there are more sprays than room, one card stands for n of them, over x sqrt(n) as large. Cards above flat_z have no bend; nv0 = bends of a card of level 0."""
         out = Put(mb, at, yaw, scale)
-        n0 = mb.tris()
+        n0, f0 = mb.tris(), len(mb.faces)
         self.wood(out, lod, mats.bark, rmin=rmin, budget=wood[lod], mat_young=mats.young, col=col)
         n1 = mb.tris()
+        if self.films and lod < 2 and cells:
+            self._films(mb, out, f0, lod, mats, cells)
+        n2 = mb.tris()
         if not self.sp:
             return
-        room = total[lod] - (n1 - n0)
-        cost = [(6 if lod == 0 else 2 * nv[lod]) if s.get("hang", (1,))[0] == 0 else 2 if "hang" in s else 2 * nv[lod] if s["p"][2] < flat_z else 2 for s in self.sp]
+        room = total[lod] - (n2 - n0)
+        cost = [(2 * nv0 if lod == 0 else 2 * nv[lod]) if s.get("hang", (1,))[0] == 0 else 2 if "hang" in s else 2 * nv[lod] if s["p"][2] < flat_z else 2 for s in self.sp]
         k = 0
         if sum(cost) <= room:
             left = room - sum(cost)
@@ -536,11 +596,16 @@ class Tree:
     def _gap(r, lod, ring):
         return min(max(r * 1.25 * ring, 0.045 * ring), 0.42 * max(1, ring * 0.6)) if r > 0.012 else (0.22, 0.4, 0.8, 1.6)[lod] * min(1.6, max(1.0, ring / (1.0, 2.2, 5.0, 9.0)[lod]))
 
+    @staticmethod
+    def _low(z, r, lod):
+        """Rings are fine where a player stands before the wood and coarse above him."""
+        return float(np.interp(z, (1.0, 2.3, 3.6, 7.0), (0.62, 0.72, 1.15, 1.6))) if lod < 2 and r > 0.018 else 1.0
+
     def _cost(self, c, r0, lod, ring, sides):
         """About how many triangles the tube of a chain takes."""
         P = np.array([self.p[i] for i in c])
         ln = np.linalg.norm(np.diff(P, axis=0), axis=1)
-        return 2 * next(n for lim, n in sides if r0 >= lim) * (1 + sum(l_ / self._gap(self.r[i], lod, ring) for l_, i in zip(ln, c[1:])))
+        return 2 * next(n for lim, n in sides if r0 >= lim) * (1 + sum(l_ / (self._gap(self.r[i], lod, ring) * self._low(self.p[i][2], self.r[i], lod)) for l_, i in zip(ln, c[1:])))
 
     def wood(self, mb, lod, mat, rmin=(0.0035, 0.006, 0.014, 0.03), rblend=0.018, ring=(1.0, 2.2, 5.0, 9.0), sides=None, col=(1, 1, 1, 1), mat_young=None, budget=None):
         """Tubes of all limbs thicker than rmin[lod], the thickest first until `budget` triangles are used."""
@@ -587,6 +652,7 @@ class Tree:
                 u = at_s[-1]
                 r = float(np.interp(u, s, rad))
                 ds = self._gap(r, lod, ring[lod] * easy)
+                ds *= self._low(float(np.interp(u, s, pts[:, 2])), r, lod)
                 if side and u < 2.4 * rp and r > 0.02:
                     ds *= 0.6
                 if not side and u < 0.7 and self.glue:
@@ -685,6 +751,8 @@ class Tree:
             else:
                 P, D = np.array(q["P"]), np.array(q["D"])
                 GG, w = D, np.zeros((m, ns, 1))
+            if q["side"] and q["ref"] is not None and m > 2:                     # the first ring hides inside the parent, else its edge shows at flat forks
+                P[0] = q["X"][0] + (P[0] - q["X"][0]) * 0.25
             du = np.roll(P, -1, 1) - np.roll(P, 1, 1)                           # normals of the finished surface, the blended field at the forks
             dv = np.empty_like(P)
             dv[1:-1], dv[0], dv[-1] = P[2:] - P[:-2], P[1] - P[0], P[-1] - P[-2]
