@@ -519,7 +519,11 @@ class Tree:
                     if e[2] > ztop:
                         b = b - Z3 * (e[2] - ztop)
                 q = dict(s, p=b, size=s["size"] * f)
+                v0 = len(mb.co)
                 spray_card(out, cells[s["cell"]], q, mats.leaf, 1, nv[lod] if lod else 1, droop=droop / max(1.0, f * 0.8), fold=fold, wind=wind)
+                more = max(v[2] for v in mb.co[v0:]) - (out.o[2] + out.s * (ztop + 0.06))  # the corners of a tilted card too
+                if more > 0:
+                    mb.co[v0:] = [(v[0], v[1], v[2] - more) for v in mb.co[v0:]]
         if os.environ.get("TREE_COUNT"):
             print("lod %d: wood %d, leaves %d in %d sprays, %d of them leaf by leaf" % (lod, n1 - n0, mb.tris() - n1, len(self.sp), k))
 

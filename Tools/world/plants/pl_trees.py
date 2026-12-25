@@ -80,7 +80,8 @@ def crust(t, r, rng, moss=(), lichen=(), side=None):
     side = rng.uniform(0, 6.28) if side is None else side
     for k, z in enumerate(moss):
         a = rng.uniform(0.85, 1.25)
-        t.film("moss", z, side + (0.0 if k == 0 else rng.uniform(-1.5, 1.5)), min(0.44, 2.6 * r) * a, (0.36 if z > 0.25 else 0.40) * a)
+        a *= 1.0 - 0.38 * min(1.0, z)                                              # it climbs from the foot: the higher, the smaller
+        t.film("moss", z, side + (0.0 if k == 0 else rng.uniform(-0.55, 0.55) if z < 0.7 else rng.uniform(-1.5, 1.5)), min(0.44, 2.6 * r) * a, (0.36 if z > 0.25 else 0.40) * a)
     for z in lichen:
         a = rng.uniform(0.6, 1.0)
         t.film("lichen", z, side + rng.uniform(-2.2, 2.2), min(0.36, 2.2 * r) * a, 0.36 * a)
@@ -202,7 +203,7 @@ def dogwood(rng, H=5.35, R=1.95, r0=0.082, first=1.85, gap=0.150, n_near=60, siz
     crust(t, r0, rng, moss=(0.08,), lichen=(0.7, 1.35))
     dead_twigs(t, crown, 10, rng)
     t.sprays_on(pts, ["dog_a", "dog_b", "dog_c", "dog_d"], crown, size=size, out=0.30, light=0.10, faces=((0.55, -10, 14), (0.45, 45, 80)), near=lowest(pts, n_near))
-    return Plan(t, mats("dog"), droop=0.35, wood=(3900, 1400, 320, 60), flat_z=3.2)
+    return Plan(t, mats("dog"), droop=0.35, wood=(3900, 1400, 320, 60), flat_z=3.2, light=dict(reach=1.2, floor=0.10))
 
 
 # ---------------------------------------------------------------- sarusuberi
@@ -427,7 +428,7 @@ def osmanthus(rng, H=4.8, R=1.55, r0=0.034, stems=4, bottom=1.35, gap=0.122, n_n
         t.root(az0 + k * 6.28 / (stems + 1), 0.20, r0 * 0.9, r0 * 0.3, drop=0.05, z0=0.03, k=r0 * 1.4)
     dead_twigs(t, crown, 10, rng)
     t.sprays_on(pts, list(cell), crown, size=size, out=0.25, light=0.30, rnd=0.75, faces=((1.0, -32, 32),), skin=True, near=lowest(pts, n_near))
-    return Plan(t, mats(sp, WAX), droop=0.15, wood=(3300, 1200, 280, 50), flat_z=2.6)
+    return Plan(t, mats(sp, WAX), droop=0.15, wood=(3300, 1200, 280, 50), flat_z=2.6, light=dict(reach=1.0, floor=0.12))
 
 
 # ---------------------------------------------------------------- shidare-yanagi, topped and grown again
@@ -479,7 +480,7 @@ def willow(rng, H=6.05, R=3.3, r0=0.25, n_near=34, size=1.0, lean=None):
                     arch.append(t.limb(i2, unit(polar(a3, 0.35)), rng.uniform(0.45, 0.95), order=3, step=0.12, trop=(0, 0, -1.0), wob=0.1, branch=len(arch)))
     t.radii(tip=0.0030, root=r0)
     feet(t, r0, 9, rng, reach=2.3, wide=0.46, up=0.42)
-    crust(t, r0, rng, moss=(0.16, 0.20, 0.55, 1.0, 1.5), lichen=(1.2, 1.7), side=laz + 0.3)
+    crust(t, r0, rng, moss=(0.15, 0.22, 0.42, 0.66, 1.25), lichen=(1.2, 1.7), side=laz + 0.3)
     strands = []
     for b, mm in enumerate(arch):
         s0, u = rng.uniform(0.02, 0.10), 0.0
@@ -708,7 +709,7 @@ def maple(rng, H=2.9, R=1.25, r0=0.036, gap=0.125, n_near=70, size=(0.95, 1.2)):
     t.radii(tip=0.0018, root=r0)
     feet(t, r0, 5, rng)
     t.sprays_on(pts, ["maple_a", "maple_b", "maple_c"], crown, size=size, out=0.55, light=-0.02, faces=((0.8, -10, 12), (0.2, 50, 75)), near=lowest(pts, n_near))
-    return Plan(t, mats("maple"), droop=0.25, wood=(3000, 1100, 260, 50), flat_z=2.2)
+    return Plan(t, mats("maple"), droop=0.25, wood=(3000, 1100, 260, 50), flat_z=2.2, light=dict(reach=0.9, floor=0.12))
 
 
 def kaki(rng, H=3.3, R=1.35, r0=0.065, gap=0.16, n_near=70, size=(0.9, 1.15), fork=0.95):
@@ -732,7 +733,7 @@ def kaki(rng, H=3.3, R=1.35, r0=0.065, gap=0.16, n_near=70, size=(0.9, 1.15), fo
     t.radii(tip=0.0026, root=r0)
     feet(t, r0, 5, rng)
     t.sprays_on(pts, ["kaki_a", "kaki_b"], crown, size=size, out=0.45, light=0.0, faces=((0.4, -8, 16), (0.6, 48, 84)), near=lowest(pts, n_near))
-    return Plan(t, mats("kaki", WAX), droop=0.5, wood=(3300, 1200, 280, 50), flat_z=2.6)
+    return Plan(t, mats("kaki", WAX), droop=0.5, wood=(3300, 1200, 280, 50), flat_z=2.6, light=dict(reach=0.9, floor=0.12))
 
 
 SPECIES = {"zelkova": zelkova, "dogwood": dogwood, "crape": crape, "ginkgo": ginkgo, "cherry": cherry, "osmanthus": osmanthus, "willow": willow, "ginkgo_old": ginkgo_old, "maple": maple, "kaki": kaki,
