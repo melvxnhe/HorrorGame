@@ -19,6 +19,8 @@ in the frame of the card: x right, y up, z towards the eye. Every function takes
     sc  = L.wall_patch(L.scan_set("ivy"), 0.8, 0.6, n=200) # climbers on a wall, leaves hanging over each other
     L.tone(leaf, mean=(0.20, 0.26, 0.11), spread=0.8)      # pulls any leaf, scanned or made, to a colour
     Flowers, petals, ears of grass, pine needles, juniper, fern fronds, litter: flowers.py
+    Sixteen worked examples: atlas_demo.py. Dense enough for a card (coverage 40 % and more): repeat a set (leaf_set(...) * 3), one odd leaf among thirty, side=12 or more, spacing 0.014-0.02;
+    trees in two flat ranks (zelkova, cherry): flat=0.94, jitter=0.09, depth=0.16; herbs: more leaves face the eye with light=(0, 0.6, 1), flat=0.7 and atlas.moved(sc, axis=(1, 0, 0), angle=0.35).
 
 Colours are sRGB 0-1 albedo of August leaves (mean of the upper side about 0.18-0.24 / 0.24-0.32 / 0.08-0.14). Angles in radians, lengths in metres.
 """
@@ -193,6 +195,8 @@ HEART = [(0, 0), (0.16, -0.055), (0.42, -0.125), (0.72, -0.095), (0.94, 0.035), 
 BROAD = [(0, 0), (0.30, -0.02), (0.66, 0.045), (0.92, 0.18), (1.0, 0.34), (0.90, 0.52), (0.66, 0.70), (0.38, 0.84), (0.14, 0.94), (0.03, 0.985), (0, 1)]
 KEYAKI = [(0, 0), (0.34, 0.012), (0.70, 0.065), (0.93, 0.17), (1.0, 0.29), (0.94, 0.42), (0.78, 0.56), (0.55, 0.70), (0.32, 0.82), (0.14, 0.915), (0.04, 0.975), (0, 1)]
 DRIP = [(0, 0), (0.10, 0.02), (0.42, 0.11), (0.78, 0.25), (0.97, 0.40), (1.0, 0.50), (0.90, 0.64), (0.64, 0.78), (0.32, 0.885), (0.125, 0.945), (0.045, 0.98), (0, 1)]          # wedge foot, drawn-out tip
+FEATHER = [(0, 0), (0.045, 0.09), (0.085, 0.20), (0.28, 0.315), (0.52, 0.375), (0.80, 0.50), (0.80, 0.50), (0.60, 0.505), (0.40, 0.485), (0.15, 0.43), (0.15, 0.43), (0.42, 0.555), (0.72, 0.630), (1.0, 0.785),
+           (1.0, 0.785), (0.74, 0.760), (0.48, 0.715), (0.17, 0.635), (0.17, 0.635), (0.34, 0.735), (0.58, 0.865), (0.58, 0.865), (0.38, 0.850), (0.23, 0.845), (0.30, 0.930), (0.30, 0.930), (0.14, 0.940), (0, 1)]   # yomogi: lobes that point forwards
 SPECIES = {
     # trees
     "zelkova": _sp(points=KEYAKI, length=0.060, ratio=0.43, teeth=10, tooth=0.0021, tooth_from=0.14, forward=1.15, vein_top=0.24, pairs=10, angle=0.80, arch=0.25, loop=False, to_teeth=True, tert="ladder",
@@ -235,8 +239,8 @@ SPECIES = {
     "dokudami": _sp(points=HEART,  length=0.058, ratio=0.88, basal=(0.35, 0.85, 1.5), pairs=2, angle=0.7, arch=0.9, vein_from=0.25, vein_to=0.6, quilt=0.00030, tert_size=0.004,
                     top=(0.205, 0.285, 0.115), vein=(0.37, 0.41, 0.20), edge=(0.42, 0.13, 0.12), edge_width=0.0008, under=(0.36, 0.33, 0.24), gloss=0.42, petiole=0.030, petiole_r=0.0010,
                     petiole_col=(0.42, 0.20, 0.16), spacing=0.035, holes=0.5, wave=(0.001, 0.003)),
-    "mugwort": _sp(shape="pinnatifid", a=0.55, b=0.6, length=0.080, ratio=0.72, lobes=dict(pairs=3, depth=0.72, point=0.75), teeth=26, tooth=0.0016, pairs=3, angle=0.75, arch=0.1, loop=False,
-                   top=(0.195, 0.260, 0.130), under=(0.50, 0.53, 0.46), gloss=0.25, petiole=0.012, spacing=0.022, lay="spiral", quilt=0.0002),                                                          # yomogi
+    "mugwort": _sp(shape="pinnatifid", points=FEATHER, length=0.080, ratio=0.80, teeth=13, tooth=0.0018, tooth_from=0.22, pairs=3, angle=0.78, arch=0.15, vein_from=0.16, vein_to=0.62, loop=False,
+                   top=(0.225, 0.300, 0.155), under=(0.50, 0.53, 0.46), gloss=0.25, petiole=0.012, spacing=0.022, lay="spiral", quilt=0.0002),                                                          # yomogi
     "plantain": _sp(a=0.55, b=0.55, length=0.090, ratio=0.58, basal=(0.30, 0.62), pairs=2, arch=1.4, vein_from=0.3, vein_to=0.6, quilt=0.0006, groove=0.0006, teeth=6, tooth=0.0012, tooth_kind="crenate",
                     top=(0.225, 0.300, 0.130), gloss=0.35, petiole=0.050, petiole_r=0.0020, wave=(0.002, 0.005), holes=1.5),                                                                           # oobako
     "clover": _sp(a=0.8, b=0.30, length=0.018, ratio=0.80, pairs=10, angle=0.8, arch=0.3, teeth=24, tooth=0.0002, sec=0.0002, midrib=0.0004, quilt=0.0001, mark="chevron", top=(0.195, 0.285, 0.115),
@@ -516,9 +520,15 @@ def _build(sp, seed, ppm, name):
                 f = np.minimum(1, (0.75 + 0.9 * s)) * np.clip(1 - s, 0, 1) ** 0.42 * (1 - 0.35 * s)
                 h = np.stack([f / f.max(), s], 1)
             else:
-                h = half_points(sp["points"]) if sp["points"] is not None else half_simple(sp["a"] * rng.uniform(0.92, 1.08), sp["b"] * rng.uniform(0.92, 1.08), sp["heart"], sp["tail"])
+                pt = sp["points"]
+                if kind == "pinnatifid" and pt is not None:                        # no two lobes alike; a doubled point is a sharp corner
+                    pt = np.asarray(pt, float)
+                    d = rng.normal(0, 1, pt.shape) * [0.05, 0.016] * (pt[:, :1] > 0.1)
+                    d[1:][(pt[1:] == pt[:-1]).all(1)] = d[:-1][(pt[1:] == pt[:-1]).all(1)]
+                    pt = pt + d
+                h = half_points(pt) if pt is not None else half_simple(sp["a"] * rng.uniform(0.92, 1.08), sp["b"] * rng.uniform(0.92, 1.08), sp["heart"], sp["tail"])
             h = h * np.array([W / 2 * (1 + side * rng.uniform(0, sp["skew"])), Lm])
-            if kind == "pinnatifid":
+            if kind == "pinnatifid" and sp["points"] is None:
                 lb = sp["lobes"]
                 k = np.linspace(0, 1, len(h))
                 u = np.clip((k - 0.10) / 0.72, 0, 1) * lb["pairs"]

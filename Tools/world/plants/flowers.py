@@ -6,6 +6,8 @@
     at.cell("mari_side", rect, F.side(f))               # the same head from the side: face up (+y), stalk down
     F.daisy(F.petal_set("sunflower", 6, seed=1), n=34, r_disc=0.05, ...)      # any ray flower: sunflower, zinnia, fleabane, cosmos
     F.morning_glory(seed=2, open_=1.0), F.simple_flower("vinca", ...), F.salvia_spike(...), F.crape_myrtle(...), F.foxtail_ear(...), F.needles(...), F.scale_spray(...)
+    F.hibiscus(seed=1), F.funnel(profile, F.funnel_mat(...)), F.frond(leaflets, pairs=24), F.scattered(leaves, n, w, h)       # litter lying flat
+    F.culms(blades, n=13, height=0.45, ear=lambda s: F.foxtail_ear(s, ppm=1100))       # grass in ear: stalks with blades and ears; thin parts: at.cell(..., thin=0.5)
     F.petal("hibiscus", seed=3)                         # a Leaf object (leaves.Leaf): mesh(), tone() work as for leaves
 
 Petal species are rows of PETALS; every field can be changed: F.petal("vinca", 1, stops=[(0, (.9, .9, .88)), (1, (.92, .92, .9))]). Petals let more light through than leaves.
