@@ -285,6 +285,7 @@ def _near(p, lines):
 
 
 SIGHT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "layout", "backdrop_sight.json")
+LEVELS = (28, 56, 120, 900, 9999)      # metres from which a side of a house is seen: see plan()
 NOT_FAR = ("H", "I_station", "bell_tower", "G", "canopy", "cafe")
 
 # What the far town is made of (research/F6_F9_F11_blocks_stations_far.md, F9): storeys by the type of the layout; first row = the town, second = across the railway
@@ -350,8 +351,9 @@ def plan(L):
     """What every house of the far town is: storeys, form, roof, wall, tones, ring and the sides that are seen. The layout keeps footprints, facing and type; heights and roofs
     are chosen here, to the mix measured on aerial pictures and photographs. No two houses within 60 m share wall, tone, roof and window set.
 
-    ring 0: seen nearer than 60 m (built with openings, eaves, balconies), 1: nearer than 150 m (right masses, flat windows), 2: farther (outline), 3: never seen (walls and roof).
-    Distances and seen sides come from layout/backdrop_sight.json (written by backdrop_sight.py with rays through the built town); without it the straight distance counts."""
+    lev: how much is built on each side (front, right, back, left), by the distance from which it is seen (LEVELS): 0 openings with depth, gutters, small things; 1 eaves, balconies,
+    hoods, windows flat on the wall; 2 right masses with their windows; 3 outline; 4 never seen: closing wall only. Seen from another street a side counts as if it were nearly twice as far, from a yard or the strip behind a house as if it were three times as far.
+    The distances come from layout/backdrop_sight.json (written by backdrop_sight.py with rays through the built town); without it the straight distance counts."""
     def line(v):
         v = v.get("polyline", v) if isinstance(v, dict) else v
         return [(p[0], p[-1]) for p in v]
@@ -378,14 +380,9 @@ def plan(L):
         form, roof = _form(r, kind, st, far_side)
         near = [o for o in L["buildings"] if o is not b and abs(o["center"][0] - p[0]) + abs(o["center"][1] - p[1]) < 34 + max(o["size"]) and o["type"] != "canopy"]
         e = {"route": dr, "rail": dt, "side": side, "storeys": st, "rot": rot, "tall": False, "mast": False, "kind": kind, "form": form, "roof": roof, "far_side": far_side, "gaps": _gaps(b, near), "facing": b["facing"]}
-        g = sight.get(b["id"])
-        if g:
-            e["near_route"], e["near_any"], e["seen"] = g[0], g[1], g[2]
-        elif sight:
-            e["near_route"], e["near_any"], e["seen"] = 999.0, 999.0, 0
-        else:
-            e["near_route"], e["near_any"], e["seen"] = min(dr, dt), min(dr, dt), 15
-        n = min(e["near_route"], 1.6 * e["near_any"]); e["near"] = n; e["ring"] = 0 if n < 60 else 1 if n < 150 else 2 if n < 900 else 3
+        g = sight.get(b["id"]) or [[999] * 3] * 4 if sight else [[min(dr, dt)] * 3] * 4
+        e["far"] = [min(q0, 1.8 * q1 + 6, 3 * q2 + 16) if q2 < 900 else 999.0 for q0, q1, q2 in g]; e["lev"] = [next(k for k, m in enumerate(LEVELS) if d < m) for d in e["far"]]
+        e["near"], e["ring"], e["seen"] = min(e["far"]), min(e["lev"]), sum(1 << k for k in range(4) if e["lev"][k] < 4)
         for turn in range(40):                                       # wall, tone, roof and windows: another draw as long as a neighbour looks alike
             wall = pick(r, _WALLS[kind]); fam = pick(r, (("pale", 0.70), ("tan", 0.17), ("mid", 0.10), ("dark", 0.03 if kind != "flats" else 0.01)))
             if wall == "board":
