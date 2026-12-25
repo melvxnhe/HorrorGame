@@ -148,11 +148,11 @@ def _plate(mb, F, a0, a1, z, d0, d1, edge, th=0.20, floor=FLOOR, under=UNDER, en
 
 def _bars(mb, F, a0, a1, z0, z1, d, mat, pitch=0.12, w=0.014, solid=True, far=False):
     """Railing of upright bars: rails and posts belong to the house when somebody could fall (solid), the bars to the small parts. Nobody comes nearer than about 5 m to most of them:
-    a bar has three sides, its flat one outwards; far = only its front and its back."""
+    a bar has three sides, its flat one outwards; far (upper floors) = a flat steel of 22 mm, only its front and its back."""
     dm = dmb(mb); hm = mb if solid else dm; far = far or CTX.notes.get("far_rails", False)
     fbox(hm, F, a0, a1, z1 - 0.045, z1, d - 0.028, d + 0.028, mat, skip_back=False)
     fbox(hm, F, a0, a1, z0, z0 + 0.03, d - 0.015, d + 0.015, mat, skip_back=False)
-    n = max(1, int(math.ceil((a1 - a0) / 1.7)))
+    w = 0.022 if far else w; n = max(1, int(math.ceil((a1 - a0) / 1.7)))
     for i in range(n + 1):
         x = min(max(a0 + (a1 - a0) * i / n, a0 + 0.02), a1 - 0.02)
         fbox(hm, F, x - 0.02, x + 0.02, z0 - 0.09, z1 - 0.045, d - 0.02, d + 0.02, mat, skip_back=False, extra_skip=[Z])
@@ -230,8 +230,9 @@ def _downpipe(dm, F, a, z0, z1, d, mat="IW_Bldg_PipeGrey", r=0.040, hopper=True)
 
 
 # ----------------------------------------------------------------------------------------------- doors and what hangs beside them
-def _flat_door(mb, F, a, z, mat, side, r, w=0.85, h=2.0, wood=False):
-    """Steel door of a flat, 60 mm back in its frame: slot for letters, lever, spy hole, closer, the plate with the number (blank), bell. side = +1 when the hinges are on the right."""
+def _flat_door(mb, F, a, z, mat, side, r, w=0.85, h=2.0, wood=False, near=True):
+    """Steel door of a flat, 60 mm back in its frame: slot for letters, lever, spy hole, closer, the plate with the number (blank), bell. side = +1 when the hinges are on the right.
+    near = False on the upper floors: without spy hole, closer arm and the depth of the small plates."""
     dm = dmb(mb); a0, a1 = a - w / 2, a + w / 2; f = 0.045
     ofs = 0.0 if cut(mb, F, a0 - f, a1 + f, z, z + h + f) else 0.085
     frame = "IW_Bldg_AluFrame" if wood else mat
@@ -242,8 +243,17 @@ def _flat_door(mb, F, a, z, mat, side, r, w=0.85, h=2.0, wood=False):
     e = ofs - 0.055; lk = a - side * (w / 2 - 0.085)
     if wood:                                                                  # two raised fields and a small pane
         for c0, c1 in ((0.16, 0.92), (1.08, 1.55)):
-            fbox(dm, F, a0 + 0.10, a1 - 0.10, z + c0, z + c1, e, e + 0.010, mat)
+            fbox(dm, F, a0 + 0.10, a1 - 0.10, z + c0, z + c1, e, e + 0.010, mat, extra_skip=() if near else [Z, (0, 0, -1)])
         frect(dm, F, a0 + 0.20, a1 - 0.20, z + 1.66, z + 1.86, e + 0.004, "IW_Bldg_MilkGlass")
+    bx = a - side * (w / 2 + 0.17)
+    if not near:
+        for q0, q1, c0, c1, ee in ((a - 0.15, a + 0.15, 0.93, 0.99, e + 0.005), (lk - 0.025, lk + 0.025, 0.88, 1.10, e + 0.009), (bx - 0.045, bx + 0.045, 1.27, 1.40, 0.010), (bx - 0.055, bx + 0.055, 1.55, 1.62, 0.008)):
+            frect(dm, F, q0, q1, z + c0, z + c1, ee, "IW_Bldg_AluFrame" if ee < 0.009 or ee > 0.0101 else "IW_Bldg_SiteBoard")
+        fbox(dm, F, min(lk, lk + side * 0.12), max(lk, lk + side * 0.12), z + 1.003, z + 1.027, e + 0.040, e + 0.060, "IW_Bldg_AluFrame", skip_back=False)
+        if not wood:
+            hx = a + side * (w / 2 - 0.22)
+            fbox(dm, F, hx - 0.11, hx + 0.11, z + h - 0.10, z + h - 0.045, e, e + 0.05, "IW_Bldg_AluFrame")
+        return
     fbox(dm, F, a - 0.15, a + 0.15, z + 0.93, z + 0.99, e, e + 0.012, "IW_Bldg_AluFrame")                       # letters
     fbox(dm, F, lk - 0.025, lk + 0.025, z + 0.88, z + 1.10, e, e + 0.012, "IW_Bldg_AluFrame")
     fbox(dm, F, min(lk, lk + side * 0.12), max(lk, lk + side * 0.12), z + 1.005, z + 1.025, e + 0.045, e + 0.060, "IW_Bldg_AluFrame", skip_back=False)
@@ -253,7 +263,6 @@ def _flat_door(mb, F, a, z, mat, side, r, w=0.85, h=2.0, wood=False):
         hx = a + side * (w / 2 - 0.22)
         fbox(dm, F, hx - 0.11, hx + 0.11, z + h - 0.10, z + h - 0.045, e, e + 0.05, "IW_Bldg_AluFrame")          # closer with its arm
         pipe4(dm, F.P(hx, z + h - 0.03, e + 0.03), F.P(hx - side * 0.24, z + h + 0.01, ofs + 0.015), 0.016, "IW_Bldg_AluFrame")
-    bx = a - side * (w / 2 + 0.17)
     fbox(dm, F, bx - 0.045, bx + 0.045, z + 1.27, z + 1.40, 0.0, 0.022, "IW_Bldg_SiteBoard")                    # bell
     fbox(dm, F, bx - 0.055, bx + 0.055, z + 1.55, z + 1.62, 0.0, 0.010, "IW_Bldg_Nameplate")
 
@@ -270,13 +279,16 @@ def _closet(mb, F, a, z, mat, w=0.60, h=1.96):
     frect(dm, F, a0 + 0.12, a0 + 0.30, z + 1.18, z + 1.34, 0.0115, "IW_Bldg_SteelDark")
 
 
-def _heater(mb, F, a, z, meter=1):
+def _heater(mb, F, a, z, meter=1, near=True):
     """Gas water heater on the wall of the gallery, its pipe cover, the gas meter beside it."""
     dm = dmb(mb)
-    bevel_slab(dm, F, a - 0.17, a + 0.17, z + 1.12, z + 1.66, 0.0, 0.17, "IW_Bldg_ACBody", bev=0.012)
+    if near:
+        bevel_slab(dm, F, a - 0.17, a + 0.17, z + 1.12, z + 1.66, 0.0, 0.17, "IW_Bldg_ACBody", bev=0.012)
+    else:
+        fbox(dm, F, a - 0.17, a + 0.17, z + 1.12, z + 1.66, 0.0, 0.17, "IW_Bldg_ACBody")
     frect(dm, F, a - 0.12, a + 0.12, z + 1.57, z + 1.61, 0.174, "IW_Bldg_SteelDark")
     fbox(dm, F, a - 0.14, a + 0.14, z + 0.72, z + 1.12, 0.0, 0.11, "IW_Bldg_ACBody")
-    for dx, m in ((-0.08, "IW_Bldg_PipeGrey"), (0.0, "IW_Bldg_SteelBrown"), (0.08, "IW_Bldg_PipeGrey")):
+    for dx, m in ((-0.08, "IW_Bldg_PipeGrey"), (0.0, "IW_Bldg_SteelBrown"), (0.08, "IW_Bldg_PipeGrey"))[:3 if near else 2]:
         tube(dm, [F.P(a + dx, z + 0.72, 0.05), F.P(a + dx, z, 0.05)], 0.012, m, sides=4)
     am = a + 0.40 * meter
     fbox(dm, F, am - 0.10, am + 0.10, z + 0.55, z + 0.80, 0.03, 0.16, "IW_Bldg_SteelGrey", skip_back=False)
@@ -330,7 +342,7 @@ def _bicycle(dm, F, a, d, z, r, along=1):
     def P(x, y):
         return F.P(a + s * x, z + y, d + lean * y)
     for cx in (-0.52, 0.52):
-        ring = [P(cx + 0.31 * math.cos(2 * math.pi * i / 11), 0.325 + 0.31 * math.sin(2 * math.pi * i / 11)) for i in range(12)]
+        ring = [P(cx + 0.31 * math.cos(2 * math.pi * i / 10), 0.325 + 0.31 * math.sin(2 * math.pi * i / 10)) for i in range(11)]
         for p, q in zip(ring, ring[1:]):
             pipe4(dm, p, q, 0.032, "IW_Bldg_SteelDark")
         for i in (1, 4, 8):
@@ -412,7 +424,7 @@ def _flight(S, mb, s0, s1, t0, t1, z0, z1, n, kind, rail, edge):
     return zs
 
 
-def _slope_rail(S, mb, s, t0, t1, zs, mat, bars=True, h=0.95):
+def _slope_rail(S, mb, s, t0, t1, zs, mat, bars=True, h=0.95, far=False):
     """Hand rail along a flight at s: tubes and posts of the house, upright bars of the small parts."""
     dm = dmb(mb)
     for q, w in ((h, 0.040), (0.50, 0.026), (0.10, 0.026)):
@@ -423,7 +435,10 @@ def _slope_rail(S, mb, s, t0, t1, zs, mat, bars=True, h=0.95):
         n = int(abs(t1 - t0) / 0.125)
         for i in range(1, n):
             t = t0 + (t1 - t0) * i / n
-            S.box(dm, s - 0.007, s + 0.007, t - 0.007, t + 0.007, zs(t) + 0.10, zs(t) + h - 0.02, mat, "zZ")
+            if far:
+                S.box(dm, s - 0.004, s + 0.004, t - 0.011, t + 0.011, zs(t) + 0.10, zs(t) + h - 0.02, mat, "zZtT")
+            else:
+                S.box(dm, s - 0.007, s + 0.007, t - 0.007, t + 0.007, zs(t) + 0.10, zs(t) + h - 0.02, mat, "zZ")
 
 
 def _stair(mb, S, fl, sh, top, sp, straight, homes_light):
@@ -441,7 +456,7 @@ def _stair(mb, S, fl, sh, top, sp, straight, homes_light):
                 S.prism(mb, 0.0, 0.14, [(t0 + 0.02, 0.0), (g, 0.0), (g, zb + 1.14), (t0 + 0.02, za + 1.10)], tile)
             else:
                 _slope_rail(S, mb, 0.10, t0, g, zs, rail)
-            _slope_rail(S, mb, lanes[0][1] + 0.05, t0, g, zs, rail if not rc else "IW_Bldg_AluFrame")
+            _slope_rail(S, mb, lanes[0][1] + 0.05, t0, g, zs, rail if not rc else "IW_Bldg_AluFrame", far=True)
             continue
         a, b = (lanes if not straight else lanes[::-1])
         za_ = _flight(S, mb, *a, g, tl, za, zm, 9, kind, rail, edge)
@@ -466,12 +481,12 @@ def _stair(mb, S, fl, sh, top, sp, straight, homes_light):
                 S.box(dm, *q, zm - 0.22, zm - 0.05, rail)
             for zq, lane, (l0, l1) in ((za_, a, (g, tl)), (zb_, b, (tl, g))):
                 out = lane[0] < 1
-                _slope_rail(S, mb, lane[0] if out else lane[1] - 0.02, l0, l1, zq, rail, bars=out)
+                _slope_rail(S, mb, lane[0] if out else lane[1] - 0.02, l0, l1, zq, rail, bars=out, far=k > 0)
                 _slope_rail(S, mb, lane[1] + 0.02 if out else lane[0] - 0.02, l0, l1, zq, rail, bars=False)
             Fo, fwd = S.face(); x0, x1 = (tl, d - 0.04) if fwd else (0.04, d - tl)
-            _bars(mb, Fo, x0, x1, zm + 0.10, zm + 1.05, -0.05, rail)
+            _bars(mb, Fo, x0, x1, zm + 0.10, zm + 1.05, -0.05, rail, far=k > 0)
             Fb = Fa(S.P(0.0 if not fwd else w, d, 0), S.V(1 if not fwd else -1, 0, 0), S.V(0, 1, 0), w)
-            _bars(mb, Fb, 0.05, w - 0.05, zm + 0.10, zm + 1.05, -0.05, rail)
+            _bars(mb, Fb, 0.05, w - 0.05, zm + 0.10, zm + 1.05, -0.05, rail, far=True)
     # piers or posts at the outer corners
     if rc:
         S.box(mb, -0.012, 0.30, d - 0.30, d + 0.012, 0.0, top, tile, "zZ")
@@ -493,19 +508,19 @@ def _gallery(mb, F, W, core, bay, fl, sh, sp, units, homes, r, near, g=1.3):
         for i, (u0, u1) in enumerate(units):
             h = homes[k][i]; uw = u1 - u0; odd = i % 2; f = (lambda q: u1 - q) if odd else (lambda q: u0 + q); side = 1 if odd else -1      # noqa: B023
             da, wa = f(sp.get("door_at", 0.28) * uw), f(sp.get("kitchen_at", 0.72) * uw)
-            _flat_door(mb, F, da, z, sp["door"], -side, r)
+            _flat_door(mb, F, da, z, sp["door"], -side, r, near=k == 0)
             _win(mb, F, wa, z + 1.1, 0.9, 0.85, r, h, "small", grille=True)
             lo, hi = sorted((da + side * -0.50, wa + side * 0.55)); mid, free = (lo + hi) / 2, hi - lo      # between door and window
             if sp["service"] == "closet" and free > 0.7:
                 _closet(mb, F, mid, z, sp["door"], w=min(0.62, free - 0.12))
             elif sp["service"] == "heater" and free > 0.65:
                 q = f(uw - 0.55) if (k == 0 and i == sp.get("clear_unit", -1)) else mid - side * 0.10
-                _heater(mb, F, q, z, meter=-side if abs(q - mid) < 0.2 else side)
+                _heater(mb, F, q, z, meter=-side if abs(q - mid) < 0.2 else side, near=k == 0)
             _lamp(dm, F, da, 0.72, zt, round_=sp["lamp"] != "tube")
             if near:
                 _pool(mb, F, inner, da, z + 1.95, min(1.7, uw * 0.45), sh - 2.16, 1.9, [0.62 * v for v in lamp], lim=(core[0], core[1]), zlim=(z, zt))
                 _overhead(F, UNDER, da, 0.72, zt, 1.5, 0.0, g - 0.15, [0.95 * v for v in lamp], lim=(out0, out1))
-            if r.random() < (0.30 if k == 0 else 0.10):                       # what stands beside a door
+            if r.random() < (0.30 if k == 0 else 0.10) and (k == 0 or not bars):                       # what stands beside a door
                 q = da + side * 0.72
                 if core[0] + 0.3 < q < core[1] - 0.3:
                     pot_plant(dm, F, q, z + 0.003, 0.22, r)
@@ -517,10 +532,10 @@ def _gallery(mb, F, W, core, bay, fl, sh, sp, units, homes, r, near, g=1.3):
             fbox(dm, F, core[0], core[1], z + 0.002, z + 0.005, g - 0.30, g - 0.20, "IW_Bldg_GutterDark")
             if bars:
                 fbox(mb, F, out0, out1, z, z + 0.09, g - 0.10, g - 0.002, band, skip_back=False, extra_skip=[(0, 0, -1)])
-                _bars(mb, F, out0 + 0.02, out1 - 0.02, z + 0.17, z + 1.13, g - 0.05, rail)
+                _bars(mb, F, out0 + 0.02, out1 - 0.02, z + 0.17, z + 1.13, g - 0.05, rail, far=True)
                 for a in (out0 + 0.05, out1 - 0.05):
                     Fe = Fa(F.P(a, 0.0, 0.0), F.n, mul(F.r, -1 if a < (out0 + out1) / 2 else 1), g)
-                    _bars(mb, Fe, 0.02, g - 0.08, z + 0.17, z + 1.13, 0.0, rail)
+                    _bars(mb, Fe, 0.02, g - 0.08, z + 0.17, z + 1.13, 0.0, rail, far=True)
             else:
                 _parapet(mb, F, out0, out1, z, g, tile, band, sp.get("gallery_gaps", lambda *_: ())(core, units, k))
                 for a0, a1, s in ((out0, out0 + 0.14, -1), (out1 - 0.14, out1, 1)):      # returns to the wall
@@ -584,7 +599,7 @@ def _veranda(mb, F, span, fl, sh, sp, units, homes, r, near, bd, ground0=(0.0, 0
                     _cooler(mb, F, f(uw - 0.62), z, top=z + 2.1)
                 else:
                     acunit(mb, F, f(uw - 0.62), z, d0=0.10)
-                for _ in range(r.choice((0, 0, 1) if k else (0, 1, 1)) if not cover else 0):
+                for _ in range((r.choice((0, 0, 1) if k else (0, 1, 1)) if not cover else 0) if near or not k else 0):
                     q = r.uniform(s0, s1)
                     if abs(q - f(uw - 0.62)) > 0.6:
                         pot_plant(dm, F, q, z + 0.003, max(0.25, bd - 0.32), r)
@@ -604,7 +619,7 @@ def _veranda(mb, F, span, fl, sh, sp, units, homes, r, near, bd, ground0=(0.0, 0
             if not (fin and i % fin == 0):
                 fbox(dm, F, x - 0.018, x + 0.018, z + 0.12, z + 1.92, 0.03, bd - 0.18, "IW_Bldg_PartitionBoard", skip_back=False)
                 for e in (0.03, bd - 0.21):
-                    fbox(dm, F, x - 0.026, x + 0.026, z, z + 1.95, e, e + 0.03, "IW_Bldg_AluFrame", skip_back=False)
+                    fbox(dm, F, x - 0.026, x + 0.026, z, z + 1.95, e, e + 0.03, "IW_Bldg_AluFrame", skip_back=e > 0.1, extra_skip=[Z])
         if k == 0:
             continue
         closed = style != "bars"
@@ -613,7 +628,7 @@ def _veranda(mb, F, span, fl, sh, sp, units, homes, r, near, bd, ground0=(0.0, 0
             _parapet(mb, F, a0 + 0.004, a1 - 0.004, z, bd, tile, band, _gaps(sp, units, k, r), ends=(not ends, not ends), t=0.14)
         else:
             fbox(mb, F, a0, a1, z, z + 0.09, bd - 0.10, bd - 0.002, band, skip_back=False, extra_skip=[(0, 0, -1)])
-            _bars(mb, F, a0 + 0.03, a1 - 0.03, z + 0.17, z + 1.13, bd - 0.05, rail, pitch=sp.get("pitch", 0.12), solid=True)
+            _bars(mb, F, a0 + 0.03, a1 - 0.03, z + 0.17, z + 1.13, bd - 0.05, rail, pitch=sp.get("pitch", 0.12), solid=True, far=True)
         if not ends:
             for a, s in ((a0, -1), (a1, 1)):
                 if closed:
@@ -622,7 +637,7 @@ def _veranda(mb, F, span, fl, sh, sp, units, homes, r, near, bd, ground0=(0.0, 0
                     fbox(dm, F, lo - 0.02, hi + 0.02, z + 1.14, z + 1.19, 0.0, bd - 0.16, "IW_Bldg_AluFrame", skip_back=False)
                 else:
                     Fe = Fa(F.P(a - s * 0.05, 0.0, 0.0), F.n, mul(F.r, s), bd)
-                    _bars(mb, Fe, 0.02, bd - 0.08, z + 0.17, z + 1.13, 0.0, rail)
+                    _bars(mb, Fe, 0.02, bd - 0.08, z + 0.17, z + 1.13, 0.0, rail, far=True)
     z0 = fl[1] - 0.2 if skip0 else 0.0
     for i in range(1, n):                                                     # upright walls of the frame, floor to roof
         if fin and i % fin == 0:
@@ -1020,13 +1035,13 @@ def _wood_flats(mb, b, rng):
         zt = fl[1] - 0.17 if k == 0 else soffit
         for i in range(n):
             h = homes[k][i]; da, wa = uw * i + 0.22 * uw, uw * i + 0.72 * uw
-            _flat_door(mb, Fw, da, z, "IW_Bldg_DoorWoodSkin", -1, r, w=0.80, h=1.92, wood=True)
+            _flat_door(mb, Fw, da, z, "IW_Bldg_DoorWoodSkin", -1, r, w=0.80, h=1.92, wood=True, near=k == 0)
             _win(mb, Fw, wa, z + 1.05, 0.90, 0.80, r, h, "small", grille=True)
-            _cap(dm, Fw, wa + 0.62, z + 2.05)
+            _cap(dm, Fw, wa + 0.62, z + 2.05) if k == 0 or i % 2 else None
             if (k, i) in ((0, 0), (0, 3), (1, 1), (1, 2)):
                 _washer(mb, Fw, wa, z)
             else:
-                pot_plant(dm, Fw, wa + r.uniform(-0.3, 0.3), z + 0.003, 0.2, r) if k == 0 or i == 3 else None
+                pot_plant(dm, Fw, wa + r.uniform(-0.3, 0.3), z + 0.003, 0.2, r) if (k, i) in ((0, 1), (1, 3)) else None
             fbox(dm, Fw, da + 0.62 if i != 2 else da - 0.62, da + 0.80 if i != 2 else da - 0.44, z + 1.45, z + 1.80, 0.0, 0.12, "IW_Bldg_SteelGrey")      # meter; the wall lamp keeps its place beside the third door
             _lamp(dm, Fw, da, 0.52, zt, round_=False)
             _pool(mb, Fw, wall, da, z + 1.9, 1.25, 0.6, 1.8, [0.55 * v for v in lamp], zlim=(max(z, 0.31), zt))
@@ -1036,15 +1051,15 @@ def _wood_flats(mb, b, rng):
     _plate(mb, Fw, a0, a1, z, 0.0, g - 0.02, rail, th=0.05, under=UNDER, groove=False)
     for d0, d1 in ((0.0, 0.05), (g - 0.07, g - 0.02)):
         fbox(mb, Fw, a0, a1, z - 0.20, z - 0.05, d0, d1, rail, skip_back=False)
-    for q in slots(a1 - a0, 0.4, 0.75):
-        fbox(dm, Fw, a0 + q - 0.025, a0 + q + 0.025, z - 0.17, z - 0.05, 0.05, g - 0.07, edge, extra_skip=[Z])
-    _bars(mb, Fw, a0 + 0.02, a1 - 0.02, z + 0.09, z + 1.10, g - 0.045, rail, pitch=0.13)
-    _bars(mb, Fa(Fw.P(a1 - 0.045, 0, 0), Fw.n, Fw.r, g), 0.02, g - 0.08, z + 0.09, z + 1.10, 0.0, rail, pitch=0.13)
-    _bars(mb, Fa(Fw.P(a0 + 0.045, 0, 0), Fw.n, mul(Fw.r, -1), g), 0.02, g - 0.08, z + 0.09, z + 1.10, 0.0, rail, pitch=0.13)
+    for q in slots(a1 - a0, 0.4, 0.95):
+        fbox(dm, Fw, a0 + q - 0.025, a0 + q + 0.025, z - 0.17, z - 0.05, 0.05, g - 0.07, edge, extra_skip=[Z, Fw.n])
+    _bars(mb, Fw, a0 + 0.02, a1 - 0.02, z + 0.09, z + 1.10, g - 0.045, rail, pitch=0.13, far=True)
+    _bars(mb, Fa(Fw.P(a1 - 0.045, 0, 0), Fw.n, Fw.r, g), 0.02, g - 0.08, z + 0.09, z + 1.10, 0.0, rail, pitch=0.13, far=True)
+    _bars(mb, Fa(Fw.P(a0 + 0.045, 0, 0), Fw.n, mul(Fw.r, -1), g), 0.02, g - 0.08, z + 0.09, z + 1.10, 0.0, rail, pitch=0.13, far=True)
     for q in [a0 + 0.05] + [uw * i for i in range(n)] + [a1 - 0.05]:
         pa = q if q not in (0.0,) else 0.03
         fbox(mb, Fw, pa - 0.032, pa + 0.032, 0.0, z - 0.20, g - 0.075, g - 0.011, rail, skip_back=False, extra_skip=[Z])
-        fbox(dm, Fw, pa - 0.024, pa + 0.024, z + 1.10, soffit, g - 0.069, g - 0.021, rail, skip_back=False, extra_skip=[Z]) if pa > 0 else None
+        fbox(dm, Fw, pa - 0.024, pa + 0.024, z + 1.10, soffit, g - 0.069, g - 0.021, rail, skip_back=False, extra_skip=[Z, (0, 0, -1)]) if pa > 0 else None
         fbox(dm, Fw, pa - 0.08, pa + 0.08, base, base + 0.015, g - 0.12, g + 0.03, rail, skip_back=False)
     # ---- stair along the gable, from the back up to the front
     S = _Bay((-W / 2, -D / 2), (1, 0), (0, 1), w=bw, g=g, depth=4.4); t0 = g + 0.232 * 13
@@ -1059,9 +1074,9 @@ def _wood_flats(mb, b, rng):
     _notice(dm, Fl, Fl.L - 1.45, base + 1.15, r, w=0.6, h=0.45)
     for i in range(2):                                                        # gas bottles on their chain, under the stair
         c = Fl.P(1.9 + 0.42 * i, 0.0, 0.24)
-        tube(dm, [(c[0], c[1], base), (c[0], c[1], base + 1.02)], 0.182, "IW_Bldg_SteelGrey", sides=10, caps=True)
-        tube(dm, [(c[0], c[1], base + 1.02), (c[0], c[1], base + 1.10)], 0.115, "IW_Bldg_SteelGrey", sides=10, caps=True)
-        tube(dm, [(c[0], c[1], base + 1.10), (c[0], c[1], base + 1.26)], 0.075, "IW_Bldg_SteelDark", sides=8, caps=True)
+        tube(dm, [(c[0], c[1], base), (c[0], c[1], base + 1.02)], 0.182, "IW_Bldg_SteelGrey", sides=8)
+        tube(dm, [(c[0], c[1], base + 1.02), (c[0], c[1], base + 1.10)], 0.150, "IW_Bldg_SteelGrey", sides=8, caps=True)
+        tube(dm, [(c[0], c[1], base + 1.10), (c[0], c[1], base + 1.26)], 0.075, "IW_Bldg_SteelDark", sides=6, caps=True)
     fbox(dm, Fl, 1.65, 2.60, base + 0.72, base + 0.735, 0.43, 0.445, "IW_Bldg_AluFrame", skip_back=False)
     if "apt" in SIGNS["by_building"].get(b["id"], {}):
         _name_plate(mb, Fw, 1.15, z + 0.64, g - 0.015, SIGNS["by_building"][b["id"]]["apt"], w=1.7)
@@ -1072,16 +1087,16 @@ def _wood_flats(mb, b, rng):
             a = uw * (i + 0.5); h = homes[k][n - 1 - i]
             _win(mb, Fb, a, zf + 0.35, 1.65, 1.65, r, h, amado=None)
             if k:
-                _bars(mb, Fb, a - 1.0, a + 1.0, zf + 0.35, zf + 1.05, 0.42, rail, pitch=0.13, solid=False)
+                _bars(mb, Fb, a - 1.0, a + 1.0, zf + 0.35, zf + 1.05, 0.42, rail, pitch=0.13, solid=False, far=True)
                 for q in (a - 1.0, a + 1.0):
                     for zz in (0.36, 1.03):
-                        fbox(dm, Fb, q - 0.015, q + 0.015, zf + zz - 0.015, zf + zz + 0.015, 0.0, 0.42, rail, skip_back=False)
+                        fbox(dm, Fb, q - 0.015, q + 0.015, zf + zz - 0.015, zf + zz + 0.015, 0.0, 0.42, rail, extra_skip=[Fb.n])
                 tube(dm, [Fb.P(a - 1.05, zf + 1.70, 0.40), Fb.P(a + 1.05, zf + 1.70, 0.40)], 0.016, "IW_Bldg_AluFrame", sides=5)
                 if i % 2:                                          # on two arms at the wall
                     _cooler(mb, Fb, a + 1.10, zf - 0.10, d0=0.05, top=zf + 2.0)
                     for q in (a + 0.85, a + 1.32):
                         fbox(dm, Fb, q, q + 0.03, zf - 0.14, zf - 0.10, 0.0, 0.34, "IW_Bldg_SteelGrey"); pipe4(dm, Fb.P(q + 0.015, zf - 0.42, 0.0), Fb.P(q + 0.015, zf - 0.13, 0.30), 0.022, "IW_Bldg_SteelGrey")
-                if r.random() < 0.4:
+                if i in (1, 2):
                     hang_laundry(dm, Fb, a - 0.9, a + 0.8, zf + 1.70, 0.40, r)
             else:
                 _cooler(mb, Fb, a + 1.20, 0.1, d0=0.08, top=2.2)

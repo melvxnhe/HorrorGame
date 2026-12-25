@@ -49,15 +49,17 @@ def _standard(mb, F, a, d, top, sole, rings, r, sleeve=False):
     fbox(dm, F, a - 0.075, a + 0.075, z0 + jack - 0.030, z0 + jack - 0.012, d - 0.014, d + 0.014, "IW_Bldg_ScaffoldWedge", skip_back=False)      # nut with its two wings
     zf = z0 + jack - 0.02
     tube(mb, [F.P(a, zf, d), F.P(a, 2.90, d)], RT, old, sides=6)
-    tube(dm, [F.P(a, 2.90, d), F.P(a, top, d)], RT, "IW_Bldg_ScaffoldTube" if r.random() < 0.6 else old, sides=5 if rings > 3.5 else 4)
-    tube(dm, [F.P(a, top - 0.004, d), F.P(a, top, d)], RT * 0.98, "IW_Bldg_ScaffoldWedge", sides=5, caps=True)
+    tube(dm, [F.P(a, 2.90, d), F.P(a, top, d)], RT, "IW_Bldg_ScaffoldTube" if r.random() < 0.6 else old, sides=5 if rings > 3.5 else 3)
     z = zf + 0.10
     while z < rings:                                                         # pocket rings of the kit
-        fbox(dm, F, a - 0.041, a + 0.041, z, z + 0.034, d - 0.041, d + 0.041, "IW_Bldg_ScaffoldWedge" if r.random() < 0.3 else old, skip_back=False)
+        m = "IW_Bldg_ScaffoldWedge" if r.random() < 0.3 else old
+        if d > 0.5 or z > 1.6:                                               # the inner row stands behind the outer one: its low rings nobody sees
+            fbox(dm, F, a - 0.041, a + 0.041, z, z + 0.034, d - 0.041, d + 0.041, m, skip_back=False, extra_skip=[(0, 0, 1)] if z > 2.0 else [(0, 0, -1)])
         z += 0.475
-    if r.random() < 0.8:                                                     # the owner's colours: two rings of paint
+    if r.random() < 0.8 and not sleeve:                                      # the owner's colours: two rings of paint
         tube(dm, [F.P(a, 1.23, d), F.P(a, 1.29, d)], RT + 0.0015, "IW_Bldg_FabricBlue", sides=6)
-        tube(dm, [F.P(a, 1.30, d), F.P(a, 1.33, d)], RT + 0.0015, "IW_Bldg_FabricWhite", sides=6)
+        if d > 0.5:
+            tube(dm, [F.P(a, 1.30, d), F.P(a, 1.33, d)], RT + 0.0015, "IW_Bldg_FabricWhite", sides=6)
     if sleeve:                                                               # soft sleeve, yellow and black, where people walk through
         for k in range(8):
             tube(dm, [F.P(a, 0.42 + 0.18 * k, d), F.P(a, 0.42 + 0.18 * (k + 1), d)], 0.040, "IW_Bldg_SafetyYellow" if k % 2 == 0 else "IW_Bldg_SteelDark", sides=7,
@@ -65,20 +67,26 @@ def _standard(mb, F, a, d, top, sole, rings, r, sleeve=False):
 
 
 def _ledger(dm, F, a0, a1, z, d, r, heads=True, mat=None):
-    tube(dm, [F.P(a0 + RT, z, d), F.P(a1 - RT, z, d)], RL, mat or ("IW_Bldg_ScaffoldTubeOld" if r.random() < 0.35 else "IW_Bldg_ScaffoldTube"), sides=5 if heads else 3)
+    tube(dm, [F.P(a0 + RT, z, d), F.P(a1 - RT, z, d)], RL, mat or ("IW_Bldg_ScaffoldTubeOld" if r.random() < 0.35 else "IW_Bldg_ScaffoldTube"), sides=5 if heads else 3)      # behind the net: three sides
     if heads:                                                                # wedge head: a cast shoe round the ring, the wedge sticks out above
         for a, s in ((a0, 1), (a1, -1)):
-            fbox(dm, F, min(a + s * 0.030, a + s * 0.085), max(a + s * 0.030, a + s * 0.085), z - 0.032, z + 0.032, d - 0.019, d + 0.019, "IW_Bldg_ScaffoldWedge", skip_back=False)
-            fbox(dm, F, min(a + s * 0.040, a + s * 0.056), max(a + s * 0.040, a + s * 0.056), z + 0.032, z + 0.105, d - 0.005, d + 0.005, "IW_Bldg_ScaffoldWedge", skip_back=False)
+            fbox(dm, F, min(a + s * 0.030, a + s * 0.085), max(a + s * 0.030, a + s * 0.085), z - 0.032, z + 0.032, d - 0.019, d + 0.019, "IW_Bldg_ScaffoldWedge", skip_back=False,
+                 extra_skip=[mul(F.r, -s)])
+            if d > 0.5:
+                fbox(dm, F, min(a + s * 0.040, a + s * 0.056), max(a + s * 0.040, a + s * 0.056), z + 0.032, z + 0.105, d - 0.005, d + 0.005, "IW_Bldg_ScaffoldWedge", skip_back=False,
+                     extra_skip=[(0, 0, -1), mul(F.r, -s), mul(F.r, s)])
 
 
 def _transom(dm, F, a, z, mat):
-    tube(dm, [F.P(a, z, IN + RT), F.P(a, z, IN + WIDTH - RT)], RL, mat, sides=5)
+    tube(dm, [F.P(a, z, IN + RT), F.P(a, z, IN + WIDTH - RT)], RL, mat, sides=4)
 
 
 def _plank(dm, F, a0, a1, z, near):
     """Steel plank of 490 mm: from below one sees two folded edges, the cross ribs and the four hooks over the transoms."""
     m = "IW_Bldg_ScaffoldPlank"; c = IN + WIDTH / 2; d0, d1 = c - 0.245, c + 0.245; b0, b1 = a0 + 0.030, a1 - 0.030
+    if not near:                                                             # behind the net: a plain board
+        fbox(dm, F, b0, b1, z - 0.050, z, d0, d1, m, skip_back=False)
+        return
     fbox(dm, F, b0, b1, z - 0.012, z, d0, d1, m, skip_back=False)
     for e0, e1 in ((d0, d0 + 0.028), (d1 - 0.028, d1)):
         fbox(dm, F, b0, b1, z - 0.050, z - 0.012, e0, e1, m, skip_back=False, extra_skip=[(0, 0, 1)])
@@ -89,7 +97,7 @@ def _plank(dm, F, a0, a1, z, near):
             fbox(dm, F, x - 0.018, x + 0.018, z - 0.040, z - 0.012, d0 + 0.028, d1 - 0.028, "IW_Bldg_ScaffoldTubeOld", extra_skip=[(0, 0, 1)])
         for e in (d0 + 0.05, d1 - 0.05):
             for x0, x1 in ((a0 - 0.030, b0), (b1, a1 + 0.030)):
-                fbox(dm, F, x0, x1, z - 0.006, z + 0.006, e - 0.020, e + 0.020, "IW_Bldg_ScaffoldWedge", skip_back=False)
+                fbox(dm, F, x0, x1, z - 0.006, z + 0.006, e - 0.020, e + 0.020, "IW_Bldg_ScaffoldWedge", skip_back=False, extra_skip=[F.r, mul(F.r, -1)])
 
 
 def _stair(dm, F, a0, a1, z0, z1):
@@ -115,13 +123,18 @@ def _stair(dm, F, a0, a1, z0, z1):
 def _net(mb, F, a0, a1, z0, z1, d, belly, seam_l, seam_r, r):
     """Net sheets of one bay. The small life code (IwWorldBuilder.SmallLife.cs, SheetPiece) makes a swinging sheet of every upright rectangle that has a front and, 1 cm behind,
     a back: so the slack is a fold in the middle of the bay, the same over the whole height, not a curved face."""
-    dm = dmb(mb); n = max(1, int(round((z1 - z0) / LIFT))); m = (a0 + a1) / 2 + r.uniform(-0.18, 0.18)
-    parts = ((a0, m, d, d + belly), (m, a1, d + belly, d)) if a1 - a0 > 1.0 else ((a0, a1, d, d),)
-    su, du, dv = r.choice((1, -1)), r.uniform(0.0, 2.0), r.choice((0.0, 1.0))      # every sheet another piece of the picture: its few tears must not stand in rows (the rope of the picture lies every metre)
+    dm = dmb(mb); n = max(1, int(round((z1 - z0) / LIFT)))
+    p, q = a0 + (a1 - a0) * r.uniform(0.27, 0.36), a0 + (a1 - a0) * r.uniform(0.62, 0.72); mid = belly * r.uniform(0.55, 1.0)
+    parts = ((a0, p, d, d + belly), (p, q, d + belly, d + mid), (q, a1, d + mid, d)) if a1 - a0 > 1.0 else ((a0, a1, d, d),)
+    # the picture (2 m wide, a rope every metre) has two torn places between 0.80 and 1.18 m: a sheet takes the clean part from 1.22 to 2.78, turned back at its folds
+    lo, hi = 1.22, 2.78; w = [u1 - u0 for u0, u1, _, _ in parts]; u = lo if r.random() < 0.5 else hi; us = []; dv = r.choice((0.0, 1.0))
+    for i, x in enumerate(w):
+        s = 1 if u + x <= hi and (u == lo or u - x < lo) else -1
+        us.append((u, u + s * x)); u += s * x
     for k in range(n):
         b, t = z0 + (z1 - z0) * k / n, z0 + (z1 - z0) * (k + 1) / n
-        for u0, u1, e0, e1 in parts:
-            uv = [(su * u + du, z + dv) for u, z in ((u0, b), (u1, b), (u1, t), (u0, t))]
+        for (u0, u1, e0, e1), (v0, v1) in zip(parts, us):
+            uv = [(v0, b + dv), (v1, b + dv), (v1, t + dv), (v0, t + dv)]
             mb.poly_n([F.P(u0, b, e0), F.P(u1, b, e1), F.P(u1, t, e1), F.P(u0, t, e0)], F.n, "IW_Bldg_ScaffoldNet", uv)
             mb.poly_n([F.P(u0, b, e0 - 0.010), F.P(u1, b, e1 - 0.010), F.P(u1, t, e1 - 0.010), F.P(u0, t, e0 - 0.010)], mul(F.n, -1), "IW_Bldg_ScaffoldNet", uv)
     # hems: the lower one with its rope, one where the next length of sheet begins, the upper one
@@ -196,7 +209,7 @@ def scaffolding(mb, W, D, H, rng):
     # ---- front
     for i, a in enumerate(at):
         for d in (IN, IN + WIDTH):
-            _standard(mb, front, a, d, top - (0.0 if d > 0.5 else 0.45), True, 3.3, r, sleeve=d > 0.5 and a in walk)
+            _standard(mb, front, a, d, top - (0.0 if d > 0.5 else 0.45), True, 3.0, r, sleeve=d > 0.5 and a in walk)
     for i, (a0, a1) in enumerate(zip(at, at[1:])):
         corner = i == len(at) - 2
         for k, z in enumerate(decks):
@@ -206,7 +219,7 @@ def scaffolding(mb, W, D, H, rng):
             for q in (0.95, 0.475):                                          # rails: on the inner side the house stands near enough
                 _ledger(dm, front, a0, a1, z + q, IN + WIDTH, r, heads=False)
             _plank(dm, front, a0, a1, z, near)
-            fbox(dm, front, a0 + 0.03, a1 - 0.03, z + 0.004, z + 0.155, IN + WIDTH - 0.034, IN + WIDTH - 0.030, "IW_Bldg_ScaffoldPlank", skip_back=False)
+            fbox(dm, front, a0 + 0.03, a1 - 0.03, z + 0.004, z + 0.155, IN + WIDTH - 0.034, IN + WIDTH - 0.030, "IW_Bldg_ScaffoldPlank", skip_back=False, extra_skip=[front.r, mul(front.r, -1), (0, 0, -1)])
         for k, z in enumerate(decks):
             _transom(dm, front, a0, z - 0.032, "IW_Bldg_ScaffoldTube")
             if corner:
@@ -241,7 +254,7 @@ def scaffolding(mb, W, D, H, rng):
     for i, a in enumerate(bt):
         for d in (IN, IN + WIDTH):
             if i:                                                            # the first pair stands at the corner already
-                _standard(mb, side, a, d, top - (0.0 if d > 0.5 else 0.45), True, 6.2 if i > 1 and d > 0.5 else 3.3, r)
+                _standard(mb, side, a, d, top - (0.0 if d > 0.5 else 0.45), True, 4.4 if i > 1 and d > 0.5 else 3.0, r)
     st = 2                                                                   # the stair's bay
     for i, (a0, a1) in enumerate(zip(bt, bt[1:])):
         opn = i >= st
