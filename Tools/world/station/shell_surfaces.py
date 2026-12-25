@@ -109,7 +109,7 @@ def hall():
 
 def strip():
     n = 512; m = 1.2; yy, xx = np.mgrid[0:n, 0:n]; v = (yy + 0.5) / n * m; r = rng(45); w = 0.15; k = (v / w).astype(int); f = v % w; e = np.minimum(f, w - f); tone = r.uniform(-1, 1, 8)[k]; hair = blur(field(n, n, 120, 3, 46, 2), 0.3); big = field(n, n, 3, 3, 47)
-    gap = clip(1.9 * (1 - e / 0.0095)); a = 0.98 + 0.045 * tone + 0.02 * hair + 0.03 * big; rgb = col((0x66, 0x65, 0x66), a) * (1 - 0.88 * gap)[..., None]; rgb += 0.09 * np.exp(-((e - 0.014) / 0.004) ** 2)[..., None]; save("T_ShellStrip_Color", rgb); normal("T_ShellStrip_Normal", blur(-2.5 * clip(1 - e / 0.012), 0.6) - 1.0 * (np.abs(f - w / 2) / (w / 2)) ** 3, 1.0)
+    gap = clip(1.9 * (1 - e / 0.0095)); a = 0.98 + 0.045 * tone + 0.02 * hair + 0.03 * big; rgb = col((0x94, 0x90, 0x8A), a) * (1 - 0.88 * gap)[..., None]; rgb += 0.09 * np.exp(-((e - 0.014) / 0.004) ** 2)[..., None]; save("T_ShellStrip_Color", rgb); normal("T_ShellStrip_Normal", blur(-2.5 * clip(1 - e / 0.012), 0.6) - 1.0 * (np.abs(f - w / 2) / (w / 2)) ** 3, 1.0)
 
 
 def blockwall():
@@ -127,8 +127,8 @@ def roof():
 
 def rusty(h, w, rgb, amount, seed, spots=(), scale=1.0):
     """Rust that eats paint: a few cores that grow from edges and bolts, brown with an orange rim, a stain round them and runs below. amount: 0..1 or an array."""
-    f = 0.62 * field(h, w, max(2, int(6 * scale)), max(2, int(w / h * 6 * scale)), seed, 5, 0.62) + 0.30 * field(h, w, max(4, int(44 * scale)), max(4, int(w / h * 44 * scale)), seed + 1, 3); lvl = f - (1.0 - 1.45 * amount); core = clip(lvl * 9); rim = clip(lvl * 9 + 1.0) - core; stain = blur(clip(lvl * 4 + 1.0), 3.0) * 0.6; run = gaussian_filter1d(core, h * 0.030, axis=0, mode="wrap")
-    run = np.roll(run, int(h * 0.030), 0); n = field(h, w, 60, int(60 * w / h), seed + 3, 3); br = np.dstack([0.36 + 0.10 * n, 0.215 + 0.075 * n, 0.135 + 0.05 * n]); og = np.dstack([0.60 + 0.06 * n, 0.37 + 0.05 * n, 0.19 + 0.03 * n]); s = clip(0.55 * stain + 0.55 * run)[..., None]; rgb = rgb * (1 - s * (1 - np.array([0.86, 0.70, 0.50]))); rgb = rgb * (1 - 0.75 * rim[..., None]) + og * 0.75 * rim[..., None]; return rgb * (1 - core[..., None]) + br * core[..., None], core
+    f = 0.68 * field(h, w, max(2, int(6 * scale)), max(2, int(w / h * 6 * scale)), seed, 5, 0.55) + 0.20 * field(h, w, max(4, int(44 * scale)), max(4, int(w / h * 44 * scale)), seed + 1, 3); lvl = f - (1.0 - 1.45 * amount); core = clip(lvl * 9); rim = clip(lvl * 9 + 1.0) - core; stain = np.maximum(blur(clip(lvl * 4 + 1.0), 3.0) * 0.6, clip(blur(core, h * 0.045) * 2.2)); run = clip(gaussian_filter1d(core, h * 0.075, axis=0, mode="wrap") * 1.8)
+    run = np.roll(run, int(h * 0.075), 0); n = field(h, w, 60, int(60 * w / h), seed + 3, 3); br = np.dstack([0.36 + 0.10 * n, 0.215 + 0.075 * n, 0.135 + 0.05 * n]); og = np.dstack([0.60 + 0.06 * n, 0.37 + 0.05 * n, 0.19 + 0.03 * n]); s = clip(0.55 * stain + 0.55 * run)[..., None]; rgb = rgb * (1 - s * (1 - np.array([0.86, 0.70, 0.50]))); rgb = rgb * (1 - 0.75 * rim[..., None]) + og * 0.75 * rim[..., None]; return rgb * (1 - core[..., None]) + br * core[..., None], core
 
 
 def deck():

@@ -284,6 +284,10 @@ def build():
     B = {n: Batch(n) for n in ("DeckShell", "DeckInterior", "DeckGlass", "Floor_Passage", "Floor_Paid", "StationFront", "Sign_front_iwatsuki", "Stair_East", "Stair_West", "Stair_P1", "Stair_Island", "Canopy_P1", "Canopy_Island", "DeckColumns")}
     bridge(B["DeckShell"], B["DeckInterior"], B["DeckGlass"], (B["Floor_Passage"], B["Floor_Paid"])); downlights(B["DeckInterior"]); under_bridge(B["DeckShell"])
     front(B["StationFront"], B["DeckShell"], B["DeckGlass"], B["Sign_front_iwatsuki"]); west(B["DeckShell"], B["DeckShell"]); B["DeckShell"].give(B["DeckInterior"], "ShellHall")      # what nobody sees from the plaza needs no renderer of its own
+    B["DeckInterior"].give(B["DeckShell"], "ShellLit"); B["DeckInterior"].give(B["DeckShell"], "ShellTrim")                      # one draw call less each: the shell has them anyway
+    for m in ("ShellBase", "ShellLit", "ShellRoof"):
+        B["StationFront"].give(B["DeckShell"], m)                                                                               # the white walls keep an object, and lightmap, of their own
+    B["Floor_Passage"].give(B["Floor_Paid"], "ShellFloorA"); B["Floor_Paid"].give(B["Floor_Passage"], "ShellFloorB")            # light grey in one object, charcoal in the other: two draw calls as before
     for nm, (zt, zb), e1 in (("Stair_East", EAST, 4.55), ("Stair_West", WEST, 3.0)):
         S = street_stair(B[nm], zt, zb, -3.0, 3.0, -3.0, e1, DECK - PLAZA, 1.8, "ShellHall", "ShellStrip", low=3.4 if nm == "Stair_East" else 3.4, glow_rows=2)
         if nm == "Stair_East":                                       # parapet between the steps and the escalator, a steel cap on it
