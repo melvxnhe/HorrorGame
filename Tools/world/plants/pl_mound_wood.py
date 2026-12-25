@@ -185,15 +185,15 @@ class Wood:
                 rr = R * rng.uniform(0.50, 0.66)
                 lobes.append((np.array((math.cos(az) * rr, math.sin(az) * rr, zc)) + shift, (q, q, q * rng.uniform(0.85, 1.15)), az))
             if edge > 0.3:                                               # the skirt of the wood: low masses on the side of the light only
-                for k in range(3):
-                    az = ao + rng.uniform(-1.1, 1.1)
-                    q = R * rng.uniform(0.24, 0.34)
-                    lobes.append((np.array((math.cos(az) * R * 0.70, math.sin(az) * R * 0.70, max(low * 0.9, 1.7) + q * 0.8)) + shift, (q, q, q * 0.8), az))
+                for k in range(4):                                       # down to 2 m over the ground: boughs hang over the fence into the light of the lanterns
+                    az = ao + (k - 1.5) * 0.62 + rng.uniform(-0.2, 0.2)
+                    q = R * rng.uniform(0.24, 0.32)
+                    lobes.append((np.array((math.cos(az) * R * 0.80, math.sin(az) * R * 0.80, max(low * (0.45, 0.85)[k % 2], 1.5) + q * 0.8)) + shift, (q, q, q * 0.8), az))
             for k in range(3):
                 az = az0 + 1.0 + k * 2.1 + rng.uniform(-0.3, 0.3)
                 q = R * rng.uniform(0.34, 0.44)
                 lobes.append((np.array((math.cos(az) * R * 0.28, math.sin(az) * R * 0.28, H - q * rng.uniform(0.95, 1.5))) + shift, (q, q, q), az))
-            crown = G.Crown([(a, b) for a, b, _ in lobes], zmin=max(1.7, low * 0.8))
+            crown = G.Crown([(a, b) for a, b, _ in lobes], zmin=lerp(max(1.7, low * 0.8), 1.5, edge))
             self.trees.append(dict(id=v["id"], sp=sp, c=c, H=H, R=R, at=np.array((x, y, z)), rng=rng, o=o, ao=ao, edge=edge, de=de, lean=lean, lobes=lobes, crown=crown, r0=self.rec[v["id"]]["trunk_radius"] / 1.25))
 
     def grow(self, t):
@@ -532,6 +532,8 @@ class Wood:
                 q = sf + sd * rng.uniform(t0, t1) + perp * sg * rng.uniform(2.15, 4.6)
                 up = M.h_top_stairs * min(1.0, max(0.0, float((q - sf) @ sd) / M.stair_run)) - self.g(q[0], q[1])[0]
                 put(q, max(1.9, min(6.4, up + rng.uniform(1.0, 2.3))), rng.uniform(0.85, 1.20), 0.70, 2.0, 0.15, 0.08)
+        for x, H, R in ((21.9, 4.3, 1.45), (23.3, 5.0, 1.70), (25.0, 4.5, 1.60), (26.6, 5.2, 1.70), (28.2, 4.6, 1.55)):       # their crowns lean over the fence into the light of the lower lantern
+            put((x - 0.45, 84.43 + (x - 22.0) * 0.928 + 0.50), H, R, 0.30, 1.6, 1.0, 0.40, 1.0)
         for k in range(120):                                               # the edge of the wood behind the fence, right of the lantern: leaves from the ground up
             q = sf + perp * rng.uniform(2.4, 9.5) + sd * rng.uniform(1.0, 9.0)
             if 0.45 < M.d_edge(tuple(q)) < 2.6:
@@ -749,8 +751,13 @@ class Wood:
                 top = M.height(tuple(float(v) for v in (c + sd * 0.16)))
                 z = 0.0 if k % 3 == 0 else rng.uniform(0.3, max(0.35, top))
                 self.plant(B.fern, "j", c, rng.uniform(0.24, 0.50), 0.95, z=z, num=rng.randint(4, 6), face=face, spread=2.4, hang=0.35 if z > 0 else 0.0)
-            # the bank: rows by distance from the steps, low in front, waist to head high behind
+            # the bank: rows by distance from the steps, low in front, waist to head high behind; first the large leaves that reach over the rail
             done = []
+            for t, lat, f, S in ((3.72, 1.40, B.yatsude, 1.05), (4.22, 1.60, B.yatsude, 1.35), (4.72, 1.38, B.aoki, 1.05), (5.12, 1.72, B.yatsude, 1.40), (5.62, 2.05, B.aoki, 1.45), (4.55, 2.05, B.yatsude, 1.75), (3.85, 1.95, B.aoki, 1.60)) if sg > 0 else \
+                    ((3.80, 1.50, B.aoki, 1.00), (4.15, 1.95, B.yatsude, 1.45), (5.45, 1.85, B.yatsude, 1.25)):
+                q = sf + sd * t + perp * sg * lat
+                self.plant(f, "rail", q, S, 1.0)
+                done.append(q)
             for lat0, lat1, n, gap in ((1.16, 1.50, 22, 0.24), (1.50, 2.20, 26, 0.40), (2.10, 3.40, 26, 0.55)):
                 for _ in range(n * 6):
                     if n == 0:
@@ -933,6 +940,15 @@ class Wood:
         fog.apply(self.L, reach=3.6, floor=0.0, bend=0.45, grid=0.40, sel=lambda mb: [i for i, p in enumerate(mb.part) if p != "u"])
         fog = B.Fog([self.L[0]], voxel=0.22)
         fog.apply(self.L, reach=1.3, floor=0.08, bend=0.35, grid=0.22, power=0.8, sel=lambda mb: [i for i, p in enumerate(mb.part) if p == "u"])
+        # beside the steps the lanterns shine into the plants from the front, not from the sky: there the leaves open up, or the bank is a black hole beside a lit stair
+        a, b = np.append(self.sf - self.sd * 0.5, 1.2), np.append(self.sf + self.sd * (self.M.stair_run + 1.2), self.M.h_top_stairs + 1.2)
+        for mb in self.L:
+            co = np.array(mb.co)
+            u = np.clip((co - a) @ (b - a) / ((b - a) @ (b - a)), 0, 1)
+            e = 1 - 0.65 * np.clip((11.0 - np.linalg.norm(co - (a + u[:, None] * (b - a)), axis=1)) / 5.0, 0, 1)
+            for i, p in enumerate(mb.part):
+                if p in "lu" and min(e[v] for v in mb.faces[i]) < 1 and not isinstance(mb.cols[i][0], (int, float)):
+                    mb.cols[i] = [(float(c[0] ** e[v]), c[1], c[2], c[3]) for c, v in zip(mb.cols[i], mb.faces[i])]
         self.log("light")
 
     def cells(self):
