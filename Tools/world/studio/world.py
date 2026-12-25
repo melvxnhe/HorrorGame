@@ -41,12 +41,12 @@ class Item:
     """One thing of the town: parts of a model at a place."""
     __slots__ = ("id", "parts", "matrix", "swaps", "lit", "lo", "hi", "size", "probe", "far", "eve", "body")
 
-    def __init__(self, id_, parts, matrix, swaps, lit, far=False, facing=180.0):
+    def __init__(self, id_, parts, matrix, swaps, lit, far=False, facing=180.0, collider=None):
         self.id, self.parts, self.matrix, self.swaps, self.lit, self.probe, self.far = id_, parts, matrix, swaps, lit, {}, far
         self.eve = {}                                                      # door lamps, phone boxes: what glows at dusk already
         self.lo, self.hi = S.bounds(parts, matrix)
         self.size = float(np.linalg.norm(self.hi - self.lo))
-        self.body = studio.body_of(parts, matrix, facing) if lit == "probe" else None
+        self.body = studio.body_of(parts, matrix, facing, collider) if lit == "probe" else None
 
     def gap(self, p):
         """Metres from p (Blender axes) to the box."""
@@ -142,7 +142,7 @@ class Town:
             x, y, z = p["pos"]
             if math.hypot(x - x0, z - z0) < reach:
                 fc = float(p.get("facing", 0.0))
-                out.append(Item(p["id"], self.lib.load(os.path.join(kd, k + ".fbx")), S.placed((x, self.ground(x, z, y), z), fc), dict(o.get("materials") or {}), "probe", facing=fc))
+                out.append(Item(p["id"], self.lib.load(os.path.join(kd, k + ".fbx")), S.placed((x, self.ground(x, z, y), z), fc), dict(o.get("materials") or {}), "probe", facing=fc, collider=self.lib.collider(k)))
         f = os.path.join(self.root, "Tools/world/materials/nature_baked_ids.json")
         nat = json.load(open(f, encoding="utf-8")) if os.path.exists(f) else {}
         baked, k2k, kit = set(nat.get("baked_ids", [])), nat.get("kind_to_kit", {}), nat.get("kit", {})
@@ -388,8 +388,25 @@ class Town:
     # ---- light probe of one thing
     def probe(self, it, rig, lamps):
         rig.lamps = lamps
-        near = [o.body for o in self.props if o is not it and o.gap((it.lo + it.hi) / 2) < it.size / 2 + 0.6]
-        return rig.probe(it.body, self.ray, lambda p: any(b.holds(p) for b in near))
+        near = [o.body for o in self.props if o.body is not None and o.gap((it.lo + it.hi) / 2) < it.size / 2 + 1.2]
+
+        def solid(p):
+            """IwWorldBuilder.InSolid: in or against something, or in a gap of less than 1.1 m."""
+            if any(b.holds(p) for b in near):
+                return True
+            def far(d):
+                h = self.ray(p, d, 1.1)
+                return min([h[0] if h else 1e9] + [b.reach(p, d) for b in near])
+            return any(far(d) + far(-d) < 1.1 for d in SLIT) or self.ray(it.body.c * (1, 0, 1) + (0, p[1], 0), *unit((p - it.body.c) * (1, 0, 1))) is not None
+        return rig.probe(it.body, self.ray, solid)
+
+
+def unit(v):
+    n = float(np.linalg.norm(v))
+    return v / max(n, 1e-9), n
+
+
+SLIT = [np.array(d) for d in ((1.0, 0, 0), (0, 0, 1.0), (0.707, 0, 0.707), (0.707, 0, -0.707))]
 
 
 def skin_mesh(groups):
