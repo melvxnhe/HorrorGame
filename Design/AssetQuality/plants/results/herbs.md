@@ -31,7 +31,7 @@ Round two: (1) behind the wires of the fence at the crossing hung a flat dark sh
 ### Still weaker than the best
 - By day `_C`, `_E`, `_F` stay at 0.84 to 0.86 of main (real shade of leaf on leaf). Walls that are in shade by day, and walls away from lamps in the evening, are one dark green body with little contrast (`near_wall_day.png`, `wall_evening.png`); main is no better there.
 - The change from the middle to the far level of a climber at 30 m shares 49 to 71 % of the outline: seen when looking for it.
-- `gr_rail_verge` in the evening: main has white umbels at the near left of the verge, ours is green there (goldenrod before its flowers, right for August).
+- `gr_rail_verge` in the evening: main has white umbels at the near left of the verge, ours has only green weeds there (species at that place not checked).
 - Not judged in the engine: no Unity run. The fence climbers have no measured change of level of their own (only looked at from 0.8, 2.2 and 14 m).
 
 ### For the lead
