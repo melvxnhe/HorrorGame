@@ -233,6 +233,8 @@ def gutter(det, S, run, ends, look, r, top=None, drops=(), over=1.0):
         n = 8
         sec = [(-R * math.cos(math.pi * i / n), -R * math.sin(math.pi * i / n)) for i in range(n + 1)]
         inn = [((R - 0.004) * -math.cos(math.pi * i / 5), -(R - 0.004) * math.sin(math.pi * i / 5)) for i in range(6)]
+    if zt > 3.2:                                                                # its inside is out of sight from the street: one plane a little under the rim
+        inn = [(inn[0][0], 0.0), (-0.036, -0.030), (0.036, -0.030), (inn[-1][0], 0.0)]              # (inside the shell, also at its corners)
     stops = [a, b] if not sag else sorted({a, b} | {min(b, max(a, at + k * 0.433)) for k in range(-3, 4)})
     out3 = (-S.g[0], -S.g[1], 0.0)
     for s0, s1 in zip(stops[:-1], stops[1:]):
@@ -283,7 +285,7 @@ def ring(det, c, d, r0, r1, h, mat, sides=8):
     d = norm(d); e1 = norm(cross(d, Z if abs(d[2]) < 0.9 else (1.0, 0.0, 0.0))); e2 = cross(d, e1)
     dirs = [add(mul(e1, math.cos(2 * math.pi * i / sides)), mul(e2, math.sin(2 * math.pi * i / sides))) for i in range(sides + 1)]
     a, b = add(c, mul(d, -h / 2)), add(c, mul(d, h / 2))
-    ends = [q for q in ((a, -1), (b, 1)) if not (c[2] > 1.9 and d[2] * q[1] > 0.7) and not (c[2] < 1.0 and d[2] * q[1] < -0.7)]
+    ends = [q for q in ((a, -1), (b, 1)) if (c[2] < 3.0 or r1 - r0 > 0.02) and not (c[2] > 1.9 and d[2] * q[1] > 0.7) and not (c[2] < 1.0 and d[2] * q[1] < -0.7)]
     for p, q in zip(dirs[:-1], dirs[1:]):
         nn = norm(add(p, q))
         det.poly_n([add(a, mul(p, r1)), add(a, mul(q, r1)), add(b, mul(q, r1)), add(b, mul(p, r1))], nn, mat)
