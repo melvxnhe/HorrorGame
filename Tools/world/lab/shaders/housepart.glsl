@@ -15,8 +15,8 @@ void main()
     // the body
     vec4 s = vec4(uv, uv1), d = abs(s); float size = i_form.r * 2.0, bevel = max(i_form.g * 0.016, 0.0001), sharp = i_form.a, open = saturate(1.0 - _Ao * (1.0 - i_paint.a)), age = i_dirt.a, piece = i_dirt.r;
     vec3 n = normalize(vn);
-    vec2 ax = dFdx(s.xy), ay = dFdy(s.xy); vec3 px = dFdx(rel), py = dFdy(rel); float det = ax.x * ay.y - ax.y * ay.x; det = abs(det) < 1e-12 ? 1e-12 : det;
-    vec3 T = (px * ay.y - py * ax.y) / det, B = (py * ax.x - px * ay.x) / det; T -= n * dot(n, T); B -= n * dot(n, B); T /= max(length(T), 1e-6); B /= max(length(B), 1e-6);
+    vec2 ax = dFdx(s.xy), ay = dFdy(s.xy); vec3 px = dFdx(rel), py = dFdy(rel); float det = ax.x * ay.y - ax.y * ay.x; det = abs(det) < 1e-12 ? 0.0 : 1.0 / det;
+    vec3 T = (px * ay.y - py * ax.y) * det, B = (py * ax.x - px * ay.x) * det; T -= n * dot(n, T); B -= n * dot(n, B); T /= max(length(T), 1e-6); B /= max(length(B), 1e-6);
     vec2 foot = min(abs(ax) + abs(ay), vec2(0.5)); float far_ = saturate(max(foot.x, foot.y) * 128.0 / size - 0.25);
     vec3 at = vec3(s.xy / size + piece * vec2(7.31, 3.77), floor(i_look.g * 16.0));
     vec4 relief = texture(_FinishRelief, at), tone = texture(_FinishTone, at);

@@ -81,8 +81,8 @@ Shader "Iwatsuki/House Part"
             float4 s = IN.side, d = abs(s); half size = IN.form.r * 2.0h, bevel = max(IN.form.g * 0.016h, 0.0001h), sharp = IN.form.a, open = saturate(1.0h - _Ao * (1.0h - IN.paint.a)), age = IN.dirt.a, piece = IN.dirt.r;
             float3 n = normalize(IN.worldNormal);
             // ---- metres per pixel along the face and across it, and the two directions in the world
-            float2 ax = ddx(s.xy), ay = ddy(s.xy); float3 px = ddx(IN.rel), py = ddy(IN.rel); float det = ax.x * ay.y - ax.y * ay.x; det = abs(det) < 1e-12 ? 1e-12 : det;
-            float3 T = (px * ay.y - py * ax.y) / det, B = (py * ax.x - px * ay.x) / det; T -= n * dot(n, T); B -= n * dot(n, B); T /= max(length(T), 1e-6); B /= max(length(B), 1e-6);
+            float2 ax = ddx(s.xy), ay = ddy(s.xy); float3 px = ddx(IN.rel), py = ddy(IN.rel); float det = ax.x * ay.y - ax.y * ay.x; det = abs(det) < 1e-12 ? 0.0 : 1.0 / det;       // 0: a face without metres (an old mesh) stays smooth
+            float3 T = (px * ay.y - py * ax.y) * det, B = (py * ax.x - px * ay.x) * det; T -= n * dot(n, T); B -= n * dot(n, B); T /= max(length(T), 1e-6); B /= max(length(B), 1e-6);
             half2 foot = min(abs(ax) + abs(ay), 0.5); half far_ = saturate(max(foot.x, foot.y) * 128.0h / size - 0.25h);
             // ---- pictures
             float3 at = float3(s.xy / size + piece * float2(7.31, 3.77), floor(IN.look.g * 16.0h));
