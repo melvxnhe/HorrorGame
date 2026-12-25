@@ -1,0 +1,8 @@
+{
+  "scene": "Iwatsuki_Day", "timeOfDay": "day", "cameraState": "Custom",
+  "resolution": [960, 540],
+  "gitCommit": "2d841e83-dirty", "capturedUtc": "2026-12-24T16:52:09Z",
+  "camera": {"pos": [18.43, 1.56, 60.57], "euler": [4.00, 47.00, 0.00], "fov": 61.45},
+  "skip": ["bleed", "luma"],
+  "notes": "riding in play mode: bike ahead, 2.26 m/s, bar 0.00 deg, headlight off, clock 10:00; (b) skipped: no sharp flat-surround edge in a street view; fixed clock frame 1000; measured mean luma 60.23; RT capture"
+}

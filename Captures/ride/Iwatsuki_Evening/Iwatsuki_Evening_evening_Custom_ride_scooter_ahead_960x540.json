@@ -1,0 +1,8 @@
+{
+  "scene": "Iwatsuki_Evening", "timeOfDay": "evening", "cameraState": "Custom",
+  "resolution": [960, 540],
+  "gitCommit": "a7e663cd-dirty", "capturedUtc": "2026-12-24T17:29:13Z",
+  "camera": {"pos": [14.86, 1.49, -30.57], "euler": [4.00, 101.23, 0.00], "fov": 61.16},
+  "skip": ["bleed", "luma"],
+  "notes": "riding in play mode: scooter ahead, 2.72 m/s, bar 0.00 deg, headlight on, clock 18:40; (b) skipped: no sharp flat-surround edge in a street view; fixed clock frame 1000; measured mean luma 23.52; RT capture"
+}
