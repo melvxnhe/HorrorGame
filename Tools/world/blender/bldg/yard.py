@@ -434,6 +434,7 @@ def front_yard(mb, b, rng, W, D, a_door, cars=None):
         if park and sx == ps:
             continue
         x = sx * (W / 2 - 0.06)
+        CTX.notes.setdefault("returns", set()).add("L" if sx < 0 else "R")
         y0r = yw + (0.075 if hb > 1.0 else 0.06)
         Fr = seg_frame((x, y0r), (x, -D / 2))
         if Fr.L > 0.3:
@@ -499,7 +500,8 @@ def house_edge(f, b):
             w, F = wide[q.side], q.F
             if q.side in "FB":                                                  # front and back strips take the corners, the flanks stop at them
                 nxt = {"F": ("L", "R"), "B": ("R", "L")}[q.side]
-                a0, a1 = -(wide[nxt[0]] if q.ends[0] else 0.0), F.L + (wide[nxt[1]] if q.ends[1] else 0.0)
+                cut_at = CTX.notes.get("returns", ()) if q.side == "F" else ()  # the yard's side wall stands on the corner: the strip ends at it
+                a0, a1 = -(wide[nxt[0]] if q.ends[0] and nxt[0] not in cut_at else 0.0), F.L + (wide[nxt[1]] if q.ends[1] and nxt[1] not in cut_at else 0.0)
             else:
                 nxt = {"R": ("F", "B"), "L": ("B", "F")}[q.side]
                 a0, a1 = 0.02 if q.ends[0] else wide[nxt[1]], F.L - (0.02 if q.ends[1] else wide[nxt[0]])
@@ -537,6 +539,9 @@ def wall_before(F, a0, a1, reach):
     return d
 
 
+DEEP = -0.14                                # the ground beside a lot may lie a hand lower than the lot
+
+
 def _strip(mb, F, a0, a1, w, kind):
     """One length of the strip on the foundation of facade F, cut off at the gutter of a lane that runs close by."""
     p, q = F.P(a0, 0.0), F.P(a1, 0.0, w)
@@ -553,15 +558,15 @@ def _strip(mb, F, a0, a1, w, kind):
             if n[0] * m[0] + n[1] * m[1] < 0:
                 n = (-n[0], -n[1], 0.0)
             if n[0] * F.n[0] + n[1] * F.n[1] > -0.9 * math.hypot(n[0], n[1]):
-                mb.poly_n([(a[0], a[1], 0.0), (c[0], c[1], 0.0), c, a], n, "IW_Bldg_ConcretePad")
+                mb.poly_n([(a[0], a[1], DEEP), (c[0], c[1], DEEP), c, a], n, "IW_Bldg_ConcretePad")
         return
     mb.poly_n(pts, Z, mat)
     if kind == "gravel":
-        fbox(mb, F, a0, a1, 0.0, 0.062, w - 0.05, w, "IW_Bldg_WallCap", skip_back=False, extra_skip=[(0, 0, -1)])
+        fbox(mb, F, a0, a1, DEEP, 0.062, w - 0.05, w, "IW_Bldg_WallCap", skip_back=False, extra_skip=[(0, 0, -1)])
         return
-    mb.poly_n([F.P(a0, 0.0, w), F.P(a1, 0.0, w), F.P(a1, zo, w), F.P(a0, zo, w)], F.n, mat)
+    mb.poly_n([F.P(a0, DEEP, w), F.P(a1, DEEP, w), F.P(a1, zo, w), F.P(a0, zo, w)], F.n, mat)
     for a, s in ((a0, -1), (a1, 1)):
-        mb.poly_n([F.P(a, 0.0, 0.0), F.P(a, 0.0, w), F.P(a, zo, w), F.P(a, zi, 0.0)], mul(F.r, s), mat)
+        mb.poly_n([F.P(a, DEEP, 0.0), F.P(a, DEEP, w), F.P(a, zo, w), F.P(a, zi, 0.0)], mul(F.r, s), mat)
 
 
 def bench(f, r, pad, half, room):

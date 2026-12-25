@@ -327,10 +327,41 @@ def _near(p, q, e=0.02):
     return abs(p[0] - q[0]) < e and abs(p[1] - q[1]) < e
 
 
-def plan(bodies, blocks=()):
-    """The bodies as one roof_shape.Plan: faces with their eave runs and verges, lines with the kinds of their ends (see roof_shape.plan_of)."""
+def past_walls(bodies, blocks):
+    """Blocks made longer where the wall above stands in one plane with the wall under a verge: the overhang of the lower roof ends at the corner of the upper floor
+    instead of running on before its wall and windows."""
+    out = []
+    for x0, x1, y0, y1 in blocks:
+        for b in bodies:
+            if b.x0 - 0.01 <= x0 and x1 <= b.x1 + 0.01 and b.y0 - 0.01 <= y0 and y1 <= b.y1 + 0.01:
+                k = {s: b.over[s] + 0.05 if b.spec[s][0] in ("verge", "eave") else 0.0 for s in "FBLR"}
+                x0, x1 = x0 - (k["L"] if x0 < b.x0 + 0.02 else 0.0), x1 + (k["R"] if x1 > b.x1 - 0.02 else 0.0)
+                y0, y1 = y0 - (k["F"] if y0 < b.y0 + 0.02 else 0.0), y1 + (k["B"] if y1 > b.y1 - 0.02 else 0.0)
+        out.append((x0, x1, y0, y1))
+    return out
+
+
+def plan(bodies, blocks=(), real=None):
+    """The bodies as one roof_shape.Plan: faces with their eave runs and verges, lines with the kinds of their ends (see roof_shape.plan_of). real = the walls the blocks
+    stand for: no flashing beyond them, there the end of the overhang is closed (p.caps)."""
     faces, lines = skin(bodies, blocks)
-    p = rs.Plan(None)
+    p = rs.Plan(None); p.caps = []
+    if real is not None:
+        for l in [l for l in lines if l.kind == "wall"]:
+            t = [i / 200.0 for i in range(201)]
+            on = [any(x0 - 0.03 <= x <= x1 + 0.03 and y0 - 0.03 <= y <= y1 + 0.03 for x0, x1, y0, y1 in real) for k in t for x, y in [(l.a[0] + (l.b[0] - l.a[0]) * k, l.a[1] + (l.b[1] - l.a[1]) * k)]]
+            def at(k): return l.a[0] + (l.b[0] - l.a[0]) * k, l.a[1] + (l.b[1] - l.a[1]) * k
+            if all(on):
+                continue
+            if not any(on):
+                p.caps.append((l.face, l.a, l.b)); lines.remove(l)
+                continue
+            i, j = on.index(True), len(on) - 1 - on[::-1].index(True)
+            a, b = l.a, l.b
+            if i > 0:
+                p.caps.append((l.face, a, at(t[i]))); l.a = at(t[i])
+            if j < len(on) - 1:
+                p.caps.append((l.face, at(t[j]), b)); l.b = at(t[j]) if i == 0 else (a[0] + (b[0] - a[0]) * t[j], a[1] + (b[1] - a[1]) * t[j])
     p.z_ridge = max((max(l.za(), l.zb()) for l in lines), default=0.0)
     p.ze = min((l.za() for l in lines if l.kind == "eave"), default=0.0)
     at = {}
@@ -438,9 +469,9 @@ def _edge_on(poly, l):
     return False
 
 
-def build(mb, bodies, blocks, mat, pipes=False, gutter=True, steps=None, tag="", **look):
+def build(mb, bodies, blocks, mat, pipes=False, gutter=True, steps=None, tag="", real=None, **look):
     """Builds a group of bodies with the roof kit. pipes: [(x, y, z_foot)] on the wall line or False. Returns the look."""
-    p = plan(bodies, blocks)
+    p = plan(bodies, blocks, real)
     lk = _look_of(mat, None, look)
     b = bodies[0]
     if steps is None and lk.style == "jtile":                                   # no single stepped tiles on low roofs: from the ground one sees their front row, not the
@@ -449,6 +480,18 @@ def build(mb, bodies, blocks, mat, pipes=False, gutter=True, steps=None, tag="",
     for g in p.faces:
         for h in g.high_all:
             g.high = h; _high_edge(mb, g, lk)
+    for face, a, b in p.caps:                                                   # board on the cut end of an overhang
+        L = math.hypot(b[0] - a[0], b[1] - a[1])
+        if L < 0.03:
+            continue
+        n = ((b[1] - a[1]) / L, -(b[0] - a[0]) / L, 0.0); za, zb = face.H(*a), face.H(*b)
+        q = [(a[0], a[1], za - 0.17), (b[0], b[1], zb - 0.17), (b[0], b[1], zb + 0.055), (a[0], a[1], za + 0.055)]
+        o = [tuple(c + k * 0.022 for c, k in zip(x, n)) for x in q]
+        mb.poly_n(o, n, lk.barge); mb.poly_n(q, (-n[0], -n[1], 0.0), lk.barge)
+        for i, m in ((0, (0, 0, -1)), (2, (0, 0, 1))):
+            mb.poly_n([q[i], q[i + 1], o[i + 1], o[i]], m, lk.barge)
+        d = ((b[0] - a[0]) / L, (b[1] - a[1]) / L, 0.0)
+        mb.poly_n([q[1], q[2], o[2], o[1]], d, lk.barge); mb.poly_n([q[0], q[3], o[3], o[0]], (-d[0], -d[1], 0.0), lk.barge)
     return lk
 
 

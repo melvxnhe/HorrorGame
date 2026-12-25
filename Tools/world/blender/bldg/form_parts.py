@@ -21,8 +21,11 @@ def roofs(f, mat, look):
     todo += [("canopy", [b], [f.rect(0, f.W, 0, f.D)], low, 0) for b in f.canopies] + [("porch", [b], blocks, low, 0) for b, blocks in f.porches]
     done = []
     for name, bodies, blocks, words, n in todo:
+        real = None
+        if name == "low":
+            real, blocks = blocks, fr.past_walls(bodies, blocks)
         places = pipe_places(f, name, bodies, blocks, n, done) if n else []
-        lk = fr.build(mb, bodies, blocks, mat, [q[:3] for q in places], gutter=name != "porch" and (name != "canopy" or bodies[0].over[f.real_side("F")] > 0.5), tag=name, **words)
+        lk = fr.build(mb, bodies, blocks, mat, [q[:3] for q in places], gutter=name != "porch" and (name != "canopy" or bodies[0].over[f.real_side("F")] > 0.5), tag=name, real=real, **words)
         for x, y, foot, r, a in places:
             if foot > 0.1:
                 on_lower_roof(f, r, a, foot, lk)
