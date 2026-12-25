@@ -3,7 +3,7 @@
 State 2026-12-25. Written and compiled without a signed-in Editor: **no line of this has run in Unity.** How to run it: [UNITY_RUN.md](../UNITY_RUN.md).
 
 **Round 1 (orders/engine.md), state of the tasks:** 1 no twins: done, 2 light bake: done, 3 contact shadows: done, 4 light volumes: done, 5 pictures with 2 samples: done, 6 census: done.
-**Round 1b (ROUND1B.md "engine"):** small corners: done, meshes in the census: done (sections below).
+**Round 1b (ROUND1B.md "engine"):** small corners: done, meshes in the census: done, task 7 (hostile review of the shader): done (sections below).
 
 ## What is there
 
@@ -158,12 +158,32 @@ Dearest over all views: `Nature_MoundTrees` 32 % of all plant triangles. Views t
 - **Never in a static batch** (batching would copy the corners into every scene, and it writes a layout of its own): the cells lose `BatchingStatic`, a piece with small corners counts as instanced, and the build step takes out what an old scene still holds.
 - **The light baker gets copies with full floats** (`IwPlantBake.cs`): nobody promises that it reads signed bytes.
 - **No lightmap unwrap for the chunks of plants** (`generateSecondaryUV` off): plants have probe light only, and the unwrap of 3 million triangles would take longer than the rest of the import and split corners.
-- 675 corners came with a normal of length 0 (grass 284, herbs 383, mound 5, flowers 3; one corner is counted once per triangle). In the shader that is a black or white pixel (NaN, which the bloom spreads). The importer gives them the direction of their triangle.
+- 675 corners came with a normal of length 0 (grass 284, herbs 383, mound 5, flowers 3; one corner is counted once per triangle). In the shader that is NaN: a black pixel (the look has Stop NaN on), and in a shadow map a corner without a place. The importer gives them the direction of their triangle.
 - A cell may leave out `_mid` or `_away`; the level before it then lasts until the next one begins. **For the herbs builder:** many `_mid` meshes are equal to their `_near`; leaving them out saves memory and costs nothing.
 - Checked: the code itself, run outside Unity over all 4,435 meshes (6.6 seconds), against a second reading in Python: positions and colours equal, no triangle torn at a seam, the mark right on every triangle, normals within 0.38 degrees, leaf coordinates within 0.0018 (bamboo; other leaves far less).
   Bark high up a trunk is less exact than at its foot. **Not run: Unity's own writing and building of such a mesh**; `PlantFormatBatch` proves it in about a minute (UNITY_RUN step 3).
 - To go back: take the line `IwPlantMesh.Import` out of `IwImportRules.OnPostprocessModel` and import the plants again; everything else copes with both kinds.
 - Not done: positions in 16 bits (about 30 MB more). They need a scaled object for each mesh, and a forum report says that Unity's boxes break with them.
+
+## The shader read as an enemy (task 7)
+
+**Found: on Direct3D 11 no leaf cast a real-time shadow, and no leaf stood in the depth picture. main has the same fault today.** `AlphaToMask On` stands in the SubShader, so the shadow pass that Unity generates (`addshadow`) inherits it; that pass returns alpha 0, and Direct3D 11 makes "no sample covered" of it.
+It is a known fault of Unity, [issue 848959, "AlphaToMask On in a cutout surface shader removes shadow casting using DX11"](https://issuetracker-mig.prd.it.unity3d.com/issues/alphatomask-on-in-a-cutout-surface-shader-removes-shadow-casting-using-dx11), status "Won't Fix"; it names versions 5.3 to 5.6 and says that OpenGL is right.
+In 6000.3.29f1 the macro still says `return 0` (`UnityCG.cginc`, `SHADOW_CASTER_FRAGMENT`). **Not seen by us:** this machine draws with OpenGL, so no picture here could show it, and none can show that the repair works. What it means on the owner's machine: by day no sun shadow of trees and hedges, at the lamps with real-time light none of plants,
+and contact shadows and sun shadows that read the depth *behind* a leaf.
+
+| Looked at | Result |
+|---|---|
+| **shadow pass** | own pass at the end of `IwFoliage.shader`: `AlphaToMask Off`, and it returns 1. Same movement, change of level leaf by leaf, instanced. New: in the depth picture a card seen from its edge is missing, as in the colour and the normals. `shader_check.py` refuses a shader with the old fault (it fires on main's) |
+| **alpha to coverage with discard** (colour) | right: alpha 0.3 to 1 with 2 samples. A camera without MSAA (phone clips) gets what the graphics card makes of it, Unity's manual calls that unpredictable; as in main |
+| **leaves seen from behind** | N and the face F look opposite ways there, and `_Facet` is 0.4 to 0.62: of the blend little is left (shorter than 0.3 on 40 to 100 % of the leaf area seen from its back), the relief was then added at full length, 3 to 10 times too strong. The blend is now made 1 long first.
+  Correct, but hardly to be seen: 0 to 0.5 % of the pixels of three views in the bench change by more than 4 levels, brightness the same |
+| **NaN from vectors of length 0** | `IwDir` in `IwFoliageMove.cginc` in place of `normalize` wherever two directions can cancel or a corner can lack its normal: normal, face of a pixel, half vector, light through the leaf |
+| **VFACE with instancing** | new in our shader, main has none. The way of Unity's own SpeedTree 8 surface shader (`VFACE` in `Input`, instanced). It decides about underside, dust and the sign of the relief, nothing else: if it were wrong on Direct3D 11, undersides would show on top (Herbs, Shrub leaves), nothing would be missing |
+| **half precision of positions** | positions are `float` everywhere; Direct3D 11 on a PC calculates `half` with 32 bits. What is left is the grid of 32-bit numbers 150 m from the middle of the town, 0.015 mm: the face of a leaf is off by about 1 degree at 1 m and 3 at 30 cm |
+| **u + 1 at the seam** | a triangle never mixes both kinds (measured on all meshes). On the outermost pixel of an edge, MSAA can read u a little outside: a card may then count as geometry for that pixel (its melting edge is missing), nothing more |
+| **added lights: headlights** | **cost nothing: the headlights of the traffic, the bike and the scooter are drawn glow (`nightFx`), not lights.** Real lights are 7 lamps, 3 cafe lights and 1 sensor lamp. Unity draws a plant once more for each, never instanced: 59 more draws in the mean evening view (main 107), at most 220 (`gr_willow`, main 288); triangles 28 thousand (main 115). Night 50 (84).
+  Upper bound: hidden plants count, and main's plants may share batches |
 
 ## Rules for the builders of the families
 
@@ -178,7 +198,7 @@ Dearest over all views: `Nature_MoundTrees` 32 % of all plant triangles. Views t
 | Found | Repaired |
 |---|---|
 | `#pragma target 3.0`: `UNITY_SUPPORT_INSTANCING` needs 3.5 | target 3.5 |
-| the shadow pass switched the flutter off, but the same pass also draws the camera's depth picture: leaves up to 12 mm beside their own depth, wrong shadow edges on them | flutter is off only when the light has a shadow bias (a real shadow map) |
+| the shadow pass (now our own, see task 7) switched the flutter off, but the same pass also draws the camera's depth picture: leaves up to 12 mm beside their own depth, wrong shadow edges on them | flutter is off only when the light has a shadow bias (a real shadow map) |
 | `LightingIwFoliage_GI` used `data.worldViewDir`, which not every generated pass fills | works it out itself |
 | three members of the output structure in one line; the generator's older parser may lose some (a suspicion, cheap to avoid) | one per line |
 | `IwWind`: a camera that draws into a picture (phone clips) could use up the push of the legs of that frame | the push takes the first screen camera |
@@ -199,7 +219,7 @@ Dearest over all views: `Nature_MoundTrees` 32 % of all plant triangles. Views t
 - **The light bake.** The baker sees about 2 million triangles of plants instead of 0.5 (8 without task 2), chunks not counted. It takes about 4 GB today, the night 6 to 7. Measure with the coarse bake first (UNITY_RUN step 7); if it is still too much, lower `BakeWhole` in `IwPlantBake.cs`.
 - **Unity's own surface shader generator, FXC and HLSLcc have not seen the shader.** The offline check expands it by hand after the known generated code and compiles 374 variants with DXC against Unity's own include files; it cannot
   show what the generator makes of the source. A test with a separate HLSL parser was refused by the permission rules here and left out. First thing to look at after the import.
-- Direct3D 11: leaf shadows and alpha to coverage can only be judged on the owner's machine.
+- **Direct3D 11: leaf shadows (own pass, task 7) and alpha to coverage can only be judged on the owner's machine.** First thing to look at there: by day, does a street tree throw a shadow with holes?
 
 ## For thread C (shared files; not changed by me)
 
@@ -224,7 +244,7 @@ Read and right without a change: `IwMeshTrim`, `IwShadowMerge`, `IwDrawCount`, `
 | Check | Result |
 |---|---|
 | `Tools/world/plants/offline_compile.sh all`: 12 Editor and 6 player assemblies against the Editor's DLLs and the packages' sources | PASS |
-| `shader_check.py`: 374 compiles over the keyword sets of forward, added lights, shadow, meta, and all passes of the depth-normals shader; its copied passes against the source in the Editor | PASS, 9 of 10 passes equal, the tenth is ours |
+| `shader_check.py`: 374 compiles over the keyword sets of forward, added lights, the own shadow pass, meta, and all passes of the depth-normals shader; its copied passes against the source in the Editor | PASS, 9 of 10 passes equal, the tenth is ours |
 | `IwPlantMesh.Shrink` outside Unity over all 4,435 plant meshes, output read again in Python | 0 problems |
 | the parts without Unity types (names, places files, merging of entries, shadow rule) in a small program | 21 of 21 (not in the repository) |
 | `census.py`: main's numbers beside the count made in Unity for graphics round 1 | triangles +4 to +26 %, draws -17 to +22 %, on an older state of the town |

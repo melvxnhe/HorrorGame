@@ -4,9 +4,10 @@
   python3 Tools/world/plants/shader_check.py [--dxc PATH] [--cg PATH] [--shader PATH] [--keep DIR]
 
 What it proves: every name, type and macro resolves against Unity's own CGIncludes, in each keyword set the pass can run with (instancing with the SH and
-LOD-fade arrays, light probe proxy volume, cross-fade, screen shadows, shadowmask, meta). What it does not prove: the work of Unity's own generator
+LOD-fade arrays, light probe proxy volume, cross-fade, screen shadows, shadowmask, meta), and the own shadow pass as it stands. It refuses AlphaToMask in a shadow pass (no shadows on
+Direct3D 11, Unity issue 848959). What it does not prove: the work of Unity's own generator
 and of FXC / HLSLcc (that is the first import in Unity). The pass bodies below follow the generated code of Unity 2018+ (forward base, forward add,
-shadow caster, meta); if the generator differs, only these templates are wrong, not the shader.
+shadow caster where the shader has none of its own, meta); if the generator differs, only these templates are wrong, not the shader.
 IwDepthNormals.shader (contact shadows) is a copy of Unity's own shader: its passes are compiled as they stand, and all but the one with our leaves are compared
 word for word with the source inside the Editor (Data/Resources/unity_builtin_extra).
 DXC: https://github.com/microsoft/DirectXShaderCompiler/releases (linux_dxc_*.tar.gz)."""
@@ -141,7 +142,7 @@ DEPTH_HEAD = """
 
 INST = ["INSTANCING_ON", "UNITY_INSTANCED_SH", "UNITY_INSTANCED_LOD_FADE", "UNITY_INSTANCED_RENDERER_BOUNDS", "UNITY_INSTANCED_LIGHTMAPSTS"]
 
-def passes():
+def passes(own_shadow):
     for light, inst, fade, vol, shadow, vertex in itertools.product(([], ["LIGHTPROBE_SH"]), ([], INST), ([], ["LOD_FADE_CROSSFADE"]), ([], ["UNITY_LIGHT_PROBE_PROXY_VOLUME=1"]),
                                                                     ([], ["SHADOWS_SCREEN"], ["SHADOWS_SCREEN", "SHADOWS_SHADOWMASK"], ["SHADOWS_SHADOWMASK"]), ([], ["VERTEXLIGHT_ON"])):
         yield "base", BASE, ["UNITY_PASS_FORWARDBASE", "DIRECTIONAL"] + light + inst + fade + vol + shadow + vertex
@@ -150,8 +151,28 @@ def passes():
         kind = {"DIRECTIONAL": "SHADOWS_SCREEN", "SPOT": "SHADOWS_DEPTH"}.get(light[0], "SHADOWS_CUBE")
         yield "add", BASE, ["UNITY_PASS_FORWARDADD"] + light + [kind if s == "S" else s for s in shadow] + fade
     for kind, inst, fade in itertools.product((["SHADOWS_DEPTH"], ["SHADOWS_CUBE"], ["SHADOWS_CUBE", "SHADOWS_CUBE_IN_DEPTH_TEX"]), ([], INST), ([], ["LOD_FADE_CROSSFADE"])):
+        if own_shadow: break
         yield "shadow", SHADOW, ["UNITY_PASS_SHADOWCASTER"] + kind + inst + fade
     yield "meta", META, ["UNITY_PASS_META"]
+
+
+def shadow_pass(text):
+    """(source, problems) of the pass for shadows written in the shader itself; text without comments. None = the generator makes it or the fallback has it."""
+    outside, own = text, None
+    for m in re.finditer(r"(?m)^        Pass\s*\{.*?^        \}", text, re.S):
+        outside = outside.replace(m.group(0), "")
+        if re.search(r'"LightMode"\s*=\s*"ShadowCaster"', m.group(0)): own = m.group(0)
+    masked = re.search(r"AlphaToMask\s+On", re.sub(r"CGPROGRAM.*?ENDCG", "", outside, flags=re.S)) is not None
+    added = re.search(r"#pragma surface.*\baddshadow\b", text) is not None
+    problems = []
+    if masked and added: problems.append("AlphaToMask On and addshadow: the shadow pass returns alpha 0, Direct3D 11 throws all of it away (no shadows, no leaves in the depth picture)")
+    if own and masked and not re.search(r"AlphaToMask\s+Off", own): problems.append("the shadow pass inherits AlphaToMask On: no shadows on Direct3D 11")
+    if own and added: problems.append("addshadow beside an own shadow pass: two passes for one job")
+    if not own: return None, problems
+    src = re.search(r"CGPROGRAM(.*?)ENDCG", own, re.S).group(1)
+    for need in ("multi_compile_shadowcaster", "multi_compile_instancing", "LOD_FADE_CROSSFADE"):
+        if need not in src: problems.append("the shadow pass has no %s" % need)
+    return DEPTH_HEAD + re.sub(r"#pragma.*", "", src), problems
 
 
 def depth_passes(shader):
@@ -188,12 +209,12 @@ def main():
     ap.add_argument("--depth", default=os.path.join(REPO, "Assets/Iwatsuki/Shaders/IwDepthNormals.shader"))
     a = ap.parse_args()
     text = open(a.shader, encoding="utf-8").read()
-    body = re.search(r"CGPROGRAM(.*?)ENDCG", text, re.S).group(1)
+    body = next(b for b in re.findall(r"CGPROGRAM(.*?)ENDCG", text, re.S) if "#pragma surface" in b)
     pragma = re.search(r"#pragma surface (\w+) (\w+)(.*)", body)
     name = pragma.group(2)
     struct = re.search(r"void %s \(Input IN, inout (\w+) o\)" % pragma.group(1), body).group(1)
     target = re.search(r"#pragma target (\d)\.(\d)", body)
-    problems = []
+    own, problems = shadow_pass(re.sub(r"//.*", "", text))
     members = re.search(r"struct %s\s*\{(.*?)\};" % struct, body, re.S).group(1)
     for need in ("Albedo", "Normal", "Emission", "Alpha"):
         if not re.search(r"\b%s\b" % need, members): problems.append("the output structure has no %s (the generator writes it)" % need)
@@ -206,7 +227,10 @@ def main():
     keep = a.keep or tempfile.mkdtemp(prefix="iwfoliage_")
     os.makedirs(keep, exist_ok=True)
     count = bad = 0
-    jobs = [(label, HEAD + body + tmpl.replace("FILL", FILL % (struct, struct)).replace("LightingNAME", "Lighting" + name), keys, ("vert_main", "frag_main")) for label, tmpl, keys in passes()]
+    jobs = [(label, HEAD + body + tmpl.replace("FILL", FILL % (struct, struct)).replace("LightingNAME", "Lighting" + name), keys, ("vert_main", "frag_main")) for label, tmpl, keys in passes(own is not None)]
+    if own:
+        jobs += [("shadow", own, ["UNITY_PASS_SHADOWCASTER", *kind, *inst, *fade], ("vert", "frag")) for kind, inst, fade in
+                 itertools.product((["SHADOWS_DEPTH"], ["SHADOWS_CUBE"], ["SHADOWS_CUBE", "SHADOWS_CUBE_IN_DEPTH_TEX"]), ([], ["INSTANCING_ON"]), ([], ["LOD_FADE_CROSSFADE"]))]
     jobs += [(label, src, keys, ("vert", "frag")) for label, src, keys in depth_passes(a.depth)]
     for i, (label, src, keys, entries) in enumerate(jobs):
         path = os.path.join(keep, "%s_%03d.hlsl" % (label, i)); open(path, "w", encoding="utf-8").write(src)

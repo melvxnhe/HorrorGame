@@ -735,13 +735,14 @@ uniform sampler2D uMain, uSurf; uniform vec4 uColor, uTransTint, uUnderTint;
 uniform float uCutoff, uBump, uGloss, uTrans, uUnder, uDust, uWrap, uInside, uFacet, uFade; uniform int uOld, uCount; uniform vec4 uMaskValue; uniform vec3 uProbe; uniform vec4 uSHB[4];
 layout(location = 0) out vec4 oColor; layout(location = 1) out vec4 oMask;
 
+vec3 dirOf(vec3 v) { return v * inversesqrt(max(dot(v, v), 1e-20)); }                                    // IwDir
 float sheenOf(vec3 n, vec3 h, float gloss) { float e = exp2(3.0 + 4.5 * gloss); return pow(sat(dot(n, h)), e) * (e + 8.0) * 0.04 * gloss; }
 
 void main()
 {
     vec4 c = texture(uMain, vUv) * uColor;
     float a = sat((c.a - uCutoff) / max(fwidth(c.a), 0.004) + 0.5), solid = abs(vUv.x - 0.5) > 0.5001 ? 1.0 : 0.0;
-    vec3 V = normalize(uEye - vPos), F = normalize(cross(dFdx(vPos), dFdy(vPos)));
+    vec3 V = normalize(uEye - vPos), F = dirOf(cross(dFdx(vPos), dFdy(vPos)) * 1e4);
     float fv = dot(F, V); F *= fv < 0.0 ? -1.0 : 1.0; fv = abs(fv);
     if (uOld == 0) a *= mix(sat((fv - 0.06) * 6.0), 1.0, solid);                                      // a card from its edge melts away
     if (uFade != 0.0) { float leafNo = fract(vCol.a * 15.94); if ((uFade > 0.0 ? uFade - leafNo : uFade + leafNo) < 0.0) discard; }      // change of level, whole leaves
@@ -749,7 +750,7 @@ void main()
     if (a < 0.3) discard;
     vec4 s = uOld == 1 ? vec4(0.5) : texture(uSurf, vUv);
     float facing = gl_FrontFacing ? 1.0 : -1.0, back = sat(-facing);
-    vec3 N = normalize(vNor), col = c.rgb * vLeaf.rgb;
+    vec3 N = dirOf(vNor), col = c.rgb * vLeaf.rgb;
     float open = vLeaf.a, through = 1.0, gloss = 0.0;
     vec3 leaf = N;
     if (uOld == 0)
@@ -766,7 +767,7 @@ void main()
         vec3 T = (dpx * duy.y - dpy * dux.y) * side, B = (dpy * dux.x - dpx * duy.x) * side;
         float inv = inversesqrt(max(max(dot(T, T), dot(B, B)), 1e-20));
         float near = sat(1.6 - distance(uEye, vPos) * 0.12); bump *= mix(0.35, 1.0, near);
-        leaf = normalize(mix(N, F, uFacet * near * solid) + (T * inv) * bump.x + (B * inv) * bump.y);
+        leaf = dirOf(dirOf(mix(N, F, uFacet * near * solid)) + (T * inv) * bump.x + (B * inv) * bump.y);
     }
     float ao = mix(uInside, 1.0, open);
 
@@ -788,14 +789,14 @@ void main()
         vec3 lamp = max(vec3(0.0), vec3(dot(shR.xyz, dir), dot(shG.xyz, dir), dot(shB.xyz, dir))) * (4.0 * focus * my / m * kk);
         float x = dot(leaf, dir), X = dot(N, dir);
         vec3 ambient = max(vec3(0.0), l0 + l1 + rest - lamp * (0.25 + 0.5 * uProbe.x * x + k * uProbe.y * 0.15625 * (3.0 * X * X - 1.0)));
-        float open2 = open * open, shade = sat(mix(0.45 + 0.9 * X, 1.0, open2)), seen = sat(dot(V, -normalize(dir + leaf * 0.3))); seen *= seen;
+        float open2 = open * open, shade = sat(mix(0.45 + 0.9 * X, 1.0, open2)), seen = sat(dot(V, -dirOf(dir + leaf * 0.3))); seen *= seen;
         vec3 thr = lamp * (uTrans * through * open2 * (0.35 * sat(-x) + 0.65 * seen)) + mean * (0.5 * uTrans * 0.3 * open2 * through * (1.0 - kk));
         vec3 leafCol = sqrt(col / max(max(col.r, col.g), 0.05)) * uTransTint.rgb;
         vec3 e = ambient * ao + lamp * (sat(x) * shade * mix(1.0, 1.2, 1.0 - ao)) + thr * leafCol;
         e.r *= mix(1.0, pow(max(e.r / max(e.g, 1e-5), 1.0), -ADAPT), sat((col.g - col.r) / max(col.r, 0.02) * 6.0));      // the red of a warm lamp is long-wave: a green leaf swallows it
         e = toGamma(e);
         float g = gloss * mix(0.6, 1.0, sqrt(focus)), hidden = sat(mix(0.55 + dot(R, N), 1.0, open)), rim = 1.0 - sat(dot(leaf, V)); rim *= rim; rim *= rim;
-        vec3 sheen = toGamma(lamp * (sheenOf(leaf, normalize(dir + V), g) * 0.4 * shade * hidden * sat(x * 4.0)) + max(vec3(0.0), mean + lr) * ((1.0 - 0.7 * kk) * g * hidden * (0.06 + 0.75 * rim * g)));
+        vec3 sheen = toGamma(lamp * (sheenOf(leaf, dirOf(dir + V), g) * 0.4 * shade * hidden * sat(x * 4.0)) + max(vec3(0.0), mean + lr) * ((1.0 - 0.7 * kk) * g * hidden * (0.06 + 0.75 * rim * g)));
         o = col * e + min(sheen * sat(g * 4.0), vec3(0.6));
     }
 
@@ -805,9 +806,9 @@ void main()
         vec3 l = uSunDir, light;
         if (k < 0) { if (dot(uSunCol, uSunCol) == 0.0) continue; light = uSunCol * sunlit(vPos, N); } else light = lampLight(k, vPos, l);
         float nl = sat((dot(leaf, l) + uWrap) / (1.0 + uWrap));
-        float th = sat(dot(V, -normalize(l + leaf * 0.3))); th *= th * uTrans * open * through;
+        float th = sat(dot(V, -dirOf(l + leaf * 0.3))); th *= th * uTrans * open * through;
         o += col * light * (nl * ao + th * uTransTint.rgb) * (k < 0 ? 1.3 : 1.0);
-        o += light * (sheenOf(leaf, normalize(l + V), gloss) * ao * sat(dot(leaf, l) * 4.0));
+        o += light * (sheenOf(leaf, dirOf(l + V), gloss) * ao * sat(dot(leaf, l) * 4.0));
     }
     oColor = vec4(o, a);
     oMask = vec4(uMaskValue.rgb, 1.0);

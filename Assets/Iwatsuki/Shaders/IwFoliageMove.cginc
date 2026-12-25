@@ -46,4 +46,7 @@ float IwFlutterFade (float3 wp) { return saturate(1.2 - distance(wp, _WorldSpace
 // their ends, so the borders lie a little outside.
 half IwSolid (float u) { return abs(u - 0.5) > 0.5001 ? 1 : 0; }
 
+// normalize() of a vector that may be nothing: 0 stays 0 instead of NaN, which the picture shows as a black pixel (Stop NaN).
+float3 IwDir (float3 v) { return v * rsqrt(max(dot(v, v), 1e-20)); }
+
 #endif

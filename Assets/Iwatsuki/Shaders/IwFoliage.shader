@@ -11,6 +11,8 @@
 // capture tool = no movement. Three scales: gusts that travel over the town, the swing of a branch, single leaves that twitch. _IwProbe: Scripts/IwPlantLight.cs.
 // LOD: whole leaves change one after another (the number of the leaf is the threshold), no dither pattern (report 10.11).
 // Alpha: the mips keep their coverage (import setting) and the edge is sharpened to one pixel, so far crowns neither thin out nor sparkle.
+// Shadows and the depth picture of the camera: a pass of its own at the end, because AlphaToMask must be off there. The pass that Unity makes (addshadow) inherits AlphaToMask On and returns
+// alpha 0; Direct3D 11 then throws every pixel away: no shadow of any leaf, no leaf in the depth picture (Unity issue 848959, "Won't Fix"; OpenGL does not show it).
 // Contact shadows: the depth-normals picture comes from IwDepthNormals.shader (Graphics Settings); _IwLeaf tells it that this is a leaf, IwFoliageMove.cginc moves it the same way.
 // The bench (Tools/world/plants/bench_gl.py) carries a copy of this maths in GLSL: change both.
 Shader "IW/Foliage"
@@ -49,7 +51,7 @@ Shader "IW/Foliage"
         AlphaToMask On
 
         CGPROGRAM
-        #pragma surface surf IwFoliage vertex:vert addshadow fullforwardshadows keepalpha nofog nodynlightmap exclude_path:deferred exclude_path:prepass
+        #pragma surface surf IwFoliage vertex:vert fullforwardshadows keepalpha nofog nodynlightmap exclude_path:deferred exclude_path:prepass
         #pragma target 3.5
         #pragma multi_compile _ LOD_FADE_CROSSFADE
         #include "UnityPBSLighting.cginc"
@@ -90,14 +92,10 @@ Shader "IW/Foliage"
         #if defined(UNITY_PASS_META)
             weight = 0;
         #endif
-            float fade = IwFlutterFade(wp);
-        #if defined(UNITY_PASS_SHADOWCASTER)
-            if (any(unity_LightShadowBias)) fade = 0;                                            // a centimetre does not show in a shadow; without a bias this pass writes the
-        #endif                                                                                   // depth picture of the camera (sun shadows, AO), which must match the colour
             float f;
-            float3 move = IwWindOffset(wp, weight, v.color.a, fade, f) + IwPushOffset(wp, weight);
+            float3 move = IwWindOffset(wp, weight, v.color.a, IwFlutterFade(wp), f) + IwPushOffset(wp, weight);
             v.vertex.xyz += mul((float3x3)unity_WorldToObject, move);
-            v.normal = normalize(v.normal + mul((float3x3)unity_WorldToObject, float3(f, 0, -f)) * (0.35 * _IwWind.z * weight));      // the leaf turns: under a lamp it blinks
+            v.normal = IwDir(v.normal + float3(0, 1e-5, 0) + mul((float3x3)unity_WorldToObject, float3(f, 0, -f)) * (0.35 * _IwWind.z * weight));      // the leaf turns: under a lamp it blinks
 
             // slow change of hue and value over the town (8-30 m): two trees of one mesh do not have one green; and a little from branch to branch
             float n = sin(wp.x * 0.23 + sin(wp.z * 0.11) * 2.0) + sin(wp.z * 0.29 + sin(wp.x * 0.13) * 2.0);      // -2..2
@@ -113,11 +111,11 @@ Shader "IW/Foliage"
             clip(unity_LODFade.x > 0 ? unity_LODFade.x - IN.leaf.z : unity_LODFade.x + IN.leaf.z);  // whole leaves change, one after another
         #endif
             fixed4 c = tex2D(_MainTex, IN.uv_MainTex) * _Color;
-        #if defined(UNITY_PASS_SHADOWCASTER) || defined(UNITY_PASS_META)
+        #if defined(UNITY_PASS_META)
             clip(c.a - _Cutoff);
             o.Alpha = c.a;
         #else
-            half3 V = normalize(eye), F = normalize(cross(dpy, dpx));
+            half3 V = normalize(eye), F = IwDir(cross(dpy, dpx) * 1e4);                            // the cross product of two pixels is small: 1e-8 m2 at 10 cm
             half fv = dot(F, V); F *= fv < 0 ? -1 : 1; fv = abs(fv);
             half a = saturate((c.a - _Cutoff) / max(fwidth(c.a), 0.004) + 0.5);
             a *= lerp(saturate((fv - 0.06) * 6), 1, solid);                                       // a card seen from its edge melts away
@@ -137,16 +135,17 @@ Shader "IW/Foliage"
             o.Through = s.b * 2 * (1 - 0.5 * up);
             o.Gloss = s.a * _Gloss * (1 - 0.7 * up) * (1 - 0.6 * back);
 
-            half3 N = normalize(IN.worldNormal);
+            half3 N = IwDir(IN.worldNormal);
             half2 bump = (s.rg * 2 - 1.004) * _Bump * IN.facing;                                  // from behind a rib is a groove
             float2 dux = ddx(IN.uv_MainTex), duy = ddy(IN.uv_MainTex);
             float side = dux.x * duy.y - dux.y * duy.x < 0 ? -1 : 1;
             float3 T = (dpx * duy.y - dpy * dux.y) * side, B = (dpy * dux.x - dpx * duy.x) * side;  // directions of rising u and v over the leaf
             float inv = rsqrt(max(max(dot(T, T), dot(B, B)), 1e-20));
-        #if !defined(UNITY_PASS_SHADOWCASTER) && !defined(UNITY_PASS_META)
+        #if !defined(UNITY_PASS_META)
             half close = saturate(1.6 - length(eye) * 0.12);                                      // all to 5 m, none beyond 13 m
             bump *= lerp(0.35, 1, close);
-            o.Leaf = normalize(lerp(N, F, _Facet * close * solid) + (T * inv) * bump.x + (B * inv) * bump.y);
+            // seen from behind, N and F look opposite ways and half of each is almost nothing: its length is made 1 before the relief is added, else the relief is all that is left
+            o.Leaf = IwDir(IwDir(lerp(N, F, _Facet * close * solid)) + (T * inv) * bump.x + (B * inv) * bump.y);
         #else
             o.Leaf = N;
         #endif
@@ -163,13 +162,13 @@ Shader "IW/Foliage"
             half3 l = gi.light.dir;
             half nl = saturate((dot(s.Leaf, l) + _Wrap) / (1 + _Wrap));
             half ao = lerp(_Inside, 1, s.Open);
-            half through = saturate(dot(viewDir, -normalize(l + s.Leaf * 0.3)));
+            half through = saturate(dot(viewDir, -IwDir(l + s.Leaf * 0.3)));
             through *= through * _Trans * s.Open * s.Through;
             half3 c = s.Albedo * gi.light.color * (nl * ao + through * _TransTint.rgb);
         #ifdef DIRECTIONAL
             c *= 1.3;                                                            // leaves in the August sun (FR-660); only the day has a sun at run time, dusk and night are baked
         #endif
-            c += gi.light.color * (Sheen(s.Leaf, normalize(l + viewDir), s.Gloss) * ao * saturate(dot(s.Leaf, l) * 4));
+            c += gi.light.color * (Sheen(s.Leaf, IwDir(l + viewDir), s.Gloss) * ao * saturate(dot(s.Leaf, l) * 4));
         #ifdef UNITY_LIGHT_FUNCTION_APPLY_INDIRECT
             c += s.Albedo * gi.indirect.diffuse + gi.indirect.specular;
         #endif
@@ -201,7 +200,7 @@ Shader "IW/Foliage"
         {
             half ao = lerp(_Inside, 1, s.Open);
             half3 view = normalize(UnityWorldSpaceViewDir(data.worldPos));                        // own one: not every version of the generator fills data.worldViewDir
-            half3 n = s.Leaf, r = reflect(-view, n), N = normalize(s.Normal);
+            half3 n = s.Leaf, r = reflect(-view, n), N = IwDir(s.Normal);
         #if UNITY_SHOULD_SAMPLE_SH && !defined(LIGHTMAP_ON)
             ResetUnityGI(gi);
             gi.light = data.light;
@@ -222,7 +221,7 @@ Shader "IW/Foliage"
             half3 ambient = max(0, lin - lamp * (0.25 + 0.5 * w1 * x + l2 * w2 * 0.15625 * (3 * X * X - 1)));
             half open2 = s.Open * s.Open;
             half shade = saturate(lerp(0.45 + 0.9 * X, 1, open2));                                // bright towards the lamp, black behind; 1 at the outline
-            half back = saturate(-x), seen = saturate(dot(view, -normalize(dir + n * 0.3))); seen *= seen;
+            half back = saturate(-x), seen = saturate(dot(view, -IwDir(dir + n * 0.3))); seen *= seen;
             half3 through = lamp * (_Trans * s.Through * open2 * (0.35 * back + 0.65 * seen)) + (mean * 0.5) * (_Trans * 0.3 * open2 * s.Through * (1 - k));
             half3 leafColour = sqrt(s.Albedo / max(max(s.Albedo.r, s.Albedo.g), 0.05)) * _TransTint.rgb;      // light that crossed the leaf is more saturated
             half3 e = ambient * ao + lamp * (saturate(x) * shade * lerp(1, 1.2, 1 - ao)) + through * leafColour;
@@ -233,7 +232,7 @@ Shader "IW/Foliage"
             half hidden = saturate(lerp(0.55 + dot(r, N), 1, s.Open));                            // a mirrored ray that goes into the plant meets leaves
             half rim = 1 - saturate(dot(n, view)); rim *= rim; rim *= rim;
             half3 sky = max(0, mean + half3(dot(pr.xyz, r), dot(pg.xyz, r), dot(pb.xyz, r)));
-            half3 sheen = lamp * (Sheen(n, normalize(dir + view), g) * 0.4 * shade * hidden * saturate(x * 4)) + sky * ((1 - 0.7 * k) * g * hidden * (0.06 + 0.75 * rim * g));
+            half3 sheen = lamp * (Sheen(n, IwDir(dir + view), g) * 0.4 * shade * hidden * saturate(x * 4)) + sky * ((1 - 0.7 * k) * g * hidden * (0.06 + 0.75 * rim * g));
             #ifdef UNITY_COLORSPACE_GAMMA
             e = LinearToGammaSpace(e);
             sheen = LinearToGammaSpace(sheen) * saturate(g * 4);
@@ -245,6 +244,85 @@ Shader "IW/Foliage"
         #endif
         }
         ENDCG
+
+        // ------------------------------------------------------------ shadow maps, and the depth picture of the camera (sun shadows on the screen, contact shadows)
+        Pass
+        {
+            Name "ShadowCaster"
+            Tags { "LightMode"="ShadowCaster" }
+            AlphaToMask Off
+            ZWrite On
+            ZTest LEqual
+
+            CGPROGRAM
+            #pragma vertex vert
+            #pragma fragment frag
+            #pragma target 3.5
+            #pragma multi_compile_shadowcaster
+            #pragma multi_compile_instancing
+            #pragma multi_compile _ LOD_FADE_CROSSFADE
+            #include "UnityCG.cginc"
+            #include "IwFoliageMove.cginc"
+
+            sampler2D _MainTex;
+            float4 _MainTex_ST;
+            fixed4 _Color;
+            half _Cutoff;
+
+            struct appdata
+            {
+                float4 vertex : POSITION;
+                float3 normal : NORMAL;
+                float4 texcoord : TEXCOORD0;
+                fixed4 color : COLOR;
+                UNITY_VERTEX_INPUT_INSTANCE_ID
+            };
+            struct v2f
+            {
+                V2F_SHADOW_CASTER;
+                float3 uv : TEXCOORD1;            // z = number of the leaf 0..1
+                float3 eye : TEXCOORD2;           // from the leaf to the camera
+                UNITY_VERTEX_INPUT_INSTANCE_ID
+                UNITY_VERTEX_OUTPUT_STEREO
+            };
+
+            v2f vert (appdata v)
+            {
+                v2f o;
+                UNITY_INITIALIZE_OUTPUT(v2f, o);
+                UNITY_SETUP_INSTANCE_ID(v);
+                UNITY_TRANSFER_INSTANCE_ID(v, o);
+                UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(o);
+                float3 wp = mul(unity_ObjectToWorld, v.vertex).xyz;
+                half weight = 1 - v.color.g;
+                // a centimetre does not show in a shadow; without a bias this pass writes the depth picture, which must match the colour
+                float fade = any(unity_LightShadowBias) ? 0 : IwFlutterFade(wp), f;
+                float3 move = IwWindOffset(wp, weight, v.color.a, fade, f) + IwPushOffset(wp, weight);
+                v.vertex.xyz += mul((float3x3)unity_WorldToObject, move);
+                v.normal.y += 1e-5;                                                              // a corner without a normal would lose its place (normal bias)
+                TRANSFER_SHADOW_CASTER_NORMALOFFSET(o)
+                o.uv = float3(TRANSFORM_TEX(v.texcoord, _MainTex), frac(v.color.a * 15.94));
+                o.eye = _WorldSpaceCameraPos - wp - move;
+                return o;
+            }
+
+            float4 frag (v2f i) : SV_Target
+            {
+                UNITY_SETUP_INSTANCE_ID(i);
+                float3 n = cross(ddx(i.eye), ddy(i.eye)) * 1e4;
+            #ifdef LOD_FADE_CROSSFADE
+                clip(unity_LODFade.x > 0 ? unity_LODFade.x - i.uv.z : unity_LODFade.x + i.uv.z);  // as above
+            #endif
+                clip(tex2D(_MainTex, i.uv.xy).a * _Color.a - _Cutoff);
+            #if defined(SHADOWS_CUBE) && !defined(SHADOWS_CUBE_IN_DEPTH_TEX)
+                SHADOW_CASTER_FRAGMENT(i)
+            #else
+                if (!any(unity_LightShadowBias)) clip(abs(dot(IwDir(n), IwDir(i.eye))) - 0.11 * (1 - IwSolid(i.uv.x)));      // a card seen from its edge has melted away
+                return 1;                                                                        // not 0: see the head of this file
+            #endif
+            }
+            ENDCG
+        }
     }
     FallBack "Legacy Shaders/Transparent/Cutout/VertexLit"
 }
