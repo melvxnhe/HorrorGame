@@ -48,7 +48,7 @@ def first_checkout():
 def guids(root):
     """guid -> path for everything a station scene can point to."""
     out = {}
-    for d in ("Assets/Iwatsuki/Station", "Assets/Iwatsuki/Generated", "Assets/Iwatsuki/Art", "Assets/Game/Art", "Assets/Iwatsuki/Shaders", "Assets/Game/Content"):
+    for d in ("Assets/Iwatsuki/Station", "Assets/Iwatsuki/Generated", "Assets/Iwatsuki/Art", "Assets/Game/Art", "Assets/Iwatsuki/Shaders", "Assets/Iwatsuki/Materials", "Assets/Game/Content"):
         for b, _, fs in os.walk(os.path.join(root, d)):
             for f in fs:
                 if f.endswith(".meta"):
@@ -104,7 +104,7 @@ def material(path, g):
 
 def load_scene(root, name):
     """-> [(object path, material names, vertex and index arrays in the world)], {material: entry}, lamps [dict], render settings"""
-    p = os.path.join(root, SCENES, name + ".unity"); mt = sorted(glob.glob(os.path.join(root, "Assets/Iwatsuki/Station/M*/**/*.*"), recursive=True)); key = hashlib.sha1((S.sha(p) + str(sum(os.path.getsize(f) for f in mt if os.path.isfile(f))) + "s4").encode()).hexdigest()[:16]
+    p = os.path.join(root, SCENES, name + ".unity"); mt = sorted(glob.glob(os.path.join(root, "Assets/Iwatsuki/Station/M*/**/*.*"), recursive=True)); key = hashlib.sha1((S.sha(p) + str(sum(os.path.getsize(f) for f in mt if os.path.isfile(f))) + "s5").encode()).hexdigest()[:16]
 
     def make(d):
         S.log("reading", name); g = guids(root); s = open(p, encoding="utf-8").read(); q = re.split(r"^--- !u!(\d+) &(-?\d+)( stripped)?\n", s, flags=re.M); O = {int(q[i + 1]): (int(q[i]), q[i + 3]) for i in range(1, len(q), 4)}
@@ -238,7 +238,7 @@ def registry(mats, station_root):
         t = m["tile"]; p = lambda q: os.path.join(REPO, K.art(q)) if q else None
         own[k] = dict(shader="Standard", color=list(m.get("color", (1, 1, 1))), albedo=p(m.get("tex")), normal=p(m.get("normal")), bumpScale=m.get("bump", 1.0), metallic=m.get("metal", 0.0), smoothness=m["smooth"] * (0.45 if m.get("alpha_smooth") or m.get("gloss") else 1), tiling=[1 / t, 1 / t], props={},
                       **(dict(emission=list(m["emission"]), emissionTex=p(m["glow"])) if "glow" in m else {}))
-    for k in ("GlassDark", "Glass", "GlassBalustrade"):
+    for k in ("GlassDark", "Glass", "GlassBalustrade", "DeckUnder"):
         if "Station_" + k in own:
             own[k] = own["Station_" + k]
     return MT.Registry(REPO, own=own)

@@ -265,12 +265,16 @@ def bridge(shell, inner, glass, floors):
     # ---- ceilings: white boards with a shadow gap along the walls
     b = inner
     for x0, x1, z0, z1 in (P, S, E, D):
-        g = 0.05; b.quad(V(x0 + g, CEIL, z0 + g), V(x0 + g, CEIL, z1 - g), V(x1 - g, CEIL, z1 - g), V(x1 - g, CEIL, z0 + g), -UP, PANEL); Q = [(x0, z0), (x0, z1), (x1, z1), (x1, z0)]; O = [(x0 + g, z0 + g), (x0 + g, z1 - g), (x1 - g, z1 - g), (x1 - g, z0 + g)]
-        for i in range(4):
-            a, c, e, f = Q[i], Q[(i + 1) % 4], O[(i + 1) % 4], O[i]; b.quad(V(a[0], CEIL + 0.02, a[1]), V(c[0], CEIL + 0.02, c[1]), V(e[0], CEIL + 0.02, e[1]), V(f[0], CEIL + 0.02, f[1]), -UP, "t.dado")
+        g = 0.05; b.quad(V(x0 + g, CEIL, z0 + g), V(x0 + g, CEIL, z1 - g), V(x1 - g, CEIL, z1 - g), V(x1 - g, CEIL, z0 + g), -UP, PANEL); Q = [(x0, z0), (x0, z1), (x1, z1), (x1, z0)]; O = [(x0 + g, z0 + g), (x0 + g, z1 - g), (x1 - g, z1 - g), (x1 - g, z0 + g)]; ym = CEIL - 0.015
+        for i in range(4):                                           # a flat dark trim 15 mm below the boards, closed to them
+            a, c, e, f = Q[i], Q[(i + 1) % 4], O[(i + 1) % 4], O[i]; b.quad(V(a[0], ym, a[1]), V(c[0], ym, c[1]), V(e[0], ym, e[1]), V(f[0], ym, f[1]), -UP, "t.dado"); m = V((x0 + x1) / 2 - (f[0] + e[0]) / 2, 0, (z0 + z1) / 2 - (f[1] + e[1]) / 2); n = V(-(e[1] - f[1]), 0, e[0] - f[0]); b.quad(V(f[0], ym, f[1]), V(e[0], ym, e[1]), V(e[0], CEIL, e[1]), V(f[0], CEIL, f[1]), n * np.sign(n @ m), "t.dado")
     # ---- edges of the well and its kerb, the stairs' wall below it
     for z, n in ((SB[0], -1), (SB[1], 1)):
         b.box(V(WELL[0], DECK, z + n * 0.03 - 0.04), V(WELL[1], DECK + 0.1, z + n * 0.03 + 0.04), "t.dado", "xXzZY")
+        for k in (1, -1):                                            # the glass of the balustrade (its rails and posts are the C# code's)
+            glass.quad(V(WELL[0], DECK + 0.1, z + n * 0.03), V(WELL[0], DECK + 1.1, z + n * 0.03), V(WELL[1], DECK + 1.1, z + n * 0.03), V(WELL[1], DECK + 0.1, z + n * 0.03), V(0, 0, n * k), "Glass")
+    for k in (1, -1):
+        glass.quad(V(WELL[1] + 0.03, DECK, SB[0]), V(WELL[1] + 0.03, DECK + 1.1, SB[0]), V(WELL[1] + 0.03, DECK + 1.1, SB[1]), V(WELL[1] + 0.03, DECK, SB[1]), V(k, 0, 0), "Glass")
     b.quad(V(WELL[1], SLAB, SB[0]), V(WELL[1], DECK, SB[0]), V(WELL[1], DECK, SB[1]), V(WELL[1], SLAB, SB[1]), V(-1, 0, 0), "t.concrete")
     # ---- gate line: partitions, booth, the lane beam that carries the boards; office; lift; frames of the doors
     K_ = dict(skirt="t.dado"); block(b, (GX0, P[2]), (GX1, CAB0), PANEL, "xXZ", guards=[(GX0, CAB0, -1, 1), (GX1, CAB0, 1, 1)], **K_); block(b, (GX0, CAB1), (GX1, BOOTH0), PANEL, "xXz", guards=[(GX0, CAB1, -1, -1), (GX1, CAB1, 1, -1)], **K_); block(b, (GX0, BOOTH1), (GX1, P[3]), PANEL, "xX", **K_)
@@ -317,11 +321,11 @@ def glass_blocks(b, z0, z1):
 
 def under(b):
     """Everything between the ground and the slab: the ground-floor blocks, the pillars, the walls of the back rooms above them."""
-    Z = 28.05; F = Face(V(0, 0, Z), V(0, 0, 1)); s = F.U[0]; X = lambda x0, x1: tuple(sorted((s * x0, s * x1))); up = [X(x, x + 0.95) + (8.55, 9.80) for x in (3.2, 5.2)] + [X(x, x + 0.75) + (8.75, 9.45) for x in (13.0, 19.4)] + [X(7.4, 9.0) + (8.5, 10.0)]; lo = [X(x, x + 1.1) + (4.6, 5.7) for x in (4.0, 8.6, 13.2, 17.8)] + [X(x, x + 1.6) + (1.35, 2.45) for x in (3.2, 8.2, 13.2)]
+    Z = 28.05; F = Face(V(0, 0, Z), V(0, 0, 1)); s = F.U[0]; X = lambda x0, x1: tuple(sorted((s * x0, s * x1))); up = [X(x, x + 0.95) + (8.55, 9.80) for x in (3.2, 5.2)] + [X(x, x + 0.75) + (8.75, 9.45) for x in (14.6, 19.4)] + [X(7.4, 9.0) + (8.5, 10.0)]; lo = [X(x, x + 1.1) + (4.6, 5.7) for x in (3.4, 8.6, 16.2, 19.6)] + [X(x, x + 1.6) + (1.35, 2.45) for x in (3.2, 8.2, 14.6)]
     hs = up + lo; wall(b, F, *X(BACK_X0, PASS[1] + W), 1.0, EAVE + 0.06, hs + [X(NORTH["s0"] - 0.1, NORTH["e1"] + 0.1) + (1.0, EAVE + 0.06)], PANEL); base(b, F, *X(BACK_X0, NORTH["s0"] - 0.2))
     for i, h in enumerate(hs):
         window(b, None, F, h, 0.12, lit="office" if i in (1, 5, 10) else None, pic=True)
-    G = Face(V(BACK_X0, 0, 0), V(-1, 0, 0)); u = lambda z: z * G.U[2]; r = sorted((u(GF_Z0), u(Z))); hw = [tuple(sorted((u(z - 0.5), u(z + 0.5)))) + (y, y + 1.15) for z in (14.0, 19.0, 24.0) for y in (4.5, 8.5)]; wall(b, G, r[0], r[1], 1.0, EAVE + 0.06, hw, PANEL); base(b, G, *r)
+    G = Face(V(BACK_X0, 0, 0), V(-1, 0, 0)); u = lambda z: z * G.U[2]; r = sorted((u(GF_Z0), u(Z))); hw = [tuple(sorted((u(z - 0.5), u(z + 0.5)))) + (y, y + 1.15) for z in (15.4, 18.9, 23.2) for y in (4.5, 8.5)]; wall(b, G, r[0], r[1], 1.0, EAVE + 0.06, hw, PANEL); base(b, G, *r)
     for i, h in enumerate(hw):
         window(b, None, G, h, 0.12, lit="office" if i == 3 else None, pic=True)
     q = sorted((u(PAID[3] + W), u(GF_Z0))); b.quad(G.at(q[0], SLAB, 0), G.at(q[0], EAVE + 0.06, 0), G.at(q[1], EAVE + 0.06, 0), G.at(q[1], SLAB, 0), G.N, PANEL); S = Face(V(0, 0, GF_Z0), V(0, 0, -1)); hs = [(x, x + 1.2, 2.2, 3.2) for x in (5.0, 10.0, 15.0, 20.0, 27.0)]; wall(b, S, BACK_X0, PASS[1] + W, 1.0, SLAB, hs, PANEL); base(b, S, BACK_X0, PASS[1] + W)
@@ -344,7 +348,7 @@ def under(b):
     for x, z in PILLARS:
         b.box(V(x - 0.35, GROUND, z - 0.35), V(x + 0.35, SLAB, z + 0.35), "t.white", "xXzZ"); b.box(V(x - 0.36, GROUND, z - 0.36), V(x + 0.36, 0.9, z + 0.36), DARK, "xXzZY")
     b.box(V(-1.8, GROUND, 10.1), V(-1.1, SLAB, 10.8), "t.concrete", "xXzZ")
-    for x, z, n in ((3.0, 28.05, 1), (12.2, 28.05, 1), (32.33, 27.2, 0), (32.33, 12.0, 0), (58.33, -2.0, 0), (58.33, -19.4, 0), (24.4, -10.85, -1), (31.9, -10.85, -1)):     # rain pipes
+    for x, z, n in ((32.33, 27.2, 0), (32.33, 12.0, 0), (58.33, -2.0, 0), (58.33, -19.4, 0), (24.4, -10.85, -1), (31.9, -10.85, -1)):     # rain pipes
         dz = 0.06 * n; g = V(x, 0, z + dz); downpipe(b, [g + UP * (EAVE + 0.02), g + UP * (0.1 if z > 8 or z < -12 else SLAB - 0.4)], 0.05)
 
 
