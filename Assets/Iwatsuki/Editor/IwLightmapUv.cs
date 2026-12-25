@@ -278,10 +278,10 @@ namespace Iwatsuki.EditorTools
                 }
                 idx[i] = j;
             }
-            var nor = mesh.normals; var tan = mesh.tangents; var col = mesh.colors32; var uv0 = mesh.uv;
+            var nor = mesh.normals; var tan = mesh.tangents; var col = mesh.colors32; var uv0 = mesh.uv; var uv2 = mesh.uv3;      // uv3 = TEXCOORD2: the sides of small parts (Iwatsuki/House Part)
             if (from.Count > 65535 && mesh.indexFormat == UnityEngine.Rendering.IndexFormat.UInt16) mesh.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
             mesh.vertices = Pick(v, from); if (nor.Length > 0) mesh.normals = Pick(nor, from); if (tan.Length > 0) mesh.tangents = Pick(tan, from);
-            if (col.Length > 0) mesh.colors32 = Pick(col, from); if (uv0.Length > 0) mesh.uv = Pick(uv0, from); mesh.uv2 = light.ToArray();
+            if (col.Length > 0) mesh.colors32 = Pick(col, from); if (uv0.Length > 0) mesh.uv = Pick(uv0, from); if (uv2.Length > 0) mesh.uv3 = Pick(uv2, from); mesh.uv2 = light.ToArray();
             for (int s = 0; s + 1 < start.Length; s++) { var part = new int[start[s + 1] - start[s]]; Array.Copy(idx, start[s], part, 0, part.Length); mesh.SetTriangles(part, s, false); }
             mesh.RecalculateBounds(); st.vertices = from.Count; st.before = v.Length;
             return st;

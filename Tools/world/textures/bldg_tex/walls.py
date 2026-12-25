@@ -1,53 +1,11 @@
-"""walls.py - pictures of walls, garden walls, ground decals and wall marks (owner: buildings; materials in blender/bldg/walls.py, yard.py, marks.py)."""
+"""walls.py - pictures of garden walls, louvres, ground decals and wall marks (owner: buildings; materials in blender/bldg/yard.py, landmarks.py, marks.py). The walls of the houses: wall_relief.py.
+BrickTile and Mosaic are the cafe's (Tools/world/cafe/cafe_materials.py)."""
 import math
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
 from .common import fbm, grey3, normal_from_height, save, streaks, tnoise, to_img
-
-
-def tex_mortar():
-    """Near-white mortar / stucco; tinted per material (beige, grey, white). Covers 4 x 4 m (tiling 0.25)."""
-    rng = np.random.default_rng(101); n = 1024
-    base = 0.86 + 0.08 * (fbm(n, 4, rng, 6) - 0.5) + 0.05 * (rng.random((n, n)) - 0.5)
-    s = streaks(n, rng, strength=0.6)
-    s = np.asarray(Image.fromarray((s * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(3))) / 255.0
-    base = base * (1 - 0.16 * s)
-    blot = np.clip((fbm(n, 3, rng, 4) - 0.6) * 2.5, 0, 1)
-    base *= 1 - 0.08 * blot
-    h = fbm(n, 32, rng, 3)
-    save("Mortar", grey3(base), normal_from_height(h, 1.5))
-
-
-def tex_siding():
-    """Corrugated metal siding, vertical ribs 76 mm pitch, covers 2 x 2 m (tiling 0.5). Tinted (grey-white / galvalume)."""
-    rng = np.random.default_rng(102); n = 1024
-    x = np.arange(n) / n * 2.0  # metres
-    rib = 0.5 + 0.5 * np.cos(2 * math.pi * x / (2.0 / 26))
-    h = np.tile(rib[None, :], (n, 1))
-    shade = 0.80 + 0.14 * rib[None, :] + 0.04 * (fbm(n, 6, rng, 4) - 0.5)
-    shade = shade * (1 - 0.18 * streaks(n, rng, strength=0.8))
-    # horizontal panel lap every 1 m
-    y = np.arange(n)
-    lap = (np.abs((y % 512) - 0) < 3)[:, None]
-    shade = np.where(lap, shade * 0.75, shade)
-    save("Siding", grey3(shade), normal_from_height(h, 6.0))
-
-
-def tex_panel():
-    """White wall panels 0.91 x 3 m with sealed joints, covers 4 x 4 m (tiling 0.25)."""
-    rng = np.random.default_rng(103); n = 1024
-    v = 0.90 + 0.04 * (fbm(n, 6, rng, 4) - 0.5)
-    v *= 1 - 0.15 * streaks(n, rng, strength=0.7)
-    xs = np.arange(n) / n * 4.0
-    joint_x = (np.abs((xs + 0.455) % 0.91 - 0.455) < 0.008)
-    ys = np.arange(n) / n * 4.0
-    joint_y = (np.abs((ys + 1.5) % 3.0 - 1.5) < 0.008)
-    j = joint_x[None, :] | joint_y[:, None]
-    v = np.where(j, v * 0.62, v)
-    h = np.where(j, 0.0, 1.0)
-    save("Panel", grey3(v), normal_from_height(h.astype(float), 2.0))
 
 
 def tex_brick():
@@ -79,29 +37,6 @@ def tex_brick():
     save("BrickTile", rgb, normal_from_height(h, 3.0))
 
 
-def tex_siding_brick():
-    """Ceramic siding of the last thirty years (yogyo-kei): boards of 455 mm with a pressed brick bond, 24 x 8 bricks on 1.82 x 1.82 m, off-white; the
-    materials tint it. Shade from brick to brick, thin shadow in the joints, a lap line per board. (P3, graphics loop r2)"""
-    rng = np.random.default_rng(1310); n = 1024
-    y, x = np.mgrid[0:n, 0:n] / n
-    row = np.floor(y * 24).astype(int); fy = (y * 24) % 1
-    X = (x * 8 + 0.5 * (row % 2)) % 8; col = np.floor(X).astype(int); fx = X % 1
-    ex = np.minimum(fx, 1 - fx) * 227.5; ey = np.minimum(fy, 1 - fy) * 75.8                 # mm to the edge of the brick
-    e = np.minimum(ex, ey)
-    lut = rng.random((24, 8)); lut2 = rng.random((24, 8))
-    t = lut[row, col]
-    v = 0.885 + 0.10 * (t - 0.5) - np.where(lut2[row, col] < 0.10, 0.085, 0.0)
-    grain = fbm(n, 40, rng, 4)
-    v = v * (0.96 + 0.08 * grain) + 0.03 * (rng.random((n, n)) - 0.5)
-    v = v * np.where(e < 3.2, 0.74 + 0.05 * e, 1.0) * np.where((ey < 7) & (fy > 0.5), 0.93, 1.0)          # joint, shadow under each course
-    lap = (row % 6 == 5) & (fy > 0.93)
-    v = np.where(lap, v * 0.70, v)
-    v *= 1 - 0.12 * streaks(n, rng, strength=0.6)
-    warm = 0.02 * (lut2[row, col] - 0.5)
-    h = np.clip(e / 6.0, 0, 1) * (0.80 + 0.20 * t) + 0.16 * grain - 0.25 * lap
-    save("SidingBrick", np.clip(np.stack([v + warm, v, v - warm], -1), 0, 1), normal_from_height(h, 3.2))
-
-
 def tex_mosaic():
     """White mosaic tiles 25 mm, covers 1 x 1 m (tiling 1)."""
     rng = np.random.default_rng(105); n = 1024
@@ -116,22 +51,6 @@ def tex_mosaic():
     rgb[j] = [0.58, 0.57, 0.54]
     rgb *= (1 - 0.25 * streaks(n, rng, strength=0.9))[..., None]
     save("Mosaic", rgb, normal_from_height(np.where(j, 0.0, 1.0), 2.0))
-
-
-def tex_timber():
-    """Dark vertical timber boards 180 mm, covers 2 x 2 m (tiling 0.5)."""
-    rng = np.random.default_rng(106); n = 1024
-    xs = np.arange(n) / n * 2.0
-    bw = 2.0 / 11
-    bid = np.floor(xs / bw).astype(int)
-    lut = rng.random(64)
-    grain = fbm(n, 4, rng, 5, aniso=(8, 0.5))
-    v = 0.17 + 0.05 * lut[bid][None, :] + 0.05 * (grain - 0.5)
-    gap = ((xs % bw) < 0.006)[None, :].repeat(n, 0)
-    v = np.where(gap, 0.05, v)
-    rgb = np.stack([v * 1.15, v * 0.92, v * 0.72], -1)
-    h = np.where(gap, 0.0, 1.0) + 0.2 * grain
-    save("Timber", rgb, normal_from_height(h, 3.0))
 
 
 def tex_louvre():
@@ -216,5 +135,5 @@ def tex_wall_marks():
     shop_textures.tex_wall_marks()
 
 
-ALL = [tex_mortar, tex_siding, tex_panel, tex_brick, tex_siding_brick, tex_mosaic, tex_timber, tex_louvre, tex_block, tex_concrete, tex_yard,
+ALL = [tex_brick, tex_mosaic, tex_louvre, tex_block, tex_concrete, tex_yard,
        tex_wall_marks]

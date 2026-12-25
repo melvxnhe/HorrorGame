@@ -152,7 +152,7 @@ def hall_wall():
 
 
 def main():
-    track(); edge(); plat_face(); canopy(); hall_ceiling(); hall_wall()
+    track(); edge(); plat_face(); canopy(); hall_ceiling(); hall_wall(); import shell_surfaces; shell_surfaces.build()      # the pictures of the modelled shells
 
 
 if __name__ == "__main__":

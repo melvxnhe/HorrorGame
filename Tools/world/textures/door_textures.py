@@ -2,8 +2,8 @@
 
 Bldg_Door: 2048 x 2048, 4 x 2 cells of 512 x 1024 px = one leaf of about 0.9 x 2.05 m (DOOR_CELLS, row 0 = upper row of the picture).
 Bldg_Door_Emission: the same cells, only what shines when the light behind the door is on (frosted glass, slits); the frame is black.
-Relief (frames, grooves, panels) is painted with a light from the upper left and is weak: the real relief (handle, rails, flap) is geometry
-(buildings.door_leaf). All lettering is ordinary (shut, staff only); no names, no numbers.
+Relief of the whole leaves (steel, shop, timber) is painted with a light from the upper left and is weak; the leaves of houses are geometry (entrances.py) and take
+only their surfaces and their glass from here. All lettering is ordinary (shut, staff only); no names, no numbers.
 """
 import math
 import os
@@ -16,7 +16,7 @@ from bldg_tex import common as bt
 DOOR_CELLS = ["modern", "carved", "slide", "flat", "back", "steel", "shop", "timber"]
 W, H = 512, 1024
 # The wood and bronze leaves stand in the shade of a porch: drawn in their true tone they were black by day and at dusk (Unity pictures, r2).
-LIFT = {"modern": 1.42, "carved": 1.25, "slide": 1.42, "shop": 1.20, "timber": 1.42}
+LIFT = {"modern": 1.12, "carved": 1.12, "shop": 1.20, "timber": 1.42}
 
 
 def _n(w, h, cx, cy, seed, octv=3):
@@ -124,79 +124,109 @@ class Leaf:
         self.a += (f * 26)[..., None] * np.array([0.9, 0.8, 0.66])
 
 
+# ----------------------------------------------------------------------------------------------- skins and glass (asset quality F8)
+# The leaves of houses are geometry now (entrances.py): boards, mouldings, glass set back behind its beads, bars, handles. Their cells hold only surfaces, two in
+# each (256 x 1024 px = 0.45 x 1.8 m, 570 px per metre), laid on by position: "modern" = oak | walnut print, "carved" = cast bronze | charcoal print,
+# "slide" = reeded | figured glass, "back" = fine frosted | wired glass, "flat" = one whole leaf of light enamel that the material tints.
+HW = W // 2
+
+
+def _aged(a, seed, bleach=0.0, chalk=0.0, foot=0.4):
+    """What thirty years do to a leaf: the lower third fades (or turns chalky), splashes on the last 200 mm, dust in fine runs. v is the height on the leaf."""
+    h, w = a.shape[:2]; y = np.linspace(0, 1, h)[:, None]; nz = _n(w, h, 6, 9, seed + 5); st = _n(w, 4, 40, 1, seed + 6)[:1]
+    low = np.clip((y - 0.55) / 0.35, 0, 1) * (0.55 + 0.9 * nz)
+    g = a.mean(-1, keepdims=True); k = (bleach * low)[..., None]
+    a = a * (1 - k) + (0.35 * a + 0.65 * (g * 0.55 + 74) * np.array([1.05, 1.0, 0.93])) * k
+    k = (chalk * low * (0.5 + st))[..., None]; a = a * (1 - k) + np.array([150, 146, 138.0]) * k
+    f = foot * np.clip((y - 0.885) / 0.115, 0, 1) ** 1.4 * (0.35 + 1.1 * nz); a = a * (1 - 0.55 * f[..., None]) + np.array([112, 100, 82.0]) * 0.55 * f[..., None]
+    return a * (0.97 + 0.05 * st)[..., None]
+
+
+def _pair(left, right):
+    L = Leaf(np.zeros((H, W, 3)), 0); L.a[:, :HW] = left; L.a[:, HW:] = right; return L
+
+
+def _print(base, seed, contrast=1.0, pores=0.5):
+    """Printed wood film: long cathedral figure, fine upright pores, no plank joints (the boards of the leaf bring them)."""
+    w, h = HW, H; x = np.arange(w)[None, :] / w; y = np.arange(h)[:, None] / h
+    wob = _n(w, h, 3, 3, seed) - 0.5; c = 0.35 + 0.3 * np.random.default_rng(seed).random(); d = (x - c) * 1.5 + wob * 0.22
+    rings = np.sin(2 * math.pi * (np.sqrt((d * 3.2) ** 2 + 0.05) * 3.4 + 2.2 * (y - 0.35) ** 2 * np.exp(-(d * 2.4) ** 2) * 3.0 + wob * 0.8))
+    fine = _n(w, h, 120, 5, seed + 1, 2); big = _n(w, h, 4, 2, seed + 2); r = np.random.default_rng(seed + 3)
+    po = np.asarray(Image.fromarray((r.random((h // 18, w)) * 255).astype(np.uint8)).resize((w, h), Image.BILINEAR), float) / 255
+    v = 0.88 + 0.16 * (big - 0.5) + contrast * (0.075 * rings + 0.17 * (fine - 0.5)) - pores * 0.22 * np.clip((po - 0.80) * 5, 0, 1)
+    tint = np.stack([v, v ** 1.12, v ** 1.25], -1)
+    return tint * np.array(base, float)
+
+
 def _modern():
-    """2010s: dark wood film with grooves, a slit of glass on the hinge side."""
-    L = Leaf(_wood(W, H, (92, 66, 47), 11) * 1.0, 11)
-    for gx in (0.36, 0.52, 0.68, 0.84):
-        x = int(gx * W); L.a[8:H - 8, x:x + 3] *= 0.45; L.a[8:H - 8, x + 3:x + 5] *= 1.18
-    L.bar((0.135 * W, 0.045 * H, 0.27 * W, 0.955 * H), (58, 54, 50)); L.glass((0.155 * W, 0.055 * H, 0.25 * W, 0.945 * H), power=0.85, things=False)
-    for yk in (0.40, 0.60):                                        # two keyholes
-        d = Image.new("L", (W, H), 0); q = ImageDraw.Draw(d); q.ellipse([0.895 * W - 12, yk * H - 12, 0.895 * W + 12, yk * H + 12], fill=255); m = np.asarray(d) > 128
-        L.a[m] = (142, 140, 134); q.rectangle([0.895 * W - 1, yk * H - 6, 0.895 * W + 1, yk * H + 6], fill=60); L.a[np.asarray(d) == 60] = (30, 30, 30)
-    L.dirt(); return L
+    """Printed wood of doors since 1995: oak | walnut."""
+    return _pair(_aged(_print((168, 122, 80), 11), 11, bleach=0.45), _aged(_print((100, 77, 59), 14, 0.9), 14, bleach=0.35))
 
 
 def _carved():
-    """1980s aluminium door: bronze, pressed panels, a tall frosted pane with an arched head and thin bars."""
-    L = Leaf(_metal(W, H, (104, 82, 62), 21), 21)
-    _bevel(L.a, (0.05 * W, 0.03 * H, 0.95 * W, 0.97 * H), 4, sunk=False)
-    x0, x1 = 0.30 * W, 0.70 * W
-    L.bar((x0 - 14, 0.075 * H, x1 + 14, 0.70 * H), (70, 54, 40)); L.glass((x0, 0.09 * H, x1, 0.69 * H), pat="star", power=0.72)
-    y, x = np.mgrid[0:H, 0:W]                                       # arched head
-    arch = (y >= 0.09 * H - 1) & (y < 0.09 * H + 0.5 * (x1 - x0) * 0.62) & (((x - (x0 + x1) / 2) / ((x1 - x0) / 2)) ** 2 + ((y - (0.09 * H + 0.31 * (x1 - x0))) / (0.31 * (x1 - x0))) ** 2 > 1) & (x >= x0) & (x < x1)
-    L.a[arch] = np.array([74, 57, 42]); L.e[arch] = 0
-    for k in range(1, 4):
-        xx = x0 + (x1 - x0) * k / 4; L.bar((xx - 3, 0.12 * H, xx + 3, 0.69 * H), (62, 48, 36))
-    for yy in (0.27, 0.50):
-        L.bar((x0, yy * H - 3, x1, yy * H + 3), (62, 48, 36))
-    for bx in ((0.08, 0.10, 0.23, 0.46), (0.77, 0.10, 0.92, 0.42), (0.08, 0.52, 0.23, 0.92), (0.77, 0.60, 0.92, 0.92), (0.29, 0.75, 0.71, 0.92)):
-        q = (bx[0] * W, bx[1] * H, bx[2] * W, bx[3] * H); _bevel(L.a, q, 5); _bevel(L.a, (q[0] + 13, q[1] + 13, q[2] - 13, q[3] - 13), 4, sunk=False)
-    L.dirt(foot=0.45); return L
+    """Cast aluminium in bronze (1975 to 1995), chalky from the foot | charcoal print."""
+    w, h = HW, H; ham = _n(w, h, 74, 300, 21, 2); y, x = np.mgrid[0:h, 0:w]; lin = np.asarray(Image.fromarray((np.random.default_rng(22).random((h, w // 2)) * 255).astype(np.uint8)).resize((w, h), Image.BILINEAR), float) / 255
+    v = 0.86 + 0.09 * (ham - 0.5) + 0.06 * (lin - 0.5) + 0.10 * (_n(w, h, 3, 4, 23) - 0.5); gx = np.gradient(ham, axis=1) - np.gradient(ham, axis=0); v += np.clip(gx * 0.42, -0.045, 0.045)
+    bronze = np.stack([v * c for c in (122, 97, 73)], -1)
+    return _pair(_aged(bronze, 21, chalk=0.55, foot=0.5), _aged(_print((70, 66, 64), 17, 0.8, 0.8), 17, bleach=0.30))
+
+
+def _facets(w, h, cell, seed):
+    """Figured glass of the 1960s and 70s: small facets, each with its own tilt (nearest of scattered points), with bright ridges between them."""
+    r = np.random.default_rng(seed); nx, ny = max(2, w // cell), max(2, h // cell); y, x = np.mgrid[0:h, 0:w].astype(float); best = np.full((h, w), 1e9); sec = best.copy(); val = np.zeros((h, w)); sx, sy = w / nx, h / ny
+    px = (np.arange(nx)[None, :] + 0.15 + 0.7 * r.random((ny, nx))) * sx; py = (np.arange(ny)[:, None] + 0.15 + 0.7 * r.random((ny, nx))) * sy; tx, ty = r.uniform(-1, 1, (ny, nx)), r.uniform(-1, 1, (ny, nx))
+    gx, gy = (x // sx).astype(int), (y // sy).astype(int)
+    for j in (-1, 0, 1):
+        for i in (-1, 0, 1):
+            a, b = (gx + i) % nx, np.clip(gy + j, 0, ny - 1); dx = x - px[b, a] - ((gx + i) // nx) * w; dy = y - py[b, a]; d = np.hypot(dx, dy); v = (tx[b, a] * dx + ty[b, a] * dy) / cell
+            m = d < best; sec = np.where(m, best, np.minimum(sec, d)); val = np.where(m, v, val); best = np.where(m, d, best)
+    ridge = np.clip(1 - (sec - best) / 2.2, 0, 1); return 0.94 + 0.42 * val + 0.22 * ridge
+
+
+def _sheet(pat, seed):
+    """(day, light) of one half cell of obscure glass over the whole height of a leaf; behind it the hall: lamp near the top, a shoe cupboard 0.95 m high, the floor."""
+    w, h = HW, H; y, x = np.mgrid[0:h, 0:w]; soft = _n(w, h, 3, 5, seed)
+    if pat == "reed":
+        t = (x % 12.8) / 12.8; fr = 0.80 + 0.42 * np.sin(t * math.pi) ** 0.8 - 0.20 * (t > 0.86) + 0.05 * (_n(w, h, 6, 40, seed + 1) - 0.5)
+    elif pat == "figured":
+        fr = _facets(w, h, 19, seed + 2)
+    else:
+        fr = 0.90 + 0.20 * _n(w, h, 90, 360, seed + 3, 2)
+        if pat == "wire":
+            s = 27; q = np.minimum(np.abs((x + y) % s - s / 2), np.abs((x - y) % s - s / 2)); fr = np.where(q < 0.8, 0.50, fr)
+    v = y / h; top = 0.537; hall = 0.92 - 0.42 * v; cup = 1 / (1 + np.exp(-(v - top) * 90)); hall *= 1 - 0.40 * cup; hall *= 0.90 + 0.20 * soft
+    day = fr * (0.42 + 0.30 * hall) * (0.90 + 0.2 * (1 - v)); a = np.stack([day * c for c in (132, 138, 136)], -1)
+    glow = (1.12 - 0.62 * v ** 0.9 + 0.34 * np.exp(-((v - 0.03) / 0.14) ** 2)) * (1 - 0.52 * cup) * (0.85 + 0.3 * soft) * fr * 0.72
+    em = np.stack([glow * c for c in (1.0, 0.76, 0.47)], -1); em = np.where(em > 0.72, 0.72 + 0.24 * (1 - np.exp(-(em - 0.72) / 0.24)), em)
+    f = np.clip((v - 0.93) / 0.07, 0, 1)[..., None] * (0.4 + 0.8 * _n(w, h, 14, 60, seed + 4)[..., None]); a = a * (1 - 0.35 * f) + np.array([116, 106, 90.0]) * 0.35 * f      # splashes
+    return a, em * 255
+
+
+def _glass_pair(p, q, seed):
+    (a, e), (b, g) = _sheet(p, seed), _sheet(q, seed + 7); L = _pair(a, b); L.e = np.concatenate([e, g], 1); return L
 
 
 def _slide():
-    """Sliding entrance door of an older house (hikido): bronze aluminium, frosted panes behind upright bars, low panel. One leaf."""
-    L = Leaf(_metal(W, H, (78, 62, 48), 31), 31)
-    L.glass((0.09 * W, 0.045 * H, 0.91 * W, 0.80 * H), pat="grain", power=0.70)
-    for k in range(1, 8):
-        xx = (0.09 + 0.82 * k / 8) * W; L.bar((xx - 5, 0.045 * H, xx + 5, 0.80 * H), (84, 66, 50))
-    for yy in (0.30, 0.56):
-        L.bar((0.09 * W, yy * H - 6, 0.91 * W, yy * H + 6), (84, 66, 50))
-    _bevel(L.a, (0.09 * W, 0.83 * H, 0.91 * W, 0.96 * H), 5)
-    for k in range(1, 12):
-        xx = int((0.09 + 0.82 * k / 12) * W); L.a[int(0.835 * H):int(0.955 * H), xx:xx + 2] *= 0.6
-    d = Image.new("L", (W, H), 0); q = ImageDraw.Draw(d); q.rounded_rectangle([0.025 * W, 0.47 * H, 0.068 * W, 0.56 * H], 8, fill=255); L.a[np.asarray(d) > 128] = (36, 30, 26)
-    L.dirt(foot=0.5, hand=(0.06, 0.51), k=0.2); return L
-
-
-def _flat():
-    """Apartment steel door: pale green enamel, seam frame, spy hole, letter slot with flap, dents and rust at the foot."""
-    L = Leaf(_metal(W, H, (146, 154, 142), 41, 0.035), 41)
-    _bevel(L.a, (0.03 * W, 0.015 * H, 0.97 * W, 0.985 * H), 3, sunk=False)
-    im = Image.fromarray(np.clip(L.a, 0, 255).astype(np.uint8)); d = ImageDraw.Draw(im)
-    d.ellipse([W * 0.5 - 9, H * 0.265 - 9, W * 0.5 + 9, H * 0.265 + 9], fill=(150, 148, 140)); d.ellipse([W * 0.5 - 4, H * 0.265 - 4, W * 0.5 + 4, H * 0.265 + 4], fill=(18, 18, 20))
-    d.rectangle([W * 0.30, H * 0.575, W * 0.70, H * 0.625], fill=(164, 164, 158), outline=(84, 86, 80), width=3); d.line([W * 0.31, H * 0.602, W * 0.69, H * 0.602], fill=(96, 98, 92), width=3)
-    d.rectangle([W * 0.855, H * 0.455, W * 0.935, H * 0.555], fill=(170, 168, 160), outline=(92, 92, 88), width=2); d.ellipse([W * 0.878, H * 0.475, W * 0.912, H * 0.492], fill=(60, 58, 54))
-    d.rectangle([W * 0.36, H * 0.13, W * 0.64, H * 0.165], fill=(186, 184, 172), outline=(120, 120, 112), width=2)                       # blank plate
-    L.a = np.asarray(im, float).copy()
-    r = _n(W, H, 40, 30, 42); y = np.arange(H)[:, None] / H
-    m = np.clip((r - 0.60 + 0.42 * np.clip((y - 0.90) / 0.10, 0, 1) ** 2) * 6, 0, 1) * np.clip((y - 0.86) * 12, 0, 1)
-    L.a = L.a * (1 - 0.75 * m[..., None]) + np.array([108, 64, 38.0]) * 0.75 * m[..., None]
-    L.dirt(foot=0.35, hand=(0.90, 0.50), k=0.16); return L
+    return _glass_pair("reed", "figured", 31)
 
 
 def _back():
-    """Kitchen door: white aluminium, louvre glass above, a ribbed panel below."""
-    L = Leaf(_metal(W, H, (176, 175, 168), 51, 0.03), 51)
-    x0, x1, y0, y1 = 0.15 * W, 0.85 * W, 0.07 * H, 0.56 * H
-    L.bar((x0 - 10, y0 - 10, x1 + 10, y1 + 10), (128, 128, 122)); L.glass((x0, y0, x1, y1), pat="grain", power=0.66, lit=(1.0, 0.84, 0.60), things=True)
-    n = 11
-    for k in range(1, n):
-        yy = y0 + (y1 - y0) * k / n; L.a[int(yy) - 3:int(yy) + 4, int(x0):int(x1)] *= np.array([0.45, 0.45, 0.45]); L.e[int(yy) - 3:int(yy) + 4, int(x0):int(x1)] *= 0.40; L.a[int(yy) + 4:int(yy) + 8, int(x0):int(x1)] *= 1.2
-    _bevel(L.a, (0.13 * W, 0.62 * H, 0.87 * W, 0.94 * H), 5)
-    for k in range(1, 14):
-        xx = int((0.13 + 0.74 * k / 14) * W); L.a[int(0.628 * H):int(0.932 * H), xx:xx + 2] *= 0.72
-    L.dirt(foot=0.55, k=0.22); return L
+    return _glass_pair("frost", "wire", 51)
+
+
+def _flat():
+    """Steel door of flats, one whole leaf: light enamel (tinted by the material) with roller marks, hand grease round the lock, a few chips, blisters of rust at the foot and
+    under the letter slot. Slot, eye, plate and lock are geometry."""
+    a = np.stack([(0.955 + 0.05 * _n(W, H, 3, 5, 41) + 0.022 * (_n(W, H, 90, 200, 42, 2) - 0.5)) * c for c in (222, 221, 216)], -1); y, x = np.mgrid[0:H, 0:W]; yy, xx = y / H, x / W; r = np.random.default_rng(43)
+    im = Image.new("L", (2 * W, 2 * H), 0); d = ImageDraw.Draw(im); br = Image.new("L", (2 * W, 2 * H), 0); e = ImageDraw.Draw(br)
+    for k in range(70):                                             # chips and blisters: core and brown edge
+        if k < 46: cx, cy, s = r.random() * 2 * W, 2 * H * (1 - 0.055 * r.random() ** 1.8), r.uniform(2, 9)
+        elif k < 58: cx, cy, s = 2 * W * r.uniform(0.33, 0.67), 2 * H * r.uniform(0.512, 0.530), r.uniform(1.5, 4)
+        else: cx, cy, s = r.random() * 2 * W, 2 * H * r.uniform(0.3, 0.95), r.uniform(1, 3)
+        q = [(cx + s * r.uniform(0.6, 1.3) * math.cos(t), cy + s * r.uniform(0.5, 1.1) * math.sin(t)) for t in np.linspace(0, 2 * math.pi, 9)[:-1]]; d.polygon(q, fill=255); e.polygon([(cx + (u - cx) * 1.9, cy + (v - cy) * 1.9 + s) for u, v in q], fill=170)
+    core = np.asarray(im.resize((W, H), Image.LANCZOS), float)[..., None] / 255; halo = np.asarray(br.resize((W, H), Image.LANCZOS).filter(ImageFilter.GaussianBlur(3)), float)[..., None] / 255
+    a = a * (1 - 0.55 * halo) + np.array([150, 104, 70.0]) * 0.55 * halo; a = a * (1 - core) + np.array([84, 52, 36.0]) * core
+    L = Leaf(a, 41); L.dirt(foot=0.30, hand=(0.90, 0.51), k=0.14); return L
 
 
 def _steel():
@@ -261,15 +291,12 @@ def tex_doors():
 
 
 def tex_porch_tile():
-    """Porch tile, 4 x 4 tiles of 300 mm on 1.2 m, light grey (the colour comes from the material): slip ribs, small shade differences, dirt in the joints."""
-    n = 512; r = np.random.default_rng(4711); y, x = np.mgrid[0:n, 0:n]; c = n // 4
-    a = np.zeros((n, n))
-    tone = 0.80 + 0.13 * r.random((4, 4))
-    a[:] = tone[y // c, x // c] * (0.93 + 0.14 * _n(n, n, 32, 32, 7))
-    fx, fy = x % c, y % c
-    a *= np.where((fx > 14) & (fx < c - 14) & (fy > 14) & (fy < c - 14) & ((fx + 0) % 14 < 3), 0.90, 1.0)      # ribs
-    e = np.minimum(np.minimum(fx, c - 1 - fx), np.minimum(fy, c - 1 - fy))
-    a = np.where(e < 3, 0.40 + 0.16 * _n(n, n, 40, 40, 9), a * np.where(e < 6, 0.90, 1.0))
-    a *= 0.86 + 0.20 * _n(n, n, 5, 5, 12)
+    """Porch tile, 4 x 4 tiles, light grey (the colour comes from the material): 300 mm tiles, or 150 / 100 mm ones with the same picture laid closer. Each tile has its own
+    tone, a burnt edge and fine specks; the joints are cement, darker and a little deeper, with moss and dirt in some."""
+    n = 512; r = np.random.default_rng(4711); y, x = np.mgrid[0:n, 0:n]; c = n // 4; tone = 0.83 + 0.15 * r.random((4, 4)); hue = r.uniform(-1, 1, (4, 4))[y // c, x // c]
+    a = tone[y // c, x // c] * (0.95 + 0.10 * _n(n, n, 32, 32, 7)); fx, fy = x % c, y % c; e = np.minimum(np.minimum(fx, c - 1 - fx), np.minimum(fy, c - 1 - fy)) + 0.8 * (_n(n, n, 64, 64, 8) - 0.5)
+    a *= 0.86 + 0.14 * np.clip((e - 2) / 9, 0, 1); sp = r.random((n, n)); a *= np.where(sp > 0.985, 0.80, np.where(sp < 0.010, 1.10, 1.0)); a *= np.where((e > 2) & (e < 4) & ((fx < c / 2) | (fy < c / 2)), 1.10, 1.0)      # light on two edges
+    j = 0.50 + 0.22 * _n(n, n, 40, 40, 9); a = np.where(e < 1.9, j, a); a *= 0.90 + 0.18 * _n(n, n, 5, 5, 12)
+    rgb = np.stack([a * (1 + 0.012 * hue), a, a * (1 - 0.020 * hue)], -1); m = (e < 1.9) & (_n(n, n, 7, 7, 13) > 0.62); rgb[m] *= np.array([0.82, 0.90, 0.72])
     d = os.path.join(bt.TEX, "Bldg_PorchTile"); os.makedirs(d, exist_ok=True)
-    Image.fromarray(np.clip(np.stack([a * 255, a * 252, a * 246], -1), 0, 255).astype(np.uint8)).save(os.path.join(d, "Bldg_PorchTile_Color.png"), optimize=True)
+    Image.fromarray(np.clip(rgb * 255, 0, 255).astype(np.uint8)).save(os.path.join(d, "Bldg_PorchTile_Color.png"), optimize=True)
