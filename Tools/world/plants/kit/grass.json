@@ -181,7 +181,7 @@
     1602,
     192
    ],
-   "model_height": 0.9,
+   "model_height": 0.8,
    "model_radius": 1.229,
    "note": "susuki, tall foxtail, fleabane in flower, radius 0.95 m",
    "tris": 7422
@@ -200,7 +200,7 @@
     1690,
     212
    ],
-   "model_height": 0.9,
+   "model_height": 0.84,
    "model_radius": 1.63,
    "note": "dense foxtail with fleabane and goldenrod, radius 1.2 m",
    "tris": 6289
@@ -219,7 +219,7 @@
     1314,
     156
    ],
-   "model_height": 0.88,
+   "model_height": 0.78,
    "model_radius": 1.361,
    "note": "chigaya and kazekusa with a susuki at the side",
    "tris": 5926
@@ -238,7 +238,7 @@
     1444,
     200
    ],
-   "model_height": 0.92,
+   "model_height": 0.81,
    "model_radius": 1.347,
    "note": "horseweed and fleabane over foxtail",
    "tris": 6165

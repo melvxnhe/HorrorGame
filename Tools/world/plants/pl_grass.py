@@ -335,14 +335,14 @@ PIECES = [
     _p("Tree_GrassPatch_D", "grass_patch", "row", "foxtail with old straw below", 1.25, 50, (("foxtail", 0.56, 1.0), ("crab", 0.22, 0.40), ("dry", 0.12, 0.50), ("kaze", 0.10, 0.8)), 0.76, 0.48, gap=0.19, hole=0.05, straw=40, verge=4, away_n=0.22, mats=12, tall=8,
        herbs=(("horse", 1, -0.2, -0.3, 1.25), ("horse", 1, 0.5, 0.2, 1.05), ("flea", 1, 0.1, 0.5, 0.95))),
     _p("Tree_TallWeeds", "tall_weeds", "row", "susuki, tall foxtail, fleabane in flower, radius 0.95 m", 0.86, 34, (("foxtail", 0.70, 0.76), ("chigaya", 0.22, 0.68), ("crab", 0.08, 0.36)), 1.06, 0.54, edge=0.42, gap=0.16, straw=22,
-       fixed=(("susuki", 0.15, 0.10, 0.90), ("susuki", -0.42, 0.30, 0.72)), verge=4, away_n=0.36, mats=9, tall=8, stands=0.90,
+       fixed=(("susuki", 0.15, 0.10, 0.90), ("susuki", -0.42, 0.30, 0.72)), verge=4, away_n=0.36, mats=9, tall=8, stands=0.80,
        herbs=(("flea", 2, 0.45, 0.30, 1.0), ("flea", 2, -0.05, -0.40, 0.95), ("flea", 2, 0.25, 0.05, 1.05), ("flea", 1, 0.62, -0.30, 0.78), ("flea", 1, -0.70, 0.15, 0.80), ("horse", 2, -0.55, -0.15, 1.12), ("gold", 1, 0.10, 0.62, 0.92))),
     _p("Tree_TallWeeds_B", "tall_weeds", "row", "dense foxtail with fleabane and goldenrod, radius 1.2 m", 1.12, 40, (("foxtail", 0.72, 0.88), ("chigaya", 0.18, 0.80), ("crab", 0.06, 0.34), ("dry", 0.04, 0.40)), 1.10, 0.44, edge=0.24, gap=0.23,
-       straw=30, verge=6, away_n=0.26, mats=13, tall=9, stands=0.90,
+       straw=30, verge=6, away_n=0.26, mats=13, tall=9, stands=0.84,
        herbs=(("flea", 2, 0.35, 0.40, 0.92), ("flea", 2, -0.45, 0.10, 0.88), ("flea", 1, 0.10, -0.60, 0.72), ("horse", 2, 0.62, -0.20, 1.10), ("horse", 2, -0.25, 0.62, 1.05), ("gold", 1, -0.60, -0.42, 0.95), ("gold", 1, 0.05, 0.05, 1.0))),
     _p("Tree_TallWeeds_C", "tall_weeds", "row", "chigaya and kazekusa with a susuki at the side", 0.88, 42, (("chigaya", 0.46, 0.84), ("kaze", 0.22, 0.85), ("foxtail", 0.18, 0.80), ("crab", 0.14, 0.34)), 1.04, 0.60, edge=0.36, gap=0.14, straw=26,
-       fixed=(("susuki", 0.48, -0.22, 0.98),), verge=4, away_n=0.34, mats=9, tall=7, stands=0.88, herbs=(("gold", 1, -0.35, 0.25, 0.98), ("gold", 1, -0.60, -0.15, 0.86), ("flea", 1, -0.05, -0.62, 0.75), ("mug", 3, 0.10, 0.60, 0.70))),
-    _p("Tree_TallWeeds_D", "tall_weeds", "row", "horseweed and fleabane over foxtail", 0.92, 36, (("foxtail", 0.70, 0.76), ("crab", 0.14, 0.36), ("dry", 0.06, 0.45), ("kaze", 0.10, 0.8)), 1.08, 0.48, edge=0.30, gap=0.15, straw=30, verge=4, away_n=0.40, mats=10, tall=8, stands=0.92,
+       fixed=(("susuki", 0.48, -0.22, 0.98),), verge=4, away_n=0.34, mats=9, tall=7, stands=0.78, herbs=(("gold", 1, -0.35, 0.25, 0.98), ("gold", 1, -0.60, -0.15, 0.86), ("flea", 1, -0.05, -0.62, 0.75), ("mug", 3, 0.10, 0.60, 0.70))),
+    _p("Tree_TallWeeds_D", "tall_weeds", "row", "horseweed and fleabane over foxtail", 0.92, 36, (("foxtail", 0.70, 0.76), ("crab", 0.14, 0.36), ("dry", 0.06, 0.45), ("kaze", 0.10, 0.8)), 1.08, 0.48, edge=0.30, gap=0.15, straw=30, verge=4, away_n=0.40, mats=10, tall=8, stands=0.81,
        herbs=(("horse", 2, 0.10, 0.20, 1.0), ("horse", 2, -0.50, 0.30, 0.90), ("horse", 1, 0.55, 0.05, 0.78), ("horse", 1, -0.15, -0.60, 0.70), ("flea", 2, 0.40, -0.45, 0.85), ("flea", 2, -0.55, -0.25, 0.80), ("mug", 3, 0.20, 0.70, 0.62))),
 ]
 KINDS = {
