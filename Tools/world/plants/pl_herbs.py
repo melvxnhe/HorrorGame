@@ -416,6 +416,8 @@ class Climber(Growth):
         super().__init__(seed)
         self.sp, self.S, self.W, self.H, self.both, self.wall = sp, SPECIES[sp], W, H, both, wall
         self.br = 0
+        q = random.Random("rim:%s:%s" % (seed, sp))
+        self.rim = [(q.uniform(0, 6.28), q.uniform(3.2, 5.0), q.uniform(0, 6.28), q.uniform(9.0, 14.0)) for _ in (0, 1)]
         self.front = []                                                          # centres of the leaves so far: they keep out of each other's light
         g = self.g
         self.waves = [(g.uniform(2, 9), g.uniform(2, 7), g.uniform(0, 6.3), g.uniform(0.3, 1)) for _ in range(6)]
@@ -436,7 +438,7 @@ class Climber(Growth):
         for i in range(n):
             ang += g.gauss(0, 0.17) + up * 0.12 * (want - ang)
             p = P[-1]
-            if abs(p[0]) > self.W / 2 - 0.10:                                    # stays on its piece of the wall
+            if abs(p[0]) > self.side(p[0], p[2]) - 0.05:                                    # stays on its piece of the wall
                 ang += 0.5 * math.copysign(1, p[0]) * (1 if math.sin(ang) > 0 else -1) * (1 if math.cos(ang) * p[0] > 0 else 0)
             q = p + np.array([math.cos(ang), 0, math.sin(ang)]) * step
             top = self.H + over
@@ -557,6 +559,11 @@ class Climber(Growth):
             let(pick(g, side), h, sg * g.uniform(0.75, 1.0), s * 0.98 * (1.0 if young or old else 1.18), g.uniform(0.05, 0.35), p)
             let(pick(g, side), h, sg * g.uniform(1.75, 2.2), s * 0.74 * (1.0 if young or old else 1.18), g.uniform(0.15, 0.55), None)
 
+    def side(self, x, z):
+        """How far to the side it may grow at the height z: the width of the piece minus 0 to 20 cm that change along the height, or the end of a mat would be a plumb line."""
+        a, k, b, m = self.rim[int(x > 0)]
+        return self.W / 2 - (0.20 if self.wall else 0.10) * (0.5 + 0.34 * math.sin(a + k * z) + 0.16 * math.sin(b + m * z))
+
     def fill(self, n, r=0.15, size=1.0, need=0.46, foot=0.0, deep=0.075, young=0.35, edge=0.06):
         """Closes the mat: leaves at the free places beside the shoots, large and far out in the middle, small, light and flat at the rim. foot = how much wider the mat is at the ground (metres).
         need = least distance of two leaves as a share of their length."""
@@ -582,11 +589,11 @@ class Climber(Growth):
             rr = r + foot * low
             a, d = g.uniform(0, 2 * math.pi), rr * math.sqrt(g.random())
             x, z = q[0] + d * math.cos(a), q[2] + d * math.sin(a) * (1.0 if q[2] < self.H - 0.1 else 0.7)
-            if abs(x) > self.W / 2 - edge or z < 0.03 or z > self.H + (0.10 if self.both or q[2] > self.H - 0.03 else -0.02):
+            if abs(x) > self.side(x, z) - edge * 0.6 or z < 0.03 or z > self.H + (0.10 if self.both or q[2] > self.H - 0.03 else -0.02):
                 continue
             near = float(np.min((Q[:, 0] - x) ** 2 + (Q[:, 2] - z) ** 2)) ** 0.5
             inner = max(0.0, 1 - near / rr)
-            light = (inner < 0.45 or z > self.H - 0.05) and g.random() < young
+            light = (inner < 0.45 or z > self.H - 0.05) and g.random() < young or g.random() < 0.09
             old = not light and g.random() < S["old_share"] * (1.3 if z < 0.5 else 0.6)
             cell = pick(g, S["young"] if light else S["old"] if old else S["adult"])
             s = size * (0.62 + 0.50 * min(1.0, inner * 1.6)) * g.uniform(0.84, 1.18) * (0.95 if light else 1.0) * S["scale"][1]
@@ -618,14 +625,14 @@ class Climber(Growth):
         """The inside of a closed mat: pictures of leaves that cover its whole area close to the wall; what one sees between the leaves in front is leaf, not wall. mid = share that hangs half way out."""
         P = np.array([l["p"] + l["R"][:, 1] * l["L"] * 0.4 for l in self.leaves])
         W = np.array([l["L"] ** 2 for l in self.leaves])
-        c, m = groups(P, W, n, seed)
+        c, m = groups(P, W, max(3, int(n * 0.55)), seed)                      # few and large: a small picture has leaves the size of confetti
         h = cells()[self.S["patch"]].size
         mean = np.median([W[k].sum() for k in m])
         for i, (ci, k) in enumerate(zip(c, m)):
             if len(k) < 3 or W[k].sum() < least * mean:
                 continue
             e = np.sqrt(((P[k] - ci) ** 2 * W[k, None]).sum(0) / W[k].sum())
-            sc = max(0.35, min(1.0, s * 3.3 * math.hypot(e[0], e[2]) / math.hypot(*h)))
+            sc = max(0.72, min(1.25, s * 3.3 * math.hypot(e[0], e[2]) / math.hypot(*h)))
             z = max(h[1] * sc * 0.46, min(self.H - h[1] * sc * 0.44, ci[2]) if self.wall else ci[2])
             x = max(-self.W / 2 + h[0] * sc / 2, min(self.W / 2 - h[0] * sc / 2, ci[0]))
             y = unit(UP + np.array([self.g.gauss(0, 0.5), 0, 0]))
@@ -662,7 +669,7 @@ class Climber(Growth):
                 v[0] += 0.12 * math.sin(ph + i * step * tw)
             elif q[2] < self.H - 0.01 and q[1] > -0.015:
                 v[1] -= 0.5
-            if abs(q[0]) > self.W / 2 - 0.12 and v[0] * q[0] > 0:
+            if abs(q[0]) > self.side(q[0], q[2]) - 0.07 and v[0] * q[0] > 0:
                 v[0] *= -0.3
             if q[2] < 0.10 and v[2] < 0:
                 v[2] *= -0.2
@@ -730,17 +737,20 @@ class Climber(Growth):
 
     def far(self, n, seed=2, s=1.0, nu=2, nv=2, deep=0.5):
         """Level 2: the leaves gathered into n pictures of patches, at the places and with the sizes of the groups."""
-        P = np.array([l["p"] for l in self.leaves])
-        W = np.array([l["L"] ** 2 for l in self.leaves])
+        L = [l for l in self.leaves if l["kind"] != "dead" and not (self.wall and l["p"][2] < 0.06)]            # not the fallen ones: they would lie there as a green strip
+        P = np.array([l["p"] for l in L])
+        W = np.array([l["L"] ** 2 for l in L])
         c, m = groups(P, W, n, seed)
         h = cells()[self.S["patch"]].size
         for i, (ci, k) in enumerate(zip(c, m)):
             if len(k) < 2:
                 continue
             e = np.sqrt(((P[k] - ci) ** 2 * W[k, None]).sum(0) / W[k].sum())
-            sc = max(0.42, min(1.15, s * 3.6 * math.hypot(e[0], e[2]) / math.hypot(*h) + 0.10))
+            s = 1.35 if self.sp == "bush" else s                                 # its picture has the most gaps
+            sc = max(0.42, min(1.30, s * 3.6 * math.hypot(e[0], e[2]) / math.hypot(*h) + 0.10))
             y = unit(UP + np.array([self.g.gauss(0, 0.2), 0, 0]))
             f = -1.0 if self.both and ci[1] > 0 else 1.0
+            ci[2] = min(ci[2], max(P[:, 2].max() - h[1] * sc * 0.40, h[1] * sc * 0.3))                  # no taller than the near level
             self.patch(self.S["patch"], ci + OUT * f * 0.01 * (i % 3), frame(y, unit(OUT * f + UP * 0.2)), sc, (2,), 0.05, i, nu=nu, nv=nv, bow=0.25, belly=0.12)
 
     def litter(self, n, cells_=("dry0", "dry1", "doku5", "ivyo"), reach=0.22):
@@ -798,7 +808,7 @@ def vine(name, make, **emit):
     def build(mb, rng, lod):
         v = grown(name, lambda: make(name))
         fit(mb, v, lod, PC.LIMITS["shrub"][lod], **emit)
-        with_wall(mb, 3.0, v.H, bend=0.25, reach=0.9, lo=0.06, rays=36)
+        with_wall(mb, 3.0, v.H, power=(0.62, 0.62, 1.6)[lod], bend=0.25, reach=0.9, lo=0.06, rays=36)
     return build
 
 
@@ -1736,7 +1746,7 @@ def chunks(lay):
             mb = NL.MB()
             fit(mb, v, lod, (room, max(500, min(1500, int(room * 0.42))), 200)[lod])
             if wall:
-                with_wall(mb, 3.0, v.H, bend=0.25, reach=0.9, lo=0.06, rays=36)
+                with_wall(mb, 3.0, v.H, power=(0.62, 0.62, 1.6)[lod], bend=0.25, reach=0.9, lo=0.06, rays=36)
             else:
                 PC.openness(mb, bend=0.35, reach=0.8, rays=36, lo=0.05)
             S = Sheet(mb)
