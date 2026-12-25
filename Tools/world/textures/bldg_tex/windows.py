@@ -1,10 +1,12 @@
 """windows.py - pictures of windows, rain shutters, grilles and blinds (owner: buildings; materials in blender/bldg/windows.py)."""
+import hashlib
 import math
+import os
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
-from .common import _sash_frame, fbm, grey3, normal_from_height, save, tnoise, to_img
+from .common import TEX, _sash_frame, fbm, grey3, normal_from_height, save, tnoise, to_img
 
 
 def tex_amado():
@@ -215,10 +217,25 @@ def tex_grille():
     save("Grille", rgb, alpha=a)
 
 
+def _kept(name, module, draw):
+    """Pictures rendered with Cycles take minutes: drawn only when their script is another than the one they were made with (textures/<module>.made: its sum and the picture's)."""
+    here = os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."); src, note = (os.path.join(here, module + e) for e in (".py", ".made")); pic = os.path.join(TEX, "Bldg_" + name, "Bldg_%s_Color.png" % name)
+
+    def sums():
+        return " ".join(hashlib.sha1(open(f, "rb").read()).hexdigest() for f in (src, pic) if os.path.exists(f))
+    if os.path.exists(note) and open(note).read().strip() == sums():
+        return
+    draw()
+    with open(note, "w") as f:
+        f.write(sums() + "\n")
+
+
 def tex_win_rooms():
-    """Bldg_WinRooms: sixteen rooms behind the windows, rendered with Cycles (win_rooms.py; two to four minutes)."""
-    import win_rooms
-    save("WinRooms", win_rooms.rooms(log=lambda *a: None))
+    """Bldg_WinRooms: sixteen rooms behind the windows, rendered with Cycles (win_rooms.py; ten minutes on four cores)."""
+    def draw():
+        import win_rooms
+        save("WinRooms", win_rooms.rooms(log=lambda *a: None))
+    _kept("WinRooms", "win_rooms", draw)
 
 
 def tex_win_cloth():
@@ -229,14 +246,18 @@ def tex_win_cloth():
 
 def tex_win_sill():
     """Bldg_WinThings: what stands on the sills, rendered with Cycles (win_sill.py; about a minute)."""
-    import win_sill
-    a = win_sill.sill(); save("WinThings", a[..., :3], alpha=a[..., 3])
+    def draw():
+        import win_sill
+        a = win_sill.sill(); save("WinThings", a[..., :3], alpha=a[..., 3])
+    _kept("WinThings", "win_sill", draw)
 
 
 def tex_win_street():
     """Bldg_WinStreet: the other side of the street, mirrored in the panes; day above, its lights below (win_street.py, Cycles; three to nine minutes)."""
-    import win_street
-    a = win_street.strip(); save("WinStreet", a[..., :3], alpha=a[..., 3])
+    def draw():
+        import win_street
+        a = win_street.strip(); save("WinStreet", a[..., :3], alpha=a[..., 3])
+    _kept("WinStreet", "win_street", draw)
 
 
 ALL = [tex_amado, tex_windows, tex_grille, tex_win_cloth, tex_win_rooms, tex_win_sill, tex_win_street]

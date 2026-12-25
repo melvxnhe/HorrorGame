@@ -17,12 +17,12 @@ M("IW_Bldg_WhiteMetal", (0.97, 0.97, 0.97), T("WhiteMetal"), T("WhiteMetal", "No
 M("IW_Bldg_Earth", (1, 1, 1), T("Earth"), None, 0.02, tiling=(0.25, 0.25), note="bell tower earth platform (W§3.7)")
 M("IW_Bldg_Solar", (1, 1, 1), T("Solar"), None, 0.75, 0.2, tiling=(1.0, 1 / 1.65), note="museum roof solar panels (W§2.1 P10)")
 M("IW_Bldg_Bronze", (0.25, 0.27, 0.20), None, None, 0.45, 0.6, note="bell (W§3.7)")
-M("IW_Bldg_SoffitWood", (0.80, 0.63, 0.44), None, None, 0.2, note="cedar boards under the eaves of hall, museum and covered way")
+M("IW_Bldg_SoffitCedar", (0.80, 0.63, 0.44), None, None, 0.2, note="cedar boards under the eaves of hall, museum and covered way")
 M("IW_Bldg_StrikerRed", (0.42, 0.12, 0.09), None, None, 0.1, note="painted end of the bell's striking beam")
 M("IW_Bldg_CivicGlass", (0.9, 0.9, 0.95), T("CurtainWall"), None, 0.9, tiling=(1 / 3, 1 / 3))
 M("IW_Bldg_CivicGlassLit", (0.9, 0.9, 0.95), T("CurtainWall"), None, 0.9, emission=(0.95, 0.86, 0.70),
   emissionTex=T("CurtainWall", "Emission"), tiling=(1 / 3, 1 / 3), note="lit lobby / café / station concourse")
-DARK, GREY, WOOD, METAL, GLASS, LIT = "IW_Bldg_SteelDark", "IW_Bldg_SteelGrey", "IW_Bldg_SoffitWood", "IW_Roof_MetalDark", "IW_Bldg_CivicGlass", "IW_Bldg_CivicGlassLit"
+DARK, GREY, WOOD, METAL, GLASS, LIT = "IW_Bldg_SteelDark", "IW_Bldg_SteelGrey", "IW_Bldg_SoffitCedar", "IW_Roof_MetalDark", "IW_Bldg_CivicGlass", "IW_Bldg_CivicGlassLit"
 
 
 def _roof_gable(mb, x0, x1, y0, y1, zt, slope, along, ov, t, mat, edge, soffit, gable=None, ridge=0.16, small=None):
