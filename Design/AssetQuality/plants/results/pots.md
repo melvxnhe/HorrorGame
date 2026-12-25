@@ -23,9 +23,12 @@ PY=/home/user/bpyvenv/bin/python
 ```
 A new plant in `ARCH` needs `tex_pots.py far` before its first build. A group over its triangle limit leaves out leaves by itself and says so.
 
-## State
+## State (round 1b, 2026-12-25)
 
-| Piece | State |
-|---|---|
-| `Tree_PottedCluster` (group at the door) | first version stands |
-| all others | next |
+All 38 pieces exist (10 groups at doors, 14 single places, 3 green curtains, 11 crop rows). Round 1b so far:
+- **Sprays**: cells with several leaves (`tomatoC0/1`, `nasuC`, `mameC`, `hibiC`, `goyaC`, `asagaoC`, `kyuriC`, `vincaCW/CP`, `mariC`) are bent like shells and make the body of a plant (`pots_plants.inner`); single leaves stand only at the outline. Level 1 keeps the sprays.
+- **Brightness**: `tex_pots.LIFT` (green leaves), `pots_ware.GAIN` (white boxes, faded planters, poles, soil), material `inside` 0.50, `trans` 0.75, `bend` 0.5 in rows and curtains.
+- **Strong plants**: `ajisai_big`, `ajisai_rose`, `hibi_a/b` (red hibiscus), `olea_a` (oleander), `vinca_row/roww`. Every group has at least one.
+- Atlas: `SPLIT` 1712; far pictures 78 % of the old size. The far part has room for about 15 more plants, the leaf part is full (a new cell means shrinking another).
+
+Against main at 2.2 m (`/home/user/pw/work/pots/b.sh`): see the table at the end of this file.

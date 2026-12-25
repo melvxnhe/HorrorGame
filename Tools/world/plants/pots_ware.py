@@ -587,12 +587,22 @@ def _try(items, size, pad, rule):
     return out
 
 
+# Round 1b: the groups stood at 0.7 of main's brightness; measured on photographs (research 4) white boxes, faded planters and poles are lighter than they were painted here.
+GAIN = {"styro": 1.30, "styro_edge": 1.22, "pl_white": 1.26, "clay_lime": 1.14, "clay_new": 1.10, "clay_moss": 1.20, "clay_glazed": 1.10, "box_salmon": 1.18, "box_brown": 1.12, "gl_blue": 1.45, "gl_brown": 1.25, "pl_blue": 1.22, "pl_grey": 1.22,
+        "pl_green": 1.20, "pole_green": 1.35, "bamboo": 1.25, "block": 1.22, "block_side": 1.22, "soil_a": 1.12, "soil_b": 1.10, "soil_box": 1.12, "straw": 1.60, "bucket": 1.18, "can_green": 1.12, "plank": 1.20, "tin": 1.15}
+
+
+def lifted(n, c):
+    c = c * GAIN.get(n, 1.0)
+    return np.where(c > 0.72, 0.72 + 0.16 * np.tanh((c - 0.72) / 0.16), c)
+
+
 def build(out=None):
     rects, used = pack(CELLS, (SIZE, SIZE), PAD)
     pic = np.zeros((SIZE, SIZE, 3), np.float32) + 0.2
     js = {}
     for n, (x, y, w, h) in rects.items():
-        c = paint(n)
+        c = lifted(n, paint(n))
         assert c.shape == (h, w, 3), n
         pic[y - PAD:y + h + PAD, x - PAD:x + w + PAD] = np.pad(c, ((PAD, PAD), (PAD, PAD), (0, 0)), "edge")
         js[n] = [round((x + 0.5) / SIZE, 6), round(1 - (y + h - 0.5) / SIZE, 6), round((x + w - 0.5) / SIZE, 6), round(1 - (y + 0.5) / SIZE, 6)]

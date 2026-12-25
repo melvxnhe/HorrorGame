@@ -20,7 +20,7 @@ import pl_common as PC  # noqa: E402
 unit = L.unit
 rng_of = L.rng_of
 GOLDEN = L.GOLDEN
-LEAF = PC.leaf_material("IW_PlantPots_Leaf", "Pots", trans=0.62, gloss=0.42, bump=1.0, sway=0.030, flutter=0.012, under=0.35, dust=0.25, variation=0.30, inside=0.38, facet=0.55, give=0.0)
+LEAF = PC.leaf_material("IW_PlantPots_Leaf", "Pots", trans=0.75, gloss=0.42, bump=1.0, sway=0.030, flutter=0.012, under=0.35, dust=0.25, variation=0.30, inside=0.50, facet=0.55, give=0.0)
 MATT = PC.plain_material("IW_PlantPots_Matt", albedo=PC.tex_path("PotWare"), smooth=0.06)
 SHINE = PC.plain_material("IW_PlantPots_Shine", albedo=PC.tex_path("PotWare"), smooth=0.42)
 _cells, _ware = {}, {}
@@ -28,8 +28,8 @@ SQUEEZE = [0.0, 0.0]          # share of the leaves that a full piece leaves out
 
 
 # length in metres (from the lowest to the highest point of the picture) of a leaf at k = 1; cells that are not here keep the size they were photographed at
-NOMINAL = {"goya": 0.088, "asagao": 0.098, "nasu": 0.180, "okra": 0.185, "kyuri": 0.155, "tomato": 0.235, "taro": 0.430, "imo": 0.100, "mame": 0.078, "pela": 0.080, "crassula": 0.042, "vinca": 0.052, "mari": 0.085, "kiku": 0.066,
-           "shiso": 0.092, "ajisai": 0.145, "citrus": 0.074, "fuyo": 0.085}
+NOMINAL = {"goya": 0.094, "asagao": 0.104, "nasu": 0.180, "okra": 0.185, "kyuri": 0.165, "tomato": 0.300, "taro": 0.430, "imo": 0.100, "mame": 0.078, "pela": 0.080, "crassula": 0.042, "vinca": 0.052, "mari": 0.085, "kiku": 0.066,
+           "shiso": 0.092, "ajisai": 0.160, "hibi": 0.092, "olea": 0.130, "citrus": 0.074, "fuyo": 0.085}
 
 
 def _nominal(cell):
@@ -232,10 +232,12 @@ class Plant:
                     continue
                 if lod and len(prof) > 4:
                     prof = [prof[0], prof[len(prof) // 3], prof[(2 * len(prof)) // 3], prof[-1]]
+                elif lod and len(prof) == 4:
+                    prof = [prof[0], max(prof, key=lambda q: q[1]), prof[-1]]
                 h = prof[-1][0]
                 ref = unit(np.cross(ax, [0.31, 0.95, 0.1]))
                 pts = np.array([p + ax * t + ref * bend * math.sin(math.pi * t / max(h, 1e-6)) for t, _ in prof])
-                self._tube(mb, F, c[cell].rect if box is None else c[cell].boxes[box], pts, np.array([q[1] for q in prof]), sides1 if lod else sides, ph, sway)
+                self._tube(mb, F, c[cell].rect if box is None else c[cell].boxes[box], pts, np.array([q[1] for q in prof]), sides1 if lod else sides, ph, sway, slope=True)
 
     def _ribbon(self, mb, F, rect, pts, width, side, fold, taper, dry, sway, up, pic, ph):
         n = len(pts)
@@ -266,7 +268,8 @@ class Plant:
                 rows.append([F.p(pts[i] - s * h), F.p(pts[i] + s * h)]); uvs.append([(u0 + e, v), (u1 - e, v)]); cols.append([col] * 2)
         PC.sheet(mb, rows, uvs, LEAF, None, cols)
 
-    def _tube(self, mb, F, rect, pts, rad, sides, ph, sway=0.0):
+    def _tube(self, mb, F, rect, pts, rad, sides, ph, sway=0.0, slope=False):
+        """slope: the normals follow the outline (fruit), not only the ring (stems)."""
         u0, v0, u1, v1 = rect
         e = 0.06 * (u1 - u0)
         rows, uvs, nors, cols = [], [], [], []
@@ -274,6 +277,10 @@ class Plant:
             t = i / (len(pts) - 1)
             g = self._g(pts[i][2], sway)
             rows.append([F.p(q) for q in ring])
+            if slope:
+                a, b = max(0, i - 1), min(len(pts) - 1, i + 1)
+                ax = np.asarray(pts[b], float) - pts[a]
+                nn = [unit(q * np.linalg.norm(ax) - unit(ax) * (rad[b] - rad[a])) for q in nn]
             nors.append([tuple(F.d(q)) for q in nn])
             uvs.append([(lerp(u0 + e, u1 - e, 1 - abs(1 - 2 * j / sides)), lerp(v0 + 0.002, v1 - 0.002, t)) for j in range(sides + 1)])
             cols.append([(1.0, g, 1.0, ph)] * (sides + 1))
@@ -287,6 +294,9 @@ class Plant:
         if rw:
             x0, x1 = max(x0, min(r[0] for r in rw)), min(x1, max(r[1] for r in rw))
         z0 = max(y0, 0.0) if y0 > -0.05 else y0
+        used = [i for i, r in enumerate(c.rows) if r[1] > r[0]]
+        if used:                                                                              # without the empty rows over the plant
+            y1 = c.window[1] + (used[-1] + 1) * c.size[1] / len(c.rows)
         for k in range(2 if both else 1):
             a = turn + k * math.pi / 2
             s, nrm = np.array([math.cos(a), math.sin(a), 0]), np.array([math.sin(a), -math.cos(a), 0])

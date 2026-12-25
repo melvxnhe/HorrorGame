@@ -18,27 +18,25 @@ from pots_mesh import LEAF, MATT, SHINE, Frame, box, lerp, part, pole, polar, rn
 from pots_things import Group
 
 FAMILY = "pots"
-FAR_CELLS = {"far_" + k: v[:2] for k, v in PP.ARCH.items()}
+FAR_CELLS = {"far_" + k: tuple(max(20, 4 * round(q * 0.78 / 4)) for q in v[:2]) for k, v in PP.ARCH.items()}      # level 2 begins at 24 m: 40 pixels a metre are enough
 SOIL = "IW_Nature_Soil"
 
 
 # ---------------------------------------------------------------- pieces
 
 def door(g):
-    """The group at the door: fish box with onions, geranium, aloe, spider plant on a block, the fat little tree, one dead, three empty."""
-    g.styro(-0.385, 0.085, 0.05, (0.50, 0.33, 0.20), plants=[("negi_a", -0.02, 0.05, 0.95, 0.0), ("shiso_b", 0.13, -0.075, 0.95, 1.0), ("weeds_b", -0.17, -0.09, 0.9, 0.0)])
-    g.pot("clay", -0.155, -0.125, 0.195, plant="pela_a", saucer="clay", k=0.95)
-    top = g.block(0.075, 0.125, 0.0, 0.06)
-    s = g.pot("white", 0.045, 0.110, 0.185, z=top, plant="spider_a", yaw=0.35, soil="soil_b")
-    g.pot("brown", 0.385, 0.080, 0.245, plant="aloe_a", soil="soil_c", tilt=0.03)
-    s = g.pot("glazed", 0.110, -0.130, 0.155, plant="crassula_b", soil="soil_b")
-    s = g.pot("clay_moss", 0.300, -0.145, 0.125, plant="dead_b", soil="soil_c", tilt=0.05)
+    """The group at the door: a big hydrangea after its bloom in the glazed pot carries it; geranium, a fish box of onions, the fat little tree, periwinkle, one dead, three empty."""
+    g.pot("blueglaze", 0.300, 0.060, 0.315, plant="ajisai_big", soil="soil_b", k=0.92, tilt=0.01)
+    g.styro(-0.385, 0.085, 0.05, (0.50, 0.33, 0.20), plants=[("negi_a", -0.02, 0.05, 1.0, 0.0), ("shiso_b", 0.13, -0.075, 1.05, 1.0), ("weeds_b", -0.17, -0.09, 0.9, 0.0)])
+    g.pot("clay", -0.105, -0.115, 0.205, plant="pela_a", saucer="clay", k=1.05)
+    s = g.pot("glazed", 0.110, -0.185, 0.150, plant="crassula_b", soil="soil_b")
+    s = g.pot("clay_moss", -0.330, -0.185, 0.125, plant="dead_b", soil="soil_c", tilt=0.05)
     g.label(s, 0.03, -0.015, 0.4)
-    g.pot("green", 0.480, -0.130, 0.165, plant="vinca_b", k=1.0)
-    g.empty("black", 0.590, 0.110, 0.115, n=4)
-    g.litter((-0.62, -0.16, 0.62, 0.24), 22, seed=1)
-    g.moss_foot(-0.155, -0.125, 0.10, n=2)
-    g.moss_foot(0.385, 0.08, 0.10, n=2, a0=-2.6, spread=0.6)
+    g.pot("green", 0.500, -0.150, 0.185, plant="vinca_b", k=1.05)
+    g.empty("black", 0.610, 0.130, 0.115, n=4)
+    g.litter((-0.62, -0.20, 0.62, 0.24), 22, seed=1)
+    g.moss_foot(-0.105, -0.115, 0.10, n=2)
+    g.moss_foot(0.300, 0.06, 0.12, n=2, a0=-2.6, spread=0.6)
     g.moss_foot(-0.385, -0.085, 0.0, n=3, a0=-1.57, spread=0.2)
 
 
@@ -61,44 +59,44 @@ def tomato_box(g):
 
 
 def plank_stand(g):
-    """Two blocks, a plank, small pots in a row on it, the big ones before and beside it."""
-    z = g.block(-0.36, 0.115, 0.0, 0.04)
-    g.block(0.34, 0.120, 0.0, -0.05)
-    z = g.plank(-0.01, 0.115, z, 1.14, 0.20)
-    g.pot("clay_moss", -0.470, 0.110, 0.135, z=z, plant="crassula_b", soil="soil_b", k=0.8)
-    g.pot("white", -0.300, 0.120, 0.150, z=z, plant="mari_b", k=0.92)
-    g.pot("glazed", -0.115, 0.105, 0.145, z=z, plant="omoto_b", soil="soil_b", k=0.85)
-    g.pot("clay", 0.060, 0.125, 0.135, z=z, plant="weeds_b", soil="soil_c")
-    g.pot("brown", 0.235, 0.110, 0.150, z=z, plant="pela_b", soil="soil_a", k=0.95)
-    g.pot("clay", 0.420, 0.115, 0.135, z=z, plant="dead_b", soil="soil_c", k=0.9)
-    g.pot("green", -0.455, -0.125, 0.205, plant="pela_c", k=0.92)
-    g.pot("clay", 0.100, -0.115, 0.215, plant="fern_b", soil="soil_b", saucer="brown")
-    g.pot("white", 0.425, -0.130, 0.180, plant="vinca_a", k=0.95)
-    g.empty("clay", -0.190, -0.145, 0.120, n=1, lying=True, yaw=0.7)
-    g.litter((-0.58, -0.05, 0.60, 0.24), 20, seed=3)
+    """Two blocks, a plank, small pots in a row on it; before and beside it the big ones: a red hibiscus, white periwinkle."""
+    z = g.block(-0.40, 0.115, 0.0, 0.04)
+    g.block(0.16, 0.120, 0.0, -0.05)
+    z = g.plank(-0.12, 0.115, z, 0.96, 0.20)
+    g.pot("clay_moss", -0.520, 0.110, 0.140, z=z, plant="crassula_b", soil="soil_b", k=0.9)
+    g.pot("white", -0.350, 0.120, 0.160, z=z, plant="mari_b", k=1.0)
+    g.pot("glazed", -0.165, 0.105, 0.150, z=z, plant="omoto_b", soil="soil_b", k=0.95)
+    g.pot("clay", 0.010, 0.125, 0.135, z=z, plant="weeds_b", soil="soil_c")
+    g.pot("brown", 0.185, 0.110, 0.155, z=z, plant="pela_b", soil="soil_a", k=1.0)
+    g.pot("white", 0.470, 0.060, 0.290, plant="hibi_a", soil="soil_a", k=0.95)
+    g.pot("green", -0.430, -0.135, 0.215, plant="vinca_a", k=0.95)
+    g.pot("clay", 0.000, -0.135, 0.205, plant="fern_b", soil="soil_b", saucer="brown")
+    g.pot("clay", 0.260, -0.165, 0.140, plant="dead_b", soil="soil_c", k=0.9)
+    g.empty("clay", -0.205, -0.165, 0.120, n=1, lying=True, yaw=0.7)
+    g.litter((-0.58, -0.08, 0.60, 0.24), 18, seed=3)
 
 
 def block_rail(g):
-    """A row of blocks along the wall as a shelf, pots on it and at its foot, chrysanthemums for November with their stakes."""
+    """A row of blocks along the wall as a shelf, pots on it and at its foot, chrysanthemums for November with their stakes, a hibiscus in the middle."""
     z = g.block(-0.42, 0.125, 0.0, 0.02)
     g.block(-0.015, 0.130, 0.0, -0.02)
     g.block(0.395, 0.120, 0.0, 0.03)
-    for i, (x, name, kind, d) in enumerate(((-0.50, "kiku_b", "brown", 0.175), (-0.285, "kiku_b", "brown", 0.175), (0.02, "fuyo_a", "clay", 0.205))):
-        s = g.pot(kind, x, 0.115, d, z=z, plant=name, soil="soil_c" if i == 1 else "soil_a", k=(1.0, 0.92, 0.80)[i])
+    for i, (x, name, kind, d) in enumerate(((-0.50, "kiku_b", "brown", 0.180), (-0.285, "kiku_b", "brown", 0.180), (0.02, "hibi_b", "clay", 0.235))):
+        s = g.pot(kind, x, 0.115, d, z=z, plant=name, soil="soil_c" if i == 1 else "soil_a", k=(1.05, 0.97, 1.0)[i])
         if i < 2:
             for q in range(3):
                 a = 0.5 + q * 2.094
-                g.stake(s, 0.052 * math.cos(a), 0.052 * math.sin(a), -0.08, 0.40 - 0.03 * i, 0.0032, "stick" if q else "pole_green", lean=0.03, to=a)
+                g.stake(s, 0.052 * math.cos(a), 0.052 * math.sin(a), -0.08, 0.40 - 0.03 * i, 0.0034, "stick" if q else "pole_green", lean=0.03, to=a)
             g.tie(s, (0.0, 0.0, 0.26), 0.050)
             g.label(s, 0.05, -0.045, 0.2)
-    g.pot("clay_moss", 0.255, 0.125, 0.150, z=z, plant="crassula_b", k=0.85, soil="soil_b")
-    g.pot("glazed", 0.470, 0.115, 0.185, z=z, plant="aloe_b", soil="soil_c")
-    g.pot("white", -0.330, -0.125, 0.190, plant="mari_a", k=1.0)
-    g.pot("clay", -0.075, -0.140, 0.165, plant="omoto_a", k=0.85, soil="soil_b")
-    g.pot("green", 0.325, -0.130, 0.185, plant="pela_b", k=1.0, saucer="green")
-    g.empty("black", 0.545, -0.120, 0.105, n=5)
-    g.empty("clay_new", 0.140, -0.160, 0.105, n=2, upside=True)
-    g.litter((-0.60, -0.06, 0.60, 0.10), 16, seed=4)
+    g.pot("clay_moss", 0.265, 0.125, 0.155, z=z, plant="crassula_b", k=0.95, soil="soil_b")
+    g.pot("glazed", 0.480, 0.115, 0.190, z=z, plant="aloe_b", soil="soil_c")
+    g.pot("white", -0.350, -0.125, 0.205, plant="mari_a", k=1.0)
+    g.pot("clay", -0.095, -0.140, 0.170, plant="omoto_a", k=0.9, soil="soil_b")
+    g.pot("green", 0.335, -0.130, 0.205, plant="vinca_a", k=0.92, saucer="green")
+    g.empty("black", 0.555, -0.120, 0.105, n=5)
+    g.empty("clay_new", 0.130, -0.170, 0.105, n=2, upside=True)
+    g.litter((-0.60, -0.06, 0.60, 0.10), 14, seed=4)
     g.moss_foot(-0.02, 0.02, 0.0, n=2, a0=-1.57, spread=0.3)
 
 
@@ -109,7 +107,7 @@ def fish_boxes(g):
     z = g.plank(-0.17, 0.100, z0, 0.98, 0.20, yaw=0.02)
     g.styro(-0.33, 0.080, 0.07, (0.48, 0.31, 0.175), z=z, soil="soil_box", plants=[("negi_a", 0.0, 0.055, 0.98, 0.0), ("nira_a", 0.0, -0.075, 0.85, 0.3)], tilt=0.02)
     g.styro(0.155, 0.085, -0.09, (0.42, 0.30, 0.165), z=z, soil="soil_box", plants=[("shiso_a", -0.10, 0.03, 0.80, 0.0), ("shiso_b", 0.085, -0.03, 0.95, 1.3), ("weeds_b", 0.02, -0.08, 0.8, 0.0)])
-    g.styro(0.375, -0.115, 0.12, (0.46, 0.25, 0.150), soil="soil_c", plants=[("dead_b", -0.10, 0.02, 0.85, 0.0), ("weeds_c", 0.08, 0.0, 0.62, 0.7)], tilt=-0.015)
+    g.styro(0.375, -0.115, 0.12, (0.46, 0.25, 0.150), soil="soil_box", plants=[("vinca_row", 0.0, 0.0, 0.78, 0.0)], tilt=-0.015)
     g.pot("clay", 0.530, 0.120, 0.180, plant="negi_b", soil="soil_c", k=0.95)
     g.pot("blue", -0.030, -0.150, 0.160, plant="pela_b", k=0.92)
     g.empty("grey", -0.215, -0.150, 0.130, n=2, lying=True, yaw=2.4)
@@ -128,8 +126,8 @@ def stock_corner(g):
     for i in range(5):
         a, q = i * 1.257 + 0.4, 0.075
         g.stake(s, -q * math.cos(a) * 0.7, -q * math.sin(a) * 0.7 - 0.02, 0.0, (0.86, 0.72, 0.93, 0.64, 0.80)[i], 0.0055 if i % 2 else 0.0075, "pole_green" if i % 2 else "bamboo", lean=0.10 + 0.02 * i, to=a)
-    g.pot("white", 0.345, 0.095, 0.235, plant="fern_a", soil="soil_b", k=0.92, tilt=0.03)
-    g.planter(0.330, -0.150, -0.05, (0.56, 0.19, 0.155), "box_brown", soil="soil_c", plants=[("weeds_c", -0.12, 0.0, 0.62, 0.3), ("dead_b", 0.16, 0.0, 0.7, 0.0)])
+    g.pot("white", 0.345, 0.095, 0.250, plant="shiso_a", soil="soil_b", k=0.92, tilt=0.03)
+    g.planter(0.330, -0.150, -0.05, (0.56, 0.19, 0.155), "box_brown", soil="soil_c", plants=[("vinca_roww", 0.0, 0.0, 0.86, 0.0)])
     g.can(0.555, 0.105, 0.0, 2.6)
     g.hose(-0.130, -0.130, 0.0, 0.125, 2.4, end=0.25)
     g.saucer(-0.505, -0.120, 0.095, 0.0, "brown")
@@ -140,7 +138,7 @@ def stock_corner(g):
 def old_house(g):
     """Beside an old door: palm in the blue pot, kumquat, lily-turf straps, fern: nothing new for twenty years, everything alive."""
     g.pot("blueglaze", -0.420, 0.070, 0.290, plant="rhapis_a", soil="soil_b", k=1.0, tilt=0.012)
-    g.pot("browngl", 0.355, 0.065, 0.290, plant="kumquat_a", soil="soil_b", k=1.0)
+    g.pot("browngl", 0.355, 0.065, 0.300, plant="kumquat_a", soil="soil_b", k=1.12)
     g.pot("clay_moss", -0.110, 0.115, 0.200, plant="fern_b", soil="soil_b", lift=0.0)
     g.pot("glazed", -0.215, -0.130, 0.185, plant="omoto_a", soil="soil_b", k=0.95)
     g.pot("clay_moss", 0.080, -0.125, 0.165, plant="omoto_b", soil="soil_b")
@@ -155,30 +153,58 @@ def old_house(g):
 def crate_group(g):
     """A crate turned over as a table, a fish box, geraniums: beside the kitchen door."""
     z = g.crate(-0.385, 0.075, 0.0, 0.06)
-    g.pot("clay", -0.485, 0.090, 0.195, z=z, plant="pela_a", soil="soil_a", k=0.95)
+    g.pot("clay", -0.485, 0.090, 0.200, z=z, plant="pela_a", soil="soil_a", k=1.0)
     g.pot("white", -0.275, 0.060, 0.160, z=z, plant="spider_a", k=0.85, yaw=0.2)
     g.styro(0.145, 0.095, 0.03, (0.50, 0.29, 0.20), soil="soil_box", plants=[("nasu_a", -0.05, 0.02, 0.78, 2.0), ("nira_a", 0.15, -0.06, 0.55, 0.0)])
-    g.pot("grey", 0.525, 0.085, 0.215, plant="ajisai_a", k=0.82, soil="soil_c")
+    g.pot("grey", 0.500, 0.080, 0.250, plant="ajisai_rose", k=0.90, soil="soil_c")
     g.pot("clay_moss", -0.085, -0.150, 0.150, plant="dead_b", soil="soil_c")
-    g.pot("green", 0.150, -0.150, 0.170, plant="mari_b", k=0.95)
+    g.pot("green", 0.150, -0.150, 0.185, plant="mari_b", k=1.05)
     g.pot("clay", 0.360, -0.160, 0.140, plant="crassula_b", k=0.78, soil="soil_b")
     g.empty("clay", -0.300, -0.175, 0.125, n=3)
     g.litter((-0.60, -0.18, 0.62, 0.22), 16, seed=8)
 
 
+def proud(g):
+    """The house where somebody waters twice a day: an oleander in the big pot, a box of pink periwinkle before it, marigold, geranium."""
+    g.pot("browngl", -0.330, 0.055, 0.340, plant="olea_a", soil="soil_a", k=1.0, h=0.27)
+    g.pot("clay", 0.045, 0.095, 0.240, plant="pela_c", soil="soil_a", k=1.12)
+    g.pot("white", 0.310, 0.090, 0.235, plant="vinca_a", soil="soil_a", k=1.05)
+    g.planter(0.080, -0.165, 0.02, (0.65, 0.21, 0.175), "box_salmon", soil="soil_a", plants=[("vinca_row", 0.0, 0.0, 1.0, 0.0)])
+    g.pot("clay_moss", 0.545, 0.105, 0.170, plant="omoto_b", soil="soil_b", k=1.0)
+    g.pot("green", 0.530, -0.120, 0.190, plant="mari_b", soil="soil_a", k=1.1)
+    g.pot("clay", -0.420, -0.190, 0.130, plant="weeds_a", soil="soil_b")
+    g.empty("clay", 0.660, 0.000, 0.110, n=3)
+    g.can(-0.600, -0.090, 0.0, 1.9)
+    g.litter((-0.60, -0.20, 0.62, 0.22), 16, seed=9)
+    g.moss_foot(-0.330, 0.055, 0.13, n=2, a0=-1.7, spread=0.8)
+
+
+def summer_row(g):
+    """Two long boxes full of one colour, behind them the hydrangea that stood here in June and a hibiscus."""
+    g.pot("grey", -0.340, 0.075, 0.295, plant="ajisai_rose", soil="soil_a", k=1.05)
+    g.pot("brown", 0.060, 0.090, 0.245, plant="hibi_b", soil="soil_a", k=1.08)
+    g.tin(0.400, 0.110, 0.0, 0.10, plant="shiso_a", k=0.95)
+    g.planter(-0.290, -0.165, -0.02, (0.62, 0.21, 0.175), "box_brown", soil="soil_a", plants=[("vinca_roww", 0.0, 0.0, 0.97, 0.0)])
+    g.planter(0.330, -0.160, 0.03, (0.56, 0.21, 0.175), "box_salmon", soil="soil_a", plants=[("mari_a", -0.130, 0.0, 0.95, 0.0), ("mari_b", 0.120, 0.0, 1.05, 1.5)])
+    g.pot("clay_moss", 0.590, 0.110, 0.150, plant="dead_b", soil="soil_c")
+    g.empty("black", -0.625, 0.060, 0.115, n=5)
+    g.litter((-0.60, -0.10, 0.62, 0.22), 14, seed=23)
+
+
 # ---------------------------------------------------------------- single places (Tree_Potted_*), within 0.48 m of the middle
 
 def three_pots(g):
-    g.pot("clay", -0.285, 0.030, 0.235, plant="pela_a", saucer="clay")
-    g.pot("clay_moss", 0.055, 0.060, 0.205, plant="crassula_b", soil="soil_b", k=1.2)
-    g.pot("brown", 0.320, -0.010, 0.180, plant="mari_a")
-    g.empty("clay", 0.120, -0.135, 0.100, n=1, lying=True, yaw=0.4)
+    g.pot("clay", -0.285, 0.030, 0.235, plant="pela_a", saucer="clay", k=1.05)
+    g.pot("clay_moss", 0.050, 0.070, 0.240, plant="vinca_a", soil="soil_b", k=1.0)
+    g.pot("brown", 0.320, -0.010, 0.195, plant="crassula_a", k=1.0)
+    g.empty("clay", 0.130, -0.150, 0.100, n=1, lying=True, yaw=0.4)
     g.litter((-0.40, -0.10, 0.42, 0.16), 8, seed=10)
 
 
 def salmon_box(g):
-    s = g.planter(0.0, 0.0, 0.0, (0.65, 0.23, 0.185), "box_salmon", soil="soil_a", plants=[("mari_a", -0.205, 0.0, 1.0, 0.0), ("vinca_a", 0.005, 0.015, 1.05, 0.6), ("mari_b", 0.175, -0.01, 1.1, 2.0), ("weeds_b", 0.275, 0.03, 0.8, 1.0)])
-    g.label(s, -0.14, -0.07, 0.1)
+    s = g.planter(0.0, 0.0, 0.0, (0.65, 0.23, 0.185), "box_salmon", soil="soil_a", plants=[("vinca_row", 0.0, 0.0, 1.05, 0.0), ("weeds_b", 0.275, -0.05, 0.8, 1.0)])
+    g.label(s, -0.14, -0.09, 0.1)
+    g.pot("clay", 0.030, -0.215, 0.130, plant="mari_b", soil="soil_b", k=0.80)
     g.litter((-0.36, -0.20, 0.36, 0.16), 6, seed=11)
 
 
@@ -248,10 +274,25 @@ def mums(g):
 
 
 def hydrangea_pot(g):
-    g.pot("grey", -0.085, 0.010, 0.290, plant="ajisai_a", soil="soil_a", k=1.0)
-    g.pot("glazed", 0.255, 0.035, 0.170, plant="omoto_b", soil="soil_b")
-    g.saucer(0.215, -0.170, 0.075, 0.0, "brown")
+    g.pot("grey", -0.065, 0.020, 0.320, plant="ajisai_big", soil="soil_a", k=0.98)
+    g.pot("glazed", 0.305, -0.090, 0.170, plant="omoto_b", soil="soil_b")
+    g.saucer(-0.300, -0.190, 0.075, 0.0, "brown")
     g.litter((-0.30, -0.20, 0.36, 0.18), 10, seed=19)
+
+
+def hibiscus_pot(g):
+    s = g.pot("white", -0.050, 0.020, 0.300, plant="hibi_a", soil="soil_a", k=1.05)
+    g.stake(s, 0.03, 0.02, -0.15, 0.62, 0.0055, "bamboo", lean=0.03)
+    g.tie(s, (0.02, 0.01, 0.34), 0.020)
+    g.pot("clay", 0.265, -0.080, 0.165, plant="mari_b", soil="soil_a", k=0.95)
+    g.empty("clay_moss", 0.300, 0.130, 0.125, n=2)
+    g.litter((-0.30, -0.20, 0.36, 0.18), 8, seed=24)
+
+
+def oleander_pot(g):
+    g.pot("blueglaze", 0.0, 0.020, 0.340, plant="olea_a", soil="soil_a", k=1.0, tilt=0.01, h=0.31)
+    g.moss_foot(0.0, 0.02, 0.11, n=3, a0=-1.4)
+    g.litter((-0.30, -0.26, 0.32, 0.20), 10, seed=25)
 
 
 def tired_tomato(g):
@@ -390,7 +431,7 @@ def tomato_row(g, names=("tomato_b", "tomato_c"), seed=0):
         for x in xs:
             g.tie(F, (x, 0, 1.625), 0.016, "tape_blue" if xs.index(x) % 2 else "jute")
     for i, x in enumerate(xs):
-        F1 = Frame((x + 0.03, -0.205, 0.045), R=_lean_y(0.115) @ _yaw(i * 1.9 + seed))
+        F1 = Frame((x + 0.03, -0.170, 0.045), R=_lean_y(0.095))
         g.plant(names[i % len(names)], F1, (1.0, 0.94, 1.04, 0.97, 1.02, 0.90)[i], 0.45)
         for z in (0.45, 0.95):
             g.tie(F1, (0.01, 0.0, z), 0.014)
@@ -412,14 +453,14 @@ def tomato_row2(g):
     tomato_row(g, ("tomato_c", "tomato_d", "tomato_b"), 1.0)
 
 
-def nasu_row(g, names=("nasu_a", "nasu_b"), k=1.12, stakes=True):
+def nasu_row(g, names=("nasu_a", "nasu_b"), k=1.0, stakes=True):
     """Egg-plants, big tired leaves with holes, each on its stake, straw between."""
     xs = [-1.22, -0.61, 0.0, 0.61, 1.22]
     ridge(g, mounds=xs)
     Fs = _row(g, names, xs, 0.055, k=k)
     if stakes:
         for i, F in enumerate(Fs):
-            g.stake(F, 0.02, 0.02, -0.05, 0.62 + 0.05 * (i % 3), 0.0065, "pole_green" if i % 2 else "bamboo", lean=0.10 * (-1) ** i, to=0.8)
+            g.stake(F, 0.02, 0.02, -0.05, 0.86 + 0.06 * (i % 3), 0.0080, "pole_green" if i % 2 else "bamboo", lean=0.10 * (-1) ** i, to=0.8)
             g.tie(F, (0.02, 0.02, 0.22), 0.016)
     g.litter((-1.4, -0.30, 1.4, 0.30), 12, z=0.03, seed=41)
     _weeds(g, 5)
@@ -460,7 +501,7 @@ def kyuri_row(g):
 def taro_row(g, names=("taro_a", "taro_b", "taro_c")):
     xs = [-1.24, -0.74, -0.26, 0.25, 0.76, 1.25]
     ridge(g, 0.70, 0.12, mounds=xs)
-    _row(g, names, xs, 0.085, 0.30, 0.04)
+    _row(g, names, xs, 0.085, 0.30, 0.04, k=1.0)
     g.litter((-1.4, -0.34, 1.4, 0.34), 8, z=0.05, seed=44)
     _weeds(g, 4)
 
@@ -499,7 +540,7 @@ def imo_row(g):
 def mame_row(g):
     xs = np.linspace(-1.35, 1.35, 9)
     ridge(g, 0.56, mounds=xs)
-    _row(g, ("mame_a", "mame_b", "mame_a"), list(xs), 0.05, 0.42, 0.03)
+    _row(g, ("mame_a", "mame_b", "mame_a"), list(xs), 0.05, 0.56, 0.03)
     _weeds(g, 3)
 
 
@@ -545,20 +586,23 @@ def piece(fn, cls="pots", kind="", bend=0.0, rays=40, reach=1.0):
 
 def _p(name, kind, fn, cls, note, **k):
     reach = {"pot": 0.7, "pots": 0.9, "row": 1.2}[cls]
-    return PC.Piece(name, kind, piece(fn, cls, kind, reach=k.pop("reach", reach), rays=k.pop("rays", 40)), cls, collider="box" if cls != "pot" else None, note=note, **k)
+    bend = k.pop("bend", 0.5 if cls == "row" or kind == "green_curtain" else 0.25)
+    return PC.Piece(name, kind, piece(fn, cls, kind, bend=bend, reach=k.pop("reach", reach), rays=k.pop("rays", 40)), cls, collider="box" if cls != "pot" else None, note=note, **k)
 
 
 PIECES = [
-    _p("Tree_PottedCluster", "potted_cluster", door, "pots", "at the door: fish box of onions, geranium, aloe, spider plant on a block, one dead, empties"),
+    _p("Tree_PottedCluster", "potted_cluster", door, "pots", "at the door: hydrangea after bloom in a blue pot, geranium, fish box of onions, one dead, empties"),
     _p("Tree_PottedCluster_B", "potted_cluster", tomato_box, "pots", "tomatoes and egg-plant in a fish box and a tin, stakes, bucket of water"),
-    _p("Tree_PottedCluster_C", "potted_cluster", plank_stand, "pots", "plank on two blocks with a row of small pots, larger ones before it"),
-    _p("Tree_PottedCluster_D", "potted_cluster", block_rail, "pots", "row of blocks as a shelf, chrysanthemums on stakes"),
+    _p("Tree_PottedCluster_C", "potted_cluster", plank_stand, "pots", "plank on two blocks with a row of small pots, red hibiscus beside it"),
+    _p("Tree_PottedCluster_D", "potted_cluster", block_rail, "pots", "row of blocks as a shelf, chrysanthemums on stakes, hibiscus"),
     _p("Tree_PottedCluster_E", "potted_cluster", fish_boxes, "pots", "fish boxes askew on a plank: onions, chives, perilla"),
     _p("Tree_PottedCluster_F", "potted_cluster", stock_corner, "pots", "stacks of empty pots, bucket of poles, hose, watering can"),
     _p("Tree_PottedCluster_G", "potted_cluster", old_house, "pots", "old house: lady palm in the blue pot, kumquat, fern, omoto"),
     _p("Tree_PottedCluster_H", "potted_cluster", crate_group, "pots", "crate as a table, geranium, egg-plant in a fish box"),
-    _p("Tree_Potted_0", "potted", three_pots, "pot", "three pots: geranium, money tree, marigold"),
-    _p("Tree_Potted_1", "potted", salmon_box, "pot", "salmon planter: marigold and white periwinkle"),
+    _p("Tree_PottedCluster_I", "potted_cluster", proud, "pots", "oleander in the big pot, box of pink periwinkle, marigold: watered twice a day"),
+    _p("Tree_PottedCluster_J", "potted_cluster", summer_row, "pots", "two long boxes of white periwinkle and marigold, hydrangea and hibiscus behind"),
+    _p("Tree_Potted_0", "potted", three_pots, "pot", "three pots: geranium, white periwinkle, money tree"),
+    _p("Tree_Potted_1", "potted", salmon_box, "pot", "salmon planter full of pink periwinkle"),
     _p("Tree_Potted_2", "potted", school_andon, "pot", "blue school pot, morning glory on rings"),
     _p("Tree_Potted_3", "potted", string_box, "pot", "planter with a bar and strings, morning glory"),
     _p("Tree_Potted_4", "potted", aloe_pot, "pot", "aloe in a brown glazed pot"),
@@ -569,6 +613,8 @@ PIECES = [
     _p("Tree_Potted_9", "potted", hydrangea_pot, "pot", "hydrangea after bloom, omoto"),
     _p("Tree_Potted_10", "potted", tired_tomato, "pot", "tomato that dies from below, bucket of water"),
     _p("Tree_Potted_11", "potted", given_up, "pot", "a dead one, one full of weeds, the watering can"),
+    _p("Tree_Potted_12", "potted", hibiscus_pot, "pot", "red hibiscus on a cane, marigold"),
+    _p("Tree_Potted_13", "potted", oleander_pot, "pot", "oleander in a blue glazed pot"),
     _p("Tree_GreenCurtain", "green_curtain", asagao_curtain, "pots", "morning glory on a net, closed in the evening", reach=0.6, rays=32),
     _p("Tree_GreenCurtain_B", "green_curtain", goya_curtain, "pots", "bitter melon on a net, fruit, straw on the planters", reach=0.6, rays=32),
     _p("Tree_GreenCurtain_C", "green_curtain", goya_young, "pots", "bitter melon, half a net full, fish boxes", reach=0.6, rays=32),
