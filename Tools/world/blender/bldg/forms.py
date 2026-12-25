@@ -6,19 +6,11 @@ L the door's flank, R the far flank. When the door is on the right the plan is m
 """
 import math
 
-from .core import CTX, M, T, Z, Fa, bevel_slab, compass, dmb, fbox, fprofile, frect, mul, own_rng, pipe4, tube
-from .walls import wallq
+from .core import CTX, Fa, bevel_slab, compass, dmb, fbox, fprofile, frect, own_rng
+from .wall_build import SEAL
+from .walls import FINISH, LOOK, TRIM_WALLS, wallq
 from . import form_roofs as fr
 
-M("IW_Bldg_MortarSand", (0.80, 0.70, 0.53), T("Mortar"), T("Mortar", "Normal"), 0.08, tiling=(0.25, 0.25), note="sprayed render, sand")
-M("IW_Bldg_MortarOlive", (0.62, 0.62, 0.50), T("Mortar"), T("Mortar", "Normal"), 0.08, tiling=(0.25, 0.25), note="sprayed render, olive grey")
-M("IW_Bldg_MortarRose", (0.84, 0.69, 0.60), T("Mortar"), T("Mortar", "Normal"), 0.08, tiling=(0.25, 0.25), note="sprayed render, faded salmon")
-M("IW_Bldg_MortarBrown", (0.52, 0.44, 0.36), T("Mortar"), T("Mortar", "Normal"), 0.08, tiling=(0.25, 0.25), note="sprayed render, brown")
-M("IW_Bldg_MortarBlue", (0.61, 0.67, 0.72), T("Mortar"), T("Mortar", "Normal"), 0.08, tiling=(0.25, 0.25), note="sprayed render, blue grey")
-M("IW_Bldg_SidingBrickDark", (0.36, 0.34, 0.33), T("SidingBrick"), T("SidingBrick", "Normal"), 0.2, tiling=(1 / 1.82, 1 / 1.82), note="ceramic siding, charcoal")
-M("IW_Bldg_SidingBrickWhite", (0.95, 0.94, 0.91), T("SidingBrick"), T("SidingBrick", "Normal"), 0.2, tiling=(1 / 1.82, 1 / 1.82), note="ceramic siding, off-white")
-
-ROUGH = ("IW_Bldg_Mortar", "IW_Bldg_Plaster", "IW_Bldg_Concrete")      # walls without corner trims
 # head of the windows over the floor (ground, upper), storey heights, overhang of eaves and verges, by period (research 1.1 to 1.3)
 TIME = {"s40": dict(head=(1.80, 1.80), s1=2.68, eave=0.72, verge=0.42, lower=0.60), "s50": dict(head=(1.80, 1.80), s1=2.75, eave=0.68, verge=0.42, lower=0.58),
         "h1": dict(head=(1.85, 1.95), s1=2.82, eave=0.58, verge=0.40, lower=0.45), "h10": dict(head=(2.00, 2.00), s1=2.88, eave=0.45, verge=0.30, lower=0.35),
@@ -86,6 +78,7 @@ class Form:
         self.zp = None                      # wall plate of the upper floor
         self.zl = self.f2 - 0.16            # wall plate of the lower roofs
         self.low, self.high, self.accent = None, None, None         # wall materials: ground floor, upper floor, one field that stands out
+        self.drip = True                    # metal strip over the foundation
         self.belt = None                    # (material, height, depth) of the board between the floors
         self.look = {}                      # what a recipe says about the roof: layers and end tiles of the ridge
         self.tile = False
@@ -93,11 +86,10 @@ class Form:
         self.post = "IW_Bldg_FasciaBrown"
         self.inset = self.garage = None
         self.door_style, self.door_lim, self.hood = "carved", None, True
-        self.hoods, self.back, self.pipes = [], [], []
+        self.back = []
         self.front_clear = 9.0              # metres of own ground before the front
         self.head = self.t["head"]
         self.runs = []
-        self.trim = None
         # which way the plan's sides look, and which of them is the garden side
         self.bear = {self.plan_side(k): compass(Fa((0, 0, 0), (1, 0, 0), (*OUT[k], 0), 1)) for k in "FBLR"}
         self.role = {k: ("N", "E", "S", "W")[int(((v + 45) % 360) // 90)] for k, v in self.bear.items()}
@@ -271,6 +263,8 @@ class Form:
                 self.levels(r, s)
         for c in self.columns:
             self.column(*c)
+        if self.low == self.high and not self.belt:             # one look from the foundation to the eave: one sheet of wall
+            self.unify()
 
     def levels(self, r, s):
         """Lower and upper edge of a piece of wall."""
@@ -293,6 +287,18 @@ class Form:
                 z = [z for t in fr.profile(self.lo, *r.pq(s.a0, s.a1)) for z in (t[1], t[3])]
                 s.z0 = min([self.zb] + [min(z) - 0.06] if z else [self.zb])
 
+    def unify(self):
+        for r in [q for q in self.runs if q.floor == 1]:
+            for r2 in [q for q in self.runs if q.floor == 2 and q.side == r.side and abs(q.line - r.line) < 1e-4]:
+                lo, hi = max(r.lo, r2.lo), min(r.hi, r2.hi)
+                at = sorted({lo, hi} | {self.plan_at(q, a) for q in (r, r2) for k in q.segs for a in (k.a0, k.a1)})
+                at = [p for p in at if lo - 1e-6 <= p <= hi + 1e-6]
+                for p0, p1 in zip(at[:-1], at[1:]):
+                    s, s2 = (q.seg(*sorted((q.a(p0) + (0.001 if q.up else -0.001), q.a(p1) - (0.001 if q.up else -0.001)))) for q in (r, r2))
+                    if p1 - p0 > 0.3 and s and s2 and s.kind == s2.kind == "flush" and s.mat == s2.mat and not s.col and not s2.col and s.a1 - s.a0 < p1 - p0 + 0.01 and s2.a1 - s2.a0 < p1 - p0 + 0.01:
+                        s.col, s2.col = s2, s
+                        s.z1, s2.z0 = s2.z1, s2.z1
+
     def column(self, side, p0, p1, mat=None):
         """One field of wall from the foundation to the eave: the belt stops at it. False when the wall does not go through there."""
         for r in self.runs_of(side, 1):
@@ -313,14 +319,21 @@ class Form:
                 return True
         return False
 
+    def through(self, side, pos):
+        """True where one sheet of wall stands from the foundation to the eave, half a metre to both sides of pos."""
+        for r in self.runs_of(side, 1):
+            s = r.seg(r.a(pos) - 0.45, r.a(pos) + 0.45)
+            if s is not None and s.col is not None:
+                return True
+        return False
+
     def raise_walls(self):
-        """The wall quads (openings are cut into them later), gable triangles, corner beads and trims, soffits under what hangs over, foundation, belts."""
+        """The wall quads (openings are cut into them later), gable triangles, corners, soffits under what hangs over, foundation, belts."""
         mb = self.mb
         for r in self.runs:
             for i, s in enumerate(r.segs):
-                rough = s.mat.startswith(ROUGH)
-                b0 = 0.012 if rough and i == 0 and r.ends[0] else 0.0
-                b1 = 0.012 if rough and i == len(r.segs) - 1 and r.ends[1] else 0.0
+                b0 = 0.012 if i == 0 and self.round_corner(r, 0) else 0.0
+                b1 = 0.012 if i == len(r.segs) - 1 and self.round_corner(r, 1) else 0.0
                 if s.z1 - s.z0 > 0.02:
                     wallq(mb, *r.pq(s.a0 + b0, s.a1 - b1), s.z0, s.z1, s.mat)
                 roofs = self.lo if (r.floor == 1 and s.kind == "roof") else (self.hi if r.floor == 2 else [])
@@ -328,6 +341,16 @@ class Form:
             self.corners(r)
             self.feet(r)
         self.soffits()
+
+    def round_corner(self, r, end):
+        """True where two rendered walls meet at an outer corner: its edge is taken off."""
+        if not r.ends[end] or not r.segs:
+            return False
+        p = r.F.P(r.L if end else 0.0, 0.0)
+        for q in self.runs:
+            if q.floor == r.floor and q is not r and q.segs and q.ends[1 - end] and math.dist(q.F.P(0.0 if end else q.L, 0.0), p) < 1e-3:
+                return r.segs[-1 if end else 0].mat not in TRIM_WALLS and q.segs[0 if end else -1].mat not in TRIM_WALLS
+        return False
 
     def gable_part(self, F, a0, a1, z, roofs, mat):
         """What rises above the plate z: the triangle of a gable, the cheek of a lower roof."""
@@ -358,32 +381,34 @@ class Form:
         return None
 
     def corners(self, r):
-        """Mortar: a 12 mm bead cut off every outer corner, so the low sun draws the line; siding: corner posts 55 mm wide, 10 mm proud."""
-        dm = dmb(self.mb)
+        """Render: 12 mm taken off every outer corner, so the low sun draws the line; ceramic and metal siding: their corner pieces (as walls.corner_finish makes them)."""
         for e in (0, 1):
             if not r.ends[e] or not r.segs:
                 continue
             s = r.segs[-1 if e else 0]
-            if s.z1 - s.z0 < 0.02:
+            if s.z1 - s.z0 < 0.05:
                 continue
-            if s.mat.startswith(ROUGH):
-                if e == 1:                              # once per corner: at the right end of the run seen from outside
-                    a = r.L
-                    P0, P1 = r.F.P(a - 0.012, 0.0), r.F.P(a, 0.0, -0.012)
-                    self.mb.poly_n([(P0[0], P0[1], s.z0), (P1[0], P1[1], s.z0), (P1[0], P1[1], s.z1), (P0[0], P0[1], s.z1)],
-                                   (r.F.r[0] + r.F.n[0], r.F.r[1] + r.F.n[1], 0.0), s.mat)
-            else:
-                a0, a1, t, dz = (-0.010, 0.055, 0.010, 0.0) if e == 0 else (r.L - 0.055, r.L + 0.012, 0.012, 0.003)
-                fbox(dm, r.F, a0, a1, s.z0 + 0.012, s.z1 - dz, 0.0, t, self.trim or s.mat, extra_skip=[(0, 0, -1)])
+            fin, tone = LOOK.get(s.mat, (None, 0)); kind = FINISH[fin]["trim"] if fin else None
+            if kind in ("metal", "board"):
+                leg, t = (0.06, 0.010) if kind == "metal" else (0.075, 0.005)
+                a0, a1 = (r.L - leg, r.L + t + 0.002) if e else (-t, leg); b = len(self.mb.F)
+                fbox(self.mb, r.F, a0, a1, s.z0 + (0.012 if r.floor == 1 else 0.0), s.z1 - 0.003 * e, 0.0, t + 0.002 * e, s.mat, extra_skip=[(0, 0, -1)] if r.floor == 1 else [])
+                if kind == "board":
+                    x = a0 if e else a1; frect(self.mb, r.F, x - 0.0035 * e, x + 0.0035 * (1 - e), s.z0 + 0.012, s.z1, 0.0022, s.mat)
+                for k in range(b, len(self.mb.F)):
+                    CTX.notes.setdefault("tone_of", []).append((self.mb, k, tone + SEAL))
+            elif e == 1 and self.round_corner(r, 1):        # once per corner: at the right end of the run seen from outside
+                a, b = r.F.P(r.L - 0.012, 0.0), r.F.P(r.L, 0.0, -0.012)
+                CTX.notes.setdefault("chamfers", []).append((self.mb, a[:2], b[:2], s.z0, s.z1, s.mat))
 
     def feet(self, r):
-        """Foundation 20 mm behind the wall, the drip strip over it; belt between the floors where the wall goes on above."""
+        """Foundation (walls.py sets it 18 mm back), the drip strip over it; belt between the floors where the wall goes on above."""
         dm = dmb(self.mb)
-        e0, e1 = (0.02 if r.ends[0] else -0.02), (0.02 if r.ends[1] else -0.02)
         if r.floor == 1:
-            self.mb.poly_n([r.F.P(a, z, -0.02) for a, z in ((e0, -0.03), (r.L - e1, -0.03), (r.L - e1, self.base), (e0, self.base))], r.F.n, "IW_Bldg_Base")
-            fprofile(dm, r.F, -0.020 if r.ends[0] else 0.0, r.L + (0.024 if r.ends[1] else 0.0),
-                     [(-0.02, self.base - 0.012), (0.020, self.base - 0.008), (0.022, self.base + 0.003), (0.0, self.base + 0.014)], "IW_Bldg_Flashing")
+            self.mb.poly_n([r.F.P(a, z) for a, z in ((0.0, -0.03), (r.L, -0.03), (r.L, self.base), (0.0, self.base))], r.F.n, "IW_Bldg_Base")
+            if self.drip:
+                fprofile(dm, r.F, -0.020 if r.ends[0] else 0.0, r.L + (0.024 if r.ends[1] else 0.0),
+                         [(-0.02, self.base - 0.012), (0.020, self.base - 0.008), (0.022, self.base + 0.003), (0.0, self.base + 0.014)], "IW_Bldg_Flashing")
             if self.belt:
                 mat, w, d = self.belt
                 for i, s in enumerate(r.segs):

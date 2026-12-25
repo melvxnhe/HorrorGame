@@ -8,98 +8,78 @@ from .balcony import balcony_fill, railing
 from . import form_roofs as fr
 
 
-def roofs(f, look):
-    """Every group of roofs of the house. Returns [(group name, faces, lines, look)]."""
-    mb, out = f.mb, []
+def roofs(f, mat, look):
+    """Every group of roofs of the house, built with the roof kit; look = words of roof_look for the whole house."""
+    mb = f.mb
     for b in f.hi + f.lo:
         b.inner = tuple((k, m or f.high) for k, m in b.inner)
-    stand = f.Up + [d["rect"] for d in f.decks if d["kind"] == "box"]
-    low = fr.Look(look.mat, look.fascia, look.pipe, look.soffit, layers=max(1, min(2, look.layers - 1)), oni=look.oni * 0.8, gutter=0.048, fh=0.15)
+    low = {**look, "layers": 1 if look.get("layers", 2) < 3 else 2}
     main = [b for b in f.hi if not hasattr(b, "group")]
-    out.append(("main", *fr.draw(mb, main, (), look), look))
-    for b in f.hi:
-        if hasattr(b, "group"):
-            out.append(("wing", *fr.draw(mb, [b], b.group, look), look))
+    todo = [("main", main, [], look, 2)] + [("wing", [b], b.group, look, 1) for b in f.hi if hasattr(b, "group")]
+    if f.lo:
+        todo.append(("low", f.lo, f.Up + [d["rect"] for d in f.decks if d["kind"] == "box"], low, 2))
+    todo += [("canopy", [b], [f.rect(0, f.W, 0, f.D)], low, 0) for b in f.canopies] + [("porch", [b], blocks, low, 0) for b, blocks in f.porches]
+    done = []
+    for name, bodies, blocks, words, n in todo:
+        places = pipe_places(f, name, bodies, blocks, n, done) if n else []
+        lk = fr.build(mb, bodies, blocks, mat, [q[:3] for q in places], gutter=name != "porch" and (name != "canopy" or bodies[0].over[f.real_side("F")] > 0.5), tag=name, **words)
+        for x, y, foot, r, a in places:
+            if foot > 0.1:
+                on_lower_roof(f, r, a, foot, lk)
+        for b in bodies:
+            for side, m in b.inner:
+                fr.inner_gable(mb, b, side, [o for o in bodies if o is not b], m)
     for body, side, others in f.inners:
         fr.inner_gable(mb, body, f.real_side(side), others, f.high)
-    if f.lo:
-        out.append(("low", *fr.draw(mb, f.lo, stand, low), low))
-    for b in f.canopies:
-        out.append(("canopy", *fr.draw(mb, [b], [f.rect(0, f.W, 0, f.D)], low, gutters=b.over[f.real_side("F")] > 0.5), low))
-    for b, blocks in f.porches:
-        out.append(("porch", *fr.draw(mb, [b], blocks, low, gutters=False), low))
+
+
+def pipe_places(f, name, bodies, blocks, n, done):
+    """[(x, y, foot, run, a)]: downpipes at free corners of the walls under the eaves of one group of roofs. foot = 0, or the lower roof the pipe ends on."""
+    faces, lines = fr.skin(bodies, blocks)
+    out, floor = [], 1 if name == "low" else 2
+    for l in sorted((l for l in lines if l.kind == "eave" and l.L() > 1.2), key=lambda q: -q.L()):
+        face = l.face; u0, u1 = face.uw(l.a)[0], face.uw(l.b)[0]
+        for r in f.runs:
+            if r.floor != floor or r.side != face.side or abs(r.F.n[0] * (r.F.o[0] - face.o[0]) + r.F.n[1] * (r.F.o[1] - face.o[1])) > 0.02:
+                continue
+            for a in (0.11, r.L - 0.11):
+                if len(out) >= n or not r.ends[0 if a < 1 else 1]:
+                    continue
+                p = r.F.P(a, 0.0); u = face.uw(p)[0]
+                if not u0 + 0.1 < u < u1 - 0.1 or any(math.hypot(p[0] - q[0], p[1] - q[1]) < 2.6 for q in done):
+                    continue
+                foot = pipe_foot(f, r, a)
+                if foot is not None:
+                    out.append((p[0], p[1], foot, r, a)); done.append(p)
     return out
 
 
-def downpipes(f, groups):
-    """From the ends of the gutters down the corners of the house. Where a lower roof is in the way the pipe ends on it and another one lies over its tiles."""
-    dm = dmb(f.mb)
-    done = []
-    for name, faces, lines, look in groups:
-        if name not in ("main", "low", "wing"):
-            continue
-        eaves = [l for l in lines if l.kind == "eave" and l.L() > 1.2]
-        for l in sorted(eaves, key=lambda q: -q.L()):
-            face = l.face; we = -face.over
-            u0, u1 = face.uw(l.a)[0], face.uw(l.b)[0]
-            floor = 2 if name != "low" else 1
-            for r in f.runs:
-                if r.floor != floor or r.side != face.side or abs(r.F.n[0] * (r.F.o[0] - face.o[0]) + r.F.n[1] * (r.F.o[1] - face.o[1])) > 0.02:
-                    continue
-                for a in (0.075, r.L - 0.075):
-                    if not r.ends[0 if a < 1 else 1]:
-                        continue
-                    p = r.F.P(a, 0.0); u = face.uw(p)[0]
-                    if not u0 - 0.02 < u < u1 + 0.02 or any(math.hypot(p[0] - q[0], p[1] - q[1]) < 2.6 for q in done):
-                        continue
-                    if len([q for q in done if q[2] == name]) >= (2 if name == "main" else 1 if f.r.random() < 0.7 else 2):
-                        continue
-                    if pipe_down(f, dm, face, we, u, r, a, look):
-                        done.append((p[0], p[1], name))
-
-
-def pipe_down(f, dm, face, we, u, r, a, look):
-    ze = face.z + face.pitch * we
-    zg = ze - look.t - 0.032 - look.gutter
+def pipe_foot(f, r, a):
+    """Where a pipe down the wall at a ends: 0 = the ground, a height = the lower roof there, None = no way down (a window, an overhang)."""
     s = next((k for k in r.segs if k.a0 - 1e-6 <= a <= k.a1 + 1e-6), None)
-    if s is None:
-        return False
-    foot = None                                             # lower face the pipe ends on
-    if r.floor == 2:
-        if s.kind == "roof":
-            q = r.F.P(a, 0.0, 0.03)
-            h = [b.h(q[0], q[1]) for b in f.lo if b.covers(q[0], q[1])]
-            if not h:
-                return False
-            foot = max(h)
-        elif s.kind == "hang":
-            return False
-    if any(o[0] - 0.05 < a < o[1] + 0.05 for q in f.runs if q.side == r.side and abs(q.line - r.line) < 1e-4 and (foot is None or q is r) for o in q.occ):
-        return False
-    d, rr = 0.052, 0.030
-    over = -we
-    x = [r.F.P(a, zg + 0.02, over + 0.012), r.F.P(a, zg - 0.10, over + 0.012), r.F.P(a, zg - 0.10 - max(0.05, (over - d) * 0.75), d)]
-    if over < 0.16:
-        x = [r.F.P(a, zg + 0.02, over + 0.012), r.F.P(a, zg - 0.08, over + 0.012), r.F.P(a, zg - 0.16, d)]
-    zt = x[-1][2]
-    if foot is None:
-        x += [r.F.P(a, 0.14, d), r.F.P(a, 0.03, d + 0.09)]
-    else:
-        x += [r.F.P(a, foot + 0.16, d), r.F.P(a, foot + 0.09, d + 0.10)]
-    tube(dm, x, rr, look.pipe, sides=8)
-    z = (foot or 0.0) + 0.7
-    while z < zt - 0.25:
-        fbox(dm, r.F, a - 0.036, a + 0.036, z, z + 0.028, 0.0, d + 0.034, look.pipe)
-        z += 1.15
-    if foot is not None:                                    # the pipe that lies on the lower roof
-        for b in f.lo:
-            for g in (fr.Face(b, k) for k in b.slopes):
-                q = r.F.P(a, 0.0, 0.10); u2, w2 = g.uw(q)
-                if g.g[0] * r.F.n[0] + g.g[1] * r.F.n[1] < -0.9 and b.covers(q[0], q[1]) and abs(g.H(q[0], q[1]) - foot) < 0.2:
-                    pts = [g.P(u2, w2, 0.075), g.P(u2, -g.over + 0.02, 0.075), g.P(u2, -g.over - 0.03, 0.0)]
-                    tube(dm, pts, 0.026, look.pipe, sides=6)
-                    return True
-    return True
+    if s is None or s.kind == "hang" and r.floor == 2:
+        return None
+    foot = 0.0
+    if r.floor == 2 and s.kind == "roof":
+        q = r.F.P(a, 0.0, 0.03)
+        h = [b.h(q[0], q[1]) for b in f.lo if b.covers(q[0], q[1])]
+        if not h:
+            return None
+        foot = max(h) + 0.05
+    if any(o[0] - 0.05 < a < o[1] + 0.05 for q in f.runs if q.side == r.side and abs(q.line - r.line) < 1e-4 and (foot < 0.1 or q is r) for o in q.occ):
+        return None
+    return foot
+
+
+def on_lower_roof(f, r, a, foot, look):
+    """這い樋: the pipe of the upper gutter lies on over the tiles of the lower roof to its gutter."""
+    for b in f.lo:
+        for g in (fr.Face(b, k) for k in b.slopes):
+            q = r.F.P(a, 0.0, 0.055); u, w = g.uw(q)
+            if g.g[0] * r.F.n[0] + g.g[1] * r.F.n[1] < -0.9 and b.covers(q[0], q[1]) and abs(g.H(q[0], q[1]) + 0.05 - foot) < 0.2:
+                lift = 0.075 if look.style == "jtile" else 0.045
+                tube(dmb(f.mb), [r.F.P(a, foot + 0.06, 0.055), g.P(u, w - 0.09, lift), g.P(u, -g.over + 0.02, lift), g.P(u, -g.over - 0.03, 0.0)], 0.027, look.pipe, sides=8)
+                return
 
 
 # ------------------------------------------------------------------------------------------------ terraces

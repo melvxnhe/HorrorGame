@@ -38,7 +38,7 @@ def window_of(f, room, side, floor, width):
     if room == "sweep2":
         return W(2.56, 1.65), head, 0.05, "floor", dict(shutter=old or f.era == "h1")
     if room == "kitchen":
-        return W(1.65, 1.19, 0.74) if width > 2.2 else W(1.19, 0.74), 0.70, None, "small", dict(hood=True, grille=old or r.random() < 0.3)
+        return W(1.65, 1.19, 0.74) if width > 2.2 else W(1.19, 0.74), 0.70, None, "small", dict(grille=old or r.random() < 0.3)
     if room == "dining":
         return W(1.65, 1.19), 1.10, None, "sash", dict(shutter=sun)
     if room == "bath":
@@ -79,21 +79,19 @@ def rooms(f, side, floor, cells, lo=None, hi=None, slide=0.7):
             kw = dict(kw)
             if len(c) > 2:
                 kw.update(c[2])
-            ps = f.win(side, floor, x + w / 2, ws, h, sill, kind, slide=max(slide, w * 0.35), **{k: v for k, v in kw.items() if k != "hood"})
-            if ps is not None and kw.get("hood"):
-                f.hoods.append((side, floor, ps))
+            f.win(side, floor, x + w / 2, ws, h, sill, kind, slide=max(slide, w * 0.35), **kw)
         x += w
 
 
 def stair_window(f, side, cands):
     """The window half way up the stairs: it stands across the line of the floor, so that piece of wall runs over both storeys (only where both have one look)."""
-    if f.low != f.high:
+    if f.low != f.high and not f.columns:
         return False
     q = (f.p if side in "FB" else f.q) / 2
     for pos in cands:
         pos = round(pos / q) * q
         rs = [r for fl in (1, 2) for r in f.runs_of(side, fl)]
-        if all(o[1] <= r.a(pos) - 0.5 or o[0] >= r.a(pos) + 0.5 for r in rs for o in r.occ) and f.column(side, pos - 0.45, pos + 0.45):
+        if all(o[1] <= r.a(pos) - 0.5 or o[0] >= r.a(pos) + 0.5 for r in rs for o in r.occ) and (f.through(side, pos) or f.low == f.high and f.column(side, pos - 0.45, pos + 0.45)):
             return f.place(side, 1, pos, 0.60, 0.90, 2.20, "small", frost=True)
     return False
 

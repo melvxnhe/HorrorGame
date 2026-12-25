@@ -121,6 +121,9 @@ def era_of(b):
     """Building period of a house, a key of PERIODS: every part of it (windows, doors, meters, roof, wall) is of that time or was put on later."""
     if b.get("era"):
         return b["era"]
+    if b["type"] == "A" and b.get("zone") == "core" and b.get("id"):            # the form of a detached house and its period go together
+        from . import form_choice
+        return form_choice.of(b)["era"]
     r, table = random.Random(seed_of(b["id"], "era")).random(), _AGES.get("A_old" if b["type"] == "A" and b.get("roof") == "hip_tile" else b["type"], _AGES["A"])
     for k, share in table:
         r -= share
