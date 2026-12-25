@@ -172,6 +172,12 @@ def write_parts():
 PARTS = {}
 
 
+class Corner(tuple):
+    """(u, v) of a polygon corner that also carries a vertex colour: c = (r, g, b, a), 0..1 as the shader reads it."""
+    def __new__(cls, uv, c):
+        o = tuple.__new__(cls, uv); o.c = c; return o
+
+
 class MB:
     """Polygon soup with per-face material and UVs; vertices not shared (flat shading)."""
 
@@ -240,6 +246,8 @@ class MB:
         for poly_uv in self.UV:
             for (u, v) in poly_uv:
                 uvl.data[k].uv = (u, v); k += 1
+        if any(type(p[0]) is Corner for p in self.UV):                       # vertex colours (backdrop.py)
+            me.color_attributes.new("Col", "BYTE_COLOR", "CORNER").data.foreach_set("color_srgb", [x for p in self.UV for q in p for x in getattr(q, "c", (1.0, 1.0, 1.0, 1.0))])
         for mn in self.mats:
             me.materials.append(get_bmat(mn))
         me.polygons.foreach_set("material_index", self.MI)

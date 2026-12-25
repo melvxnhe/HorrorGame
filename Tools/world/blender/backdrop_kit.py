@@ -4,7 +4,9 @@ buildings.py; every function writes polygons into a buildings.MB (metres, buildi
 Two meshes: `mb` = opaque bulk that stays in the merged chunk mesh (occluder, shadow caster), `kit` = thin or cut-out parts in the chunk
 object "<chunk>_roofkit_detail" (no collider: NoColliderTokens "detail"; no shadow, ambient light: IwWorldBuilder.Fronts.cs).
 Rods are 3-sided. Rule against flicker in the 240-row picture: 25 mm near a route, 40 mm from 40 m on."""
+import json
 import math
+import os
 import random
 
 STEEL, DARK, ALU, WHITE, RAIL = "IW_Bldg_SteelGrey", "IW_Bldg_SteelDark", "IW_Bldg_AluFrame", "IW_Bldg_WhitePanel", "IW_Bldg_Rail"
@@ -282,34 +284,124 @@ def _near(p, lines):
     return best
 
 
+SIGHT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "layout", "backdrop_sight.json")
+NOT_FAR = ("H", "I_station", "bell_tower", "G", "canopy", "cafe")
+
+# What the far town is made of (research/F6_F9_F11_blocks_stations_far.md, F9): storeys by the type of the layout; first row = the town, second = across the railway
+_STOREYS = {"A": ((0.20, 0.72, 0.08, 0.0), (0.10, 0.87, 0.03, 0.0)), "B": ((0.0, 0.66, 0.34, 0.0), (0.0, 0.88, 0.12, 0.0)), "C": ((0.12, 0.66, 0.22, 0.0), (0.10, 0.75, 0.15, 0.0)),
+            "E": ((0.0, 0.40, 0.42, 0.18), (0.0, 0.62, 0.32, 0.06)), "F": ((0.22, 0.43, 0.28, 0.07), (0.25, 0.55, 0.20, 0.0))}
+WALL_TONES = {"pale": ((0.90, 0.87, 0.79), (0.88, 0.86, 0.82), (0.84, 0.84, 0.83), (0.93, 0.91, 0.87), (0.80, 0.80, 0.78), (0.87, 0.82, 0.71), (0.89, 0.84, 0.76), (0.82, 0.83, 0.85)),
+              "tan": ((0.80, 0.71, 0.57), (0.76, 0.68, 0.57), (0.83, 0.76, 0.64), (0.72, 0.62, 0.50), (0.78, 0.66, 0.54)),
+              "mid": ((0.60, 0.58, 0.55), (0.56, 0.48, 0.41), (0.62, 0.64, 0.66), (0.57, 0.45, 0.37), (0.66, 0.71, 0.65), (0.64, 0.70, 0.75), (0.68, 0.60, 0.55)),
+              "dark": ((0.29, 0.30, 0.32), (0.27, 0.22, 0.19), (0.24, 0.27, 0.33))}
+ROOF_TONES = {"mid": (0.49, 0.52, 0.54), "light": (0.62, 0.64, 0.65), "bluegrey": (0.41, 0.46, 0.50), "pale": (0.75, 0.78, 0.79), "blue": (0.35, 0.50, 0.61), "brown": (0.45, 0.31, 0.25), "dark": (0.35, 0.36, 0.37)}
+_ROOFS = {"pitched": (("mid", 0.35), ("light", 0.26), ("bluegrey", 0.17), ("pale", 0.07), ("blue", 0.04), ("brown", 0.04), ("dark", 0.07)), "flat": (("pale", 0.56), ("light", 0.30), ("mid", 0.14))}
+_WALLS = {"house": (("render", 0.42), ("lap", 0.20), ("block", 0.20), ("rib", 0.08), ("board", 0.07), ("panel", 0.03)), "shophouse": (("render", 0.42), ("lap", 0.16), ("rib", 0.20), ("tile", 0.12), ("board", 0.10)),
+          "flats": (("render", 0.30), ("tile", 0.28), ("block", 0.14), ("panel", 0.18), ("concrete", 0.10)), "office": (("panel", 0.30), ("tile", 0.24), ("render", 0.18), ("concrete", 0.10), ("rib", 0.18))}
+
+
+def pick(r, table):
+    """One of ((what, share), ...)."""
+    x = r.random() * sum(w for _, w in table)
+    for k, w in table:
+        x -= w
+        if x < 0:
+            return k
+    return table[-1][0]
+
+
+def _form(r, kind, st, rail):
+    """(form, roof) of a house: how its volumes stand together and what covers them."""
+    if kind == "flats":
+        return "slab", "flat" if st > 2 and r.random() < 0.9 else pick(r, (("gable", 0.55), ("flat", 0.27), ("hip", 0.18)))
+    if kind == "office":
+        return "box", "flat" if st > 1 or r.random() < 0.55 else pick(r, (("shed", 0.4), ("gable", 0.6)))
+    if st == 1:
+        return "one", pick(r, (("gable", 0.36), ("hip", 0.28), ("irimoya", 0.20), ("shed", 0.08), ("flat", 0.08)))
+    if st == 3:
+        return "full", pick(r, (("flat", 0.60), ("gable", 0.20), ("shed", 0.10), ("hip", 0.10)))
+    f = pick(r, (("steps", 0.44), ("full", 0.33), ("cross", 0.23)))
+    if f == "cross":
+        return f, pick(r, (("gable", 0.7), ("hip", 0.3)))
+    if f == "steps":
+        return f, pick(r, (("gable", 0.36), ("hip", 0.28), ("irimoya", 0.24), ("shed", 0.04), ("flat", 0.11)))
+    return f, pick(r, (("gable", 0.30), ("hip", 0.24), ("shed", 0.12), ("flat", 0.46)))
+
+
+def _gaps(b, near):
+    """Metres of free ground beside each of the four sides of a house (front, right, back, left), at most 6."""
+    rot = math.radians(180 - b["facing"]); c, s = math.cos(rot), math.sin(rot); W, D = b["size"]; out = [6.0] * 4
+    for o in near:
+        ro = math.radians(180 - o["facing"]); co, so = math.cos(ro), math.sin(ro); dx, dy = o["center"][0] - b["center"][0], o["center"][1] - b["center"][1]; P = []
+        for k in range(-4, 5):                                       # points round the neighbour, in the frame of the house
+            for px, py in ((k / 8 * o["size"][0], -o["size"][1] / 2), (k / 8 * o["size"][0], o["size"][1] / 2), (-o["size"][0] / 2, k / 8 * o["size"][1]), (o["size"][0] / 2, k / 8 * o["size"][1])):
+                x, y = dx + px * co - py * so, dy + px * so + py * co; P.append((x * c + y * s, -x * s + y * c))
+        for x, y in P:
+            if abs(x) < W / 2 + 0.6:
+                if y < 0: out[0] = min(out[0], -y - D / 2)
+                else: out[2] = min(out[2], y - D / 2)
+            if abs(y) < D / 2 + 0.6:
+                if x > 0: out[1] = min(out[1], x - W / 2)
+                else: out[3] = min(out[3], -x - W / 2)
+    return [round(max(0.0, g), 2) for g in out]
+
+
 def plan(L):
-    """Per backdrop building: distance to the walk routes and the railway, the side that looks at them, and which houses grow into 4-6
-    storey blocks (about every sixth of the second row, never two side by side). Footprints, colliders and front rows stay."""
+    """What every house of the far town is: storeys, form, roof, wall, tones, ring and the sides that are seen. The layout keeps footprints, facing and type; heights and roofs
+    are chosen here, to the mix measured on aerial pictures and photographs. No two houses within 60 m share wall, tone, roof and window set.
+
+    ring 0: seen nearer than 60 m (built with openings, eaves, balconies), 1: nearer than 150 m (right masses, flat windows), 2: farther (outline), 3: never seen (walls and roof).
+    Distances and seen sides come from layout/backdrop_sight.json (written by backdrop_sight.py with rays through the built town); without it the straight distance counts."""
     def line(v):
         v = v.get("polyline", v) if isinstance(v, dict) else v
         return [(p[0], p[-1]) for p in v]
     routes = [line(L["walk_route"]), line(L["walk_route_2"])]
     rail = [line(L["railway"])] if isinstance(L.get("railway"), dict) else [line(r) for r in L["railway"]]
-    tower = [tuple(b["center"]) for b in L["buildings"] if b["type"] in ("H", "bell_tower", "I_station")]
-    out, talls = {}, []
+    try:
+        with open(SIGHT, encoding="utf-8") as f:
+            sight = json.load(f)["houses"]
+    except FileNotFoundError:
+        sight = {}
+    (ax, ay), (bx, by) = rail[0][0], rail[0][-1]
+    out, done = {}, []
     for b in L["buildings"]:
-        if b["zone"] == "core" or b["type"] in ("H", "I_station", "bell_tower", "G", "canopy", "cafe"):
+        if b["zone"] == "core" or b["type"] in NOT_FAR:
             continue
-        p = tuple(b["center"]); r = random.Random(b["id"] + ":v5 plan")
-        dr, qr = _near(p, routes); dt, qt = _near(p, rail)
-        rot = math.radians(180 - b["facing"]); c, s = math.cos(rot), math.sin(rot)
-        q = qt if dt < min(dr, 70.0) else qr                   # the balconies look at the track or at the route, whichever is nearer
-        v = (q[0] - p[0], q[1] - p[1]); lx, ly = v[0] * c + v[1] * s, -v[0] * s + v[1] * c
-        W, D = b["size"]
+        p = tuple(b["center"]); r = random.Random(b["id"] + ":v6 plan"); dr, qr = _near(p, routes); dt, qt = _near(p, rail); far_side = (bx - ax) * (p[1] - ay) - (by - ay) * (p[0] - ax) > 0
+        rot = math.radians(180 - b["facing"]); c, s = math.cos(rot), math.sin(rot); W, D = b["size"]
+        q = qt if dt < min(dr, 70.0) else qr; v = (q[0] - p[0], q[1] - p[1]); lx, ly = v[0] * c + v[1] * s, -v[0] * s + v[1] * c
         side = (1 if lx > 0 else 3) if abs(lx) / W > abs(ly) / D else (2 if ly > 0 else 0)
-        e = {"route": dr, "rail": dt, "side": side, "storeys": int(b["storeys"]), "rot": rot, "tall": False, "mast": False}
-        near = min(dr, dt)
-        if (int(b["storeys"]) <= 3 and min(W, D) >= 6.6 and 24.0 < dr < 125.0 and dt > 17.0 and near < 95.0 and r.random() < 0.30
-                and all(math.dist(p, t) > 55.0 for t in tower) and all(math.dist(p, t) > 24.0 for t in talls)):
-            e["tall"] = True; e["storeys"] = r.choice((4, 4, 5, 5, 6)); talls.append(p)
+        st = pick(r, list(zip((1, 2, 3, 4), _STOREYS[b["type"]][far_side])))
+        if min(W, D) > 11 and st == 1:
+            st = 2
+        kind = {"A": "house", "B": "house", "C": "shophouse", "E": "flats", "F": "office"}[b["type"]]
+        form, roof = _form(r, kind, st, far_side)
+        near = [o for o in L["buildings"] if o is not b and abs(o["center"][0] - p[0]) + abs(o["center"][1] - p[1]) < 34 + max(o["size"]) and o["type"] != "canopy"]
+        e = {"route": dr, "rail": dt, "side": side, "storeys": st, "rot": rot, "tall": False, "mast": False, "kind": kind, "form": form, "roof": roof, "far_side": far_side, "gaps": _gaps(b, near), "facing": b["facing"]}
+        g = sight.get(b["id"])
+        if g:
+            e["near_route"], e["near_any"], e["seen"] = g[0], g[1], g[2]
+        elif sight:
+            e["near_route"], e["near_any"], e["seen"] = 999.0, 999.0, 0
+        else:
+            e["near_route"], e["near_any"], e["seen"] = min(dr, dt), min(dr, dt), 15
+        n = min(e["near_route"], 1.6 * e["near_any"]); e["near"] = n; e["ring"] = 0 if n < 60 else 1 if n < 150 else 2 if n < 900 else 3
+        for turn in range(40):                                       # wall, tone, roof and windows: another draw as long as a neighbour looks alike
+            wall = pick(r, _WALLS[kind]); fam = pick(r, (("pale", 0.70), ("tan", 0.17), ("mid", 0.10), ("dark", 0.03 if kind != "flats" else 0.01)))
+            if wall == "board":
+                fam = pick(r, (("dark", 0.4), ("mid", 0.6)))
+            tone = r.randrange(len(WALL_TONES[fam])); rt = pick(r, _ROOFS["flat" if roof == "flat" else "pitched"]); sett = r.randrange(24)
+            tile = "flat" if roof == "flat" else "seam" if roof == "shed" else pick(r, (("kawara", 0.80 if roof == "irimoya" else 0.42), ("slate", 0.44), ("seam", 0.14)))
+            if rt in ("pale",) and tile == "kawara":
+                tile = "seam"
+            sig = (wall, (fam, tone), (rt, tile, roof), sett); bad = 0
+            for (qx, qy, o) in done:
+                d = math.hypot(qx - p[0], qy - p[1])
+                if d < 60 and (sum(i == j for i, j in zip(sig, o)) >= (3 if turn < 25 else 4) or (sig[0] == o[0] and sig[3] == o[3]) or (d < 26 and sig[1] == o[1])):
+                    bad = 1; break
+            if not bad:
+                break
+        done.append((p[0], p[1], sig)); j = r.uniform(0.95, 1.04); w = r.uniform(-0.012, 0.012); t = WALL_TONES[fam][tone]
+        e.update(wall=wall, tone=tuple(min(0.97, x * j + k) for x, k in zip(t, (w, 0, -w))), fam=fam, tile=tile, roof_tone=tuple(min(0.95, x * r.uniform(0.94, 1.06)) for x in ROOF_TONES[rt]), set=sett, sig=sig)
         out[b["id"]] = e
-    blocks = [(abs(math.dist(b["center"], (0.0, 0.0)) - 95.0), b["id"]) for b in L["buildings"]
-              if b["id"] in out and out[b["id"]]["tall"] and out[b["id"]]["storeys"] >= 5 and 40.0 < out[b["id"]]["route"] < 100.0]
-    if blocks:
-        out[min(blocks)[1]]["mast"] = True
     return out

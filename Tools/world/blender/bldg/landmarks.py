@@ -211,7 +211,7 @@ def build_tower(mb, b, rng):
     W, D = b["size"]
     H = float(b["height"]); st = int(b["storeys"])
     sh = (H - 1.2) / st
-    fm = "IW_Bldg_FacadeBeige"
+    fm = "IW_Bldg_MortarBeige"
     pts = rect(W, D)
     for i in range(4):
         a, c = pts[i], pts[(i + 1) % 4]

@@ -7,6 +7,7 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
 from .common import JP, SANS_B, TEX, fbm, grey3, half, normal_from_height, save, streaks, to_img
+from .far_town import tex_far_town
 
 
 def tex_curtainwall():
@@ -230,4 +231,4 @@ def tex_station_panel():
     save("WhiteMetal", grey3(v), normal_from_height(np.where(j, 0.0, 1.0), 2.0))
 
 
-ALL = [tex_curtainwall, tex_solar, tex_pilotis_floor, tex_earth, tex_backdrop_facade, tex_station_panel]
+ALL = [tex_curtainwall, tex_solar, tex_pilotis_floor, tex_earth, tex_backdrop_facade, tex_station_panel, tex_far_town]
