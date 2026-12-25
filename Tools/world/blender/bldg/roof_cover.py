@@ -26,6 +26,8 @@ M("IW_Roof_JDark", (0.43, 0.44, 0.46), smooth=0.45, note="near pantiles, dark gr
 M("IW_Roof_JBlue", (0.30, 0.42, 0.64), smooth=0.62, note="near pantiles, blue glaze", **_J)
 M("IW_Roof_JBrown", (0.50, 0.36, 0.28), smooth=0.55, note="near pantiles, brown glaze", **_J)
 M("IW_Roof_JGreen", (0.33, 0.42, 0.36), smooth=0.58, note="near pantiles, dark green glaze", **_J)
+M("IW_Roof_JOrange", (0.86, 0.50, 0.33), smooth=0.3, note="S-shaped tiles, orange", **_J)
+M("IW_Roof_JTerra", (0.55, 0.37, 0.29), smooth=0.3, note="S-shaped tiles, red-brown", **_J)
 _F = dict(albedo=T("RoofFTile"), normal=T("RoofFTile", "Normal"), tiling=(1 / 3.06, 1 / 2.80))
 M("IW_Roof_FTileDark", (0.40, 0.41, 0.43), smooth=0.3, note="flat interlocking tiles (平板瓦), charcoal", **_F)
 M("IW_Roof_FTileBrown", (0.52, 0.40, 0.33), smooth=0.3, note="flat interlocking tiles, brown", **_F)
@@ -45,10 +47,15 @@ M("IW_Bldg_RoofCapSteel", (0.30, 0.29, 0.28), None, None, 0.35, 0.2, finish="ste
 M("IW_Bldg_RoofCapBrown", (0.38, 0.30, 0.25), None, None, 0.35, 0.2, finish="steel_paint")
 
 NEAR = {"IW_Roof_TileGrey": "IW_Roof_JGrey", "IW_Roof_TileDark": "IW_Roof_JDark", "IW_Roof_TileBlue": "IW_Roof_JBlue", "IW_Roof_MetalDark": "IW_Roof_PDark",
-        "IW_Roof_Galvalume": "IW_Roof_PGalvalume", "IW_Roof_MetalRed": "IW_Roof_PRed", "IW_Roof_MetalBlue": "IW_Roof_PBlue"}
+        "IW_Roof_Galvalume": "IW_Roof_PGalvalume", "IW_Roof_MetalRed": "IW_Roof_PRed", "IW_Roof_MetalBlue": "IW_Roof_PBlue", "IW_Roof_TileBrown": "IW_Roof_JBrown", "IW_Roof_TileGreen": "IW_Roof_JGreen", "IW_Roof_STileOrange": "IW_Roof_JOrange",
+        "IW_Roof_STileBrown": "IW_Roof_JTerra"}
 ROOF_STYLE = {"IW_Roof_TileGrey": "jtile", "IW_Roof_TileDark": "jtile", "IW_Roof_TileBlue": "jtile", "IW_Roof_JGrey": "jtile", "IW_Roof_JDark": "jtile",
-              "IW_Roof_JBlue": "jtile", "IW_Roof_JBrown": "jtile", "IW_Roof_JGreen": "jtile", "IW_Roof_FTileDark": "ftile", "IW_Roof_FTileBrown": "ftile",
+              "IW_Roof_JBlue": "jtile", "IW_Roof_JBrown": "jtile", "IW_Roof_JGreen": "jtile", "IW_Roof_JOrange": "jtile", "IW_Roof_JTerra": "jtile",
+              "IW_Roof_TileBrown": "jtile", "IW_Roof_TileGreen": "jtile", "IW_Roof_STileOrange": "jtile", "IW_Roof_STileBrown": "jtile",
+              "IW_Roof_FTileDark": "ftile", "IW_Roof_FTileBrown": "ftile",
               "IW_Roof_SlateGrey": "slate", "IW_Roof_SlateDark": "slate", "IW_Roof_SlateBrown": "slate", "IW_Roof_SlateGreen": "slate"}      # all others: metal
+
+GLAZED = ("IW_Roof_JBlue", "IW_Roof_JBrown", "IW_Roof_JGreen")
 
 # ------------------------------------------------------------------------------------------------ the pantile [3.1]
 JP, JC = 0.265, 0.235                   # working width, working length
@@ -56,9 +63,19 @@ JP, JC = 0.265, 0.235                   # working width, working length
 # so that IwLightmapUv keeps a slope in one chart). The picture bldg_tex/roofs.py holds the difference to the true curve in its normals: keep both alike.
 JX = (0.0, 0.035, 0.057, 0.100, 0.150, 0.205, 0.265)
 JH = (0.027, 0.0395, 0.037, 0.010, 0.0, 0.006, 0.027)
+SX = JX                                 # S-shaped tiles (スペイン瓦, 1980 to 2000): one broad round roll and a flat pan, the same columns
+SH = (0.004, 0.041, 0.053, 0.054, 0.024, 0.0, 0.004)
+WAVES = {"J": (JX, JH), "S": (SX, SH)}
 JB, JT = 0.015, 0.014                   # trough over the boarding; thickness of a tile = step of a course
 SLOTS, ROWS = 16, 8                     # the atlas: columns of tiles side by side, courses above each other (repeats upwards only)
 CLEAN, WORN, MOSS, FACE, NOSHI, CAP, DARK = (0, 1, 2, 3), (4, 5, 6, 7, 8), (9, 10, 11), 12, 13, 14, 15
+
+
+def _wave(H, x):
+    """Height of the profile H at x metres across a tile of the nominal width."""
+    for i in range(6):
+        if x <= H[0][i + 1] or i == 5:
+            return H[1][i] + (H[1][i + 1] - H[1][i]) * (x - H[0][i]) / (H[0][i + 1] - H[0][i])
 
 
 def juv(slot, x, v):
@@ -132,7 +149,7 @@ def column_slots(age, north):
     return WORN if not north else WORN[2:] + MOSS
 
 
-def pantiles(mb, S, polys, mat, r, age=0.5, north=False, phase=0.0, pitch=JP, steps=0, lift=0.0, outs=None):
+def pantiles(mb, S, polys, mat, r, age=0.5, north=False, phase=0.0, pitch=JP, steps=0, lift=0.0, outs=None, H=(JX, JH)):
     """Pantiles over the convex polygons `polys` (u, w) of slope S. steps = courses from the eave on that are single stepped tiles, the rest runs up as rolls.
     outs = how far the eave tile of each column stands out (the same dict goes to eave_tiles, so that no slit opens between top and front). Returns the place in the picture
     of every column."""
@@ -154,15 +171,15 @@ def pantiles(mb, S, polys, mat, r, age=0.5, north=False, phase=0.0, pitch=JP, st
                 continue
             top = clip2(col, 0, 1, -ws) if steps else col
             for i in range(6):
-                a, b = x0 + JX[i] * f, x0 + JX[i + 1] * f
+                a, b = x0 + H[0][i] * f, x0 + H[0][i + 1] * f
 
                 def lay(piece, h0, slot, row, wj=0.0, tilt=0.0):
                     pts, uv = [], []
                     for u, w in piece:
                         t = (u - a) / (b - a)
                         v = w * S.k
-                        pts.append(S.P(u, w, JB + h0 + JH[i] + (JH[i + 1] - JH[i]) * t - tilt * (v - wj)))
-                        uv.append(juv(slot, (JX[i] + (JX[i + 1] - JX[i]) * t) / JP, v / JC + row))
+                        pts.append(S.P(u, w, JB + h0 + H[1][i] + (H[1][i + 1] - H[1][i]) * t - tilt * (v - wj)))
+                        uv.append(juv(slot, (H[0][i] + (H[0][i + 1] - H[0][i]) * t) / JP, v / JC + row))
                     mb.poly(pts, mat, uv)
                 if top:
                     s_ = clip2(clip2(top, 1, 0, -a), -1, 0, b)
@@ -175,10 +192,10 @@ def pantiles(mb, S, polys, mat, r, age=0.5, north=False, phase=0.0, pitch=JP, st
                         continue
                     lay(s_, JT + dh, slot, row - j, v0, JT / JC)
                     if j:                                                       # the front edge of the tile: the dark line of the course
-                        riser(mb, S, col, a, b, v0 / S.k, JB + JH[i], JB + JH[i + 1], JT + dh + 0.001, mat, slot, JX[i] / JP, JX[i + 1] / JP)
+                        riser(mb, S, col, a, b, v0 / S.k, JB + H[1][i], JB + H[1][i + 1], JT + dh + 0.001, mat, slot, H[0][i] / JP, H[0][i + 1] / JP)
             if steps and top:                                                   # end of the steps: the rolls begin a tile's thickness higher
                 for i in range(6):
-                    riser(mb, S, col, x0 + JX[i] * f, x0 + JX[i + 1] * f, ws, JB + JH[i], JB + JH[i + 1], JT * 0.9, mat, pick[k][0], JX[i] / JP, JX[i + 1] / JP)
+                    riser(mb, S, col, x0 + H[0][i] * f, x0 + H[0][i + 1] * f, ws, JB + H[1][i], JB + H[1][i + 1], JT * 0.9, mat, pick[k][0], H[0][i] / JP, H[0][i + 1] / JP)
     return pick
 
 
@@ -206,7 +223,7 @@ def eave_outs(r, age):
     return Outs()
 
 
-def eave_tiles(mb, S, ua, ub, mat, r, age, phase, pitch, lift, outs, drop=0.024):
+def eave_tiles(mb, S, ua, ub, mat, r, age, phase, pitch, lift, outs, drop=0.024, H=(JX, JH)):
     """The front faces of the eave row (万十軒瓦) from ua to ub: the wave above, a straight lower edge `drop` under the boarding, a hairline between tiles, each a
     little out of line on old roofs."""
     f = pitch / JP
@@ -217,14 +234,13 @@ def eave_tiles(mb, S, ua, ub, mat, r, age, phase, pitch, lift, outs, drop=0.024)
         lo, hi = max(ua, x0 + 0.0012), min(ub, x0 + pitch - 0.0012)
         if hi - lo < 0.01:
             continue
-        for i in range(6):
-            a, b = max(lo, x0 + JX[i] * f), min(hi, x0 + JX[i + 1] * f)
-            if b - a < 1e-4:
-                continue
-            xs = [(z - x0) / pitch for z in (a, b)]
-            hs = [JB + lift + JH[i] + (JH[i + 1] - JH[i]) * ((z - x0) / f - JX[i]) / (JX[i + 1] - JX[i]) for z in (a, b)]
-            mb.poly_n([S.P(a, w, -low), S.P(b, w, -low), S.P(b, w, hs[1]), S.P(a, w, hs[0])], mul(S.s, -1), mat,
-                      [juv(FACE, xs[0], row + 0.02), juv(FACE, xs[1], row + 0.02), juv(FACE, xs[1], row + 0.02 + (hs[1] + low) * 8), juv(FACE, xs[0], row + 0.02 + (hs[0] + low) * 8)])
+        xs = [lo] + [x0 + x * f for x in H[0][1:-1] if lo + 1e-4 < x0 + x * f < hi - 1e-4] + [hi]
+        hs = [JB + lift + _wave(H, (z - x0) / f) for z in xs]
+        top = [(S.P(z, w, h), juv(FACE, (z - x0) / pitch, row + 0.02 + (h + low) * 8)) for z, h in zip(xs, hs)]
+        bl, br = [(S.P(z, w, -low), juv(FACE, (z - x0) / pitch, row + 0.02)) for z in (lo, hi)]
+        m = hs.index(min(hs))                                                   # one face in triangles round its lowest point: 7 instead of 12
+        for t in [(bl, top[i], top[i + 1]) for i in range(m)] + [(br, top[i], top[i + 1]) for i in range(m, len(top) - 1)] + [(bl, br, top[m])]:
+            mb.poly_n([q[0] for q in t], mul(S.s, -1), mat, [q[1] for q in t])
         if hi - x0 > pitch - 0.01 and hi < ub - 0.01:                           # behind the hairline to the next tile: dark, not the daylight under the roof
             mb.poly_n([S.P(hi - 0.006, 0.0, -low), S.P(hi + 0.008, 0.0, -low), S.P(hi + 0.008, 0.0, JB + lift + 0.026), S.P(hi - 0.006, 0.0, JB + lift + 0.024)], mul(S.s, -1), mat,
                       [juv(DARK, 0.1, 0.1), juv(DARK, 0.2, 0.1), juv(DARK, 0.2, 0.4), juv(DARK, 0.1, 0.4)])

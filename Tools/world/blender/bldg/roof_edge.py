@@ -267,22 +267,23 @@ def gutter(det, S, run, ends, look, r, top=None, drops=()):
         for i in range(nb + 1):
             u = a + 0.08 + (L - 0.16) * i / nb
             w = 0.009
-            pts = [(-R - 0.052, 0.012), (-R - 0.004, 0.004)] + [(x * 1.05, z * 1.05) for x, z in sec[1:]] + [(R + 0.008, 0.006)]
+            pts = [(-R - 0.052, 0.012), (-R - 0.006, 0.004)] + [(x * 1.115, z * 1.115) for x, z in sec[2::2]] + [(R + 0.008, 0.006)]
             for (x0, z0), (x1, z1) in zip(pts[:-1], pts[1:]):
                 nn = norm(add(mul(out3, z1 - z0 if x0 < -R else (x0 + x1) / 2), (0, 0, x0 - x1 if x0 < -R else (z0 + z1) / 2 - 0.001)))
                 det.poly_n([P(u - w, x0, z0), P(u + w, x0, z0), P(u + w, x1, z1), P(u - w, x1, z1)], nn, look.bracket)
     return [(u, P(u, 0.0, -R if not square else -0.086)) for u in drops]
 
 
-def ring(det, c, d, r0, r1, h, mat, sides=10):
-    """Short wide sleeve round a pipe: middle c, direction d, inner radius r0, outer r1, length h."""
+def ring(det, c, d, r0, r1, h, mat, sides=8):
+    """Short wide sleeve round a pipe: middle c, direction d, inner radius r0, outer r1, length h. Its upper end is left out where nobody can look down on it."""
     d = norm(d); e1 = norm(cross(d, Z if abs(d[2]) < 0.9 else (1.0, 0.0, 0.0))); e2 = cross(d, e1)
     dirs = [add(mul(e1, math.cos(2 * math.pi * i / sides)), mul(e2, math.sin(2 * math.pi * i / sides))) for i in range(sides + 1)]
     a, b = add(c, mul(d, -h / 2)), add(c, mul(d, h / 2))
+    ends = [q for q in ((a, -1), (b, 1)) if not (c[2] > 1.9 and d[2] * q[1] > 0.7) and not (c[2] < 1.0 and d[2] * q[1] < -0.7)]
     for p, q in zip(dirs[:-1], dirs[1:]):
         nn = norm(add(p, q))
         det.poly_n([add(a, mul(p, r1)), add(a, mul(q, r1)), add(b, mul(q, r1)), add(b, mul(p, r1))], nn, mat)
-        for o, s in ((a, -1), (b, 1)):
+        for o, s in ends:
             det.poly_n([add(o, mul(p, r0)), add(o, mul(q, r0)), add(o, mul(q, r1)), add(o, mul(p, r1))], mul(d, s), mat)
 
 

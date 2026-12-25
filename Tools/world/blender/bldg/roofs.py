@@ -7,16 +7,18 @@ import random
 import backdrop_kit
 import wlib
 
-from .core import (CTX, FILL, M, MB, T, U, V, Z, add, cross, dmb, dot, fbox, fill_on, mul, newell, norm, offset_convex, own_rng, pipe4, rect,
+from .core import (CTX, FILL, M, MB, T, U, V, Z, add, cross, dmb, dot, era_of, fbox, fill_on, mul, newell, norm, offset_convex, own_rng, pipe4, rect,
                    seed_of, sub, tube, world_to_local_dir)
 from .walls import free_spot, wall_mat_of
 from .signs import SIGNS
-from .roof_cover import JC, JP, JT, ROOF_STYLE, eave_outs, end_tile, eave_tiles, flat_courses, juv, metal_ridge, pantiles, sheets, tile_ridge, verge_tiles, DARK
+from .roof_cover import JC, JP, JT, ROOF_STYLE, GLAZED, WAVES, eave_outs, end_tile, eave_tiles, flat_courses, juv, metal_ridge, pantiles, sheets, tile_ridge, verge_tiles, DARK
 from .roof_edge import (snow_guards, wall_pipe, barge, downpipe, drip_edge, eave_box, edge_u, flashing, gutter as hang_gutter, hip_rafter, plane_z, slope_quad, suv, upright_quad, verge_trim)
 from .roof_shape import Face, Plan, meet, plan_of, roof_look, tan_of
-from .roof_cover import Slope
+from .roof_cover import Slope, clip2
 
 M("IW_Roof_Flat", (0.85, 0.85, 0.84), T("FlatRoof"), None, 0.05, tiling=(0.125, 0.125))
+M("IW_Roof_FlatGreen", (0.50, 0.68, 0.56), T("FlatRoof"), None, 0.12, tiling=(0.125, 0.125), note="urethane coat on a flat roof, green")
+M("IW_Roof_FlatSilver", (0.98, 0.99, 1.00), T("FlatRoof"), None, 0.20, tiling=(0.125, 0.125), note="waterproofing with a silver top coat")
 M("IW_Bldg_SolarCollector", (0.30, 0.34, 0.40), None, None, 0.75, 0.2, note="solar water heater collector glazing (太陽熱温水器)")
 
 ROOF_MAT = {"grey": "IW_Roof_TileGrey", "dark_grey": "IW_Roof_TileDark", "blue_glazed": "IW_Roof_TileBlue",
@@ -84,19 +86,22 @@ def _cover(mb, det, f, look, r, steps):
     u0, u1 = min(us), max(us)
     vl, vr = [any(v[1] == sg and v[2] < 0.01 for v in f.verges) for sg in (-1, 1)]
     if st == "jtile":
+        if look.mat in GLAZED:                                                  # a glaze keeps its colour: even tone, little lichen
+            age *= 0.55
         pitch, phase = JP, u0
         if (vl and vr) or u1 - u0 < 4.0:                                        # both edges finished: a whole number of tiles
             pitch = min(0.276, max(0.254, (u1 - u0) / max(1, round((u1 - u0) / JP))))
             phase = u0 if vl else u1 - pitch * math.ceil((u1 - u0) / pitch)
         outs = eave_outs(r, age)
         polys = [[(u, w if w > 1e-6 else -0.02) for u, w in q] for q in f.polys]
-        pantiles(mb, S, polys, look.mat, r, age, north, phase, pitch, steps, outs=outs if f.eaves else None)
+        H = WAVES[look.wave]
+        pantiles(mb, S, polys, look.mat, r, age, north, phase, pitch, steps, outs=outs if f.eaves else None, H=H)
         for run in f.eaves:
-            eave_tiles(mb, S, run[0], run[1], look.mat, r, age, phase, pitch, JT if steps else 0.0, outs)
+            eave_tiles(mb, S, run[0], run[1], look.mat, r, age, phase, pitch, JT if steps else 0.0, outs, H=H)
         for u, side, w0, w1, gap in f.verges:
             verge_tiles(mb, S, u, side, w0, w1, look.mat, r, age, north)
         if age > 0.6 and not steps:                                             # single tiles put back or in later: another tone, a little crooked
-            odd_tiles(mb, S, f.polys, look.mat, r, phase, pitch)
+            odd_tiles(mb, S, f.polys, look.mat, r, phase, pitch, H)
         return
     cap = look.cap
     if st == "slate":
@@ -132,7 +137,7 @@ def _cover(mb, det, f, look, r, steps):
                        **({"fold": dict(rise=0.108, top=0.13), "wave": dict(rise=0.036, top=0.07)}.get(look.sheet, {}) if st == "metal" else {}))
 
 
-def odd_tiles(mb, S, polys, mat, r, phase, pitch):
+def odd_tiles(mb, S, polys, mat, r, phase, pitch, H):
     """A few single tiles that lie differently: replaced ones in another tone, one that has slipped."""
     big = max(polys, key=lambda q: abs(sum(q[i][0] * q[(i + 1) % len(q)][1] - q[(i + 1) % len(q)][0] * q[i][1] for i in range(len(q)))))
     u0, u1, w0, w1 = min(p[0] for p in big), max(p[0] for p in big), min(p[1] for p in big), max(p[1] for p in big)
@@ -147,7 +152,7 @@ def odd_tiles(mb, S, polys, mat, r, phase, pitch):
         if not all(_in_poly(big, *p) for p in q):
             continue
         slot, row = r.choice((0, 2, 9, 4)), r.randrange(8)
-        pantiles(mb, S, [q], mat, _Fixed(slot, row), 0.0, False, x0, pitch, 0, lift=0.011)
+        pantiles(mb, S, [q], mat, _Fixed(slot, row), 0.0, False, x0, pitch, 0, lift=0.011, H=H)
 
 
 class _Fixed:
@@ -207,6 +212,10 @@ def _lines(mb, det, p, look, r):
                 tile_like_cap(mb, a, b, look, t, r, "gable", "hip")
             else:
                 metal_ridge(mb, a, b, look.cap if look.style == "slate" else look.mat_cap, t, det, w=0.095, ends="a", lift=max(0.012, _high(look)))
+        elif kind == "rake":                                                    # 降り棟 of the hip-and-gable roof: the hip goes on along the small gable
+            if J:
+                d = norm(sub(b, a))
+                tile_ridge(mb, add(a, mul(d, -0.06)), add(b, mul(d, -0.10)), look.mat, r, look.age, layers=max(1, min(look.layers - 1, 3)), w0=0.205, cap=0.074, tan=0.0, ends="a")
         elif kind == "valley":                                                  # 谷樋: a folded sheet under the tiles, tiles cut back 7 cm on both sides
             for S in (ea, eb):
                 pa, pb = S.uw(a[0], a[1]), S.uw(b[0], b[1])
@@ -299,7 +308,7 @@ def build_plan(mb, p, look, r, gutter=True, pipes=None, z_foot=0.0, steps=None, 
         wall_w = [(f.over, True)] + [(f.over + 0.91 * k, False) for k in range(1, 12)]
         for u, side, w0, w1, gap in f.verges:
             barge(out, det, S, u, side, w0, w1, look, gap, f.over, zbox if w0 < 0.01 and f.eaves else None,
-                  [q for q in wall_w if q[0] < w1 - 0.3] + [(w1 - 0.05, True)] if look.eave == "open" else (), f.lean)
+                  [q for q in wall_w if q[0] < w1 - 0.3] + [(w1 - 0.05, True)] if look.eave == "open" else (), f.lean.get(side, 0.0))
         if hasattr(f, "high"):
             _high_edge(out, f, look)
     _lines(out, det, p, look, r)
@@ -390,8 +399,15 @@ def _finish_look(mat, era, over):
     r = own_rng("end tiles")
     look.oni = over.get("oni") or r.choice(("scroll", "scroll", "arch", "step") if look.age > 0.4 else ("arch", "step"))
     look.crest = over.get("crest") or 1.0
+    look.wave = "S" if look.mat in S_SHAPE else "J"
+    if look.wave == "S":                                                        # the Spanish look: a bare round ridge, no plaque
+        look.layers, look.oni = 1, "arch"
+        look.crest *= 0.8
     look.snow = over.get("snow") if over.get("snow") is not None else look.style in ("slate", "jtile", "ftile") and own_rng("snow guards").random() < {"s40": 0.05, "s50": 0.2}.get(look.era, 0.45)
     return look
+
+
+S_SHAPE = ("IW_Roof_JOrange", "IW_Roof_JTerra")
 
 
 def _cap_of(look):
@@ -415,9 +431,55 @@ def _look_of(mat, era, kw):
 ERA_EAVE = {"s40": (0.72, 0.42), "s50": (0.66, 0.40), "h1": (0.52, 0.45), "h10": (0.42, 0.30), "r1": (0.28, 0.16)}      # depth of eave and verge when nobody says (F1 table 1.2)
 
 
+def _others():
+    """Footprints of all houses of the town, once: [(id, middle, corners, height, True when it has eaves of its own)]."""
+    if not OTHERS:
+        for b in wlib.load_layout()["buildings"]:
+            t = math.radians(180 - b["facing"]); c, s = math.cos(t), math.sin(t); (W, D), (cx, cy) = b["size"], b["center"]
+            OTHERS.append((b["id"], (cx, cy), [(cx + x * c - y * s, cy + x * s + y * c) for x, y in ((-W / 2, -D / 2), (W / 2, -D / 2), (W / 2, D / 2), (-W / 2, D / 2))],
+                           float(b["height"]), b.get("roof") in ("hip", "hip_tile", "gable")))
+    return OTHERS
+
+
+OTHERS = []
+
+
+def eave_room(x0, x1, y0, y1, z, want=9.0, side=(0, -1)):
+    """How deep an eave may be, at most `want`, on one side (0, -1), (1, 0), (0, 1), (-1, 0) of the walls [x0, x1] x [y0, y1] with its wall top at z: up to a neighbour's wall less
+    a gutter, or half the gap when that house has eaves too. 63 of 86 houses stand under 1.4 m from the next: there the eaves used to run into each other."""
+    if CTX.xf is None:
+        return want
+    rot, cx, cy = CTX.xf; c, s = math.cos(rot), math.sin(rot); best = want
+    (a0, a1), wall = ((x0, x1) if side[1] else (y0, y1)), {(0, -1): -y0, (0, 1): y1, (1, 0): x1, (-1, 0): -x0}[side]
+    for i, (ox, oy), q, h, eaves in _others():
+        if i == CTX.bid or abs(ox - cx) + abs(oy - cy) > 40 or h < z - 0.4:
+            continue
+        p = [((x - cx) * c + (y - cy) * s, -(x - cx) * s + (y - cy) * c) for x, y in q]
+        p = [(x if side[1] else y, x * side[0] + y * side[1] - wall) for x, y in p]                 # along the wall, distance from it
+        if sum(p[k][0] * p[(k + 1) % 4][1] - p[(k + 1) % 4][0] * p[k][1] for k in range(4)) < 0:
+            p = p[::-1]
+        p = clip2(clip2(p, 1, 0, -a0 + 0.2), -1, 0, a1 + 0.2) if p else p
+        if not p or max(d for _, d in p) < 0.5:
+            continue
+        gap = max(0.0, min(d for _, d in p))
+        best = min(best, max(0.10, gap / 2 - 0.12 if eaves else gap - 0.17))
+    return best
+
+
+def _fit(eave, verge, x0, x1, y0, y1, z, axis, kind, ends):
+    """The usual depths of eave and verge cut back where the neighbour stands close: pairs for gables, one depth for hip roofs."""
+    r = [eave_room(x0, x1, y0, y1, z, max(eave, verge), q) for q in ((0, -1), (0, 1), (-1, 0), (1, 0))]
+    if any(q in ("hip", "irimoya") for q in (ends or (kind, kind))):
+        e = min(eave, max(0.24, min(r))); return e, min(verge, e)
+    lo, hi = (r[:2], r[2:]) if axis == "x" else (r[2:], r[:2])
+    return tuple(min(eave, q) for q in lo), tuple(min(verge, q) for q in hi)
+
+
 def roof_plan(x0, x1, y0, y1, z_eave, pitch, axis="x", kind="gable", ends=None, eave=None, verge=None, high=1, setback=0.91, high_eave=None, era=None):
     """The planes of a roof without building them: hand it to `meets` of another roof."""
-    e, v = ERA_EAVE[era or CTX.era]
+    e, v = ERA_EAVE[era or CTX.era]                                             # (each roof of an L plan asks for itself)
+    if eave is None or verge is None:
+        e, v = _fit(e, v, x0, x1, y0, y1, z_eave, axis, kind, ends)
     tan = tuple(tan_of(q) for q in pitch) if isinstance(pitch, (tuple, list)) else tan_of(pitch)
     p = plan_of(x0, x1, y0, y1, z_eave, tan, axis, kind, ends, e if eave is None else eave, v if verge is None else verge, high, setback, high_eave)
     return p
@@ -434,7 +496,8 @@ def gable_roof_on(mb, x0, x1, y0, y1, z_eave, pitch, axis, mat, wall_mat, kind="
     kind     "gable", "hip", "half_hip", "irimoya" (hip-and-gable, setback = how far its small gable stands back), "shed" (mono-pitch, high = 1: the side with the larger y or x
              is the high one, -1 the other; high_eave = overhang there). ends = kind of each end of the ridge, (low x or y, high x or y), out of
              "gable", "hip", "half_hip", "irimoya", "wall" (dies against a higher wall), "open".
-    eave, verge   overhang past the walls at eaves and gables, None = by era.
+    eave, verge   overhang past the walls at eaves and gables, None = by era, less where a neighbour stands close (eave_room). One value or a pair = (side with the lower
+             y or x, other side); hip roofs take the larger one all round.
     meets    roof_plan() of other roofs of the house: this roof is cut where it dives under them, valleys are laid (valleys=False in one of two calls that name each
              other: build both with roofs_on and nothing has to be thought of).   walls = higher volumes [(x0, x1, y0, y1, z_top)]: cut and flashed there.
     gutter, pipes  pipes: None = one per eave near a corner, False = none, or places [(x, y)] or [(x, y, z_foot)] on the wall line; z_foot = where they end (the lower
@@ -591,7 +654,8 @@ def roof_flat(mb, pts, z_top, parapet, coping="IW_Bldg_SteelGrey", inset=0.15):
     n = len(pts); inner = offset_convex(pts, inset); zr = z_top - parapet; r = own_rng("coping", round(z_top, 2), round(pts[0][0], 2))
     mortar = coping == "IW_Bldg_SteelGrey" and parapet >= 0.3 and r.random() < COPINGS.get(CTX.era, 0.0)
     cm = "IW_Bldg_Concrete" if mortar else coping
-    mb.poly([(p[0], p[1], zr) for p in inner], "IW_Roof_Flat")
+    q = own_rng("waterproofing").random(); mm = "IW_Roof_Flat" if q < 0.5 else "IW_Roof_FlatGreen" if q < 0.8 else "IW_Roof_FlatSilver"
+    mb.poly([(p[0], p[1], zr) for p in inner], mm)
     eo, th, lip, fall = (0.045, 0.035, 0.035, 0.018) if mortar else (0.030, 0.030, 0.050, 0.010)
     if parapet < 0.2:                                                           # huts: a broad metal edge down to the wall, which ends at the membrane
         lip = parapet + 0.03
@@ -606,8 +670,8 @@ def roof_flat(mb, pts, z_top, parapet, coping="IW_Bldg_SteelGrey", inset=0.15):
         def q(*p):
             return [(x[0], x[1], z) for x, z in p]
         mb.poly(q((b, zr + up), (a, zr + up), (a, z_top), (b, z_top)), "IW_Bldg_Concrete")                     # inside of the parapet, over the membrane
-        mb.poly(q((m1, zr), (m0, zr), (m0, zr + up), (m1, zr + up)), "IW_Roof_Flat")
-        mb.poly(q((m1, zr + up), (m0, zr + up), (a, zr + up), (b, zr + up)), "IW_Roof_Flat")
+        mb.poly(q((m1, zr), (m0, zr), (m0, zr + up), (m1, zr + up)), mm)
+        mb.poly(q((m1, zr + up), (m0, zr + up), (a, zr + up), (b, zr + up)), mm)
         mb.poly(q((o0, zo), (o1, zo), (i1, zi), (i0, zi)), cm)
         mb.poly(q((o0, zd), (o1, zd), (o1, zo), (o0, zo)), cm)
         mb.poly(q((A, zd), (B, zd), (o1, zd), (o0, zd)), cm)
@@ -717,28 +781,55 @@ def roof_mat_of(b):
     return ROOF_MAT.get(b.get("roof_color", "grey"), "IW_Roof_TileGrey")
 
 
-# share of covers by period on houses with a pitched roof [research F1 1.2, F2_F3 3]: (public name without IW_Roof_, sheet, share). "Tile" and "Slate" take their colour from the layout.
+# share of covers by period on houses with a pitched roof [research F1 1.2, F2_F3 3]: (public name without IW_Roof_, sheet, share). "Tile" and "Slate" take their colour from TONES.
 COVERS = {"s40": (("Tile", None, 0.78), ("MetalRed", "bar", 0.12), ("MetalBlue", "bar", 0.10)),
           "s50": (("Tile", None, 0.66), ("Slate", None, 0.14), ("MetalRed", "bar", 0.12), ("MetalBlue", "bar", 0.08)),
-          "h1": (("Slate", None, 0.62), ("Tile", None, 0.28), ("FTileBrown", None, 0.05), ("MetalDark", "seam", 0.05)),
-          "h10": (("Slate", None, 0.60), ("FTileDark", None, 0.18), ("FTileBrown", None, 0.07), ("MetalDark", "seam", 0.15)),
+          "h1": (("Slate", None, 0.52), ("Tile", None, 0.26), ("STileOrange", None, 0.08), ("STileBrown", None, 0.05), ("FTileBrown", None, 0.05), ("MetalDark", "seam", 0.04)),
+          "h10": (("Slate", None, 0.58), ("FTileDark", None, 0.17), ("FTileBrown", None, 0.08), ("STileOrange", None, 0.04), ("MetalDark", "seam", 0.13)),
           "r1": (("MetalDark", "seam", 0.45), ("Slate", None, 0.40), ("FTileDark", None, 0.15))}
+TONES = {"Tile": {"s40": ("TileGrey", "TileGrey", "TileGrey", "TileDark"), "s50": ("TileGrey", "TileDark", "TileDark", "TileBrown", "TileBlue", "TileGreen"),
+                  "h1": ("TileDark", "TileDark", "TileGrey", "TileBrown", "TileBlue"), "h10": ("TileDark", "TileGrey"), "r1": ("TileDark",)},
+         "Slate": {"s50": ("SlateGrey", "SlateBrown", "SlateGreen"), "h1": ("SlateGrey", "SlateDark", "SlateBrown", "SlateGreen", "SlateGrey"),
+                   "h10": ("SlateDark", "SlateGrey", "SlateBrown"), "r1": ("SlateDark", "SlateDark", "SlateGrey")}}
+TOWN = {}           # the covers of all houses, chosen once so that no two neighbours have the same: {id: (public name, sheet)}
 
 
-def cover_of(b, tile=None):
-    """(public name of the roof's material, kind of sheet) of the current building, by its period; tile = True keeps the roof tiles the layout asks for."""
-    rm = roof_mat_of(b)
-    if tile or b.get("roof") == "hip_tile" or "Metal" in rm or "Blue" in rm:
+def _draw_cover(b, era, r):
+    """One draw of (public name, sheet). A blue or metal roof of the layout stays, a roof of type hip_tile stays a tile roof."""
+    rm = roof_mat_of(b); name, sheet = "Tile", None
+    if "Metal" in rm or "Blue" in rm:
         return rm, None
-    x = own_rng("roof cover").random()
-    for name, sheet, p in COVERS[CTX.era]:
-        x -= p
-        if x < 0:
-            break
-    if name == "Slate":
-        c = own_rng("slate colour").random()                                    # most are grey to black; every fourth old one has gone brown or green
-        return ("IW_Roof_SlateBrown" if c < 0.16 else "IW_Roof_SlateGreen") if c < 0.26 and CTX.era in ("s50", "h1") else rm.replace("Tile", "Slate"), None
-    return rm if name == "Tile" else "IW_Roof_" + name, sheet
+    if b.get("roof") != "hip_tile":
+        x = r.random()
+        for name, sheet, p in COVERS[era]:
+            x -= p
+            if x < 0:
+                break
+    if name in TONES:
+        name = r.choice(TONES[name].get(era, ("SlateGrey",)))
+        name = rm[8:] if name in ("TileGrey", "TileDark") and r.random() < 0.6 else name
+    return "IW_Roof_" + name, sheet
+
+
+def _town():
+    """Fills TOWN: house after house, each draws until it differs from the houses beside and opposite that have their roof already (24 m), at most eight times."""
+    if not TOWN:
+        done = []
+        for b in sorted(wlib.load_layout()["buildings"], key=lambda q: q["id"]):
+            if b["type"] in ("A", "C") and b.get("roof") in ("hip", "hip_tile", "gable") and b.get("zone") != "backdrop":
+                r, (x, y) = random.Random(seed_of(b["id"], "p3", "roof cover")), b["center"]
+                near = [q for q, c in done if math.hypot(c[0] - x, c[1] - y) < 24.0]
+                for _ in range(8):
+                    c = _draw_cover(b, era_of(b), r)
+                    if c[0] not in near:
+                        break
+                TOWN[b["id"]] = c; done.append((c[0], (x, y)))
+    return TOWN
+
+
+def cover_of(b):
+    """(public name of the roof's material, kind of sheet) of a house, by its period and unlike its neighbours'."""
+    return _town().get(b["id"]) or _draw_cover(b, era_of(b), random.Random(seed_of(b["id"], "p3", "roof cover")))
 
 
 def shed_sheet(W, D):
@@ -771,6 +862,9 @@ def add_roof(mb, b, W, D, z_eave, wall_mat, rng, overhang=0.6, caps=None, t=0.14
         elif kind == "gable" and CTX.era in ("h1", "h10") and b["type"] == "A" and r.random() < 0.18:
             kind = "half_hip"
         verge = ERA_EAVE[CTX.era][1] if b["type"] == "A" else 0.22
+        box_ = (-W / 2, W / 2, -D / 2, D / 2)
+        if b["type"] in ("A", "C"):
+            overhang, verge = _fit(overhang, verge, *box_, z_eave, "y" if D > W else "x", kind, None)
         roof_pitched(mb, W, D, z_eave, H, kind, rm, wall_mat, overhang=overhang, verge=verge, caps=(roof == "hip_tile" and tiled) if caps is None else caps, gutter=gutter, sheet=sheet)
     elif roof == "shed":
         lo = H - 0.9; box_ = b["type"] == "B"

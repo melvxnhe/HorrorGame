@@ -66,11 +66,11 @@ class Face:
     eave, side runs along walls in `lines` of the roof."""
 
     def __init__(self, S, polys, over):
-        self.S, self.polys, self.over, self.eaves, self.verges, self.steps, self.lean = S, polys, over, [], [], None, 0.0
+        self.S, self.polys, self.over, self.eaves, self.verges, self.steps, self.lean = S, polys, over, [], [], None, {}
 
 
 class Plan:
-    """A roof before it is built: faces, lines [(kind, a, b, tan, end a, end b)] in 3D (kind: ridge, hip, valley, wall), walls [(points, material)] = gable walls,
+    """A roof before it is built: faces, lines [(kind, a, b, tan, end a, end b)] in 3D (kind: ridge, hip, rake, valley, wall), walls [(points, material)] = gable walls,
     box = (x0, x1, y0, y1) its walls in the plan."""
 
     def __init__(self, box):
@@ -79,11 +79,17 @@ class Plan:
 
 def plan_of(x0, x1, y0, y1, z_eave, tan, axis="x", kind="gable", ends=None, eave=0.6, verge=0.35, high=1, setback=0.91, high_eave=None):
     """The planes of a roof over the walls [x0, x1] x [y0, y1]: see roofs.gable_roof_on for the meaning of the arguments (tan = rise per run)."""
+    pair = lambda q: tuple(q) if isinstance(q, (tuple, list)) else (q, q)       # noqa: E731
+    tan, eaves, vgs = pair(tan), pair(eave), pair(verge)
+    eave, verge = max(eaves), max(vgs)
+    if any(e in ("hip", "irimoya") for e in (ends or (kind, kind))):            # a hip roof has one depth all round
+        eaves, vgs = (eave, eave), (verge, verge)
     if ends is None and kind == "hip" and (y1 - y0 > x1 - x0) == (axis == "x"):
         axis = "y" if axis == "x" else "x"                                      # the ridge of a hip roof lies along the longer side
     swap = axis == "y"
     if swap:                                                                    # turn so that the ridge runs along X
         X0, X1, Y0, Y1 = y0, y1, -x1, -x0
+        tan, eaves = tan[::-1], eaves[::-1]                                     # (the side with the lower x is the far one there)
 
         def R(X, Y, z):
             return (-Y, X, z)
@@ -98,7 +104,7 @@ def plan_of(x0, x1, y0, y1, z_eave, tan, axis="x", kind="gable", ends=None, eave
 
         def D(a, b):
             return (a, b)
-    t1, t2 = tan if isinstance(tan, (tuple, list)) else (tan, tan)
+    t1, t2 = tan
     p = Plan((x0, x1, y0, y1))
     o = eave
     if kind == "shed":
@@ -107,13 +113,15 @@ def plan_of(x0, x1, y0, y1, z_eave, tan, axis="x", kind="gable", ends=None, eave
             R0, D0 = R, D
             R = lambda X, Y, z: R0(-X, -Y, z)                                  # noqa: E731
             D = lambda a, b: D0(-a, -b)                                        # noqa: E731
-        he = o if high_eave is None else high_eave
-        S = Slope(R(X0 - verge, Y0 - o, z_eave - t1 * o), D(1, 0), t1)
-        L, W = X1 - X0 + 2 * verge, Y1 - Y0 + o + he
+            eaves, vgs = eaves[::-1], vgs[::-1]
+        o = eaves[0]; vl, vr = vgs
+        he = eaves[1] if high_eave is None else high_eave
+        S = Slope(R(X0 - vl, Y0 - o, z_eave - t1 * o), D(1, 0), t1)
+        L, W = X1 - X0 + vl + vr, Y1 - Y0 + o + he
         f = Face(S, [[(0, 0), (L, 0), (L, W), (0, W)]], o)
         e0, e1 = ends or ("gable", "gable")
         f.eaves.append([0.0, L, 0, 0, "verge", "verge"])
-        f.verges += [(0.0, -1, 0.0, W, verge), (L, 1, 0.0, W, verge)]
+        f.verges += [(0.0, -1, 0.0, W, vl), (L, 1, 0.0, W, vr)]
         f.high = (0.0, L, W, he)
         p.faces.append(f)
         zh = z_eave + t1 * (Y1 - Y0)
@@ -127,11 +135,12 @@ def plan_of(x0, x1, y0, y1, z_eave, tan, axis="x", kind="gable", ends=None, eave
     d = min(setback, r1 * 0.7)                                                  # hip-and-gable: how far the small gable stands back from the wall
     zh = {"half_hip": z_eave + 0.52 * (zr - z_eave), "irimoya": z_eave + te * d}
     vg = verge
-    reach = {"gable": vg, "hip": o, "half_hip": vg, "irimoya": o, "wall": 0.0, "open": 0.0}
-    XL, XR = X0 - reach[ends[0]], X1 + reach[ends[1]]
+    reach = [{"gable": q, "hip": o, "half_hip": q, "irimoya": o, "wall": 0.0, "open": 0.0} for q in vgs]
+    XL, XR = X0 - reach[0][ends[0]], X1 + reach[1][ends[1]]
     # each main slope in its own (u, w): the front one looks to -Y
     ridge_at = {}
-    for side, (t, r_, yo, e, xs) in enumerate(((t1, r1, Y0 - o, 1, XL), (t2, Y1 - Yr, Y1 + o, -1, XR))):
+    for side, (t, r_, yo, e, xs, o) in enumerate(((t1, r1, Y0 - eaves[0], 1, XL, eaves[0]), (t2, Y1 - Yr, Y1 + eaves[1], -1, XR, eaves[1]))):
+        vv = vgs if side == 0 else vgs[::-1]
         S = Slope(R(xs, yo, z_eave - t * o), D(e, 0), t)
         L, W = XR - XL, r_ + o
         f = Face(S, [], o)
@@ -140,6 +149,7 @@ def plan_of(x0, x1, y0, y1, z_eave, tan, axis="x", kind="gable", ends=None, eave
         upper = None
         k = [0.0, 0.0]
         for j, en in enumerate(ee):
+            vg = vv[j]
             sg = 1 if j == 0 else -1; c = 0.0 if j == 0 else L                  # distance from this end: sg * (u - c)
             if en in ("hip", "irimoya"):
                 low = clip2(low, sg * te, -t, -sg * c * te + (t - te) * o if te != t else -sg * c * te)
@@ -161,18 +171,22 @@ def plan_of(x0, x1, y0, y1, z_eave, tan, axis="x", kind="gable", ends=None, eave
         f.polys = [q for q in (low, upper) if q]
         f.eaves.append([0.0, L, k[0], k[1]] + [{"gable": "verge", "half_hip": "verge", "hip": "hip", "irimoya": "hip", "wall": "wall", "open": "open"}[en] for en in ee])
         for j, en in enumerate(ee):
+            vg = vv[j]
             u, sd = (0.0, -1) if j == 0 else (L, 1)
             if en == "gable":
                 f.verges.append((u, sd, 0.0, W, vg))
             elif en == "half_hip":
-                f.verges.append((u, sd, 0.0, (zh[en] - z_eave) / t + o - te * vg / t, vg)); f.lean = te * vg / t
+                f.verges.append((u, sd, 0.0, (zh[en] - z_eave) / t + o - te * vg / t, vg)); f.lean[sd] = te * vg / t
             elif en == "irimoya":
                 f.verges.append((u - sd * (d + o - vg), sd, d + o, W, vg))
+                p.lines.append(("rake", S.P(u - sd * (d + o), d + o), S.P(u - sd * (d + o), W), t, S, None))      # 降り棟: from the top of the hip to the ridge
             elif en == "wall":
                 p.lines.append(("wall", S.P(u, 0.02), S.P(u, W), t, D(-sd * e, 0), S))
         p.faces.append(f)
     # ends
+    o = eave
     for j, en in enumerate(ends):
+        vg = vgs[j]
         X, sg = (X0, -1) if j == 0 else (X1, 1)
         if en in ("hip", "irimoya", "half_hip"):
             base, dist = (z_eave, o) if en != "half_hip" else (zh[en], vg)
@@ -211,7 +225,7 @@ def plan_of(x0, x1, y0, y1, z_eave, tan, axis="x", kind="gable", ends=None, eave
             if en == "gable":
                 tri = [R(X, Y0, z_eave), R(X, Y1, z_eave), R(X, Yr, zr)]
                 p.gables.append(tri if j else tri[::-1])
-            ridge_at[j] = X + sg * reach[en]
+            ridge_at[j] = X + sg * reach[j][en]
     if ridge_at[1] - ridge_at[0] > 0.05:
         kinds = [{"gable": "gable", "irimoya": "gable", "hip": "hip", "half_hip": "hip", "wall": "wall", "open": "open"}[en] for en in ends]
         p.lines.append(("ridge", R(ridge_at[0], Yr, zr), R(ridge_at[1], Yr, zr), (t1 + t2) / 2, kinds[0], kinds[1]))
