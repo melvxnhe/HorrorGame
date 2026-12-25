@@ -15,7 +15,7 @@ TOWN = "IW_Bldg_FacadeTown"
 for _n in ("", "_Night"):
     M(TOWN + _n, (1, 1, 1), T("FacadeTown"), None, 0.14, emission=(0.025, 0.025, 0.025), emissionTex=T("FacadeTown", "Emission"), finish=None,
       note="every house of the far town: walls, roofs, openings; paint and lamps in the vertex colour" + (" (night state)" if _n else ""),
-      extra={"shader": "Iwatsuki/Far Town", "props": {"_Night": 1 if _n else 0, "_LampGain": 30, "_StreetGain": 12, "_GlassGloss": 0.9, "_Mottle": 0.22, "_Streak": 0.25, "_MirrorFront": 0.13, "_MirrorEdge": 0.6,
+      extra={"shader": "Iwatsuki/Far Town", "props": {"_Night": 1 if _n else 0, "_LampGain": 30, "_StreetGain": 12, "_GlassGloss": 0.9, "_Mottle": 0.10, "_Streak": 0.14, "_MirrorFront": 0.13, "_MirrorEdge": 0.6,
                                                        "_MirrorPower": 3, "_Across": 12, "_TownNoise": "Assets/Iwatsuki/Art/Textures/Town/Town_Noise.png"}})
 
 PLAN = {}       # backdrop_kit.plan(): what every house of the far town is

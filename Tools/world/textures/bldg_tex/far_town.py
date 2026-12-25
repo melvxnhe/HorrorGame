@@ -317,9 +317,9 @@ def _runs(X, Y, h, rng, n, strong):
 
 def _wall(kind, ground, w, h, rng):
     """One storey of a wall as grey for the paint (mean about 0.86); the ground storey stands on a concrete foot with vents."""
-    X, Y = _grid(w, h); n = _cloud(X.shape, (1.6, 2.2), rng, 5, bc.WPX * 4); fine = _noise(X.shape, X.shape[0] / 5, X.shape[1] / 5, rng); own = np.zeros(X.shape, bool); v = 0.80 + 0.14 * n + 0.05 * (fine - 0.5); run = 0.14
+    X, Y = _grid(w, h); n = _cloud(X.shape, (1.6, 2.2), rng, 5, bc.WPX * 4); fine = _noise(X.shape, X.shape[0] / 5, X.shape[1] / 5, rng); own = np.zeros(X.shape, bool); v = 0.84 + 0.08 * n + 0.05 * (fine - 0.5); run = 0.09
     if kind == "render":
-        v = v + 0.05 * (_noise(X.shape, X.shape[0] / 3, X.shape[1] / 3, rng) - 0.5); run = 0.20
+        v = v + 0.05 * (_noise(X.shape, X.shape[0] / 3, X.shape[1] / 3, rng) - 0.5); run = 0.13
         for _ in range(5):                                                    # hair cracks
             x = rng.uniform(0, 15); d = np.abs(X - x - 0.10 * np.sin(Y * 3 + x) - 0.05 * np.sin(Y * 11 + 2 * x)); m = (d < 0.012) & (Y > rng.uniform(0, 2)); v[m] *= 0.80
     elif kind == "lap":
@@ -333,9 +333,9 @@ def _wall(kind, ground, w, h, rng):
     elif kind == "board":
         s = (Y / 0.20) % 1; r = np.floor(Y / 0.20).astype(int); g = _noise(X.shape, X.shape[0] / 3, X.shape[1] / 300, rng); v = 0.62 + 0.20 * n + 0.26 * (g - 0.5); v *= (0.88 + 0.24 * rng.random(64))[(r * 5 + np.floor(X / 1.82).astype(int) * 3) % 64]; v[s < 0.09] *= 0.5; m = np.abs((X / 0.455 + 0.5) % 1 - 0.5) * 0.455 < 0.018; v[m] *= 1.12; m2 = np.roll(m, 5, 1) & ~m; v[m2] *= 0.6
     elif kind == "panel":
-        k = np.floor(X / 0.606).astype(int); v = v * (0.96 + 0.08 * rng.random(64))[k % 64]; v[(X / 0.606) % 1 < 0.030] *= 0.70; v[Y < 0.02] *= 0.72; run = 0.18
+        k = np.floor(X / 0.606).astype(int); v = v * (0.96 + 0.08 * rng.random(64))[k % 64]; v[(X / 0.606) % 1 < 0.030] *= 0.70; v[Y < 0.02] *= 0.72; run = 0.12
     elif kind == "concrete":
-        v = 0.70 + 0.30 * n + 0.05 * (fine - 0.5); m = (np.abs((X / 1.82 + 0.5) % 1 - 0.5) * 1.82 < 0.010) | (np.abs((Y / 0.91 + 0.5) % 1 - 0.5) * 0.91 < 0.010); v[m] *= 0.80; d = np.hypot((X % 0.61) - 0.305, (Y % 0.455) - 0.2275); v[d < 0.020] *= 0.55; run = 0.30
+        v = 0.76 + 0.18 * n + 0.05 * (fine - 0.5); m = (np.abs((X / 1.82 + 0.5) % 1 - 0.5) * 1.82 < 0.010) | (np.abs((Y / 0.91 + 0.5) % 1 - 0.5) * 0.91 < 0.010); v[m] *= 0.80; d = np.hypot((X % 0.61) - 0.305, (Y % 0.455) - 0.2275); v[d < 0.020] *= 0.55; run = 0.20
     v = v * _runs(X, Y, h / bc.WPX, rng, 26, run) * (1 - 0.07 * _ss(2.5, 2.95, Y))
     a = np.full(X.shape, TINT); c = np.repeat(v[..., None], 3, -1)
     if ground:
