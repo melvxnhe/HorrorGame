@@ -2382,14 +2382,14 @@
     80
    ],
    "lod_tris": [
-    5614,
-    860,
+    5571,
+    882,
     56
    ],
    "model_height": 0.45,
-   "model_radius": 0.642,
+   "model_radius": 0.643,
    "note": "eighteen degrees of the ring at the willow (radius 3 m), kerb outside and inside",
-   "tris": 5614
+   "tris": 5571
   },
   "Plant_RingBed_B": {
    "class": "bed",
@@ -2401,14 +2401,14 @@
     80
    ],
    "lod_tris": [
-    5734,
-    870,
+    5805,
+    892,
     56
    ],
    "model_height": 0.45,
-   "model_radius": 0.622,
+   "model_radius": 0.623,
    "note": "eighteen degrees of the ring at the willow (radius 3 m), kerb outside and inside",
-   "tris": 5734
+   "tris": 5805
   },
   "Plant_RingBed_C": {
    "class": "bed",
@@ -2420,14 +2420,14 @@
     80
    ],
    "lod_tris": [
-    5735,
-    864,
+    5985,
+    886,
     56
    ],
    "model_height": 0.45,
-   "model_radius": 0.663,
+   "model_radius": 0.664,
    "note": "eighteen degrees of the ring at the willow (radius 3 m), kerb outside and inside",
-   "tris": 5735
+   "tris": 5985
   },
   "Plant_RingBed_D": {
    "class": "bed",
@@ -2439,14 +2439,14 @@
     80
    ],
    "lod_tris": [
-    5369,
-    818,
+    5430,
+    840,
     56
    ],
    "model_height": 0.45,
-   "model_radius": 0.642,
+   "model_radius": 0.643,
    "note": "eighteen degrees of the ring at the willow (radius 3 m), kerb outside and inside",
-   "tris": 5369
+   "tris": 5430
   },
   "Plant_RingBed_E": {
    "class": "bed",
@@ -2458,14 +2458,14 @@
     80
    ],
    "lod_tris": [
-    4950,
-    810,
+    4913,
+    826,
     52
    ],
    "model_height": 0.45,
    "model_radius": 0.621,
    "note": "eighteen degrees of the ring at the willow (radius 3 m), kerb outside and inside",
-   "tris": 4950
+   "tris": 4913
   },
   "Plant_RingBed_F": {
    "class": "bed",
@@ -2477,14 +2477,14 @@
     80
    ],
    "lod_tris": [
-    5455,
-    844,
+    5446,
+    864,
     56
    ],
    "model_height": 0.45,
    "model_radius": 0.621,
    "note": "eighteen degrees of the ring at the willow (radius 3 m), kerb outside and inside",
-   "tris": 5455
+   "tris": 5446
   },
   "Plant_StripBed": {
    "class": "bed",
@@ -2673,7 +2673,7 @@
    ],
    "model_height": 0.475,
    "model_radius": 0.694,
-   "note": "no border: four-o'clock, white periwinkle, foxtail, sown by themselves",
+   "note": "no border: two four-o'clocks, white periwinkle, foxtail, sown by themselves",
    "tris": 5842
   },
   "Tree_FlowerBed_C": {
@@ -2725,7 +2725,7 @@
    ],
    "lod_tris": [
     5382,
-    962,
+    948,
     164
    ],
    "model_height": 0.475,
@@ -2743,14 +2743,14 @@
     80
    ],
    "lod_tris": [
-    5786,
-    1066,
+    5836,
+    1040,
     72
    ],
    "model_height": 0.475,
    "model_radius": 0.595,
    "note": "cockscomb and globe amaranth behind roof tiles",
-   "tris": 5786
+   "tris": 5836
   },
   "Tree_FlowerBed_G": {
    "class": "bed",
@@ -2767,7 +2767,7 @@
     36
    ],
    "model_height": 0.475,
-   "model_radius": 0.651,
+   "model_radius": 0.65,
    "note": "zinnias tied to poles, concrete kerb",
    "tris": 5189
   },
@@ -2787,8 +2787,141 @@
    ],
    "model_height": 0.475,
    "model_radius": 0.656,
-   "note": "a bed nobody waters: two plants left, foxtail",
+   "note": "a bed left to itself: marigolds as broad as they like, foxtail, a dead plant",
    "tris": 4475
+  },
+  "Tree_GardenMix": {
+   "class": "shrub",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_GardenMix.fbx",
+   "kind": "garden_mix",
+   "lod_metres": [
+    12,
+    30,
+    120
+   ],
+   "lod_tris": [
+    6935,
+    1768,
+    140
+   ],
+   "model_height": 1.08,
+   "model_radius": 1.022,
+   "note": "hydrangea after bloom, field stones, marigolds, white periwinkle",
+   "tris": 6935
+  },
+  "Tree_GardenMix_B": {
+   "class": "shrub",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_GardenMix_B.fbx",
+   "kind": "garden_mix",
+   "lod_metres": [
+    12,
+    30,
+    120
+   ],
+   "lod_tris": [
+    5617,
+    1211,
+    32
+   ],
+   "model_height": 1.08,
+   "model_radius": 0.988,
+   "note": "cotton rose, some flowers open, some rolled up; periwinkle",
+   "tris": 5617
+  },
+  "Tree_GardenMix_C": {
+   "class": "shrub",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_GardenMix_C.fbx",
+   "kind": "garden_mix",
+   "lod_metres": [
+    12,
+    30,
+    120
+   ],
+   "lod_tris": [
+    7307,
+    1414,
+    40
+   ],
+   "model_height": 1.08,
+   "model_radius": 1.007,
+   "note": "four-o'clocks magenta and white, feather celosia, marigolds",
+   "tris": 7307
+  },
+  "Tree_GardenMix_D": {
+   "class": "shrub",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_GardenMix_D.fbx",
+   "kind": "garden_mix",
+   "lod_metres": [
+    12,
+    30,
+    120
+   ],
+   "lod_tris": [
+    7328,
+    1217,
+    48
+   ],
+   "model_height": 1.08,
+   "model_radius": 0.998,
+   "note": "tall zinnias on poles, sage, cockscomb",
+   "tris": 7328
+  },
+  "Tree_Sunflower": {
+   "class": "shrub",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_Sunflower.fbx",
+   "kind": "sunflower",
+   "lod_metres": [
+    12,
+    30,
+    120
+   ],
+   "lod_tris": [
+    4221,
+    675,
+    28
+   ],
+   "model_height": 1.8,
+   "model_radius": 0.682,
+   "note": "five sunflowers, four open, tied to a cane",
+   "tris": 4221
+  },
+  "Tree_Sunflower_B": {
+   "class": "shrub",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_Sunflower_B.fbx",
+   "kind": "sunflower",
+   "lod_metres": [
+    12,
+    30,
+    120
+   ],
+   "lod_tris": [
+    3557,
+    563,
+    24
+   ],
+   "model_height": 1.8,
+   "model_radius": 0.736,
+   "note": "four sunflowers, two open, two past their time and nodding",
+   "tris": 3557
+  },
+  "Tree_Sunflower_C": {
+   "class": "shrub",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_Sunflower_C.fbx",
+   "kind": "sunflower",
+   "lod_metres": [
+    12,
+    30,
+    120
+   ],
+   "lod_tris": [
+    3095,
+    527,
+    24
+   ],
+   "model_height": 1.8,
+   "model_radius": 0.74,
+   "note": "dry sunflowers, seed heads hanging, one late flower",
+   "tris": 3095
   }
  }
 }

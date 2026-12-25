@@ -189,7 +189,7 @@ def zi_spray(k):
 
 
 def vi_flower(c, seed=0):
-    return F.simple_flower("vinca", 5, seed=seed, petals=F.petal_set("vinca", 5, seed=(c, seed), ppm=5000, **VINCA[c]), eye=(0.55, 0.42, 0.08), eye_r=0.0011, r0=0.0012, lift=0.08)
+    return F.simple_flower("vinca", 5, seed=seed, petals=F.petal_set("vinca", 5, seed=(c, seed), ppm=5000, **dict(VINCA[c], ratio=1.52)), eye=(0.55, 0.42, 0.08), eye_r=0.0011, r0=0.0012, lift=0.08)
 
 
 def vi_bud(c):
@@ -538,8 +538,8 @@ def hi_bud():
 
 # ---------------------------------------------------------------- hydrangea after bloom
 
-HY = {"g": recolour([(0, (0.30, 0.33, 0.17)), (0.5, (0.34, 0.33, 0.19)), (1, (0.38, 0.24, 0.20))], vein_col=(0.36, 0.26, 0.18)),
-      "w": recolour([(0, (0.30, 0.22, 0.17)), (0.4, (0.38, 0.17, 0.20)), (1, (0.42, 0.19, 0.22))], vein_col=(0.28, 0.10, 0.12)),
+HY = {"g": recolour([(0, (0.34, 0.39, 0.22)), (0.5, (0.36, 0.40, 0.27)), (1, (0.38, 0.33, 0.33))], vein_col=(0.34, 0.30, 0.26)),
+      "w": recolour([(0, (0.32, 0.27, 0.27)), (0.4, (0.40, 0.24, 0.34)), (1, (0.44, 0.24, 0.36))], vein_col=(0.30, 0.14, 0.20)),
       "b": recolour([(0, (0.32, 0.25, 0.16)), (0.5, (0.42, 0.33, 0.23)), (1, (0.38, 0.27, 0.18))], vein_col=(0.26, 0.17, 0.10))}
 
 
