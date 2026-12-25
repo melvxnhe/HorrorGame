@@ -74,6 +74,12 @@ _TONES = {("galvalume_dark", "Kakunami"): {"Black": 1.0, "Brown": 0.45, "Navy": 
 FIXED = {"b_origin_garage": "Corrugated_White", "b_origin_white_office": "Blob_White", "b_origin_cream3": "Blob_Cream", "b_west_brown4": "Nicho_Brown", "b_west_pharmacy3": "Alc_White", "b_p2_clinic": "Nicho_Red", "b_p3_store": "Alc_White", "b_builder_office": "Tile45_White",
          "b_mound_apartment80s": "Blob_White", "b_mound_boxhouse": "Kakunami_Black", "b_pref2_brick4": "Nicho_Brown", "b_hall_p9": "Boards_Dark"}
 PLANNED = {}            # building id -> look, for all core houses at once: neighbours within sight of each other do not wear the same
+# mean luma (sRGB) of the walls the light of the town was set with: a house may differ from its neighbours, but the street keeps its brightness (evening and night most of all)
+_LEVEL = {"mortar_beige": 180, "mortar_grey": 162, "white_panel": 212, "siding_metal": 180, "concrete_white": 200, "plaster_white": 205, "mosaic_white": 195}
+
+
+def _level(look):
+    c, d = TONES[look][1][2:4]; return sum(w * (u + v) * 0.5 for w, u, v in zip((0.299, 0.587, 0.114), c, d))
 
 
 def _pick(r, table):
@@ -113,6 +119,8 @@ def plan():
         opt = _options(b, era_of(b)); r = random.Random(seed_of(b["id"], "wall look")); x, y = b["center"]
         for k in opt:
             f, t = k.split("_"); c = TONES[k][1][2]; opt[k] *= 0.82 ** used.get(k, 0)
+            if b.get("wall") in _LEVEL:
+                opt[k] /= 1.0 + ((_level(k) - _LEVEL[b["wall"]]) / 26.0) ** 2
             for (px, py), o in done:
                 d = math.hypot(px - x, py - y)
                 if d < 32:
