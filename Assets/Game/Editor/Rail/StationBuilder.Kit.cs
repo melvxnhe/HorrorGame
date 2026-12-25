@@ -44,6 +44,9 @@ namespace Game.EditorTools
                 return t;
             }
 
+            /// <summary>Empties the batch (ShellCut of StationBuilder.Shell.cs fills it again).</summary>
+            public void Clear() { v.Clear(); n.Clear(); uv.Clear(); order.Clear(); sub.Clear(); unrolled.Clear(); }
+
             /// <summary>Gives the faces of one material to another one, with a single point of its picture as their colour.</summary>
             public void Recolour(string from, string to, Vector2 at)
             {
@@ -238,6 +241,7 @@ namespace Game.EditorTools
         /// <summary>Turns a batch into a saved mesh asset + MeshRenderer under `parent` (geometry in station space). Empty batch: null.</summary>
         static GameObject Emit(MB mb, Transform parent, Lit lit = Lit.Lightmap, float lmScale = 1f, string goName = null)
         {
+            ShellSwap(mb, ref lit);                                                    // StationBuilder.Shell.cs: the modelled building for the boxes
             if (mb == null || mb.Empty) return null;
             string nm = goName ?? mb.name;
             if (lit != Lit.Dynamic) FlatColours(mb);
@@ -464,7 +468,7 @@ namespace Game.EditorTools
             t["KioskWall"] = S(0.16f, 0.36f, 0.30f, 0.35f); t["WinFrame"] = S(0.44f, 0.45f, 0.47f, 0.5f, 0.15f);
             t["LampWeak"] = E(0.95f, 0.97f, 1.0f, cool * 0.6f, false);               // fittings right over the eye (shelters, stairs)
             t["LedOff"] = S(0.62f, 0.64f, 0.66f, 0.3f);
-            ArtMaterials(t);
+            ArtMaterials(t); ShellMaterials(t);
             t["KobanRed"] = E(1.0f, 0.15f, 0.08f, new Color(1.6f, 0.12f, 0.05f), true);
             t["WindowLit"] = E(0.9f, 0.8f, 0.6f, warm * 0.9f, false);
             t["WindowCool"] = E(0.85f, 0.9f, 0.95f, cool * 0.33f, false);          // an office with its lamps on, not a lamp: 0.6 came out white (FR-684)
