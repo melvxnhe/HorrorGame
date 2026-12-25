@@ -28,7 +28,7 @@ M("IW_Bldg_F8IronBlue", (0.22, 0.30, 0.36), None, None, 0.25, note="old balconie
 M("IW_Bldg_F8IronGreen", (0.26, 0.36, 0.31), None, None, 0.25, note="the same, green", finish="steel_paint")
 M("IW_Bldg_F8IronBrown", (0.33, 0.20, 0.16), None, None, 0.25, note="the same, red-brown", finish="steel_paint")
 M("IW_Bldg_F8IronCream", (0.68, 0.64, 0.54), None, None, 0.25, note="the same, cream", finish="steel_paint")
-M("IW_Bldg_F8Frost", (0.75, 0.78, 0.78), None, None, 0.50, note="frosted panels of balconies", finish="plastic")
+M("IW_Bldg_F8Frost", (0.60, 0.63, 0.63), None, None, 0.50, note="frosted panels of balconies", finish="plastic")
 M("IW_Bldg_F8Smoke", (0.36, 0.34, 0.31), None, None, 0.60, note="smoked panels of balconies", finish="plastic")
 M("IW_Bldg_F8Deck", (0.50, 0.48, 0.44), None, None, 0.20, note="deck of hollow aluminium boards, grey-brown", finish="alu")
 _IRON = ("IW_Bldg_F8IronBlue", "IW_Bldg_F8IronGreen", "IW_Bldg_F8IronBrown", "IW_Bldg_F8IronBrown", "IW_Bldg_F8IronCream")
@@ -276,7 +276,7 @@ def balcony(mb, F, a0, a1, zf, rng, depth=0.9, solid=False, wall_mat=None, laund
     elif kind == "slab": _slab(mb, F, a0, a1, zf, depth, solid, wall_mat, units, r, house)
     FILL["balcony_" + kind] = FILL.get("balcony_" + kind, 0) + 1; CTX.notes["balcony"] = kind
     b0, b1 = (a0, a1) if not back else (a0 + 0.02, a1 - 0.02)
-    poles = (depth * 0.62,) if depth < 0.95 else (depth * 0.45, depth * 0.7)
+    poles = (depth * 0.52,) if depth < 0.95 else (depth * 0.45, depth * 0.7)
     if laundry:
         zl = zf + 1.60 if kind in ("inset", "slab") else (zf + 1.02 if low else zf + 1.55); poles = (max(0.18, depth - 0.36),) if low else poles
         _gear(mb, dm, F2, b0, b1, zf, zl, depth, poles, units, kind, low, house)
@@ -423,11 +423,11 @@ def _slab(mb, F, a0, a1, zf, depth, solid, wall_mat, units, r, house):
     """Concrete floor before flats (F4F8 section 3, D)."""
     dm = dmb(mb); era = CTX.era or "s50"; con = "IW_Bldg_Concrete"; t = 0.12; z0 = zf - 0.20; g = depth - 0.085; rh = 1.12; uw = (a1 - a0) / units
     fprofile(mb, F, a0, a1, [(0.0, z0 + 0.012), (depth - 0.008, z0 + 0.012), (depth, z0 + 0.020), (depth, zf - 0.010), (depth - 0.010, zf), (0.0, zf)], con)
-    for d0, d1, z, m in ((0.0, g, z0, "IW_Bldg_Soffit"), (g + 0.022, depth, z0, con), (g, g + 0.022, z0 + 0.0115, "IW_Bldg_SteelDark")):                                                        # soffit and its drip groove
+    for d0, d1, z, m in ((0.0, g, z0, "IW_Bldg_Soffit"), (g + 0.022, depth, z0, con), (g, g + 0.022, z0 + 0.0075, "IW_Bldg_SteelDark")):                                                        # soffit and its drip groove
         if m != "IW_Bldg_SteelDark":
             dm.poly_n([F.P(a0, z, d0), F.P(a1, z, d0), F.P(a1, z, d1), F.P(a0, z, d1)], _DOWN, m)
             for d, s in ((d0, -1), (d1, 1)):
-                if 0.0 < d: dm.poly_n([F.P(a0, z, d), F.P(a1, z, d), F.P(a1, z + 0.0115, d), F.P(a0, z + 0.0115, d)], mul(F.n, s), m)
+                if 0.0 < d: dm.poly_n([F.P(a0, z, d), F.P(a1, z, d), F.P(a1, z + 0.0075, d), F.P(a0, z + 0.0075, d)], mul(F.n, s), m)
         else:
             dm.poly_n([F.P(a0, z, d0), F.P(a1, z, d0), F.P(a1, z, d1), F.P(a0, z, d1)], _DOWN, m)
     G = Fa(F.P(0.0, 0.0, depth), F.r, F.n, F.L); cap = {"s40": SILVER, "s50": SILVER, "h1": BRONZE}.get(era, BLACK if house.random() < 0.5 else SILVER)
@@ -507,8 +507,8 @@ def _gear(mb, dm, F, a0, a1, zf, zl, depth, poles, units, kind, low, house):
                 for d in poles:                                       # the pole lies in a fork
                     for e in (-0.026, 0.020): fbox(dm, F, x - 0.011, x + 0.011, zl - 0.018, zl + 0.012, d + e, d + e + 0.006, m, skip_back=False, extra_skip=[_DOWN])
         for k, d in enumerate(poles):
-            lay_pipe(dm, [F.P(s0 - 0.06 + 0.05 * k, zl, d), F.P(s1 + 0.06 - 0.03 * k, zl, d)], 0.0155, pm, 8, caps=(True, True))
-            for x in (s0 - 0.06 + 0.05 * k, s1 + 0.03 - 0.03 * k): lay_pipe(dm, [F.P(x, zl, d), F.P(x + 0.03, zl, d)], 0.0175, "IW_Bldg_SteelDark" if pm != STEEL else "IW_Bldg_F8Blue", 8, caps=(True, True))
+            lay_pipe(dm, [F.P(s0 - 0.06 + 0.05 * k, zl, d), F.P(s1 + 0.06 - 0.03 * k, zl, d)], 0.0155, pm, 8)                                                 # its caps close the ends
+            for x in (s0 - 0.062 + 0.05 * k, s1 + 0.032 - 0.03 * k): lay_pipe(dm, [F.P(x, zl, d), F.P(x + 0.03, zl, d)], 0.0175, "IW_Bldg_SteelDark" if pm != STEEL else "IW_Bldg_F8Blue", 8, caps=(True, True))
 
 
 
@@ -542,7 +542,7 @@ def balcony_fill(mb, F, a0, a1, zf, depth, has_ac, units=1, rail=True, zl=None, 
             used.append((ap - 0.17, ap + 0.17))
             pot_plant(dm, F, ap, zf + 0.003, max(0.2, depth - 0.3), v)
         if v.random() < 0.4:
-            hang_laundry(dm, F, s0 + 0.25, s1 - 0.3, zl, poles[int(v.random() * len(poles))], v)
+            d = poles[int(v.random() * len(poles))]; hang_laundry(dm, F, s0 + 0.25, s1 - 0.3, zl, d, v, clear=min(d - 0.03, depth - 0.09 - d))
         else:
             empty_line(dm, F, s0 + 0.25, s1 - 0.3, zl, poles[0], own_rng("line", round(s0, 2), round(zf, 1)))
         if rail and depth >= 0.8 and faces_sw(F) and v.random() < 0.22 and (CTX.fill or {}).get("dishes", True):

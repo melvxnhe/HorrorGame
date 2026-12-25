@@ -316,7 +316,7 @@ def leaf_slide(L, r, era, form, m, glass, lead):
         for yy in ((0.92,) if form == "dense" else (0.72, 1.38)):
             L.box(x0, x1, yy, yy + 0.030, -0.019, 0.003, m)
     y = 0.98; x = 0.026 if lead else w - 0.026                       # sunk pull in the outer stile
-    L.box(x - 0.014, x + 0.014, y - 0.055, y + 0.055, 0.0, 0.0035, STEEL if m != BLACK else SILVER); L.box(x - 0.009, x + 0.009, y - 0.048, y + 0.048, 0.0035, 0.0045, "IW_Bldg_SteelDark")
+    L.box(x - 0.014, x + 0.014, y - 0.055, y + 0.055, 0.0, 0.0035, STEEL if m != BLACK else SILVER); L.box(x - 0.009, x + 0.009, y - 0.048, y + 0.048, 0.0035, 0.0062, "IW_Bldg_SteelDark")
 
 
 def leaf_flat(L, r, era, frame):
@@ -324,7 +324,7 @@ def leaf_flat(L, r, era, frame):
     q = own_rng("flat doors"); m = L.tint; L.full("flat", m); w = L.w; dm, F = L.dm, L.F
     c = L.a(w / 2); z = L.z0 + 0.955
     fbox(dm, F, c - 0.145, c + 0.145, z - 0.032, z + 0.032, L.d, L.d + 0.006, STEEL); bevel_slab(dm, F, c - 0.125, c + 0.125, z - 0.020, z + 0.024, L.d + 0.006, L.d + 0.014, STEEL, bev=0.005)
-    disc(dm, F, c, L.z0 + 1.50, L.d, L.d + 0.006, 0.013, STEEL); disc(dm, F, c, L.z0 + 1.50, L.d + 0.006, L.d + 0.007, 0.007, "IW_Bldg_SteelDark", 6)
+    disc(dm, F, c, L.z0 + 1.50, L.d, L.d + 0.006, 0.013, STEEL); disc(dm, F, c, L.z0 + 1.50, L.d + 0.006, L.d + 0.0095, 0.007, "IW_Bldg_SteelDark", 6)
     if q.random() < 0.7:
         fbox(dm, F, c - 0.055, c + 0.055, L.z0 + 1.64, L.z0 + 1.70, L.d, L.d + 0.004, "IW_Bldg_Nameplate")                                   # blank on purpose
     kind = q.random(); x = L.a(w - 0.075); s = 1 if L.flip else -1

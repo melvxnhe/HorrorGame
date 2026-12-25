@@ -846,19 +846,19 @@ def _hanger(dm, F, a, z, d, t, w, mat):
     return G, zz
 
 
-def _garment(dm, F, a, z, d, kind, mat, r):
-    """One piece of washing on the pole; gives its half width."""
+def _garment(dm, F, a, z, d, kind, mat, r, turn=None):
+    """One piece of washing on the pole; gives its half width. turn = how far its hanger is turned out of the wall's direction."""
     k = r.uniform(0.0, 6.0); hm = r.choice(("IW_Bldg_F8Blue", "IW_Bldg_PotWhite", "IW_Bldg_F8Stainless"))
     if kind in ("tee", "small", "vest"):
-        q = 0.72 if kind == "small" else 1.0; t = r.uniform(-0.55, 0.55); G, zs = _hanger(dm, F, a, z, d, t, 0.17 * q, hm); L = r.uniform(0.60, 0.72) * q; e = r.uniform(-0.02, 0.02) * q
+        q = 0.72 if kind == "small" else 1.0; t = r.uniform(-0.55, 0.55) if turn is None else turn; G, zs = _hanger(dm, F, a, z, d, t, 0.17 * q, hm); L = r.uniform(0.60, 0.72) * q; e = r.uniform(-0.02, 0.02) * q
         if kind == "vest":
             half = [(0.0, zs - 0.16, zs - L, zs - 0.10), (0.060, zs - 0.13, zs - L, zs - 0.075), (0.088, zs - 0.012, zs - L), (0.125, zs - 0.030, zs - L), (0.155, zs - 0.17, zs - L), (0.215, zs - 0.225, zs - L)]
         else:                                                                # shoulders fall with the hanger, the sleeves hang down beyond it
-            half = [(0.0, zs - 0.060 * q, zs - L, zs - 0.018 * q), (0.055 * q, zs - 0.040 * q, zs - L, zs - 0.012 * q), (0.088 * q, zs + 0.012, zs - L), (0.150 * q, zs - 0.024 * q, zs - L), (0.215 * q, zs - 0.066 * q, zs - L),
-                    (0.216 * q, zs - 0.068 * q, zs - 0.245 * q), (0.275 * q, zs - 0.120 * q, zs - 0.305 * q + e), (0.335 * q, zs - 0.200 * q, zs - 0.262 * q + e)]
+            half = [(0.0, zs - 0.075 * q, zs - L, zs - 0.034 * q), (0.058 * q, zs - 0.050 * q, zs - L, zs - 0.026 * q), (0.090 * q, zs + 0.014, zs - L), (0.150 * q, zs - 0.026 * q, zs - L), (0.215 * q, zs - 0.074 * q, zs - L),
+                    (0.216 * q, zs - 0.076 * q, zs - 0.245 * q), (0.268 * q, zs - 0.140 * q, zs - 0.325 * q + e), (0.318 * q, zs - 0.225 * q, zs - 0.285 * q + e)]
         _cloth(dm, G, _mirror(half), mat, k=k, pitch=0.115 * q); return (half[-1][0]) * abs(math.cos(t)) + 0.02
     if kind == "shirt":                                                      # long sleeves hang beside the body; collar, open at the top
-        t = r.uniform(-0.45, 0.45); G, zs = _hanger(dm, F, a, z, d, t, 0.17, hm); L = r.uniform(0.70, 0.80); e = r.uniform(-0.03, 0.03)
+        t = r.uniform(-0.45, 0.45) if turn is None else turn; G, zs = _hanger(dm, F, a, z, d, t, 0.17, hm); L = r.uniform(0.70, 0.80); e = r.uniform(-0.03, 0.03)
         half = [(0.0, zs - 0.090, zs - L + 0.03, zs + 0.020), (0.050, zs - 0.010, zs - L + 0.02, zs + 0.024), (0.082, zs + 0.026, zs - L), (0.150, zs - 0.024, zs - L - 0.02), (0.215, zs - 0.060, zs - L + 0.03), (0.217, zs - 0.062, zs - 0.21), (0.256, zs - 0.095, zs - 0.70 + e), (0.312, zs - 0.185, zs - 0.69 + e)]
         _cloth(dm, G, _mirror(half), mat, k=k); return 0.33
     if kind == "trousers":                                                   # by the waistband, from two pegs
@@ -904,8 +904,9 @@ def _peg_frame(dm, F, a, z, d, r, colours, empty=False):
     return w + 0.02
 
 
-def hang_laundry(dm, F, a0, a1, zl, d, v):
-    """The washing of one household on a pole at height zl (its middle), distance d: 4 to 14 pieces of several forms and lengths, unevenly spaced, some hangers empty; four
+def hang_laundry(dm, F, a0, a1, zl, d, v, clear=0.0):
+    """The washing of one household on a pole at height zl (its middle), distance d: 4 to 14 pieces of several forms and lengths, unevenly spaced, some hangers empty; clear = free room on both sides of the
+    pole: where there is some, half of the hangers hang across it, as in a wardrobe. Four
     of five households take it in before the evening (IW_Bldg_ClothDay*), what stays are the empty hangers and the folded peg frame."""
     a, room = a0 + 0.1, a1 - a0 - 0.2                  # the draws of the U2 row stay as they were
     while a < a1 - 0.3:
@@ -926,14 +927,16 @@ def hang_laundry(dm, F, a0, a1, zl, d, v):
         lean = r.choice(("White", "Navy", "Grey", "White")); pal += [pre + lean] * 3
     kinds = r.choice((("tee", "tee", "shirt", "towel", "towel", "trousers", "pegs"), ("bath", "bath", "towel", "tee", "vest", "pegs"), ("sheet", "tee", "small", "small", "bath", "pegs"),
                       ("shirt", "shirt", "shirt", "trousers", "towel", "vest"), ("tee", "small", "small", "towel", "pegs", "tee")))
-    wide = {"tee": 0.32, "small": 0.24, "vest": 0.22, "shirt": 0.31, "trousers": 0.22, "towel": 0.19, "bath": 0.33, "sheet": 0.64, "pegs": 0.36}; a = a0 + r.uniform(0.02, 0.20); peg = False; last = None
+    wide = {"tee": 0.32, "small": 0.24, "vest": 0.22, "shirt": 0.31, "trousers": 0.22, "towel": 0.19, "bath": 0.33, "sheet": 0.64, "pegs": 0.36}; a = a0 + r.uniform(0.02, 0.20); peg = False; last = None; across = r.random() < 0.55
     while a < a1 - 0.2:
         k = r.choice(kinds)
         if k == "sheet" and (last == "sheet" or room < 1.7):
             k = "towel"
         if k == "pegs" and peg:
             k = "tee"
-        hw = wide[k] * (0.86 if k in ("tee", "shirt") else 1.0)         # shoulders may overlap a little: the hangers are turned
+        hw = wide[k] * (0.86 if k in ("tee", "shirt") else 1.0); turn = None         # shoulders may overlap a little: the hangers are turned
+        if k in ("tee", "small", "vest", "shirt") and clear > 0.17 and (across if r.random() < 0.8 else r.random() < 0.3):
+            turn = r.choice((-1, 1)) * min(r.uniform(0.95, 1.45), math.asin(min(0.99, clear / wide[k]))); hw = 0.045 + wide[k] * math.cos(turn) * 0.72
         if a + 2 * hw > a1:
             if a + 0.40 < a1:
                 k, hw = "towel", 0.19
@@ -944,7 +947,7 @@ def hang_laundry(dm, F, a0, a1, zl, d, v):
         elif r.random() < 0.10 and k in ("tee", "shirt"):
             _hanger(dm, F, a + 0.06, zl, d, r.uniform(-0.9, 0.9), 0.19, "IW_Bldg_F8Blue"); hw = 0.10
         else:
-            c = r.choice(pal) if k != "sheet" else pre + ("White" if r.random() < 0.7 else "Blue"); _garment(dm, F, a + hw, zl, d, k, c, r)
+            c = r.choice(pal) if k != "sheet" else pre + ("White" if r.random() < 0.7 else "Blue"); _garment(dm, F, a + hw, zl, d, k, c, r, turn)
             if c.endswith("Red"):
                 pal = [q for q in pal if q != c]
         a += 2 * hw + (r.uniform(0.02, 0.10) if r.random() < 0.75 else r.uniform(0.20, 0.45)); last = k
