@@ -258,5 +258,12 @@ def tex_wear():
     a = np.stack([cloud, blot, np.clip(run, 0, 1), crack], -1); f = os.path.join(TEX, "Bldg_WWear"); os.makedirs(f, exist_ok=True); Image.fromarray(np.round(np.clip(a, 0, 1) * 255).astype(np.uint8), "RGBA").save(os.path.join(f, "Bldg_WWear_Relief.png"), optimize=True)
 
 
+def tex_tones():
+    """Bldg_WTones: the palette of all walls, one column per tone (bldg/wall_looks.py)."""
+    import importlib.util
+    f = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "blender", "bldg", "wall_looks.py"); q = importlib.util.spec_from_file_location("wall_looks", f); m = importlib.util.module_from_spec(q); q.loader.exec_module(m)
+    d = os.path.join(TEX, "Bldg_WTones"); os.makedirs(d, exist_ok=True); Image.fromarray(m.palette(), "RGBA").save(os.path.join(d, "Bldg_WTones_Relief.png"), optimize=True)
+
+
 ALL = [relief_lysin, relief_stucco, relief_blob, relief_roller, relief_ledge, relief_smalltile, relief_brickboard, relief_groove, relief_corrugated, relief_kakunami, relief_spandrel, relief_tile45, relief_nicho,
-       relief_boards, relief_yakisugi, relief_concrete, relief_base, relief_grain, relief_wave, tex_wear]
+       relief_boards, relief_yakisugi, relief_concrete, relief_base, relief_grain, relief_wave, tex_wear, tex_tones]
