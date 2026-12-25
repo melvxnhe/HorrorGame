@@ -107,6 +107,8 @@ def leaf_set(folder, name):
         parts.append((c[s], a[s], n_[s], None if r is None else r[s], None if sc is None else sc[s]))
         longest = max(longest, ys.max() - ys.min())
     out = {"n": len(parts), "source": sid}
+    if name == "ivy_young":                                                    # the last two carry dark blue berries
+        parts, out["n"] = parts[:7], np.int64(7)
     big = SMALL.get(name, 640)
     k = min(1.0, big / longest)
     for i, (c, a, n_, r, sc) in enumerate(parts):

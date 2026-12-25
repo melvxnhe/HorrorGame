@@ -40,7 +40,7 @@ from atlas import Mat, Mesh, flatten  # noqa: E402,F401
 
 SRC = os.path.join(HERE, "src")
 CACHE = os.environ.get("LEAF_CACHE", "/home/user/pw/work/atlas/cache")
-VERSION = 1
+VERSION = 2
 GOLDEN = 2.399963
 
 
@@ -191,11 +191,13 @@ def _sp(**k):
 
 HEART = [(0, 0), (0.16, -0.055), (0.42, -0.125), (0.72, -0.095), (0.94, 0.035), (1.0, 0.19), (0.92, 0.36), (0.70, 0.53), (0.42, 0.69), (0.185, 0.82), (0.06, 0.92), (0.012, 0.985), (0, 1)]
 BROAD = [(0, 0), (0.30, -0.02), (0.66, 0.045), (0.92, 0.18), (1.0, 0.34), (0.90, 0.52), (0.66, 0.70), (0.38, 0.84), (0.14, 0.94), (0.03, 0.985), (0, 1)]
+KEYAKI = [(0, 0), (0.34, 0.012), (0.70, 0.065), (0.93, 0.17), (1.0, 0.29), (0.94, 0.42), (0.78, 0.56), (0.55, 0.70), (0.32, 0.82), (0.14, 0.915), (0.04, 0.975), (0, 1)]
+DRIP = [(0, 0), (0.10, 0.02), (0.42, 0.11), (0.78, 0.25), (0.97, 0.40), (1.0, 0.50), (0.90, 0.64), (0.64, 0.78), (0.32, 0.885), (0.125, 0.945), (0.045, 0.98), (0, 1)]          # wedge foot, drawn-out tip
 SPECIES = {
     # trees
-    "zelkova": _sp(a=0.62, b=1.05, heart=0.0, tail=0.07, length=0.055, ratio=0.42, teeth=11, tooth=0.0017, tooth_from=0.20, forward=0.9, pairs=11, angle=0.80, arch=0.25, loop=False, to_teeth=True, tert="ladder",
+    "zelkova": _sp(points=KEYAKI, length=0.060, ratio=0.43, teeth=10, tooth=0.0021, tooth_from=0.14, forward=1.15, vein_top=0.24, pairs=10, angle=0.80, arch=0.25, loop=False, to_teeth=True, tert="ladder",
                    midrib=0.0009, quilt=0.00042, top=(0.200, 0.270, 0.120), gloss=0.34, petiole=0.004, spacing=0.022, stipple=0.2),                                             # keyaki
-    "camphor": _sp(a=0.75, b=0.95, tail=0.09, length=0.085, ratio=0.46, pairs=3, angle=0.75, arch=0.7, basal=(0.55,), vein_from=0.30, tert_size=0.0045, quilt=0.00016, groove=0.0002, ripple=0.00030,
+    "camphor": _sp(points=DRIP, length=0.088, ratio=0.44, dust=0.06, mottle=0.05, chew=0.12, vein_top=0.28, pairs=3, angle=0.75, arch=0.7, basal=(0.55,), vein_from=0.30, tert_size=0.0045, quilt=0.00016, groove=0.00035, ripple=0.00012,
                    top=(0.200, 0.300, 0.095), vein=(0.44, 0.50, 0.20), under=(0.40, 0.47, 0.34), gloss=0.85, petiole=0.022, petiole_col=(0.42, 0.38, 0.17), wave=(0.0012, 0.0030), wave_n=(2, 4),
                    lay="spiral", spacing=0.016, through=0.42, age=0.06),                                                                                                            # kusunoki
     "cherry": _sp(a=0.75, b=0.85, tail=0.09, length=0.095, ratio=0.55, teeth=34, tooth=0.0014, forward=1.1, double=0.5, pairs=9, angle=0.85, arch=0.55, tert="ladder", quilt=0.00040, midrib=0.0014,

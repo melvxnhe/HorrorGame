@@ -231,11 +231,18 @@ void main() {
   }
   o = vec4(a, w, 0, 1); }""".replace("%%", "%").replace("%d", "16")
 _FS_RES = """#version 330
-uniform sampler2D col, srf, tau, ao; uniform int ss; uniform ivec2 org; uniform float depth, aomax, behind, radius;
+uniform sampler2D col, srf, tau, ao; uniform int ss; uniform ivec2 org; uniform float depth, aomax, behind, radius, blur;
 layout(location = 0) out vec4 oc; layout(location = 1) out vec4 os; layout(location = 2) out vec4 oa;
 void main() {
   ivec2 b = (ivec2(gl_FragCoord.xy) + org) * ss; int r = int(ceil(radius * ss));
   vec4 c = vec4(0), s = vec4(0); float w = 0, cov = 0, wa = 0; vec2 sz = vec2(textureSize(col, 0));
+  float beh = 0, bw = 0;                                                // what lies behind the front leaf, blurred: light spreads inside a leaf, a thin stem behind it is a soft shadow
+  for (int j = -3; j <= 3; j++) for (int i = -3; i <= 3; i++) {
+    ivec2 q = b + ss / 2 + ivec2(round(vec2(i, j) * blur / 3)); if (q.x < 0 || q.y < 0 || q.x >= int(sz.x) || q.y >= int(sz.y)) continue;
+    float g = exp(-0.22 * float(i * i + j * j)); bw += g; if (texelFetch(col, q, 0).a <= 0) continue;
+    beh += g * max(0, texelFetch(tau, q, 0).r - (4 - 3 * clamp(texelFetch(srf, q, 0).b * 2, 0, 1)));
+  }
+  beh /= max(bw, 1e-4);
   for (int j = -r; j < ss + r; j++) for (int i = -r; i < ss + r; i++) {
     ivec2 q = b + ivec2(i, j); if (q.x < 0 || q.y < 0 || q.x >= int(sz.x) || q.y >= int(sz.y)) continue;
     vec2 e = abs(vec2(i, j) + 0.5 - ss * 0.5) / ss;                     // distance from the middle of the pixel in pixels
@@ -246,7 +253,6 @@ void main() {
     vec4 t = texelFetch(srf, q, 0);
     vec2 k = texture(ao, (vec2(q) + 0.5) / sz).rg;
     float open = k.y > 0 ? clamp(k.x / k.y / aomax, 0, 1) : 1.0;
-    float own = 4 - 3 * clamp(t.b * 2, 0, 1), beh = max(0, texelFetch(tau, q, 0).r - own);
     c += h * vec4(a.rgb * (1 - depth * (1 - open)), open);
     s += h * vec4(t.rg, t.b * mix(1.0, exp(-0.55 * beh), behind), t.a); w += h;
   }
@@ -450,6 +456,7 @@ def photograph(scene, window, size, ss=4, depth=0.30, rays=32, behind=1.0, soft=
         tc.use(0), tn.use(1), tt.use(2), ta.use(3)
         P["col"].value, P["srf"].value, P["tau"].value, P["ao"].value = 0, 1, 2, 3
         P["ss"].value, P["org"].value, P["depth"].value, P["aomax"].value, P["behind"].value, P["radius"].value = ss, (mar, mar), depth, max(aomax, 0.05), behind, soft
+        P["blur"].value = float(np.clip(0.0011 * size[0] / (window[2] - window[0]), 0.5, 6.0) * ss)
         gl.qres.render(mgl.TRIANGLE_STRIP)
         ys, ye = h - ty - th, h - ty
         out_c[ys:ye, tx:tx + tw] = np.frombuffer(rc.read(), np.float32).reshape(th, tw, 4)[::-1]

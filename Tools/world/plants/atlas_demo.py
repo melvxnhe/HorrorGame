@@ -18,13 +18,13 @@ CELLS = {                                                              # x, y fr
 
 
 def zelkova():
-    ls = L.leaf_set("zelkova", 7, seed=1, ppm=1870) + L.leaf_set("zelkova", 2, seed=5, ppm=1870, age=0.5, holes=2, spots=5) + L.scan_set("hornbeam", scale=0.72)[:5]
-    return L.twig(ls, length=0.36, spacing=0.017, side=9, side_len=0.55, seed=3, sizes=(0.75, 1.0, 1.0, 0.7), side_angle=0.95, depth=0.25)
+    ls = L.leaf_set("zelkova", 9, seed=1, ppm=1870) * 3 + L.leaf_set("zelkova", 2, seed=5, ppm=1870, age=0.5, holes=2, spots=5)
+    return L.twig(ls, length=0.38, spacing=0.019, side=12, side_len=0.55, seed=3, sizes=(0.75, 1.0, 1.1, 0.75), side_angle=0.90, depth=0.16, flat=0.94, jitter=0.09, scale=1.0)
 
 
 def camphor():
     ls = L.leaf_set("camphor", 9, seed=2, ppm=1870) * 3 + L.leaf_set("camphor", 1, seed=8, ppm=1870, top=(0.42, 0.20, 0.09), vein=(0.5, 0.36, 0.16))        # one old red leaf, as in every camphor
-    return L.twig(ls, length=0.32, seed=5, side=9, side_len=0.55, spacing=0.014, flat=0.7, scale=0.9)
+    return L.twig(ls, length=0.36, seed=5, side=12, side_len=0.42, side_angle=0.80, spacing=0.014, flat=0.7, scale=0.9)
 
 
 def kudzu():
