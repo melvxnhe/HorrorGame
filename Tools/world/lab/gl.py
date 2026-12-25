@@ -21,6 +21,11 @@ FILES = {"IW/Town": "IwTown", "Iwatsuki/Window": "IwWindow", "Iwatsuki/Window Ri
 COLOURS = ("_Color", "_DustColor", "_MossColor", "_FadeColor", "_ChipColor", "_TransTint", "_LampLeft", "_Panes", "_ShopPic", "_TownRect")
 
 
+LIBC = ctypes.CDLL(None)
+for k, v in ((-3, 1 << 20), (-8, 2)):       # big arrays from the system and back to it, or the heap grows with every scene (M_MMAP_THRESHOLD, M_ARENA_MAX)
+    LIBC.mallopt(k, v)
+
+
 def defaults(repo, shader):
     """Default numbers of a shader's Properties block."""
     out = {}; f = FILES.get(shader)
@@ -45,9 +50,15 @@ class Context:
     def __init__(self, threads=2, msaa=4):
         os.environ.setdefault("EGL_PLATFORM", "surfaceless"); os.environ["LP_NUM_THREADS"] = str(threads); os.environ.setdefault("LIBGL_ALWAYS_SOFTWARE", "1"); os.environ.setdefault("MESA_SHADER_CACHE_DIR", os.path.join(os.environ.get("BQ_HOME", "/home/user/bq"), "cache", "mesa"))
         import moderngl
-        self.gl = moderngl; self.ctx = moderngl.create_context(standalone=True, backend="egl", require=430); self.msaa = msaa; self.threads = threads; src = open(os.path.join(HERE, "shaders.glsl"), encoding="utf-8").read()
-        p = re.split(r"^//== (\w+)\n", src, flags=re.M); self.src = dict(zip(p[1::2], p[2::2])); self.progs = {}; self.tex = {}; self.sizes = {}; c = self.ctx
+        self.gl = moderngl; self.ctx = moderngl.create_context(standalone=True, backend="egl", require=430); self.ctx.gc_mode = "auto"; self.msaa = msaa; self.threads = threads; src = open(os.path.join(HERE, "shaders.glsl"), encoding="utf-8").read()
+        p = re.split(r"^//== (\w+)\n", src, flags=re.M); self.src = dict(zip(p[1::2], p[2::2])); self.progs = {}; self.tex = {}; self.bytes = 0; self.clock = 0; self.none = {}; self.sky = {}
         self.white = self._small(255, 255, 255, 255); self.gray = self._small(128, 128, 128, 128); self.flat = self._small(128, 128, 255, 255); self.black = self._small(0, 0, 0, 255); self.fbos = {}
+
+    def full(self, p):
+        """One triangle over the whole picture."""
+        if id(p) not in self.none:
+            self.none[id(p)] = self.ctx.vertex_array(p, [])
+        self.none[id(p)].render(vertices=3)
 
     def _small(self, *c):
         return self.ctx.texture((1, 1), 4, bytes(c))
@@ -59,12 +70,22 @@ class Context:
             self.progs[k] = self.ctx.program(vertex_shader=h + self.src[vertex], fragment_shader=h + (self.src["common"] if common else "") + self.src[name])
         return self.progs[k]
 
-    def texture(self, path, cap):
-        """GL texture of a picture as the game imports it: repeat, mip levels, anisotropic."""
-        k = (path, cap); t = self.tex.get(k)
-        if t is None:
-            px, info = picture(path, cap); t = self.ctx.texture((px.shape[1], px.shape[0]), 4, np.ascontiguousarray(px)); t.build_mipmaps(); t.filter = (self.gl.LINEAR_MIPMAP_LINEAR, self.gl.LINEAR); t.anisotropy = 4.0; t.info = info; self.tex[k] = t
-        return t
+    def texture(self, path, need, cap):
+        """GL texture of a picture as the game imports it: repeat, mip levels, anisotropic; `need` = the size that is enough here."""
+        t = self.tex.get(path)
+        if t is None or (t.need < need and t.need < max(t.full)):
+            if t is not None:
+                self.bytes -= t.width * t.height * 16 // 3; t.release()
+            full = picture(path, cap)[1]["unity"]; px = picture(path, min(cap, need) if need < max(full) else cap)[0]; t = self.ctx.texture((px.shape[1], px.shape[0]), 4, np.ascontiguousarray(px)); t.build_mipmaps(); t.filter = (self.gl.LINEAR_MIPMAP_LINEAR, self.gl.LINEAR); t.anisotropy = 4.0; t.need, t.full = need, full; self.tex[path] = t; self.bytes += t.width * t.height * 16 // 3
+        t.stamp = self.clock; return t
+
+    def tidy(self, limit=600e6):
+        """After a picture: forget the textures nobody used for the longest time."""
+        self.clock += 1
+        for p, t in sorted(self.tex.items(), key=lambda x: x[1].stamp):
+            if self.bytes < limit or t.stamp >= self.clock - 1:
+                break
+            self.bytes -= t.width * t.height * 16 // 3; t.release(); del self.tex[p]
 
     def targets(self, res):
         if res not in self.fbos:
@@ -74,6 +95,13 @@ class Context:
             ms = c.framebuffer([c.renderbuffer(res, 4, samples=self.msaa, dtype="f2")], c.depth_renderbuffer(res, samples=self.msaa))
             self.fbos[res] = (g, c.framebuffer(g, c.depth_renderbuffer(res)), ms, c.framebuffer([c.renderbuffer(res, 4, dtype="f2")]), ao, c.framebuffer([ao]))
         return self.fbos[res]
+
+    def skies(self, repo, name):
+        """The picture of the sky and its small twin for mirrors; kept, because Mesa holds on to a released texture that was drawn with."""
+        k = (repo, name)
+        if k not in self.sky:
+            a = self.data(sky(repo, name + "_sky"), "f2"); a.filter = (self.gl.LINEAR, self.gl.LINEAR); b = self.data(sky(repo, name + "_refl"), "f2"); b.build_mipmaps(); b.filter = (self.gl.LINEAR_MIPMAP_LINEAR, self.gl.LINEAR); a.repeat_y = b.repeat_y = False; self.sky[k] = (a, b)
+        return self.sky[k]
 
     def data(self, a, dtype):
         """An array (H, W, 4) as a texture read texel by texel, bottom row first."""
@@ -86,17 +114,14 @@ class Scene:
         self.G, self.soup, self.reg, self.time, self.mode, self.cap, self.quality = G, soup, reg, time_, mode, texcap, quality; self.ts = LG.time_set(time_, reg.repo); t = time.time()
         lamps = LG.street_lamps(layout, self.ts); probe = Tracer(soup, *self._tracer_mats(solid=True), threads=G.threads)
         glow = LG.glows(soup, reg, self.ts, layout, probe); lamps += glow; self.lamps = lamps; probe.close()
-        self.m = [self._material(n) for n in soup.mats]; layer = np.array([m["layer"] for m in self.m] or [0]); self.layer = layer[soup.mat]; keep = np.nonzero(np.array([m["shade"] for m in self.m] or [True])[soup.mat])[0]
-        self.block = soup.take(keep) if len(keep) < len(soup) else soup; self.tr = Tracer(self.block, *self._tracer_mats(), threads=G.threads); self.vbo = G.ctx.buffer(soup.v if soup.v.flags["C_CONTIGUOUS"] else np.ascontiguousarray(soup.v))
-        self.sky = G.data(sky(reg.repo, self.ts["sky"] + "_sky"), "f2"); self.sky.filter = (G.gl.LINEAR, G.gl.LINEAR); self.refl = G.data(sky(reg.repo, self.ts["sky"] + "_refl"), "f2"); self.refl.build_mipmaps(); self.refl.filter = (G.gl.LINEAR_MIPMAP_LINEAR, G.gl.LINEAR)
-        for s in (self.sky, self.refl):
-            s.repeat_y = False
+        self.m = [self._material(n) for n in soup.mats]; layer = np.array([m["layer"] for m in self.m] or [0]); self.layer = layer[soup.mat]; self.tr = Tracer(soup, *self._tracer_mats(), threads=G.threads); self.vbo = G.ctx.buffer(soup.v if soup.v.flags["C_CONTIGUOUS"] else np.ascontiguousarray(soup.v))
+        self.sky, self.refl = G.skies(reg.repo, self.ts["sky"])
         self.par = np.zeros(1, PAR); self.par["ambient"] = LG.power(self.ts["ambient"], 1.0); self.par["indirect"] = self.ts.get("indirectIntensity", indirect) if isinstance(self.ts.get("indirectIntensity"), float) else indirect; self.par["nEnv"] = max(2, int(4 * quality)); self.par["filter"] = 1; self.par["ao"] = 1.0; self.par["texel"] = 0.0 if mode in ("clay", "wire") else texel
         self.skies = LG.skies(self.ts, quality); self.skies["n"] = np.where(self.skies["n"] > 0, np.maximum(2, (self.skies["n"] * 0.67).astype(int)), 0); self.back = [m["back"] for m in self.m]
         log("scene %s: %d triangles, %d materials, %d lamps (%.1f s)" % (time_, len(soup), len(soup.mats), len(lamps), time.time() - t))
 
     def close(self):
-        self.tr.close(); self.vbo.release(); self.sky.release(); self.refl.release()
+        self.tr.close(); self.vbo.release(); self.soup = self.layer = None; LIBC.malloc_trim(0)
 
     # ---------------------------------------------------------------- materials
     def _material(self, name):
@@ -151,6 +176,8 @@ class Scene:
             em = np.array(m["u"]["_EmissionColor"], np.float32)
             if em.max() > 0:
                 e = self.reg.path(m["tex"]["_EmissionMap"]); M[i]["emit"] = to_lin(em) * (np.array(picture(e, self.cap)[1]["mean"], np.float32) if e else 1)
+            if not m["shade"]:
+                M[i]["alpha"] = -2; continue
             if m["cut"] and info and info["holes"]:
                 c = np.load(info["dir"] + "/cover.npy"); M[i]["alpha"], M[i]["aw"], M[i]["ah"], M[i]["cutoff"] = at, c.shape[1], c.shape[0], m["u"]["_Cutoff"]; A.append(c.reshape(-1)); at += c.size
         return M, np.concatenate(A) if A else np.zeros(1, np.uint8)
@@ -195,6 +222,14 @@ class Scene:
             if k in prog:
                 t.use(i); prog[k].value = i
 
+    def _caps(self, tri, T, eye, fov, H):
+        """Largest picture size each material needs from here: a road picture of 2048 that is 60 m away is loaded at 256 (the same mip level, a sixty-fourth of the memory)."""
+        v = self.soup.v["t"].reshape(-1, 3, 2)[tri]; m = self.soup.mat[tri]; e, f = v[:, 1] - v[:, 0], v[:, 2] - v[:, 0]; ua = np.abs(e[:, 0] * f[:, 1] - e[:, 1] * f[:, 0]); a = np.linalg.norm(np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]), axis=1); lo, hi = T.min(1), T.max(1)
+        d = np.linalg.norm(np.maximum(np.maximum(lo - eye, eye - hi), 0), axis=1); px = H / (2 * math.tan(math.radians(fov / 2))) / np.maximum(d, 0.25); r = np.sqrt(ua / np.maximum(a, 1e-9)) / px; best = np.full(len(self.m), 1e9); np.minimum.at(best, m, np.where(a > 1e-6, r, 1e9)); out = {}
+        for i in np.unique(m):       # best * size * tiling = texels per pixel where the material is nearest
+            t = max(1e-9, float(best[i]) * min(abs(q) for q in self.m[i]["tiling"])); out[int(i)] = max(256, min(self.cap, 1 << max(0, math.ceil(math.log2(2.0 / t))))) if best[i] < 1e8 else 256
+        return out
+
     def _groups(self, tri):
         """[(material, first, count)] and the index array for triangles sorted by material."""
         m = self.soup.mat[tri]; o = np.argsort(m, kind="stable"); tri = tri[o]; m = m[o]; u, f = np.unique(m, return_index=True); e = np.append(f[1:], len(m)); return [(int(a), int(b) * 3, int(c - b) * 3) for a, b, c in zip(u, f, e)], (tri[:, None] * 3 + np.arange(3)).astype(np.uint32).reshape(-1)
@@ -205,18 +240,18 @@ class Scene:
         def tick(n):
             nonlocal T0
             clock[n] = clock.get(n, 0) + time.time() - T0; T0 = time.time()
-        vp, F, R, U, ext = camera(cam, res, near); eye = np.array(cam[:3], np.float32); (gp, gn), gfb, ms, rs, aot, aofb = G.targets(res); tri, T = self._visible(vp, eye, near); lay = self.layer[tri]; VPb = vp.T.astype("f4"); tick("cull")
+        vp, F, R, U, ext = camera(cam, res, near); eye = np.array(cam[:3], np.float32); (gp, gn), gfb, ms, rs, aot, aofb = G.targets(res); tri, T = self._visible(vp, eye, near); lay = self.layer[tri]; VPb = vp.T.astype("f4"); move = np.eye(4); move[:3, 3] = eye; view = dict(VP=(vp @ move).T.astype("f4"), eye=tuple(float(e) for e in eye)); self.need = self._caps(tri, T, eye, cam[5], res[1]); tick("cull")
         solid = tri[lay <= 1]; g1, idx1 = self._groups(solid); g2, idx2 = self._groups(tri[(lay == 2) | (lay == 3)]); clear = tri[lay == 4]; d = np.linalg.norm(T[lay == 4].mean(1) - eye, axis=1)
         if len(clear):      # panes: far things first, thing by thing
             ob = self.soup.obj[clear]; mean = np.bincount(ob, d) / np.maximum(np.bincount(ob), 1); o = np.lexsort((self.soup.mat[clear], ob, -mean[ob])); clear = clear[o]
         m3 = self.soup.mat[clear]; cutp = np.append(0, np.nonzero(np.diff(m3) != 0)[0] + 1) if len(clear) else np.zeros(0, int); g3 = [(int(m3[a]), int(a) * 3, int(b - a) * 3) for a, b in zip(cutp, np.append(cutp[1:], len(clear)))]
         ids3 = (clear[:, None] * 3 + np.arange(3)).astype(np.uint32).reshape(-1); base2 = len(idx1); base3 = base2 + len(idx2); ibo = ctx.buffer(np.concatenate([idx1, idx2, ids3]) if len(idx1) + len(idx2) + len(ids3) else np.zeros(3, np.uint32)); tick("sort")
         # ---- 1. what is where
-        ctx.enable(gl.DEPTH_TEST); ctx.disable(gl.CULL_FACE); ctx.disable(gl.BLEND); ctx.depth_func = "<"; gfb.use(); gfb.clear(0, 0, 0, 0, depth=1.0); p = G.prog("gbuffer", common=False); va = self._vao(p, ibo); self._set(p, VP=VPb)
+        ctx.enable(gl.DEPTH_TEST); ctx.disable(gl.CULL_FACE); ctx.disable(gl.BLEND); ctx.depth_func = "<"; gfb.use(); gfb.clear(0, 0, 0, 0, depth=1.0); p = G.prog("gbuffer", common=False); va = self._vao(p, ibo); self._set(p, **view)
         for mi, a, n in g1:
             m = self.m[mi]; self._set(p, tiling=m["tiling"] + [0, 0], cutoff=m["u"]["_Cutoff"] if m["cut"] else 0.0, kind=2.0 if m["soft"] else 1.0)
             if m["cut"]:
-                self._bind(p, {"_MainTex": self._tex(m, "_MainTex")})
+                self._bind(p, {"_MainTex": self._tex(mi, "_MainTex")})
             va.render(first=a, vertices=n)
         W, H = res; pos = np.frombuffer(gp.read(), "f4").reshape(H, W, 4); nrm = np.frombuffer(gn.read(), "f4").reshape(H, W, 4); tick("gbuffer")
         # ---- 2. light
@@ -228,12 +263,12 @@ class Scene:
             full = np.concatenate([a[0][inv], b[0][inv]], 1).astype(np.float32); vb = np.ascontiguousarray(v); own = (ctx.buffer(vb), ctx.buffer(full))
         tick("light"); td = [G.data(L, "f2"), G.data(D, "f2"), G.data(lp, "f4"), G.data(ln, "f4"), G.data(sun, "f4")]
         shared = dict(skyRefl=self.refl, loL=td[0], loD=td[1], loP=td[2], loN=td[3], hiP=gp, hiN=gn, hiS=td[4])
-        glob = dict(VP=VPb, eye=tuple(float(e) for e in eye), isDay=1.0 if day else 0.0, reflProbe=0.5 if day else 0.0, sunDir=tuple(float(e) for e in to), sunCol=tuple(float(c) * self.ts["sunIntensity"] for c in self.ts["sunColor"]) if day else (0.0, 0.0, 0.0),
+        glob = dict(**view, isDay=1.0 if day else 0.0, reflProbe=0.5 if day else 0.0, sunDir=tuple(float(e) for e in to), sunCol=tuple(float(c) * self.ts["sunIntensity"] for c in self.ts["sunColor"]) if day else (0.0, 0.0, 0.0),
                     _IwSkyMirror=(self.ts["refl"], self.ts["reflFull"], 6.0, 1.0 if self.ts["night"] else 0.0), loScale=0.5, _Night=1.0 if self.ts["night"] else 0.0)
         # ---- 3. ambient occlusion of the stack
-        aofb.use(); ctx.disable(gl.DEPTH_TEST); p = G.prog("ao", vertex="quad", common=False); self._set(p, VP=VPb, eye=glob["eye"]); self._bind(p, {"hiP": gp, "hiN": gn}); ctx.vertex_array(p, []).render(vertices=3); tick("ao")
+        aofb.use(); ctx.disable(gl.DEPTH_TEST); p = G.prog("ao", vertex="quad", common=False); self._set(p, VP=VPb, eye=glob["eye"]); self._bind(p, {"hiP": gp, "hiN": gn}); self.G.full(p); tick("ao")
         # ---- 4. the picture
-        ctx.enable(gl.DEPTH_TEST); ms.use(); ms.clear(0, 0, 0, 1, depth=1.0); p = G.prog("wire", common=False); va = self._vao(p, ibo); self._set(p, VP=VPb, tiling=(1.0, 1.0, 0.0, 0.0)); ms.color_mask = (False,) * 4
+        ctx.enable(gl.DEPTH_TEST); ms.use(); ms.clear(0, 0, 0, 1, depth=1.0); p = G.prog("wire", common=False); va = self._vao(p, ibo); self._set(p, **view, tiling=(1.0, 1.0, 0.0, 0.0)); ms.color_mask = (False,) * 4
         for mi, a, n in g1:
             if not self.m[mi]["cut"]:
                 va.render(first=a, vertices=n)
@@ -247,22 +282,22 @@ class Scene:
                 ctx.disable(gl.BLEND)
                 if m["blend"] and not (self.mode and m["layer"] < 4):
                     ctx.enable(gl.BLEND); ctx.blend_func = {"add": (gl.ONE, gl.ONE), "fade": (gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE), "premul": (gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE)}[m["blend"]]
-                x = {k: self._tex(m, k) for k in ("_MainTex", "_BumpMap", "_EmissionMap", "_MetallicGlossMap", "_TownMap", "_TownNoise") if k in p}; x.update(shared); self._bind(p, x)
+                x = {k: self._tex(mi, k) for k in ("_MainTex", "_BumpMap", "_EmissionMap", "_MetallicGlossMap", "_TownMap", "_TownNoise") if k in p}; x.update(shared); self._bind(p, x)
                 self._set(p, tiling=[1.0, 1.0, 0, 0] if m["kind"] == "rim" else m["tiling"] + [0, 0], wallTiling=m["tiling"], **m["u"], mode=1.0 if self.mode == "checker" else 0.0, texSize=tuple(float(s) for s in (self._size(m))))
                 cache[(id(p), own is None)].render(first=base + a, vertices=n)
         tick("depth"); draw(g1, 0); tick("shade"); ms.depth_mask = False
         if not self.mode:
             ctx.enable_only(gl.DEPTH_TEST | gl.BLEND); ctx.polygon_offset = (-1.0, -1.0); draw([g for g in g2 if self.m[g[0]]["layer"] == 2], base2); ctx.polygon_offset = (0.0, 0.0); draw([g for g in g2 if self.m[g[0]]["layer"] == 3], base2)
         if self.mode == "wire":
-            self._wire(ibo, g1, VPb, res)
-        p = G.prog("sky", vertex="skyvertex", common=False); self._set(p, F=tuple(F), R=tuple(R), U=tuple(U), ext=ext, exposure=self.ts["exposure"]); self._bind(p, {"skyTex": self.sky}); ctx.disable(gl.BLEND); ctx.vertex_array(p, []).render(vertices=3)
-        ctx.disable(gl.DEPTH_TEST); ctx.enable(gl.BLEND); ctx.blend_func = gl.DST_COLOR, gl.ZERO; p = G.prog("aomix", vertex="quad", common=False); self._bind(p, {"aoT": aot, "hiP": gp, "hiN": gn}); ctx.vertex_array(p, []).render(vertices=3); ctx.enable(gl.DEPTH_TEST)
+            self._wire(ibo, g1, view, res)
+        p = G.prog("sky", vertex="skyvertex", common=False); self._set(p, F=tuple(F), R=tuple(R), U=tuple(U), ext=ext, exposure=self.ts["exposure"]); self._bind(p, {"skyTex": self.sky}); ctx.disable(gl.BLEND); self.G.full(p)
+        ctx.disable(gl.DEPTH_TEST); ctx.enable(gl.BLEND); ctx.blend_func = gl.DST_COLOR, gl.ZERO; p = G.prog("aomix", vertex="quad", common=False); self._bind(p, {"aoT": aot, "hiP": gp, "hiN": gn}); self.G.full(p); ctx.enable(gl.DEPTH_TEST)
         if g3 and self.mode in ("", "wire"):
             draw(g3, 0, own)
         ms.depth_mask = True; ctx.disable(gl.BLEND); ctx.copy_framebuffer(rs, ms); a = np.frombuffer(rs.read(components=4, dtype="f2"), "f2").reshape(H, W, 4)[::-1, :, :3].astype(np.float32); tick("rest")
         for t in td + [ibo] + (list(own) if own else []) + list(cache.values()):
             t.release()
-        a = np.nan_to_num(np.maximum(a, 0), nan=0, posinf=60); a = a if self.mode in ("texel", "checker") else bloom(a); tick("bloom"); self.last = (pos, nrm); return a
+        a = np.nan_to_num(np.maximum(a, 0), nan=0, posinf=60); a = a if self.mode in ("texel", "checker") else bloom(a); tick("bloom"); self.last = (pos, nrm); G.tidy(); return a
 
     def _own_vao(self, p, own):
         c = []; f = []; used = set(p)
@@ -278,17 +313,17 @@ class Scene:
             return "texel", {"CUTOUT"} if m["cut"] else set()
         return m["kind"], m["defs"]
 
-    def _tex(self, m, slot):
-        p = self.reg.path(m["tex"].get(slot))
+    def _tex(self, mi, slot):
+        m = self.m[mi]; p = self.reg.path(m["tex"].get(slot))
         if p:
-            return self.G.texture(p, self.cap)
+            return self.G.texture(p, self.cap if slot in ("_TownMap", "_TownNoise") or m["kind"] in ("window", "shoproom") else self.need.get(mi, self.cap), self.cap)
         return {"_BumpMap": self.G.flat, "_TownMap": self.G.gray, "_TownNoise": self.G.gray}.get(slot, self.G.white)
 
     def _size(self, m):
-        p = self.reg.path(m["tex"].get("_MainTex")); return self.G.texture(p, self.cap).size if p and self.mode in ("texel", "checker") else (1, 1)
+        p = self.reg.path(m["tex"].get("_MainTex")); return picture(p, self.cap)[1]["unity"] if p and self.mode in ("texel", "checker") else (1, 1)
 
-    def _wire(self, ibo, groups, VPb, res):
-        ctx, gl = self.G.ctx, self.G.gl; p = self.G.prog("wire", common=False); va = self._vao(p, ibo); self._set(p, VP=VPb, tiling=(1.0, 1.0, 0.0, 0.0)); ctx.wireframe = True; ctx.polygon_offset = (-1.0, -2.0)
+    def _wire(self, ibo, groups, view, res):
+        ctx, gl = self.G.ctx, self.G.gl; p = self.G.prog("wire", common=False); va = self._vao(p, ibo); self._set(p, **view, tiling=(1.0, 1.0, 0.0, 0.0)); ctx.wireframe = True; ctx.polygon_offset = (-1.0, -2.0)
         for mi, a, n in groups:
             if not self.m[mi]["cut"]:
                 va.render(first=a, vertices=n)

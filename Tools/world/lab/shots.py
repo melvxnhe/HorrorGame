@@ -11,8 +11,8 @@ import numpy as np
 from scene import REPO, log
 
 EYE = 1.6
-ALL = ("front", "quarter", "walk", "back", "side", "roofedge", "door", "window", "eaves", "base", "fittings")
-SETS = {"auto": ALL, "wide": ("front", "quarter", "walk", "side", "back"), "close": ("door", "window", "eaves", "base", "fittings"), "street": ("front", "quarter", "walk")}
+ALL = ("front", "quarter", "walk", "back", "side", "roofedge", "door", "window", "eaves", "base", "fittings", "balcony")
+SETS = {"auto": ALL[:-1], "wide": ("front", "quarter", "walk", "side", "back"), "close": ("door", "window", "eaves", "base", "fittings"), "street": ("front", "quarter", "walk")}
 
 
 class Shot:
@@ -30,7 +30,7 @@ def main_repo():
 
 def engine_views():
     """{name: {time: (camera, picture of the engine or None)}} from the view lists of the graphics loop and the captures."""
-    out = {}
+    out = preview_views()
     for root in {main_repo(): 1, REPO: 1}:
         for f in sorted(glob.glob(os.path.join(root, "Design/FullReview/graphics/views/*.json"))):
             m = re.search(r"_(day|evening|night)\.json$", f); d = json.load(open(f, encoding="utf-8")) if m else []
@@ -41,6 +41,14 @@ def engine_views():
             m = re.match(r"Iwatsuki_(?:Day|Evening|Night)_(day|evening|night)_[A-Za-z]+_(.+)_960x540\.json$", os.path.basename(f)); d = json.load(open(f, encoding="utf-8")) if m else {}; c = d.get("camera")
             if c and "euler" in c:
                 p = f[:-5] + ".png"; out.setdefault(m.group(2), {})[m.group(1)] = ((*c["pos"], c["euler"][1], c["euler"][0], c.get("fov", 60)), p if os.path.exists(p) and os.path.getsize(p) > 1000 else None)
+    return out
+
+
+def preview_views():
+    """The cameras of buildings_preview.py (u1_facade, r2_lane ...), which the earlier rounds used."""
+    f = os.path.join(REPO, "Tools/world/blender/buildings_preview.py"); s = open(f, encoding="utf-8").read() if os.path.exists(f) else ""; s = s[s.find("VIEWS = {"):]; s = s[:s.find("\n}")]; out = {}
+    for n, v in re.findall(r'"(\w+)": \(([^)]*)\)', s):
+        x, z, e, h, p, fov = (float(q) for q in v.split(",")); out[n] = {"day": ((x, e, z, h, -p, fov), None)}
     return out
 
 
@@ -230,8 +238,22 @@ class House:
     def eaves(self):
         s = self._corner(); y = self._edge(); at = self.C + self.F * (self.D / 2 + 0.25) + self.R * s * (self.W * 0.5 - 0.5); at[1] = y - 0.1; return self._close("eaves", at, 2.4, self.F, side=(0.5 * s, 0.2 * s, -0.3 * s), note="roof edge, %.1f m up" % y)
 
+    def _own(self, o, d, far):
+        """First triangle of this house on each ray (distance, triangle; -1 = none): needs no other tracer, there are only a few rays."""
+        e1, e2 = self.T[:, 1] - self.T[:, 0], self.T[:, 2] - self.T[:, 0]; h = np.cross(d, e2); det = (e1 * h).sum(1); ok = np.abs(det) > 1e-9; inv = 1 / np.where(ok, det, 1); out = []
+        for p in np.atleast_2d(o):
+            s = p - self.T[:, 0]; u = (s * h).sum(1) * inv; q = np.cross(s, e1); v = (q @ d) * inv; t = (e2 * q).sum(1) * inv; m = ok & (u >= 0) & (v >= 0) & (u + v <= 1) & (t > 0) & (t < far); out.append((float(t[m].min()), int(np.nonzero(m)[0][t[m].argmin()])) if m.any() else (-1.0, -1))
+        return out
+
     def base(self):
-        s = self._corner(); at = self.C + self.F * self.D / 2 + self.R * s * (self.W * 0.5 - 0.7); at[1] = 0.45; return self._close("base", at, 2.0, self.F, side=(0.5 * s, 0.9 * s, 0.2 * s, -0.4 * s), note="foot of the wall")
+        """Foot of a wall: where most of it can be seen (no crates, pots and poles before it), rather near a corner and at the front."""
+        out = []
+        for n, w, d, k in ((self.F, self.W, self.D, 1.0), (self.R, self.D, self.W, 0.85), (-self.R, self.D, self.W, 0.85)):
+            t = np.cross(n, [0, 1, 0]); xs = np.arange(-w / 2 + 0.8, w / 2 - 0.7, 0.9); o = self.C + n * (d / 2 + 0.6) + t * xs[:, None] + np.array([0, 0.5, 0])
+            for x, p, (far, i) in zip(xs, o, self._own(o, -n, 2.2)):
+                if i >= 0 and self.mat[i].startswith("IW_Bldg_") and not any(q in self.mat[i] for q in ("Door", "Glass", "Shutter", "Cloth", "Metal")) and abs(self.n[i] @ n) > 0.8:
+                    side = 1 if x > 0 else -1; c = self._close("base", p - n * far, 2.0, n, side=(0.5 * side, 0.2 * side, -0.4 * side), note="foot of the wall"); c.q *= k * (1.0 if w / 2 - abs(x) < 1.6 else 0.85); out.append(c)
+        out.sort(key=lambda c: -c.q); return out[0] if out else None
 
     def fittings(self):
         """The place on a wall below 2.8 m with the most things on it: machines, meters, boxes, lamps (not pipes, not washing)."""
@@ -250,6 +272,16 @@ class House:
             if len(out) < 4 and all(np.linalg.norm(at - d) > 1.0 for d in done):
                 done.append(at); at = at.copy(); at[1] = max(at[1], 0.9); out.append(self._close("fittings", at, 2.3, N[k], note="things on the wall"))
         return self._best(out)
+
+    def balcony(self):
+        """The widest balcony of the front (or of any side)."""
+        m = np.array(["shop_detail" not in o and "@" not in o for o in self.obj]) & (self.c[:, 1] > 2.3) & (self.c[:, 1] < 6.5) & ~np.char.startswith(self.mat, "IW_Roof"); r = []
+        for n, w, d in ((self.F, self.W, self.D), (self.R, self.D, self.W), (-self.R, self.D, self.W), (-self.F, self.W, self.D)):
+            t = np.cross(n, [0, 1, 0]); q = self.c - self.C; k = m & (q @ n > d / 2 + 0.45) & (q @ n < d / 2 + 2.0) & (np.abs(q @ t) < w / 2 + 0.3)
+            if k.sum() < 40:
+                continue
+            x = q[k] @ t; y = self.c[k, 1]; a, b = np.percentile(x, [2, 98]); at = self.C + n * (d / 2 + 0.9) + t * (a + b) / 2; at[1] = min(np.percentile(y, 30) + 0.5, 4.2); r.append(self._close("balcony", at, float(np.clip((b - a) * 0.75, 2.4, 4.0)), n, note="balcony"))
+        return self._best(r)
 
     def shots(self, names):
         out = []

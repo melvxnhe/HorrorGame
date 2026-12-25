@@ -2,22 +2,24 @@
 // (UnityStandardBRDF.cginc, BRDF1, Gamma colour space). Parts between "//== name" lines are put together by gl.py. When a shader changes, change its port here.
 //== vertex
 layout(location = 0) in vec3 aPos; layout(location = 1) in vec4 aNrm; layout(location = 2) in vec2 aUv; layout(location = 3) in vec4 aCol; layout(location = 4) in vec2 aUv1; layout(location = 5) in vec4 aLight; layout(location = 6) in vec4 aDir;
-uniform mat4 VP; uniform vec4 tiling;
+uniform mat4 VP; uniform vec4 tiling; uniform vec3 eye;
 invariant gl_Position;
-centroid out vec3 wp; centroid out vec3 vn; centroid out vec2 uv; centroid out vec4 vc; centroid out vec2 uv1; centroid out vec4 vl; centroid out vec4 vd;
-void main() { wp = aPos; vn = aNrm.xyz; uv = aUv * tiling.xy; vc = aCol; uv1 = aUv1; vl = aLight; vd = aDir; gl_Position = VP * vec4(aPos, 1); }
+// rel: the place from the camera, as in the game's own shaders: small numbers, so the differences between neighbouring pixels (tangents, rooms behind windows) stay exact 400 m from the origin
+centroid out vec3 rel; centroid out vec3 vn; centroid out vec2 uv; centroid out vec4 vc; centroid out vec2 uv1; centroid out vec4 vl; centroid out vec4 vd;
+void main() { rel = aPos - eye; vn = aNrm.xyz; uv = aUv * tiling.xy; vc = aCol; uv1 = aUv1; vl = aLight; vd = aDir; gl_Position = VP * vec4(rel, 1); }
 //== gbuffer
-centroid in vec3 wp; centroid in vec3 vn; centroid in vec2 uv; layout(location = 0) out vec4 oPos; layout(location = 1) out vec4 oNrm;
-uniform sampler2D _MainTex; uniform float cutoff, kind;
-void main() { if (cutoff > 0 && texture(_MainTex, uv).a < cutoff) discard; oPos = vec4(wp, kind); oNrm = vec4(normalize(vn), 0); }
+centroid in vec3 rel; centroid in vec3 vn; centroid in vec2 uv; layout(location = 0) out vec4 oPos; layout(location = 1) out vec4 oNrm;
+uniform vec3 eye; uniform sampler2D _MainTex; uniform float cutoff, kind;
+void main() { if (cutoff > 0 && texture(_MainTex, uv).a < cutoff) discard; oPos = vec4(rel + eye, kind); oNrm = vec4(normalize(vn), 0); }
 //== common
-centroid in vec3 wp; centroid in vec3 vn; centroid in vec2 uv; centroid in vec4 vc; centroid in vec2 uv1; centroid in vec4 vl; centroid in vec4 vd;
+centroid in vec3 rel; centroid in vec3 vn; centroid in vec2 uv; centroid in vec4 vc; centroid in vec2 uv1; centroid in vec4 vl; centroid in vec4 vd;
 layout(location = 0) out vec4 frag;
 uniform vec3 eye; uniform vec4 _Color; uniform vec3 _EmissionColor; uniform float _BumpScale, _Glossiness, _Metallic, _Cutoff, isDay, reflProbe;
 uniform sampler2D _MainTex, _BumpMap, _EmissionMap, _MetallicGlossMap, _TownMap, _TownNoise, skyRefl;
 uniform sampler2D loL, loD, loP, loN, hiP, hiN, hiS;
 uniform vec3 sunDir, sunCol; uniform vec4 _IwSkyMirror; uniform float loScale;
 #define saturate(x) clamp(x, 0.0, 1.0)
+#define wp (rel + eye)
 const vec3 LUMA = vec3(0.299, 0.587, 0.114);
 vec3 toGamma(vec3 c) { c = max(c, 0); return mix(c * 12.92, 1.055 * pow(c, vec3(1 / 2.4)) - 0.055, step(0.0031308, c)); }
 vec3 toLinear(vec3 c) { return mix(c / 12.92, pow((max(c, 0) + 0.055) / 1.055, vec3(2.4)), step(0.04045, c)); }
@@ -30,7 +32,7 @@ Light fetchLight(vec3 ng)
 #ifdef OWN_LIGHT
     o.lin = vl.rgb; o.near_ = 0; o.dir = vd.xyz; o.sun = vd.w; return o;
 #else
-    vec2 q = gl_FragCoord.xy * loScale - 0.5 * loScale; ivec2 b = ivec2(floor(q)), S = textureSize(loP, 0) - 1; vec2 f = q - vec2(b); float ws = 0, far = 0.02 + 0.0015 * distance(wp, eye), best = 1e9; vec4 L0 = vec4(0), D0 = vec4(0); vec4 A = vec4(0), D = vec4(0);
+    vec2 q = gl_FragCoord.xy * loScale - 0.5 * loScale; ivec2 b = ivec2(floor(q)), S = textureSize(loP, 0) - 1; vec2 f = q - vec2(b); float ws = 0, far = 0.02 + 0.0015 * length(rel), best = 1e9; vec4 L0 = vec4(0), D0 = vec4(0); vec4 A = vec4(0), D = vec4(0);
     for (int ring = 0; ring < 2 && ws < 0.02; ring++)
         for (int j = -ring; j <= 1 + ring; j++) for (int i = -ring; i <= 1 + ring; i++)
         {
@@ -59,7 +61,7 @@ vec3 baked(Light l, vec3 n, vec3 ng) { return toGamma(l.lin) * ((0.5 + 0.5 * dot
 
 void frame(out vec3 T, out vec3 B)       // metres per unit of the texture, along u and v
 {
-    vec2 ax = dFdx(uv), ay = dFdy(uv); vec3 px = dFdx(wp), py = dFdy(wp); float det = ax.x * ay.y - ax.y * ay.x; det = abs(det) < 1e-12 ? 1e-12 : det;
+    vec2 ax = dFdx(uv), ay = dFdy(uv); vec3 px = dFdx(rel), py = dFdy(rel); float det = ax.x * ay.y - ax.y * ay.x; det = abs(det) < 1e-12 ? 1e-12 : det;
     T = (px * ay.y - py * ax.y) / det; B = (py * ax.x - px * ay.x) / det;
 }
 vec3 bump(vec3 n)
@@ -108,7 +110,7 @@ void main()
 #ifdef CUTOUT
     if (c.a < _Cutoff) discard;
 #endif
-    vec3 ng = normalize(vn), n = bump(ng), v = normalize(eye - wp); Light l = fetchLight(ng); float metal = _Metallic, smoo = _Glossiness;
+    vec3 ng = normalize(vn), n = bump(ng), v = normalize(-rel); Light l = fetchLight(ng); float metal = _Metallic, smoo = _Glossiness;
 #ifdef METALMAP
     vec4 g = texture(_MetallicGlossMap, uv); metal = g.r; smoo = g.a * _Glossiness;
 #endif
@@ -129,7 +131,7 @@ void main()
 #ifdef CUTOUT
     if (c.a < _Cutoff) discard;
 #endif
-    vec3 ng = normalize(vn), n = bump(ng), v = normalize(eye - wp); Light l = fetchLight(ng); float gloss = _Glossiness;
+    vec3 ng = normalize(vn), n = bump(ng), v = normalize(-rel); Light l = fetchLight(ng); float gloss = _Glossiness;
 #ifdef WALL
     vec2 flat2 = ng.xz / max(length(ng.xz), 0.001); float along = dot(wp.xz, vec2(-flat2.y, flat2.x)), upright = saturate(1.6 - 2.0 * abs(ng.y)); vec2 pm = (wp.xz - flat2 * 0.35 - _TownRect.xy) / _TownRect.zw;
     vec2 q = vec2(along, wp.y); vec4 plot = texture(_TownMap, clamp(pm, 0.0, 1.0)), a = texture(_TownNoise, q * 0.31); float cloud = texture(_TownNoise, q * 0.071 + plot.ga).r, run = texture(_TownNoise, q * vec2(0.16, 0.115) + vec2(plot.r * 7.0, plot.a)).b;
@@ -161,7 +163,7 @@ void main()
     gloss += _Gloss * w.a;
 #endif
     gloss = saturate(gloss - 0.08 * dust);
-    vec3 d = wp - eye; d.y = abs(d.y) + 0.06 * length(d.xz); vec3 Sky = refl(d, 0.62 * _IwSkyMirror.z) * (_IwSkyMirror.x * _SkySheen / max(_IwSkyMirror.y, 1e-3));
+    vec3 d = rel; d.y = abs(d.y) + 0.06 * length(d.xz); vec3 Sky = refl(d, 0.62 * _IwSkyMirror.z) * (_IwSkyMirror.x * _SkySheen / max(_IwSkyMirror.y, 1e-3));
 #if defined(ASPHALT) || defined(PAINT)
     Sky *= 0.06 + 0.50 * gloss;
 #else
@@ -236,8 +238,8 @@ vec3 HallNear(vec3 h, float ax, float y, float amb)
 #endif
 void main()
 {
-    vec3 alb = texture(_MainTex, uv).rgb * _Color.rgb, flatEm = texture(_EmissionMap, uv).rgb, within = vec3(0), ng = normalize(vn), V = normalize(eye - wp); Light l = fetchLight(ng);
-    vec2 ax = dFdx(uv), ay = dFdy(uv); vec3 T, B; frame(T, B); vec2 pane = floor(uv * _Panes.xy), pc = (pane + 0.5) / _Panes.xy; vec3 rel = wp - eye, c = wp + T * (pc.x - uv.x) + B * (pc.y - uv.y);
+    vec3 alb = texture(_MainTex, uv).rgb * _Color.rgb, flatEm = texture(_EmissionMap, uv).rgb, within = vec3(0), ng = normalize(vn), V = normalize(-rel); Light l = fetchLight(ng);
+    vec2 ax = dFdx(uv), ay = dFdy(uv); vec3 T, B; frame(T, B); vec2 pane = floor(uv * _Panes.xy), pc = (pane + 0.5) / _Panes.xy; vec3 c = wp + T * (pc.x - uv.x) + B * (pc.y - uv.y);
     float near_ = saturate(2 - 40 * length(max(abs(ax), abs(ay)) * _Panes.xy)); vec2 hang = tan(radians(_Tilt)) * near_ * sin(vec2(dot(c, vec3(2.1, 5.3, 1.7)), dot(c, vec3(1.3, -3.7, 2.9))));
     float lt = length(T), lb = length(B); vec3 t1 = T / max(lt, 1e-5), b1 = B / max(lb, 1e-5), n1 = normalize(cross(t1, b1)), v = normalize(rel); if (dot(v, n1) < 0) n1 = -n1; vec3 d = vec3(dot(v, t1), dot(v, b1), max(dot(v, n1), 0.02));
     vec3 n2 = normalize(-n1 + t1 * hang.x + b1 * hang.y), r = reflect(v, n2), opp = wp + r * (_Across / max(-dot(r, n1), 0.08)); vec2 hs = opp.xz / 8.7, hk = floor(hs); float h = fract(sin(dot(hk, vec2(12.9898, 78.233))) * 437.585);
@@ -304,18 +306,18 @@ void main()
 uniform float _Strength, _Night; uniform vec2 wallTiling;
 void main()
 {
-    float on = _Night > 0.5 ? step(vc.a, 0.75) : step(0.25, vc.a); vec3 light = vc.rgb * _EmissionColor * (_Strength * saturate((70 - distance(wp, eye)) / 25)) * on;
+    float on = _Night > 0.5 ? step(vc.a, 0.75) : step(0.25, vc.a); vec3 light = vc.rgb * _EmissionColor * (_Strength * saturate((70 - length(rel)) / 25)) * on;
     float r = saturate(length(uv)), k = 1 - r, m = 0.55 * k * k * exp(-1.2 * r) + 0.45 * (1 - r * r) * (1 - r * r); frag = vec4(texture(_MainTex, uv1 * wallTiling).rgb * light * m, 1);
 }
 //== shoproom
 // IwShopRoom.shader: its own light, plus the sun at run time
 uniform float _Light; uniform vec4 _LampLeft;
-void main() { vec4 a = texture(_MainTex, uv) * _Color; vec3 n = normalize(vn), v = normalize(eye - wp); Light l = fetchLight(n); frag = vec4(standard(a.rgb, _Metallic, _Glossiness, n, v, l, vec3(0)) + a.rgb * (vc.rgb * _Light + vc.a * _LampLeft.rgb), 1); }
+void main() { vec4 a = texture(_MainTex, uv) * _Color; vec3 n = normalize(vn), v = normalize(-rel); Light l = fetchLight(n); frag = vec4(standard(a.rgb, _Metallic, _Glossiness, n, v, l, vec3(0)) + a.rgb * (vc.rgb * _Light + vc.a * _LampLeft.rgb), 1); }
 //== shoppane
 // IwShopPane.shader (premultiplied)
 void main()
 {
-    vec3 ng = normalize(vn), v = normalize(eye - wp); if (dot(ng, v) < 0) discard; Light l = fetchLight(ng); vec3 gd = baked(l, ng, ng); float omr = DIEL.a * (1 - _Metallic), a = _Color.a;
+    vec3 ng = normalize(vn), v = normalize(-rel); if (dot(ng, v) < 0) discard; Light l = fetchLight(ng); vec3 gd = baked(l, ng, ng); float omr = DIEL.a * (1 - _Metallic), a = _Color.a;
     vec3 c = brdf1(_Color.rgb * omr * a, mix(DIEL.rgb, _Color.rgb, _Metallic), omr, _Glossiness, ng, v, sunDir, sunCol * l.sun, gd, probe(ng, v, _Glossiness)); frag = mirrored(c, 1 - omr + a * omr, ng, v, _Glossiness, 1, gd, vec3(1));
 }
 //== paint
@@ -323,7 +325,7 @@ void main()
 uniform float _DirtHeight, _Dirt, _Wear, _Foot, _Dust, _Chip, _Rust, _Ao; uniform vec4 _DustColor, _ChipColor;
 void main()
 {
-    vec3 c = texture(_MainTex, uv).rgb * _Color.rgb, ng = normalize(vn), n = bump(ng), v = normalize(eye - wp); Light l = fetchLight(ng); float metal = _Metallic, smoo = _Glossiness, mirror = 1, open = 1;
+    vec3 c = texture(_MainTex, uv).rgb * _Color.rgb, ng = normalize(vn), n = bump(ng), v = normalize(-rel); Light l = fetchLight(ng); float metal = _Metallic, smoo = _Glossiness, mirror = 1, open = 1;
 #ifdef PROP
     vec2 q = vec2(wp.x + wp.z * 0.83, wp.y); vec4 a = texture(_TownNoise, q * 0.83), b = texture(_TownNoise, vec2(q.x * 0.61 + 0.37, q.y * 0.27)); open = mix(1.0, vc.r, _Ao); float edge = 1 - vc.g, up = ng.y, level = saturate(up * 1.6 - 0.5), side = saturate(1.2 - 1.6 * abs(up));
     c *= 1 + _Wear * (0.7 * a.g + 0.5 * b.r - 0.62); c *= 1 - _Wear * 0.75 * side * saturate(b.b * 1.5 - 0.35);
@@ -347,7 +349,7 @@ uniform vec4 _TransTint; uniform float _Trans, _Wrap, _Inside, _Variation;
 void main()
 {
     vec4 c = texture(_MainTex, uv) * _Color; if (c.a < _Cutoff) discard; float n1 = sin(wp.x * 0.23 + sin(wp.z * 0.11) * 2) + sin(wp.z * 0.29 + sin(wp.x * 0.13) * 2); vec3 tint = 1 + _Variation * vec3(0.11, 0.05, -0.10) * n1; tint *= mix(vec3(1.22, 1.02, 0.55), vec3(1), vc.b);
-    vec3 alb = c.rgb * tint, n = normalize(vn), v = normalize(eye - wp); float open = vc.r, ao = mix(_Inside, 1.0, open); Light l = fetchLight(n);
+    vec3 alb = c.rgb * tint, n = normalize(vn), v = normalize(-rel); float open = vc.r, ao = mix(_Inside, 1.0, open); Light l = fetchLight(n);
     float nl = saturate((dot(n, sunDir) + _Wrap) / (1 + _Wrap)), th = saturate(dot(v, -normalize(sunDir + n * 0.3))); th *= th * _Trans * open;
     vec3 s = alb * sunCol * l.sun * (nl * ao + th * _TransTint.rgb) * 1.3; frag = vec4(s + alb * toGamma(l.lin * ao + l.lin * 0.5 * _TransTint.rgb * (_Trans * 0.5 * open)), 1);
 }
@@ -357,7 +359,7 @@ void main()
 #ifdef CUTOUT
     if (texture(_MainTex, uv).a < _Cutoff) discard;
 #endif
-    vec3 n = normalize(vn), v = normalize(eye - wp); if (dot(n, v) < 0) n = -n; Light l = fetchLight(n); vec3 gd = baked(l, n, n);
+    vec3 n = normalize(vn), v = normalize(-rel); if (dot(n, v) < 0) n = -n; Light l = fetchLight(n); vec3 gd = baked(l, n, n);
     frag = vec4(vec3(0.62) * 0.779 * (gd + sunCol * l.sun * saturate(dot(n, sunDir))), 1);
 }
 //== texel
@@ -371,7 +373,7 @@ void main()
 #endif
     vec3 ng = normalize(vn), T, B; frame(T, B); Light l = fetchLight(ng); float du = texSize.x / max(length(T), 1e-5), dv = texSize.y / max(length(B), 1e-5), d = sqrt(du * dv); vec3 c = texSize.x < 9 ? vec3(0.35) : heat(d);
     if (mode > 0.5 && texSize.x > 9) { vec2 k = floor(uv * texSize / 64); c *= mod(k.x + k.y, 2) < 0.5 ? 1.0 : 0.6; }
-    vec3 g = abs(fract(wp + 0.5) - 0.5) / fwidth(wp + 1e-4); g += 9 * step(0.7, abs(ng)); c = mix(vec3(0.05), c, smoothstep(0.0, 1.2, min(g.x, min(g.y, g.z)))); frag = vec4(c * (0.55 + 0.45 * saturate(dot(ng, normalize(eye - wp)))), 1);
+    vec3 g = abs(fract(wp + 0.5) - 0.5) / fwidth(rel + 1e-4); g += 9 * step(0.7, abs(ng)); c = mix(vec3(0.05), c, smoothstep(0.0, 1.2, min(g.x, min(g.y, g.z)))); frag = vec4(c * (0.55 + 0.45 * saturate(dot(ng, normalize(-rel)))), 1);
 }
 //== wire
 out vec4 frag; void main() { frag = vec4(0.05, 0.07, 0.10, 1); }
@@ -398,10 +400,11 @@ void main()
     frag = vec4(pow(clamp(a * 0.25 * 0.47 / 10, 0, 1), 0.6));
 }
 //== aomix
+// + 0.12: the stack works at half size (quality Medium) and is stretched to the picture, so a face one pixel wide takes most of its value from its neighbours
 out vec4 frag; uniform sampler2D aoT, hiP, hiN;
 void main()
 {
     ivec2 c = ivec2(gl_FragCoord.xy), S = textureSize(hiP, 0) - 1; vec4 P = texelFetch(hiP, c, 0); if (P.w <= 0) { frag = vec4(1); return; } vec3 n = texelFetch(hiN, c, 0).xyz; float a = 0, ws = 0;
-    for (int j = -2; j < 2; j++) for (int i = -2; i < 2; i++) { ivec2 k = clamp(c + ivec2(i, j), ivec2(0), S); vec4 Q = texelFetch(hiP, k, 0); if (Q.w <= 0) continue; float w = max(0.0, 1 - abs(dot(Q.xyz - P.xyz, n)) / 0.06) * step(0.8, dot(texelFetch(hiN, k, 0).xyz, n)) + 1e-4; a += w * texelFetch(aoT, k, 0).r; ws += w; }
+    for (int j = -2; j < 2; j++) for (int i = -2; i < 2; i++) { ivec2 k = clamp(c + ivec2(i, j), ivec2(0), S); vec4 Q = texelFetch(hiP, k, 0); if (Q.w <= 0) continue; float w = max(0.0, 1 - abs(dot(Q.xyz - P.xyz, n)) / 0.06) * step(0.8, dot(texelFetch(hiN, k, 0).xyz, n)) + 0.12; a += w * texelFetch(aoT, k, 0).r; ws += w; }
     frag = vec4(vec3(1 - a / ws), 1);
 }

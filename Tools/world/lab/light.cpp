@@ -27,7 +27,7 @@ static inline void basis(V3 n, V3 &t, V3 &b) { t = unit(std::fabs(n.y) < 0.9f ? 
 static inline float fr(float x) { return x - std::floor(x); }
 
 struct Vtx { float p[3]; int8_t n[4]; float t[2]; uint8_t c[4]; float w[2]; };      // scene.VTX
-struct Mat { float albedo[3]; float cutoff; float tile[2]; int32_t alpha, aw, ah; float emit[3]; };      // alpha = offset of its coverage picture, -1 = solid; emit = light it gives by itself (baked emission)
+struct Mat { float albedo[3]; float cutoff; float tile[2]; int32_t alpha, aw, ah; float emit[3]; };      // alpha = offset of its coverage picture, -1 = solid, -2 = no obstacle (glass, marks on walls); emit = light it gives by itself (baked emission)
 struct Light { float pos[3]; float range; float dir[3]; float cosO; float col[3]; float cosI; float size; int32_t kind; float right[3], hx; float up[3], hy; };      // kind 0 point, 1 spot, 2 rectangle
 struct Sky { float dir[3]; float cosA; float col[3]; int32_t n; };                      // a wide directional light (dir = towards it)
 struct Par { float ambient[3]; float indirect; int32_t nEnv, nSky, nThreads, filter; float texel, ao; float vp[16]; };      // ao = baked ambient occlusion on, texel = metres of a lightmap texel (0 = light as sharp as the picture), vp = the camera, row by row
@@ -39,7 +39,7 @@ struct Scene {
 static inline bool passes(const Scene *s, unsigned prim, float u, float v)
 {
     const Mat &m = s->m[s->tm[prim]];
-    if (m.alpha < 0) return false;
+    if (m.alpha < 0) return m.alpha == -2;
     const Vtx *q = s->v + 3L * prim; float w = 1 - u - v;
     float x = (q[0].t[0] * w + q[1].t[0] * u + q[2].t[0] * v) * m.tile[0], y = (q[0].t[1] * w + q[1].t[1] * u + q[2].t[1] * v) * m.tile[1];
     int ix = std::min((int)(fr(x) * m.aw), m.aw - 1), iy = std::min((int)(fr(y) * m.ah), m.ah - 1);

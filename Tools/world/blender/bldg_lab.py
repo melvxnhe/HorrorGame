@@ -24,7 +24,7 @@ def arguments():
     g = p.add_argument_group("what"); a = g.add_argument
     a("--ids", help="building ids, comma separated"); a("--types", help="layout types (A,C,D ...): the first --limit core houses of each"); a("--near", help="x,z,r: core houses round a place"); a("--limit", type=int, default=6)
     a("--family", help="F1..F9 or all: prepared houses and cameras (../lab/families.py)"); a("--view", help="names of engine views (st_start, spawn_origin ...); --view=? lists them"); a("--cam", action="append", default=[], help="x,y,z,yaw,pitch[,fov]: metres, yaw from north to east, pitch + = down; may be repeated")
-    a("--shots", default="auto", help="for houses: front,quarter,walk,back,side,roofedge,door,window,eaves,base,fittings or a set: auto wide close street"); a("--same-as", help="shots.json of an earlier run: exactly its cameras")
+    a("--shots", default="auto", help="for houses: front,quarter,walk,back,side,roofedge,door,window,eaves,base,fittings,balcony or a set: auto wide close street"); a("--same-as", help="shots.json of an earlier run: exactly its cameras")
     g = p.add_argument_group("how"); a = g.add_argument
     a("--time", default="day", help="day,evening,night or all"); a("--module-dir", help="another version of the generator: a folder with buildings.py, a worktree, a --freeze name, git:<commit>")
     a("--fbx", action="store_true", help="everything from the committed FBX files, nothing fresh (needs no Blender)"); a("--fresh", type=float, default=45.0, help="with --view / --cam: houses nearer than this come fresh from the generator"); a("--no-context", action="store_true", help="the house alone on a bare ground")
@@ -175,7 +175,7 @@ def main():
     from PIL import Image
     G = gl.Context(A.threads, 1 if A.draft else 4); groups = []; rng = np.random.default_rng(A.blind or 0); key = {}; done = {t: [] for t in times}; first = None; count = 0; clock = {}
     for s in plan:
-        p = np.array([s.cam[0], s.cam[2]]); g = next((g for g in groups if any(np.hypot(*(p - q)) < 40 for q in g[0]) or len(g[0]) < 3), None)
+        p = np.array([s.cam[0], s.cam[2]]); g = next((g for g in groups if any(np.hypot(*(p - q)) < 40 for q in g[0]) or len(g[0]) < (1 if other else 2)), None)
         if g is None:
             g = ([], []); groups.append(g)
         if not any(np.hypot(*(p - q)) < 40 for q in g[0]):
@@ -236,7 +236,7 @@ def main():
             json.dump(key, f, indent=1)
     log("%d pictures in %.1f s (first after %.1f s, then %.1f s each)" % (count, time.time() - T0 - waited, first or 0, (time.time() - T0 - waited - (first or 0)) / max(1, count - 1)))
     if A.timing:
-        log({k: round(v, 1) for k, v in clock.items()})
+        log({k: round(v, 1) for k, v in clock.items()}, *(l.split()[0] + " %d MB" % (int(l.split()[1]) // 1024) for l in open("/proc/self/status") if l.startswith(("VmHWM", "RssAnon"))))
     sys.stdout.flush(); os._exit(0)        # Blender and Mesa take a second to say goodbye
 
 
