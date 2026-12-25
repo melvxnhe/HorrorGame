@@ -7,7 +7,7 @@ invariant gl_Position;
 // rel: the place from the camera, as in the game's own shaders: small numbers, so the differences between neighbouring pixels (tangents, rooms behind windows) stay exact 400 m from the origin
 centroid out vec3 rel; centroid out vec3 vn; centroid out vec2 uv; centroid out vec4 vc; centroid out vec2 uv1; centroid out vec4 vl; centroid out vec4 vd;
 void main() { rel = aPos - eye; vn = aNrm.xyz; uv = aUv * tiling.xy; vc = aCol; uv1 = aUv1; vl = aLight; vd = aDir; gl_Position = VP * vec4(rel, 1);
-#ifdef ROOM
+#ifdef PANE
     vec2 g = aUv * 32, i = floor(g); uv = (g - i - 0.125) / 0.75; uv1 = i;       // a window's pane carries its place on the glass and its recipe (vert of IwWindow.shader)
 #endif
 }

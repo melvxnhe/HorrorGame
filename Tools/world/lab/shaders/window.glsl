@@ -1,11 +1,11 @@
 // Assets/Iwatsuki/Shaders/IwWindow.shader (IW_ROOM, IW_SHOP, IW_HALL) and LightingIwMirror
 //@ shader Iwatsuki/Window
-//@ keyword IW_ROOM ROOM
+//@ keyword IW_ROOM PANE
 //@ keyword IW_SHOP SHOP
 //@ keyword IW_HALL HALL
 //@ textures full
 uniform vec4 _Panes, _ShopPic; uniform float _Tilt, _RoomGain, _Within, _Across;
-#ifdef ROOM
+#ifdef PANE
 // ---- generated from IwWindowRooms.cginc by ../port_windows.py: do not edit here
 vec4 tex2Dlod(sampler2D s, vec4 c) { return textureLod(s, c.xy, c.w); }
 #define tex2Dgrad textureGrad
