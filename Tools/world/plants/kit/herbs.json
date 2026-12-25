@@ -8,11 +8,11 @@
     70
    ],
    "lod_tris": [
-    448142,
-    205614,
+    445766,
+    205306,
     40000
    ],
-   "tris": 448142
+   "tris": 445766
   }
  },
  "kind_to_kit": {
@@ -50,6 +50,44 @@
    "model_radius": 0.925,
    "note": "flowers of karasu-uri (Trichosanthes cucumeroides) on Tree_VineWall_F: night scene only",
    "tris": 352
+  },
+  "Plant_GourdFlowers_B": {
+   "class": "tuft",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Plant_GourdFlowers_B.fbx",
+   "kind": "night",
+   "lod_metres": [
+    6,
+    16,
+    45
+   ],
+   "lod_tris": [
+    544,
+    136,
+    34
+   ],
+   "model_height": 1.4,
+   "model_radius": 1.376,
+   "note": "flowers of karasu-uri (Trichosanthes cucumeroides) on the fence herbs:run5.0 of Nature_WeedsHerbs: night scene only",
+   "tris": 544
+  },
+  "Plant_GourdFlowers_C": {
+   "class": "tuft",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Plant_GourdFlowers_C.fbx",
+   "kind": "night",
+   "lod_metres": [
+    6,
+    16,
+    45
+   ],
+   "lod_tris": [
+    544,
+    136,
+    34
+   ],
+   "model_height": 1.4,
+   "model_radius": 1.324,
+   "note": "flowers of karasu-uri (Trichosanthes cucumeroides) on the fence herbs:run5.1 of Nature_WeedsHerbs: night scene only",
+   "tris": 544
   },
   "Tree_VineWall": {
    "class": "shrub",

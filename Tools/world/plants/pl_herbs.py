@@ -884,7 +884,7 @@ def blossoms(v, n, seed):
     L = [l for l in v.leaves if l["s"] > 0.5 and 0.30 < l["p"][2] < v.H + 0.08 and not l["cell"].startswith("dry")]
     out = max(abs(l["p"][1]) for l in L)
     done = []
-    for l in sorted(L, key=lambda l: g.random() - 0.8 * abs(l["p"][1]) / out):    # those of the outermost leaves first
+    for l in sorted(L, key=lambda l: g.random() - 0.8 * abs(l["p"][1]) / out - (0.55 * l["p"][2] / v.H + (0.5 if l["p"][1] < 0 else 0.0) if v.both else 0.0)):    # those of the outermost leaves first; on a fence most of them at the top and in front
         if len(done) >= n:
             break
         face = -1.0 if v.both and l["p"][1] > 0 else 1.0
@@ -910,6 +910,24 @@ def night_piece(name, source, make, n):
         f.emit(mb, lod, sides=(4, 4, 4))
         PC.openness(mb, reach=0.2, rays=24, floor=0.8)
     return PC.Piece(name, "night", build, "tuft", dist=(6, 16, 45), height=1.40, note="flowers of karasu-uri (Trichosanthes cucumeroides) on %s: night scene only" % source)
+
+
+NIGHT_RUN = {"Plant_GourdFlowers_B": "herbs:run5.0", "Plant_GourdFlowers_C": "herbs:run5.1"}       # the wire fence at the crossing: lamp at 4 m, the walk of the player at 7 m
+
+
+def run_part(name):
+    """(Growth, x, y, z, yaw, ...) of one part of a fence of the chunk."""
+    import wlib
+    return next(q for q in climber_parts(wlib.load_layout()) if q[6] == name)
+
+
+def night_run(name, part, n):
+    """The flowers of one part of a karasu-uri fence, in the frame of that part."""
+    def build(mb, rng, lod):
+        f = grown(name, lambda: blossoms(run_part(part)[0], n, name))
+        f.emit(mb, lod, sides=(4, 4, 4))
+        PC.openness(mb, reach=0.2, rays=24, floor=0.8)
+    return PC.Piece(name, "night", build, "tuft", dist=(6, 16, 45), height=1.40, note="flowers of karasu-uri (Trichosanthes cucumeroides) on the fence %s of Nature_WeedsHerbs: night scene only" % part)
 
 
 def report(name):
@@ -1642,7 +1660,7 @@ def lay_down(S, rec, SP, low):
     return co, nor, col
 
 
-RUNS = {5: "skunk", 7: "bush", 9: "kara", 10: "skunk", 12: "bush", 6: "bush"}       # instead of the morning glory of main (it belongs on green curtains: family flowers); the others stay kudzu
+RUNS = {5: "kara", 7: "bush", 9: "skunk", 10: "skunk", 12: "bush", 6: "bush"}       # instead of the morning glory of main (it belongs on green curtains: family flowers); the others stay kudzu
 RAIL_KUDZU = (0, 1, 2, 3, 4)
 
 
@@ -1764,6 +1782,7 @@ PIECES = [
     wall_piece("Tree_VineWall_F", GOURD, "karasu-uri (Trichosanthes cucumeroides) with green fruits over a wall"),
 ]
 PIECES.append(night_piece("Plant_GourdFlowers", "Tree_VineWall_F", GOURD, 11))
+PIECES += [night_run(k, part, 17) for k, part in NIGHT_RUN.items()]
 KINDS = {"vine_wall": {"pieces": [p.name for p in PIECES if p.kind == "vine_wall"], "scale_clamp": [0.56, 1.3]}}
 
 
@@ -1794,6 +1813,9 @@ def places(lay):
         if q["kind"] == "vine_wall" and it[q["id"]][0] == "Tree_VineWall_F":
             _, yaw, k = it[q["id"]]
             rows.append(("Plant_GourdFlowers", q["pos"][0], None, q["pos"][-1], q["facing"] + yaw, min(hi, max(lo, q["height"] * k / 1.40))))
+    for k, part in NIGHT_RUN.items():
+        _, x, y, z, yaw = run_part(part)[:5]
+        rows.append((k, x, z, y, 180.0 - math.degrees(yaw), 1.0))                 # local -y looks out of the fence: bearing of that side
     os.makedirs(os.path.join(PC.PLACES_DIR, "night"), exist_ok=True)
     print("%s: %d places" % (PC.write_places("night/" + FAMILY, rows), len(rows)))
     return []
