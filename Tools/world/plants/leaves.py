@@ -15,7 +15,10 @@ in the frame of the card: x right, y up, z towards the eye. Every function takes
     kud = [L.trifoliate(leaflets, seed=i) for i in range(4)]             # a compound leaf is a list of meshes; twig, clump, rosette take it like a leaf
     pic = L.blade_strip(6, seed=7)                         # solid strip for blade geometry: at.strip("blade", rect, pic)
     iv  = L.scan_leaf("ivy", 0); L.scan_names()            # CC0 scans (src/*.npz, credits in CREDITS_PLANTS.md), the same kind of object
+    sp  = L.scan_model("fern", 0)                          # whole scanned plants (MODELS); L.model_names()
+    sc  = L.wall_patch(L.scan_set("ivy"), 0.8, 0.6, n=200) # climbers on a wall, leaves hanging over each other
     L.tone(leaf, mean=(0.20, 0.26, 0.11), spread=0.8)      # pulls any leaf, scanned or made, to a colour
+    Flowers, petals, ears of grass, pine needles, juniper, fern fronds, litter: flowers.py
 
 Colours are sRGB 0-1 albedo of August leaves (mean of the upper side about 0.18-0.24 / 0.24-0.32 / 0.08-0.14). Angles in radians, lengths in metres.
 """
@@ -1475,3 +1478,38 @@ def scan_model(name, i=0, gain=(1, 1, 1), sat=1.0, through=0.5):
     with np.load(os.path.join(SRC, "model_%s.npz" % name)) as z:
         i = i % int(z["n"])
         return [Mesh(z["v%d" % i], z["f%d" % i].astype(np.int32), z["u%d" % i], _model[key])]
+
+
+def wall_patch(leaves, width=0.5, height=0.5, n=130, seed=0, tip=(0, -1, 0), face=0.35, fan=0.5, depth=0.035, vines=5, vine_col=(0.30, 0.25, 0.17), scale=(0.65, 1.15), rough=0.22, **leaf_args):
+    """Ivy, vines and climbers on a wall seen from the front: the leaves hang over each other like tiles, tips along `tip`, vines behind. The outline is ragged (rough = 0 .. 1).
+    face = how far a leaf stands off the wall (radians), fan = how much the tips differ in direction."""
+    rng = rng_of("wall", seed)
+    T0 = unit(tip)
+    out, k, tries = [], 0, 0
+    nx, ny = max(3, int(width / 0.12)), max(3, int(height / 0.12))
+    edge = rng.uniform(-1, 1, (ny + 3, nx + 3))
+    pts = []
+    for i in range(vines):
+        x = width * (i + rng.uniform(0.2, 0.8)) / vines - width / 2
+        st = stem((x, -height / 2 * 0.9, 0), (rng.normal(0, 0.25), 1, 0), height * rng.uniform(0.8, 0.98), 0.0024, 0.0011, wobble=1.1, n=30, seed=(seed, i))
+        out.append(st.tube(vine_col, kind="bark"))
+        pts.append(st)
+    while k < n and tries < n * 6:
+        tries += 1
+        x, y = rng.uniform(-0.5, 0.5), rng.uniform(-0.5, 0.5)
+        e = float(ndi.map_coordinates(edge, [[(y + 0.5) * ny + 1], [(x + 0.5) * nx + 1]], order=1)[0])
+        if min(0.5 - abs(x), 0.5 - abs(y)) < 0.05 + rough * (0.12 + 0.18 * e):
+            continue
+        lf = leaves[int(rng.integers(len(leaves)))]
+        a = rng.normal(0, fan)
+        d = np.array([T0[0] * math.cos(a) - T0[1] * math.sin(a), T0[0] * math.sin(a) + T0[1] * math.cos(a), 0])
+        tilt = face * rng.uniform(0.3, 1.6)
+        D = unit(d * math.cos(tilt) + np.array([0, 0, 0.35 * math.sin(tilt)]))
+        up = unit(np.array([0, 0, 1.0]) + np.array([-d[0], -d[1], 0]) * math.sin(tilt) * 0.8 + np.array([-d[1], d[0], 0]) * rng.normal(0, 0.28) + np.array([0, 0.18, 0]))
+        s = rng.uniform(*scale) * (0.8 + 0.2 * rng.random())
+        z = depth * (0.15 + 0.85 * rng.random() ** 0.7)
+        R = frame_of(D, up)
+        ms = stalked(lf, rng, s, **leaf_args)
+        out += [m.frame(R, (x * width, y * height, z)) for m in ms]
+        k += 1
+    return out
