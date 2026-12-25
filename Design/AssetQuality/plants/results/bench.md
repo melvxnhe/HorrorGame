@@ -19,7 +19,7 @@ Plants whose pattern does not match the engine's (correlation under 0.35: a bicy
 | evening | 32 | 1.02 | 0.98 to 1.05 | 29 |
 | night | 7 | 0.98 | 0.97 to 0.98 | 7 |
 
-The furthest off: a juniper at 1.22 and one at 0.84 (evening, beside a lit door), a flat grass patch at 0.86 (day). Colour: the largest difference of a channel is 1 level in the median, 5 at worst.
+The furthest off: a juniper at 1.22 and one at 0.84 (evening, beside a lit door), a flat grass patch at 0.86 (day). Colour: the channel that differs most is 2 levels (of 255) off in the median and at most 5, except for that grass patch (11, too little blue).
 Nothing was tuned for evening and night. By day one thing was fitted: resolution and bias of the shadow map (before that, tall weeds were 12 to 18 % too bright), on the same ten plants, so the day is a fit and not an independent proof.
 
 ## Limits
@@ -34,4 +34,4 @@ No mistake in its maths, also not in the repaired version (636c16a4). With the o
 2. **Relief and gloss hardly show in the evening.** With relief 1 and an effective gloss of 0.18 the fine contrast of a hedge under the lane lamp goes from 0.150 to 0.153. Probe light is wide, and the gamma step at the end swallows a sheen under 0.0008. Form that must be seen in the evening belongs into the colour picture; or raise the 0.10 in `LightingIwFoliage_GI`.
 3. Dust lies more thickly where the gloss is high (`0.35 + 0.65 * s.a`) and takes 70 % of it away: fine if meant.
 
-Speed: 0.2 to 0.5 s a tile, a whole call about 1.5 s with a warm cache; a view of the town 1 to 6 s. Memory 1.4 GB for all views, 2.1 GB with `--ref main`.
+Speed: about 0.5 s a tile, a whole call about 1.5 s with a warm cache; a view of the town 1 to 6 s. Memory 1.4 GB for all views, 2.1 GB with `--ref main`.
