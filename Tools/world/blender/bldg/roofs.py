@@ -12,7 +12,7 @@ from .core import (CTX, FILL, M, MB, T, U, V, Z, add, cross, dmb, dot, era_of, f
 from .walls import free_spot, wall_mat_of
 from .signs import SIGNS
 from .roof_cover import JC, JP, JT, ROOF_STYLE, GLAZED, WAVES, eave_outs, end_tile, eave_tiles, flat_courses, juv, metal_ridge, pantiles, sheets, tile_ridge, verge_tiles, DARK
-from .roof_edge import (snow_guards, wall_pipe, barge, downpipe, drip_edge, eave_box, edge_u, flashing, gutter as hang_gutter, hip_rafter, plane_z, slope_quad, suv, upright_quad, verge_trim)
+from .roof_edge import (snow_guards, wall_pipe, pipe_run, ring, barge, downpipe, drip_edge, eave_box, edge_u, flashing, gutter as hang_gutter, hip_rafter, plane_z, slope_quad, suv, upright_quad, verge_trim)
 from .roof_shape import Face, Plan, meet, plan_of, roof_look, tan_of
 from .roof_cover import Slope, clip2
 
@@ -301,8 +301,13 @@ def build_plan(mb, p, look, r, gutter=True, pipes=None, z_foot=0.0, steps=None, 
                     if run[4 + k] == "hip" and run[2 + k] > 0 and k == 0:
                         hip_rafter(det, S, run[0], run[2], f.over)
             if gutter:
-                where = [] if pipes is False else _pipe_places(p, f, run, gaps, pipes, r)
+                crown = run[4] == "crown" and run[5] == "crown" and pipes is not False
+                k = int(r.random() < 0.5) if crown else 0
+                where = [] if pipes is False else [((run[1] - 0.16) if k else (run[0] + 0.16), None)] if crown else _pipe_places(p, f, run, gaps, pipes, r)
                 tops = hang_gutter(det, S, run, (run[4], run[5]), look, r, drops=[w[0] for w in where], over=f.over)
+                if crown:
+                    _crown_pipe(det, p, f, run, k, tops[0][1], look)
+                    continue
                 for (u, top), (_, zf) in zip(tops, where):
                     drops.append((S, u, top, f.over, z_foot if zf is None else zf))
         wall_w = [(f.over, True)] + [(f.over + 0.91 * k, False) for k in range(1, 12)]
@@ -366,6 +371,29 @@ def _pipe_places(p, f, run, gaps, pipes, r):
         return []                                                               # hip roofs drain the short sides round the corner
     pick = ends if L > 10.5 else [r.choice(ends)]
     return [((a + 0.14) if k == 0 else (b - 0.14), None) for k in pick]
+
+
+def _crown_pipe(det, p, f, run, k, top, look):
+    """這い樋: the short gutter of a half hip empties through a thin pipe along the barge board into the gutter of the long eave."""
+    S, sg = f.S, 1 if k else -1
+    e, out = mul(S.e3, sg), (-S.g[0], -S.g[1], 0.0)
+    low = [g for g in p.faces if g is not f and g.eaves and g.S.g[0] * e[0] + g.S.g[1] * e[1] < -0.9]
+    c = S.P(run[k], 0.0)
+    if not low or not run[2 + k]:
+        return
+    tan = S.tan / run[2 + k]; fall = c[2] - low[0].S.o[2]
+    if fall < 0.4:
+        return
+    R = 0.021
+    d = 0.135 if look.style == "jtile" else 0.105                               # so far under the edge of the cover, on the board
+
+    def Q(x, h=0.0, o=0.0):                                                     # x along the slope from the corner, on the face of the board
+        a = add(add(c, mul(e, x)), mul(out, R + 0.010 + (0.012 if look.style == "jtile" else 0.0) + o)); return (a[0], a[1], c[2] - tan * x - d + h)
+    L = fall / tan
+    pipe_run(det, [(top[0], top[1], top[2] + 0.01), (top[0], top[1], top[2] - 0.05), Q(0.22), Q(L - 0.16), add(Q(L - 0.10, -0.01), mul(out, -0.10))], R, look.pipe, sides=8)
+    n = max(2, int(L / 0.9))
+    for i in range(n):
+        ring(det, Q(0.35 + (L - 0.65) * i / (n - 1)), (e[0], e[1], -tan), R, R + 0.004, 0.02, look.bracket, sides=8)
 
 
 def _high_edge(mb, f, look):
