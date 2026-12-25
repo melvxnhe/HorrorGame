@@ -215,27 +215,28 @@ def settle(t, seed=7, cache=True):
         py.append(cy + math.cos(along) * u + math.cos(across) * v)
         pk.append(np.where(rng.random(len(u)) < 0.96, K["zel"], K["twig"]))
     for cx, cy, line, blown, run, per in PLACES:
-        c = int(run * per * 1.9)
+        c = int(run * per * 3.4)
         u = rng.uniform(-0.62, 0.62, c) * run
         clump = fb(u + cx, 0 * u + cy, 0.55, 31, 2) * (1 - np.clip(np.abs(u) / (0.62 * run), 0, 1) ** 3)       # thick here, gone there: never a bar
         v = np.where(rng.random(c) < 0.82, rng.exponential(0.075 + 0.16 * clump), rng.exponential(0.55, c)) - 0.03
         ok = rng.random(c) < np.clip(clump * 1.9 - 0.35, 0, 1)
         put(cx, cy, math.radians(line), math.radians(blown), u[ok], v[ok])
     for cx, cy, wind, run, half, c in ROWS:
-        u = np.sort(rng.uniform(-0.5, 0.5, c * 3)) * run
-        ok = rng.random(c * 3) < np.clip(fb(u + cy, 0 * u, 0.8, 33, 2) * 2.4 - 0.85, 0, 1)
-        u = u[ok][:c * 2]
+        u = np.sort(rng.uniform(-0.5, 0.5, c * 5)) * run
+        ok = rng.random(c * 5) < np.clip(fb(u + cy, 0 * u, 0.8, 33, 2) * 2.4 - 0.85, 0, 1)
+        u = u[ok][:c * 4]
         put(cx, cy, math.radians(wind), math.radians(wind + 90), u, half * (0.45 * np.sin(u * 1.3 + cx) + rng.normal(0, 0.55, len(u)) * (0.4 + fb(u, 0 * u + cx, 1.0, 34, 1))))
     x, y, k = np.concatenate([x] + px), np.concatenate([y] + py), np.concatenate([k] + pk)
     # what came down since the last broom: loose under every crown beside the ways, yellow and green ones among them, the pink ring of a crape myrtle
     old = len(x)
     fx, fy, fk = [], [], []
     for name, cx, cy, r in _crowns(t):
-        n, per = ("petal", 34) if name == "crape" else (name, 6.5 if name == "zel" else 5.0)
-        a, q = rng.uniform(0, 2 * np.pi, 4000), (r + 0.5) * np.sqrt(rng.uniform(0, 1.0, 4000))
+        n, per = ("petal", 105) if name == "crape" else (name, 9.0 if name == "zel" else 6.0)
+        many = 9000 if n == "petal" else 4000
+        a, q = rng.uniform(0, 2 * np.pi, many), (r + 0.5) * np.sqrt(rng.uniform(0, 1.0, many))
         qx, qy = cx + np.cos(a) * q, cy + np.sin(a) * q
         c = rng.poisson(per * math.pi * (r + 0.5) ** 2)
-        ok = np.flatnonzero(rng.random(4000) < np.clip(fb(qx, qy, 0.9, 35, 2) * 2.6 - 0.8, 0, 1) * (1 - 0.5 * q / (r + 0.5)))[:c]
+        ok = np.flatnonzero(rng.random(many) < np.clip(fb(qx, qy, 0.9, 35, 2) * 2.6 - 0.8, 0, 1) * (1 - 0.5 * q / (r + 0.5)))[:c]
         fx.append(qx[ok])
         fy.append(qy[ok])
         fk.append(np.where(rng.random(len(ok)) < (0.86 if n == "petal" else 0.97), K[n], K["crape"] if n == "petal" else K["twig"]))

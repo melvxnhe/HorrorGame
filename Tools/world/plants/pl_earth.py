@@ -579,7 +579,7 @@ def _films_cell(out, key, corner, t, walk, heavy, closed, box, i0, j0, i1, j1, n
 # ---------------------------------------------------------------- Nature_LeafLitter
 
 C = None
-LONG = {"zel": 0.055, "cher": 0.085, "cam": 0.080, "oak": 0.092, "shii": 0.072, "crape": 0.046, "bamboo": 0.105, "petal": 0.024}
+LONG = {"zel": 0.064, "cher": 0.085, "cam": 0.080, "oak": 0.092, "shii": 0.072, "crape": 0.046, "bamboo": 0.105, "petal": 0.030}
 
 
 def _rect(name):
