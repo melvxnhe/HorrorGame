@@ -11,7 +11,7 @@ from window_rims import rim_look
 
 from .core import (CTX, FILL, M, MB as MB_, STATS, T, Z, Fa, add, bevel_slab, box, dmb, dot, fbox, frect, mul, newell, obox, own_rng, pipe4, pole_pieces, rect, rect_facades, rect_uv, slots, sub, tube)
 from .walls import cut, flush_walls, holes_on, wall_mat_of, walls
-from .windows import BARE, CORRIDOR, OFFICE, STAIR, VENETIAN, VENETIAN_UP, VERTICAL, Home, Recipe, _count, lamp_light, pane_uv, window
+from .windows import BARE, OFFICE, STAIR, VENETIAN, VENETIAN_UP, VERTICAL, Home, Recipe, _count, lamp_light, pane_uv, window
 from .roofs import roof_flat, roof_pitched
 from .fittings import acunit, bs_dish, faces_sw, hang_laundry, pot_plant
 from .signs import SIGNS, board_face, sign_band, sign_blade, sign_quad, text_board
@@ -329,23 +329,30 @@ def _become(m, to):
 
 def _few_cloths(mb, day=2, always=1):
     """Every colour of washing is a material of its own (it swings): a block of flats keeps `day` + `always` of them."""
-    dm = dmb(mb); days = [m for m in dm.mats if m.startswith("IW_Bldg_ClothDay")]; rest = [m for m in dm.mats if m.startswith("IW_Bldg_Cloth") and m not in days]
+    dm = dmb(mb); days = sorted((m for m in dm.mats if m.startswith("IW_Bldg_ClothDay")), key=lambda m: not m.endswith("White")); rest = [m for m in dm.mats if m.startswith("IW_Bldg_Cloth") and m not in days]
     for ms, n in ((days, day), (rest, always)):
         _become(dm, {m: ms[j % n] for j, m in enumerate(ms[n:], n)})
 
 
 def _bedding(mb, F, a, z_top, d0, d1, r):
-    """Quilt aired over a parapet or a rail (d0 = its inner, d1 = its outer face): one body that hangs 0.7 to 0.95 m outside and a hand's breadth inside. By day only, like the washing."""
-    dm = dmb(mb); w = r.choice((0.95, 1.0, 1.35)) / 2; m = "IW_Bldg_ClothDay" + r.choice(("White", "Blue", "White")); lo, li, q = r.uniform(0.70, 0.92), r.uniform(0.25, 0.4), r.uniform(-0.03, 0.03); e = 0.055
-    P = [(d1 + 0.012, z_top - lo), (d1 + e + 0.02, z_top - lo + 0.01), (d1 + e, z_top - 0.02), (d1 + e - 0.03, z_top + e), (d0 - e + 0.03, z_top + e), (d0 - e, z_top - 0.02), (d0 - e - 0.01, z_top - li), (d0 - 0.012, z_top - li)]
-    inner = [P[0], P[0], (d1 + 0.012, z_top + 0.008), (d1 + 0.012, z_top + 0.008), (d0 - 0.012, z_top + 0.008), (d0 - 0.012, z_top + 0.008), P[7], P[7]]
-    for (u0, v0), (u1, v1) in zip(P, P[1:]):
-        dm.poly_n([F.P(a - w, v0, u0), F.P(a + w + q * (v0 < z_top - 0.1), v0, u0), F.P(a + w + q * (v1 < z_top - 0.1), v1, u1), F.P(a - w, v1, u1)], add(mul(F.n, v1 - v0), (0, 0, u0 - u1)), m)
-    for i in (1, 2, 3, 4, 5):
-        c = [P[i], P[i + 1], inner[i + 1], inner[i]]; c = [k for j, k in enumerate(c) if k not in c[:j]]
-        if len(c) > 2:
-            for s in (-1, 1):
-                dm.poly_n([F.P(a + s * w + (q if s > 0 and v < z_top - 0.1 else 0.0), v, u) for u, v in c], mul(F.r, s), m)
+    """Quilt aired over a parapet or a rail (d0 = its inner, d1 = its outer face): it hangs 0.7 to 0.95 m outside, a hand's breadth inside, thick over the edge, its lower hem not
+    straight, its middle fuller than its sides. White, and by day only, like the washing."""
+    dm = dmb(mb); w = r.choice((0.95, 1.0, 1.35)) / 2; m = "IW_Bldg_ClothDayWhite"; lo, li, lean = r.uniform(0.70, 0.92), r.uniform(0.25, 0.4), r.uniform(-0.05, 0.05); e = 0.055
+    at = ((-1.0, 0.0, 0.018), (-0.35, 0.018, -0.006), (0.40, 0.010, 0.012), (1.0, -0.004, -0.02))      # column: place, how full, how much longer
+    def ring(k):
+        u, full, more = k; q = lean * u; x = a + w * u
+        P = [(d1 + 0.012, z_top - lo - more + q), (d1 + e * 0.8 + full, z_top - lo - more + q + 0.02), (d1 + e + full, z_top - lo * 0.45), (d1 + e * 0.9, z_top - 0.01), (d1 + 0.01, z_top + e), (d0 - 0.01, z_top + e),
+             (d0 - e, z_top - 0.02), (d0 - e, z_top - li), (d0 - 0.012, z_top - li)]
+        return [F.P(x + 0.012 * u * (i in (0, 1)), v, d) for i, (d, v) in enumerate(P)], P
+    R = [ring(k) for k in at]
+    for (A, P), (B, _) in zip(R, R[1:]):
+        for i in range(len(P) - 1):
+            (u0, v0), (u1, v1) = P[i], P[i + 1]
+            dm.poly_n([A[i], B[i], B[i + 1], A[i + 1]], add(mul(F.n, v1 - v0), (0, 0, u0 - u1)), m)
+    for (A, P), s in ((R[0], -1), (R[-1], 1)):
+        x = a + w * s; c1, c0 = F.P(x, z_top + 0.008, d1 + 0.012), F.P(x, z_top + 0.008, d0 - 0.012)
+        for q in ([A[0], A[1], A[2], c1], [A[2], A[3], A[4], c1], [c1, A[4], A[5], c0], [c0, A[5], A[6], A[7]], [c0, A[7], A[8]]):
+            dm.poly_n(q, mul(F.r, s), m)
     FILL["bedding"] = FILL.get("bedding", 0) + 1
 
 
@@ -1184,8 +1191,8 @@ def _framed(mb, F, a0, a1, z, h, unit, rng, frame, mat="IW_Bldg_Concrete"):
             fbox(mb, F, q0, q1, c0, c1, 0.0, d, mat, extra_skip=[] if c1 - c0 < 0.2 else [Z, (0, 0, -1)])
 
 
-def _glass(mb, F, a0, a1, z0, z1, d, room, cloth, mat="IW_Window_Dark", hue=0, thing=0):
-    mb.poly_n([F.P(a0, z0, d), F.P(a1, z0, d), F.P(a1, z1, d), F.P(a0, z1, d)], F.n, mat, pane_uv(Recipe(room, hue, 0, cloth, thing), 0, 1, 0, 1))
+def _glass(mb, F, a0, a1, z0, z1, d, room, cloth, mat="IW_Window_Dark", hue=0, thing=0, u0=0, u1=1):
+    mb.poly_n([F.P(a0, z0, d), F.P(a1, z0, d), F.P(a1, z1, d), F.P(a0, z1, d)], F.n, mat, pane_uv(Recipe(room, hue, 0, cloth, thing), u0, u1, 0, 1))
 
 
 def _hall_door(mb, F, a, z, mat="IW_Window_Dark", w=0.95, h=2.1, side=0.55):
@@ -1196,7 +1203,7 @@ def _hall_door(mb, F, a, z, mat="IW_Window_Dark", w=0.95, h=2.1, side=0.55):
         fbox(dm, F, q0, q1, c0, c1, e - 0.04, e + 0.05, f, skip_back=False)
     for q0, q1, c0, c1 in ((a0, a1 - 0.025, z + 0.01, z + 0.22), (a0, a1 - 0.025, z + h - 0.09, z + h), (a0, a0 + 0.075, z + 0.22, z + h - 0.09), (a1 - 0.10, a1 - 0.025, z + 0.22, z + h - 0.09), (a1 + 0.025, b1, z, z + 0.12)):
         fbox(dm, F, q0, q1, c0, c1, e - 0.02, e + 0.022, f)
-    _glass(mb, F, a0 + 0.075, a1 - 0.10, z + 0.22, z + h - 0.09, e, CORRIDOR, BARE, mat); _glass(mb, F, a1 + 0.025, b1, z + 0.12, z + h, e, CORRIDOR, BARE, mat)
+    _glass(mb, F, a0 + 0.075, a1 - 0.10, z + 0.22, z + h - 0.09, e, STAIR, BARE, mat, u1=0.58); _glass(mb, F, a1 + 0.025, b1, z + 0.12, z + h, e, STAIR, BARE, mat, u0=0.64)      # one stair hall behind both panes
     fbox(dm, F, a0 + 0.10, a0 + 0.125, z + 0.85, z + 1.35, e + 0.055, e + 0.080, "IW_Bldg_SteelGrey", skip_back=False)
     for c in (0.90, 1.28):
         fbox(dm, F, a0 + 0.105, a0 + 0.12, z + c, z + c + 0.02, e + 0.02, e + 0.055, "IW_Bldg_SteelGrey")
