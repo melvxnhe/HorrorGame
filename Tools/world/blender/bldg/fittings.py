@@ -81,8 +81,7 @@ def lay_pipe(mb, pts, r, mat, sides=6, bend=0.0, caps=(False, False)):
             m, k0 = d, 1.0
         nxt = [add(q, mul(d, dot(sub(p, q), m) / k0)) for q in ring]
         for k in range(sides):
-            j = (k + 1) % sides; mid = add(mul(add(ring[k], ring[j]), 0.5), mul(d, -dot(sub(mul(add(ring[k], ring[j]), 0.5), pts[i]), d)))
-            mb.poly_n([ring[k], ring[j], nxt[j], nxt[k]], norm(sub(mid, pts[i])), mat)
+            j = (k + 1) % sides; mb.poly([nxt[k], nxt[j], ring[j], ring[k]], mat)          # the ring runs clockwise about its direction: this side out, also where two bends meet
         ring = nxt
     if caps[1]:
         mb.poly_n(ring, dirs[-1], mat)

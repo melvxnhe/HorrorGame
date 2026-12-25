@@ -139,9 +139,9 @@ def push_pull(dm, F, a, z, d, s, mat):
 def thumb_latch(dm, F, a, z, d, mat):
     """Cast handle of the 1980s: long plate with waves cut into its ends, bow, thumb piece, cylinder."""
     w = 0.030; o = [(-w * 0.45, -0.185), (w * 0.45, -0.185), (w, -0.150), (w * 0.72, -0.105), (w * 0.72, 0.125), (w, 0.165), (w * 0.45, 0.205), (-w * 0.45, 0.205), (-w, 0.165), (-w * 0.72, 0.125), (-w * 0.72, -0.105), (-w, -0.150)]
-    P = [F.P(a + x, z + y, d + 0.009) for x, y in o]; Q = [F.P(a + x * 1.06, z + y * 1.01, d) for x, y in o]; dm.poly_n(P, F.n, mat); c = F.P(a, z, d)
+    P = [F.P(a + x, z + y, d + 0.009) for x, y in o]; Q = [F.P(a + x * 1.06, z + y * 1.01, d) for x, y in o]; dm.poly_n(P, F.n, mat)
     for i in range(len(P)):
-        j = (i + 1) % len(P); dm.poly_n([Q[i], Q[j], P[j], P[i]], norm(add(sub(mul(add(Q[i], Q[j]), 0.5), c), mul(F.n, 0.01))), mat)
+        j = (i + 1) % len(P); dm.poly_n([Q[i], Q[j], P[j], P[i]], add(mul(F.r, o[j][1] - o[i][1]), (0, 0, o[i][0] - o[j][0])), mat)
     lay_pipe(dm, [F.P(a, z - 0.130, d + 0.006), F.P(a, z - 0.105, d + 0.046), F.P(a, z + 0.030, d + 0.052), F.P(a, z + 0.055, d + 0.006)], 0.0105, mat, 6, bend=0.010)
     fbox(dm, F, a - 0.013, a + 0.013, z + 0.074, z + 0.084, d + 0.009, d + 0.044, mat); lock(dm, F, a, z + 0.140, d + 0.009)
 
