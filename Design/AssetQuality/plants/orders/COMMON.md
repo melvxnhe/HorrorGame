@@ -6,7 +6,7 @@ Goal of every family: plants that nobody can disprove as the best in the world f
 
 1. First look what already exists of your family: `Design/AssetQuality/plants/results/<family>.md`, `Tools/world/plants/pl_<family>.py`, `tex_<family>.py`, `git log --oneline -30`, `/home/user/pw/work/<family>/`, `/home/user/pw/show/<family>/`.
    Somebody may have been stopped in the middle: continue his work, do not begin again.
-2. Read `ROUND1C.md` (newest orders of the lead: they come first), then `ROUND1B.md` (what the lead saw, newest orders), then `ROUND1.md` (rules for all, reading list, your row) and follow it. `BRIEF.md` is the contract. Read economically: only the parts that ROUND1 names.
+2. Read `ROUND2.md` (newest orders of the lead: they come first), then `ROUND1C.md` and `ROUND1B.md` (older, for the background), then `ROUND1.md` (rules for all, reading list, your row) and follow it. `BRIEF.md` is the contract. Read economically: only the parts that ROUND1 names.
 3. Work until the whole family stands and your own two rounds of self-disproof are done. After every finished piece: result file, commit.
 4. No subagents, no Unity, no paid or image generators, nothing about the owner or the project to outside services. Heavy commands through `/home/user/pw/heavy.sh`.
 5. Final message at most 14 lines: what is built, numbers (triangles, MB), what is still weaker than the best, what the lead must run or decide.
