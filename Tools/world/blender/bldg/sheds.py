@@ -53,7 +53,7 @@ class _Shed:
         s.lit = (CTX.fill or {}).get("shop_lit", 0.4)
 
     def slab(s, h=0.08, mat="IW_Bldg_WConcrete_Old"):
-        box(s.mb, s.x0, s.x1, s.y0, s.y1, 0.0, h, mat); s.base = h
+        box(s.mb, s.x0, s.x1, s.y0, s.y1, -0.22, h, mat); s.base = h                # (goes into the ground: the back land lies up to 10 cm lower)
 
     def box_facades(s, x0, x1, y0, y1):
         return rect_facades(x0, x1, y0, y1)
@@ -240,11 +240,11 @@ def heap(dm, F, a, d, w, h, r, z=0.0, mat="IW_Bldg_TarpBlue"):
     """Something under a blue sheet, held down by blocks."""
     n = 9; c = F.P(a, 0.0, d); ring = lambda q, zz, j: [add(add(c, mul(F.r, w / 2 * q * math.cos(2 * math.pi * i / n) * j[i])), add(mul(F.n, w * 0.36 * q * math.sin(2 * math.pi * i / n) * j[i]), (0, 0, zz * (0.86 + 0.14 * j[i])))) for i in range(n)]
     j = [r.uniform(0.86, 1.12) for _ in range(n)]
-    R = [ring(1.08, z + 0.004, j), ring(0.94, z + h * 0.42, j), ring(0.66, z + h * 0.88, [q * r.uniform(0.92, 1.08) for q in j])]
+    R = [ring(1.10, z + 0.004, j), ring(0.98, z + h * 0.30, j), ring(0.88, z + h * 0.72, [q * r.uniform(0.95, 1.05) for q in j]), ring(0.55, z + h * 0.97, [q * r.uniform(0.92, 1.08) for q in j])]
     for A, B in zip(R[:-1], R[1:]):
         for i in range(n):
             k = (i + 1) % n; q = [A[i], A[k], B[k], B[i]]; m = sub(mul(add(q[0], q[2]), 0.5), c); dm.poly_n(q, (m[0], m[1], 0.3), mat)
-    dm.poly_n(R[2], Z, mat)
+    dm.poly_n(R[-1], Z, mat)
     for i in (1, 5):
         p = R[0][i]; box(dm, p[0] - 0.19, p[0] + 0.19, p[1] - 0.07, p[1] + 0.05, z, z + 0.18, "IW_Bldg_F8Concrete")
 
@@ -289,7 +289,6 @@ def _workshop(s):
         s.corner(x, y, sx, sy, 0.28, z, m)
     # hanging doors on a rail, one pushed back a hand
     a0 = 0.62; am = a0 + 1.365; a1 = a0 + 2.73; h = 2.62
-    s.hole(F[0], a0, a1, 0.12, h, 0.5) if False else None
     s.mb.poly_n([F[0].P(a0, 0.12, 0.013), F[0].P(a1, 0.12, 0.013), F[0].P(a1, h, 0.013), F[0].P(a0, h, 0.013)], F[0].n, DARK)
     s.steel_leaf(F[0], a0 - 0.05, am + 0.03, 0.15, h, 0.035, "IW_Bldg_ShedDoorBlue", 0.0, 1)
     s.steel_leaf(F[0], am + 0.10, a1 + 0.16, 0.17, h + 0.01, 0.10, "IW_Bldg_ShedDoorBlue", 0.022, -1)
@@ -401,6 +400,8 @@ def _garden_sheds(s):
     # clothes posts of the household behind
     for x in (s.x0 + 0.75, s.x1 - 1.35):
         s.post(x, s.y0 + 1.15, 1.78, 0.05, 0.08, GALV, False)
+        for z in (1.40, 1.70): fbox(s.dm, Fa((x, s.y0 + 1.125, 0.0), (1, 0, 0), (0, -1, 0), 0.05), -0.012, 0.012, z, z + 0.05, 0.0, 0.07, GALV)
+    tube(s.dm, [(s.x0 + 0.45, s.y0 + 1.09, 1.735), (s.x1 - 0.95, s.y0 + 1.085, 1.745)], 0.015, "IW_Bldg_AluFrame", sides=6, caps=True)
 
 
 def _timber_store(s):
@@ -483,7 +484,7 @@ def _prefab(s):
         for q in range(n + 1):                                 # the posts that hold the panels
             a = f.L * q / n; z = zt if i in (1, 3) else prof(f.P(a, 0)[0], 0)
             if q in (0, n): fbox(s.dm, f, a - (0.0 if q == 0 else 0.05), a + (0.05 if q == 0 else 0.0), zb, z - 0.01, 0.0, 0.028, "IW_Bldg_ShedDoorBlue", extra_skip=[Z, DOWN])
-            elif not (i == 0 and 0.35 < a < 3.9): fbox(s.dm, f, a - 0.02, a + 0.02, zb, z - 0.01, 0.0, 0.022, GREY, extra_skip=[Z, DOWN])
+            elif not (i == 0 and (0.3 < a < 1.3 or 1.8 < a < 3.7)): fbox(s.dm, f, a - 0.02, a + 0.02, zb, z - 0.01, 0.0, 0.022, GREY, extra_skip=[Z, DOWN])
         fbox(s.dm, f, 0.0, f.L, zb - 0.01, zb + 0.06, 0.0, 0.034, "IW_Bldg_ShedDoorBlue")
     door(mb, F[0], 0.80, 0.80, 1.92, "steel", z=0.28, canopy=False, frame="IW_Bldg_AluFrame")
     window(mb, F[0], 2.75, 1.08, 1.70, 0.90, r, small=True, frame="IW_Bldg_AluFrame", kind="sash", hisashi=0.0, screen=False, grille=True, glass=dark_pane(FROST_OLD))
@@ -493,8 +494,8 @@ def _prefab(s):
     for a, z in ((0.8, 0.0),):                                 # two steps of blocks before the door
         for i in range(2): box(mb, x0 + 0.42 + 0.39 * i, x0 + 0.80 + 0.39 * i, y0 - 0.28, y0 - 0.08, 0.06, 0.25, "IW_Bldg_F8Concrete")
     acunit(mb, F[1], 0.75, 0.10); s.bulb(F[0], 1.45, 2.22)
-    crates(s.dm, F[3], 3.2, r, 1, z=0.06); vent_hood(mb, F[3], 1.0, 2.2)
-    CTX.notes["wall_age"] = 0.7
+    vent_hood(mb, F[3], 1.0, 2.2)
+    CTX.notes["wall_age"] = 0.35
 
 
 def _block_garage(s):
@@ -507,8 +508,7 @@ def _block_garage(s):
             s.mb.poly_n([f.P(0, zt, -0.03), f.P(W, zt, -0.03), f.P(W / 2, zt + k * W / 2, -0.03)], f.n, tin)
             fbox(s.dm, f, 0.0, W, zt - 0.01, zt + 0.05, -0.04, 0.02, OLDWOOD)
     a0 = 0.42; h = 2.30; shutter(mb, F[0], a0, a0 + 2.55, h)
-    door(mb, F[0], 3.72, 0.72, 1.86, "back", z=0.08, canopy=False, frame=GREY)
-    fbox(mb, F[0], 0.2, W - 0.2, h + 0.40, h + 0.41, 0.0, 0.02, GREY) if False else None
+    door(mb, F[0], 3.72, 0.72, 1.86, "steel", z=0.08, canopy=False, frame=GREY)
     window(mb, F[1], 2.2, 1.50, 0.80, 0.55, r, small=True, frame=GREY, kind="louver", hisashi=0.0, screen=False, glass=dark_pane(FROST_OLD)); s.bars(F[3], 3.9, 1.60, 0.70, 0.42)
     for x0, x1, fall in ((s.x0 - 0.22, 0.0, "x-"), (0.0, s.x1 + 0.22, "x+")):
         s.tin(x0, x1, s.y0 - 0.20, s.y1 + 0.16, prof, fall, W_("Corrugated_Zinc"), ridge=True)
@@ -553,7 +553,7 @@ def _car_shed(s):
     s.tin(s.x0 - 0.10, s.x1 + 0.12, s.y0 - 0.30, s.y1 + 0.15, prof, "y+", W_("Corrugated_Zinc"), under=rust)
     # inside: rack, tyres, bundled poles on the wall, something under a sheet
     B = Fa((s.x1 - T, s.y1 - T, 0.0), (-1, 0, 0), (0, -1, 0), W); R = Fa((s.x1 - T, s.y0, 0.0), (0, 1, 0), (-1, 0, 0), D); R = Fa((s.x1 - T, s.y1, 0.0), (0, -1, 0), (-1, 0, 0), D)
-    shelf(dm, B, 0.35, 1.95, r, 0.08); tyres(dm, B, 2.45, 0.40, 0.08, 4, r); heap(dm, B, 3.55, 0.75, 1.35, 0.95, r, 0.08); ladder(dm, B, 4.25, 2.35, r, "IW_Bldg_Pallet") if False else None
+    shelf(dm, B, 0.35, 1.95, r, 0.08); tyres(dm, B, 2.45, 0.40, 0.08, 4, r); heap(dm, B, 3.55, 0.75, 1.35, 0.95, r, 0.08)
     for i in range(4):
         z = 1.75 + 0.07 * (i // 2); d = 0.12 + 0.075 * (i % 2); tube(dm, [R.P(0.5 + 0.1 * i, z, d), R.P(3.9 - 0.12 * i, z + 0.01, d)], 0.030, "IW_Bldg_PlankPale", sides=6, caps=True)
     for a in (1.0, 3.2): fbox(dm, R, a - 0.02, a + 0.02, 1.68, 1.72, 0.0, 0.26, GREY)

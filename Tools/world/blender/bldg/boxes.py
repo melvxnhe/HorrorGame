@@ -28,6 +28,7 @@ def W(look):
 WOOD = "IW_Bldg_BoardDeep"                                    # behind the boards of a lining
 TILE, DARK, ALU = "IW_Bldg_PorchTileGrey", "IW_Bldg_SteelDark", "IW_Bldg_AluFrame"
 S_BLACK, S_WHITE, S_GREY, S_SILVER, S_BRONZE = ("IW_Bldg_Sash" + n for n in ("Black", "White", "Grey", "Silver", "Bronze"))
+FOOT = -0.15                                                  # the foundations go into the ground, which is not level
 _K, _W = "IW_Bldg_TrimBlack", "IW_Bldg_TrimWhite"
 PLAIN = {WOOD, "IW_Bldg_Base", TILE, "IW_Bldg_FrpGrey"} | {"IW_Bldg_WBase_" + t for t in ("Grey", "Light", "Dark")}
 
@@ -80,7 +81,7 @@ class _House:
         """A volume that stands on its foundation (a strip 20 mm behind the siding)."""
         if z0 is None:
             i = 0.02
-            self.sol.add(x0 + i, x1 - i, y0 + i, y1 - i, 0.0, BASE_TOP, self.found, None, None)
+            self.sol.add(x0 + i, x1 - i, y0 + i, y1 - i, FOOT, BASE_TOP, self.found, None, None)
             z0 = BASE_TOP
         self.sol.add(x0, x1, y0, y1, z0, z1, mat, top, under or (None if z0 == BASE_TOP else "IW_Bldg_Soffit"))
 
@@ -91,8 +92,8 @@ class _House:
     def recess(self, a0, a1, dp, z1, lining, soffit=None, floor=0.15, tile=TILE, side_open=None):
         """A porch cut into the front: floor slab, lining; the soffit gets boards where the lining is wood."""
         q = self.front(a0, a1, 0.0, dp)
-        self.sol.cut(*q, 0.0, z1, lining, None, soffit or (WOOD if lining == WOOD else "IW_Bldg_Soffit"))
-        self.sol.add(*q, 0.0, floor, tile, tile)
+        self.sol.cut(*q, FOOT, z1, lining, None, soffit or (WOOD if lining == WOOD else "IW_Bldg_Soffit"))
+        self.sol.add(*q, FOOT, floor, tile, tile)
         if (soffit or lining) == WOOD:
             self.ceil.append((*q, z1))
 
@@ -387,7 +388,7 @@ class _House:
                 x = room(sd, 0.24, z + h - 0.25, z + h + 0.1, [a + w / 2 + 0.26, a - w / 2 - 0.26], 0.2)
                 if x is not None:
                     vent_hood(mb, s.Fs[sd], x, z + h - 0.20, room=what or ("kitchen" if name == "kitchen" and floor == 1 else "wet"))
-        if self.gap[order[0]] > 0.5:
+        if self.gap[order[0]] > 0.5 and self.p.get("tap", True):
             services(mb, s.Fs[order[0]], BASE_TOP, want={"tap"})
 
 
@@ -681,7 +682,7 @@ def _cube(h):
     inn = 0.0
     if fld:
         q = h.front(a1, W, 0.0, 0.07)
-        h.sol.cut(*q, 0.0, h.f2 - 0.30, None, None, None)
+        h.sol.cut(*q, FOOT, h.f2 - 0.30, None, None, None)
         h.sol.paint(h.x0 + a1, h.x1, h.y0 + 0.07, h.y0 + 0.6, BASE_TOP, h.f2 - 0.30, fld)
         inn = 0.07
     h.loggia(x0, x1, h.y0, h.y0 + d, zt, p.get("lining", WOOD), rail=p.get("rail"), wall=None if p.get("rail") else h.main, sides=("front", "right") if p.get("open_corner") else ("front",))
@@ -769,15 +770,15 @@ def _frame(h):
     zf = h.f2 - 0.05
     # hall: two storeys, wood
     q = h.front(t, m, 0.0, d)
-    h.sol.cut(*q, 0.0, zt, WOOD, None, WOOD)
-    h.sol.add(*q, 0.0, 0.15, TILE, TILE)
+    h.sol.cut(*q, FOOT, zt, WOOD, None, WOOD)
+    h.sol.add(*q, FOOT, 0.15, TILE, TILE)
     h.ceil.append((*q, zt))
     h.entry(t, m, d, zt)
     # rooms: a light wall, a terrace under a loggia
     q = h.front(m, W - t, 0.0, d)
-    h.sol.cut(*q, 0.0, zt, h.acc, None, WOOD)
+    h.sol.cut(*q, FOOT, zt, h.acc, None, WOOD)
     h.ceil.append((*q, zt))
-    h.sol.add(*q, 0.0, 0.32, "IW_Bldg_FrpGrey", "IW_Bldg_FrpGrey")
+    h.sol.add(*q, FOOT, 0.32, "IW_Bldg_FrpGrey", "IW_Bldg_FrpGrey")
     h.sol.add(*h.front(m - 0.10, W - t, 0.0, d), h.f2 - 0.33, zf, h.main, "IW_Bldg_FrpGrey", WOOD)
     h.ceil.append((*h.front(m - 0.10, W - t, 0.0, d), h.f2 - 0.33))
     h.sol.add(*h.front(m - 0.10, m, 0.0, d), zf, zt, h.main)      # fin between the two
@@ -929,7 +930,7 @@ HOUSES = {
     "b_p6l_06": (_wedge, dict(main=W("Roller_Greige"), acc=W("Groove_White"), box=W("Groove_White"), left_balcony=True, pitch=0.14, f2=3.20)),
     "b_p1sl_02": (_hip, dict(main=W("Groove_White"), low=W("Ledge_Grey"), sash=S_GREY, pitch=0.35, full=True, f2=3.25, roof="IW_Roof_SlateDark")),
     "b_southl_00": (_slant, dict(main=W("Groove_Beige"), acc=W("BrickBoard_Brown"), box=W("Groove_Beige"), sash=S_WHITE, field=0.52, pitch=0.13, up="right", f2=3.20)),
-    "b_lbl_01": (_steps, dict(main=W("Stucco_WarmGrey"), acc=W("Groove_White"), f2=3.25, gas=False)),
+    "b_lbl_01": (_steps, dict(main=W("Stucco_WarmGrey"), acc=W("Groove_White"), f2=3.25, gas=False, tap=False)),
     # on their own
     "b_p2se2_00": (_cube, dict(main=W("Roller_White"), ground=W("Ledge_Umber"), open_corner=True, rail=DARK)),
     "b_u2_b_018": (_steps, dict(main=W("Groove_Ivory"), acc=W("BrickBoard_Brown"), sash=S_WHITE, flank=True, f2=3.20, gas=False)),
