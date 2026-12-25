@@ -726,7 +726,7 @@ def yatsude(mb, key, p, n=(0, 0, 1), S=1.2, lod=0, dim=0.9):
         h = S * rng.uniform(0.5, 0.78) * (1.0 if k == 0 else 0.75)
         top = p + (Z + o * rng.uniform(0.05, 0.35)) * h
         if lod < 2:
-            stalk(mb, (p - Z * 0.04 + o * 0.03, p + (top - p) * 0.5 + o * 0.03, top), 0.012, lambda t: (dim * lerp(0.05, 0.30, t), 1 - 0.10 * t, 1.0, PC.phase(br, k)), "tired", 4 if lod == 0 else 3)
+            stalk(mb, (p - Z * 0.04 + o * 0.03, p + (top - p) * 0.5 + o * 0.03, top), 0.012, lambda t: (dim * lerp(0.05, 0.30, t), 1 - 0.10 * t, 1.0, PC.phase(br, k)), "green", 4 if lod == 0 else 3)
         m = rng.randint(9, 13)
         tw = rng.uniform(0, 6.28)
         k_ = (m, m // 2 + 2, 6, 4)[lod]

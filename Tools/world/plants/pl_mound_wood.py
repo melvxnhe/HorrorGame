@@ -82,6 +82,10 @@ class Ground:
         if h[0] is None:
             return self.M.height((x, y)) + 0.02, (0.0, 0.0, 1.0)
         n = h[1] if h[1].z > 0 else -h[1]
+        if self.M.d_wall((x, y)) < 1.0:                                  # between two corners of the terrain the earth dips behind the coping, where nobody can look: what was laid down there came out of the wall
+            top = self.M.wall_top((float(x), float(y)))
+            if h[0].z < top - 0.12:
+                return top - 0.04, (0.0, 0.0, 1.0)
         return h[0].z, tuple(n)
 
     def at(self, x, y, up=0.0):
@@ -610,7 +614,7 @@ class Wood:
         """One clump: leaf by leaf beside the ways, elsewhere pictures (share = how many of those are built all the same); from eye height nobody can tell them in a stand."""
         self.n += 1
         q = np.array((p[0], p[1], self.g(p[0], p[1])[0]))
-        own = self.seen(p) < 2.4 or rng.random() < share
+        own = self.seen(p) < 2.55 or rng.random() < share
         for lod, mb in enumerate(self.L):
             if lod == 2 and not away:
                 continue
@@ -779,8 +783,8 @@ class Wood:
                 self.plant(f, "rail", q, S, 1.0)
                 done.append(q)
             if sg > 0:                                                         # this side is out of the light of the upper lantern: it must be as full as the other or it reads as a hole
-                for t, lat, f, S in ((3.45, 1.32, B.yatsude, 1.20), (4.00, 1.34, B.yatsude, 1.15), (4.48, 1.26, B.yatsude, 1.05), (4.92, 1.34, B.yatsude, 1.15), (3.60, 1.72, B.yatsude, 1.75), (4.95, 2.10, B.yatsude, 1.90),
-                                     (4.30, 2.35, B.aoki, 2.30), (3.60, 2.35, B.yatsude, 2.40), (5.45, 1.62, B.aoki, 1.10), (5.75, 2.35, B.yatsude, 1.60)):
+                for t, lat, f, S in ((3.45, 1.32, B.yatsude, 1.20), (4.00, 1.34, B.yatsude, 1.15), (4.48, 1.26, B.yatsude, 1.05), (4.92, 1.34, B.yatsude, 1.15), (3.60, 1.68, B.yatsude, 2.30), (4.85, 1.85, B.yatsude, 2.10),
+                                     (4.25, 1.95, B.yatsude, 2.70), (4.30, 2.45, B.aoki, 3.00), (3.60, 2.35, B.yatsude, 3.40), (5.45, 1.62, B.aoki, 1.25), (5.75, 2.35, B.yatsude, 1.90), (5.10, 2.60, B.aoki, 2.60)):
                     self.plant(f, "rail2", sf + sd * t + perp * lat, S, 1.0)
                     done.append(sf + sd * t + perp * lat)
                 for k in range(12):                                            # their stems stand in ferns, and the bare earth behind the cheek wall is closed
@@ -804,6 +808,16 @@ class Wood:
                         self.plant(B.aoki, "b", q, rng.uniform(0.80, 1.25), 1.0) if u < 0.42 else self.plant(B.yatsude, "b", q, rng.uniform(1.1, 1.6), 1.0) if u < 0.66 else self.plant(B.fern, "b", q, rng.uniform(0.50, 0.70), 1.0) if u < 0.82 else self.sasa_at(rng, q, rng.uniform(0.55, 0.75), 1.0, True)
                     else:
                         self.plant(B.aoki if u < 0.58 else B.yatsude, "b", q, rng.uniform(1.3, 2.0), 1.0)
+        # right of the steps behind the fence, in the light of the lower lantern: large leaves from the ground to over the rail, ferns before them; behind them the wood may be black
+        lat, k = 2.75, 0
+        while lat < 12.5:
+            q = sf + sd * rng.uniform(3.75, 4.35) + perp * lat
+            if self.inside(q, 0.30) and all(np.hypot(*(t["at"][:2] - q)) > t["r0"] + 0.35 for t in self.trees):
+                self.plant(B.yatsude if k % 3 == 1 else B.aoki, "fence", q, rng.uniform(1.25, 1.95), 1.0, full=lat < 4.5)
+            q = sf + sd * rng.uniform(3.30, 3.60) + perp * (lat + rng.uniform(0.2, 0.5))
+            if self.inside(q, 0.12):
+                self.plant(B.fern, "fence", q, rng.uniform(0.45, 0.70), 1.0, full=lat < 4.5) if rng.random() < 0.7 else self.sasa_at(rng, q, rng.uniform(0.55, 0.75), 1.0, True)
+            lat, k = lat + rng.uniform(0.50, 0.85), k + 1
         c = sf + sd * 4.75 - perp * 1.40
         for lat, out, hh in self.NM.LAMP_FERNS:
             self.plant(B.fern, "lamp", c + perp * lat - sd * out, hh, 0.8, num=5)
@@ -831,7 +845,7 @@ class Wood:
             a, b, lump = r, r * rng.uniform(0.6, 0.95), self.NL.lump_fn(rng, 0.20, 4)
             for lod, mb in enumerate(self.L[:1 if r < 0.2 else 2]):            # pale balls on the slope from afar: they end early and sit deep
                 mb.at, mb.what = (float(p[0]), float(p[1])), "s"
-                self.NL.blob(mb, (p[0], p[1], g(*p)[0] - h * 0.10), a, b, h, "IW_Nature_Stone", sub=1, lump=lump, uv_scale=0.7)
+                self.NL.blob(mb, (p[0], p[1], g(*p)[0] - h * 0.32), a, b, h, "IW_Nature_Stone", sub=1, lump=lump, uv_scale=0.7)
             stones.append((p, r))
 
         def leaves(p, S, near, lift=0.0, kind=None):
@@ -839,12 +853,13 @@ class Wood:
                 return
             bam = any(math.hypot(p[0] - q[0], p[1] - q[1]) < 1.5 for q in self.feet)
             kind = kind or ("litter_bamboo" if rng.random() < (0.85 if bam else 0.10) else "litter_broad")
+            dim = 0.95 if kind != "litter_bamboo" else 0.35                # pale straw: in the light of a lantern it lay like lace on the dark floor
             k = "l%d" % len(L0.faces)
             L0.what = "f"
-            B.litter(L0, k, p, g, S, 0 if near else 1, kind, dim=0.95, curl=4 if near else 0, lift=lift)
+            B.litter(L0, k, p, g, S, 0 if near else 1, kind, dim=dim, curl=4 if near else 0, lift=lift)
             if S > 0.42 and rng.random() < 0.6:
                 self.L[1].what = "f"
-                B.litter(self.L[1], k, p, g, S * 1.25, 1, kind, dim=0.95, curl=0, lift=lift)
+                B.litter(self.L[1], k, p, g, S * 1.25, 1, kind, dim=dim, curl=0, lift=lift)
         for p, r in stones:
             for _ in range(2):
                 a = rng.uniform(0, 6.28)
@@ -975,6 +990,9 @@ class Wood:
                 a, e = math.radians(t["to"]), math.radians(t["down"])
                 room = room + 1.5 * np.clip((d @ np.array((math.sin(a) * math.cos(e), math.cos(a) * math.cos(e), -math.sin(e)))) / np.maximum(r, 1e-3), 0, 1)
             dead |= (r + rag < room) & (thin | (r < 1.2))
+        o = (c[:, :2] - self.wa) @ self.wo                                 # what lies does not come out of the face of the wall
+        s = (c[:, :2] - self.wa) @ self.wd
+        dead |= np.array([p in "fs" for p in mb.part]) & (o > -0.35) & (o < 1.0) & (s > 0) & (s < self.wallL) & (c[:, 2] < np.array([self.M.wall_top(tuple(float(v) for v in p[:2] - self.wo * 0.6)) if -0.35 < a < 1.0 else 0 for p, a in zip(c, o)]) - 0.15)
         mb.only([i for i in range(len(c)) if not dead[i]])
 
     def orphans(self):
@@ -1069,7 +1087,8 @@ class Wood:
         for mb in self.L:
             co = np.array(mb.co)
             u = np.clip((co - a) @ (b - a) / ((b - a) @ (b - a)), 0, 1)
-            e = 1 - 0.65 * np.clip((11.0 - np.linalg.norm(co - (a + u[:, None] * (b - a)), axis=1)) / 5.0, 0, 1)
+            side = np.clip(((co[:, :2] - self.sf) @ self.perp - 0.8) / 0.6, 0, 1)      # the right side has no lantern of its own above
+            e = 1 - (0.65 + 0.17 * side) * np.clip((11.0 - np.linalg.norm(co - (a + u[:, None] * (b - a)), axis=1)) / 5.0, 0, 1)
             for i, p in enumerate(mb.part):
                 if p in "lu" and min(e[v] for v in mb.faces[i]) < 1 and not isinstance(mb.cols[i][0], (int, float)):
                     mb.cols[i] = [(float(c[0] ** e[v]), c[1], c[2], c[3]) for c, v in zip(mb.cols[i], mb.faces[i])]
