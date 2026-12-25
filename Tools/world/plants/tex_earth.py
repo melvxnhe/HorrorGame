@@ -35,7 +35,7 @@ WORK = os.environ.get("EARTH_WORK", "/home/user/pw/work/earth/dl")
 N, OUT = 2048, 1024
 SIZE = {"Yard": 2.0, "Soil": 1.6, "Crust": 2.0, "Lawn": 1.4, "Straw": 1.6, "Moss": 1.0, "Litter": 2.0, "Gravel": 1.4}
 # mean colour (0-255) each tile must have
-MEAN = {"Yard": (122, 112, 96), "Soil": (61, 50, 39), "Crust": (98, 87, 71), "Lawn": (86, 88, 50), "Straw": (105, 93, 66), "Moss": (67, 65, 33), "Litter": (69, 55, 37), "Gravel": (87, 84, 78)}
+MEAN = {"Yard": (122, 112, 96), "Soil": (61, 50, 39), "Crust": (98, 87, 71), "Lawn": (86, 88, 50), "Straw": (105, 93, 66), "Moss": (68, 77, 34), "Litter": (69, 55, 37), "Gravel": (87, 84, 78)}
 
 
 # ---------------------------------------------------------------- the scans

@@ -284,7 +284,7 @@ class Plant:
             nors.append([tuple(F.d(q)) for q in nn])
             uvs.append([(lerp(u0 + e, u1 - e, 1 - abs(1 - 2 * j / sides)), lerp(v0 + 0.002, v1 - 0.002, t)) for j in range(sides + 1)])
             cols.append([(1.0, g, 1.0, ph)] * (sides + 1))
-        PC.sheet(mb, rows, uvs, LEAF, nors, cols)
+        PC.sheet(mb, rows, uvs, LEAF, nors, cols, solid=not slope)                            # solid faces are lit one by one (_Facet): right for leaves, but fruit became cut stones
 
     def far(self, mb, F, name, turn=0.0, both=True):
         """Level 2: the picture of the whole plant on two crossed cards."""

@@ -122,14 +122,14 @@
     100
    ],
    "lod_tris": [
-    7428,
+    7984,
     1710,
     36
    ],
    "model_height": 1.869,
-   "model_radius": 1.645,
+   "model_radius": 1.668,
    "note": "tomatoes on a frame, dying from below",
-   "tris": 7428
+   "tris": 7984
   },
   "Tree_CropRow_B": {
    "class": "row",
@@ -182,14 +182,14 @@
     100
    ],
    "lod_tris": [
-    6560,
+    7212,
     1780,
     36
    ],
    "model_height": 1.844,
    "model_radius": 1.647,
    "note": "tomatoes, more of them dead",
-   "tris": 6560
+   "tris": 7212
   },
   "Tree_CropRow_E": {
    "class": "row",
@@ -342,14 +342,14 @@
     80
    ],
    "lod_tris": [
-    7369,
-    1557,
+    7401,
+    1565,
     87
    ],
    "model_height": 2.269,
    "model_radius": 1.014,
    "note": "morning glory on a net, closed in the evening",
-   "tris": 7369
+   "tris": 7401
   },
   "Tree_GreenCurtain_B": {
    "class": "pots",
@@ -366,8 +366,8 @@
     1569,
     54
    ],
-   "model_height": 2.355,
-   "model_radius": 1.009,
+   "model_height": 2.36,
+   "model_radius": 1.01,
    "note": "bitter melon on a net, fruit, straw on the planters",
    "tris": 7797
   },
@@ -387,7 +387,7 @@
     100
    ],
    "model_height": 2.25,
-   "model_radius": 1.0,
+   "model_radius": 1.001,
    "note": "bitter melon, half a net full, fish boxes",
    "tris": 7928
   },
@@ -402,14 +402,14 @@
     80
    ],
    "lod_tris": [
-    7615,
-    1598,
+    7807,
+    1584,
     132
    ],
    "model_height": 0.894,
    "model_radius": 0.719,
    "note": "at the door: hydrangea after bloom in a blue pot, geranium, fish box of onions, one dead, empties",
-   "tris": 7615
+   "tris": 7807
   },
   "Tree_PottedCluster_B": {
    "class": "pots",
@@ -422,14 +422,14 @@
     80
    ],
    "lod_tris": [
-    5495,
+    5649,
     1583,
     111
    ],
    "model_height": 1.219,
    "model_radius": 0.719,
    "note": "tomatoes and egg-plant in a fish box and a tin, stakes, bucket of water",
-   "tris": 5495
+   "tris": 5649
   },
   "Tree_PottedCluster_C": {
    "class": "pots",
@@ -482,14 +482,14 @@
     80
    ],
    "lod_tris": [
-    6595,
-    1546,
+    6947,
+    1563,
     170
    ],
-   "model_height": 0.641,
+   "model_height": 0.648,
    "model_radius": 0.689,
    "note": "fish boxes askew on a plank: onions, chives, perilla",
-   "tris": 6595
+   "tris": 6947
   },
   "Tree_PottedCluster_F": {
    "class": "pots",
@@ -502,14 +502,14 @@
     80
    ],
    "lod_tris": [
-    5326,
-    1574,
+    5414,
+    1596,
     208
    ],
    "model_height": 0.947,
    "model_radius": 0.702,
    "note": "stacks of empty pots, bucket of poles, hose, watering can",
-   "tris": 5326
+   "tris": 5414
   },
   "Tree_PottedCluster_G": {
    "class": "pots",
@@ -562,14 +562,14 @@
     80
    ],
    "lod_tris": [
-    7583,
-    1522,
+    7983,
+    1588,
     182
    ],
-   "model_height": 1.372,
+   "model_height": 1.319,
    "model_radius": 0.749,
    "note": "oleander in the big pot, box of pink periwinkle, marigold: watered twice a day",
-   "tris": 7583
+   "tris": 7983
   },
   "Tree_PottedCluster_J": {
    "class": "pots",
@@ -582,14 +582,14 @@
     80
    ],
    "lod_tris": [
-    7440,
-    1587,
+    7528,
+    1561,
     121
    ],
    "model_height": 0.853,
    "model_radius": 0.704,
    "note": "two long boxes of white periwinkle and marigold, hydrangea and hibiscus behind",
-   "tris": 7440
+   "tris": 7528
   },
   "Tree_Potted_0": {
    "class": "pot",
@@ -620,14 +620,14 @@
     80
    ],
    "lod_tris": [
-    1696,
-    513,
+    1784,
+    533,
     34
    ],
    "model_height": 0.484,
    "model_radius": 0.409,
    "note": "salmon planter full of pink periwinkle",
-   "tris": 1696
+   "tris": 1784
   },
   "Tree_Potted_10": {
    "class": "pot",
@@ -639,14 +639,14 @@
     80
    ],
    "lod_tris": [
-    2310,
+    2398,
     627,
     59
    ],
    "model_height": 1.111,
    "model_radius": 0.406,
    "note": "tomato that dies from below, bucket of water",
-   "tris": 2310
+   "tris": 2398
   },
   "Tree_Potted_11": {
    "class": "pot",
@@ -696,14 +696,14 @@
     80
    ],
    "lod_tris": [
-    2626,
-    682,
+    2961,
+    696,
     22
    ],
-   "model_height": 1.408,
-   "model_radius": 0.436,
+   "model_height": 1.355,
+   "model_radius": 0.489,
    "note": "oleander in a blue glazed pot",
-   "tris": 2626
+   "tris": 2961
   },
   "Tree_Potted_2": {
    "class": "pot",
@@ -791,14 +791,14 @@
     80
    ],
    "lod_tris": [
-    2746,
-    694,
+    2994,
+    675,
     38
    ],
-   "model_height": 0.544,
-   "model_radius": 0.434,
+   "model_height": 0.55,
+   "model_radius": 0.407,
    "note": "fish box: onions, chives, perilla",
-   "tris": 2746
+   "tris": 2994
   },
   "Tree_Potted_7": {
    "class": "pot",

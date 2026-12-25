@@ -57,7 +57,7 @@ def ribbons(P):
 
 
 # species -> cells of the far levels: (cell, height of the plant in the picture)
-CARDS = {"crab": ("crab1", "crab2"), "foxtail": ("fox1", "fox2"), "goose": ("goose1",), "kaze": ("kaze1",), "sedge": ("sedge1",), "chigaya": ("chigaya1",), "susuki": ("susuki1",),
+CARDS = {"crab": ("crab1", "crab2"), "foxtail": ("fox1", "fox2"), "goose": ("goose1",), "kaze": ("kaze1",), "sedge": ("sedge1",), "chigaya": ("chigaya1",), "susuki": ("susuki1",), "sorghum": ("sorg1",),
          "dry": ("dry1", "dry2"), "seedling": ("crab2",), "verge": ("verge1", "verge2")}
 
 
@@ -251,8 +251,8 @@ def patch(name, radius, n, mix, hmax, q=1.0, edge=0.45, gap=0.09, hole=0.0, stra
         size = {} if lod == 0 else {o[4]: size_of(grow(o[0], o[4], o[3], q, away=o[5])) for o in P}
         r = random.Random("mats:" + name)                                       # the green floor between the clumps, the same on every level
         for k in range(mats if lod < 2 else (mats + 1) // 2):
-            a, d = k * 2.399963 + r.uniform(-0.4, 0.4), radius * 0.92 * math.sqrt((k + 0.4) / mats)
-            parts.append(floor_mat(MATS[r.random() < 0.3], math.cos(a) * d, math.sin(a) * d * squash, r.uniform(-0.004, 0.004), r.uniform(0.70, 1.25) * (1 if lod < 2 else 1.35), r.uniform(0, 7), r, k,
+            a, d = k * 2.399963 + r.uniform(-0.4, 0.4), max(0.62 * radius, radius - 0.30) * math.sqrt((k + 0.4) / mats)
+            parts.append(floor_mat(MATS[r.random() < 0.3], math.cos(a) * d, math.sin(a) * d * squash, r.uniform(-0.004, 0.004), r.uniform(0.70, 1.15) * (1 if lod < 2 else 1.25), r.uniform(0, 7), r, k,
                                    tilt=(r.uniform(-0.05, 0.05), r.uniform(-0.05, 0.05)), dome=r.uniform(0.025, 0.045)))
         if lod == 0:
             for i, (sp, x, y, h, seed, away) in enumerate(P):
@@ -279,14 +279,16 @@ def patch(name, radius, n, mix, hmax, q=1.0, edge=0.45, gap=0.09, hole=0.0, stra
                 d = 0.0 if verge < 3 else radius * 0.35 * (1 if k % 4 < 2 else -1)
                 parts.append(card("verge%d" % (1 + k % 2), (math.cos(a) * d, math.sin(a) * d, -0.01), a, (radius * 1.7 / (c.window[2] - c.window[0]), sy), 0, 0.1, 2, 1, 15, k * 6 + 2, 0.3, 1.0, mirror=k % 3 == 1))
         into(mb, join(parts))
+        own = len(mb.cols)
         r = random.Random("herbs:" + name)
         for i, (kind, sz, x, y, h) in enumerate(herbs):
             yaw, k = r.uniform(0, 2 * PI), r.randrange(4)
             herb(mb, kind, sz, k, lod, (x * radius, y * radius, 0.0), yaw, h * hmax / HERB_H[kind, sz])
         PC.openness(mb, rays=24, reach=0.45, cover=0.30, top=80, lo=0.0)
         flat = 8 * (mats if lod < 2 else (mats + 1) // 2)
+        gamma = 0.6 if lod else 0.46 if hmax > 0.95 else 0.52
         for i, c in enumerate(mb.cols):                                          # grass lets more light in than a crown: by day the clump was a third darker than main's; the floor stays darker than the tips
-            mb.cols[i] = [(q[0] ** 0.6 * (0.62 if i < flat else 1.0), *q[1:]) for q in c]
+            mb.cols[i] = [(max(q[0] ** gamma * (0.62 if i < flat else 1.0), 0.0 if i < own else 0.40), *q[1:]) for q in c]
     return build
 
 

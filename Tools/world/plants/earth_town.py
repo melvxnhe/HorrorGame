@@ -183,7 +183,7 @@ def town(lay=None, world=None, cache=True):
         for cx, cz, sn, cs, hl, hw in _props(lay):
             q = [(cx + sn * u * hl + cs * v * hw, cz + cs * u * hl - sn * v * hw) for u, v in ((1, 1), (1, -1), (-1, -1), (-1, 1))]
             dr.polygon([((x - X0) / RES - 0.5, (z - Z0) / RES - 0.5) for x, z in q], fill=1)
-        house = polygon([[p[:2] for p in _outline(b)] for b in lay["buildings"]]) > 0
+        house = polygon([[p[:2] for p in _outline(b)] for b in lay["buildings"] if b.get("wall") != "none"]) > 0          # the roof on posts in the plaza is no house
         t.prop = (np.asarray(im) > 0) & ~shut
         t.shut = shut | t.prop
         t.house = house
@@ -218,6 +218,23 @@ def far(mask, k=1):
     if not mask.any():
         return np.full(mask.shape, 99.0, np.float32)
     return ndi.distance_transform_edt(~mask).astype(np.float32) * (RES * k)
+
+
+def shaded(house, solid):
+    """0..1 on a grid of 0.25 m: share of the summer sun (five hours from east over south to west) that houses (6 m) and walls (1.2 m) keep from the ground: there moss lives"""
+    a, b = (m[:m.shape[0] // 4 * 4, :m.shape[1] // 4 * 4].reshape(m.shape[0] // 4, 4, m.shape[1] // 4, 4).any((1, 3)) for m in (house, solid))
+    out = np.zeros(a.shape, np.float32)
+    for az, height, part in ((95, 30, 0.7), (125, 55, 1.0), (180, 74, 1.3), (235, 55, 1.0), (265, 30, 0.7)):
+        dx, dz = math.sin(math.radians(az)), math.cos(math.radians(az))
+        dark = np.zeros(a.shape, bool)
+        for m, h in ((a, 6.0), (b, 1.2)):
+            for q in range(1, int(h / math.tan(math.radians(height)) / 0.25) + 1):
+                i, j = round(dx * q), round(dz * q)                               # the cell that stands between this one and the sun
+                v = np.zeros(a.shape, bool)
+                v[max(-j, 0):a.shape[0] - max(j, 0), max(-i, 0):a.shape[1] - max(i, 0)] = m[max(j, 0):a.shape[0] + min(j, 0), max(i, 0):a.shape[1] + min(i, 0)]
+                dark |= v
+        out += part * dark
+    return out / 4.7
 
 
 def half(mask):

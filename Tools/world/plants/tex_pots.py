@@ -29,7 +29,7 @@ FAR = {}                                                            # name -> (w
 
 # ---------------------------------------------------------------- species that leaves.py does not have (fields of leaves.SPECIES)
 OWN = {
-    "goya": ("goya", dict(length=0.066, lobes=dict(lobes=(0.60, 0.82, 0.97, 1.0, 0.97, 0.82, 0.60), angles=(-2.35, -1.55, -0.76, 0, 0.76, 1.55, 2.35), spread=(0.38, 0.40, 0.40, 0.42, 0.40, 0.40, 0.38), bay=0.33, sharp=1.35, foot=0.03),
+    "goya": ("goya", dict(length=0.066, lobes=dict(lobes=(0.60, 0.82, 0.97, 1.0, 0.97, 0.82, 0.60), angles=(-2.35, -1.55, -0.76, 0, 0.76, 1.55, 2.35), spread=(0.46, 0.50, 0.50, 0.52, 0.50, 0.50, 0.46), bay=0.47, sharp=0.85, foot=0.03),
                           teeth=26, tooth=0.0034, top=(0.225, 0.320, 0.125), through=0.62)),
     "mame": ("vinca", dict(length=0.075, ratio=0.62, a=0.55, b=0.85, tail=0.03, pairs=6, top=(0.220, 0.300, 0.125), gloss=0.28, quilt=0.0004, holes=1.5, midrib=0.0012, vein_top=0.35, petiole=0.004)),
     "okra": ("snakegourd", dict(length=0.170, lobes=dict(lobes=(0.62, 0.86, 1.0, 0.86, 0.62), angles=(-1.55, -0.74, 0, 0.74, 1.55), spread=(0.44, 0.40, 0.38, 0.40, 0.44), bay=0.36, sharp=0.80, foot=0.08), teeth=34, tooth=0.0050,
@@ -297,8 +297,8 @@ def aloe_scene(seed=0):
 # ---------------------------------------------------------------- flowers and fruit
 
 def goya_flower(seed=0):
-    pt = F.petal_set("vinca", 3, seed=("goya", seed), ppm=5200, length=0.0185, ratio=0.80, stops=((0, (0.70, 0.42, 0.04)), (0.22, (0.76, 0.58, 0.08)), (1, (0.80, 0.70, 0.17))), vein=0.22, vein_col=(0.66, 0.48, 0.06), crinkle=0.0004)
-    return F.petals_round(pt, 5, 0.0012, 0.18, seed=seed, jitter=0.07) + [F.ball((0, 0, 0.0014), 0.0032, (0.72, 0.36, 0.05), (1, 1, 0.8), n=6)]
+    pt = F.petal_set("vinca", 3, seed=("goya", seed), ppm=5200, length=0.0185, ratio=1.06, stops=((0, (0.74, 0.50, 0.04)), (0.22, (0.80, 0.66, 0.08)), (1, (0.84, 0.76, 0.19))), vein=0.12, vein_col=(0.72, 0.56, 0.07), crinkle=0.0006)
+    return F.petals_round(pt, 5, 0.0008, 0.18, seed=seed, jitter=0.10) + [F.ball((0, 0, 0.0014), 0.0032, (0.72, 0.36, 0.05), (1, 1, 0.8), n=6)]
 
 
 def goya_skin(seed=0, ripe=0.0, w=96, h=192):
@@ -306,23 +306,22 @@ def goya_skin(seed=0, ripe=0.0, w=96, h=192):
     r = rng_of("goya", seed)
     y, x = np.mgrid[0:h, 0:w].astype(np.float32)
     ht = np.zeros((h, w), np.float32)
-    rows = 8
-    for i in range(rows):
-        x0 = (i + 0.5) / rows * w
-        big = i % 2 == 0
-        yy = r.uniform(0, 6)
-        while yy < h + 6:
-            s = r.uniform(5.0, 8.0) if big else r.uniform(2.6, 4.6)
-            for k in (-w, 0, w):
-                d = np.hypot((x - x0 - k - r.uniform(-1, 1)) / (0.75 * s), (y - yy) / s)
-                ht = np.maximum(ht, np.sqrt(np.clip(1 - d * d, 0, 1)) * s / 8)
-            yy += s * 1.75
+    ridges = 5                                                                      # broad ridges along the fruit, between them small warts of all sizes, never in rows like grains of corn
+    ht += 0.30 * (0.5 + 0.5 * np.cos((x / w * ridges + 0.10 * fbm(r, h, w, 40, 2)) * 2 * np.pi))
+    for i in range(int(w * h / 17)):
+        x0, yy = r.uniform(0, w), r.uniform(-3, h + 3)
+        on = 0.5 + 0.5 * math.cos(x0 / w * ridges * 2 * math.pi)
+        s = r.uniform(1.6, 2.8) + 2.6 * on * r.random() ** 1.5
+        a, b = max(0, int(yy - s) - 1), min(h, int(yy + s) + 2)
+        for k in (-w, 0, w):
+            d = np.hypot((x[a:b] - x0 - k) / (0.80 * s), (y[a:b] - yy) / (1.15 * s))
+            ht[a:b] = np.maximum(ht[a:b], 0.30 * on + 0.55 * np.sqrt(np.clip(1 - d * d, 0, 1)) * (0.35 + s / 8))
     g, gx = np.gradient(ht)
     v = 1 - y / h
-    green, orange = np.array([0.130, 0.225, 0.095]), np.array([0.660, 0.350, 0.035])
-    k = smooth(0.0, 0.25, ripe * 1.5 - 0.25 - v * 0.9 + 0.18 * fbm(r, h, w, 40, 3)) if ripe else np.zeros((h, w))
+    green, orange = np.array([0.270, 0.400, 0.170]), np.array([0.800, 0.430, 0.045])
+    k = smooth(0.0, 0.45, ripe * 1.5 - 0.25 - v * 0.9 + 0.22 * fbm(r, h, w, 40, 3)) if ripe else np.zeros((h, w))
     c = mix(np.broadcast_to(green, (h, w, 3)) * 1.0, orange, k)
-    c = c * (0.52 + 0.75 * ht + 0.10 * (-g + -gx * 0.4) * 6)[..., None]
+    c = c * (0.66 + 0.60 * ht + 0.05 * (-g + -gx * 0.4) * 6)[..., None]
     return {"albedo": np.clip(c, 0.01, 1), "normal": np.clip(np.dstack([-gx * 5, g * 5]), -0.8, 0.8), "through": 0.06, "gloss": 0.75}
 
 

@@ -588,7 +588,7 @@ def _try(items, size, pad, rule):
 
 
 # Round 1b: the groups stood at 0.7 of main's brightness; measured on photographs (research 4) white boxes, faded planters and poles are lighter than they were painted here.
-GAIN = {"styro": 1.45, "styro_edge": 1.36, "pl_white": 1.34, "clay_lime": 1.14, "clay_new": 1.10, "clay_moss": 1.20, "clay_glazed": 1.10, "box_salmon": 1.18, "box_brown": 1.35, "gl_blue": 1.45, "gl_brown": 1.25, "pl_blue": 1.22, "pl_grey": 1.22,
+GAIN = {"styro": 1.45, "styro_edge": 1.36, "pl_white": 1.34, "clay_lime": 1.28, "clay_new": 1.20, "clay_moss": 1.34, "clay_glazed": 1.10, "box_salmon": 1.18, "box_brown": 1.35, "gl_blue": 1.45, "gl_brown": 1.75, "pl_blue": 1.22, "pl_grey": 1.22,
         "pl_green": 1.20, "pole_green": 1.35, "bamboo": 1.25, "block": 1.22, "block_side": 1.22, "soil_a": 1.12, "soil_b": 1.10, "soil_box": 1.12, "straw": 1.60, "bucket": 1.18, "can_green": 1.12, "plank": 1.20, "tin": 1.15}
 
 

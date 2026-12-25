@@ -214,6 +214,14 @@ def vinca(seed, h=0.30, w=0.30, flowers=12, c="W", d=None, leaves=44, sprays=10)
         p, n = shell(i, leaves, 0.90)
         dd = unit(n * 0.7 + polar(r.uniform(0, 6.28), r.uniform(-0.2, 0.5)))
         P.leaf("vinca%d" % (i % 5 == 0), p, dd, _leafn(dd, 0.5, r, 0.2), r.uniform(1.0, 1.35), fold=r.uniform(0.15, 0.35), droop=r.uniform(0.2, 0.7), nv=1, sway=0.2)
+    if w > 0.4:                                                                             # a long box: the front hangs over the rim
+        for i in range(6):
+            x = lerp(-0.46, 0.46, (i + r.uniform(0.3, 0.7)) / 6) * w
+            inner(P, "vincaC" + c, np.array([x, -d * 0.44, h * r.uniform(0.16, 0.30)]), unit((r.normal(0, 0.2), -1, 0.75)), 0.62 * r.uniform(0.85, 1.1), keep=0.7 if i % 2 else 0.99, fold=-0.35, droop=0.8)
+        for i in range(10):
+            x = lerp(-0.48, 0.48, (i + r.random()) / 10) * w
+            dd = unit((r.normal(0, 0.5), -1, r.uniform(-0.5, 0.15)))
+            P.leaf("vinca0", np.array([x, -d * 0.45, h * r.uniform(0.06, 0.24)]), dd, _leafn(dd, 0.4, r, 0.2), r.uniform(1.0, 1.3), 0.2, r.uniform(0.4, 0.9), nv=1, sway=0.2)
     fc = "vincaF" if c == "W" else "vincaP"
     for i in range(flowers):
         p, n = shell(i + 0.3, flowers, 1.06, -0.05)
@@ -381,7 +389,7 @@ def straps(seed, n=13, ln=0.32, w=0.046):
     return P
 
 
-def negi(seed, clumps=((0, 0),), ln=0.42, per=4, cut=0.0):
+def negi(seed, clumps=((0, 0),), ln=0.42, per=4, cut=0.0, fat=1.0):
     """Green onions: tubes out of a white foot, some broken over, cut ones with an open end."""
     P = Plant(seed, 0.35)
     r = P.r
@@ -397,7 +405,7 @@ def negi(seed, clumps=((0, 0),), ln=0.42, per=4, cut=0.0):
             if not c and r.random() < 0.22:                                                         # a broken tube hangs
                 k = int(r.integers(2, 4))
                 pts[k:] = pts[k - 1] + np.cumsum(np.repeat([polar(az + r.normal(0, 0.5), -0.75) * L / 4], 5 - k, 0), 0)
-            w = r.uniform(0.0064, 0.0098) * (L / 0.42) ** 0.4
+            w = fat * r.uniform(0.0064, 0.0098) * (L / 0.42) ** 0.4
             P.tube("negi", pts, w * np.array([0.75, 1.0, 1.0, 0.9, 0.85] if c else [0.75, 1.0, 1.0, 0.8, 0.10]), 3, sway=0.4)
     return P
 
@@ -472,10 +480,10 @@ def oleander(seed, h=1.10, n=6, flowers=6, k=1.0):
         a = b * GOLDEN + r.normal(0, 0.2)
         q = math.sqrt((b + 0.3) / n)
         ln = h * r.uniform(0.85, 1.05) * (1 - 0.22 * q)
-        pts = curve(polar(a) * 0.05 * q - [0, 0, 0.01], polar(a, 1.571 - 0.42 * q), ln, 7, pull=0.35, wobble=0.07, r=r)
+        pts = curve(polar(a) * 0.05 * q - [0, 0, 0.01], polar(a, 1.571 - 0.62 * q), ln, 7, pull=0.30, wobble=0.07, r=r)
         P.group()
         P.stem("grey", pts[[0, 2, 4, 7]], 0.0085, 0.0035, 5, 2)
-        tops = [(pts, 0.26, 1.0, 11)]
+        tops = [(pts, 0.13, 1.0, 12)]
         for s in range(2):
             p, d = at(pts, lerp(0.42, 0.66, s) + r.normal(0, 0.03))
             q2 = curve(p, unit(polar(a + 1.7 + s * 2.6, 0.75)), ln * r.uniform(0.26, 0.38), 3, pull=0.7, r=r, wobble=0.08)
@@ -491,6 +499,17 @@ def oleander(seed, h=1.10, n=6, flowers=6, k=1.0):
                     az = i * 1.047 + j * 2.094 + r.normal(0, 0.15)
                     dd = polar(az, lerp(0.35, 1.05, t) + r.normal(0, 0.12))
                     P.leaf("olea0", p, dd, _leafn(dd, 0.2, r), 1.30 * k * s0 * lerp(1.10, 0.85, t) * r.uniform(0.85, 1.1), fold=0.12, droop=r.uniform(0.2, 0.8), nv=1, sway=0.2, keep=r.random())
+    for b in range(4):                                                                       # young shoots from the foot hide the bare legs
+        a = -1.57 + (b - 1.5) * 1.0 + r.normal(0, 0.2)
+        line = curve(polar(a) * 0.03 - [0, 0, 0.01], polar(a, 1.05), h * r.uniform(0.30, 0.46), 3, pull=-0.2, wobble=0.06, r=r)
+        P.group()
+        P.stem("green", line, 0.0042, 0.0026, 3, 1, keep=0.6)
+        for i in range(5):
+            t = lerp(0.25, 1.0, i / 4)
+            p, d = at(line, t)
+            for j in range(3):
+                dd = polar(i * 1.047 + j * 2.094 + r.normal(0, 0.15), lerp(0.30, 1.0, t) + r.normal(0, 0.12))
+                P.leaf("olea0", p, dd, _leafn(dd, 0.2, r), 1.15 * k * r.uniform(0.85, 1.1), fold=0.12, droop=r.uniform(0.2, 0.8), nv=1, sway=0.2, keep=r.random())
     ends.sort(key=lambda c: -c[2] + 0.5 * c[1])
     for c in ends[:flowers]:
         nn = unit(UP * 0.8 + polar(-1.57, 0) * 0.5 + np.array([c[0], c[1], 0]) * 2.0)
@@ -620,7 +639,7 @@ def tomato(seed, h=1.25, dead=0.28, trusses=5, sprays=13, leaves=26, ripe=0.5, s
             Rj = r.uniform(*R) * lerp(1.05, 0.85, j / per)
             c = q + polar(az + (1.45 if j % 2 else -1.45), -0.75) * Rj * 1.15
             red = 1 - t + r.normal(0, 0.10) - 0.05 * j > 1 - ripe - 0.14
-            P.fruit("tomaR" if red and r.random() < 0.75 else "tomaO" if red else "tomaG", c, UP, [(-Rj * 0.95, Rj * 0.30), (-Rj * 0.45, Rj * 0.92), (Rj * 0.40, Rj * 0.95), (Rj * 0.85, Rj * 0.28)] if j < 2 else [(-Rj * 0.92, Rj * 0.35), (0, Rj), (Rj * 0.85, Rj * 0.30)], 6 if j == 0 else 5, 4, keep=0.99 if j < 2 else 0.35)
+            P.fruit("tomaR" if red and r.random() < 0.75 else "tomaO" if red else "tomaG", c, UP, [(-Rj * 0.95, Rj * 0.30), (-Rj * 0.45, Rj * 0.92), (Rj * 0.40, Rj * 0.95), (Rj * 0.85, Rj * 0.28)] if j < 2 else [(-Rj * 0.92, Rj * 0.35), (0, Rj), (Rj * 0.85, Rj * 0.30)], 8 if j == 0 else 6, 4, keep=0.99 if j < 2 else 0.35)
         if t > 0.55:
             for j in range(2):
                 nn = unit(polar(az + j * 1.5, -0.2))
@@ -733,9 +752,10 @@ def andon(seed, R=0.135, z0=0.0, z1=0.78, leaves=48, buds=4, rags=3, open_=5):
 def glory(P, c, out, k=1.0):
     """An open morning glory (the blue garden kind stays open into the evening), looks along out."""
     r = P.r
-    nn = unit(out + UP * r.uniform(0.0, 0.45) + r.normal(0, 0.18, 3))
+    nn = unit(out + UP * r.uniform(-0.1, 0.6) + r.normal(0, 0.34, 3))
     u = unit(np.cross(nn, UP) + UP * r.normal(0, 0.6))
-    P.leaf("asaF", c - u * 0.042 * k, u, nn, r.uniform(0.85, 1.08) * k, 0, 0, nu=2, nv=2, dome=-0.014, sway=0.2, keep=0.99, grow=1.0)
+    k *= r.uniform(0.62, 1.10)
+    P.leaf("asaF", c - u * 0.046 * k, u, nn, k, 0, 0, nu=2, nv=2, dome=-0.014, sway=0.2, keep=0.99, grow=1.0)
 
 
 class Holes:
@@ -819,12 +839,14 @@ def curtain(seed, kind="goya", w=1.72, h=2.15, z0=0.24, leaves=520, cards=70, k=
             nn = unit(o + UP * 0.25 + r.normal(0, 0.18, 3))
             up = unit(np.array([r.normal(0, 0.5), 0, 1.0 if r.random() < 0.7 else -1.0]))
             P.leaf(clump, np.array([x, o[1] * (max(0.0, swell(x, z)) * 0.8 + r.uniform(-0.01, 0.03)), z]) - up * 0.11, up, nn, r.uniform(*ck), fold=r.uniform(-0.40, 0.05), droop=r.uniform(-0.1, 0.7), nv=2, sway=0.15, keep=0.45 + 0.5 * r.random(), grow=1.1)
+    hung = []
     for i in range(fruits):
-        pts = vines[int(r.integers(len(vines)))]
-        for _ in range(20):
+        for _ in range(40):
+            pts = vines[int(r.integers(len(vines)))]
             p, d = at(pts, r.uniform(0.22, 0.85))
-            if H(p[0], p[2]) > 0.45:
+            if H(p[0], p[2]) > 0.45 and all(abs(p[0] - q[0]) > 0.13 or abs(p[2] - q[2]) > 0.34 for q in hung):
                 break
+        hung.append(p)
         c = p + out * (r.uniform(0.07, 0.12) + max(0.0, swell(p[0], p[2]))) - UP * r.uniform(0.02, 0.05)
         if kind == "goya":
             ripe = i == 1
@@ -859,9 +881,12 @@ def curtain(seed, kind="goya", w=1.72, h=2.15, z0=0.24, leaves=520, cards=70, k=
     for i in range(blooms):
         for _ in range(40):
             x, z = r.uniform(-w / 2 + 0.06, w / 2 - 0.06), z0 + 0.12 + (h - z0 - 0.15) * ((i * 0.618 + r.uniform(0, 0.2)) % 1.0)
+            if i % 3 == 2:                                                                    # two or three on one shoot
+                x, z = np.clip(x0 + r.normal(0, 0.09), -w / 2, w / 2), np.clip(z1 + r.normal(0, 0.09), z0 + 0.1, h)
             if H(x, z) > 0.4:
                 break
-        glory(P, np.array([x, out[1] * (r.uniform(0.10, 0.14) + max(0.0, swell(x, z))), z]), out)
+        x0, z1 = x, z
+        glory(P, np.array([x, out[1] * (r.uniform(0.07, 0.14) + max(0.0, swell(x, z))), z]), out)
     P.vines = vines
     return P
 
@@ -1003,7 +1028,7 @@ ARCH = {
     "nasu_a": (64, 80, lambda n: eggplant(n, 0.70, 3, 3)), "nasu_b": (72, 88, lambda n: eggplant(n, 0.84, 3, 3)), "nasu_c": (56, 56, lambda n: eggplant(n, 0.50, 3, 0, cutback=True, flowers=0)),
     "tomato_a": (56, 104, lambda n: tomato(n, 1.00, 0.25, 4, 10, 18, 0.55, 0.17, 3, 4, (0.016, 0.022))), "tomato_b": (64, 136, lambda n: tomato(n, 1.50, 0.15, 5, 17, 13, 0.5, 0.245)), "tomato_c": (64, 136, lambda n: tomato(n, 1.58, 0.28, 5, 16, 12, 0.6, 0.235)),
     "tomato_d": (48, 80, lambda n: tomato(n, 0.82, 0.62, 3, 4, 8, 1.0, 0.15, 3, 9, (0.016, 0.022))),
-    "negi_a": (48, 40, lambda n: negi(n, _rows(4, 2, 0.10, 0.12), 0.36, 4, 0.18)), "negi_b": (24, 40, lambda n: negi(n, ((0, 0), (0.03, 0.02), (-0.028, 0.018)), 0.34, 4, 0.25)),
+    "negi_a": (48, 40, lambda n: negi(n, _rows(4, 2, 0.10, 0.12), 0.36, 5, 0.18, 1.15)), "negi_b": (24, 40, lambda n: negi(n, ((0, 0), (0.03, 0.02), (-0.028, 0.018)), 0.34, 5, 0.25, 1.15)),
     "nira_a": (40, 24, lambda n: nira(n, _rows(3, 2, 0.10, 0.12), 0.25, 9)), "tuft_a": (24, 24, lambda n: nira(n, ((0, 0), (0.02, 0.01)), 0.19, 8)),
     "ajisai_a": (64, 56, lambda n: hydrangea(n, 0.42, 5, 3, ("ajisaiF", "ajisaiR"))),
     "kumquat_a": (56, 72, lambda n: shrub(n, 0.62, 3, "citrus", 1.0, 9, 0.6, 3, 0.006, 0.18, 6)), "laurel_a": (48, 64, lambda n: shrub(n, 0.52, 4, "citrus", 1.05, 10, 0.5, 2, 0.006)),
@@ -1012,7 +1037,7 @@ ARCH = {
     "dead_a": (40, 48, lambda n: dead_plant(n, 0.40, 4)), "dead_b": (32, 40, lambda n: dead_plant(n, 0.27, 3)),
     "weeds_a": (24, 24, lambda n: weeds(n, 0.085)), "weeds_b": (24, 24, lambda n: weeds(n, 0.065, 3, 9, 0.09)), "weeds_c": (40, 24, lambda n: weeds(n, 0.13, 4, 22, 0.20)),
     # climbers and vegetables
-    "asagao_net": (168, 200, lambda n: curtain(n, "asagao", 1.80, 2.16, 0.24, 400, 125, (0.85, 1.30), clump="asagaoC", yellow=0.06, buds=10, rags=12, fruits=0, holes=3, ck=(1.05, 1.35), blooms=30)),
+    "asagao_net": (168, 200, lambda n: curtain(n, "asagao", 1.80, 2.16, 0.24, 400, 125, (0.85, 1.30), clump="asagaoC", yellow=0.06, buds=10, rags=12, fruits=0, holes=3, ck=(1.05, 1.35), blooms=34)),
     "goya_net": (168, 200, lambda n: curtain(n, "goya", 1.80, 2.22, 0.24, 430, 130, (0.95, 1.50), clump="goyaC", yellow=0.07, fruits=9, holes=3, flowers=30, ck=(1.05, 1.35))),
     "goya_thin": (168, 200, lambda n: curtain(n, "goya", 1.76, 2.16, 0.24, 360, 95, (0.90, 1.40), clump="goyaC", yellow=0.12, fruits=5, holes=6, top=0.80, flowers=26, ck=(0.95, 1.25))),
     "asagao_strings": (64, 80, lambda n: curtain(n, "asagao", 0.56, 0.78, 0.0, 96, 13, (0.72, 1.0), ck=(0.50, 0.70), blooms=7, feet=(-0.2, 0.02, 0.22), clump="asagaoC", yellow=0.10, buds=4, rags=4, fruits=0, holes=1, net=0, both=0.4, depth=0.06)),

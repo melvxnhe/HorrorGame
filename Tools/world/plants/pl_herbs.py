@@ -1248,7 +1248,7 @@ def fleabane(seed, H, n):
                 if old:
                     v.bloom("flea_o", p - e * 0.010, frame(e, (math.cos(a), math.sin(a), 0.1)), 1.0, 0.8, i, lv=0, foot=True)
                 else:
-                    v.bloom("flea_f", p, frame(np.cross(f, (0.3, 1, 0.1)), f), g.uniform(0.95, 1.30), 0.8, i, lv=1, belly=-0.25)
+                    v.bloom("flea_f", p, frame(np.cross(f, (0.3, 1, 0.1)), f), g.uniform(0.92, 1.14), 0.8, i, lv=1, belly=-0.25)
     v.dead_foot(3, 0.10, ("horsed", "dry1"))
     c = cells()["s_flea"].size
     v.upright("s_flea", 2 + (n > 2), H / c[1], (1, 2), nu=1, nv=2, spread=0.05, w=0.6, bow=0.1)

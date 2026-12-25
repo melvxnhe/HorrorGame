@@ -494,6 +494,7 @@ def _films_cell(out, key, corner, t, walk, heavy, closed, box, i0, j0, i1, j1, n
     drop = T.far(hf - ndi.minimum_filter(hf, size=3) > 0.028)                     # the upper side of a step
     lane = T.far(~np.isin(kind_, (T.ROAD, T.LID)))
     shade = ndi.uniform_filter(solid[::4, ::4].astype(np.float32), 13)            # walls all round: damp
+    north = ndi.gaussian_filter(T.shaded(house, solid), 1.2)                      # hours without sun
     yard = ndi.grey_dilation(np.where(kind_ == T.SOFT, t.use[box], 0)[::2, ::2], size=(7, 7))
     crack = T.far(closed) if closed is not None and closed.any() else None
     top = ndi.maximum_filter(hf, size=2)                                          # the highest of the four cells that touch a corner
@@ -526,6 +527,7 @@ def _films_cell(out, key, corner, t, walk, heavy, closed, box, i0, j0, i1, j1, n
         z = {"low": lo, "step": w.max(-1) - lo > 0.028, "corner": s(top), "brink": (s(drop) - 0.05) / cell}
         del w
         n1, n2, n3 = fb(X, Y, 0.62, 91), fb(X, Y, 2.6, 92), fb(X, Y, 7.0, 93)
+        damp = np.clip(1.2 * s(shade, 4) + 1.5 * (s(north, 4) - 0.42) + 0.5 * (n3 - 0.5) + 0.22 * (1 - ramp(0, 0.3, np.minimum(d_wall, d_kerb))), 0, 1)
         firm = np.isin(kind, (T.ROAD, T.PAVE, T.LID))
         # -- soil and moss: washed over the borders, blown against walls and kerbs; never as wide for two metres
         w = 0.03 + 0.62 * np.clip(n1 * 1.5 - 0.28, 0, 1) ** 1.6 * (0.35 + 1.1 * n2)
@@ -535,9 +537,9 @@ def _films_cell(out, key, corner, t, walk, heavy, closed, box, i0, j0, i1, j1, n
             return (w - d) / np.maximum(w, cell)
         border = np.where(firm, fall(d_soft, w), fall(np.maximum(d_in - 0.05, 0), 0.4 * w + 0.03)) + 0.12
         border = np.where(d_in > 0.5, -1, border)
-        w = 0.02 + 0.30 * np.clip(n1 * 1.6 - 0.35, 0, 1) * (0.3 + 1.2 * n2)
+        w = 0.02 + 0.30 * np.clip(n1 * 1.6 - 0.35, 0, 1) * (0.3 + 1.2 * n2) * (1 + 1.1 * damp)
         foot = fall(np.maximum(d_wall - 0.05, 0), w) + 0.05
-        w = 0.02 + 0.26 * np.clip(n2 * 1.8 - 0.55, 0, 1) * (0.4 + n1)
+        w = 0.02 + 0.26 * np.clip(n2 * 1.8 - 0.55 + 0.4 * damp, 0, 1) * (0.4 + n1)
         gut = np.where(firm, fall(np.maximum(d_kerb - 0.03, 0), w), -1)
         cover = np.maximum.reduce([border, foot, gut])
         cover -= 0.9 * (1 - ramp(0.35, 1.0, d_walk)) + 1.2 * ramp(0.25, 0.7, np.where(np.isin(kind, (T.ROAD, T.LID)), d_lane, 0)) * (d_wall > 0.3)
@@ -545,7 +547,6 @@ def _films_cell(out, key, corner, t, walk, heavy, closed, box, i0, j0, i1, j1, n
         cover = np.where(n3 < 0.30, cover - 0.35, cover)                       # whole stretches somebody keeps clean
         if crack is not None:
             cover = np.maximum(cover, 1.25 - s(crack) / max(0.16, 0.7 * cell))
-        damp = np.clip(1.6 * s(shade, 4) + 0.55 * (n3 - 0.5) + 0.25 * (1 - ramp(0, 0.3, d_wall)), 0, 1)
         moss = np.clip(ramp(0.30, 0.62, damp + 0.5 * (n2 - 0.5)) * ramp(0.25, 0.6, n1) * 1.1, 0, 1)
         marks = np.stack([moss, 0.6 * damp, 0.25 * (1 - moss) * n2], -1)
         u = s(yard, 2)

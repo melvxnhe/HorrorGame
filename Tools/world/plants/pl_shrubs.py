@@ -265,10 +265,10 @@ def smooth(a, b, x):
 # H = cut height, D = depth, sink = how deep the foot of an outer shoot lies behind the cut, dens = outer shoots per m2, deep = pictures per m2 behind them, regrow = shoots standing out per metre
 
 HEDGE = {
-    "photinia": dict(H=1.17, D=0.62, foot=0.26, f=("photinia_f0", "photinia_f1"), t=("photinia_t0",), sink=0.085, dens=88, deep=30, regrow=20, re=(0.62, 1.05), s=(0.82, 1.05), layer=0.15, r=0.09, stems=3, bark="bark_twig", web=0.35, leaf_dead="photinia_s"),
-    "camellia": dict(H=1.24, D=0.60, foot=0.16, f=("camellia_f0", "camellia_f1"), t=("camellia_t0",), sink=0.080, dens=92, deep=84, regrow=14, re=(0.60, 1.1), s=(1.02, 1.34), layer=0.13, r=0.08, stems=4, bark="bark_grey", web=0.4, leaf_dead="camellia_s"),
-    "privet": dict(H=1.22, D=0.58, foot=0.12, f=("privet_f0",), t=("privet_t0",), sink=0.055, dens=44, deep=300, regrow=22, re=(0.50, 1.0), s=(1.10, 1.45), layer=0.055, r=0.07, stems=5, bark="bark_twig", web=0.4, leaf_dead="osmanthus_s"),
-    "box": dict(H=1.31, D=0.60, foot=0.10, f=("box_f0", "box_f1", "box_f2", "box_f3"), t=("box_f1", "box_f3"), sink=0.045, dens=0, deep=760, regrow=40, re=(0.6, 0.9), s=(0.80, 1.10), layer=0.07, r=0.06, stems=4, bark="bark_grey", web=0.4, leaf_dead="box_a"),
+    "photinia": dict(H=1.17, D=0.62, foot=0.26, f=("photinia_f0", "photinia_f1"), t=("photinia_t0",), sink=0.085, dens=88, deep=30, regrow=20, re=(0.62, 1.05), s=(0.82, 1.05), layer=0.15, r=0.09, stems=3, bark="bark_twig", web=0.0, leaf_dead="photinia_s"),
+    "camellia": dict(H=1.24, D=0.60, foot=0.16, f=("camellia_f0", "camellia_f1"), t=("camellia_t0",), sink=0.080, dens=92, deep=84, regrow=14, re=(0.60, 1.1), s=(1.02, 1.34), layer=0.13, r=0.08, stems=4, bark="bark_grey", web=0.0, leaf_dead="camellia_s"),
+    "privet": dict(H=1.22, D=0.58, foot=0.12, f=("privet_f0",), t=("privet_t0",), sink=0.055, dens=44, deep=300, regrow=22, re=(0.50, 1.0), s=(1.10, 1.45), layer=0.055, r=0.07, stems=5, bark="bark_twig", web=0.0, leaf_dead="osmanthus_s"),
+    "box": dict(H=1.31, D=0.60, foot=0.10, f=("box_f0", "box_f1", "box_f2", "box_f3"), t=("box_f1", "box_f3"), sink=0.045, dens=0, deep=760, regrow=40, re=(0.6, 0.9), s=(0.80, 1.10), layer=0.07, r=0.06, stems=4, bark="bark_grey", web=0.0, leaf_dead="box_a"),
 }
 PITCH, LONG = 1.2, 1.35
 
@@ -563,6 +563,16 @@ def shade(mb, faces, k):
         c = mb.cols[i]
         c = [c] * len(f) if isinstance(c[0], (int, float)) else list(c)
         mb.cols[i] = [(q[0] * (1 - k), *q[1:]) for q in c]
+
+
+def deepen(mb, k):
+    """Leaves deep in a loose plant (canes, nandina) turn away from the light, the deeper the more: under a lamp it has a dark inside and a lit outside and not one flat green."""
+    o = [c[0] if isinstance(c[0], (int, float)) else sum(q[0] for q in c) / len(c) for c in mb.cols]
+    lo, hi = np.percentile(o, (8, 80))
+    for i, r in enumerate(o):
+        t = min(1.0, max(0.0, (hi - r) / max(hi - lo, 1e-3)))
+        if t > 0.02:
+            shade(mb, (i,), k * t)
 
 
 def dark(mb, f0, f1, when=None):
@@ -1157,6 +1167,7 @@ def canes(species, H, R, n, forks=2, shoot=("aoki_f0",), s=(0.85, 1.1), low=0.35
         if wall:
             press(mb, H)
         PC.openness(mb, bend=0.35, reach=0.60, rays=36 if lod == 0 else 30, top=88)
+        deepen(mb, 0.50)
     return build
 
 
@@ -1230,6 +1241,7 @@ def nandina(H, R, n, fruit=3, seed=0, depth=1.0, wall=False):
         if wall:
             press(mb, H)
         PC.openness(mb, bend=0.30, reach=0.50, rays=36 if lod == 0 else 30, top=86)
+        deepen(mb, 0.55)
     return build
 
 
@@ -1241,7 +1253,7 @@ PIECES = [
     PC.Piece("Tree_Hedge_C", "hedge", hedge("photinia", "dead", 0), "shrub", note="photinia, one plant died"),
     PC.Piece("Tree_Hedge_D", "hedge", hedge("photinia", "loose", 0), "shrub", note="photinia, cut once less: long red shoots"),
     PC.Piece("Tree_Hedge_E", "hedge", hedge("box", "full", 0), "shrub", note="inutsuge (Japanese holly), clean cut"),
-    PC.Piece("Tree_Hedge_F", "hedge", hedge("box", "thin", 0), "shrub", note="inutsuge with a thin place and webs"),
+    PC.Piece("Tree_Hedge_F", "hedge", hedge("box", "thin", 0), "shrub", note="inutsuge with a thin place"),
     PC.Piece("Tree_Hedge_G", "hedge", hedge("box", "loose", 0), "shrub", note="inutsuge, regrown"),
     PC.Piece("Tree_Hedge_H", "hedge", hedge("camellia", "full", 0), "shrub", note="sasanqua hedge"),
     PC.Piece("Tree_Hedge_I", "hedge", hedge("camellia", "dead", 0), "shrub", note="sasanqua, one plant died"),

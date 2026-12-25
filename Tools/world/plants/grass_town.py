@@ -57,6 +57,67 @@ def detail(lay, P):
     return np.where((lamp < 5) & (road < 4), np.maximum(q, 0.72), q)
 
 
+FENCE = (4.1, 5.25)                                                           # metres from the middle of the track: behind the board fence (1.2 m high, 5.3 m from the track)
+
+
+def boards(lay):
+    """(Rail, [(s0, s1)] of the board fence, s of the level crossing)"""
+    import nature_verge as NV
+    R = NV.Rail(lay)
+    return R, [tuple(sorted(R.st(p)[0] for p in f["polyline"])) for f in lay["railway"]["fence"]], R.cross
+
+
+def hidden(lay, S):
+    """True for low plants behind the boards: nobody on the road sees them, passengers of a train pass at speed: cards are enough."""
+    R, runs, _ = boards(lay)
+    out = []
+    for s in S:
+        u, t = R.st((s.x, s.y))
+        out.append(s.h < 1.0 and FENCE[0] < -t < FENCE[1] and any(a < u < b for a, b in runs))
+    return np.array(out)
+
+
+FACE = 5.12                                                                   # the boards stand 5.18 to 5.27 m from the track: leaves behind them end here
+
+
+def behind(lay, S):
+    """Plants on the track side of the boards keep to that side with every leaf."""
+    R, runs, _ = boards(lay)
+    n = (float(R.n.x), float(R.n.y))
+    wall = (*n, n[0] * float(R.a.x) + n[1] * float(R.a.y) - FACE)
+    for s in S:
+        u, t = R.st((s.x, s.y))
+        if FENCE[0] < -t < 5.22 and any(a < u < b for a, b in runs):
+            s.x, s.y = R.xy(u, max(t, -FACE + 0.05))
+            s.planes = [wall]
+
+
+def stand(lay):
+    """Tall grasses behind the boards, so that the fence has green over its edge as on main (there horseweed as wide cards): colonies of sorghum and susuki, gaps, nothing within 9 m of the crossing."""
+    R, runs, cross = boards(lay)
+    r = random.Random("grass:stand")
+    out = []
+    for a, b in runs:
+        u = a + 0.8
+        while u < b - 0.8:
+            wave = 0.5 + 0.5 * math.sin(u * 0.55 + 1.0) * math.sin(u * 0.21)
+            if abs(u - cross) > 9.0 and r.random() < 0.55 + 0.6 * wave:
+                x, y = R.xy(u, -r.uniform(4.55, 4.92))
+                kind = "susuki" if math.sin(u * 0.33) + r.gauss(0, 0.35) > 0.15 else "sorghum"
+                h = (r.uniform(1.85, 2.25) if kind == "susuki" else r.uniform(1.90, 2.30)) * (0.84 + 0.16 * wave)
+                out.append(SP.Spot(id=100000 + len(out), x=x, y=y, z=-0.06, h=h, away=None, kind=kind, tall=False, group="belt", chunk="Nature_WeedsVerge", planes=[], free=[0.5] * 8, stems=[]))
+            u += r.uniform(0.38, 0.80)
+    u = runs[0][0] - 10.0                                                      # beyond both tracks, along the wire fence (5.3 m): seen from the road over the boards, 13 m away
+    while u < cross - 9.0:
+        wave = 0.5 + 0.5 * math.sin(u * 0.40 + 2.0) * math.sin(u * 0.17 + 0.6)
+        if r.random() < 1.5 * wave - 0.25:
+            x, y = R.xy(u, r.uniform(5.50, 6.10))
+            kind = "susuki" if math.sin(u * 0.27) + r.gauss(0, 0.35) > 0.35 else "sorghum"
+            out.append(SP.Spot(id=100000 + len(out), x=x, y=y, z=-0.06, h=r.uniform(1.35, 2.05) * (0.70 + 0.30 * wave), away=None, kind=kind, tall=False, group="far", chunk="Nature_WeedsVerge", planes=[], free=[0.5] * 8, stems=[]))
+        u += r.uniform(0.40, 1.00)
+    return out
+
+
 # ---------------------------------------------------------------- which plant
 
 MIX = {                                                                       # old kind -> (species, weight, extra arguments)
@@ -73,8 +134,8 @@ MIX = {                                                                       # 
 def species(s):
     """(species, height, arguments) of a spot."""
     r = s.rng("species")
-    if s.kind == "susuki":
-        return "susuki", s.h, {}
+    if s.kind in ("susuki", "sorghum"):
+        return s.kind, s.h, {}
     joint = s.group in JOINT
     if s.h < 0.06 and s.kind != "moss":
         return "seedling", max(0.03, s.h), {}
@@ -162,6 +223,16 @@ def fit(soup, s, at):
     if s.group in _rail:
         _clear(p.P, s)
     return dict(soup, V=p.P[0])
+
+
+def press(soup, planes):
+    """The corners of the wide sprays, which come after settle(), obey the walls too."""
+    V = soup["V"]
+    for nx, ny, d in planes or ():
+        k = np.maximum(0.0, d + 0.010 - (V[:, 0] * nx + V[:, 1] * ny))
+        V[:, 0] += nx * k
+        V[:, 1] += ny * k
+    return soup
 
 
 # ---------------------------------------------------------------- light and mesh
@@ -256,7 +327,7 @@ def build_cell(G, L, qs):
                 near.append(m)
                 mid.append(m)
             mid.append(fit(G.far_cards(sp, *size, r, 1, away, branch=s.id + i), s, at))
-            near.append(P.soup(rects, wind=lambda X, fx, z=at[2]: np.clip((X[..., 2] - z) / 0.45, 0, 1) ** 1.3 * fx) if q else mid[-1])
+            near.append(press(P.soup(rects, wind=lambda X, fx, z=at[2]: np.clip((X[..., 2] - z) / 0.45, 0, 1) ** 1.3 * fx), s.planes) if q else mid[-1])
             far.append(fit(G.far_cards(sp, size[0], size[1] * 1.15, r, 2, away, branch=s.id + i), s, at))
     out = []
     for lod, parts in enumerate((near, mid, far)):
@@ -270,7 +341,10 @@ def build_cell(G, L, qs):
 def chunks(G, lay, only=None, verbose=True):
     import wlib
     S = SP.grass_spots(lay)
-    Q = detail(lay, np.array([(s.x, s.y) for s in S]))
+    Q = np.where(hidden(lay, S), 0.0, detail(lay, np.array([(s.x, s.y) for s in S])))
+    S2 = stand(lay)
+    behind(lay, S + S2)
+    S, Q = S + S2, np.concatenate([Q, [0.42 if s.group == "belt" else 0.0 for s in S2]])
     q_of = {s.id: float(q) for s, q in zip(S, Q)}
     by = cells_of(S)
     files = {"Nature_Weeds": [], "Nature_WeedsVerge": []}

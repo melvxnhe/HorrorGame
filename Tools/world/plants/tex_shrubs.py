@@ -243,7 +243,7 @@ def pinna(seed, n=5, length=0.125):
 
 # ---------------------------------------------------------------- juniper, pine
 
-def juniper(seed, dead=0.0, grey=0.0, ends=92, height=0.120, thick=0.0030, col=(0.188, 0.300, 0.098), tip=(0.385, 0.520, 0.155)):
+def juniper(seed, dead=0.0, grey=0.0, ends=70, height=0.120, thick=0.0031, col=(0.180, 0.292, 0.094), tip=(0.420, 0.545, 0.150)):
     """Spray of Kaizuka: cords covered with scale leaves that fork again and again and all rise, like coral or a flame; the last centimetre is the lightest. dead: brown, bare, half of the cords gone."""
     rng = rng_of("juniper", seed, dead)
     out = []
@@ -256,9 +256,9 @@ def juniper(seed, dead=0.0, grey=0.0, ends=92, height=0.120, thick=0.0030, col=(
         last = n >= ends or lvl > (5 if dead else 7)
         f = max(0.0, 1 - p[1] / height)
         if last:
-            ln = (0.030 + 0.030 * f) * rng.uniform(0.75, 1.25)
+            ln = ((0.030 + 0.030 * f) if dead else (0.017 + 0.026 * f)) * rng.uniform(0.70, 1.30)
         k = max(6, int(ln / 0.0021))
-        st = L.stem(p, d, ln, thick * 0.55, thick * (0.40 if last else 0.50), wobble=0.45, n=k, seed=(seed, len(out)), towards=(0, 1, 0.12), light=0.55)
+        st = L.stem(p, d, ln, thick * 0.55, thick * (0.40 if last else 0.50), wobble=0.45, n=k, seed=(seed, len(out)), towards=(0, 1, 0.12), light=0.55 if dead else 0.40)
         i = np.arange(k)
         r = st.r * (1 + 0.24 * np.where(i % 2, 1, -1)) * (np.minimum(1, (k - i) / 2.2) if last else 1)
         v = rng.uniform(0.80, 1.18)
@@ -269,6 +269,19 @@ def juniper(seed, dead=0.0, grey=0.0, ends=92, height=0.120, thick=0.0030, col=(
         m = L.tube(st.p, 0, 0, (1, 1, 1), sides=6, radii=np.maximum(r, 1e-4), mat=F._solid(0.30), through=0.30)
         m.col[:, :3] = np.repeat(c, 7, 0)
         out.append(m)
+        if not dead and lvl > 0:                                                                  # short side cords all along: coral, not a brush
+            for j in range(int(ln / (0.0060 if last else 0.0050) * rng.uniform(0.7, 1.2))):
+                q, T, _ = st.at(ln * rng.uniform(0.10, 0.80))
+                S = unit(np.cross(T, (0.1, 0.1, 1)))
+                a = rng.uniform(0, 6.283)
+                e = unit(T + (S * math.cos(a) + np.cross(S, T) * math.sin(a) * 0.8) * rng.uniform(0.7, 1.2))
+                lb = rng.uniform(0.006, 0.014)
+                kb = 5
+                sb = L.stem(q, e, lb, thick * 0.46, thick * 0.38, wobble=0.3, n=kb, seed=(seed, len(out), j), towards=(0, 1, 0.1), light=0.5)
+                mb = L.tube(sb.p, 0, 0, (1, 1, 1), sides=5, radii=np.asarray(sb.r) * np.array((1, 1.15, 0.95, 1.1, 0.55)), mat=F._solid(0.30), through=0.30)
+                gb = np.linspace(0.1, 1, kb)[:, None]
+                mb.col[:, :3] = np.repeat(np.asarray(col) * v * (1 - gb) + np.asarray(tip) * rng.uniform(0.80, 1.10) * gb, 6, 0)
+                out.append(mb)
         if last:
             continue
         m = 3 if rng.random() < (0.55 if dead else 0.80) else 2
@@ -280,14 +293,14 @@ def juniper(seed, dead=0.0, grey=0.0, ends=92, height=0.120, thick=0.0030, col=(
             q, T, _ = st.at(ln * t)
             S = unit(np.cross(T, (0.1, 0.1, 1)))
             o = S * math.cos(a) + np.cross(S, T) * math.sin(a) * 0.75
-            todo.append((q, unit(T + o * (rng.uniform(0.45, 0.80) if dead else rng.uniform(0.40, 0.95))), height * rng.uniform(0.11, 0.19), lvl + 1))
+            todo.append((q, unit(T + o * (rng.uniform(0.45, 0.80) if dead else rng.uniform(0.45, 1.00))), height * rng.uniform(0.12, 0.20), lvl + 1))
     return out
 
 
 def flame(seed, height=0.31, rad=0.060, n=34):
     """A whole tongue of the Kaizuka seen from the side: sprays round a spindle, all pointing along it, light tips, dark clefts between them. Body of the tongues and all there is of them further away."""
     rng = rng_of("flame", seed)
-    sprays = [juniper(200 + i, ends=34, height=0.095, thick=0.0031) for i in range(4)]
+    sprays = [juniper(200 + i, ends=26, height=0.095, thick=0.0033) for i in range(4)]
     out = []
     for i in range(n):
         t = i / (n - 1.0)

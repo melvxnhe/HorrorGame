@@ -33,7 +33,7 @@ CELLS = {                                                             # x, y fro
     "sfox0": (880, 256, 200, 224), "sfox1": (1080, 256, 200, 224), "sfox2": (1280, 256, 200, 224), "sgoose0": (1480, 256, 200, 224), "sgoose1": (1680, 256, 200, 224), "sthin0": (1880, 256, 168, 224),
     # row 3
     "sstraw0": (0, 480, 176, 224), "sstraw1": (176, 480, 176, 224), "sstraw2": (352, 480, 176, 224), "sthin1": (528, 480, 176, 224),
-    "lawn1": (704, 480, 288, 76), "lawn2": (704, 556, 288, 74), "lawn3": (704, 630, 288, 74), "sod": (992, 480, 288, 224), "fox1": (1280, 480, 256, 224), "fox2": (1536, 480, 256, 224), "sedge1": (1792, 480, 256, 224),
+    "lawn1": (704, 480, 288, 76), "lawn2": (704, 556, 288, 74), "lawn3": (704, 630, 288, 74), "sod": (992, 480, 288, 224), "fox1": (1280, 480, 256, 224), "fox2": (1536, 480, 256, 224), "sedge1": (1792, 480, 112, 224), "sorg1": (1904, 480, 144, 224),
     # row 4: whole plants for the far levels
     "susuki1": (0, 704, 288, 320), "chigaya1": (288, 704, 256, 320), "kaze1": (544, 704, 256, 320), "verge1": (800, 704, 256, 80), "verge2": (800, 784, 256, 80),
     "mat1": (800, 864, 256, 160), "mat0": (1056, 704, 352, 320),                  # lying crabgrass and goosegrass seen from above: the green floor of lots and verges
@@ -365,7 +365,8 @@ def tufts():
         "chigaya1": lambda: tuft("chigaya1", *[("chigaya", x, 0.04 * (i % 2), {"h": 0.50, "q": 1.0, "r": 0.06}) for i, x in enumerate((-0.11, -0.06, -0.02, 0.03, 0.08, 0.12))]),
         "sedge1": lambda: tuft("sedge1", ("sedge", 0, 0, {"h": 0.36, "q": 1.2}), ("sedge", 0.02, 0.02, {"h": 0.26, "q": 1.0})),
         "kaze1": lambda: tuft("kaze1", ("kaze", 0, 0, {"h": 0.60, "q": 1.2, "ears": 2})),
-        "susuki1": lambda: tuft("susuki1", ("susuki", 0, 0, {"h": 1.30, "q": 1.3}), ("susuki", 0.02, 0.05, {"h": 1.1, "q": 1.0})),
+        "susuki1": lambda: tuft("susuki1", ("susuki", 0, 0, {"h": 1.30, "q": 1.3}), ("susuki", 0.02, 0.05, {"h": 1.1, "q": 1.2}), ("susuki", -0.05, 0.03, {"h": 1.2, "q": 1.2})),
+        "sorg1": lambda: tuft("sorg1", *[("sorghum", x, y, {"h": h, "q": 1.0, "n": n}) for x, y, h, n in ((0, 0, 1.70, 5), (0.10, 0.06, 1.55, 4), (-0.10, 0.08, 1.60, 4), (0.03, 0.12, 1.35, 4), (-0.05, -0.05, 1.15, 3))]),
         "verge1": lambda: verge("a", 1.1, 0.46, 0.06), "verge2": lambda: verge("b", 1.1, 0.40, 0.18),
     }
     return T
@@ -386,7 +387,7 @@ def main(only=()):
         if only and n not in only and "tufts" not in only:
             continue
         sc = scene(f(), at, mat)
-        green = n.startswith(("crab", "fox", "goose", "verge", "chig", "susu"))
+        green = n.startswith(("crab", "fox", "goose", "verge", "chig", "susu", "sorg"))
         at.cell(n, sc, window=spray_window(sc, *CELLS[n][2:], share=0.985), thin=0.12 if n == "kaze1" else 0.35, mean=(0.292, 0.380, 0.163) if green else None, mean_strength=0.8)
     for n, k in (("mat0", 21), ("mat1", 10)):
         if not only or n in only or "tufts" in only:

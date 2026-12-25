@@ -293,7 +293,7 @@
     164
    ],
    "model_height": 1.799,
-   "model_radius": 0.823,
+   "model_radius": 0.822,
    "note": "",
    "tris": 2440
   },
@@ -345,14 +345,14 @@
     120
    ],
    "lod_tris": [
-    6462,
+    6458,
     1048,
     276
    ],
    "model_height": 1.353,
    "model_radius": 0.758,
    "note": "photinia with a place one can look through",
-   "tris": 6462
+   "tris": 6458
   },
   "Tree_Hedge_C": {
    "class": "shrub",
@@ -364,14 +364,14 @@
     120
    ],
    "lod_tris": [
-    6006,
+    6002,
     1004,
     276
    ],
    "model_height": 1.338,
    "model_radius": 0.768,
    "note": "photinia, one plant died",
-   "tris": 6006
+   "tris": 6002
   },
   "Tree_Hedge_D": {
    "class": "shrub",
@@ -402,14 +402,14 @@
     120
    ],
    "lod_tris": [
-    7268,
+    7264,
     1598,
     276
    ],
    "model_height": 1.332,
    "model_radius": 0.757,
    "note": "inutsuge (Japanese holly), clean cut",
-   "tris": 7268
+   "tris": 7264
   },
   "Tree_Hedge_F": {
    "class": "shrub",
@@ -427,7 +427,7 @@
    ],
    "model_height": 1.332,
    "model_radius": 0.772,
-   "note": "inutsuge with a thin place and webs",
+   "note": "inutsuge with a thin place",
    "tris": 6886
   },
   "Tree_Hedge_G": {
@@ -440,14 +440,14 @@
     120
    ],
    "lod_tris": [
-    7290,
+    7286,
     1664,
     276
    ],
    "model_height": 1.332,
    "model_radius": 0.773,
    "note": "inutsuge, regrown",
-   "tris": 7290
+   "tris": 7286
   },
   "Tree_Hedge_H": {
    "class": "shrub",
@@ -459,14 +459,14 @@
     120
    ],
    "lod_tris": [
-    7624,
+    7620,
     1668,
     276
    ],
    "model_height": 1.387,
    "model_radius": 0.751,
    "note": "sasanqua hedge",
-   "tris": 7624
+   "tris": 7620
   },
   "Tree_Hedge_I": {
    "class": "shrub",
@@ -535,14 +535,14 @@
     120
    ],
    "lod_tris": [
-    7980,
+    7976,
     1806,
     282
    ],
    "model_height": 1.398,
    "model_radius": 0.764,
    "note": "privet, shaggy",
-   "tris": 7980
+   "tris": 7976
   },
   "Tree_JuniperColumn": {
    "class": "shrub",
@@ -558,7 +558,7 @@
     1426,
     266
    ],
-   "model_height": 2.708,
+   "model_height": 2.686,
    "model_radius": 0.747,
    "note": "Kaizuka, shorn in June: cushions with black gaps",
    "tris": 7284
@@ -577,8 +577,8 @@
     1118,
     234
    ],
-   "model_height": 3.022,
-   "model_radius": 0.781,
+   "model_height": 3.004,
+   "model_radius": 0.784,
    "note": "narrow, open foot with the twisted stem, long flames",
    "tris": 5964
   },
@@ -596,8 +596,8 @@
     994,
     246
    ],
-   "model_height": 2.512,
-   "model_radius": 0.95,
+   "model_height": 2.489,
+   "model_radius": 0.927,
    "note": "the half dead one: grey stubble on the side that was cut back, green cap",
    "tris": 5262
   },
@@ -615,8 +615,8 @@
     1294,
     266
    ],
-   "model_height": 3.141,
-   "model_radius": 0.916,
+   "model_height": 3.12,
+   "model_radius": 0.885,
    "note": "tall, leans to the light",
    "tris": 6996
   },
@@ -634,7 +634,7 @@
     1100,
     212
    ],
-   "model_height": 2.26,
+   "model_height": 2.239,
    "model_radius": 0.662,
    "note": "the replanted one: small, prickly shoots after a hard cut",
    "tris": 5512
@@ -787,7 +787,7 @@
     222
    ],
    "model_height": 2.072,
-   "model_radius": 1.218,
+   "model_radius": 1.217,
    "note": "yatsude (fatsia): umbrellas of lobed leaves",
    "tris": 5816
   },

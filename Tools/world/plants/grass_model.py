@@ -8,7 +8,7 @@ so a tuft keeps its form and colour when the level changes.
 
 Frame: metres, x east, y north, z up, the root at 0, 0, 0 (then moved). Angles: az = compass-free direction (east 0, counter-clockwise), elevation e from the horizontal.
 Species (August habit; research/grass_herbs_ground.md 2 and 4):  crab = mehishiba, lying forked stems with short broad leaves, thin fingers | foxtail = enokorogusa, kneed culms, brushes (gold = kin-enokoro)
-| goose = ohishiba, flat wheel, comb fingers | kaze = kazekusa, narrow arching leaves, violet panicle | sedge = kayatsurigusa, long bracts | chigaya, upright shoots, red tips | susuki, fountain with a pale midrib, no plume
+| goose = ohishiba, flat wheel, comb fingers | kaze = kazekusa, narrow arching leaves, violet panicle | sedge = kayatsurigusa, long bracts | chigaya, upright shoots, red tips | susuki, fountain with a pale midrib, no plume | sorghum = seiban-morokoshi, man-high culms with broad arching leaves and an open panicle: railway sides and verges
 | dry = dead annual grass | seedling | thatch = straw lying about.
 """
 import math
@@ -18,8 +18,8 @@ import numpy as np
 # strips of the picture: name -> number of columns (tex_grass.py paints them, foot at the bottom)
 STRIPS = {"green": 10, "thin": 8, "half": 4, "straw": 8, "susuki": 4, "stem": 6, "fcrab": 3, "fgoose": 3, "ear": 4, "panicle": 1, "umbel": 1,
           "scrab": 5, "sfox": 3, "sgoose": 2, "sthin": 2, "sstraw": 3,                # sprays: cards as large as a hand with ten leaves
-          "schi": 1, "ssus": 1, "wcrab": 2, "wfox": 2, "wdry": 2}                                                       # whole tufts of the far levels as the body behind real blades
-ALIAS = {"schi": ("chigaya1",), "ssus": ("susuki1",), "wcrab": ("crab1", "crab2"), "wfox": ("fox1", "fox2"), "wdry": ("dry1", "dry2")}
+          "schi": 1, "ssus": 1, "wcrab": 2, "wfox": 2, "wdry": 2, "wsorg": 1}                                                       # whole tufts of the far levels as the body behind real blades
+ALIAS = {"schi": ("chigaya1",), "ssus": ("susuki1",), "wcrab": ("crab1", "crab2"), "wfox": ("fox1", "fox2"), "wdry": ("dry1", "dry2"), "wsorg": ("sorg1",)}
 STEM = {"green": 0, "wine": 1, "straw": 2, "white": 3, "violet": 4, "brown": 5}
 EAR = {"green": 0, "pale": 1, "tan": 2, "gold": 3}
 SOLID = {"green", "thin", "half", "straw", "susuki", "stem", "fcrab", "fgoose"}      # real geometry: u + 1
@@ -559,16 +559,48 @@ def susuki(P, h, q=1.0, away=None, dry=0.28):
         x = (i * 0.61803) % 1.0
         old = x > 0.72 and rng.random() < dry * 2.4
         e = PI / 2 - 0.05 - 0.75 * x ** 1.3 * rng.uniform(0.6, 1.2)
-        L = h * (1.32 - 0.35 * x) * rng.uniform(0.75, 1.05)
+        L = min(1.12 * h + 0.10, h * (1.32 - 0.35 * x) * rng.uniform(0.75, 1.05))
         if old:
             e, L = rng.uniform(0.2, 1.0), h * rng.uniform(0.35, 0.7)
         d = r * math.sqrt(x)
-        P.leaf((math.cos(az) * d, math.sin(az) * d, _deep(rng)), az + rng.gauss(0, 0.35), e, e - rng.uniform(1.0, 2.3), L, rng.uniform(0.0085, 0.0135), "straw" if old else "susuki", 6 if q > 0.8 else 5,
+        P.leaf((math.cos(az) * d, math.sin(az) * d, _deep(rng)), az + rng.gauss(0, 0.35), e, e - rng.uniform(1.0, 2.3), L, rng.uniform(0.0085, 0.0135), "straw" if old else "susuki", 6 if q > 0.8 or h > 1.5 else 5,
                rng.uniform(-0.9, 0.9), rng.uniform(-0.4, 0.4), "thin", stem=P.nstem, pw=2.2, dry=rng.uniform(0.85, 1.0))
     _body(P, 4, 0.24 + 0.16 * h, "sstraw", away, (0.35, 1.1), (0.4, 1.2), 0.05, q=q, col=1)
-    _body(P, 3, h * 0.95, "ssus", None, (1.25, 1.50), (0.1, 0.5), 0.02, aspect=0.90, q=min(q, 0.7))
+    _body(P, 4 if h > 1.4 else 3, h * 0.98, "ssus", None, (1.32, 1.53), (0.1, 0.4), 0.03, aspect=0.90, q=min(q, 0.7))
     _body(P, 3, 0.30 + 0.20 * h, "sthin", away, (0.9, 1.4), (0.5, 1.2), 0.05, q=q)
     thatch(P, _n(rng, 10 * q), 0.22, away, z=0.02, size=(0.10, 0.28), w=(0.007, 0.010))
+
+
+def sorghum(P, h, q=1.0, away=None, dry=0.14, n=None):
+    """セイバンモロコシ: three to six culms as high as a man, broad arching leaves with a white midrib up to the top, open reddish panicles; grows along every railway of the Kanto plain."""
+    rng = P.rng
+    m = n or _n(rng, 5.2 * min(1.0, q + 0.25), 3)
+    for i, az in enumerate(fan(rng, m, away, 2.2)):
+        P.nstem += 1
+        st, le = P.nstem, rng.uniform(0.03, 0.22)
+        H = h * (rng.uniform(0.66, 0.98) if i else 1.0)
+        r0 = rng.uniform(0.01, 0.10)
+        eared = rng.random() < (0.34 if i == 0 else 0.10)                     # in August the first panicles only
+        L = H * (0.86 if eared else 0.80)
+        C, T = P.stem((math.cos(az) * r0, math.sin(az) * r0, _deep(rng)), az, PI / 2 - le * 0.4, PI / 2 - le * 1.6, L, 0.0075, "green", 5 if q > 0.5 else 4, 0, st, 0.9, cross=q > 0.4)
+        k = _n(rng, L / (0.17 if q > 0.5 else 0.21), 4)
+        side = rng.uniform(0, 2 * PI)
+        for j in range(k):
+            t = 0.10 + 0.86 * (j + rng.uniform(0.1, 0.6)) / k
+            x = t * (len(C) - 1)
+            a = min(len(C) - 2, int(x))
+            c = C[a] + (C[a + 1] - C[a]) * (x - a)
+            old = t < 0.28 and rng.random() < dry * 4
+            Lk = rng.uniform(0.38, 0.62) * (0.70 + 0.5 * math.sin(PI * min(1.0, t + 0.2))) * min(1.0, h / 1.4)
+            e = rng.uniform(0.95, 1.35)
+            P.leaf(c, side + j * PI + rng.gauss(0, 0.45), e if not old else 0.2, e - rng.uniform(1.3, 2.4) if not old else -1.1, Lk, rng.uniform(0.017, 0.024) if not old else 0.012, "straw" if old else "susuki", 5 if q > 0.5 else 4,
+                   rng.uniform(-0.7, 0.7), rng.uniform(-0.4, 0.4), "thin", stem=st, flex=0.9, dry=rng.uniform(0.88, 1.0))
+        if eared:
+            Le = rng.uniform(0.17, 0.25) * min(1.0, h / 1.4)
+            P.ear(C[-1] - np.asarray(T[-1]) * 0.02, T[-1], Le, Le * 0.40, "panicle", 0, rng.uniform(0.1, 0.5), 2, st, 2)
+    _body(P, 5, h * 1.02, "wsorg", None, (1.42, 1.55), (0.05, 0.25), 0.09, aspect=0.66, q=min(q, 0.7), flex=0.8)
+    _body(P, 2, 0.30, "sthin", away, (0.8, 1.35), (0.5, 1.2), 0.06, q=q)
+    thatch(P, _n(rng, 6 * q), 0.20, away, z=0.015, size=(0.08, 0.2))
 
 
 def dry_tuft(P, h, q=1.0, away=None, green=0.18, broken=0.3):
@@ -613,7 +645,7 @@ def seedling(P, h, q=1.0, away=None):
         P.leaf((0, 0, -0.004), az, e, e - rng.uniform(0.5, 1.2), L, min(0.009, max(0.005, L * 0.14)), "straw" if rng.random() < 0.15 else "green", 2, 0, rng.uniform(-0.3, 0.3), "broad", stem=P.nstem, flex=0.3)
 
 
-SPECIES = {"crab": crab, "foxtail": foxtail, "goose": goose, "kaze": kaze, "sedge": sedge, "chigaya": chigaya, "susuki": susuki, "dry": dry_tuft, "seedling": seedling}
+SPECIES = {"crab": crab, "foxtail": foxtail, "goose": goose, "kaze": kaze, "sedge": sedge, "chigaya": chigaya, "susuki": susuki, "sorghum": sorghum, "dry": dry_tuft, "seedling": seedling}
 
 
 def rects(cells):

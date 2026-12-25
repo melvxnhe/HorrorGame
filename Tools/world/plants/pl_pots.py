@@ -580,7 +580,7 @@ def _even(mb, k=0.65, most=16):
     for i in cards:
         group.setdefault(root(mb.faces[i][0]), []).append(i)
     for g in group.values():
-        if len(g) > most:
+        if len(g) > most or len({v for i in g for v in mb.faces[i]}) < 4:
             continue
         m = float(np.mean([c[0] for i in g for c in mb.cols[i]]))
         for i in g:
