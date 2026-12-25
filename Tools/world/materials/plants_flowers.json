@@ -34,7 +34,7 @@
   "normal": null,
   "props": {
    "_Bump": 1.0,
-   "_Dust": 0.1,
+   "_Dust": 0.05,
    "_Facet": 0.55,
    "_Flutter": 0.006,
    "_Give": 0.05,
@@ -49,14 +49,14 @@
     0.6,
     1.0
    ],
-   "_Under": 0.35,
+   "_Under": 0.1,
    "_UnderTint": [
     0.55,
     0.6,
     0.48,
     1.0
    ],
-   "_Variation": 0.35
+   "_Variation": 0.3
   },
   "shader": "IW/Foliage",
   "smoothness": 0.0,

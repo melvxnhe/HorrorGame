@@ -9,7 +9,7 @@
 
 Leaves and petals lie flat in their cells (foot at x = 0, y = 0, tip up, true scale): the meshes bend them. The four `crape_` cells belong to the trees builder (blossom of the crape
 myrtle): they lie at fixed places in the upper left corner. Research: Design/AssetQuality/plants/research/flowers_pots_crops.md chapters 2, 3, 6 and 8 (states of the 15th of August).
-Petal colours are albedo = photographed daylight colour x 0.6, so that petal : leaf is right (chapter 0 there).
+Petal colours are painted as photographed daylight colour x 0.6 (chapter 0 there); GAIN brings petals and leaves to the brightness of the town.
 """
 import math
 import os
@@ -26,6 +26,27 @@ from leaves import GOLDEN, frame_of, mix, rng_of, smooth, unit  # noqa: E402
 SET = "Flowers"
 SIZE = (2048, 1024)
 FIXED = {"crape_a": (0, 0, 192, 224), "crape_b": (192, 0, 160, 224), "crape_young": (352, 0, 96, 160), "crape_petals": (352, 160, 96, 64)}        # used by pl_trees.py: do not move
+
+
+# How bright the picture is: factor on what the painter makes (first match counts). Round 1, second part: the beds were 0.6 as bright as main's. Petals now have their colour in daylight, leaves the
+# green of main's garden plants (mean about 62, 88, 37) with green : red at 1.3 to 1.45, so that a warm lamp leaves them green (AQ-B7). The blossom of the crape myrtle stays: the trees builder set it.
+GAIN = (("crape*", 1.0), ("im_*", 1.0),
+        ("mg_*_o*", (1.43, 1.68, 2.4)), ("mg_*_y*", (1.46, 1.62, 3.0)), ("mg_*_m*", (1.55, 1.70, 1.8)), ("mg_bud", (1.25, 1.40, 1.2)), ("mg_old", 1.2),
+        ("vi_*_w*", (1.34, 1.36, 1.35)), ("vi_*_p*", (1.44, 1.75, 1.50)),
+        ("sa_calyx_old", 1.25), ("sa_spike_brown", 1.25), ("sa_spike_half", (1.60, 1.50, 1.45)), ("sa_calyx*", (1.68, 3.0, 2.2)), ("sa_tube", (1.42, 3.0, 2.2)), ("sa_spike*", (1.68, 3.0, 2.2)),
+        ("ce_*_m*", (1.82, 1.70, 1.85)), ("ce_*_y*", (1.85, 2.00, 1.7)), ("ce_crest", (1.95, 1.30, 1.45)), ("ce_leaf1", (1.30, 1.20, 1.2)),
+        ("mi_limb_m", (1.50, 1.60, 1.50)), ("mi_limb_w", 1.36), ("mi_tube*", 1.35), ("mi_bud*", 1.35), ("mi_string", 1.2),
+        ("zi_ray_p*", (1.54, 1.80, 1.54)), ("zi_front_p", (1.58, 1.70, 1.58)), ("zi_ray_r*", (1.58, 1.95, 1.7)), ("zi_front_r", (1.58, 1.85, 1.7)), ("zi_ray_f", 1.35), ("zi_core", (1.60, 1.60, 1.5)),
+        ("go_head", (1.95, 1.75, 2.0)), ("hi_petal*", (1.46, 1.58, 1.48)), ("hi_rolled", (1.60, 1.45, 1.50)), ("hy_sepal*", (1.35, 1.45, 1.45)), ("hy_floret", (1.40, 1.50, 1.50)), ("hy_head*", (1.45, 1.60, 1.60)),
+        ("su_ray3", 1.35), ("su_ray*", (1.62, 1.74, 3.0)), ("su_front_old", 1.35), ("su_front", (1.58, 1.70, 2.0)), ("su_disc", 1.25), ("su_seeds", 1.2),
+        ("mg_leaf3", 1.1), ("vi_leaf3", (1.05, 1.18, 1.0)), ("*_leaf2", 1.1), ("*_spray1", (1.02, 1.24, 1.05)), ("su_leaf1", (0.96, 1.22, 1.05)), ("mi_*", (1.18, 1.34, 1.18)), ("sa_*", (1.18, 1.34, 1.12)),
+        ("dead*", 1.15), ("ear", (0.94, 1.20, 1.0)), ("blades", (0.95, 1.20, 1.0)), ("stems", (1.12, 1.30, 1.10)), ("*", (1.09, 1.29, 1.12)))
+
+
+def gain_of(name):
+    import fnmatch
+    g = next(v for k, v in GAIN if fnmatch.fnmatch(name, k))
+    return (g, g, g) if isinstance(g, (int, float)) else g
 
 
 # ---------------------------------------------------------------- helpers
@@ -672,7 +693,7 @@ def parts():
 
 
 PLANTS = {"im_mari_o": (112, 112), "im_mari_y": (112, 112), "im_vinca_w": (112, 112), "im_vinca_p": (112, 112), "im_salvia": (112, 144), "im_celo_m": (96, 160), "im_celo_y": (96, 160), "im_mira_m": (128, 128),
-          "im_mira_w": (128, 128), "im_zinnia_p": (112, 160), "im_zinnia_r": (112, 160), "im_comb": (96, 160),
+          "im_mira_w": (128, 128), "im_zinnia_p": (112, 160), "im_zinnia_r": (112, 160), "im_gomph": (112, 112), "im_comb": (96, 160),
           "im_sun": (96, 240), "im_sun_old": (96, 240), "im_hydr": (152, 152), "im_fuyo": (152, 152)}        # whole plants for LOD2, photographed from the meshes
 
 CRAPE = {"crape_a": lambda: F.crape_myrtle(1, length=0.185, width=0.15, flowers=78, buds=46, color=(0.60, 0.17, 0.40)),
@@ -741,7 +762,10 @@ def main(only=()):
             ppm, fn, k = P[n]
             k = dict(k)
             if k.pop("strip", None):
-                at.strip(n, None, fn())
+                pic = fn()
+                q = pic[0] if isinstance(pic, tuple) else pic
+                q = dict(q, albedo=np.clip(np.asarray(q["albedo"])[..., :3] * np.asarray(gain_of(n), np.float32), 0, 1))
+                at.strip(n, None, (q, pic[1]) if isinstance(pic, tuple) else q)
                 continue
             sc = scenes[n] if n in scenes else fn()
             w, h = rects[n][2:]
@@ -750,7 +774,7 @@ def main(only=()):
                 lo, hi = A.bounds(sc)
                 cx, cy = (lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2
                 win = (cx - w / 2 / ppm, cy - h / 2 / ppm, cx + w / 2 / ppm, cy + h / 2 / ppm)
-            at.cell(n, sc, window=win, ppm=None if win else ppm, pad=pad, **k)
+            at.cell(n, sc, window=win, ppm=None if win else ppm, pad=pad, gain=gain_of(n), **k)
     at.save()
     if not only or "plants" in only:
         import pl_flowers
@@ -844,7 +868,7 @@ def ware():
     pic = np.zeros((size[1], size[0], 3), np.float32) + 0.2
     js = {}
     for n, (x, y, w, h) in rects.items():
-        c = make[n]().c
+        c = make[n]().c * (1.15 if n in ("pole", "bamboo", "string", "stake") else 1.0 if n in ("label", "dark", "bark") else 1.36)           # as bright as the walls and kerbs of the town
         assert c.shape == (h, w, 3), n
         pic[y - 3:y + h + 3, x - 3:x + w + 3] = np.pad(c, ((3, 3), (3, 3), (0, 0)), "edge")
         js[n] = [round((x + 0.5) / size[0], 6), round(1 - (y + h - 0.5) / size[1], 6), round((x + w - 0.5) / size[0], 6), round(1 - (y + 0.5) / size[1], 6), *WARE[n]]
