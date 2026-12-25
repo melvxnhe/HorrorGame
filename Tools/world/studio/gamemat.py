@@ -102,7 +102,7 @@ class Registry:
                         if f.endswith(".mat"):
                             self._mats.setdefault(f[:-4], os.path.join(dp, f))
         short = re.sub(r"^IW_", "", name)
-        tries = ["TL_" + name, "BK_" + name, name, short, re.sub(r"^(BK|SH|Train|Veh)_", "", short)]
+        tries = ["TL_" + name, "BK_" + name, name, short, re.sub(r"^(BK|SH|Train|Veh)_", "", short)] + (["Items"] if name == "IW_Cafe_Item" else [])
         tries = [t + s for t in tries for s in (("_Day", "") if time == "day" else ("_Night", "") if time == "night" else ("",))]
         path = next((self._mats[t] for t in tries if t in self._mats), None)
         return self.read_mat(path) if path else None
