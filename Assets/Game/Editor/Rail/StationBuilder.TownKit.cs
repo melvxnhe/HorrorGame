@@ -37,6 +37,7 @@ namespace Game.EditorTools
                 group.RecalculateBounds(); var l = group.GetLODs(); var ls = group.transform.lossyScale; float at1m = group.size * Mathf.Max(Mathf.Abs(ls.x), Mathf.Abs(ls.y), Mathf.Abs(ls.z)) / (2f * Mathf.Tan(30f * Mathf.Deg2Rad));      // screen height at 1 m, 60 degrees
                 l[l.Length - 1].screenRelativeTransitionHeight = gone > 0f ? at1m / gone : IwWorldConfig.KitLodCullScreenHeight;
                 if (l.Length > 1) l[0].screenRelativeTransitionHeight = Mathf.Clamp(near > 0f ? at1m / near : IwWorldConfig.KitLod0ScreenHeight, l[l.Length - 1].screenRelativeTransitionHeight + 0.01f, 0.95f);
+                for (int i = 1; i < l.Length - 1; i++) l[i].screenRelativeTransitionHeight = l[0].screenRelativeTransitionHeight * Mathf.Pow(l[l.Length - 1].screenRelativeTransitionHeight / l[0].screenRelativeTransitionHeight, i / (l.Length - 1f));      // plants have up to four levels: even steps between the first and the last
                 group.SetLODs(l);
             }
             foreach (var t in inst.GetComponentsInChildren<Transform>(true)) GameObjectUtility.SetStaticEditorFlags(t.gameObject, StaticFlags & ~StaticEditorFlags.OccluderStatic);
