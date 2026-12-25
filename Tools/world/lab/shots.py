@@ -86,7 +86,9 @@ class House:
         ids, c, h, co, si = self.town.rects; d = np.array([p[0], p[2]]) - c; x = np.abs(d[:, 0] * co + d[:, 1] * si); y = np.abs(-d[:, 0] * si + d[:, 1] * co)
         if ((x < h[:, 0] + 0.25) & (y < h[:, 1] + 0.25)).any():
             return False
-        a = np.arange(8) * math.pi / 4; D = np.stack([np.cos(a), 0 * a, np.sin(a)], 1); t, _, _ = self.tr.hits(np.repeat(np.asarray(p, np.float32)[None], 8, 0), D, 0.35); return bool((t < 0).all())
+        if p[1] > EYE + 0.45:       # on a car, a wall, a machine
+            return False
+        a = np.arange(8) * math.pi / 4; D = np.stack([np.cos(a), 0 * a, np.sin(a)], 1); o = np.repeat(np.asarray([p, p - np.array([0, 0.75, 0])], np.float32), 8, 0); t, _, _ = self.tr.hits(o, np.concatenate([D, D]), 0.35); return bool((t < 0).all())
 
     def ground(self, p):
         """Eye height over the ground or pavement at p."""
