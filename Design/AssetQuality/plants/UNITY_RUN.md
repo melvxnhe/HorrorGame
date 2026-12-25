@@ -17,6 +17,7 @@ $B Tools/world/plants/build.py --merge                       # kit entries of al
 python3 Tools/world/plants/variants.py                       # which piece stands where, so that no twins stand side by side (after every merge); commit Assets/Iwatsuki/Layout/plants/variants.json
 python3 Tools/world/plants/shader_check.py                   # leaf and depth-normals shader against Unity's CGIncludes: "PASS: 374 compiles, 0 failed, 0 problem(s)" (needs DXC, --dxc PATH)
 bash Tools/world/plants/offline_compile.sh all               # all C# against the real DLLs: "compile_check: PASS (all)"
+$B Tools/world/plants/census.py                              # triangles, draws and picture memory of the plants at all fixed views beside main's; which family is over its budget
 ```
 
 ## 2. Licence and first import (15 minutes or more by HANDOVER.md, plus about 1 minute per new 4096 picture: BC7 is packed by the processor)
@@ -91,7 +92,7 @@ python3 Tools/look_check.py $R/new/Iwatsuki_Evening/gfx
 ## 6. Cost (2 minutes)
 
 `U Iwatsuki.EditorTools.IwDrawCount.CountBatch -iwScene Evening -iwViews $V/ground_evening.json,$V/streets_evening.json -iwOut $R/count` counts the scene **file**: levels of plants of the layout are in it (prefabs), new places and chunks only
-after step 7. Run it once before step 3 for the old numbers. The log line `FTF-CAPTURE stage` of step 5 gives the vertex memory of the plants before and after. Frame rate cannot be measured here.
+after step 7. Run it once before step 3 for the old numbers; `census.py` (step 1) says what to expect. The log line `FTF-CAPTURE stage` of step 5 gives the vertex memory of the plants before and after. Frame rate cannot be measured here.
 
 ## 7. The real scenes: first with a coarse bake (1.5 to 3 hours for all nine scenes)
 

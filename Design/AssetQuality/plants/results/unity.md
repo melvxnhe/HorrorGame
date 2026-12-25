@@ -2,7 +2,7 @@
 
 State 2026-12-25. Written and compiled without a signed-in Editor: **no line of this has run in Unity.** How to run it: [UNITY_RUN.md](../UNITY_RUN.md).
 
-**Round 1 (orders/engine.md), state of the tasks:** 1 no twins: done, 2 light bake: done, 3 contact shadows: done, 4 light volumes: done, 5 pictures with 2 samples: done. (The others follow below as they are finished.)
+**Round 1 (orders/engine.md), state of the tasks:** 1 no twins: done, 2 light bake: done, 3 contact shadows: done, 4 light volumes: done, 5 pictures with 2 samples: done, 6 census: done. (The last follows below when it is finished.)
 
 ## What is there
 
@@ -98,6 +98,18 @@ the number wanted ends with an error, and the line `FTF-CAPTURE samples:` says w
 
 The bench (`bench.py --msaa`) uses 4 samples unless told otherwise: its leaf edges are a little softer than the game's. For a last judgement of edges: `--msaa 2`.
 
+## Census without Unity (task 6)
+
+`/home/user/bpyvenv/bin/python Tools/world/plants/census.py` counts what the plants cost at all 79 fixed views (44 evening, 24 night, 11 day) beside main's: triangles by level at the real distances, copies, draws, plants with a light volume, casters within 40 m by day,
+and the pictures as BC7 against each family's budget. 10 seconds; with main's files read for the first time about a minute. `--pieces` lists every piece with its levels, `--csv` all views, `--views "gr_*"` a part.
+
+- **What it is for:** after each merge, to see which family pays for what. "largest shares" names the pieces that cost most over all views; the table shows the views that grew most.
+- **What it is not:** it counts everything in the frustum, also what houses hide, one pass, and copies of one mesh and level as one draw (the best case). People, cars and trains are missing. Real numbers: `IwDrawCount` on the built scene.
+- main's numbers beside the count made in Unity in graphics round 1 (`Design/FullReview/graphics/r1/V4_result.md`, same method, the 8 `gr_*` views in common): triangles 4 to 26 % more, draws 17 % fewer to 22 % more. The town has changed since that count, so this shows the right size and no more.
+- **As the tree lay on 25 December, 04:00, with all families in the middle of their work:** all together 6 to 9 % fewer triangles and 535 to 716 fewer draws a view than main (plants 134 thousand triangles and 562 draws in the mean evening view, main 222 and 1,268).
+  Dearest: the litter on the ground, `Nature_Ground_decal`, 40 % of all plant triangles (main 16 thousand a view): one mesh for each part of the ground, without levels. Pictures: trees 17.3 MB of 11; all others inside. All plants that stand use 75 MB, main 28;
+  18 of that are old sets still held by `Tree_GardenMix`, `Tree_CropRow*`, `Tree_GreenCurtain*`, `Tree_Sunflower`, `Tree_Potted_0..3` (atlases), by the soil of the flower beds and the grates of the street trees.
+
 ## Rules for the builders of the families
 
 - Kit entry: `"lod_metres": [a, b, c]`, one number per level, rising; the last is where the piece ends, 0 = never. `"collider"`: `"trunk"`, `"box"` or nothing.
@@ -159,4 +171,5 @@ Read and right without a change: `IwMeshTrim`, `IwShadowMerge`, `IwDrawCount`, `
 | `Tools/world/plants/offline_compile.sh all`: 12 Editor and 6 player assemblies against the Editor's DLLs and the packages' sources | PASS |
 | `shader_check.py`: 374 compiles over the keyword sets of forward, added lights, shadow, meta, and all passes of the depth-normals shader; its copied passes against the source in the Editor | PASS, 9 of 10 passes equal, the tenth is ours |
 | the parts without Unity types (names, places files, merging of entries, shadow rule) in a small program | 21 of 21 (not in the repository) |
+| `census.py`: main's numbers beside the count made in Unity for graphics round 1 | triangles +4 to +26 %, draws -17 to +22 %, on an older state of the town |
 | import, prefabs, stage, checks, build step in Unity | **not run** |
