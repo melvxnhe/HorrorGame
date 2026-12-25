@@ -59,13 +59,16 @@ def plane_z(S, w, h=0.0):
     return S.P(0.0, w, h)[2]
 
 
+def board_in(look, over):
+    """How far the cover stands out before the board behind the gutter."""
+    return 0.012 if over < 0.12 else {"jtile": 0.050, "ftile": 0.045}.get(look.style, 0.028)
+
+
 def eave_box(mb, det, S, run, over, look, verge=(0.0, 0.0)):
     """Everything under one eave: the board behind the tile edge (鼻隠し), the soffit back to the wall or the bare boards with their rafters. run: see edge_u.
     verge = how far the roof runs past the gable wall at each end. Returns the height of the lower edge of the fascia."""
     ze = S.o[2]
-    wf = {"jtile": 0.050, "ftile": 0.045}.get(look.style, 0.028)                # the cover stands out so far before the board
-    if over < 0.12:
-        wf = 0.012
+    wf = board_in(look, over)
     wood, soff = "IW_Bldg_RafterWood", look.soffit
     kind = look.eave if over >= 0.16 else "slope"
     t = 0.022
@@ -195,13 +198,14 @@ def drip_edge(mb, S, run, mat, h=0.028):
 
 
 # ------------------------------------------------------------------------------------------------ rainwater
-def gutter(det, S, run, ends, look, r, top=None, drops=()):
+def gutter(det, S, run, ends, look, r, top=None, drops=(), over=1.0):
     """Gutter along an eave run: half round 105 (or square 110 x 90), front lip well before the roof edge, brackets every 0.6 m, sleeves every 3.6 m, end caps; one in five
     old ones hangs out of true. ends = kinds of the two ends ("hip", "valley" run through the corner, "verge" and "wall" are closed). [3.5]"""
     ze = S.o[2]; square = look.gutter == "square"
     R = 0.0525 if not square else 0.055
-    wg = -0.048 if not square else -0.052                                       # its middle, before the eave line
-    zt = (ze - 0.034 if look.style in ("jtile", "ftile") else ze - 0.040) if top is None else top
+    wf = board_in(look, over) if look.eave != "plate" else 0.012                 # it hangs on the board, the cover reaches over its back half and stays in sight from the street
+    wg = wf - R - 0.006                                                         # its middle, before the eave line
+    zt = (ze - {"jtile": 0.058, "ftile": 0.050}.get(look.style, 0.042)) if top is None else top
     a, b = edge_u(run, wg)
     for k, e in enumerate(ends):
         d = {"verge": 0.012, "wall": -0.015}.get(e, 0.0)
@@ -267,7 +271,7 @@ def gutter(det, S, run, ends, look, r, top=None, drops=()):
         for i in range(nb + 1):
             u = a + 0.08 + (L - 0.16) * i / nb
             w = 0.009
-            pts = [(-R - 0.052, 0.012), (-R - 0.006, 0.004)] + [(x * 1.115, z * 1.115) for x, z in sec[2::2]] + [(R + 0.008, 0.006)]
+            pts = [(-R - 0.012, 0.030), (-R - 0.004, 0.004)] + [(x * 1.115, z * 1.115) for x, z in sec[2::2]] + [(R + 0.008, 0.006)]
             for (x0, z0), (x1, z1) in zip(pts[:-1], pts[1:]):
                 nn = norm(add(mul(out3, z1 - z0 if x0 < -R else (x0 + x1) / 2), (0, 0, x0 - x1 if x0 < -R else (z0 + z1) / 2 - 0.001)))
                 det.poly_n([P(u - w, x0, z0), P(u + w, x0, z0), P(u + w, x1, z1), P(u - w, x1, z1)], nn, look.bracket)

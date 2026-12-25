@@ -302,7 +302,7 @@ def build_plan(mb, p, look, r, gutter=True, pipes=None, z_foot=0.0, steps=None, 
                         hip_rafter(det, S, run[0], run[2], f.over)
             if gutter:
                 where = [] if pipes is False else _pipe_places(p, f, run, gaps, pipes, r)
-                tops = hang_gutter(det, S, run, (run[4], run[5]), look, r, drops=[w[0] for w in where])
+                tops = hang_gutter(det, S, run, (run[4], run[5]), look, r, drops=[w[0] for w in where], over=f.over)
                 for (u, top), (_, zf) in zip(tops, where):
                     drops.append((S, u, top, f.over, z_foot if zf is None else zf))
         wall_w = [(f.over, True)] + [(f.over + 0.91 * k, False) for k in range(1, 12)]
