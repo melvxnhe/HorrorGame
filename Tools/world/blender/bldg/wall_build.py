@@ -133,7 +133,9 @@ class Lay:
     def __init__(self, finish, L, z0, z1, *key):
         r = random.Random(seed_of(CTX.bid, "lay", *key)); p = WHOLE.get(finish, (None, None)); s = STEP.get(finish); h = FINISH.get(finish, NONE)["size"][1]
         self.sx = max(1, round(L / p[0])) * p[0] / L if p[0] and L > 4 * p[0] else 1.0; self.sz = max(1, round((z1 - z0) / p[1])) * p[1] / (z1 - z0) if p[1] and z1 - z0 > 4 * p[1] else 1.0
-        self.u0 = r.randrange(40) * s if s else r.uniform(0, 40) if finish else 0.0; self.v0 = r.randrange(12) * h if finish else z0; self.z0 = z0
+# near 0: a player keeps these numbers in 16 bits, steps of 8 mm from 8 m on (IwMeshTrim); the shader's _Cell tells one wall from the next, not a large offset
+        half = L * self.sx / 2; self.u0 = (r.randint(-3, 3) * max(1, round(0.8 / s)) - round(half / s)) * s if s else r.uniform(-3, 3) - half if finish else 0.0
+        self.v0 = (r.randint(-1, 1) - round((z1 - z0) * self.sz / 2 / h)) * h if finish else z0; self.z0 = z0
 
     def uv(self, u, z):
         return (u * self.sx + self.u0, (z - self.z0) * self.sz + self.v0)
@@ -218,7 +220,7 @@ def emit(w, finish, tone, climate, age, gable=None, foot=False):
         if d1 > 0.28 and a1 - a0 > 0.5 and w.z0 + 0.3 < zc < w.z1 - 0.75 and (a0 > 0.2 or a1 < w.L - 0.2 or zc < zs - 1.2):
             pts += [(u, z) for u in (a0 - 0.22, a0 + 0.06, (a0 + a1) / 2, a1 - 0.06, a1 + 0.22) for z in (zc - 0.02, zc - 1.2 * d1, zc - 1.8 * d1 - 0.3)]
     blocks = holes + seal + gap; kept = []
-    for u, z in pts:
+    for u, z in pts if finish else ():
         if not (0.12 < u < w.L - 0.12 and w.z0 + 0.12 < z < w.z1 - 0.12) or any(h[0] - 0.10 < u < h[1] + 0.10 and h[2] - 0.10 < z < h[3] + 0.10 for h in blocks) or any(abs(u - q[0]) + abs(z - q[1]) < 0.35 for q in kept):
             continue
         kept.append((u, z))

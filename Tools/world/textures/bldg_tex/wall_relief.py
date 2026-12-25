@@ -258,12 +258,77 @@ def tex_wear():
     a = np.stack([cloud, blot, np.clip(run, 0, 1), crack], -1); f = os.path.join(TEX, "Bldg_WWear"); os.makedirs(f, exist_ok=True); Image.fromarray(np.round(np.clip(a, 0, 1) * 255).astype(np.uint8), "RGBA").save(os.path.join(f, "Bldg_WWear_Relief.png"), optimize=True)
 
 
+def looks():
+    """bldg/wall_looks.py: plain data, read without the package around it (which needs Blender)."""
+    import importlib.util
+    f = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "blender", "bldg", "wall_looks.py"); q = importlib.util.spec_from_file_location("wall_looks", f); m = importlib.util.module_from_spec(q); q.loader.exec_module(m); return m
+
+
 def tex_tones():
     """Bldg_WTones: the palette of all walls, one column per tone (bldg/wall_looks.py)."""
-    import importlib.util
-    f = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "blender", "bldg", "wall_looks.py"); q = importlib.util.spec_from_file_location("wall_looks", f); m = importlib.util.module_from_spec(q); q.loader.exec_module(m)
+    m = looks()
     d = os.path.join(TEX, "Bldg_WTones"); os.makedirs(d, exist_ok=True); Image.fromarray(m.palette(), "RGBA").save(os.path.join(d, "Bldg_WTones_Relief.png"), optimize=True)
 
 
+def tex_stain():
+    """Bldg_WStain: what water, steel and a painter's roller leave on a wall in one place (F2 4.2): runs, veils, cracks from the corner of a window, a crack that was filled, patches, the rusty
+    foot of a sheet. White shapes; the cover is in the alpha. No straight, even stripe among them: every run has a head, a wavering path, dry edges and an end of its own."""
+    STAIN = looks().STAIN
+    N = 1024; S = 2; out = np.zeros((N, N, 4)); out[..., :3] = 235; rng = np.random.default_rng(2122)
+
+    def noise(w, h, lo, hi, ax=1.0, ay=1.0):
+        n = max(w, h); return band(n, lo, hi, rng, ax=ax, ay=ay)[:h, :w]
+
+    def put(name, a, shade=None):
+        x, y, w, h = STAIN[name][:4]; q = lambda c: np.asarray(Image.fromarray(np.clip(c * 255, 0, 255).astype(np.uint8)).resize((w, h), Image.LANCZOS), float)          # noqa: E731
+        out[y:y + h, x:x + w, 3] = q(a); out[y:y + h, x:x + w, :3] = (q(shade) if shade is not None else 235 * np.ones((h, w)))[..., None]
+
+    def tongues(w, h, n, spread, wide, lens, strong):
+        y = (np.arange(h) / h)[:, None]; x = np.arange(w)[None, :]; free = np.ones((h, w))
+        for i in range(n):
+            x0 = w / 2 + (rng.normal(0, spread) if i else 0) * w; ww = rng.uniform(*wide) * w; ln = 0.97 if i == 0 and n < 9 else rng.uniform(*lens); st = rng.uniform(*strong)
+            path = np.interp(np.arange(h), np.linspace(0, h, 9), np.cumsum(rng.normal(0, 0.012, 9)) * w)[:, None] + np.interp(np.arange(h), np.linspace(0, h, 34), rng.normal(0, 0.006, 34) * w)[:, None]
+            t = np.clip(y / ln, 0, 1); wd = ww * (1.35 - 0.75 * np.sqrt(t)) * (0.85 + 0.3 * np.interp(np.arange(h), np.linspace(0, h, 14), rng.random(14))[:, None]); d = np.abs(x - x0 - path) / wd
+            p = np.exp(-d ** 2.6) * (0.72 + 0.42 * np.exp(-((d - 0.82) / 0.24) ** 2)) * (1 - t) ** 0.75 * step(0.0, 0.012, y) * st; free *= 1 - np.clip(p, 0, 1)
+        return 1 - free
+
+    for i in range(5):
+        _, _, w, h = STAIN["run%d" % i][:4]; w *= S; h *= S; a = tongues(w, h, 3 + i % 3, 0.13, (0.045, 0.12), (0.25, 0.8), (0.45, 0.95))
+        x = np.abs(np.arange(w) / w - 0.5)[None, :]; g = 0.62 + 0.20 * noise(w, h, 30, 160, ay=0.35) + 0.14 * noise(w, h, 4, 14); put("run%d" % i, np.clip(a * g, 0, 1) * step(0.5, 0.40, x))
+    for i in range(2):
+        _, _, w, h = STAIN["veil%d" % i][:4]; w *= S; h *= S; a = tongues(w, h, 30, 0.25, (0.008, 0.035), (0.12, 0.85), (0.15, 0.6)); y = (np.arange(h) / h)[:, None]; x = np.abs(np.arange(w) / w - 0.5)[None, :]
+        base = (1 - y) ** 1.8 * (0.42 + 0.16 * noise(w, h, 60, 300)); g = 0.75 + 0.16 * noise(w, h, 30, 160, ay=0.4) + 0.12 * noise(w, h, 4, 14); put("veil%d" % i, np.clip((1 - (1 - a) * (1 - np.clip(base, 0, 1))) * g, 0, 1) * step(0.5, 0.36, x) * step(0, 0.01, y))
+    for name in ("crack0", "crack1", "crack2", "fill0"):                 # from the upper left corner of the cell down to the right
+        _, _, w, h = STAIN[name][:4]; w *= S; h *= S; lines = []
+
+        def walk(p, ang, n, stp, wob):
+            q = [p]
+            for _ in range(n):
+                ang += rng.normal(0, wob); ang = np.clip(ang, 0.55, 1.62); p = (p[0] + np.cos(ang) * stp + rng.normal(0, 0.8), p[1] + np.sin(ang) * stp); q.append(p)
+            return q
+        main = walk((3, 2), rng.uniform(0.75, 1.0), 60, h / 70, 0.16); lines.append((main, 1.0))
+        if name != "fill0":
+            for k in rng.choice(np.arange(12, 48), 2, replace=False):
+                lines.append((walk(main[k], rng.uniform(0.6, 1.5), int(rng.integers(8, 20)), h / 75, 0.25), 0.6))
+        yy, xx = np.mgrid[0:h, 0:w]; best = np.full((h, w), 1e9); along = np.zeros((h, w))
+        for q, st in lines:
+            for k in range(len(q) - 1):
+                (x0, y0), (x1, y1) = q[k], q[k + 1]; dx, dy = x1 - x0, y1 - y0; t = np.clip(((xx - x0) * dx + (yy - y0) * dy) / (dx * dx + dy * dy + 1e-9), 0, 1); d = np.hypot(xx - x0 - t * dx, yy - y0 - t * dy) / (st * (1.0 - 0.6 * (k + t) / len(q)) + 0.05); m = d < best; best = np.where(m, d, best); along = np.where(m, k / len(q), along)
+        if name == "fill0":
+            a = step(1.0, 0.82, best / (8.5 + 2.2 * noise(w, h, 8, 40))) * (0.80 + 0.08 * noise(w, h, 6, 30))
+        else:
+            a = 0.85 * np.exp(-(best / 1.15) ** 2) + 0.10 * np.exp(-(best / 9) ** 2)
+        put(name, np.clip(a, 0, 1) * (xx < w - 3) * (yy < h - 3))
+    for i in range(2):                                                   # paint put on with a roller: overlapping strokes, uneven rim
+        _, _, w, h = STAIN["patch%d" % i][:4]; w *= S; h *= S; y, x = np.mgrid[0:h, 0:w]; a = np.zeros((h, w)); n = 5; e = noise(w, h, 6, 40)
+        for k in range(n):
+            c = w * (0.16 + 0.68 * k / (n - 1)); top, bot = rng.uniform(0.04, 0.13) * h, h - rng.uniform(0.04, 0.13) * h; a = np.maximum(a, step(1.5, -1.5, np.maximum(np.abs(x - c) - 0.115 * w, np.maximum(top - y, y - bot)) + 2.2 * e) * rng.uniform(0.86, 1.0))
+        put("patch%d" % i, a, 0.90 + 0.02 * noise(w, h, 40, 200) + 0.015 * noise(w, h, 4, 12))
+    for i in range(2):                                                   # rust that creeps up from the cut edge of a sheet
+        _, _, w, h = STAIN["foot%d" % i][:4]; w *= S; h *= S; y = 1 - (np.arange(h) / h)[:, None]; f = 0.30 + 0.13 * noise(w, h, 50, 240) + 0.09 * noise(w, h, 10, 40) + 0.05 * noise(w, h, 3, 9)
+        a = step(0.16, -0.10, y - f) * (0.72 + 0.12 * noise(w, h, 4, 20)); spots = step(1.9, 2.4, noise(w, h, 5, 14)) * step(0.95, 0.3, y) * 0.7; x = np.abs(np.arange(w) / w - 0.5)[None, :]; put("foot%d" % i, np.clip(np.maximum(a, spots), 0, 1) * step(0.5, 0.44, x))
+    d = os.path.join(TEX, "Bldg_WStain"); os.makedirs(d, exist_ok=True); Image.fromarray(np.round(np.clip(out, 0, 255)).astype(np.uint8), "RGBA").save(os.path.join(d, "Bldg_WStain_Color.png"), optimize=True)
+
+
 ALL = [relief_lysin, relief_stucco, relief_blob, relief_roller, relief_ledge, relief_smalltile, relief_brickboard, relief_groove, relief_corrugated, relief_kakunami, relief_spandrel, relief_tile45, relief_nicho,
-       relief_boards, relief_yakisugi, relief_concrete, relief_base, relief_grain, relief_wave, tex_wear, tex_tones]
+       relief_boards, relief_yakisugi, relief_concrete, relief_base, relief_grain, relief_wave, tex_wear, tex_tones, tex_stain]

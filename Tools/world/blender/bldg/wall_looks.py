@@ -40,12 +40,14 @@ _T = []
 
 
 def _t(finishes, name, a, b=None, j=None, s=None, gloss=1.0, chalk=0.5, piece=1.0):
+    if finishes and finishes[0] in ("Corrugated", "Kakunami", "Spandrel"):          # no sealant in metal: its flat strips are the bent corner sheets
+        s = s or tuple(round(q * 0.95) for q in a)
     b = b or tuple(round(q * f) for q, f in zip(a, (0.93, 0.92, 0.90))); j = j or tuple(round(q * 0.66) for q in a)
     lum = 0.3 * a[0] + 0.59 * a[1] + 0.11 * a[2]; s = s or tuple(round((0.6 * lum + 0.4 * q) * (0.66 if lum > 60 else 0.8)) for q in a); _T.append((finishes, name, a, b, j, s, gloss, chalk, piece))
 
 
 # painted render: most houses are off-white, greige or warm grey; few are truly yellow
-_t(RENDER, "White", (221, 220, 214)); _t(RENDER, "Ivory", (217, 210, 195)); _t(RENDER, "Cream", (210, 198, 172)); _t(RENDER, "Beige", (194, 180, 157)); _t(RENDER, "Greige", (183, 175, 162)); _t(RENDER, "Sand", (178, 163, 138))
+_t(RENDER + ("Trim",), "White", (221, 220, 214)); _t(RENDER, "Ivory", (217, 210, 195)); _t(RENDER, "Cream", (210, 198, 172)); _t(RENDER, "Beige", (194, 180, 157)); _t(RENDER, "Greige", (183, 175, 162)); _t(RENDER, "Sand", (178, 163, 138))
 _t(RENDER, "WarmGrey", (172, 167, 158)); _t(RENDER, "Grey", (162, 163, 160)); _t(RENDER, "Rose", (199, 180, 168)); _t(RENDER, "Ochre", (188, 161, 118)); _t(RENDER, "Sage", (173, 177, 162)); _t(RENDER, "Mist", (166, 175, 181))
 _t(RENDER, "Mocha", (138, 117, 98), chalk=0.8); _t(RENDER, "Cement", (155, 151, 141)); _t(RENDER, "Charcoal", (88, 87, 87), chalk=0.9); _t(RENDER, "Terracotta", (178, 134, 109), chalk=0.8)
 # ceramic siding: print of two colours
@@ -89,9 +91,15 @@ for _k, _e in enumerate(_T):
 assert len(_T) <= 125, len(_T)
 
 # ------------------------------------------------------------------------------------------------ the names of phase W: other parts of the generator, and other packages, ask for them
-OLD = {"MortarBeige": "Lysin_Cream", "MortarGrey": "Lysin_WarmGrey", "PlasterWhite": "Plaster_White", "ConcreteWhite": "Blob_White", "WhitePanel": "Alc_White", "SidingMetal": "Corrugated_Steel", "Galvalume": "Kakunami_Black", "SidingCream": "Corrugated_Cream",
+OLD = {"MortarBeige": "Lysin_Cream", "MortarGrey": "Lysin_WarmGrey", "PlasterWhite": "Plaster_White", "ConcreteWhite": "Blob_White", "WhitePanel": "Trim_White", "SidingMetal": "Corrugated_Steel", "Galvalume": "Kakunami_Black", "SidingCream": "Corrugated_Cream",
        "SidingBlue": "Corrugated_Blue", "SidingGreen": "Corrugated_Green", "BrickTile": "Nicho_Brown", "BrickRed": "Nicho_Red", "MosaicWhite": "Tile45_White", "TimberDark": "Yakisugi_Stain", "Concrete": "Concrete_Old", "Base": "Base_Grey",
        "SidingBrickCream": "SmallTile_Cream", "SidingBrickGrey": "Ledge_Grey", "SidingBrickBrown": "BrickBoard_Brown", "Stone": "Concrete_Stone"}
+
+
+# ------------------------------------------------------------------------------------------------ stains: cells of Bldg_WStain (1024 x 1024 px), place and size in pixels, size on the wall in metres
+# Drawn by textures/bldg_tex/wall_relief.py (tex_stain): white shapes, their cover in the alpha; colour and strength come from the corners of the decal (wall_stains.py).
+STAIN = {**{"run%d" % i: (4 + 100 * i, 4, 92, 504, 0.20, 1.10) for i in range(5)}, "veil0": (506, 4, 252, 504, 1.0, 1.0), "veil1": (766, 4, 252, 504, 1.0, 1.0), **{"crack%d" % i: (4 + 172 * i, 516, 164, 300, 0.46, 0.84) for i in range(3)},
+         "fill0": (520, 516, 164, 300, 0.46, 0.84), "patch0": (692, 516, 160, 160, 1.0, 1.0), "patch1": (860, 516, 160, 160, 1.0, 1.0), "foot0": (4, 824, 504, 92, 1.60, 0.29), "foot1": (4, 924, 504, 92, 1.60, 0.29)}
 
 
 def props_of(finish):

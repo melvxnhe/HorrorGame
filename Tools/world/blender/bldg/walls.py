@@ -10,10 +10,11 @@ import random
 
 from .core import CTX, DRESS, Fa, M, T, dmb, dot, fbox, frect, newell, own_rng, rect_facades, seed_of, slots, sub
 from .wall_looks import FINISH, OLD, RENDER, TONES, props_of
-from . import wall_build
+from . import wall_build, wall_stains
 from window_rims import rim_look
 
 SHADER = "Iwatsuki/House Wall"
+M("IW_Bldg_VentCast", (0.50, 0.495, 0.47), None, None, 0.06, note="cast cement: bars and frames of the crawl space vents of old houses (one cell of the paints)")
 SHARED = {"_Grain": T("WGrain", "Relief"), "_Wave": T("WWave", "Relief"), "_Wear": T("WWear", "Relief"), "_Tones": T("WTones", "Relief")}
 LOOK = {}               # name of a material -> (finish, number of the tone)
 
@@ -221,6 +222,7 @@ def flush_walls():
         tones = {(id(m), k): t for m, k, t in CTX.notes.pop("tone_of", [])}
         for m in mbs:
             _dress(m, todo, weather, age, tones)
+        wall_stains.hang(todo, LOOK, weather, age)
     CTX.walls = []
 
 
@@ -403,8 +405,8 @@ def walls(mb, pts, z0, z1, mat, bevel=0.0):
 
 def corner_finish(mb, W, D, z0, z1, wm, trim_only=False):
     """Corner pieces of the walls that stand at the four corners now, each storey in its own look (F2 2.3, 2.4): metal walls a bent sheet of 60 mm, 10 mm proud; ceramic
-    siding its corner board, legs 75 mm, 5 mm proud, with a line where it meets the boards. Rendered corners are rounded by walls(bevel=...)."""
-    dm = dmb(mb)
+    siding its corner board, legs 75 mm, 5 mm proud, with a line where it meets the boards. Rendered corners are rounded by walls(bevel=...). In the mesh and the material of
+    the wall itself, so they cost no draw: the bent sheet and the line are flat strips (tone + SEAL)."""
     for F_ in rect_facades(-W / 2, W / 2, -D / 2, D / 2):
         for w in [w for w in (CTX.walls or []) if w.mb is mb and dot(w.d, F_.r) > 0.999 and w.on((F_.o[0], F_.o[1], 0.0)) is not None]:
             fin, tone = LOOK.get(w.mat, (None, 0)); kind = FINISH[fin]["trim"] if fin else None; u = w.on((F_.o[0], F_.o[1], 0.0))[0]
@@ -414,13 +416,12 @@ def corner_finish(mb, W, D, z0, z1, wm, trim_only=False):
             for right in (False, True):
                 if abs((u + F_.L - w.L) if right else u) > 0.02 or hi - lo < 0.2:
                     continue                               # this wall ends before the corner
-                e = t + 0.002 * right; a0, a1 = (F_.L - leg, F_.L + e) if right else (-t, leg); b = len(dm.F)
-                fbox(dm, F_, a0, a1, lo, hi - 0.003 * right, 0.0, e, "IW_Bldg_WTrim" if kind == "metal" else w.mat, extra_skip=[(0, 0, -1)] if lo < 1.0 else [])
-                if kind == "metal":
-                    for k in range(b, len(dm.F)):
-                        CTX.notes.setdefault("tone_of", []).append((dm, k, tone))
-                else:
-                    x = a0 if right else a1; frect(dm, F_, x - 0.0035 * right, x + 0.0035 * (not right), lo, hi, 0.0022, "IW_Bldg_WTrim"); CTX.notes.setdefault("tone_of", []).append((dm, len(dm.F) - 1, tone + wall_build.SEAL))
+                e = t + 0.002 * right; a0, a1 = (F_.L - leg, F_.L + e) if right else (-t, leg); b = len(mb.F)
+                fbox(mb, F_, a0, a1, lo, hi - 0.003 * right, 0.0, e, w.mat, extra_skip=[(0, 0, -1)] if lo < 1.0 else [])
+                if kind == "board":
+                    x = a0 if right else a1; b = len(mb.F); frect(mb, F_, x - 0.0035 * right, x + 0.0035 * (not right), lo, hi, 0.0022, w.mat)
+                for k in range(b, len(mb.F)):
+                    CTX.notes.setdefault("tone_of", []).append((mb, k, tone + wall_build.SEAL))
 
 
 def wall_covers(mb, F, a0, a1, z):
@@ -466,7 +467,7 @@ def base_vents(mb, Fs, base, skip):
             z0, z1, o = base * 0.42, base * 0.42 + 0.15, -SET_BACK
             frect(dm, F, a - 0.20, a + 0.20, z0, z1, o + 0.003, "IW_Bldg_SteelDark")
             for q in ((a - 0.215, a - 0.20, z0 - 0.015, z1 + 0.015), (a + 0.20, a + 0.215, z0 - 0.015, z1 + 0.015), (a - 0.20, a + 0.20, z1, z1 + 0.015), (a - 0.20, a + 0.20, z0 - 0.015, z0)):
-                fbox(dm, F, *q, o, o + 0.010, "IW_Bldg_SteelGrey" if new else "IW_Bldg_WBase")
+                fbox(dm, F, *q, o, o + 0.010, "IW_Bldg_SteelGrey" if new else "IW_Bldg_VentCast")
             n = 9 if new else 4
             for k in range(n):
-                x = a - 0.20 + 0.40 * (k + 1) / (n + 1); h = 0.004 if new else 0.011; frect(dm, F, x - h, x + h, z0, z1, o + 0.007, "IW_Bldg_SteelGrey" if new else "IW_Bldg_WBase")
+                x = a - 0.20 + 0.40 * (k + 1) / (n + 1); h = 0.004 if new else 0.011; frect(dm, F, x - h, x + h, z0, z1, o + 0.007, "IW_Bldg_SteelGrey" if new else "IW_Bldg_VentCast")
