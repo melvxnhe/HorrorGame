@@ -763,8 +763,9 @@ class Climber(Growth):
                       w=0.0, dry=g.uniform(0.2, 0.6), rank=0.4 + 0.6 * g.random())
 
 
-def with_wall(mb, W, H, power=0.62, **k):
-    """openness() with the wall behind the plant: it takes the light from that side. power < 1: half of the sky is wall here, so the outer leaves count as free although they see less than those of a bush."""
+def with_wall(mb, W, H, power=0.62, most=1.0, **k):
+    """openness() with the wall behind the plant: it takes the light from that side. power < 1: half of the sky is wall here, so the outer leaves count as free although they see less than those of a bush.
+    most: the pictures of the far level shade nothing in the sun; a little less light for all of them keeps the change at 30 m between -14 % (evening) and +19 % (day)."""
     a, b = len(mb.co), len(mb.faces)
     q = [mb.v(p) for p in ((-W, 0.004, -0.02), (W, 0.004, -0.02), (W, 0.004, H), (-W, 0.004, H))]
     t = [mb.v(p) for p in ((-W, 0.004, H), (W, 0.004, H), (W, 0.12, H), (-W, 0.12, H))]
@@ -774,7 +775,7 @@ def with_wall(mb, W, H, power=0.62, **k):
     del mb.co[a:], mb.faces[b:], mb.uvs[b:], mb.mats[b:], mb.lnor[b:], mb.cols[b:]
     for i, c in enumerate(mb.cols):
         if c is not None:
-            mb.cols[i] = [(q[0] ** power, *q[1:]) for q in ([c] * len(mb.faces[i]) if isinstance(c[0], (int, float)) else c)]
+            mb.cols[i] = [(q[0] ** power * most, *q[1:]) for q in ([c] * len(mb.faces[i]) if isinstance(c[0], (int, float)) else c)]
 
 
 _grown = {}
@@ -808,7 +809,7 @@ def vine(name, make, **emit):
     def build(mb, rng, lod):
         v = grown(name, lambda: make(name))
         fit(mb, v, lod, PC.LIMITS["shrub"][lod], **emit)
-        with_wall(mb, 3.0, v.H, power=(0.54, 0.54, 1.5)[lod], bend=0.25, reach=0.9, lo=0.06, rays=36)
+        with_wall(mb, 3.0, v.H, power=(0.54, 0.54, 1.5)[lod], most=(1.0, 1.0, 0.62)[lod], bend=0.25, reach=0.9, lo=0.06, rays=36)
     return build
 
 
@@ -1756,7 +1757,7 @@ def chunks(lay):
             mb = NL.MB()
             fit(mb, v, lod, (room, max(500, min(1500, int(room * 0.42))), 200)[lod])
             if wall:
-                with_wall(mb, 3.0, v.H, power=(0.54, 0.54, 1.5)[lod], bend=0.25, reach=0.9, lo=0.06, rays=36)
+                with_wall(mb, 3.0, v.H, power=(0.54, 0.54, 1.5)[lod], most=(1.0, 1.0, 0.62)[lod], bend=0.25, reach=0.9, lo=0.06, rays=36)
             else:
                 PC.openness(mb, bend=0.35, reach=0.8, rays=36, lo=0.05)
             S = Sheet(mb)
