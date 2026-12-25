@@ -82,6 +82,6 @@ Pictures: `Plant_TreeLeaf` 5.33 + 1.33 MB, `Plant_TreeBark` 2.67 + 1.33 MB = 10.
 
 ## What the lead must run
 - `build.py --merge` and `variants.py` (it reports out of date: new pieces and sets), then the census.
-- Commit of pictures and meshes: `Plant_TreeLeaf` (willow and osmanthus cells changed) and the 19 `Tree_*.fbx` lie in the tree, newer than the last commit, built from the code of this commit.
+- Pictures (`Plant_TreeLeaf`, `Plant_TreeBark`) and the 19 `Tree_*.fbx` are committed (cd1eb015, first and only time so far); the new ones have no `.meta` yet: Unity writes them.
 - The mound needs no new build because of this part: it takes from here only the cells and materials of shii, oak, camphor and zelkova and the shared grower's cards and leaf sprays; none of these changed in ROUND1C.
 - Unity: first import of the pictures (relief at 1024 is wanted), of the new `Tree_StreetTree_F` to `_I` and `Tree_Yard_*`.
