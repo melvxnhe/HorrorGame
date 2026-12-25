@@ -97,7 +97,9 @@ LAY = {
     "oak": dict(lay="tuft", gap=0.070, L=0.26, side=4, share=0.5, ang=0.9, leaf=0.85, hang=0.10, fold=0.25, size=0.95, n=7),
     "osm": dict(lay="opp", gap=0.030, L=0.26, side=4, share=0.55, ang=0.7, leaf=0.75, hang=0.0, fold=0.45, size=0.95),
     "gink": dict(lay="tuft", gap=0.034, L=0.32, side=0, share=0.5, ang=0.8, leaf=1.2, hang=0.55, fold=0.20, size=1.0, n=5),
+    "ginkS": dict(lay="spiral", gap=0.030, L=0.36, side=0, share=0.5, ang=0.8, leaf=1.1, hang=0.35, fold=0.20, size=1.25),
     "kaki": dict(lay="two", gap=0.036, L=0.28, side=3, share=0.6, ang=0.8, leaf=0.9, hang=0.55, fold=0.35, size=1.0),
+    "willow": dict(lay="two", gap=0.030, L=1.0, side=0, share=0.5, ang=0.8, leaf=0.5, hang=0.6, fold=0.2, size=1.0),
     "maple": dict(lay="opp", gap=0.050, L=0.24, side=5, share=0.6, ang=0.6, leaf=0.9, hang=0.12, fold=0.10, size=1.0, flat=True),
 }
 
@@ -323,10 +325,10 @@ class Tree:
             up = np.cross(d, (1.0, 0.3, 0.2))
         self.sp.append(dict(cell=cell, p=np.asarray(p, float), d=d, up=unit(up), size=size, branch=int(branch), near=near, dry=dry, n=len(self.sp), **k))
 
-    def sprays_on(self, pts, cells, crown=None, size=(0.9, 1.15), out=0.45, light=0.35, faces=((0.45, -8, 18), (0.55, 45, 80)), hang=0.0, near=None, roots=None, rnd=0.25, reach=0.9, dry=0.06, pick=None, **k):
+    def sprays_on(self, pts, cells, crown=None, size=(0.9, 1.15), out=0.45, light=0.35, faces=((0.45, -8, 18), (0.55, 45, 80)), hang=0.0, near=None, roots=None, rnd=0.25, reach=0.9, dry=0.06, pick=None, skin=False, **k):
         """One spray for every point of pts: its foot sits on the nearest thin twig, it grows past the point. out = share of the crown's outward direction in its own, light = share of the way up, hang = down.
         faces: how the upper sides look, [(share, from, to)], degrees from the vertical towards the outside of the crown. A flat picture that points at the eye is a line: leave out the angles under which the
-        crown is seen from below (about 20 to 45 degrees). near(p) True = built leaf by leaf. pick(p, outward) -> cell name (default: cells in turn). Returns the entries."""
+        crown is seen from below (about 20 to 45 degrees). skin = the angles count from the crown's own surface (clipped trees). near(p) True = built leaf by leaf. pick(p, outward) -> cell name (default: cells in turn). Returns the entries."""
         rng = self.rng
         ids = [i for i in range(1, len(self.p)) if self.order[i] >= 2 and i not in self.dead] if roots is None else list(roots)
         tree = cKDTree(np.array([self.p[i] for i in ids]))
@@ -354,7 +356,7 @@ class Tree:
                     break
             t = math.radians(rng.uniform(f[1], f[2]))
             h = np.array((o[0], o[1], 0.0)) + 0.15 * np.array((rng.uniform(-1, 1), rng.uniform(-1, 1), 0))
-            up = unit(Z3 * math.cos(t) + unit(h) * math.sin(t) + rand_unit(rng) * 0.16)
+            up = unit(Z3 * math.cos(t) + unit(h) * math.sin(t) + rand_unit(rng) * 0.16) if not skin else unit(o * math.cos(t) + Z3 * abs(math.sin(t)) + rand_unit(rng) * 0.22)
             d = d - up * d.dot(up)
             if np.linalg.norm(d) < 0.2:
                 d = np.cross(up, rand_unit(rng))
@@ -364,6 +366,25 @@ class Tree:
             c = pick(q, o) if pick else cells[(n * 7 + int(rng.random() * 3)) % len(cells)]
             self.spray(c, foot, d, up, sz, self.branch[i], near=bool(near and near(q)), dry=1.0 - rng.random() * dry - (0.35 if rng.random() < dry else 0), **k)
         return self.sp[first:]
+
+    def hang(self, p, out, length, cells, tails, size=1.0, branch=0, rolls=2, near=False, dry=1.0):
+        """A strand of hanging shoots (willow) from the point p: leaves in direction `out`, is vertical after 0.3 m. cells = strand cells (foot at the top, hanging to -y, 1.17 m long), tails = shorter ones for its
+        lower end; rolls = cards crossed on one another. Each metre swings more than the one above."""
+        rng = self.rng
+        a0 = rng.uniform(0, 3.14)
+        for z in range(rolls):
+            u, q, o = 0.0, np.asarray(p, float), unit(out)
+            ln = length * rng.uniform(0.72, 1.12)
+            az = a0 + z * math.pi / rolls + rng.uniform(-0.4, 0.4)
+            while u < ln - 0.12:
+                left = ln - u
+                c = cells[int(rng.random() * len(cells))] if left > 0.85 else tails[int(rng.random() * len(tails))]
+                f = min(1.25, max(0.55, left / (1.05 if left > 0.85 else 0.66))) * size
+                self.sp.append(dict(cell=c, p=q.copy(), d=o, up=np.array((math.cos(az), math.sin(az), 0.0)), size=f, branch=int(branch), near=near and z == 0, dry=dry, n=len(self.sp), hang=(u / 3.4, (u + 1.1 * f) / 3.4)))
+                drop = (0.98 if left > 0.85 else 0.62) * f
+                q = q + (o * 0.10 + np.array((0, 0, -0.96))) * drop * 0.97
+                o = np.array((0.02, 0.0, -1.0))
+                u += drop
 
     def rope(self, nodes, cells, gap=0.16, size=(0.9, 1.1), rolls=2, spread=0.25, tilt=0.0, start=0.0, near=None, skip=0.0, **k):
         """Sprays strung along the line of `nodes`, their twig on the limb itself: limbs clothed with leaves (ginkgo short shoots, willow, epicormic tufts). rolls = cards round the limb at each place,
@@ -410,9 +431,9 @@ class Tree:
         if not self.sp:
             return
         room = total[lod] - (n1 - n0)
-        cost = [2 * nv[lod] if s["p"][2] < flat_z else 2 for s in self.sp]
+        cost = [(6 if lod == 0 else 2 * nv[lod]) if s.get("hang", (1,))[0] == 0 else 2 if "hang" in s else 2 * nv[lod] if s["p"][2] < flat_z else 2 for s in self.sp]
         k = 0
-        if sum(cost) <= room or lod == 0:
+        if sum(cost) <= room:
             left = room - sum(cost)
             for s, c in sorted(zip(self.sp, cost), key=lambda q: (not q[0]["near"], q[0]["p"][2])):
                 if lod == 0 and s["near"] and mats.boxes and left > 170:
@@ -424,11 +445,15 @@ class Tree:
                     spray_card(out, cells[s["cell"]], s, mats.leaf, 1, c // 2, droop=droop, fold=fold, wind=wind)
         else:
             full = [s for s in self.sp if not s.get("small")]
-            for s, n, c in cluster(full, room // (2 * nv[lod])):
+            for s, n, c in cluster(full, room // (2 * (nv[lod] if lod else 1))):
                 f = max(1.0, over[lod] * math.sqrt(n))
+                if "hang" in s:
+                    q = dict(s, p=c + np.array((0, 0, 0.42 * s["size"])), size=s["size"] * f ** 0.6, wide=f ** 0.8)
+                    strand_card(out, cells[s["cell"]], q, mats.leaf, nv[lod])
+                    continue
                 h = cells[s["cell"]].window[3]
                 q = dict(s, p=c - s["d"] * (0.5 * h * s["size"] * f), size=s["size"] * f)
-                spray_card(out, cells[s["cell"]], q, mats.leaf, 1, nv[lod], droop=droop / max(1.0, f * 0.8), fold=fold, wind=wind)
+                spray_card(out, cells[s["cell"]], q, mats.leaf, 1, nv[lod] if lod else 1, droop=droop / max(1.0, f * 0.8), fold=fold, wind=wind)
         if os.environ.get("TREE_COUNT"):
             print("lod %d: wood %d, leaves %d in %d sprays, %d of them leaf by leaf" % (lod, n1 - n0, mb.tris() - n1, len(self.sp), k))
 
@@ -758,6 +783,8 @@ class Crown:
 
 def spray_card(mb, cell, s, mat, nu=1, nv=2, droop=0.5, fold=0.12, wind=(0.02, 0.75)):
     """One spray as a bent card trimmed to its picture. s = entry of Tree.sp. droop = angle by which its tip hangs under the direction of its foot, fold = the two halves hang down by this share."""
+    if "hang" in s:
+        return strand_card(mb, cell, s, mat, nv)
     size, d, up = s["size"], s["d"], s["up"]
     side = np.cross(d, up)
     m = -1.0 if (s["n"] * 7) % 3 == 1 else 1.0                                   # mirrored: another spray
@@ -783,8 +810,86 @@ def spray_card(mb, cell, s, mat, nu=1, nv=2, droop=0.5, fold=0.12, wind=(0.02, 0
         mb.face([ids[i] for i in q], [uvs[i] for i in q], mat, [N[i] for i in q], [C[i] for i in q])
 
 
+def _hang_line(s, ln, n):
+    """Points and directions of a hanging shoot: out of the branch, then straight down, the tip a little aside."""
+    d, down = s["d"], np.array((0, 0, -1.0))
+    P, D = [s["p"]], [d]
+    for i in range(n):
+        t = (i + 0.5) / n * ln
+        dd = unit(d * max(0.0, 1 - t / 0.30) ** 1.5 + down * min(1.0, 0.25 + t / 0.25))
+        P.append(P[-1] + dd * (ln / n))
+        D.append(dd)
+    return np.array(P), np.array(D)
+
+
+def strand_card(mb, cell, s, mat, nv):
+    """A strand cell hung on its place: s['up'] = the way its picture looks (horizontal)."""
+    pts, uvs, quads = cell.card(1, nv)
+    ln, size = -cell.window[1], s["size"]
+    m = -1.0 if s["n"] % 2 else 1.0
+    P, D = _hang_line(s, ln * size, 6)
+    n = s["up"]
+    ph = PC.phase(s["branch"], s["n"])
+    w0, w1 = s["hang"]
+    ids, C, N = [], [], []
+    for (x, y) in pts:
+        t = min(1.0, max(0.0, -y / ln))
+        i = min(5, int(t * 6))
+        q = P[i] + (P[i + 1] - P[i]) * (t * 6 - i)
+        nn = unit(n - D[i + 1] * n.dot(D[i + 1]) + 1e-6)
+        ids.append(mb.v(q + np.cross(nn, -D[i + 1]) * (-x * m * size * s.get("wide", 1.0))))
+        N.append(tuple(nn))
+        C.append((1.0, 1.0 - min(1.0, 0.10 + w0 + (w1 - w0) * t), s["dry"], ph))
+    for q in quads:
+        q = q[::-1] if m > 0 else q
+        q = q[::-1]
+        mb.face([ids[i] for i in q], [uvs[i] for i in q], mat, [N[i] for i in q], [C[i] for i in q])
+
+
+def strand_leaves(mb, s, boxes, mat, bark, shoots=3, gap=0.030):
+    """The same strand leaf by leaf: thin shoots, long leaves with their tips down, a third turned with the pale side out."""
+    r = np.random.default_rng(3000 + s["n"])
+    x0, w = BARK["smooth"]
+    u0, u1 = (x0 + GUT) / SIZE, (x0 + w - GUT) / SIZE
+    w0, w1 = s["hang"]
+    a = np.cross(s["up"], (0, 0, 1.0))
+    for k in range(shoots):
+        q = dict(s, p=s["p"] + a * ((k - (shoots - 1) / 2) * 0.030 * s["size"]) + s["up"] * r.normal(0, 0.02), d=unit(s["d"] + a * (k - 1) * 0.25 + r.normal(0, 0.08, 3)))
+        ln = 1.12 * s["size"] * (1.0 if k == 1 else r.uniform(0.60, 1.0))
+        n = 5
+        P, D = _hang_line(q, ln, n)
+        P = P + np.outer(np.linspace(0, 1, n + 1) ** 2, r.normal(0, 0.05, 3) * (1, 1, 0.2))
+        ids = []
+        for i in range(n + 1):
+            e = unit(np.cross(D[i], (0.3, 0.9, 0.1)))
+            f = np.cross(D[i], e)
+            dirs = [e * math.cos(z) + f * math.sin(z) for z in (0, 2.094, 4.189)]
+            ids.append(([mb.v(P[i] + o * 0.0016 * (1 - 0.6 * i / n)) for o in dirs], dirs))
+        for i in range(n):
+            for z in range(3):
+                y = (z + 1) % 3
+                mb.face([ids[i][0][z], ids[i][0][y], ids[i + 1][0][y], ids[i + 1][0][z]], [(u0, i * 0.1), (u1, i * 0.1), (u1, i * 0.1 + 0.1), (u0, i * 0.1 + 0.1)], bark,
+                        [tuple(ids[i][1][z]), tuple(ids[i][1][y]), tuple(ids[i + 1][1][y]), tuple(ids[i + 1][1][z])])
+        m = int(ln / gap)
+        for j in range(m + 1):
+            t = 0.04 + 0.96 * j / m
+            i = min(n - 1, int(t * n))
+            p = P[i] + (P[i + 1] - P[i]) * (t * n - i)
+            an = j * 2.39996 + k
+            o = np.array((math.cos(an), math.sin(an), 0.0))
+            b = r.uniform(0.18, 0.60)
+            ld = unit(D[i + 1] * math.cos(b) + o * math.sin(b))
+            lu = unit(o + np.array((0, 0, 0.4)) + r.normal(0, 0.45, 3)) * (-1 if r.random() < 0.3 else 1)
+            bx = boxes[int(r.integers(len(boxes)))]
+            wd = min(1.0, 0.10 + w0 + (w1 - w0) * t)
+            leaf_quad(mb, bx[:7], p, ld, lu, bx[7] * (0.72 + 0.32 * math.sin(math.pi * min(1, t * 1.2 + 0.1))) * r.uniform(0.8, 1.1) * s["size"] ** 0.5, mat, PC.phase(s["branch"], int(r.integers(16))), fold=0.25,
+                      droop=0.2, mirror=r.random() < 0.5, dry=s["dry"], wind=wd, w0=wd, tris=2)
+
+
 def leaf_spray(mb, s, boxes, mat, lay, bark, wind=(0.02, 0.75)):
     """One spray leaf by leaf (LAY says how the species does it): a twig of three sides, side shoots, leaves of four triangles."""
+    if "hang" in s:
+        return strand_leaves(mb, s, boxes, mat, bark)
     q = dict(LAY[lay]) if isinstance(lay, str) else dict(lay)
     r = np.random.default_rng(1000 + s["n"])
     size, d, up = s["size"], s["d"], s["up"]
@@ -911,7 +1016,7 @@ def leaf_quad(mb, box, p, d, up, L, mat, ph, fold=0.25, droop=0.4, mirror=False,
 
 def cluster(sprays, k, rng_seed=0):
     """k representatives of the sprays (their places evenly spread), for the far levels: [(spray, how many it stands for, middle of those)]."""
-    P = np.array([s["p"] + s["d"] * 0.17 * s["size"] for s in sprays])
+    P = np.array([s["p"] + (np.array((0, 0, -0.5)) if "hang" in s else s["d"] * 0.17) * s["size"] for s in sprays])
     if k >= len(P):
         return [(s, 1, P[i] + s["d"] * 0.0) for i, s in enumerate(sprays)]
     r = np.random.default_rng(rng_seed)
