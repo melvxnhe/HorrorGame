@@ -39,7 +39,7 @@ _row(1792, ["moss", "lichen", "web", "litter", "flower_b"], x=768)
 # what replaces what: mean albedo of the covered pixels (0-1 sRGB). Old: StreetLeafAtlas zelkova 0.265 0.357 0.117, crape 0.331 0.378 0.199 (with blossom), dogwood 0.236 0.349 0.142; wood x (0.82, 0.76, 0.66);
 # LeafAtlas ginkgo 0.269 0.340 0.117, broad 0.161 0.224 0.087; willow 0.334 0.406 0.189. Hue from research/trees_shrubs.md section 7, value (0.3 R + 0.59 G + 0.11 B) within 8 % of the old cell.
 MEAN = {"zel": (0.250, 0.350, 0.122), "cher": (0.246, 0.342, 0.118), "dog": (0.254, 0.336, 0.114), "crape": (0.240, 0.344, 0.120), "cam": (0.210, 0.286, 0.096), "shii": (0.190, 0.268, 0.092),
-        "oak": (0.204, 0.272, 0.112), "osm": (0.238, 0.322, 0.110), "gink": (0.256, 0.344, 0.112), "kaki": (0.224, 0.326, 0.118), "maple": (0.250, 0.344, 0.128), "willow": (0.296, 0.400, 0.165)}
+        "oak": (0.204, 0.272, 0.112), "osm": (0.264, 0.357, 0.122), "gink": (0.256, 0.344, 0.112), "kaki": (0.224, 0.326, 0.118), "maple": (0.250, 0.344, 0.128), "willow": (0.317, 0.428, 0.176)}
 # G / R 1.30 to 1.45 (AQ-B7: under 1.17 a warm lamp turns green into autumn gold; far crowns looked grey-blue with less colour)
 
 SP = {                                                                             # own species: base in leaves.SPECIES and what differs

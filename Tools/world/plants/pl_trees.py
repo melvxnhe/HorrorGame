@@ -26,7 +26,7 @@ LEAFSET, BARKSET = "TreeLeaf", "TreeBark"
 # one atlas, four leaf surfaces. Matt street leaves; wax leaves (camphor, oaks, osmanthus, persimmon); willow with its pale underside and long swing; bark pictures twice (rough, half gloss)
 MATT = PC.leaf_material("IW_Plant_TreeLeaf", LEAFSET, trans=0.80, gloss=0.22, bump=1.0, sway=0.045, flutter=0.012, under=0.35, under_tint=(0.43, 0.56, 0.26), dust=0.03, variation=0.45, inside=0.28, facet=0.55)
 WAX = PC.leaf_material("IW_Plant_TreeLeafWax", LEAFSET, trans=0.50, gloss=0.42, bump=1.0, sway=0.035, flutter=0.008, under=0.55, under_tint=(0.42, 0.50, 0.28), dust=0.04, variation=0.55, inside=0.25, facet=0.55)
-WILLOW = PC.leaf_material("IW_Plant_TreeLeafWillow", LEAFSET, trans=0.80, gloss=0.24, bump=1.0, sway=0.11, flutter=0.016, under=0.5, under_tint=(0.50, 0.60, 0.34), dust=0.02, variation=0.5, inside=0.36, facet=0.45)
+WILLOW = PC.leaf_material("IW_Plant_TreeLeafWillow", LEAFSET, trans=0.95, gloss=0.24, bump=1.0, sway=0.11, flutter=0.016, under=0.5, under_tint=(0.50, 0.60, 0.34), dust=0.02, variation=0.5, inside=0.50, facet=0.45)
 CRAPE = PC.leaf_material("IW_Plant_TreeLeafCrape", LEAFSET, trans=0.90, trans_tint=(1.0, 0.94, 0.90), gloss=0.24, bump=1.0, sway=0.05, flutter=0.012, under=0.15, under_tint=(0.50, 0.55, 0.34), dust=0.02,
                          variation=0.22, inside=0.42, facet=0.45)
 BARK = PC.plain_material("IW_Plant_TreeBark", (0.80, 0.80, 0.80), PC.tex_path(BARKSET), PC.tex_path(BARKSET, "Normal"), smooth=0.10, bump=1.0)
@@ -163,7 +163,7 @@ def zelkova(rng, H=7.8, R=2.75, r0=0.140, fork=2.55, edge=3.15, stems=5, gap=0.2
     crust(t, r0, rng, moss=(0.10, 0.12, 0.34), lichen=(0.95, 1.45, 1.75) if H < 9 else (0.8, 1.3, 1.7, 2.2))
     dead_twigs(t, crown, 14, rng)
     t.sprays_on(pts, ["zel_a", "zel_b", "zel_c", "zel_d"], crown, size=size, out=0.40, light=0.10, faces=((0.45, -10, 16), (0.55, 46, 82)), near=lowest(pts, n_near))
-    return Plan(t, mats("zel"), droop=0.55, wood=wood, flat_z=4.2)
+    return Plan(t, mats("zel"), droop=0.55, wood=wood, flat_z=4.2, over=(1.0, 1.0, 0.80, 0.72))
 
 
 # ---------------------------------------------------------------- hanamizuki
@@ -203,7 +203,7 @@ def dogwood(rng, H=5.35, R=1.95, r0=0.082, first=1.85, gap=0.150, n_near=110, si
     crust(t, r0, rng, moss=(0.08,), lichen=(0.7, 1.35))
     dead_twigs(t, crown, 10, rng)
     t.sprays_on(pts, ["dog_a", "dog_b", "dog_c", "dog_d"], crown, size=size, out=0.30, light=0.10, faces=((0.55, -10, 14), (0.45, 45, 80)), near=lowest(pts, n_near))
-    return Plan(t, mats("dog"), droop=0.35, wood=(3900, 1400, 320, 60), flat_z=3.2, light=dict(reach=1.2, floor=0.10))
+    return Plan(t, mats("dog"), droop=0.35, wood=(3900, 1400, 320, 60), flat_z=3.2, over=(1.0, 1.0, 0.80, 0.70), light=dict(reach=1.2, floor=0.10))
 
 
 # ---------------------------------------------------------------- sarusuberi
@@ -303,7 +303,7 @@ def crape(rng, H=5.1, R=2.05, r0=0.050, stems=5, bloom=0.88, fists=3, shoot=(0.6
         else:
             for w in (up, unit(np.cross(dd, up))):
                 t.spray(("crape_d", "crape_e")[k % 2], tip - dd * 0.12, dd, w, rng.uniform(0.75, 0.95), k)
-    return Plan(t, mats("crape", CRAPE, SKIN), droop=0.25, wood=(6700, 1700, 330, 60), nv0=2, rmin=(0.0030, 0.005, 0.014, 0.03), flat_z=3.0, light=dict(bend=0.50, reach=1.0, floor=0.42, top=75))
+    return Plan(t, mats("crape", CRAPE, SKIN), droop=0.25, wood=(6700, 1700, 330, 60), nv0=2, rmin=(0.0030, 0.005, 0.014, 0.03), flat_z=3.0, over=(1.0, 1.0, 0.80, 0.60), light=dict(bend=0.50, reach=1.0, floor=0.42, top=75))
 
 
 # ---------------------------------------------------------------- icho, young street tree
@@ -351,7 +351,7 @@ def ginkgo(rng, H=7.7, R=1.35, r0=0.128, first=2.35, limbs=31, n_near=40, storey
         i = tr[rng.randint(5, int(len(tr) * 0.6))]
         az = rng.uniform(0, 6.28)
         t.spray("gink_c" if k % 2 else "gink_b", t.p[i] + polar(az, 0) * t.r[i] * 0.8, polar(az, 0.7), Z, rng.uniform(0.45, 0.65), 0, near=True)
-    return Plan(t, mats("gink"), droop=0.30, wood=(3900, 1300, 300, 60), flat_z=3.6)
+    return Plan(t, mats("gink"), droop=0.30, wood=(3900, 1300, 300, 60), flat_z=3.6, over=(1.0, 1.0, 0.80, 0.56))
 
 
 # ---------------------------------------------------------------- someiyoshino
@@ -439,7 +439,7 @@ def osmanthus(rng, H=4.8, R=1.55, r0=0.034, stems=4, bottom=1.35, gap=0.106, n_n
         t.root(az0 + k * 6.28 / (stems + 1), 0.20, r0 * 0.9, r0 * 0.3, drop=0.05, z0=0.03, k=r0 * 1.4)
     dead_twigs(t, crown, 10, rng)
     t.sprays_on(pts, list(cell), crown, size=size, out=0.25, light=0.30, rnd=0.9, faces=((0.45, -34, 34), (0.55, 40, 72)), skin=True, near=lowest(pts, n_near))      # half of them stand up: a cut face is rough, not shingled
-    return Plan(t, mats(sp, WAX), droop=0.15, wood=(3300, 1200, 280, 50), flat_z=1.9, light=dict(bend=0.85, reach=0.6, floor=0.42))
+    return Plan(t, mats(sp, WAX), droop=0.15, wood=(3300, 1200, 280, 50), flat_z=1.9, light=dict(bend=0.85, reach=0.6, floor=0.58))
 
 
 # ---------------------------------------------------------------- shidare-yanagi, topped and grown again
@@ -524,7 +524,7 @@ def willow(rng, H=6.05, R=3.3, r0=0.25, n_near=34, size=1.0, lean=None):
         i = tr[rng.randint(3, len(tr) - 1)]
         az = rng.uniform(0, 6.28)
         t.hang(t.p[i] + polar(az, 0) * t.r[i], polar(az, 0.9), rng.uniform(0.35, 0.6), ["willow_f"], ["willow_f", "willow_e"], size=0.7, rolls=1)
-    return Plan(t, mats("willow", WILLOW), wood=(6800, 2300, 480, 90), nv=(2, 1, 1, 1), flat_z=99.0, over=(1, 1, 0.8, 0.8), light=dict(bend=0.30, reach=0.7, floor=0.62, top=70))
+    return Plan(t, mats("willow", WILLOW), wood=(6800, 2300, 480, 90), nv=(2, 1, 1, 1), flat_z=99.0, over=(1.0, 1.0, 0.80, 0.70), light=dict(bend=0.30, reach=0.7, floor=0.62, top=70))
 
 
 # ---------------------------------------------------------------- icho, planted 1896
@@ -623,7 +623,7 @@ def ginkgo_old(rng, H=18.9, R=6.2, r0=0.72, n_near=60, gap=0.24):
             if lod < 2:
                 a = unit(np.cross(t.dir(i), Z))
                 post(mb, q - a * 0.42 - Z * (t.r[i] + 0.03), q + a * 0.42 - Z * (t.r[i] + 0.03), 0.065, lod)
-    return Plan(t, mats("gink"), extra, wood=(7600, 2700, 560, 110), droop=0.25, flat_z=5.0)
+    return Plan(t, mats("gink"), extra, wood=(7600, 2700, 560, 110), droop=0.25, flat_z=5.0, over=(1.0, 1.0, 0.80, 0.72))
 
 
 def post(mb, a, b, r, lod, sides=(10, 7, 4, 3), rope=None):
