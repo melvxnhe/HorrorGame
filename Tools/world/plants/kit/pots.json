@@ -59,6 +59,14 @@
    ]
   },
   "potted": {
+   "by": {
+    "note": {
+     "potted olive by the café door (CD§4)": [
+      "Tree_Potted_14",
+      "Tree_Potted_15"
+     ]
+    }
+   },
    "pieces": [
     "Tree_Potted_0",
     "Tree_Potted_1",
@@ -73,7 +81,9 @@
     "Tree_Potted_10",
     "Tree_Potted_11",
     "Tree_Potted_12",
-    "Tree_Potted_13"
+    "Tree_Potted_13",
+    "Tree_Potted_14",
+    "Tree_Potted_15"
    ],
    "scale_clamp": [
     0.95,
@@ -82,6 +92,8 @@
    "weights": {
     "Tree_Potted_10": 0.8,
     "Tree_Potted_11": 0.6,
+    "Tree_Potted_14": 0.4,
+    "Tree_Potted_15": 0.4,
     "Tree_Potted_2": 0.6,
     "Tree_Potted_3": 0.5
    }
@@ -462,14 +474,14 @@
     80
    ],
    "lod_tris": [
-    7583,
-    1543,
+    7367,
+    1579,
     215
    ],
    "model_height": 0.86,
    "model_radius": 0.677,
    "note": "row of blocks as a shelf, chrysanthemums on stakes, hibiscus",
-   "tris": 7583
+   "tris": 7367
   },
   "Tree_PottedCluster_E": {
    "class": "pots",
@@ -522,14 +534,14 @@
     80
    ],
    "lod_tris": [
-    6293,
-    1446,
-    148
+    6688,
+    1541,
+    151
    ],
    "model_height": 1.345,
    "model_radius": 0.732,
    "note": "old house: lady palm in the blue pot, kumquat, fern, omoto",
-   "tris": 6293
+   "tris": 6688
   },
   "Tree_PottedCluster_H": {
    "class": "pots",
@@ -562,14 +574,14 @@
     80
    ],
    "lod_tris": [
-    7983,
-    1588,
+    7933,
+    1582,
     182
    ],
-   "model_height": 1.319,
+   "model_height": 1.092,
    "model_radius": 0.749,
    "note": "oleander in the big pot, box of pink periwinkle, marigold: watered twice a day",
-   "tris": 7983
+   "tris": 7933
   },
   "Tree_PottedCluster_J": {
    "class": "pots",
@@ -696,14 +708,52 @@
     80
    ],
    "lod_tris": [
-    2961,
-    696,
+    2963,
+    686,
     22
    ],
-   "model_height": 1.355,
-   "model_radius": 0.489,
+   "model_height": 1.142,
+   "model_radius": 0.527,
    "note": "oleander in a blue glazed pot",
-   "tris": 2961
+   "tris": 2963
+  },
+  "Tree_Potted_14": {
+   "class": "pot",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_Potted_14.fbx",
+   "kind": "potted",
+   "lod_metres": [
+    9,
+    24,
+    80
+   ],
+   "lod_tris": [
+    1634,
+    316,
+    22
+   ],
+   "model_height": 1.373,
+   "model_radius": 0.445,
+   "note": "olive in a pale pot (the cafe door)",
+   "tris": 1634
+  },
+  "Tree_Potted_15": {
+   "class": "pot",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_Potted_15.fbx",
+   "kind": "potted",
+   "lod_metres": [
+    9,
+    24,
+    80
+   ],
+   "lod_tris": [
+    1450,
+    292,
+    22
+   ],
+   "model_height": 1.339,
+   "model_radius": 0.394,
+   "note": "olive in a pale pot, its neighbour",
+   "tris": 1450
   },
   "Tree_Potted_2": {
    "class": "pot",
@@ -829,14 +879,14 @@
     80
    ],
    "lod_tris": [
-    2554,
-    678,
+    2998,
+    676,
     75
    ],
    "model_height": 0.767,
-   "model_radius": 0.454,
+   "model_radius": 0.465,
    "note": "three pots of chrysanthemums on stakes",
-   "tris": 2554
+   "tris": 2998
   },
   "Tree_Potted_9": {
    "class": "pot",

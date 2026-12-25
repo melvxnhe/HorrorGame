@@ -169,7 +169,8 @@ class Plant:
         """Level 0 and 1 of the plant into mb with the frame F. thin = share of the leaves that is gone in level 1."""
         c = cells()
         thin = thin + (1 - thin) * SQUEEZE[1] if lod else SQUEEZE[0]
-        big = 1.0 + (0.43 * thin if lod else 0.5 * thin)
+        dense = (getattr(self, "name", None) or "").startswith(("tomato", "kyuri", "goya", "asagao", "taro"))      # walls of sprays keep their cover by themselves
+        big = 1.0 + (0.43 * thin + (0.0 if dense else 0.35 * SQUEEZE[1]) if lod else 0.5 * thin)       # what the limit takes away in number comes back in size: same cover at the change of level
         for it in self.items:
             kind = it[0]
             if kind == "leaf":
@@ -178,6 +179,8 @@ class Plant:
                     continue
                 if grow > 1.05:
                     k = k * big
+                elif lod and dome:
+                    k = k * 1.10                                                                # a round head of few corners is smaller than the round one
                 g, y1, hw = _grid(cell, 1 if lod else nu, nv1 if lod else nv)
                 rows, uvs, cols = [], [], []
                 for pts, uv in g:

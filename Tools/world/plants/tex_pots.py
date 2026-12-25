@@ -587,6 +587,8 @@ LIFT = (1.30, 1.36, 1.18)
 
 def gain(n):
     stem = n.rstrip("0123456789")
+    if n in ("crassula0", "crassula1", "tomato1"):                              # G / R 1.04 to 1.11 turned gold beside a warm lamp
+        return (1.18, 1.42, 1.15)
     if stem in GREENS or stem in ("goyaC", "asagaoC", "kyuriC", "tomatoC", "nasuC", "mameC", "hibiC", "oliveC"):
         k = {"taro": 0.77, "nasu": 0.88, "nasuC": 0.86, "kyuri": 0.95, "kyuriC": 0.95, "hibiC": 0.80, "oliveC": 0.90}.get(stem, 1.0)
         return tuple(k * v for v in LIFT)
