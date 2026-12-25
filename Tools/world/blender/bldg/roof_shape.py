@@ -108,7 +108,7 @@ def plan_of(x0, x1, y0, y1, z_eave, tan, axis="x", kind="gable", ends=None, eave
     p = Plan((x0, x1, y0, y1))
     o = eave
     if kind == "shed":
-        if high < 0:                                                            # the high side is Y0: turn round
+        if (high < 0) != swap:                                                  # the high side is Y0 (with the ridge along y that is the larger x): turn round
             X0, X1, Y0, Y1 = -X1, -X0, -Y1, -Y0
             R0, D0 = R, D
             R = lambda X, Y, z: R0(-X, -Y, z)                                  # noqa: E731
