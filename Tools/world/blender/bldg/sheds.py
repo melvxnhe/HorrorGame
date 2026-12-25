@@ -55,8 +55,9 @@ class _Shed:
     def slab(s, h=0.08, mat="IW_Bldg_WConcrete_Old", foot=-0.22):
         """Goes into the ground (the back land lies up to 10 cm lower). In two rings: a side whose texels of the light map lie half in the ground comes out black."""
         zm = h - 0.17; s.base = h
-        box(s.mb, s.x0, s.x1, s.y0, s.y1, zm, h, mat, skip=(DOWN,))
-        if foot < zm: box(s.mb, s.x0, s.x1, s.y0, s.y1, foot, zm, mat, skip=(DOWN, Z))
+        s.mb.poly_n([(s.x0, s.y0, h), (s.x1, s.y0, h), (s.x1, s.y1, h), (s.x0, s.y1, h)], Z, mat)
+        for z0, z1 in ((zm, h), (foot, zm)):                      # (its sides in plain concrete: the dirt that walls carry at their foot would cover all of them)
+            box(s.mb, s.x0, s.x1, s.y0, s.y1, z0, z1, "IW_Bldg_F8Concrete", skip=(DOWN, Z))
 
     def box_facades(s, x0, x1, y0, y1):
         return rect_facades(x0, x1, y0, y1)
@@ -246,7 +247,8 @@ def heap(dm, F, a, d, w, h, r, z=0.0, mat="IW_Bldg_TarpBlue"):
     R = [ring(1.10, z + 0.004, j), ring(0.98, z + h * 0.30, j), ring(0.88, z + h * 0.72, [q * r.uniform(0.95, 1.05) for q in j]), ring(0.55, z + h * 0.97, [q * r.uniform(0.92, 1.08) for q in j])]
     for A, B in zip(R[:-1], R[1:]):
         for i in range(n):
-            k = (i + 1) % n; q = [A[i], A[k], B[k], B[i]]; m = sub(mul(add(q[0], q[2]), 0.5), c); dm.poly_n(q, (m[0], m[1], 0.3), mat)
+            k = (i + 1) % n; m = sub(mul(add(A[i], B[k]), 0.5), c)                 # (triangles: the corner shade of a bent face looks from behind it and comes out black)
+            for q in ([A[i], A[k], B[k]], [A[i], B[k], B[i]]): dm.poly_n(q, (m[0], m[1], 0.3), mat)
     dm.poly_n(R[-1], Z, mat)
     for i in (1, 5):
         p = R[0][i]; box(dm, p[0] - 0.19, p[0] + 0.19, p[1] - 0.07, p[1] + 0.05, z, z + 0.18, "IW_Bldg_F8Concrete")

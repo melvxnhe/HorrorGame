@@ -734,6 +734,10 @@ def _over(h):
     sunny = h.sun[0] > -0.2
     if sunny:
         h.put(0, x, "floor165", 1); h.put(0, x, "sash165t", 2, -of); h.put(0, h.door, "sash119", 2, -of)
+    elif p.get("trio"):                                           # the staircase behind three tall slits, a small square over the door, a wide sill window below
+        for t in (-1, 0, 1):
+            h.put(0, x + t * h.pitch(0) * 0.75, "slit2", 2, -of, exact=True)
+        h.put(0, h.door, "square60", 2, -of); h.put(0, x, "low165", 1)
     else:                                                         # north: one ribbon under the parapet, a slit pair below
         h.put(0, x - h.pitch(0) / 2, "slit3", 1); h.put(0, x + h.pitch(0) / 2, "slit3", 1)
         h.put(0, x, "ribbon", 2, -of); h.put(0, h.door + 0.1, "ribbon", 2, -of)
@@ -913,28 +917,28 @@ def _steps(h):
 HOUSES = {
     # the row on route 122, seen from the street
     "b_r122n_03": (_wedge, dict(main=W("Groove_White"), acc=W("Ledge_Umber"), field=2.5)),
-    "b_r122n_09": (_cube, dict(main=W("Kakunami_Black"))),
+    "b_r122n_09": (_cube, dict(wash=1.6, main=W("Kakunami_Black"))),
     "b_r122n_10": (_gable, dict(main=W("Roller_White"), pitch=0.5, balcony=W("Spandrel_Wood"), lid=0.5)),
-    "b_r122n_15": (_ridge, dict(main=W("Groove_Ivory"), low=W("SmallTile_Cream"), sash=S_WHITE, pitch=0.25, f2=3.25, roof="IW_Roof_SlateDark", pipe=_W)),
+    "b_r122n_15": (_ridge, dict(wash=1.3, main=W("Groove_Ivory"), low=W("SmallTile_Cream"), sash=S_WHITE, pitch=0.25, f2=3.25, roof="IW_Roof_SlateDark", pipe=_W)),
     "b_r122s_04": (_hip, dict(main=W("Stucco_Sand"), low=W("BrickBoard_Brown"), sash=S_BRONZE, pitch=0.35, full=False, part=0.60, f2=3.20, roof="IW_Roof_SlateGrey")),
     "b_r122s_05": (_wedge, dict(main=W("Kakunami_Silver"), fall="front", lining=WOOD, eave_wood=False, porch=0.91, gas=False)),
     # back lanes
     "b_mound_boxhouse": (_frame, dict(main=W("Kakunami_Black"), acc=W("Roller_White"))),
-    "b_mlse_00": (_over, dict(main=W("Groove_White"), acc=W("Ledge_Umber"), out=0.30, out_back=0.75, low_side="left", show=2)),
+    "b_mlse_00": (_over, dict(wash=2.2, main=W("Groove_White"), acc=W("Ledge_Umber"), out=0.30, out_back=0.75, low_side="left", show=2)),
     "b_mlnw_00": (_slant, dict(main=W("Ledge_Grey"), acc=W("Groove_Ivory"), box=W("Groove_Ivory"), sash=S_WHITE, pitch=0.15, up="left", f2=3.25, roof="IW_Roof_Galvalume", gas=False)),
     "b_mlnw_03": (_slant, dict(main=W("Roller_White"), acc=W("Spandrel_Wood"), box=W("Spandrel_Wood"), pitch=0.18, up="left", bal=4.10, gas=False, tap=False)),
     "b_rrd_01": (_gable, dict(main=W("Groove_Blue"), sash=S_WHITE, pitch=0.4, f2=3.20, lining=WOOD, lid_mat=_W, pipe_front=True)),
     "b_rrd_02": (_hip, dict(main=W("Groove_Beige"), low=W("Ledge_Umber"), sash=S_BRONZE, pitch=0.38, f2=3.25, full=True, bay=True, roof="IW_Roof_SlateGrey")),
     "b_rrd_04": (_ridge, dict(main=W("Groove_Ivory"), low=W("Ledge_Stone"), sash=S_GREY, pitch=(0.30, 0.30), f2=3.20, roof="IW_Roof_SlateGrey", pipe=_W)),
     "b_p6l_03": (_ridge, dict(main=W("Groove_White"), low=W("BrickBoard_Red"), box=W("Groove_White"), sash=S_BRONZE, pitch=0.35, half=True, f2=3.25, roof="IW_Roof_SlateDark")),
-    "b_p6l_06": (_wedge, dict(main=W("Roller_Greige"), acc=W("Groove_White"), box=W("Groove_White"), left_balcony=True, pitch=0.14, f2=3.20)),
+    "b_p6l_06": (_wedge, dict(wash=1.8, main=W("Roller_Greige"), acc=W("Groove_White"), box=W("Groove_White"), left_balcony=True, pitch=0.14, f2=3.20)),
     "b_p1sl_02": (_hip, dict(main=W("Groove_White"), low=W("Ledge_Grey"), sash=S_GREY, pitch=0.35, full=True, f2=3.25, roof="IW_Roof_SlateDark")),
-    "b_southl_00": (_slant, dict(main=W("Groove_Beige"), acc=W("BrickBoard_Brown"), box=W("Groove_Beige"), sash=S_WHITE, field=0.52, pitch=0.13, up="right", f2=3.20)),
+    "b_southl_00": (_slant, dict(wash=1.4, main=W("Groove_Beige"), acc=W("BrickBoard_Brown"), box=W("Groove_Beige"), sash=S_WHITE, field=0.52, pitch=0.13, up="right", f2=3.20)),
     "b_lbl_01": (_steps, dict(main=W("Stucco_WarmGrey"), acc=W("Groove_White"), f2=3.25, gas=False, tap=False)),
     # on their own
     "b_p2se2_00": (_cube, dict(main=W("Roller_White"), ground=W("Ledge_Umber"), open_corner=True, rail=DARK)),
     "b_u2_b_018": (_steps, dict(main=W("Groove_Ivory"), acc=W("BrickBoard_Brown"), sash=S_WHITE, flank=True, f2=3.20, gas=False, tap=False)),
-    "b_u2_b_020": (_over, dict(main=W("Groove_White"), acc=W("Ledge_Slate"), out=0.55)),
+    "b_u2_b_020": (_over, dict(main=W("Roller_White"), acc=W("Ledge_Slate"), out=0.55, trio=True)),
     "b_u2_b_024": (_gable, dict(main=W("Stucco_Cream"), sash=S_WHITE, pitch=0.4, f2=3.20, lid_mat=_W, same_edge=True, roof="IW_Roof_SlateGrey")),
 }
 _PAD = {"b_r122n_10": -1, "b_p2se2_00": -1, "b_mlse_00": -1, "b_u2_b_018": -1, "b_u2_b_024": -1, "b_mlnw_00": 1, "b_u2_b_020": 1}          # side of the parking pad where no car says it
