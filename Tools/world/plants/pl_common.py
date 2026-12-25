@@ -105,10 +105,12 @@ def mean_albedo(png, rect=(0, 0, 1, 1), cutoff=0.5):
 # ---------------------------------------------------------------- pieces
 
 class Piece:
-    def __init__(self, name, kind, builder, cls, levels=None, note="", dist=None, collider=None):
+    def __init__(self, name, kind, builder, cls, levels=None, note="", dist=None, collider=None, height=None):
+        """height: the height the layout item stands for, if that is not the top of the plant (a climber that comes over its wall); written as model_height."""
         self.name, self.kind, self.builder, self.cls, self.note, self.collider = name, kind, builder, cls, note, collider
         self.levels = levels or len(LIMITS[cls])
         self.dist = tuple(dist or DISTANCES[cls])
+        self.height = height
         assert name.startswith(("Tree_", "Plant_")), name
 
 
@@ -142,6 +144,8 @@ def build_piece(p, scale=1.0):
     out.update({"tris": tris[0], "lod_tris": tris, "lod_metres": list(p.dist), "class": p.cls, "fbx": os.path.relpath(path, wlib.REPO), "kind": p.kind, "note": p.note})
     if p.collider:
         out["collider"] = p.collider
+    if p.height:
+        out["model_height"] = p.height
     print("%-28s %s  h %.2f r %.2f" % (p.name, " / ".join(str(t) for t in tris), out["model_height"], out["model_radius"]), flush=True)
     return out
 
