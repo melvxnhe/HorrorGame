@@ -225,7 +225,7 @@ namespace Iwatsuki.EditorTools
 
         /// <summary>Day scene (W33): materials whose emission is switched off by day (lamp heads, lit windows, window glow in the facade atlases),
         /// matched on the material's clean name prefix. Shop fronts, signs, vending machines and signals keep glowing (they do by day too).</summary>
-        public static readonly string[] DayNoEmissionPrefixes = { "IW_Lamp_LED", "IW_Lamp_Lantern", "IW_Light_", "IW_Window_Lit", "IW_Bldg_Facade", "IW_Bldg_SignSpot" };
+        public static readonly string[] DayNoEmissionPrefixes = { "IW_Lamp_LED", "IW_Lamp_Lantern", "IW_Light_", "IW_Window_Lit", "IW_Bldg_Facade", "IW_Bldg_SignSpot", "IW_Bldg_SignBandLit", "IW_Bldg_SignVertLit", "IW_Bldg_ShopGlassLit" };
         /// <summary>Lit house windows whose colour picture has the lamp light painted in (orange curtains, lamp discs, a blue television): by day they become the
         /// unlit window, which lies on the same UVs (FR-594). The doors and rims have no light in their colours.</summary>
         public static readonly string[] DayDarkWindows = { "IW_Window_LitWarm", "IW_Window_LitWarmEve", "IW_Window_LitCool", "IW_Window_LitCoolEve", "IW_Window_LitNight" };

@@ -2400,7 +2400,7 @@ def catenary(p0, p1, sag, segs):
 
 
 # ---------------------------------------------------------------- U1 round 2: wire routing against the building meshes (review Streets 1)
-SOFT = ("Window", "Glass", "Sign", "Door", "Amado", "Shutter", "StoreGoods")
+SOFT = ("Window", "Glass", "Sign", "Door", "Amado", "Shutter", "StoreGoods", "ShopBoards")
 
 
 class Obstacles:

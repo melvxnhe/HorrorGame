@@ -9,7 +9,7 @@ import numpy as np
 
 from scene import CACHE, CAFE, FORMAT, HERE, REPO, log, once, sha
 
-DAY_OFF = ("IW_Lamp_LED", "IW_Lamp_Lantern", "IW_Light_", "IW_Window_Lit", "IW_Bldg_Facade", "IW_Bldg_SignSpot")                                   # IwWorldConfig.DayNoEmissionPrefixes
+DAY_OFF = ("IW_Lamp_LED", "IW_Lamp_Lantern", "IW_Light_", "IW_Window_Lit", "IW_Bldg_Facade", "IW_Bldg_SignSpot", "IW_Bldg_SignBandLit", "IW_Bldg_SignVertLit", "IW_Bldg_ShopGlassLit")                                   # IwWorldConfig.DayNoEmissionPrefixes
 DAY_DARK = {"IW_Window_LitWarm", "IW_Window_LitWarmEve", "IW_Window_LitCool", "IW_Window_LitCoolEve", "IW_Window_LitNight"}                          # .DayDarkWindows
 LIT = "!lit"            # suffix of a door lamp that burns in the evening (IwWorldBuilder.LightSources.cs: WearNight)
 

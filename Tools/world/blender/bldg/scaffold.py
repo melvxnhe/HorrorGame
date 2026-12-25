@@ -19,7 +19,7 @@ M("IW_Bldg_SafetyYellow", (0.93, 0.74, 0.12), None, None, 0.25, finish="plastic"
 M("IW_Bldg_SafetyGreen", (0.10, 0.45, 0.28), None, None, 0.25, finish="plastic", note="cross of the works safety sign")
 M("IW_Bldg_SiteBoard", (0.90, 0.90, 0.88), None, None, 0.3, finish="steel_paint", note="white notice boards and panels of a building site, no writing")
 M("IW_Bldg_SiteBoardGrey", (0.55, 0.56, 0.57), None, None, 0.2, finish="paper", note="rows of small writing nobody can read")
-M("IW_Bldg_TarpBlue", (0.16, 0.34, 0.62), None, None, 0.3, finish="cloth")
+M("IW_Bldg_SheetBlue", (0.16, 0.34, 0.62), None, None, 0.3, finish="cloth")
 
 BAYS = (1.829, 1.524, 1.219, 0.914, 0.61)      # lengths of the ledgers of the kit
 LIFT, WIDTH = 1.90, 0.61
@@ -303,7 +303,7 @@ def scaffolding(mb, W, D, H, rng):
     for (h0, d0), (h1, d1) in zip(q, q[1:]):                                 # the sheet falls over the stack in folds
         for s0, s1, k in ((a0 + 0.3, a0 + 0.95, 0.0), (a0 + 0.95, a0 + 1.5, 0.02), (a0 + 1.5, a0 + 2.2, -0.015)):
             dm.poly_n([side.P(s0, h0 + (k if h0 else 0), d0), side.P(s1, h0 + (k * 0.4 if h0 else 0), d0), side.P(s1, h1 + (k * 0.4 if h1 else 0), d1), side.P(s0, h1 + (k if h1 else 0), d1)],
-                      add(mul(side.n, (h0 - h1) * 1.0), (0, 0, abs(d1 - d0))), "IW_Bldg_TarpBlue")
+                      add(mul(side.n, (h0 - h1) * 1.0), (0, 0, abs(d1 - d0))), "IW_Bldg_SheetBlue")
     b = side.P(bt[4] + 0.5, 0.0, IN + WIDTH + 0.09)
     tube(dm, [(b[0], b[1], decks[1] + 0.95), (b[0], b[1], lo + 0.62)], 0.006, "IW_Bldg_NetCord", sides=4)
     tube(dm, [(b[0], b[1], lo + 0.30), (b[0], b[1], lo + 0.56)], 0.11, "IW_Bldg_SafetyYellow", sides=8, caps=True)
