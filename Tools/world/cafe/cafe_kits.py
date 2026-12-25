@@ -15,119 +15,11 @@ object, its Toggle, whose origin is the rocker pivot so LightSwitch.toggle can r
 import math
 
 import cafe_geo as G
+from cafe_doors import _sign, auto_leaf, door_back, door_plain, door_slide_kitchen, door_staff, inner_leaf, wc_slide  # noqa: F401 (the leaves: cafe_doors.py)
 from cafe_lib import MB, box, cyl, lm_key, norm, sphere
 
 
-def _sign(mb, center, axis, w, h, mat, atlas, cell):
-    G.sign_quad(mb, center, axis, w, h, mat, G.cellr(atlas, cell), flip=True)    # kit frame is not mirrored
-
-
-def _lever(mb, x, z, t, both=True, mat="IW_Cafe_Stainless", sides=None):
-    """Lever handle at (x, z) on a leaf of thickness t, the lever pointing back towards the hinge (-X)."""
-    for s in sides or ((-1, 1) if both else (-1,)):
-        y0 = s * t / 2
-        y1 = y0 + s * 0.06
-        box(mb, x - 0.025, x + 0.025, min(y0, y0 + s * 0.008), max(y0, y0 + s * 0.008), z - 0.035, z + 0.035, mat)    # rose
-        cyl(mb, x, z, min(y0, y1), max(y0, y1), 0.009, mat, n=6, axis="y")
-        box(mb, x - 0.12, x + 0.01, min(y1, y1 - s * 0.018), max(y1, y1 - s * 0.018), z - 0.01, z + 0.01, mat)
-
-
 # ================================================================================================ hinged leaves
-def door_staff():
-    """Staff door (CD§7: ribbed glass panel): walnut leaf 0.86 x 2.03, ribbed glass vision panel, kick plate, STAFF ONLY plate
-    on the guest side (+Y here: the door faces the corridor, its back faces the floor)."""
-    m = MB(); w, h, t = 0.96, 2.03, 0.042                   # review D1: 0.96 wide (opening 0.98)
-    gx0, gx1, gz0, gz1 = 0.24, 0.70, 1.05, 1.85
-    # leaf with a glazed hole: four rails around the glass
-    box(m, 0, w, -t / 2, t / 2, 0, gz0, "IW_Cafe_Walnut")
-    box(m, 0, w, -t / 2, t / 2, gz1, h, "IW_Cafe_Walnut")
-    box(m, 0, gx0, -t / 2, t / 2, gz0, gz1, "IW_Cafe_Walnut", skip="zZ")
-    box(m, gx1, w, -t / 2, t / 2, gz0, gz1, "IW_Cafe_Walnut", skip="zZ")
-    box(m, gx0, gx1, -0.004, 0.004, gz0, gz1, "IW_Cafe_GlassRibbed", skip="xXzZ")
-    for s in (-1, 1):                                  # black beads round the glass
-        y = s * (t / 2 + 0.004)
-        for (a, b, c, d) in ((gx0 - 0.02, gx1 + 0.02, gz0 - 0.02, gz0), (gx0 - 0.02, gx1 + 0.02, gz1, gz1 + 0.02),
-                             (gx0 - 0.02, gx0, gz0, gz1), (gx1, gx1 + 0.02, gz0, gz1)):
-            box(m, a, b, min(y, y - s * 0.008), max(y, y - s * 0.008), c, d, "IW_Cafe_SteelBlack")
-        box(m, 0.03, w - 0.03, min(s * t / 2, s * (t / 2 + 0.002)), max(s * t / 2, s * (t / 2 + 0.002)), 0.02, 0.25, "IW_Cafe_Stainless")
-    _lever(m, w - 0.07, 1.0, t)
-    _sign(m, (w / 2, t / 2 + 0.003, 1.54), "+y", 0.24, 0.06, "IW_Cafe_SignsFlat", "signs", "staff_only")
-    box(m, w / 2 - 0.13, w / 2 + 0.13, t / 2, t / 2 + 0.002, 1.505, 1.575, "IW_Cafe_SteelBlack")
-    return {"Cafe_Door_Staff": (m, (0, 0, 0))}
-
-
-def door_plain(w=0.83, h=2.03, name="Cafe_Door_Plain", mat="IW_Cafe_PaintWhite", sign=None, indicator=False, halves=False):
-    """White leaf with applied panels. halves: the +Y half with its panels and its lever is an object of its own, Side_In, a child of the other half, so the leaf
-    turns as one while each face takes the light of its own room (as door_back; C6B-1, FR-641)."""
-    m = MB(); t = 0.04; side = {-1: m, 1: MB() if halves else m}
-    if halves:
-        box(m, 0, w, -t / 2, 0, 0, h, mat, skip="Y"); box(side[1], 0, w, 0, t / 2, 0, h, mat, skip="y")
-    else:
-        box(m, 0, w, -t / 2, t / 2, 0, h, mat)
-    for s in (-1, 1):                                  # shallow applied panels
-        y = s * t / 2
-        for (z0, z1) in ((0.25, 0.95), (1.15, 1.85)):
-            for (a, b, c, d) in ((0.1, w - 0.1, z0, z0 + 0.02), (0.1, w - 0.1, z1 - 0.02, z1), (0.1, 0.12, z0, z1), (w - 0.12, w - 0.1, z0, z1)):
-                box(side[s], a, b, min(y, y + s * 0.006), max(y, y + s * 0.006), c, d, mat)
-        _lever(side[s], w - 0.07, 1.0, t, sides=(s,))
-    if sign:
-        _sign(m, (w / 2, -t / 2 - 0.007, 1.55), "-y", 0.16, 0.16, "IW_Cafe_SignsFlat", "signs", sign)
-    if indicator:                                      # 使用中 / 空き indicator above the lever (outer side)
-        _sign(m, (w - 0.07, -t / 2 - 0.007, 1.13), "-y", 0.07, 0.035, "IW_Cafe_SignsFlat", "signs", "vacant")
-    return {name: (m, (0, 0, 0)), **({"Side_In": (side[1], (0, 0, 0))} if halves else {})}
-
-
-def door_back(inside=-1, name="Cafe_Door_Back", sign="back_door", w=0.86, halves=False):
-    """Steel door: grey leaf, keyhole outside, thumb-turn, closer arm and sign inside. inside = -1: the inside is the kit front (-Y);
-    +1: the inside is +Y (the back door since review D1 hangs on its NE jamb, so its front faces the yard).
-    halves: the +Y half of the leaf and what sits on it is an object of its own, Side_In: outside and inside hang on different light probes (FR-585)."""
-    m = MB(); h, t = 2.03, 0.05
-    s_in = inside; side = {-1: m, 1: MB() if halves else m}
-    if halves:
-        box(m, 0, w, -t / 2, 0, 0, h, "IW_Cafe_SteelGrey", skip="Y"); box(side[1], 0, w, 0, t / 2, 0, h, "IW_Cafe_SteelGrey", skip="y")
-    else:
-        box(m, 0, w, -t / 2, t / 2, 0, h, "IW_Cafe_SteelGrey")
-    for s in (-1, 1):
-        box(side[s], 0.04, w - 0.04, min(s * t / 2, s * (t / 2 + 0.003)), max(s * t / 2, s * (t / 2 + 0.003)), 0.06, 0.08, "IW_Cafe_SteelGrey")
-        _lever(side[s], w - 0.07, 1.0, t, sides=(s,), mat="IW_Cafe_SteelBlack")
-    mi, mo = side[s_in], side[-s_in]
-    def Y(a, b):                                       # a y-range on the inside (a, b measured outwards from the leaf face)
-        return (min(s_in * a, s_in * b), max(s_in * a, s_in * b))
-    y0, y1 = Y(t / 2, t / 2 + 0.012)
-    cyl(mi, w - 0.07, 1.15, y0, y1, 0.018, "IW_Cafe_Brass", n=8, axis="y")                      # thumb-turn rose (inside)
-    y0, y1 = Y(t / 2 + 0.012, t / 2 + 0.028)
-    box(mi, w - 0.075, w - 0.065, y0, y1, 1.13, 1.17, "IW_Cafe_Brass")
-    y0, y1 = Y(-t / 2, -t / 2 - 0.006)
-    cyl(mo, w - 0.07, 1.15, y0, y1, 0.016, "IW_Cafe_Brass", n=8, axis="y")                      # cylinder (outside)
-    y0, y1 = Y(t / 2, t / 2 + 0.04)
-    box(mi, 0.02, 0.2, y0, y1, 1.8, 1.86, "IW_Cafe_SteelBlack")                                  # door closer arm (inside)
-    if sign:
-        _sign(mi, (w / 2, s_in * (t / 2 + 0.002), 1.5), "-y" if s_in < 0 else "+y", 0.3, 0.075, "IW_Cafe_SignsFlat", "signs", sign)
-    return {name: (m, (0, 0, 0)), **({"Side_In": (side[1], (0, 0, 0))} if halves else {})}
-
-
-def door_slide_kitchen():
-    """Kitchen door (review D1): a white sliding leaf 0.9 x 2.03 on a top track on the corridor side; recessed pulls, a small
-    window, 厨房 plate. Origin bottom centre, thickness centred on Y = 0."""
-    m = MB(); w, h, t = 0.9, 2.03, 0.04
-    gx0, gx1, gz0, gz1 = -0.15, 0.15, 1.35, 1.75
-    box(m, -w / 2, w / 2, -t / 2, t / 2, 0, gz0, "IW_Cafe_PaintWhite")
-    box(m, -w / 2, w / 2, -t / 2, t / 2, gz1, h, "IW_Cafe_PaintWhite")
-    box(m, -w / 2, gx0, -t / 2, t / 2, gz0, gz1, "IW_Cafe_PaintWhite", skip="zZ")
-    box(m, gx1, w / 2, -t / 2, t / 2, gz0, gz1, "IW_Cafe_PaintWhite", skip="zZ")
-    box(m, gx0, gx1, -0.003, 0.003, gz0, gz1, "IW_Cafe_Glass", skip="xXzZ")
-    for s in (-1, 1):
-        y0, y1 = sorted((s * t / 2, s * (t / 2 + 0.004)))
-        for x in (-w / 2 + 0.06, w / 2 - 0.06):
-            box(m, x - 0.02, x + 0.02, y0, y1, 0.85, 1.15, "IW_Cafe_Stainless")
-        box(m, -w / 2 + 0.03, w / 2 - 0.03, y0, y1, 0.02, 0.22, "IW_Cafe_Stainless")
-    _sign(m, (0, -t / 2 - 0.005, 1.9), "-y", 0.2, 0.05, "IW_Cafe_SignsFlat", "signs", "kitchen")
-    for x in (-w / 2 + 0.1, w / 2 - 0.1):                                                       # hanger wheels on the track
-        cyl(m, 0.0, h + 0.04, x - 0.01, x + 0.01, 0.025, "IW_Cafe_SteelBlack", n=8, axis="x")
-        box(m, x - 0.01, x + 0.01, -0.005, 0.005, h, h + 0.04, "IW_Cafe_SteelBlack")
-    return {"Cafe_Door_Slide": (m, (0, 0, 0))}
-
-
 def gate_side():
     """Side-passage gate (CD§2: a gate closes it at night): black steel bar gate 1.36 x 1.1 on the post's hinge."""
     m = MB(); w, h = 1.36, 1.1
@@ -171,50 +63,6 @@ def fridge_door(w, h, name, left=False):
     else:
         box(m, 0.08, w - 0.08, -t / 2 - 0.04, -t / 2, h - 0.08, h - 0.055, "IW_Cafe_Stainless")
     return {name: (m, (0, 0, 0))}
-
-
-# ================================================================================================ sliding leaves
-def auto_leaf():
-    """Outer automatic door leaf 0.98 x 2.28: black aluminium frame, clear glass, a red/white safety band."""
-    m = MB(); w, h, t, f = 0.98, 2.28, 0.04, 0.05
-    x0, x1 = -w / 2, w / 2
-    box(m, x0, x1, -t / 2, t / 2, 0, 0.1, "IW_Cafe_AluFrame")
-    box(m, x0, x1, -t / 2, t / 2, h - f, h, "IW_Cafe_AluFrame")
-    box(m, x0, x0 + f, -t / 2, t / 2, 0.1, h - f, "IW_Cafe_AluFrame")
-    box(m, x1 - f, x1, -t / 2, t / 2, 0.1, h - f, "IW_Cafe_AluFrame")
-    box(m, x0 + f, x1 - f, -0.003, 0.003, 0.1, h - f, "IW_Cafe_Glass", skip="xXzZ")
-    for s in (-1, 1):
-        box(m, x0 + f, x1 - f, min(s * 0.0035, s * 0.004), max(s * 0.0035, s * 0.004), 1.0, 1.04, "IW_Cafe_PlasticWhite", skip="xXzZ")
-    return {"Cafe_AutoDoor_Leaf": (m, (0, 0, 0))}
-
-
-def inner_leaf():
-    """Inner (風除室) automatic leaf 0.98 x 2.05: black steel frame, glass, brass pull bar."""
-    m = MB(); w, h, t, f = 0.98, 2.05, 0.04, 0.045
-    x0, x1 = -w / 2, w / 2
-    box(m, x0, x1, -t / 2, t / 2, 0, 0.12, "IW_Cafe_SteelBlack")
-    box(m, x0, x1, -t / 2, t / 2, h - f, h, "IW_Cafe_SteelBlack")
-    box(m, x0, x0 + f, -t / 2, t / 2, 0.12, h - f, "IW_Cafe_SteelBlack")
-    box(m, x1 - f, x1, -t / 2, t / 2, 0.12, h - f, "IW_Cafe_SteelBlack")
-    box(m, x0 + f, x1 - f, -0.003, 0.003, 0.12, h - f, "IW_Cafe_Glass", skip="xXzZ")
-    sign_quad_qr = G.cellr("extra", "qr")                      # shop QR / payment sticker on the street face (review A3)
-    G.sign_quad(m, (x0 + 0.2, -0.0035, 1.3), "-y", 0.14, 0.07, "IW_Cafe_Extra", sign_quad_qr, flip=True)
-    for s in (-1, 1):
-        cyl(m, x1 - 0.1, (s * (t / 2 + 0.035)), 0.75, 1.35, 0.012, "IW_Cafe_Brass", n=8)
-        for z in (0.8, 1.3):
-            box(m, x1 - 0.105, x1 - 0.095, min(s * t / 2, s * (t / 2 + 0.035)), max(s * t / 2, s * (t / 2 + 0.035)), z - 0.005, z + 0.005, "IW_Cafe_Brass")
-    return {"Cafe_Door_Inner": (m, (0, 0, 0))}
-
-
-def wc_slide():
-    """Accessible WC sliding leaf 0.94 x 2.03: white, recessed pull, accessible-toilet sign and 使用中 indicator on the lobby side (-Y)."""
-    m = MB(); w, h, t = 0.94, 2.03, 0.04
-    box(m, -w / 2, w / 2, -t / 2, t / 2, 0, h, "IW_Cafe_PaintWhite")
-    for s in (-1, 1):
-        box(m, -w / 2 + 0.05, -w / 2 + 0.08, min(s * t / 2, s * (t / 2 + 0.03)), max(s * t / 2, s * (t / 2 + 0.03)), 0.7, 1.3, "IW_Cafe_Stainless")
-    _sign(m, (0, -t / 2 - 0.002, 1.55), "-y", 0.2, 0.2, "IW_Cafe_SignsFlat", "signs", "toilet_acc")
-    _sign(m, (-w / 2 + 0.065, -t / 2 - 0.032, 1.38), "-y", 0.07, 0.035, "IW_Cafe_SignsFlat", "signs", "vacant")
-    return {"Cafe_Door_WCSlide": (m, (0, 0, 0))}
 
 
 # ================================================================================================ drawers
@@ -668,7 +516,7 @@ def all_kits():
     k = {}
     k["Cafe_Door_Staff"] = door_staff()
     k["Cafe_Door_Plain"] = door_plain(halves=True)                           # only the staff-room door
-    k["Cafe_Door_WC"] = door_plain(w=0.68, name="Cafe_Door_WC", mat="IW_Cafe_PaintWhite", sign="toilet_wc", indicator=True)
+    k["Cafe_Door_WC"] = door_plain(w=0.68, name="Cafe_Door_WC", sign="toilet_wc", indicator=True)
     k["Cafe_Door_Back"] = door_back(inside=1, w=0.96, halves=True)           # review D1: 1.0 m opening
     k["Cafe_Door_Upper"] = door_back(inside=-1, name="Cafe_Door_Upper", sign=None)
     k["Cafe_Door_Slide"] = door_slide_kitchen()
