@@ -342,11 +342,11 @@ def bend(X, Y, length, half, fold=0.2, droop=0.4, curl=0.0, wave=0.0, wave_n=2.0
     s = np.abs(X) / hw
     x = np.sign(X) * np.abs(X) * math.cos(fold)
     z = np.abs(X) * math.sin(fold) - curl * hw * 0.5 * s * s
-    t = np.clip(Y / L, -0.3, 1.2)
+    t = np.clip(Y / L, -1.5, 1.2)
     z = z + wave * np.sin(6.283 * wave_n * t + np.where(X > 0, phase[0], phase[1])) * np.clip(s, 0, 1) ** 1.6 * smooth(-0.05, 0.2, t)
     tw = twist * np.clip(t, 0, 1.2) ** 1.3
     x, z = x * np.cos(tw) + z * np.sin(tw), -x * np.sin(tw) + z * np.cos(tw)
-    k = np.linspace(-0.3, 1.2, 151)                                    # the bend along the length: angle grows towards the tip
+    k = np.linspace(-1.5, 1.2, 271)                                    # the bend along the length: angle grows towards the tip
     q = np.clip((k - droop_from) / (1 - droop_from), 0, 1.3)
     th = droop * q ** 1.5
     ph = sabre * np.clip(k, 0, 1.3)
@@ -1370,3 +1370,108 @@ def scan_names():
             with np.load(os.path.join(SRC, f)) as z:
                 out[f[5:-4]] = int(z["n"])
     return out
+
+
+# name: (what it is, for which plants of the town it can stand, species whose stiffness, stalk and spacing it takes)
+SCANS = {
+    "hornbeam": ("Carpinus, upper side", "zelkova, oak, inushide", "zelkova"), "hornbeam_pale": ("Carpinus, light", "zelkova in a lit crown, underside", "zelkova"),
+    "elm": ("alder or elm, dark, bug-eaten", "cherry, zelkova", "cherry"), "elm_twig": ("twig with three leaves", "cherry, zelkova", "cherry"), "box_twig": ("Buxus twigs", "box and inutsuge hedges", "box"),
+    "plum": ("Prunus, crinkled, eaten", "ume, cherry, hydrangea in pots", "cherry"), "heart": ("Syringa, heart-shaped, dark", "lilac, akamegashiwa, katsura, dokudami (tone it)", "skunkvine"),
+    "ivy": ("Hedera helix, white veins", "ivy (kizuta, hedera)", "ivy"), "ivy_young": ("Hedera, young and old leaves", "ivy on walls and as ground cover", "ivy"),
+    "dogwood": ("Cornus, bowed veins", "hanamizuki, yamaboshi", "dogwood"), "cypress": ("scale-leaved sprays", "hinoki, sawara, conote hiba, kaizuka juniper", "nandina"),
+    "dandelion": ("Taraxacum", "dandelion, butana, onitabirako", "plantain"), "dandelion_cut": ("Taraxacum, toothed", "dandelion, butana", "plantain"),
+    "laurel": ("Prunus laurocerasus, spotted", "camphor, photinia, sakaki, tobera", "photinia"), "bindweed": ("heart-shaped climber", "hirugao, hekusokazura, yamanoimo, dokudami", "skunkvine"),
+    "beech": ("Fagus, bug-eaten", "dogwood, enoki, broadleaf shrubs", "cherry"), "geranium": ("cut round leaves", "pelargonium in pots, gennoshoko, mugwort from afar", "geranium"),
+    "hazel": ("Corylus", "hydrangea, mulberry, enoki", "hydrangea"), "hornbeam_old": ("Carpinus, yellowing, damaged", "a few old leaves between the green, fresh litter", "zelkova"),
+    "hornbeam_yellow": ("Carpinus, yellow", "single yellow leaves, litter", "zelkova"), "hornbeam_dry": ("Carpinus, brown", "litter of last year", "zelkova"),
+    "blade_wide": ("wide grass blades, one twisted", "susuki, chikarashiba, corn", "miscanthus"), "blade_short": ("short wide blades", "foxtail, mehishiba, chijimizasa", "grass"),
+    "blade_lily": ("strap leaves", "janohige, yaburan, amaryllis in pots", "miscanthus"), "ear_dry": ("dry panicles", "dry ears of grass, seiban-morokoshi", "straw"), "ear_brome": ("brome with ears", "inumugi, kamojigusa", "grass"),
+    "ear_awn": ("awned ears", "kamojigusa, chigaya buds", "grass"), "needles_dry": ("bundles of dry pine needles", "litter under pines", "straw"),
+}
+SPECIES["geranium"] = _sp(length=0.08, petiole=0.06, petiole_r=0.0013, wave=(0.002, 0.005), fold=(0.0, 0.15), droop=(0.0, 0.4), spacing=0.04, lay="spiral")
+_scan = {}
+
+
+def _decode(b):
+    return np.asarray(Image.open(io.BytesIO(b.tobytes())))
+
+
+def scan_leaf(name, i=0, scale=1.0, like=None, stalk=None, mean="like", spread=0.9, **change):
+    """Leaf i of a scanned set (SCANS says what it is and what it can stand for) at its true size, the same kind of object as leaf(). Its stalk is in the picture (stalk = extra tube, metres);
+    ivy, ivy_young and geranium have none: they get the tube of the species. `like` = species that gives the ranges of the bend and the August colour; mean = another
+    colour, or None = as it was scanned (spring green, too bright for this town)."""
+    if (name, i) not in _scan:
+        with np.load(os.path.join(SRC, "scan_%s.npz" % name)) as z:
+            i = i % int(z["n"])
+            col, al, nt, gl, box = _decode(z["c%d" % i]), _decode(z["a%d" % i]), _decode(z["n%d" % i]), _decode(z["g%d" % i]), z["m%d" % i]
+        m = Mat(np.dstack([col, al]), None, nt[..., :2], nt[..., 2].astype(np.float32) / 255, gl.astype(np.float32) / 255, name="scan_" + name)
+        _scan[(name, i)] = (m, box, al)
+    m, box, al = _scan[(name, i)]
+    sp = dict(SPECIES[like or SCANS[name][2]])
+    own = name in ("ivy", "ivy_young", "geranium")
+    sp["petiole"] = stalk if stalk is not None else (sp["petiole"] if own else 0.0)
+    sp.update(change)
+    box = np.asarray(box, float) * scale
+    H, W = al.shape
+    py, px = (box[3] - box[1]) / H, (box[2] - box[0]) / W
+    rows = []
+    for k in np.flatnonzero((al > 110).any(1))[::-1]:
+        x = np.flatnonzero(al[k] > 110)
+        rows.append((box[3] - (k + 0.5) * py, box[0] + x[0] * px, box[0] + (x[-1] + 1) * px))
+    m.under_gloss = sp["under_gloss"]
+    lf = Leaf(m, box, rows, sp, "scan_%s%d" % (name, i))
+    if mean is None:
+        return lf
+    if name in ("hornbeam_old", "hornbeam_yellow", "hornbeam_dry", "needles_dry", "ear_dry", "ear_brome", "ear_awn"):
+        return tone(lf, None, spread, 0.85, gain=0.72) if isinstance(mean, str) else tone(lf, mean, spread)
+    if not isinstance(mean, str):
+        return tone(lf, mean, spread)
+    own_mean = lf.mat.top[..., :3][al > 127].mean(0) / 255.0                      # a little of the difference between the leaves of a set stays
+    t = np.array(sp["top"]) * 1.05
+    return tone(lf, t * (1 + 0.25 * np.clip(own_mean / own_mean.mean() / (t / t.mean()) - 1, -0.4, 0.4)), spread)
+
+
+def scan_set(name, **k):
+    """All leaves of a scanned set."""
+    return [scan_leaf(name, i, **k) for i in range(scan_names()[name])]
+
+
+# name: (what it is, for which plants of the town it can stand)
+MODELS = {
+    "fern": ("sword fern, 4 plants", "inode, benishida, yabusotetsu"), "nettle": ("nettle, 6 stems", "shiso, karamushi, yabumao, mint in pots"),
+    "dandelion": ("dandelion, 5 plants, 2 in flower", "dandelion, butana (few flowers in August)"), "vinca": ("Catharanthus, 6 plants with pink flowers", "nichinichisou in beds and pots (its true species)"),
+    "dock": ("broad leaves, 5 rosettes, one leaf brown", "gishigishi, itadori shoots, young pokeweed"), "bermuda": ("Cynodon, 21 small pieces, green and dry", "gyougishiba (its true species), mehishiba"),
+    "moss": ("12 single moss shoots", "sugigoke, haigoke"), "shrub2": ("dry thin shrub, 4", "dead twigs, bare shrub"), "shrub3": ("basil-like stems with seed heads, 4", "shiso going to seed, inokozuchi, holy basil"),
+    "shrub4": ("leafy twigs in a row (one mesh)", "olive, pittosporum, tobera, small-leaved shrub"), "caladium": ("arrow leaves with pale veins", "taro-like pot plant, caladium, syngonium"),
+    "grass1": ("grass, 17 plants, small to tall, some with ears", "verge grass, mown edge"), "grass2": ("half-dry grass, 5 tufts", "dry tufts in joints"),
+    "sorrel": ("Oxalis, 11 pieces, one pink flower", "murasaki-katabami, katabami, clover"),
+}
+_model = {}
+
+
+def model_names():
+    """Plants of the library: {name: number of plants}."""
+    out = {}
+    for f in sorted(os.listdir(SRC)) if os.path.isdir(SRC) else []:
+        if f.startswith("model_") and f.endswith(".npz"):
+            with np.load(os.path.join(SRC, f)) as z:
+                out[f[6:-4]] = int(z["n"])
+    return out
+
+
+def scan_model(name, i=0, gain=(1, 1, 1), sat=1.0, through=0.5):
+    """A whole scanned plant (MODELS says what it can stand for) as a scene: metres, y up, foot at 0, 0, front to +z. gain and sat pull its colour to August."""
+    key = (name, tuple(np.round(gain, 3)), sat, through)
+    if key not in _model:
+        with np.load(os.path.join(SRC, "model_%s.npz" % name)) as z:
+            c = _decode(z["tex_c"]).astype(np.float32) / 255
+            n, gl, al = _decode(z["tex_n"]), _decode(z["tex_g"]), _decode(z["tex_a"]).astype(np.float32) / 255
+        g = c @ np.array([0.3, 0.59, 0.11], np.float32)
+        c = np.clip((g[..., None] + (c - g[..., None]) * sat) * np.asarray(gain, np.float32), 0.012, 1)
+        t = through * np.clip(0.4 + 0.6 * c[..., 1] / np.maximum(c[..., 0], 0.03) / 1.2, 0.2, 1.1)              # brown stems let less through
+        m = Mat(np.dstack([c, al]), None, n[..., :2], t, gl.astype(np.float32) / 255, name="model_" + name)
+        m.surf[..., 0] = np.maximum(m.surf[..., 0], 1)
+        _model[key] = m
+    with np.load(os.path.join(SRC, "model_%s.npz" % name)) as z:
+        i = i % int(z["n"])
+        return [Mesh(z["v%d" % i], z["f%d" % i].astype(np.int32), z["u%d" % i], _model[key])]
