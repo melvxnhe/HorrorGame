@@ -8,32 +8,18 @@ import time
 
 import numpy as np
 
-from materials import SEE_THROUGH, Registry, picture, sky, to_lin
+from materials import Registry, defaults, picture, sky, to_lin
 from post import bloom
 from scene import HERE, LIGHT, MAT, PAR, REPO, Tracer, log
 import lights as LG
 
 VS = ((3, "3f4", "aPos", 12), (4, "4i1", "aNrm", 4), (2, "2f4", "aUv", 8), (4, "4f1", "aCol", 4), (2, "2f4", "aUv1", 8))
-SOFT = ("IW/Foliage",)
-KIND = {"IW/Town": "town", "Iwatsuki/Window": "window", "Iwatsuki/Window Rim": "rim", "Iwatsuki/Shop Room": "shoproom", "Iwatsuki/Shop Pane": "shoppane", "Iwatsuki/Prop": "paint", "Iwatsuki/Paint": "paint", "IW/Foliage": "foliage"}
-FILES = {"IW/Town": "IwTown", "Iwatsuki/Window": "IwWindow", "Iwatsuki/Window Rim": "IwWindowRim", "Iwatsuki/Shop Room": "IwShopRoom", "Iwatsuki/Shop Pane": "IwShopPane", "Iwatsuki/Prop": "IwProp", "Iwatsuki/Paint": "IwPaint", "IW/Foliage": "IwFoliage",
-         "Iwatsuki/WallMark": "IwWallMark", "Iwatsuki/Clear Glass": "IwPaintGlass", "Iwatsuki/Cloth": "IwCloth"}
-COLOURS = ("_Color", "_DustColor", "_MossColor", "_FadeColor", "_ChipColor", "_TransTint", "_LampLeft", "_Panes", "_ShopPic", "_TownRect")
+STANDARD_SLOTS = ("_MainTex", "_BumpMap", "_EmissionMap", "_MetallicGlossMap")      # laid with the mesh's own UV x tiling: these may be loaded smaller when they are far away
 
 
 LIBC = ctypes.CDLL(None)
 for k, v in ((-3, 1 << 20), (-8, 2)):       # big arrays from the system and back to it, or the heap grows with every scene (M_MMAP_THRESHOLD, M_ARENA_MAX)
     LIBC.mallopt(k, v)
-
-
-def defaults(repo, shader):
-    """Default numbers of a shader's Properties block."""
-    out = {}; f = FILES.get(shader)
-    if f:
-        s = open(os.path.join(repo, "Assets/Iwatsuki/Shaders", f + ".shader"), encoding="utf-8").read()
-        for n, v in re.findall(r"(_\w+) *\(\"[^\"]*\", *[^)\n]*?(?:\([^)]*\))?\) *= *(\([^)]*\)|[-\d.]+)", s):
-            out[n] = tuple(float(x) for x in v[1:-1].split(",")) if v[0] == "(" else float(v)
-    return out
 
 
 def camera(cam, res, near=0.08):
@@ -64,10 +50,15 @@ class Context:
         return self.ctx.texture((1, 1), 4, bytes(c))
 
     def prog(self, name, defs=(), vertex="vertex", common=True):
-        k = (name, tuple(sorted(defs)), vertex)
+        """name: a part of shaders.glsl, or a materials.Port"""
+        port = None if isinstance(name, str) else name; k = (port.key if port else name, tuple(sorted(defs)), vertex)
         if k not in self.progs:
-            h = "#version 430\n" + "".join("#define %s\n" % d for d in k[1])
-            self.progs[k] = self.ctx.program(vertex_shader=h + self.src[vertex], fragment_shader=h + (self.src["common"] if common else "") + self.src[name])
+            h = "#version 430\n" + "".join("#define %s\n" % d for d in k[1]); body = h + (self.src["common"] if common else ""); own = port.src if port else self.src[name]
+            try:
+                p = self.ctx.program(vertex_shader=h + self.src[vertex], fragment_shader=body + "#line 1\n" + own)
+            except self.gl.Error as e:
+                raise SystemExit("%s does not compile (defines: %s); line numbers count in that file:\n%s" % ("Tools/world/lab/shaders/%s.glsl" % port.file if port else "shaders.glsl, " + name, " ".join(k[1]) or "none", e))
+            self.progs[k] = p; p.samplers = [n for n in p if getattr(p[n], "gl_type", 0) in (0x8B5E, 0x8DC1)]; p.arrays = [n for n in p.samplers if p[n].gl_type == 0x8DC1]
         return self.progs[k]
 
     def texture(self, path, need, cap):
@@ -79,13 +70,21 @@ class Context:
             full = picture(path, cap)[1]["unity"]; px = picture(path, min(cap, need) if need < max(full) else cap)[0]; t = self.ctx.texture((px.shape[1], px.shape[0]), 4, np.ascontiguousarray(px)); t.build_mipmaps(); t.filter = (self.gl.LINEAR_MIPMAP_LINEAR, self.gl.LINEAR); t.anisotropy = 4.0; t.need, t.full = need, full; self.tex[path] = t; self.bytes += t.width * t.height * 16 // 3
         t.stamp = self.clock; return t
 
+    def array(self, path, cap, grid=4):
+        """A sheet of grid x grid squares as Unity cuts it into a texture array (sampler2DArray in a port): the first layer is the square at the top left."""
+        k = path + " array"; t = self.tex.get(k)
+        if t is None:
+            px = np.asarray(picture(path, cap)[0])[::-1]; n = px.shape[0] // grid; a = np.concatenate([px[y * n:y * n + n, x * n:x * n + n][::-1] for y in range(grid) for x in range(grid)])
+            t = self.ctx.texture_array((n, n, grid * grid), 4, np.ascontiguousarray(a)); t.build_mipmaps(); t.filter = (self.gl.LINEAR_MIPMAP_LINEAR, self.gl.LINEAR); t.anisotropy = 4.0; self.tex[k] = t; self.bytes += px.size * 4 // 3
+        t.stamp = self.clock; return t
+
     def tidy(self, limit=600e6):
         """After a picture: forget the textures nobody used for the longest time."""
         self.clock += 1
         for p, t in sorted(self.tex.items(), key=lambda x: x[1].stamp):
             if self.bytes < limit or t.stamp >= self.clock - 1:
                 break
-            self.bytes -= t.width * t.height * 16 // 3; t.release(); del self.tex[p]
+            self.bytes -= t.width * t.height * getattr(t, "layers", 1) * 16 // 3; t.release(); del self.tex[p]
 
     def targets(self, res):
         if res not in self.fbos:
@@ -112,11 +111,11 @@ class Scene:
     def __init__(self, G, soup, reg, time_, layout, cams, mode="", texcap=2048, quality=1.0, indirect=1.0, texel=0.4):
         """soup: scene.Soup (its materials may be renamed for lamps that burn); reg: materials.Registry; mode "" | clay | texel | checker | wire."""
         self.G, self.soup, self.reg, self.time, self.mode, self.cap, self.quality = G, soup, reg, time_, mode, texcap, quality; self.ts = LG.time_set(time_, reg.repo); t = time.time()
-        lamps = LG.street_lamps(layout, self.ts); probe = Tracer(soup, *self._tracer_mats(solid=True), threads=G.threads)
+        lamps = LG.street_lamps(layout, self.ts); lamps += LG.cafe_lamps(self.ts, reg.repo); probe = Tracer(soup, *self._tracer_mats(solid=True), threads=G.threads)
         glow = LG.glows(soup, reg, self.ts, layout, probe); lamps += glow; self.lamps = lamps; probe.close()
         self.m = [self._material(n) for n in soup.mats]; layer = np.array([m["layer"] for m in self.m] or [0]); self.layer = layer[soup.mat]; self.tr = Tracer(soup, *self._tracer_mats(), threads=G.threads); self.vbo = G.ctx.buffer(soup.v if soup.v.flags["C_CONTIGUOUS"] else np.ascontiguousarray(soup.v))
         self.sky, self.refl = G.skies(reg.repo, self.ts["sky"])
-        self.par = np.zeros(1, PAR); self.par["ambient"] = LG.power(self.ts["ambient"], 1.0); self.par["indirect"] = self.ts.get("indirectIntensity", indirect) if isinstance(self.ts.get("indirectIntensity"), float) else indirect; self.par["nEnv"] = max(2, int(4 * quality)); self.par["filter"] = 1; self.par["ao"] = 1.0; self.par["texel"] = 0.0 if mode in ("clay", "wire") else texel
+        self.par = np.zeros(1, PAR); self.par["ambient"] = LG.power(self.ts["ambient"], 1.0); self.par["indirect"] = self.ts.get("indirectIntensity", indirect) if isinstance(self.ts.get("indirectIntensity"), float) else indirect; self.par["nEnv"] = max(2, int(4 * quality)); self.par["filter"] = 1; self.par["ao"] = 1.0; self.par["texel"] = 0.0 if mode in ("clay", "wire") else texel; self.room = LG.cafe(reg.repo).get("cafe")
         self.skies = LG.skies(self.ts, quality); self.skies["n"] = np.where(self.skies["n"] > 0, np.maximum(2, (self.skies["n"] * 0.67).astype(int)), 0); self.back = [m["back"] for m in self.m]
         log("scene %s: %d triangles, %d materials, %d lamps (%.1f s)" % (time_, len(soup), len(soup.mats), len(lamps), time.time() - t))
 
@@ -125,35 +124,23 @@ class Scene:
 
     # ---------------------------------------------------------------- materials
     def _material(self, name):
-        G = self.G; r = self.reg.get(name, self.time); sh = r.get("shader"); kw = r.get("keywords") or []; p = defaults(self.reg.repo, sh); p.update(r.get("props") or {}); cut = bool(r.get("cutout")) and sh != "Iwatsuki/Shop Room"; tr = r.get("transparent"); tr = None if cut else tr
-        kind = KIND.get(sh, "standard"); defs = set(); layer = 1 if cut else 0; blend = None; sh_block = True
-        if sh == "IW/Town":
-            defs |= {d for k, d in (("_TOWN_WALL", "WALL"), ("_TOWN_ASPHALT", "ASPHALT"), ("_TOWN_PAINT", "PAINT")) if k in kw}
-        elif sh == "Iwatsuki/Window":
-            defs |= {d for k, q, d in (("IW_ROOM", "_Room", "ROOM"), ("IW_SHOP", "_Shop", "SHOP"), ("IW_HALL", "_Hall", "HALL")) if k in kw}
-        elif sh == "Iwatsuki/Prop":
-            defs.add("PROP")
-        if sh in ("Iwatsuki/Prop", "Iwatsuki/Paint") and "IW_METAL" in kw:
-            defs.add("METAL")
-        if kind == "foliage":
-            layer = 1
-        if cut:
+        r = self.reg.get(name, self.time); port = self.reg.port(r.get("shader")); kw = r.get("keywords") or []; p, blank = defaults(self.reg.repo, r.get("shader")); p.update(r.get("props") or {}); tr = r.get("transparent")
+        cut = port.cutout == "always" or bool(r.get("cutout")) and port.cutout != "never"; tr = None if cut and port.cutout != "always" else tr; defs = set(port.define) | {d for k, d in port.keywords.items() if k in kw}; layer = 1 if cut else 0; blend = None; shade = True
+        if cut and port.cutout != "always":
             defs.add("CUTOUT")
-        if kind == "rim":
-            layer, blend = 2, "add"; sh_block = False
-        elif sh == "Iwatsuki/WallMark":
-            layer, blend = 3, "fade"; sh_block = False
-        elif kind == "shoppane":
-            layer, blend = 4, "premul"; sh_block = False; defs.add("OWN_LIGHT")
-        elif sh == "Iwatsuki/Clear Glass" or (tr is not None and not r.get("albedo")):
-            layer, blend = 4, "premul"; sh_block = False; defs |= {"PREMUL", "OWN_LIGHT"}
-            if sh == "Iwatsuki/Clear Glass":
-                kind = "shoppane"
+        if port.draw == "add":
+            layer, blend, shade = 2, "add", False
+        elif port.draw == "fade":
+            layer, blend, shade = 3, "fade", False
+        elif port.draw == "clear":
+            layer, blend, shade = 4, "premul", False; defs.add("OWN_LIGHT")
+        elif tr is not None and not r.get("albedo"):
+            layer, blend, shade = 4, "premul", False; defs |= {"PREMUL", "OWN_LIGHT"}
         elif tr is not None:
-            layer, blend = 4, "fade"; sh_block = False
-        if r.get("normal") and kind not in ("window", "rim", "shoproom", "shoppane", "foliage"):
+            layer, blend, shade = 4, "fade", False
+        if r.get("normal") and "bump(" in port.src:
             defs.add("NORMALMAP")
-        if p.get("_MetallicGlossMap") and kind == "standard":
+        if p.get("_MetallicGlossMap") and "METALMAP" in port.src:
             defs.add("METALMAP")
         u = {k: v for k, v in p.items() if not isinstance(v, str) and k not in ("_Mode", "_SrcBlend", "_DstBlend", "_ZWrite", "_GlossyReflections")}
         col = list(r.get("color") or [1, 1, 1])[:4]; col += [1.0] * (4 - len(col)); em = r["em"] or [0, 0, 0]
@@ -161,7 +148,7 @@ class Scene:
             col[3] = float(tr)
         u.update(_Color=col, _EmissionColor=list(em)[:3], _BumpScale=r.get("bumpScale") or 1.0, _Glossiness=r.get("smoothness") if r.get("smoothness") is not None else 0.1, _Metallic=r.get("metallic") or 0.0, _Cutoff=float(r.get("cutoff") or 0.5))
         t = {"_MainTex": r.get("albedo"), "_BumpMap": r.get("normal"), "_EmissionMap": r.get("emissionTex") if r["em"] is not None else None, **{k: v for k, v in p.items() if isinstance(v, str)}}
-        return dict(name=r["name"], kind=kind, defs=defs, layer=layer, blend=blend, u=u, tex=t, tiling=[float(q) for q in (r.get("tiling") or [1, 1])], back=kind == "foliage", shade=sh_block, soft=kind == "foliage", cut="CUTOUT" in defs or kind == "foliage", missing=r.get("missing"), entry=r)
+        return dict(name=r["name"], port=port, defs=defs, layer=layer, blend=blend, u=u, tex=t, blank=blank, tiling=[float(q) for q in (r.get("tiling") or [1, 1])], back=port.two_sided, shade=shade, soft=port.leaves, cut=cut, missing=r.get("missing"), entry=r)
 
     def _tracer_mats(self, solid=False):
         """For light.cpp: mean colour, own light, holes of every material."""
@@ -255,7 +242,10 @@ class Scene:
             va.render(first=a, vertices=n)
         W, H = res; pos = np.frombuffer(gp.read(), "f4").reshape(H, W, 4); nrm = np.frombuffer(gn.read(), "f4").reshape(H, W, 4); tick("gbuffer")
         # ---- 2. light
-        lamps = self.lamps.near([cam], 120); self.par["vp"] = vp.reshape(-1); lp, ln = np.ascontiguousarray(pos[::2, ::2]), np.ascontiguousarray(nrm[::2, ::2]); L, D = self.tr.light(lp, ln, self.par, lamps, self.skies); day = self.ts["skyAngle"] <= 0; to = LG.toward(self.ts["sunAzimuth"], self.ts["sunElevation"]).astype(np.float32)
+        lamps = self.lamps.near([cam], 120); par0 = self.par; par0["vp"] = vp.reshape(-1); lp, ln = np.ascontiguousarray(pos[::2, ::2]), np.ascontiguousarray(nrm[::2, ::2]); 
+        if self.room and par0["texel"] > 0 and self._indoors(eye):        # cafe_lightmap.py: the café's pages are finer than the town's
+            par0 = par0.copy(); par0["texel"] = 0.1
+        L, D = self.tr.light(lp, ln, par0, lamps, self.skies); day = self.ts["skyAngle"] <= 0; to = LG.toward(self.ts["sunAzimuth"], self.ts["sunElevation"]).astype(np.float32)
         sun = self.tr.sun(pos, nrm, to, eye) if day else np.zeros((1, 1), np.float32); own = None
         if len(ids3):       # panes and other clear things: light at their corners
             v = self.soup.v[ids3]; u, first, inv = np.unique(np.concatenate([np.round(v["p"], 3), v["n"][:, :3] * 0.01], 1), axis=0, return_index=True, return_inverse=True); inv = inv.reshape(-1); q = np.ones((1, len(u), 4), np.float32); q[0, :, :3] = v["p"][first]; c = q[0, :, :3]; k = np.zeros_like(q); k[0, :, :3] = v["n"][first, :3] / 127.0
@@ -264,7 +254,7 @@ class Scene:
         tick("light"); td = [G.data(L, "f2"), G.data(D, "f2"), G.data(lp, "f4"), G.data(ln, "f4"), G.data(sun, "f4")]
         shared = dict(skyRefl=self.refl, loL=td[0], loD=td[1], loP=td[2], loN=td[3], hiP=gp, hiN=gn, hiS=td[4])
         glob = dict(**view, isDay=1.0 if day else 0.0, reflProbe=0.5 if day else 0.0, sunDir=tuple(float(e) for e in to), sunCol=tuple(float(c) * self.ts["sunIntensity"] for c in self.ts["sunColor"]) if day else (0.0, 0.0, 0.0),
-                    _IwSkyMirror=(self.ts["refl"], self.ts["reflFull"], 6.0, 1.0 if self.ts["night"] else 0.0), loScale=0.5, _Night=1.0 if self.ts["night"] else 0.0)
+                    _IwSkyMirror=(self.ts["refl"], self.ts["reflFull"], 6.0, 1.0 if self.ts["night"] else 0.0), loScale=0.5, _Night=1.0 if self.ts["night"] else 0.0, **{"_IwLampCount": 0.0, **LG.room_lamps(self.ts, cam, self.reg.repo)})
         # ---- 3. ambient occlusion of the stack
         aofb.use(); ctx.disable(gl.DEPTH_TEST); p = G.prog("ao", vertex="quad", common=False); self._set(p, VP=VPb, eye=glob["eye"]); self._bind(p, {"hiP": gp, "hiN": gn}); self.G.full(p); tick("ao")
         # ---- 4. the picture
@@ -282,8 +272,8 @@ class Scene:
                 ctx.disable(gl.BLEND)
                 if m["blend"] and not (self.mode and m["layer"] < 4):
                     ctx.enable(gl.BLEND); ctx.blend_func = {"add": (gl.ONE, gl.ONE), "fade": (gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE), "premul": (gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE)}[m["blend"]]
-                x = {k: self._tex(mi, k) for k in ("_MainTex", "_BumpMap", "_EmissionMap", "_MetallicGlossMap", "_TownMap", "_TownNoise") if k in p}; x.update(shared); self._bind(p, x)
-                self._set(p, tiling=[1.0, 1.0, 0, 0] if m["kind"] == "rim" else m["tiling"] + [0, 0], wallTiling=m["tiling"], **m["u"], mode=1.0 if self.mode == "checker" else 0.0, texSize=tuple(float(s) for s in (self._size(m))))
+                x = {k: self._tex(mi, k, k in p.arrays) for k in p.samplers if k not in shared}; x.update(shared); self._bind(p, x)
+                self._set(p, tiling=[1.0, 1.0, 0, 0] if m["port"].own_uv else m["tiling"] + [0, 0], wallTiling=m["tiling"], **m["u"], mode=1.0 if self.mode == "checker" else 0.0, texSize=tuple(float(s) for s in (self._size(m))))
                 cache[(id(p), own is None)].render(first=base + a, vertices=n)
         tick("depth"); draw(g1, 0); tick("shade"); ms.depth_mask = False
         if not self.mode:
@@ -299,6 +289,10 @@ class Scene:
             t.release()
         a = np.nan_to_num(np.maximum(a, 0), nan=0, posinf=60); a = a if self.mode in ("texel", "checker") else bloom(a); tick("bloom"); self.last = (pos, nrm); G.tidy(); return a
 
+    def _indoors(self, eye):
+        """Is the camera inside the café?"""
+        r = self.room; a = math.radians(r["facing"]); d = eye[[0, 2]] - np.array([r["center"][0], r["center"][2]]); return abs(d @ (math.cos(a), -math.sin(a))) < r["width"] / 2 and abs(d @ (math.sin(a), math.cos(a))) < r["depth"] / 2
+
     def _own_vao(self, p, own):
         c = []; f = []; used = set(p)
         for _, fmt, name, size in VS:
@@ -311,13 +305,17 @@ class Scene:
             return "clay", {"CUTOUT"} if m["cut"] else set()
         if self.mode in ("texel", "checker"):
             return "texel", {"CUTOUT"} if m["cut"] else set()
-        return m["kind"], m["defs"]
+        return m["port"], m["defs"]
 
-    def _tex(self, mi, slot):
+    def _tex(self, mi, slot, array=False):
         m = self.m[mi]; p = self.reg.path(m["tex"].get(slot))
+        if p and array:
+            return self.G.array(p, self.cap)
         if p:
-            return self.G.texture(p, self.cap if slot in ("_TownMap", "_TownNoise") or m["kind"] in ("window", "shoproom") else self.need.get(mi, self.cap), self.cap)
-        return {"_BumpMap": self.G.flat, "_TownMap": self.G.gray, "_TownNoise": self.G.gray}.get(slot, self.G.white)
+            return self.G.texture(p, self.need.get(mi, self.cap) if slot in STANDARD_SLOTS and not m["port"].full else self.cap, self.cap)
+        if m["tex"].get(slot) and (slot, m["tex"][slot]) not in self.reg.told:
+            self.reg.told.add((slot, m["tex"][slot])); log("%s: no picture %s" % (m["name"], m["tex"][slot]))
+        return {"bump": self.G.flat, "gray": self.G.gray, "black": self.G.black}.get(m["blank"].get(slot, "bump" if slot == "_BumpMap" else "white"), self.G.white)
 
     def _size(self, m):
         p = self.reg.path(m["tex"].get("_MainTex")); return picture(p, self.cap)[1]["unity"] if p and self.mode in ("texel", "checker") else (1, 1)
