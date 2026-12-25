@@ -40,7 +40,7 @@ class Source:
     def __init__(self, ref=None):
         self.ref = ref
         self.commit = None if ref is None else self._git("rev-parse", ref).decode().strip()
-        self._list, self._mem = {}, {}
+        self._list, self._mem, self._cat = {}, {}, None
 
     @staticmethod
     def _git(*a, data=None):
@@ -48,10 +48,12 @@ class Source:
 
     def _blob(self, rel):
         if rel not in self._mem:
-            try:
-                self._mem[rel] = self._git("show", "%s:%s" % (self.commit, rel))
-            except subprocess.CalledProcessError:
-                self._mem[rel] = None
+            if self._cat is None:                            # one process for all files
+                self._cat = subprocess.Popen(["git", "-C", REPO, "cat-file", "--batch"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+            self._cat.stdin.write(("%s:%s\n" % (self.commit, rel)).encode())
+            self._cat.stdin.flush()
+            head = self._cat.stdout.readline().split()
+            self._mem[rel] = self._cat.stdout.read(int(head[-1]) + 1)[:-1] if len(head) == 3 and head[1] in (b"blob", b"tree") else None
         return self._mem[rel]
 
     def exists(self, rel):

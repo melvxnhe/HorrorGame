@@ -309,13 +309,12 @@ def main(a, lights):
     when = [t for t in lights if t in G.SKY] or ["evening"]
     if a.light == "day,evening,lamp":                                           # not given
         when = ["evening"]
-    source = G.Source(B.ref_name(a.ref)) if a.ref and not a.both_refs else G.Source()
     size = tuple(int(v) for v in a.res.lower().split("x"))
     R = G.Renderer(size, msaa=a.msaa)
     R.limit, R.skip = 512, OVERLAYS
     t = time.time()
     swap = dict(q.split("=") for q in a.swap.split(",")) if a.swap else {}
-    towns = [("", Town(source, swap))] + ([(a.ref, Town(G.Source(B.ref_name(a.ref))))] if a.ref and a.both_refs else [])
+    towns = [("", Town(G.Source(), swap))] + ([(a.ref, Town(G.Source(B.ref_name(a.ref))))] if a.ref else [])
     print("bench: town read in %.1f s" % (time.time() - t))
     rows, ratios = [], {}
     for tm in when:
@@ -339,7 +338,7 @@ def main(a, lights):
                 print("%s %s%s: %d plants, %d things, %.0f k triangles, mean brightness %.1f%s, pictures %.0f MB, %.1f s" % (name, tm, " " + tag if tag else "", len(plants), len(items), tris / 1000, float((img @ B.W).mean()),
                                                                                                          "" if eng is None else " (engine %.1f)" % float((eng @ B.W).mean()), R.bytes / 1e6, time.time() - t))
                 row.append(B.label(img, "%s  %s%s" % (name, tm, "  " + tag if tag else "")))
-                if eng is not None and eng.shape == img.shape:
+                if eng is not None and eng.shape == img.shape and town is towns[-1][1]:            # the pictures show main: with --ref main its town is compared, not this one
                     ratios.setdefault(tm, []).extend(compare(eng, img, np.round(mask * 255).astype(int), plants, leaf))
                 if a.tiles:
                     os.makedirs(a.tiles, exist_ok=True)

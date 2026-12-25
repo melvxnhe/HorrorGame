@@ -14,7 +14,10 @@ Asset quality update, plants (Design/AssetQuality/plants/BRIEF.md). How well it 
   $PY Tools/world/plants/bench.py --scene bed.json --light day,lamp --dist 2,6           a group (format below)
   $PY Tools/world/plants/bench.py --pieces Tree_Weeds --blind /tmp/vote 7                unlabelled pairs new | main in random order, key in /home/user/pw/work/bench/keys/
   $PY Tools/world/plants/bench.py --pieces Tree_VineWall --wall 0 --wind 12 --push 0.5   on a wall; still of the wind at 12 s; the player's feet 0.5 m before the plant
-  $PY Tools/world/plants/bench.py --world gr_lane_lot --light evening                    the fixed view of the built town (bench_world.py), beside the engine's picture with --engine
+  $PY Tools/world/plants/bench.py --world gr_lane_lot --light day,evening                a fixed view of the built town with everything that lies in this tree now (bench_world.py)
+  $PY Tools/world/plants/bench.py --world gr_lane_lot --ref main                         the same beside the town of origin/main
+  $PY Tools/world/plants/bench.py --world 38,1.56,76.6,290,0 --swap Tree_TallWeeds=Plant_Yomogi       any place (x, eye, z, bearing, degrees down); a new piece in the places of an old one
+  $PY Tools/world/plants/bench.py --world all --light day,evening,night --ref main --engine --msaa 0  all views beside the engine's pictures of main, main's plants measured one by one (the calibration)
 
 Views   --dist   metres from the eye to the nearest part of the plant that is lower than 2 m (--axis: to its middle), seen from the south
         --height eye height (1.56 = the player), --fov 60 (the game), --yaw turn of the plant (0 = its front to the eye), --turn n sides, --top 45 degrees from above
@@ -31,7 +34,8 @@ Scene   {"pieces": [{"piece": "Tree_FlowerBed", "x": 0, "z": 0, "y": 0, "yaw": 1
         x to the right, z away from the eye, yaw = compass bearing of the front as in Layout/plants/*.json (180 = to the eye), "source": "main" takes a piece from main.
         Without "cams" the eye stands --dist before the group. A plain list of pieces works too.
 New material sets need no import: Plant_* pictures are read at full size (up to 4096) with mips that keep the coverage of their _Color picture.
-Speed: about 0.5 s a tile (960x540) when the cache is warm (/home/user/pw/work/bench/cache, may be deleted). Two processor cores. Same input = same picture.
+Gloss: _Gloss x the gloss of the picture above 0.4 burns white by day; in lamp light relief and gloss hardly show at all (probe light has no hard direction): paint form into the colour.
+Speed: about 0.5 s a tile (960x540) when the cache is warm (/home/user/pw/work/bench/cache, may be deleted), a view of the town 1 to 5 s. Two processor cores. Same input = same picture.
 """
 import argparse
 import fnmatch
@@ -569,7 +573,6 @@ def main():
     ap.add_argument("--scene")
     ap.add_argument("--grid", nargs=3, type=float, metavar=("NX", "NZ", "PITCH"))
     ap.add_argument("--world", metavar="VIEW")
-    ap.add_argument("--both-refs", action="store_true", help="with --world and --ref: this tree and the ref side by side (else the ref alone)")
     ap.add_argument("--swap", help="with --world: Tree_Weeds=Plant_Dokudami,... another piece in the places of a piece")
     ap.add_argument("--engine", action="store_true", help="with --world: the committed picture of the engine beside it")
     ap.add_argument("--res", default="960x540")
