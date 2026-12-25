@@ -12,7 +12,7 @@ from .walls import base_look, holes_on, wall_covers
 from .windows import style, window
 from .roofs import gable_roof_on, pent_roof
 from entrances import doorset, intercom
-from .balcony import balcony, balcony_fill, railing
+from .balcony import balcony_fill, railing
 from .fittings import acunit, elec_meter, gas_meter, is_free, lamp_box, pot_plant, services, vent_hood
 from .boxkit import BASE_TOP, E, Opening, Solid, boards, box_gutter, coping, finish, pipe_down, soffit_boards, strip, trim_of
 from .yard import front_yard, yard_cars
@@ -153,7 +153,7 @@ class _House:
         self.wins.append((side, inn, a, z, w, h, name, floor))
 
         def make(F):
-            g = dict(small=kind in ("small", "frosted", "slit"), grille=bool(grille) and floor == 1, frame=self.sash, kind=kind)
+            g = dict(small=kind in ("small", "frosted", "slit"), grille=bool(grille) and floor == 1, frame=self.sash, kind=kind, cheap=self.gap[side] < 0.55 and abs(inn) < E)
             g.update(kw)
             window(self.mb, F, a, z, w, h, self.win, **g)
         self.sol.opening(side, a, z, w, h, make, inn)
@@ -358,22 +358,22 @@ class _House:
                 elec_meter(mb, s.Fs[k], x)
         n = 0
         for k in order[:2] + order[:1]:
-            if self.gap[k] < 0.75 or n == 2:
+            if self.gap[k] < 0.75 or n == self.p.get("coolers", 1):
                 continue
             x = room(k, 1.1, 0.0, 0.8, _tries(L[k], r))
             if x is not None:
                 acunit(mb, s.Fs[k], x, 0.08); n += 1
-        for k in (2, 1, 3):
-            if self.gap[k] > 0.35:
-                services(mb, s.Fs[k], BASE_TOP, want={"hood", "waste", "tap"})
-        for side in (2, 1, 3):                                    # round air inlets of the rooms (24 h ventilation since 2003)
-            if CTX.era != "r1" or self.gap[side] < 0.5:
-                continue
-            for sd, inn, a, z, w, h, name, floor in self.wins:
-                if sd == side and abs(inn) < E and name.startswith(("sash", "low", "bal")) and r.random() < 0.5:
-                    x = room(side, 0.2, z + h - 0.2, z + h, [a + w / 2 + 0.28, a - w / 2 - 0.28], 0.2)
-                    if x is not None:
-                        vent_hood(mb, s.Fs[side], x, z + h - 0.20, room="air")
+        # one hood per wet room, one air inlet per room (24 h ventilation since 2003), where somebody can see them: the pipes of these houses run inside the walls
+        wet = [q for q in self.wins if q[0] and q[1] == 0.0 and q[6] in WET and self.gap[q[0]] > 0.5]
+        dry = [q for q in self.wins if q[0] and q[1] == 0.0 and q[6].startswith(("sash", "low", "tall")) and self.gap[q[0]] > 0.5] if CTX.era == "r1" else []
+        for row, most, what in ((wet, 3, None), (dry, 2, "air")):
+            row = sorted(row, key=lambda q: (-self.gap[q[0]], q[7], q[2]))
+            for sd, inn, a, z, w, h, name, floor in row[:most]:
+                x = room(sd, 0.24, z + h - 0.25, z + h + 0.1, [a + w / 2 + 0.26, a - w / 2 - 0.26], 0.2)
+                if x is not None:
+                    vent_hood(mb, s.Fs[sd], x, z + h - 0.20, room=what or ("kitchen" if name == "kitchen" and floor == 1 else "wet"))
+        if self.gap[order[0]] > 0.5:
+            services(mb, s.Fs[order[0]], BASE_TOP, want={"tap"})
 
 
 SIDES_ = ("front", "right", "back", "left")
@@ -472,7 +472,7 @@ def _wedge(h):
     h.raise_(ze)
     wood = p.get("eave_wood", True)
     gable_roof_on(h.mb, h.x0, h.x1, h.y0 + (inn if ac else 0.0), h.y1, low + (0.0 if fr else k * 0.0), k, "x", p.get("roof", "IW_Roof_MetalDark"), h.main, kind="shed", eave=0.18, verge=0.12, high=1 if fr else -1,
-                  high_eave=0.12 if fr else 0.45, tri=False, fascia=p.get("fascia", _K), soffit="IW_Bldg_BoardMid" if wood else "IW_Bldg_Soffit", pipe=h.trim, fascia_h=0.13,
+                  high_eave=0.12 if fr else 0.45, tri=False, snow=False, fascia=p.get("fascia", _K), soffit="IW_Bldg_BoardMid" if wood else "IW_Bldg_Soffit", pipe=h.trim, fascia_h=0.13,
                   pipes=[(h.x0 + 0.14, h.y0 if fr else h.y1)])
 
 
@@ -518,7 +518,7 @@ def _slant(h):
         h.dress(q)
     h.raise_(low)
     gable_roof_on(h.mb, h.x0, h.x1, h.y0, h.y1, low, k, "y", p.get("roof", "IW_Roof_MetalDark"), h.main, kind="shed", eave=0.22, verge=0.28, high=1 if up == "right" else -1, high_eave=0.30,
-                  tri=False, fascia=p.get("fascia", _K), soffit="IW_Bldg_Soffit", pipe=h.trim, fascia_h=0.14, pipes=[(h.x0 if up == "right" else h.x1, h.y1 - 0.14)])
+                  tri=False, snow=False, fascia=p.get("fascia", _K), soffit="IW_Bldg_Soffit", pipe=h.trim, fascia_h=0.14, pipes=[(h.x0 if up == "right" else h.x1, h.y1 - 0.14)])
 
 
 def _gable(h):
@@ -543,7 +543,7 @@ def _gable(h):
         h.put(0, x, "floor256" if big else "floor165", 1)
         if p.get("balcony"):
             bw = 2.73 if big else 2.0
-            h.after.append(lambda: _alu(h, x - bw / 2, x + bw / 2))
+            h.box_balcony(0, x - bw / 2, x + bw / 2, 0.80, p["balcony"], low=0.18)
             h.put(0, x, "bal165", 2)
         else:
             h.put(0, x, "sash165t", 2)
@@ -554,12 +554,8 @@ def _gable(h):
     for q in (1, 2, 3):
         h.dress(q)
     h.raise_(ze, {0: [W / 2], 2: [W / 2]})
-    gable_roof_on(h.mb, h.x0, h.x1, h.y0, h.y1, ze, k, "y", p.get("roof", "IW_Roof_MetalDark"), h.main, eave=0.06, verge=0.07, tri=False, fascia=h.trim if p.get("same_edge") else _K,
+    gable_roof_on(h.mb, h.x0, h.x1, h.y0, h.y1, ze, k, "y", p.get("roof", "IW_Roof_MetalDark"), h.main, eave=0.06, verge=0.07, tri=False, snow=False, fascia=h.trim if p.get("same_edge") else _K,
                   soffit="IW_Bldg_Soffit", pipe=h.trim, fascia_h=0.12, pipes=[(h.x0, h.y0 + 0.14 if p.get("pipe_front") else h.y1 - 0.14), (h.x1, h.y1 - 0.14)])
-
-
-def _alu(h, a0, a1, side=0, inn=0.0):
-    balcony(h.mb, h.sol.F(side, inn), a0, a1, h.f2 - 0.05, h.win, depth=0.91, kind="alu")
 
 
 def _ridge(h):
@@ -585,10 +581,7 @@ def _ridge(h):
         q = h.snap(0, W * 0.27), h.snap(0, W * 0.73)
         for y in q:
             h.put(0, y, "bal165", 2)
-        if p.get("box"):
-            h.box_balcony(0, 0.12 if not p.get("half") else W * 0.45, W - 0.12, 0.91, p["box"])
-        else:
-            h.after.append(lambda: _alu(h, 0.12 if not p.get("half") else W * 0.45, W - 0.12))
+        h.box_balcony(0, 0.12 if not p.get("half") else W * 0.45, W - 0.12, 0.91, p.get("box", h.main))
     else:
         x = h.snap(0, a1 + (W - a1) * 0.55)
         h.put(0, x, "bay" if p.get("bay") else "sash165", 1)
@@ -599,7 +592,7 @@ def _ridge(h):
     h.raise_(ze, {1: [wr], 3: [D - wr]})
     for i, F in enumerate(h.sol.Fs):                             # the belt between the tones
         strip(h.dm, F, -0.02, F.L + 0.02, belt - 0.02, 0.06, 0.022, h.trim)
-    gable_roof_on(h.mb, h.x0, h.x1, h.y0, h.y1, ze, k, "x", p.get("roof", "IW_Roof_SlateDark"), h.main, eave=0.42, verge=0.30, tri=False, fascia=p.get("fascia", "IW_Bldg_Fascia"), soffit="IW_Bldg_Soffit",
+    gable_roof_on(h.mb, h.x0, h.x1, h.y0, h.y1, ze, k, "x", p.get("roof", "IW_Roof_SlateDark"), h.main, eave=0.42, verge=0.30, tri=False, snow=False, fascia=p.get("fascia", "IW_Bldg_Fascia"), soffit="IW_Bldg_Soffit",
                   pipe=p.get("pipe", "IW_Bldg_Fascia"), pipes=[(h.x1 - 0.14, h.y0), (h.x0 + 0.14, h.y1)])
 
 
@@ -641,8 +634,8 @@ def _hip(h):
     F2 = h.sol.F(0, sb)
     wh = p.get("pipe", "IW_Bldg_Fascia")
     pent_roof(h.mb, F2, 0.0, al, zw, sb + 0.32, kp, p.get("roof", "IW_Roof_SlateDark"), ends=(True, True if full else "wall"), wall_d=sb, wall_mat=low if full else h.main, verge=0.22,
-              fascia="IW_Bldg_Fascia", pipe=wh, soffit="IW_Bldg_Soffit", pipes=[(0.14, 0.0)])
-    gable_roof_on(h.mb, h.x0, h.x1, y_up if full else h.y0, h.y1, ze, k, "x", p.get("roof", "IW_Roof_SlateDark"), h.main, kind="hip", eave=0.42, tri=False, fascia="IW_Bldg_Fascia", soffit="IW_Bldg_Soffit", pipe=wh,
+              snow=False, fascia="IW_Bldg_Fascia", pipe=wh, soffit="IW_Bldg_Soffit", pipes=[(0.14, 0.0)])
+    gable_roof_on(h.mb, h.x0, h.x1, y_up if full else h.y0, h.y1, ze, k, "x", p.get("roof", "IW_Roof_SlateDark"), h.main, kind="hip", eave=0.42, tri=False, snow=False, fascia="IW_Bldg_Fascia", soffit="IW_Bldg_Soffit", pipe=wh,
                   pipes=[(h.x1 - 0.14, y_up if full else h.y0, zw - 0.1 if full else 0.0), (h.x0 + 0.14, h.y1)])
     if not full:
         for i in (1, 2, 3):
@@ -900,7 +893,7 @@ HOUSES = {
     # the row on route 122, seen from the street
     "b_r122n_03": (_wedge, dict(main=W("Groove_White"), acc=W("Ledge_Umber"), field=2.5)),
     "b_r122n_09": (_cube, dict(main=W("Kakunami_Black"))),
-    "b_r122n_10": (_gable, dict(main=W("Stucco_White"), pitch=0.5, balcony=True, lid=0.5)),
+    "b_r122n_10": (_gable, dict(main=W("Roller_White"), pitch=0.5, balcony=W("Spandrel_Wood"), lid=0.5)),
     "b_r122n_15": (_ridge, dict(main=W("Groove_Ivory"), low=W("SmallTile_Cream"), sash=S_WHITE, pitch=0.25, f2=3.25, roof="IW_Roof_SlateDark", pipe=_W)),
     "b_r122s_04": (_hip, dict(main=W("Stucco_Sand"), low=W("BrickBoard_Brown"), sash=S_BRONZE, pitch=0.35, full=False, part=0.60, f2=3.20, roof="IW_Roof_SlateGrey")),
     "b_r122s_05": (_wedge, dict(main=W("Kakunami_Silver"), fall="front", lining=WOOD, eave_wood=False, porch=0.91)),
