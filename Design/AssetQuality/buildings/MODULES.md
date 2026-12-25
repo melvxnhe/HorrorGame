@@ -1,6 +1,6 @@
 # Building generator: modules and contracts
 
-For everybody who works on `Tools/world/blender/bldg/`. State: the split of 2026-12-25, output identical to before. Paths below are relative to `Tools/world/blender/` unless they begin with `Tools/`, `Assets/` or `Design/`.
+For everybody who works on `Tools/world/blender/bldg/`. State: the split of 2026-12-25 (output identical to before) plus the material of the small parts (section 9). Paths below are relative to `Tools/world/blender/` unless they begin with `Tools/`, `Assets/` or `Design/`.
 
 ## 1. Commands
 
@@ -112,10 +112,10 @@ Solids: `fbox(mb, F, a0, a1, z0, z1, d0, d1, mat, skip_back=True, extra_skip=())
 
 ## 5. Meshes, UVs, colours, paints
 
-- **Flat shading**: every polygon has its own corners, normals come from the faces. No smooth groups: a round thing needs enough sides, or light in the texture.
+- **Flat shading** for everything with a picture: every polygon has its own corners, normals come from the faces. **Plain paints shade round by themselves** (section 9): faces of one paint that meet flatter than 72 degrees are one round surface, so a pipe of 6 sides looks round. `M(..., soft=True)` gives a material with a picture the same.
 - **UV** when none is given: metres (along the wall, height), or (x, y) on faces that lie flat; `basis=(e, s)` lays them along a slope. The material's `tiling` turns metres into repeats: a picture of 2 m has `tiling=(0.5, 0.5)`. Atlas cells need explicit UVs.
-- **Vertex colours**: houses have none (shader `Standard` and `IW/Town` ignore them). Only two objects carry the layer `Col`: `_shop_detail` (light of the room, shader x 2) and `_glow_decal`. A mesh with a new layer needs a shader that reads it.
-- **Paint atlas**: a material that is only a colour (no picture, light, cut-out, transparency, shader) becomes one cell of `Bldg_Parts` and draws together with all others as `IW_Bldg_Parts`. Its own UVs are lost and its name is in no mesh. So a plain paint is free: `M("IW_Bldg_MyPaint", (r, g, b), None, None, smooth, metal)` at the top of your module, nothing else (31 of 64 cells are used; over 64 the picture grows by itself). Not in the atlas: `IW_Bldg_Cloth*`.
+- **Vertex colours** `Col` and a third UV layer: small parts (section 9), written by `to_object`; nobody else writes them. Also `_shop_detail` (light of the room, shader x 2) and `_glow_decal` carry `Col`. A mesh with a new layer needs a shader that reads it.
+- **Paints**: a material that is only a colour (no picture, light, cut-out, transparency, shader) becomes one number of `IW_Bldg_Parts` and draws together with all others in one material; its name is in no mesh. So a plain paint is free: `M("IW_Bldg_MyPaint", (r, g, b), None, None, smooth, metal, finish="...")` at the top of your module, nothing else (room for 255). Section 9 says what a finish does. Not a paint: `IW_Bldg_Cloth*` (the laundry that swings).
 - `M()` belongs at the top of a module, not inside a function (`rim_look` is the one exception): the atlas is laid out once. A name is registered once, else an assertion stops you.
 - `M(name, colour, T("Siding"), T("Siding", "Normal"), smooth, metal, emission=, emissionTex=, tiling=, cutout=, transparent=, night=, extra={"shader": ..., "props": {...}, "keywords": [...]})`. A state `<name>_Night` is a second entry of that name: the night scene swaps it in.
 - Every picture a material adds is one more draw per house that uses it. A new wall: prefer a tint of an existing picture. Two wall materials with the same picture must have the same `tiling` (`rim_look` stops you otherwise).
@@ -171,3 +171,64 @@ Solids: `fbox(mb, F, a0, a1, z0, z1, d0, d1, mat, skip_back=True, extra_skip=())
 | Textures of the town (`IwMaterialBuilder`) | 281.4 MB | 290 MB until thread C raises it |
 
 Per building and type: `baseline_budget.json`.
+
+## 9. Small parts (P0)
+
+Everything on a house that is only a colour goes through **one material**, `IW_Bldg_Parts`, shader `Iwatsuki/House Part`. You keep calling `M(..., finish=)` and `fbox`, `tube`, `poly` ... as always; relief, gloss, wear, bright edges, dirt in corners and round shading come by themselves.
+Owner's files: section "mesh builder" of `core.py`, `bldg/shade.py`, `bldg_tex/finish.py`, `IwHousePart.shader` with its lab port `housepart.glsl`.
+
+### Choose a finish: what the thing is made of, not what it looks like
+
+| `finish=` | For | How it ages |
+|---|---|---|
+| `alu` | silver anodised aluminium: sashes, balcony kits, rails, letter boxes | draw lines, clouded oxide, small pits; never rusts |
+| `alu_bronze` | brown, bronze and black anodised sashes and rails | bleaches at edges and on top |
+| `alu_paint` | painted aluminium: white or cream sashes, panels, coated carports | chalks; never rusts. `steel_paint` with "Sash" or "Alu" in the name becomes this |
+| `stainless` | pipes, counters, mail slots, nameplates of polished steel | brushed, almost clean |
+| `galvanised` | hot-dip zinc: brackets, scaffold, poles, gratings, duct sheet | crystal pattern, white dullness, a little brown in old places |
+| `steel_paint` | painted steel: gates, stairs, doors, shutters boxes, railings, sheet metal flashings | chips at free edges, at the foot and where it touches, rust in them, brown runs below |
+| `rust` | steel without paint left | |
+| `plastic` | PVC gutters and downpipes, cable ducts, crates, lamp shades | light colours turn ivory, dark ones chalky |
+| `rubber` | sealant joints, gaskets, hoses, cables, doormats | greys, dust stays |
+| `wood` | stained or oiled wood: lattices, posts, boards | grain along the longest side; greys on top and where water stands |
+| `wood_grey` | wood that is grey already (give the grey as colour) | strong grain and cracks |
+| `wood_paint` | painted boards: fascias, soffit battens, old doors | flakes off along the grain |
+| `concrete` | cast concrete, mortar, kerbs, cement goods | pores, dark and green clouds in the wet |
+| `render` | plaster, calcium silicate boards, soffits | fine grain |
+| `ceramic` | glazed ware, tiles, enamel, glass that needs no room; unglazed pots with a low `smooth` | |
+| `cloth`, `paper`, `earth`, `leaf` | awnings, ropes; shoji, posters; soil in pots; dense low foliage | |
+
+- **Colour** = the thing when new. Wear, dirt and rust are added; do not darken for age. Old wood and rust have their own finishes. **`smooth`** counts within the limits of the finish (`FINISH_LOOK[...]["gloss"]`); `metal` of `M()` is not used by a finish that brings its own.
+- **No finish given** = by the first word in the name that `FINISH_OF` knows (`Pipe` plastic, `Steel` steel_paint, `Alu` alu ...), else by metal and gloss. Name it: it is one word.
+- A new finish: `FINISH_LOOK` needs a row; the 16 pictures are all taken, so let it borrow one (`FINISHES_MORE`). Tell P0.
+- How old a piece looks comes from `CTX.era`, the building's id, the piece's own number, whether there is a roof above it (within 2.6 m) and how near the ground it is. Nothing to set.
+
+### What a mesh function must give
+
+1. **Four-cornered faces for straight pieces.** Bright edges, chips, contact dirt and drip lines sit on the four sides of a face; a face with 3 or 5 and more corners gets relief, gloss and corner shade, but no edges. Do not cut a plain face into strips "for detail".
+2. **Pieces that belong together share their corners** (within 0.5 mm): then their common edge is known as free edge, inner corner or round turn. `fbox`, `obox`, `tube`, `fprofile`, `bevel_slab` do.
+3. **A side touches something** when another face lies within 19 mm beyond it (rays, `shade.house`), or when it is the inner corner to a face of the same mesh. So a contact is marked by *building* it: let the box stand on the wall or go into it. A gap of more than 2 cm is a free edge; a gap of 3 to 19 mm reads as a dirty joint.
+4. **Round things**: neighbouring facets less than 72 degrees apart, so 6 sides and more; 8 to 10 where one stands beside it. An octagonal post that shall look like an octagon needs its facets 1 mm apart at the corners.
+5. The **longest side is the direction of the grain**, the draw lines and the brush. A board whose grain runs across must be cut into boards.
+6. No UVs are needed; those given to a paint are not used.
+7. Corner shade is measured at 4 places near every corner, 0.45 m far. A very large face (over about 2 m) with things in its middle does not show them: there the baked light does it.
+8. Everything must be in `mb`, `dmb(mb)` or `CTX.kit` **before `build_mesh` ends**; pieces made later, and the far town, are simply open and of medium age.
+
+### In the mesh (per corner)
+
+| | |
+|---|---|
+| colour R G B A | open (1 = nothing near), number of the piece, wear, **number of the paint / 255** |
+| UV 0, UV 2 | metres from the left, lower / right, upper side: `d` = free edge, `-(d + 0.002)` = touches, `d + 1` = neither; fourth number 900 = facet of something round. UV 1 is the lightmap's |
+
+Position, normal, colour and three UVs are 52 bytes per corner in the editor and 40 in a player (normals, UV 0 and UV 2 in 16 bits, the lightmap's UV in full: `VertexChannelCompressionMask`), against 40 / 32 before. Values stay under 16 m (900 is exact), where half floats are 4 mm fine at the far end and exact at the side itself. No tangents.
+Textures: two arrays of 16 squares of 512 px in BC7 = 11.2 MB, the paints 0.4 MB.
+
+### Commands
+
+| | |
+|---|---|
+| pictures of the finishes | `buildings_textures.py --only=finish` (3 s; runs with all others) |
+| paints and what they are | written by every run of `buildings.py` (`Bldg_Parts_Color.png`, `Bldg_Parts_Table.png`; `Bldg_Parts_Metal.png` is no longer used) |
+| forms only, no rays | `buildings.py --fast`, or `BLDG_SHADE=0` |
+| after a change of `surf()` | change `housepart.glsl` in the same way: the lab draws the port |
