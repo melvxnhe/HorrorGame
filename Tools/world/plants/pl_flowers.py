@@ -465,18 +465,18 @@ def h_salvia(o, r, ph, p, d, state="fresh", s=1.0, length=0.13, lite=False):
         h = length * 1.04
         for k in range(2):
             a = k * 1.57 + 0.3
-            o.card(cell, p, unit(np.cross(d, out(a))), d, h, w=0.062 * s * (0.7 if state == "young" else 1.0), ph=ph, wind=(0.8, 1), solid=True, r=(0.9, 1))
+            o.card(cell, p, unit(np.cross(d, out(a))), d, h, w=0.072 * s * (0.7 if state == "young" else 1.0), ph=ph, wind=(0.8, 1), solid=True, r=(0.9, 1))
         return
     if lite:
         a0 = r.uniform(0, 1.0)
         for k in range(3):
-            o.card({"young": "sa_spike_fresh"}.get(state, "sa_spike_" + state), p, unit(np.cross(d, out(a0 + k * 1.05))), d, length * 1.05, w=0.060 * s * (0.7 if state == "young" else 1.0), ph=ph, wind=(0.8, 1), solid=True, r=(0.9, 1))
+            o.card({"young": "sa_spike_fresh"}.get(state, "sa_spike_" + state), p, unit(np.cross(d, out(a0 + k * 1.05))), d, length * 1.05, w=0.070 * s * (0.7 if state == "young" else 1.0), ph=ph, wind=(0.8, 1), solid=True, r=(0.9, 1))
         for i in range(12 if state != "young" else 6):
             t = 0.08 + 0.72 * (i + r.random()) / 12
             e = turned(unit(np.cross(d, V(0.3, 1, 0.1))), d, i * 2.399963)
             dd = unit(e * (0.95 - 0.35 * t) + d * (0.7 + 0.8 * t))
             old = state == "brown" or state == "half" and t < 0.45
-            o.sheet("sa_calyx_old" if old else "sa_calyx%d" % (i % 2), p + d * length * t + e * 0.003, dd, unit(e + d * 0.15), s * r.uniform(1.15, 1.45), "flat", droop=0, fold=0, ph=ph, wind=(1, 1))
+            o.sheet("sa_calyx_old" if old else "sa_calyx%d" % (i % 2), p + d * length * t + e * 0.003, dd, unit(e + d * 0.15), s * r.uniform(1.35, 1.75), "flat", droop=0, fold=0, ph=ph, wind=(1, 1))
         return
     tip = p + d * length + V(r.gauss(0, 0.006), r.gauss(0, 0.006), 0)
     mid = (p + tip) / 2 + V(r.gauss(0, 0.004), r.gauss(0, 0.004), 0)
@@ -683,7 +683,7 @@ def marigold(seed, num, p, h=0.27, w=0.26, c="o", states=(("open", 74), ("bud", 
         if st == "bud":
             hp = hp + UP * 0.012
         base = q.p + (hp - q.p) * 0.80 - UP * 0.012
-        q.head(h_marigold, hp, f, st, c if r.random() > 0.04 else "o", r.uniform(1.14, 1.42) * (0.75 if st == "old" else 1), stalk=base, lite=st in ("open", "tired") and r.random() > full)
+        q.head(h_marigold, hp, f, st, c if r.random() > (0.11 if c == "o" else 0.04) else "m" if c == "o" else "o", r.uniform(1.04, 1.50) * (0.75 if st == "old" else 1), stalk=base, lite=st in ("open", "tired") and r.random() > full)
     return q
 
 
