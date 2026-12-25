@@ -62,7 +62,7 @@ def _standard(mb, F, a, d, top, sole, rings, r, sleeve=False):
             tube(dm, [F.P(a, 1.30, d), F.P(a, 1.33, d)], RT + 0.0015, "IW_Bldg_FabricWhite", sides=6)
     if sleeve:                                                               # soft sleeve, yellow and black, where people walk through
         for k in range(8):
-            tube(dm, [F.P(a, 0.42 + 0.18 * k, d), F.P(a, 0.42 + 0.18 * (k + 1), d)], 0.040, "IW_Bldg_SafetyYellow" if k % 2 == 0 else "IW_Bldg_SteelDark", sides=7,
+            tube(dm, [F.P(a, 0.42 + 0.18 * k, d), F.P(a, 0.42 + 0.18 * (k + 1), d)], 0.040, "IW_Bldg_SafetyYellow" if k % 2 == 0 else "IW_Bldg_SteelDark", sides=6,
                  caps=k in (0, 7))
 
 
