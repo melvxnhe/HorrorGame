@@ -1,0 +1,77 @@
+{
+ "chunks": {},
+ "kind_to_kit": {
+  "bamboo": {
+   "pieces": [
+    "Tree_Bamboo",
+    "Tree_Bamboo_B",
+    "Tree_Bamboo_C"
+   ]
+  }
+ },
+ "kit": {
+  "Tree_Bamboo": {
+   "class": "tree",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_Bamboo.fbx",
+   "kind": "bamboo",
+   "lod_metres": [
+    12,
+    30,
+    80,
+    0
+   ],
+   "lod_tris": [
+    14600,
+    1962,
+    544,
+    218
+   ],
+   "model_height": 8.254,
+   "model_radius": 4.968,
+   "note": "stand of moso, eleven culms of five ages",
+   "tris": 14600
+  },
+  "Tree_Bamboo_B": {
+   "class": "tree",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_Bamboo_B.fbx",
+   "kind": "bamboo",
+   "lod_metres": [
+    12,
+    30,
+    80,
+    0
+   ],
+   "lod_tris": [
+    12252,
+    1494,
+    424,
+    174
+   ],
+   "model_height": 7.921,
+   "model_radius": 5.71,
+   "note": "thinner stand, two dead culms, two that lean",
+   "tris": 12252
+  },
+  "Tree_Bamboo_C": {
+   "class": "tree",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_Bamboo_C.fbx",
+   "kind": "bamboo",
+   "lod_metres": [
+    12,
+    30,
+    80,
+    0
+   ],
+   "lod_tris": [
+    15540,
+    2036,
+    568,
+    236
+   ],
+   "model_height": 8.497,
+   "model_radius": 3.365,
+   "note": "dense stand",
+   "tris": 15540
+  }
+ }
+}
