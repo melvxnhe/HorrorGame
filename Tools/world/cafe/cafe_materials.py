@@ -107,7 +107,7 @@ M("IW_Cafe_Coir", (1, 1, 1), T("Coir"), T("Coir", "Normal"), 0.02, surface="Carp
 M("IW_Cafe_SlabConcrete", (0.62, 0.62, 0.60), PLASTER, PLASTER_N, 0.05, tiling=(0.5, 0.5), surface="Paving", own=False, bump=0.4, note="side passage / yard slab")
 # walls, ceilings
 M("IW_Cafe_PaintWhite", (0.93, 0.91, 0.87), PAINT, PAINT_N, 0.12, tiling=P25, bump=0.5, mirror=0.3, note="warm white emulsion, front half (IN-9)")
-M("IW_Cafe_PlasterCream", (0.90, 0.80, 0.62), T("Plaster"), T("Plaster", "Normal"), 0.12, tiling=(1 / 1.6, 1 / 1.6), bump=1.0, mirror=0.3, note="cream plaster drawn with the trowel, 45 years of smoke and lamp light, back half")
+M("IW_Cafe_PlasterCream", (0.90, 0.80, 0.62), T("Plaster"), T("Plaster", "Normal"), 0.12, tiling=(1 / 1.6, 1 / 1.6), bump=0.65, mirror=0.3, note="cream plaster drawn with the trowel, 45 years of smoke and lamp light, back half")
 M("IW_Cafe_CeilingSpray", (0.94, 0.83, 0.64), T("Spray"), T("Spray", "Normal"), 0.02, tiling=(1 / 0.64, 1 / 0.64), bump=0.9, mirror=0.1, note="sprayed grain between the beams of the back half, browned by smoke")
 M("IW_Cafe_CeilingCharcoal", (0.27, 0.255, 0.24), PAINT, PAINT_N, 0.12, tiling=P25, bump=0.35, mirror=0.2, note="steel deck of the front half, sprayed charcoal; bright edges and the dust on its flanges are vertex colours")
 M("IW_Cafe_CeilingWhite", (0.90, 0.90, 0.87), T("CeilBoard"), T("CeilBoard", "Normal"), 0.05, tiling=(1 / 1.82, 1 / 1.82), bump=0.8, mirror=0.2, note="gypsum boards with worm tracks, 455 x 910 mm, service rooms")
@@ -115,7 +115,7 @@ M("IW_Cafe_KitchenPanel", (0.90, 0.91, 0.90), PAINT, PAINT_N, 0.45, tiling=P25, 
 M("IW_Cafe_WhiteTile", (0.96, 0.96, 0.95), T("WhiteTile"), T("WhiteTile", "Normal"), 0.84, tiling=(2.0, 2.0), mirror=0.9, gloss=(1.4, 0.93), note="100 mm wall tiles of the kitchen (FR-352)")
 M("IW_Cafe_Dado", (1, 1, 1), T("Dado"), T("Dado", "Normal"), 0.42, tiling=(0.5, 1 / 1.1), bump=0.7, mirror=0.4, note="washable grey-green paint up to 1.1 m in the rooms the guests do not see (IN-9)")
 M("IW_Cafe_ToiletTile", (1, 1, 1), T("TileGrey"), T("TileGrey", "Normal"), 0.5, tiling=(1 / 1.2, 1 / 1.2))
-M("IW_Cafe_Walnut", (1.25, 1.2, 1.15), T("Walnut"), T("Walnut", "Normal"), 0.5, tiling=(1.0, 1 / 1.1), spec=1.3, gloss=(0.8, 0.154), note="walnut wainscot, polished: the veneer; its rails and mouldings are geometry (cafe_shell.panels)")
+M("IW_Cafe_Walnut", (1.25, 1.2, 1.15), T("Walnut"), T("Walnut", "Normal"), 0.5, tiling=(1.0, 1 / 1.1), spec=1.3, gloss=(0.8, 0.154), note="walnut wainscot, polished: the veneer; its rails and mouldings are geometry (cafe_shell.wainscot)")
 M("IW_Cafe_WalnutPlain", (1.36, 1.32, 1.27), T("WalnutPlain"), None, 0.5, spec=1.3, note="dark-stained beams, frames, booth frames")
 M("IW_Cafe_OakLight", (1, 1, 1), T("OakLight"), None, 0.42, note="light oak tops")
 M("IW_Cafe_Slats", (1, 1, 1), T("Slats"), T("Slats", "Normal"), 0.35, note="light-oak slat feature wall / bar front")
