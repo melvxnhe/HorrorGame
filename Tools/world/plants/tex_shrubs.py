@@ -1,0 +1,619 @@
+"""tex_shrubs.py - pictures of the shrubs, hedges and conifers (family S): one set Plant_Shrubs, 2048 x 1024 (Color + Surf 5.3 MB in BC7).
+
+    /home/user/bpyvenv/bin/python Tools/world/plants/tex_shrubs.py                  the whole set (about two minutes; repacks the picture)
+    ... tex_shrubs.py photinia_f0 bark_pine                                          only these cells, at the places they have
+
+Three kinds of cells:
+  <species>_<leaf>      one flat leaf with its stalk, foot of the stalk at 0, 0: pl_shrubs.py cuts real leaves from it (a folded kite of two triangles, four or more for big leaves)
+  <species>_f0, _t0     a shoot photographed from the front (f: a rosette that looks out of the clipped face) or from the side (t: a shoot that stands on top). The shoot is a template (SHOOTS):
+                        pl_shrubs.py builds the SAME template leaf by leaf near the eye and lays this picture in its place further away, so the levels are the same plant
+  sprays, needles, bark strips, brown inside of a hedge, web, flowers
+Mean colours follow what stood here before (Nature_LeafAtlas and Nature_WildAtlas, brief: within 8 % for a plant as a whole); ratios between species: research/trees_shrubs.md chapter 7.
+"""
+import json
+import math
+import os
+import sys
+
+import numpy as np
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from scipy import ndimage as ndi  # noqa: E402
+
+import atlas as A  # noqa: E402
+import flowers as F  # noqa: E402
+import leaves as L  # noqa: E402
+from atlas import Mat, Mesh, flatten  # noqa: E402,F401
+from leaves import GOLDEN, fbm, frame_of, mix, noise, rng_of, smooth, unit  # noqa: E402
+
+SET, SIZE = "Shrubs", (2048, 1024)
+
+
+# ---------------------------------------------------------------- species: which leaves there are
+# leaf set: name -> (species of leaves.py, seed, changes); ppm = pixels per metre of the leaf cells, sppm = of the shoot cells
+
+def _oleander(seed, **k):
+    d = dict(a=0.80, b=0.95, length=0.125, ratio=0.165, pairs=26, angle=1.15, arch=0.12, sec=0.00022, midrib=0.0016, quilt=0.00008, groove=0.0004, top=(0.185, 0.245, 0.115), vein=(0.44, 0.50, 0.26), vein_top=0.55,
+             gloss=0.50, petiole=0.007, petiole_r=0.0013, lay="whorl", spacing=0.03, through=0.40, dust=0.4)
+    d.update(k)
+    return ("lance", seed, d)
+
+
+SPECIES = {
+    "photinia": dict(ppm=1560, sppm=900, leaves={
+        "a": ("photinia", 1, dict(top=(0.165, 0.232, 0.088), length=0.088)),
+        "b": ("photinia", 2, dict(top=(0.185, 0.250, 0.092), length=0.078, wave=(0.001, 0.002))),
+        "s": ("photinia", 5, dict(top=(0.205, 0.240, 0.090), length=0.082, spots=16, age=0.35, tip_dry=0.8, chew=1.0, holes=1.0)),                     # leaf spot (goma-iro hanten-byo)
+        "m": ("photinia", 7, dict(top=(0.300, 0.215, 0.105), vein=(0.42, 0.26, 0.15), under=(0.36, 0.30, 0.19), length=0.070, gloss=0.95, spots=0, holes=0)),       # half grown: bronze
+        "n": ("photinia", 8, dict(top=(0.440, 0.135, 0.100), vein=(0.52, 0.22, 0.14), under=(0.45, 0.22, 0.15), length=0.060, gloss=1.0, spots=0, holes=0, through=0.6, petiole_col=(0.42, 0.14, 0.12)))}),
+    "camellia": dict(ppm=1870, sppm=1050, leaves={
+        "a": ("photinia", 21, dict(a=0.66, b=0.62, tail=0.055, length=0.058, ratio=0.50, teeth=26, tooth=0.0007, pairs=6, angle=0.95, arch=0.55, top=(0.148, 0.215, 0.080), gloss=1.0, petiole=0.006, wave=(0.0006, 0.0015))),
+        "b": ("photinia", 22, dict(a=0.66, b=0.62, tail=0.055, length=0.052, ratio=0.54, teeth=24, tooth=0.0007, pairs=6, angle=0.95, arch=0.55, top=(0.165, 0.230, 0.082), gloss=1.0, petiole=0.006)),
+        "s": ("photinia", 23, dict(a=0.66, b=0.62, tail=0.055, length=0.055, ratio=0.50, teeth=24, tooth=0.0007, pairs=6, top=(0.255, 0.255, 0.090), gloss=0.7, petiole=0.006, age=0.6, holes=3.0, chew=2.0, spots=6))}),
+    "privet": dict(ppm=2000, sppm=1150, leaves={
+        "a": ("photinia", 31, dict(a=0.62, b=0.55, tail=0.0, length=0.044, ratio=0.46, teeth=0, tooth=0.0, pairs=5, angle=0.85, arch=0.7, top=(0.195, 0.265, 0.100), gloss=0.62, petiole=0.003, petiole_r=0.0005, lay="opposite", dust=0.4)),
+        "b": ("photinia", 32, dict(a=0.62, b=0.55, tail=0.0, length=0.036, ratio=0.50, teeth=0, tooth=0.0, pairs=5, angle=0.85, arch=0.7, top=(0.215, 0.290, 0.105), gloss=0.62, petiole=0.003, petiole_r=0.0005, lay="opposite"))}),
+    "osmanthus": dict(ppm=1560, sppm=900, leaves={
+        "a": ("photinia", 41, dict(a=0.80, b=0.85, tail=0.05, length=0.088, ratio=0.33, teeth=12, tooth=0.0004, tooth_from=0.5, pairs=9, angle=1.05, arch=0.45, quilt=0.00050, groove=0.0006, top=(0.170, 0.225, 0.092), gloss=0.55,
+                                   petiole=0.009, wave=(0.002, 0.004), wave_n=(2.5, 4), dust=0.5, lay="opposite")),
+        "s": ("photinia", 42, dict(a=0.80, b=0.85, tail=0.05, length=0.080, ratio=0.36, teeth=12, tooth=0.0004, tooth_from=0.5, pairs=9, angle=1.05, arch=0.45, quilt=0.00050, groove=0.0006, top=(0.235, 0.245, 0.105), gloss=0.45,
+                                   petiole=0.009, wave=(0.002, 0.004), dust=0.5, stipple=2.0, tip_dry=1.0, chew=1.0, spots=6, age=0.3, lay="opposite"))}),
+    "box": dict(ppm=3000, sppm=1500, leaves={
+        "a": ("box", 1, dict(length=0.018, tooth=0.00018, top=(0.150, 0.215, 0.080))), "b": ("box", 2, dict(length=0.016, tooth=0.00018, top=(0.175, 0.240, 0.085))),
+        "n": ("box", 3, dict(length=0.015, tooth=0.00015, top=(0.265, 0.335, 0.110), gloss=0.9))}),
+    "azalea": dict(ppm=2000, sppm=1250, leaves={
+        "a": ("azalea", 1, dict(length=0.044, ratio=0.36, top=(0.185, 0.245, 0.100))), "b": ("azalea", 2, dict(length=0.036, ratio=0.40, top=(0.205, 0.270, 0.108))),
+        "s": ("azalea", 3, dict(length=0.042, ratio=0.37, top=(0.300, 0.315, 0.170), stipple=3.0, age=0.3, spots=4)),                                      # lace bug: bleached
+        "n": ("azalea", 4, dict(length=0.032, ratio=0.38, top=(0.270, 0.345, 0.120), stipple=0, gloss=0.5))}),
+    "aoki": dict(ppm=1000, sppm=620, leaves={
+        "a": ("aoki", 1, dict(length=0.155, top=(0.185, 0.262, 0.105))), "b": ("aoki", 2, dict(length=0.135, ratio=0.44, top=(0.200, 0.282, 0.112))),
+        "s": ("aoki", 3, dict(length=0.150, top=(0.195, 0.255, 0.105), spots=5, age=0.35, tip_dry=1.2, holes=1.5, chew=1.5)),                              # black tips, torn: every old aoki
+        "v": ("aoki", 4, dict(length=0.140, ratio=0.42, top=(0.180, 0.255, 0.100)))}),                                                                      # with yellow flecks (fu-iri)
+    "yatsude": dict(ppm=820, sppm=560, leaves={
+        "a": ("maple", 1, dict(length=0.175, petiole=0.0, teeth=54, tooth=0.0022, tooth_kind="crenate", double=0.0, pairs=5, midrib=0.0024, sec=0.0008, vein_top=0.55, vein=(0.40, 0.47, 0.22), quilt=0.0006, under=(0.38, 0.44, 0.29),
+                               lobes=dict(lobes=(0.62, 0.86, 0.98, 1.0, 0.98, 0.86, 0.62, 0.42, 0.42), angles=(-1.92, -1.25, -0.62, 0, 0.62, 1.25, 1.92, 2.52, -2.52), spread=(0.36, 0.36, 0.36, 0.36, 0.36, 0.36, 0.36, 0.30, 0.30),
+                                          bay=0.36, sharp=0.72), top=(0.190, 0.262, 0.108), gloss=0.75, spots=2, holes=0.5)),
+        "b": ("maple", 2, dict(length=0.150, petiole=0.0, teeth=54, tooth=0.0020, tooth_kind="crenate", double=0.0, pairs=5, midrib=0.0022, sec=0.0008, vein_top=0.55, vein=(0.42, 0.49, 0.22), quilt=0.0006, under=(0.38, 0.44, 0.29),
+                               lobes=dict(lobes=(0.66, 0.90, 1.0, 1.0, 0.90, 0.66, 0.40, 0.40), angles=(-1.75, -1.02, -0.34, 0.34, 1.02, 1.75, 2.45, -2.45), spread=(0.38,) * 6 + (0.30, 0.30), bay=0.36, sharp=0.72),
+                               top=(0.205, 0.285, 0.115), gloss=0.75, spots=6, holes=1.5, chew=1.0, age=0.2))}),
+    "oleander": dict(ppm=1300, sppm=800, leaves={"a": _oleander(1), "b": _oleander(2, length=0.105, ratio=0.19, top=(0.205, 0.268, 0.120)),
+                                                 "s": _oleander(3, length=0.115, top=(0.400, 0.360, 0.120), age=0.9, spots=6, tip_dry=1.0)}),
+    "nandina": dict(ppm=1870, sppm=1000, leaves={"a": ("nandina", 1, dict(length=0.050, top=(0.170, 0.245, 0.098))), "b": ("nandina", 2, dict(length=0.042, ratio=0.36, top=(0.195, 0.270, 0.105))),
+                                                 "s": ("nandina", 3, dict(length=0.046, top=(0.370, 0.235, 0.110), vein=(0.45, 0.32, 0.18)))}),
+}
+_leaf = {}
+
+
+def leaf(sp, k, ppm=None):
+    """The Leaf object of a species for photographs with ppm pixels per metre."""
+    ppm = ppm or SPECIES[sp]["ppm"]
+    key = (sp, k, ppm)
+    if key not in _leaf:
+        base, seed, ch = SPECIES[sp]["leaves"][k]
+        ch = dict(ch)
+        ch.setdefault("length_sd", 0.0)
+        ch.setdefault("ratio_sd", 0.0)
+        ch.setdefault("sabre", 0.05)
+        lf = L.leaf(base, "S%s" % seed, ppm, **ch)
+        if (sp, k) == ("aoki", "v"):
+            lf = _flecks(lf)
+        _leaf[key] = lf
+    return _leaf[key]
+
+
+CUT = {"photinia": ("a", 0.60), "camellia": ("a", 0.62), "privet": ("a", 0.60), "osmanthus": ("a", 0.55)}
+
+
+def cut_leaf(sp):
+    """A leaf that the shears took: ends in a slanting edge that dried brown."""
+    k, at = CUT[sp]
+    lf = leaf(sp, k)
+    m = lf.mat
+    t, un = m.top.astype(np.float32) / 255, m.under.astype(np.float32) / 255
+    h, w = t.shape[:2]
+    x0, y0, x1, y1 = lf.box
+    x, y = np.meshgrid(x0 + (np.arange(w) + 0.5) / w * (x1 - x0), y1 - (np.arange(h) + 0.5) / h * (y1 - y0))
+    e = at * lf.length + 0.45 * x + 0.0006 * np.sin(x * 2600) - y                  # metres inside the cut
+    for p in (t, un):
+        p[..., :3] = mix(mix(p[..., :3], (0.42, 0.36, 0.14), 0.75 * smooth(0.0060, 0.0024, e)), (0.24, 0.150, 0.085), smooth(0.0030, 0.0014, e))
+    t[..., 3] *= smooth(-0.0002, 0.0002, e)
+    n = Mat(t, un[..., :3], None, 0.5, 0.5, m.relief, m.under_gloss, m.name + "cut")
+    n.surf = m.surf
+    r = lf.rows[lf.rows[:, 0] < at * lf.length + 0.2 * lf.width]
+    return L.Leaf(n, lf.box, r, lf.sp, lf.name + "cut")
+
+
+def _flecks(lf):
+    """Yellow flecks and one blotch along the midrib (Aucuba japonica 'Variegata', the common garden form)."""
+    m = lf.mat
+    t = m.top.astype(np.float32) / 255
+    h, w = t.shape[:2]
+    rng = rng_of("flecks", 3)
+    k = smooth(0.42, 0.55, fbm(rng, h, w, h / 26, 3)) * 0.85
+    y, x = np.mgrid[0:h, 0:w]
+    k = np.maximum(k, smooth(0.16, 0.30, fbm(rng, h, w, h / 9, 3, cell_x=w / 9) - np.abs(x / w - 0.53) * 1.5))
+    c = mix(t[..., :3], (0.52, 0.50, 0.17), k)
+    n = Mat(np.dstack([c, t[..., 3]]), m.under[..., :3], None, 0.5, 0.5, m.relief, m.under_gloss, m.name + "v")
+    n.surf = m.surf
+    return L.Leaf(n, lf.box, lf.rows, lf.sp, lf.name + "v")
+
+
+# ---------------------------------------------------------------- shoots as templates (one geometry for photograph and mesh)
+
+class Shoot:
+    """A twig with leaves in its own frame: foot at 0, 0, 0, axis +y. leaves: [(leaf key, R 3x3 (x across, y along the leaf, z its upper side), foot, scale, fold, droop)], twig: points and radii."""
+
+    def __init__(self, sp, twig, r0, r1, leaves, col, col1):
+        self.sp, self.twig, self.r0, self.r1, self.leaves, self.col, self.col1 = sp, np.asarray(twig, float), r0, r1, leaves, col, col1
+
+    def scene(self, tilt=0.0, ppm=None):
+        """Meshes for the photograph; tilt = the axis comes this far (radians) out of the picture to the eye."""
+        out = [L.tube(self.twig, self.r0, self.r1, self.col, self.col1, sides=6, kind="bark")] if self.r0 > 0 else []
+        for i, (k, R, p, s, fold, droop) in enumerate(self.leaves):
+            lf = leaf(self.sp, k, ppm)
+            rng = rng_of("shootleaf", self.sp, i)
+            v = rng.normal(1, 0.06)
+            ms = L.stalked(lf, rng, s, pitch=0.0, tint=0.0, fold=fold, droop=droop, curl=0.0, twist=float(rng.normal(0, 0.06)), sabre=0.0, mirror=False)
+            out += [m.tint((v * 1.02, v, v * 0.98)).frame(R, p) for m in ms]
+        return A.moved(out, axis=(1, 0, 0), angle=tilt) if tilt else out
+
+
+def rosette(sp, keys, n, length, seed, open_=(1.30, 0.45), sizes=(0.95, 1.0, 0.62), lay=None, r0=0.0018, r1=0.0011, fold=(0.12, 0.42), droop=(0.10, 0.55), col=(0.31, 0.25, 0.17), col1=(0.36, 0.38, 0.17), start=0.30,
+            tips=None, bend=0.0, skip=0.0):
+    """n leaves round the upper part of a twig: open_ = angle to the axis at the lowest and the last leaf, sizes along it. keys = string of leaf names to choose from; tips = names of the last leaves."""
+    rng = rng_of("rosette", sp, seed)
+    lay = lay or L.SPECIES[SPECIES[sp]["leaves"][keys[0]][0]]["lay"]
+    k = np.linspace(0, 1, 7)
+    side = rng.uniform(0, 6.283)
+    P = np.stack([bend * length * k ** 2 * math.cos(side), k * length, bend * length * k ** 2 * math.sin(side)], 1)
+    out = []
+    per = {"opposite": 2, "whorl": 3}.get(lay, 1)
+    nodes = max(1, round(n / per))
+    for i in range(nodes):
+        t = i / max(1, nodes - 1)
+        y = start + (1 - start) * t ** 0.85
+        p = np.array([np.interp(y, k, P[:, j]) for j in range(3)])
+        for q in range(per):
+            if rng.random() < skip:
+                continue
+            a = (i * GOLDEN if per == 1 else i * math.pi / per + q * 2 * math.pi / per) + rng.normal(0, 0.14) + seed
+            o = np.array([math.cos(a), 0, math.sin(a)])
+            an = (open_[0] + (open_[1] - open_[0]) * t ** 1.2) * rng.uniform(0.85, 1.15)
+            d = unit(np.array([0, 1, 0]) * math.cos(an) + o * math.sin(an) + rng.normal(0, 0.05, 3))
+            up = np.array([0, 1, 0]) * math.sin(an) - o * math.cos(an) + rng.normal(0, 0.10, 3)
+            s = float(np.interp(t, np.linspace(0, 1, len(sizes)), sizes)) * rng.uniform(0.88, 1.10)
+            names = tips if tips and t > 0.72 else keys
+            out.append((names[int(rng.integers(len(names)))], frame_of(d, up), p + o * r0 * 0.5, s, float(rng.uniform(*fold)), float(rng.uniform(*droop))))
+    return Shoot(sp, P, r0, r1, out, col, col1)
+
+
+RED = (0.42, 0.15, 0.12)
+SHOOTS = {
+    # f = out of the clipped face, t = regrowth since the June cut
+    "photinia_f0": rosette("photinia", "aabs", 10, 0.075, 1), "photinia_f1": rosette("photinia", "aabb", 9, 0.060, 2, open_=(1.40, 0.70)),
+    "photinia_t0": rosette("photinia", "mmbn", 9, 0.150, 3, open_=(1.05, 0.30), sizes=(0.9, 1.0, 0.7), tips="nn", start=0.22, r0=0.0024, r1=0.0012, col=RED, col1=RED, fold=(0.25, 0.6), droop=(0.2, 0.8)),
+    "camellia_f0": rosette("camellia", "aab", 9, 0.090, 1, lay="spiral", open_=(1.25, 0.60), start=0.15, sizes=(0.9, 1.0, 0.8)),
+    "camellia_f1": rosette("camellia", "aabs", 8, 0.080, 2, lay="spiral", open_=(1.35, 0.80), start=0.10, sizes=(1.0, 1.0, 0.75)),
+    "camellia_t0": rosette("camellia", "bb", 9, 0.150, 3, lay="spiral", open_=(1.05, 0.40), start=0.10, sizes=(0.9, 1.0, 0.55), r0=0.0020, col1=(0.42, 0.33, 0.16)),
+    "privet_f0": rosette("privet", "aab", 10, 0.070, 1, lay="opposite", open_=(1.25, 0.55), start=0.10, sizes=(0.9, 1.0, 0.7), r0=0.0013, r1=0.0008),
+    "privet_t0": rosette("privet", "abb", 16, 0.170, 2, lay="opposite", open_=(1.05, 0.40), start=0.08, sizes=(0.85, 1.0, 0.8, 0.45), r0=0.0014, r1=0.0007, col1=(0.40, 0.42, 0.20), bend=0.12),
+    "osmanthus_f0": rosette("osmanthus", "aaas", 10, 0.080, 1, lay="opposite", open_=(1.30, 0.55), start=0.15),
+    "osmanthus_t0": rosette("osmanthus", "aa", 10, 0.150, 2, lay="opposite", open_=(1.00, 0.35), start=0.15, sizes=(0.8, 0.9, 0.6), col1=(0.40, 0.42, 0.20)),
+    "azalea_f0": rosette("azalea", "aabs", 11, 0.030, 1, open_=(1.45, 0.45), sizes=(1.0, 1.0, 0.55), r0=0.0013, r1=0.0010, tips="bn"),
+    "azalea_f1": rosette("azalea", "abss", 9, 0.030, 2, open_=(1.50, 0.70), sizes=(1.0, 0.9, 0.7), r0=0.0013, r1=0.0010),
+    "azalea_t0": rosette("azalea", "bn", 14, 0.080, 3, open_=(1.15, 0.35), sizes=(0.8, 0.95, 1.0, 0.55), r0=0.0012, r1=0.0008, start=0.15, col1=(0.40, 0.36, 0.18), tips="n"),
+    "aoki_f0": rosette("aoki", "aabs", 8, 0.090, 1, lay="opposite", open_=(1.45, 0.60), sizes=(1.0, 1.0, 0.55), r0=0.0040, r1=0.0034, col=(0.25, 0.34, 0.12), col1=(0.29, 0.40, 0.15), droop=(0.25, 0.9)),
+    "aoki_v0": rosette("aoki", "vvva", 8, 0.090, 4, lay="opposite", open_=(1.45, 0.65), sizes=(1.0, 0.95, 0.55), r0=0.0040, r1=0.0034, col=(0.25, 0.34, 0.12), col1=(0.29, 0.40, 0.15), droop=(0.25, 0.9)),
+    "oleander_f0": rosette("oleander", "aabs", 15, 0.170, 1, lay="whorl", open_=(1.15, 0.22), start=0.18, sizes=(0.95, 1.0, 0.75), r0=0.0028, r1=0.0018, col1=(0.36, 0.42, 0.19), fold=(0.1, 0.3), droop=(0.1, 0.5)),
+}
+TILT = {"f": 0.95, "t": 0.30, "v": 0.95}
+
+
+def tilt_of(name):
+    return 0.45 if name.startswith("oleander") else TILT[name.split("_")[1][0]]
+
+
+def pinna(seed, n=5, length=0.125):
+    """One fifth of a nandina leaf: leaflets in opposite groups on a fine stalk, flat."""
+    def part(rng, scale):
+        return L.pinnate([leaf("nandina", "a", 1300), leaf("nandina", "b", 1300)] + ([leaf("nandina", "s", 1300)] if rng.random() < 0.25 else []), pairs=1, length=0.030 * scale, seed=int(rng.integers(1 << 30)), r=0.0005,
+                         col=(0.38, 0.24, 0.16), angle=1.05, stalk=0.85, sag=0.1, sizes=(0.80, 0.8), droop=0.3)
+    return L.pinnate([part], pairs=2, length=length, seed=("pinna", seed), r=0.0007, col=(0.36, 0.26, 0.16), angle=0.95, stalk=0.22, sizes=(0.95, 0.85), sag=0.2)
+
+
+# ---------------------------------------------------------------- juniper, pine
+
+def juniper(seed, dead=0.0, ends=46, height=0.135, thick=0.0027, col=(0.140, 0.212, 0.084), tip=(0.270, 0.355, 0.130)):
+    """Spray of Kaizuka: cords covered with scale leaves that fork two or three times and all rise again, like coral or a flame; the last centimetre is the lightest. dead: brown, bare, half of the cords gone."""
+    rng = rng_of("juniper", seed, dead)
+    out = []
+    todo = [(np.zeros(3), np.array((0, 1.0, 0)), height * 0.24, 0)]
+    if dead:
+        ends, col, tip = int(ends * 0.55), (0.330, 0.205, 0.115), (0.420, 0.300, 0.190)
+    n = 1
+    while todo:
+        p, d, ln, lvl = todo.pop(0)
+        last = n >= ends or lvl > 5
+        f = max(0.0, 1 - p[1] / height)
+        if last:
+            ln = (0.030 + 0.030 * f) * rng.uniform(0.75, 1.25)
+        k = max(6, int(ln / 0.0021))
+        st = L.stem(p, d, ln, thick * 0.55, thick * (0.40 if last else 0.50), wobble=0.45, n=k, seed=(seed, len(out)), towards=(0, 1, 0.12), light=0.55)
+        i = np.arange(k)
+        r = st.r * (1 + 0.24 * np.where(i % 2, 1, -1)) * (np.minimum(1, (k - i) / 2.2) if last else 1)
+        v = rng.uniform(0.80, 1.18)
+        c0 = np.asarray(col) * v * (0.80 + 0.35 * (p[1] / height))
+        c1 = np.asarray(tip) * rng.uniform(0.85, 1.12) if last else c0 * 1.08
+        g = np.clip((np.linspace(0, 1, k) * ln - (ln - 0.016)) / 0.016, 0, 1)[:, None] if last else np.linspace(0, 1, k)[:, None]
+        c = c0 * (1 - g) + c1 * g
+        m = L.tube(st.p, 0, 0, (1, 1, 1), sides=6, radii=np.maximum(r, 1e-4), mat=F._solid(0.30), through=0.30)
+        m.col[:, :3] = np.repeat(c, 7, 0)
+        out.append(m)
+        if last:
+            continue
+        m = 3 if rng.random() < 0.55 else 2
+        n += m - 1
+        a0 = rng.uniform(0, 6.283)
+        for j in range(m):
+            a = a0 + j * 2 * math.pi / m + rng.normal(0, 0.3)
+            t = rng.uniform(0.62, 1.0) if j else 1.0
+            q, T, _ = st.at(ln * t)
+            S = unit(np.cross(T, (0.1, 0.1, 1)))
+            o = S * math.cos(a) + np.cross(S, T) * math.sin(a) * 0.75
+            todo.append((q, unit(T + o * rng.uniform(0.45, 0.80)), height * rng.uniform(0.11, 0.19), lvl + 1))
+    return out
+
+
+def juniper_needle(seed):
+    """Prickly juvenile shoots after a hard cut: needles of 8 mm all round, bluish, on one forked twig."""
+    rng = rng_of("jneedle", seed)
+    out = [L.tube([(0, 0, 0), (0.001, 0.02, 0), (0, 0.045, 0)], 0.0016, 0.0012, (0.27, 0.23, 0.14), sides=6, kind="bark")]
+    for k in range(9):
+        a = (k - 4) * 0.20 + rng.normal(0, 0.06)
+        y0 = 0.012 + 0.0035 * (8 - 2 * abs(k - 4))
+        ln = (0.115 - 0.010 * abs(k - 4)) * rng.uniform(0.85, 1.05) - y0 * 0.6
+        ms = F.needles(n=int(ln * 750), length=0.0105, seed=(seed, k), twig=ln, width=0.0018, pairs=False, col=(0.140, 0.212, 0.112), tip=(0.23, 0.32, 0.16), cone=(0.45, 1.05), old=0.03, bark=(0.27, 0.25, 0.14))
+        out += A.moved(A.moved(ms, axis=(0, 0, 1), angle=-a), (0, y0, rng.uniform(-0.008, 0.008)))
+    return out
+
+
+def pine_fan(seed, old=0.05, n=62, length=0.105):
+    return F.needles(n=n, length=length, seed=("fan", seed), spread=1.0, twig=0.055, width=0.0021, pairs=True, col=(0.132, 0.192, 0.088), tip=(0.21, 0.25, 0.10), cone=(0.16, 1.15), old=old, bark=(0.32, 0.23, 0.15))
+
+
+def pine_star(seed):
+    ms = F.needles(n=70, length=0.100, seed=("star", seed), spread=1.0, twig=0.028, width=0.0021, pairs=True, col=(0.138, 0.200, 0.092), tip=(0.21, 0.25, 0.10), cone=(0.20, 1.45), old=0.05)
+    bud = L.tube([(0, 0.026, 0), (0, 0.034, 0), (0, 0.047, 0)], 0, 0, (0.62, 0.50, 0.40), (0.55, 0.38, 0.26), radii=[0.0032, 0.0040, 0.0008], sides=8)
+    return A.moved(ms + [bud], axis=(1, 0, 0), angle=1.45)
+
+
+# ---------------------------------------------------------------- the brown inside, web, flowers, berries
+
+def inside(seed, w=0.36, h=0.36, leaves=()):
+    """What lies behind 10 cm of green: grey twigs that fork outwards, dead leaves caught in them."""
+    rng = rng_of("inside", seed)
+    out = []
+    for i in range(46):
+        x, y = rng.uniform(-0.04, w + 0.04), rng.uniform(-0.12, h * 0.9)
+        d = unit((rng.normal(0, 0.55), 1.0, rng.uniform(0.0, 0.6)))
+        ln = rng.uniform(0.12, 0.30)
+        s = L.stem((x, y, rng.uniform(-0.06, 0.0)), d, ln, rng.uniform(0.0016, 0.0042), 0.0009, wobble=0.9, zigzag=0.10, seed=(seed, i))
+        g = rng.uniform(0.75, 1.2)
+        out.append(s.tube(np.array((0.235, 0.185, 0.135)) * g, np.array((0.27, 0.21, 0.15)) * g, kind="bark", sides=6))
+        for k in range(int(rng.integers(2, 5))):
+            q, T, _ = s.at(ln * rng.uniform(0.25, 1.0))
+            b = L.stem(q, unit(T + rng.normal(0, 0.75, 3)), ln * rng.uniform(0.25, 0.55), 0.0013, 0.0006, wobble=0.8, n=10, seed=(seed, i, k))
+            out.append(b.tube(np.array((0.24, 0.185, 0.13)) * g, kind="bark", sides=5))
+    ls = [leaf("photinia", "a", 935), leaf("camellia", "a", 935), leaf("privet", "a", 935)]
+    ls = [L.tone(q, c, 0.8) for q in ls for c in ((0.27, 0.185, 0.105), (0.115, 0.125, 0.055), (0.125, 0.150, 0.062), (0.105, 0.130, 0.055))]
+    for i in range(175):
+        lf = ls[int(rng.integers(len(ls)))]
+        m = lf.mesh(3, 5, rng.uniform(0.6, 1.0), seed=i, tint=(rng.uniform(0.7, 1.05),) * 3)
+        R = frame_of(unit(rng.normal(0, 1, 3) * (1, 1, 0.5)), (rng.normal(0, 0.5), rng.normal(0, 0.5), 1))
+        out.append(m.frame(R, (rng.uniform(-0.02, w + 0.02), rng.uniform(-0.02, h + 0.02), rng.uniform(-0.05, 0.03) if i % 3 else -0.07)))
+    return out
+
+
+def web(seed, n=128):
+    """Dusty sheet web of a funnel spider (tana-ami): grey gauze with holes, crumbs and a dead leaf; soft edge torn along a few threads."""
+    rng = rng_of("web", seed)
+    y, x = np.mgrid[0:n, 0:n] / (n - 1.0) * 2 - 1
+    a, r = np.arctan2(y, x), np.hypot(x, y)
+    lim = 0.74 + 0.13 * np.sin(a * 3 + 1) + 0.10 * np.sin(a * 5 + 2.2) + 0.05 * np.sin(a * 11)
+    al = smooth(0.12, -0.02, r - lim)
+    th = np.zeros((n, n))
+    for i in range(70):                                                     # threads: straight lines at all angles, denser in the middle
+        t, d = rng.uniform(0, math.pi), rng.normal(0, 0.42)
+        th = np.maximum(th, np.exp(-(((x * math.cos(t) + y * math.sin(t) - d) * n / 2) / 0.75) ** 2) * rng.uniform(0.35, 1.0))
+    gauze = smooth(-0.35, 0.55, fbm(rng, n, n, n / 7, 4)) * smooth(1.0, 0.2, r / lim)
+    al = np.clip(np.maximum(gauze * 0.86, th * 0.9) * al, 0, 1)
+    c = np.full((n, n, 3), (0.36, 0.35, 0.32), np.float32) * (0.86 + 0.20 * fbm(rng, n, n, 9, 3))[..., None]
+    crumbs = smooth(0.72, 0.85, noise(rng, n, n, 5) * 0.5 + 0.5)
+    c = mix(c, (0.17, 0.13, 0.08), crumbs * 0.8)
+    return {"albedo": c, "normal": np.dstack([fbm(rng, n, n, 14, 3) * 0.25] * 2), "through": 0.5, "gloss": 0.12, "alpha": np.maximum(al, crumbs * al * 1.2)}
+
+
+def berries(seed):
+    """Green panicle of the nandina in August."""
+    rng = rng_of("berries", seed)
+    st = L.stem((0, 0, 0), (0, 1, 0), 0.20, 0.0018, 0.0009, wobble=0.25, seed=(seed, "b"))
+    out = [st.tube((0.42, 0.30, 0.18), kind="green")]
+    for i in range(16):
+        t = 0.15 + 0.85 * i / 15
+        p, T, _ = st.at(0.20 * t)
+        a = i * GOLDEN
+        d = unit(T * 0.55 + np.array([math.cos(a), 0.0, math.sin(a)]) * 0.85)
+        ln = 0.062 * (1 - 0.75 * t) + 0.010
+        s = L.stem(p, d, ln, 0.0009, 0.0005, sag=0.5, n=8, seed=(seed, i))
+        out.append(s.tube((0.42, 0.32, 0.18), sides=5))
+        for k in range(max(2, int(ln / 0.0085))):
+            q, T2, _ = s.at(ln * (0.25 + 0.75 * (k + 0.5) / max(2, int(ln / 0.0085))))
+            c = q + unit(rng.normal(0, 1, 3)) * 0.0055
+            g = np.array((0.235, 0.320, 0.115)) * rng.uniform(0.85, 1.15) if rng.random() < 0.85 else np.array((0.42, 0.30, 0.13))
+            out.append(L.tube([q, c], 0.0004, 0.0004, (0.40, 0.34, 0.18), sides=4))
+            out.append(F.ball(c, 0.0033, g))
+    return out
+
+
+def oleander_flowers(seed):
+    """Cluster of a pink kyochikuto: open flowers, buds, two wilted ones."""
+    rng = rng_of("olea", seed)
+    pk = dict(points=[(0, 0), (0.16, 0.10), (0.48, 0.34), (0.90, 0.68), (1.0, 0.84), (0.78, 0.97), (0.36, 1.0), (0, 0.97)], length=0.022, ratio=0.80, skew=0.35, stops=((0, (0.62, 0.30, 0.38)), (0.4, (0.74, 0.34, 0.46)), (1, (0.78, 0.42, 0.54))),
+              veins=5, vein=0.08, ripple=0.00004, brown=0.1, wave=(0.0004, 0.0014), curl=(-0.2, 0.2), droop=(0.0, 0.5))
+    pet = [F.petal("vinca", i, 2600, **pk) for i in range(4)]
+    out = [L.tube([(0, -0.05, -0.02), (0, -0.01, -0.01), (0, 0.0, 0)], 0.002, 0.0016, (0.34, 0.40, 0.18))]
+    for i in range(15):
+        a, r = i * GOLDEN, 0.0135 * math.sqrt(i + 0.3)
+        p = np.array([math.cos(a) * r, math.sin(a) * r * 0.85, 0.022 - 0.35 * r + rng.normal(0, 0.003)])
+        out.append(L.tube([(0, 0, -0.012), p * (0.6, 0.6, 0.6), p], 0.0008, 0.0007, (0.42, 0.34, 0.20), sides=5))
+        N = unit((p[0] * 14, p[1] * 14 + 0.2, 1.0))
+        R = frame_of(np.cross(N, (1, 0.1, 0)), N)
+        if i % 5 == 3:                                                       # bud
+            out += [m.frame(R, p) for m in flatten(L.tube([(0, 0, 0), (0, 0, 0.008), (0, 0, 0.018)], 0, 0, (0.62, 0.26, 0.34), (0.72, 0.36, 0.46), radii=[0.0018, 0.0028, 0.0006]))]
+            continue
+        wilt = i in (6, 11)
+        fl = F.simple_flower("vinca", petals=[L.tone(q, (0.46, 0.27, 0.20)) for q in pet] if wilt else pet, lift=0.9 if wilt else 0.15 + 0.2 * rng.random(), eye=(0.66, 0.36, 0.34), eye_r=0.0022, seed=i)
+        out += [m.frame(R, p) for m in flatten(fl)]
+    return out
+
+
+# ---------------------------------------------------------------- bark strips (periodic both ways, coverage 1)
+
+def _per(rng, h, w, cy, cx, octaves=4):
+    """Periodic smooth noise -1..1, spots of cy x cx pixels."""
+    out, a, s = np.zeros((h, w), np.float32), 1.0, 0.0
+    for _ in range(octaves):
+        gy, gx = max(1, round(h / max(cy, 1.5))), max(1, round(w / max(cx, 1.5)))
+        g = rng.random((gy, gx)).astype(np.float32) * 2 - 1
+        g = np.pad(g, 3, mode="wrap")
+        z = ndi.zoom(g, (h / gy, w / gx), order=3, mode="grid-wrap", grid_mode=True)
+        oy, ox = round(3 * h / gy), round(3 * w / gx)
+        out += a * z[oy:oy + h, ox:ox + w]
+        s += a
+        a *= 0.55
+        cy, cx = cy / 2, cx / 2
+        if cy < 1.2 and cx < 1.2:
+            break
+    return out / s
+
+
+def _bark(alb, height, px, gloss=0.18):
+    """height in metres, px = metres per pixel."""
+    p = np.pad(height, 2, mode="wrap")
+    gy, gx = np.gradient(ndi.gaussian_filter(p, 0.6), px)
+    n = np.dstack([-gx, gy])[2:-2, 2:-2]
+    n = n / np.sqrt(1 + (n ** 2).sum(2, keepdims=True))
+    return {"albedo": np.clip(alb, 0.01, 1), "normal": n, "through": 0.0, "gloss": gloss}
+
+
+def bark_pine(w, h, px):
+    """Kuromatsu: long dark plates of 4 to 8 cm that split again, deep furrows with red-brown walls, grey scales flaking on the plates."""
+    rng = rng_of("bark", "pine")
+    y0, x0 = np.mgrid[0:h, 0:w].astype(np.float32)
+
+    def cells(area, sy, warp, seed):
+        g = rng_of("bark", "pine", seed)
+        n = max(6, int(w * h * px * px / area))
+        pts = np.stack([(np.arange(n) + g.random(n)) / n * h, (np.arange(n) * 0.618 + g.random(n) * 0.35) % 1 * w], 1)
+        x, y = x0 + _per(g, h, w, 34, 16, 4) * warp, y0 + _per(g, h, w, 16, 24, 3) * warp * 1.3
+        d1, d2, idx = np.full((h, w), 1e9), np.full((h, w), 1e9), np.zeros((h, w), int)
+        for i, (py, qx) in enumerate(pts):
+            dy, dx = (y - py + h / 2) % h - h / 2, (x - qx + w / 2) % w - w / 2
+            d = np.hypot(dy * sy, dx)
+            m = d < d1
+            d2 = np.where(m, d1, np.minimum(d2, d))
+            idx = np.where(m, i, idx)
+            d1 = np.where(m, d, d1)
+        return (d2 - d1) * px, g.random(n)[idx]
+    e, lvl = cells(0.060 * 0.030, 0.42, 9, 1)                                   # plates; distance to the furrow in metres
+    e2, lvl2 = cells(0.022 * 0.014, 0.60, 6, 2)                                 # scales on them
+    wide = 0.0035 + 0.0030 * (_per(rng, h, w, 40, 30, 3) * 0.5 + 0.5)
+    plate = smooth(0.0004, 1.0, e / wide)
+    scale = smooth(0.0002, 0.0014, e2)
+    fine = _per(rng, h, w, 5, 9, 3)
+    ht = plate * 0.0075 + plate * (0.0016 * lvl2 + 0.0008 * scale) + 0.0006 * fine
+    c = mix(np.full((h, w, 3), (0.150, 0.112, 0.094), np.float32), (0.290, 0.225, 0.190), smooth(0.05, 0.55, plate))
+    c = mix(c, (0.385, 0.350, 0.325), smooth(0.45, 0.95, plate) * (0.55 + 0.45 * lvl2))
+    c = mix(c, (0.250, 0.200, 0.175), 0.45 * (1 - scale) * plate)
+    c = mix(c, (0.470, 0.430, 0.400), 0.45 * plate * smooth(0.62, 0.95, lvl2) * scale)
+    c = mix(c, (0.345, 0.360, 0.290), 0.35 * plate * smooth(0.45, 0.85, _per(rng, h, w, 24, 20, 4)))      # lichen dust
+    c *= (0.90 + 0.14 * lvl + 0.13 * fine)[..., None]
+    return _bark(c, ht, px)
+
+
+def bark_juniper(w, h, px):
+    """Kaizuka: red-brown to grey, long fibrous strips that lift at their ends."""
+    rng = rng_of("bark", "juniper")
+    yy = np.mgrid[0:h, 0:w][0]
+    x = np.arange(w)[None] + _per(rng, h, w, 120, 60, 2) * 9
+
+    def strips(cy, cx, oc):
+        return ndi.map_coordinates(_per(rng, h, w, cy, cx, oc), [yy, x], order=1, mode="grid-wrap")
+    broad, s1, s2, s3 = strips(150, 22, 2), strips(110, 7, 2), strips(80, 2.6, 1), strips(26, 1.7, 1)
+    q = smooth(-0.25, 0.10, s1 + 0.25 * s2)
+    lift = smooth(0.25, 0.32, s1 + 0.35 * strips(40, 6, 1))
+    ht = 0.0030 * broad + 0.0022 * q + 0.0007 * s2 + 0.0005 * s3 + 0.0012 * lift
+    c = mix(np.full((h, w, 3), (0.130, 0.092, 0.075), np.float32), (0.370, 0.305, 0.255), q)
+    c = mix(c, (0.560, 0.505, 0.430), 0.75 * lift * smooth(-0.4, 0.4, s3 + broad))
+    c = mix(c, (0.400, 0.230, 0.150), 0.50 * smooth(0.0, 0.5, _per(rng, h, w, 60, 9, 2)) * q)
+    c *= (0.95 + 0.20 * s2 + 0.16 * s3 + 0.12 * broad)[..., None]
+    return _bark(c, ht, px, 0.15)
+
+
+def bark_grey(w, h, px):
+    """Camellia, osmanthus, aoki foot: smooth pale grey-brown, lenticels, algae and dust below."""
+    rng = rng_of("bark", "grey")
+    a, b = _per(rng, h, w, 60, 26, 4), _per(rng, h, w, 4, 9, 3)
+    c = mix(np.full((h, w, 3), (0.385, 0.335, 0.285), np.float32), (0.500, 0.460, 0.400), smooth(-0.2, 0.7, a))
+    len_ = smooth(0.55, 0.75, _per(rng, h, w, 3.2, 8, 1))
+    c = mix(c, (0.250, 0.205, 0.165), 0.55 * len_)
+    c = mix(c, (0.300, 0.325, 0.225), 0.55 * smooth(0.15, 0.7, _per(rng, h, w, 34, 18, 4)))
+    c *= (0.96 + 0.10 * b)[..., None]
+    return _bark(c, 0.0009 * a + 0.0004 * len_ + 0.0002 * b, px)
+
+
+def bark_twig(w, h, px):
+    """Stems and twigs of hedges: brown-grey, cracked lengthwise."""
+    rng = rng_of("bark", "twig")
+    a, b = _per(rng, h, w, 50, 5, 3), _per(rng, h, w, 40, 24, 3)
+    q = smooth(-0.3, 0.3, a)
+    c = mix(np.full((h, w, 3), (0.150, 0.118, 0.090), np.float32), (0.330, 0.275, 0.215), q)
+    c = mix(c, (0.420, 0.385, 0.325), 0.5 * smooth(0.1, 0.7, b) * q)
+    return _bark(c, 0.0012 * q + 0.0003 * b, px)
+
+
+def bark_cane(w, h, px):
+    """Green stem (aoki, oleander) on the left half, brown ribbed cane of the nandina on the right."""
+    rng = rng_of("bark", "cane")
+    a = _per(rng, h, w, 40, 6, 3)
+    k = w // 2
+    c = np.empty((h, w, 3), np.float32)
+    c[:, :k], c[:, k:] = (0.235, 0.315, 0.130), (0.330, 0.245, 0.170)
+    c = c * (0.92 + 0.22 * a)[..., None]
+    y = np.arange(h)[:, None] * px
+    ring = np.exp(-(((y + 0.02) % 0.06 - 0.03) / 0.0016) ** 2)
+    c = mix(c, (0.40, 0.36, 0.22), 0.5 * ring * np.ones((1, w)))
+    return _bark(c, 0.0002 * a + 0.0006 * ring, px, 0.35)
+
+
+BARKS = {"bark_pine": (bark_pine, 176, 352, 0.30), "bark_juniper": (bark_juniper, 112, 352, 0.16), "bark_grey": (bark_grey, 64, 256, 0.12), "bark_twig": (bark_twig, 48, 256, 0.06), "bark_cane": (bark_cane, 32, 256, 0.04)}      # w, h in pixels, width in metres
+
+
+# ---------------------------------------------------------------- the set
+
+def scenes():
+    """name -> (scene, ppm, keywords of Atlas.cell)"""
+    out = {}
+    for sp, d in SPECIES.items():
+        for k in d["leaves"]:
+            lf = leaf(sp, k)
+            p = lf.sp["petiole"]
+            sc = L.stalked(lf, rng_of("cell", sp, k), 1.0, petiole=p, pitch=0.0, tint=0.0, fold=0.0, droop=0.0, curl=0.0, wave=0.0, twist=0.0, sabre=0.0, mirror=False)
+            out["%s_%s" % (sp, k)] = (sc, d["ppm"], dict(foot=sp != "yatsude", pad=4, depth=0.0, thin=0.4, leaf=sp != "yatsude"))
+    for sp in CUT:
+        lf = cut_leaf(sp)
+        sc = L.stalked(lf, rng_of("cell", sp, "c"), 1.0, pitch=0.0, tint=0.0, fold=0.0, droop=0.0, curl=0.0, wave=0.0, twist=0.0, sabre=0.0, mirror=False)
+        out[sp + "_c"] = (sc, SPECIES[sp]["ppm"], dict(foot=True, pad=4, depth=0.0, thin=0.4, leaf=True))
+    for n, s in SHOOTS.items():
+        d = SPECIES[s.sp]
+        out[n] = (s.scene(tilt_of(n), max(935, d["sppm"])), d["sppm"], dict(pad=5, depth=0.42))
+    for i in range(4):
+        sc = _box_spray(i)
+        out["box_f%d" % i] = (sc, 1500, dict(pad=5, depth=0.42))
+    out["nandina_p0"], out["nandina_p1"] = (pinna(1), 1150, dict(pad=5, thin=0.5)), (pinna(2), 1150, dict(pad=5, thin=0.5))
+    for i in range(4):
+        out["juniper_%d" % i] = (juniper(i + 1), 1350, dict(pad=5, depth=0.45, thin=0.3))
+    out["juniper_n"] = (juniper_needle(1), 1350, dict(pad=5, depth=0.45, thin=0.4))
+    out["juniper_d0"], out["juniper_d1"] = (juniper(11, dead=1.0), 1250, dict(pad=5, depth=0.40, thin=0.4)), (juniper(12, dead=1.0), 1250, dict(pad=5, depth=0.40, thin=0.4))
+    out["pine_0"], out["pine_1"] = (pine_fan(1), 1100, dict(pad=5, depth=0.40, thin=0.7)), (pine_fan(2, old=0.10), 1100, dict(pad=5, depth=0.40, thin=0.7))
+    out["pine_star"] = (pine_star(1), 1100, dict(pad=5, depth=0.40, thin=0.7))
+    out["pine_old"] = (F.needles(n=34, length=0.085, seed=("old", 1), twig=0.06, width=0.0020, col=(0.40, 0.27, 0.13), tip=(0.42, 0.30, 0.17), cone=(1.2, 2.5), old=0.0), 900, dict(pad=5, depth=0.35, thin=0.7))
+    out["inside"] = (inside(1), 620, dict(window=(0.0, 0.0, 0.36, 0.36), depth=0.62, soft=0.5))
+    out["berries"] = (berries(1), 800, dict(pad=4, thin=0.5))
+    out["oleander_b"] = (oleander_flowers(1), 1250, dict(pad=5, depth=0.35))
+    return out
+
+
+def _box_spray(i):
+    """A finger-long tip of inutsuge as the shears leave it: five to eight shoot ends, small thick leaves, two of the four with fresh light tips."""
+    rng = rng_of("boxspray", i)
+    out = []
+    for k in range(7 + i % 2):
+        a, r = k * GOLDEN + rng.uniform(0, 0.5), 0.0105 * math.sqrt(k)
+        s = rosette("box", "aab", 13, rng.uniform(0.026, 0.036), 100 * i + k, lay="spiral", open_=(1.35, 0.55), sizes=(1.0, 1.0, 0.7), start=0.05, r0=0.0009, r1=0.0006, tips="n" if i % 2 and k % 2 else "b",
+                    fold=(0.0, 0.3), droop=(-0.1, 0.3))
+        lean = np.array([math.cos(a) * r * 26, 1.0, math.sin(a) * r * 26])
+        R = frame_of(unit(lean), (0, 0, 1))
+        out += [m.frame(R, (math.cos(a) * r, 0, math.sin(a) * r)) for m in s.scene(0.0, 1870)]
+    return A.moved(out, axis=(1, 0, 0), angle=0.95)
+
+
+WIDE = 1.42                                                                 # leaf cells are wider than the leaf, so that the kite of two triangles round it fits in
+
+
+def pack(sizes, W, H, gap=2):
+    """Shelves by height; returns {name: (x, y, w, h)}."""
+    out, x, y, row = {}, 0, 0, 0
+    todo = sorted(sizes, key=lambda n: (-sizes[n][1], -sizes[n][0], n))
+    shelves = []                                                            # [x, y, h]
+    for n in todo:
+        w, h = sizes[n]
+        for s in shelves:
+            if s[0] + w <= W and h <= s[2]:
+                out[n] = (s[0], s[1], w, h)
+                s[0] += w + gap
+                break
+        else:
+            if y + h > H:
+                raise SystemExit("Plant_%s is full at %s (%d of %d rows, %d cells left)" % (SET, n, y + h, H, len(todo) - len(out)))
+            shelves.append([w + gap, y, h])
+            out[n] = (0, y, w, h)
+            y += h + gap
+    print("packed %d cells, %d of %d rows, %.0f %% used" % (len(out), y, H, 100 * sum(a * b for a, b in sizes.values()) / (W * H)))
+    return out
+
+
+def main(only=()):
+    todo = scenes()
+    sizes = {}
+    for n, (sc, ppm, kw) in todo.items():
+        pad = kw.get("pad", 6)
+        if "window" in kw:
+            x0, y0, x1, y1 = kw["window"]
+            sizes[n] = (round((x1 - x0) * ppm), round((y1 - y0) * ppm))
+        else:
+            lo, hi = A.bounds(flatten(sc))
+            if kw.pop("leaf", False):
+                w = math.ceil(2 * max(-lo[0], hi[0]) * WIDE * ppm)
+                h = math.ceil(hi[1] * ppm) + 2 * pad
+                sizes[n] = (w, h)
+                kw["window"] = (-w / 2 / ppm, -pad / ppm, w / 2 / ppm, (h - pad) / ppm)
+                continue
+            sizes[n] = (math.ceil((hi[0] - lo[0]) * ppm) + 2 * pad, math.ceil((hi[1] - (0 if kw.get("foot") else lo[1])) * ppm) + 2 * pad)
+    for n, (f, w, h, m) in BARKS.items():
+        sizes[n] = (w, h)
+    sizes["web"] = (128, 128)
+    if only:
+        with open(os.path.join(A.CELLS, SET + ".json"), encoding="utf-8") as f:
+            rects = {k: tuple(v["px"]) for k, v in json.load(f)["cells"].items()}
+    else:
+        rects = pack(sizes, *SIZE)
+    if "--dry" in sys.argv:
+        for n, s in sorted(sizes.items(), key=lambda q: -q[1][0] * q[1][1])[:60]:
+            print(n, s)
+        return
+    at = A.Atlas(SET, SIZE, rects, update=bool(only))
+    for n, (sc, ppm, kw) in todo.items():
+        if not only or n in only:
+            at.cell(n, sc, None, **kw)
+    for n, (f, w, h, m) in BARKS.items():
+        if not only or n in only:
+            px = m / w
+            at.strip(n, None, f(w, h, px), size_m=(m, h * px))
+    if not only or "web" in only:
+        at.strip("web", None, web(1), size_m=(0.24, 0.24))
+    at.save()
+
+
+if __name__ == "__main__":
+    main([a for a in sys.argv[1:] if not a.startswith("--")])
