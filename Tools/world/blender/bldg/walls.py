@@ -211,7 +211,7 @@ def flush_walls():
     if todo or any(LOOK.keys() & set(m.mats) for m in mbs):
         weather = wall_build.Climate(mbs); age = wall_build.house_age(); ends = {}; base = min([w.z0 for w in todo], default=0.0); gables = _gables(todo)
         for w in todo:
-            f, k = LOOK[w.mat]; e = wall_build.emit(w, f, k, weather, age, gables.get(id(w)), foot=w.z0 == base and 0.05 < base < 1.0)
+            f, k = LOOK.get(w.mat, (None, 0)); e = wall_build.emit(w, f, k, weather, age, gables.get(id(w)), foot=w.z0 == base and 0.05 < base < 1.0)
             for p, z in ((w.a, e[0]), (w.b, e[1])):
                 ends.setdefault((round(p[0], 3), round(p[1], 3)), {})[(w.z0, w.z1)] = z
         for q in CTX.notes.pop("chamfers", []):
@@ -294,7 +294,7 @@ def _dress(mb, todo, weather, age, tones):
         F, cov, side = seen[key]; mb.C[k] = []
         for q in p:
             a = (q[0] - F.o[0]) * F.r[0] + (q[1] - F.o[1]) * F.r[1]; mb.C[k].append(weather.at(F, cov, a, q[2], side) + (age, tone / 255.0))
-        w = next((w for w in todo if w.lay is not None and LOOK[w.mat][0] == fin and all(w.on(q) is not None for q in p) and dot(n, (w.d[1], -w.d[0], 0.0)) > 0.9), None)
+        w = next((w for w in todo if w.lay is not None and LOOK.get(w.mat, (0,))[0] == fin and all(w.on(q) is not None for q in p) and dot(n, (w.d[1], -w.d[0], 0.0)) > 0.9), None)
         if w is not None:                                  # goes on from a wall in its plane: so does its picture
             mb.UV[k] = [w.lay.uv(*w.on(q)) for q in p]
 
@@ -407,7 +407,7 @@ def corner_finish(mb, W, D, z0, z1, wm, trim_only=False):
     dm = dmb(mb)
     for F_ in rect_facades(-W / 2, W / 2, -D / 2, D / 2):
         for w in [w for w in (CTX.walls or []) if w.mb is mb and dot(w.d, F_.r) > 0.999 and w.on((F_.o[0], F_.o[1], 0.0)) is not None]:
-            fin, tone = LOOK[w.mat]; kind = FINISH[fin]["trim"]; u = w.on((F_.o[0], F_.o[1], 0.0))[0]
+            fin, tone = LOOK.get(w.mat, (None, 0)); kind = FINISH[fin]["trim"] if fin else None; u = w.on((F_.o[0], F_.o[1], 0.0))[0]
             if kind not in ("metal", "board"):
                 continue
             leg, t = (0.06, 0.010) if kind == "metal" else (0.075, 0.005); lo, hi = max(w.z0 + (0.012 if w.z0 < 1.0 else 0.0), z0), min(w.z1, z1)

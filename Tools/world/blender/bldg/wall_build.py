@@ -17,6 +17,7 @@ from .core import CTX, Fa, newell, own_rng, seed_of
 from .wall_looks import FINISH, TONES
 
 SEAL, GAP = 125, TONES["Gap"][0]
+NONE = dict(size=(1.0, 1.0), trim=None)         # a wall of a material that is no wall look (louvres, white sheet of a landmark): metres on it, no joints, no weather
 
 
 def smooth(a, b, x):
@@ -130,9 +131,9 @@ class Lay:
     """u, z of a wall -> metres on its picture."""
 
     def __init__(self, finish, L, z0, z1, *key):
-        r = random.Random(seed_of(CTX.bid, "lay", *key)); p = WHOLE.get(finish, (None, None)); s = STEP.get(finish); h = FINISH[finish]["size"][1]
+        r = random.Random(seed_of(CTX.bid, "lay", *key)); p = WHOLE.get(finish, (None, None)); s = STEP.get(finish); h = FINISH.get(finish, NONE)["size"][1]
         self.sx = max(1, round(L / p[0])) * p[0] / L if p[0] and L > 4 * p[0] else 1.0; self.sz = max(1, round((z1 - z0) / p[1])) * p[1] / (z1 - z0) if p[1] and z1 - z0 > 4 * p[1] else 1.0
-        self.u0 = r.randrange(40) * s if s else r.uniform(0, 40); self.v0 = r.randrange(12) * h; self.z0 = z0
+        self.u0 = r.randrange(40) * s if s else r.uniform(0, 40) if finish else 0.0; self.v0 = r.randrange(12) * h if finish else z0; self.z0 = z0
 
     def uv(self, u, z):
         return (u * self.sx + self.u0, (z - self.z0) * self.sz + self.v0)
@@ -141,16 +142,16 @@ class Lay:
 # ------------------------------------------------------------------------------------------------ joints
 def joints(w, finish):
     """Upright joints of a wall as places along it: boards of 3.03 m, in line with the edges of openings where there are any (F2 2.3); tiles and concrete every 3 to 4 m."""
-    most = {"board": 3.03, "tile": 4.0, "concrete": 0.0}.get(FINISH[finish]["trim"], 0.0)
+    most = {"board": 3.03, "tile": 4.0, "concrete": 0.0}.get(FINISH.get(finish, NONE)["trim"], 0.0)
     if not most or w.L < most * 0.75:
         return []
-    out, at, r = [], 0.0, random.Random(seed_of(CTX.bid, "joint", round(w.a[0], 2), round(w.a[1], 2), round(w.z0, 2))); edge = 0.016 if FINISH[finish]["trim"] == "board" else 0.10
+    out, at, r = [], 0.0, random.Random(seed_of(CTX.bid, "joint", round(w.a[0], 2), round(w.a[1], 2), round(w.z0, 2))); edge = 0.016 if FINISH.get(finish, NONE)["trim"] == "board" else 0.10
     lines = sorted({round(x, 3) for h in w.holes if h[1] - h[0] > 0.45 for x in (h[0] - edge, h[1] + edge) if 0.35 < x < w.L - 0.35})
     clear = lambda x: not any(h[0] - edge * 0.5 < x < h[1] + edge * 0.5 for h in w.holes)          # noqa: E731
     while w.L - at > most:
         near = [x for x in lines if at + 0.9 < x <= at + most and clear(x)]; free = [x for x in (at + most - 0.05 * i for i in range(40)) if clear(x) and x < w.L - 0.30]
         x = near[-1] if near and (w.L - near[-1] > 0.4) else (free[0] if free else at + most)
-        if FINISH[finish]["trim"] == "tile" and not near:
+        if FINISH.get(finish, NONE)["trim"] == "tile" and not near:
             x = at + (w.L - at) / math.ceil((w.L - at) / most)
         out.append(x); at = x
     if out and w.L - out[-1] < 0.35:
@@ -161,7 +162,7 @@ def joints(w, finish):
 
 def levels(w, finish):
     """Level joints of panels and tiles: one per storey, moved to where it meets the fewest openings."""
-    if FINISH[finish]["trim"] not in ("tile", "alc") or w.z1 - w.z0 < 4.0:
+    if FINISH.get(finish, NONE)["trim"] not in ("tile", "alc") or w.z1 - w.z0 < 4.0:
         return []
     n = max(2, round((w.z1 - w.z0) / 2.95)); out = []
     for i in range(1, n):
@@ -179,7 +180,7 @@ def face_of(w):
 def emit(w, finish, tone, climate, age, gable=None, foot=False):
     """Writes a wall into its mesh. gable: (index of the face, [(u, z)] x 3) of a triangle on top of it that is taken in. foot: it stands on the drip strip of the foundation.
     Returns the heights of its corners at its two ends (for the chamfer beside it)."""
-    F = face_of(w); lay = Lay(finish, w.L, w.z0, w.z1, round(w.a[0], 2), round(w.a[1], 2), round(w.z0, 2)); w.lay = lay; trim = FINISH[finish]["trim"]; top = max([w.z1] + [z for _, z in gable[1]] if gable else [w.z1])
+    F = face_of(w); lay = Lay(finish, w.L, w.z0, w.z1, round(w.a[0], 2), round(w.a[1], 2), round(w.z0, 2)); w.lay = lay; trim = FINISH.get(finish, NONE)["trim"]; top = max([w.z1] + [z for _, z in gable[1]] if gable else [w.z1])
     P, E = [], []
 
     def ring(q):
@@ -249,9 +250,11 @@ def emit(w, finish, tone, climate, age, gable=None, foot=False):
         if reuse is not None and len(f) == 3:              # the gable's own face takes the first triangle, so no face has to be removed
             for i, p in zip(mb.F[reuse], pts3):
                 mb.V[i] = p
-            mb.UV[reuse] = uv; mb.C[reuse] = cc; reuse = None
+            mb.UV[reuse] = uv; reuse, k = None, reuse
         else:
-            mb.poly(pts3, w.mat, uv); mb.C[len(mb.F) - 1] = cc
+            mb.poly(pts3, w.mat, uv); k = len(mb.F) - 1
+        if finish:
+            mb.C[k] = cc
     num = [sorted({round(z, 5) for u, z in V if abs(u - e) < 2e-3 and w.z0 - 1e-4 <= z <= w.z1 + 1e-4}) for e in (0.0, w.L)]
     return num
 
