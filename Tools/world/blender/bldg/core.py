@@ -301,11 +301,16 @@ class MB:
 
     def to_object(self, name, location=(0, 0, 0), collection=None):
         """The Blender mesh. One with small parts in it also carries vertex colours, a third UV layer (the second belongs to the lightmap) and round normals: shade.dress()."""
-        uv, sides, colours, normals = shade.dress(self, parts_cells(), SOFT)
+        uv, sides, colours, normals, places = shade.dress(self, parts_cells(), SOFT)
         mats, mi = self.share_parts()
         parts, soft = "IW_Bldg_Parts" in mats, bool(SOFT.intersection(mats))
         me = bpy.data.meshes.new(name)
-        me.from_pydata(self.V, [], self.F)
+        V = self.V
+        if parts:                               # every face has its own corners (poly), so a face can go back alone
+            V = list(self.V)
+            for i, p in zip((i for f in self.F for i in f), places.tolist()):
+                V[i] = p
+        me.from_pydata(V, [], self.F)
         me.uv_layers.new(name="UVMap").data.foreach_set("uv", uv.astype("f").ravel())
         if parts:
             me.uv_layers.new(name="Light")          # empty: IwLightmapUv writes the second layer at import

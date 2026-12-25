@@ -212,7 +212,8 @@ Owner's files: section "mesh builder" of `core.py`, `bldg/shade.py`, `bldg_tex/f
 5. The **longest side is the direction of the grain**, the draw lines and the brush. A board whose grain runs across must be cut into boards.
 6. No UVs are needed; those given to a paint are not used.
 7. Corner shade is measured at 4 places near every corner, 0.45 m far. A very large face (over about 2 m) with things in its middle does not show them: there the baked light does it.
-8. Everything must be in `mb`, `dmb(mb)` or `CTX.kit` **before `build_mesh` ends**; pieces made later, and the far town, are simply open and of medium age.
+8. Two painted pieces of one mesh that **cross in one plane** (stile over rail) are fine: `to_object` puts the smaller face 1.5 mm deeper, so that their relief cannot flicker. Pieces of two meshes (`mb` and `dmb(mb)`) in one plane are still your mistake.
+9. Everything must be in `mb`, `dmb(mb)` or `CTX.kit` **before `build_mesh` ends**; pieces made later, and the far town, are simply open and of medium age.
 
 ### In the mesh (per corner)
 

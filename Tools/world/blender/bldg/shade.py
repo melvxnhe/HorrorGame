@@ -228,13 +228,34 @@ def house(b, meshes, paints, materials, era):
 
 
 # ------------------------------------------------------------------------------------------------ what the mesh carries
+SINK = 0.0015               # m: a joint of two pieces in one plane becomes a step of this depth
+
+
+def joints(q, paint):
+    """How far every face goes back along its normal, in steps of SINK. Pieces of one frame often cross at a corner in one plane (stile over rail). In one flat colour nobody saw that; with
+    relief both fight for the same pixels. So of two painted faces that overlap in one plane the smaller one lies a little deeper, as in a real joint. Its neighbours stay: no gap opens."""
+    out = np.zeros(len(q.first)); f = np.nonzero(paint & (q.area > 1e-5))[0]; far = np.einsum("ij,ij->i", q.mid[f], q.n[f])
+    k = np.concatenate([np.floor(q.n[f] * 200 + 0.1373), np.floor(far / 0.0008 + 0.3719)[:, None]], 1).astype(np.int64); _, g = np.unique(k, axis=0, return_inverse=True); g = g.reshape(-1); o = np.argsort(g, kind="stable"); cut = np.nonzero(np.diff(g[o]))[0] + 1
+    for part in np.split(f[o], cut):
+        if len(part) < 2:
+            continue
+        part = part[np.lexsort((part, -np.round(q.area[part], 7)))]; n = q.n[part[0]]; e = q.v[q.after[q.first[part[0]]]] - q.v[q.first[part[0]]]; e /= max(np.linalg.norm(e), 1e-9); h = np.cross(n, e); c = np.concatenate([np.arange(q.first[i], q.first[i] + q.count[i]) for i in part]); at = np.cumsum(q.count[part]) - q.count[part]
+        x, y = q.v[c] @ e, q.v[c] @ h; a, b, u, w = np.minimum.reduceat(x, at), np.maximum.reduceat(x, at), np.minimum.reduceat(y, at), np.maximum.reduceat(y, at); lev = np.zeros(len(part), int)
+        for i in range(1, len(part)):
+            hit = (np.minimum(b[:i], b[i]) - np.maximum(a[:i], a[i]) > 0.001) & (np.minimum(w[:i], w[i]) - np.maximum(u[:i], u[i]) > 0.001)
+            if hit.any():
+                used = set(lev[:i][hit].tolist()); lev[i] = next(z for z in range(len(part)) if z not in used)
+        out[part] = np.minimum(lev, 4)
+    return out
+
+
 def dress(mb, paints, soft=()):
-    """(UV 0, UV 2, colours, normals), one row per corner in the order of the faces. paints: {material: number}. Faces of other materials keep their UV and flat normal, get (1, 1, 1, 1) and
+    """(UV 0, UV 2, colours, normals, places), one row per corner in the order of the faces. paints: {material: number}. Faces of other materials keep their UV and flat normal, get (1, 1, 1, 1) and
     no sides; the names in `soft` are pictures whose neighbouring faces shall look round too."""
     q = Faces(mb); n = len(q.idx); uv = np.fromiter((x for f in mb.UV for p in f for x in p), np.float64, 2 * n).reshape(-1, 2); uv2 = np.full((n, 2), 8.0); col = np.ones((n, 4)); nor = q.n[q.face].copy()
     num = np.array([paints.get(m, -1) for m in mb.mats], np.int64)[q.mi]; paint = num >= 0; rnd = paint | np.array([m in soft for m in mb.mats], bool)[q.mi]
     if not rnd.any():
-        return uv, uv2, col, nor
+        return uv, uv2, col, nor, q.v
     at = q.weld(); X = mb.X if len(mb.X) == len(mb.F) else [None] * len(mb.F)
     # ---- normals: a corner takes the mean of all faces of its paint that meet there flatter than ROUND, the large ones count more. So pipes are round, and a bevel carries the whole turn from one large face to the next
     i, j = _pairs(np.where(rnd[q.face], at, -1 - np.arange(n)), 14); f, g = q.face[i], q.face[j]; ok = (q.mi[f] == q.mi[g]) & (np.einsum("ij,ij->i", q.n[f], q.n[g]) > ROUND); i, g = i[ok], g[ok]; s = nor * q.area[q.face][:, None]
@@ -242,7 +263,7 @@ def dress(mb, paints, soft=()):
         s[:, k] += np.bincount(i, q.n[g][:, k] * q.area[g], n)
     l = np.linalg.norm(s, axis=1); m = rnd[q.face] & (l > 1e-12); nor[m] = s[m] / l[m][:, None]
     if not paint.any():
-        return uv, uv2, col, nor
+        return uv, uv2, col, nor, q.v
     # ---- sides
     kind = sides(q, at); touch = np.fromiter((t for k, x in enumerate(X) for t in (x[1] if x else (False,) * int(q.count[k]))), bool, n); kind[touch] = TOUCH
     U, V = axes(q); c = np.nonzero(paint[q.face])[0]; f = q.face[c]; u, v = (np.einsum("ij,ij->i", q.v[c], A[f]) for A in (U, V)); F = len(q.first)
@@ -262,4 +283,4 @@ def dress(mb, paints, soft=()):
     # ---- colours
     open_ = np.fromiter((t for k, x in enumerate(X) for t in (x[0] if x else (255,) * int(q.count[k]))), np.float64, n) / 255; mid = _hash01(q.mid)
     piece = np.fromiter((x[2] if x else -1.0 for x in X), np.float64, F); wear = np.fromiter((x[3] if x else -1.0 for x in X), np.float64, F); piece = np.where(piece < 0, mid, piece); wear = np.where(wear < 0, 0.5, wear); col[c] = np.stack([open_[c], piece[f], wear[f], num[f] / 255.0], 1)
-    return uv, uv2, col, nor
+    return uv, uv2, col, nor, q.v - q.n[q.face] * (joints(q, paint)[q.face] * SINK)[:, None]
