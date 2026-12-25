@@ -618,7 +618,7 @@ VERT = """#version 430
 in vec3 aPos; in vec3 aNor; in vec2 aUv; in vec4 aCol;
 in vec4 iPlace; in vec2 iTurn;                      // x, y, z, scale; cos and sin of the turn
 uniform mat4 uClip; uniform vec3 uEye; uniform vec2 uTiling;
-uniform vec4 uWind, uPush; uniform float uSway, uFlutter, uGive, uVariation; uniform int uOld, uShadowPass;
+uniform vec4 uWind, uPush; uniform float uSway, uFlutter, uGive, uVariation; uniform int uOld, uShadowPass; uniform vec3 uSunDir; uniform float uNormalBias;
 uniform vec4 uSHB[4];                               // unity_SHBr, g, b, unity_SHC
 out vec3 vPos; out vec3 vNor; out vec2 vUv; out vec4 vLeaf; out vec3 vRest; out vec4 vCol;
 
@@ -676,14 +676,16 @@ void main()
     vUv = aUv * uTiling;
     vec4 b = vNor.xyzz * vNor.yzzx;                  // SHEvalLinearL2 per vertex, linear
     vRest = vec3(dot(uSHB[0], b), dot(uSHB[1], b), dot(uSHB[2], b)) + uSHB[3].rgb * (vNor.x * vNor.x - vNor.y * vNor.y);
-    gl_Position = uClip * vec4(vPos, 1.0);
+    vec3 cp = vPos;
+    if (uShadowPass == 1) { vec3 q = normalize(vNor); float c = dot(q, uSunDir); cp -= q * (uNormalBias * sqrt(max(0.0, 1.0 - c * c))); }      // UnityClipSpaceShadowCasterPos
+    gl_Position = uClip * vec4(cp, 1.0);
 }
 """
 
 LIGHT = """
 uniform vec4 uSHA[3];
 uniform int uVolume; uniform sampler3D uVolR, uVolG, uVolB; uniform vec3 uVolLo, uVolSize;       // a grid of probe light (LightProbeProxyVolume)
-uniform vec3 uSunDir, uSunCol; uniform mat4 uSunClip; uniform sampler2DShadow uShadow; uniform float uShadowTexel; uniform int uHasShadow;
+uniform vec3 uSunDir, uSunCol; uniform mat4 uSunClip[2]; uniform sampler2DShadow uShadow, uShadowFar; uniform int uHasShadow;      // near and far map
 uniform vec3 uEye;
 
 void probe(vec3 wp, out vec4 r, out vec4 g, out vec4 b, out float rest)
@@ -691,12 +693,28 @@ void probe(vec3 wp, out vec4 r, out vec4 g, out vec4 b, out float rest)
     if (uVolume == 1) { vec3 q = (wp - uVolLo) / uVolSize; r = texture(uVolR, q); g = texture(uVolG, q); b = texture(uVolB, q); rest = 0.0; }
     else { r = uSHA[0]; g = uSHA[1]; b = uSHA[2]; rest = 1.0; }
 }
+float soft(sampler2DShadow t, vec3 q)
+{
+    vec2 px = 1.0 / vec2(textureSize(t, 0)); float s = 0.0;
+    for (int y = -1; y <= 1; ++y) for (int x = -1; x <= 1; ++x) s += texture(t, vec3(q.xy + vec2(x, y) * px * 1.2, q.z)) * float((2 - abs(x)) * (2 - abs(y)));
+    return s / 16.0;
+}
 float sunlit(vec3 wp, vec3 n)
 {
-    if (uHasShadow == 0) return 1.0;
-    vec4 c = uSunClip * vec4(wp, 1.0); vec3 q = c.xyz * 0.5 + 0.5;
-    if (any(lessThan(q.xy, vec2(0.0))) || any(greaterThan(q.xy, vec2(1.0)))) return 1.0;
-    return texture(uShadow, vec3(q.xy, q.z));
+    for (int k = 0; k < uHasShadow; ++k)
+    {
+        vec3 q = (uSunClip[k] * vec4(wp, 1.0)).xyz * 0.5 + 0.5;
+        if (all(greaterThan(q.xy, vec2(0.004))) && all(lessThan(q.xy, vec2(0.996)))) return k == 0 ? soft(uShadow, q) : soft(uShadowFar, q);
+    }
+    return 1.0;
+}
+// The street lamps that shine at run time (ForwardAdd): spot with the cookie of IwWorldBuilder.LampCookie, Unity's fall-off. Without shadows.
+uniform int uLamps; uniform vec4 uLampPos[8], uLampDir[8], uLampCol[8];       // position, range; direction, cos of the outer edge; colour x strength, cos of the inner one
+vec3 lampLight(int k, vec3 wp, out vec3 l)
+{
+    vec3 d = uLampPos[k].xyz - wp; float x = dot(d, d) / (uLampPos[k].w * uLampPos[k].w); l = normalize(d);
+    float cookie = pow(sat((dot(-l, uLampDir[k].xyz) - uLampDir[k].w) / (uLampCol[k].w - uLampDir[k].w)), 0.909);
+    return uLampCol[k].rgb * (cookie * sat((1.0 - sqrt(x)) * 5.0) / (1.0 + 25.0 * x));
 }
 """
 
@@ -747,13 +765,14 @@ void main()
     vec3 sheen = toGamma(max(vec3(0.0), lr) * (gloss * ao * (0.10 + 0.5 * rim * rim))) * sat(gloss * 4.0) * 0.6;
     vec3 o = col * e + sheen;
 
-    // LightingIwFoliage: the sun
-    if (dot(uSunCol, uSunCol) > 0.0)
+    // LightingIwFoliage: the sun, then the lamps
+    for (int k = -1; k < uLamps; ++k)
     {
-        vec3 l = uSunDir, light = uSunCol * sunlit(vPos, N);
+        vec3 l = uSunDir, light;
+        if (k < 0) { if (dot(uSunCol, uSunCol) == 0.0) continue; light = uSunCol * sunlit(vPos, N); } else light = lampLight(k, vPos, l);
         float nl = sat((dot(leaf, l) + uWrap) / (1.0 + uWrap));
         float th = sat(dot(V, -normalize(l + leaf * 0.3))); th *= th * uTrans * open * through;
-        o += col * light * (nl * ao + th * uTransTint.rgb) * 1.3;
+        o += col * light * (nl * ao + th * uTransTint.rgb) * (k < 0 ? 1.3 : 1.0);
         o += light * (sheenOf(leaf, normalize(l + V), gloss) * ao * sat(dot(leaf, l) * 4.0));
     }
     oColor = vec4(o, a);
@@ -801,9 +820,11 @@ void main()
     vec3 E = toGamma(max(vec3(0.0), vec3(dot(shR, vec4(N, 1.0)), dot(shG, vec4(N, 1.0)), dot(shB, vec4(N, 1.0))) + vRest * k) * dark);
     vec3 R = reflect(-V, N), env = toGamma(max(vec3(0.0), vec3(dot(shR, vec4(R, 1.0)), dot(shG, vec4(R, 1.0)), dot(shB, vec4(R, 1.0))))) * uReflect * dark;
     vec3 o = diff * E + env * (1.0 - 0.28 * r * pr) * mix(spec, vec3(sat(uSmooth + 1.0 - omr)), pow(1.0 - nv, 5.0));
-    if (dot(uSunCol, uSunCol) > 0.0)
+    for (int k = -1; k < uLamps; ++k)
     {
-        vec3 L = uSunDir, H = normalize(L + V), light = uSunCol * sunlit(vPos, N);
+        vec3 L = uSunDir, light;
+        if (k < 0) { if (dot(uSunCol, uSunCol) == 0.0) continue; light = uSunCol * sunlit(vPos, N); } else light = lampLight(k, vPos, L);
+        vec3 H = normalize(L + V);
         float nl = sat(dot(N, L)), nh = sat(dot(N, H)), lh = sat(dot(L, H));
         float f90 = 0.5 + 2.0 * lh * lh * pr;
         float d = (1.0 + (f90 - 1.0) * pow(1.0 - nl, 5.0)) * (1.0 + (f90 - 1.0) * pow(1.0 - nv, 5.0)) * nl;
@@ -927,6 +948,7 @@ class Light:
         self.sun_col = tuple(c * 0.85 for c in (1.00, 0.95, 0.86)) if sun else (0.0, 0.0, 0.0)
         self.reflect = 0.5 if time == "day" else 0.0
         self.state = "WalkingDark" if time == "night" else "WalkingLit"
+        self.lamps = []                                      # [(position, range, direction, cos of the outer edge, colour x strength, cos of the inner edge)], at most 8
 
 
 class Camera:
@@ -976,8 +998,11 @@ class Item:
         return lo, hi
 
 
+TEXEL, SHADOW_BIAS = 23.6 / 2048, 2.0                          # metres; texels: fitted to ten plants of the engine's day pictures (results/bench.md)
+
+
 class Renderer:
-    def __init__(self, size=(960, 540), msaa=4, aniso=8.0, shadow_size=2048):
+    def __init__(self, size=(960, 540), msaa=4, aniso=8.0):
         import moderngl
         self.gl = moderngl
         self.ctx = moderngl.create_standalone_context(backend="egl")
@@ -988,11 +1013,7 @@ class Renderer:
         self.ms = c.framebuffer([c.renderbuffer(size, 4, samples=msaa, dtype="f2"), c.renderbuffer(size, 4, samples=msaa)], c.depth_renderbuffer(size, samples=msaa)) if msaa else self.fbo
         self.prog = {"leaf": c.program(vertex_shader=VERT, fragment_shader=FOLIAGE), "std": c.program(vertex_shader=VERT, fragment_shader=STANDARD),
                      "shadow": c.program(vertex_shader=VERT, fragment_shader=SHADOW), "sky": c.program(vertex_shader=SKY_VERT, fragment_shader=SKY_FRAG)}
-        self.shadow_tex = c.depth_texture((shadow_size, shadow_size))
-        self.shadow_tex.compare_func = "<="
-        self.shadow_tex.filter = (moderngl.LINEAR, moderngl.LINEAR)
-        self.shadow_tex.repeat_x = self.shadow_tex.repeat_y = False
-        self.shadow_fbo = c.framebuffer(depth_attachment=self.shadow_tex)
+        self.shadows = []
         self.quad_vbo = c.buffer(np.array([-1, -1, 3, -1, -1, 3], "f4").tobytes())
         self.quad = c.vertex_array(self.prog["sky"], [(self.quad_vbo, "2f", "aXY")])
         for k, v, f in (("geo", VERT, GEO), ("ao", POST_VERT, AO), ("blur", POST_VERT, AO_BLUR), ("bloom", POST_VERT, BLOOM)):
@@ -1162,6 +1183,13 @@ class Renderer:
         self.put(p, "uSunDir", tuple(L.sun_dir))
         self.put(p, "uSunCol", tuple(L.sun_col))
         self.put(p, "uReflect", L.reflect)
+        self.put(p, "uLamps", len(L.lamps))
+        if L.lamps:
+            a = np.zeros((3, 8, 4))
+            for k, (pos, reach, d, outer, col, inner) in enumerate(L.lamps):
+                a[:, k] = (*pos, reach), (*d, outer), (*col, inner)
+            for k, n in enumerate(("uLampPos", "uLampDir", "uLampCol")):
+                self.put(p, n, a[k])
         self.put(p, "uVolume", int(L.volume is not None))
         if L.volume is not None:
             tx, lo, size = L.volume
@@ -1173,26 +1201,50 @@ class Renderer:
             self.put(p, n, 5 + k)
 
     # ------------------------------------------------ passes
-    def _sun_matrix(self, L, items, focus):
-        lo, hi = np.full(3, np.inf), np.full(3, -np.inf)
-        for it in items:
-            if it.shadow:
-                a, b = it.bounds()
-                lo, hi = np.minimum(lo, a), np.maximum(hi, b)
-        if not np.isfinite(lo).all():
-            return None
-        if focus is not None:
-            lo, hi = np.maximum(lo, focus[0]), np.minimum(hi, focus[1])
-        c, r = (lo + hi) / 2, float(np.linalg.norm(hi - lo)) / 2 + 0.05
+    def _shadow_map(self, k, size):
+        while len(self.shadows) <= k:
+            self.shadows.append(None)
+        if self.shadows[k] is None or self.shadows[k][0].size[0] != size:
+            t = self.ctx.depth_texture((size, size))
+            t.compare_func = "<="
+            t.filter = (self.gl.LINEAR, self.gl.LINEAR)
+            t.repeat_x = t.repeat_y = False
+            self.shadows[k] = t, self.ctx.framebuffer(depth_attachment=t)
+        return self.shadows[k]
+
+    def _sun_maps(self, items, cam, L, focus, wind, push):
+        """Shadow maps of the sun. focus = [(centre, radius, pixels)], near one first, as the cascades of the game; None = one map round everything, its texels as large as in the
+        game's first cascade (23.6 m on 2048 pixels). Returns the matrices for the picture."""
+        if focus is None:
+            lo, hi = np.full(3, np.inf), np.full(3, -np.inf)
+            for it in items:
+                if it.shadow:
+                    a, b = it.bounds()
+                    lo, hi = np.minimum(lo, a), np.maximum(hi, b)
+            if not np.isfinite(lo).all():
+                return []
+            r = float(np.linalg.norm(hi - lo)) / 2 + 0.2
+            focus = [((lo + hi) / 2, r, int(min(4096, max(64, math.ceil(2 * r / TEXEL)))))]
         f = -np.array(L.sun_dir)
         rt = np.cross((0.0, 1.0, 0.0), f)
         rt /= np.linalg.norm(rt)
-        u = np.cross(f, rt)
-        m = np.zeros((4, 4))
-        deep = max(r, 60.0 if focus is not None else r)
-        m[0, :3], m[1, :3], m[2, :3], m[3, 3] = rt / r, u / r, f / deep, 1.0
-        m[:3, 3] = -m[:3, :3] @ c
-        return m, 2 * r / self.shadow_tex.size[0], deep
+        u, out = np.cross(f, rt), []
+        for k, (c, r, size) in enumerate(focus):
+            deep = max(r, 60.0) if len(focus) > 1 else r
+            m = np.zeros((4, 4))
+            m[0, :3], m[1, :3], m[2, :3], m[3, 3] = rt / r, u / r, f / deep, 1.0
+            m[:3, 3] = -m[:3, :3] @ np.asarray(c)
+            tex, fbo = self._shadow_map(k, size)
+            fbo.use()
+            fbo.clear(depth=1.0)
+            texel = 2 * r / size
+            self.put(self.prog["shadow"], "uNormalBias", 0.4 * texel * 1.4)
+            self.put(self.prog["shadow"], "uSunDir", tuple(L.sun_dir))
+            self.draw_items(items, m, cam, L, "shadow", wind=wind, push=push)
+            m = m.copy()
+            m[2, 3] -= SHADOW_BIAS * texel / deep
+            out.append(m)
+        return out
 
     def draw_items(self, items, clip, cam, L, prog=None, count=False, contact=None, wind=None, push=None, sun=None, keep_culling=False):
         for it in items:
@@ -1217,11 +1269,13 @@ class Renderer:
                 put(p, "uMaskValue", (it.mask, 1.0 if leaf else 0.0, 0.0, 1.0))
                 if prog not in ("shadow", "geo"):
                     self._light(p, light)
-                    put(p, "uHasShadow", int(sun is not None))
-                    if sun is not None:
-                        put(p, "uSunClip", sun.T)
-                        self.shadow_tex.use(4)
+                    put(p, "uHasShadow", len(sun or ()))
+                    if sun:
+                        put(p, "uSunClip", np.stack([m.T for m in (sun * 2)[:2]]))
+                        for k in range(len(sun)):
+                            self.shadows[k][0].use((4, 8)[k])
                     put(p, "uShadow", 4)
+                    put(p, "uShadowFar", 8)
                     if contact is not None:
                         contact[0].use(3)
                         put(p, "uContactRect", tuple(contact[1]))
@@ -1247,16 +1301,7 @@ class Renderer:
         sun = None
         c.enable_only(gl.DEPTH_TEST)
         if any(L.sun_col):
-            s = self._sun_matrix(L, items, focus)
-            if s is not None:
-                sun, texel, deep = s
-                self.shadow_fbo.use()
-                self.shadow_fbo.clear(depth=1.0)
-                c.polygon_offset = (1.5, 2.0)
-                self.draw_items(items, sun, cam, L, "shadow", wind=wind, push=push)
-                c.polygon_offset = (0.0, 0.0)
-                sun = sun.copy()
-                sun[2, 3] -= 0.012 / deep                    # 1.2 cm of bias
+            sun = self._sun_maps(items, cam, L, focus, wind, push)
         self.ms.use()
         self.ms.clear(0.0, 0.0, 0.0, 0.0, depth=1.0)
         if L.sky not in self.skies:

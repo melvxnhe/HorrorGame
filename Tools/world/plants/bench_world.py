@@ -4,8 +4,8 @@
 What stands in the picture: every chunk of Art/World, the props and plants of the layout and the plants of Layout/plants/*.json, placed as IwWorldBuilder does it (ground snap, kind_to_kit,
 Prop_Instances.json with its material swaps, levels by distance). People, traffic, trains and small life are not there.
 Light: plants and props take the light probes of the baked town at their middle, as in the game. Walls and ground have lightmaps in the game; here they take the same probes from a grid of
-1.4 m round the view, so pools of lamps are softer than in the game. By day the sun with a shadow map, ambient obscurance and bloom are the bench's own. Probes come from the last bake: a plant
-moved to a place without probes takes what the neighbours have.
+1.4 m round the view, so pools of lamps are softer than in the game. By day the sun with two shadow maps; the few lamps that shine at run time (layout
+`mixed`: rail road, plaza lanterns, willow) throw no shadows here. Probes come from the last bake: a plant moved to a place without probes takes what the neighbours have.
 """
 import glob
 import json
@@ -178,9 +178,43 @@ def volume(R, P, cam, size=(90.0, 22.0, 90.0), step=1.4):
     return tx, lo, np.array(n) * step
 
 
+def lamps(town, cam, when):
+    """The few lamps that shine at run time (layout `mixed`; the others are in the probes): IwWorldBuilder.LampKind, BuildLamps."""
+    if when == "day":
+        return []
+    scale = {"pole": (2.3, 1.0), "lane": (2.5, 1.0), "lantern": (1.7, 1.05), "small": (1.1, 0.6)}                       # IwWorldConfig Evening, Night
+    out = []
+    for q in town.L["lamps"]:
+        pos = np.array(q["pos"], float)
+        if not q.get("mixed") or math.hypot(pos[0] - cam.pos[0], pos[2] - cam.pos[2]) > 70.0:
+            continue
+        a = math.radians(q["facing"])
+        f, col = np.array((math.sin(a), 0.0, math.cos(a))), (0.91, 0.55, 0.35) if q["color"] == "warm" else (0.86, 0.93, 1.00)
+        if q["kind"] == "ground_spot":
+            kind, angle, tilt, col = "small", 124.0, 90.0 + q.get("aim", 62.0), (1.00, 0.66, 0.38)
+        elif q["kind"] in ("pole_arm", "plain_pole", "wall"):
+            kind, angle, tilt = ("lane", 96.0, 10.0) if pos[1] < 6.0 else ("pole", 74.0, 10.0)
+            pos = pos - (0.0, 0.12, 0.0)
+        else:
+            kind, angle, tilt = "lantern", 86.0, 0.0
+            pos = pos + f * 0.55 - (0.0, 0.32, 0.0)
+        h = 2166136261                                                                                                   # Hash01, LampVariation
+        for c in q["id"].encode():
+            h = ((h ^ c) * 16777619) & 0xFFFFFFFF
+        h ^= h >> 15
+        h = (h * 0x2C1B3C6D) & 0xFFFFFFFF
+        h ^= h >> 12
+        power = q["intensity"] * scale[kind][when == "night"] * (0.88 + 0.24 * (h & 0xFFFFFF) / 0x1000000) * 1.8        # MixedCoreBoost
+        t = math.radians(tilt)
+        out.append((math.hypot(pos[0] - cam.pos[0], pos[2] - cam.pos[2]), pos, q["range"], f * math.sin(t) - np.array((0.0, math.cos(t), 0.0)), math.cos(math.radians(angle / 2)),
+                    [c * power for c in col], math.cos(math.radians(angle * 0.15))))
+    return [q[1:] for q in sorted(out, key=lambda q: q[0])[:4]]
+
+
 def scene(town, cam, aspect, when, P, R):
     """(items, light, [(id, piece, item)] of the plants whose mask is its number / 255)."""
     L = G.Light(P.at([cam.pos])[0], when, sun=when == "day", volume=volume(R, P, cam))
+    L.lamps = lamps(town, cam, when)
     near = np.array((60.0, 40.0, 60.0))
     items, plants = [], []
     for m in town.chunks:
@@ -234,7 +268,14 @@ def scene(town, cam, aspect, when, P, R):
     if own:
         for it, sh in zip(own, P.at([it.light for it in own])):
             it.light = G.Light(sh, when, sun=when == "day")
+            it.light.lamps = L.lamps
     return items, L, plants
+
+
+def cascades(cam):
+    """Two of the four shadow cascades of the game (150 m, a fifteenth and a fifth of it), each a ball round its part of the view."""
+    f = cam.axes()[2]
+    return [(cam.pos + f * 10.0, 11.8, 2048), (cam.pos + f * 30.0, 55.0, 4096)]
 
 
 def engine_picture(name, when):
@@ -270,7 +311,7 @@ def main(a, lights):
         when = ["evening"]
     source = G.Source(B.ref_name(a.ref)) if a.ref and not a.both_refs else G.Source()
     size = tuple(int(v) for v in a.res.lower().split("x"))
-    R = G.Renderer(size, msaa=a.msaa, shadow_size=4096)
+    R = G.Renderer(size, msaa=a.msaa)
     R.limit, R.skip = 512, OVERLAYS
     t = time.time()
     swap = dict(q.split("=") for q in a.swap.split(",")) if a.swap else {}
@@ -290,7 +331,7 @@ def main(a, lights):
                 R.rename = day_names(tm)
                 items, L, plants = scene(town, cam, size[0] / size[1], tm, P, R)
                 rgb, mask, leaf = R.render(items, cam, L, wind=B.wind_at(a.wind) if a.wind is not None else None, push=(cam.pos[0], cam.pos[1] - 1.56, cam.pos[2], 1.0) if a.push is not None else None,
-                                           focus=(cam.pos - (45, 12, 45), cam.pos + (45, 25, 45)))
+                                           focus=cascades(cam))
                 img = B.finish(rgb, L, not a.no_filter)
                 for x in L.volume[0]:
                     x.release()
