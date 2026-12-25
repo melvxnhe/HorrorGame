@@ -2375,14 +2375,14 @@
     80
    ],
    "lod_tris": [
-    5595,
-    882,
+    5706,
+    976,
     56
    ],
    "model_height": 0.45,
    "model_radius": 0.643,
    "note": "eighteen degrees of the ring at the willow (radius 3 m), kerb outside and inside",
-   "tris": 5595
+   "tris": 5706
   },
   "Plant_RingBed_B": {
    "class": "bed",
@@ -2394,14 +2394,14 @@
     80
    ],
    "lod_tris": [
-    5756,
-    892,
+    5913,
+    990,
     56
    ],
    "model_height": 0.45,
    "model_radius": 0.623,
    "note": "eighteen degrees of the ring at the willow (radius 3 m), kerb outside and inside",
-   "tris": 5756
+   "tris": 5913
   },
   "Plant_RingBed_C": {
    "class": "bed",
@@ -2413,14 +2413,14 @@
     80
    ],
    "lod_tris": [
-    5951,
-    886,
+    5859,
+    986,
     56
    ],
    "model_height": 0.45,
    "model_radius": 0.664,
    "note": "eighteen degrees of the ring at the willow (radius 3 m), kerb outside and inside",
-   "tris": 5951
+   "tris": 5859
   },
   "Plant_RingBed_D": {
    "class": "bed",
@@ -2432,14 +2432,14 @@
     80
    ],
    "lod_tris": [
-    5362,
-    840,
+    5600,
+    932,
     56
    ],
    "model_height": 0.45,
    "model_radius": 0.643,
    "note": "eighteen degrees of the ring at the willow (radius 3 m), kerb outside and inside",
-   "tris": 5362
+   "tris": 5600
   },
   "Plant_RingBed_E": {
    "class": "bed",
@@ -2451,14 +2451,14 @@
     80
    ],
    "lod_tris": [
-    4768,
-    826,
+    5139,
+    916,
     52
    ],
    "model_height": 0.45,
    "model_radius": 0.621,
    "note": "eighteen degrees of the ring at the willow (radius 3 m), kerb outside and inside",
-   "tris": 4768
+   "tris": 5139
   },
   "Plant_RingBed_F": {
    "class": "bed",
@@ -2470,14 +2470,14 @@
     80
    ],
    "lod_tris": [
-    5621,
-    864,
+    5706,
+    964,
     56
    ],
    "model_height": 0.45,
    "model_radius": 0.621,
    "note": "eighteen degrees of the ring at the willow (radius 3 m), kerb outside and inside",
-   "tris": 5621
+   "tris": 5706
   },
   "Plant_StripBed": {
    "class": "bed",
@@ -2489,14 +2489,14 @@
     80
    ],
    "lod_tris": [
-    5987,
+    5939,
     998,
     64
    ],
    "model_height": 0.45,
    "model_radius": 0.636,
    "note": "a metre of the town's long beds: marigold yellow and orange, red sage, cast kerb",
-   "tris": 5987
+   "tris": 5939
   },
   "Plant_StripBed_B": {
    "class": "bed",
@@ -2508,14 +2508,14 @@
     80
    ],
    "lod_tris": [
-    5499,
+    5451,
     936,
     64
    ],
    "model_height": 0.45,
    "model_radius": 0.66,
    "note": "a metre of the town's long beds: marigold yellow and orange, red sage, cast kerb",
-   "tris": 5499
+   "tris": 5451
   },
   "Plant_StripBed_C": {
    "class": "bed",
@@ -2527,14 +2527,14 @@
     80
    ],
    "lod_tris": [
-    5745,
+    5709,
     984,
     64
    ],
    "model_height": 0.45,
    "model_radius": 0.632,
    "note": "a metre of the town's long beds: marigold yellow and orange, red sage, cast kerb",
-   "tris": 5745
+   "tris": 5709
   },
   "Plant_StripBed_D": {
    "class": "bed",
@@ -2546,14 +2546,14 @@
     80
    ],
    "lod_tris": [
-    5839,
+    5791,
     934,
     64
    ],
    "model_height": 0.45,
    "model_radius": 0.65,
    "note": "a metre of the town's long beds: marigold yellow and orange, red sage, cast kerb",
-   "tris": 5839
+   "tris": 5791
   },
   "Plant_StripBed_E": {
    "class": "bed",
@@ -2565,14 +2565,14 @@
     80
    ],
    "lod_tris": [
-    5483,
+    5453,
     950,
     64
    ],
    "model_height": 0.45,
    "model_radius": 0.647,
    "note": "a metre of the town's long beds: marigold yellow and orange, red sage, cast kerb",
-   "tris": 5483
+   "tris": 5453
   },
   "Plant_StripBed_F": {
    "class": "bed",
@@ -2584,14 +2584,14 @@
     80
    ],
    "lod_tris": [
-    5126,
+    5114,
     886,
     60
    ],
    "model_height": 0.45,
    "model_radius": 0.656,
    "note": "a metre of the town's long beds: marigold yellow and orange, red sage, cast kerb",
-   "tris": 5126
+   "tris": 5114
   },
   "Plant_StripBed_G": {
    "class": "bed",
@@ -2603,14 +2603,14 @@
     80
    ],
    "lod_tris": [
-    5675,
+    5645,
     954,
     64
    ],
    "model_height": 0.45,
    "model_radius": 0.644,
    "note": "a metre of the town's long beds: marigold yellow and orange, red sage, cast kerb",
-   "tris": 5675
+   "tris": 5645
   },
   "Plant_StripBed_H": {
    "class": "bed",
@@ -2622,14 +2622,14 @@
     80
    ],
    "lod_tris": [
-    5435,
+    5411,
     942,
     64
    ],
    "model_height": 0.45,
    "model_radius": 0.648,
    "note": "a metre of the town's long beds: marigold yellow and orange, red sage, cast kerb",
-   "tris": 5435
+   "tris": 5411
   },
   "Tree_FlowerBed": {
    "class": "bed",
@@ -2736,14 +2736,14 @@
     80
    ],
    "lod_tris": [
-    5772,
-    1020,
+    5940,
+    1002,
     72
    ],
    "model_height": 0.475,
    "model_radius": 0.604,
    "note": "cockscomb and globe amaranth behind roof tiles",
-   "tris": 5772
+   "tris": 5940
   },
   "Tree_FlowerBed_G": {
    "class": "bed",
@@ -2850,14 +2850,14 @@
     120
    ],
    "lod_tris": [
-    7724,
+    7832,
     1321,
     60
    ],
    "model_height": 1.08,
    "model_radius": 0.998,
    "note": "tall zinnias on poles, sage, cockscomb",
-   "tris": 7724
+   "tris": 7832
   },
   "Tree_Sunflower": {
    "class": "shrub",

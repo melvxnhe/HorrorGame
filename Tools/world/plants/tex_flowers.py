@@ -31,13 +31,13 @@ FIXED = {"crape_a": (0, 0, 192, 224), "crape_b": (192, 0, 160, 224), "crape_youn
 # How bright the picture is: factor on what the painter makes (first match counts). Round 1, second part: the beds were 0.6 as bright as main's. Petals now have their colour in daylight, leaves the
 # green of main's garden plants (mean about 62, 88, 37) with green : red at 1.3 to 1.45, so that a warm lamp leaves them green (AQ-B7). The blossom of the crape myrtle stays: the trees builder set it.
 GAIN = (("crape*", 1.0), ("im_*", 1.0),
-        ("mg_*_o*", (1.50, 1.98, 3.0)), ("mg_*_y*", (1.48, 1.55, 2.6)), ("mg_*_m*", (1.55, 1.70, 1.8)), ("mg_bud", (1.25, 1.40, 1.2)), ("mg_old", 1.2),
+        ("mg_*_o*", (1.50, 1.64, 2.4)), ("mg_*_y*", (1.48, 1.55, 2.6)), ("mg_*_m*", (1.55, 1.70, 1.8)), ("mg_bud", (1.25, 1.40, 1.2)), ("mg_old", 1.2),
         ("vi_*_w*", (1.22, 1.24, 1.23)), ("vi_*_p*", (1.44, 1.75, 1.50)),
         ("sa_calyx_old", 1.25), ("sa_spike_brown", 1.25), ("sa_spike_half", (1.60, 1.50, 1.45)), ("sa_calyx*", (1.68, 3.0, 2.2)), ("sa_tube", (1.42, 3.0, 2.2)), ("sa_spike*", (1.68, 3.0, 2.2)),
         ("ce_*_m*", (1.82, 1.70, 1.85)), ("ce_*_y*", (1.85, 2.00, 1.7)), ("ce_crest", (1.78, 1.25, 1.35)), ("ce_leaf1", (1.30, 1.20, 1.2)),
         ("mi_limb_m", (1.50, 1.60, 1.50)), ("mi_limb_w", 1.36), ("mi_tube*", 1.35), ("mi_bud*", 1.35), ("mi_string", 1.2),
-        ("zi_ray_p*", (1.54, 1.80, 1.54)), ("zi_front_p", (1.58, 1.70, 1.58)), ("zi_ray_r*", (1.58, 1.95, 1.7)), ("zi_front_r", (1.58, 1.85, 1.7)), ("zi_ray_f", 1.35), ("zi_core", (1.60, 1.60, 1.5)),
-        ("go_head", (1.95, 1.75, 2.0)), ("hi_petal*", (1.46, 1.58, 1.48)), ("hi_rolled", (1.60, 1.45, 1.50)), ("hy_sepal*", (1.35, 1.45, 1.45)), ("hy_floret*", (1.40, 1.50, 1.50)), ("hy_head*", (1.45, 1.60, 1.60)),
+        ("zi_ray_p*", (1.50, 2.6, 1.45)), ("zi_front_p", (1.52, 2.05, 1.48)), ("zi_ray_r*", (1.58, 1.95, 1.7)), ("zi_front_r", (1.58, 1.85, 1.7)), ("zi_ray_f", 1.35), ("zi_core", (1.60, 1.60, 1.5)),
+        ("go_head", (1.85, 2.1, 1.85)), ("hi_petal*", (1.46, 1.58, 1.48)), ("hi_rolled", (1.60, 1.45, 1.50)), ("hy_sepal*", (1.35, 1.45, 1.45)), ("hy_floret*", (1.40, 1.50, 1.50)), ("hy_head*", (1.45, 1.60, 1.60)),
         ("su_ray3", 1.35), ("su_ray*", (1.62, 1.74, 3.0)), ("su_front_old", 1.35), ("su_front", (1.58, 1.70, 2.0)), ("su_disc", 1.25), ("su_seeds", 1.2),
         ("mg_leaf3", 1.15), ("mg_leaf*", (1.18, 1.40, 1.20)), ("mg_spray0", (1.18, 1.40, 1.20)), ("mg_spray1", (1.12, 1.36, 1.14)), ("vi_leaf3", (1.05, 1.18, 1.0)), ("*_leaf2", 1.1), ("*_spray1", (1.02, 1.24, 1.05)), ("su_leaf1", (0.96, 1.22, 1.05)), ("mi_*", (1.22, 1.45, 1.22)), ("vi_leaf*", (1.18, 1.40, 1.20)), ("vi_spray0", (1.18, 1.40, 1.20)), ("sa_*", (1.18, 1.34, 1.12)),
         ("dead*", 1.15), ("ear", (0.94, 1.20, 1.0)), ("blades", (0.95, 1.20, 1.0)), ("stems", (1.12, 1.30, 1.10)), ("*", (1.09, 1.29, 1.12)))
@@ -189,7 +189,7 @@ def zi_spray(k):
 
 
 def vi_flower(c, seed=0):
-    return F.simple_flower("vinca", 5, seed=seed, petals=F.petal_set("vinca", 5, seed=(c, seed), ppm=5000, **dict(VINCA[c], ratio=1.30)), eye=(0.55, 0.42, 0.08), eye_r=0.0011, r0=0.0012, lift=0.08)
+    return F.simple_flower("vinca", 5, seed=seed, petals=F.petal_set("vinca", 5, seed=(c, seed), ppm=5000, **dict(VINCA[c], ratio=1.12, length=0.0232)), eye=(0.55, 0.42, 0.08), eye_r=0.0011, r0=0.0012, lift=0.08)
 
 
 def vi_bud(c):
@@ -588,7 +588,7 @@ def go_head(seed=0):
         o = np.array([q * math.cos(a), y, q * math.sin(a)])
         d = unit(o * 0.8 + np.array([0, 0.75, 0]) + rng.normal(0, 0.08, 3))
         out.append(sc[i % 4].mesh(2, 4, rng.uniform(0.8, 1.05), seed=i, fold=0.5, droop=-0.2, tint=(rng.uniform(0.75, 1.15),) * 3).frame(frame_of(d, o), np.array([0, 0.011, 0]) + o * 0.0060))
-    st = L.leaf_set("lance", 2, seed="gob", ppm=4000, length=0.019, ratio=0.42, petiole=0, top=(0.215, 0.290, 0.130))
+    st = L.leaf_set("lance", 2, seed="gob", ppm=4000, length=0.0125, ratio=0.46, petiole=0, top=(0.165, 0.250, 0.105))
     return out + [st[0].mesh(4, 6, 1, seed=1, droop=0.3).frame(frame_of((1, 0.10, 0.25), (0, 1, 0.3)), (0, 0.002, 0)), st[1].mesh(4, 6, 1, seed=2, droop=0.4).frame(frame_of((-1, 0.05, 0.2), (0, 1, 0.3)), (0, 0.002, 0))]
 
 
@@ -729,6 +729,15 @@ def r4(v):
     return int(math.ceil(v / 4.0) * 4)
 
 
+KEEP = ("vi_front_w", "vi_front_p", "go_head")                      # cells whose drawing became smaller: they keep their size, so that no other cell moves (meshes of other families hold their places)
+
+
+def _old_sizes():
+    import json
+    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "cells", SET + ".json"), encoding="utf-8") as f:
+        return {n: tuple(c["px"][2:]) for n, c in json.load(f)["cells"].items()}
+
+
 def main(only=()):
     pad = 4
     P = parts()
@@ -745,6 +754,8 @@ def main(only=()):
             if k.get("foot"):
                 lo[1] = 0
             sizes[n] = (r4((hi[0] - lo[0]) * ppm + 2 * pad), r4((hi[1] - lo[1]) * ppm + 2 * pad))
+    old = _old_sizes()
+    sizes.update({n: old[n] for n in KEEP if n in old})
     rects = pack(sizes)
     used = sum(r[2] * r[3] for r in rects.values()) / (SIZE[0] * SIZE[1])
     print("%d cells, %.0f %% of the picture, lowest %d" % (len(rects), used * 100, max(r[1] + r[3] for r in rects.values())), flush=True)

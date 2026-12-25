@@ -536,19 +536,23 @@ def h_plume(o, r, ph, p, d, c="m", s=1.0, length=0.16, foot=0.25, lite=False):
 
 
 def h_comb(o, r, ph, p, d, s=1.0, w=0.11, h=0.055, n=22):
-    """Cockscomb: a thick velvet ribbon that runs to and fro like a brain, on a neck that widens like a fan; pale seed scales below."""
+    """Cockscomb: a thick velvet lip laid in loops like a brain, closed over as a dome, on a smooth flank that widens like a fan out of the neck; pale seed scales below."""
     d = unit(d)
     c = cells()["ce_crest"].rect
-    n = int(n * 1.15) if o.lod == 0 else 4 if n > 10 else 2
+    n = int(n * 1.30) if o.lod == 0 else 4 if n > 10 else 2
     a = unit(np.cross(d, out(r.uniform(-0.5, 0.5) + math.pi / 2)))                      # across: mostly parallel to the bed
     b = np.cross(d, a)
     k1, k2 = r.uniform(0, 6), r.uniform(0, 6)
-    waves = r.uniform(13.0, 16.0) * min(1.0, n / 32 + 0.25)
-    amp = 0.0215 * s * (1 if o.lod == 0 else 0.2)
+    near = o.lod == 0
+    waves = r.uniform(10.5, 12.5) * min(1.0, n / 32 + 0.25)
+    amp = 0.0225 * s * (1 if near else 0.2) * min(1.0, w / 0.11)
 
     def spine(f):
-        env = 1 - 0.55 * f * f
-        return a * (f * w * 0.5 * s + 0.004 * s * math.sin(f * 14 + k2)) + b * (amp * env * math.sin(f * waves + k1)), h * s * (0.62 + 0.40 * math.cos(f * 1.30)) * (1 + 0.06 * math.sin(f * 7 + k2) + 0.05 * math.cos(f * waves * 2 + k1))
+        t = f * waves + 0.9 * math.sin(f * 2.6 + k2) + k1
+        env = (1 - 0.55 * f * f) * (1 + 0.22 * math.sin(f * 5 + k2 * 2))
+        x = f * w * 0.5 * s - (0.42 * w * 0.5 * s / waves) * math.sin(2 * t) * near      # the loops are wider at their ends than at their necks
+        y = env * math.sin(t)
+        return a * x + b * (amp * y), h * s * (0.60 + 0.42 * math.cos(f * 1.30)) * (1 + 0.05 * math.sin(f * 7 + k2)) - (0.0085 * s * y * y if near else 0)
     rows, uv, nor = [[] for _ in range(7)], [[] for _ in range(7)], [[] for _ in range(7)]
     for i in range(n + 1):
         f = i / n * 2 - 1
@@ -556,15 +560,16 @@ def h_comb(o, r, ph, p, d, s=1.0, w=0.11, h=0.055, n=22):
         q1, _ = spine(min(1, f + 0.02))
         q0, _ = spine(max(-1, f - 0.02))
         wid = unit(np.cross(d, unit(q1 - q0)))
-        th = 0.0105 * s * (1 - 0.25 * f * f) * (1 if o.lod == 0 else 1.9)
+        th = 0.0110 * s * (1 - 0.25 * f * f) * (1 if near else 1.9)
         neck = p + a * (f * 0.014 * s) + d * 0.001
-        qa = a * np.dot(q, a)
-        bulge = p + qa * 0.90 + (q - qa) * 0.34 + d * (z - 0.019 * s)             # the flank is a smooth fan, only the lip on top of it runs to and fro
+        zf = h * s * (0.60 + 0.42 * math.cos(f * 1.30))
+        bulge = p + a * (f * w * 0.43 * s) + d * (zf - 0.021 * s)                   # the flank is a smooth fan, only the lip on top of it runs to and fro
+        dep = 0.012 * s * (1 - 0.5 * f * f)
         top = p + q + d * z
-        crimp = d * (0.0022 * s * math.sin(i * 2.4 + k1))
+        crimp = d * (0.0016 * s * math.sin(i * 2.4 + k1))
         uu = c[0] + (c[2] - c[0]) * (0.02 + 0.96 * i / n)
-        for j, (v, vv, nn) in enumerate(((neck - wid * 0.004 * s, 0.03, -wid - d * 0.2), (bulge - wid * th * 0.55, 0.50, -wid - d * 0.25), (top - wid * th - d * 0.007 * s + crimp, 0.80, -wid + d * 0.30), (top + crimp, 0.97, d),
-                                         (top + wid * th - d * 0.007 * s + crimp, 0.80, wid + d * 0.30), (bulge + wid * th * 0.55, 0.50, wid - d * 0.25), (neck + wid * 0.004 * s, 0.03, wid - d * 0.2))):
+        for j, (v, vv, nn) in enumerate(((neck - b * 0.004 * s, 0.03, -b - d * 0.2), (bulge - b * dep, 0.50, -b - d * 0.25), (top - wid * th - d * 0.009 * s, 0.78, -wid + d * 0.20), (top + crimp, 0.97, d),
+                                         (top + wid * th - d * 0.009 * s, 0.78, wid + d * 0.20), (bulge + b * dep, 0.50, b - d * 0.25), (neck + b * 0.004 * s, 0.03, b - d * 0.2))):
             rows[j].append(v)
             uv[j].append((uu, c[1] + (c[3] - c[1]) * vv))
             nor[j].append(tuple(unit(nn)))
@@ -794,7 +799,7 @@ def celosia(seed, num, p, h=0.42, w=0.20, c="m", form="plume", side=4, leaves=22
             e = out(az + k * 2.6 + r.random(), 0.7)
             m = b + e * 0.05 + UP * 0.015
             q.stem([b, m], 0.0024, 0.0020, 1, (0.3, 0.6), 3, True)
-            q.head(h_comb, m, unit(e * 0.5 + UP + V(0, -0.2, 0)), 0.72, 0.075 * big, 0.046, n=7)
+            q.head(h_comb, m, unit(e * 0.5 + UP + V(0, -0.2, 0)), 0.72, 0.075 * big, 0.046, n=6)
     return q
 
 
@@ -1621,7 +1626,7 @@ def bed_tiles(mb, rng, lod):
         a, b = (sx * 0.488, -0.24), (sx * 0.488, 0.06)
         roof_tiles(mb, r, *((a, b) if sx > 0 else (b, a)), 0.015, lod, 0.115)
     for i, (x, y, h) in enumerate(((-0.39, 0.15, 0.36), (-0.22, 0.06, 0.31), (-0.17, 0.25, 0.43), (0.00, 0.13, 0.37), (0.12, 0.25, 0.44), (0.22, 0.07, 0.32), (0.39, 0.16, 0.38))):
-        celosia(("tiles", i), i, (x, y, hh(x, y)), h, 0.2, "m", "comb", side=3, leaves=14).emit(o)
+        celosia(("tiles", i), i, (x, y, hh(x, y)), h, 0.2, "m", "comb", side=3, leaves=12).emit(o)
     for i, x in enumerate((-0.35, -0.11, 0.13, 0.36)):
         gomphrena(("tiles", i), 7 + i, (x, -0.145 + r.gauss(0, 0.015), hh(x, -0.11)), 0.23 * r.uniform(0.92, 1.08), 0.28).emit(o)
     litter(o, r, hh, 22, (-0.43, 0.43), (-0.21, 0.28), PETALS["dead"] * 2 + [("ce_leaf2", 0.7, 2, 0.4)])
