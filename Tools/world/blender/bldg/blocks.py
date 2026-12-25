@@ -534,7 +534,10 @@ def _gallery(mb, F, W, core, bay, fl, sh, sp, units, homes, r, near, g=1.3):
     dm = dmb(mb); st = len(fl); tile, band, inner = _wall(sp["tile2"]), _wall(sp["band"]), _wall(sp["inner"]); lamp = _LAMP[sp["lamp"]]
     bars = sp["gallery"] == "bars"; rail = sp.get("rail", "IW_Bldg_AluFrame")
     out0, out1 = min(core[0], bay[0]), max(core[1], bay[1])
-    fbox(mb, F, core[0] + 0.012, core[1] - 0.012, 0.0, fl[0], 0.0, g, FLOOR, extra_skip=[(0, 0, -1)])
+    s0, s1, sd = sp.get("stand", (core[0], core[0], g))                        # where the layout's bicycle shelter stands the floor is not so deep
+    for q0, q1, d in ((core[0] + 0.012, s0, g), (max(s0, core[0] + 0.012), s1, sd), (max(s1, core[0] + 0.012), core[1] - 0.012, g)):
+        if q1 - q0 > 0.02:
+            fbox(mb, F, q0, q1, 0.0, fl[0], 0.0, d, FLOOR, extra_skip=[(0, 0, -1)])
     for k, z in enumerate(fl):
         zt = z + sh - 0.20
         for i, (u0, u1) in enumerate(units):
@@ -822,7 +825,7 @@ def _pier_plate(mb, W, D, ax, key, w=1.6, d=0.42, mat="IW_Bldg_Concrete"):
 _FLATS = {
     # four storeys of about 2000 with the gallery to the main road: tea brown and beige tiles, concrete stair at the corner
     "b_west_brown4": dict(front="gallery", units=3, stair="rc", gallery="closed", veranda="closed", tile="brown", tile2="beige", band="paint_white", inner="cream", fin="beige", crown="brown",
-                          door="IW_Bldg_DoorSteelBrown", service="closet", lamp="led", gap="milk", roof="flush", end="brown"),
+                          door="IW_Bldg_DoorSteelBrown", service="closet", lamp="led", gap="milk", roof="flush", end="brown", stand=(2.10, 5.95, 0.70)),
     # 1980s painted block in the lane: gallery with bars, steel stair, everything a little rusty
     "b_mlse_03": dict(front="gallery", units=4, stair="steel", gallery="bars", veranda="bars", tile="cream", tile2="cream", band="umber", inner="cream", crown="umber", door="IW_Bldg_DoorSteelGreen",
                       service="heater", lamp="tube", roof="set", end="cream", rail="IW_Bldg_SteelBrown", vrail="IW_Bldg_SteelBrown", door_at=0.253, kitchen_at=0.80, clear_unit=0, pipe="IW_Bldg_PipeBrown"),
@@ -876,7 +879,9 @@ def build_apartment(mb, b, rng):
         wq((cx0, ya), (cx1, ya), 0, zt, inner); wq((cx1, ya), (cx1, yb), 0, zt, endm); wq((cx1, yb), (cx0, yb), 0, zt, inner); wq((cx0, yb), (cx0, ya), 0, zt, endm)
         core = (cx0, cx1, ya, yb)
         S = _Bay((bx0, -D / 2) if left else (bx1, -D / 2), (1, 0) if left else (-1, 0), (0, 1))
-        S.box(mb, 0.0, bw, 0.0, S.depth, 0.0, base, FLOOR, "z")
+        s0, _, sd = sp.get("stand", (bw, 0.0, g)); S.box(mb, 0.0, min(bw, s0), 0.0, S.depth, 0.0, base, FLOOR, "z")
+        if s0 < bw:
+            S.box(mb, s0, bw, g - sd, S.depth, 0.0, base, FLOOR, "zs")
         Fg = Fa((-W / 2, ya, 0), (1, 0, 0), (0, -1, 0), W); units = _units(lin(cx0), lin(cx1), sp["units"])
         _gallery(mb, Fg, W, (lin(cx0), lin(cx1)), (lin(bx0), lin(bx1)), fl, sh, sp, units, homes, r, True)
         _stair(mb, S, fl, sh, zt, sp, False, homes)
@@ -947,9 +952,11 @@ def _street_entrance(mb, b, W, D, S, F, fl, sh, zt, sp, key, r, units, g=1.3):
     a0, a1 = 0.0, S.w; mid = (a0 + a1) / 2; tile = _wall(sp["tile"])
     if rc:
         fbox(mb, F, a0 - 0.012, a0 + 0.30, 0.0, zt, g - 0.30, g + 0.035, tile, skip_back=False, extra_skip=[Z])      # corner pier through all floors
+        if "stand" in sp:                                                     # the pier beside the bicycle shelter, not in it
+            a1 = sp["stand"][0] - 0.27
         fbox(mb, F, a1 - 0.02, a1 + 0.24, 0.0, fl[1] - 0.2, g - 0.30, g + 0.035, tile, skip_back=False, extra_skip=[Z])
         fbox(mb, F, a0 + 0.30, a1 - 0.02, fl[1] - 0.46, fl[1] - 0.2, g - 0.20, g - 0.02, _wall(sp["band"]), skip_back=False, extra_skip=[Z])
-        gm, x0, x1 = "IW_Bldg_AluFrame", a0 + 0.32, a1 - 0.04
+        gm, x0, x1 = "IW_Bldg_AluFrame", a0 + 0.32, a1 - 0.04; a1 = S.w
     else:
         gm, x0, x1 = sp.get("rail", "IW_Bldg_SteelBrown"), a0 + 0.14, a1 - 0.06
     m = x0 + 1.05
@@ -1159,7 +1166,8 @@ _OFFICES = {
                                   fewer={"IW_Window_LitNight": "IW_Window_Dark"}),
     "b_builder_office": dict(front="ribbon", stair=None, win=1.75, pier="Tile45_Grey", right="shutter", lit=(True, False), frame="IW_Bldg_SashBronze", pier_top=1.75),
     "b_r122n_12": dict(front="ribbon", stair="right", win=1.50, pier="Tile45_White", panel="Tile45_Blue", sign=(0.05, 0.50), lit=(False, False), frame="IW_Bldg_AluFrame"),
-    "b_r122s_09": dict(front="frame", stair="left", win=2.10, pier="Nicho_Tan", band="IW_Bldg_Concrete", sign=(0.02, 0.98), lit=(False, True), frame="IW_Bldg_SashBronze", hall="IW_Window_LitCool"),
+    "b_r122s_09": dict(front="frame", stair="left", win=2.10, pier="Nicho_Tan", band="IW_Bldg_Concrete", sign=(0.02, 0.98), lit=(False, True), frame="IW_Bldg_SashBronze", hall="IW_Window_LitCool",
+                       clear=0.35),                                          # a service cable is hooked to the wall right of the last window
     "b_r122s_10": dict(front="fins", stair="left", win=1.45, pier="Tile45_Grey", band="IW_Bldg_Concrete", sign=(0.02, 0.98), lit=(True, True), frame="IW_Bldg_AluFrame"),
     "b_rrw_00": dict(front="ribbon", stair="right", win=1.85, pier="Tile45_Beige", panel="Tile45_Beige", sign=(0.30, 0.72), lit=(False, True), frame="IW_Bldg_SashBlack"),
     "b_u2_f_001": dict(front="frame", stair="right", win=1.65, band="IW_Bldg_Concrete", right="door", sign=(0.03, 0.46), lit=(True, True), frame="IW_Bldg_AluFrame", fewer={"IW_Window_LitCool": "IW_Window_LitCoolEve"}),
@@ -1348,7 +1356,7 @@ def build_office(mb, b, rng):
                 if k < st - 1 or st == 2:                                     # landing: half a storey up
                     window(mb, F, (a0 + a1) / 2, zf + sh * 0.5 + 0.75, 1.15, 1.15, rng, office=True, kind="fix", frame=sp["frame"], glass=(sp.get("hall", "IW_Window_LitCoolEve"), Recipe(STAIR, 0, 0, BARE, 0)))
             elif sp["front"] == "frame":
-                _framed(mb, F, a0, a1, zf + 0.85, 1.35, sp["win"], rng, sp["frame"])
+                _framed(mb, F, a0, a1 - (sp.get("clear", 0.0) if l1 == lines[-1] else 0.0), zf + 0.85, 1.35, sp["win"], rng, sp["frame"])
             else:
                 if "panel" in sp:                                             # spandrel in the second tone of the tile
                     fbox(mb, F, a0, a1, zf + (0.72 if k == 1 else 0.02), zf + 0.73 - (0.0 if k > 1 else -0.004), 0.0, 0.022, "IW_Bldg_W" + sp["panel"]) if k > 1 else None
