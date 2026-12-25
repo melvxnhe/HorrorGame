@@ -4,19 +4,22 @@
     t = G.Tree("zelkova", rng)                       # bark column of the species; every length in metres, Blender frame, root at 0, 0, 0
     tr = t.limb(0, (0, 0, 1), 2.2, order=0)          # trunk: node ids; limb(start node, direction, length, ...) bends, wanders, kinks
     a = t.limb(tr[-1], d, 2.5, order=1, trop=(0, 0, 0.1), kink=0.2)
-    t.fill(points, step=0.14, kill=0.16)             # thin wood grows from what is there to every point (space colonisation)
+    pts = crown.shell(rng, 0.3)                      # places of the sprays: Crown = union of rounded masses
+    t.fill(pts, step=0.14, kill=0.16)                # thin wood grows from what is there to every point (space colonisation)
     t.radii(tip=0.0025, root=0.07)                   # pipe rule: a limb gets thinner at its branches, not between them
-    t.spray(cell, node, d, up, size, branch)         # or t.sprays_on_tips(...): places of the leaf sprays
-    t.emit(mb, lod, bark, leaf)                      # wood + sprays of one level into a nature_lib.MB, at=(x, y, z), yaw, scale
+    t.sprays_on(pts, ["zel_a", "zel_b"], crown)      # one leaf spray at every point, on the nearest twig (or t.spray(cell, p, d, up, size, branch) one by one)
+    t.emit(mb, lod, mats, cells, at=(x, y, z), yaw=0, scale=1)      # wood and leaves of one level into a nature_lib.MB; mats = G.Mats(...)
+    PC.openness(mb, bend=0.7, reach=2)               # once, when the piece is complete
 
 Wood: every limb is a tube whose rings are pushed onto ONE smooth surface (union of the cones of all thick limbs, blended by the thinner one's radius). So a fork has a collar, a crotch line where
-two barks meet, and one shading over both; flare and root ribs (t.root), burls (t.knob), cut stubs with a callus ring (t.cut), hollows (t.hollow) are parts of the same surface.
+two barks meet, and one shading over both; flare and root ribs (t.root), burls (t.knob), stubs with a callus ring (t.cut), hollows (t.hollow) are parts of the same surface.
 The thick wood of the levels 0 to 2 lies on the same surface with fewer rings and sides, so it does not jump.
 
 Bark: picture Plant_TreeBark (tex_trees.py), one column a species, column wraps round the limb a whole number of times, the picture repeats upwards. BARK below is the layout.
-Sprays: cells of Plant_TreeLeaf. Root of the twig at (0, 0) of the cell, growing to +y, upper side of the leaves to the front.
+Sprays: cells of Plant_TreeLeaf. Root of the twig at (0, 0) of the cell, growing to +y, upper side of the leaves to the front. Sprays marked near are built leaf by leaf in level 0 (LAY).
 """
 import math
+import os
 
 import numpy as np
 from scipy.spatial import cKDTree
@@ -54,6 +57,46 @@ def rand_unit(rng):
 def _smooth(a, b, x):
     t = np.clip((x - a) / (b - a), 0, 1)
     return t * t * (3 - 2 * t)
+
+
+class Put:
+    """A nature_lib.MB seen from the tree's own frame: turns, scales and moves everything that is written into it."""
+
+    def __init__(self, mb, at=None, yaw=0.0, scale=1.0):
+        self.mb, self.s, self.o = mb, scale, np.zeros(3) if at is None else np.asarray(at, float)
+        self.cy, self.sy = math.cos(yaw), math.sin(yaw)
+
+    def v(self, p):
+        s, o = self.s, self.o
+        return self.mb.v((o[0] + s * (p[0] * self.cy - p[1] * self.sy), o[1] + s * (p[0] * self.sy + p[1] * self.cy), o[2] + s * p[2]))
+
+    def face(self, idx, uv, mat, ln=None, col=(1, 1, 1, 1)):
+        if ln is not None:
+            ln = [(n[0] * self.cy - n[1] * self.sy, n[0] * self.sy + n[1] * self.cy, n[2]) for n in ln]
+        self.mb.face(idx, uv, mat, ln, col)
+
+
+class Mats:
+    """Materials of a tree: bark, young = smooth young wood (None: bark), leaf; boxes = single leaves for the near sprays: tex_trees_leaf.leaf_boxes(species, cells); lay = a key of LAY."""
+
+    def __init__(self, bark, leaf, young=None, boxes=None, lay="two"):
+        self.bark, self.leaf, self.young, self.boxes, self.lay = bark, leaf, young, boxes, lay
+
+
+# how the leaves of a species sit on a shoot: lay, distance of the nodes, length of the spray, number of side shoots, their share and angle, angle of the leaf to the shoot, hang (turned down), fold, size
+LAY = {
+    "zel": dict(lay="two", gap=0.030, L=0.34, side=4, share=0.55, ang=0.85, leaf=0.95, hang=0.20, fold=0.30, size=1.0),
+    "cher": dict(lay="tuft", gap=0.080, L=0.30, side=2, share=0.55, ang=0.8, leaf=1.1, hang=0.65, fold=0.30, size=0.95, n=5),
+    "dog": dict(lay="opp", gap=0.060, L=0.26, side=4, share=0.55, ang=1.0, leaf=0.85, hang=0.75, fold=0.55, size=0.9),
+    "crape": dict(lay="two", gap=0.024, L=0.32, side=3, share=0.6, ang=0.6, leaf=1.0, hang=0.10, fold=0.25, size=1.0),
+    "cam": dict(lay="spiral", gap=0.018, L=0.28, side=4, share=0.55, ang=0.8, leaf=0.9, hang=0.25, fold=0.28, size=0.95),
+    "shii": dict(lay="two", gap=0.026, L=0.32, side=4, share=0.55, ang=0.8, leaf=0.8, hang=0.25, fold=0.25, size=0.95),
+    "oak": dict(lay="tuft", gap=0.070, L=0.26, side=4, share=0.5, ang=0.9, leaf=0.85, hang=0.10, fold=0.25, size=0.95, n=7),
+    "osm": dict(lay="opp", gap=0.030, L=0.26, side=4, share=0.55, ang=0.7, leaf=0.75, hang=0.0, fold=0.45, size=0.95),
+    "gink": dict(lay="tuft", gap=0.034, L=0.32, side=0, share=0.5, ang=0.8, leaf=1.2, hang=0.55, fold=0.20, size=1.0, n=5),
+    "kaki": dict(lay="two", gap=0.036, L=0.28, side=3, share=0.6, ang=0.8, leaf=0.9, hang=0.55, fold=0.35, size=1.0),
+    "maple": dict(lay="opp", gap=0.050, L=0.24, side=5, share=0.6, ang=0.6, leaf=0.9, hang=0.12, fold=0.10, size=1.0, flat=True),
+}
 
 
 class Tree:
@@ -112,6 +155,35 @@ class Tree:
     def path(self, start, pts, order=1, branch=None):
         out = []
         for q in pts:
+            start = self.add(q, start, order, branch)
+            out.append(start)
+        return out
+
+    def reach(self, start, target, d0, d1=None, order=1, branch=None, step=0.16, pull=1.0, wob=0.06, kink=0.0, kink_every=0.5):
+        """A limb from node `start` to the point `target`: leaves in direction d0, arrives in direction d1 (None: straight on), wanders (wob = share of its length), kinks. Returns the node ids."""
+        rng = self.rng
+        a, b = self.p[start], np.asarray(target, float)
+        L = float(np.linalg.norm(b - a))
+        t0 = unit(d0) * L * pull
+        t1 = (unit(d1) if d1 is not None else unit(b - a)) * L * pull
+        n = max(3, int(round(L * 1.08 / step)))
+        ph = [rng.uniform(0, 6.28) for _ in range(4)]
+        x = unit(np.cross(b - a, (0.2, 0.31, 0.93)))
+        y = unit(np.cross(b - a, x))
+        off, nxt = np.zeros(3), kink_every * rng.uniform(0.4, 1.0)
+        last, out, sl = a, [], np.zeros(3)
+        for i in range(1, n + 1):
+            t = i / n
+            q = (2 * t ** 3 - 3 * t * t + 1) * a + (t ** 3 - 2 * t * t + t) * t0 + (3 * t * t - 2 * t ** 3) * b + (t ** 3 - t * t) * t1
+            w = wob * L * math.sin(math.pi * min(1, t * 1.15)) ** 0.7
+            q = q + (x * (math.sin(2.1 * t * math.pi + ph[0]) * 0.6 + math.sin(5.2 * t * math.pi + ph[1]) * 0.3) + y * (math.sin(2.6 * t * math.pi + ph[2]) * 0.6 + math.sin(6.1 * t * math.pi + ph[3]) * 0.3)) * w * 0.6
+            if kink and t * L > nxt and t < 0.85:                                  # an elbow: the line leaves its course and comes back
+                r = rand_unit(rng)
+                sl = unit(r - unit(b - a) * r.dot(unit(b - a))) * math.tan(kink * rng.uniform(0.6, 1.3))
+                nxt += kink_every * rng.uniform(0.6, 1.4)
+            off = off * 0.86 + sl * (L / n)
+            sl = sl * 0.55
+            q = q + off * min(1.0, (1 - t) * 4)
             start = self.add(q, start, order, branch)
             out.append(start)
         return out
@@ -248,6 +320,69 @@ class Tree:
             up = np.cross(d, (1.0, 0.3, 0.2))
         self.sp.append(dict(cell=cell, p=np.asarray(p, float), d=d, up=unit(up), size=size, branch=int(branch), near=near, dry=dry, n=len(self.sp), **k))
 
+    def sprays_on(self, pts, cells, crown=None, size=(0.9, 1.15), out=0.45, light=0.35, tilt=0.35, hang=0.0, near=None, roots=None, rnd=0.25, reach=0.9, dry=0.06, pick=None, **k):
+        """One spray for every point of pts: its foot sits on the nearest thin twig, it grows past the point. out = share of the crown's outward direction in its own, light = share of the way up,
+        tilt = how far its upper side turns outwards from the vertical, hang = pulled down. near(p) True = built leaf by leaf. pick(p, outward) -> cell name (default: cells in turn). Returns the entries."""
+        rng = self.rng
+        ids = [i for i in range(1, len(self.p)) if self.order[i] >= 2 and i not in self.dead] if roots is None else list(roots)
+        tree = cKDTree(np.array([self.p[i] for i in ids]))
+        ctr = np.mean([p for p in pts], axis=0) if crown is None else None
+        first = len(self.sp)
+        for n, q in enumerate(pts):
+            q = np.asarray(q, float)
+            dd, j = tree.query(q)
+            if dd > reach:
+                continue
+            i = ids[j]
+            if crown is not None:
+                e = 0.05
+                o = -np.array([float((crown.depth(q + a) - crown.depth(q - a))[0]) for a in np.eye(3) * e])
+                o = unit(o) if np.linalg.norm(o) > 1e-6 else unit(q - crown.c.mean(0))
+            else:
+                o = unit(q - ctr)
+            a = q - self.p[i]
+            la = float(np.linalg.norm(a))
+            d = unit((a / la if la > 0.03 else self.dir(i)) * (1 - out) + self.dir(i) * 0.35 + o * out + np.array((0, 0, light - hang)) + rand_unit(rng) * rnd)
+            up = unit(np.array((0, 0, 1.0)) * (1 - tilt) + o * tilt + rand_unit(rng) * 0.22)
+            sz = rng.uniform(*size)
+            foot = self.p[i] if la < 0.35 * sz else q - d * 0.10 * sz
+            c = pick(q, o) if pick else cells[(n * 7 + int(rng.random() * 3)) % len(cells)]
+            self.spray(c, foot, d, up, sz, self.branch[i], near=bool(near and near(q)), dry=1.0 - rng.random() * dry - (0.35 if rng.random() < dry else 0), **k)
+        return self.sp[first:]
+
+    def cut(self, node, r=None):
+        """The limb that ends at node was sawn off here."""
+        self.cuts[node] = True
+        if r:
+            self.rmin[node] = r
+
+    # ------------------------------------------------------------ all of one level
+    def emit(self, mb, lod, mats, cells, at=None, yaw=0.0, scale=1.0, wood=(5200, 1500, 330, 70), cards=(None, None, 380, 85), over=(1.0, 1.0, 0.80, 0.80), droop=0.45, fold=0.14,
+             wind=(0.02, 0.75), nv=(2, 1, 1, 1), col=(1, 1, 1, 1), rmin=(0.0035, 0.006, 0.014, 0.03), twig=None, flat_z=3.6):
+        """Wood and leaves of one level. wood = most triangles of the wood, cards = how many cards (None = one per spray), over = size of a card that stands for n sprays: over x sqrt(n)."""
+        out = Put(mb, at, yaw, scale)
+        n0 = mb.tris() if hasattr(mb, "tris") else 0
+        self.wood(out, lod, mats.bark, rmin=rmin, budget=wood[lod], mat_young=mats.young, col=col)
+        if not self.sp:
+            return
+        n1 = mb.tris() if hasattr(mb, "tris") else 0
+        if cards[lod] is None:
+            for s in sorted(self.sp, key=lambda s: not s["near"]):
+                if lod == 0 and s["near"] and mats.boxes:
+                    leaf_spray(out, s, mats.boxes, mats.leaf, s.get("lay") or mats.lay, twig or mats.bark, wind=wind)
+                else:
+                    spray_card(out, cells[s["cell"]], s, mats.leaf, 1, nv[lod] if s["p"][2] < flat_z else 1, droop=droop, fold=fold, wind=wind)
+            if os.environ.get("TREE_COUNT"):
+                k = sum(1 for s in self.sp if s["near"])
+                print("lod %d: wood %d, leaves %d in %d sprays, %d of them leaf by leaf" % (lod, n1 - n0, mb.tris() - n1, len(self.sp), k if lod == 0 else 0))
+            return
+        full = [s for s in self.sp if not s.get("small")]
+        for s, n, c in cluster(full, cards[lod]):
+            f = over[lod] * math.sqrt(n) if n > 1 else 1.0
+            h = cells[s["cell"]].window[3]
+            q = dict(s, p=c - s["d"] * (0.5 * h * s["size"] * f), size=s["size"] * f)
+            spray_card(out, cells[s["cell"]], q, mats.leaf, 1, nv[lod], droop=droop / max(1.0, f * 0.8), fold=fold, wind=wind)
+
     # ------------------------------------------------------------ surface
     def _segments(self, rblend):
         """Cones of all chains thicker than rblend at their foot: arrays sorted by chain."""
@@ -312,25 +447,20 @@ class Tree:
             s += a * np.sin(q[:, 0] * kx + q[:, 1] * ky + q[:, 2] * kz + ph)
         return s
 
-    def wood(self, mb, lod, mat, at=None, scale=1.0, yaw=0.0, rmin=(0.0035, 0.007, 0.016, 0.03), rblend=0.018, ring=(1.0, 2.2, 5.0, 9.0), sides=None, col=(1, 1, 1, 1), mat_young=None):
-        """Tubes of all limbs thicker than rmin[lod]."""
+    def wood(self, mb, lod, mat, rmin=(0.0035, 0.006, 0.014, 0.03), rblend=0.018, ring=(1.0, 2.2, 5.0, 9.0), sides=None, col=(1, 1, 1, 1), mat_young=None, budget=None):
+        """Tubes of all limbs thicker than rmin[lod], the thickest first until `budget` triangles are used."""
         self._segments(rblend)
         thick = {id(c): k for k, c in enumerate(self.thick)}
         sides = sides or [((0.30, 22), (0.16, 18), (0.09, 14), (0.055, 11), (0.035, 8), (0.018, 6), (0.009, 4), (0, 3)),
-                          ((0.30, 16), (0.16, 12), (0.09, 9), (0.055, 7), (0.035, 6), (0.018, 4), (0, 3)), ((0.30, 9), (0.16, 7), (0.09, 6), (0.05, 4), (0, 3)), ((0.2, 5), (0, 3))][lod]
-        cy, sy = math.cos(yaw), math.sin(yaw)
-        org = np.zeros(3) if at is None else np.asarray(at, float)
-
-        def put(P, vec=False):
-            P = np.asarray(P, float)
-            Q = np.stack([P[..., 0] * cy - P[..., 1] * sy, P[..., 0] * sy + P[..., 1] * cy, P[..., 2]], -1)
-            return Q if vec else Q * scale + org
+                          ((0.30, 16), (0.16, 12), (0.09, 9), (0.055, 7), (0.035, 5), (0.018, 4), (0, 3)), ((0.30, 9), (0.16, 7), (0.09, 6), (0.05, 4), (0, 3)), ((0.2, 5), (0, 3))][lod]
         todo = []
         for ci, c in enumerate(self.chains()):
             r0 = self.r[c[1]]
             if r0 < rmin[lod] or (self.par[c[1]] >= 0 and lod and c[-1] in self.dead and r0 < rmin[lod] * 1.6):
                 continue
             todo.append((c, r0, thick.get(id(c))))
+        todo.sort(key=lambda q: -q[1])
+        spent = 0
         rings_P, rings_C, rings_D, own, meta, R_ = [], [], [], [], [], []
         for c, r0, k in todo:
             side = c[0] != 0 or c[1] in getattr(self, "suckers", ())
@@ -388,6 +518,9 @@ class Tree:
                     ns += wraps - ns % wraps
                 if lod == 2 and ns // wraps < 1:
                     ns = wraps
+            spent += 2 * ns * (len(at_s) - 1) + (5 * ns if cut and lod < 2 else 0)
+            if budget and spent > budget and c[0] != 0:
+                break
             tang = np.gradient(X, at_s, axis=0) if len(at_s) > 2 else np.repeat((X[-1] - X[0])[None], len(X), 0)
             tang /= np.maximum(np.linalg.norm(tang, axis=1), 1e-9)[:, None]
             ref = np.array((0, -1.0, 0)) if abs(tang[0][1]) < 0.8 else np.array((1.0, 0, 0))
@@ -458,7 +591,7 @@ class Tree:
             N = np.where((N * D).sum(2)[..., None] > 0.05, N, D)
             N = N * (1 - w) + GG * w
             N /= np.maximum(np.linalg.norm(N, axis=2), 1e-9)[..., None]
-            Pw, Nw = put(P), put(N, True)
+            Pw, Nw = P, N
             mname = mat_young if (mat_young and q["name"] != self.bark) else mat
             ids = [[mb.v(x) for x in row] for row in Pw]
             u0, u1 = (q["x0"] + GUT) / SIZE, (q["x0"] + q["w"] - GUT) / SIZE
@@ -476,7 +609,7 @@ class Tree:
                     mb.face([ids[i][j], ids[i][k], ids[i + 1][k], ids[i + 1][j]], [(ua, vv[i]), (ub, vv[i]), (ub, vv[i + 1]), (ua, vv[i + 1])], mname,
                             [tuple(Nw[i][j]), tuple(Nw[i][k]), tuple(Nw[i + 1][k]), tuple(Nw[i + 1][j])], col)
             if q["cut"] and lod < 2:
-                self._cap(mb, ids[-1], Pw[-1], put(q["tang"][-1], True), mat, lod, q["rr"][-1] * scale, col)
+                self._cap(mb, ids[-1], Pw[-1], q["tang"][-1], mat, lod, q["rr"][-1], col)
 
     def _cap(self, mb, ids, ring, n, mat, lod, r, col):
         """Old pruning cut: a callus ring that rolls over the edge, inside it a sunken face of grey end grain."""
@@ -559,10 +692,9 @@ class Crown:
 
 # ---------------------------------------------------------------- leaves into the mesh
 
-def spray_card(mb, cell, s, mat, nu=1, nv=2, scale=1.0, at=None, yaw=0.0, droop=0.5, fold=0.12, wind=(0.02, 0.75), over=1.0, plain=False):
+def spray_card(mb, cell, s, mat, nu=1, nv=2, droop=0.5, fold=0.12, wind=(0.02, 0.75)):
     """One spray as a bent card trimmed to its picture. s = entry of Tree.sp. droop = angle by which its tip hangs under the direction of its foot, fold = the two halves hang down by this share."""
-    size = s["size"] * over * scale
-    d, up = s["d"], s["up"]
+    size, d, up = s["size"], s["d"], s["up"]
     side = np.cross(d, up)
     m = -1.0 if (s["n"] * 7) % 3 == 1 else 1.0                                   # mirrored: another spray
     pts, uvs, quads = cell.card(nu, nv)
@@ -571,39 +703,112 @@ def spray_card(mb, cell, s, mat, nu=1, nv=2, scale=1.0, at=None, yaw=0.0, droop=
     g = np.array((0, 0, -1.0))
     dr = droop * s.get("droop", 1.0)
     ph = PC.phase(s["branch"], s["n"])
-    # the direction bends towards the ground: angle grows evenly along the twig
-    lay = {}
-    for y in sorted({q[1] for q in pts}):
-        t = max(0.0, y / h)
-        lay[y] = t
     for (x, y) in pts:
-        t = lay[y]
-        a = dr * t
+        t = max(0.0, y / h)
+        a = dr * t                                                               # the direction bends towards the ground: the angle grows evenly along the twig
         dd = unit(d + g * math.tan(min(1.2, a)) * 0.9) if a > 0 else d
         dm = unit(d + g * math.tan(min(1.2, a * 0.5)) * 0.9) if a > 0 else d
         uu = unit(up - dd * up.dot(dd))
-        z = -fold * abs(x)
-        p = s["p"] + (dm * y + side * (x * m) + uu * z) * size
-        P.append(p)
-        nrm = unit(uu + side * (m * fold * (1 if x > 0 else -1 if x < 0 else 0)))
-        N.append(nrm)
+        P.append(s["p"] + (dm * y + side * (x * m) - uu * (fold * abs(x))) * size)
+        N.append(tuple(unit(uu + side * (m * fold * (1 if x > 0 else -1 if x < 0 else 0)))))
         C.append((1.0, 1.0 - (wind[0] + (wind[1] - wind[0]) * t ** 1.3), s["dry"], ph))
-    if at is not None or yaw or scale != 1.0:
-        cy, sy = math.cos(yaw), math.sin(yaw)
-        P = np.array(P)
-        P[:, :3] = s["p"] * 1.0 * (scale - 1) + P                                # place scales too
-        P = np.stack([P[:, 0] * cy - P[:, 1] * sy, P[:, 0] * sy + P[:, 1] * cy, P[:, 2]], 1) + (np.zeros(3) if at is None else np.asarray(at, float))
-        N = np.array(N)
-        N = np.stack([N[:, 0] * cy - N[:, 1] * sy, N[:, 0] * sy + N[:, 1] * cy, N[:, 2]], 1)
     ids = [mb.v(p) for p in P]
     for q in quads:
         if m < 0:
             q = q[::-1]
-        mb.face([ids[i] for i in q], [uvs[i] for i in q], mat, [tuple(N[i]) for i in q], [C[i] for i in q])
+        mb.face([ids[i] for i in q], [uvs[i] for i in q], mat, [N[i] for i in q], [C[i] for i in q])
 
 
-def leaf_quad(mb, box, p, d, up, L, mat, ph, fold=0.25, droop=0.4, mirror=False, dry=1.0, wind=0.7, w0=0.35, wide=1.0):
-    """One real leaf of 4 triangles: foot, folded middle, tip. box = (uv of foot, left, middle, right, tip) and its sizes (half width, height of the middle as shares of the length)."""
+def leaf_spray(mb, s, boxes, mat, lay, bark, wind=(0.02, 0.75)):
+    """One spray leaf by leaf (LAY says how the species does it): a twig of three sides, side shoots, leaves of four triangles."""
+    q = dict(LAY[lay]) if isinstance(lay, str) else dict(lay)
+    r = np.random.default_rng(1000 + s["n"])
+    size, d, up = s["size"], s["d"], s["up"]
+    L = q["L"] * size
+    side = np.cross(d, up)
+    ph = PC.phase(s["branch"], s["n"])
+    g = np.array((0, 0, -1.0))
+    bx = [b for b in boxes]
+    axes = [(s["p"], d, L, 0.0)]
+    for k in range(q["side"]):
+        t = 0.10 + 0.62 * (k + 0.5 * r.random()) / q["side"]
+        sg = 1 if k % 2 else -1
+        a = q["ang"] * r.uniform(0.8, 1.15)
+        axes.append((None, unit(d * math.cos(a) + side * (sg * math.sin(a)) + up * r.uniform(-0.15, 0.15)), L * q["share"] * r.uniform(0.8, 1.15) * (1.1 - 0.5 * t), t))
+    x0, w = BARK["smooth"]
+    u0, u1 = (x0 + GUT) / SIZE, (x0 + w - GUT) / SIZE
+    main = None
+    for ai, (p0, dr, ln, t0) in enumerate(axes):
+        n = 3 if ai == 0 else 1
+        if p0 is None:
+            p0 = main(t0)[0]
+        pts, D = [np.array(p0, float)], [dr]
+        dd = dr
+        for i in range(n):
+            dd = unit(dd + g * (0.10 + 0.25 * i / n) * (1.0 if ai == 0 else 0.7) * s.get("droop", 1.0))
+            pts.append(pts[-1] + dd * (ln / n)); D.append(dd)
+
+        def at(t, pts=pts, D=D, n=n):
+            i = min(n - 1, int(t * n))
+            f = t * n - i
+            return pts[i] * (1 - f) + pts[i + 1] * f, D[i + 1]
+        if ai == 0:
+            main = at
+        rr = (0.0026 if ai == 0 else 0.0015) * size
+        ids = []
+        for i, p in enumerate(pts):                                              # twig
+            f = 1 - 0.65 * i / n
+            a = unit(np.cross(D[min(i + 1, n)], (0.31, 0.2, 0.93)))
+            b = np.cross(D[min(i + 1, n)], a)
+            dirs = [a * math.cos(z) + b * math.sin(z) for z in (0, 2.094, 4.189)]
+            ids.append(([mb.v(p + o * rr * f) for o in dirs], dirs))
+        for i in range(n):
+            for z in range(3):
+                y = (z + 1) % 3
+                mb.face([ids[i][0][z], ids[i][0][y], ids[i + 1][0][y], ids[i + 1][0][z]], [(u0 + (u1 - u0) * z / 3, i * 0.05), (u0 + (u1 - u0) * (z + 1) / 3, i * 0.05), (u0 + (u1 - u0) * (z + 1) / 3, i * 0.05 + 0.05),
+                        (u0 + (u1 - u0) * z / 3, i * 0.05 + 0.05)], bark, [tuple(ids[i][1][z]), tuple(ids[i][1][y]), tuple(ids[i + 1][1][y]), tuple(ids[i + 1][1][z])])
+
+        def one(p, ld, lu, f, wd):
+            b = bx[int(r.integers(len(bx)))] if r.random() > 0.8 else bx[int(r.integers(max(1, len(bx) * 3 // 4)))]
+            ld = unit(ld + g * q["hang"] * r.uniform(0.6, 1.4) + r.normal(0, 0.10, 3))
+            lu = unit(lu + r.normal(0, 0.16, 3))
+            if abs(ld @ lu) > 0.9:
+                lu = unit(-dr if abs(dr @ ld) < 0.9 else side)
+            leaf_quad(mb, b[:7], p, ld, lu, b[7] * f * size * q["size"], mat, PC.phase(s["branch"], int(r.integers(16))), fold=q["fold"] * r.uniform(0.6, 1.4), droop=r.uniform(0.1, 0.6), mirror=r.random() < 0.5,
+                      dry=s["dry"], wind=wd, w0=wd * 0.85, tris=q.get("tris", 2))
+        m = max(2, int(round(ln * (1 - (0.16 if ai == 0 else 0.1)) / (q["gap"] * size))))
+        for j in range(m):
+            t = (0.16 if ai == 0 else 0.1) + (1 - (0.16 if ai == 0 else 0.1)) * (j + 0.6) / m
+            p, T = at(min(t, 0.999))
+            U = unit(up - T * (up @ T))
+            S = np.cross(T, U)
+            f = (0.70 + 0.42 * math.sin(math.pi * min(1.0, 0.15 + 0.85 * (j + 1) / m))) * r.uniform(0.85, 1.12)
+            wd = wind[0] + (wind[1] - wind[0]) * (0.3 + 0.7 * (t if ai == 0 else t0 + (1 - t0) * 0.6 * t))
+            a = q["leaf"] * (1 - 0.35 * j / m)
+            if q["lay"] == "two":
+                sg = 1 if (j + ai) % 2 else -1
+                one(p, T * math.cos(a) + S * (sg * math.sin(a)), U, f, wd)
+            elif q["lay"] == "opp":
+                X = S if (j % 2 == 0 or q.get("flat")) else unit(U * 0.6 + S * 0.5)
+                for sg in (-1, 1):
+                    one(p, T * math.cos(a) + X * (sg * math.sin(a)), U + X * sg * -0.2, f, wd)
+            elif q["lay"] == "spiral":
+                an = j * 2.39996 + ai
+                R = S * math.cos(an) + U * (0.45 * math.sin(an))
+                one(p, T * math.cos(a) + R * math.sin(a), U + T * 0.3, f, wd)
+            else:
+                k = q.get("n", 5)
+                for z in range(k):
+                    an = z * 2 * math.pi / k + j * 1.1 + ai
+                    R = S * math.cos(an) + U * (0.6 * math.sin(an) + 0.1)
+                    one(p + T * (0.004 * z), T * math.cos(a) + R * math.sin(a), U + T * 0.25, f * r.uniform(0.8, 1.05), wd)
+        if q["lay"] in ("two", "spiral"):
+            one(at(0.999)[0], D[-1], up, 0.95, wind[1])
+
+
+def leaf_quad(mb, box, p, d, up, L, mat, ph, fold=0.25, droop=0.4, mirror=False, dry=1.0, wind=0.7, w0=0.35, wide=1.0, tris=4):
+    """One real leaf of 4 triangles (foot, folded middle, tip) or 2 (halves folded along the midrib). box = (uv of foot, left, middle, right, tip) and its sizes (half width, height of the middle as shares
+    of the length)."""
     d = unit(d)
     up = unit(up - d * np.dot(up, d))
     s = np.cross(d, up) * (-1 if mirror else 1)
@@ -614,11 +819,24 @@ def leaf_quad(mb, box, p, d, up, L, mat, ph, fold=0.25, droop=0.4, mirror=False,
     t = m + d2 * (L * (1 - my))
     hang = up * (-fold * hw * L)
     l, r = m - s * (hw * L * wide) + hang * -0.0, m + s * (hw * L * wide)
-    m = m + hang
+    if tris == 4:
+        m = m + hang
+    else:
+        l, r = l - hang, r - hang                                               # hang points up here: the edges rise, the midrib stays low
     nl, nr = unit(up + s * fold * 0.8), unit(up - s * fold * 0.8)
     nf, nt = up, unit(np.cross(s * (-1 if mirror else 1), d2))
-    ids = [mb.v(x) for x in (p, l, m, r, t)]
     cf, cm, ct = (1, 1 - w0, dry, ph), (1, 1 - (w0 + wind) * 0.5, dry, ph), (1, 1 - wind, dry, ph)
+    if tris == 2:
+        t = p + unit(d * 0.75 + d2 * 0.55) * L
+        l, r = l + (t - p) * my - d * (L * my) - hang * 0.0, r + (t - p) * my - d * (L * my)
+        ids = [mb.v(x) for x in (p, l, r, t)]
+        F = [((0, 3, 1), (uf, ut, ul), (nl, nl, nl), (cf, ct, cm)), ((0, 2, 3), (uf, ur, ut), (nr, nr, nr), (cf, cm, ct))]
+        for f, u, n, c in F:
+            if mirror:
+                f, u, n, c = f[::-1], u[::-1], n[::-1], c[::-1]
+            mb.face([ids[i] for i in f], [(q[0] + 1.0, q[1]) for q in u], mat, [tuple(x) for x in n], list(c))
+        return
+    ids = [mb.v(x) for x in (p, l, m, r, t)]
     F = [((0, 2, 1), (uf, um, ul), (nf, up, nl), (cf, cm, cm)), ((0, 3, 2), (uf, ur, um), (nf, nr, up), (cf, cm, cm)), ((1, 2, 4), (ul, um, ut), (nl, up, nt), (cm, cm, ct)),
          ((2, 3, 4), (um, ur, ut), (up, nr, nt), (cm, cm, ct))]
     for f, u, n, c in F:
@@ -628,10 +846,10 @@ def leaf_quad(mb, box, p, d, up, L, mat, ph, fold=0.25, droop=0.4, mirror=False,
 
 
 def cluster(sprays, k, rng_seed=0):
-    """k representatives of the sprays (their places evenly spread), for the far levels: [(spray, how many it stands for)]."""
-    P = np.array([s["p"] + s["d"] * 0.2 * s["size"] for s in sprays])
+    """k representatives of the sprays (their places evenly spread), for the far levels: [(spray, how many it stands for, middle of those)]."""
+    P = np.array([s["p"] + s["d"] * 0.17 * s["size"] for s in sprays])
     if k >= len(P):
-        return [(s, 1) for s in sprays]
+        return [(s, 1, P[i] + s["d"] * 0.0) for i, s in enumerate(sprays)]
     r = np.random.default_rng(rng_seed)
     C = [int(np.argmax(np.linalg.norm(P - P.mean(0), axis=1)))]
     d = np.linalg.norm(P - P[C[0]], axis=1)
@@ -642,4 +860,4 @@ def cluster(sprays, k, rng_seed=0):
         C.append(i)
         d = np.minimum(d, np.linalg.norm(P - P[i], axis=1))
     _, own = cKDTree(P[C]).query(P)
-    return [(sprays[c], int((own == j).sum())) for j, c in enumerate(C)]
+    return [(sprays[c], int((own == j).sum()), P[own == j].mean(0) * 0.6 + P[c] * 0.4) for j, c in enumerate(C)]
