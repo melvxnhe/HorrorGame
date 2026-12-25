@@ -241,10 +241,10 @@ def white_tile():
         for j in range(k):
             img[int(i * px):int((i + 1) * px), int(j * px):int((j + 1) * px)] += r.uniform(-0.035, 0.025)
     dirt = fbm(n, 4, r)
-    img = np.where(e < 1.9, 0.46 + 0.26 * dirt, img); h = np.clip((e - 1.6) / 4.0, 0, 1) ** 0.6
+    img = np.where(e < 1.9, 0.46 + 0.26 * dirt, img); h = np.clip((e - 1.4) / 2.2, 0, 1) ** 0.6      # a pressed tile's edge is 2 mm round: a wider one drew bright wires in the joints (P10)
     img = img - 0.05 * np.clip(1 - (e - 1.9) / 7, 0, 1) * dirt * (e >= 1.9)
     col = np.stack([img, img * 0.99, img * (0.965 - 0.05 * (e < 1.9))], -1)
-    save("WhiteTile", to_img(col), lean(normal_from_height(h, 2.2), n, k, 5, 1.6, r))
+    save("WhiteTile", to_img(col), lean(normal_from_height(h, 1.15), n, k, 5, 2.0, r))
 
 
 def wood_grain(n, rng, boards, along_x=True, c0=(0.3, 0.2, 0.1), c1=(0.6, 0.45, 0.3), gaps=True, stagger=True):
