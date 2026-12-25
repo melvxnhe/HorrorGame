@@ -9,6 +9,7 @@
 //   Textures (*.png / *.jpg / *.tga): bilinear, mipmaps, repeat, default compression, aniso 1 (the quality level forces anisotropy, §10.3 step 3,
 //     §10.2 step 6), max size 1024 unless the file itself is 2048 (then 2048) or it is one of SmallTextures; *_Normal.* as Normal map (linear), everything else sRGB.
 //     Textures/Town/Town_*: the painted maps of IW/Town, BC7, up to 4096 (graphics loop r1).
+//     Textures/Bldg_Finish/*: sheets of 4 x 4 squares, imported as texture arrays of 16 for Iwatsuki/House Part (asset quality round 1); Bldg_Parts_*: paints, read cell by cell.
 //     Skies (Art/Skies/): cube maps, IwWorldBuilder.SkyImport.
 // Re-import after a rule change: Tools/unity/run_method.sh Iwatsuki.EditorTools.IwImportRules.ReimportBatch
 using System;
@@ -132,6 +133,18 @@ namespace Iwatsuki.EditorTools
                 ti.textureCompression = TextureImporterCompression.CompressedHQ;
                 ti.maxTextureSize = 4096;
                 if (!assetPath.EndsWith("_Noise.png", StringComparison.Ordinal)) ti.wrapMode = TextureWrapMode.Clamp;
+            }
+            if (folder == "Bldg_Finish")
+            {
+                // one square per finish (Tools/world/textures/bldg_tex/finish.py): a layer of its own each, so that it repeats without a neighbour bleeding in. Four unrelated channels = BC7
+                var ts = new TextureImporterSettings(); ti.ReadTextureSettings(ts);
+                ts.textureShape = TextureImporterShape.Texture2DArray; ts.flipbookColumns = 4; ts.flipbookRows = 4; ts.sRGBTexture = false; ts.alphaIsTransparency = false; ts.filterMode = FilterMode.Trilinear;
+                ti.SetTextureSettings(ts); ti.textureCompression = TextureImporterCompression.CompressedHQ; ti.maxTextureSize = 2048;
+            }
+            if (folder == "Bldg_Parts")
+            {
+                // numbers, not a picture: the shader reads the middle of a cell of 8 x 8 (core.write_parts). No compression (28 kB and 256 kB), no smaller versions
+                ti.sRGBTexture = false; ti.alphaIsTransparency = false; ti.mipmapEnabled = false; ti.textureCompression = TextureImporterCompression.Uncompressed;
             }
         }
 

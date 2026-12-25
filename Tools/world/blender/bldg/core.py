@@ -9,9 +9,12 @@ import json
 import math
 import os
 import random
+import re
 
 import bpy
 import wlib
+
+from bldg import shade
 
 REPO = wlib.REPO
 TEXREL = "Assets/Iwatsuki/Art/Textures"
@@ -32,16 +35,20 @@ MATERIALS = {}
 
 
 FINISHES = ("alu", "alu_bronze", "steel_paint", "galvanised", "rust", "plastic", "rubber", "wood", "wood_paint", "concrete", "render", "ceramic", "cloth", "paper", "earth", "leaf")
-FINISH = {}             # paint -> finish, None = not said
+FINISH = {}             # paint -> finish, None = not said (then paint_finish() goes by its name)
+SOFT = set()            # materials with a picture whose neighbouring faces shade as one round surface (paints always do)
 
 
 def M(name, color, albedo=None, normal=None, smooth=0.1, metal=0.0, emission=None, emissionTex=None, tiling=(1, 1),
-      cutout=False, night=False, note="", transparent=None, extra=None, finish=None):
+      cutout=False, night=False, note="", transparent=None, extra=None, finish=None, soft=False):
     """Registers one material. Every module registers its own at its top; a name belongs to one module. finish (plain paints only) = what the
-    thing is made of, one of FINISHES: it chooses relief, gloss and wear of the shared material of all small parts."""
+    thing is made of, one of FINISHES: it chooses relief, gloss and wear of the shared material of all small parts. soft (materials with a picture): faces that meet
+    flatter than 72 degrees shade as one round surface, as those of all paints do."""
     assert name not in MATERIALS, (name, "registered twice")
     assert finish is None or finish in FINISHES, (name, finish)
     FINISH[name] = finish
+    if soft:
+        SOFT.add(name)
     MATERIALS[name] = {"color": [round(c, 4) for c in color], "albedo": albedo, "normal": normal, "smoothness": smooth,
                        "metallic": metal, "emission": list(emission) if emission else None, "emissionTex": emissionTex,
                        "tiling": [round(t, 6) for t in tiling], "cutout": cutout, "night_only_emission": night,
@@ -58,8 +65,10 @@ M("IW_Bldg_SteelDark", (0.07, 0.07, 0.075), None, None, 0.3, 0.3)
 M("IW_Bldg_SteelGrey", (0.58, 0.59, 0.59), None, None, 0.3, 0.3)
 M("IW_Bldg_SteelBrown", (0.36, 0.29, 0.23), None, None, 0.3, 0.3)
 M("IW_Bldg_PipeGrey", (0.70, 0.69, 0.65), None, None, 0.25)
-M("IW_Bldg_Parts", (1.0, 1.0, 1.0), T("Parts"), None, 1.0, 1.0, extra={"keywords": ["_METALLICGLOSSMAP"], "props": {"_MetallicGlossMap": T("Parts", "Metal")}},
-  note="all plain painted parts (frames, pipes, pots, cloth): one paint per cell, written by write_parts() from the entries of this registry (FR-316)")
+M("IW_Bldg_Parts", (1.0, 1.0, 1.0), T("Parts"), None, 1.0, 1.0,
+  extra={"shader": "Iwatsuki/House Part", "props": {"_PartsTable": T("Parts", "Table"), "_FinishRelief": T("Finish", "Relief"), "_FinishTone": T("Finish", "Tone"),
+                                                    "_TownNoise": TEXREL + "/Town/Town_Noise.png"}},
+  note="all small parts (frames, pipes, pots, cloth): one paint per cell of two small pictures, written by write_parts() from the entries of this registry; relief and wear by finish (shade.py)")
 
 
 # =============================================================================================== vector helpers
@@ -128,44 +137,98 @@ def compass(F):
 
 # =============================================================================================== mesh builder
 KEEP = ("IW_Bldg_ACBody", "IW_Bldg_PipeGrey", "IW_Bldg_SteelDark")      # in no building mesh any more (FR-316), but C# asks the registry for them (hose, kitchen fan, curtain rod)
-PARTS_GRID = 8          # cells per side of Bldg_Parts (8 px each); twice as many when there are more than 64 paints
+PARTS_GRID = 16         # cells per side of Bldg_Parts (8 px each): 256 paints, the number of a paint travels in the alpha of the vertex colour
 # The cell of a paint is its place in this row, so it does not move when modules are added or imported in another order. A new paint needs no entry
 # here: new ones follow in the order of their names.
 PARTS_ORDER = tuple("IW_Bldg_" + n for n in (
     "Plywood BlockMortar Mailbox Nameplate LampFrost PotTerracotta PotWhite PlantLeaf PlantLeafDark FabricWhite FabricBlue FabricPink FabricYellow FabricGrey "
     "DishWhite SolarCollector DrumBlue Crate Pallet Fascia FasciaBrown Soffit PipeIvory PipeBrown AluFrame SteelDark SteelGrey SteelBrown PipeGrey ACBody Bronze").split())
+# What a finish does (shader Iwatsuki/House Part; pictures: Tools/world/textures/bldg_tex/finish.py, one square per finish, its size in metres is the first number here).
+#   size    metres of one square of the picture             bevel    mm, radius of the edges in the light
+#   relief  strength of the normals                         sharp    0 = worn places fade in, 1 = chips with an outline
+#   gloss   (lowest, highest): the smooth of M() is kept    metal    None = as in M()
+#   under   what shows where it is worn, from its colour    gloss2   gloss of that                 wear   how readily it goes (0 = never)
+#   spread  difference in tone between pieces               dust     what lies on level faces      bleed  how far what is under it runs down with the rain
+_F = dict(size=1.0, bevel=2.0, relief=1.0, sharp=0.5, gloss=(0.0, 1.0), metal=None, under=lambda c: _mix(c, (0.5, 0.48, 0.44), 0.3), gloss2=0.1, wear=0.5, spread=0.03, dust=0.7, bleed=0.0)
+FINISH_LOOK = {k: {**_F, **v} for k, v in {
+    "alu": dict(size=0.5, bevel=1.2, relief=1.0, sharp=0.0, gloss=(0.46, 0.62), metal=0.62, under=lambda c: _mix(c, (0.66, 0.66, 0.64), 0.7), gloss2=0.30, wear=0.40, spread=0.02, dust=0.55),
+    "alu_bronze": dict(size=0.5, bevel=1.2, relief=1.0, sharp=0.0, gloss=(0.44, 0.60), metal=0.50, under=lambda c: _mix(c, (0.52, 0.47, 0.42), 0.45), gloss2=0.28, wear=0.50, spread=0.03, dust=0.7),
+    "steel_paint": dict(size=1.0, bevel=2.0, relief=1.0, sharp=0.92, gloss=(0.30, 0.52), metal=0.0, under=lambda c: (0.27, 0.155, 0.10), gloss2=0.12, wear=0.75, spread=0.03, dust=0.6, bleed=0.8),
+    "galvanised": dict(size=0.5, bevel=1.5, relief=1.0, sharp=0.2, gloss=(0.36, 0.52), metal=0.60, under=lambda c: _mix(c, (0.40, 0.31, 0.24), 0.75), gloss2=0.12, wear=0.42, spread=0.05, dust=0.6, bleed=0.35),
+    "rust": dict(size=0.5, bevel=2.5, relief=1.0, sharp=0.4, gloss=(0.08, 0.18), metal=0.0, under=lambda c: _mix(c, (0.17, 0.10, 0.07), 0.6), gloss2=0.08, wear=0.8, spread=0.08, dust=0.4, bleed=0.6),
+    "plastic": dict(size=1.0, bevel=2.2, relief=1.0, sharp=0.0, gloss=(0.26, 0.60), metal=0.0, under=lambda c: _yellow(c), gloss2=0.16, wear=0.95, spread=0.035, dust=0.8),
+    "rubber": dict(size=0.5, bevel=2.5, relief=1.0, sharp=0.0, gloss=(0.10, 0.25), metal=0.0, under=lambda c: _mix(c, (0.40, 0.39, 0.37), 0.35), gloss2=0.06, wear=0.7, spread=0.04, dust=1.0),
+    "wood": dict(size=1.0, bevel=3.0, relief=1.0, sharp=0.1, gloss=(0.04, 0.20), metal=0.0, under=lambda c: _mix(_grey(c, 1.02), (0.50, 0.48, 0.45), 0.35), gloss2=0.05, wear=0.95, spread=0.09, dust=0.6),
+    "wood_paint": dict(size=1.0, bevel=3.0, relief=1.0, sharp=0.85, gloss=(0.16, 0.36), metal=0.0, under=lambda c: (0.43, 0.37, 0.31), gloss2=0.06, wear=0.60, spread=0.04, dust=0.7),
+    "concrete": dict(size=1.0, bevel=6.0, relief=1.0, sharp=0.1, gloss=(0.02, 0.14), metal=0.0, under=lambda c: tuple(q * f for q, f in zip(c, (0.62, 0.63, 0.57))), gloss2=0.04, wear=0.9, spread=0.05, dust=0.5),
+    "render": dict(size=1.0, bevel=5.0, relief=0.55, sharp=0.1, gloss=(0.02, 0.10), metal=0.0, under=lambda c: tuple(q * f for q, f in zip(c, (0.74, 0.72, 0.68))), gloss2=0.04, wear=0.6, spread=0.03, dust=0.5),
+    "ceramic": dict(size=0.5, bevel=4.0, relief=1.0, sharp=0.2, gloss=(0.62, 0.86), metal=0.0, under=lambda c: _mix(c, (0.44, 0.40, 0.34), 0.35), gloss2=0.45, wear=0.25, spread=0.03, dust=0.7),
+    "cloth": dict(size=0.5, bevel=0.0, relief=1.0, sharp=0.0, gloss=(0.0, 0.05), metal=0.0, under=lambda c: _mix(c, (0.70, 0.67, 0.60), 0.25), gloss2=0.0, wear=0.5, spread=0.04, dust=0.2),
+    "paper": dict(size=0.5, bevel=0.0, relief=1.0, sharp=0.0, gloss=(0.02, 0.12), metal=0.0, under=lambda c: _mix(c, (0.68, 0.60, 0.44), 0.4), gloss2=0.02, wear=0.9, spread=0.04, dust=0.3),
+    "earth": dict(size=0.25, bevel=0.0, relief=1.0, sharp=0.2, gloss=(0.0, 0.06), metal=0.0, under=lambda c: _mix(c, (0.16, 0.18, 0.09), 0.5), gloss2=0.02, wear=0.5, spread=0.06, dust=0.0),
+    "leaf": dict(size=0.25, bevel=0.0, relief=1.0, sharp=0.3, gloss=(0.18, 0.34), metal=0.0, under=lambda c: _mix(c, (0.52, 0.44, 0.17), 0.55), gloss2=0.12, wear=0.28, spread=0.10, dust=0.1)}.items()}
+# paints without a finish of their own: the first word that their name contains
+FINISH_OF = [(re.compile(w), f) for w, f in (
+    ("Mailbox|Drum|Dish|ACBody|Hopper|Bracket", "steel_paint"), ("BronzeAlu|AluBronze", "alu_bronze"), ("Alu|Sash", "alu"), ("Bronze|Brass|Copper", "alu_bronze"), ("Rust", "rust"), ("Galv|Zinc", "galvanised"),
+    ("Rubber|Gasket|Seal|Hose|Cable|Wire|Tyre", "rubber"), ("Leaf|Plant|Moss|Hedge", "leaf"), ("Soil|Earth", "earth"), ("Fabric|Cloth|Curtain|Awning|Noren|Towel|Rope", "cloth"), ("Paper|Shoji|Poster|Card", "paper"),
+    ("SolarCollector|Glass|Tile|Ceramic|Porcelain|Glaze|Nameplate|Insulator", "ceramic"), ("Terracotta|Mortar|Concrete|Kerb|Stone|Block|Slab|Cement", "concrete"), ("Soffit|Plaster|Render|Stucco", "render"),
+    ("Pallet|Plywood|Ladder|Bamboo|Timber|Log|WoodRaw", "wood"), ("Fascia|Barge|WoodPaint|Painted", "wood_paint"), ("Wood|Board|Plank|Beam|Lattice", "wood"), ("Pipe|Gutter|Duct|Pot|Crate|Plastic|Resin|Pvc|PVC|Lamp|Acryl", "plastic"),
+    ("Steel|Iron|Metal|Rail", "steel_paint"))]
+
+
+def _mix(a, b, t):
+    return tuple(p + (q - p) * t for p, q in zip(a, b))
+
+
+def _grey(c, k=1.0):
+    g = 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2]; return (g * k,) * 3
+
+
+def _yellow(c):
+    """Old plastic: light ones turn ivory, dark ones chalk."""
+    g = _grey(c)[0]; return _mix(c, (min(1.0, g * 1.02 + 0.05), min(1.0, g * 0.95 + 0.03), g * 0.74), 0.75) if g > 0.45 else _mix(c, (0.55, 0.53, 0.50), 0.30)
+
+
+def paint_finish(name):
+    """The finish of a paint: what M() was told, else by its name, else by its gloss and metal."""
+    m = MATERIALS[name]
+    return FINISH.get(name) or next((f for w, f in FINISH_OF if w.search(name[len("IW_Bldg_"):])), "steel_paint" if m["metallic"] > 0.25 else "plastic" if m["smoothness"] >= 0.2 else "render")
 
 
 def parts_row():
-    """(names in the order of their cells, cells per side) of every material that is only a paint: no picture, no light, no own shader, not see-through. Not the
+    """Names in the order of their cells: every material that is only a paint: no picture, no light, no own shader, not see-through. Not the
     laundry (IW_Bldg_Cloth*): the small life code (IwWorldBuilder.SmallLife.cs) finds it by its material and lets it swing."""
     paint = [n for n, m in MATERIALS.items() if n != "IW_Bldg_Parts" and not n.startswith("IW_Bldg_Cloth") and not (
         m["albedo"] or m["normal"] or m["emission"] or m["emissionTex"] or m["cutout"] or "transparent" in m or "shader" in m or "props" in m)]
     row = [n if n in paint else None for n in PARTS_ORDER] + sorted(n for n in paint if n not in PARTS_ORDER)
-    grid = PARTS_GRID if len(row) <= PARTS_GRID ** 2 else 2 * PARTS_GRID
-    assert len(row) <= grid ** 2, len(row)
-    return row, grid
+    assert len(row) < PARTS_GRID ** 2, len(row)
+    return row
 
 
 def parts_cells():
-    """name -> uv of its cell in Bldg_Parts. Read once all modules have registered their materials."""
+    """name -> number of its cell in Bldg_Parts, row by row from the top left. Read once all modules have registered their materials."""
     if not PARTS:
-        row, g = parts_row()
-        PARTS.update({n: ((k % g + 0.5) / g, 1 - (k // g + 0.5) / g) for k, n in enumerate(row) if n})
+        PARTS.update({n: k for k, n in enumerate(parts_row()) if n})
     return PARTS
 
 
 def write_parts():
-    """Bldg_Parts_Color = the paints, Bldg_Parts_Metal = metallic (red) and smoothness (alpha) as the Standard shader reads them."""
+    """Bldg_Parts_Color = the paints. Bldg_Parts_Table = four fields of the same cells, read by the vertex shader (values 0..1):
+      top left      metal, (number of the finish + 0.5) / 16, gloss of what is under the paint, gloss          bottom left   colour under the paint, readiness to wear
+      top right     size / 2 m, bevel / 16 mm, relief / 2, sharpness                                           bottom right  spread / 0.25, dust, bleed, -"""
     from PIL import Image
-    row, g = parts_row()
-    c = Image.new("RGB", (g * 8,) * 2, (128, 128, 128)); a = Image.new("RGBA", c.size, (0, 0, 0, 40))
+    w = PARTS_GRID * 8; c = Image.new("RGB", (w, w), (128, 128, 128)); t = Image.new("RGBA", (2 * w, 2 * w), (0, 0, 0, 255))
+    row = parts_row()
+    for x, y, v in ((0, 0, (0, 8 + 16 * FINISHES.index("render"), 0, 25)), (w, 0, (128, 80, 0, 0)), (0, w, (128, 128, 128, 0)), (w, w, (0, 0, 0, 255))):         # empty cells, so also 255 = a mesh without vertex colours: plain grey
+        t.paste(v, (x, y, x + w, y + w))
     for k, n in enumerate(row):
         if n:
-            m = MATERIALS[n]; x, y = k % g * 8, k // g * 8
-            c.paste(tuple(round(255 * q) for q in m["color"][:3]), (x, y, x + 8, y + 8))
-            a.paste((round(255 * m["metallic"]),) * 3 + (round(255 * m["smoothness"]),), (x, y, x + 8, y + 8))
-    for im, kind in ((c, "Color"), (a, "Metal")):
+            m = MATERIALS[n]; f = paint_finish(n); q = FINISH_LOOK[f]; x, y = k % PARTS_GRID * 8, k // PARTS_GRID * 8; b = lambda *v: tuple(max(0, min(255, round(255 * i))) for i in v)
+            c.paste(b(*m["color"][:3]), (x, y, x + 8, y + 8))
+            for dx, dy, v in ((0, 0, (m["metallic"] if q["metal"] is None else q["metal"], (FINISHES.index(f) + 0.5) / 16, q["gloss2"], max(q["gloss"][0], min(q["gloss"][1], m["smoothness"])))),
+                              (w, 0, (q["size"] / 2, q["bevel"] / 16, q["relief"] / 2, q["sharp"])), (0, w, (*q["under"](m["color"][:3]), q["wear"])), (w, w, (q["spread"] / 0.25, q["dust"], q["bleed"], 1.0))):
+                t.paste(b(*v), (x + dx, y + dy, x + dx + 8, y + dy + 8))
+    for im, kind in ((c, "Color"), (t, "Table")):
         p = os.path.join(REPO, T("Parts", kind)); os.makedirs(os.path.dirname(p), exist_ok=True); im.save(p)
 
 
@@ -177,6 +240,7 @@ class MB:
 
     def __init__(self):
         self.V, self.F, self.UV, self.MI, self.mats, self._mi = [], [], [], [], [], {}
+        self.X = []         # one entry per face: what shade.house() found out about it, or None
 
     def _m(self, name):
         assert name in MATERIALS, name
@@ -198,7 +262,7 @@ class MB:
                     t = norm((-n[1], n[0], 0.0))
                     uv = [(p[0] * t[0] + p[1] * t[1], p[2]) for p in pts]
         b = len(self.V)
-        self.V.extend(pts); self.F.append(tuple(range(b, b + len(pts)))); self.UV.append(list(uv)); self.MI.append(self._m(mat))
+        self.V.extend(pts); self.F.append(tuple(range(b, b + len(pts)))); self.UV.append(list(uv)); self.MI.append(self._m(mat)); self.X.append(None)
 
     def poly_n(self, pts, n, mat, uv=None, basis=None):
         """Polygon whose winding is fixed so its normal points along n."""
@@ -216,33 +280,36 @@ class MB:
         b = len(self.V)
         for (x, y, zz) in other.V:
             self.V.append((x * c - y * s + off[0], x * s + y * c + off[1], zz + off[2]))
-        for f, uv, mi in zip(other.F, other.UV, other.MI):
-            self.F.append(tuple(i + b for i in f)); self.UV.append(uv); self.MI.append(self._m(other.mats[mi]))
+        for f, uv, mi, x in zip(other.F, other.UV, other.MI, other.X):
+            self.F.append(tuple(i + b for i in f)); self.UV.append(uv); self.MI.append(self._m(other.mats[mi])); self.X.append(x)
 
     def share_parts(self):
-        """FR-316: plain painted parts (frames, pipes, pots, cloth ...) draw together: one material, the paint is one cell of a small picture."""
+        """FR-316: plain painted parts (frames, pipes, pots, cloth ...) draw together: one material, the number of the paint goes into the vertex colour (shade.dress)."""
         cells = parts_cells(); mats, mi, index = [], [], {}
-        for k, i in enumerate(self.MI):
-            n = self.mats[i]
-            if n in cells:
-                self.UV[k] = [cells[n]] * len(self.F[k]); n = "IW_Bldg_Parts"
+        for i in self.MI:
+            n = "IW_Bldg_Parts" if self.mats[i] in cells else self.mats[i]
             if n not in index:
                 index[n] = len(mats); mats.append(n)
             mi.append(index[n])
-        self.mats, self._mi, self.MI = mats, index, mi
+        return mats, mi
 
     def to_object(self, name, location=(0, 0, 0), collection=None):
-        self.share_parts()
+        """The Blender mesh. One with small parts in it also carries vertex colours, a third UV layer (the second belongs to the lightmap) and round normals: shade.dress()."""
+        uv, sides, colours, normals = shade.dress(self, parts_cells(), SOFT)
+        mats, mi = self.share_parts()
+        parts, soft = "IW_Bldg_Parts" in mats, bool(SOFT.intersection(mats))
         me = bpy.data.meshes.new(name)
         me.from_pydata(self.V, [], self.F)
-        uvl = me.uv_layers.new(name="UVMap")
-        k = 0
-        for poly_uv in self.UV:
-            for (u, v) in poly_uv:
-                uvl.data[k].uv = (u, v); k += 1
-        for mn in self.mats:
+        me.uv_layers.new(name="UVMap").data.foreach_set("uv", uv.astype("f").ravel())
+        if parts:
+            me.uv_layers.new(name="Light")          # empty: IwLightmapUv writes the second layer at import
+            me.uv_layers.new(name="Sides").data.foreach_set("uv", sides.astype("f").ravel())
+            me.color_attributes.new("Col", "BYTE_COLOR", "CORNER").data.foreach_set("color_srgb", colours.astype("f").ravel())
+        if parts or soft:
+            me.attributes.new("custom_normal", "FLOAT_VECTOR", "CORNER").data.foreach_set("vector", normals.astype("f").ravel())
+        for mn in mats:
             me.materials.append(get_bmat(mn))
-        me.polygons.foreach_set("material_index", self.MI)
+        me.polygons.foreach_set("material_index", mi)
         me.validate(clean_customdata=False)
         me.update()
         ob = bpy.data.objects.new(name, me)

@@ -26,6 +26,7 @@ namespace Iwatsuki.EditorTools
         {
             { "Standard", true }, { "IW/Town", true }, { "IW/Interior", true }, { "Iwatsuki/Paint", true },
             { "IW/Foliage", false }, { "Iwatsuki/Clear Glass", false }, { "Iwatsuki/Shop Room", false }, { "Iwatsuki/Shop Pane", false }, { "Iwatsuki/WallMark", false },
+            { "Iwatsuki/House Part", false },
         };
         static readonly string[] Keywords = { "_NORMALMAP", "_PARALLAXMAP", "_DETAIL_MULX2" };
         const int BatchLimit = 64000;                                                             // corners of a static batch: a larger mesh stays an asset of its own
