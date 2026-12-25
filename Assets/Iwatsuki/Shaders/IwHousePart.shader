@@ -73,7 +73,7 @@ Shader "Iwatsuki/House Part"
         half PartLobe (float3 n, float3 l, float3 v, half r)
         {
             float3 h = normalize(l + v); float nh = saturate(dot(n, h));
-            return min(r / (max(0.32h, saturate(dot(l, h))) * (1.5h + r) * (nh * nh * (r * r - 1.0) + 1.00001)), 5.0h);
+            return min(r / (max(0.32h, saturate(dot(l, h))) * (1.5h + r) * (nh * nh * (r * r - 1.0) + 1.00001)), 4.0h);
         }
 
         void surf (Input IN, inout SurfaceOutputPart o)
@@ -132,8 +132,8 @@ Shader "Iwatsuki/House Part"
             gi = UnityGI_Base(data, s.Occlusion, s.Bent);
             #ifdef UNITY_PASS_FORWARDBASE
                 half rough = 1.0h - s.Smoothness, probes = max(unity_SpecCube0_HDR.x, unity_SpecCube1_HDR.x);
-                // by day the probes show the sky already: only metal gets both. At night a full 22 % (Gamma) would lay a veil on dark paint
-                half3 mirror = (probes > 0 ? s.Metallic : 0.12h + 0.6h * s.Metallic) * IwSkyTexel(reflect(-data.worldViewDir, s.Bent), s.Smoothness) * (_IwSkyMirror.x * IwMirrorOcclusion(gi.indirect.diffuse) * s.Mirror);
+                // by day the probes show the sky already: only metal gets both. The 22 % of paint in Gamma space would lay a veil on dark railings at night: about a third of it
+                half3 mirror = (probes > 0 ? s.Metallic : 0.07h + 0.65h * s.Metallic) * IwSkyTexel(reflect(-data.worldViewDir, s.Bent), s.Smoothness) * (_IwSkyMirror.x * IwMirrorOcclusion(gi.indirect.diffuse) * s.Mirror);
                 UNITY_BRANCH
                 if (probes > 0)
                 {
@@ -146,7 +146,7 @@ Shader "Iwatsuki/House Part"
                 #else
                     half3 to = unity_SHAr.xyz * 0.3h + unity_SHAg.xyz * 0.59h + unity_SHAb.xyz * 0.11h; half directed = saturate(dot(s.Bent, to) / max(dot(half3(unity_SHAr.w, unity_SHAg.w, unity_SHAb.w), half3(0.3h, 0.59h, 0.11h)), 1e-3h));
                 #endif
-                mirror += gi.indirect.diffuse * (_LampStreak * directed * PartLobe(s.Bent, normalize(to + 1e-4h), data.worldViewDir, rough * rough));
+                mirror += gi.indirect.diffuse * (_LampStreak * (0.35h + 0.65h * s.Metallic) * directed * PartLobe(s.Bent, normalize(to + 1e-4h), data.worldViewDir, rough * rough));
                 gi.indirect.specular = mirror;
             #endif
         }
