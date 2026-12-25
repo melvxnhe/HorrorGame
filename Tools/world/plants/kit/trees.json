@@ -124,15 +124,15 @@
     0
    ],
    "lod_tris": [
-    23084,
-    5442,
+    23291,
+    5691,
     1588,
     346
    ],
-   "model_height": 7.592,
-   "model_radius": 4.848,
+   "model_height": 7.715,
+   "model_radius": 4.76,
    "note": "old Somei-yoshino, one nest of the webworm",
-   "tris": 23084,
+   "tris": 23291,
    "trunk_radius": 0.24
   },
   "Tree_GardenTree": {
@@ -308,15 +308,15 @@
     0
    ],
    "lod_tris": [
-    14834,
-    3942,
+    15844,
+    4886,
     1088,
     246
    ],
-   "model_height": 6.096,
-   "model_radius": 3.691,
+   "model_height": 6.162,
+   "model_radius": 3.558,
    "note": "cherry 6 m, low umbrella, stubs and suckers, grate",
-   "tris": 14834,
+   "tris": 15844,
    "trunk_radius": 0.18
   },
   "Tree_StreetTree_F": {
@@ -377,15 +377,15 @@
     0
    ],
    "lod_tris": [
-    15829,
-    3876,
+    15795,
+    4974,
     1088,
     246
    ],
-   "model_height": 5.857,
-   "model_radius": 3.438,
+   "model_height": 5.955,
+   "model_radius": 3.59,
    "note": "second cherry: three limbs, more stubs",
-   "tris": 15829,
+   "tris": 15795,
    "trunk_radius": 0.19
   },
   "Tree_StreetTree_I": {
@@ -423,15 +423,15 @@
     0
    ],
    "lod_tris": [
-    24806,
-    6767,
+    23140,
+    5903,
     1588,
     346
    ],
-   "model_height": 5.538,
-   "model_radius": 3.455,
+   "model_height": 5.882,
+   "model_radius": 3.101,
    "note": "willow of the plaza: topped long ago, leaning, a curtain down to 1.4 to 2.1 m",
-   "tris": 24806,
+   "tris": 23140,
    "trunk_radius": 0.32
   },
   "Tree_Yard_Kaki": {

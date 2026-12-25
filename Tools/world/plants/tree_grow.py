@@ -79,6 +79,9 @@ class Put:
         self.mb.face(idx, uv, mat, ln, col)
 
 
+DENSE = {"willow_c": "willow_a", "willow_d": "willow_b", "willow_e": "willow_a", "willow_f": "willow_b"}      # what hangs in level 1 instead of the thinner strands
+
+
 class Mats:
     """Materials of a tree: bark, young = smooth young wood (None: bark), leaf; boxes = single leaves for the near sprays: tex_trees_leaf.leaf_boxes(species, cells); lay = a key of LAY."""
 
@@ -112,6 +115,7 @@ class Tree:
         self.cuts, self.dead = {}, set()    # node at the end of a cut limb -> face normal; nodes of dead wood
         self.glue, self.holes = [], []      # (a, b, ra, rb, k) cones that belong to the trunk's surface; (centre, radius, k) taken away
         self.sp = []                        # sprays
+        self.tress = []                     # hanging strands: hang()
         self.r = None
         self._chains = None
         self.flutes = (0.0, 5, 0.0)         # amplitude as a share of the radius, number, twist per metre
@@ -424,10 +428,12 @@ class Tree:
             self.spray(c, foot, d, up, sz, self.branch[i], near=bool(near and near(q)), dry=1.0 - rng.random() * dry - (0.35 if rng.random() < dry else 0), **k)
         return self.sp[first:]
 
-    def hang(self, p, out, length, cells, tails, size=1.0, branch=0, rolls=2, near=False, dry=1.0, uneven=0.72):
+    def hang(self, p, out, length, cells, tails, size=1.0, branch=0, rolls=2, near=False, dry=1.0, uneven=0.72, tress=None):
         """A strand of hanging shoots (willow) from the point p: leaves in direction `out`, is vertical after 0.3 m. cells = strand cells (foot at the top, hanging to -y, 1.17 m long), tails = shorter ones for its
-        lower end; rolls = cards crossed on one another, uneven = shortest of them as a share of the length. Each metre swings more than the one above."""
+        lower end; rolls = cards crossed on one another, uneven = shortest of them as a share of the length. Each metre swings more than the one above.
+        tress = number of the tress the strand belongs to: the far levels draw each tress as long strips from its bough to its hem."""
         rng = self.rng
+        self.tress.append((branch if tress is None else tress, np.asarray(p, float), unit(out), length, int(branch), dry))
         a0 = rng.uniform(0, 3.14)
         for z in range(rolls):
             u, q, o = 0.0, np.asarray(p, float), unit(out)
@@ -502,7 +508,10 @@ class Tree:
                     left -= mb.tris() - m - c
                     k += 1
                 else:
-                    spray_card(out, cells[s["cell"]], s, mats.leaf, 1, c // 2, droop=droop, fold=fold, wind=wind)
+                    name = s["cell"] if not lod or "hang" not in s else DENSE.get(s["cell"], s["cell"])      # thin hems vanish in small pictures: the fuller cells, wider towards the ground
+                    spray_card(out, cells[name], s if not lod or "hang" not in s else dict(s, wide=1.25 if s["hang"][0] == 0 else 1.9), mats.leaf, 1, c // 2, droop=droop, fold=fold, wind=wind)
+        elif self.tress:
+            self._tresses(out, lod, cells, mats, room, nv[lod])
         else:
             full = [s for s in self.sp if not s.get("small")]
             ztop = max(s["p"][2] + max(0.0, s["d"][2]) * cells[s["cell"]].window[3] * s["size"] for s in full) - 0.02
@@ -526,6 +535,63 @@ class Tree:
                     mb.co[v0:] = [(v[0], v[1], v[2] - more) for v in mb.co[v0:]]
         if os.environ.get("TREE_COUNT"):
             print("lod %d: wood %d, leaves %d in %d sprays, %d of them leaf by leaf" % (lod, n1 - n0, mb.tris() - n1, len(self.sp), k))
+
+    def _tresses(self, out, lod, cells, mats, room, nv):
+        """Far level of a weeping crown: every tress as strips of up to 1.9 m from its bough down to its hem, two crossed ones as long as there is room; where there are more tresses than room, the evenly spread
+        ones, wider. The hem and the slits stay, and with them the outline of a fountain."""
+        g = {}
+        for q in self.tress:
+            g.setdefault(q[0], []).append(q)
+        T = []
+        for k, m in g.items():
+            P = np.mean([q[1] for q in m], axis=0)
+            ln = float(np.mean(sorted((q[3] for q in m), reverse=True)[:2]))
+            T.append((P, unit(np.mean([q[2] for q in m], axis=0)), ln, m[0][4], m[0][5], len(m)))
+        T = [q for q in T if q[2] > 0.5]
+        size, long_ = (1.0, 1.9) if lod < 3 else (1.0, 9.0)
+        n_of = lambda q: max(1, int(math.ceil(q[2] / long_ - 0.15)))
+        quads = room // 2
+        r = np.random.default_rng(11 + lod)
+        rolls = 1
+        if sum(n_of(q) for q in T) > quads:                                      # keep an even spread of the lower ends, long ones first
+            E = np.array([q[0] - (0, 0, q[2] * 0.6) for q in T])
+            w = np.array([0.5 + 0.5 * min(1.0, q[2] / 2.2) for q in T])
+            C, d, used = [int(np.argmax(w))], None, 0
+            d = np.linalg.norm(E - E[C[0]], axis=1)
+            used = n_of(T[C[0]])
+            while True:
+                i = int(np.argmax(d * w))
+                if used + n_of(T[i]) > quads or d[i] <= 0:
+                    break
+                C.append(i)
+                used += n_of(T[i])
+                d = np.minimum(d, np.linalg.norm(E - E[i], axis=1))
+            wide = min(5.0, math.sqrt(len(T) / len(C)) * (4.6 if lod == 3 else 2.2))
+            T = [T[i] for i in C]
+        else:
+            T.sort(key=lambda q: -q[2])                                          # crossed strips for the long ones first
+            rolls = 3
+            wide = 2.25
+        left = quads - sum(n_of(q) for q in T)
+        names = [c for c in ("willow_a", "willow_b", "willow_c", "willow_d") if c in cells]
+        for k, (p, o, ln, b, dry, m) in enumerate(T):
+            a0, n = r.uniform(0, math.pi), n_of((p, o, ln))
+            for z in range(rolls):
+                if z:
+                    if left < n:
+                        break
+                    left -= n
+                q, d, u = p.copy(), o, 0.0
+                az = a0 + z * math.pi / rolls
+                seg = ln * (1.0 if z == 0 else r.uniform(0.86, 1.0)) / n
+                for j in range(n):
+                    c = names[(k + z + j) % 2]                                 # the two full ones: thin ends vanish in the small pictures
+                    f = 1.08 * seg / (-cells[c].window[1])
+                    s = dict(cell=c, p=q.copy(), d=d, up=np.array((math.cos(az), math.sin(az), 0.0)), size=f, wide=wide * (0.6 + 0.4 * min(m, 4) / 4) * (1.35 if j else 1.0) / f, branch=b, dry=dry, n=k + j, hang=(u / 3.4, (u + seg) / 3.4))
+                    strand_card(out, cells[c], s, mats.leaf, nv)
+                    P, _ = _hang_line(s, seg, 6)
+                    q, d = P[-1], np.array((0.02, 0.0, -1.0))
+                    u += seg
 
     # ------------------------------------------------------------ surface
     def _segments(self, rblend):

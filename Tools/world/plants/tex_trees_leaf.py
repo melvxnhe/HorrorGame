@@ -39,7 +39,7 @@ _row(1792, ["moss", "lichen", "web", "litter", "flower_b"], x=768)
 # what replaces what: mean albedo of the covered pixels (0-1 sRGB). Old: StreetLeafAtlas zelkova 0.265 0.357 0.117, crape 0.331 0.378 0.199 (with blossom), dogwood 0.236 0.349 0.142; wood x (0.82, 0.76, 0.66);
 # LeafAtlas ginkgo 0.269 0.340 0.117, broad 0.161 0.224 0.087; willow 0.334 0.406 0.189. Hue from research/trees_shrubs.md section 7, value (0.3 R + 0.59 G + 0.11 B) within 8 % of the old cell.
 MEAN = {"zel": (0.250, 0.350, 0.122), "cher": (0.246, 0.342, 0.118), "dog": (0.254, 0.336, 0.114), "crape": (0.240, 0.344, 0.120), "cam": (0.210, 0.286, 0.096), "shii": (0.190, 0.268, 0.092),
-        "oak": (0.204, 0.272, 0.112), "osm": (0.264, 0.357, 0.122), "gink": (0.256, 0.344, 0.112), "kaki": (0.224, 0.326, 0.118), "maple": (0.250, 0.344, 0.128), "willow": (0.317, 0.428, 0.176)}
+        "oak": (0.204, 0.272, 0.112), "osm": (0.264, 0.357, 0.122), "gink": (0.256, 0.344, 0.112), "kaki": (0.224, 0.326, 0.118), "maple": (0.250, 0.344, 0.128), "willow": (0.342, 0.458, 0.188)}
 # G / R 1.30 to 1.45 (AQ-B7: under 1.17 a warm lamp turns green into autumn gold; far crowns looked grey-blue with less colour)
 
 SP = {                                                                             # own species: base in leaves.SPECIES and what differs
@@ -272,10 +272,11 @@ def willow(i):
     ls = leaves("willow", 10, 1200 + 10 * i, ppm=1300) * 3 + leaves("willow", 2, 1240 + i, top=(0.50, 0.46, 0.14), age=0.3)
     r = L.rng_of("willow", i)
     out = []
-    n, ln = ((5, 1.14), (4, 1.12), (4, 0.95), (3, 1.05), (5, 0.72), (3, 0.62))[i]
+    n, ln = ((5, 1.14), (4, 1.14), (4, 1.10), (3, 1.10), (5, 0.80), (3, 0.66))[i]
+    short = (0.84, 0.80, 0.66, 0.70, 0.55, 0.55)[i]                                # a to d follow one another down a tress: as many leaves at their end as at their head, else far off every tress breaks into pieces
     for k in range(n):
         x = (k - (n - 1) / 2) * 0.024 + r.normal(0, 0.004)
-        l_ = ln * (1 if k == n // 2 else r.uniform(0.55, 1.0))
+        l_ = ln * (1 if k == n // 2 else r.uniform(short, 1.0))
         st = L.stem((x * 0.4, 0, r.normal(0, 0.01)), (x * 1.5, -1, r.normal(0, 0.04)), l_, 0.0013, 0.0006, sag=2.0, wobble=0.6, zigzag=0.06, n=60, seed=(i, k, "w"))
         out.append(st.tube((0.40, 0.37, 0.16), (0.42, 0.45, 0.20)))
         m = int(l_ / 0.021)
