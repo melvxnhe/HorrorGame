@@ -24,7 +24,7 @@ M("IW_Bldg_PlantLeaf", (0.40, 0.55, 0.28), None, None, 0.15, note="potted plant 
 M("IW_Bldg_PlantLeafDark", (0.30, 0.44, 0.24), None, None, 0.15, finish="leaf")
 # laundry. Cloth* hangs at any hour (the small life code finds it by its material and lets it swing); ClothDay* is taken in before the evening
 # (IwWorldBuilder.SmallLife.cs hides it in the evening and night scenes: F4F8 section 3, 8 of 10 households)
-CLOTHS = {"White": (0.84, 0.84, 0.82), "Navy": (0.12, 0.14, 0.21), "Grey": (0.50, 0.51, 0.52), "Blue": (0.52, 0.62, 0.72), "Red": (0.47, 0.13, 0.12), "Cream": (0.80, 0.73, 0.58)}
+CLOTHS = {"White": (0.79, 0.79, 0.77), "Navy": (0.12, 0.14, 0.21), "Grey": (0.50, 0.51, 0.52), "Blue": (0.52, 0.62, 0.72), "Red": (0.47, 0.13, 0.12), "Cream": (0.80, 0.73, 0.58)}
 M("IW_Bldg_ClothPink", (0.86, 0.70, 0.72), None, None, 0.05)
 M("IW_Bldg_ClothYellow", (0.92, 0.86, 0.60), None, None, 0.05)
 for q, c_ in CLOTHS.items():
@@ -807,24 +807,34 @@ def turned_frame(F, a, d, t):
     return Fa((p[0], p[1], 0.0), add(mul(F.r, c), mul(F.n, s)), add(mul(F.n, c), mul(F.r, -s)), 1.0)
 
 
-def _cloth(dm, G, cols, mat, rows=2, thick=0.022, wave=0.010, k=0.0):
-    """One hanging piece as a closed flat bag: cols = [(x, z top, z bottom)]; the front bulges, folds grow towards the hem, the hem is uneven. One connected body."""
+def _cloth(dm, G, cols, mat, rows=(0.0, 0.42, 1.0), thick=0.026, wave=0.014, k=0.0, pitch=0.115):
+    """One hanging piece as a closed flat bag: cols = [(x, z top, z bottom[, z top of the back])]; upright folds of the given pitch grow towards the hem, the hem is uneven. Where
+    the back stands higher than the front (neck) its inner side shows. One connected body."""
     n = len(cols); A, B = [], []
-    for i, (x, zt, zb) in enumerate(cols):
-        ed = i in (0, n - 1); fa, fb = [], []
-        for j in range(rows + 1):
-            t = j / rows; fold = wave * (0.35 + 0.65 * t) * math.sin(2.1 * i + k + 0.2 * t) * (1.0 if n > 3 else 0.6); z = zt + (zb - zt) * t + (0.012 * math.sin(1.7 * i + 2.3 * k) if j == rows else 0.0)
-            h = 0.003 if ed or j == 0 else thick * (0.55 + 0.45 * math.sin(1.3 * i + k)) * (0.6 + 0.4 * t)
-            xx = x * (1.0 - 0.05 * t * (1 if ed else 0)); fa.append(G.P(xx, z, fold + h)); fb.append(G.P(xx, z, fold - h))
+    for i, c in enumerate(cols):
+        x, zt, zb = c[:3]; back = c[3] if len(c) > 3 else zt; ed = i in (0, n - 1); fa, fb = [], []; ph = 2 * math.pi * x / pitch + k
+        for j, t in enumerate(rows):
+            fold = wave * (0.15 + 0.85 * t) * (math.sin(ph + 0.35 * t) + 0.35 * math.sin(2.3 * ph + 1.0)); dz = 0.010 * math.sin(0.6 * ph + 2.3 * k) if j == len(rows) - 1 else 0.0; h = 0.004 if ed else max(0.0095, thick * (0.45 + 0.55 * t) * (0.8 + 0.2 * math.sin(ph * 0.7)))
+            xx = x * (1.0 - 0.04 * t); fa.append(G.P(xx, zt + (zb - zt) * t + dz, fold + h)); fb.append(G.P(xx, back + (zb - back) * t + dz, fold - h))
         A.append(fa); B.append(fb)
+    m = len(rows) - 1
     for i in range(n - 1):
-        for j in range(rows):
+        if cols[i + 1][0] - cols[i][0] < 1e-6:
+            continue
+        for j in range(m):
             for S, s in ((A, 1), (B, -1)):
                 dm.poly_n([S[i][j], S[i + 1][j], S[i + 1][j + 1], S[i][j + 1]], mul(G.n, s), mat)
-        dm.poly_n([A[i][rows], A[i + 1][rows], B[i + 1][rows], B[i][rows]], (0, 0, -1), mat)
+        if len(cols[i]) > 3 or len(cols[i + 1]) > 3:
+            q = [add(p, mul(G.n, 0.002)) for p in (B[i][0], B[i + 1][0], B[i + 1][1], B[i][1])]; dm.poly_n(q, G.n, mat)
+        dm.poly_n([A[i][m], A[i + 1][m], B[i + 1][m], B[i][m]], (0, 0, -1), mat)
     for i, s in ((0, -1), (n - 1, 1)):
-        for j in range(rows):
+        for j in range(m):
             dm.poly_n([A[i][j], A[i][j + 1], B[i][j + 1], B[i][j]], mul(G.r, s), mat)
+
+
+def _mirror(half):
+    """Columns of the right half, from the middle outwards, made whole."""
+    return [(-c[0], *c[1:]) for c in reversed(half) if c[0] > 0] + list(half)
 
 
 def _hanger(dm, F, a, z, d, t, w, mat):
@@ -840,30 +850,29 @@ def _garment(dm, F, a, z, d, kind, mat, r):
     """One piece of washing on the pole; gives its half width."""
     k = r.uniform(0.0, 6.0); hm = r.choice(("IW_Bldg_F8Blue", "IW_Bldg_PotWhite", "IW_Bldg_F8Stainless"))
     if kind in ("tee", "small", "vest"):
-        q = 0.72 if kind == "small" else 1.0; t = r.uniform(-0.55, 0.55); G, zs = _hanger(dm, F, a, z, d, t, 0.19 * q, hm); w, L = 0.245 * q, r.uniform(0.62, 0.74) * q; sl = 0.41 * q
+        q = 0.72 if kind == "small" else 1.0; t = r.uniform(-0.55, 0.55); G, zs = _hanger(dm, F, a, z, d, t, 0.17 * q, hm); L = r.uniform(0.60, 0.72) * q; e = r.uniform(-0.02, 0.02) * q
         if kind == "vest":
-            cols = [(-w, zs - 0.20, zs - L), (-w * 0.62, zs - 0.035, zs - L), (-w * 0.30, zs - 0.13, zs - L), (w * 0.30, zs - 0.13, zs - L), (w * 0.62, zs - 0.035, zs - L), (w, zs - 0.20, zs - L)]
-        else:
-            cols = [(-sl, zs - 0.13 * q, zs - 0.30 * q), (-w - 0.005, zs - 0.065 * q, zs - 0.29 * q), (-w + 0.005, zs - 0.060 * q, zs - L), (-0.085 * q, zs + 0.004, zs - L), (0.085 * q, zs + 0.004, zs - L),
-                    (w - 0.005, zs - 0.060 * q, zs - L), (w + 0.005, zs - 0.065 * q, zs - 0.29 * q), (sl, zs - 0.13 * q, zs - 0.30 * q)]
-        _cloth(dm, G, cols, mat, 2, 0.026, 0.010, k); return (sl if kind != "vest" else w) * abs(math.cos(t)) + 0.02
-    if kind == "shirt":                                                      # long sleeves hang beside the body
-        t = r.uniform(-0.45, 0.45); G, zs = _hanger(dm, F, a, z, d, t, 0.19, hm); L = r.uniform(0.70, 0.80); w = 0.25
-        e = r.uniform(-0.03, 0.03); half = [(0.345, zs - 0.215, zs - 0.70 + e), (0.268, zs - 0.095, zs - 0.72 + e), (0.246, zs - 0.078, zs - 0.21), (0.224, zs - 0.066, zs - L), (0.075, zs + 0.008, zs - L + 0.03)]
-        cols = [(-x, t0, t1) for x, t0, t1 in half] + half[::-1]
-        _cloth(dm, G, cols, mat, 2, 0.028, 0.013, k); return 0.36
+            half = [(0.0, zs - 0.16, zs - L, zs - 0.10), (0.060, zs - 0.13, zs - L, zs - 0.075), (0.088, zs - 0.012, zs - L), (0.125, zs - 0.030, zs - L), (0.155, zs - 0.17, zs - L), (0.215, zs - 0.225, zs - L)]
+        else:                                                                # shoulders fall with the hanger, the sleeves hang down beyond it
+            half = [(0.0, zs - 0.060 * q, zs - L, zs - 0.018 * q), (0.055 * q, zs - 0.040 * q, zs - L, zs - 0.012 * q), (0.088 * q, zs + 0.012, zs - L), (0.150 * q, zs - 0.024 * q, zs - L), (0.215 * q, zs - 0.066 * q, zs - L),
+                    (0.216 * q, zs - 0.068 * q, zs - 0.245 * q), (0.275 * q, zs - 0.120 * q, zs - 0.305 * q + e), (0.335 * q, zs - 0.200 * q, zs - 0.262 * q + e)]
+        _cloth(dm, G, _mirror(half), mat, k=k, pitch=0.115 * q); return (half[-1][0]) * abs(math.cos(t)) + 0.02
+    if kind == "shirt":                                                      # long sleeves hang beside the body; collar, open at the top
+        t = r.uniform(-0.45, 0.45); G, zs = _hanger(dm, F, a, z, d, t, 0.17, hm); L = r.uniform(0.70, 0.80); e = r.uniform(-0.03, 0.03)
+        half = [(0.0, zs - 0.090, zs - L + 0.03, zs + 0.020), (0.050, zs - 0.010, zs - L + 0.02, zs + 0.024), (0.082, zs + 0.026, zs - L), (0.150, zs - 0.024, zs - L - 0.02), (0.215, zs - 0.060, zs - L + 0.03), (0.217, zs - 0.062, zs - 0.21), (0.256, zs - 0.095, zs - 0.70 + e), (0.312, zs - 0.185, zs - 0.69 + e)]
+        _cloth(dm, G, _mirror(half), mat, k=k); return 0.33
     if kind == "trousers":                                                   # by the waistband, from two pegs
         G = turned_frame(F, a, d, r.uniform(-0.12, 0.12)); zs = z - 0.030; L = r.uniform(0.86, 1.00); w = 0.20
         for s in (-1, 1):
-            fbox(dm, G, s * 0.13 - 0.006, s * 0.13 + 0.006, zs - 0.035, zs + 0.045, -0.010, 0.010, hm, skip_back=False)
-        cols = [(-w, zs, zs - L), (-0.10, zs - 0.004, zs - L + 0.02), (-0.006, zs - 0.006, zs - L), (0.006, zs - 0.006, zs - 0.27), (0.020, zs - 0.006, zs - L - 0.01), (0.10, zs - 0.004, zs - L), (w, zs, zs - L + 0.015)]
-        _cloth(dm, G, cols, mat, 2, 0.030, 0.008, k); return w + 0.02
+            fbox(dm, G, s * 0.13 - 0.006, s * 0.13 + 0.006, zs - 0.035, zs + 0.045, -0.012, 0.012, hm, skip_back=False)
+        cols = [(-w, zs, zs - L), (-0.135, zs - 0.003, zs - L + 0.01), (-0.070, zs - 0.004, zs - L + 0.02), (-0.012, zs - 0.008, zs - L), (0.0, zs - 0.010, zs - 0.27), (0.012, zs - 0.008, zs - L - 0.01), (0.070, zs - 0.004, zs - L), (0.135, zs - 0.003, zs - L), (w, zs, zs - L + 0.015)]
+        _cloth(dm, G, cols, mat, (0.0, 0.30, 1.0), 0.030, 0.012, k, 0.14); return w + 0.02
     # towel or sheet over the pole: one sheet with both its sides
-    w, La, Lb = {"towel": (0.17, 0.36, 0.42), "bath": (0.31, 0.62, 0.68), "sheet": (0.62, 0.96, 0.84)}[kind]; La *= r.uniform(0.92, 1.08); Lb *= r.uniform(0.90, 1.10); n = 3 if kind == "towel" else (4 if kind == "bath" else 7)
+    w, La, Lb = {"towel": (0.17, 0.36, 0.42), "bath": (0.31, 0.62, 0.68), "sheet": (0.62, 0.96, 0.84)}[kind]; La *= r.uniform(0.92, 1.08); Lb *= r.uniform(0.90, 1.10); n = {"towel": 5, "bath": 8, "sheet": 13}[kind]
     if r.random() < 0.5:
         La, Lb = Lb, La
-    prof = [(-0.050, -Lb), (-0.036, -Lb * 0.5), (-0.019, -0.012), (0.0, 0.0185), (0.019, -0.012), (0.036, -La * 0.5), (0.050, -La)]
-    P = [[F.P(a - w + 2 * w * i / (n - 1), z + zz + (0.012 * math.sin(2.3 * i + k) if j in (0, 6) else 0.0), d + dd + ({0: 0.020, 1: 0.011, 5: 0.011, 6: 0.020}.get(j, 0.0) * math.sin(1.9 * i + k + (j > 3) * 2.2))) for j, (dd, zz) in enumerate(prof)] for i in range(n)]
+    prof = [(-0.050, -Lb), (-0.036, -Lb * 0.5), (-0.019, -0.012), (0.0, 0.0185), (0.019, -0.012), (0.036, -La * 0.5), (0.050, -La)]; amp = {0: 0.019, 1: 0.010, 5: 0.010, 6: 0.019}
+    P = [[F.P(a + (-w + 2 * w * i / (n - 1)) * (1.0 - 0.03 * amp.get(j, 0.0) / 0.019), z + zz + (0.012 * math.sin(1.1 * i + k) if j in (0, 6) else 0.0), d + dd + amp.get(j, 0.0) * (math.sin(2.2 * i + k + (j > 3) * 2.2) + 0.4 * math.sin(0.9 * i + 2 * k))) for j, (dd, zz) in enumerate(prof)] for i in range(n)]
     for i in range(n - 1):
         for j in range(6):
             q = [P[i][j], P[i + 1][j], P[i + 1][j + 1], P[i][j + 1]]; dm.poly(q, mat); dm.poly(q[::-1], mat)
@@ -917,7 +926,7 @@ def hang_laundry(dm, F, a0, a1, zl, d, v):
         lean = r.choice(("White", "Navy", "Grey", "White")); pal += [pre + lean] * 3
     kinds = r.choice((("tee", "tee", "shirt", "towel", "towel", "trousers", "pegs"), ("bath", "bath", "towel", "tee", "vest", "pegs"), ("sheet", "tee", "small", "small", "bath", "pegs"),
                       ("shirt", "shirt", "shirt", "trousers", "towel", "vest"), ("tee", "small", "small", "towel", "pegs", "tee")))
-    wide = {"tee": 0.38, "small": 0.28, "vest": 0.24, "shirt": 0.36, "trousers": 0.22, "towel": 0.19, "bath": 0.33, "sheet": 0.64, "pegs": 0.36}; a = a0 + r.uniform(0.02, 0.20); peg = False; last = None
+    wide = {"tee": 0.32, "small": 0.24, "vest": 0.22, "shirt": 0.31, "trousers": 0.22, "towel": 0.19, "bath": 0.33, "sheet": 0.64, "pegs": 0.36}; a = a0 + r.uniform(0.02, 0.20); peg = False; last = None
     while a < a1 - 0.2:
         k = r.choice(kinds)
         if k == "sheet" and (last == "sheet" or room < 1.7):
