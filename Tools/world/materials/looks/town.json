@@ -513,7 +513,6 @@
     "IW_Bldg_BlockWall",
     "IW_Bldg_WallCap",
     "IW_Bldg_Earth",
-    "IW_Bldg_Facade*",
     "IW_Wall_Block",
     "IW_Wall_BlockRusty",
     "IW_Nature_RetainingWall",
@@ -541,20 +540,6 @@
      "_Streak": 0.18,
      "_Dust": 0.65,
      "_Moss": 0.45,
-     "_Mottle": 0.14
-    }
-   }
-  },
-  {
-   "note": "far facades: tone and streaks only",
-   "match": [
-    "IW_Bldg_Facade*"
-   ],
-   "set": {
-    "props": {
-     "_Streak": 0.16,
-     "_Dust": 0.5,
-     "_Moss": 0,
      "_Mottle": 0.14
     }
    }

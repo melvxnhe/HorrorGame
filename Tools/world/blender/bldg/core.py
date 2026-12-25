@@ -245,6 +245,12 @@ PARTS = {}
 DRESS = []              # called by MB.to_object for every mesh: f(mb) before the Blender mesh is made, f(mb, me) once it is there (walls.share_walls)
 
 
+class Corner(tuple):
+    """(u, v) of a polygon corner that also carries a vertex colour: c = (r, g, b, a), 0..1 as the shader reads it."""
+    def __new__(cls, uv, c):
+        o = tuple.__new__(cls, uv); o.c = c; return o
+
+
 class MB:
     """Polygon soup with per-face material and UVs; vertices not shared (flat shading). C: colours (r, g, b, a) per corner of the faces that have some, by their number."""
 
@@ -324,6 +330,9 @@ class MB:
             me.uv_layers.new(name="Light")          # empty: IwLightmapUv writes the second layer at import
             me.uv_layers.new(name="Sides").data.foreach_set("uv", sides.astype("f").ravel())
             me.color_attributes.new("Col", "BYTE_COLOR", "CORNER").data.foreach_set("color_srgb", colours.astype("f").ravel())
+        if any(type(p[0]) is Corner for p in self.UV):                       # vertex colours that a module gave itself (backdrop.py)
+            at = me.color_attributes.get("Col") or me.color_attributes.new("Col", "BYTE_COLOR", "CORNER")
+            at.data.foreach_set("color_srgb", [x for p, w in zip((q for f in self.UV for q in f), colours.tolist()) for x in getattr(p, "c", w)])
         if parts or soft:
             me.attributes.new("custom_normal", "FLOAT_VECTOR", "CORNER").data.foreach_set("vector", normals.astype("f").ravel())
         for mn in mats:
