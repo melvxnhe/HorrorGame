@@ -103,6 +103,9 @@ MATERIALS = {
     "IW_Tree_StreetFoliageCore": _m((1.0, 1.0, 1.0), tex("FoliageDense"), tiling=(0.5, 0.5), smooth=0.05),
 }
 
+# Materials of the plant families (Tools/world/plants/pl_common.py): known to the mesh builder here, written to files of their own, not to nature.json
+EXTRA = {}
+
 # Preview-only colour when a texture is absent / for wlib.mat viewport colour
 PREVIEW_COLOR = {
     "IW_Tree_LeafAtlas": (0.22, 0.30, 0.13), "IW_Tree_PlantAtlas": (0.30, 0.38, 0.16), "IW_Nature_WeedAtlas": (0.28, 0.35, 0.15), "IW_Tree_MorningGlory": (0.25, 0.36, 0.15),
@@ -134,8 +137,8 @@ BORROWED = {"IW_Bldg_WallMarks": (0.45, 0.44, 0.42), "IW_Bldg_PipeGrey": (0.55, 
 def material(name):
     if name in BORROWED:
         return wlib.mat(name, BORROWED[name])
-    assert name in MATERIALS, name
-    col = PREVIEW_COLOR.get(name, tuple(MATERIALS[name]["color"]))
+    assert name in MATERIALS or name in EXTRA, name
+    col = PREVIEW_COLOR.get(name) or tuple((MATERIALS.get(name) or EXTRA[name])["color"])
     return wlib.mat(name, col)
 
 
@@ -143,7 +146,7 @@ def material(name):
 
 class MB:
     """Collects polygons with per-loop UVs, a material name per face, optional per-loop custom normals and optional per-loop vertex
-    colours (IW/Foliage: R = openness, G = 1 - wind, B = 1 - yellowing; None = white)."""
+    colours (IW/Foliage: R = openness, G = 1 - wind, B = 1 - yellowing, optional A = phase of the branch; None = white)."""
 
     def __init__(self):
         self.co, self.faces, self.uvs, self.mats, self.lnor, self.cols = [], [], [], [], [], []
@@ -203,10 +206,10 @@ class MB:
                 if c is None:
                     flat += [1.0, 1.0, 1.0, 1.0] * len(f)
                 elif isinstance(c[0], (int, float)):
-                    flat += [c[0], c[1], c[2], 1.0] * len(f)
+                    flat += [c[0], c[1], c[2], c[3] if len(c) > 3 else 1.0] * len(f)
                 else:
                     for x in c:
-                        flat += [x[0], x[1], x[2], 1.0]
+                        flat += [x[0], x[1], x[2], x[3] if len(x) > 3 else 1.0]
             me.color_attributes.new("Col", "BYTE_COLOR", "CORNER").data.foreach_set("color_srgb", flat)
         me.update()
         for m in names:
@@ -431,7 +434,7 @@ def blob(mb, center, rx, ry, rz, mat, sub=1, lump=None, zmin=None, uv_scale=1.0)
 
 def one_sheet(mat):
     """True for the materials of the IW/Foliage shader: Cull Off, so a card is emitted once (GR-4)."""
-    return MATERIALS.get(mat, {}).get("shader") == "IW/Foliage"
+    return (MATERIALS.get(mat) or EXTRA.get(mat) or {}).get("shader") == "IW/Foliage"
 
 
 # default vertex colours of a card that stands on the ground (anchor 0, weeds, grass, flowers): the base sits in the shade of its
