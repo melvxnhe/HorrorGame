@@ -26,6 +26,7 @@ from pl_mound import Z, lerp, smooth, unit  # noqa: E402
 CELL = 7.0
 LEVELS = ("near", "mid", "away")
 METRES = [9, 24, 0]                                                     # from the edge of the cell; half its diagonal (about 9 m) comes on top
+SIDES = (((0.30, 16), (0.16, 12), (0.09, 9), (0.055, 7), (0.035, 5), (0.018, 4), (0, 3)), ((0.30, 10), (0.16, 8), (0.09, 6), (0.055, 5), (0.035, 4), (0, 3)))      # corners of a limb by its radius: near, middle
 CROWN = {                                                               # leaf cells, bark column, how the crown is built: share of the height where it begins inside the wood, lobes round, droop of the sprays
     "camphor": dict(cells=["cam_a", "cam_b", "cam_c", "cam_d"], sp="cam", bark="camphor", low=0.40, lobes=6, droop=0.30, light=0.30),
     "shii": dict(cells=["shii_a", "shii_b", "shii_c"], sp="shii", bark="camphor", low=0.34, lobes=7, droop=0.45, light=0.15),
@@ -40,7 +41,7 @@ def cut(mb, f, *a):
     import nature_mound as NM
     s = NL.MB()
     s.co, s.faces, s.uvs = list(mb.co), [list(x) for x in mb.faces], list(mb.uvs)
-    s.mats = ["IW_Mound_Atlas" if p == "l" else NM.NT.BARK for p in mb.part]
+    s.mats = ["IW_Mound_Atlas" if p in "lu" else NM.NT.BARK for p in mb.part]
     s.lnor = [None] * len(mb.faces)
     s.cols = [(1.0, 1.0, 1.0, float(i)) for i in range(len(mb.faces))]
     r = f(s, *a)
@@ -316,7 +317,7 @@ class Wood:
             p = np.mean([mb.co[v] for v in mb.faces[i]], axis=0)
             mb.where[i] = tuple(at[:2]) if at is not None and np.hypot(p[0] - at[0], p[1] - at[1]) < r else (float(p[0]), float(p[1]))
 
-    def write_tree(self, T, t, mats, wood, share, over=(1.0, 1.02, 0.95), droop=0.4):
+    def write_tree(self, T, t, mats, wood, share, over=(1.0, 1.02, 0.95), droop=0.4, rich=False, rmin=None):
         import pl_trees as PT
         import tree_grow as G
         n = len(T.sp)
@@ -324,7 +325,7 @@ class Wood:
             f0 = len(mb.faces)
             mb.what = "l"
             out = G.Put(mb, tuple(t["at"]))
-            T.wood(out, lod, mats.bark, rmin=(0.012, 0.022, 0.05), budget=wood[lod], mat_young=mats.young)
+            T.wood(out, lod, mats.bark, rmin=rmin or (0.012 if rich else 0.020, 0.024, 0.05), ring=(1.5 if rich else 2.6, 3.6, 5.0, 9.0), sides=SIDES[lod] if lod < 2 else None, budget=wood[lod], mat_young=mats.young)
             for q in (sorted(T.sp, key=lambda q: not q["near"]) if lod == 0 else ()):
                 if q["near"] and mats.boxes and q["size"] < 1.4:
                     G.leaf_spray(out, q, mats.boxes, mats.leaf, q.get("lay") or mats.lay, mats.bark)
@@ -346,7 +347,7 @@ class Wood:
             T, n = self.grow(t)
             tot += n
             rich = self.way(t["at"]) < 6 or t["de"] < 2.5
-            self.write_tree(T, t, PT.mats(t["c"]["sp"], B.TREE), (1400 if rich else 900, 340, 80), (None, 0.40, 0.15), droop=t["c"]["droop"])
+            self.write_tree(T, t, PT.mats(t["c"]["sp"], B.TREE), (1400 if rich else 900, 340, 80), (None, 0.40, 0.15), droop=t["c"]["droop"], rich=rich)
         print("mound: %d trees, %d sprays" % (len(self.trees), tot))
 
     def edge_trees(self):
@@ -383,7 +384,7 @@ class Wood:
             t = dict(at=np.array((x, y, r["ground_y"])), o=o, rng=rng)
             self.roots(T, t, r0 * 0.9)
             T.radii(tip=0.0035, root=r0)
-            self.write_tree(T, t, PT.mats(c["sp"], B.TREE), (900, 260, 70), (None, 0.7, 0.35), droop=0.45)
+            self.write_tree(T, t, PT.mats(c["sp"], B.TREE), (900, 260, 70), (None, 0.7, 0.35), droop=0.45, rich=not wall, rmin=(0.0045, 0.008, 0.03))      # their bare limbs carry the last tufts
 
     # ---- bamboo
     def culm(self, key, x, y, H, r0, az, lean, arch, age, first=0.5, amount=0.85, rich=False, top=1.0):
@@ -517,18 +518,24 @@ class Wood:
                 if q["near"] and rng.random() > 0.35:
                     q["near"] = False
             for lod, mb in enumerate(self.L):
-                mb.what = "l"
+                mb.what = "u"
                 f0 = len(mb.faces)
                 s.write(mb, lod, mats[sp], dim)
                 for i in range(f0, len(mb.faces)):
-                    if mb.mats[i] == B.MAT:                                # the stems
+                    if mb.mats[i] == PT.BARK:                              # the stems
                         mb.part[i] = "w"
             self.young.append((p, R))
             return True
         # beside the steps and the platform: close, tall, the first things one sees
-        for sg, t0, t1 in ((1, 0.6, 5.6), (-1, 3.2, 5.8)):
-            for k in range(60):
-                put(sf + sd * rng.uniform(t0, t1) + perp * sg * rng.uniform(2.35, 4.4), rng.uniform(1.9, 3.6), rng.uniform(0.80, 1.15), 0.95, 2.2, 0.0, 0.10)
+        for sg, t0, t1 in ((1, 3.4, 5.9), (-1, 3.4, 5.8)):                  # the ground falls away beside the steps: what stands there must be tall to reach the eye of somebody on them
+            for k in range(90):
+                q = sf + sd * rng.uniform(t0, t1) + perp * sg * rng.uniform(2.15, 4.6)
+                up = M.h_top_stairs * min(1.0, max(0.0, float((q - sf) @ sd) / M.stair_run)) - self.g(q[0], q[1])[0]
+                put(q, max(1.9, min(6.4, up + rng.uniform(1.0, 2.3))), rng.uniform(0.85, 1.20), 0.70, 2.0, 0.15, 0.08)
+        for k in range(120):                                               # the edge of the wood behind the fence, right of the lantern: leaves from the ground up
+            q = sf + perp * rng.uniform(2.4, 9.5) + sd * rng.uniform(1.0, 9.0)
+            if 0.45 < M.d_edge(tuple(q)) < 2.6:
+                put(q, rng.uniform(2.2, 4.2), rng.uniform(0.90, 1.30), 0.95, 2.0, None, 0.06)
         def stand(p):
             return sum(1 for q in self.feet if math.hypot(q[0] - p[0], q[1] - p[1]) < 1.1)
         west = lambda p: math.hypot(p[0] + 15.6, p[1] - 65.8)               # noqa: E731
@@ -575,8 +582,9 @@ class Wood:
         for lod, mb in enumerate(self.L):
             if lod == 2 and not away:
                 continue
-            mb.what = "l"
-            f(mb, "%s:%s:%d" % (self.tag, key, self.n), q, S=S, lod=1 if lod == 0 and not (w < 3.0 if full is None else full) else lod, dim=dim, **(dict(k, fine=w < 2.2) if f is B.aoki else k))
+            mb.what = "u"
+            form = lod + 1 if lod else int(not (w < (2.4 if f is B.aoki else 3.0) if full is None else full))      # forms of a plant: 0 leaf by leaf, 1 large leaves, 2, 3
+            f(mb, "%s:%s:%d" % (self.tag, key, self.n), q, S=S, lod=form, dim=dim, **(dict(k, fine=w < 1.3) if f is B.aoki else k))
 
     def sasa_at(self, rng, p, S, dim, away, share=0.0):
         """One clump: leaf by leaf beside the ways, elsewhere pictures (share = how many of those are built all the same); from eye height nobody can tell them in a stand."""
@@ -586,8 +594,8 @@ class Wood:
         for lod, mb in enumerate(self.L):
             if lod == 2 and not away:
                 continue
-            mb.what = "l"
-            B.sasa(mb, "%s:s%d" % (self.tag, self.n), q, S=S, lod=lod if own or lod else 1, dim=dim, num=4)
+            mb.what = "u"
+            B.sasa(mb, "%s:s%d" % (self.tag, self.n), q, S=S, lod=lod + 1 if lod else int(not own), dim=dim, num=4)
 
     def undergrowth(self):
         rng = random.Random("mound:undergrowth")
@@ -698,7 +706,7 @@ class Wood:
             if self.free(p, 2.2):
                 z = self.g(*p)[0]
                 for lod, mb in enumerate(self.L):
-                    mb.what = "l"
+                    mb.what = "u"
                     B.palm(mb, "p%.2f" % f, (p[0], p[1], z), H, lod)
 
     def all_ivy(self):
@@ -756,11 +764,12 @@ class Wood:
                     done.append(q)
                     u = rng.random()
                     if lat0 < 1.4:
-                        self.plant(B.fern, "b", q, rng.uniform(0.30, 0.46), 1.0) if u < 0.62 else self.sasa_at(rng, q, rng.uniform(0.34, 0.46), 1.0, True)
+                        self.plant(B.fern, "b", q, rng.uniform(0.32, 0.50), 1.0) if u < 0.50 else self.sasa_at(rng, q, rng.uniform(0.36, 0.50), 1.0, True) if u < 0.72 else \
+                            self.plant(B.yatsude if u < 0.86 else B.aoki, "b", q, rng.uniform(0.85, 1.25), 1.0)
                     elif lat0 < 2:
-                        self.plant(B.aoki, "b", q, rng.uniform(0.60, 0.95), 1.0) if u < 0.45 else self.plant(B.fern, "b", q, rng.uniform(0.50, 0.70), 1.0) if u < 0.72 else self.sasa_at(rng, q, rng.uniform(0.55, 0.75), 1.0, True)
+                        self.plant(B.aoki, "b", q, rng.uniform(0.80, 1.25), 1.0) if u < 0.42 else self.plant(B.yatsude, "b", q, rng.uniform(1.1, 1.6), 1.0) if u < 0.66 else self.plant(B.fern, "b", q, rng.uniform(0.50, 0.70), 1.0) if u < 0.82 else self.sasa_at(rng, q, rng.uniform(0.55, 0.75), 1.0, True)
                     else:
-                        self.plant(B.aoki if u < 0.58 else B.yatsude, "b", q, rng.uniform(1.0, 1.7), 1.0)
+                        self.plant(B.aoki if u < 0.58 else B.yatsude, "b", q, rng.uniform(1.3, 2.0), 1.0)
         c = sf + sd * 4.75 - perp * 1.40
         for lat, out, hh in self.NM.LAMP_FERNS:
             self.plant(B.fern, "lamp", c + perp * lat - sd * out, hh, 0.8, num=5)
@@ -886,7 +895,7 @@ class Wood:
             n.append(len(mb.faces))
             out = set()
             for i, f in enumerate(mb.faces):                               # nothing hangs into the way at the height of a walker
-                if mb.part[i] != "l":
+                if mb.part[i] not in "lu":
                     continue
                 c = np.mean([mb.co[v] for v in f], axis=0)
                 if M.path_dist((c[0], c[1])) < 0.85 and 0.45 < c[2] - NM.way_ground(M, c[0], c[1]) < 2.4:
@@ -903,7 +912,7 @@ class Wood:
         T = float((np.array(M.stair_top) - sf) @ sd)
         z0, z1 = M.h_top_stairs - 0.2, M.h_top_stairs + 4.3
         eyes = [(-b, 0.0 + 1.56, x) for b in (4.0, 2.6, 1.4) for x in (-0.6, 0.0, 0.6)] + [(b, M.h_top_stairs * b / T + 1.56, x) for b in (0.8, 1.9, 3.0) for x in (-0.3, 0.3)]
-        ids = [i for i in range(len(mb.faces)) if mb.part[i] == "l"]
+        ids = [i for i in range(len(mb.faces)) if mb.part[i] in "lu"]
         c = np.array([np.mean([mb.co[v] for v in mb.faces[i]], axis=0) for i in ids])
         rel = c[:, :2] - sf
         t, lat = rel @ sd, rel @ perp
@@ -918,8 +927,12 @@ class Wood:
         mb.only([i for i in range(len(mb.faces)) if i not in gone])
 
     def light(self):
+        """Crowns: how much sky a leaf has within 3.6 m. Undergrowth: only its neighbours within 1.3 m; that crowns stand over it is already in the light probes, and dark twice was a black hole
+        beside the lanterns."""
         fog = B.Fog([self.L[0]], voxel=0.40)
-        fog.apply(self.L, reach=3.6, floor=0.0, bend=0.45, grid=0.40)
+        fog.apply(self.L, reach=3.6, floor=0.0, bend=0.45, grid=0.40, sel=lambda mb: [i for i, p in enumerate(mb.part) if p != "u"])
+        fog = B.Fog([self.L[0]], voxel=0.22)
+        fog.apply(self.L, reach=1.3, floor=0.08, bend=0.35, grid=0.22, power=0.8, sel=lambda mb: [i for i, p in enumerate(mb.part) if p == "u"])
         self.log("light")
 
     def cells(self):
@@ -981,6 +994,8 @@ class Wood:
 
 def chunks(lay, dry=False):
     import wlib
+    import pl_herbs  # noqa: F401  (materials: a step that comes out of the cache does not import them)
+    import pl_trees  # noqa: F401
     w = Wood(lay)
     cells = w.build()
     tris = [m.tris() for m in w.L]
@@ -1002,7 +1017,6 @@ def chunks(lay, dry=False):
 
 if __name__ == "__main__":
     import wlib
-    import pl_trees  # noqa: F401  (materials)
     e = chunks(wlib.load_layout(), "--dry" in sys.argv)
     if "--dry" not in sys.argv:
         PC.write_kit("mound", {}, B.KINDS, e)

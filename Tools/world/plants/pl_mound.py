@@ -47,7 +47,7 @@ def new_mesh():
     import nature_lib as NL
 
     class Cells(NL.MB):
-        """MB that remembers for every face the place (x, y) that decides about its cell (set mb.at before a part is made) and what it is: "l" leaves, "w" wood, "f" floor, "s" stone (mb.what)."""
+        """MB that remembers for every face the place (x, y) that decides about its cell (set mb.at before a part is made) and what it is: "l" leaves, "u" leaves of the undergrowth, "w" wood, "f" floor, "s" stone (mb.what)."""
         LISTS = ("faces", "uvs", "mats", "lnor", "cols", "where", "part")
 
         def __init__(self):
@@ -169,15 +169,15 @@ def culm_wood(mb, c, lod, rich=False, top=1.0, cell_of=True, r_open=(0.55, 1.0))
     """The culm as a tube with a ring at every node (level 0), every third, every ninth. rich: ridge at the nodes of the lowest 3 m as a step in the outline, six sides instead of five."""
     n = len(c.P)
     last = n - 1 if top >= 1 else max(2, int(np.searchsorted(c.S, c.L * top)))
-    step, fat = ((1, 1.0), (3, 1.05), (9, 1.22), (24, 1.5))[lod]
+    step, fat = ((1, 1.0), (4, 1.05), (9, 1.22), (24, 1.5))[lod]
     keep = sorted(set(list(range(0, last, step)) + [last]))
-    if lod == 0:                                                       # higher up a ring at every third node is enough
-        keep = [i for i in keep if c.S[i] < (4.5 if rich else 2.6) or i % 3 == 0 or i == last]
+    if lod == 0:                                                       # the nodes are in the picture: rings follow the bend, and the outline of the nodes where somebody stands near
+        keep = [i for i in keep if rich and c.S[i] < 3.2 or i % 3 == 0 or i == last]
     P, R, V, S = [], [], [], []
     for i in keep:
         r = c.R[i] * fat
         v = (i + c.v0) / NODES
-        if rich and lod == 0 and 0 < i < last and c.S[i] < 3.2:
+        if rich and lod == 0 and 0 < i < last and c.S[i] < 2.4:
             t = unit(c.P[i + 1] - c.P[i - 1])
             for d, k in ((-0.006, 1.0), (0.0, 1.075), (0.010, 1.0)):
                 P.append(c.P[i] + t * d); R.append(r * k); V.append(v + d / 0.25 / NODES); S.append(c.S[i])
@@ -409,11 +409,13 @@ class Fog:
             bent[c0:c0 + 20000] = (t[..., None] * D[None]).sum(1)
         return out, bent / np.maximum(np.linalg.norm(bent, axis=1), 1e-6)[:, None]
 
-    def apply(self, meshes, reach=3.6, floor=0.0, bend=0.5, lo=None, hi=None, power=1.0, grid=0.35):
-        """Multiplies vertex colour R of the leaf faces of all meshes with the openness at their corners (0 at `lo`, 1 at `hi`; quantiles 0.05 and 0.88 of the first mesh) and bends the normals of cards."""
+    def apply(self, meshes, reach=3.6, floor=0.0, bend=0.5, lo=None, hi=None, power=1.0, grid=0.35, sel=None):
+        """Multiplies vertex colour R of the leaf faces of all meshes with the openness at their corners (0 at `lo`, 1 at `hi`; quantiles 0.05 and 0.88 of the first mesh) and bends the normals of cards. sel(mesh) = numbers of the faces it is for (default: all leaves)."""
         import nature_lib as NL
         for k, mb in enumerate(meshes):
-            fs = [i for i, m in enumerate(mb.mats) if NL.one_sheet(m)]
+            fs = [i for i in (range(len(mb.mats)) if sel is None else sel(mb)) if NL.one_sheet(mb.mats[i])]
+            if not fs:
+                continue
             co = np.array(mb.co)
             ids = np.array(sorted({v for i in fs for v in mb.faces[i]}))
             key = np.floor(co[ids] / grid).astype(np.int64)               # points that share a small box share the answer
@@ -519,7 +521,7 @@ def fern(mb, key, p, n=(0, 0, 1), S=0.5, lod=0, dim=0.9, num=None, face=None, sp
     kind = "fern_a" if rng.random() < 0.6 else "fern_b"
     cell = C[kind]
     m = num or rng.randint(6, 9)
-    m = (m, max(3, int(m * 0.62)), 3)[lod]
+    m = (m, max(4, int(m * 0.75)), 4, 3)[lod]
     base, br = rng.uniform(0, 6.28), rng.randrange(16)
     mb.at = tuple(np.asarray(p)[:2])
     Lc = cell.window[2]
@@ -528,12 +530,12 @@ def fern(mb, key, p, n=(0, 0, 1), S=0.5, lod=0, dim=0.9, num=None, face=None, sp
         az = (face + (q[0] - 0.5) * spread) if face is not None else base + i * 2.399 + (q[0] - 0.5) * 0.5
         old = i / max(m - 1, 1)                                         # inner fronds are upright and young, outer ones lie
         el0 = lerp(1.25, 0.55, old) + (q[1] - 0.5) * 0.25 - hang
-        L = S * lerp(0.80, 1.10, q[2]) * (1.0, 1.10, 1.30)[lod]
+        L = S * lerp(0.80, 1.10, q[2]) * (1.0, 1.08, 1.20, 1.30)[lod]
         out = np.array((math.cos(az), math.sin(az), 0.0))
         side = np.array((-math.sin(az), math.cos(az), 0.0))
         f = _bent(np.asarray(p, float) + out * 0.02, out, side, L, el0, el0 - lerp(1.0, 1.35, q[3]) - 0.35 * hang)
         k = L / Lc
-        wide = (1.0, 1.15, 1.35)[lod]
+        wide = (1.0, 1.10, 1.30, 1.40)[lod]
         v = lerp(0.10, 0.42, q[4])
         a, dry = PC.phase(br, i), 0.25 if old > 0.8 and q[5] < 0.35 else 1.0
 
@@ -544,7 +546,7 @@ def fern(mb, key, p, n=(0, 0, 1), S=0.5, lod=0, dim=0.9, num=None, face=None, sp
         def col(x, y):
             t = min(1, max(0, x / Lc))
             return (dim * lerp(0.12, 1.0, smooth(t * 1.5)), 1 - 0.55 * t * t, dry, a)
-        cell_card(mb, cell, place, col, (4, 2, 1)[lod], (2, 1, 1)[lod])
+        cell_card(mb, cell, place, col, (4, 3, 2, 1)[lod], (2, 1, 1, 1)[lod])
 
 
 def _strip(box, k=1.0):
@@ -639,7 +641,7 @@ def sasa_cards(mb, rng, p, S, lod, dim, br, m=None):
         side = np.array((math.cos(a), math.sin(a), 0))
         nn = np.array((-math.sin(a), math.cos(a), 0))
         s = S * rng.uniform(0.92, 1.12) / 0.6
-        w = s * rng.uniform(1.15, 1.45) * (-1 if rng.random() < 0.5 else 1) * (1.0 if lod < 2 else 1.2)
+        w = s * rng.uniform(1.15, 1.45) * (-1 if rng.random() < 0.5 else 1) * (1.0, 1.0, 1.12, 1.25)[lod]
         o = p + nn * (S * (k - (m - 1) / 2) * 0.32) + side * (S * rng.uniform(-0.22, 0.22))
         lean = nn * (rng.uniform(0.10, 0.50) * (1 if k >= m / 2 else -1))
         pa = PC.phase(br, k * 5)
@@ -692,13 +694,13 @@ def aoki(mb, key, p, n=(0, 0, 1), S=1.1, lod=0, dim=0.9, fine=True):
         axis = unit(q2 - (q0 if q1 is None else q1))
         m = rng.randint(6, 8)
         tw = rng.uniform(0, 6.28)
-        if lod == 2 and e % 2:
+        if lod == 3 and e % 2:
             continue
-        for i in range((m, max(3, m // 2), 2)[lod]):
+        for i in range((m, 4, 3, 2)[lod]):
             q = [rng.random() for _ in range(6)]
             b = tw + i * (2.399 if lod == 0 else 2.1 if lod == 1 else 3.14) + (q[0] - 0.5) * 0.4
             t = i / m if lod == 0 else 0.25
-            L = lerp(0.14, 0.22, q[1]) * (1 - 0.25 * t) * min(1.15, 0.70 + 0.4 * S) * (1.0, 1.45, 2.2)[lod]
+            L = lerp(0.14, 0.22, q[1]) * (1 - 0.25 * t) * min(1.15, 0.70 + 0.4 * S) * (1.0, 1.35, 1.60, 2.2)[lod]
             s0 = q2 - axis * (0.07 * (1 - t) * S)
             d = np.array((math.cos(b), math.sin(b), 0)) + axis * lerp(0.05, 1.3, t)
             leaf += 1
@@ -706,7 +708,7 @@ def aoki(mb, key, p, n=(0, 0, 1), S=1.1, lod=0, dim=0.9, fine=True):
             up = min(1.0, max(0.0, (q2[2] - p[2]) / S))
             pa = PC.phase(br, leaf)
             r = dim * lerp(0.35, 1.0, up)
-            leaf_on(mb, cell, s0, d, L, 1.18, lambda x, y: (r * lerp(0.6, 1.0, max(0, y) / 0.18), 1 - 0.18 * up - 0.10 * max(0, y) / 0.18, 1.0, pa), (2 if fine else 1, 1, 1)[lod], (2 if fine or L > 0.15 else 1, 1, 1)[lod], lerp(0.25, 0.95, q[3]), 0.16, (q[4] - 0.5) * 0.7)
+            leaf_on(mb, cell, s0, d, L, 1.18, lambda x, y: (r * lerp(0.6, 1.0, max(0, y) / 0.18), 1 - 0.18 * up - 0.10 * max(0, y) / 0.18, 1.0, pa), (2 if fine else 1, 1, 1, 1)[lod], (2 if fine or L > 0.15 else 1, 1, 1, 1)[lod], lerp(0.25, 0.95, q[3]), 0.16, (q[4] - 0.5) * 0.7)
 
 
 def yatsude(mb, key, p, n=(0, 0, 1), S=1.2, lod=0, dim=0.9):
@@ -727,9 +729,10 @@ def yatsude(mb, key, p, n=(0, 0, 1), S=1.2, lod=0, dim=0.9):
             stalk(mb, (p - Z * 0.04 + o * 0.03, p + (top - p) * 0.5 + o * 0.03, top), 0.014, lambda t: (dim * lerp(0.12, 0.5, t), 1 - 0.10 * t, 1.0, PC.phase(br, k)), "straw", 4 if lod == 0 else 3)
         m = rng.randint(9, 13)
         tw = rng.uniform(0, 6.28)
-        for i in range((m, m // 2 + 1, 4)[lod]):
+        k_ = (m, m // 2 + 2, 6, 4)[lod]
+        for i in range(k_):
             q = [rng.random() for _ in range(6)]
-            t = i / (m if lod == 0 else (m // 2 + 1 if lod == 1 else 4))                   # 0 = lowest leaf
+            t = i / k_                                                   # 0 = lowest leaf
             b = tw + i * 2.399
             el = lerp(-0.25, 1.15, t) + (q[0] - 0.5) * 0.3
             d = np.array((math.cos(b) * math.cos(el), math.sin(b) * math.cos(el), math.sin(el)))
@@ -743,8 +746,8 @@ def yatsude(mb, key, p, n=(0, 0, 1), S=1.2, lod=0, dim=0.9):
             if lod == 0:
                 stalk(mb, (q0, q1), 0.0045, lambda x: (r * lerp(0.4, 0.8, x), 1 - 0.18 * x, 1.0, pa), "green")
             dd = unit(np.array((math.cos(b), math.sin(b), 0)) - Z * lerp(0.55, 0.15, t))
-            L = lerp(0.17, 0.25, q[3]) * min(1.15, 0.55 + 0.45 * S) * (1.0, 1.25, 1.55)[lod]
-            leaf_on(mb, cell, q1, dd, L, 1.0, lambda x, y: (r * lerp(0.75, 1.0, max(0, y) / H), 1 - 0.20 - 0.15 * max(0, y) / H, 0.3 if old else 1.0, pa), (2, 1, 1)[lod], (2, 2, 1)[lod], lerp(0.3, 0.9, q[4]), -0.10, (q[5] - 0.5) * 0.5)
+            L = lerp(0.17, 0.25, q[3]) * min(1.15, 0.55 + 0.45 * S) * (1.0, 1.15, 1.32, 1.55)[lod]
+            leaf_on(mb, cell, q1, dd, L, 1.0, lambda x, y: (r * lerp(0.75, 1.0, max(0, y) / H), 1 - 0.20 - 0.15 * max(0, y) / H, 0.3 if old else 1.0, pa), (2, 1, 1, 1)[lod], (2, 2, 1, 1)[lod], lerp(0.3, 0.9, q[4]), -0.10, (q[5] - 0.5) * 0.5)
 
 
 def palm(mb, key, p, H=3.6, lod=0, dim=0.95):
@@ -814,6 +817,27 @@ def palm(mb, key, p, H=3.6, lod=0, dim=0.95):
                   lambda x, y: (r, 1 - 0.12 * min(1, max(0, -y) / 0.5), 1.0, pa), (2, 1, 1)[lod], (2, 1, 1)[lod])
 
 
+def stem(mb, P, r, sides=3):
+    """Thin woody stem with the smooth bark of the trees builder."""
+    import pl_trees as PT
+    import tree_grow as G
+    x0, w = G.BARK["smooth"]
+    u0, u1 = (x0 + G.GUT) / G.SIZE, (x0 + w - G.GUT) / G.SIZE
+    d = unit(P[-1] - P[0])
+    a = unit(np.cross(d, (0.31, 0.95, 0.05)))
+    b = np.cross(d, a)
+    o = [a * math.cos(2 * math.pi * j / sides) + b * math.sin(2 * math.pi * j / sides) for j in range(sides)]
+    ring = [[mb.v(q + x * r * (1 - 0.55 * i / (len(P) - 1))) for x in o] for i, q in enumerate(P)]
+    v = 0.0
+    for i in range(len(P) - 1):
+        v1 = v + float(np.linalg.norm(P[i + 1] - P[i])) * 0.25
+        for j in range(sides):
+            k = (j + 1) % sides
+            x, y = u0 + (u1 - u0) * 0.6 * j / sides, u0 + (u1 - u0) * 0.6 * (j + 1) / sides
+            mb.face([ring[i][j], ring[i][k], ring[i + 1][k], ring[i + 1][j]], [(x, v), (y, v), (y, v1), (x, v1)], PT.BARK, [tuple(o[j]), tuple(o[k]), tuple(o[k]), tuple(o[j])], [(1, 1, 1, 1)] * 4)
+        v = v1
+
+
 class Sapling:
     """A young tree or a bush of the understorey (shii, oak, camphor, suckers of zelkova): two to five leaning stems, each with a rounded mass of sprays. This is what closes a shrine wood between
     knee and crown; without it the sky stands under the crowns. at = foot, o = way to the light (x, y), reach = how far it leans there."""
@@ -857,7 +881,7 @@ class Sapling:
         if lod < 2:
             r = 0.007 + 0.0042 * max(p[2] for p, _ in self.lobes)
             for k, P in enumerate(self.stems):
-                stalk(mb, np.array(P) + self.at, r, lambda t: (dim * 0.45, 1 - 0.10 * t, 0.6, PC.phase(k, 0)), "straw", 4 if lod == 0 else 3)
+                stem(mb, np.array(P) + self.at, r)
         n = len(T.sp)
         f0 = len(mb.faces)
         if lod == 0:
@@ -868,7 +892,7 @@ class Sapling:
                 else:
                     G.spray_card(out, PT.cells()[q["cell"]], q, TREE, 1, 1, droop=droop, fold=0.16)
         else:
-            for q, k, c in G.cluster(T.sp, max((14, 5)[lod - 1], int(n * (0.42, 0.14)[lod - 1]))):
+            for q, k, c in G.cluster(T.sp, max((14, 5)[lod - 1], int(n * (0.38, 0.14)[lod - 1]))):
                 f = max(1.0, (1.0, 0.92)[lod - 1] * math.sqrt(k))
                 h = PT.cells()[q["cell"]].window[3]
                 G.spray_card(out, PT.cells()[q["cell"]], dict(q, p=c - q["d"] * (0.5 * h * q["size"] * f), size=q["size"] * f), TREE, 1, 1, droop=droop / max(1.0, f * 0.8), fold=0.16)
