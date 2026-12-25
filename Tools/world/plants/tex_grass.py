@@ -39,7 +39,7 @@ CELLS = {                                                             # x, y fro
     "mat1": (800, 864, 256, 160), "mat0": (1056, 704, 352, 320),                  # lying crabgrass and goosegrass seen from above: the green floor of lots and verges
     "crab1": (1408, 704, 320, 160), "crab2": (1408, 864, 320, 160), "dry1": (1728, 704, 160, 160), "dry2": (1888, 704, 160, 160), "goose1": (1728, 864, 320, 160),
 }
-GREEN, THIN, SPRAY = (0.284, 0.391, 0.157), (0.274, 0.375, 0.155), (0.284, 0.389, 0.159)      # G / R 1.37: under 1.17 (after dust and dryness) the shader takes a leaf for straw and leaves it gold beside a lantern
+GREEN, THIN, SPRAY = (0.292, 0.374, 0.152), (0.280, 0.362, 0.152), (0.293, 0.373, 0.152)      # G / R 1.28: green beside a lantern (the shader takes the red from leaves above 1.17); the yellower plants of a patch (Plant.age) stay warm there
 STRAW_MEAN = (0.425, 0.385, 0.235)
 
 
@@ -283,26 +283,52 @@ def tuft(seed, *parts):
     return out
 
 
-def floor(seed, w, d, n):
-    """A mat of lying crabgrass with goosegrass in it, w x d metres, seen from above: lobed, open towards the rim, single shoots creep out of it."""
+def floor(seed, w, d, runner=False):
+    """Lying crabgrass from above, w x d metres. Stems radiate from two or three roots, fork, carry leaves in two rows and end at very different lengths: a ragged star with soil between its arms, never a disc.
+    runner: a handful of shoots that creep from the left edge to the right."""
     r = random.Random("floor:%s" % seed)
     out = M.Plant(r)
-    M.thatch(out, 40, min(w, d) * 0.40, None, z=0.001, size=(0.03, 0.09), w=(0.003, 0.005))
-    ph = [r.uniform(0, 6.3) for _ in range(3)]
-    rim = lambda a: 0.80 + 0.13 * math.sin(3 * a + ph[0]) + 0.10 * math.sin(5 * a + ph[1]) + 0.05 * math.sin(8 * a + ph[2])
-    for i in range(n):
-        a, q = i * 2.399963 + r.gauss(0, 0.3), ((i + 0.5) / n) ** 0.62                # 0.62: closer in the middle than at the rim
-        k = rim(a) * q
-        x, y = math.cos(a) * k * (w / 2 - 0.045), math.sin(a) * k * (d / 2 - 0.045)
+    M.thatch(out, 26, min(w, d) * 0.40, None, z=0.0005, size=(0.03, 0.10), w=(0.003, 0.005))
+
+    def arm(x, y, az, L, z, fork=True, size=1.0):
+        """Two pieces of stem and the leaves on them."""
+        out.nstem += 1
+        st, red = out.nstem, r.random() < 0.6
+        n, side, bend = max(3, int(L / 0.0165)), r.choice((-1, 1)), r.uniform(-0.7, 0.7)
+        old = r.random() < 0.16
+        p, a, step = np.array([x, y, z]), az, L / n
+        for k in range(n):
+            a += bend / n + r.gauss(0, 0.05)
+            q = p + np.array([math.cos(a), math.sin(a), 0]) * step
+            if abs(q[0]) > w / 2 - 0.012 or abs(q[1]) > d / 2 - 0.012:
+                break
+            out.leaf(p, a, 0.02, 0.0, step * 1.15, 0.0030, "stem", 1, 0, 0, "even", M.STEM["wine" if red else "green"], stem=st, kind="stem")
+            t = (k + 1) / n
+            for s_ in ((side,) if k < n - 1 else (side, 0, -side)):
+                Lk = min(0.030 + 0.045 * math.sin(math.pi * min(1, 0.25 + 0.75 * t)) * r.uniform(0.75, 1.2), 0.07) * size
+                ang = a + s_ * r.uniform(0.55, 1.15)
+                e = r.uniform(0.15, 0.8)
+                out.leaf(q + [0, 0, 0.001 + 0.004 * r.random()], ang, e, e - r.uniform(0.4, 1.2), Lk, min(0.0100, Lk * r.uniform(0.13, 0.175)), "straw" if old and r.random() < 0.5 else "half" if old or r.random() < 0.10 else "green", 3,
+                         r.uniform(-0.5, 0.5), r.uniform(-0.4, 0.4), "broad", stem=st)
+            if fork and 0.25 < t < 0.75 and r.random() < 0.24:
+                arm(q[0], q[1], a - side * r.uniform(0.5, 0.95), L * (1 - t) * r.uniform(0.6, 1.0), z + 0.002, False, size * 0.92)
+            side, p = -side, q
+    if runner:
+        for k in range(6):
+            arm(-w / 2 + r.uniform(0.02, 0.05), r.uniform(-0.25, 0.25) * d, r.uniform(-0.55, 0.55) * (0.4 + 0.12 * k), w * (0.86, 0.50, 0.70, 0.34, 0.45, 0.28)[k], 0.002 + 0.002 * k, size=0.95)
+        return out
+    R = min(w, d) / 2
+    for c, (x, y, n, k0) in enumerate(((-0.12, 0.05, 13, 1.0), (0.32, 0.20, 9, 0.75), (0.05, -0.36, 9, 0.72))):
+        a0 = r.uniform(0, 6.3)
+        for i in range(n):                                                     # a few long arms, many short ones
+            L = R * k0 * ((0.98, 0.42, 0.66, 0.36, 0.84, 0.48, 0.60)[i % 7] + r.uniform(-0.08, 0.08))
+            arm(x * R, y * R, a0 + i * 2.399963 + r.gauss(0, 0.15), L, 0.002 + 0.0015 * r.random() * i, size=1.05)
+    for i in range(4):                                                          # the hearts stand a little
         p = M.Plant(random.Random("floor:%s:%d" % (seed, i)))
         p.whole = False
-        if q > 0.72:                                                           # a shoot that creeps outwards
-            M.crab(p, r.uniform(0.08, 0.12), 0.9, away=(math.cos(a), math.sin(a)), spread=r.uniform(0.07, 0.10), ears=0, dry=r.choice((0.05, 0.1, 0.3)))
-        elif r.random() < 0.80:
-            M.crab(p, r.uniform(0.10, 0.17), 1.2, spread=r.uniform(0.08, 0.13), ears=0, dry=r.choice((0.03, 0.05, 0.1, 0.35)))
-        else:
-            M.goose(p, r.uniform(0.06, 0.12), 0.5, ears=0, dry=0.1)                       # q 0.5: without the white sheaths
-        out.add(p, (x, y, r.uniform(0, 0.012)))
+        M.crab(p, r.uniform(0.08, 0.12), 1.2, spread=r.uniform(0.04, 0.06), ears=0, dry=r.choice((0.05, 0.1, 0.35)))
+        x, y = ((-0.12, 0.05), (0.32, 0.20), (0.05, -0.36))[i % 3]
+        out.add(p, (x * R + r.gauss(0, 0.028), y * R + r.gauss(0, 0.028), r.uniform(0, 0.012)))
     return out
 
 
@@ -388,16 +414,16 @@ def main(only=()):
             continue
         sc = scene(f(), at, mat)
         green = n.startswith(("crab", "fox", "goose", "verge", "chig", "susu", "sorg"))
-        at.cell(n, sc, window=spray_window(sc, *CELLS[n][2:], share=0.985), thin=0.12 if n == "kaze1" else 0.35, mean=(0.292, 0.380, 0.163) if green else None, mean_strength=0.8)
-    for n, k in (("mat0", 21), ("mat1", 10)):
+        at.cell(n, sc, window=spray_window(sc, *CELLS[n][2:], share=0.985), thin=0.12 if n == "kaze1" else 0.35, mean=(0.298, 0.368, 0.156) if green else None, mean_strength=0.8)
+    for n, k in (("mat0", False), ("mat1", True)):
         if not only or n in only or "tufts" in only:
             x, y, w, h = CELLS[n]
             w, h = w / 704, h / 704
-            at.cell(n, scene(floor(n, w, h, k), at, mat, above=True), window=(-w / 2, -h / 2, w / 2, h / 2), thin=0.35, mean=(0.272, 0.360, 0.152), mean_strength=0.8, depth=0.7)
+            at.cell(n, scene(floor(n, w, h, k), at, mat, above=True), window=(-w / 2, -h / 2, w / 2, h / 2), thin=0.35, mean=(0.274, 0.342, 0.143), mean_strength=0.85, depth=0.9)
     for n, g in (("lawn1", 0.86), ("lawn2", 0.70), ("lawn3", 0.46)):
         if not only or n in only:
             w = 0.180
-            at.cell(n, scene(lawn(n, w * 0.99, g), at, mat), window=(-w / 2, -0.001, w / 2, w / 288 * CELLS[n][3] - 0.001), thin=0.4, mean=((0.272, 0.360, 0.160), (0.300, 0.360, 0.175), (0.345, 0.365, 0.205))[int(n[-1]) - 1], mean_strength=0.8)
+            at.cell(n, scene(lawn(n, w * 0.99, g), at, mat), window=(-w / 2, -0.001, w / 2, w / 288 * CELLS[n][3] - 0.001), thin=0.4, mean=((0.280, 0.348, 0.152), (0.306, 0.352, 0.170), (0.345, 0.360, 0.200))[int(n[-1]) - 1], mean_strength=0.8)
     if not only or "sod" in only:
         w, h = CELLS["sod"][2] / 800, CELLS["sod"][3] / 800
         at.cell("sod", scene(sod(1, w, h), at, mat, above=True), window=(-w / 2, -h / 2, w / 2, h / 2), thin=0.3, mean=(0.300, 0.368, 0.170), mean_strength=0.8, depth=0.6)

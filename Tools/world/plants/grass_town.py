@@ -3,7 +3,7 @@
 Every spot of pl_spots.grass_spots is one plant of its own with its own numbers, so there are no twins. Species follow the place (joints and kerbs: ohishiba, mehishiba, seedlings; wall feet and lots: foxtail,
 mehishiba, kazekusa, sedges; ballast and verge: chigaya, susuki, straw) in drifts of about 1.5 m. The detail follows the distance to the ways of the player. Plants stay on their side of fences, lean up
 at walls, hang over kerbs, stay outside the gauge of the trains (grass_model.Plant.settle, pl_spots).
-Cells of 8 m on the grid of wlib, three meshes each: <chunk>_cXX_ZZ_near / _mid / _away. A cell belongs to one chunk only (the one most of its plants had), so the number of cells stays low.
+Cells of 8 m on the grid of wlib (thin ones joined to 16 m), three meshes each: <chunk>_cXX_ZZ_near / _mid / _away. A cell belongs to one chunk only (the one most of its plants had), so the number of cells stays low.
 """
 import math
 import os
@@ -18,6 +18,7 @@ import pl_spots as SP
 CELL, ORIGIN = 8.0, (-200.0, -200.0)
 JOINT = {"kerb", "poles", "edge_joint"}
 METRES = [9, 24, 70]
+THIN = 2200                                                                   # near triangles up to which the four cells of a 16 m square are one
 LOW = 0.17                                                                    # a cell with nothing higher than this casts no shadow (Nature_WeedsLow)
 
 
@@ -189,6 +190,12 @@ def _clear(P, s):
                 q[i, 0], q[i, 1] = SP.clear(float(q[i, 0]), float(q[i, 1]))
 
 
+def age(s):
+    """How green the plant is, 1 .. 0.3: in drifts of two metres and by itself."""
+    drift = random.Random("age:%d:%d" % (math.floor(s.x / 2), math.floor(s.y / 2))).random()
+    return 1 - 0.70 * (0.55 * drift + 0.45 * s.rng("age").random()) ** 1.6
+
+
 def grow(s, q):
     """[plants] of a spot at their places (a tall clump has several stems)."""
     sp, h, kw = species(s)
@@ -202,7 +209,7 @@ def grow(s, q):
         a = sp if i == 0 or rng.random() < 0.6 else rng.choice(("foxtail", "chigaya", "kaze", "foxtail"))
         k = kw if a == sp else {}
         M.SPECIES[a](P, max(0.03, hh), q or 0.3, away=s.away if len(parts) == 1 else None, **k)
-        P.nstem += (s.id + i) * 3
+        P.age(age(s)).nstem += (s.id + i) * 3
         size = _size(P)
         P.settle(s.x + dx, s.y + dy, s.z, s.planes or (), _reach(s), _ground(s))
         _clear(P.P, s)
@@ -318,17 +325,18 @@ def build_cell(G, L, qs):
     rects = M.rects(G.cells())
     near, mid, far = [], [], []
     for s, q in zip(L, qs):
+        old = age(s)
         for P, sp, size, at, i in grow(s, q):
             away = s.away if i == 0 else None
             r = s.rng("mid%d" % i)
             if sp == "crab" and s.group not in JOINT and size[1] > 0.10:           # its lying stems: a mat under the leaves, the same near and far
                 k = r.uniform(1.7, 2.3) * size[1] / 0.45
-                m = fit(G.floor_mat(G.MATS[r.random() < 0.5], 0.0, 0.0, r.uniform(-0.004, 0.002), k, r.uniform(0, 6.3), r, s.id, dome=0.035 * k), s, at)
+                m = fit(G.floor_mat(G.MATS[r.random() < 0.35], 0.0, 0.0, r.uniform(-0.004, 0.002), k, r.uniform(0, 6.3), r, s.id, dome=0.035 * k, dry=old), s, at)
                 near.append(m)
                 mid.append(m)
-            mid.append(fit(G.far_cards(sp, *size, r, 1, away, branch=s.id + i), s, at))
+            mid.append(fit(G.far_cards(sp, *size, r, 1, away, old, branch=s.id + i), s, at))
             near.append(press(P.soup(rects, wind=lambda X, fx, z=at[2]: np.clip((X[..., 2] - z) / 0.45, 0, 1) ** 1.3 * fx), s.planes) if q else mid[-1])
-            far.append(fit(G.far_cards(sp, size[0], size[1] * 1.15, r, 2, away, branch=s.id + i), s, at))
+            far.append(fit(G.far_cards(sp, size[0], size[1] * 1.15, r, 2, away, old, branch=s.id + i), s, at))
     out = []
     for lod, parts in enumerate((near, mid, far)):
         a = G.join(parts)
@@ -351,11 +359,17 @@ def chunks(G, lay, only=None, verbose=True):
     out, worst = {}, [0, 0, 0]
     wlib.reset_scene()
     count = {k: [0, 0, 0, 0] for k in files}
+    built = {}
     for key in sorted(by):
         L = by[key]
-        name = chunk_name(L)
+        built.setdefault((chunk_name(L), key[0] // 2, key[1] // 2), []).append((key, build_cell(G, L, [q_of[s.id] for s in L])))
+    parts = []                                                                  # four thin cells of one 16 m square become one: every mesh costs the scene file and a draw
+    for (name, _, _), q in sorted(built.items()):
+        if len(q) > 1 and sum(len(lv[0]["F"]) for _, lv in q) <= THIN:
+            q = [(q[0][0], [G.join([lv[i] for _, lv in q]) for i in range(3)])]
+        parts += [(key, name, lv) for key, lv in q]
+    for key, name, lv in sorted(parts, key=lambda p: p[:2]):
         file = "Nature_Weeds" if name == "Nature_Weeds" else "Nature_WeedsVerge"
-        lv = build_cell(G, L, [q_of[s.id] for s in L])
         for i, (a, suffix) in enumerate(zip(lv, ("near", "mid", "away"))):
             files[file].append(mesh("%s_c%02d_%02d_%s" % (name, key[0], key[1], suffix), a, G.GRASS))
             count[file][i] += len(a["F"])

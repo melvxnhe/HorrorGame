@@ -352,12 +352,13 @@ def small(G, seed, x, y, rects_all, mix, hs, q):
     h = r.uniform(*hs) * {"sedge": 1.7, "seedling": 0.55, "goose": 0.95, "dry": 0.9, "foxtail": 1.7}.get(sp, 1.0)
     P = M.Plant(r)
     M.SPECIES[sp](P, h, q or 0.3, **({"spread": r.uniform(0.09, 0.20)} if sp == "crab" else {}))
-    P.nstem += r.randrange(16)
+    old = G.age_of(r)
+    P.age(old).nstem += r.randrange(16)
     A = np.concatenate(P.P)
     size = float(A[:, 2].max()), max(0.03, float(np.percentile(np.hypot(A[:, 0], A[:, 1]), 88)) * 1.05)
     P.move((x, y, Z))
-    m = G.shift(G.far_cards(sp, *size, r, 1, None, branch=P.nstem), (x, y, Z))
-    a = G.shift(G.far_cards(sp, size[0], size[1] * 1.3, r, 2, None, branch=P.nstem), (x, y, Z)) if size[1] > 0.08 else None
+    m = G.shift(G.far_cards(sp, *size, r, 1, None, old, branch=P.nstem), (x, y, Z))
+    a = G.shift(G.far_cards(sp, size[0], size[1] * 1.3, r, 2, None, old, branch=P.nstem), (x, y, Z)) if size[1] > 0.08 else None
     for c in (m, a):
         if c is not None:
             c["C"][:, 0] = 1.0                                                # chunk() measures the light and multiplies
@@ -382,18 +383,39 @@ def mat(lot, lay, road, rects_all, G):
     rng = np.random.default_rng(seed)
     way = path_of(lot, lay)
     out = []
-    x, y = grid(o, 0.31, rng)                                                  # the floor
-    edge, damp = _edge(x, y, o), noise(x, y, 2.6, seed + 3)
-    k = (edge > 0.20) & (rng.random(len(x)) < cover_of(x, y, o, seed, way))
+    x, y = grid(o, 0.275, rng)                                                 # the floor
+    near = far_from(road, x, y)
+    c_, warm = cover_of(x, y, o, seed, way), noise(x, y, 1.3, seed + 4)
+    gx, gy = (cover_of(x + a, y + b, o, seed, way) - cover_of(x - a, y - b, o, seed, way) for a, b in ((0.18, 0), (0, 0.18)))        # where the green gets thinner: runners creep there
+    edge = _edge(x, y, o)
+    k = (edge > 0.16) & (rng.random(len(x)) < c_)
     r = random.Random("floor:" + lot["id"])
-    c_ = cover_of(x, y, o, seed, way)
+    P = M.Plant(random.Random("rim:" + lot["id"]))
     for i in np.nonzero(k)[0]:
-        s = min(r.uniform(0.50, 0.90) + 0.80 * r.random() * float(c_[i]), max(0.5, float(edge[i]) * 4.2))        # small where a patch ends
-        a = dict(size=s, az=r.uniform(0, 2 * PI), rng=r, branch=i, tilt=(r.uniform(-0.06, 0.06), r.uniform(-0.06, 0.06)), dome=s * r.uniform(0.018, 0.045), dry=1.0 - 0.20 * r.random() * (1 - float(damp[i])))
-        c = G.MATS[r.random() < 0.35]
-        p = float(x[i]), float(y[i]), Z + r.uniform(-0.006, 0.002)
-        m = G.floor_mat(c, *p, **a)
-        out.append((m, m, G.floor_mat(c, *p, n=1, **{**a, "size": s * 1.1})))
+        rim = math.hypot(gx[i], gy[i]) > 0.35 or c_[i] < 0.6
+        creep = r.random() < (0.55 if rim else 0.10)
+        s = r.choice((0.42, 0.55, 0.70) if rim else (0.60, 0.85, 1.20)) * r.uniform(0.85, 1.15)                       # three sizes, small where a patch ends
+        s = min(s, max(0.40, float(edge[i]) * 4.0)) * (1.15 if creep else 1.0)
+        az = math.atan2(-gy[i], -gx[i]) + r.gauss(0, 0.5) if creep and rim else r.uniform(0, 2 * PI)
+        old = 1 - 0.62 * min(1.0, max(0.0, 1.5 * float(warm[i]) - 0.45 + r.gauss(0, 0.16)))                            # yellower in drifts of a metre and from plant to plant
+        a = dict(size=s, az=az, rng=r, branch=r.randrange(16), tilt=(r.uniform(-0.07, 0.07), r.uniform(-0.07, 0.07)), dome=s * r.uniform(0.02, 0.055), dry=old)
+        p = float(x[i]), float(y[i]), Z + r.uniform(-0.006, 0.003)
+        c = G.MATS[creep]
+        m, f = G.floor_mat(c, *p, **a), G.floor_mat(c, *p, n=1, **{**a, "size": s * 1.1})
+        q = r.uniform(0.50, 0.95)                                               # lies in the shade of the standing ones or on top
+        m["C"][:, 0] *= q
+        f["C"][:, 0] *= q
+        out.append((m, m, f))
+        if near[i] < 7.0:                                                      # shoots that rise from it, 2 to 8 cm: the outline is not flat
+            P.nstem += 1
+            for _ in range(r.choice((1, 1, 2, 2))):
+                t, d = r.uniform(0, 2 * PI), s * r.uniform(0.05, 0.20)
+                Ls = r.uniform(0.07, 0.15)
+                e = r.uniform(0.25, 0.75)
+                P.spray((p[0] + math.cos(t) * d, p[1] + math.sin(t) * d, Z + 0.004), t + r.gauss(0, 0.4), e, e - r.uniform(0.4, 0.9), Ls, Ls * 0.85, "scrab", 2, 0, r.uniform(-0.3, 0.3), 0.0, 4 if old < 0.55 else r.randrange(4), P.nstem,
+                        0.3, old, 1.0, r.uniform(-0.4, 0.4))
+    if P.P:
+        out.append((P.soup(rects_all, wind=lambda X, fx: np.clip((X[..., 2] - Z) / 0.45, 0, 1) ** 1.3 * fx), None, None))
     x, y = grid(o, 0.125, rng)                                                 # short blades all over the green: without them the mats are flat pads with a hard rim
     d, edge, c_ = far_from(road, x, y), _edge(x, y, o), cover_of(x, y, o, seed, way)
     k = (edge > 0.06) & (rng.random(len(x)) < 0.85 * c_ * np.interp(d, (4.0, 9.0), (1.0, 0.35)))
@@ -401,7 +423,7 @@ def mat(lot, lay, road, rects_all, G):
     x, y, d = x[k], y[k], d[k]
     strips = [G.cells()["lawn%d" % i].rect for i in (1, 2, 3)]
     h = rng.uniform(0.035, 0.085, n)
-    t = tufts(strips, x, y, rng.uniform(0, 2 * PI, n), rng.uniform(0.1, 0.9, n), rng.uniform(0.06, 0.13, n) * np.interp(d, (4.0, 9.0), (1.0, 1.8)), h, rng.choice(3, n, p=(0.62, 0.28, 0.10)), rng.random(n), 1.0, rng.uniform(0.86, 1.0, n),
+    t = tufts(strips, x, y, rng.uniform(0, 2 * PI, n), rng.uniform(0.1, 0.9, n), rng.uniform(0.06, 0.13, n) * np.interp(d, (4.0, 9.0), (1.0, 1.8)), h, rng.choice(3, n, p=(0.62, 0.28, 0.10)), rng.random(n), 1.0, 1 - 0.62 * np.clip(1.5 * noise(x, y, 1.3, seed + 4) - 0.45 + rng.normal(0, 0.16, n), 0, 1),
               rng.integers(0, 256, n))
     out.append((t, t, None))
     x, y = grid(o, 0.32, rng)                                                  # what stands

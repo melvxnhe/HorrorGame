@@ -136,6 +136,11 @@ class Plant:
         self.P = [P + d for P in self.P]
         return self
 
+    def age(self, f):
+        """f < 1: the whole plant yellower (vertex colour B), as grass is in August: some plants, not all of them."""
+        self.info = [i[:4] + (i[4] * f,) + i[5:] for i in self.info]
+        return self
+
     def tris(self):
         return sum(2 * (len(W) - 1) - (1 if W[-1] <= 1e-6 else 0) for W in self.W)
 
@@ -428,6 +433,35 @@ def foxtail(P, h, q=1.0, away=None, dry=0.12, gold=False, n=None, ripe=0.12):
     thatch(P, _n(rng, 6 * q * dry / 0.2), 0.07 + 0.12 * h, away)
 
 
+def plume(P, h, q=1.0, away=None, dry=0.15, n=None):
+    """A foxtail of rich soil that has shot up over the others: two to four straight culms of 70 to 110 cm, long pale brushes that nod. They make the outline of a patch against a dark wall."""
+    rng = P.rng
+    m = n or rng.choice((2, 3, 3, 4))
+    for i, az in enumerate(fan(rng, m, away, 1.9)):
+        P.nstem += 1
+        st, lean = P.nstem, rng.uniform(0.04, 0.24) * (1.0 if i else 0.4)
+        H = h * (rng.uniform(0.80, 0.97) if i else 1.0)
+        r0 = rng.uniform(0.0, 0.05)
+        kind = rng.choice(("pale", "pale", "pale", "green", "tan"))
+        Le = rng.uniform(0.085, 0.125) * min(1.0, 0.55 + 0.5 * h)
+        L = (H - Le * 0.80) / math.cos(lean)
+        C, T = P.stem((math.cos(az) * r0, math.sin(az) * r0, _deep(rng)), az, PI / 2 - lean * 0.6, PI / 2 - lean * 1.5, L, 0.0044, "green" if rng.random() < 0.7 else "straw", 4 if q > 0.4 else 3, rng.uniform(-0.2, 0.2), st, 1.0,
+                      cross=q > 0.45)
+        k = 4 if q > 0.45 else 2
+        side = rng.uniform(0, 2 * PI)
+        for j in range(k):
+            t = 0.16 + 0.62 * (j + rng.uniform(0, 0.5)) / k
+            x = t * (len(C) - 1)
+            a = min(len(C) - 2, int(x))
+            c = C[a] + (C[a + 1] - C[a]) * (x - a)
+            Lk, e = rng.uniform(0.17, 0.27), rng.uniform(0.80, 1.20)
+            old = j == 0 and rng.random() < 3 * dry
+            P.leaf(c, side + j * PI + rng.gauss(0, 0.5), e, e - rng.uniform(1.2, 2.2), Lk, rng.uniform(0.0105, 0.0140), "half" if old else "green", 4 if q > 0.45 else 3, rng.uniform(-0.8, 0.8), rng.uniform(-0.4, 0.4), "broad", stem=st, flex=0.9,
+                   dry=rng.uniform(0.85, 1.0))
+        P.ear(C[-1] - np.asarray(T[-1]) * 0.004, T[-1], Le, Le * 0.34, "ear", EAR[kind], rng.uniform(0.25, 1.05), 2, st, 2)
+    _body(P, 2, h * 0.50, "wfox" if q > 0.45 else "sfox", away, (1.25, 1.50), (0.1, 0.5), 0.02, aspect=0.9, q=min(q, 0.7), flex=0.8)
+
+
 def goose(P, h, q=1.0, away=None, dry=0.15, ears=None):
     """オヒシバ: a flat, tough wheel of folded leaves with a white foot; thick comb fingers."""
     rng = P.rng
@@ -645,7 +679,7 @@ def seedling(P, h, q=1.0, away=None):
         P.leaf((0, 0, -0.004), az, e, e - rng.uniform(0.5, 1.2), L, min(0.009, max(0.005, L * 0.14)), "straw" if rng.random() < 0.15 else "green", 2, 0, rng.uniform(-0.3, 0.3), "broad", stem=P.nstem, flex=0.3)
 
 
-SPECIES = {"crab": crab, "foxtail": foxtail, "goose": goose, "kaze": kaze, "sedge": sedge, "chigaya": chigaya, "susuki": susuki, "sorghum": sorghum, "dry": dry_tuft, "seedling": seedling}
+SPECIES = {"crab": crab, "foxtail": foxtail, "plume": plume, "goose": goose, "kaze": kaze, "sedge": sedge, "chigaya": chigaya, "susuki": susuki, "sorghum": sorghum, "dry": dry_tuft, "seedling": seedling}
 
 
 def rects(cells):
