@@ -162,8 +162,9 @@ namespace Game.EditorTools
             float gy = Cfg.GroundY, Y = RailLayout.PlazaY, fz = HL.FenceZ, bx0 = HCfg.BackRoomsX0, face = HPassage.z1 + Cfg.WallT, top = CeilY + 0.6f, g0 = HCfg.Ground1FZ0; var N = HNorthPlaza; var S = HSouthPlaza;
 
             // ---- the bare walls of the station: north side (seen from the plaza), west side (from the train and the platform), the side of the north stairs
-            for (float x = bx0 + 1.5f; x + 1.6f < HPassage.x0; x += 3.5f) SillMarks(true, face, 1f, x, x + 1.6f, DeckY + 0.9f - 0.11f, (uint)(x * 10f));
-            for (float x = bx0 + 1.2f; x + 2f < HL.NorthStairX.x - 2.5f; x += 4f) SillMarks(true, face, 1f, x, x + 2f, 0.89f, (uint)(x * 10f) + 500u);
+            if (BlenderShell) HShellSills(face, bx0);
+            else for (float x = bx0 + 1.5f; x + 1.6f < HPassage.x0; x += 3.5f) SillMarks(true, face, 1f, x, x + 1.6f, DeckY + 0.9f - 0.11f, (uint)(x * 10f));
+            if (!BlenderShell) for (float x = bx0 + 1.2f; x + 2f < HL.NorthStairX.x - 2.5f; x += 4f) SillMarks(true, face, 1f, x, x + 2f, 0.89f, (uint)(x * 10f) + 500u);
             var r = new Rng(0x4A51u);
             foreach (float x in new[] { 3.0f, 6.4f, 9.1f, 13.6f, 16.9f, 19.8f }) Mark("soot", true, face, 1f, x + r.Range(-0.4f, 0.4f), top, r.Range(0.9f, 1.8f), r.Range(1.6f, 3.0f), r.Next() < 0.5f, 0.012f);
             foreach (float x in new[] { 5.2f, 12.3f, 18.4f }) Mark("lime", true, face, 1f, x, SlabBottom, r.Range(0.5f, 0.9f), r.Range(1.2f, 2.2f), r.Next() < 0.5f);

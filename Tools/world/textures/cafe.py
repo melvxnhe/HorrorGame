@@ -241,59 +241,10 @@ def white_tile():
         for j in range(k):
             img[int(i * px):int((i + 1) * px), int(j * px):int((j + 1) * px)] += r.uniform(-0.035, 0.025)
     dirt = fbm(n, 4, r)
-    img = np.where(e < 1.9, 0.46 + 0.26 * dirt, img); h = np.clip((e - 1.6) / 4.0, 0, 1) ** 0.6
+    img = np.where(e < 1.9, 0.46 + 0.26 * dirt, img); h = np.clip((e - 1.4) / 2.2, 0, 1) ** 0.6      # a pressed tile's edge is 2 mm round: a wider one drew bright wires in the joints (P10)
     img = img - 0.05 * np.clip(1 - (e - 1.9) / 7, 0, 1) * dirt * (e >= 1.9)
     col = np.stack([img, img * 0.99, img * (0.965 - 0.05 * (e < 1.9))], -1)
-    save("WhiteTile", to_img(col), lean(normal_from_height(h, 2.2), n, k, 5, 1.6, r))
-
-
-def tile_grey():
-    """Light-grey 600 x 600 porcelain tile, 2048 px = 2.4 m (4 x 4 tiles), 3 mm grout (CD§5 front floor)."""
-    n = 2048; rng = np.random.default_rng(101)
-    base = 0.80 + 0.05 * (fbm(n, 6, rng) - 0.5) + 0.03 * (fbm(n, 48, rng) - 0.5)
-    speck = (rng.random((n, n)) > 0.997) * -0.15
-    img = base + speck
-    h = np.ones((n, n))
-    px = n / 4
-    for k in range(5):
-        for a in (int(k * px) - 3, int(k * px) + 2):
-            a = a % n
-            img[:, a:a + 2] = 0.55; img[a:a + 2, :] = 0.55; h[:, a:a + 2] = 0; h[a:a + 2, :] = 0
-    # per-tile tone
-    for i in range(4):
-        for j in range(4):
-            img[int(i * px) + 3:int((i + 1) * px) - 3, int(j * px) + 3:int((j + 1) * px) - 3] += rng.uniform(-0.02, 0.02)
-    col = tint(img, (0.0, 0.0, 0.0), (0.93, 0.93, 0.92))
-    save("TileGrey", to_img(col), lean(normal_from_height(h, 2.0), n, 4, 8, 0.9, np.random.default_rng(102)))
-
-
-def anti_slip():
-    """Grey anti-slip tile, 1024 = 1.2 m (4 x 4 tiles of 300 mm), raised dots (CD§5 bar / kitchen floor)."""
-    n = 1024; rng = np.random.default_rng(102)
-    img = 0.55 + 0.06 * (fbm(n, 8, rng) - 0.5)
-    h = np.zeros((n, n))
-    yy, xx = np.mgrid[0:n, 0:n]
-    dots = (((xx % 32) - 16) ** 2 + ((yy % 32) - 16) ** 2) < 25
-    h[dots] = 1; img = img + dots * 0.05
-    px = n // 4
-    for k in range(5):
-        a = (k * px) % n
-        img[:, max(0, a - 2):a + 2] = 0.35; img[max(0, a - 2):a + 2, :] = 0.35; h[:, max(0, a - 2):a + 2] = -1; h[max(0, a - 2):a + 2, :] = -1
-    save("AntiSlip", to_img(tint(img, (0, 0, 0), (0.85, 0.85, 0.83))), normal_from_height(h, 1.5))
-
-
-def checker():
-    """Black-and-cream 300 mm checker, 1024 = 1.2 m (CD§5 風除室 strip)."""
-    n = 1024; rng = np.random.default_rng(103)
-    yy, xx = np.mgrid[0:n, 0:n]
-    c = ((xx // 256 + yy // 256) % 2).astype(float)
-    noise = 0.04 * (fbm(n, 10, rng) - 0.5)
-    col = np.where(c[..., None] > 0.5, np.array([0.90, 0.86, 0.76]), np.array([0.09, 0.09, 0.10])) + noise[..., None]
-    h = np.ones((n, n))
-    for k in range(5):
-        a = (k * 256) % n
-        col[:, max(0, a - 2):a + 2] = 0.45; col[max(0, a - 2):a + 2, :] = 0.45; h[:, max(0, a - 2):a + 2] = 0; h[max(0, a - 2):a + 2, :] = 0
-    save("Checker", to_img(col), normal_from_height(h, 1.5))
+    save("WhiteTile", to_img(col), lean(normal_from_height(h, 1.15), n, k, 5, 2.0, r))
 
 
 def wood_grain(n, rng, boards, along_x=True, c0=(0.3, 0.2, 0.1), c1=(0.6, 0.45, 0.3), gaps=True, stagger=True):
@@ -322,9 +273,7 @@ def wood_grain(n, rng, boards, along_x=True, c0=(0.3, 0.2, 0.1), c1=(0.6, 0.45, 
 
 
 def woods():
-    n = 2048; rng = np.random.default_rng(104)
-    col, h = wood_grain(n, rng, 14, c0=(0.13, 0.08, 0.05), c1=(0.42, 0.28, 0.17))          # 2048 = 2.0 m, 140 mm boards
-    save("PlankDark", to_img(col), normal_from_height(h, 2.0))
+    """Light oak: the tops and the slat wall. The dark planks and the walnut of the shell are in cafe_shell.py."""
     n = 1024; rng = np.random.default_rng(105)
     col, h = wood_grain(n, rng, 6, c0=(0.55, 0.42, 0.28), c1=(0.86, 0.74, 0.56), gaps=False)  # light oak, 1024 = 1 m
     save("OakLight", to_img(col))
@@ -336,48 +285,6 @@ def woods():
         a = int(k * n / 16)
         col[:, a:a + 17] = (0.05, 0.05, 0.05); h[:, a:a + 17] = 0
     save("Slats", to_img(col), normal_from_height(h, 3.0))
-    # walnut wainscot: 1024 = 1.1 m tall panel band, raised panels 0.5 m wide (u 1024 = 1 m)
-    rng = np.random.default_rng(107)
-    col, _ = wood_grain(n, rng, 8, c0=(0.10, 0.06, 0.035), c1=(0.33, 0.20, 0.12), gaps=False, along_x=False)
-    h = np.full((n, n), 0.6)
-    yy, xx = np.mgrid[0:n, 0:n]
-    for px0 in (0, 512):
-        inner = (xx >= px0 + 60) & (xx < px0 + 452) & (yy >= 140) & (yy < 900)
-        bevel = (xx >= px0 + 50) & (xx < px0 + 462) & (yy >= 130) & (yy < 910)
-        h[bevel] = 0.3; h[inner] = 1.0
-    h[:70] = 1.2; col[:70] *= 1.15                                                     # top rail
-    col[(h == 0.3)] *= 0.7
-    save("Walnut", to_img(col), normal_from_height(h * 3, 3.0))
-    # dark-stained beam / plain walnut (no panels), 1024 = 1 m
-    rng = np.random.default_rng(108)
-    col, _ = wood_grain(n, rng, 5, c0=(0.07, 0.045, 0.03), c1=(0.26, 0.16, 0.10), gaps=False)
-    save("WalnutPlain", to_img(col))
-
-
-def brick_tile():
-    """Old shop's brick tiles: 227 x 60 mm, 10 mm joints, 1024 = 1.0 m (CD§5 siphon wall, SW base)."""
-    n = 1024; rng = np.random.default_rng(109)
-    col = np.zeros((n, n, 3)); h = np.zeros((n, n))
-    bh, bw, j = 70 / 1000 * n, 237 / 1000 * n, 10 / 1000 * n
-    mortar = np.array([0.62, 0.58, 0.52])
-    col[:] = mortar
-    noise = fbm(n, 16, rng)
-    rows = int(math.ceil(n / bh))
-    for r in range(rows):
-        off = (bw / 2) * (r % 2)
-        y0 = int(r * bh); y1 = min(n, int((r + 1) * bh - j))
-        k = -1
-        while True:
-            x0 = int(off + k * bw); x1 = int(off + (k + 1) * bw - j)
-            if x0 >= n:
-                break
-            c = np.array([rng.uniform(0.45, 0.60), rng.uniform(0.24, 0.32), rng.uniform(0.17, 0.22)])
-            xa, xb = max(0, x0), min(n, x1)
-            if xb > xa and y1 > y0:
-                col[y0:y1, xa:xb] = c * (0.85 + 0.3 * noise[y0:y1, xa:xb, None])
-                h[y0:y1, xa:xb] = 1
-            k += 1
-    save("BrickTile", to_img(col), normal_from_height(h, 2.5))
 
 
 def warped(f, wx, wy, amp):
@@ -427,36 +334,6 @@ def metals():
     smear = fbm(n, 3, r, 4)
     v = 0.76 + 0.19 * band[None, :] + 0.07 * (brush - 0.5) + 0.10 * (smear - 0.5)
     save("Brushed", to_img(np.repeat(np.clip(v, 0, 1)[..., None], 3, 2)), normal_from_height(brush, 0.7))
-
-
-def wall_paint():
-    """Emulsion on plaster (IN-9), 1024 px = 2.5 m: roller texture so fine that lamps no longer rake craters out of it, faint clouds, a few old
-    filled patches and hair cracks. Neutral white; the materials tint it. And the washable paint of the service rooms up to 1.1 m, 1024 px =
-    2 m x 1.1 m (v = height): a darker line on top, scuffs of boxes and shoes between 0.15 and 0.45 m, greasy hands under the line."""
-    n = 1024; r = np.random.default_rng(131)
-    roll = fbm(n, 180, r, 2); cloud = fbm(n, 3, r, 4); blot = fbm(n, 11, r, 3)
-    v = 0.955 + 0.05 * (roll - 0.5) + 0.10 * (cloud - 0.5) + 0.04 * (blot - 0.5)
-    crack = vein_lines(warped(fbm(n, 4, r, 5), roll, blot, 40), 0.5, 0.9) * np.clip((fbm(n, 2, r, 2) - 0.62) * 9, 0, 1)
-    patch = np.clip((fbm(n, 5, r, 2) - 0.70) * 14, 0, 1)
-    v = v * (1 - 0.16 * crack) * (1 - 0.035 * patch)
-    warm = np.array([1.0, 0.99, 0.965])[None, None, :] * (1 - 0.05 * np.clip(cloud - 0.55, 0, 1)[..., None] * np.array([0.0, 0.6, 1.6]))
-    h = roll * 0.8 + cloud * 6 - crack * 0.8 + patch * 0.6
-    save("WallPaint", to_img(np.repeat(v[..., None], 3, 2) * warm), normal_from_height(h, 1.1))
-
-    r = np.random.default_rng(132)
-    z = (1 - (np.arange(n) + 0.5) / n)[:, None] * 1.1                       # metres above the floor
-    cloud = fbm(n, 4, r, 4); fine = fbm(n, 120, r, 2)
-    col = np.array([0.42, 0.50, 0.44])[None, None, :] * (0.96 + 0.12 * (cloud - 0.5) + 0.05 * (fine - 0.5))[..., None]
-    col = col * (1 - 0.16 * np.exp(-z / 0.10))[..., None]                   # mop line at the skirting
-    streak = tnoise(n, 5, 200, r); there = np.clip((tnoise(n, 7, 9, r) - 0.52) * 5, 0, 1)
-    band = np.exp(-((z - 0.30) / 0.13) ** 2)
-    scuff = np.clip((streak - 0.60) * 7, 0, 1) * there * band
-    col = col * (1 - 0.55 * scuff)[..., None] + np.array([0.70, 0.70, 0.66])[None, None, :] * (0.16 * np.clip((tnoise(n, 4, 260, r) - 0.72) * 7, 0, 1) * band)[..., None]
-    grease = np.clip((fbm(n, 6, r, 3) - 0.52) * 4, 0, 1) * np.exp(-((z - 0.95) / 0.10) ** 2)
-    col = col * (1 - 0.10 * grease)[..., None]
-    line = (z > 1.06)
-    col = np.where(line[..., None], np.array([0.17, 0.22, 0.20])[None, None, :] * (0.95 + 0.1 * fine)[..., None], col)
-    save("Dado", to_img(col), normal_from_height(fbm(n, 90, r, 2) * 0.8 + cloud * 2, 0.8))
 
 
 def fabrics():
@@ -1502,8 +1379,10 @@ def register_screens(im, d, em, rng, W, H):
 def main():
     check_year()
     mosaic(); extra_atlas()
-    tile_grey(); anti_slip(); checker(); woods(); brick_tile(); stones(); metals(); work_steel(); white_tile(); wall_paint(); small_atlas(); fabrics(); stained_glass(); misc_surfaces()
+    woods(); stones(); metals(); work_steel(); white_tile(); small_atlas(); fabrics(); stained_glass(); misc_surfaces()
     signs_atlas(); vinyl_atlas(); menu_atlas(); paper_atlas()
+    import cafe_shell                # floors, walls, ceilings, panelling and their marks
+    cafe_shell.main()
     p = os.path.join(TEX, "Cafe_Signs", "Cafe_Atlas_index.json")
     with open(p, "w", encoding="utf-8") as f:
         json.dump(INDEX, f, indent=1, sort_keys=True, ensure_ascii=False)

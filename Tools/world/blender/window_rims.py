@@ -78,6 +78,7 @@ class Rims:
     """The rims of one building, in its own frame."""
 
     def __init__(self):
+        self.later = []                                        # parts that may only be built when every opening of the building is known (shutter pockets: windows.py)
         self.want, self.V, self.F, self.UV, self.W, self.C, self.N, self.M, self.mat = [], [], [], [], [], [], [], [], []      # W = the wall's own uv, M = middle of the opening
 
     def note(self, mb, F, rect, mat, light, lit=1.0, frame=None):
@@ -88,6 +89,9 @@ class Rims:
 
     def flush(self, walls, wall_look):
         """Called when the walls of `walls` are written: they know their openings now. wall_look(material) -> (name of its picture, colour)."""
+        for build in self.later:
+            build()
+        self.later = []
         for mb, F, (a0, a1, z0, z1), when, light, lit, frame in self.want:
             n0 = len(self.F); k = min(1.0, math.sqrt((a1 - a0) * (z1 - z0) * lit / FULL)); line = []
             for w in walls:

@@ -10,6 +10,8 @@
 //   _SHEEN      velvet: the pile lights up at flat angles
 //   _GlossVary  joints, scratches and worn places of a texture shine less than the rest of it
 //   vertex colour x albedo: grooves, worn edges, tinted things (1 = nothing)
+//   _WEAR       one picture over the plan of the ground floor, laid on all its floors (r dirt that stays, g scuffed dull, b the coat worn through): the walk
+//               from the door to the register and the tables, chairs, corners no mop reaches (asset quality, package P10; Tools/world/textures/cafe_shell.py)
 // Not a grade, no light of its own: with _BakedSpec = _Mirror = _Sheen = 0 the picture is Standard's.
 Shader "IW/Interior"
 {
@@ -33,6 +35,10 @@ Shader "IW/Interior"
         _Sheen ("_SHEEN: velvet", Range(0,2)) = 0
         _SheenColor ("Sheen colour", Color) = (1,1,1,1)
         _Lamps ("_LAMPS: pictures of the lamps", Range(0,2)) = 1
+        [Header(Wear of the floors)]
+        [NoScaleOffset] _WearMap ("_WEAR: r dirt, g scuffed, b worn through", 2D) = "black" {}
+        _WearRect ("Corner of the plan (world x, z), 1 / its width and depth", Vector) = (0,0,1,1)
+        _WearHow ("How much: dirt, dull, paler", Vector) = (0.6,0.5,0.3,0)
         [Header(Room box in the world)]
         _RoomCentre ("Centre", Vector) = (0,0,0,0)
         _RoomHalf ("Half size, 0 = no box", Vector) = (0,0,0,0)
@@ -56,20 +62,22 @@ Shader "IW/Interior"
         #pragma shader_feature_local _EMISSION
         #pragma shader_feature_local _SHEEN
         #pragma shader_feature_local _LAMPS
+        #pragma shader_feature_local _WEAR
         #pragma shader_feature_local _GLOSSYREFLECTIONS_OFF
         #include "UnityPBSLighting.cginc"
         #include "IwRoomLamps.cginc"
 
-        sampler2D _MainTex, _BumpMap, _EmissionMap;
+        sampler2D _MainTex, _BumpMap, _EmissionMap, _WearMap;
         fixed4 _Color, _SheenColor;
         half4 _EmissionColor;
         half _BumpScale, _Glossiness, _Metallic, _Cutoff, _BakedSpec, _Mirror, _MirrorFullAt, _Sheen, _Lamps, _GlossVary, _GlossMiddle;
-        float4 _RoomCentre, _RoomHalf, _RoomAxis;
+        float4 _RoomCentre, _RoomHalf, _RoomAxis, _WearRect, _WearHow;
 
         struct Input
         {
             float2 uv_MainTex;
             fixed4 color : COLOR;
+            float3 worldPos;
         };
 
         half4 LightingInterior (SurfaceOutputStandard s, float3 viewDir, UnityGI gi)
@@ -148,6 +156,12 @@ Shader "IW/Interior"
             o.Metallic = _Metallic;
             o.Smoothness = clamp(_Glossiness + _GlossVary * (dot(t.rgb, fixed3(0.3, 0.59, 0.11)) - _GlossMiddle), 0.05, 0.96);     // joints and scratches are dull
             o.Smoothness = _GlossVary > 0 ? o.Smoothness : _Glossiness;
+            #ifdef _WEAR
+                float2 at = IN.worldPos.xz - _WearRect.xy;                                                                    // the room's axes as in RoomRay: x along the front, y to the back
+                fixed3 wear = tex2D(_WearMap, float2(dot(at, float2(_RoomAxis.x, -_RoomAxis.y)), -dot(at, _RoomAxis.yx)) * _WearRect.zw).rgb;
+                o.Albedo = min(o.Albedo * (1 + wear.b * _WearHow.z), 0.95h) * lerp(fixed3(1, 1, 1), fixed3(0.36, 0.31, 0.25), wear.r * _WearHow.x);
+                o.Smoothness *= 1 - saturate(wear.g * _WearHow.y + wear.r * 0.35h);
+            #endif
             #ifdef _NORMALMAP
                 o.Normal = UnpackScaleNormal(tex2D(_BumpMap, IN.uv_MainTex), _BumpScale);
             #endif

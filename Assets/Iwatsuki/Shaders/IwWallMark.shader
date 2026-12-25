@@ -35,11 +35,11 @@ Shader "Iwatsuki/WallMark"
         fixed4 _Color;
         half _Glossiness, _Metallic;
 
-        struct Input { float2 uv_MainTex; };
+        struct Input { float2 uv_MainTex; fixed4 color : COLOR; };      // colour of the corners: tint and strength of one stain (bldg/wall_stains.py); a mesh without them gives white = the picture as it is
 
         void surf (Input IN, inout SurfaceOutputStandard o)
         {
-            fixed4 c = tex2D(_MainTex, IN.uv_MainTex) * _Color;
+            fixed4 c = tex2D(_MainTex, IN.uv_MainTex) * _Color * IN.color;
             o.Albedo = c.rgb;
             o.Alpha = c.a;
             o.Metallic = _Metallic;
