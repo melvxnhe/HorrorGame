@@ -179,7 +179,7 @@ def draw_calls(objs, keep=lambda n: True):
 
 # ------------------------------------------------------------------------------------------------ what the new shell replaces
 GONE = {"iwatsuki": {"Station_DeckShell", "Station_DeckGlass", "Station_DeckColumns", "Station_Floor_Passage", "Station_Floor_Paid", "Station_Sign_front_iwatsuki", "Station_PlazaPower_N", "Station_PlazaWires_N"},
-        "higashi": {"Station_Hi_DeckShell", "Station_Hi_DeckGlass", "Station_Hi_DeckColumns", "Station_Hi_Floor", "Station_Sign_front_higashi", "Station_Hi_NorthShops", "Station_Hi_SouthShops"}}
+        "higashi": {"Station_Hi_DeckShell", "Station_Hi_DeckGlass", "Station_Hi_DeckColumns", "Station_Hi_Floor_Paid", "Station_Hi_Floor_Passage", "Station_Hi_Floor_EastWing", "Station_Hi_Floor_SouthDeck", "Station_Hi_Sign_front_higashi"}}
 SHELL_MATS = {"Station_WallWhite", "Station_WallInner", "Station_RoofTile", "Station_Ceiling", "Station_RoofFlat", "Station_DeckUnder", "Station_CanopyUnder", "Station_FloorTile"}
 SHELL_KEYS = {"WallBand", "SteelWhite", "WinFrame", "Skirting", "SignPlate", "ColumnGreen", "ColumnBlue", "Hi_ColumnLightBlue", "Hi_TrimGold"}
 
@@ -201,9 +201,11 @@ def stays(station, o, ids):
     b = o[0].split("|")[1]; v = o[2]["p"].reshape(-1, 3, 3); c = v.mean(1)
     if b in GONE[station]:
         return np.zeros(len(c), bool)
-    k = keys_of(o, ids); shell = np.array([q in SHELL_MATS or q in SHELL_KEYS for q in k]); bare = b.replace("Station_", "").replace("Hi_", "")
+    k = keys_of(o, ids); shell = np.array([q in SHELL_MATS or q.replace("Station_", "") in SHELL_KEYS for q in k]); bare = b.replace("Station_", "").replace("Hi_", "")
     if bare == "DeckInterior":
-        return ~((shell & (k != "SignPlate")) | (k == "led"))
+        return ~((shell & (k != "SignPlate")) | ((k == "led") & (station == "iwatsuki")))
+    if bare == "Elevator":
+        return ~shell
     if bare.startswith("Stair_"):
         steps = np.isin(k, ("Station_FloorTile",)); return ~(shell & ~steps)
     if bare.startswith("Canopy"):
