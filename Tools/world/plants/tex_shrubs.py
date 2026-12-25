@@ -41,15 +41,15 @@ def _oleander(seed, **k):
 
 SPECIES = {
     "photinia": dict(ppm=1560, sppm=900, leaves={
-        "a": ("photinia", 1, dict(top=(0.165, 0.232, 0.088), length=0.088)),
-        "b": ("photinia", 2, dict(top=(0.185, 0.250, 0.092), length=0.078, wave=(0.001, 0.002))),
-        "s": ("photinia", 5, dict(top=(0.205, 0.240, 0.090), length=0.082, spots=16, age=0.35, tip_dry=0.8, chew=1.0, holes=1.0)),                     # leaf spot (goma-iro hanten-byo)
+        "a": ("photinia", 1, dict(top=(0.133, 0.188, 0.071), length=0.088)),
+        "b": ("photinia", 2, dict(top=(0.149, 0.202, 0.074), length=0.078, wave=(0.001, 0.002))),
+        "s": ("photinia", 5, dict(top=(0.165, 0.194, 0.072), length=0.082, spots=16, age=0.35, tip_dry=0.8, chew=1.0, holes=1.0)),                     # leaf spot (goma-iro hanten-byo)
         "m": ("photinia", 7, dict(top=(0.300, 0.215, 0.105), vein=(0.42, 0.26, 0.15), under=(0.36, 0.30, 0.19), length=0.070, gloss=0.95, spots=0, holes=0)),       # half grown: bronze
         "n": ("photinia", 8, dict(top=(0.440, 0.135, 0.100), vein=(0.52, 0.22, 0.14), under=(0.45, 0.22, 0.15), length=0.060, gloss=1.0, spots=0, holes=0, through=0.6, petiole_col=(0.42, 0.14, 0.12)))}),
     "camellia": dict(ppm=1870, sppm=1050, leaves={
-        "a": ("photinia", 21, dict(a=0.66, b=0.62, tail=0.055, length=0.058, ratio=0.50, teeth=26, tooth=0.0007, pairs=6, angle=0.95, arch=0.55, top=(0.148, 0.215, 0.080), gloss=1.0, petiole=0.006, wave=(0.0006, 0.0015))),
-        "b": ("photinia", 22, dict(a=0.66, b=0.62, tail=0.055, length=0.052, ratio=0.54, teeth=24, tooth=0.0007, pairs=6, angle=0.95, arch=0.55, top=(0.165, 0.230, 0.082), gloss=1.0, petiole=0.006)),
-        "s": ("photinia", 23, dict(a=0.66, b=0.62, tail=0.055, length=0.055, ratio=0.50, teeth=24, tooth=0.0007, pairs=6, top=(0.255, 0.255, 0.090), gloss=0.7, petiole=0.006, age=0.6, holes=3.0, chew=2.0, spots=6))}),
+        "a": ("photinia", 21, dict(a=0.66, b=0.62, tail=0.055, length=0.058, ratio=0.50, teeth=26, tooth=0.0007, pairs=6, angle=0.95, arch=0.55, top=(0.133, 0.194, 0.072), gloss=1.0, petiole=0.006, wave=(0.0006, 0.0015))),
+        "b": ("photinia", 22, dict(a=0.66, b=0.62, tail=0.055, length=0.052, ratio=0.54, teeth=24, tooth=0.0007, pairs=6, angle=0.95, arch=0.55, top=(0.149, 0.207, 0.074), gloss=1.0, petiole=0.006)),
+        "s": ("photinia", 23, dict(a=0.66, b=0.62, tail=0.055, length=0.055, ratio=0.50, teeth=24, tooth=0.0007, pairs=6, top=(0.230, 0.230, 0.081), gloss=0.7, petiole=0.006, age=0.6, holes=3.0, chew=2.0, spots=6))}),
     "privet": dict(ppm=2000, sppm=1150, leaves={
         "a": ("photinia", 31, dict(a=0.62, b=0.55, tail=0.0, length=0.044, ratio=0.46, teeth=0, tooth=0.0, pairs=5, angle=0.85, arch=0.7, top=(0.195, 0.265, 0.100), gloss=0.62, petiole=0.003, petiole_r=0.0005, lay="opposite", dust=0.4)),
         "b": ("photinia", 32, dict(a=0.62, b=0.55, tail=0.0, length=0.036, ratio=0.50, teeth=0, tooth=0.0, pairs=5, angle=0.85, arch=0.7, top=(0.215, 0.290, 0.105), gloss=0.62, petiole=0.003, petiole_r=0.0005, lay="opposite"))}),
@@ -59,23 +59,23 @@ SPECIES = {
         "s": ("photinia", 42, dict(a=0.80, b=0.85, tail=0.05, length=0.080, ratio=0.36, teeth=12, tooth=0.0004, tooth_from=0.5, pairs=9, angle=1.05, arch=0.45, quilt=0.00050, groove=0.0006, top=(0.235, 0.245, 0.105), gloss=0.45,
                                    petiole=0.009, wave=(0.002, 0.004), dust=0.5, stipple=2.0, tip_dry=1.0, chew=1.0, spots=6, age=0.3, lay="opposite"))}),
     "box": dict(ppm=3000, sppm=1500, leaves={
-        "a": ("box", 1, dict(length=0.018, tooth=0.00018, top=(0.150, 0.215, 0.080))), "b": ("box", 2, dict(length=0.016, tooth=0.00018, top=(0.175, 0.240, 0.085))),
-        "n": ("box", 3, dict(length=0.015, tooth=0.00015, top=(0.265, 0.335, 0.110), gloss=0.9))}),
+        "a": ("box", 1, dict(length=0.018, tooth=0.00018, top=(0.114, 0.164, 0.061))), "b": ("box", 2, dict(length=0.016, tooth=0.00018, top=(0.133, 0.183, 0.065))),
+        "n": ("box", 3, dict(length=0.015, tooth=0.00015, top=(0.214, 0.271, 0.089), gloss=0.9))}),
     "azalea": dict(ppm=2000, sppm=1250, leaves={
         "a": ("azalea", 1, dict(length=0.044, ratio=0.36, top=(0.185, 0.245, 0.100))), "b": ("azalea", 2, dict(length=0.036, ratio=0.40, top=(0.205, 0.270, 0.108))),
         "s": ("azalea", 3, dict(length=0.042, ratio=0.37, top=(0.300, 0.315, 0.170), stipple=3.0, age=0.3, spots=4)),                                      # lace bug: bleached
         "n": ("azalea", 4, dict(length=0.032, ratio=0.38, top=(0.270, 0.345, 0.120), stipple=0, gloss=0.5))}),
     "aoki": dict(ppm=1000, sppm=620, leaves={
-        "a": ("aoki", 1, dict(length=0.155, top=(0.185, 0.262, 0.105))), "b": ("aoki", 2, dict(length=0.135, ratio=0.44, top=(0.200, 0.282, 0.112))),
-        "s": ("aoki", 3, dict(length=0.150, top=(0.195, 0.255, 0.105), spots=5, age=0.35, tip_dry=1.2, holes=1.5, chew=1.5)),                              # black tips, torn: every old aoki
-        "v": ("aoki", 4, dict(length=0.140, ratio=0.42, top=(0.180, 0.255, 0.100)))}),                                                                      # with yellow flecks (fu-iri)
+        "a": ("aoki", 1, dict(length=0.155, top=(0.172, 0.244, 0.098))), "b": ("aoki", 2, dict(length=0.135, ratio=0.44, top=(0.186, 0.262, 0.104))),
+        "s": ("aoki", 3, dict(length=0.150, top=(0.181, 0.237, 0.098), spots=5, age=0.35, tip_dry=1.2, holes=1.5, chew=1.5)),                              # black tips, torn: every old aoki
+        "v": ("aoki", 4, dict(length=0.140, ratio=0.42, top=(0.170, 0.240, 0.094)))}),                                                                      # with yellow flecks (fu-iri)
     "yatsude": dict(ppm=820, sppm=560, leaves={
         "a": ("maple", 1, dict(length=0.175, petiole=0.0, teeth=54, tooth=0.0022, tooth_kind="crenate", double=0.0, pairs=5, midrib=0.0024, sec=0.0008, vein_top=0.55, vein=(0.40, 0.47, 0.22), quilt=0.0006, under=(0.38, 0.44, 0.29),
                                lobes=dict(lobes=(0.62, 0.86, 0.98, 1.0, 0.98, 0.86, 0.62, 0.42, 0.42), angles=(-1.92, -1.25, -0.62, 0, 0.62, 1.25, 1.92, 2.52, -2.52), spread=(0.36, 0.36, 0.36, 0.36, 0.36, 0.36, 0.36, 0.30, 0.30),
-                                          bay=0.36, sharp=0.72), top=(0.190, 0.262, 0.108), gloss=0.75, spots=2, holes=0.5)),
+                                          bay=0.36, sharp=0.72), top=(0.174, 0.240, 0.099), gloss=0.75, spots=2, holes=0.5)),
         "b": ("maple", 2, dict(length=0.150, petiole=0.0, teeth=54, tooth=0.0020, tooth_kind="crenate", double=0.0, pairs=5, midrib=0.0022, sec=0.0008, vein_top=0.55, vein=(0.42, 0.49, 0.22), quilt=0.0006, under=(0.38, 0.44, 0.29),
                                lobes=dict(lobes=(0.66, 0.90, 1.0, 1.0, 0.90, 0.66, 0.40, 0.40), angles=(-1.75, -1.02, -0.34, 0.34, 1.02, 1.75, 2.45, -2.45), spread=(0.38,) * 6 + (0.30, 0.30), bay=0.36, sharp=0.72),
-                               top=(0.205, 0.285, 0.115), gloss=0.75, spots=6, holes=1.5, chew=1.0, age=0.2))}),
+                               top=(0.188, 0.262, 0.106), gloss=0.75, spots=6, holes=1.5, chew=1.0, age=0.2))}),
     "oleander": dict(ppm=1300, sppm=800, leaves={"a": _oleander(1), "b": _oleander(2, length=0.105, ratio=0.19, top=(0.205, 0.268, 0.120)),
                                                  "s": _oleander(3, length=0.115, top=(0.400, 0.360, 0.120), age=0.9, spots=6, tip_dry=1.0)}),
     "nandina": dict(ppm=1870, sppm=1000, leaves={"a": ("nandina", 1, dict(length=0.050, top=(0.170, 0.245, 0.098))), "b": ("nandina", 2, dict(length=0.042, ratio=0.36, top=(0.195, 0.270, 0.105))),
@@ -94,11 +94,31 @@ def leaf(sp, k, ppm=None):
         ch.setdefault("length_sd", 0.0)
         ch.setdefault("ratio_sd", 0.0)
         ch.setdefault("sabre", 0.05)
-        lf = L.leaf(base, "S%s" % seed, ppm, **ch)
+        lf = _green(L.leaf(base, "S%s" % seed, ppm, **ch), VIVID.get(k, 1.0))
         if (sp, k) == ("aoki", "v"):
             lf = _flecks(lf)
         _leaf[key] = lf
     return _leaf[key]
+
+
+VIVID = {"s": 0.6, "m": 0.0, "n": 0.7}                                      # how far _green goes for sick, bronze and fresh leaves
+
+
+def _green(lf, k):
+    """Pulls the green parts of a leaf to a fuller green (G : R about 1.45): after dust, sun and the smear of the picture the plain values read as grey-brown beside the plants of before.
+    Brown edges, spots and red leaves stay."""
+    if k <= 0:
+        return lf
+    m = lf.mat
+    pics = []
+    for a in (m.top, m.under):
+        t = a.astype(np.float32) / 255
+        w = (smooth(0.92, 1.14, t[..., 1] / np.maximum(t[..., 0], 0.02)) * k)[..., None]
+        t[..., :3] *= 1 + w * np.array((-0.11, 0.18, -0.13), np.float32)
+        pics.append(t)
+    n = Mat(pics[0], pics[1][..., :3], None, 0.5, 0.5, m.relief, m.under_gloss, m.name + "g%.1f" % k)
+    n.surf = m.surf
+    return L.Leaf(n, lf.box, lf.rows, lf.sp, lf.name + "g")
 
 
 CUT = {"photinia": ("a", 0.60), "camellia": ("a", 0.62), "privet": ("a", 0.60), "osmanthus": ("a", 0.55)}
@@ -190,17 +210,17 @@ def rosette(sp, keys, n, length, seed, open_=(1.30, 0.45), sizes=(0.95, 1.0, 0.6
 RED = (0.42, 0.15, 0.12)
 SHOOTS = {
     # f = out of the clipped face, t = regrowth since the June cut
-    "photinia_f0": rosette("photinia", "aabs", 10, 0.075, 1), "photinia_f1": rosette("photinia", "aabb", 9, 0.060, 2, open_=(1.40, 0.70)),
+    "photinia_f0": rosette("photinia", "aaabbs", 11, 0.075, 1), "photinia_f1": rosette("photinia", "aabb", 9, 0.060, 2, open_=(1.40, 0.70)),
     "photinia_t0": rosette("photinia", "mmbn", 9, 0.150, 3, open_=(1.05, 0.30), sizes=(0.9, 1.0, 0.7), tips="nn", start=0.22, r0=0.0024, r1=0.0012, col=RED, col1=RED, fold=(0.25, 0.6), droop=(0.2, 0.8)),
     "camellia_f0": rosette("camellia", "aab", 9, 0.090, 1, lay="spiral", open_=(1.25, 0.60), start=0.15, sizes=(0.9, 1.0, 0.8)),
-    "camellia_f1": rosette("camellia", "aabs", 8, 0.080, 2, lay="spiral", open_=(1.35, 0.80), start=0.10, sizes=(1.0, 1.0, 0.75)),
+    "camellia_f1": rosette("camellia", "aabbas", 9, 0.080, 2, lay="spiral", open_=(1.35, 0.80), start=0.10, sizes=(1.0, 1.0, 0.75)),
     "camellia_t0": rosette("camellia", "bb", 9, 0.150, 3, lay="spiral", open_=(1.05, 0.40), start=0.10, sizes=(0.9, 1.0, 0.55), r0=0.0020, col1=(0.42, 0.33, 0.16)),
     "privet_f0": rosette("privet", "aab", 10, 0.070, 1, lay="opposite", open_=(1.25, 0.55), start=0.10, sizes=(0.9, 1.0, 0.7), r0=0.0013, r1=0.0008),
     "privet_t0": rosette("privet", "abb", 16, 0.170, 2, lay="opposite", open_=(1.05, 0.40), start=0.08, sizes=(0.85, 1.0, 0.8, 0.45), r0=0.0014, r1=0.0007, col1=(0.40, 0.42, 0.20), bend=0.12),
-    "osmanthus_f0": rosette("osmanthus", "aaas", 10, 0.080, 1, lay="opposite", open_=(1.30, 0.55), start=0.15),
+    "osmanthus_f0": rosette("osmanthus", "aaaaaaaaaaaas", 12, 0.080, 1, lay="opposite", open_=(1.30, 0.55), start=0.15),
     "osmanthus_t0": rosette("osmanthus", "aa", 10, 0.150, 2, lay="opposite", open_=(1.00, 0.35), start=0.15, sizes=(0.8, 0.9, 0.6), col1=(0.40, 0.42, 0.20)),
-    "azalea_f0": rosette("azalea", "aabs", 11, 0.030, 1, open_=(1.45, 0.45), sizes=(1.0, 1.0, 0.55), r0=0.0013, r1=0.0010, tips="bn"),
-    "azalea_f1": rosette("azalea", "abss", 9, 0.030, 2, open_=(1.50, 0.70), sizes=(1.0, 0.9, 0.7), r0=0.0013, r1=0.0010),
+    "azalea_f0": rosette("azalea", "aabb", 12, 0.030, 1, open_=(1.45, 0.45), sizes=(1.0, 1.0, 0.55), r0=0.0013, r1=0.0010, tips="bn"),
+    "azalea_f1": rosette("azalea", "aabs", 10, 0.030, 2, open_=(1.50, 0.70), sizes=(1.0, 0.9, 0.7), r0=0.0013, r1=0.0010),
     "azalea_t0": rosette("azalea", "bn", 14, 0.080, 3, open_=(1.15, 0.35), sizes=(0.8, 0.95, 1.0, 0.55), r0=0.0012, r1=0.0008, start=0.15, col1=(0.40, 0.36, 0.18), tips="n"),
     "aoki_f0": rosette("aoki", "aabs", 8, 0.090, 1, lay="opposite", open_=(1.45, 0.60), sizes=(1.0, 1.0, 0.55), r0=0.0040, r1=0.0034, col=(0.25, 0.34, 0.12), col1=(0.29, 0.40, 0.15), droop=(0.25, 0.9)),
     "aoki_v0": rosette("aoki", "vvva", 8, 0.090, 4, lay="opposite", open_=(1.45, 0.65), sizes=(1.0, 0.95, 0.55), r0=0.0040, r1=0.0034, col=(0.25, 0.34, 0.12), col1=(0.29, 0.40, 0.15), droop=(0.25, 0.9)),
@@ -223,17 +243,17 @@ def pinna(seed, n=5, length=0.125):
 
 # ---------------------------------------------------------------- juniper, pine
 
-def juniper(seed, dead=0.0, grey=0.0, ends=46, height=0.135, thick=0.0027, col=(0.140, 0.212, 0.084), tip=(0.270, 0.355, 0.130)):
-    """Spray of Kaizuka: cords covered with scale leaves that fork two or three times and all rise again, like coral or a flame; the last centimetre is the lightest. dead: brown, bare, half of the cords gone."""
+def juniper(seed, dead=0.0, grey=0.0, ends=92, height=0.120, thick=0.0030, col=(0.188, 0.300, 0.098), tip=(0.385, 0.520, 0.155)):
+    """Spray of Kaizuka: cords covered with scale leaves that fork again and again and all rise, like coral or a flame; the last centimetre is the lightest. dead: brown, bare, half of the cords gone."""
     rng = rng_of("juniper", seed, dead)
     out = []
-    todo = [(np.zeros(3), np.array((0, 1.0, 0)), height * 0.24, 0)]
+    todo = [(np.zeros(3), np.array((0, 1.0, 0)), height * (0.24 if dead else 0.10), 0)]
     if dead:
-        ends, col, tip = int(ends * 0.55), tuple(np.array((0.300, 0.190, 0.108)) * (1 - grey) + np.array((0.225, 0.195, 0.160)) * grey), tuple(np.array((0.380, 0.265, 0.165)) * (1 - grey) + np.array((0.300, 0.265, 0.220)) * grey)
+        ends, height, thick, col, tip = 26, 0.135, 0.0027, tuple(np.array((0.300, 0.190, 0.108)) * (1 - grey) + np.array((0.225, 0.195, 0.160)) * grey), tuple(np.array((0.380, 0.265, 0.165)) * (1 - grey) + np.array((0.300, 0.265, 0.220)) * grey)
     n = 1
     while todo:
         p, d, ln, lvl = todo.pop(0)
-        last = n >= ends or lvl > 5
+        last = n >= ends or lvl > (5 if dead else 7)
         f = max(0.0, 1 - p[1] / height)
         if last:
             ln = (0.030 + 0.030 * f) * rng.uniform(0.75, 1.25)
@@ -251,7 +271,7 @@ def juniper(seed, dead=0.0, grey=0.0, ends=46, height=0.135, thick=0.0027, col=(
         out.append(m)
         if last:
             continue
-        m = 3 if rng.random() < 0.55 else 2
+        m = 3 if rng.random() < (0.55 if dead else 0.80) else 2
         n += m - 1
         a0 = rng.uniform(0, 6.283)
         for j in range(m):
@@ -260,7 +280,23 @@ def juniper(seed, dead=0.0, grey=0.0, ends=46, height=0.135, thick=0.0027, col=(
             q, T, _ = st.at(ln * t)
             S = unit(np.cross(T, (0.1, 0.1, 1)))
             o = S * math.cos(a) + np.cross(S, T) * math.sin(a) * 0.75
-            todo.append((q, unit(T + o * rng.uniform(0.45, 0.80)), height * rng.uniform(0.11, 0.19), lvl + 1))
+            todo.append((q, unit(T + o * (rng.uniform(0.45, 0.80) if dead else rng.uniform(0.40, 0.95))), height * rng.uniform(0.11, 0.19), lvl + 1))
+    return out
+
+
+def flame(seed, height=0.31, rad=0.060, n=34):
+    """A whole tongue of the Kaizuka seen from the side: sprays round a spindle, all pointing along it, light tips, dark clefts between them. Body of the tongues and all there is of them further away."""
+    rng = rng_of("flame", seed)
+    sprays = [juniper(200 + i, ends=34, height=0.095, thick=0.0031) for i in range(4)]
+    out = []
+    for i in range(n):
+        t = i / (n - 1.0)
+        a = i * GOLDEN + rng.normal(0, 0.2)
+        r = rad * math.sin(math.pi * (0.06 + 0.90 * t ** 0.75)) ** 0.8
+        p = np.array((math.cos(a) * r, (height - 0.095) * t + 0.004, math.sin(a) * r * 0.8))
+        k = 0.34 * smooth(0.0, 0.25, t) * (1 - 0.65 * t)
+        d = unit((math.cos(a) * k + 0.10 * math.sin(3 * t + seed), 1.0, math.sin(a) * k))
+        out += [m.frame(frame_of(d, (rng.normal(0, 0.7), 0.1, 1.0)), p) for m in A.moved(sprays[i % 4], scale=float(rng.uniform(0.82, 1.12)))]
     return out
 
 
@@ -277,12 +313,12 @@ def juniper_needle(seed):
     return out
 
 
-def pine_fan(seed, old=0.05, n=62, length=0.105):
-    return F.needles(n=n, length=length, seed=("fan", seed), spread=1.0, twig=0.055, width=0.0021, pairs=True, col=(0.132, 0.192, 0.088), tip=(0.21, 0.25, 0.10), cone=(0.16, 1.15), old=old, bark=(0.32, 0.23, 0.15))
+def pine_fan(seed, old=0.04, n=84, length=0.105):
+    return F.needles(n=n, length=length, seed=("fan", seed), spread=1.0, twig=0.055, width=0.0023, pairs=True, col=(0.130, 0.212, 0.078), tip=(0.23, 0.31, 0.10), cone=(0.16, 1.15), old=old, bark=(0.32, 0.23, 0.15))
 
 
 def pine_star(seed):
-    ms = F.needles(n=70, length=0.100, seed=("star", seed), spread=1.0, twig=0.028, width=0.0021, pairs=True, col=(0.138, 0.200, 0.092), tip=(0.21, 0.25, 0.10), cone=(0.20, 1.45), old=0.05)
+    ms = F.needles(n=100, length=0.100, seed=("star", seed), spread=1.0, twig=0.028, width=0.0024, pairs=True, col=(0.137, 0.224, 0.081), tip=(0.24, 0.32, 0.105), cone=(0.20, 1.45), old=0.03)
     bud = L.tube([(0, 0.026, 0), (0, 0.034, 0), (0, 0.047, 0)], 0, 0, (0.62, 0.50, 0.40), (0.55, 0.38, 0.26), radii=[0.0032, 0.0040, 0.0008], sides=8)
     return A.moved(ms + [bud], axis=(1, 0, 0), angle=1.45)
 
@@ -326,10 +362,10 @@ def web(seed, n=128):
         u, v = x * math.cos(t) + y * math.sin(t), -x * math.sin(t) + y * math.cos(t)
         th = np.maximum(th, np.exp(-(((u - d - 0.05 * np.sin(v * 4 + i)) * n / 2) / 0.62) ** 2) * smooth(0.75, 0.35, np.abs(v - c0)) * rng.uniform(0.5, 1.0))
     q = r / lim
-    felt = smooth(-0.10, 0.30, fbm(rng, n, n, n / 9, 4) + 0.75 - 1.05 * q)   # closed in the middle, ragged holes outwards
+    felt = smooth(0.05, 0.40, fbm(rng, n, n, n / 9, 4) + 0.62 - 1.15 * q)   # closed in the middle, ragged holes outwards
     net = th * smooth(1.05, 0.80, q)
     al = np.clip(np.maximum(felt, net), 0, 1) * smooth(1.10, 0.98, q)
-    c = np.full((n, n, 3), (0.270, 0.258, 0.225), np.float32) * (0.62 + 0.22 * fbm(rng, n, n, 9, 3) + 0.22 * th)[..., None]
+    c = np.full((n, n, 3), (0.205, 0.200, 0.172), np.float32) * (0.62 + 0.22 * fbm(rng, n, n, 9, 3) + 0.22 * th)[..., None]
     crumbs = smooth(0.66, 0.80, noise(rng, n, n, 5) * 0.5 + 0.5) * felt
     c = mix(c, (0.15, 0.11, 0.07), crumbs * 0.85)
     return {"albedo": c, "normal": np.dstack([fbm(rng, n, n, 14, 3) * 0.25] * 2), "through": 0.45, "gloss": 0.08, "alpha": np.maximum(al, crumbs)}
@@ -525,9 +561,11 @@ def scenes():
     out["nandina_p0"], out["nandina_p1"] = (pinna(1), 1150, dict(pad=5, thin=0.5)), (pinna(2), 1150, dict(pad=5, thin=0.5))
     for i in range(4):
         out["juniper_%d" % i] = (juniper(i + 1), 1350, dict(pad=5, depth=0.45, thin=0.3))
+    for i in range(2):
+        out["flame_%d" % i] = (flame(i + 1), 760, dict(pad=5, depth=0.62, thin=0.3))
     out["juniper_n"] = (juniper_needle(1), 1350, dict(pad=5, depth=0.45, thin=0.4))
     out["juniper_d0"], out["juniper_d1"] = (juniper(11, dead=1.0), 1250, dict(pad=5, depth=0.40, thin=0.4)), (juniper(12, dead=1.0, grey=0.85), 1250, dict(pad=5, depth=0.40, thin=0.4))
-    out["pine_0"], out["pine_1"] = (pine_fan(1), 1100, dict(pad=5, depth=0.40, thin=0.7)), (pine_fan(2, old=0.10), 1100, dict(pad=5, depth=0.40, thin=0.7))
+    out["pine_0"], out["pine_1"] = (pine_fan(1), 1100, dict(pad=5, depth=0.40, thin=0.7)), (pine_fan(2, old=0.07), 1100, dict(pad=5, depth=0.40, thin=0.7))
     out["pine_star"] = (pine_star(1), 1100, dict(pad=5, depth=0.40, thin=0.7))
     out["pine_old"] = (F.needles(n=34, length=0.085, seed=("old", 1), twig=0.06, width=0.0020, col=(0.40, 0.27, 0.13), tip=(0.42, 0.30, 0.17), cone=(1.2, 2.5), old=0.0), 900, dict(pad=5, depth=0.35, thin=0.7))
     out["inside"] = (inside(1), 620, dict(window=(0.0, 0.0, 0.36, 0.36), depth=0.62, soft=0.5))

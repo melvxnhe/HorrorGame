@@ -27,8 +27,8 @@ FAMILY = "shrubs"
 SET = TX.SET
 Z = np.array((0.0, 0.0, 1.0))
 
-LEAF = PC.leaf_material("IW_Plant_ShrubLeaf", SET, trans=0.62, gloss=0.42, bump=1.0, sway=0.018, flutter=0.006, under=0.45, under_tint=(0.50, 0.56, 0.40), dust=0.16, variation=0.45, inside=0.24, facet=0.62)
-CONIFER = PC.leaf_material("IW_Plant_Conifer", SET, trans=0.35, gloss=0.30, bump=1.1, sway=0.020, flutter=0.004, under=0.0, dust=0.10, variation=0.45, inside=0.20, facet=0.5)
+LEAF = PC.leaf_material("IW_Plant_ShrubLeaf", SET, trans=0.62, gloss=0.21, bump=1.0, sway=0.018, flutter=0.006, under=0.40, under_tint=(0.44, 0.60, 0.33), dust=0.08, variation=0.40, inside=0.30, facet=0.62)
+CONIFER = PC.leaf_material("IW_Plant_Conifer", SET, trans=0.50, gloss=0.26, bump=1.0, sway=0.020, flutter=0.004, under=0.0, dust=0.06, variation=0.45, inside=0.36, facet=0.5)
 
 _cells = None
 _kite = {}
@@ -102,14 +102,14 @@ class Body:
         for f in fs:
             mb.face([i[k] for k in f], [uv[k] for k in f], self.mat, nn, [col] * 3)
 
-    def card(self, name, p, R, s, col=(1, 1, 1, 1), warp=0.0, grow=0.0, flip=False, y=None):
+    def card(self, name, p, R, s, col=(1, 1, 1, 1), warp=0.0, grow=0.0, flip=False, y=None, sx=1.0):
         """The picture of a cell in the plane of R (across, up, to the eye), scene point 0, 0 at p. warp = the corners bend back (> 0) in shares of the width: two triangles that do not lie in one plane."""
         c = cells()[name]
         x0, y0, x1, y1 = c.window
         if y:
             y0, y1 = y
-        X, Y, N = R[:, 0] * (-1 if flip else 1), R[:, 1], R[:, 2]
-        w = (x1 - x0) * s
+        X, Y, N = R[:, 0] * (-sx if flip else sx), R[:, 1], R[:, 2]
+        w = (x1 - x0) * s * sx
         P, UV = [], []
         for k, (a, b) in enumerate(((x0, y0), (x1, y0), (x1, y1), (x0, y1))):
             q = p + (X * a + Y * b) * s - N * (warp * w * (1 if k % 2 == 0 else -0.35))
@@ -189,11 +189,12 @@ class Body:
 
 class S:
     """A shoot in the plant: template, foot p, frame R (axis = R[:, 1], R[:, 2] = towards the outside), scale, colours, layer (0 outer, 1 deeper, 2 regrowth)."""
-    __slots__ = ("name", "p", "R", "s", "wind", "dry", "ph", "layer", "roll", "u")
+    __slots__ = ("name", "p", "R", "s", "wind", "dry", "ph", "layer", "roll", "u", "deep")
 
     def __init__(self, name, p, axis, out, s=1.0, wind=0.4, dry=1.0, ph=(0, 0), layer=0, roll=0.0, u=0.0):
         self.name, self.p, self.s, self.wind, self.dry, self.ph, self.layer, self.roll, self.u = name, np.asarray(p, float), s, wind, dry, ph, layer, roll, u
         self.R = frame_of(axis, out)
+        self.deep = layer == 1
 
 
 def rot_y(R, a):
@@ -264,10 +265,10 @@ def smooth(a, b, x):
 # H = cut height, D = depth, sink = how deep the foot of an outer shoot lies behind the cut, dens = outer shoots per m2, deep = pictures per m2 behind them, regrow = shoots standing out per metre
 
 HEDGE = {
-    "photinia": dict(H=1.17, D=0.62, foot=0.26, f=("photinia_f0", "photinia_f1"), t=("photinia_t0",), sink=0.085, dens=88, deep=30, regrow=20, re=(0.62, 1.05), s=(0.82, 1.05), layer=0.15, r=0.09, stems=3, bark="bark_twig", web=0.5, leaf_dead="photinia_s"),
-    "camellia": dict(H=1.24, D=0.60, foot=0.16, f=("camellia_f0", "camellia_f1"), t=("camellia_t0",), sink=0.080, dens=92, deep=84, regrow=14, re=(0.60, 1.1), s=(1.02, 1.34), layer=0.13, r=0.08, stems=4, bark="bark_grey", web=0.7, leaf_dead="camellia_s"),
-    "privet": dict(H=1.22, D=0.58, foot=0.12, f=("privet_f0",), t=("privet_t0",), sink=0.060, dens=60, deep=170, regrow=22, re=(0.50, 1.0), s=(0.90, 1.20), layer=0.11, r=0.07, stems=5, bark="bark_twig", web=0.4, leaf_dead="osmanthus_s"),
-    "box": dict(H=1.31, D=0.60, foot=0.10, f=("box_f0", "box_f1", "box_f2", "box_f3"), t=("box_f1", "box_f3"), sink=0.045, dens=0, deep=760, regrow=40, re=(0.6, 0.9), s=(0.80, 1.10), layer=0.07, r=0.06, stems=4, bark="bark_grey", web=0.9, leaf_dead="box_a"),
+    "photinia": dict(H=1.17, D=0.62, foot=0.26, f=("photinia_f0", "photinia_f1"), t=("photinia_t0",), sink=0.085, dens=88, deep=30, regrow=20, re=(0.62, 1.05), s=(0.82, 1.05), layer=0.15, r=0.09, stems=3, bark="bark_twig", web=0.35, leaf_dead="photinia_s"),
+    "camellia": dict(H=1.24, D=0.60, foot=0.16, f=("camellia_f0", "camellia_f1"), t=("camellia_t0",), sink=0.080, dens=92, deep=84, regrow=14, re=(0.60, 1.1), s=(1.02, 1.34), layer=0.13, r=0.08, stems=4, bark="bark_grey", web=0.4, leaf_dead="camellia_s"),
+    "privet": dict(H=1.22, D=0.58, foot=0.12, f=("privet_f0",), t=("privet_t0",), sink=0.055, dens=44, deep=300, regrow=22, re=(0.50, 1.0), s=(1.10, 1.45), layer=0.055, r=0.07, stems=5, bark="bark_twig", web=0.4, leaf_dead="osmanthus_s"),
+    "box": dict(H=1.31, D=0.60, foot=0.10, f=("box_f0", "box_f1", "box_f2", "box_f3"), t=("box_f1", "box_f3"), sink=0.045, dens=0, deep=760, regrow=40, re=(0.6, 0.9), s=(0.80, 1.10), layer=0.07, r=0.06, stems=4, bark="bark_grey", web=0.4, leaf_dead="box_a"),
 }
 PITCH, LONG = 1.2, 1.35
 
@@ -375,8 +376,10 @@ def hedge(species, face="full", seed=0):
                     if species == "box":
                         sink = d["sink"] * (0.6 + 0.8 * u5) + (d["layer"] * u2 if u2 > 0.45 else 0.0)
                     q = p - unit(N) * sink - axis * ln
-                    shoots.append(S(name, q, axis, unit(N + np.array(g[::-1]) * 0.30), sc, wind=0.22 + 0.25 * p[2] / d["H"], dry=(0.90 + 0.10 * u4) if not dead else 0.05,
-                                    ph=(len(shoots) // 7, len(shoots)), layer=layer, roll=(u1 * 6.283 if layer == 0 else (u1 - 0.5) * 1.2), u=u5))
+                    sh_ = S(name, q, axis, unit(N + np.array(g[::-1]) * 0.30), sc, wind=0.22 + 0.25 * p[2] / d["H"], dry=(0.90 + 0.10 * u4) if not dead else 0.05,
+                                    ph=(len(shoots) // 7, len(shoots)), layer=layer, roll=(u1 * 6.283 if layer == 0 else (u1 - 0.5) * 1.2), u=u5)
+                    sh_.deep = layer == 1 if species != "box" else u2 > 0.45
+                    shoots.append(sh_)
         for e in (-1, 1):                                                                        # the two ends: closed with pictures, thinner
             n = int((d["deep"] * 0.42 + d["dens"] * 0.75) * d["D"] * d["H"])
             for i in range(n):
@@ -414,13 +417,17 @@ def hedge(species, face="full", seed=0):
         def cut(q):
             side = -1 if q[1] < 0 else 1
             return abs(q[1]) > sec.half(float(q[0]), float(q[2]), side) + 0.012 or q[2] > sec.cut(float(q[0])) + 0.012
+        second = []
         if lod == 0:
             for sh in shoots:
                 b.clip = free if sh.layer == 2 else sheared
+                f0 = len(mb.faces)
                 if species != "box" and sh.layer in (0, 2):
                     emit_leaves(b, sh, r2, cut=None if sh.layer == 2 else cut, twig=0.05 if r2.random() < 0.55 or sh.layer == 2 else None)
                 else:
                     emit_card(b, sh, warp=r2.uniform(-0.08, 0.30))
+                if sh.deep:
+                    second += range(f0, len(mb.faces))
         elif lod == 1:
             left = 2000 - 330
             pool = [q for q in shoots if q.layer != 1] + ([q for q in shoots if q.layer == 1] if d["deep"] < 90 else [q for i, q in enumerate(z for z in shoots if z.layer == 1) if i % (5 if species == "box" else 2) == 0])
@@ -429,7 +436,10 @@ def hedge(species, face="full", seed=0):
             pool = pool[:left // 2]
             for sh in pool:
                 b.clip = free if sh.layer == 2 else sec.shears(0.02, r2)
+                f0 = len(mb.faces)
                 emit_card(b, sh, s=(f if sh.layer != 2 else f ** 0.5) * (1.12 if sh.layer != 2 else 1.0), warp=0.12, shift=0.0 if species != "box" else -0.005)
+                if sh.deep:
+                    second += range(f0, len(mb.faces))
         else:
             pool = [q for q in shoots if q.layer != 2]
             r2.shuffle(pool)
@@ -443,7 +453,8 @@ def hedge(species, face="full", seed=0):
                 emit_card(b, sh, s=1.25)
         b.clip = None
         # the brown inside: two or three sheets of twigs and dead leaves, open near the foot
-        in_ = d["layer"] + (0.055 if species != "box" else 0.075)
+        in_ = d["layer"] + (0.055 if species not in ("box", "privet") else 0.075 if species == "box" else 0.115)
+        f_in = len(mb.faces)
         tiles = [] if lod == 2 else [(side, ix, iz) for side in (-1, 1) for ix in range(4) for iz in range(3)]
         for side, ix, iz in tiles:
             x, z = (ix - 1.5) * (LONG - 0.34) / 3, d["foot"] + 0.06 + (iz + 0.5) * (d["H"] - d["foot"] - 0.20) / 3
@@ -463,6 +474,7 @@ def hedge(species, face="full", seed=0):
                 for ix in range(3):
                     sc = (d["H"] - d["foot"] - 0.08) / 0.36
                     b.card("inside", np.array(((ix - 1) * 0.44, side * (sec.hy - in_), d["foot"] + 0.02)) - R[:, 0] * 0.18 * sc, R, sc, (1, 1, 1, PC.phase(ix, 1)))
+        f_in = (f_in, len(mb.faces))
         # stems: single plants
         r3 = random.Random("%s:%s:%d:stems" % (species, face, seed))
         n = d["stems"]
@@ -492,6 +504,10 @@ def hedge(species, face="full", seed=0):
             if r3.random() < d["web"] or face in ("web",):
                 webs(b, r3, sec, 2)
         PC.openness(mb, bend=0.45, reach=0.55, rays=36 if lod == 0 else 30, top=86)
+        lift(mb, 0.80)
+        tilt(mb, 0.35)
+        shade(mb, second, {"box": 0.46, "privet": 0.34}.get(species, 0.52))
+        dark(mb, *f_in)
     return build
 
 
@@ -508,19 +524,62 @@ def foot_litter(b, rng, L, D, dead, n, s=1.0):
 def webs(b, rng, sec, n):
     """Dusty sheet webs of funnel spiders: they lie nearly flat in a hollow of the cut face, leaves stand over their rim; from the eye a grey streak in the shadow."""
     for i in range(n):
-        x, z = rng.uniform(-0.42, 0.42), rng.uniform(0.50, 0.80) * sec.H
+        x, z = rng.uniform(-0.42, 0.42), rng.uniform(0.62, 0.86) * sec.H
         side = -1 if i == 0 or rng.random() < 0.6 else 1
-        N = unit((rng.uniform(-0.15, 0.15), side * 0.62, 1.0))
+        N = unit((rng.uniform(-0.10, 0.10), side * 0.22, 1.0))
         R = frame_of(unit(np.cross(N, (0.95, 0.1, rng.uniform(-0.2, 0.2)))), N)
-        s = rng.uniform(0.80, 1.15)
-        p = np.array((x, side * (sec.half(x, z, side) - 0.055), z)) - (R[:, 0] + R[:, 1]) * 0.12 * s
+        s = rng.uniform(0.62, 0.90)
+        p = np.array((x, side * (sec.half(x, z, side) - 0.050), z)) - (R[:, 0] + R[:, 1]) * 0.12 * s
         b.card("web", p, R, s, (1, 0.90, 1, PC.phase(i, 3)), warp=-0.12)
+
+
+def lift(mb, g, f0=0):
+    """Openness to the power g: the half light in the outer hand's width of a dense plant (openness() counts a dense crown as shut a finger's length below its skin)."""
+    for i in range(f0, len(mb.faces)):
+        c = mb.cols[i]
+        if c is not None and not isinstance(c[0], (int, float)):
+            mb.cols[i] = [(q[0] ** g, *q[1:]) for q in c]
+
+
+def tilt(mb, k):
+    """Normals towards the sky: leaves of a clipped face look up at the light. A lamp in front of the face lights them less, the sky more."""
+    for i, f in enumerate(mb.faces):
+        n = mb.lnor[i]
+        n = [n] * len(f) if isinstance(n[0], (int, float)) else list(n)
+        mb.lnor[i] = [tuple(unit(np.asarray(q, float) * (1 - k) + np.array((0, 0, k)))) for q in n]
+
+
+def shade(mb, faces, k):
+    """Second row of leaves: k = how much of their light the row before them takes (openness less, normal turned down). Without it a lamp lights both rows alike and a clipped face is one flat bright green."""
+    for i in faces:
+        f = mb.faces[i]
+        n = mb.lnor[i]
+        n = [n] * len(f) if isinstance(n[0], (int, float)) else list(n)
+        mb.lnor[i] = [tuple(unit(np.asarray(q, float) * (1 - k) + np.array((0, 0, -k)))) for q in n]
+        c = mb.cols[i]
+        c = [c] * len(f) if isinstance(c[0], (int, float)) else list(c)
+        mb.cols[i] = [(q[0] * (1 - k), *q[1:]) for q in c]
+
+
+def dark(mb, f0, f1, when=None):
+    """The inside of a plant stays black in every light: openness 0 and a normal that looks down (the shader lights the inside that faces a lamp as brightly as the outside: trunk and twigs shone through the
+    leaves beside a lantern). Call it after openness(). when(point) -> True: only corners there."""
+    for i in range(f0, f1):
+        f = mb.faces[i]
+        n = mb.lnor[i]
+        n = [(0, 0, 1.0)] * len(f) if n is None else [n] * len(f) if isinstance(n[0], (int, float)) else list(n)
+        c = mb.cols[i]
+        c = [(1, 1, 1, 1)] * len(f) if c is None else [c] * len(f) if isinstance(c[0], (int, float)) else list(c)
+        for j, v in enumerate(f):
+            if when is None or when(mb.co[v]):
+                n[j], c[j] = (0.0, 0.0, -1.0), (0.0, *c[j][1:])
+        mb.lnor[i], mb.cols[i] = n, c
 
 
 # ---------------------------------------------------------------- junipers
 
-def spray_card(b, name, p, d, n, s, col, warp=0.12, flip=False):
-    b.card(name, p, frame_of(d, n), s, col, warp=warp, flip=flip)
+def spray_card(b, name, p, d, n, s, col, warp=0.12, flip=False, sx=1.0):
+    b.card(name, p, frame_of(d, n), s, col, warp=warp, flip=flip, sx=sx)
 
 
 def juniper(H, R, foot=0.12, lean=(0.0, 0.0), style="flame", dead=None, needle=0.06, waist=0.0, twist=2.1, seed=0):
@@ -546,7 +605,7 @@ def juniper(H, R, foot=0.12, lean=(0.0, 0.0), style="flame", dead=None, needle=0
             return e * smooth(dead[2] + 0.14, dead[2] - 0.10, z + 0.16 * math.sin(3 * a + 1.3))
         cush = style == "cushion"
         tongues = []
-        n = min(205, int((205 if cush else 185) * (H * R) / (2.7 * 0.62)))
+        n = min(205, int(205 * (H * R) / (2.7 * 0.62))) if cush else min(140, int(136 * (H * R) / (2.7 * 0.62)))
         for i in range(n):
             t = (i + 0.5 + rng.uniform(-0.4, 0.4)) / n
             t = 1 - (1 - t) ** 0.90 if t < 1 else 1
@@ -554,65 +613,83 @@ def juniper(H, R, foot=0.12, lean=(0.0, 0.0), style="flame", dead=None, needle=0
             a = i * 2.399963 + twist * t + rng.uniform(-0.25, 0.25)
             out, tang = np.array((math.cos(a), math.sin(a), 0.0)), np.array((-math.sin(a), math.cos(a), 0.0))
             r = rad(z / H, a)
-            ln = (rng.uniform(0.19, 0.28) if cush else rng.uniform(0.26, 0.46)) * (1 - 0.30 * t)
-            w = (rng.uniform(0.085, 0.120) if cush else rng.uniform(0.062, 0.095)) * (1 - 0.25 * t)
-            d = unit(out * (0.75 if cush else 0.42) * (1 - 0.6 * t) + Z * 1.0 + tang * (0.16 if cush else 0.44) + np.array((rng.gauss(0, 0.10), rng.gauss(0, 0.10), 0)))
-            tip = axis(z) + out * max(0.0, r * 0.95 - 0.05 + (0.0 if cush else rng.uniform(-0.03, 0.07)))
+            ln = (rng.uniform(0.19, 0.28) if cush else rng.uniform(0.36, 0.60)) * (1 - 0.34 * t)
+            w = (rng.uniform(0.085, 0.120) if cush else rng.uniform(0.072, 0.105)) * (1 - 0.25 * t)
+            d = unit(out * (0.75 if cush else 0.42) * (1 - 0.6 * t) + Z * 1.0 + tang * (0.16 if cush else 0.50) + np.array((rng.gauss(0, 0.10), rng.gauss(0, 0.10), 0)))
+            tip = axis(z) + out * max(0.0, r * 0.95 - 0.05 + (0.0 if cush else rng.uniform(-0.07, 0.09)))
             if t > 0.90:
                 d = unit(d + Z * 1.2)
             tongues.append((tip - d * ln * 0.62, d, ln, w, out, a, z, i, is_dead(a, z, 0), rng.random()))
-        # sprays on the skin of every tongue
-        m = {0: 15, 1: 3, 2: 1}[lod]
+        # every tongue: pictures of a whole tongue as its body (all there is of it further away), near the eye sprays on its skin
+        m = {0: 15 if cush else 21, 1: 1 if cush else 2, 2: 0}[lod]
         r2 = random.Random("juniper:%s:%d" % (H, lod))
+        F0 = cells()["flame_0"].window
         for (p0, d, ln, w, out, a, z, i, dd, u0) in tongues:
             side = unit(np.cross(d, out)); front = np.cross(side, d)
             died = dd > 0.5
-            k_all = m if not died else max(1, int(m * 0.62))
-            if lod == 2 and i % 3 == 2:
-                continue
+            tang = np.array((-math.sin(a), math.cos(a), 0.0))
+            green = not died or (u0 > 0.93 and lod < 2)                                         # one green tuft in the dead face
+            old = 0.45 if (green and i % 37 == 5) else 1.0                                      # a rusty tongue on every third plant
+            wd = 0.6 if cush else 1.0
+            if green:                                                                           # the body: one picture that looks out, behind the sprays; level 1 a second one across
+                for q in range({0: 1 if cush else 2, 1: 2, 2: 1}[lod]):
+                    if lod == 2 and i % (2 if cush else 4) == 1:
+                        continue
+                    n_ = unit(out + tang * -0.15) if q == 0 else unit(tang * 0.8 + out * 0.55)
+                    sy = ln * {0: 0.98 if cush else 1.12, 1: 1.18, 2: (2.2 if cush else 1.8) * (1 - 0.40 * smooth(0.55, 1.0, z / H))}[lod] / (F0[3] - F0[1])
+                    F = frame_of(unit(d + out * 0.10), n_)
+                    p_ = p0 - out * ((w * 0.30 if cush else 0.0) if lod == 0 else 0.0) - d * (0.02 if lod == 0 else 0.05)
+                    b.card("flame_%d" % ((i + q) % 2), p_, F, sy, (1, 1 - 0.22 * wd, old, PC.phase(i, 13 + q)), warp=0.10, flip=(i // 2 + q) % 2 == 0)
+            k_all = m if green else max(2, int(m * 0.70)) if lod == 0 else 2 - lod // 2
             for k in range(k_all):
-                u = (k + 0.5) / k_all if lod < 2 else 0.35
+                u = ((k + 0.5) / k_all) ** (1.0 if cush else 0.80) if lod < 2 else 0.35
                 fi = k * 2.399963 + i
-                if lod == 2:
-                    fi = 0.0
                 ro = front * math.cos(fi) + side * math.sin(fi)
-                if float(np.dot(ro, out)) < -0.35 and r2.random() < 0.80 and z < H * 0.86:      # nobody sees the side that looks at the trunk
+                if float(np.dot(ro, out)) < -0.25 and z < H * 0.86:                             # nobody sees the side that looks at the trunk
                     ro = ro - out * 2 * float(np.dot(ro, out))
                 prof = math.sin(math.pi * min(1.0, 0.12 + 0.80 * u) ** 0.8) if not cush else math.sqrt(max(0.0, 1 - (1.25 * u - 0.45) ** 2))
-                bend = unit(d + (np.array((-math.sin(a), math.cos(a), 0)) * (0.35 if not cush else 0.05)) * u)
-                q = p0 + bend * ln * (0.05 + 0.80 * u) + ro * w * 0.62 * prof
+                bend = unit(d + tang * (0.35 if not cush else 0.05) * u)
+                q = p0 + bend * ln * (0.04 + 0.72 * u) + ro * w * 0.62 * prof
                 g = np.array((r2.gauss(0, 1), r2.gauss(0, 1), r2.gauss(0, 1)))
-                v = unit(bend * (1.15 + 1.3 * u) + ro * 0.62 + g * 0.14)
-                nn = unit(ro + out * 0.45 + g[::-1] * 0.35)
+                v = unit(bend * ((1.5 if cush else 2.1) + 1.3 * u) + ro * 0.50 + g * 0.12)
+                nn = unit(ro + out * 0.45 + g[::-1] * 0.30)
                 needle_ = r2.random() < needle * (1.8 if z < 0.45 * H else 0.5)
-                if died:
+                if died and not green:
                     name = "juniper_d%d" % (0 if (k + i) % 5 < (1 + 2 * (z < 0.3 * H)) else 1)           # grey stubble, rust where it died last
-                    if u0 > 0.93 and lod < 2:                                                   # one green tuft in the dead face
-                        name = "juniper_%d" % (k % 4)
                 elif needle_:
                     name = "juniper_n"
                 else:
                     name = "juniper_%d" % ((i + k) % 4)
-                sc = {0: r2.uniform(0.95, 1.32), 1: r2.uniform(1.95, 2.40), 2: r2.uniform(3.0, 3.7)}[lod]
-                if cush and lod == 0:
-                    sc *= 0.90
+                sc = {0: r2.uniform(0.98, 1.34), 1: r2.uniform(2.0, 2.5), 2: r2.uniform(3.0, 3.7)}[lod]
+                if lod == 0:
+                    sc *= 0.92 if cush else 1.28 - 0.45 * u
                 if died:
                     q = q - out * 0.045
-                    sc *= 0.85
-                old = 0.45 if (not died and i % 37 == 5) else 1.0                               # a rusty tongue on every third plant
-                col = (1, 1 - (0.12 + 0.40 * u) * (0.6 if cush else 1.0), old * (0.92 + 0.08 * r2.random()), PC.phase(i, k))
-                spray_card(b, name, q - v * (0.045 * sc if lod else 0.035), v, nn, sc, col, warp=r2.uniform(-0.04, 0.20), flip=r2.random() < 0.5)
-        # the brown inside: dead sprays that never fell, a second skin 12-20 cm behind the green: gaps between the tongues are black, not sky
+                    sc *= 0.90
+                col = (1, 1 - (0.12 + 0.40 * u) * wd, old * (0.92 + 0.08 * r2.random()), PC.phase(i, k))
+                spray_card(b, name, q - v * (0.045 * sc if lod else 0.035), v, nn, sc, col, warp=r2.uniform(-0.04, 0.20), flip=r2.random() < 0.5, sx=1.0 if cush or lod else 0.62)
+        # behind the green: a black second skin that closes the gaps between the tongues (dark()), twigs and dead sprays in it only on the dead side and at the open foot
         r3 = random.Random("juniper:in:%s" % H)
-        ni = {0: 190, 1: 80, 2: 0}[lod]
+        f_dark = len(mb.faces)
+        ni = {0: 130, 1: 60, 2: 18}[lod]
         for i in range(ni):
-            z = foot + 0.02 + (H * 0.90 - foot) * (i + r3.random()) / ni
+            z = foot + 0.10 + (H * 0.93 - foot - 0.10) * (i + r3.random()) / ni
             a = i * 2.399963
             out = np.array((math.cos(a), math.sin(a), 0.0))
-            q = axis(z) + out * max(0.03, rad(z / H, a) - 0.05 - r3.uniform(0.13, 0.24))
-            v = unit(out * 0.25 + Z * r3.uniform(0.5, 1.1) + np.array((r3.gauss(0, 0.35), r3.gauss(0, 0.35), 0)))
-            sc = (r3.uniform(1.5, 2.1) if lod == 0 else r3.uniform(2.4, 3.0)) * (1 - 0.35 * z / H)
-            spray_card(b, "juniper_d%d" % (i % 2) if i % 5 else "juniper_%d" % (i % 4), q - v * 0.07 * sc, v, unit(out + np.array((r3.gauss(0, 0.35), r3.gauss(0, 0.35), 0.2))), sc, (1, 1, 0.9 if i % 5 else 0.55, PC.phase(i, i)))
+            q = axis(z) + out * max(0.02, rad(z / H, a) * 0.80 - 0.10 - r3.uniform(0.0, 0.05))
+            v = unit(out * 0.12 + Z + np.array((r3.gauss(0, 0.30), r3.gauss(0, 0.30), 0)))
+            sc = {0: r3.uniform(0.95, 1.25), 1: r3.uniform(1.4, 1.8), 2: r3.uniform(2.0, 2.5)}[lod] * (1 - 0.40 * z / H)
+            b.card("flame_%d" % (i % 2), q - v * 0.15 * sc, frame_of(v, unit(out + np.array((r3.gauss(0, 0.2), r3.gauss(0, 0.2), 0)))), sc, (1, 1, 1, PC.phase(i, i)), warp=0.10, flip=i % 3 == 0)
+        f_dark = (f_dark, len(mb.faces))
+        for i in range({0: 70 if dead else 26, 1: 20 if dead else 0, 2: 0}[lod]):               # brown sprays that never fell
+            z = foot + 0.02 + (H * 0.80 - foot) * r3.random() ** (1.0 if dead else 2.4)
+            a = i * 2.399963
+            out = np.array((math.cos(a), math.sin(a), 0.0))
+            q = axis(z) + out * max(0.03, rad(z / H, a) - 0.05 - r3.uniform(0.07, 0.14))
+            v = unit(out * 0.35 + Z * r3.uniform(0.5, 1.1) + np.array((r3.gauss(0, 0.35), r3.gauss(0, 0.35), 0)))
+            sc = r3.uniform(1.3, 1.9) * (1 - 0.35 * z / H)
+            spray_card(b, "juniper_d%d" % (i % 2), q - v * 0.07 * sc, v, unit(out + np.array((r3.gauss(0, 0.35), r3.gauss(0, 0.35), 0.2))), sc, (1, 1, 1, PC.phase(i, i)))
+        f_wood = len(mb.faces)
         # trunk, limbs
         nz = {0: 9, 1: 5, 2: 3}[lod]
         zs = [-0.06 + (H * 0.80 + 0.06) * k / nz for k in range(nz + 1)]
@@ -620,7 +697,7 @@ def juniper(H, R, foot=0.12, lean=(0.0, 0.0), style="flame", dead=None, needle=0
         b.tube([axis(z) for z in zs], [r0 * (1.25 if k == 0 else 1.0) * (1 - 0.80 * k / nz) + 0.006 for k in range(nz + 1)], {0: 9, 1: 6, 2: 4}[lod], "bark_juniper", wrap=2.0,
                flute=(lambda i, a: 1 + 0.12 * math.sin(3 * a + i * 0.9)) if lod < 2 else None)
         for i, (p0, d, ln, w, out, a, z, k, dd, u0) in enumerate(tongues):
-            if lod == 2 or i % (3 if lod == 0 else 9):
+            if lod == 2 or i % (4 if lod == 0 else 9) or (dd < 0.5 and z > foot + 0.55 and i % 8):
                 continue
             zb = max(0.10, z - rad(z / H, a) * r3.uniform(0.35, 0.8))
             q0, e = axis(zb), p0 + d * ln * 0.25
@@ -632,6 +709,9 @@ def juniper(H, R, foot=0.12, lean=(0.0, 0.0), style="flame", dead=None, needle=0
         if lod == 0:
             conifer_litter(b, r3, 16, 0.28, R * 0.95, "juniper_d0", "juniper_d1")
         PC.openness(mb, bend=0.62, reach=0.70, rays=36 if lod == 0 else 30, top=90)
+        lift(mb, 0.60)
+        dark(mb, *f_dark)
+        dark(mb, f_wood, len(mb.faces), lambda q: q[2] > foot + 0.10 and is_dead(math.atan2(q[1], q[0]), q[2], 0) < 0.5)
     return build
 
 
@@ -651,7 +731,9 @@ def pine(H, R, trunk, limbs, head, seed=0, prop=False):
     """Kuromatsu niwaki: S-shaped trunk with plates, limbs from the outside of each bend, one pad each: tufts of needles on top, flat and bare below, black forks like antlers, air between the pads.
     trunk = [(x, y, z, radius)], limbs = [(height on the trunk, bearing, reach, rise, pad radius)], head = radius of the top pad."""
     T = [np.array(q[:3], float) for q in trunk]
-    limbs = [(z, a, reach * 0.84, rise, pr * 1.02) for z, a, reach, rise, pr in limbs]          # the drawing is wider than the garden: footprint of the layout
+    limbs = [(z, a, reach * 0.80, rise, pr * 1.34) for z, a, reach, rise, pr in limbs]          # one broad pad on each limb: what one sees of a niwaki from the street are its clouds
+    trunk = [(x, y, z, r * 1.22) for x, y, z, r in trunk]
+    head *= 1.30
 
     def on_trunk(z):
         for (a, b_) in zip(range(len(T) - 1), range(1, len(T))):
@@ -705,12 +787,12 @@ def pine(H, R, trunk, limbs, head, seed=0, prop=False):
             el = pr2.uniform(0.76, 0.92)                                                        # pads are longer along the limb
             e = np.array((-d[1], d[0], 0.0))
             ph = [pr2.uniform(0, 6.28) for _ in range(3)]
-            dome = pr * (0.36 if i != len(limbs) else 0.55)
+            dome = pr * (0.34 if i != len(limbs) else 0.50)
 
             def edge(a):
                 return pr * (1 + 0.10 * math.sin(2 * a + ph[0]) + 0.09 * math.sin(3 * a + ph[1]) + 0.05 * math.sin(5 * a + ph[2]))
             # antlers: forks under the pad that carry the tufts
-            n_t = max(8, int(math.pi * pr * pr * el * 100))
+            n_t = max(8, int(math.pi * pr * pr * el * 80))
             tufts = []
             for j in range(n_t):
                 u = math.sqrt((j + 0.5) / n_t)
@@ -722,7 +804,7 @@ def pine(H, R, trunk, limbs, head, seed=0, prop=False):
                 rad_ = d * math.cos(a) + e * math.sin(a)
                 ax = unit(Z * 1.0 + rad_ * (0.18 + 0.95 * u ** 2.2) + np.array((pr2.gauss(0, 0.10), pr2.gauss(0, 0.10), 0)))
                 tufts.append((p, ax, rad_, u, a, j, pr2.random()))
-            n_b = {0: max(9, int(n_t * 0.24)), 1: max(5, int(n_t * 0.09)), 2: 0}[lod]
+            n_b = {0: max(9, int(n_t * 0.17)), 1: max(4, int(n_t * 0.06)), 2: 0}[lod]
             hub = [c - Z * 0.055 + d * pr * x_ for x_ in (-0.42, 0.0, 0.30)]
             if lod < 2:
                 b.tube([L_[-1]] + [hub[2]], [0.013, 0.008], 4, "bark_pine", wrap=0.4)
@@ -735,15 +817,15 @@ def pine(H, R, trunk, limbs, head, seed=0, prop=False):
                     b.tube([h0, mid, end], [0.0085, 0.0060, 0.0034], 3, "bark_pine", wrap=0.3)
                 else:
                     b.ribbon(h0, end, 0.018 if lod == 1 else 0.03, 0.009, np.array((0, -1.0, 0.2)), bark="bark_pine")
-            step = {0: 1, 1: 2.6, 2: max(1, n_t / (8.0 if i < 20 else 3.0))}[lod]
-            grow = {0: 1.0, 1: 1.50, 2: 2.3}[lod]
+            step = {0: 1, 1: 3.6, 2: max(1, n_t / (7.0 if i < 20 else 3.0))}[lod]
+            grow = {0: 1.10, 1: 1.80, 2: 2.8}[lod]
             r2 = random.Random("pine:%d:%d:%d" % (seed, i, lod))
-            for t in [tufts[int(q * step)] for q in range(int(math.ceil(n_t / step)))]:
+            for t in [tufts[min(n_t - 1, int(q * step))] for q in range(int(math.ceil(n_t / step)))]:
                 p, ax, rad_, u, a, j, w = t
                 s = grow * (0.80 + 0.22 * w)
                 S1 = unit(np.cross(ax, (math.cos(a * 3.1 + j), math.sin(a * 3.1 + j), 0.1)))
                 col = lambda kk: (1, 1 - 0.55 * (0.4 + 0.6 * u), 1.0 if (j * 7 + kk) % 11 else 0.72, PC.phase(i, j * 3 + kk))      # noqa: E731
-                nf = {0: 3, 1: 2 if u > 0.45 else 1, 2: 1}[lod]
+                nf = {0: 3 if u > 0.62 else 2, 1: 2 if u > 0.55 else 1, 2: 1}[lod]
                 if lod == 2 and u < 0.62:
                     nf = 0
                 for kk in range(nf):
@@ -810,7 +892,7 @@ def bush(species, H, lobes, dens, deep, f, t=(), regrow=0, sink=0.06, s=(0.9, 1.
                         continue
                     N = unit(dv / r)
                     if layer == 3:
-                        p = q[:3] + dv * r * 0.58
+                        p = q[:3] + dv * r * 0.52
                         if p[2] < zmin + 0.30 or N[2] < -0.25:
                             continue
                         shoots.append((3, p, N, u, g, len(shoots)))
@@ -873,24 +955,31 @@ def bush(species, H, lobes, dens, deep, f, t=(), regrow=0, sink=0.06, s=(0.9, 1.
             r2.shuffle(pool)
             for sh in pool[:104]:
                 b.clip = shears(0.02) if clip else None
-                emit_card(b, sh, s=1.12 * min(2.6, math.sqrt(len(pool) / 104.0)), warp=0.10)
+                f_ = 1.12 * min(2.6, math.sqrt(len(pool) / 104.0))
+                emit_card(b, sh, s=f_, warp=0.10, shift=0.055 * (f_ - 1))
             for sh in tops[:10]:
                 emit_card(b, sh, s=1.2)
         b.clip = None
+        f_core = len(mb.faces)
         for q in shoots:
-            if not isinstance(q, S) and (lod == 0 or q[5] % (2 if lod == 1 else 5) == 0):
+            if not isinstance(q, S) and (lod == 0 or q[5] % (2 if lod == 1 else 6) == 0):
                 _, p, N, u, g, i = q
                 F = rot_z(frame_of(unit(Z + g * 0.3), N), u[0] * 6.28)
                 sc = core_s * (1.0 if lod == 0 else 1.35 if lod == 1 else 2.0)
                 b.card("inside", p - (F[:, 0] + F[:, 1]) * 0.18 * sc, F, sc, (1, 1, 0.95, PC.phase(i, i)), warp=0.10)
+        f_wood = len(mb.faces)
         stems_(b, lod, L_, stems, stem_r, bark, spread, fork, H, real, seed)
+        f_end = len(mb.faces)
         if flowers and lod < 2 or flowers and lod == 2:
-            fl = sorted((q for q in real if q.layer == 0 and q.R[2, 1] > 0.3), key=lambda q: -q.p[2] - q.u)[: flowers if lod < 2 else flowers // 2]
+            fl = sorted((q for q in real if q.layer == 0 and q.R[2, 1] > 0.3), key=lambda q: -q.p[2] - q.u)[: flowers if lod < 2 else flowers // 3]
             for k, sh in enumerate(fl):
                 flower_head(b, sh, k, lod)
         if lod == 0 and litter:
             foot_litter(b, r2, 1.5 * max(q[3] for q in L_), 1.3 * max(q[4] for q in L_), litter, 22, 1.0)
         PC.openness(mb, bend=0.55, reach=0.60, rays=36 if lod == 0 else 30, top=top)
+        lift(mb, 0.75)
+        dark(mb, f_core, f_wood)
+        dark(mb, f_wood, f_end, lambda q: inside(np.asarray(q, float), -1, 0.82))
     return build
 
 
@@ -1019,7 +1108,7 @@ def canes(species, H, R, n, forks=2, shoot=("aoki_f0",), s=(0.85, 1.1), low=0.35
             sc = sz * r2.uniform(*s)
             if lod == 2 and species == "aoki" and j % 5 in (1, 3):
                 continue
-            if lod == 2 and species == "yatsude" and k in (2, 9):
+            if lod == 2 and species == "yatsude" and (k in (2, 9) or j % 4 == 1):
                 continue
             if species == "yatsude":
                 nl = 12 if k == 0 else 9
@@ -1038,11 +1127,13 @@ def canes(species, H, R, n, forks=2, shoot=("aoki_f0",), s=(0.85, 1.1), low=0.35
                     F = frame_of(unit(v * 1.0 - Z * 0.35), up)
                     ph = PC.phase(j, m)
                     wd = 0.45 * smooth(0.2, 1.0, e[2] / H)
-                    if lod < 2:
+                    if lod == 1 and m % 4 == 3:
+                        continue
+                    if lod == 0 or lod == 1 and m % 2 == 0:
                         b.ribbon(p0, q, 0.0060 * sc, 0.0042 * sc, unit(np.cross(v, sd) + Z * 0.3), bark="bark_cane", half=0, col=(1, 1 - 0.6 * wd, 1, ph))
                     if lod == 2 and m % 2:
                         continue
-                    palm(b, "yatsude_a" if (m + j) % 3 else "yatsude_b", q, F, sc * (1.45 - 0.60 * t) * (1.0 if lod < 2 else 1.35), r2.uniform(0.18, 0.50), (1, 1 - wd, 0.25 if old else r2.uniform(0.88, 1.0), ph), lod)
+                    palm(b, "yatsude_a" if (m + j) % 3 else "yatsude_b", q, F, sc * (1.45 - 0.60 * t) * (1.0, 1.10, 1.45)[lod], r2.uniform(0.18, 0.50), (1, 1 - wd, 0.25 if old else r2.uniform(0.88, 1.0), ph), lod)
                 continue
             name = shoot[(i * 5 + k) % len(shoot)]
             t = TX.SHOOTS[name]
@@ -1081,7 +1172,7 @@ def nandina(H, R, n, fruit=3, seed=0, depth=1.0, wall=False):
                 b.tube([foot, mid, tip], [rr * 1.1, rr, rr * 0.8], {0: 6, 1: 4}[lod], "bark_cane", wrap=1.0, half=1)
             elif i % 2 == 0:
                 b.ribbon(foot, tip, rr * 4, rr * 3, np.array((0, -1.0, 0)), bark="bark_cane", half=1)
-            nl = rng.randint(8, 10)
+            nl = rng.randint(10, 12)
             for k in range(nl):
                 t = k / (nl - 1)
                 g = k * 2.399963 + i * 1.3
@@ -1101,12 +1192,12 @@ def nandina(H, R, n, fruit=3, seed=0, depth=1.0, wall=False):
                 if lod < 2:
                     for (q0, q1, w0, w1) in ((p0, m, 0.0052, 0.0040), (m, e, 0.0040, 0.0026)):
                         b.ribbon(q0, q1, w0, w1, unit(np.cross(q1 - q0, sidew) + sidew * 0.4), bark="bark_cane", half=1, col=(1, 1 - 0.4 * wd, 1, PC.phase(i, k)))
-                parts = [(0.34, 1), (0.36, -1), (0.55, 1), (0.57, -1), (0.76, 1), (0.78, -1), (0.92, 0), (1.12, 0)] if lod == 0 else [(0.42, 1), (0.42, -1), (0.72, 1), (0.72, -1), (1.0, 0)] if lod == 1 else [(0.62, 0)]
+                parts = [(0.34, 1), (0.36, -1), (0.55, 1), (0.57, -1), (0.76, 1), (0.78, -1), (0.92, 0), (1.12, 0)] if lod == 0 else [(0.46, 1), (0.62, -1), (0.94, 0)] if lod == 1 else [(0.62, 0)]
                 for j, (f, sd) in enumerate(parts):
                     q = p0 * (1 - f) ** 2 + 2 * f * (1 - f) * (2 * m - (p0 + e) / 2) + e * f * f
                     vv = unit(out * (1.0 if sd == 0 else 0.42) + sidew * sd * 0.95 + Z * (0.10 - 0.25 * f) + np.array((r2.gauss(0, 0.08), r2.gauss(0, 0.08), r2.gauss(0, 0.08))))
                     up = unit(Z + np.array((r2.gauss(0, 0.20), r2.gauss(0, 0.20), 0)))
-                    sc = (1.22 if sd == 0 else 1.05) * (1.18 - 0.28 * f) * r2.uniform(0.85, 1.12) * (1.0, 1.25, 2.6)[lod] * (H / 1.6) ** 0.5
+                    sc = (1.22 if sd == 0 else 1.05) * (1.18 - 0.28 * f) * r2.uniform(0.85, 1.12) * (1.12, 1.62, 2.8)[lod] * (H / 1.6) ** 0.5
                     F = frame_of(vv, up)
                     col = (1, 1 - wd, 0.35 if red else (1.0 if not young else 0.90), PC.phase(i * 3 + k, k * 5 + j))
                     c = cells()["nandina_p%d" % (j % 2)]
@@ -1158,9 +1249,9 @@ PIECES = [
 P_ = PC.Piece
 PIECES += [
     P_("Tree_JuniperColumn", "juniper_column", juniper(2.70, 0.62, 0.12, style="cushion", seed=0), "shrub", note="Kaizuka, shorn in June: cushions with black gaps"),
-    P_("Tree_JuniperColumn_B", "juniper_column", juniper(3.00, 0.52, 0.42, seed=1, twist=2.6), "shrub", note="narrow, open foot with the twisted stem, long flames"),
-    P_("Tree_JuniperColumn_C", "juniper_column", juniper(2.45, 0.64, 0.16, dead=(-1.35, 1.35, 1.95), waist=0.08, seed=2), "shrub", note="the half dead one: grey stubble on the side that was cut back, green cap"),
-    P_("Tree_JuniperColumn_D", "juniper_column", juniper(3.15, 0.60, 0.18, lean=(0.055, 0.0), seed=3, twist=1.7), "shrub", note="tall, leans to the light"),
+    P_("Tree_JuniperColumn_B", "juniper_column", juniper(3.00, 0.48, 0.42, seed=1, twist=2.6), "shrub", note="narrow, open foot with the twisted stem, long flames"),
+    P_("Tree_JuniperColumn_C", "juniper_column", juniper(2.45, 0.56, 0.16, dead=(-1.35, 1.35, 1.95), waist=0.08, seed=2), "shrub", note="the half dead one: grey stubble on the side that was cut back, green cap"),
+    P_("Tree_JuniperColumn_D", "juniper_column", juniper(3.15, 0.54, 0.18, lean=(0.045, 0.0), seed=3, twist=1.7), "shrub", note="tall, leans to the light"),
     P_("Tree_JuniperColumn_E", "juniper_column", juniper(2.25, 0.55, 0.10, style="cushion", needle=0.16, seed=4), "shrub", note="the replanted one: small, prickly shoots after a hard cut"),
     P_("Tree_PineNiwaki", "pine_niwaki", pine(3.2, 1.3, [(0, 0, -0.08, 0.115), (0.07, 0.02, 0.30, 0.100), (0.24, 0.05, 0.85, 0.088), (0.10, 0.02, 1.45, 0.074), (-0.12, -0.04, 1.95, 0.060), (-0.02, 0.0, 2.45, 0.046), (0.05, 0.02, 2.88, 0.030)],
                                               [(0.95, 0.15, 0.72, 0.10, 0.44), (1.30, 2.55, 0.86, 0.02, 0.46), (1.42, 4.45, 0.62, 0.05, 0.36), (1.86, 3.35, 0.60, 0.08, 0.38), (1.98, 0.55, 0.66, 0.05, 0.37), (2.32, 5.30, 0.46, 0.06, 0.31), (2.42, 1.90, 0.48, 0.05, 0.31)],
@@ -1171,19 +1262,21 @@ PIECES += [
     P_("Tree_PineNiwaki_C", "pine_niwaki", pine(3.0, 1.3, [(0, 0, -0.08, 0.125), (0.02, 0.05, 0.28, 0.105), (-0.06, 0.16, 0.80, 0.090), (-0.20, 0.10, 1.30, 0.076), (-0.10, -0.08, 1.80, 0.060), (0.08, -0.06, 2.25, 0.045), (0.10, 0.0, 2.68, 0.030)],
                                                 [(0.70, 5.20, 0.70, 0.12, 0.40), (1.05, 3.60, 0.80, -0.02, 0.44), (1.35, 0.90, 0.82, 0.02, 0.46), (1.70, 4.60, 0.60, 0.06, 0.36), (1.95, 2.70, 0.56, 0.06, 0.34), (2.20, 0.10, 0.50, 0.06, 0.33), (2.35, 4.0, 0.40, 0.08, 0.27)],
                                                 0.36, seed=2), "shrub", note="seven clouds, old thick foot"),
-    P_("Tree_Shrub", "shrub", bush("osmanthus", 2.35, [(0, 0, 1.38, 0.88, 0.84, 0.90), (0.18, -0.12, 0.85, 0.72, 0.68, 0.52), (-0.20, 0.10, 1.70, 0.58, 0.60, 0.55)], 25, 30, ("osmanthus_f0",), ("osmanthus_t0",), regrow=44, sink=0.10, s=(0.9, 1.15), rough=0.05,
-                                   stems=3, stem_r=0.030, core=4.5, core_s=1.25, litter="osmanthus_s", zmin=0.20, gap=0.14, spread=0.16, seed=0), "shrub", note="kinmokusei, once shorn to an egg, shaggy again"),
-    P_("Tree_Shrub_B", "shrub", bush("camellia", 2.30, [(0.12, 0, 1.42, 0.74, 0.70, 0.78), (-0.30, 0.10, 1.00, 0.58, 0.55, 0.50), (0.36, -0.12, 0.92, 0.50, 0.50, 0.44)], 43, 34, ("camellia_f0", "camellia_f1"), ("camellia_t0",), regrow=60, sink=0.08, s=(1.0, 1.3),
-                                     rough=0.10, stems=5, stem_r=0.026, core=3.2, core_s=1.15, litter="camellia_s", zmin=0.26, gap=0.24, seed=1), "shrub", note="sasanqua, loose, thin on one side"),
-    P_("Tree_Shrub_C", "shrub", bush("camellia", 2.40, [(0, 0.05, 1.62, 0.80, 0.78, 0.74), (0.22, -0.20, 1.15, 0.62, 0.55, 0.42)], 42, 24, ("camellia_f0", "camellia_f1"), ("camellia_t0",), regrow=30, sink=0.09, s=(1.35, 1.7), rough=0.09,
-                                     stems=3, stem_r=0.040, core=3.0, core_s=1.25, litter="camellia_s", zmin=0.62, gap=0.20, spread=0.07, seed=2), "shrub", note="tsubaki: small tree with pale stems, bare to the knee"),
-    P_("Tree_Shrub_D", "shrub", bush("privet", 2.30, [(0, 0, 1.40, 0.76, 0.74, 0.78), (-0.28, 0.12, 1.02, 0.60, 0.55, 0.55), (0.36, 0.0, 0.86, 0.52, 0.52, 0.46)], 24, 95, ("privet_f0",), ("privet_t0",), regrow=70, sink=0.06, s=(1.0, 1.35), rough=0.13,
-                                     stems=6, stem_r=0.020, bark="bark_twig", core=3.2, core_s=1.15, litter="privet_a", zmin=0.20, gap=0.25, wind=0.65, seed=3), "shrub", note="privet run wild"),
-    P_("Tree_Shrub_E", "shrub", canes("yatsude", 2.05, 1.12, 10, forks=2, seed=0, r=0.013, low=0.6), "shrub", note="yatsude (fatsia): umbrellas of lobed leaves"),
-    P_("Tree_Shrub_F", "shrub", canes("aoki", 1.95, 1.15, 21, forks=3, shoot=("aoki_f0",), seed=1, s=(1.10, 1.45), low=0.5), "shrub", note="aoki of the wood's edge, black tips"),
-    P_("Tree_Shrub_G", "shrub", bush("oleander", 2.60, [(0, 0, 1.70, 0.74, 0.70, 0.80), (0.32, -0.14, 1.20, 0.56, 0.55, 0.62), (-0.34, 0.12, 1.25, 0.56, 0.52, 0.62)], 20, 44, ("oleander_f0",), ("oleander_f0",), regrow=26, sink=0.14, s=(0.85, 1.15), rough=0.12,
-                                     stems=9, stem_r=0.016, core=0, litter="oleander_s", zmin=0.42, gap=0.22, up=0.9, wind=0.7, spread=0.22, seed=4, flowers=26), "shrub", note="oleander in flower"),
-    P_("Tree_Shrub_H", "shrub", nandina(2.10, 0.90, 13, fruit=4, seed=0), "shrub", note="nandina with green panicles"),
+    P_("Tree_Shrub", "shrub", bush("osmanthus", 2.35, [(0, 0, 1.36, 0.92, 0.88, 0.92), (0.18, -0.12, 0.80, 0.78, 0.74, 0.58), (-0.20, 0.10, 1.70, 0.60, 0.62, 0.55)], 17, 62, ("osmanthus_f0",), ("osmanthus_t0",), regrow=40, sink=0.10, s=(0.95, 1.2), rough=0.05,
+                                   stems=3, stem_r=0.030, core=12, core_s=1.0, litter="osmanthus_s", zmin=0.20, gap=0.06, spread=0.16, seed=0), "shrub", note="kinmokusei, once shorn to an egg, shaggy again"),
+    P_("Tree_Shrub_B", "shrub", bush("camellia", 2.30, [(0.12, 0, 1.40, 0.80, 0.76, 0.82), (-0.32, 0.10, 0.92, 0.64, 0.62, 0.60), (0.40, -0.14, 0.82, 0.58, 0.58, 0.52)], 27, 72, ("camellia_f0", "camellia_f1"), ("camellia_t0",), regrow=56, sink=0.08, s=(1.05, 1.4),
+                                     rough=0.09, stems=5, stem_r=0.026, core=11, core_s=0.90, litter="camellia_s", zmin=0.20, gap=0.12, seed=1), "shrub", note="sasanqua, loose, thin on one side"),
+    P_("Tree_Shrub_C", "shrub", bush("camellia", 2.40, [(0, 0.05, 1.56, 0.86, 0.84, 0.80), (0.26, -0.22, 1.08, 0.70, 0.62, 0.50), (-0.30, 0.10, 1.05, 0.60, 0.58, 0.46)], 27, 48, ("camellia_f0", "camellia_f1"), ("camellia_t0",), regrow=30, sink=0.09, s=(1.4, 1.75), rough=0.09,
+                                     stems=3, stem_r=0.040, core=10, core_s=1.0, litter="camellia_s", zmin=0.52, gap=0.12, spread=0.07, seed=2), "shrub", note="tsubaki: small tree with pale stems, bare to the knee"),
+    P_("Tree_Shrub_D", "shrub", bush("privet", 2.30, [(0, 0, 1.36, 0.82, 0.80, 0.82), (-0.30, 0.12, 0.92, 0.66, 0.62, 0.62), (0.40, 0.0, 0.78, 0.60, 0.60, 0.55)], 9.6, 160, ("privet_f0",), ("privet_t0",), regrow=84, sink=0.06, s=(1.15, 1.55), rough=0.12,
+                                     stems=6, stem_r=0.020, bark="bark_twig", core=11, core_s=0.90, litter="privet_a", zmin=0.16, gap=0.12, wind=0.65, seed=3), "shrub", note="privet run wild"),
+    P_("Tree_Shrub_E", "shrub", canes("yatsude", 2.05, 1.15, 13, forks=2, seed=0, r=0.013, low=1.0), "shrub", note="yatsude (fatsia): umbrellas of lobed leaves"),
+    P_("Tree_Shrub_F", "shrub", canes("aoki", 1.95, 1.15, 24, forks=3, shoot=("aoki_f0",), seed=1, s=(1.25, 1.65), low=0.9), "shrub", note="aoki of the wood's edge, black tips"),
+    P_("Tree_Shrub_G", "shrub", bush("oleander", 2.60, [(0, 0, 1.70, 0.76, 0.72, 0.80), (0.36, -0.16, 1.05, 0.62, 0.60, 0.72), (-0.38, 0.12, 1.08, 0.62, 0.58, 0.74)], 11, 100, ("oleander_f0",), ("oleander_f0",), regrow=24, sink=0.14, s=(0.95, 1.3), rough=0.12,
+                                     stems=9, stem_r=0.016, core=9, core_s=0.85, litter="oleander_s", zmin=0.24, gap=0.12, up=0.9, wind=0.7, spread=0.22, seed=4, flowers=34), "shrub", note="oleander in flower"),
+    P_("Tree_Shrub_H", "shrub", nandina(2.10, 0.95, 15, fruit=4, seed=0), "shrub", note="nandina with green panicles"),
+    P_("Tree_Shrub_I", "shrub", bush("azalea", 1.60, [(0, 0, 0.74, 1.02, 0.96, 0.78), (0.42, 0.22, 0.86, 0.66, 0.62, 0.62), (-0.46, -0.12, 0.70, 0.66, 0.70, 0.62)], 8, 116, ("azalea_f0", "azalea_f0", "azalea_f1"), ("azalea_t0",), regrow=90, sink=0.035, s=(1.45, 1.95), rough=0.05,
+                                     stems=9, stem_r=0.013, bark="bark_twig", core=11, core_s=0.85, litter="azalea_s", zmin=0.12, gap=0.10, up=0.7, spread=0.30, seed=5), "shrub", note="oomurasaki azalea, wide and round, seven weeks after the cut: for the low places of the layout"),
 ]
 # behind walls (places below): round and narrow, 0.45 m of free earth, dense at the top because 0.1 to 0.4 m of them show over the wall
 PIECES += [

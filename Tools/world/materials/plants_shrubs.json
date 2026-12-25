@@ -14,16 +14,16 @@
   "night_only_emission": false,
   "normal": null,
   "props": {
-   "_Bump": 1.1,
-   "_Dust": 0.1,
+   "_Bump": 1.0,
+   "_Dust": 0.06,
    "_Facet": 0.5,
    "_Flutter": 0.004,
    "_Give": 0.0,
-   "_Gloss": 0.3,
-   "_Inside": 0.2,
+   "_Gloss": 0.26,
+   "_Inside": 0.36,
    "_SurfTex": "Assets/Iwatsuki/Art/Textures/Plant_Shrubs/Plant_Shrubs_Surf.png",
    "_Sway": 0.02,
-   "_Trans": 0.35,
+   "_Trans": 0.5,
    "_TransTint": [
     0.95,
     1.0,
@@ -62,12 +62,12 @@
   "normal": null,
   "props": {
    "_Bump": 1.0,
-   "_Dust": 0.16,
+   "_Dust": 0.08,
    "_Facet": 0.62,
    "_Flutter": 0.006,
    "_Give": 0.0,
-   "_Gloss": 0.42,
-   "_Inside": 0.24,
+   "_Gloss": 0.21,
+   "_Inside": 0.3,
    "_SurfTex": "Assets/Iwatsuki/Art/Textures/Plant_Shrubs/Plant_Shrubs_Surf.png",
    "_Sway": 0.018,
    "_Trans": 0.62,
@@ -77,14 +77,14 @@
     0.6,
     1.0
    ],
-   "_Under": 0.45,
+   "_Under": 0.4,
    "_UnderTint": [
-    0.5,
-    0.56,
-    0.4,
+    0.44,
+    0.6,
+    0.33,
     1.0
    ],
-   "_Variation": 0.45
+   "_Variation": 0.4
   },
   "shader": "IW/Foliage",
   "smoothness": 0.0,

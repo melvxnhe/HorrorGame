@@ -132,7 +132,8 @@
     "Tree_Shrub_E",
     "Tree_Shrub_F",
     "Tree_Shrub_G",
-    "Tree_Shrub_H"
+    "Tree_Shrub_H",
+    "Tree_Shrub_I"
    ]
   }
  },
@@ -142,9 +143,9 @@
    "fbx": "Assets/Iwatsuki/Art/Kit/Plant_Aoki.fbx",
    "kind": null,
    "lod_metres": [
-    8,
-    22,
-    110
+    12,
+    30,
+    120
    ],
    "lod_tris": [
     3056,
@@ -152,8 +153,8 @@
     94
    ],
    "model_height": 1.732,
-   "model_radius": 0.714,
-   "note": "aoki behind a wall",
+   "model_radius": 0.593,
+   "note": "aoki behind a wall; its front leans on the wall",
    "tris": 3056
   },
   "Plant_Aoki_B": {
@@ -161,180 +162,199 @@
    "fbx": "Assets/Iwatsuki/Art/Kit/Plant_Aoki_B.fbx",
    "kind": null,
    "lod_metres": [
-    8,
-    22,
-    110
+    12,
+    30,
+    120
    ],
    "lod_tris": [
-    3090,
-    606,
-    94
+    3360,
+    660,
+    102
    ],
-   "model_height": 1.562,
-   "model_radius": 0.644,
+   "model_height": 1.612,
+   "model_radius": 0.626,
    "note": "the same with gold dust",
-   "tris": 3090
+   "tris": 3360
   },
   "Plant_Aoki_C": {
    "class": "shrub",
    "fbx": "Assets/Iwatsuki/Art/Kit/Plant_Aoki_C.fbx",
    "kind": null,
    "lod_metres": [
-    8,
-    22,
-    110
+    12,
+    30,
+    120
    ],
    "lod_tris": [
-    3048,
-    564,
-    92
+    3396,
+    628,
+    102
    ],
-   "model_height": 1.688,
-   "model_radius": 0.61,
+   "model_height": 1.692,
+   "model_radius": 0.704,
    "note": "",
-   "tris": 3048
+   "tris": 3396
   },
   "Plant_Nandina": {
    "class": "shrub",
    "fbx": "Assets/Iwatsuki/Art/Kit/Plant_Nandina.fbx",
    "kind": null,
    "lod_metres": [
-    8,
-    22,
-    110
+    12,
+    30,
+    120
    ],
    "lod_tris": [
-    3284,
-    1332,
-    156
+    4848,
+    1452,
+    228
    ],
-   "model_height": 1.647,
-   "model_radius": 0.854,
+   "model_height": 1.65,
+   "model_radius": 0.898,
    "note": "nandina at a corner of a wall",
-   "tris": 3284
+   "tris": 4848
   },
   "Plant_Yatsude": {
    "class": "shrub",
    "fbx": "Assets/Iwatsuki/Art/Kit/Plant_Yatsude.fbx",
    "kind": null,
    "lod_metres": [
-    8,
-    22,
-    110
+    12,
+    30,
+    120
    ],
    "lod_tris": [
-    2068,
-    848,
-    116
+    2424,
+    708,
+    118
    ],
-   "model_height": 1.76,
-   "model_radius": 0.799,
+   "model_height": 1.748,
+   "model_radius": 0.788,
    "note": "fatsia behind a wall",
-   "tris": 2068
+   "tris": 2424
   },
   "Plant_Yatsude_B": {
    "class": "shrub",
    "fbx": "Assets/Iwatsuki/Art/Kit/Plant_Yatsude_B.fbx",
    "kind": null,
    "lod_metres": [
-    8,
-    22,
-    110
+    12,
+    30,
+    120
    ],
    "lod_tris": [
-    2094,
-    876,
-    138
+    2440,
+    728,
+    130
    ],
-   "model_height": 1.798,
-   "model_radius": 0.832,
+   "model_height": 1.795,
+   "model_radius": 0.816,
    "note": "",
-   "tris": 2094
+   "tris": 2440
+  },
+  "Plant_Yatsude_C": {
+   "class": "shrub",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Plant_Yatsude_C.fbx",
+   "kind": null,
+   "lod_metres": [
+    12,
+    30,
+    120
+   ],
+   "lod_tris": [
+    2658,
+    756,
+    122
+   ],
+   "model_height": 1.857,
+   "model_radius": 0.812,
+   "note": "",
+   "tris": 2658
   },
   "Tree_Hedge": {
    "class": "shrub",
    "fbx": "Assets/Iwatsuki/Art/Kit/Tree_Hedge.fbx",
    "kind": "hedge",
    "lod_metres": [
-    8,
-    22,
-    110
+    12,
+    30,
+    120
    ],
    "lod_tris": [
-    6620,
+    6862,
     1108,
     276
    ],
-   "model_height": 1.341,
+   "model_height": 1.345,
    "model_radius": 0.767,
    "note": "photinia (red robin), 1.35 m along X for a pitch of 1.2 m; red regrowth seven weeks after the June cut",
-   "tris": 6620
+   "tris": 6862
   },
   "Tree_Hedge_B": {
    "class": "shrub",
    "fbx": "Assets/Iwatsuki/Art/Kit/Tree_Hedge_B.fbx",
    "kind": "hedge",
    "lod_metres": [
-    8,
-    22,
-    110
+    12,
+    30,
+    120
    ],
    "lod_tris": [
-    6192,
+    6462,
     1048,
     276
    ],
-   "model_height": 1.354,
-   "model_radius": 0.762,
+   "model_height": 1.353,
+   "model_radius": 0.758,
    "note": "photinia with a place one can look through",
-   "tris": 6192
+   "tris": 6462
   },
   "Tree_Hedge_C": {
    "class": "shrub",
    "fbx": "Assets/Iwatsuki/Art/Kit/Tree_Hedge_C.fbx",
    "kind": "hedge",
    "lod_metres": [
-    8,
-    22,
-    110
+    12,
+    30,
+    120
    ],
    "lod_tris": [
-    5764,
+    6006,
     1004,
     276
    ],
-   "model_height": 1.341,
+   "model_height": 1.338,
    "model_radius": 0.768,
    "note": "photinia, one plant died",
-   "tris": 5764
+   "tris": 6006
   },
   "Tree_Hedge_D": {
    "class": "shrub",
    "fbx": "Assets/Iwatsuki/Art/Kit/Tree_Hedge_D.fbx",
    "kind": "hedge",
    "lod_metres": [
-    8,
-    22,
-    110
+    12,
+    30,
+    120
    ],
    "lod_tris": [
-    6828,
+    7114,
     1124,
     276
    ],
-   "model_height": 1.384,
-   "model_radius": 0.777,
+   "model_height": 1.385,
+   "model_radius": 0.779,
    "note": "photinia, cut once less: long red shoots",
-   "tris": 6828
+   "tris": 7114
   },
   "Tree_Hedge_E": {
    "class": "shrub",
    "fbx": "Assets/Iwatsuki/Art/Kit/Tree_Hedge_E.fbx",
    "kind": "hedge",
    "lod_metres": [
-    8,
-    22,
-    110
+    12,
+    30,
+    120
    ],
    "lod_tris": [
     7268,
@@ -351,28 +371,28 @@
    "fbx": "Assets/Iwatsuki/Art/Kit/Tree_Hedge_F.fbx",
    "kind": "hedge",
    "lod_metres": [
-    8,
-    22,
-    110
+    12,
+    30,
+    120
    ],
    "lod_tris": [
-    6890,
+    6886,
     1522,
     276
    ],
    "model_height": 1.332,
    "model_radius": 0.772,
    "note": "inutsuge with a thin place and webs",
-   "tris": 6890
+   "tris": 6886
   },
   "Tree_Hedge_G": {
    "class": "shrub",
    "fbx": "Assets/Iwatsuki/Art/Kit/Tree_Hedge_G.fbx",
    "kind": "hedge",
    "lod_metres": [
-    8,
-    22,
-    110
+    12,
+    30,
+    120
    ],
    "lod_tris": [
     7290,
@@ -389,399 +409,418 @@
    "fbx": "Assets/Iwatsuki/Art/Kit/Tree_Hedge_H.fbx",
    "kind": "hedge",
    "lod_metres": [
-    8,
-    22,
-    110
+    12,
+    30,
+    120
    ],
    "lod_tris": [
-    7294,
+    7624,
     1668,
     276
    ],
-   "model_height": 1.394,
+   "model_height": 1.387,
    "model_radius": 0.751,
    "note": "sasanqua hedge",
-   "tris": 7294
+   "tris": 7624
   },
   "Tree_Hedge_I": {
    "class": "shrub",
    "fbx": "Assets/Iwatsuki/Art/Kit/Tree_Hedge_I.fbx",
    "kind": "hedge",
    "lod_metres": [
-    8,
-    22,
-    110
+    12,
+    30,
+    120
    ],
    "lod_tris": [
-    6492,
+    6766,
     1534,
     274
    ],
-   "model_height": 1.409,
+   "model_height": 1.404,
    "model_radius": 0.764,
    "note": "sasanqua, one plant died",
-   "tris": 6492
+   "tris": 6766
   },
   "Tree_Hedge_J": {
    "class": "shrub",
    "fbx": "Assets/Iwatsuki/Art/Kit/Tree_Hedge_J.fbx",
    "kind": "hedge",
    "lod_metres": [
-    8,
-    22,
-    110
+    12,
+    30,
+    120
    ],
    "lod_tris": [
-    7638,
+    7970,
     1714,
     276
    ],
-   "model_height": 1.436,
-   "model_radius": 0.739,
+   "model_height": 1.441,
+   "model_radius": 0.749,
    "note": "sasanqua with a fringe of uncut shoots",
-   "tris": 7638
+   "tris": 7970
   },
   "Tree_Hedge_K": {
    "class": "shrub",
    "fbx": "Assets/Iwatsuki/Art/Kit/Tree_Hedge_K.fbx",
    "kind": "hedge",
    "lod_metres": [
-    8,
-    22,
-    110
+    12,
+    30,
+    120
    ],
    "lod_tris": [
-    7204,
-    1382,
+    7202,
+    1774,
     282
    ],
-   "model_height": 1.393,
+   "model_height": 1.351,
    "model_radius": 0.794,
    "note": "privet",
-   "tris": 7204
+   "tris": 7202
   },
   "Tree_Hedge_L": {
    "class": "shrub",
    "fbx": "Assets/Iwatsuki/Art/Kit/Tree_Hedge_L.fbx",
    "kind": "hedge",
    "lod_metres": [
-    8,
-    22,
-    110
+    12,
+    30,
+    120
    ],
    "lod_tris": [
-    7774,
-    1408,
+    7980,
+    1806,
     282
    ],
-   "model_height": 1.404,
-   "model_radius": 0.736,
+   "model_height": 1.398,
+   "model_radius": 0.764,
    "note": "privet, shaggy",
-   "tris": 7774
+   "tris": 7980
   },
   "Tree_JuniperColumn": {
    "class": "shrub",
    "fbx": "Assets/Iwatsuki/Art/Kit/Tree_JuniperColumn.fbx",
    "kind": "juniper_column",
    "lod_metres": [
-    8,
-    22,
-    110
+    12,
+    30,
+    120
    ],
    "lod_tris": [
-    7352,
-    1496,
-    298
+    7284,
+    1426,
+    266
    ],
-   "model_height": 2.724,
-   "model_radius": 0.746,
+   "model_height": 2.708,
+   "model_radius": 0.747,
    "note": "Kaizuka, shorn in June: cushions with black gaps",
-   "tris": 7352
+   "tris": 7284
   },
   "Tree_JuniperColumn_B": {
    "class": "shrub",
    "fbx": "Assets/Iwatsuki/Art/Kit/Tree_JuniperColumn_B.fbx",
    "kind": "juniper_column",
    "lod_metres": [
-    8,
-    22,
-    110
+    12,
+    30,
+    120
    ],
    "lod_tris": [
-    6256,
-    1292,
-    254
+    5964,
+    1118,
+    234
    ],
-   "model_height": 3.041,
-   "model_radius": 0.663,
+   "model_height": 3.022,
+   "model_radius": 0.781,
    "note": "narrow, open foot with the twisted stem, long flames",
-   "tris": 6256
+   "tris": 5964
   },
   "Tree_JuniperColumn_C": {
    "class": "shrub",
    "fbx": "Assets/Iwatsuki/Art/Kit/Tree_JuniperColumn_C.fbx",
    "kind": "juniper_column",
    "lod_metres": [
-    8,
-    22,
-    110
+    12,
+    30,
+    120
    ],
    "lod_tris": [
-    6026,
-    1132,
-    276
+    5262,
+    994,
+    246
    ],
-   "model_height": 2.496,
-   "model_radius": 0.948,
+   "model_height": 2.512,
+   "model_radius": 0.95,
    "note": "the half dead one: grey stubble on the side that was cut back, green cap",
-   "tris": 6026
+   "tris": 5262
   },
   "Tree_JuniperColumn_D": {
    "class": "shrub",
    "fbx": "Assets/Iwatsuki/Art/Kit/Tree_JuniperColumn_D.fbx",
    "kind": "juniper_column",
    "lod_metres": [
-    8,
-    22,
-    110
+    12,
+    30,
+    120
    ],
    "lod_tris": [
-    7352,
-    1496,
-    298
+    6996,
+    1294,
+    266
    ],
-   "model_height": 3.182,
-   "model_radius": 0.8,
+   "model_height": 3.141,
+   "model_radius": 0.916,
    "note": "tall, leans to the light",
-   "tris": 7352
+   "tris": 6996
   },
   "Tree_JuniperColumn_E": {
    "class": "shrub",
    "fbx": "Assets/Iwatsuki/Art/Kit/Tree_JuniperColumn_E.fbx",
    "kind": "juniper_column",
    "lod_metres": [
-    8,
-    22,
-    110
+    12,
+    30,
+    120
    ],
    "lod_tris": [
-    5570,
-    1160,
-    226
+    5512,
+    1100,
+    212
    ],
-   "model_height": 2.311,
-   "model_radius": 0.687,
+   "model_height": 2.26,
+   "model_radius": 0.662,
    "note": "the replanted one: small, prickly shoots after a hard cut",
-   "tris": 5570
+   "tris": 5512
   },
   "Tree_PineNiwaki": {
    "class": "shrub",
    "fbx": "Assets/Iwatsuki/Art/Kit/Tree_PineNiwaki.fbx",
    "kind": "pine_niwaki",
    "lod_metres": [
-    8,
-    22,
-    110
+    12,
+    30,
+    120
    ],
    "lod_tris": [
-    6752,
-    1908,
-    290
+    7390,
+    1798,
+    264
    ],
-   "model_height": 3.187,
-   "model_radius": 1.443,
+   "model_height": 3.241,
+   "model_radius": 1.588,
    "note": "black pine in clouds, S-shaped trunk",
-   "tris": 6752
+   "tris": 7390
   },
   "Tree_PineNiwaki_B": {
    "class": "shrub",
    "fbx": "Assets/Iwatsuki/Art/Kit/Tree_PineNiwaki_B.fbx",
    "kind": "pine_niwaki",
    "lod_metres": [
-    8,
-    22,
-    110
+    12,
+    30,
+    120
    ],
    "lod_tris": [
-    5822,
-    1682,
-    262
+    6532,
+    1632,
+    250
    ],
-   "model_height": 2.717,
-   "model_radius": 1.516,
+   "model_height": 2.762,
+   "model_radius": 1.626,
    "note": "low, a long arm on a pole",
-   "tris": 5822
+   "tris": 6532
   },
   "Tree_PineNiwaki_C": {
    "class": "shrub",
    "fbx": "Assets/Iwatsuki/Art/Kit/Tree_PineNiwaki_C.fbx",
    "kind": "pine_niwaki",
    "lod_metres": [
-    8,
-    22,
-    110
+    12,
+    30,
+    120
    ],
    "lod_tris": [
-    6476,
-    1850,
-    290
+    7074,
+    1750,
+    262
    ],
-   "model_height": 2.969,
-   "model_radius": 1.369,
+   "model_height": 3.016,
+   "model_radius": 1.542,
    "note": "seven clouds, old thick foot",
-   "tris": 6476
+   "tris": 7074
   },
   "Tree_Shrub": {
    "class": "shrub",
    "fbx": "Assets/Iwatsuki/Art/Kit/Tree_Shrub.fbx",
    "kind": "shrub",
    "lod_metres": [
-    8,
-    22,
-    110
+    12,
+    30,
+    120
    ],
    "lod_tris": [
-    7396,
-    1022,
-    260
+    7834,
+    1374,
+    284
    ],
-   "model_height": 2.41,
-   "model_radius": 1.01,
+   "model_height": 2.374,
+   "model_radius": 0.993,
    "note": "kinmokusei, once shorn to an egg, shaggy again",
-   "tris": 7396
+   "tris": 7834
   },
   "Tree_Shrub_B": {
    "class": "shrub",
    "fbx": "Assets/Iwatsuki/Art/Kit/Tree_Shrub_B.fbx",
    "kind": "shrub",
    "lod_metres": [
-    8,
-    22,
-    110
+    12,
+    30,
+    120
    ],
    "lod_tris": [
-    7710,
-    1120,
-    252
+    7864,
+    1482,
+    274
    ],
-   "model_height": 2.29,
-   "model_radius": 0.937,
+   "model_height": 2.341,
+   "model_radius": 1.047,
    "note": "sasanqua, loose, thin on one side",
-   "tris": 7710
+   "tris": 7864
   },
   "Tree_Shrub_C": {
    "class": "shrub",
    "fbx": "Assets/Iwatsuki/Art/Kit/Tree_Shrub_C.fbx",
    "kind": "shrub",
    "lod_metres": [
-    8,
-    22,
-    110
+    12,
+    30,
+    120
    ],
    "lod_tris": [
-    6604,
-    908,
-    252
+    6692,
+    1154,
+    270
    ],
-   "model_height": 2.444,
-   "model_radius": 0.951,
+   "model_height": 2.438,
+   "model_radius": 1.019,
    "note": "tsubaki: small tree with pale stems, bare to the knee",
-   "tris": 6604
+   "tris": 6692
   },
   "Tree_Shrub_D": {
    "class": "shrub",
    "fbx": "Assets/Iwatsuki/Art/Kit/Tree_Shrub_D.fbx",
    "kind": "shrub",
    "lod_metres": [
-    8,
-    22,
-    110
+    12,
+    30,
+    120
    ],
    "lod_tris": [
-    7724,
-    1418,
-    252
+    7636,
+    1810,
+    272
    ],
-   "model_height": 2.263,
-   "model_radius": 0.954,
+   "model_height": 2.304,
+   "model_radius": 1.05,
    "note": "privet run wild",
-   "tris": 7724
+   "tris": 7636
   },
   "Tree_Shrub_E": {
    "class": "shrub",
    "fbx": "Assets/Iwatsuki/Art/Kit/Tree_Shrub_E.fbx",
    "kind": "shrub",
    "lod_metres": [
-    8,
-    22,
-    110
+    12,
+    30,
+    120
    ],
    "lod_tris": [
-    3848,
-    1588,
-    230
+    5816,
+    1690,
+    170
    ],
-   "model_height": 1.992,
-   "model_radius": 1.17,
+   "model_height": 2.069,
+   "model_radius": 1.214,
    "note": "yatsude (fatsia): umbrellas of lobed leaves",
-   "tris": 3848
+   "tris": 5816
   },
   "Tree_Shrub_F": {
    "class": "shrub",
    "fbx": "Assets/Iwatsuki/Art/Kit/Tree_Shrub_F.fbx",
    "kind": "shrub",
    "lod_metres": [
-    8,
-    22,
-    110
+    12,
+    30,
+    120
    ],
    "lod_tris": [
-    5994,
-    1170,
-    184
+    7280,
+    1388,
+    224
    ],
-   "model_height": 1.877,
-   "model_radius": 1.038,
+   "model_height": 1.896,
+   "model_radius": 1.047,
    "note": "aoki of the wood's edge, black tips",
-   "tris": 5994
+   "tris": 7280
   },
   "Tree_Shrub_G": {
    "class": "shrub",
    "fbx": "Assets/Iwatsuki/Art/Kit/Tree_Shrub_G.fbx",
    "kind": "shrub",
    "lod_metres": [
-    8,
-    22,
-    110
+    12,
+    30,
+    120
    ],
    "lod_tris": [
-    7834,
-    1044,
-    272
+    7870,
+    1700,
+    294
    ],
-   "model_height": 2.64,
-   "model_radius": 1.017,
+   "model_height": 2.72,
+   "model_radius": 1.1,
    "note": "oleander in flower",
-   "tris": 7834
+   "tris": 7870
   },
   "Tree_Shrub_H": {
    "class": "shrub",
    "fbx": "Assets/Iwatsuki/Art/Kit/Tree_Shrub_H.fbx",
    "kind": "shrub",
    "lod_metres": [
-    8,
-    22,
-    110
+    12,
+    30,
+    120
    ],
    "lod_tris": [
-    4464,
-    1820,
-    216
+    6388,
+    1920,
+    298
    ],
-   "model_height": 1.832,
-   "model_radius": 1.14,
+   "model_height": 1.785,
+   "model_radius": 1.257,
    "note": "nandina with green panicles",
-   "tris": 4464
+   "tris": 6388
+  },
+  "Tree_Shrub_I": {
+   "class": "shrub",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_Shrub_I.fbx",
+   "kind": "shrub",
+   "lod_metres": [
+    12,
+    30,
+    120
+   ],
+   "lod_tris": [
+    7322,
+    1816,
+    274
+   ],
+   "model_height": 1.534,
+   "model_radius": 1.187,
+   "note": "oomurasaki azalea, wide and round, seven weeks after the cut: for the low places of the layout",
+   "tris": 7322
   }
  }
 }
