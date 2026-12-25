@@ -146,9 +146,10 @@ def _plate(mb, F, a0, a1, z, d0, d1, edge, th=0.20, floor=FLOOR, under=UNDER, en
                        (0, 0, -1), "IW_Bldg_JointDark")
 
 
-def _bars(mb, F, a0, a1, z0, z1, d, mat, pitch=0.12, w=0.014, solid=True):
-    """Railing of upright bars: rails and posts belong to the house when somebody could fall (solid), the bars to the small parts."""
-    dm = dmb(mb); hm = mb if solid else dm
+def _bars(mb, F, a0, a1, z0, z1, d, mat, pitch=0.12, w=0.014, solid=True, far=False):
+    """Railing of upright bars: rails and posts belong to the house when somebody could fall (solid), the bars to the small parts. Nobody comes nearer than about 5 m to most of them:
+    a bar has three sides, its flat one outwards; far = only its front and its back."""
+    dm = dmb(mb); hm = mb if solid else dm; far = far or CTX.notes.get("far_rails", False)
     fbox(hm, F, a0, a1, z1 - 0.045, z1, d - 0.028, d + 0.028, mat, skip_back=False)
     fbox(hm, F, a0, a1, z0, z0 + 0.03, d - 0.015, d + 0.015, mat, skip_back=False)
     n = max(1, int(math.ceil((a1 - a0) / 1.7)))
@@ -156,7 +157,11 @@ def _bars(mb, F, a0, a1, z0, z1, d, mat, pitch=0.12, w=0.014, solid=True):
         x = min(max(a0 + (a1 - a0) * i / n, a0 + 0.02), a1 - 0.02)
         fbox(hm, F, x - 0.02, x + 0.02, z0 - 0.09, z1 - 0.045, d - 0.02, d + 0.02, mat, skip_back=False, extra_skip=[Z])
     for q in slots(a1 - a0, 0.05, pitch):
-        fbox(dm, F, a0 + q - w / 2, a0 + q + w / 2, z0 + 0.03, z1 - 0.045, d - w / 2, d + w / 2, mat, skip_back=False, extra_skip=[Z, (0, 0, -1)])
+        x, y0, y1 = a0 + q, z0 + 0.03, z1 - 0.045
+        c = ((x - w / 2, d + w / 2), (x + w / 2, d + w / 2)) + (() if far else ((x, d - w * 0.6),))
+        for i in range(len(c)):
+            (u0, e0), (u1, e1) = c[i], c[(i + 1) % len(c)]
+            dm.poly_n([F.P(u0, y0, e0), F.P(u1, y0, e1), F.P(u1, y1, e1), F.P(u0, y1, e0)], F.n if i == 0 else mul(F.n, -1) if far else add(mul(F.n, -0.3), mul(F.r, u0 + u1 - 2 * x)), mat)
 
 
 def _parapet(mb, F, a0, a1, z, d, tile, band, gaps=(), top=1.14, low=-0.20, t=0.14, joints=True, coping="IW_Bldg_AluFrame", ends=(True, True)):
@@ -278,6 +283,34 @@ def _heater(mb, F, a, z, meter=1):
     frect(dm, F, am - 0.055, am + 0.055, z + 0.69, z + 0.745, 0.164, "IW_Bldg_SteelDark")
     tube(dm, [F.P(am - 0.05, z + 0.80, 0.09), F.P(am - 0.05, z + 0.98, 0.09), F.P(a + 0.12 * meter, z + 0.98, 0.06)], 0.013, "IW_Bldg_SteelGrey", sides=4)
     tube(dm, [F.P(am + 0.05, z + 0.55, 0.09), F.P(am + 0.05, z, 0.09)], 0.013, "IW_Bldg_SteelGrey", sides=4)
+
+
+def _cooler(mb, F, a, z, d0=0.10, top=None):
+    """Outdoor unit on an upper floor, seen from the street through bars: the box of fittings.acunit in 60 instead of 340 triangles, with its line in a duct up the wall."""
+    dm = dmb(mb); b = "IW_Bldg_ACBody"; k = "IW_Bldg_SteelDark"; fd = d0 + 0.26; cx, cz, r = a - 0.07, z + 0.29, 0.20
+    fbox(dm, F, a - 0.36, a + 0.36, z + 0.03, z + 0.58, d0, fd, b, skip_back=d0 < 0.05)
+    dm.poly_n([F.P(cx + r * math.cos(math.pi * i / 6), cz + r * math.sin(math.pi * i / 6), fd + 0.004) for i in range(12)], F.n, k)
+    for q in (-0.12, -0.06, 0.0, 0.06, 0.12):
+        w = math.sqrt(r * r - q * q); frect(dm, F, cx - w, cx + w, cz + q - 0.005, cz + q + 0.005, fd + 0.009, "IW_Bldg_PipeGrey")
+    for q in (0.12, 0.19, 0.26, 0.33):
+        frect(dm, F, a + 0.18, a + 0.33, z + q, z + q + 0.014, fd + 0.004, k)
+    for q in (-0.27, 0.20):
+        fbox(dm, F, a + q, a + q + 0.09, z, z + 0.03, d0 + 0.02, fd - 0.02, k, skip_back=False, extra_skip=[Z])
+    if top:
+        fbox(dm, F, a + 0.40, a + 0.46, z + 0.12, top, 0.0, 0.055, "IW_Bldg_PipeIvory"); fbox(dm, F, a + 0.36, a + 0.40, z + 0.12, z + 0.17, 0.0 + d0 + 0.04, d0 + 0.10, "IW_Bldg_PipeIvory", skip_back=False)
+    FILL["ac_units"] = FILL.get("ac_units", 0) + 1
+
+
+def _few_cloths(mb, day=2, always=1):
+    """Every colour of washing is a material of its own (it swings): a block of flats keeps `day` + `always` of them."""
+    dm = dmb(mb)
+    for head, n in (("IW_Bldg_ClothDay", day), ("IW_Bldg_Cloth", always)):
+        ks = [i for i, m in enumerate(dm.mats) if m.startswith(head) and (head.endswith("Day") or not m.startswith("IW_Bldg_ClothDay"))]
+        to = {k: ks[j % n] for j, k in enumerate(ks[n:], n)}
+        if to:
+            dm.MI[:] = [to.get(i, i) for i in dm.MI]
+            for k in sorted(to, reverse=True):
+                dm.mats.pop(k); dm.MI[:] = [i - (i > k) for i in dm.MI]
 
 
 def _washer(mb, F, a, z, d0=0.06):
@@ -472,7 +505,7 @@ def _gallery(mb, F, W, core, bay, fl, sh, sp, units, homes, r, near, g=1.3):
             if near:
                 _pool(mb, F, inner, da, z + 1.95, min(1.7, uw * 0.45), sh - 2.16, 1.9, [0.62 * v for v in lamp], lim=(core[0], core[1]), zlim=(z, zt))
                 _overhead(F, UNDER, da, 0.72, zt, 1.5, 0.0, g - 0.15, [0.95 * v for v in lamp], lim=(out0, out1))
-            if r.random() < 0.35:                                             # what stands beside a door
+            if r.random() < (0.30 if k == 0 else 0.10):                       # what stands beside a door
                 q = da + side * 0.72
                 if core[0] + 0.3 < q < core[1] - 0.3:
                     pot_plant(dm, F, q, z + 0.003, 0.22, r)
@@ -503,7 +536,7 @@ def _veranda(mb, F, span, fl, sh, sp, units, homes, r, near, bd, ground0=(0.0, 0
     floor (entrance passage), skip0 = no flats there at all (shop)."""
     dm = dmb(mb); a0, a1 = span; tile, band, inner = _wall(sp["tile"]), _wall(sp["band"]), _wall(sp["inner"]); st = len(fl); n = len(units)
     style = sp["veranda"]; fin = sp.get("fins", 0); fin_mat = _wall(sp.get("fin", sp["tile"])); rail = sp.get("vrail", "IW_Bldg_AluFrame"); zr = fl[-1] + sh
-    ends = sp.get("ends", True)
+    ends = sp.get("ends", True); cover = sp.get("cover", False)      # cover = behind the net of the painters: verandas cleared, windows flat
     for k, z in enumerate(fl):
         zt = z + sh - 0.20
         if k == 0 and skip0:
@@ -518,14 +551,14 @@ def _veranda(mb, F, span, fl, sh, sp, units, homes, r, near, bd, ground0=(0.0, 0
             odd = i % 2; f = (lambda q: v1 - q) if odd else (lambda q: v0 + q)      # noqa: B023
             big = (f(0.36 * uw) if uw > 4.4 else f(0.44 * uw)) if uw > 3.4 else (v0 + v1) / 2
             ww = sp.get("sash", 1.75) if uw > 2.4 else min(1.2, uw - 0.6)
-            pane = _win(mb, F, big, z + 0.06, ww, 1.93, r, h, "floor")
+            pane = _win(mb, F, big, z + 0.06, ww, 1.93, r, h, "floor", cheap=cover)
             lit = [(big, ww, pane)]
             if uw > 4.4:                                                      # second room
                 q = f(0.80 * uw); w2 = min(1.65, 0.36 * uw)
                 if sp.get("room2", "sill") == "floor":
-                    p2 = _win(mb, F, q, z + 0.06, w2, 1.93, r, h, "floor")
+                    p2 = _win(mb, F, q, z + 0.06, w2, 1.93, r, h, "floor", cheap=cover)
                 else:
-                    p2 = _win(mb, F, q, z + 0.86, min(1.5, w2), 1.13, r, h)
+                    p2 = _win(mb, F, q, z + 0.86, min(1.5, w2), 1.13, r, h, cheap=cover)
                 lit.append((q, w2, p2))
             if near:                                                          # the bright line under the slab over a lit room
                 for q, w_, (m, cell) in lit:
@@ -545,14 +578,17 @@ def _veranda(mb, F, span, fl, sh, sp, units, homes, r, near, bd, ground0=(0.0, 0
                         m = s0 + (s1 - s0) * r.uniform(0.0, 0.4)
                         hang_laundry(dm, F, m, min(s1 - 0.1, m + r.uniform(1.0, 2.0)), zl, dd, r)
             if closed and uw < 3.9 and near and r.random() < 0.8:              # one-room flats: the air conditioner hangs under the ceiling
-                acunit(mb, F, v0 + 0.62 if odd else v1 - 0.72, zt - 0.62, d0=0.12)
+                _cooler(mb, F, v0 + 0.62 if odd else v1 - 0.72, zt - 0.66, d0=0.12)
             elif not closed or k == 0:
-                acunit(mb, F, f(uw - 0.62), z + 0.02 if k else z, d0=0.10)
-                for _ in range(r.randrange(0, 3)):
+                if k or not near:
+                    _cooler(mb, F, f(uw - 0.62), z, top=z + 2.1)
+                else:
+                    acunit(mb, F, f(uw - 0.62), z, d0=0.10)
+                for _ in range(r.choice((0, 0, 1) if k else (0, 1, 1)) if not cover else 0):
                     q = r.uniform(s0, s1)
                     if abs(q - f(uw - 0.62)) > 0.6:
                         pot_plant(dm, F, q, z + 0.003, max(0.25, bd - 0.32), r)
-            elif r.random() < 0.3:                                            # a few leaves over the parapet
+            elif r.random() < 0.2 and not cover:                              # a few leaves over the parapet
                 pot_plant(dm, F, r.uniform(s0, s1), z + 0.75, bd - 0.33, r)
             if k and r.random() < 0.8 and near:                                # escape hatch, seen from below
                 q = f(uw * 0.55); e0 = 0.22
@@ -700,7 +736,7 @@ def _roof(mb, W, D, H, zr, par, sp, core, r, st):
     for q0, q1, s0, s1 in ((-W / 2, W / 2, -D / 2, y0), (-W / 2, W / 2, y1, D / 2), (-W / 2, x0, y0, y1), (x1, W / 2, y0, y1)):
         if q1 - q0 > 0.05 and s1 - s0 > 0.05:
             mb.poly_n([(q0, s0, zr - 0.2), (q1, s0, zr - 0.2), (q1, s1, zr - 0.2), (q0, s1, zr - 0.2)], (0, 0, -1), UNDER)
-    cap = sp.get("cap", "IW_Bldg_SteelGrey")
+    cap = sp.get("cap", "IW_Bldg_SteelGrey"); q = own_rng("waterproofing").random(); wp = "IW_Roof_Flat" if q < 0.5 else "IW_Roof_FlatGreen" if q < 0.8 else "IW_Roof_FlatSilver"      # as roof_flat
     if sp.get("roof", "flush") == "flush":
         walls(mb, full, zr - 0.2, H, mat)
         roof_flat(mb, full, H, par, coping=cap)
@@ -713,7 +749,7 @@ def _roof(mb, W, D, H, zr, par, sp, core, r, st):
             fbox(dm, F, -0.03, F.L + 0.03, zr + t - 0.05, zr + t + 0.02, 0.0, 0.03, cap, skip_back=False)
         for q0, q1, s0, s1 in ((-W / 2, W / 2, -D / 2, y0), (-W / 2, W / 2, y1, D / 2), (-W / 2, x0, y0, y1), (x1, W / 2, y0, y1)):
             if q1 - q0 > 0.05 and s1 - s0 > 0.05:
-                mb.poly_n([(q0, s0, zr + t), (q1, s0, zr + t), (q1, s1, zr + t), (q0, s1, zr + t)], Z, "IW_Roof_Flat")
+                mb.poly_n([(q0, s0, zr + t), (q1, s0, zr + t), (q1, s1, zr + t), (q0, s1, zr + t)], Z, wp)
         cr = [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
         walls(mb, cr, zr + t, H, mat)
         roof_flat(mb, cr, H, par, coping=cap)
@@ -745,8 +781,8 @@ _FLATS = {
     "b_r122s_03": dict(front="veranda", units=4, stair="steel", gallery="bars", veranda="closed", tile="ochre", tile2="ochre", band="umber", inner="cream", crown="ochre", door="IW_Bldg_DoorSteelBeige",
                        service="heater", lamp="tube", roof="set", end="ochre", rail="IW_Bldg_RailRust", fins=2, fin="umber", gap="IW_Bldg_SteelBrown", gap_w=0.55, gap_at=0.5, pipe="IW_Bldg_PipeBrown"),
     # one-room flats of about 1990 in dark tiles, smoked glass, slab edge at the top
-    "b_p2nw_03": dict(front="veranda", units=5, stair="rc", gallery="closed", veranda="closed", tile="dark", tile2="beige", band="paint_white", inner="paint_white", fin="beige", fins=5, crown="dark",
-                      door="IW_Bldg_DoorSteelGrey", service="closet", lamp="led", gap="smoke", gap_pair=True, gap_w=0.62, roof="set", end="beige", sash=1.6, laundry=0.25),
+    "b_p2nw_03": dict(front="veranda", units=5, stair="rc", gallery="closed", veranda="closed", tile="dark", tile2="tan", band="paint_white", inner="paint_white", fin="tan", fins=5, crown="dark",
+                      door="IW_Bldg_DoorSteelGrey", service="closet", lamp="led", gap="smoke", gap_pair=True, gap_w=0.62, roof="set", end="tan", sash=1.6, laundry=0.25),
     # pale green paint and beige tiles, light metal rails
     "b_r122wl_01": dict(front="veranda", units=3, stair="rc", gallery="closed", veranda="bars", tile="beige", tile2="beige", band="sage", inner="sage", crown="beige", door="IW_Bldg_DoorSteelBrown",
                         service="closet", lamp="warm", roof="set", end="beige", vrail="IW_Bldg_AluFrame", room2="floor", fins=3, bd=1.05),
@@ -755,7 +791,7 @@ _FLATS = {
                      service="heater", lamp="led", roof="set", end="siding", rail="IW_Bldg_SteelGrey", vrail="IW_Bldg_SteelGrey", left=True, fins=2, fin="siding"),
     # the painted concrete block over the café, being repainted behind the net
     "b_mound_apartment80s": dict(front="veranda", units=3, stair="steel", gallery="closed", veranda="closed", tile="paint_white", tile2="paint_white", band="concrete", inner="paint_white", crown="paint_white",
-                                 door="IW_Bldg_DoorSteelBeige", service="heater", lamp="tube", roof="flush", end="paint_white", void=True, rail="IW_Bldg_RailRust", laundry=0.0),
+                                 door="IW_Bldg_DoorSteelBeige", service="heater", lamp="tube", roof="flush", end="paint_white", void=True, rail="IW_Bldg_RailRust", laundry=0.0, cover=True),
 }
 
 
@@ -844,7 +880,7 @@ def build_apartment(mb, b, rng):
         Ff = Fa((-W / 2, -D / 2 + 1.0, 0), (1, 0, 0), (0, -1, 0), W); ca0, ca1, ch = 0.2, W - 2.8, fl[1] - 0.6
         cn = max(1, int(math.ceil((ca1 - ca0) / 2.0)))
         opened = room_cut(mb, Ff, ca0, ca1, ch, (ca0 + (ca1 - ca0) / cn, ca0 + 2 * (ca1 - ca0) / cn))
-    _roof_things(mb, b, W, D, H, zr, core, r, st)
+    _few_cloths(mb); _roof_things(mb, b, W, D, H, zr, core, r, st)
     flush_walls()
     if cafe:
         shopfront(mb, Ff, ca0, ca1, ch, lit=True, rng=rng, door_at=1, floor=base, opened=opened)
@@ -990,7 +1026,7 @@ def _wood_flats(mb, b, rng):
             if (k, i) in ((0, 0), (0, 3), (1, 1), (1, 2)):
                 _washer(mb, Fw, wa, z)
             else:
-                pot_plant(dm, Fw, wa + r.uniform(-0.3, 0.3), z + 0.003, 0.2, r)
+                pot_plant(dm, Fw, wa + r.uniform(-0.3, 0.3), z + 0.003, 0.2, r) if k == 0 or i == 3 else None
             fbox(dm, Fw, da + 0.62 if i != 2 else da - 0.62, da + 0.80 if i != 2 else da - 0.44, z + 1.45, z + 1.80, 0.0, 0.12, "IW_Bldg_SteelGrey")      # meter; the wall lamp keeps its place beside the third door
             _lamp(dm, Fw, da, 0.52, zt, round_=False)
             _pool(mb, Fw, wall, da, z + 1.9, 1.25, 0.6, 1.8, [0.55 * v for v in lamp], zlim=(max(z, 0.31), zt))
@@ -1041,12 +1077,15 @@ def _wood_flats(mb, b, rng):
                     for zz in (0.36, 1.03):
                         fbox(dm, Fb, q - 0.015, q + 0.015, zf + zz - 0.015, zf + zz + 0.015, 0.0, 0.42, rail, skip_back=False)
                 tube(dm, [Fb.P(a - 1.05, zf + 1.70, 0.40), Fb.P(a + 1.05, zf + 1.70, 0.40)], 0.016, "IW_Bldg_AluFrame", sides=5)
-                acunit(mb, Fb, a + 1.05, zf - 0.10, d0=0.05, bracket=True) if i % 2 else None
+                if i % 2:                                          # on two arms at the wall
+                    _cooler(mb, Fb, a + 1.10, zf - 0.10, d0=0.05, top=zf + 2.0)
+                    for q in (a + 0.85, a + 1.32):
+                        fbox(dm, Fb, q, q + 0.03, zf - 0.14, zf - 0.10, 0.0, 0.34, "IW_Bldg_SteelGrey"); pipe4(dm, Fb.P(q + 0.015, zf - 0.42, 0.0), Fb.P(q + 0.015, zf - 0.13, 0.30), 0.022, "IW_Bldg_SteelGrey")
                 if r.random() < 0.4:
                     hang_laundry(dm, Fb, a - 0.9, a + 0.8, zf + 1.70, 0.40, r)
             else:
-                acunit(mb, Fb, a + 1.12, 0.1, d0=0.08)
-    flush_walls()
+                _cooler(mb, Fb, a + 1.20, 0.1, d0=0.08, top=2.2)
+    _few_cloths(mb); flush_walls()
     # ---- roof: one low gable of ribbed metal over body and gallery
     det, CTX.det = CTX.det, MB_() if CTX.det is not None else None; tmp = MB_()
     roof_pitched(tmp, x1 - x0, yb - ya, ze, ze + 0.30 * (yb - ya) / 2, "gable", "IW_Roof_MetalBlue", wall, overhang=g + 0.22, verge=0.30, t=0.06, fascia_mat="IW_Bldg_FasciaBrown", pipe_mat="IW_Bldg_PipeBrown")
