@@ -66,6 +66,7 @@ import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import wlib  # noqa: E402
 import asset_bake as K  # noqa: E402
+import asset_detail  # noqa: E402
 import asset_geo as G  # noqa: E402
 import asset_wear as L  # noqa: E402
 from asset_bake import note  # noqa: E402,F401
@@ -148,24 +149,37 @@ def register(family, entries):
     return p
 
 
-def entry(pics, detail=None, vary=0.35, cutout=False, transparent=None, surface=None, emission=None, props=None, keywords=()):
-    """Registry entry of a texture set for the shader Iwatsuki/Asset. detail = "Paint", "Plastic", "Stone", "Metal", "Wood", "Fabric" (asset_detail.py) or None;
-    vary = how much more dirt some instances get (0 for everything that moves)."""
-    pr, kw = {"_DirtVary": vary}, list(keywords)
+def entry(pics, detail=None, vary=0.35, cutout=False, surface=None, emission=None, props=None, keywords=(), size=2048, density=1000.0):
+    """Registry entry of a texture set for the shader Iwatsuki/Asset. detail = "Paint", "Plastic", "Stone", "Metal", "Fabric" (asset_detail.py) or None; size and density
+    (pixels per metre) give its scale. vary = how much more dirt some instances get: 0 for everything that moves. See-through glass is a slot of its own: slots=."""
+    pr, kw = {}, list(keywords)
     if vary > 0:
+        pr.update(_DirtVary=vary, _TownNoise="Assets/Iwatsuki/Art/Textures/Town/Town_Noise.png")
         kw.append("IW_DIRT_WORLD")
     if detail:
-        pr["_DetailMap"] = "Assets/Iwatsuki/Art/Textures/Asset_Detail/Asset_Detail_%s_Pack.png" % detail
+        pr.update(_DetailMap="Assets/Iwatsuki/Art/Textures/Asset_Detail/Asset_Detail_%s_Pack.png" % detail, _DetailTiling=repeats(detail, size, density))
         kw.append("IW_DETAIL")
     pr.update(props or {})
     e = {"color": [1.0, 1.0, 1.0], "albedo": rel(pics["Color"]), "normal": rel(pics["Normal"]), "mask": rel(pics["Mask"]), "smoothness": 1.0, "metallic": 1.0, "emission": emission,
          "emissionTex": rel(pics["Emission"]) if "Emission" in pics else None, "tiling": [1.0, 1.0], "cutout": cutout, "night_only_emission": False, "shader": "Iwatsuki/Asset",
          "props": pr, "keywords": kw}
-    if transparent is not None:
-        e["transparent"] = transparent
     if surface:
         e["surface"] = surface
     return e
+
+
+def repeats(detail, size, density):
+    """How often a detail map fits into a texture set."""
+    return round(size / density / asset_detail.TILE[detail], 1)
+
+
+def label(w, h, draw, ppm=8):
+    """A print w x h metres drawn with Pillow: draw(d, mm, font) gets the ImageDraw, mm(x) = pixels of x millimetres, font(size in mm, bold=True). Returns the
+    picture for L.sticker / L.sign (RGBA, see-through where nothing is drawn)."""
+    from PIL import Image, ImageDraw, ImageFont
+    im = Image.new("RGBA", (int(w * 1000 * ppm), int(h * 1000 * ppm)), (0, 0, 0, 0))
+    draw(ImageDraw.Draw(im), lambda x: int(round(x * ppm)), lambda mm, bold=True: ImageFont.truetype(FONT if bold else FONT_REGULAR, int(mm * ppm)))
+    return np.asarray(im, np.float32) / 255.0
 
 
 def dress(ob, slots, base):
@@ -191,14 +205,14 @@ def dress(ob, slots, base):
 
 
 def make(name, family, build, stack, size=1024, lods=(0, 1, 2), set_name=None, out=None, slots=None, seed=1, detail="Paint", cage=0.004, depth=0.03, ground=True,
-         alpha=False, sizes=None, vary=0.35, spp=(6, 24), entries=None, fbx=None):
+         alpha=False, sizes=None, vary=0.35, spp=(6, 24), entries=None, fbx=None, cutout=False):
     """One asset from start to end. out = folder: everything goes there and nothing into the project (samples, tests). slots = {"glass": "IW_..."}: keys with a
     material of their own. Returns a dict with objects, bakes, surf, pictures."""
-    return make_set(set_name or name.replace("Prop_", ""), family, {name: (build, (0, 0, 0))}, stack, size, lods, out, slots, seed, detail, cage, depth, ground, alpha, sizes, vary, spp, entries, fbx)
+    return make_set(set_name or name.replace("Prop_", ""), family, {name: (build, (0, 0, 0))}, stack, size, lods, out, slots, seed, detail, cage, depth, ground, alpha, sizes, vary, spp, entries, fbx, cutout)
 
 
 def make_set(set_name, family, objects, stack, size=2048, lods=(0, 1, 2), out=None, slots=None, seed=1, detail="Paint", cage=0.004, depth=0.03, ground=True, alpha=False,
-             sizes=None, vary=0.35, spp=(6, 24), entries=None, fbx=None):
+             sizes=None, vary=0.35, spp=(6, 24), entries=None, fbx=None, cutout=False):
     """Several objects on one texture set: objects = {"Prop_A": (build, (x, y, z)), ...}, the place is where it stands during the bake (apart from the others).
     Each becomes its own FBX with LODs around its own origin."""
     t0 = time.time()
@@ -255,7 +269,7 @@ def make_set(set_name, family, objects, stack, size=2048, lods=(0, 1, 2), out=No
         note("%s: %s triangles, %d KB" % (rel(path) if not out else path, " / ".join(str(wlib.tri_count([o])) for o in obs), os.path.getsize(path) // 1024))
         result[name] = obs
     bpy.data.objects.remove(l0)
-    e = {base: entry(pics, detail, vary, cutout=False)}
+    e = {base: entry(pics, detail, vary, cutout, size=size, density=dens)}
     e.update(entries or {})
     if out:
         with open(os.path.join(out, "asset_%s.json" % family), "w", encoding="utf-8") as f:
@@ -263,7 +277,7 @@ def make_set(set_name, family, objects, stack, size=2048, lods=(0, 1, 2), out=No
     else:
         register(family, e)
     note("done in %.0f s (%s); %.0f px per metre; %s" % (time.time() - t0, ", ".join("%s %.0f" % kv for kv in T.items()), dens, "PASS" if not faults else "%d FAULTS" % len(faults)))
-    return dict(objects=result, bakes=B, surf=s, pics=pics, mb=mb, faults=faults, density=dens, times=T, base=base)
+    return dict(objects=result, bakes=B, surf=s, pics=pics, mb=mb, faults=faults, density=dens, times=T, base=base, entry=e[base])
 
 
 def _owner_of(ob, piece, owner):
@@ -283,75 +297,141 @@ def _shift(ob, pos):
 
 
 # ==================================================================================================== a quick look (the real pictures come from Tools/world/studio)
-def preview_material(name, pics, detail=None, tile=60.0, dirt=0.0):
-    """Cycles material that shows a texture set as the game will."""
+def preview_material(name, pics, props=None):
+    """Cycles material that shows a texture set as the shader Iwatsuki/Asset does, detail map included."""
     m = bpy.data.materials.get(name) or bpy.data.materials.new(name)
     m.use_nodes = True
     nt = m.node_tree
     nt.nodes.clear()
-    N, lk = nt.nodes.new, nt.links.new
-    out, b = N("ShaderNodeOutputMaterial"), N("ShaderNodeBsdfPrincipled")
-    lk(b.outputs[0], out.inputs[0])
+    lk, props = nt.links.new, props or {}
 
-    def tex(k, data):
-        t = N("ShaderNodeTexImage")
-        t.image = bpy.data.images.load(pics[k], check_existing=False)
+    def N(kind, *ins, **kw):
+        n = nt.nodes.new("ShaderNode" + kind)
+        for k, v in kw.items():
+            setattr(n, k, v)
+        for i, v in enumerate(ins):
+            if v is not None:
+                if hasattr(v, "is_output"):
+                    lk(v, n.inputs[i])
+                else:
+                    n.inputs[i].default_value = v
+        return n
+
+    def tex(path, data, vec=None):
+        t = N("TexImage")
+        t.image = bpy.data.images.load(path, check_existing=False)
         t.image.colorspace_settings.name = "Non-Color" if data else "sRGB"
-        t.interpolation = "Linear"
+        t.image.alpha_mode = "CHANNEL_PACKED"
+        if vec:
+            lk(vec, t.inputs[0])
         return t
-    c, n, k = tex("Color", False), tex("Normal", True), tex("Mask", True)
-    lk(c.outputs[0], b.inputs["Base Color"])
-    sp = N("ShaderNodeSeparateColor"); lk(k.outputs[0], sp.inputs[0])
+    math_ = lambda op, a, b=None, c=None: N("Math", a, b, c, operation=op).outputs[0]  # noqa: E731
+    out, b = N("OutputMaterial"), N("BsdfPrincipled")
+    lk(b.outputs[0], out.inputs[0])
+    c, n, k = tex(pics["Color"], False), tex(pics["Normal"], True), tex(pics["Mask"], True)
+    colour, smooth, normal = c.outputs[0], k.outputs[1], n.outputs[0]
+    if props.get("_DetailMap"):
+        uv = N("TexCoord").outputs["UV"]
+        sc = N("VectorMath", uv, operation="SCALE")
+        sc.inputs["Scale"].default_value = props.get("_DetailTiling", 16.0)
+        d = tex(os.path.join(REPO, props["_DetailMap"]), True, sc.outputs[0])
+        dn, dc, ds = props.get("_DetailNormal", 1.0), props.get("_DetailColour", 0.2), props.get("_DetailSmooth", 0.35)
+        p, q = N("SeparateColor", d.outputs[0]).outputs, N("SeparateColor", normal).outputs
+        half = lambda x, s_: math_("MULTIPLY", math_("SUBTRACT", x, 0.5), s_)  # noqa: E731
+        normal = N("CombineColor", math_("ADD", q[0], half(d.outputs[1], dn)), math_("ADD", q[1], half(p[1], dn)), q[2]).outputs[0]
+        smooth = math_("ADD", smooth, math_("MULTIPLY", half(p[2], 2 * ds), math_("ADD", 0.3, smooth)), )
+        g = math_("POWER", math_("ADD", 1.0, half(p[0], 2 * dc)), 2.2)
+        colour = N("VectorMath", colour, N("CombineXYZ", g, g, g).outputs[0], operation="MULTIPLY").outputs[0]
+    sp = N("SeparateColor", k.outputs[0])
+    b.inputs["Specular IOR Level"].default_value = 0.5
+    lk(colour, b.inputs["Base Color"])
     lk(sp.outputs[0], b.inputs["Metallic"])
-    inv = N("ShaderNodeMath"); inv.operation = "SUBTRACT"; inv.inputs[0].default_value = 1.0
-    lk(k.outputs[1], inv.inputs[1]); lk(inv.outputs[0], b.inputs["Roughness"])
-    nm = N("ShaderNodeNormalMap"); lk(n.outputs[0], nm.inputs["Color"]); lk(nm.outputs[0], b.inputs["Normal"])
+    lk(math_("SUBTRACT", 1.0, math_("MINIMUM", math_("MAXIMUM", smooth, 0.0), 0.97)), b.inputs["Roughness"])
+    nm = N("NormalMap")
+    lk(normal, nm.inputs["Color"]); lk(nm.outputs[0], b.inputs["Normal"])
     if "Emission" in pics:
-        e = tex("Emission", False); lk(e.outputs[0], b.inputs["Emission Color"]); b.inputs["Emission Strength"].default_value = 1.0
+        lk(tex(pics["Emission"], False).outputs[0], b.inputs["Emission Color"])
+        b.inputs["Emission Strength"].default_value = 1.0
     return m
 
 
-def preview(result, folder, shots, res=(1600, 900), spp=48, sun=(35, 50), strength=1.0, shift=(0, 0, 0)):
-    """Renders the finished objects in Cycles: shots = {"name": (eye, target, fov)}. Neutral sky and sun, grey ground."""
+def preview(result, folder, shots, res=(1600, 900), spp=48, sun=(34, 48), hazy=0.2, lod=0, extra=None):
+    """Renders the finished objects in Cycles: shots = {"name": (eye, target, fov)}. Afternoon sun from the left front, houses and sky to mirror, a wall behind.
+    hazy 0 clear - 1 overcast. lod = which level is shown. The pictures in the light of the game come from Tools/world/studio."""
+    from mathutils import Vector
     s = bpy.context.scene
     for o in list(s.objects):
         o.hide_render = True
-    preview_material(result["base"], result["pics"])
+    preview_material(result["base"], result["pics"], result["entry"]["props"])
     for obs in result["objects"].values():
-        obs[0].hide_render = False
-    g = G.box((40, 40, 0.1), (0, 0, -0.05), mat="g").to_object("ground")
-    gm = bpy.data.materials.new("ground"); gm.use_nodes = True
-    p = gm.node_tree.nodes["Principled BSDF"]
-    p.inputs["Base Color"].default_value = (0.13, 0.127, 0.12, 1); p.inputs["Roughness"].default_value = 0.9
-    g.data.materials.clear(); g.data.materials.append(gm)
+        obs[min(lod, len(obs) - 1)].hide_render = False
+    tmp = []
+
+    def stuff(piece, colour, rough=0.9, bump=0.0, name="stage"):
+        o = piece.to_object(name)
+        m = bpy.data.materials.new(name)
+        m.use_nodes = True
+        nt = m.node_tree
+        b = nt.nodes["Principled BSDF"]
+        tc, no, ramp = nt.nodes.new("ShaderNodeTexCoord"), nt.nodes.new("ShaderNodeTexNoise"), nt.nodes.new("ShaderNodeMixRGB")
+        no.inputs["Scale"].default_value, no.inputs["Detail"].default_value = 90.0, 8.0
+        ramp.inputs[1].default_value, ramp.inputs[2].default_value = [(*[c * k for c in colour], 1) for k in (0.65, 1.35)]
+        nt.links.new(tc.outputs["Object"], no.inputs[0]); nt.links.new(no.outputs[0], ramp.inputs[0]); nt.links.new(ramp.outputs[0], b.inputs["Base Color"])
+        b.inputs["Roughness"].default_value = rough
+        if bump:
+            bp = nt.nodes.new("ShaderNodeBump")
+            bp.inputs["Distance"].default_value = bump
+            nt.links.new(no.outputs[0], bp.inputs["Height"]); nt.links.new(bp.outputs[0], b.inputs["Normal"])
+        o.data.materials.clear(); o.data.materials.append(m)
+        tmp.append(o)
+        return o
+    stuff(G.box((40, 40, 0.1), (0, 0, -0.05), mat="g"), (0.085, 0.083, 0.08), 0.92, 0.004)
+    stuff(G.box((14, 0.12, 2.0), (0, 0.75, 1.0), mat="g"), (0.30, 0.29, 0.27), 0.9, 0.003)
+    for x, y, z, c in ((-9, -14, 6, (0.34, 0.31, 0.27)), (3, -16, 7, (0.16, 0.15, 0.15)), (13, -12, 5, (0.42, 0.41, 0.38)), (-15, 0, 6, (0.24, 0.22, 0.21))):
+        stuff(G.box((8, 6, z), (x, y, z / 2), mat="g"), c)
     w = s.world or bpy.data.worlds.new("w")
     s.world = w
     w.use_nodes = True
     nt = w.node_tree
     nt.nodes.clear()
-    sky, bg, ow = nt.nodes.new("ShaderNodeTexSky"), nt.nodes.new("ShaderNodeBackground"), nt.nodes.new("ShaderNodeOutputWorld")
-    sky.sun_elevation, sky.sun_rotation, sky.sun_size = math.radians(sun[0]), math.radians(180 + sun[1]), math.radians(1.2)
-    nt.links.new(sky.outputs[0], bg.inputs[0]); nt.links.new(bg.outputs[0], ow.inputs[0])
-    bg.inputs[1].default_value = 0.12 * strength
+    tc, sep, ramp, no, mixn = (nt.nodes.new("ShaderNode" + k) for k in ("TexCoord", "SeparateXYZ", "ValToRGB", "TexNoise", "MixRGB"))
+    bg, ow = nt.nodes.new("ShaderNodeBackground"), nt.nodes.new("ShaderNodeOutputWorld")
+    cr = ramp.color_ramp
+    cr.elements[0].position, cr.elements[0].color = 0.0, (0.62, 0.62, 0.60, 1)
+    cr.elements[1].position, cr.elements[1].color = 0.75, (0.17 + 0.35 * hazy, 0.29 + 0.27 * hazy, 0.52 + 0.10 * hazy, 1)
+    no.inputs["Scale"].default_value, no.inputs["Detail"].default_value = 2.2, 7.0
+    mixn.blend_type = "ADD"
+    cl = nt.nodes.new("ShaderNodeMapRange")
+    cl.inputs["From Min"].default_value, cl.inputs["From Max"].default_value, cl.inputs["To Max"].default_value = 0.48, 0.72, 0.8
+    mixn.inputs[2].default_value = (0.55, 0.54, 0.52, 1)
+    for a, b in ((tc.outputs["Generated"], sep.inputs[0]), (sep.outputs[2], ramp.inputs[0]), (tc.outputs["Generated"], no.inputs[0]), (no.outputs[0], cl.inputs[0]), (cl.outputs[0], mixn.inputs[0]),
+                 (ramp.outputs[0], mixn.inputs[1]), (mixn.outputs[0], bg.inputs[0]), (bg.outputs[0], ow.inputs[0])):
+        nt.links.new(a, b)
+    bg.inputs[1].default_value = 0.62 + 0.25 * hazy
+    la = bpy.data.lights.new("sun", "SUN")
+    la.energy, la.angle, la.color = 3.6 * (1 - 0.75 * hazy), math.radians(0.6 + 8 * hazy), (1.0, 0.93, 0.83)
+    lo = bpy.data.objects.new("sun", la)
+    s.collection.objects.link(lo)
+    lo.rotation_euler = Vector((math.sin(math.radians(sun[1])) * math.cos(math.radians(sun[0])), math.cos(math.radians(sun[1])) * math.cos(math.radians(sun[0])), -math.sin(math.radians(sun[0])))).to_track_quat("-Z", "Y").to_euler()
     cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam"))
     s.collection.objects.link(cam)
     s.camera = cam
     s.render.engine = "CYCLES"
-    s.cycles.samples, s.cycles.use_denoising, s.cycles.max_bounces, s.cycles.use_adaptive_sampling = spp, True, 6, True
+    s.cycles.samples, s.cycles.use_denoising, s.cycles.max_bounces, s.cycles.use_adaptive_sampling = spp, True, 5, True
     s.cycles.denoiser = "OPENIMAGEDENOISE"
+    s.render.use_persistent_data = True
     s.render.resolution_x, s.render.resolution_y, s.render.resolution_percentage = res[0], res[1], 100
     s.view_settings.view_transform = "Standard"
     s.render.image_settings.file_format = "PNG"
-    from mathutils import Vector
+    cam.data.sensor_fit = "VERTICAL"
+    cam.data.clip_start = 0.02
     for name, (eye, tgt, fov) in shots.items():
         cam.location = eye
         cam.rotation_euler = (Vector(tgt) - Vector(eye)).to_track_quat("-Z", "Y").to_euler()
-        cam.data.sensor_fit = "VERTICAL"
         cam.data.angle = math.radians(fov)
-        cam.data.clip_start = 0.02
         s.render.filepath = os.path.join(folder, name + ".png")
         t = time.time()
         bpy.ops.render.render(write_still=True)
         note("picture %s %.0f s" % (s.render.filepath, time.time() - t))
-    bpy.data.objects.remove(g)
-    bpy.data.objects.remove(cam)
+    for o in tmp + [cam, lo]:
+        bpy.data.objects.remove(o)

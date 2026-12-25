@@ -93,12 +93,13 @@ def cabinet(q):
     if q.upto(1):
         q.add("bush", G.lathe([(0.0168, 0.0), (0.0255, 0.0), (0.0265, 0.001), (0.0265, 0.011), (0.0255, 0.012), (0.0205, 0.0125), (0.0205, 0.026), (0.0195, 0.027), (0.0168, 0.027)],
                               s(48, 14, 8), "galv").tf(at((W / 2 + 0.0002, y, 0.50), (1, 0, 0))))
-        zc = 0.115
-        strap = [(-0.030, 0), (-0.019, 0.0), (-0.0178, 0.003)] + [(-0.0186 * math.cos(a), 0.0145 + 0.0186 * math.sin(a)) for a in [math.pi * i / s(16, 6, 4) for i in range(s(16, 6, 4) + 1)]] + [(0.0178, 0.003), (0.019, 0.0), (0.030, 0)]
-        a = G.sweep(G.rect(0.020, 0.0016), [(W / 2 + 0.058 + u, y - v, zc) for u, v in strap], "galv", up=(0, 0, 1)) if False else None
-        ring = [[(W / 2 + 0.058 + u, y + 0.0145 - v - h, zc + z) for z, h in ((-0.010, 0), (0.010, 0), (0.010, 0.0016), (-0.010, 0.0016))] for u, v in strap]
-        a = G.loft(ring, "galv")
-        del a
+        # saddle clamp on the concrete, with its screw
+        zc, cx, n = 0.105, W / 2 + 0.058, s(18, 6, 4)
+        line = [(-0.034, 0.0), (-0.0205, 0.0)] + [(-0.0186 * math.cos(math.pi * i / n), 0.0125 + 0.0186 * math.sin(math.pi * i / n)) for i in range(n + 1)] + [(0.0205, 0.0), (0.034, 0.0)]
+        q.add("clamp", G.box((0.074, 0.028, 0.024), (cx, y - 0.0325, zc), 0.002, s(3, 1, 0), "galv"))
+        q.add("strap", G.loft([[(cx + u, y - 0.018 - v - h, zc + z) for z, h in ((-0.010, 0), (0.010, 0), (0.010, 0.0016), (-0.010, 0.0016))] for u, v in line], "galv"))
+        if q.upto(0):
+            q.add("strap_screw", G.bolt(0.005, "pan", True, q.hi, mat="stainless").array([at((cx + u, y - 0.0196, zc), (0, -1, 0), spin=a) for u, a in ((-0.028, 20), (0.028, 65))], share=True))
     F = [(-0.215, 0.05, 0.15)] + [(-0.215, 0.05, 0.19)]
     q.add("flex", G.pipe(F, 0.02, s(24, 8, 6, 4), mat="plastic"))
     # ---- earth wire: green, leaves the frame by a lug and goes into the ground beside the foot
@@ -112,13 +113,61 @@ def cabinet(q):
             q.add("roof_screw", G.bolt(0.006, "hex", True, q.hi, mat="stainless").tf(at((x, FY + D / 2 - 0.018 - rd / 2, Z1 - 0.001), (0, -1, 0), spin=x * 100)))
 
 
+def plate(d, mm, font):
+    """Name plate: black print on bare aluminium (invented)."""
+    ink = (28, 27, 26, 255)
+    d.rectangle((mm(4), mm(3), mm(146), mm(43)), outline=ink, width=mm(0.35))
+    d.text((mm(9), mm(6)), "屋外用配線キャビネット", font=font(7.4), fill=ink)
+    for i, (a, b) in enumerate((("形　式", "SK-70A"), ("定　格", "100/200V  60A  50Hz"), ("製造番号", "1104-0837"))):
+        z = 17.0 + i * 8.2
+        d.line((mm(4), mm(z - 0.6), mm(146), mm(z - 0.6)), fill=ink, width=mm(0.25))
+        d.text((mm(9), mm(z + 0.9)), a, font=font(5.0, False), fill=ink)
+        d.text((mm(42), mm(z + 0.9)), b, font=font(5.2, False), fill=ink)
+    d.line((mm(38), mm(16.4), mm(38), mm(43)), fill=ink, width=mm(0.25))
+
+
+def danger(d, mm, font):
+    """Warning film."""
+    d.rounded_rectangle((0, 0, mm(90) - 1, mm(120) - 1), mm(4), fill=(243, 199, 28, 255))
+    d.polygon([(mm(45), mm(10)), (mm(80), mm(70)), (mm(10), mm(70))], fill=(22, 21, 20, 255))
+    d.polygon([(mm(45), mm(18.5)), (mm(72.5), mm(65.8)), (mm(17.5), mm(65.8))], fill=(243, 199, 28, 255))
+    d.polygon([(mm(x), mm(y)) for x, y in ((49.5, 28), (37, 48), (44.5, 48), (39.5, 61.5), (54, 43), (46.5, 43), (53, 28))], fill=(22, 21, 20, 255))
+    d.text((mm(45), mm(84.5)), "危　険", font=font(16.5), fill=(178, 26, 22, 255), anchor="mm")
+    d.text((mm(45), mm(105)), "さわるな", font=font(12.5), fill=(22, 21, 20, 255), anchor="mm")
+
+
+def checked(d, mm, font):
+    d.rounded_rectangle((0, 0, mm(46) - 1, mm(30) - 1), mm(1.5), fill=(236, 238, 230, 255))
+    d.rectangle((0, 0, mm(46), mm(9.5)), fill=(38, 112, 70, 255))
+    d.text((mm(23), mm(4.8)), "点 検 済", font=font(6.2), fill=(240, 242, 235, 255), anchor="mm")
+    d.text((mm(23), mm(15.5)), "令和 5 年 10 月", font=font(4.6, False), fill=(30, 30, 30, 255), anchor="mm")
+    d.text((mm(23), mm(23.5)), "次回  令和 8 年", font=font(4.0, False), fill=(30, 30, 30, 255), anchor="mm")
+
+
+def bill(d, mm, font):
+    d.rectangle((0, 0, mm(105), mm(74)), fill=(232, 230, 222, 255))
+    d.text((mm(52), mm(18)), "お知らせ", font=font(13), fill=(30, 52, 120, 255), anchor="mm")
+    for i in range(6):
+        d.line((mm(9), mm(33 + i * 6), mm(96 - (i * 13) % 31), mm(33 + i * 6)), fill=(70, 70, 74, 255), width=mm(1.1))
+
+
+HAND = (W / 2 - LIP - 0.052, FY, 0.79)                                           # where hands reach
 STACK = [
-    L.enamel("paint", (0.60, 0.61, 0.565), gloss=0.60, age=0.55),
+    # what it is made of
+    L.enamel("paint", (0.565, 0.57, 0.52), gloss=0.60, age=0.55),
     L.zinc("galv", age=0.55), L.metal("stainless", "stainless", age=0.3), L.metal("alu", "aluminium", brush=(1, 0, 0)), L.metal("zinc", "zinc_cast", age=0.5), L.metal("chrome", "chrome"),
     L.rubber("rubber"), L.concrete("concrete", worn=0.45), L.plastic("plastic", (0.42, 0.43, 0.44)), L.plastic("green", (0.16, 0.36, 0.20), age=0.6), L.plain("dark", (0.035, 0.034, 0.032), 0.1),
-    L.dents("paint", [((0.20, FY, 0.47), 0.07, 0.0022), ((-0.35, -0.02, 0.62), 0.09, 0.003), ((-0.10, FY, 0.30), 0.035, 0.0012)]),
-    L.chips("paint", amount=0.42), L.rust("paint", 0.30), L.streaks("rust"),
-    L.scratches("paint", 260), L.rain(strength=0.5), L.splash(0.32), L.dust(0.5), L.corners(0.3),
+    # prints
+    L.sign(A.label(0.150, 0.046, plate), (-0.02, FY - 0.0035, 1.150), 0.150, 0.046, gloss=0.42, on="alu"),
+    L.sticker(A.label(0.105, 0.074, bill), (0.10, FY - 0.002, 0.645), 0.105, 0.074, turn=-2, torn=0.72, age=0.9, bleach=0.7, on="paint", seed=4),
+    L.sticker(A.label(0.090, 0.120, danger), (-0.02, FY - 0.002, 0.985), 0.090, 0.120, turn=0.6, age=0.5, bleach=0.35, lift="br", on="paint"),
+    L.sticker(A.label(0.046, 0.030, checked), (0.215, FY - 0.002, 1.150), 0.046, 0.030, turn=1.5, age=0.25, bleach=0.15, on="paint", seed=2),
+    # what happened to it, in this order
+    L.dents("paint", [((0.16, FY, 0.47), 0.07, 0.0020), ((-0.35, -0.02, 0.62), 0.09, 0.0028), ((-0.12, FY, 0.30), 0.035, 0.0010)]),
+    L.chips("paint", amount=0.45, where=lambda s: s.spot((W / 2 - LIP, FY, 0.77), 0.16)), L.rust("paint", 0.30), L.rust("stainless", 0.12, 0.1, seed=3),
+    L.scratches("paint", 160), L.scratches("paint", 40, 0.07, 0.0005, (1, 0, -0.3), 25, where=lambda s: s.spot(HAND, 0.18), seed=5),
+    L.grime(0.45), L.rain(strength=0.5), L.streaks("rust", n=260, strength=0.55), L.fingers(HAND, 0.06, 0.5),
+    L.splash(0.32, 0.55), L.moss(0.35, "concrete", 0.10), L.dust(0.5), L.corners(0.3),
 ]
 
 if __name__ == "__main__":
@@ -127,6 +176,9 @@ if __name__ == "__main__":
     out = a[a.index("--out") + 1] if "--out" in a else "/tmp/assetlib_example"
     r = A.make("Prop_SampleCabinet", "sample", cabinet, STACK, size, out=out)
     if "--no-pictures" not in a:
-        A.preview(r, out, {"view_5m": ((2.2, -4.5, 1.6), (0, 0, 0.75), 40), "view_1m5": ((0.75, -1.45, 1.35), (0.02, -0.1, 0.72), 50),
-                           "view_0m5_door": ((0.30, -0.62, 1.02), (0.12, FY, 0.92), 50), "view_0m5_foot": ((0.45, -0.72, 0.42), (0.18, -0.1, 0.22), 50),
-                           "view_0m5_top": ((-0.45, -0.60, 1.52), (-0.12, -0.05, 1.22), 50)}, (1600, 900) if "--fast" not in a else (960, 540), 40)
+        sh = {"view_5m": ((2.4, -4.4, 1.6), (0.1, 0, 0.72), 40), "view_1m5": ((0.72, -1.55, 1.30), (0.05, -0.1, 0.70), 50),
+              "view_0m5_door": ((0.33, -0.64, 1.02), (0.12, FY, 0.93), 50), "view_0m5_foot": ((0.52, -0.66, 0.36), (0.24, -0.1, 0.17), 50),
+              "view_0m5_top": ((-0.50, -0.56, 1.50), (-0.14, -0.08, 1.20), 50)}
+        if "--shots" in a:
+            sh = {k: v for k, v in sh.items() if any(x in k for x in a[a.index("--shots") + 1].split(","))}
+        A.preview(r, out, sh, (1600, 900) if "--fast" not in a else (960, 540), 48 if "--fast" not in a else 24)
