@@ -145,7 +145,7 @@ The names of phase W, when five agents shared one tree. They still say which gen
   round 5 on 2026-12-23: 1.85 M in all, the largest chunk 168 k.
 - Chunks are split by area so lightmaps and culling stay sane (e.g. `Streets_R122`, `Bldg_R122_North`).
 - Lightmap density: by chunk and by distance to the walk routes, pages 1024 (`IwWorldBuilder.LightmapScale.cs`, FR-182).
-- All textures of the registries together stay under 420 MB (`IwMaterialBuilder` checks it; 290 before phase AQ, shares in `Design/AssetQuality/other/PLAN.md`). The sum on 2026-12-24, everything merged: 281.4 MB
+- All textures of the registries together stay under 480 MB (`IwMaterialBuilder` checks it; 290 before phase AQ, shares in `Design/AssetQuality/other/LEAD_DECISIONS.md`). The sum on 2026-12-24, everything merged: 281.4 MB
   (`Tools/unity/run_method.sh Iwatsuki.EditorTools.IwMaterialBuilder.BuildBatch`, log line "textures of the registries").
 - A new chunk or prop must not make a fixed view more than 5 % heavier; graphics rounds 2 and 3 worked with 2 %; what went over it stands in VISUAL_LOG.md, "Accepted over the limit" (`IwDrawCount.CountBatch`, `Tools/game/render_census.sh`).
 - Mixed lights: at most 4 overlapping anywhere (§10.3 step 6); street lamps Baked except the few the layout marks `mixed: true`.

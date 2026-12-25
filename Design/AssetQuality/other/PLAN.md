@@ -39,6 +39,6 @@ Words for a passed family: "we could not disprove it". After three rounds withou
 
 | What | main (2026-12-24) | Limit for all | Of it thread C |
 |---|---|---|---|
-| Town textures (counted by `IwMaterialBuilder`) | 281.7 MB | 420 MB | +60 MB |
+| Town textures (counted by `IwMaterialBuilder`) | 281.7 MB | 480 MB | the shares in LEAD_DECISIONS.md |
 | Draw calls, 64 evening views | mean 4,472 | not above main | not above main |
 | Triangles, 64 evening views | mean 1.85 M | +25 % on average, paid with fewer draw calls | +12 % |
