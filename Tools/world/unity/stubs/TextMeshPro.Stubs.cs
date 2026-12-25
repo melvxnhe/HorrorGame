@@ -25,6 +25,7 @@ namespace TMPro
     public class FaceInfo_Stub { }
     public class TMP_FontAsset : TMP_Asset
     {
+        public UnityEngine.TextCore.FaceInfo faceInfo { get; set; }
         public AtlasPopulationMode atlasPopulationMode { get; set; }
         public Texture2D[] atlasTextures { get; set; }
         public Texture2D atlasTexture { get { return null; } }
@@ -67,6 +68,7 @@ namespace TMPro
 
     public abstract class TMP_Text : MaskableGraphic
     {
+        public bool isTextTruncated { get { return false; } }
         public virtual string text { get; set; }
         public TMP_FontAsset font { get; set; }
         public virtual Material fontSharedMaterial { get; set; }

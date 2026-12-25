@@ -109,7 +109,7 @@ asm() {     # asm <name> <extra csc args...> -- <files...>
   if [ $# -eq 0 ]; then echo "  $name: no sources, skipped"; return; fi
   local log="$OUT/$name.log"
   local obs="$OBS_HIDE"; case "$name" in Iwatsuki*) obs="$OBS_FAIL";; esac
-  $BASE $obs "${args[@]}" -out:"$OUT/$name.dll" "$@" > "$log" 2>&1
+  $BASE $obs -out:"$OUT/$name.dll" "${args[@]}" "$@" > "$log" 2>&1
   local rc=$? n; n=$(grep -c "error CS" "$log")
   if [ $rc -ne 0 ] || [ "$n" -gt 0 ]; then
     [ "$n" -eq 0 ] && n=1
@@ -135,14 +135,16 @@ asm FtfLook.UI.Editor $ED -r:$O/FtfLook.UI.dll -r:$O/TMP.dll -r:$O/UGui.dll -r:$
 asm FtfAudio          -r:$O/FtfLook.dll -r:$O/FtfLook.UI.dll -r:$O/PPv2.dll -r:$O/TMP.dll -r:$O/UGui.dll -- $(src "$A/FtfAudio/Runtime")
 asm FtfAudio.Editor   $ED -r:$O/FtfLook.dll -r:$O/FtfAudio.dll -r:$O/FtfLook.UI.dll -r:$O/TMP.dll -r:$O/UGui.dll -- $(src "$A/FtfAudio/Editor")
 asm Iwatsuki          -r:$O/FtfLook.dll -r:$O/FtfLook.UI.dll -r:$O/FtfAudio.dll -r:$O/InputSystem.dll -- $(src "$A/Iwatsuki/Scripts")
-asm Iwatsuki.Editor   $ED -r:$O/Iwatsuki.dll -r:$O/FtfLook.dll -r:$O/FtfLook.Editor.dll -r:$O/FtfLook.UI.dll -r:$O/FtfAudio.dll -r:$O/FtfAudio.Editor.dll -- $(src "$A/Iwatsuki/Editor")
+mkdir -p "$O/ed"; asm Iwatsuki+UNITY_EDITOR $ED -r:$O/FtfLook.dll -r:$O/FtfLook.UI.dll -r:$O/FtfAudio.dll -r:$O/InputSystem.dll -out:"$O/ed/Iwatsuki.dll" -- $(src "$A/Iwatsuki/Scripts")   # as the Editor compiles it
+asm Iwatsuki.Editor   $ED -r:$O/ed/Iwatsuki.dll -r:$O/FtfLook.dll -r:$O/FtfLook.Editor.dll -r:$O/FtfLook.UI.dll -r:$O/FtfAudio.dll -r:$O/FtfAudio.Editor.dll -- $(src "$A/Iwatsuki/Editor") "$S/UnityEditor6.Stubs.cs"
 asm LookLab           -r:$O/FtfLook.dll -r:$O/FtfLook.UI.dll -r:$O/FtfAudio.dll -r:$O/PPv2.dll -r:$O/TMP.dll -r:$O/UGui.dll -r:$O/InputSystem.dll -- $(src "$A/LookLab/Scripts")
 asm LookLab.Editor    $ED -r:$O/LookLab.dll -r:$O/FtfLook.dll -r:$O/FtfLook.Editor.dll -r:$O/FtfLook.UI.dll -r:$O/FtfAudio.dll -r:$O/FtfAudio.Editor.dll \
                       -r:$O/PPv2.dll -r:$O/TMP.dll -r:$O/TMP.Editor.dll -r:$O/UGui.dll -r:$O/InputSystem.dll -- $(find "$A/LookLab/Editor" -name '*.cs' -not -name FtfShaderCheck.cs | sort)
 # Game runtime (Phase C; added 2026-12-13 with the town-audio clock hook in GameRoot): Assets/Game/Runtime against the same stubs
 asm Game              -r:$O/FtfLook.dll -r:$O/FtfLook.UI.dll -r:$O/FtfAudio.dll -r:$O/Iwatsuki.dll -r:$O/PPv2.dll -r:$O/TMP.dll -r:$O/UGui.dll -r:$O/InputSystem.dll -- $(src "$A/Game/Runtime")
-asm Game.Editor       $ED -r:$O/Game.dll -r:$O/FtfLook.dll -r:$O/FtfLook.Editor.dll -r:$O/FtfLook.UI.dll -r:$O/FtfLook.UI.Editor.dll -r:$O/FtfAudio.dll -r:$O/FtfAudio.Editor.dll \
-                      -r:$O/Iwatsuki.dll -r:$O/Iwatsuki.Editor.dll -r:$O/PPv2.dll -r:$O/TMP.dll -r:$O/TMP.Editor.dll -r:$O/UGui.dll -r:$O/InputSystem.dll -- $(src "$A/Game/Editor")
+asm Game+UNITY_EDITOR $ED -r:$O/FtfLook.dll -r:$O/FtfLook.UI.dll -r:$O/FtfAudio.dll -r:$O/ed/Iwatsuki.dll -r:$O/PPv2.dll -r:$O/TMP.dll -r:$O/UGui.dll -r:$O/InputSystem.dll -out:"$O/ed/Game.dll" -- $(src "$A/Game/Runtime")
+asm Game.Editor       $ED -r:$O/ed/Game.dll -r:$O/FtfLook.dll -r:$O/FtfLook.Editor.dll -r:$O/FtfLook.UI.dll -r:$O/FtfLook.UI.Editor.dll -r:$O/FtfAudio.dll -r:$O/FtfAudio.Editor.dll \
+                      -r:$O/ed/Iwatsuki.dll -r:$O/Iwatsuki.Editor.dll -r:$O/PPv2.dll -r:$O/TMP.dll -r:$O/TMP.Editor.dll -r:$O/UGui.dll -r:$O/InputSystem.dll -- $(src "$A/Game/Editor")
 
 # ---- asmdef boundary (rule 8 analogue): Iwatsuki never references LookLab
 if grep -q "LookLab" "$A/Iwatsuki/Scripts/Iwatsuki.asmdef" "$A/Iwatsuki/Editor/Iwatsuki.Editor.asmdef" 2>/dev/null; then

@@ -130,7 +130,7 @@ Tools/town_life/process.py Tools/town_life/traffic_audio.py Tools/town_life/trai
 Tools/world/people/people_prepare.py the figures: committed, their source data is not in the repository
 Tools/world/layout/draw_map.py Tools/world/layout/validate_layout.py Tools/world/layout/clearance_closeups.py Tools/world/fill/ layout tools; build_layout.py runs the first two
 Tools/world/blender/fbx_diff.py Tools/world/blender/buildings_zfight.py Tools/world/unity/axis_probe.py measuring tools
-scenery_view.py _preview.py _gallery.py blender/preview.py cafe_clearance.py cafe_faces.py previews and checks
+scenery_view.py _preview.py _gallery.py blender/preview.py cafe_clearance.py cafe_faces.py assetlib_example.py previews and checks
 "
 
 # ------------------------------------------------------------------ --check, --selftest

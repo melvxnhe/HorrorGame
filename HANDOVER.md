@@ -154,7 +154,7 @@ Started 2026-12-21. The owner asked for a review of the whole game, then for all
 |---|---|
 | Scenes | `git log -1 --format='%h %ad' -- Assets/Iwatsuki/Scenes` |
 | Walk means, both routes | evening 21.89 and 24.58 = **23.24** (target 23.5 +- 0.5), night 11.62 and 13.21 = **12.42** (12.5 +- 0.5); LIGHTING.md section 17 |
-| Textures of the town | 281.7 MB (limit 290) |
+| Textures of the town | 281.7 MB (limit 420) |
 | Tests | `Tools/test_all.sh`: 17 Editor suites, 0 FAIL (gameplay 246, menu 129, phone 139, ride 122, share 129, car 50, transit 161 + 128, rail 213, traffic 173, trains 38, beats 31, small life 52 checks, and four suites in Play Mode); `ValidateBatch` and `GameSceneChecks` 0 FAIL; traffic soak PASS; in the Linux player `town_smoke.sh` 370 PASS and `rail_smoke.sh` 118 PASS; 127 pages in 9 window sizes, 0 issues |
 | Draw calls, triangles | 64 evening views: mean 4,472 draw calls and 1.85 M triangles. In the 63 views counted both times that is 70 % fewer draw calls and 59 % fewer triangles than after graphics round 1, before the speed work; no view got heavier. The heaviest is still the station plaza looking west: 21,841 draw calls, 8.4 M triangles (`Captures/perf/render_census_fr.json`) |
 | Builds | `builds/` in the project folder: `Iwatsuki_Windows_Review_part1.zip` and `_part2.zip` (725 MB, unzipped 2.0 GB), `Iwatsuki_Windows_Review_Dev_part1.zip` and `_part2.zip` (753 MB); both from 5a597392 |
@@ -204,7 +204,7 @@ Town and pictures:
 - **After a change of people, bike, scooter or bus** `Tools/world/people/check_figures.py`.
 - **How a material looks** is set in `Tools/world/materials/looks/*.json`, **how strong each lamp is** in `IwTimeSet` in `Assets/Iwatsuki/Editor/IwWorldConfig.cs`.
 - A material with holes (leaves, letters) needs a shader that can cut out (FR-250); `IwMaterialBuilder` stops on others.
-- **All town textures together must stay under 290 MB**, `IwMaterialBuilder` stops above it. Everything merged stands at 281.4 (2026-12-24), so 8.6 MB are left. First thing to give back: the people at 512 pixels (`size=512` in `CHARS`, `people_prepare.py`), 3 MB.
+- **All town textures together must stay under 420 MB**, `IwMaterialBuilder` stops above it. Everything merged stood at 281.4 on 2026-12-24; phase AQ shares the rest out (`Design/AssetQuality/other/PLAN.md` "Budgets"). First thing to give back: the people at 512 pixels (`size=512` in `CHARS`, `people_prepare.py`), 3 MB.
 - **Names that code looks for.** Small life finds laundry by `IW_Bldg_Cloth*`, a hose, a fan and a curtain rod by `IW_Bldg_PipeGrey`, `ACBody`, `SteelDark` (`KEEP` in `buildings.py`). Lit door glass goes dark by day because its name begins with `IW_Window_Lit`. The stations take `Streets_PlazaStone`, `Streets_Asphalt2` and `Bldg_Facade` by name. Do not rename these.
 - A blended material on Unity's **Standard** shader cannot be drawn before 2501: Unity puts its queue back to 3000 at the next import, only a line in the log says so. What lies on a wall and needs its shadow uses `Iwatsuki/WallMark` (FR-755).
 - `Iwatsuki/Prop` reads its dirt by world position: only for things that stand still. Things that move keep `Iwatsuki/Paint`. `streets_ao.py` skips meshes that already have a colour layer `Col`.

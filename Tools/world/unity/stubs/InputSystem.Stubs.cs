@@ -16,13 +16,14 @@ namespace UnityEngine.InputSystem.LowLevel
         public void Press(Key key) { }
         public void Release(Key key) { }
     }
-    public struct MouseState : IInputStateTypeInfo { public Vector2 position; public Vector2 delta; public Vector2 scroll; public ushort buttons; }
+    public enum GamepadButton { DpadUp, DpadDown, DpadLeft, DpadRight, North, East, South, West, LeftStick, RightStick, LeftShoulder, RightShoulder, Start, Select, LeftTrigger = 32, RightTrigger = 33 }
+    public struct GamepadState : IInputStateTypeInfo { public uint buttons; public Vector2 leftStick, rightStick; public float leftTrigger, rightTrigger; public GamepadState(params GamepadButton[] buttons) : this() { } public GamepadState WithButton(GamepadButton button, bool value = true) { return this; } }
+    public enum MouseButton { Left, Right, Middle, Forward, Back }
+    public struct MouseState : IInputStateTypeInfo { public Vector2 position; public Vector2 delta; public Vector2 scroll; public ushort buttons; public MouseState WithButton(MouseButton button, bool state = true) { return this; } }
 }
 
 namespace UnityEngine.InputSystem.Controls
 {
-    public abstract class InputControl { public string name { get { return null; } } public string displayName { get { return null; } } public string path { get { return null; } } public InputDevice device { get { return null; } } }
-    public abstract class InputControl<TValue> : InputControl where TValue : struct { public TValue ReadValue() { return default(TValue); } public TValue ReadDefaultValue() { return default(TValue); } }
     public class AxisControl : InputControl<float> { }
     public class ButtonControl : AxisControl
     {
@@ -44,6 +45,9 @@ namespace UnityEngine.InputSystem
     using UnityEngine.InputSystem.Controls;
     using UnityEngine.InputSystem.LowLevel;
 
+    public abstract class InputControl { public string name { get { return null; } } public string displayName { get { return null; } } public string path { get { return null; } } public InputDevice device { get { return null; } } public InputControl parent { get { return null; } } }
+    public abstract class InputControl<TValue> : InputControl where TValue : struct { public TValue ReadValue() { return default(TValue); } public TValue ReadDefaultValue() { return default(TValue); } }
+    public enum InputDeviceChange { Added, Removed, Disconnected, Reconnected, Enabled, Disabled, UsageChanged, ConfigurationChanged, SoftReset, HardReset }
     public enum IMEMode { Default, On, Off }
 
     public enum Key
@@ -106,6 +110,7 @@ namespace UnityEngine.InputSystem
     {
         public enum BackgroundBehavior { ResetAndDisableNonBackgroundDevices, ResetAndDisableAllDevices, IgnoreFocus }
         public enum EditorInputBehaviorInPlayMode { PointersAndKeyboardsRespectGameViewFocus, AllDevicesRespectGameViewFocus, AllDeviceInputAlwaysGoesToGameView }
+        public void SetInternalFeatureFlag(string featureName, bool enabled) { }
         public BackgroundBehavior backgroundBehavior { get; set; }
         public EditorInputBehaviorInPlayMode editorInputBehaviorInPlayMode { get; set; }
     }
@@ -113,6 +118,7 @@ namespace UnityEngine.InputSystem
     public static class InputSystem
     {
         public static InputSettings settings { get; set; }
+        public static event Action<InputDevice, InputDeviceChange> onDeviceChange { add { } remove { } }
         public static TDevice AddDevice<TDevice>(string name = null) where TDevice : InputDevice { return null; }
         public static void RemoveDevice(InputDevice device) { }
         public static void EnableDevice(InputDevice device) { }
