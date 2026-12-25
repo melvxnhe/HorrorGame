@@ -186,7 +186,7 @@ single leaves twitch while their neighbours stand still, the willow strands swin
 half leaf = frac(v.color.a * 15.94);                                   // see the contract below
 float s = t * 0.23 + leaf * 13.0 - along * 0.06, id = floor(s), q = frac(s);          // slots of 4.3 s, shifted per leaf and along the wind
 half on = step(frac(sin(id * 12.99 + leaf * 78.2) * 43758.5), 0.10 + 0.65 * gust);    // in still air 1 leaf in 10, in a breath 3 of 4
-half env = on * q * 10.9 * exp2(-5.8 * q);                              // up fast, out in 1.5 s
+half env = on * q * 32.6 * exp2(-17.3 * q);                             // full after 0.4 s, 17 % after 1.5 s, gone before the slot ends
 float f = sin(t * (19.0 + 16.0 * leaf)) * env;                          // 3.0-5.6 Hz
 ...
 v.normal = normalize(v.normal + mul((float3x3)unity_WorldToObject, float3(f, 0, -f)) * 0.35);   // the leaf turns: under a lamp it blinks
