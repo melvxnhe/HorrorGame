@@ -8,27 +8,28 @@
     60.0
    ],
    "lod_tris": [
-    191547,
-    37342,
-    12042
+    191999,
+    37820,
+    11982
    ],
    "pieces": {
-    "bamboo": 1085,
-    "cam": 2654,
-    "cher": 2742,
-    "clod": 253,
-    "crape": 1250,
-    "husk": 156,
-    "needle": 1221,
-    "oak": 4021,
-    "petal": 2362,
-    "shii": 2967,
-    "stone": 3482,
-    "straw": 2736,
-    "twig": 530,
-    "zel": 4845
+    "bamboo": 1090,
+    "cam": 2696,
+    "cher": 2664,
+    "clod": 286,
+    "crape": 1186,
+    "husk": 138,
+    "mulch": 176,
+    "needle": 1297,
+    "oak": 3900,
+    "petal": 2359,
+    "shii": 3035,
+    "stone": 3463,
+    "straw": 2785,
+    "twig": 533,
+    "zel": 4861
    },
-   "tris": 240931
+   "tris": 241801
   }
  },
  "kind_to_kit": {},

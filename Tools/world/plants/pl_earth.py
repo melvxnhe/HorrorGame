@@ -228,16 +228,21 @@ def ground(mb, dec, lay, old):
         if use == "vegetable_plot" and not kept:
             lines = old.ridge_lines(poly)
             old.VEG_RIDGES[lot["id"]] = [q[2] for q in lines]
-            for p, q, _ in lines:
-                stats["ridges"] += _ridge(mb, p, q, d < 14, lot["id"])
+            for p, q, e in lines:
+                stats["ridges"] += _ridge(mb, p, q, d < 14, dec if mulched(lot["id"], e) else None)
     for c, rad, outline in old.STONES:
         if outline is not None:
             _stone_ring(dec, c, rad, outline)
     return stats
 
 
-def _ridge(mb, a, b, near, key):
-    """a hoed ridge: rounded, never the same width for a metre, crumbled at both ends; dry on top, walked soil between"""
+def mulched(lot, entry):
+    """every other plot has straw on its planted ridges: it keeps the water in the ground in August"""
+    return entry["planted"] and random.Random("mulch:" + lot).random() < 0.55
+
+
+def _ridge(mb, a, b, near, straw):
+    """a hoed ridge: rounded, never the same width for a metre, crumbled at both ends; dry on top, walked soil between. straw: mesh builder for the mulch over it, or None"""
     a, b = np.array(a, float), np.array(b, float)
     L = float(np.hypot(*(b - a)))
     d = (b - a) / L
@@ -270,6 +275,19 @@ def _ridge(mb, a, b, near, key):
         for j in range(len(across) - 1):
             k = [(i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1)]
             mb.face([ids[u][v] for u, v in k], [tuple(R[u, v][:2]) for u, v in k], "IW_Nature_Soil", [tuple(N[u, v]) for u, v in k], [tuple(cols[u][v]) for u, v in k])
+    if straw is not None:
+        L2 = np.abs(across)[None, :] / 0.36
+        ends = np.minimum(np.arange(m + 1), m - np.arange(m + 1))[:, None] * (L / m)
+        g = fb(R[..., 0], R[..., 1], 0.55, 82)
+        cover = np.minimum(1.15, np.minimum(1.75 - 1.75 * L2, ends / 0.35 - 0.2) + 1.1 * (g - 0.5))
+        S = R + N * (0.012 + 0.014 * np.clip(cover, 0, 1) * g)[..., None]
+        c = _cols(np.stack([np.ones_like(g), 0 * g, 0 * g], -1), cover)
+        at = [[straw.v(p) for p in r] for r in S]
+        for i in range(m):
+            for j in range(len(across) - 1):
+                k = [(i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1)]
+                if max(cover[u, v] for u, v in k) > 0.04:
+                    straw.face([at[u][v] for u, v in k], [tuple(S[u, v][:2]) for u, v in k], LITTER, [tuple(N[u, v]) for u, v in k], [tuple(c[u, v]) for u, v in k])
     return 2 * m * (len(across) - 1)
 
 
@@ -781,6 +799,28 @@ def litter(lay):
                 stick(mb, (x, y, z), "nut", rr, rr.uniform(0.07, 0.11) * grow, 0.0009 * grow, 1, 0.1)
             else:
                 stick(mb, (x, y, z), "twig" if rr.random() < 0.6 else "twig_pale", rr, rr.uniform(0.06, 0.30) * grow, rr.uniform(0.0016, 0.0042) * grow, lod + fine, 0.32)
+    import nature_ground as NG
+    for lot in lay["lots"]:
+        if lot["use"] != "vegetable_plot" or lot["id"] in NG.RESERVED:
+            continue
+        for a, b, e in NG.ridge_lines([tuple(p[:2]) for p in lot["outline"]]):
+            if not mulched(lot["id"], e):
+                continue
+            a, b, r = np.array(a), np.array(b), random.Random("mulch:%.2f:%.2f" % a)
+            L = float(np.hypot(*(b - a)))
+            f = (b - a) / L
+            if min(plan("walk", *a), plan("walk", *b), plan("walk", *((a + b) / 2))) > 12:
+                continue
+            for _ in range(int(L * 34)):
+                q, w = r.uniform(0.1, L - 0.1), r.gauss(0, 0.13)
+                if abs(w) > 0.30:
+                    continue
+                p = a + f * q + np.array((-f[1], f[0])) * w
+                z = Z_GROUND + float(np.interp(abs(w), (0, 0.07, 0.17, 0.27, 0.36), (0.180, 0.180, 0.155, 0.075, 0.0))) + 0.012 + 0.012 * r.random()
+                n["mulch"] = n.get("mulch", 0) + 1
+                for lod in range(2):
+                    if lod == 0 or r.random() < 0.25:
+                        stick(mb_of(p[0], p[1], lod), (p[0], p[1], z), "straw", r, r.uniform(0.14, 0.38), r.uniform(0.0016, 0.0027) * (1 + 0.6 * lod), lod, 0.12)
     for x, y, what in _dress(t, plan, lay):
         j, i = T.at(x, y)
         if t.shut[j, i] or not np.isfinite(t.h[j, i]) or plan("walk", x, y) > 14:
