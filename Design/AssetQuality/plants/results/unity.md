@@ -2,7 +2,8 @@
 
 State 2026-12-25. Written and compiled without a signed-in Editor: **no line of this has run in Unity.** How to run it: [UNITY_RUN.md](../UNITY_RUN.md).
 
-**Round 1 (orders/engine.md), state of the tasks:** 1 no twins: done, 2 light bake: done, 3 contact shadows: done, 4 light volumes: done, 5 pictures with 2 samples: done, 6 census: done. (The last follows below when it is finished.)
+**Round 1 (orders/engine.md), state of the tasks:** 1 no twins: done, 2 light bake: done, 3 contact shadows: done, 4 light volumes: done, 5 pictures with 2 samples: done, 6 census: done.
+**Round 1b (ROUND1B.md "engine"):** small corners: done (section below).
 
 ## What is there
 
@@ -11,8 +12,9 @@ State 2026-12-25. Written and compiled without a signed-in Editor: **no line of 
 | `Assets/Iwatsuki/Editor/IwWorldBuilder.Plants.cs` | light of the plants (as before, now with levels), `BuildPlants`: places of `Assets/Iwatsuki/Layout/plants/<family>.json` under `World/Plants/<family>/<piece>_NNN`, on the ground when y is null (a mound's surface first, then `SnapY`), colliders only by the kit entry (`trunk`: capsule, radius from the optional field `trunk_radius`; `box`: bounds) |
 | `Assets/Iwatsuki/Editor/IwWorldBuilder.PlantLods.cs` | levels of kit pieces and of cells of chunks, shadows, instancing; batches `PlantImportBatch`, `PlantPrefabsBatch` |
 | `Assets/Iwatsuki/Editor/IwPlantBuildStep.cs` | what only a player (and play mode) gets: soft change between levels, simple casters |
+| `Assets/Iwatsuki/Editor/IwPlantMesh.cs` | small corners at import: 24 bytes instead of 28 in the player and 60 in the Editor; plain copies for the light baker |
 | `Assets/Iwatsuki/Editor/IwPlantStage.cs` | `IwPlantStage.CaptureBatch`: new plants in the finished town with the old bake, nothing saved |
-| `Assets/Iwatsuki/Editor/IwPlantCheck.cs` | `PlantCheckBatch`: files, pictures, materials, prefabs, scenes |
+| `Assets/Iwatsuki/Editor/IwPlantCheck.cs` | `PlantCheckBatch`: files, corners, pictures, materials, prefabs, scenes; `PlantFormatBatch`: a build leaves the small corners as they are |
 | `Tools/world/plants/shader_check.py`, `Tools/world/plants/offline_compile.sh` | leaf shader and all C# without a licence |
 | commit "Plants: hooks in shared files" | the four agreed hooks. The version number of the import rules stays 2: new and changed files take the new rule by themselves, nobody else's files import again |
 
@@ -110,10 +112,42 @@ and the pictures as BC7 against each family's budget. 10 seconds; with main's fi
   Dearest: the litter on the ground, `Nature_Ground_decal`, 40 % of all plant triangles (main 16 thousand a view): one mesh for each part of the ground, without levels. Pictures: trees 17.3 MB of 11; all others inside. All plants that stand use 75 MB, main 28;
   18 of that are old sets still held by `Tree_GardenMix`, `Tree_CropRow*`, `Tree_GreenCurtain*`, `Tree_Sunflower`, `Tree_Potted_0..3` (atlases), by the soil of the flower beds and the grates of the street trees.
 
+## Small corners (round 1b)
+
+`Assets/Iwatsuki/Editor/IwPlantMesh.cs`, called by the importer for every kit piece with levels and every `_near`, `_mid`, `_away` of a chunk of plants. Editor, picture runs and player then have the same corners.
+
+| Part of a corner | Unity's import, Editor | same, player | now, everywhere |
+|---|---|---|---|
+| position | 12 | 12 | 12: full floats, Unity itself reads them (boxes, occlusion, probes) |
+| normal | 12 | 8 | 4: signed bytes |
+| tangent | 16 | 0 (stripped where unused) | 0; 4 where a material has a normal map (bark: 186 meshes of 4,435) |
+| colour | 4 | 4 | 4 |
+| picture coordinates | 8 + 8 (lightmap) | 4 | 4: signed 16-bit numbers; 16-bit floats where bark, stone or bamboo repeat their picture (239 meshes) |
+| **bytes a corner** | **60** | **28** | **24 (28 with tangents)** |
+
+| All 4,435 plant meshes once, as the tree lay on 25 December, 08:33 | MB |
+|---|---|
+| Unity's import, in the Editor (computed: 60 bytes a corner and the indices) | 522 |
+| Unity's import, in a player (computed: 28 bytes a corner and the indices) | 264 |
+| **now, in both** (counted over the output of the code) | **231** |
+
+- **Indices have 16 bits in every mesh**: the largest cell has 48,533 corners. From 65,536 on a mesh takes 32 bits by itself.
+- **It is also more exact.** Unity's player rounds picture coordinates to 16-bit floats. Real geometry lies at u = 1 to 2, where such a float has steps of 1/1024 = four texels of a 4096 picture. The importer turns u + 1 into u - 1 (same texel, the pictures repeat); the steps are then an
+  eighth of a texel. The mark for real geometry is now "outside of 0 to 1" (`IwSolid`); the generators go on writing u + 1.
+- **Never in a static batch** (batching would copy the corners into every scene, and it writes a layout of its own): the cells lose `BatchingStatic`, a piece with small corners counts as instanced, and the build step takes out what an old scene still holds.
+- **The light baker gets copies with full floats** (`IwPlantBake.cs`): nobody promises that it reads signed bytes.
+- **No lightmap unwrap for the chunks of plants** (`generateSecondaryUV` off): plants have probe light only, and the unwrap of 3 million triangles would take longer than the rest of the import and split corners.
+- 675 corners came with a normal of length 0 (grass 284, herbs 383, mound 5, flowers 3; one corner is counted once per triangle). In the shader that is a black or white pixel (NaN, which the bloom spreads). The importer gives them the direction of their triangle.
+- A cell may leave out `_mid` or `_away`; the level before it then lasts until the next one begins. **For the herbs builder:** many `_mid` meshes are equal to their `_near`; leaving them out saves memory and costs nothing.
+- Checked: the code itself, run outside Unity over all 4,435 meshes (6.6 seconds), against a second reading in Python: positions and colours equal, no triangle torn at a seam, the mark right on every triangle, normals within 0.38 degrees, leaf coordinates within 0.0018 (bamboo; other leaves far less).
+  Bark high up a trunk is less exact than at its foot. **Not run: Unity's own writing and building of such a mesh**; `PlantFormatBatch` proves it in about a minute (UNITY_RUN step 3).
+- To go back: take the line `IwPlantMesh.Import` out of `IwImportRules.OnPostprocessModel` and import the plants again; everything else copes with both kinds.
+- Not done: positions in 16 bits (about 30 MB more). They need a scaled object for each mesh, and a forum report says that Unity's boxes break with them.
+
 ## Rules for the builders of the families
 
 - Kit entry: `"lod_metres": [a, b, c]`, one number per level, rising; the last is where the piece ends, 0 = never. `"collider"`: `"trunk"`, `"box"` or nothing.
-- Chunks: meshes `<X>_near`, `<X>_mid`, `<X>_away` beside each other in one FBX, one trio per cell; the entry of the chunk has `"lod_metres": [near, mid, end]` (default 6, 16, 60).
+- Chunks: meshes `<X>_near`, `<X>_mid`, `<X>_away` beside each other in one FBX, one trio per cell; the entry of the chunk has `"lod_metres": [near, mid, end]` (default 9, 24, 70).
   The distance counts from the edge of the cell, so half the diagonal is added: **cells of 6 to 8 m**. A cell of 30 m keeps its near mesh up to 27 m away.
 - The name of the chunk or of the mesh needs one of the words that keep colliders away (`weed`, `leaf`, `leaves`, `foliage`, `trees`, `detail` ... `IwWorldConfig.NoColliderTokens`). The check names the ones without.
 - Shadows: level 0 always casts, level 1 from 0.4 m height on, all levels from 1.2 m on. In the player a near mesh over 3,000 triangles does not cast; its level 1 does it.
@@ -170,6 +204,7 @@ Read and right without a change: `IwMeshTrim`, `IwShadowMerge`, `IwDrawCount`, `
 |---|---|
 | `Tools/world/plants/offline_compile.sh all`: 12 Editor and 6 player assemblies against the Editor's DLLs and the packages' sources | PASS |
 | `shader_check.py`: 374 compiles over the keyword sets of forward, added lights, shadow, meta, and all passes of the depth-normals shader; its copied passes against the source in the Editor | PASS, 9 of 10 passes equal, the tenth is ours |
+| `IwPlantMesh.Shrink` outside Unity over all 4,435 plant meshes, output read again in Python | 0 problems |
 | the parts without Unity types (names, places files, merging of entries, shadow rule) in a small program | 21 of 21 (not in the repository) |
 | `census.py`: main's numbers beside the count made in Unity for graphics round 1 | triangles +4 to +26 %, draws -17 to +22 %, on an older state of the town |
 | import, prefabs, stage, checks, build step in Unity | **not run** |

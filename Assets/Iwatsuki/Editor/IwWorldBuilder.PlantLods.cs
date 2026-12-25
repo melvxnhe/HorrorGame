@@ -16,7 +16,8 @@
 // would take 40 to 60 MB, the 1,772 plants of the layout at the triangle limits of BRIEF.md 450 MB per scene and more (the old ones: about 30), one copy of each piece
 // 30 to 40 MB. A piece with InstanceFrom corners or more is therefore not batched: its copies share one mesh and
 // draw together by GPU instancing (one draw per level and material instead of one per copy). What is smaller stays in the batches: under that size the copies cost
-// less than the draws they save. A chunk mesh exists once: the batch replaces it, nothing is gained by instancing.
+// less than the draws they save. A cell of a chunk exists once and has a light volume of its own, so no other draw can join it: it is not batched either and stays one mesh in the
+// build for all town scenes (a batch would write it into each).
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -33,7 +34,7 @@ namespace Iwatsuki.EditorTools
         public const string PlantKitDir = "Tools/world/plants/kit", FoliageShader = "IW/Foliage";
         public const int InstanceFrom = 500;                                              // corners of all levels together
         public const float CastMid = 0.4f, CastAll = 1.2f;                                // metres of height
-        static readonly float[] DefaultMetres = { 6f, 16f, 60f };                         // ground cover (pl_common.DISTANCES)
+        static readonly float[] DefaultMetres = { 9f, 24f, 70f };                         // ground cover (pl_common.DISTANCES)
         static readonly string[] LevelNames = { "_near", "_mid", "_away" };
         const string PlantAnchor = "LightAnchor";
 
@@ -69,6 +70,8 @@ namespace Iwatsuki.EditorTools
             plantSpecsOf = now; return plantSpecs = map;
         }
 
+        /// <summary>A chunk that is all leaves, by the name of its file: one of PlantChunks or one with levels in the files of the families.</summary>
+        public static bool IsPlantChunk(string file) { PlantSpec s; return Array.IndexOf(PlantChunks, file) >= 0 || PlantSpecs().TryGetValue(file, out s) && s.chunk; }
         public static bool IsPlantPiece(string kit) { return kit.StartsWith("Tree_", StringComparison.Ordinal) || kit.StartsWith("Plant_", StringComparison.Ordinal); }
 
         /// <summary>The number behind _LOD at the end of a renderer's name; 0 without one.</summary>
@@ -120,7 +123,7 @@ namespace Iwatsuki.EditorTools
             var a = root.transform.Find(PlantAnchor); if (a == null) { a = new GameObject(PlantAnchor).transform; a.SetParent(root.transform, false); }
             a.localPosition = new Vector3(box.center.x, Mathf.Max(box.center.y, LowAnchor), box.center.z);
 
-            bool instanced = Corners(all) >= InstanceFrom;
+            bool instanced = Corners(all) >= InstanceFrom || all.Any(IwPlantMesh.Is);       // small corners (IwPlantMesh.cs) never go into a static batch
             foreach (var r in all)
             {
                 int level = LodOf(r.name); r.shadowCastingMode = LevelCasts(level, box.size.y) ? ShadowCastingMode.On : ShadowCastingMode.Off; r.receiveShadows = true;
@@ -155,7 +158,7 @@ namespace Iwatsuki.EditorTools
         {
             int level = PlantLevel(r.name); var near = NearLevel(r); bool flat = IsFlat(chunk, r.name);
             var cast = !flat && LevelCasts(level, (near != null ? near : r).bounds.size.y) ? ShadowCastingMode.On : ShadowCastingMode.Off;
-            var old = GameObjectUtility.GetStaticEditorFlags(r.gameObject); var now = (old | StaticEditorFlags.OccludeeStatic) & ~StaticEditorFlags.OccluderStatic; if (level > 0) now &= ~StaticEditorFlags.ContributeGI;
+            var old = GameObjectUtility.GetStaticEditorFlags(r.gameObject); var now = (old | StaticEditorFlags.OccludeeStatic) & ~(StaticEditorFlags.OccluderStatic | StaticEditorFlags.BatchingStatic); if (level > 0) now &= ~StaticEditorFlags.ContributeGI;
             bool leafy = r.sharedMaterials.All(Leafy) && r.reflectionProbeUsage != ReflectionProbeUsage.Off;
             bool changed = r.shadowCastingMode != cast || now != old || leafy || r.motionVectorGenerationMode != MotionVectorGenerationMode.ForceNoMotion;
             if (changed)
@@ -165,8 +168,11 @@ namespace Iwatsuki.EditorTools
             }
             if (level != 0) { if (near == null) Debug.LogError("FTF-BUILD plants: " + r.name + " without a near mesh"); return changed; }
 
-            var levels = new List<Renderer[]> { new Renderer[] { r } }; for (int i = 1; i < LevelNames.Length; i++) { var o = LevelBeside(r, i); if (o != null) levels.Add(new Renderer[] { o }); }
-            PlantSpec spec; PlantSpecs().TryGetValue(chunk, out spec); var metres = spec != null && spec.metres.Length > 0 ? spec.metres : DefaultMetres;
+            // a cell may leave out a level (nothing to simplify, or too small to see from there): the one before it lasts until the next one begins
+            PlantSpec spec; PlantSpecs().TryGetValue(chunk, out spec); var all = spec != null && spec.metres.Length > 0 ? spec.metres : DefaultMetres;
+            var levels = new List<Renderer[]> { new Renderer[] { r } }; var metres = new List<float>();
+            for (int i = 1; i < LevelNames.Length; i++) { var o = LevelBeside(r, i); if (o == null) continue; levels.Add(new Renderer[] { o }); metres.Add(all[Mathf.Min(i - 1, all.Length - 1)]); }
+            metres.Add(all[all.Length - 1]);
             var g = r.GetComponent<LODGroup>(); string before = g != null ? Levels(g) : ""; if (g == null) g = r.gameObject.AddComponent<LODGroup>();
             SetLevels(g, levels, metres, CellEdge(r.bounds));
             if (Levels(g) == before) return changed;

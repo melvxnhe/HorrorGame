@@ -3,7 +3,7 @@
 // like a body, not like loose paper. On top of it lie the relief of the leaf from _SurfTex (R, G = normal, x right, y up; B = light through the leaf, 0.5 = an ordinary
 // leaf, 0 = wood; A = gloss) and, on real geometry near the eye, the face of the leaf itself (_Facet). The frame of the relief comes from the change of position and UV
 // over the pixel: the mesh needs only one normal and one UV per corner (IwMeshTrim).
-// Real geometry or card: the generators write u + 1 on real geometry (the textures repeat, so the same texel is read); cards keep u in 0..1. A card seen from its edge melts away.
+// Real geometry or card: the generators write u + 1 on real geometry, the importer makes u - 1 of it (the textures repeat, so the same texel is read); cards keep u in 0..1. A card seen from its edge melts away.
 // Light by day: the sun, wrapped, with light through the leaf and a highlight. Dusk and night have no light at run time, only light probes: the shader reads one lamp out of the
 // probe (its direction and share, craft.md 4.2) and lights relief, gloss, the inside of the plant and the thin leaf with it. Without a lamp nearby it is the plain probe light.
 // Vertex colour: R = openness (1 free, 0 deep in the plant), G = 1 - wind weight, B = 1 - dryness, A = (branch 0..15 * 16 + leaf 0..15) / 255. White = safe default.
@@ -108,7 +108,7 @@ Shader "IW/Foliage"
         void surf (Input IN, inout SurfaceOutputIwFoliage o)
         {
             float3 dpx = ddx(IN.worldPos), dpy = ddy(IN.worldPos), eye = _WorldSpaceCameraPos - IN.worldPos;
-            half solid = IwSolid(IN.uv_MainTex.x);                                                // the generator writes u + 1 on real geometry, cards stay in 0..1
+            half solid = IwSolid(IN.uv_MainTex.x);                                                // real geometry lies outside of 0..1
         #ifdef LOD_FADE_CROSSFADE
             clip(unity_LODFade.x > 0 ? unity_LODFade.x - IN.leaf.z : unity_LODFade.x + IN.leaf.z);  // whole leaves change, one after another
         #endif

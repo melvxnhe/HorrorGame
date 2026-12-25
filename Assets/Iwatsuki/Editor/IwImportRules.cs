@@ -9,7 +9,7 @@
 //   Textures (*.png / *.jpg / *.tga): bilinear, mipmaps, repeat, default compression, aniso 1 (the quality level forces anisotropy, §10.3 step 3,
 //     §10.2 step 6), max size 1024 unless the file itself is 2048 (then 2048) or it is one of SmallTextures; *_Normal.* as Normal map (linear), everything else sRGB.
 //     Textures/Town/Town_*: the painted maps of IW/Town, BC7, up to 4096 (graphics loop r1).
-//     Textures/Plant_*: leaves, blades, petals and their relief (asset quality update, plants), BC7, trilinear, up to 4096. Models Kit/Tree_* and Kit/Plant_*: no lightmap UVs.
+//     Textures/Plant_*: leaves, blades, petals and their relief (asset quality update, plants), BC7, trilinear, up to 4096. Models Kit/Tree_*, Kit/Plant_* and the chunks of plants: no lightmap UVs, small corners (IwPlantMesh.cs).
 //     Skies (Art/Skies/): cube maps, IwWorldBuilder.SkyImport.
 // Re-import after a rule change: Tools/unity/run_method.sh Iwatsuki.EditorTools.IwImportRules.ReimportBatch
 using System;
@@ -60,6 +60,7 @@ namespace Iwatsuki.EditorTools
             else if (IwLightmapUv.GapFor(file) > 0f && WorldChunk) mi.generateSecondaryUV = false;
             // Plants are probe-lit and use one picture coordinate. Older files keep what they have until they change: no new Version for this
             if (assetPath.Replace('\\', '/').Contains("/Art/Kit/Tree_") || assetPath.Replace('\\', '/').Contains("/Art/Kit/Plant_")) mi.generateSecondaryUV = false;
+            else if (WorldChunk && IwWorldBuilder.IsPlantChunk(file)) mi.generateSecondaryUV = false;             // millions of leaves: the unwrap would take longer than everything else and split every corner
             // Living Iwatsuki traffic (TL M3) and trains (TL M4): moving vehicles are probe-lit, never lightmapped
             if (assetPath.Replace('\\', '/').Contains("/Art/Traffic/") || assetPath.Replace('\\', '/').Contains("/Art/Trains/")) mi.generateSecondaryUV = false;
         }
@@ -69,7 +70,8 @@ namespace Iwatsuki.EditorTools
         /// <summary>Lightmap UVs of buildings and walls (graphics loop r1, LI-14; DECISIONS FR-186): whole wall fronts instead of one chart per facet.</summary>
         void OnPostprocessModel(GameObject root)
         {
-            string file = Path.GetFileNameWithoutExtension(assetPath); float gap = Ours(assetPath) && WorldChunk ? IwLightmapUv.GapFor(file) : 0f; if (gap <= 0f) return;
+            string file = Path.GetFileNameWithoutExtension(assetPath); if (Ours(assetPath)) IwPlantMesh.Import(file, root, WorldChunk);        // plants: 24 bytes a corner
+            float gap = Ours(assetPath) && WorldChunk ? IwLightmapUv.GapFor(file) : 0f; if (gap <= 0f) return;
             int charts = 0, had = 0, has = 0; float area = 0f, page = 0f; var done = new System.Collections.Generic.HashSet<Mesh>();
             foreach (var mf in root.GetComponentsInChildren<MeshFilter>(true))
             {

@@ -42,7 +42,8 @@ float3 IwPushOffset (float3 wp, half weight)
 // How much single leaves twitch at this distance: no sub-pixel flutter beyond 24 m.
 float IwFlutterFade (float3 wp) { return saturate(1.2 - distance(wp, _WorldSpaceCameraPos) * 0.05); }
 
-// 1 on real geometry, 0 on a card: the generators write u + 1 on geometry. Cards end at 1 exactly, so the border lies a little above it.
-half IwSolid (float u) { return step(1.0001, u); }
+// 1 on real geometry, 0 on a card. The generators write u + 1 on geometry; the importer makes u - 1 of it, which fits into 16 bits (Editor/IwPlantMesh.cs). Cards lie in 0 .. 1 with
+// their ends, so the borders lie a little outside.
+half IwSolid (float u) { return abs(u - 0.5) > 0.5001 ? 1 : 0; }
 
 #endif
