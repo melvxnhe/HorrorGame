@@ -139,6 +139,11 @@ class _House:
 
     def lamps(s):
         """Which rooms have light on a summer evening at 18:40 and at 22:00: in most homes one or two windows, few at night."""
+        size = lambda o: (o["a"][1] - o["a"][0]) * (o["z"][1] - o["z"][0]); kept = []
+        for o in sorted(s.open, key=size, reverse=True):              # no window behind a door: the bigger opening stays
+            if any(q["i"] == o["i"] and abs((q["d"] or 0) - (o["d"] or 0)) < 0.05 and q["F"].P(0, 0, 0) == o["F"].P(0, 0, 0) and min(q["a"][1], o["a"][1]) > max(q["a"][0], o["a"][0]) and min(q["z"][1], o["z"][1]) > max(q["z"][0], o["z"][0]) for q in kept): _count("openings left out")
+            else: kept.append(o)
+        ids = {id(o) for o in kept}; s.open = [o for o in s.open if id(o) in ids]
         r, by = s.r, {}; F = next((o["F"] for o in s.open if o["i"] == 0 and o["z"][0] < 2.6), None)
         if s.lamp is not None and s.lv(0) < 2 and F:                 # where the pool of light on the front comes from: a small tube lamp on the wall
             a = min(max(s.lamp, 0.6), F.L - 0.6); s.opening(F, 0, "bath0", a - 0.24, a + 0.24, 3.02, 3.13, "lamp", None, 0.16); s.box(F, a - 0.28, a + 0.28, 3.13, 3.19, 0.0, 0.18, (0.62, 0.63, 0.62), "flrtb")
@@ -201,7 +206,7 @@ class _House:
     def pitched(s, x0, x1, y0, y1, zt, kind, slope, along, over, front_only=None, verge=None):
         """Gable, hip or irimoya roof on the walls x0..x1, y0..y1 with their top at zt. along: ridge along "x" or "y"; over: overhang by side (front, right, back, left).
         Returns the height of the ridge. The gable walls are part of it."""
-        t = 0.17 if s.ring < 2 else 0.14; cx, cy = (x0 + x1) / 2, (y0 + y1) / 2; tile = "roof_" + s.e["tile"]
+        t = 0.17 if s.ring < 2 else 0.14; cx, cy = (x0 + x1) / 2, (y0 + y1) / 2; tile = "roof_" + s.e["tile"]; over = [max(o, 0.04) for o in over]       # the board never lies in the plane of the wall
         if along == "x":
             lx, ly, R, o = (x1 - x0) / 2, (y1 - y0) / 2, lambda p: (cx + p[0], cy + p[1], p[2]), over; idx = (0, 1, 2, 3)
         else:
@@ -221,7 +226,7 @@ class _House:
             for sx, ov, k in ((1, or_, idx[1]), (-1, ol, idx[3])):   # gable wall, underside of the verge
                 g = [(sx * lx, -ly * sx, zt), (sx * lx, ly * sx, zt), (sx * lx, 0, zr)]; u0, v0, du, dv, wm, hm = cells.metres(f"{s.cell}_u"); uo = s.r.uniform(0, max(0.0, wm - 2 * ly)); h = min(1.0, (hm - 0.05) / (zr - zt))
                 s.face([R(p) for p in g], None, [(u0 + (uo + min(wm, (p[1] * sx + ly))) * du, v0 + (p[2] - zt) * h * dv) for p in g], s.wallc)
-                if s.lv(k) < 2 and ov > 0.02:
+                if s.lv(k) < 2 and ov > 0.06:
                     x_, y_ = sx * (lx + ov), sx * lx
                     for q0, q1 in (((-ly - of, zf), (0, zr)), ((0, zr), (ly + ob, zb))):
                         P4 = [(y_, q0[0], q0[1] - t), (x_, q0[0], q0[1] - t), (x_, q1[0], q1[1] - t), (y_, q1[0], q1[1] - t)]; s.plain([R(p) for p in (P4[::-1] if sx > 0 else P4)], sof)
@@ -247,7 +252,7 @@ class _House:
         # soffit: flat from the foot of the board to the wall
         q = [((-lx, -ly), (lx, -ly), of, zf, (0, -1), 0), ((lx, ly), (-lx, ly), ob, zb, (0, 1), 2)] + ([((lx, -ly), (lx, ly), or_, zo, (1, 0), 1), ((-lx, ly), (-lx, -ly), ol, zo, (-1, 0), 3)] if kind != "gable" else [])
         for p0, p1, ov, z, (nx, ny), k_ in q:
-            if ov < 0.02 or lv[k_] > 1:
+            if ov < 0.06 or lv[k_] > 1:
                 continue
             w0 = ol if kind != "gable" else 0.0; dx, dy = (p1[0] - p0[0]), (p1[1] - p0[1]); n_ = math.hypot(dx, dy); dx, dy = dx / n_ * w0, dy / n_ * w0; z -= t
             s.plain([R((p0[0], p0[1], z)), R((p1[0], p1[1], z)), R((p1[0] + nx * ov + dx, p1[1] + ny * ov + dy, z)), R((p0[0] + nx * ov - dx, p0[1] + ny * ov - dy, z))], sof)
@@ -290,7 +295,7 @@ class _House:
             if s.seen(i): s.plain([F.P(aL, zo - t, o), F.P(aR, zo - t, o), F.P(aR, zo, o), F.P(aL, zo, o)], s.trim)
             for a, dd, on in ((aL, dl, 1), (aR, dr, -1)):                    # end of the board where the wall above is flush
                 if dd < 0.3 and s.seen((i - on) % 4):
-                    P4 = [F.P(a, zo - t, o), F.P(a, zo, o), F.P(a, zt + slope * di, -di), F.P(a, zt + slope * di - t, -di)]; s.plain(P4[::-1] if on > 0 else P4, s.trim)
+                    P4 = [F.P(a, zo - t, o), F.P(a, zo, o), F.P(a, zt + slope * di, -di), F.P(a, zt + slope * di - t, -di)]; s.plain(P4 if on > 0 else P4[::-1], s.trim)
             if s.lv(i) < 2:
                 s.plain([F.P(0, zo - t, 0), F.P(L, zo - t, 0), F.P(aR, zo - t, o), F.P(aL, zo - t, o)], SOFFIT)
             if s.lv(i) < 2:

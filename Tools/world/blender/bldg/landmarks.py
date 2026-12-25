@@ -298,7 +298,7 @@ def build_station(mb, b, rng):
         for j in range(n + 1): a = min(max(F.L * j / n, 0.05), F.L - 0.05); fbox(mb, F, a - 0.05, a + 0.05, zp0 + 1.0, zp0 + 3.6, -0.06, 0.04, DARK, extra_skip=[(0, 0, 1), (0, 0, -1)])
         fbox(mb, F, 0, F.L, zp0 + 2.75, zp0 + 2.83, -0.06, 0.03, DARK); fbox(mb, F, 0, F.L, zp1 - 0.22, zp1 + 0.12, 0.0, 0.7, DARK); fbox(mb, F, 0, F.L, zp0 - 0.95, zp0 - 0.75, 0.0, 0.12, GREY)
         sign_quad(mb, F.P(F.L / 2, zp0 + 4.25, 0.05), F.n, 4.0, 1.0, "IW_Bldg_SignBandLit", SIGNS["band"]["station"])
-    mb.poly([(-W / 2 + g, -D / 2 - 0.7, zp1 + 0.12), (W / 2 - g, -D / 2 - 0.7, zp1 + 0.12), (W / 2 - g, D / 2 + 0.7, zp1 + 0.12), (-W / 2 + g, D / 2 + 0.7, zp1 + 0.12)], "IW_Roof_Flat")
+    mb.poly([(-W / 2 + g, -D / 2 - 0.7, zp1 + 0.14), (W / 2 - g, -D / 2 - 0.7, zp1 + 0.14), (W / 2 - g, D / 2 + 0.7, zp1 + 0.14), (-W / 2 + g, D / 2 + 0.7, zp1 + 0.14)], "IW_Roof_Flat")
     for sx in (-1, 1):                                               # the two houses, gable towards the street
         x0, x1 = (-W / 2, -W / 2 + g) if sx < 0 else (W / 2 - g, W / 2); ze = 13.5; sl = (H - 0.35 - ze) / (D / 2); walls(mb, rect(g, D, x0, -D / 2), 0.0, ze, white); _roof_gable(mb, x0, x1, -D / 2, D / 2, ze, sl, "x", (0.75, 0.75), 0.30, METAL, DARK, "IW_Bldg_Soffit", white, 0.2)
         Q = rect_facades(x0, x1, -D / 2, D / 2); G = Q[1] if sx > 0 else Q[3]
@@ -351,7 +351,7 @@ def build_tower(mb, b, rng):
         a0, a1 = (5.2, D - 0.6) if i == 1 else (0.6, D - 5.2); s0, s1 = (1.9, 4.6) if i == 1 else (D - 4.6, D - 1.9); zt = g0 + (ze - g0) * 0.70; slab(F, a0, a1, 1.2, zt, 0.0, 0.32, white, "flrt")
         for z in [g0 + (zt - g0) * q / 5 for q in range(1, 5)]: flat(F, a0, a1, z, z + 0.05, 0.335, (0.70, 0.69, 0.66))
         for k in range(st - 1):                                      # outside stairs: fronts with dark gaps between them
-            z = fl[k]; x0, y0, x1, y1 = cells.uv("bath0"); c = (*dark, (128 + 96 + (3 if k % 4 == 1 else 11)) / 255)      # lit all night: the one light of such a tower that never goes out
+            z = fl[k]; x0, y0, x1, y1 = cells.uv("bath0"); c = (*dark, (128 + 96 + (11 if k % 3 == 1 else 3)) / 255)      # lit all night: the one light of such a tower that never goes out
             mb.poly([F.P(s0, z + 1.05, 0.03), F.P(s1, z + 1.05, 0.03), F.P(s1, z + sh - 0.15, 0.03), F.P(s0, z + sh - 0.15, 0.03)], TOWN, [Corner(q, c) for q in ((x0, y0), (x1, y0), (x1, y1), (x0, y1))])
             slab(F, s0, s1, z - 0.15, z + 1.05, 0.0, 1.0, shade, "flrb")
             if z > zt: x = a0 + 2.0 if i == 1 else a1 - 2.8; window(F, "small%d" % r.randrange(9), x, x + 0.8, z + 1.0, z + 1.95, 0.25, 0.1, 8); window(F, "sash%d" % r.randrange(18), x + 3.6, x + 5.3, z + 0.9, z + 2.05, 0.3, 0.12, r.choice((8, 9, 16)))
