@@ -35,6 +35,17 @@ CROWN = {                                                               # leaf c
 }
 
 
+LAMP_ROOM = 1.7                                                         # metres round a lamp head without leaves
+_HALF = [(x, y, z) for x in (-1, 0, 1) for y in (-1, 0, 1) for z in (-1, 0, 1) if (x, y, z) > (0, 0, 0)]
+
+
+def _root(box, k):
+    while box[k] != k:
+        box[k] = box[box[k]]
+        k = box[k]
+    return k
+
+
 def cut(mb, f, *a):
     """Runs one of the functions of nature_mound.py that take leaf faces out of a mesh on a shadow copy of mb and keeps what it keeps."""
     import nature_lib as NL
@@ -767,6 +778,13 @@ class Wood:
                 q = sf + sd * t + perp * sg * lat
                 self.plant(f, "rail", q, S, 1.0)
                 done.append(q)
+            if sg > 0:                                                         # this side is out of the light of the upper lantern: it must be as full as the other or it reads as a hole
+                for t, lat, f, S in ((3.45, 1.32, B.yatsude, 1.20), (4.00, 1.34, B.yatsude, 1.15), (4.48, 1.26, B.yatsude, 1.05), (4.92, 1.34, B.yatsude, 1.15), (3.60, 1.72, B.yatsude, 1.75), (4.95, 2.10, B.yatsude, 1.90),
+                                     (4.30, 2.35, B.aoki, 2.30), (3.60, 2.35, B.yatsude, 2.40), (5.45, 1.62, B.aoki, 1.10), (5.75, 2.35, B.yatsude, 1.60)):
+                    self.plant(f, "rail2", sf + sd * t + perp * lat, S, 1.0)
+                    done.append(sf + sd * t + perp * lat)
+                for k in range(12):                                            # their stems stand in ferns, and the bare earth behind the cheek wall is closed
+                    self.plant(B.fern, "rail2", sf + sd * (3.5 + 0.155 * k + rng.uniform(-0.05, 0.05)) + perp * rng.uniform(1.13, 1.30), rng.uniform(0.30, 0.44), 1.0)
             for lat0, lat1, n, gap in ((1.16, 1.50, 22, 0.24), (1.50, 2.20, 26, 0.40), (2.10, 3.40, 26, 0.55)):
                 for _ in range(n * 6):
                     if n == 0:
@@ -918,8 +936,105 @@ class Wood:
                     out.add(i)
             mb.only([i for i in range(len(mb.faces)) if i not in out])
             n.append(len(mb.faces))
-            print("mound level %d: sky window %d faces, hollows %d, view of the gate %d, way %d" % (lod, n[0] - n[1], n[1] - n[2], n[2] - n[3], n[3] - n[4]))
+            self.lamp_room(mb)
+            n.append(len(mb.faces))
+            print("mound level %d: sky window %d faces, hollows %d, view of the gate %d, way %d, lamps %d" % (lod, n[0] - n[1], n[1] - n[2], n[2] - n[3], n[3] - n[4], n[4] - n[5]))
+        self.orphans()
         self.log("cuts")
+
+    def lamp_room(self, mb):
+        """No bough within reach of a lamp head: a leaf half a metre from a street lamp burns out to lime green (and the men who look after the lamps cut them free). A lamp that throws its light
+        to one side has a longer room there. Votive lanterns keep their ferns: only what would touch the box goes."""
+        co = [np.mean([mb.co[v] for v in f], axis=0) for f in mb.faces]
+        c = np.array(co)
+        dead = np.zeros(len(c), bool)
+        rag = 0.14 * np.sin(6.1 * c[:, 0] + 4.0 * c[:, 2]) + 0.12 * np.sin(7.7 * c[:, 1] - 5.0 * c[:, 2])
+        thin = np.array([p in "lu" for p in mb.part])
+        for b in self.lay["buildings"]:                                    # nor do boughs hang before the walls of the houses beside the mound: what the cuts leave there floats before a lit wall
+            a = math.radians(b["facing"])
+            q = c[:, :2] - np.array(b["center"])
+            if np.abs(q).max(1).min() > 9:
+                continue
+            u, w = np.abs(q @ np.array((math.cos(a), -math.sin(a)))), np.abs(q @ np.array((math.sin(a), math.cos(a))))
+            dead |= (u < b["size"][0] / 2 + 0.45 + rag) & (w < b["size"][1] / 2 + 0.45 + rag) & (c[:, 2] < b["height"] + 0.5 + rag)
+        q = c[:, :2] - self.sf
+        t, lat = q @ self.sd, q @ self.perp
+        dead |= thin & (t > -4) & (t < 3.2 + rag) & (lat < 1.1 + rag) & (lat > -5) & (c[:, 2] < 6.2 + 2 * rag)      # the foot of the steps, before the house
+        for l in self.lay["lamps"]:
+            h = np.array((l["pos"][0], l["pos"][2], l["pos"][1]), float)
+            d = c - h
+            r = np.linalg.norm(d, axis=1)
+            if r.min() > 6:
+                continue
+            if l["kind"] == "votive":
+                dead |= thin & (r + rag < 0.42)
+                continue
+            room = np.full(len(c), LAMP_ROOM)
+            t = l.get("throw")
+            if t:
+                a, e = math.radians(t["to"]), math.radians(t["down"])
+                room = room + 1.5 * np.clip((d @ np.array((math.sin(a) * math.cos(e), math.cos(a) * math.cos(e), -math.sin(e)))) / np.maximum(r, 1e-3), 0, 1)
+            dead |= (r + rag < room) & (thin | (r < 1.2))
+        mb.only([i for i in range(len(c)) if not dead[i]])
+
+    def orphans(self):
+        """After the cuts: what is no longer joined to the ground, a trunk or the wall falls (a bough hung in the air before the house beside the steps). Joined = a chain of boxes of 0.3 m with something
+        in them. The coarser levels lose what hangs at the same places."""
+        from mathutils.kdtree import KDTree
+        n0 = [len(mb.faces) for mb in self.L]
+        lost = None
+        for lod, mb in enumerate(self.L):
+            v = (0.30, 0.45, 0.70)[lod]
+            box, of = {}, []
+            for f in mb.faces:
+                q = np.array([mb.co[i] for i in f])
+                m = max(1, int(np.ceil(max(np.linalg.norm(q - q[0], axis=1)) / (0.8 * v))))
+                pts = [q[0] + (q[i] - q[0]) * a / m + (q[j] - q[0]) * b / m for i, j in ((k, k + 1) for k in range(1, len(q) - 1)) for a in range(m + 1) for b in range(m + 1 - a)]
+                ks = {tuple(k) for k in np.floor(np.array(pts) / v).astype(int).tolist()}
+                of.append(next(iter(ks)))
+                first = None
+                for k in ks:
+                    r = _root(box, k) if k in box else box.setdefault(k, k)
+                    first = r if first is None else first
+                    box[_root(box, k)] = _root(box, first)
+            for k in list(box):
+                for dx, dy, dz in _HALF:
+                    o = (k[0] + dx, k[1] + dy, k[2] + dz)
+                    if o in box:
+                        a, b = _root(box, k), _root(box, o)
+                        if a != b:
+                            box[a] = b
+            held, size = set(), {}
+            for i, f in enumerate(mb.faces):
+                r = _root(box, of[i])
+                size[r] = size.get(r, 0) + 1
+                if r not in held:
+                    p = np.min([mb.co[j] for j in f], axis=0)
+                    if p[2] < self.g(p[0], p[1])[0] + 0.45:
+                        held.add(r)
+            hang = [i for i in range(len(mb.faces)) if _root(box, of[i]) not in held]
+            if lod == 0:
+                c = [np.mean([mb.co[j] for j in mb.faces[i]], axis=0) for i in hang]
+                lost = KDTree(max(1, len(c)))
+                for i, p in enumerate(c or [np.array((0, 0, -99.0))]):
+                    lost.insert(p, i)
+                lost.balance()
+                keep = KDTree(len(mb.faces))
+                gone = set(hang)
+                for i, f in enumerate(mb.faces):
+                    if i not in gone:
+                        keep.insert(np.mean([mb.co[j] for j in f], axis=0), i)
+                keep.balance()
+                for r, k in sorted(((r, k) for r, k in size.items() if r not in held), key=lambda t: -t[1])[:8]:
+                    print("mound: %d faces hang free about %s" % (k, np.round((np.array(r) + 0.5) * v, 1)))
+            else:
+                gone = set(hang)
+                for i, f in enumerate(mb.faces):
+                    p = np.mean([mb.co[j] for j in f], axis=0)
+                    if i not in gone and lost.find(p)[2] < 0.35 and keep.find(p)[2] > 0.6:
+                        gone.add(i)
+            mb.only([i for i in range(len(mb.faces)) if i not in gone])
+        print("mound: boughs that hung free", [a - len(mb.faces) for a, mb in zip(n0, self.L)])
 
     def gate_view(self, mb):
         """Nothing hangs between the torii and somebody who stands before the steps or climbs them (sky_window of nature_mound.py thins only what is behind it): the opening from the threshold to a metre
