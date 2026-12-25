@@ -533,7 +533,7 @@ def _gallery(mb, F, W, core, bay, fl, sh, sp, units, homes, r, near, g=1.3):
     dm = dmb(mb); st = len(fl); tile, band, inner = _wall(sp["tile2"]), _wall(sp["band"]), _wall(sp["inner"]); lamp = _LAMP[sp["lamp"]]
     bars = sp["gallery"] == "bars"; rail = sp.get("rail", "IW_Bldg_AluFrame")
     out0, out1 = min(core[0], bay[0]), max(core[1], bay[1])
-    fbox(mb, F, core[0] + 0.004, core[1] - 0.004, 0.0, fl[0], 0.0, g, FLOOR, extra_skip=[(0, 0, -1)])
+    fbox(mb, F, core[0] + 0.012, core[1] - 0.012, 0.0, fl[0], 0.0, g, FLOOR, extra_skip=[(0, 0, -1)])
     for k, z in enumerate(fl):
         zt = z + sh - 0.20
         for i, (u0, u1) in enumerate(units):
