@@ -517,7 +517,7 @@ def house_edge(f, b):
                 if d > 0.32:
                     wide[q.side] = min(wide[q.side], d - 0.12)
                 else:
-                    stand.setdefault(id(q), []).append((a0 - 0.08, a1 + 0.08))
+                    stand.setdefault(id(q), []).append((a0 - 0.17, a1 + 0.17))
     if kind:
         g = 0.010 if kind == "concrete" else 0.0
         for q in f.runs:

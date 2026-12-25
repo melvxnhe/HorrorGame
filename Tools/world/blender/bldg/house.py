@@ -1,7 +1,9 @@
 """house.py - detached houses (type A) and what the other types share with them: storeys, side windows, the filling of back and side walls.
 Contracts: Design/AssetQuality/buildings/MODULES.md."""
+import functools
+
 from . import fittings, form_choice, form_parts, form_recipes
-from .core import CTX, FILL, MB, V, dmb, fill_on, own_rng, slots
+from .core import CTX, FILL, MB, V, dmb, fill_on, own_rng, slots, to_local
 from .walls import LOOK, base_vents, holes_on, siding_below, spot, wall_mat_of
 from .windows import window
 from entrances import back_door, door, entrance
@@ -254,6 +256,23 @@ def glaze(f, rng, amado):
         window(f.mb, F, o["a"], o["z"], o["w"], o["h"], rng, small=bool(o.get("frost")), amado=amado if o.get("shutter") else None, grille=bool(o.get("grille")), **kw)
 
 
+@functools.lru_cache(None)
+def _loose():
+    """Places of the layout's small things without a collider (buckets, stacks of boxes); CTX.props knows only those with one."""
+    import wlib
+    return [(p["pos"][0], p["pos"][2]) for p in wlib.load_layout().get("props", []) if p["kit"] in ("Prop_BucketCorner", "Prop_BoxStack", "Prop_UmbrellaStand")]
+
+
+def loose_at(F):
+    """What of them stands at facade F, as taken places (a0, a1, z0, z1)."""
+    out = []
+    for x, y in _loose() if CTX.xf is not None else ():
+        q = to_local(x, y); a, d = [(q[0] - F.o[0]) * k[0] + (q[1] - F.o[1]) * k[1] for k in (F.r, F.n)]
+        if -0.1 < d < 0.4 and -0.5 < a < F.L + 0.5:
+            out.append((a - 0.55, a + 0.55, 0.0, 1.3))
+    return out
+
+
 def services(f, b):
     """Meters, heater, outdoor units and the back door stand where the rooms behind the wall want them; the kit's services() fills in hoods, stacks and waste pipes."""
     mb, v, r = f.mb, V(), f.r
@@ -306,7 +325,7 @@ def services(f, b):
             continue
         if q.floor == 1:
             up = [(o[0] + d, o[1] + d, o[2], o[3]) for p in f.runs if p.floor == 2 and p.side == q.side and abs(p.line - q.line) < 1e-4 for d in [(p.F.o[0] - q.F.o[0]) * q.F.r[0] + (p.F.o[1] - q.F.o[1]) * q.F.r[1]] for o in p.occ]
-            fittings.services(mb, q.F, base, fl, q.occ + up, want=None if room[q.pside] >= 0.9 else {"hood", "stack", "waste", "gas"})
+            fittings.services(mb, q.F, base, fl, q.occ + up + loose_at(q.F), want=None if room[q.pside] >= 0.9 else {"hood", "stack", "waste", "gas"})
         elif not any(p.floor == 1 and p.side == q.side and abs(p.line - q.line) < 1e-4 for p in f.runs):
             fittings.services(mb, q.F, base, fl, q.occ, want={"hood"})
 
