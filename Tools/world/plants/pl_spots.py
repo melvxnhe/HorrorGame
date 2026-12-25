@@ -11,7 +11,7 @@ instead of exported: so every plant keeps the place it has today (gates, walkway
   z, what = SP.ground(x, y, z0)           height and class of the ground (raster of 5 cm around the spots; what: SOIL GRAVEL ASPHALT PAVING LID KERB WALL OTHER, None = not known)
 
 Spot: x, y (east, north, metres = Blender axes), z (ground), h (height the old plant had), away (unit vector away from the wall, fence or kerb, or None), kind (what stood there: KINDS), tall (a clump of
-1 m and more), group (railway lots walls yard_walls back kerb edge edge_joint poles | belt verge_lots tufts feet), chunk (Nature_Weeds, Nature_WeedsVerge, Nature_WeedsLow: the mesh it lived in),
+1 m and more), group (railway lots walls yard_walls kerb edge edge_joint poles, told by the place | belt verge_lots tufts feet shrubs, told by the old code), chunk (Nature_Weeds, Nature_WeedsVerge, Nature_WeedsLow: the mesh it lived in),
 planes [(nx, ny, d)] = x * nx + y * ny >= d for every vertex (one side of a fence), free = metres to the next wall in 8 directions (east first, counter-clockwise; 0.5 = nothing within half a metre),
 stems [(dx, dy, h)] of tall clumps, id = number that never changes, rng() = random.Random of this spot.
 
@@ -223,7 +223,6 @@ def record(lay):
     def shrub(mb, rng, q, z, d, H, kind):
         v0 = len(mb.co)
         o_shrub(mb, rng, q, z, d, H, kind)
-        group.append("shrubs")
         group[0], g = "shrubs", group[0]
         put(mb, v0, q[0], q[1], z, H, (-d.y, d.x), {NL.W_AOKI: "aoki", NL.W_YATSUDE: "yatsude"}[kind], tall=True)
         group[0] = g
@@ -428,6 +427,15 @@ def shrub_spots(lay=None):
 
 def climber_runs(lay=None):
     return _load()[1]
+
+
+def reach(s, az, far=0.5):
+    """Free metres round a spot in the direction az (radians, east = 0, counter-clockwise), between the 8 measured ones the smaller neighbour counts half more. 0.5 = nothing in the way."""
+    f = s.free or [far] * 8
+    k = (az / (math.pi / 4)) % 8
+    i, t = int(k) % 8, k - int(k)
+    a, b = f[i], f[(i + 1) % 8]
+    return min(far, a * (1 - t) + b * t, 1.45 * min(a, b))
 
 
 def ground(x, y, z0=0.0):
