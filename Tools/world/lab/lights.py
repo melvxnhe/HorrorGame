@@ -1,5 +1,6 @@
 """lights.py - the lamps, glowing panels and skies of the three scenes for the house lab: IwWorldConfig.cs (IwTimeSet), IwWorldBuilder.Lighting.cs and .LightSources.cs in numpy.
 The numbers of the time sets are read from IwWorldConfig.cs itself, so a change there is a change here."""
+import json
 import math
 import os
 import re
@@ -7,7 +8,7 @@ import re
 import numpy as np
 
 from materials import LIT, picture, to_lin
-from scene import LIGHT, REPO, SKY
+from scene import CAFE, LIGHT, REPO, SKY
 
 UP = np.array([0.0, 1.0, 0.0])
 
@@ -128,6 +129,42 @@ def street_lamps(L, ts):
             w = lp["throw"]; a, b = math.radians(w["to"]), math.radians(w["down"]); dd = np.array([math.sin(a) * math.cos(b), -math.sin(b), math.cos(a) * math.cos(b)])
             out.add(1, p, power(s["color"], i * T["lampFillScale"] * w["strength"]), w["range"], d=dd, angle=w["cone"], inner=w["cone"] * 0.1, size=s["size"], name=lp["id"] + "/throw")
     return out
+
+
+def cafe_lamps(ts, repo=REPO):
+    """The lamps of the café's rooms (Assets/Game/Content/cafe.json, GameAssembler.Cafe.cs CafeSetLamp). scene.CAFE: open or closed at night."""
+    out = Lamps(); d = cafe(repo); t = CAFE.get(ts["time"], ts["time"])
+    for l in d.get("lights", []):
+        v = {**l, **(l.get(t) or {})}; dr = np.array(v.get("direction") or (0, -1, 0), float); n = np.linalg.norm(dr); f = dr / n if n > 1e-3 else np.array([0, -1.0, 0]); a = v.get("spotAngle") or 50.0
+        if t not in l.get("scenes", [t]) or v.get("enabled") is False or v["intensity"] <= 0:
+            continue
+        col = power(v["color"], v["intensity"])
+        if v["type"] == "Area":
+            r = np.cross((0, 0, 1.0) if abs(f[1]) > 0.99 else UP, f); r /= np.linalg.norm(r); out.add(2, v["pos"], col, v["range"], d=f, size=0, right=r, up=np.cross(f, r), hx=v["size"][0] / 2, hy=v["size"][1] / 2, name="Cafe_" + v["id"])
+        else:
+            out.add(1 if v["type"] == "Spot" else 0, v["pos"], col, v["range"], d=f, angle=a, inner=a * min(1.0, v.get("inner", 1.0)), size=v.get("radius", 0.03), name="Cafe_" + v["id"])
+    return out
+
+
+def cafe(repo=REPO):
+    """cafe.json of a version of the repository, else this one's; {} without the café."""
+    for r in (repo, REPO):
+        p = os.path.join(r, "Assets/Game/Content/cafe.json")
+        if os.path.exists(p):
+            with open(p, encoding="utf-8") as f:
+                return json.load(f)
+    return {}
+
+
+def room_lamps(ts, cam, repo=REPO):
+    """The table of the lamps that show in polished things (IwRoomLamps.cs) as uniforms, or {} when the camera is not in or before the café."""
+    d = cafe(repo); at = d.get("cafe", {}).get("center")
+    if not at or math.hypot(cam[0] - at[0], cam[2] - at[2]) > 30:
+        return {}
+    t = CAFE.get(ts["time"], ts["time"]); L = [l for l in d.get("lampImages", []) if t in l.get("scenes", [t])][:40]; k = d.get("lampDay", 1.0) if t == "day" else d.get("lampLate", 1.0) if t == "night_open" else 1.0; P, A, C, B = (np.zeros((40, 4), "f4") for _ in range(4))
+    for i, l in enumerate(L):
+        P[i] = (*l["pos"], l.get("radius", 0.05)); A[i] = (*(l.get("tube") or (0, 0, 0)), math.cos(math.radians(l["cone"] / 2)) if l.get("cone", 180) < 180 else -1); C[i, :3] = np.array(l["color"][:3]) * k; B[i] = l["box"]
+    return {"_IwLampPos": P, "_IwLampAxis": A, "_IwLampColor": C, "_IwLampBox": B, "_IwLampFrame": tuple(d["lampFrame"]), "_IwLampCount": float(len(L))}
 
 
 KINDS = (("IW_Bldg_ShopGlassLit", "Shop"), ("IW_Bldg_StoreGlass", "Store"), ("IW_Bldg_CivicGlassLit", "Civic"), ("IW_Bldg_SignBandLit", "Sign"), ("IW_Sign_Store", "Sign"), ("IW_Vend_Front_", "Vending"),

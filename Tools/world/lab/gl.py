@@ -103,11 +103,11 @@ class Scene:
     def __init__(self, G, soup, reg, time_, layout, cams, mode="", texcap=2048, quality=1.0, indirect=1.0, texel=0.4):
         """soup: scene.Soup (its materials may be renamed for lamps that burn); reg: materials.Registry; mode "" | clay | texel | checker | wire."""
         self.G, self.soup, self.reg, self.time, self.mode, self.cap, self.quality = G, soup, reg, time_, mode, texcap, quality; self.ts = LG.time_set(time_, reg.repo); t = time.time()
-        lamps = LG.street_lamps(layout, self.ts); probe = Tracer(soup, *self._tracer_mats(solid=True), threads=G.threads)
+        lamps = LG.street_lamps(layout, self.ts); lamps += LG.cafe_lamps(self.ts, reg.repo); probe = Tracer(soup, *self._tracer_mats(solid=True), threads=G.threads)
         glow = LG.glows(soup, reg, self.ts, layout, probe); lamps += glow; self.lamps = lamps; probe.close()
         self.m = [self._material(n) for n in soup.mats]; layer = np.array([m["layer"] for m in self.m] or [0]); self.layer = layer[soup.mat]; self.tr = Tracer(soup, *self._tracer_mats(), threads=G.threads); self.vbo = G.ctx.buffer(soup.v if soup.v.flags["C_CONTIGUOUS"] else np.ascontiguousarray(soup.v))
         self.sky, self.refl = G.skies(reg.repo, self.ts["sky"])
-        self.par = np.zeros(1, PAR); self.par["ambient"] = LG.power(self.ts["ambient"], 1.0); self.par["indirect"] = self.ts.get("indirectIntensity", indirect) if isinstance(self.ts.get("indirectIntensity"), float) else indirect; self.par["nEnv"] = max(2, int(4 * quality)); self.par["filter"] = 1; self.par["ao"] = 1.0; self.par["texel"] = 0.0 if mode in ("clay", "wire") else texel
+        self.par = np.zeros(1, PAR); self.par["ambient"] = LG.power(self.ts["ambient"], 1.0); self.par["indirect"] = self.ts.get("indirectIntensity", indirect) if isinstance(self.ts.get("indirectIntensity"), float) else indirect; self.par["nEnv"] = max(2, int(4 * quality)); self.par["filter"] = 1; self.par["ao"] = 1.0; self.par["texel"] = 0.0 if mode in ("clay", "wire") else texel; self.room = LG.cafe(reg.repo).get("cafe")
         self.skies = LG.skies(self.ts, quality); self.skies["n"] = np.where(self.skies["n"] > 0, np.maximum(2, (self.skies["n"] * 0.67).astype(int)), 0); self.back = [m["back"] for m in self.m]
         log("scene %s: %d triangles, %d materials, %d lamps (%.1f s)" % (time_, len(soup), len(soup.mats), len(lamps), time.time() - t))
 
@@ -234,7 +234,10 @@ class Scene:
             va.render(first=a, vertices=n)
         W, H = res; pos = np.frombuffer(gp.read(), "f4").reshape(H, W, 4); nrm = np.frombuffer(gn.read(), "f4").reshape(H, W, 4); tick("gbuffer")
         # ---- 2. light
-        lamps = self.lamps.near([cam], 120); self.par["vp"] = vp.reshape(-1); lp, ln = np.ascontiguousarray(pos[::2, ::2]), np.ascontiguousarray(nrm[::2, ::2]); L, D = self.tr.light(lp, ln, self.par, lamps, self.skies); day = self.ts["skyAngle"] <= 0; to = LG.toward(self.ts["sunAzimuth"], self.ts["sunElevation"]).astype(np.float32)
+        lamps = self.lamps.near([cam], 120); par0 = self.par; par0["vp"] = vp.reshape(-1); lp, ln = np.ascontiguousarray(pos[::2, ::2]), np.ascontiguousarray(nrm[::2, ::2]); 
+        if self.room and par0["texel"] > 0 and self._indoors(eye):        # cafe_lightmap.py: the café's pages are finer than the town's
+            par0 = par0.copy(); par0["texel"] = 0.1
+        L, D = self.tr.light(lp, ln, par0, lamps, self.skies); day = self.ts["skyAngle"] <= 0; to = LG.toward(self.ts["sunAzimuth"], self.ts["sunElevation"]).astype(np.float32)
         sun = self.tr.sun(pos, nrm, to, eye) if day else np.zeros((1, 1), np.float32); own = None
         if len(ids3):       # panes and other clear things: light at their corners
             v = self.soup.v[ids3]; u, first, inv = np.unique(np.concatenate([np.round(v["p"], 3), v["n"][:, :3] * 0.01], 1), axis=0, return_index=True, return_inverse=True); inv = inv.reshape(-1); q = np.ones((1, len(u), 4), np.float32); q[0, :, :3] = v["p"][first]; c = q[0, :, :3]; k = np.zeros_like(q); k[0, :, :3] = v["n"][first, :3] / 127.0
@@ -243,7 +246,7 @@ class Scene:
         tick("light"); td = [G.data(L, "f2"), G.data(D, "f2"), G.data(lp, "f4"), G.data(ln, "f4"), G.data(sun, "f4")]
         shared = dict(skyRefl=self.refl, loL=td[0], loD=td[1], loP=td[2], loN=td[3], hiP=gp, hiN=gn, hiS=td[4])
         glob = dict(**view, isDay=1.0 if day else 0.0, reflProbe=0.5 if day else 0.0, sunDir=tuple(float(e) for e in to), sunCol=tuple(float(c) * self.ts["sunIntensity"] for c in self.ts["sunColor"]) if day else (0.0, 0.0, 0.0),
-                    _IwSkyMirror=(self.ts["refl"], self.ts["reflFull"], 6.0, 1.0 if self.ts["night"] else 0.0), loScale=0.5, _Night=1.0 if self.ts["night"] else 0.0)
+                    _IwSkyMirror=(self.ts["refl"], self.ts["reflFull"], 6.0, 1.0 if self.ts["night"] else 0.0), loScale=0.5, _Night=1.0 if self.ts["night"] else 0.0, **{"_IwLampCount": 0.0, **LG.room_lamps(self.ts, cam, self.reg.repo)})
         # ---- 3. ambient occlusion of the stack
         aofb.use(); ctx.disable(gl.DEPTH_TEST); p = G.prog("ao", vertex="quad", common=False); self._set(p, VP=VPb, eye=glob["eye"]); self._bind(p, {"hiP": gp, "hiN": gn}); self.G.full(p); tick("ao")
         # ---- 4. the picture
@@ -277,6 +280,10 @@ class Scene:
         for t in td + [ibo] + (list(own) if own else []) + list(cache.values()):
             t.release()
         a = np.nan_to_num(np.maximum(a, 0), nan=0, posinf=60); a = a if self.mode in ("texel", "checker") else bloom(a); tick("bloom"); self.last = (pos, nrm); G.tidy(); return a
+
+    def _indoors(self, eye):
+        """Is the camera inside the café?"""
+        r = self.room; a = math.radians(r["facing"]); d = eye[[0, 2]] - np.array([r["center"][0], r["center"][2]]); return abs(d @ (math.cos(a), -math.sin(a))) < r["width"] / 2 and abs(d @ (math.sin(a), math.cos(a))) < r["depth"] / 2
 
     def _own_vao(self, p, own):
         c = []; f = []; used = set(p)

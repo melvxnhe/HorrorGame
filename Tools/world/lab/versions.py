@@ -89,7 +89,7 @@ def freeze(name):
 
 class Version:
     def __init__(self, where=None):
-        self.where = where or ""; self.dir = resolve(where); r = os.path.abspath(os.path.join(self.dir, "..", "..", "..")); self.repo = r if os.path.isfile(os.path.join(r, "Assets/Iwatsuki/Layout/iwatsuki_layout.json")) else REPO; self.gen = None; self.ports = ports_of(self.repo)
+        self.where = where or ""; self.dir = resolve(where); r = os.path.abspath(os.path.join(self.dir, "..", "..", "..")); self.repo = r if os.path.isfile(os.path.join(r, "Assets/Iwatsuki/Layout/iwatsuki_layout.json")) else REPO; self.gen = None; self.materials, self.parts = None, None; self.ports = ports_of(self.repo)
         self.name = "worktree" if not where else where if ":" in where or "/" not in where else os.path.basename(where.rstrip("/")) if not where.rstrip("/").endswith("blender") else os.path.basename(self.repo); h = hashlib.sha1(FORMAT.encode())
         fs = [f for p in ("**/*.py", "*.json") for f in glob.glob(os.path.join(self.dir, p), recursive=True) if "__pycache__" not in f] + glob.glob(self.repo + "/Tools/world/materials/*.json") + glob.glob(self.repo + "/Assets/Iwatsuki/Art/Textures/Bldg_*/*.json") + [self.repo + "/Assets/Iwatsuki/Layout/iwatsuki_layout.json", self.repo + "/Assets/Iwatsuki/Art/Kit/Prop_Colliders.json"]
         for f in sorted(fs):

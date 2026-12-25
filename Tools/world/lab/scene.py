@@ -42,9 +42,16 @@ def lock(name):
         yield
 
 
+_SHA = {}
+
+
 def sha(path):
-    with open(path, "rb") as f:
-        return hashlib.sha1(f.read()).hexdigest()[:16]
+    """Content of a file as a short name; read once per process."""
+    r = _SHA.get(path)
+    if r is None:
+        with open(path, "rb") as f:
+            r = _SHA[path] = hashlib.sha1(f.read()).hexdigest()[:16]
+    return r
 
 
 def once(key, make):
@@ -186,7 +193,7 @@ class Town:
         self.rects = rects(self.layout); self.ids = self.rects[0]; self.by_id = {b["id"]: b for b in self.layout["buildings"]}
         self.world = os.path.join(repo, "Assets/Iwatsuki/Art/World"); self.kit = os.path.join(repo, "Assets/Iwatsuki/Art/Kit")
         self.chunks = sorted(f[:-4] for f in os.listdir(self.world) if f.endswith(".fbx"))
-        self._sha = {}; self._kits = {}
+        self._sha = {}; self._kits = {}; self._cafe = None
 
     def load(self, path):
         """FBX -> (Soup on disk, extra): extra.cells = [(cell x, cell z, first, last triangle)], extra.bld = building number per triangle or -1."""
@@ -273,9 +280,13 @@ class Town:
 
     def place(self, pl, far):
         """One prop or plant in the world; its far version when `far`."""
-        id_, kit, x, y, z, facing, sc, swap = pl; s = self.kit_soup(kit); want = 1 if far and s.has1 else 0; t = s.take(np.nonzero((s.lod < 0) | (s.lod == want))[0])
+        id_, kit, x, y, z, facing, sc, swap, roll = (*pl, 0.0)[:9]; s = self.kit_soup(kit); want = 1 if far and s.has1 else 0; t = s.take(np.nonzero((s.lod < 0) | (s.lod == want))[0])
         a = math.radians(180.0 - facing); c, n = math.cos(a), math.sin(a)          # Blender: rot z about up; x' = x c - z n, z' = x n + z c in (east, north)
         p = t.v["p"].copy(); q = t.v["n"].astype(np.float32)
+        if roll:            # a chair on a table: turned about its front axis first
+            cr, sr = math.cos(math.radians(roll)), math.sin(math.radians(roll))
+            for u in (p, q):
+                u[:, 0], u[:, 1] = u[:, 0] * cr + u[:, 1] * sr, u[:, 1] * cr - u[:, 0] * sr
         t.v["p"][:, 0] = (p[:, 0] * c - p[:, 2] * n) * sc + x; t.v["p"][:, 1] = p[:, 1] * sc + y; t.v["p"][:, 2] = (p[:, 0] * n + p[:, 2] * c) * sc + z
         t.v["n"][:, 0] = np.clip(np.round(q[:, 0] * c - q[:, 2] * n), -127, 127); t.v["n"][:, 2] = np.clip(np.round(q[:, 0] * n + q[:, 2] * c), -127, 127)
         t.mats = [swap.get(m, m) for m in t.mats]; t.objs = [id_ + "/" + n for n in t.objs]
@@ -315,7 +326,32 @@ class Town:
         m = np.where(small, wanted(xz, 45 * reach, 1), wanted(xz, 110 * reach, 3)) if plants else np.zeros(len(pl), bool)
         for i in np.nonzero(m)[0]:
             parts.append(self.place(pl[i], np.hypot(*(P - xz[i]).T).min() > 28))
+        for q in self.cafe_things():
+            if wanted(np.array([[q[2], q[4]]]), 25 * reach, 1)[0]:
+                parts.append(self.place(q, False))
         return Soup.join(parts)
+
+    def cafe_things(self):
+        """Chairs, doors, shutters ... of the café (cafe.json "props", "interactables"). Their names begin with the scenes they stand in: "[evening,day]chair_01" (see at_time)."""
+        if self._cafe is None:
+            self._cafe = []; p = os.path.join(self.repo, "Assets/Game/Content/cafe.json")
+            if os.path.exists(p):
+                with open(p, encoding="utf-8") as f:
+                    d = json.load(f)
+                for q in d["props"] + d["interactables"]:
+                    for k, r in enumerate([q] if q.get("kit") else q.get("leaves") or []):
+                        if r.get("kit") and os.path.exists(os.path.join(self.kit, r["kit"] + ".fbx")):
+                            self._cafe.append(["[%s]%s" % (",".join(q.get("scenes", ["day", "evening", "night"])), q["id"] + ("_%d" % k if k else "")), r["kit"], *r["pos"], float(r.get("facing", 0)), 1.0, {}, float(r.get("roll") or 0)])
+        return self._cafe
+
+
+ONLY_OPEN = "Small_Open"      # cafe.json "chunkObjectScenes": not in the closed café
+CAFE = {"night": "night_open"}      # state of the café (cafe.json "scenes") at a time of the day; bldg_lab.py --closed: "night"
+
+
+def at_time(s, time):
+    """The soup without what stands there at other times of the day only."""
+    time = CAFE.get(time, time); off = np.array([(n[:1] == "[" and time not in n[1:n.index("]")].split(",")) or (time == "night" and n == ONLY_OPEN) for n in s.objs] or [False]); return s.take(np.nonzero(~off[s.obj])[0]) if off.any() else Soup(s.v, s.mat.copy(), s.obj, s.mats, s.objs)
 
 
 # ------------------------------------------------------------------------------------------------ the generator

@@ -7,7 +7,7 @@ import re
 
 import numpy as np
 
-from scene import CACHE, FORMAT, HERE, REPO, log, once, sha
+from scene import CACHE, CAFE, FORMAT, HERE, REPO, log, once, sha
 
 DAY_OFF = ("IW_Lamp_LED", "IW_Lamp_Lantern", "IW_Light_", "IW_Window_Lit", "IW_Bldg_Facade", "IW_Bldg_SignSpot")                                   # IwWorldConfig.DayNoEmissionPrefixes
 DAY_DARK = {"IW_Window_LitWarm", "IW_Window_LitWarmEve", "IW_Window_LitCool", "IW_Window_LitCoolEve", "IW_Window_LitNight"}                          # .DayDarkWindows
@@ -102,7 +102,9 @@ class Registry:
         for f in sorted(glob.glob(d + "/looks/*.json")):
             with open(f, encoding="utf-8") as h:
                 self.rules += json.load(h)["rules"]
-        self._done = {}
+        self._done = {}; g, stone = self.raw.get("IW_Cafe_Glass"), self.entry("IW_Cafe_StoneBlack")
+        if g and stone and not g.get("shader"):       # GameAssembler.Cafe.cs CafeGlassMaterial: the registry has it opaque, the scene makes it clear
+            self.raw["IW_Cafe_Glass"] = {**g, "shader": "IW/InteriorGlass", "transparent": 0.08, "metallic": 0.0, "props": {"_Mirror": 1.0, "_Lamps": 1.0, **{k: stone["props"][k] for k in ("_RoomCentre", "_RoomHalf", "_RoomAxis") if k in stone.get("props", {})}}}
 
     def entry(self, name):
         r = self.raw.get(name)
@@ -123,7 +125,9 @@ class Registry:
         lit = name.endswith(LIT); n = name[:-len(LIT)] if lit else name
         if time == "day" and n in DAY_DARK:
             n = "IW_Window_Dark"
-        if time == "night" and n + "_Night" in self.raw:
+        if time == "night" and CAFE.get("night") == "night_open" and n + "_Late" in self.raw:       # the open café late in the evening
+            n = n + "_Late"
+        elif time == "night" and n + "_Night" in self.raw:
             n = n + "_Night"
         r = self.entry(n)
         if r is None:

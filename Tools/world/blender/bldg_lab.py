@@ -10,6 +10,7 @@ in software OpenGL; the baked light is traced per picture. How to use it, and wh
 Run it with the Blender python: /home/user/bpyvenv/bin/python Tools/world/blender/bldg_lab.py ..."""
 import argparse
 import fcntl
+import glob
 import json
 import os
 import re
@@ -22,18 +23,28 @@ T0 = time.time(); HERE = os.path.dirname(os.path.abspath(__file__)); LAB = os.pa
 def arguments():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter); a = p.add_argument
     g = p.add_argument_group("what"); a = g.add_argument
-    a("--ids", help="building ids, comma separated"); a("--types", help="layout types (A,C,D ...): the first --limit core houses of each"); a("--near", help="x,z,r: core houses round a place"); a("--limit", type=int, default=6)
+    a("--ids", help="building ids, comma separated"); a("--types", help="layout types (A,C,D ...): the first --limit (6) core houses of each"); a("--near", help="x,z,r: core houses round a place, the nearest first"); a("--limit", type=int)
     a("--family", help="F1..F9 or all: prepared houses and cameras (../lab/families.py)"); a("--view", help="names of engine views (st_start, spawn_origin ...); --view=? lists them"); a("--cam", action="append", default=[], help="x,y,z,yaw,pitch[,fov]: metres, yaw from north to east, pitch + = down; may be repeated")
     a("--shots", default="auto", help="for houses: front,quarter,walk,back,side,roofedge,door,window,eaves,base,fittings,balcony or a set: auto wide close street"); a("--same-as", help="shots.json of an earlier run: exactly its cameras")
     g = p.add_argument_group("how"); a = g.add_argument
     a("--time", default="day", help="day,evening,night or all"); a("--module-dir", help="another version of the generator: a folder with buildings.py, a worktree, a --freeze name, git:<commit>")
-    a("--fbx", action="store_true", help="everything from the committed FBX files, nothing fresh (needs no Blender)"); a("--fresh", type=float, default=45.0, help="with --view / --cam: houses nearer than this come fresh from the generator"); a("--no-context", action="store_true", help="the house alone on a bare ground")
+    a("--fbx", action="store_true", help="everything from the FBX files as they lie in the repository (both versions of a --pair), nothing fresh from the generator"); a("--fresh", type=float, default=45.0, help="with --view / --cam: houses nearer than this come fresh from the generator"); a("--no-context", action="store_true", help="the house alone on a bare ground")
     a("--filter", action="store_true", help="the game's filter (grain, smear, gain)"); a("--both", action="store_true", help="clean and filtered"); a("--clay", action="store_true", help="forms only"); a("--texel", action="store_true", help="texels per metre in colours, a line every metre"); a("--checker", action="store_true", help="the same with fields of 64 texels"); a("--wire", action="store_true")
     a("--pair", help="another version beside this one (see --module-dir): left the other, right this one"); a("--blind", type=int, help="with --pair: shuffled as A and B, the key goes into key/"); a("--engine", action="store_true", help="the engine's own picture beside each view that has one (use with --filter)")
+    a("--closed", action="store_true", help="night: the café closed (else open, its lamps turned down)")
     a("--sharp", action="store_true", help="light as fine as the picture instead of the 0.4 m texels of the game's lightmaps"); a("--res", default="960x540"); a("--draft", action="store_true", help="half size, fewer samples"); a("--threads", type=int, default=2); a("--tex", type=int, default=2048, help="largest picture size loaded")
     g = p.add_argument_group("where"); a = g.add_argument
     a("--out", help="folder; default <BQ_HOME>/out/<name of the worktree>/lab"); a("--name", default="", help="put before every file name"); a("--sheet-only", action="store_true"); a("--columns", type=int, default=3); a("--no-slot", action="store_true", help="do not wait for one of the three slots of the machine"); a("--freeze", help="keep a copy of today's generator and pictures under this name, for --pair"); a("--timing", action="store_true")
     return p.parse_args()
+
+
+def polite():
+    """The rank of this process. Somebody waits for these pictures, and at most three run at a time: rank 0. At nice 10 (slot.sh) a picture of 8 s of work took 48 s beside six busy programs.
+    LAB_NICE=10 for work nobody waits for."""
+    try:
+        os.setpriority(os.PRIO_PROCESS, 0, int(os.environ.get("LAB_NICE", 0)))
+    except OSError:         # not allowed to go back up
+        pass
 
 
 def take_slot():
@@ -42,10 +53,10 @@ def take_slot():
     for f in os.listdir("/proc/self/fd"):
         try:
             if os.path.dirname(os.readlink("/proc/self/fd/" + f)) == d:
-                return None
+                polite(); return None
         except OSError:
             pass
-    os.nice(max(0, 10 - os.nice(0))); t = time.time(); told = False
+    polite(); t = time.time(); told = False
     while True:
         for i in (1, 2, 3):
             h = open(os.path.join(d, "slot%d" % i), "a")
@@ -91,19 +102,21 @@ def main():
     os.environ["LP_NUM_THREADS"] = str(A.threads); os.environ["OMP_NUM_THREADS"] = os.environ["OPENBLAS_NUM_THREADS"] = str(A.threads)
     import numpy as np
     import materials, scene, shots, versions       # noqa: E401
+    if A.closed:
+        scene.CAFE["night"] = "night"
     log = scene.log; times = ["day", "evening", "night"] if A.time == "all" else A.time.split(","); town = scene.Town(); by = town.by_id; views = shots.engine_views() if A.view or A.engine or A.family else {}
     if A.view == "?":
         print("\n".join("%-22s %s" % (n, " ".join(t + ("*" if v[1] else "") for t, v in sorted(d.items()))) for n, d in sorted(views.items()))); print("* = with a picture of the engine"); return
-    main_v = None if A.fbx else versions.Version(A.module_dir); other = versions.Version(A.pair) if A.pair else None
+    main_v = None if A.fbx and not A.module_dir else versions.Version(A.module_dir); other = versions.Version(A.pair) if A.pair else None
     # ---- which houses, which cameras
     want = []; todo = []       # want: [(id, [shots])], todo: Shots with fixed cameras
     if A.ids:
         want += [(i, None) for i in A.ids.split(",")]
     if A.types:
         for t in A.types.split(","):
-            want += [(b["id"], None) for b in town.layout["buildings"] if b["type"] == t and b["zone"] == "core"][:A.limit]
+            want += [(b["id"], None) for b in town.layout["buildings"] if b["type"] == t and b["zone"] == "core"][:A.limit or 6]
     if A.near:
-        x, z, r = map(float, A.near.split(",")); want += [(b["id"], None) for b in sorted(town.layout["buildings"], key=lambda b: (b["center"][0] - x) ** 2 + (b["center"][1] - z) ** 2) if b["zone"] == "core" and (b["center"][0] - x) ** 2 + (b["center"][1] - z) ** 2 < r * r]
+        x, z, r = map(float, A.near.split(",")); want += [(b["id"], None) for b in sorted(town.layout["buildings"], key=lambda b: (b["center"][0] - x) ** 2 + (b["center"][1] - z) ** 2) if b["zone"] == "core" and (b["center"][0] - x) ** 2 + (b["center"][1] - z) ** 2 < r * r][:A.limit]
     fam = ""
     if A.family:
         from families import FAMILIES
@@ -149,13 +162,22 @@ def main():
         q = np.array([[c[0], c[2]] for c in cs]); lo, hi = q.min(0) - 60, q.max(0) + 60; v = np.zeros(6, scene.VTX); p = [(lo[0], -0.01, lo[1]), (lo[0], -0.01, hi[1]), (hi[0], -0.01, hi[1]), (lo[0], -0.01, lo[1]), (hi[0], -0.01, hi[1]), (hi[0], -0.01, lo[1])]
         v["p"] = p; v["n"][:, 1] = 127; v["t"] = v["p"][:, [0, 2]]; v["c"] = 255; return scene.Soup(v, np.zeros(2, np.uint16), np.zeros(2, np.int32), ["IW_Bldg_ConcretePad"], ["lab_ground"])
 
+    towns = {}
+
+    def town_of(ver):
+        """The town of a version: its own FBX files when it has some (a worktree, a commit), else this worktree's."""
+        r = ver.repo if ver and glob.glob(os.path.join(ver.repo, "Assets/Iwatsuki/Art/World/*.fbx")) and not A.no_context else scene.REPO
+        if r not in towns:
+            towns[r] = town if r == scene.REPO else scene.Town(r)
+        return towns[r]
+
     def houses(ver, need):
-        """The houses `need` from a version of the generator, or from the committed files."""
-        if ver is None:
-            parts = []
-            for n in town.chunks:
+        """The houses `need` from a version of the generator, or from its FBX files."""
+        if A.fbx:
+            parts = []; T = town_of(ver)
+            for n in T.chunks:
                 if n.startswith("Bldg_"):
-                    s = town.load(os.path.join(town.world, n + ".fbx")); k = np.nonzero(np.isin(s.bld, [town.ids.index(i) for i in need]))[0]; parts += [s.take(k)] if len(k) else []
+                    s = T.load(os.path.join(T.world, n + ".fbx")); k = np.nonzero(np.isin(s.bld, [town.ids.index(i) for i in need]))[0]; parts += [s.take(k)] if len(k) else []
             return scene.Soup.join(parts)
         return ver.soup([i for i in need if by[i]["type"] != "cafe"])
     plan = []       # [Shot]
@@ -190,15 +212,15 @@ def main():
                     d = np.hypot(C2[:, 0] - s.cam[0], C2[:, 1] - s.cam[2]); need |= {B2[k]["id"] for k in np.nonzero(d < A.fresh)[0] if B2[k]["zone"] == "core" and B2[k]["type"] != "cafe"}
         need = sorted(need); soups = []
         for v in vers:
-            new = houses(v, need) if need and not (v is None and not A.no_context) else None
-            soups.append((v, scene.Soup.join([new, ground(cams)]) if A.no_context else town.assemble(cams, new, need if new is not None else [])))
+            new = houses(v, need) if need and (A.no_context or not A.fbx) else None
+            soups.append((v, scene.Soup.join([new, ground(cams)]) if A.no_context else town_of(v).assemble(cams, new, need if new is not None else [])))
         for t in times:
             pics = {}
             for k, (v, q) in enumerate(soups):
                 mine = [s for s in ss if s.time in (None, t)]
                 if not mine:
                     continue
-                reg = materials.Registry(v.repo if v else scene.REPO, v.materials if v else None, v.parts if v else None, v.ports if v else None); S = gl.Scene(G, scene.Soup(q.v, q.mat.copy(), q.obj, q.mats, q.objs), reg, t, L, [s.cam for s in mine], mode, A.tex, 0.5 if A.draft else 1.0, texel=0.0 if A.sharp else 0.4)
+                reg = materials.Registry(v.repo if v else scene.REPO, v.materials if v else None, v.parts if v else None, v.ports if v else None); S = gl.Scene(G, scene.at_time(q, t), reg, t, L, [s.cam for s in mine], mode, A.tex, 0.5 if A.draft else 1.0, texel=0.0 if A.sharp else 0.4)
                 for s in mine:
                     t1 = time.time(); a = S.picture(s.cam, res, clock, s.near); pics[(id(s), k)] = (post.clean(a, t) if not (mode in ("texel", "checker")) else (np.clip(a, 0, 1) * 255).astype(np.uint8), post.filtered(a, t) if (A.filter or A.both) and mode not in ("texel", "checker") else None); count += 1
                     if first is None:
@@ -213,12 +235,14 @@ def main():
                     if not on or a is None:
                         continue
                     if other:
-                        b = pics[(id(s), 1)][form]; old, new = other.name, main_v.name
+                        b = pics[(id(s), 1)][form]; old, new = other.name, main_v.name if main_v else "worktree"
                         if A.blind is not None:
                             swap = bool(rng.integers(2)); key[name] = {"A": new if swap else old, "B": old if swap else new}; a = beside(a, b, "A", "B") if swap else beside(b, a, "A", "B")
                         else:
                             a = beside(b, a, old, new)
-                    elif A.engine and s.engine:
+                    elif A.engine and not s.engine:
+                        a = beside(np.full_like(a, 45), a, "no picture of the engine", "lab")
+                    elif A.engine:
                         e = np.asarray(Image.open(s.engine).convert("RGB").resize(res) if res != (960, 540) else Image.open(s.engine).convert("RGB")); W = np.array([0.299, 0.587, 0.114]); a = beside(e, a, "engine, mean %.1f" % (e.mean((0, 1)) @ W), "lab, mean %.1f" % (a.mean((0, 1)) @ W))
                     if not A.sheet_only:
                         Image.fromarray(a).save(os.path.join(out, name + ("_f" if form else "") + ".png"))
@@ -228,7 +252,7 @@ def main():
                 q.vbo.release()
     for t in times:
         for form in (0, 1):
-            r = [(l, a) for l, a, f in done[t] if f == form]; wide = bool(other) or (A.engine and any(s.engine for s in plan)); title = "  ".join(x for x in (fam or "house lab", t, mode, "filter" if form else "", ("A / B, seed %d" % A.blind if A.blind is not None else "%s | %s" % (other.name, main_v.name)) if other else (main_v.name if main_v else "committed FBX")) if x)
+            r = [(l, a) for l, a, f in done[t] if f == form]; wide = bool(other) or (A.engine and any(s.engine for s in plan)); title = "  ".join(x for x in (fam or "house lab", t, mode, "filter" if form else "", ("A / B, seed %d" % A.blind if A.blind is not None else "%s | %s" % (other.name, main_v.name if main_v else "worktree")) if other else ((main_v.name if main_v else "worktree") + (", FBX" if A.fbx else ""))) if x)
             sheet(r, title, os.path.join(out, "%ssheet_%s%s%s.png" % (A.name, t, "_" + mode if mode else "", "_f" if form else "")), 1 if wide else A.columns, 1280 if wide else 640)
     if key:
         os.makedirs(os.path.join(out, "key"), exist_ok=True)
