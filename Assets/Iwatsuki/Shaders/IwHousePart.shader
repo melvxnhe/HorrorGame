@@ -1,7 +1,8 @@
 // IwHousePart.shader  -  all small parts of the houses in one material: window frames, gutters, pipes, rails, steps, boxes, pots, cloth (asset quality round 1, P0).
 // Every face says in the mesh what it is (written by Tools/world/blender/bldg/shade.py, read there for the exact meaning):
 //   vertex colour  R how open the corner is, G number of the piece, B wear, A number of the paint
-//   UV 0, UV 2     metres from the left and lower, right and upper side of the face (UV 1 is the lightmap's). d = a free edge, -(d + 2 mm) = the side touches something, d + 1 = neither
+//   UV 0, UV 2     metres from the left and lower, right and upper side of the face (UV 1 is the lightmap's). d = a free edge, -(d + 2 mm) = the side touches something, d + 1 = neither;
+//                  900 as the last one = a facet of something round: the second number runs on round the piece
 // and the paint finds in _MainTex its colour, in _PartsTable (core.write_parts) metal, gloss, finish, size, bevel, wear. The finish picks a square of two picture arrays that repeat in metres:
 //   _FinishRelief  R, G slope, B height, A gloss        _FinishTone  RGB tone, A the order in which the places of the surface wear
 // From these: edges that catch the light as if they had a radius, relief, chips and rust that start at edges, dirt in contacts, dust on level faces, drip lines and run-off on upright ones.
@@ -87,17 +88,21 @@ Shader "Iwatsuki/House Part"
             float3 at = float3(s.xy / size + piece * float2(7.31, 3.77), floor(IN.look.g * 16.0h));
             half4 relief = UNITY_SAMPLE_TEX2DARRAY(_FinishRelief, at), tone = UNITY_SAMPLE_TEX2DARRAY(_FinishTone, at);
             half up = n.y, level = saturate(up * 1.6h - 0.5h), side = saturate(1.2h - 1.6h * abs(up));
-            float2 q = level > 0.0h ? IN.worldPos.xz : float2(abs(n.x) > abs(n.z) ? IN.worldPos.z : IN.worldPos.x, IN.worldPos.y); q.x += piece * 13.7;
+            float2 q = level > 0.0h ? IN.worldPos.xz : float2(abs(n.x) > abs(n.z) ? IN.worldPos.z : IN.worldPos.x, IN.worldPos.y);
+            if (s.w > 500.0) q = float2(d.x * saturate(1.1 - 1.2 * T.y * T.y), IN.worldPos.y);             // round: along the piece, so that nothing breaks where the axes of the world change
+            q.x += piece * 13.7;
             half4 a = tex2D(_TownNoise, q * 0.83), b = tex2D(_TownNoise, float2(q.x * 0.41 + 0.37, q.y * 0.17));
             // ---- sides: x left, y lower, z right, w upper; near a free edge, near something it touches
             half4 wide = half4(foot, foot) * 0.75h, r = max(bevel, wide), free_ = step(0.0, s), k = saturate(1.0 - d / r) * free_ * saturate(bevel / r) * _Edge;
             half4 rub = saturate(1.0 - d / max(0.012h, wide * 2.0h)) * free_, seam = max(0.006h, wide * 2.0h), corner = saturate(1.0 - (d - 0.002) / seam) * (0.006h / seam) * (1.0h - free_), damp = saturate(1.0 - d / 0.05) * (1.0h - free_);
             half edge = max(max(rub.x, rub.z), max(rub.y, rub.w)), joint = max(max(corner.x, corner.z), max(corner.y, corner.w)), wet = max(max(damp.x, damp.z), max(damp.y, damp.w));
             // ---- worn places: more of them where the piece is old, at its edges, low down, where water stands; the picture says in which order the spots go
-            half v = IN.under.a, much = 0.2h + 3.2h * a.r * b.r, worn = saturate(v * v * lerp(0.55h, 0.12h, sharp) * much + v * edge * edge * (0.12h + 0.40h * a.g) * (0.5h + 0.5h * much) + v * wet * 0.22h * (0.2h + a.r) + v * rub.y * side * 0.18h);
-            half soft_ = lerp(0.60h, 0.10h, sharp), gone = lerp(saturate((worn * (1.0h + soft_) - tone.a) / soft_), worn, far_);
+            half v = IN.under.a, much = 0.2h + lerp(1.6h, 3.2h * a.r, sharp) * b.r, worn = saturate(v * v * lerp(0.55h, 0.12h, sharp) * much + v * v * level * (0.35h - 0.25h * sharp) + v * edge * edge * (0.12h + 0.40h * a.g) * (0.5h + 0.5h * much) + v * wet * 0.22h * (0.2h + a.r) + v * rub.y * side * 0.18h);
+            half soft_ = lerp(0.60h, 0.045h, sharp) + 0.25h * far_, gone = lerp(saturate((worn * (1.0h + soft_) - tone.a) / soft_), worn, far_);
             half3 c = IN.paint.rgb * lerp(tone.rgb * 2.0h, 1.0h, far_ * 0.5h); half gloss = IN.look.a, metal = IN.look.r;
-            c = lerp(c, IN.under.rgb * (0.6h + 0.8h * a.g) * (0.55h + 0.9h * relief.b), gone); gloss = lerp(gloss * min(relief.a * 2.0h, 1.5h), IN.look.b, gone); metal *= 1.0h - gone;
+            half halo = saturate((worn * (1.0h + soft_) + 0.10h - tone.a) * 10.0h) * sharp * IN.dirt.b * saturate(v * 2.0h) * (1.0h - far_);          // rust creeps under the paint round a chip
+            c = lerp(c, c * 0.45h + IN.under.rgb * 0.55h, halo * 0.6h);
+            c = lerp(c, IN.under.rgb * (tone.rgb * (2.0h - 2.0h * sharp) + (0.6h + 0.8h * a.g) * (0.55h + 0.9h * relief.b) * sharp), gone);                 // what only ages keeps its grain, what chips shows something else gloss = lerp(gloss * min(relief.a * 2.0h, 1.5h), IN.look.b, gone); metal *= 1.0h - gone;
             c *= 1.0h + edge * (1.0h - gone) * 0.10h * _Edge;                                                                        // rubbed: a little lighter
             // ---- dirt: run-off on upright faces, what is below runs down with it, corners, the drop line at the lower edge, dust on level faces
             half run = side * saturate(b.b * 1.8h - 0.35h), drip = side * saturate(1.0 - d.y / max(0.010h, wide.y * 2.0h)) * free_.y * saturate(0.010h / max(wide.y * 2.0h, 0.010h));

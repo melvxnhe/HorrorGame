@@ -161,7 +161,7 @@ FINISH_LOOK = {k: {**_F, **v} for k, v in {
     "wood": dict(size=1.0, bevel=3.0, relief=1.0, sharp=0.1, gloss=(0.04, 0.20), metal=0.0, under=lambda c: _mix(_grey(c, 1.02), (0.50, 0.48, 0.45), 0.35), gloss2=0.05, wear=0.95, spread=0.09, dust=0.6),
     "wood_paint": dict(size=1.0, bevel=3.0, relief=1.0, sharp=0.85, gloss=(0.16, 0.36), metal=0.0, under=lambda c: (0.43, 0.37, 0.31), gloss2=0.06, wear=0.60, spread=0.04, dust=0.7),
     "concrete": dict(size=1.0, bevel=6.0, relief=1.0, sharp=0.1, gloss=(0.02, 0.14), metal=0.0, under=lambda c: tuple(q * f for q, f in zip(c, (0.62, 0.63, 0.57))), gloss2=0.04, wear=0.9, spread=0.05, dust=0.5),
-    "render": dict(size=1.0, bevel=5.0, relief=0.55, sharp=0.1, gloss=(0.02, 0.10), metal=0.0, under=lambda c: tuple(q * f for q, f in zip(c, (0.74, 0.72, 0.68))), gloss2=0.04, wear=0.6, spread=0.03, dust=0.5),
+    "render": dict(size=1.0, bevel=5.0, relief=0.34, sharp=0.1, gloss=(0.02, 0.10), metal=0.0, under=lambda c: tuple(q * f for q, f in zip(c, (0.74, 0.72, 0.68))), gloss2=0.04, wear=0.6, spread=0.03, dust=0.5),
     "ceramic": dict(size=0.5, bevel=4.0, relief=1.0, sharp=0.2, gloss=(0.62, 0.86), metal=0.0, under=lambda c: _mix(c, (0.44, 0.40, 0.34), 0.35), gloss2=0.45, wear=0.25, spread=0.03, dust=0.7),
     "cloth": dict(size=0.5, bevel=0.0, relief=1.0, sharp=0.0, gloss=(0.0, 0.05), metal=0.0, under=lambda c: _mix(c, (0.70, 0.67, 0.60), 0.25), gloss2=0.0, wear=0.5, spread=0.04, dust=0.2),
     "paper": dict(size=0.5, bevel=0.0, relief=1.0, sharp=0.0, gloss=(0.02, 0.12), metal=0.0, under=lambda c: _mix(c, (0.68, 0.60, 0.44), 0.4), gloss2=0.02, wear=0.9, spread=0.04, dust=0.3),

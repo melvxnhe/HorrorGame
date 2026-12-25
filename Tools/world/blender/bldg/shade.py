@@ -7,7 +7,8 @@ dress(...)  when a mesh becomes an object (core.MB.to_object): everything else, 
 In the mesh, for faces of the paint atlas:
   colour  R open (1 = nothing near), G number of the piece (0..1, any), B wear (0 = new .. 1 = never cared for), A number of the paint / 255
   UV 0    metres from the left and the lower side of the face, UV 2 (third layer; the second is the lightmap's) from the right and the upper one. "Left to right" is the longest side of
-          the face, "lower" is lower where the face stands. The sign and size say what the side is:  d = a free edge, -(d + 2 mm) = it touches something, d + 1 m = neither
+          the face, "lower" is lower where the face stands. The sign and size say what the side is:  d = a free edge, -(d + 2 mm) = it touches something, d + 1 m = neither.
+          Facets of something round: the second number runs on round the piece, the fourth is 900
 Everything is a flat function of the place on the face, so big and small triangles carry it exactly.
 """
 import ctypes
@@ -256,7 +257,7 @@ def dress(mb, paints, soft=()):
     # ---- round pieces: metres round the pipe instead of from the side of each facet, so that nothing breaks at the facets
     a = np.cross(U, (0.0, 0.0, 1.0)); la = np.linalg.norm(a, axis=1); a = np.where(la[:, None] > 0.3, a / np.maximum(la, 1e-9)[:, None], np.cross(U, (1.0, 0.0, 0.0))); a /= np.maximum(np.linalg.norm(a, axis=1), 1e-9)[:, None]; bb = np.cross(U, a); th = np.arctan2(np.einsum("ij,ij->i", nor[c], bb[f]), np.einsum("ij,ij->i", nor[c], a[f]))
     lo = v < (v0[f] + v1[f]) / 2; cnt = np.maximum(np.bincount(f[lo], minlength=F), 1); t0 = np.bincount(f[lo], th[lo], F) / cnt; cnt = np.maximum(np.bincount(f[~lo], minlength=F), 1); t1 = np.bincount(f[~lo], th[~lo], F) / cnt; dt = (t1 - t0 + math.pi) % (2 * math.pi) - math.pi; w = v1 - v0; r = w / np.maximum(np.abs(dt), 1e-3)
-    turn = (np.abs(dt) > 0.05) & (r < 0.6) & (side[:, 1] == NONE) & (side[:, 3] == NONE); m = turn[f]; way = r[f] * (t0[f] + math.pi) * np.sign(dt[f]); e[m, 1] = (1.0 + (way % 2.0) + d[:, 1])[m]
+    turn = (np.abs(dt) > 0.05) & (r < 0.6) & (side[:, 1] == NONE) & (side[:, 3] == NONE); m = turn[f]; way = r[f] * (t0[f] + math.pi) * np.sign(dt[f]); e[m, 1] = (1.0 + (way % 2.0) + d[:, 1])[m]; e[m, 3] = 900.0
     uv[c] = e[:, :2]; uv2[c] = e[:, 2:]
     # ---- colours
     open_ = np.fromiter((t for k, x in enumerate(X) for t in (x[0] if x else (255,) * int(q.count[k]))), np.float64, n) / 255; mid = _hash01(q.mid)

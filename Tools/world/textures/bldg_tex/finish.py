@@ -75,7 +75,7 @@ def pack(name, h, gloss, tone, order, strength=1.0):
 
 def alu(r, name="alu", lines=1.0, clouds=0.05):
     s = SIZE[name]; draw = 0.7 * grain(r, 900, 0.9, s) + 0.7 * grain(r, 700, 4, s) + 0.5 * grain(r, 900, 12, s); oxide = layers(r, 60, 26, s, 4); pits = spots(r, 260, 0.8, 3.0, s)
-    fog = soft(oxide, -0.8, 2.6); h = 0.012 * draw * lines - 0.05 * pits; gloss = 1.06 + 0.07 * draw - 0.42 * fog - 0.5 * pits
+    fog = soft(oxide, -0.8, 2.6); h = 0.012 * draw * lines - 0.05 * pits; gloss = 1.06 + 0.07 * draw - 0.26 * fog - 0.5 * pits
     return pack(name, h, gloss, 1 + 0.014 * draw * lines + clouds * fog - 0.16 * pits, -oxide - 0.9 * pits - 0.25 * draw)
 
 
@@ -102,7 +102,7 @@ def rust(r):
 
 
 def plastic(r):
-    s = SIZE["plastic"]; sink = layers(r, 140, 60, s, 2); chalk = layers(r, 120, 45, s, 4); scr = np.zeros((N, N))
+    s = SIZE["plastic"]; sink = layers(r, 140, 60, s, 2); chalk = layers(r, 260, 90, s, 3, 0.4); scr = np.zeros((N, N))
     for _ in range(26):
         x, y, a, l = r.random() * N, r.random() * N, r.normal(0, 0.5), r.uniform(20, 110); t = np.linspace(0, 1, int(l * 2)); iu = (x + np.cos(a) * l * t).astype(int) % N; iv = (y + np.sin(a) * l * t + 3 * np.sin(t * 3)).astype(int) % N; scr[iv, iu] = np.maximum(scr[iv, iu], np.sin(np.pi * t) * r.uniform(0.3, 1))
     scr = np.fft.ifft2(np.fft.fft2(scr) * np.exp(-(KX ** 2 + KY ** 2) / 150 ** 2)).real; f = soft(chalk, -0.6, 2.6)
@@ -144,7 +144,7 @@ def render(r):
 
 
 def ceramic(r):
-    s = SIZE["ceramic"]; wave = layers(r, 70, 50, s, 2); who, edge = cells(r, 260); craze = soft(edge, 0.0022, 0.0006); freck = spots(r, 160, 0.7, 2.4, s); return pack("ceramic", 0.05 * wave - 0.02 * craze, 1.03 - 0.06 * craze - 0.15 * freck, 1 + 0.025 * wave - 0.05 * craze - 0.22 * freck, -wave - craze)
+    s = SIZE["ceramic"]; wave = layers(r, 70, 50, s, 2); who, edge = cells(r, 260); craze = soft(edge, 0.0022, 0.0006); freck = spots(r, 160, 0.7, 2.4, s); return pack("ceramic", 0.05 * wave - 0.006 * craze, 1.03 - 0.03 * craze - 0.15 * freck, 1 + 0.025 * wave - 0.016 * craze - 0.22 * freck, -wave - craze)
 
 
 def cloth(r):
