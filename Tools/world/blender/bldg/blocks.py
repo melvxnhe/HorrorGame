@@ -10,8 +10,8 @@ import window_rims
 from window_rims import rim_look
 
 from .core import (CTX, FILL, M, MB as MB_, STATS, T, Z, Fa, add, bevel_slab, box, dmb, dot, fbox, frect, mul, newell, obox, own_rng, pipe4, rect, rect_facades, rect_uv, slots, sub, tube)
-from .walls import WALL_MAT, cut, flush_walls, holes_on, wall_mat_of, walls
-from .windows import window, wuv
+from .walls import cut, flush_walls, holes_on, wall_mat_of, walls
+from .windows import Home, _count, lamp_light, window
 from .roofs import roof_flat, roof_pitched
 from .fittings import acunit, bs_dish, faces_sw, hang_laundry, pot_plant
 from .signs import SIGNS, board_face, sign_band, sign_blade, sign_quad, text_board
@@ -24,26 +24,6 @@ from .scaffold import scaffolding
 M("IW_Bldg_PilotisFloor", (1, 1, 1), T("PilotisFloor"), None, 0.1, note="clinic pilotis floor, bay numbers (W§3.3)")
 
 
-def _tile(name, colour, note=""):
-    M("IW_Bldg_Flat" + name, colour, T("Mosaic"), T("Mosaic", "Normal"), 0.32, tiling=(1, 1), note=note)
-
-
-def _paint(name, colour, note=""):
-    M("IW_Bldg_Flat" + name, colour, T("Mortar"), T("Mortar", "Normal"), 0.08, tiling=(0.25, 0.25), note=note)
-
-
-_tile("TileBrown", (0.66, 0.55, 0.44), "tea brown 45 mm tile")
-_tile("TileBeige", (0.83, 0.77, 0.66))
-_tile("TileTaupe", (0.41, 0.36, 0.34))
-_tile("TileSlate", (0.38, 0.39, 0.41))
-_tile("TileBlue", (0.17, 0.30, 0.46))
-_tile("TileRed", (0.55, 0.33, 0.26), "the one red-brown block in five")
-_tile("TileGreen", (0.62, 0.68, 0.60))
-_paint("Cream", (0.93, 0.88, 0.76))
-_paint("Ochre", (0.66, 0.55, 0.42), "old stucco of the seventies")
-_paint("Umber", (0.47, 0.41, 0.35))
-_paint("Mint", (0.76, 0.80, 0.72))
-M("IW_Bldg_FlatSidingGrey", (0.47, 0.48, 0.51), T("Siding"), T("Siding", "Normal"), 0.3, 0.1, tiling=(0.5, 0.5))
 # plain paints of the small parts
 M("IW_Bldg_JointSeal", (0.52, 0.51, 0.48), None, None, 0.15, finish="rubber", note="sealed joints of a tiled wall: every floor, every 3 m")
 M("IW_Bldg_JointDark", (0.17, 0.165, 0.16), None, None, 0.15, finish="rubber")
@@ -65,39 +45,34 @@ M("IW_Bldg_LetterBox", (0.68, 0.69, 0.69), None, None, 0.45, 0.5, finish="alu")
 M("IW_Light_FlatLamp", (0.90, 0.91, 0.88), None, None, 0.4, emission=(0.92, 0.95, 0.86), note="ceiling lamps of galleries, stairs and entrances of flats: all alike, from dusk to dawn")
 M("IW_Light_FlatLamp_Night", (0.90, 0.91, 0.88), None, None, 0.4, emission=(0.62, 0.64, 0.58), note="night gain is x2.0 instead of x1.3")
 
-# wall kind -> material until walls.py has tiles and paints of its own: WALL_MAT["block_<kind>"] goes before
-_WALL = {"brown": "IW_Bldg_FlatTileBrown", "beige": "IW_Bldg_FlatTileBeige", "taupe": "IW_Bldg_FlatTileTaupe", "slate": "IW_Bldg_FlatTileSlate", "blue": "IW_Bldg_FlatTileBlue",
-         "red": "IW_Bldg_FlatTileRed", "green": "IW_Bldg_FlatTileGreen", "white": "IW_Bldg_MosaicWhite", "cream": "IW_Bldg_FlatCream", "ochre": "IW_Bldg_FlatOchre",
-         "umber": "IW_Bldg_FlatUmber", "mint": "IW_Bldg_FlatMint", "paint_white": "IW_Bldg_ConcreteWhite", "siding": "IW_Bldg_FlatSidingGrey", "panel": "IW_Bldg_WhitePanel",
-         "concrete": "IW_Bldg_Concrete"}
-_TILED = ("brown", "beige", "taupe", "slate", "blue", "red", "green", "white")
-FLOOR, UNDER = "IW_Bldg_Concrete", "IW_Bldg_ConcreteWhite"
+# looks of the walls (wall_looks.TONES): one finish costs a block one material, whatever its tones; so the parapets, bands and piers of a block share one or two finishes
+_WALL = {"brown": "Tile45_Brown", "beige": "Tile45_Beige", "grey": "Tile45_Grey", "blue": "Tile45_Blue", "white": "Tile45_White", "dark": "Nicho_Dark", "tan": "Nicho_Tan", "umber_brick": "Nicho_Brown",
+         "cream": "Lysin_Cream", "ivory": "Lysin_Ivory", "ochre": "Lysin_Ochre", "umber": "Lysin_Mocha", "sage": "Lysin_Sage", "greige": "Lysin_Greige", "paint_white": "Roller_White", "paint_ivory": "Roller_Ivory",
+         "paint_grey": "Roller_Grey", "paint_mocha": "Roller_Mocha", "paint_mist": "Roller_Mist", "siding": "Groove_Grey", "siding_white": "Groove_White", "siding_navy": "Groove_Navy", "concrete": "Concrete_Painted"}
+_TILED = ("brown", "beige", "grey", "blue", "white", "dark", "tan", "umber_brick")
+FLOOR, UNDER = "IW_Bldg_Concrete", "IW_Bldg_Soffit"
 
 
 def _wall(kind):
-    return WALL_MAT.get("block_" + kind) or _WALL[kind]
+    return "IW_Bldg_W" + _WALL[kind]
 
 
 # ----------------------------------------------------------------------------------------------- light: lit flats, lamps in a row
 class _Home:
-    """One flat: the rooms to both sides of the house know whether somebody is in and what kind of lamp burns."""
+    """One flat: the household of windows.py, asked from both long sides of the block, so that the kitchen on the gallery and the living room on the veranda belong to the same people."""
 
-    def __init__(self, r):
-        q = r.random()
-        self.state = "both" if q < 0.17 else ("eve" if q < 0.45 else ("night" if q < 0.52 else "dark"))
-        self.cool = r.random() < 0.3; self.cloth = r.choice((1, 1, 1, 2, 2, 0)); self.col = r.randrange(4); self.r = r
+    def __init__(self, k, i):
+        self.h = CTX.notes.setdefault("homes", {}).setdefault(("flat", k, i), Home(("flat", k, i), "flat"))
 
-    def pane(self, room=0, small=False):
-        """(material, cell) for window(glass=...): room 0 = living room, 1 = bedroom, 2 = kitchen or bath; not all of them are lit."""
-        r = self.r; STATS["windows"] += 1
-        lit = self.state != "dark" and r.random() < (1.0, 0.45, 0.62)[room]
-        q = wuv(3 if small else (self.cloth if room == 0 or r.random() < 0.6 else r.choice((1, 2))), (self.col + room) % 4)
-        if not lit:
-            return "IW_Window_Dark", q
-        STATS["lit"] += self.state == "both"; STATS["lit_evening_only"] += self.state == "eve"; STATS["lit_night"] += self.state == "night"
-        if self.state == "night":
-            return "IW_Window_LitNight", q
-        return ("IW_Window_LitCool" if self.cool else "IW_Window_LitWarm") + ("" if self.state == "both" else "Eve"), q
+    def pane(self, F, a, z, w, h, kind):
+        """(material, recipe) for window(glass=...)."""
+        STATS["windows"] += 1; lit, q = self.h.window(F, a, z, w, h, kind, False)
+        return _count(lit, F, a, z), q
+
+
+def _win(mb, F, a, z, w, h, r, home, kind="sash", **kw):
+    """Window of a flat: what is behind it comes from its household. Returns (material, recipe) of the pane."""
+    g = home.pane(F, a, z, w, h, kind); window(mb, F, a, z, w, h, r, small=kind in ("small", "frosted", "louver"), glass=g, kind=kind, **kw); return g
 
 
 def _lay(P, uv, wuv_, light, when, n, m, wall):
@@ -486,7 +461,7 @@ def _gallery(mb, F, W, core, bay, fl, sh, sp, units, homes, r, near, g=1.3):
             h = homes[k][i]; uw = u1 - u0; odd = i % 2; f = (lambda q: u1 - q) if odd else (lambda q: u0 + q); side = 1 if odd else -1      # noqa: B023
             da, wa = f(sp.get("door_at", 0.28) * uw), f(sp.get("kitchen_at", 0.72) * uw)
             _flat_door(mb, F, da, z, sp["door"], -side, r)
-            window(mb, F, wa, z + 1.1, 0.9, 0.85, r, small=True, grille=True, glass=h.pane(2, small=True))
+            _win(mb, F, wa, z + 1.1, 0.9, 0.85, r, h, "small", grille=True)
             lo, hi = sorted((da + side * -0.50, wa + side * 0.55)); mid, free = (lo + hi) / 2, hi - lo      # between door and window
             if sp["service"] == "closet" and free > 0.7:
                 _closet(mb, F, mid, z, sp["door"], w=min(0.62, free - 0.12))
@@ -543,20 +518,20 @@ def _veranda(mb, F, span, fl, sh, sp, units, homes, r, near, bd, ground0=(0.0, 0
             odd = i % 2; f = (lambda q: v1 - q) if odd else (lambda q: v0 + q)      # noqa: B023
             big = (f(0.36 * uw) if uw > 4.4 else f(0.44 * uw)) if uw > 3.4 else (v0 + v1) / 2
             ww = sp.get("sash", 1.75) if uw > 2.4 else min(1.2, uw - 0.6)
-            pane = h.pane(0); window(mb, F, big, z + 0.06, ww, 1.93, r, glass=pane, kind="floor")
+            pane = _win(mb, F, big, z + 0.06, ww, 1.93, r, h, "floor")
             lit = [(big, ww, pane)]
             if uw > 4.4:                                                      # second room
-                q = f(0.80 * uw); p2 = h.pane(1); w2 = min(1.65, 0.36 * uw)
+                q = f(0.80 * uw); w2 = min(1.65, 0.36 * uw)
                 if sp.get("room2", "sill") == "floor":
-                    window(mb, F, q, z + 0.06, w2, 1.93, r, glass=p2, kind="floor")
+                    p2 = _win(mb, F, q, z + 0.06, w2, 1.93, r, h, "floor")
                 else:
-                    window(mb, F, q, z + 0.86, min(1.5, w2), 1.13, r, glass=p2)
+                    p2 = _win(mb, F, q, z + 0.86, min(1.5, w2), 1.13, r, h)
                 lit.append((q, w2, p2))
             if near:                                                          # the bright line under the slab over a lit room
                 for q, w_, (m, cell) in lit:
                     for when, share in window_rims.WHEN.get(m, ()):
-                        c, _ = window_rims.cell_light(window_rims.os.path.join(_REPO, T("WinLit", "Emission")), cell, _EMIT[m])
-                        _overhead(F, UNDER, q, 0.0, zt, w_ / 2 + 0.7, 0.0, bd - 0.15, [min(1.0, 2.1 * share * x) for x in c], when, lim=(v0 + 0.05, v1 - 0.05), rd=bd * 1.5)
+                        c = lamp_light(m, cell)
+                        _overhead(F, UNDER, q, 0.0, zt, w_ / 2 + 0.7, 0.0, bd - 0.15, [min(1.0, 2.6 * share * x) for x in c], when, lim=(v0 + 0.05, v1 - 0.05), rd=bd * 1.5)
             # what people keep there
             s0, s1 = v0 + 0.25, v1 - 0.25; closed = style != "bars"
             if k or bd > 0.9:
@@ -700,7 +675,7 @@ def _gable(mb, F, fl, sh, sp, homes, r, columns, zr, near):
     for a, w, h, up, floors in columns:
         for k in floors:
             hm = homes[k][-1 if F.r[1] * F.n[0] > 0 else 0]
-            window(mb, F, a, fl[k] + up, w, h, r, small=w < 0.8, glass=hm.pane(2 if w < 0.8 else 1, small=w < 0.8), grille=k == 0)
+            _win(mb, F, a, fl[k] + up, w, h, r, hm, "frosted" if w < 0.8 else "sash", grille=k == 0)
             if w < 0.8:
                 _cap(dm, F, a + 0.62, fl[k] + up + h - 0.05)
     if sp["tile"] in _TILED or sp.get("end") in _TILED:
@@ -753,9 +728,6 @@ def _pier_plate(mb, W, D, ax, key, w=1.6, d=0.42, mat="IW_Bldg_Concrete"):
 
 
 # ----------------------------------------------------------------------------------------------- the nine blocks
-from .core import REPO as _REPO, MATERIALS as _MATS      # noqa: E402
-_EMIT = {m: _MATS[m]["emission"] for m in window_rims.WHEN if m in _MATS and _MATS[m]["emission"]}
-
 # front: which long side looks at the street. units = flats side by side. tile = parapets of the verandas (and side walls), tile2 = parapets of the gallery, band = slab edges, inner = walls
 # in the slot, fin = upright walls of the frame (every `fins`-th boundary), gap = what fills the openings of the parapet, roof, stair, door (one colour per block), service = what is
 # between door and window
@@ -767,19 +739,19 @@ _FLATS = {
     "b_mlse_03": dict(front="gallery", units=4, stair="steel", gallery="bars", veranda="bars", tile="cream", tile2="cream", band="umber", inner="cream", crown="umber", door="IW_Bldg_DoorSteelGreen",
                       service="heater", lamp="tube", roof="set", end="cream", rail="IW_Bldg_SteelBrown", vrail="IW_Bldg_SteelBrown", door_at=0.253, kitchen_at=0.80, clear_unit=0, pipe="IW_Bldg_PipeBrown"),
     # about 1990, before the plaza: white tiles, blue frame, milk glass
-    "b_pref2_brick4": dict(front="veranda", units=3, stair="rc", gallery="closed", veranda="closed", tile="white", tile2="white", band="blue", inner="paint_white", fin="blue", fins=1, crown="white",
+    "b_pref2_brick4": dict(front="veranda", units=3, stair="rc", gallery="closed", veranda="closed", tile="white", tile2="white", band="paint_white", inner="paint_white", fin="paint_white", fins=1, crown="white",
                            door="IW_Bldg_DoorSteelNavy", service="closet", lamp="led", gap="milk", gap_w=0.95, gap_at=0.62, roof="flush", end="white", room2="floor", bd=1.1),
     # late seventies, stucco: thick ochre parapets on dark bands, no glass
     "b_r122s_03": dict(front="veranda", units=4, stair="steel", gallery="bars", veranda="closed", tile="ochre", tile2="ochre", band="umber", inner="cream", crown="ochre", door="IW_Bldg_DoorSteelBeige",
                        service="heater", lamp="tube", roof="set", end="ochre", rail="IW_Bldg_RailRust", fins=2, fin="umber", gap="IW_Bldg_SteelBrown", gap_w=0.55, gap_at=0.5, pipe="IW_Bldg_PipeBrown"),
     # one-room flats of about 1990 in dark tiles, smoked glass, slab edge at the top
-    "b_p2nw_03": dict(front="veranda", units=5, stair="rc", gallery="closed", veranda="closed", tile="taupe", tile2="beige", band="paint_white", inner="paint_white", fin="beige", fins=5, crown="taupe",
+    "b_p2nw_03": dict(front="veranda", units=5, stair="rc", gallery="closed", veranda="closed", tile="dark", tile2="beige", band="paint_white", inner="paint_white", fin="beige", fins=5, crown="dark",
                       door="IW_Bldg_DoorSteelGrey", service="closet", lamp="led", gap="smoke", gap_pair=True, gap_w=0.62, roof="set", end="beige", sash=1.6, laundry=0.25),
     # pale green paint and beige tiles, light metal rails
-    "b_r122wl_01": dict(front="veranda", units=3, stair="rc", gallery="closed", veranda="bars", tile="beige", tile2="beige", band="mint", inner="mint", crown="beige", door="IW_Bldg_DoorSteelBrown",
+    "b_r122wl_01": dict(front="veranda", units=3, stair="rc", gallery="closed", veranda="bars", tile="beige", tile2="beige", band="sage", inner="sage", crown="beige", door="IW_Bldg_DoorSteelBrown",
                         service="closet", lamp="warm", roof="set", end="beige", vrail="IW_Bldg_AluFrame", room2="floor", fins=3, bd=1.05),
     # steel frame of the nineties in grey siding with a white middle, stair on the left
-    "b_lbr_00": dict(front="veranda", units=4, stair="steel", gallery="bars", veranda="bars", tile="siding", tile2="siding", band="panel", inner="panel", crown="siding", door="IW_Bldg_DoorSteelNavy",
+    "b_lbr_00": dict(front="veranda", units=4, stair="steel", gallery="bars", veranda="bars", tile="siding", tile2="siding", band="siding_white", inner="siding_white", crown="siding", door="IW_Bldg_DoorSteelNavy",
                      service="heater", lamp="led", roof="set", end="siding", rail="IW_Bldg_SteelGrey", vrail="IW_Bldg_SteelGrey", left=True, fins=2, fin="siding"),
     # the painted concrete block over the café, being repainted behind the net
     "b_mound_apartment80s": dict(front="veranda", units=3, stair="steel", gallery="closed", veranda="closed", tile="paint_white", tile2="paint_white", band="concrete", inner="paint_white", crown="paint_white",
@@ -801,7 +773,7 @@ def build_apartment(mb, b, rng):
     CTX.notes["own_roof"] = True
     g, bw, bd = 1.3, 2.6, sp.get("bd", 1.0)
     street_gallery = sp["front"] == "gallery"; left = sp.get("left", street_gallery); cafe = b.get("ground") == "shop_glass"
-    homes = [[_Home(r) for _ in range(sp["units"])] for _ in fl]
+    homes = [[_Home(k, i) for i in range(sp["units"])] for k in range(st)]
     tile, inner, endm = _wall(sp["tile"]), _wall(sp["inner"]), _wall(sp.get("end", sp["tile"]))
     zu = fl[1] - 0.2; zt = zr - 0.2; void = sp.get("void", False); key = SIGNS["by_building"].get(b["id"], {}).get("apt")
     bx0, bx1 = (-W / 2, -W / 2 + bw) if left else (W / 2 - bw, W / 2)              # stair bay
@@ -998,13 +970,13 @@ def _wood_flats(mb, b, rng):
     W, D = b["size"]; H = float(b["height"]); st = int(b["storeys"]); base = 0.1; sh = (H - 0.7) / st; fl = [base, base + sh]; r = own_rng("flats"); dm = dmb(mb)
     CTX.notes["own_roof"] = True
     g, bw = 1.0, 1.06; x0, x1 = -W / 2 + bw, W / 2; ya, yb = -D / 2 + g, D / 2 - 0.75; ze = fl[1] + sh - 0.09
-    wall, rail, edge = _wall("panel"), "IW_Bldg_SteelBrown", "IW_Bldg_RailRust"
+    wall, rail, edge = _wall("paint_ivory"), "IW_Bldg_SteelBrown", "IW_Bldg_RailRust"
     walls(mb, [(x0, ya), (x1, ya), (x1, yb), (x0, yb)], 0.30, ze, wall)
     for F in rect_facades(x0, x1, ya, yb):                                    # foundation, drip strip
         fbox(mb, F, -0.012, F.L + 0.012, 0.0, 0.30, 0.0, 0.012, "IW_Bldg_Base", extra_skip=[(0, 0, -1)])
         fbox(dm, F, -0.025, F.L + 0.025, 0.295, 0.315, 0.0, 0.025, rail)
         fbox(dm, F, -0.016, F.L + 0.016, fl[1] - 0.26, fl[1] - 0.06, 0.0, 0.016 + 0.001 * abs(F.r[1]), rail) if F.n[1] >= 0 else None      # belt board
-    Fw = Fa((x0, ya, 0), (1, 0, 0), (0, -1, 0), x1 - x0); n = 4; uw = Fw.L / n; homes = [[_Home(r) for _ in range(n)] for _ in fl]; lamp = _LAMP["tube"]
+    Fw = Fa((x0, ya, 0), (1, 0, 0), (0, -1, 0), x1 - x0); n = 4; uw = Fw.L / n; homes = [[_Home(k, i) for i in range(n)] for k in range(st if st < 3 else 2)]; lamp = _LAMP["tube"]
     fbox(mb, Fw, -bw, Fw.L, 0.0, base, 0.0, g, FLOOR, extra_skip=[(0, 0, -1)])
     # ---- the doors
     soffit = ze - 0.38
@@ -1013,7 +985,7 @@ def _wood_flats(mb, b, rng):
         for i in range(n):
             h = homes[k][i]; da, wa = uw * i + 0.22 * uw, uw * i + 0.72 * uw
             _flat_door(mb, Fw, da, z, "IW_Bldg_DoorWoodSkin", -1, r, w=0.80, h=1.92, wood=True)
-            window(mb, Fw, wa, z + 1.05, 0.90, 0.80, r, small=True, grille=True, glass=h.pane(2, small=True))
+            _win(mb, Fw, wa, z + 1.05, 0.90, 0.80, r, h, "small", grille=True)
             _cap(dm, Fw, wa + 0.62, z + 2.05)
             if (k, i) in ((0, 0), (0, 3), (1, 1), (1, 2)):
                 _washer(mb, Fw, wa, z)
@@ -1044,9 +1016,9 @@ def _wood_flats(mb, b, rng):
     _slope_rail(S, mb, 0.05, t0, g, zs, rail); _slope_rail(S, mb, bw - 0.05, t0, g, zs, rail, bars=False)
     fbox(mb, Fa((-W / 2, D / 2, 0), (0, -1, 0), (-1, 0, 0), D), 0.4, D - g, 0.0, base, -bw, 0.0, FLOOR, extra_skip=[(0, 0, -1)])
     Fl = Fa((x0, yb, 0), (0, -1, 0), (-1, 0, 0), yb - ya); Fr = Fa((x1, ya, 0), (0, 1, 0), (1, 0, 0), yb - ya)
-    window(mb, Fl, 1.0, fl[1] + 1.2, 0.6, 0.6, r, small=True, glass=homes[1][0].pane(2, small=True))
+    _win(mb, Fl, 1.0, fl[1] + 1.2, 0.6, 0.6, r, homes[1][0], "frosted")
     for q, up, k in ((1.2, 1.2, 0), (1.2, 1.2, 1), (4.6, 0.95, 1)):
-        window(mb, Fr, q, fl[k] + up, 0.6 if q < 2 else 1.2, 0.6 if q < 2 else 1.0, r, small=q < 2, glass=homes[k][3].pane(2 if q < 2 else 1, small=q < 2))
+        _win(mb, Fr, q, fl[k] + up, 0.6 if q < 2 else 1.2, 0.6 if q < 2 else 1.0, r, homes[k][3], "frosted" if q < 2 else "sash")
     _letters(dm, Fl, Fl.L - 0.55, base + 0.62, 2, 4)
     _notice(dm, Fl, Fl.L - 1.45, base + 1.15, r, w=0.6, h=0.45)
     for i in range(2):                                                        # gas bottles on their chain, under the stair
@@ -1062,7 +1034,7 @@ def _wood_flats(mb, b, rng):
     for k, zf in enumerate(fl):
         for i in range(n):
             a = uw * (i + 0.5); h = homes[k][n - 1 - i]
-            window(mb, Fb, a, zf + 0.35, 1.65, 1.65, r, glass=h.pane(0), amado=None)
+            _win(mb, Fb, a, zf + 0.35, 1.65, 1.65, r, h, amado=None)
             if k:
                 _bars(mb, Fb, a - 1.0, a + 1.0, zf + 0.35, zf + 1.05, 0.42, rail, pitch=0.13, solid=False)
                 for q in (a - 1.0, a + 1.0):
