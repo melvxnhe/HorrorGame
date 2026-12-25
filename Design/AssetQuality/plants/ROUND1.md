@@ -4,6 +4,9 @@ Read in this order: `BRIEF.md` (contract; wins where files differ), your row in 
 `atlas_demo.py`, `pl_common.py`, `bench.py`, the section "Rules for the builders" of `results/unity.md`.
 
 Rules for all in this round:
+- **You can be stopped at any moment without warning (usage limit).** Everything a successor needs is in files, never only in your head: after each finished piece write `results/<family>.md` (state of every piece, next step, commands) and commit
+  code + texts. Work in your own folder `/home/user/pw/work/<family>/`; look there first, somebody may have begun before you.
+- Read economically: the parts named here, not whole folders; look at pictures as contact sheets (`python3 /home/user/pw/sheet.py out.png cols width files...`), few and large enough to judge.
 - Heavy commands (bench, atlas, build.py) through `/home/user/pw/heavy.sh <command>`: four slots for the whole machine. Memory of one process at most 1.5 GB.
 - Commit code and texts often. Pictures and FBX (LFS) only at real milestones, at most three times. Never commit `Tools/world/materials/nature_baked_ids.json` (shared by all; the lead does). Do not run `--merge` for others' families.
 - Whoever needs a leaf or flower that another family owns imports its module (`tex_`, `pl_`), never copies it. `atlas.py`, `leaves.py`, `flowers.py`, `pl_common.py`: small additions only (new species, new parameters with old defaults), never a change that alters
