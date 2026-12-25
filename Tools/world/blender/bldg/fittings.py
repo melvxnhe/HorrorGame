@@ -335,17 +335,17 @@ def gas_meter(mb, F, a):
     bevel_slab(dm, F, am - 0.0875, am + 0.0875, 0.625, 0.735, 0.012, 0.142, body, bev=0.030)
     fbox(dm, F, am - 0.058, am + 0.058, 0.775, 0.835, 0.15, 0.158, "IW_Bldg_SteelGrey")
     frect(dm, F, am - 0.046, am + 0.046, 0.788, 0.822, 0.1615, "IW_Bldg_SteelDark")
-    pr = 0.0135
+    pr = 0.0135; out = 0.113 if props_on(F, am + 0.10, am + 0.18, 0.2) else 0.135                                       # closer in where a water heater stands beside it
     for c, s in ((c0, -1), (c1, 1)):
-        o = am + s * 0.135
+        o = am + (s * 0.135 if s < 0 else out)
         z0 = -0.02 if s < 0 else 0.34
         lay_pipe(dm, [F.P(c, zt, 0.075), F.P(c, zt + 0.105, 0.075), F.P(o, zt + 0.105, 0.055), F.P(o, z0, 0.045)], pr, CREAM, 6, bend=0.034)
         collar(dm, F.P(c, zt, 0.075), F.P(c, zt + 0.032, 0.075), 0.022, CREAM)
-        clip_on(dm, F, o, 0.58, 0.062, 0.021, GALV)
+        clip_on(dm, F, o, 0.58, 0.062, 0.021 if out > 0.12 or s < 0 else 0.015, GALV)
     cock(dm, F, am - 0.135, 0.46, 0.045, pr, CREAM)
     # from the meter to the heater (from below) and, when the kitchen is on this wall, on to it
     zb = 0.24 if covered else hz0
-    lay_pipe(dm, [F.P(am + 0.135, 0.34, 0.045), F.P(am + 0.135, 0.17, 0.045), F.P(a + 0.095, 0.17, 0.05), F.P(a + 0.095, zb, 0.06)], pr, CREAM, 6, bend=0.034)
+    lay_pipe(dm, [F.P(am + out, 0.34, 0.045), F.P(am + out, 0.17, 0.045), F.P(a + 0.095, 0.17, 0.05), F.P(a + 0.095, zb, 0.06)], pr, CREAM, 6, bend=0.034)
     hung(F).append((a - 0.19, am + 0.17, 0.0, hz1 + 0.02))
     kit = [o for o in openings(mb, F) if o[4] in ("kitchen", "door") and o[2] < 2.2]
     if kit:
