@@ -191,9 +191,9 @@ def _clear(P, s):
 
 
 def age(s):
-    """How green the plant is, 1 .. 0.3: in drifts of two metres and by itself."""
+    """How green the plant is, 1 .. 0.45: in drifts of two metres and by itself."""
     drift = random.Random("age:%d:%d" % (math.floor(s.x / 2), math.floor(s.y / 2))).random()
-    return 1 - 0.70 * (0.55 * drift + 0.45 * s.rng("age").random()) ** 1.6
+    return 1 - 0.56 * (0.55 * drift + 0.45 * s.rng("age").random()) ** 1.8
 
 
 def grow(s, q):

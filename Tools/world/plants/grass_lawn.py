@@ -368,7 +368,7 @@ def small(G, seed, x, y, rects_all, mix, hs, q):
 def cover_of(x, y, o, seed, way):
     """How green the ground of a lot is, 0..1: closed and bare patches of 1 to 3 m, about 60 % in the mean; nothing grows on the worn path; closer to the border more."""
     f = 0.60 * noise(x, y, 1.9, seed + 1) + 0.40 * noise(x, y, 0.65, seed + 2)
-    c = np.clip((f - 0.30) / 0.20, 0.03, 1.0)
+    c = np.clip((f - 0.28) / 0.18, 0.03, 1.0)
     c = np.maximum(c, 0.85 * np.exp(-(_edge(x, y, o) / 0.45) ** 2))
     if way:
         a, b = np.array(way[0][:2], float), np.array(way[1][:2], float)
@@ -394,15 +394,15 @@ def mat(lot, lay, road, rects_all, G):
     for i in np.nonzero(k)[0]:
         rim = math.hypot(gx[i], gy[i]) > 0.35 or c_[i] < 0.6
         creep = r.random() < (0.55 if rim else 0.10)
-        s = r.choice((0.42, 0.55, 0.70) if rim else (0.60, 0.85, 1.20)) * r.uniform(0.85, 1.15)                       # three sizes, small where a patch ends
-        s = min(s, max(0.40, float(edge[i]) * 4.0)) * (1.15 if creep else 1.0)
+        s = r.choice((0.48, 0.65, 0.85) if rim else (0.72, 1.00, 1.40)) * r.uniform(0.85, 1.15)                       # three sizes, small where a patch ends
+        s = min(s, max(0.45, float(edge[i]) * 4.0)) * (1.15 if creep else 1.0)
         az = math.atan2(-gy[i], -gx[i]) + r.gauss(0, 0.5) if creep and rim else r.uniform(0, 2 * PI)
         old = 1 - 0.62 * min(1.0, max(0.0, 1.5 * float(warm[i]) - 0.45 + r.gauss(0, 0.16)))                            # yellower in drifts of a metre and from plant to plant
         a = dict(size=s, az=az, rng=r, branch=r.randrange(16), tilt=(r.uniform(-0.07, 0.07), r.uniform(-0.07, 0.07)), dome=s * r.uniform(0.02, 0.055), dry=old)
         p = float(x[i]), float(y[i]), Z + r.uniform(-0.006, 0.003)
         c = G.MATS[creep]
         m, f = G.floor_mat(c, *p, **a), G.floor_mat(c, *p, n=1, **{**a, "size": s * 1.1})
-        q = r.uniform(0.50, 0.95)                                               # lies in the shade of the standing ones or on top
+        q = r.uniform(0.45, 0.92)                                               # lies in the shade of the standing ones or on top
         m["C"][:, 0] *= q
         f["C"][:, 0] *= q
         out.append((m, m, f))
@@ -418,7 +418,7 @@ def mat(lot, lay, road, rects_all, G):
         out.append((P.soup(rects_all, wind=lambda X, fx: np.clip((X[..., 2] - Z) / 0.45, 0, 1) ** 1.3 * fx), None, None))
     x, y = grid(o, 0.125, rng)                                                 # short blades all over the green: without them the mats are flat pads with a hard rim
     d, edge, c_ = far_from(road, x, y), _edge(x, y, o), cover_of(x, y, o, seed, way)
-    k = (edge > 0.06) & (rng.random(len(x)) < 0.85 * c_ * np.interp(d, (4.0, 9.0), (1.0, 0.35)))
+    k = (edge > 0.06) & (rng.random(len(x)) < 0.55 * c_ * np.interp(d, (4.0, 9.0), (1.0, 0.35)))
     n = int(k.sum())
     x, y, d = x[k], y[k], d[k]
     strips = [G.cells()["lawn%d" % i].rect for i in (1, 2, 3)]
@@ -428,7 +428,7 @@ def mat(lot, lay, road, rects_all, G):
     out.append((t, t, None))
     x, y = grid(o, 0.32, rng)                                                  # what stands
     edge, damp = _edge(x, y, o), noise(x, y, 2.6, seed + 3)
-    k = (edge > 0.12) & (rng.random(len(x)) < 0.75 * cover_of(x, y, o, seed, way) + 0.03)
+    k = (edge > 0.12) & (rng.random(len(x)) < 0.72 * cover_of(x, y, o, seed, way) + 0.03)
     d = far_from(road, x, y)
     for i in np.nonzero(k)[0]:
         w = float(damp[i])

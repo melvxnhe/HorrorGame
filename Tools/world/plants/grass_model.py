@@ -419,7 +419,7 @@ def foxtail(P, h, q=1.0, away=None, dry=0.12, gold=False, n=None, ripe=0.12):
         if eared:
             kind = "gold" if gold else "tan" if rng.random() < ripe else rng.choice(("green", "green", "pale"))
             Le = rng.uniform(0.050, 0.085) * (0.75 + 0.45 * min(1.0, h / 0.45))
-            P.ear(C[-1] - np.asarray(T[-1]) * 0.004, T[-1], Le, Le * 0.36, "ear", EAR[kind], rng.uniform(0.0, 0.9) if kind != "gold" else 0.1, 2 if q > 0.6 else 1, st, 2)
+            P.ear(C[-1] - np.asarray(T[-1]) * 0.004, T[-1], Le, Le * 0.32, "ear", EAR[kind], rng.uniform(0.0, 0.9) if kind != "gold" else 0.1, 2 if q > 0.6 else 1, st, 2)
     for i, az in enumerate(fan(rng, _n(rng, 3.4 + 9 * h, 3), away, 1.8)):        # leaves of the young shoots: the body of the tuft; low ones outside, upright ones in the middle
         P.nstem += 1
         Ls = min(0.42, 0.07 + h * rng.uniform(0.42, 0.72))

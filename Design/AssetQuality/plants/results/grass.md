@@ -1,28 +1,40 @@
 # Family G: grass
 
-State 2026-12-25. Work folder `/home/user/pw/work/grass/` (`b.sh Piece,...` = build pieces, `all.sh` = all of them, `look.sh out.png <bench arguments>`, `lods.sh Piece,... [light]` = levels side by side in `t.jpg`, `viewtex.py` = the atlas over grey).
+State 2026-12-25, 14:00 (round 1, last part). Work folder `/home/user/pw/work/grass/`: `chain.sh` = all pieces, lawn, town chunks; `all.sh`, `b.sh Piece,...` = pieces; `ch.sh lawn|town` = one chunk; `tex.sh [cells]` = pictures; `show.sh` = the show folder; `cmp.sh` = pieces beside main;
+`line.py` = kit patches that lie over the edge line of a carriageway.
 
 ## How it works
-- `grass_model.py`: ten species as plants (crab, foxtail, goose, kaze, sedge, chigaya, susuki, horseweed, dry, seedling), numpy only. A plant = real blades, culms and ears at the outline + hand-sized folded sprays + one body card. Pure blades covered only 14 % of the old area at the same triangles; sprays cover twelve times more per triangle.
+- `grass_model.py`: eleven species as plants (crab, foxtail, plume, goose, kaze, sedge, chigaya, susuki, sorghum, dry, seedling), numpy only. A plant = real blades, culms and ears at the outline + hand-sized folded sprays + one body card. `Plant.age` makes single plants yellower (vertex colour B).
 - `tex_grass.py`: set `Plant_Grass` 2048 x 1024, 50 cells, 5.3 MB for both files. The tufts of the far levels are photographs of the same plants, so a tuft keeps form and colour when its level changes.
-- `pl_grass.py`: the kit pieces (clumps are placed, not blades), chunks and lawns. One material, one draw call: `IW_Plant_Grass`.
-- `grass_town.py`: the chunks. One plant a spot; species by place in drifts of 1.5 m; detail by the distance to the player's ways (0.76 on the walk, cards only beyond 14 m from every road); light inside from all leaves of the cell.
-- `pl_spots.py`: places of the old loose weeds (16,860, of them 10,373 grass). Checked against the meshes of the game: 0 of 190,048 corners off. `reach()` = free metres round a spot.
+- `pl_grass.py`: the kit pieces (clumps are placed, not blades). Two materials: `IW_Plant_Grass` and `IW_Plant_Herbs` (fleabane, horseweed, goldenrod, mugwort from `pl_herbs.template`).
+- `grass_town.py`: the loose grass of the town, one plant a spot, species by place in drifts of 1.5 m, detail by the distance to the player's ways; `grass_lawn.py`: lawns and the green floor of the lots.
+- `pl_spots.py`: places of the old loose weeds (16,860, of them 10,373 grass), checked against the meshes of the game.
 
-## State of the pieces
-| Piece | Triangles | State |
+## What stands (all built from the same code and pictures)
+| Piece | Triangles near / mid / away | |
 |---|---|---|
-| `Tree_Weeds` A-E | 2,613-3,208 / 372-466 / 64-76 | second version: green, radius 0.75 m, floor of lying crabgrass, fleabane, mugwort |
-| `Tree_GrassPatch` A-D | 5,260-6,651 / 664-784 / 108-138 | second version |
-| `Tree_TallWeeds` A-D | 5,498-6,963 / 800-1,098 / 156-216 | second version: foxtail with green ears, fleabane in flower, horseweed, goldenrod |
-| chunks `Nature_Weeds`, `Nature_WeedsVerge` | 799,014 near | to be built again with the new pictures and distances 9 / 24 / 70 |
-| `Nature_WeedsLawn` (lawns, floor of the lots) | 706,753 near | to do: limit 450,000, lots 50-60 % green |
+| `Tree_Weeds` A-E | 2,191-3,104 / 406-710 / 62-72 | radius 0.64-0.80 m, 2 to 5 tall foxtails in each |
+| `Tree_GrassPatch` A-D | 5,967-6,940 / 1,038-1,248 / 116-144 | radius 1.25 m |
+| `Tree_TallWeeds` A-D | 5,926-7,422 / 1,314-1,690 / 156-212 | one plant in five stands 70 to 105 cm with pale ears; `stands` (0.88-0.92) = the height the layout means, the ears rise above it |
+| chunk `Nature_Weeds` | 370,539 / 71,056 / 11,558 | 331 cells (were 554), 27.5 MB file |
+| chunk `Nature_WeedsVerge` with `Nature_WeedsLow` | 369,945 / 57,396 / 10,982 | 126 cells (were 137), 24.4 MB file; both together 740 of 800 thousand |
+| chunk `Nature_WeedsLawn` | 447,631 / 227,010 / 38,864 | 135 cells; 844 m2 of lawn, 754 m2 of lots; limit 450 thousand |
+| pictures | 5.3 MB (BC7, both files) | of 6 |
 
-## Second part of round 1 (ROUND1B)
-- Pictures: greens G / R 1.33-1.37 (were 1.2: gold beside a lantern), sprays cover 25-40 % of their card (were 13-20 %: that made every clump thin), two mats seen from above (`mat0`, `mat1`), horseweed cell gone (herbs family has the better plant), far verge cells a quarter as large.
-- Kit pieces carry `IW_Plant_Herbs` as a second material (fleabane, horseweed, goldenrod, mugwort from `pl_herbs.template`): a second draw per patch.
-- Straw only as low thatch and in 6-18 % of the plants.
-- `cmp.sh`, `sh.sh`, `town.sh`, `tex.sh`, `b2.sh` in the work folder: comparison with main, sheets, town views, pictures, single pieces.
+## Last part of round 1
+1. The mats of lying crabgrass (`mat0`, `mat1`) are drawn anew: stems that radiate from three roots, fork and end at different lengths, soil between the arms; `mat1` is a bundle of runners that is laid where a green patch ends, pointing outwards. Three sizes, dome 2 to 5 cm, shoots of 2 to 8 cm rise from every
+   mat within 7 m of a road. Olive (G / R 1.22 instead of 1.33), 40 % darker, in drifts yellower: beside the lantern they are warm like main's ground, single greener plants stay among them.
+2. New species `plume`: foxtails of 70 to 105 cm with pale nodding brushes in two or three groups of a patch, geometry to 24 m. Tall weeds are narrower and higher (crabgrass 26 % -> 8 %), new : old brightness at 4 m 1.0 to 1.1.
+3. Foxtail ears: dark plait and few long bristles; before, the bristles closed in the small mip levels and an ear was a green lolly.
+4. Leaves G / R 1.28 (were 1.37); each plant has its own age.
+5. Weeds pieces 15 % narrower, clamp of the scale 1.25 (was 1.55): fewer lie over the edge line of the road.
+6. Thin cells of a 16 m square are one cell: 234 cells = 702 meshes fewer.
+
+## Open, for the lead
+- About 45 patches of weeds of the layout stand 0.0 to 0.4 m from the edge of the carriageway (the row at the railway fence, `v_weeds_007` to `v_weeds_087`; `v_weeds_055` and `v_tall_weeds_010` 0.3 to 0.5 m inside it), as on main. Their outer leaves still cover 0.2 to 1.2 m of the lane and here and there the white
+  line. The grass family can only make the pieces narrower (done). To free the line: a smaller factor for these ids in `variants.json` (third value; `variants.py` belongs to the engine family) or their places 0.4 m towards the fence in the layout. `line.py` prints them with distance and radius.
+- After `--merge`: `variants.py` again (scale clamp and radii have changed), then census.
+- Weaker than the best: from near to middle level the tall weeds get 8 % brighter by day and 19 % beside a lantern (cards look up more than blades); outline shared 64 to 73 %. Culms are flat ribbons (two crossed ones on the tall plants). Mats follow no unevenness of the soil. No wind check in Unity yet.
 
 ## Commands
 `/home/user/pw/heavy.sh /home/user/bpyvenv/bin/python Tools/world/plants/build.py --family grass [--tex | --mesh | --chunks | --places | --only X,Y]`

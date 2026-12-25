@@ -186,10 +186,13 @@ def umbel(seed):
 
 
 def ears(at):
-    G = dict(length=0.058, width=0.0105, bristle=0.0110, bend=0.12, ppm=2800, dense=1.25)
-    ear = [F.foxtail_ear(1, col=(0.40, 0.49, 0.17), hair=(0.55, 0.58, 0.30), **G), F.foxtail_ear(2, col=(0.44, 0.49, 0.22), hair=(0.62, 0.60, 0.38), hair_tip=(0.62, 0.55, 0.40), **G),
-           F.foxtail_ear(3, col=(0.52, 0.45, 0.27), hair=(0.66, 0.58, 0.42), hair_tip=(0.58, 0.47, 0.34), **G),
-           F.foxtail_ear(4, col=(0.44, 0.44, 0.19), hair=(0.62, 0.52, 0.26), hair_tip=(0.66, 0.50, 0.22), **dict(G, bristle=0.0085, width=0.0100))]
+    def brush(k, core, hair, tip, width=0.0098, bristle=0.0128):
+        """A dark plait of grains with short fur, and few, long, thick bristles that stand out of it: with thousands of thin ones the edge closes in the smaller mip levels and the ear is a lolly."""
+        G = dict(length=0.058, bend=0.12)
+        return (F.foxtail_ear(k, width=width, bristle=0.0032, dense=0.9, ppm=1500, col=core, hair=tuple(0.55 * a + 0.45 * b for a, b in zip(core, hair)), **G)
+                + F.foxtail_ear(k, width=width, bristle=bristle, dense=0.48, ppm=860, col=core, hair=hair, hair_tip=tip, **G))
+    ear = [brush(1, (0.29, 0.38, 0.12), (0.56, 0.60, 0.30), None), brush(2, (0.35, 0.40, 0.17), (0.66, 0.64, 0.42), (0.70, 0.64, 0.48)), brush(3, (0.42, 0.34, 0.19), (0.70, 0.61, 0.44), (0.62, 0.50, 0.36)),
+           brush(4, (0.36, 0.35, 0.14), (0.68, 0.56, 0.27), (0.70, 0.52, 0.22), bristle=0.0100)]
     for i, e in enumerate(ear):                                                  # not brighter than the leaves by more than a third: they are small and catch every lamp
         at.cell("ear%d" % i, e, window=(-0.0130, -0.0015, 0.0130, 0.0707), thin=0.7, mean=((0.385, 0.450, 0.225), (0.440, 0.470, 0.285), (0.430, 0.375, 0.235), (0.430, 0.380, 0.180))[i], mean_strength=0.9)
     for i, c in enumerate((((0.36, 0.44, 0.20), (0.42, 0.47, 0.26)), ((0.40, 0.42, 0.24), (0.36, 0.33, 0.25)), ((0.52, 0.47, 0.31), (0.45, 0.42, 0.25)))):
