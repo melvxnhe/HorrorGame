@@ -193,14 +193,14 @@
     120
    ],
    "lod_tris": [
-    3056,
-    602,
-    94
+    4744,
+    934,
+    146
    ],
-   "model_height": 1.732,
-   "model_radius": 0.593,
+   "model_height": 1.766,
+   "model_radius": 0.737,
    "note": "aoki behind a wall; its front leans on the wall",
-   "tris": 3056
+   "tris": 4744
   },
   "Plant_Aoki_B": {
    "class": "shrub",
@@ -212,14 +212,14 @@
     120
    ],
    "lod_tris": [
-    3360,
-    660,
-    102
+    4744,
+    934,
+    146
    ],
-   "model_height": 1.612,
-   "model_radius": 0.626,
+   "model_height": 1.717,
+   "model_radius": 0.807,
    "note": "the same with gold dust",
-   "tris": 3360
+   "tris": 4744
   },
   "Plant_Aoki_C": {
    "class": "shrub",
@@ -231,14 +231,14 @@
     120
    ],
    "lod_tris": [
-    3396,
-    628,
-    102
+    4754,
+    880,
+    144
    ],
-   "model_height": 1.692,
-   "model_radius": 0.704,
+   "model_height": 1.727,
+   "model_radius": 0.68,
    "note": "",
-   "tris": 3396
+   "tris": 4754
   },
   "Plant_Nandina": {
    "class": "shrub",
@@ -250,14 +250,14 @@
     120
    ],
    "lod_tris": [
-    4848,
-    1452,
-    228
+    5684,
+    1700,
+    264
    ],
-   "model_height": 1.65,
-   "model_radius": 0.941,
+   "model_height": 1.906,
+   "model_radius": 1.016,
    "note": "nandina at a corner of a wall",
-   "tris": 4848
+   "tris": 5684
   },
   "Plant_Yatsude": {
    "class": "shrub",
@@ -269,14 +269,14 @@
     120
    ],
    "lod_tris": [
-    2424,
-    708,
-    150
+    3492,
+    1026,
+    210
    ],
-   "model_height": 1.752,
-   "model_radius": 0.795,
+   "model_height": 1.826,
+   "model_radius": 0.867,
    "note": "fatsia behind a wall",
-   "tris": 2424
+   "tris": 3492
   },
   "Plant_Yatsude_B": {
    "class": "shrub",
@@ -288,14 +288,14 @@
     120
    ],
    "lod_tris": [
-    2440,
-    728,
-    164
+    3644,
+    1096,
+    236
    ],
-   "model_height": 1.799,
-   "model_radius": 0.822,
+   "model_height": 1.938,
+   "model_radius": 0.979,
    "note": "",
-   "tris": 2440
+   "tris": 3644
   },
   "Plant_Yatsude_C": {
    "class": "shrub",
@@ -307,14 +307,14 @@
     120
    ],
    "lod_tris": [
-    2658,
-    756,
-    150
+    3570,
+    1020,
+    208
    ],
-   "model_height": 1.861,
-   "model_radius": 0.818,
+   "model_height": 1.924,
+   "model_radius": 0.906,
    "note": "",
-   "tris": 2658
+   "tris": 3570
   },
   "Tree_Hedge": {
    "class": "shrub",

@@ -1080,8 +1080,8 @@ def canes(species, H, R, n, forks=2, shoot=("aoki_f0",), s=(0.85, 1.1), low=0.35
             a = i * 2.399963 + seed
             u = math.sqrt((i + 0.5) / n)
             foot = np.array((math.cos(a) * 0.10 * R, math.sin(a) * 0.10 * R * depth, -0.04))
-            h = H * (1 - 0.42 * u * u) * rng.uniform(0.86, 1.0) - 0.10
-            tip = np.array((math.cos(a) * R * 0.74 * u + lean * h, math.sin(a) * R * 0.74 * u * depth, h))
+            h = H * (1 - (0.09 if wall else 0.42) * u * u) * rng.uniform(0.88 if wall else 0.86, 1.0) - 0.10      # behind a wall only the uppermost hand or two are seen: all canes reach up there, side by side
+            tip = np.array((math.cos(a) * R * (0.98 if wall else 0.74) * u + lean * h, math.sin(a) * R * 0.74 * u * depth, h))
             mid = foot * 0.45 + tip * 0.55 + np.array((0, 0, -0.10 * h)) - np.array((math.cos(a), math.sin(a) * depth, 0)) * 0.05 * R
             k0 = foot * 0.75 + tip * 0.25 - np.array((math.cos(a), math.sin(a) * depth, 0)) * 0.06 * R
             rr = r * rng.uniform(0.8, 1.2) * (H / 1.7)
@@ -1147,7 +1147,7 @@ def canes(species, H, R, n, forks=2, shoot=("aoki_f0",), s=(0.85, 1.1), low=0.35
                         b.ribbon(p0, q, 0.0060 * sc, 0.0042 * sc, unit(np.cross(v, sd) + Z * 0.3), bark="bark_cane", half=0, col=(1, 1 - 0.6 * wd, 1, ph))
                     if lod == 2 and m % 3 == 1:
                         continue
-                    palm(b, "yatsude_a" if (m + j) % 3 else "yatsude_b", q, F, sc * (1.45 - 0.60 * t) * (1.0, 1.10, 1.72)[lod], r2.uniform(0.18, 0.50), (1, 1 - wd, 0.25 if old else r2.uniform(0.88, 1.0), ph), lod)
+                    palm(b, "yatsude_a" if (m + j) % 3 else "yatsude_b", q, F, sc * (1.45 - 0.60 * t) * (1.0, 1.10, 1.62 if wall else 1.72)[lod], r2.uniform(0.18, 0.50), (1, 1 - wd, 0.25 if old else r2.uniform(0.88, 1.0), ph), lod)
                 continue
             name = shoot[(i * 5 + k) % len(shoot)]
             t = TX.SHOOTS[name]
@@ -1169,7 +1169,9 @@ def canes(species, H, R, n, forks=2, shoot=("aoki_f0",), s=(0.85, 1.1), low=0.35
         if wall:
             press(mb, H)
         PC.openness(mb, bend=0.35, reach=0.60, rays=36 if lod == 0 else 30, top=88)
-        deepen(mb, 0.50)
+        if wall:
+            lift(mb, 0.75)
+        deepen(mb, 0.30 if wall else 0.50)
     return build
 
 
@@ -1180,9 +1182,9 @@ def nandina(H, R, n, fruit=3, seed=0, depth=1.0, wall=False):
         r2 = random.Random("nandina:%d:%d" % (seed, 1))
         for i in range(n):
             a, u = i * 2.399963 + seed, math.sqrt((i + 0.5) / n)
-            h = H * (1 - 0.45 * u) * rng.uniform(0.82, 1.0) - 0.12
+            h = H * (1 - (0.12 if wall else 0.45) * u) * rng.uniform(0.86 if wall else 0.82, 1.0) - 0.12
             foot = np.array((math.cos(a) * 0.14 * u, math.sin(a) * 0.12 * u * depth, -0.04))
-            tip = np.array((math.cos(a) * R * 0.45 * u, math.sin(a) * R * 0.45 * u * depth, h))
+            tip = np.array((math.cos(a) * R * (0.66 if wall else 0.45) * u, math.sin(a) * R * 0.45 * u * depth, h))
             mid = (foot + tip) / 2 + np.array((rng.uniform(-0.03, 0.03), rng.uniform(-0.03, 0.03), 0))
             rr = rng.uniform(0.0055, 0.0075)
             if lod < 2:
@@ -1298,13 +1300,13 @@ PIECES += [
 ]
 # behind walls (places below): round and narrow, 0.45 m of free earth, dense at the top because 0.1 to 0.4 m of them show over the wall
 PIECES += [
-    P_("Plant_Aoki", None, canes("aoki", 1.80, 0.56, 11, forks=3, shoot=("aoki_f0",), seed=2, s=(0.95, 1.25), low=0.3, wall=True), "shrub", note="aoki behind a wall; its front leans on the wall"),
-    P_("Plant_Aoki_B", None, canes("aoki", 1.80, 0.56, 12, forks=3, shoot=("aoki_v0", "aoki_v0", "aoki_f0"), seed=3, s=(0.95, 1.25), low=0.3, wall=True), "shrub", note="the same with gold dust"),
-    P_("Plant_Aoki_C", None, canes("aoki", 1.75, 0.58, 10, forks=4, shoot=("aoki_f0",), seed=5, s=(1.0, 1.3), low=0.6, wall=True), "shrub"),
-    P_("Plant_Yatsude", None, canes("yatsude", 1.85, 0.52, 6, forks=2, seed=4, r=0.012, low=0.5, s=(0.75, 1.0), wall=True), "shrub", note="fatsia behind a wall"),
-    P_("Plant_Yatsude_B", None, canes("yatsude", 1.80, 0.54, 7, forks=1, seed=6, r=0.012, low=0.7, s=(0.80, 1.05), wall=True), "shrub"),
-    P_("Plant_Yatsude_C", None, canes("yatsude", 1.85, 0.50, 5, forks=3, seed=9, r=0.013, low=0.6, s=(0.75, 1.05), wall=True), "shrub"),
-    P_("Plant_Nandina", None, nandina(1.95, 0.66, 11, fruit=3, seed=2, wall=True), "shrub", note="nandina at a corner of a wall"),
+    P_("Plant_Aoki", None, canes("aoki", 1.80, 0.58, 17, forks=3, shoot=("aoki_f0",), seed=2, s=(0.95, 1.25), low=0.3, wall=True), "shrub", note="aoki behind a wall; its front leans on the wall"),
+    P_("Plant_Aoki_B", None, canes("aoki", 1.80, 0.58, 17, forks=3, shoot=("aoki_v0", "aoki_v0", "aoki_f0"), seed=3, s=(0.95, 1.25), low=0.3, wall=True), "shrub", note="the same with gold dust"),
+    P_("Plant_Aoki_C", None, canes("aoki", 1.75, 0.60, 14, forks=4, shoot=("aoki_f0",), seed=5, s=(1.0, 1.3), low=0.6, wall=True), "shrub"),
+    P_("Plant_Yatsude", None, canes("yatsude", 1.85, 0.56, 9, forks=2, seed=4, r=0.012, low=0.5, s=(0.75, 1.0), wall=True), "shrub", note="fatsia behind a wall"),
+    P_("Plant_Yatsude_B", None, canes("yatsude", 1.80, 0.58, 11, forks=1, seed=6, r=0.012, low=0.7, s=(0.80, 1.05), wall=True), "shrub"),
+    P_("Plant_Yatsude_C", None, canes("yatsude", 1.85, 0.56, 7, forks=3, seed=9, r=0.013, low=0.6, s=(0.75, 1.05), wall=True), "shrub"),
+    P_("Plant_Nandina", None, nandina(1.95, 0.68, 13, fruit=3, seed=2, wall=True), "shrub", note="nandina at a corner of a wall"),
 ]
 HEDGES = [p.name for p in PIECES if p.kind == "hedge"]
 SHRUBS = [p.name for p in PIECES if p.kind == "shrub"]
