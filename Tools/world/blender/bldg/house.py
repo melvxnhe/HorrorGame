@@ -1,13 +1,17 @@
 """house.py - detached houses (type A) and what the other types share with them: storeys, side windows, the filling of back and side walls.
 Contracts: Design/AssetQuality/buildings/MODULES.md."""
-from .core import CTX, FILL, V, bevel_slab, box, dmb, fill_on, fprofile, own_rng, rect, rect_facades, slots
-from .walls import TRIM_WALLS, base_vents, corner_finish, free_spot, holes_on, siding_below, spot, wall_mat_of, walls
+from .core import CTX, FILL, MB, V, Fa, dmb, fill_on, slots
+from .walls import base_vents, holes_on, spot
 from .windows import window
 from entrances import back_door, door, entrance
-from .roofs import add_roof, flat_rainpipe, roof_mat_of, solar_heater
+from .roofs import solar_heater
 from .balcony import balcony
 from .fittings import acunit, drain_pipe, elec_meter, gas_meter, porch_lamp, tv_antenna, vent_hood, water_heater_tank
 from .yard import front_yard, porch_steps_side, yard_cars
+from .forms import OLD, Form
+from .form_roofs import Look
+from . import form_choice, form_parts, form_recipes
+
 
 def back_fill(mb, b, F, base, fl, kind, door_p=0.85, services=True):
     """Back wall of a catalogue building (U2): what real houses / shops / offices have there, placed clear of the openings and
@@ -146,92 +150,158 @@ def side_windows(mb, F, fl, sh, rng, density=0.6, amado=None, office=False, z_li
                 window(mb, F, a, zf + 0.9, w, 1.1 if not office else 1.35, rng, office=office, amado=amado, cheap=cheap)
 
 
+PAD_RIGHT = {"b_mlse_01", "b_mlnw_01", "b_southl_02"}         # parking pads without a car that lie on the right of the house (all others left): props count on them
+
+
 def build_house(mb, b, rng):
-    """W§4 A: two-storey detached house (also the fallback for 1-storey and odd types)."""
-    W, D = b["size"]; wm = wall_mat_of(b)
-    base = 0.45
-    fl, sh, z_eave = storey_plan(b, base)
-    top = z_eave if b["roof"] not in ("flat", "shed") else (float(b["height"]) if b["roof"] == "flat" else float(b["height"]) - 0.9)
-    box(mb, -W / 2, W / 2, -D / 2, D / 2, 0, base, "IW_Bldg_Base")
-    low, bev = siding_below(b, wm) if len(fl) > 1 else None, 0.0 if wm in TRIM_WALLS else 0.012
-    if low:      # P3: ceramic siding up to the belt board under the first floor
-        zb = fl[1] - 0.16
-        walls(mb, rect(W, D), base, zb, low, bevel=bev)
-        walls(mb, rect(W, D), zb, top, wm, bevel=bev)
-        belt = "IW_Bldg_FasciaBrown" if own_rng("belt").random() < 0.35 else "IW_Bldg_Fascia"
-        for i, F_ in enumerate(rect_facades(-W / 2, W / 2, -D / 2, D / 2)):
-            bevel_slab(dmb(mb), F_, -0.020 - 0.002 * (i % 2), F_.L + 0.020 + 0.002 * (i % 2), zb - 0.075, zb + 0.075, 0.0, 0.020, belt, bev=0.006)
-    else:
-        walls(mb, rect(W, D), base, top, wm, bevel=bev)
-    add_roof(mb, b, W, D, z_eave, wm, rng)
+    """Two-storey detached house: a form from form_recipes.py (which one: form_choice.py), its walls, openings, roofs, and what hangs on them."""
+    W, D = b["size"]
+    who = form_choice.of(b)
+    CTX.era = who["era"]
     amado = "IW_Bldg_AmadoBrown" if rng.random() < 0.35 else "IW_Bldg_Amado"
-    Fs = rect_facades(-W / 2, W / 2, -D / 2, D / 2)
-    for F_ in Fs:   # U1: steel drip strip (mizukiri) 22 mm proud on top of the foundation (R§2.3)
-        fprofile(dmb(mb), F_, -0.020, F_.L + 0.024, [(0.0, base - 0.012), (0.022, base - 0.006), (0.022, base + 0.004),   # r3: ends
-                                                                                                         # off the neighbour's face
-                                                     (0.0, base + 0.012)], "IW_Bldg_SteelGrey")
-    F = Fs[0]
-    dl = rng.random() < 0.5
-    a_door = 1.1 if dl else W - 1.1
-    cars = yard_cars(b, W, D) if (b.get("front") or {}).get("parking_pad") else []
-    sside, land = porch_steps_side(b, W, D, a_door, 0.9, 0.3 * max(1, int(round(base / 0.16))), cars)
+    a_door = 1.1 if rng.random() < 0.5 else W - 1.1            # first two draws as ever: ways, lamps and props know where the doors are
+    f = Form(mb, b, rng, who["era"], a_door, form_choice.gaps(b) if b["zone"] == "core" else {})
+    low, high, accent, belt, fascia, pipe = who["clothes"]
+    n = "IW_Bldg_"
+    f.low, f.high, f.accent = n + low, n + high, n + accent
+    f.belt = (n + belt, 0.15 if low != high else 0.10, 0.020) if belt else None
+    f.tile = "Tile" in who["roof"]
+    f.front_clear = float(b.get("yard_depth", 1.0) or 0.0)
+    openings = form_recipes.PARTS[who["recipe"]](f, who["variant"])
+    look = Look(who["roof"], fascia=n + fascia, pipe=n + pipe, layers=f.look.get("layers", 2), oni=f.look.get("oni", 0.5))
+    CTX.roof_style, CTX.roof_overhang = look.style, f.t["eave"]
+    f.lay()
+    f.reserve("F", 1, 0.0, 2.02, 0.0, f.base + 2.42)
+    openings()
+    if f.r.random() < 0.8:
+        k = f.shade if f.shade != "F" or f.r.random() < 0.5 else "L"
+        m = f.W if k in "FB" else f.D
+        form_recipes.stair_window(f, k, [m * 0.5, m * 0.4, m * 0.62, m * 0.75, m * 0.28])
+    f.raise_walls()
+    porch(f, b, W, D, a_door, look)
+    glaze(f, rng, amado)
+    groups = form_parts.roofs(f, look)
+    form_parts.decks(f, "IW_Bldg_SteelBrown" if f.era in OLD else "IW_Bldg_AluFrame")
+    form_parts.porch_posts(f)
+    form_parts.cutout(f)
+    form_parts.carport_under(f)
+    for q in f.balconies:
+        r = next(r for r in f.runs_of(q["side"], 2) if r.lo - 0.01 <= q["p0"] and q["p1"] <= r.hi + 0.01)
+        a = sorted((r.a(q["p0"]), r.a(q["p1"])))
+        balcony(mb, r.F, a[0], a[1], f.f2, rng, depth=q["depth"], solid=q["kind"] == "box", wall_mat=f.high, laundry=True, ac=rng.random() < 0.4, kind=q["kind"])
+    services(f, b)
+    form_parts.downpipes(f, groups)
+    on_the_roof(f, b, rng, look)
+    front_yard(mb, b, rng, W, D, a_door, f.cars)
+
+
+def porch(f, b, W, D, a_door, look):
+    """The entrance where the plan has its door, steps, the vents of the crawl space."""
+    mb = f.mb
+    f.cars = cars = yard_cars(b, W, D) if (b.get("front") or {}).get("parking_pad") else []
+    sside, land = porch_steps_side(b, W, D, a_door, 0.9, 0.3 * max(1, int(round(f.base / 0.16))), cars)
     yd = float(b.get("yard_depth", 1.0) or 0.0)
     if fill_on() and not sside and yd < 0.95:   # U2: front on a narrow passage: the porch steps run along the wall
         sside, land = (1 if a_door < W / 2 else -1), max(0.25, min(0.35, yd - 0.05))
-    # P3: recessed porch; older roofs get a sliding pair, the others a panelled or a plain modern leaf
-    near = [a for a in slots(W, 1.3, 2.6) if abs(a - a_door) >= 1.5]
-    lim = (max([0.24] + [a + 1.02 for a in near if a < a_door]), min([W - 0.24] + [a - 1.02 for a in near if a > a_door]))
-    style = "slide" if b["roof"] == "hip_tile" or CTX.roof_style == "jtile" and own_rng("style").random() < 0.35 else (
-        "carved" if own_rng("style2").random() < 0.55 else "modern")
-    if not (b["type"] == "A" and entrance(mb, F, a_door, base, style, low or wm, lim, roof_mat_of(b), sside, land, base)):
-        door(mb, F, a_door, 0.9, 2.05, "carved" if style == "slide" else style, z=base, steps=base, side_steps=sside, landing=land)
-        porch_lamp(mb, F, a_door, 0.9, base, z_canopy=base + 2.05 + 0.22)
-    if b["type"] == "A" and own_rng("vents").random() < 0.75:
-        base_vents(mb, Fs, base, (min(lim[0], a_door - 1.0), a_door + 1.0) if a_door < W / 2 else (a_door - 1.0, max(lim[1], a_door + 1.0)))
-    # ground floor front windows
-    for a in slots(W, 1.3, 2.6):
-        if abs(a - a_door) < 1.5:
+    run = next(r for r in f.runs_of("F", 1) if r.lo - 0.01 <= 1.1 <= r.hi + 0.01)
+    a = run.a(1.1)
+    s = next(k for k in run.segs if k.a0 <= a <= k.a1)
+    lim = (max(s.a0, a - 1.1) + 0.12, min(s.a1, a + 1.1) - 0.10)
+    lim = (lim[0] if a < 1.3 or not f.mirror else max(lim[0], a - 0.92), lim[1] if f.mirror else min(lim[1], a + 0.92))
+    if run.depth < D / 2 - 0.3 and f.porches:
+        sside = 0
+    style = f.door_style
+    if not entrance(mb, run.F, a, f.base, style, s.mat, lim, look.mat, sside, land, f.base, hood=f.hood and not f.lo_over_door()):
+        door(mb, run.F, a, 0.9, 2.05, "carved" if style == "slide" else style, z=f.base, steps=f.base, side_steps=sside, landing=land, canopy=f.hood)
+        porch_lamp(mb, run.F, a, 0.9, f.base, z_canopy=f.base + 2.05 + 0.22)
+    if f.era not in ("h10", "r1"):
+        inner = [Fa(r.F.P(0, 0, -0.02), r.F.r, r.F.n, r.F.L) for r in (run, *(max(f.runs_of(k, 1), key=lambda q: q.L) for k in "RL"))]
+        base_vents(mb, [inner[0], inner[1], None, inner[2]], f.base, (a - 1.0, a + 1.0))
+
+
+def glaze(f, rng, amado):
+    for o in f.open:
+        kw = {}
+        if o["kind"] != "sash" or o["w"] >= 0.5:
+            kw["kind"] = o["kind"]
+        window(f.mb, o["run"].F, o["a"], o["z"], o["w"], o["h"], rng, small=bool(o.get("frost")), amado=amado if o.get("shutter") else None,
+               grille=bool(o.get("grille")), **kw)
+
+
+def services(f, b):
+    """Meters, heater, outdoor units, hoods and the back door stand where the rooms behind the wall want them, in the gaps the windows leave."""
+    mb, v, r = f.mb, V(), f.r
+    def hang(k, floor, ps, w, z0, z1, margin=0.12):
+        for q in f.runs_of(k, floor):
+            a = spot(mb, q.F, q.occ, [q.a(p) for p in ps if q.lo + margin < p < q.hi - margin], w, z0, z1, margin=margin)
+            if a is not None:
+                q.occ.append((a - w / 2, a + w / 2, z0, z1))
+                return q, a
+        return None
+    base = f.base
+    for k, x in f.back:
+        if v.random() < 0.85:
+            h = hang(k, 1, [x + d for d in (0, 0.4, -0.4, 0.8, -0.8, 1.2, -1.2)], 1.44, 0.05, base + 2.3, 0.2)
+            if h:
+                back_door(mb, h[0].F, h[1], base, h[0].occ)
+    for k, fl, x in f.hoods:
+        z = (base if fl == 1 else f.f2) + f.head[fl - 1] - 0.10
+        h = hang(k, fl, [x + d for d in (1.0, -1.0, 0.8, -0.8, 1.3, -1.3)], 0.24, z - 0.05, z + 0.25)
+        if h:
+            vent_hood(mb, h[0].F, h[1], z); FILL["vent_hoods"] += 1
+    # wet side: heater and gas meter; the electricity meter near the street, where the wire comes in
+    n = lambda k: f.W if k in "FB" else f.D
+    order = [f.shade] + [k for k in "RLB" if k != f.shade]
+    for k in order:
+        if k == "F":
             continue
-        window(mb, F, a, fl[0] + 0.9, 1.65, 1.1, rng, amado=amado, grille=rng.random() < 0.3)
-    # upper floors front: balcony + tall sash, other windows
-    for k in range(1, len(fl)):
-        zf = fl[k]
-        bd = min(0.9, float(b.get("yard_depth", 1.0) or 0.0) + 0.3)   # keep balconies off the pavement
-        has_bal = k == len(fl) - 1 and rng.random() < 0.8 and W > 6 and bd >= 0.55
-        used = []
-        if has_bal:
-            bw = min(W - 1.2, 3.6 + rng.random() * 1.2)
-            b0 = (W - bw) / 2 + (rng.random() - 0.5) * (W - bw - 0.6)
-            b0 = max(0.4, min(W - bw - 0.4, b0))
-            window(mb, F, b0 + bw / 2, zf + 0.05, 1.7, 1.9, rng, amado=amado)
-            balcony(mb, F, b0, b0 + bw, zf, rng, depth=bd, laundry=True, ac=rng.random() < 0.5)
-            used.append((b0 - 0.6, b0 + bw + 0.6))
-        for a in slots(W, 1.3, 2.6):
-            if any(u0 <= a <= u1 for u0, u1 in used):
-                continue
-            if rng.random() < 0.75:
-                window(mb, F, a, zf + 0.9, 1.65 if rng.random() < 0.7 else 0.9, 1.1, rng, amado=amado)
-    for F2 in Fs[1:]:
-        side_windows(mb, F2, fl, sh, rng, density=0.55, amado=amado)
-    # services: AC unit and gas water heater + meter on a side (R§2.6); downpipes come with the roof's gutters (U1)
-    Fside = Fs[1] if rng.random() < 0.5 else Fs[3]
-    acunit(mb, Fside, Fside.L * 0.35, 0.1)
-    gas_meter(mb, Fside, 1.0)
-    if b["roof"] in ("hip", "hip_tile", "gable"):
-        if rng.random() < 0.45:
-            tv_antenna(mb, (rng.random() - 0.5) * W * 0.4, D * 0.12, float(b["height"]) - 0.25, rng)
-    # electricity meter (clear of the window openings), kitchen vent hood on the other side
-    ae = free_spot(mb, Fside, [0.6, 2.0, Fside.L - 0.55, Fside.L * 0.5], 0.3, 1.45, 2.0)
-    if ae is not None:
-        elec_meter(mb, Fside, ae)
-    Fv = Fs[3] if Fside is Fs[1] else Fs[1]
-    av = free_spot(mb, Fv, [Fv.L - 0.7, Fv.L * 0.5, 1.2], 0.3, base + 1.6, base + 2.0)
-    if av is not None:
-        vent_hood(mb, Fv, av, base + 1.65)
-    back_fill(mb, b, Fs[2], base, fl, "house")   # U2: back door, wet-room / kitchen windows, vents, AC / water heater
-    if b["roof"] == "flat":
-        flat_rainpipe(mb, Fs[2], top)
-    if fill_on() and CTX.roof_style == "jtile" and V().random() < (0.4 if b["roof"] == "hip_tile" else 0.15):
-        solar_heater(mb, W, D, z_eave, float(b["height"]), CTX.roof_overhang)
-    corner_finish(mb, W, D, base, top, wm)
-    front_yard(mb, b, rng, W, D, a_door, cars)
+        h = hang(k, 1, [n(k) * t for t in (0.62, 0.5, 0.75, 0.38, 0.86, 0.25)], 1.1, 0.1, 1.3)
+        if h:
+            gas_meter(mb, h[0].F, h[1] - 0.18)
+            break
+    for k, xs in (("L", (0.6, 0.9, 1.3, 1.9, 2.4)), ("R", (0.6, 0.9, 1.3, 1.9)), ("F", (2.3, 2.6, f.W - 0.4))):
+        h = hang(k, 1, xs, 0.26, 1.45, 2.4)
+        if h:
+            elec_meter(mb, h[0].F, h[1])
+            break
+    # outdoor units: one for the living room, one for a bedroom (on the ground, on a bracket over a lower roof: thread C)
+    left = 2 if r.random() < 0.7 else 1
+    for k in (f.sun, "R", "L", "B", f.shade):
+        if left == 0:
+            break
+        if k == "F" and f.front_clear < 0.9:
+            continue
+        h = hang(k, 1, [n(k) * t for t in ((0.93, 0.42, 0.55, 0.3) if k == "F" else (0.9, 0.6, 0.35, 0.75, 0.2, 0.48))], 1.05, 0.0, 2.35)
+        if h:
+            acunit(mb, h[0].F, h[1], 0.1); FILL["ac_units"] += 1; left -= 1
+    if f.era in ("h10", "r1") and v.random() < 0.4:
+        h = hang("B" if f.shade != "F" else "R", 1, [n("B") * t for t in (0.15, 0.85, 0.5)], 0.75, 0.0, 2.0)
+        if h:
+            water_heater_tank(mb, h[0].F, h[1])
+
+
+def on_the_roof(f, b, rng, look):
+    main = [q for q in f.hi if not hasattr(q, "group")]
+    top = max((q.top() for q in main), key=lambda t: t[2])
+    f.ridge = top[2]
+    CTX.notes["house"] = dict(ridge=round(top[2] + 0.10, 2), eave=f.zp)
+    old = f.era in OLD
+    if rng.random() < (0.6 if old else 0.35):
+        q = main[0]
+        dx = (q.x1 - q.x0) * 0.22 * (1 if rng.random() < 0.5 else -1)
+        for x, y in ((top[0] + dx, top[1]), (top[0], top[1]), (top[0], top[1] + dx)):
+            z = max(k.h(x, y) for k in main if k.covers(x, y)) if any(k.covers(x, y) for k in main) else 0.0
+            if z > top[2] - 0.15:
+                tv_antenna(f.mb, x, y, z, rng)
+                break
+    if fill_on() and look.style == "jtile" and V().random() < (0.4 if f.era == "s40" else 0.2):
+        q = main[0]                                             # solar_heater works on a roof round the origin: build it apart and carry it over
+        keep, CTX.det = CTX.det, MB()
+        an, CTX.antenna = CTX.antenna, None
+        cx, cy = (q.x0 + q.x1) / 2, (q.y0 + q.y1) / 2
+        if an:
+            CTX.antenna = (an[0] - cx, an[1] - cy)
+        solar_heater(f.mb, q.x1 - q.x0, q.y1 - q.y0, q.z, q.top()[2], f.t["eave"])
+        got, CTX.det, CTX.antenna = CTX.det, keep, an
+        if CTX.det is not None:
+            CTX.det.append(got, off=(cx, cy, 0.0))

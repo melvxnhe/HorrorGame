@@ -162,7 +162,7 @@ def porch_roof(mb, F, a0, a1, z, depth, mat):
         pipe4(dm, F.P(aa, z - 0.42, 0.01), F.P(aa, z - 0.08, depth * 0.62), 0.045, "IW_Bldg_FasciaBrown")
 
 
-def entrance(mb, F, a, base, style, wm, lim, roof_mat=None, sside=0, landing=0.35, steps=0.0, inner=None, slab=False):
+def entrance(mb, F, a, base, style, wm, lim, roof_mat=None, sside=0, landing=0.35, steps=0.0, inner=None, slab=False, hood=True):
     """Recessed porch around the door at a; lim = (a0, a1) free part of the front wall. Returns True when it was built (else the caller sets a plain
     door). sside / landing: as in buildings.door (steps along the wall where a car or a narrow passage is in front)."""
     r = own_rng("entrance")
@@ -221,7 +221,9 @@ def entrance(mb, F, a, base, style, wm, lim, roof_mat=None, sside=0, landing=0.3
         for i in range(n):
             nw = 0.003 * i
             bevel_slab(mb, F, s0 + nw, s1 - nw, 0.0, (i + 1) * rise, 0.0, nose + tread * (n - 1 - i) - (0.0 if tread else 0.004 * i), tile, bev=0.012)
-    if old:
+    if not hood:                    # a lower roof or the floor above covers the door already (forms of type A)
+        pass
+    elif old:
         porch_roof(mb, F, a0 - 0.28, a1 + 0.28, base + hs + 0.12, 0.72, roof_mat)
     elif not slab and r.random() < 0.6:
         z = base + hs + 0.10
