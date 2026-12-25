@@ -248,7 +248,7 @@ def _a1(f, v):
         f.body(0, W, 0, D, f.zl, low=True, F=lo, L=lo, R=lo, B=end)
     else:
         f.body(0, W, gd, D, f.zl, low=True, F=lo, L=lo if u0 > 0 else end, R=end, B=end)
-        f.gable(0, gw, 0, D, f.zl, 0.45, 0.42, 0.42, "v", low=True, B=("wall",))
+        f.gable(0, gw, 0, D, f.zl, 0.40, 0.42, 0.42, "v", low=True, B=("wall",), L=lo)         # its left slope goes on in the lower roof beside the upper floor
     f.look.update(layers=5, oni=0.9, low_layers=2)
     f.door_style = "slide"
     f.door_lim = (0.15, gw - 0.12) if v == "g" else None

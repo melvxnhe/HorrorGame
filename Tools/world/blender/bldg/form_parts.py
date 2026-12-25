@@ -31,7 +31,7 @@ def roofs(f, mat, look):
                 on_lower_roof(f, r, a, foot, lk)
         for b in bodies:
             for side, m in b.inner:
-                fr.inner_gable(mb, b, side, [o for o in bodies if o is not b], m)
+                fr.inner_gable(mb, b, side, [o for o in bodies if o is not b], m, sheet=lk.valley)
     for body, side, others in f.inners:
         fr.inner_gable(mb, body, f.real_side(side), others, f.high)
 

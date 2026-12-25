@@ -173,10 +173,15 @@ def skin(bodies, blocks=()):
                 polys = [q for p in polys for q in without(p, [(1, 0, -x0), (-1, 0, x1), (0, 1, -y0), (0, -1, y1)])]
             if polys:
                 f = Face(b, k); f.polys = [tidy(p) for p in polys]; f.plane = (c, gx, gy)
-                f.polys = [p for p in f.polys if area(p) > 1e-5]
+                f.polys = [p for p in f.polys if not sliver(p)]
                 if f.polys:
                     faces.append(f)
     return faces, outline(faces, blocks)
+
+
+def sliver(p):
+    """True for what is left of a slope where another one of the same height begins: under 3 mm wide. It would get hips and valleys of its own."""
+    return area(p) < 0.003 * max((math.hypot(c[0] - p[i - 1][0], c[1] - p[i - 1][1]) for i, c in enumerate(p)), default=1.0) + 1e-5
 
 
 def tidy(p):
@@ -332,12 +337,13 @@ def past_walls(bodies, blocks):
     instead of running on before its wall and windows."""
     out = []
     for x0, x1, y0, y1 in blocks:
+        k = dict(F=0.0, B=0.0, L=0.0, R=0.0)
         for b in bodies:
-            if b.x0 - 0.01 <= x0 and x1 <= b.x1 + 0.01 and b.y0 - 0.01 <= y0 and y1 <= b.y1 + 0.01:
-                k = {s: b.over[s] + 0.05 if b.spec[s][0] in ("verge", "eave") else 0.0 for s in "FBLR"}
-                x0, x1 = x0 - (k["L"] if x0 < b.x0 + 0.02 else 0.0), x1 + (k["R"] if x1 > b.x1 - 0.02 else 0.0)
-                y0, y1 = y0 - (k["F"] if y0 < b.y0 + 0.02 else 0.0), y1 + (k["B"] if y1 > b.y1 - 0.02 else 0.0)
-        out.append((x0, x1, y0, y1))
+            if min(x1, b.x1) - max(x0, b.x0) > 0.02 and min(y1, b.y1) - max(y0, b.y0) > 0.02:
+                for s, d in (("L", x0 - b.x0), ("R", x1 - b.x1), ("F", y0 - b.y0), ("B", y1 - b.y1)):
+                    if abs(d) < 0.02 and b.spec[s][0] in ("verge", "eave"):
+                        k[s] = max(k[s], b.over[s] + 0.05)
+        out.append((x0 - k["L"], x1 + k["R"], y0 - k["F"], y1 + k["B"]))
     return out
 
 
@@ -380,15 +386,18 @@ def plan(bodies, blocks=(), real=None):
         val = [l for l in lines if l.kind == "valley" and (l.face is f or l.other is f)]
         polys = []
         for q in f.polys:
+            cut = []
             for l in val:                                                       # the cover stops short of the channel
                 if not _edge_on(q, l):
                     continue
                 dx, dy = l.b[0] - l.a[0], l.b[1] - l.a[1]; n = math.hypot(dx, dy); a, b = -dy / n, dx / n
                 if l.other is f:
                     a, b = -a, -b
-                q = half(q, a, b, -(a * l.a[0] + b * l.a[1]) - CLEAR)
-            if area(q) > 1e-4:
-                polys.append([S.uw(*c) for c in q])
+                cut.append([(-a, -b, a * l.a[0] + b * l.a[1] + CLEAR), (dx / n, dy / n, -(dx * l.a[0] + dy * l.a[1]) / n + 0.01), (-dx / n, -dy / n, (dx * l.b[0] + dy * l.b[1]) / n + 0.01)])
+            rest = [q]
+            for c in cut:                                                       # only along the channel: the slope may go on past its end
+                rest = [k for q in rest for k in without(q, c)]
+            polys += [[S.uw(*c) for c in q] for q in map(tidy, rest) if len(q) > 2 and not sliver(q)]
         g = rs.Face(S, polys, f.over); g.high_all = []
         of[f.key] = g; p.faces.append(g)
     for l in lines:
@@ -495,8 +504,9 @@ def build(mb, bodies, blocks, mat, pipes=False, gutter=True, steps=None, tag="",
     return lk
 
 
-def inner_gable(mb, b, side, others, mat):
-    """Wall under the gable end of a body that stands on other roofs (hip-and-gable end, clerestory): from the roof below up to its own slopes."""
+def inner_gable(mb, b, side, others, mat, sheet=None):
+    """Wall under the gable end of a body that stands on other roofs (hip-and-gable end, clerestory): from the roof below up to its own slopes.
+    sheet = a material: the covers of one skin stop where another roof stands over them, so the strip under the verge gets a sheet of metal on the lower slope."""
     p, q = {"F": ((b.x0, b.y0), (b.x1, b.y0)), "R": ((b.x1, b.y0), (b.x1, b.y1)), "B": ((b.x1, b.y1), (b.x0, b.y1)), "L": ((b.x0, b.y1), (b.x0, b.y0))}[side]
     own, low = profile([b], p, q), profile(others, p, q) if others else []
     L = math.hypot(q[0] - p[0], q[1] - p[1]); d = ((q[0] - p[0]) / L, (q[1] - p[1]) / L)
@@ -519,3 +529,7 @@ def inner_gable(mb, b, side, others, mat):
             tri = [c for i, c in enumerate(tri) if math.hypot(c[0] - tri[i - 1][0], c[1] - tri[i - 1][1]) > 1e-4]
             if len(tri) > 2:
                 mb.poly_n([(p[0] + d[0] * t, p[1] + d[1] * t, z) for t, z in tri], n, mat)
+                o = b.over[side] + 0.05
+                q4 = [(p[0] + d[0] * t + n[0] * w, p[1] + d[1] * t + n[1] * w) for t, w in ((t0, 0.0), (t1, 0.0), (t1, o), (t0, o))]
+                if sheet and o > 0.1 and all(any(k.covers(*c) for k in others) for c in q4):
+                    mb.poly_n([(*c, max(k.h(*c) for k in others if k.covers(*c)) + 0.03) for c in q4], (0, 0, 1), sheet)
