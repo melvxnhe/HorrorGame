@@ -211,7 +211,7 @@ namespace Iwatsuki.EditorTools
         {
             bool half; var raw = Raw(m, out half); var o = new Mesh { name = m.name + "_plain", indexFormat = m.indexFormat };
             o.SetVertices(raw.Select(c => c.p).ToArray()); o.SetNormals(raw.Select(c => { var v = Unpack(c.n); return new Vector3(v.x, v.y, v.z).normalized; }).ToArray());
-            o.SetColors(raw.Select(c => new Color32((byte)c.c, (byte)(c.c >> 8), (byte)(c.c >> 16), (byte)(c.c >> 24))).ToArray()); o.SetUVs(0, raw.Select(c => UnpackUv(c.uv, half)).ToArray());
+            o.SetColors(raw.Select(c => new Color32((byte)c.c, (byte)(c.c >> 8), (byte)(c.c >> 16), (byte)(c.c >> 24))).ToArray()); o.SetUVs(0, raw.Select(c => UnpackUv(c.uv, half) + Vector2.right).ToArray());      // u + 1 on every corner: nothing below 0, and the pictures repeat
             o.subMeshCount = m.subMeshCount; for (int s = 0; s < m.subMeshCount; s++) o.SetIndices(m.GetIndices(s), m.GetTopology(s), s, false);
             o.RecalculateBounds(); return o;
         }
@@ -222,6 +222,7 @@ namespace Iwatsuki.EditorTools
             if (!Is(m)) return "was not given small corners (PlantImportBatch; its log lines \"plant corners\")";
             bool half, tangents = m.HasVertexAttribute(VertexAttribute.Tangent); half = m.GetVertexAttributeFormat(VertexAttribute.TexCoord0) == VertexAttributeFormat.Float16; var want = Layout(tangents, half);
             if (!m.GetVertexAttributes().SequenceEqual(want)) return "has another layout of its corners: " + string.Join(", ", m.GetVertexAttributes().Select(a => a.ToString()).ToArray());
+            if (tangents && mats.All(x => x != null && x.shader.name == IwWorldBuilder.FoliageShader)) return "has tangents that no leaf needs: its materials were not in the registry when it was imported (PlantImportBatch)";
             if (!tangents && mats.Any(x => x != null && x.IsKeywordEnabled("_NORMALMAP") && x.shader.name != IwWorldBuilder.FoliageShader)) return "has no tangents, but a material with a normal map (PlantImportBatch)";
             foreach (var c in Raw(m, out half)) { var v = Unpack(c.n); float l = v.x * v.x + v.y * v.y + v.z * v.z; if (!(l > 0.9f && l < 1.1f)) return "has a normal of the length " + Mathf.Sqrt(l).ToString("F2"); }
             return null;

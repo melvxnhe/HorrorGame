@@ -70,8 +70,8 @@ namespace Iwatsuki.EditorTools
             plantSpecsOf = now; return plantSpecs = map;
         }
 
-        /// <summary>A chunk that is all leaves, by the name of its file: one of PlantChunks or one with levels in the files of the families.</summary>
-        public static bool IsPlantChunk(string file) { PlantSpec s; return Array.IndexOf(PlantChunks, file) >= 0 || PlantSpecs().TryGetValue(file, out s) && s.chunk; }
+        /// <summary>A chunk that is all leaves, by the name of its file.</summary>
+        public static bool IsPlantChunk(string file) { return Array.IndexOf(PlantChunks, file) >= 0; }
         public static bool IsPlantPiece(string kit) { return kit.StartsWith("Tree_", StringComparison.Ordinal) || kit.StartsWith("Plant_", StringComparison.Ordinal); }
 
         /// <summary>The number behind _LOD at the end of a renderer's name; 0 without one.</summary>
@@ -87,6 +87,8 @@ namespace Iwatsuki.EditorTools
             int own = PlantLevel(r.name); var t = r.transform.parent != null ? r.transform.parent.Find(r.name.Substring(0, r.name.Length - LevelNames[own].Length) + LevelNames[level]) : null;
             return t != null ? t.GetComponent<MeshRenderer>() : null;
         }
+        /// <summary>How many levels the cell of this near mesh has: 1 to 3.</summary>
+        static int CellLevels(MeshRenderer near) { return 1 + Enumerable.Range(1, LevelNames.Length - 1).Count(i => LevelBeside(near, i) != null); }
         static MeshRenderer NearLevel(MeshRenderer r) { return PlantLevel(r.name) == 0 ? r : LevelBeside(r, 0); }
 
         static bool Leafy(Material m) { return m != null && m.shader != null && m.shader.name == FoliageShader; }

@@ -3,7 +3,7 @@
 State 2026-12-25. Written and compiled without a signed-in Editor: **no line of this has run in Unity.** How to run it: [UNITY_RUN.md](../UNITY_RUN.md).
 
 **Round 1 (orders/engine.md), state of the tasks:** 1 no twins: done, 2 light bake: done, 3 contact shadows: done, 4 light volumes: done, 5 pictures with 2 samples: done, 6 census: done.
-**Round 1b (ROUND1B.md "engine"):** small corners: done, meshes in the census: done, task 7 (hostile review of the shader): done (sections below).
+**Round 1b (ROUND1B.md "engine"):** small corners: done, meshes in the census: done, task 7 (hostile review of the shader): done, second reading of the C#: done (sections below).
 
 ## What is there
 
@@ -179,11 +179,23 @@ and contact shadows and sun shadows that read the depth *behind* a leaf.
 | **leaves seen from behind** | N and the face F look opposite ways there, and `_Facet` is 0.4 to 0.62: of the blend little is left (shorter than 0.3 on 40 to 100 % of the leaf area seen from its back), the relief was then added at full length, 3 to 10 times too strong. The blend is now made 1 long first.
   Correct, but hardly to be seen: 0 to 0.5 % of the pixels of three views in the bench change by more than 4 levels, brightness the same |
 | **NaN from vectors of length 0** | `IwDir` in `IwFoliageMove.cginc` in place of `normalize` wherever two directions can cancel or a corner can lack its normal: normal, face of a pixel, half vector, light through the leaf |
-| **VFACE with instancing** | new in our shader, main has none. The way of Unity's own SpeedTree 8 surface shader (`VFACE` in `Input`, instanced). It decides about underside, dust and the sign of the relief, nothing else: if it were wrong on Direct3D 11, undersides would show on top (Herbs, Shrub leaves), nothing would be missing |
+| **VFACE with instancing** | new in our shader, main has none. The way of Unity's own SpeedTree 8 surface shader (`VFACE` in `Input`, instanced). It decides about underside, dust and the sign of the relief, nothing else: if it were wrong on Direct3D 11, undersides would show on top wherever `_Under` is set (0.1 to 0.55, all new sets but the grass), nothing would be missing |
 | **half precision of positions** | positions are `float` everywhere; Direct3D 11 on a PC calculates `half` with 32 bits. What is left is the grid of 32-bit numbers 150 m from the middle of the town, 0.015 mm: the face of a leaf is off by about 1 degree at 1 m and 3 at 30 cm |
 | **u + 1 at the seam** | a triangle never mixes both kinds (measured on all meshes). On the outermost pixel of an edge, MSAA can read u a little outside: a card may then count as geometry for that pixel (its melting edge is missing), nothing more |
 | **added lights: headlights** | **cost nothing: the headlights of the traffic, the bike and the scooter are drawn glow (`nightFx`), not lights.** Real lights are 7 lamps, 3 cafe lights and 1 sensor lamp. Unity draws a plant once more for each, never instanced: 59 more draws in the mean evening view (main 107), at most 220 (`gr_willow`, main 288); triangles 28 thousand (main 115). Night 50 (84).
   Upper bound: hidden plants count, and main's plants may share batches |
+
+## The C# read a second time (round 1b)
+
+All 11 files of the plants, as somebody who wants the first run in Unity to fail. Found and repaired:
+
+| Found | What would have happened |
+|---|---|
+| `PlantSceneProblems` called a cell with only one level an error | about 85 cells of litter that end after their near mesh: every town scene fails the check. A cell now needs as many levels in its group as it has meshes |
+| `PlantChunks` was a fixed list of three names | after a new light the herbs, the lawn and the litter would have kept the old one (`IwWorldRelight` of thread C asks this list). It is now worked out from the kit entries, no change there |
+| plants with small corners stayed in static batches in play mode | the build step took them out only for a player |
+| copies for the light baker had picture coordinates below 0 (real geometry is stored as u - 1) | nobody promises that the baker repeats a picture downwards; they now lie at 0 to 2, as the generators write them |
+| a mesh imported before its materials were in the registry keeps tangents for ever | `PlantCheckBatch` names it: import again |
 
 ## Rules for the builders of the families
 

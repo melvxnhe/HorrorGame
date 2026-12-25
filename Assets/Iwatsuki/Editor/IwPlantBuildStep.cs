@@ -9,7 +9,7 @@
 //                  times, the sun up to four times). Same outline (BRIEF.md: the levels of a piece have one silhouette), and the shadow on the ground does not change when the level
 //                  does. Only in a player: a renderer without shadow casting would be left out of the shadows of the next light bake.
 //   small corners  a mesh with small corners (IwPlantMesh.cs) leaves the static batches of every scene, also of the stations, which place kit pieces by their own rules: what the batcher
-//                  makes of signed bytes is not written anywhere.
+//                  makes of signed bytes is not written anywhere. Also in play mode, where Unity batches too.
 // IwPlantStage -iwPlayer does the second one in the open scene, to compare pictures.
 using System.Collections.Generic;
 using System.Linq;
@@ -32,7 +32,7 @@ namespace Iwatsuki.EditorTools
         /// <summary>report is null when the Editor enters play mode.</summary>
         public void OnProcessScene(Scene scene, BuildReport report)
         {
-            int loose = report != null ? Unbatch(scene) : 0; if (loose > 0) Debug.Log("FTF-BUILD plants of " + scene.name + ": " + loose + " renderers with small corners taken out of the static batches");
+            int loose = Unbatch(scene); if (loose > 0) Debug.Log("FTF-BUILD plants of " + scene.name + ": " + loose + " renderers with small corners taken out of the static batches");
             var world = scene.GetRootGameObjects().FirstOrDefault(g => g.name == IwWorldBuilder.WorldRootName); if (world == null) return;
             int soft = Soften(world.transform), saved; int casters = report != null ? Casters(world.transform, out saved) : (saved = 0);
             if (soft > 0) Debug.Log("FTF-BUILD plants of " + scene.name + ": " + soft + " groups fade between their levels, " + casters + " simple casters for near meshes, " + saved + " triangles less in each shadow map that holds them all");

@@ -203,7 +203,7 @@ namespace Iwatsuki.EditorTools
                     if (WantsFar(r.name)) bad.Add(r.name + ": IwWorldBuilder.Far.cs would want a far version of it as well (WantsFar needs \"&& !IsPlantLevel(renderer)\")");
                     foreach (var m in r.sharedMaterials) { what = LeafProblem(m); if (what != null && !bad.Contains(m.name + ": " + what)) bad.Add(m.name + ": " + what); }
                     if (PlantLevel(r.name) != 0) { if (NearLevel(r) == null) bad.Add(r.name + " without a near mesh"); continue; }
-                    cells++; var g = r.GetComponent<LODGroup>(); if (g == null || g.lodCount < 2) { bad.Add(r.name + " has no levels (PatchPerfBatch)"); continue; }
+                    cells++; var g = r.GetComponent<LODGroup>(); if (g == null || g.lodCount != CellLevels(r)) { bad.Add(r.name + " has " + (g == null ? "no LODGroup" : g.lodCount + " levels in its group, " + CellLevels(r) + " meshes") + " (PatchPerfBatch)"); continue; }
                     var l = g.GetLODs(); for (int i = 1; i < l.Length; i++) if (l[i].screenRelativeTransitionHeight >= l[i - 1].screenRelativeTransitionHeight || Triangles(l[i].renderers) > Triangles(l[i - 1].renderers)) { bad.Add(r.name + ": level " + i + " is not further or has more triangles"); break; }      // a small cell may be the same twice
                     slack = Mathf.Max(slack, CellEdge(r.bounds));
                 }

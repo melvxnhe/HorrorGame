@@ -22,8 +22,9 @@ namespace Iwatsuki.EditorTools
 {
     public static partial class IwWorldBuilder
     {
-        /// <summary>Chunks that consist of leaf cards.</summary>
-        static readonly string[] PlantChunks = { "Nature_MoundTrees", "Nature_Weeds", "Nature_WeedsVerge" };
+        /// <summary>Chunks that consist of leaves: those of the town as it was, and every chunk with levels in the files of the families (herbs, lawn, litter). IwWorldRelight reads this too.</summary>
+        static string[] PlantChunks { get { return FirstPlantChunks.Union(PlantSpecs().Values.Where(s => s.chunk).Select(s => s.name)).ToArray(); } }
+        static readonly string[] FirstPlantChunks = { "Nature_MoundTrees", "Nature_Weeds", "Nature_WeedsVerge" };
 
         /// <summary>The shrine on the mound (FR-340): `Nature_Shrine` is lightmapped, `Nature_Shrine_detail` (rope, paper, lattice, twigs) has probes.</summary>
         const string ShrineChunk = "Nature_Shrine", ShrineDetail = "Nature_Shrine_detail", ShrineProbeGroup = "ShrineProbes";
