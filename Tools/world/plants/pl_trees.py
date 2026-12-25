@@ -27,8 +27,8 @@ LEAFSET, BARKSET = "TreeLeaf", "TreeBark"
 MATT = PC.leaf_material("IW_Plant_TreeLeaf", LEAFSET, trans=0.80, gloss=0.22, bump=1.0, sway=0.045, flutter=0.012, under=0.35, under_tint=(0.43, 0.56, 0.26), dust=0.03, variation=0.45, inside=0.28, facet=0.55)
 WAX = PC.leaf_material("IW_Plant_TreeLeafWax", LEAFSET, trans=0.50, gloss=0.42, bump=1.0, sway=0.035, flutter=0.008, under=0.55, under_tint=(0.42, 0.50, 0.28), dust=0.04, variation=0.55, inside=0.25, facet=0.55)
 WILLOW = PC.leaf_material("IW_Plant_TreeLeafWillow", LEAFSET, trans=0.80, gloss=0.24, bump=1.0, sway=0.11, flutter=0.016, under=0.5, under_tint=(0.50, 0.60, 0.34), dust=0.02, variation=0.5, inside=0.36, facet=0.45)
-CRAPE = PC.leaf_material("IW_Plant_TreeLeafCrape", LEAFSET, trans=0.65, trans_tint=(1.0, 0.94, 0.90), gloss=0.24, bump=1.0, sway=0.05, flutter=0.012, under=0.15, under_tint=(0.50, 0.55, 0.34), dust=0.02,
-                         variation=0.22, inside=0.32, facet=0.55)
+CRAPE = PC.leaf_material("IW_Plant_TreeLeafCrape", LEAFSET, trans=0.90, trans_tint=(1.0, 0.94, 0.90), gloss=0.24, bump=1.0, sway=0.05, flutter=0.012, under=0.15, under_tint=(0.50, 0.55, 0.34), dust=0.02,
+                         variation=0.22, inside=0.42, facet=0.45)
 BARK = PC.plain_material("IW_Plant_TreeBark", (0.80, 0.80, 0.80), PC.tex_path(BARKSET), PC.tex_path(BARKSET, "Normal"), smooth=0.10, bump=1.0)
 SKIN = PC.plain_material("IW_Plant_TreeSkin", (0.84, 0.84, 0.84), PC.tex_path(BARKSET), PC.tex_path(BARKSET, "Normal"), smooth=0.30, bump=0.8)
 
@@ -168,7 +168,7 @@ def zelkova(rng, H=7.8, R=2.75, r0=0.140, fork=2.55, edge=3.15, stems=5, gap=0.2
 
 # ---------------------------------------------------------------- hanamizuki
 
-def dogwood(rng, H=5.35, R=1.95, r0=0.082, first=1.85, gap=0.150, n_near=60, size=(1.0, 1.3)):
+def dogwood(rng, H=5.35, R=1.95, r0=0.082, first=1.85, gap=0.150, n_near=110, size=(1.0, 1.3)):
     """One stem with a leader, limbs in opposite pairs that leave flat and turn up at their ends: storeys with air between them. Leaves folded and hanging, brown edges, fruit."""
     t = G.Tree("dogwood", rng, young="smooth", young_r=0.012)
     tr = t.limb(0, polar(rng.uniform(0, 6.28), math.radians(88)), H * 0.86, order=0, step=0.12, wob=0.10, kink=0.07, kink_every=0.5)
@@ -208,7 +208,7 @@ def dogwood(rng, H=5.35, R=1.95, r0=0.082, first=1.85, gap=0.150, n_near=60, siz
 
 # ---------------------------------------------------------------- sarusuberi
 
-def crape(rng, H=5.1, R=2.05, r0=0.050, stems=5, bloom=0.88, fists=3, shoot=(0.60, 1.05), n_near=60, single=False, knob=1.0, per=(9, 12), flower=1.25):
+def crape(rng, H=5.1, R=2.05, r0=0.050, stems=5, bloom=0.88, fists=3, shoot=(0.60, 1.05), n_near=40, single=False, knob=1.0, per=(9, 12), flower=1.55):
     """Several snaking stems with a skin like a cat's, a fist at each old cut, straight shoots of this year out of the fists, each ending in a panicle with buds, flowers and green capsules."""
     t = G.Tree("crape", rng, young="smooth", young_r=0.0075)
     t.flutes = (0.10, 4, 0.8)
@@ -225,14 +225,15 @@ def crape(rng, H=5.1, R=2.05, r0=0.050, stems=5, bloom=0.88, fists=3, shoot=(0.6
         else:
             t.p.append(np.array((math.cos(az) * 0.10, math.sin(az) * 0.10, -0.06))); t.par.append(0); t.order.append(0); t.branch.append(k)
             st = len(t.p) - 1
-        zt = H * rng.uniform(0.54, 0.66)
-        rr = R * rng.uniform(0.46, 0.64) * (0.30 if k == stems - 1 and stems > 3 else 1)
+        mid = k == stems - 1 and stems > 3                                         # the stem in the middle carries the dome
+        zt = H * (rng.uniform(0.66, 0.70) if mid else rng.uniform(0.54, 0.64))
+        rr = R * rng.uniform(0.46, 0.64) * (0.18 if mid else 1)
         e = np.array((math.cos(az) * rr, math.sin(az) * rr, zt))
         m = t.reach(st, e, polar(az, math.radians(rng.uniform(62, 76) if not single else rng.uniform(45, 65))), unit(np.array((math.cos(az) * 0.5, math.sin(az) * 0.5, 1))), order=1, branch=k + 1, step=0.09, wob=0.05,
                     kink=0.38, kink_every=0.30)
         ends.append((m[-1], az))
-        for f in range(fists):                                                     # side arms, each with a fist
-            i = m[int(len(m) * (0.50 + 0.22 * f + rng.uniform(-0.05, 0.05)))]
+        for f in range(fists + (1 if mid else 0)):                                 # side arms, each with a fist
+            i = m[min(len(m) - 2, int(len(m) * (0.50 + (0.14 if mid else 0.22) * f + rng.uniform(-0.05, 0.05))))]
             a2 = az + (1 if f % 2 else -1) * rng.uniform(0.7, 1.4)
             l_ = R * rng.uniform(0.22, 0.42)
             m2 = t.limb(i, polar(a2, math.radians(rng.uniform(40, 65))), l_, order=1, step=0.08, trop=(0, 0, 0.8), wob=0.3, kink=0.35, kink_every=0.22, branch=k + 1)
@@ -278,7 +279,7 @@ def crape(rng, H=5.1, R=2.05, r0=0.050, stems=5, bloom=0.88, fists=3, shoot=(0.6
         count += 4
     for k, m in enumerate(shoots):
         nr = k in nearset
-        for z in t.rope(m[1:-1], ["crape_d", "crape_e"], gap=0.105, size=(0.62, 0.92), rolls=1, spread=0.45, tilt=0.6, near=lambda p: nr):
+        for z in t.rope(m[1:-1], ["crape_d", "crape_e"], gap=0.098, size=(0.78, 1.08), rolls=1, spread=0.45, tilt=0.6, near=lambda p: nr):
             z["branch"] = k
         tip, dd = t.p[m[-1]], t.dir(m[-1])
         up = unit(np.cross(np.cross(dd, Z), dd))
@@ -292,7 +293,7 @@ def crape(rng, H=5.1, R=2.05, r0=0.050, stems=5, bloom=0.88, fists=3, shoot=(0.6
         else:
             for w in (up, unit(np.cross(dd, up))):
                 t.spray(("crape_d", "crape_e")[k % 2], tip - dd * 0.12, dd, w, rng.uniform(0.75, 0.95), k)
-    return Plan(t, mats("crape", CRAPE, SKIN), droop=0.25, wood=(7600, 1700, 330, 60), nv0=2, rmin=(0.0025, 0.005, 0.014, 0.03), flat_z=3.0)
+    return Plan(t, mats("crape", CRAPE, SKIN), droop=0.25, wood=(6700, 1700, 330, 60), nv0=2, rmin=(0.0030, 0.005, 0.014, 0.03), flat_z=3.0, light=dict(bend=0.50, reach=1.0, floor=0.42, top=75))
 
 
 # ---------------------------------------------------------------- icho, young street tree
@@ -397,7 +398,7 @@ def cherry(rng, H=6.0, R=2.8, r0=0.150, fork=1.45, edge=2.05, limbs=4, gap=0.235
 
 # ---------------------------------------------------------------- kinmokusei and other clipped evergreens
 
-def osmanthus(rng, H=4.8, R=1.55, r0=0.034, stems=4, bottom=1.35, gap=0.122, n_near=60, size=(0.72, 1.02), sp="osm", cell=("osm_a", "osm_b", "osm_c"), shape="egg", bark="smooth"):
+def osmanthus(rng, H=4.8, R=1.55, r0=0.034, stems=4, bottom=1.35, gap=0.106, n_near=60, size=(0.62, 0.90), sp="osm", cell=("osm_a", "osm_b", "osm_c"), shape="egg", bark="smooth"):
     """Garden tree cut to an egg every winter: a net of grey stems inside, a closed skin of stiff folded leaves outside, young shoots standing out of the cut face."""
     t = G.Tree(bark, rng, young="smooth", young_r=0.02)
     az0, tops = rng.uniform(0, 6.28), []
@@ -427,8 +428,8 @@ def osmanthus(rng, H=4.8, R=1.55, r0=0.034, stems=4, bottom=1.35, gap=0.122, n_n
     for k in range(stems + 1):
         t.root(az0 + k * 6.28 / (stems + 1), 0.20, r0 * 0.9, r0 * 0.3, drop=0.05, z0=0.03, k=r0 * 1.4)
     dead_twigs(t, crown, 10, rng)
-    t.sprays_on(pts, list(cell), crown, size=size, out=0.25, light=0.30, rnd=0.75, faces=((1.0, -32, 32),), skin=True, near=lowest(pts, n_near))
-    return Plan(t, mats(sp, WAX), droop=0.15, wood=(3300, 1200, 280, 50), flat_z=2.6, light=dict(reach=1.0, floor=0.12))
+    t.sprays_on(pts, list(cell), crown, size=size, out=0.25, light=0.30, rnd=0.9, faces=((0.45, -34, 34), (0.55, 40, 72)), skin=True, near=lowest(pts, n_near))      # half of them stand up: a cut face is rough, not shingled
+    return Plan(t, mats(sp, WAX), droop=0.15, wood=(3300, 1200, 280, 50), flat_z=1.9, light=dict(bend=0.85, reach=0.6, floor=0.42))
 
 
 # ---------------------------------------------------------------- shidare-yanagi, topped and grown again
@@ -591,11 +592,17 @@ def ginkgo_old(rng, H=18.9, R=6.2, r0=0.72, n_near=60, gap=0.24):
         d = unit(polar(az, 0) * rng.uniform(0.1, 0.5) + Z)
         for j in range(max(1, int(h / 0.32))):
             foot.append(t.spray("gink_d", p + d * (j * 0.30), unit(d + rand_unit(rng) * 0.16), polar(az, 0.3), rng.uniform(0.9, 1.25), k, near=j == int(h / 0.32) - 1 or k % 3 == 0, lay="ginkS"))
-    for k in range(80):                                                            # veils on the trunk
+    for k in range(34):                                                            # tufts out of the bark of trunk and limbs: three sprays round one way out each, never a single flat one
         i = tr[rng.randint(4, len(tr) - 1)] if k % 3 else big[1 + k % 4][rng.randint(1, 6)]
         az = rng.uniform(0, 6.28)
         q = polar(az, 0)
-        t.spray(C[k % 3], t.p[i] + q * t.r[i] * 1.0, unit(q * 0.7 + Z * rng.uniform(-0.6, 0.7) + rand_unit(rng) * 0.3), Z, rng.uniform(0.7, 1.1), k, near=k % 4 == 0 and t.p[i][2] < 3.4)
+        d = unit(q * 0.8 + Z * rng.uniform(-0.2, 0.9) + rand_unit(rng) * 0.3)
+        x = unit(np.cross(d, Z + 0.1 * q))
+        y = np.cross(x, d)
+        a0 = rng.uniform(0, 3.14)
+        for j in range(3):
+            a = a0 + j * 1.047
+            t.spray(C[(k + j) % 3], t.p[i] + q * t.r[i] * 1.0, unit(d + rand_unit(rng) * 0.35), x * math.cos(a) + y * math.sin(a), rng.uniform(0.65, 1.0), k, near=j < 2 and t.p[i][2] < 3.4)
 
     def extra(mb, lod):
         for n_, i in enumerate(props):                                             # timber props with a crosshead, rope and straw mat under the limb

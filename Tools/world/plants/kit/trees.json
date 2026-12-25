@@ -78,15 +78,15 @@
     0
    ],
    "lod_tris": [
-    16488,
-    5462,
+    17104,
+    5720,
     1588,
     346
    ],
-   "model_height": 12.879,
-   "model_radius": 6.338,
+   "model_height": 12.81,
+   "model_radius": 6.31,
    "note": "large zelkova",
-   "tris": 16488,
+   "tris": 17104,
    "trunk_radius": 0.34
   },
   "Tree_Broadleaf_1": {
@@ -101,15 +101,15 @@
     0
    ],
    "lod_tris": [
-    19604,
-    7970,
+    21280,
+    7950,
     1588,
     346
    ],
-   "model_height": 13.475,
-   "model_radius": 6.81,
+   "model_height": 13.359,
+   "model_radius": 6.787,
    "note": "camphor",
-   "tris": 19604,
+   "tris": 21280,
    "trunk_radius": 0.45
   },
   "Tree_Cherry": {
@@ -124,15 +124,15 @@
     0
    ],
    "lod_tris": [
-    22656,
-    5344,
+    23084,
+    5442,
     1588,
     346
    ],
-   "model_height": 7.675,
-   "model_radius": 4.72,
+   "model_height": 7.592,
+   "model_radius": 4.848,
    "note": "old Somei-yoshino, one nest of the webworm",
-   "tris": 22656,
+   "tris": 23084,
    "trunk_radius": 0.24
   },
   "Tree_GardenTree": {
@@ -147,15 +147,15 @@
     0
    ],
    "lod_tris": [
-    15802,
+    15816,
     4970,
     1088,
     246
    ],
-   "model_height": 4.682,
-   "model_radius": 1.713,
+   "model_height": 4.655,
+   "model_radius": 1.663,
    "note": "kinmokusei cut to an egg",
-   "tris": 15802,
+   "tris": 15816,
    "trunk_radius": 0.2
   },
   "Tree_GardenTree_B": {
@@ -170,15 +170,15 @@
     0
    ],
    "lod_tris": [
-    13844,
-    3430,
+    14110,
+    3914,
     1088,
     246
    ],
-   "model_height": 4.225,
-   "model_radius": 2.334,
+   "model_height": 4.564,
+   "model_radius": 2.298,
    "note": "crape myrtle in bloom without a grate",
-   "tris": 13844,
+   "tris": 14110,
    "trunk_radius": 0.24
   },
   "Tree_Ginkgo": {
@@ -198,8 +198,8 @@
     1588,
     346
    ],
-   "model_height": 19.635,
-   "model_radius": 6.558,
+   "model_height": 19.423,
+   "model_radius": 6.582,
    "note": "planted 1896: five trunks, chichi, props, skirt of suckers",
    "tris": 25780,
    "trunk_radius": 0.95
@@ -216,7 +216,7 @@
     0
    ],
    "lod_tris": [
-    15858,
+    15810,
     4974,
     1088,
     246
@@ -224,7 +224,7 @@
    "model_height": 7.863,
    "model_radius": 3.518,
    "note": "zelkova 7.8 m, 28 cm trunk, cast-iron grate",
-   "tris": 15858,
+   "tris": 15810,
    "trunk_radius": 0.17
   },
   "Tree_StreetTree_B": {
@@ -239,15 +239,15 @@
     0
    ],
    "lod_tris": [
-    11254,
-    3110,
+    15806,
+    3234,
     1088,
     246
    ],
-   "model_height": 5.251,
-   "model_radius": 2.283,
+   "model_height": 5.242,
+   "model_radius": 2.356,
    "note": "flowering dogwood 5.3 m, fruit and brown edges of August, grate",
-   "tris": 11254,
+   "tris": 15806,
    "trunk_radius": 0.12
   },
   "Tree_StreetTree_C": {
@@ -262,15 +262,15 @@
     0
    ],
    "lod_tris": [
-    15836,
-    4828,
+    15634,
+    4902,
     1088,
     246
    ],
-   "model_height": 4.501,
-   "model_radius": 2.539,
+   "model_height": 4.875,
+   "model_radius": 2.542,
    "note": "crape myrtle in bloom, several stems, grate",
-   "tris": 15836,
+   "tris": 15634,
    "trunk_radius": 0.24
   },
   "Tree_StreetTree_D": {
@@ -285,15 +285,15 @@
     0
    ],
    "lod_tris": [
-    15842,
-    3972,
+    15840,
+    4134,
     1088,
     246
    ],
-   "model_height": 7.776,
-   "model_radius": 1.656,
+   "model_height": 7.71,
+   "model_radius": 1.6,
    "note": "young ginkgo 7.7 m, a narrow spire, grate",
-   "tris": 15842,
+   "tris": 15840,
    "trunk_radius": 0.16
   },
   "Tree_StreetTree_E": {
@@ -308,15 +308,15 @@
     0
    ],
    "lod_tris": [
-    14626,
-    3882,
+    14834,
+    3942,
     1088,
     246
    ],
-   "model_height": 6.134,
-   "model_radius": 3.598,
+   "model_height": 6.096,
+   "model_radius": 3.691,
    "note": "cherry 6 m, low umbrella, stubs and suckers, grate",
-   "tris": 14626,
+   "tris": 14834,
    "trunk_radius": 0.18
   },
   "Tree_StreetTree_F": {
@@ -331,15 +331,15 @@
     0
    ],
    "lod_tris": [
-    15784,
-    4562,
+    15776,
+    4616,
     1088,
     246
    ],
-   "model_height": 7.616,
-   "model_radius": 3.084,
+   "model_height": 7.527,
+   "model_radius": 3.109,
    "note": "second zelkova: lower fork, four stems",
-   "tris": 15784,
+   "tris": 15776,
    "trunk_radius": 0.16
   },
   "Tree_StreetTree_G": {
@@ -354,15 +354,15 @@
     0
    ],
    "lod_tris": [
-    11964,
-    3300,
+    15786,
+    3290,
     1088,
     246
    ],
-   "model_height": 4.787,
-   "model_radius": 2.377,
+   "model_height": 4.779,
+   "model_radius": 2.499,
    "note": "second dogwood",
-   "tris": 11964,
+   "tris": 15786,
    "trunk_radius": 0.12
   },
   "Tree_StreetTree_H": {
@@ -377,15 +377,15 @@
     0
    ],
    "lod_tris": [
-    15457,
-    3812,
+    15829,
+    3876,
     1088,
     246
    ],
-   "model_height": 5.974,
-   "model_radius": 3.533,
+   "model_height": 5.857,
+   "model_radius": 3.438,
    "note": "second cherry: three limbs, more stubs",
-   "tris": 15457,
+   "tris": 15829,
    "trunk_radius": 0.19
   },
   "Tree_StreetTree_I": {
@@ -400,15 +400,15 @@
     0
    ],
    "lod_tris": [
-    14700,
-    4388,
+    15868,
+    4394,
     1088,
     246
    ],
-   "model_height": 5.06,
-   "model_radius": 2.382,
+   "model_height": 4.7,
+   "model_radius": 2.304,
    "note": "second crape myrtle",
-   "tris": 14700,
+   "tris": 15868,
    "trunk_radius": 0.24
   },
   "Tree_WeepingWillow": {
@@ -446,15 +446,15 @@
     0
    ],
    "lod_tris": [
-    10054,
-    1879,
+    10056,
+    1945,
     1022,
     246
    ],
    "model_height": 3.435,
    "model_radius": 1.823,
    "note": "persimmon of a yard, green fruit",
-   "tris": 10054,
+   "tris": 10056,
    "trunk_radius": 0.1
   },
   "Tree_Yard_Maple": {
@@ -469,15 +469,15 @@
     0
    ],
    "lod_tris": [
-    10880,
-    1556,
+    11264,
+    1668,
     998,
     246
    ],
    "model_height": 3.124,
    "model_radius": 1.824,
    "note": "iroha maple of a yard",
-   "tris": 10880,
+   "tris": 11264,
    "trunk_radius": 0.08
   },
   "Tree_Yard_Oak": {
@@ -492,15 +492,15 @@
     0
    ],
    "lod_tris": [
-    15812,
-    1190,
+    15846,
+    1442,
     562,
     246
    ],
-   "model_height": 3.576,
-   "model_radius": 1.408,
+   "model_height": 3.514,
+   "model_radius": 1.311,
    "note": "clipped shirakashi of a yard",
-   "tris": 15812,
+   "tris": 15846,
    "trunk_radius": 0.12
   }
  }

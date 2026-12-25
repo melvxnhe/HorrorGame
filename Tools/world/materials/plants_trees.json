@@ -83,14 +83,14 @@
   "props": {
    "_Bump": 1.0,
    "_Dust": 0.02,
-   "_Facet": 0.55,
+   "_Facet": 0.45,
    "_Flutter": 0.012,
    "_Give": 0.0,
    "_Gloss": 0.24,
-   "_Inside": 0.32,
+   "_Inside": 0.42,
    "_SurfTex": "Assets/Iwatsuki/Art/Textures/Plant_TreeLeaf/Plant_TreeLeaf_Surf.png",
    "_Sway": 0.05,
-   "_Trans": 0.65,
+   "_Trans": 0.9,
    "_TransTint": [
     1.0,
     0.94,
