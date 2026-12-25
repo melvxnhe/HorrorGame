@@ -132,9 +132,10 @@ def column_slots(age, north):
     return WORN if not north else WORN[2:] + MOSS
 
 
-def pantiles(mb, S, polys, mat, r, age=0.5, north=False, phase=0.0, pitch=JP, steps=0, lift=0.0):
+def pantiles(mb, S, polys, mat, r, age=0.5, north=False, phase=0.0, pitch=JP, steps=0, lift=0.0, outs=None):
     """Pantiles over the convex polygons `polys` (u, w) of slope S. steps = courses from the eave on that are single stepped tiles, the rest runs up as rolls.
-    Returns the tile columns' offsets so that the eave row can go on with them."""
+    outs = how far the eave tile of each column stands out (the same dict goes to eave_tiles, so that no slit opens between top and front). Returns the place in the picture
+    of every column."""
     f = pitch / JP
     slots = column_slots(age, north)
     u0 = min(p[0] for q in polys for p in q); u1 = max(p[0] for q in polys for p in q)
@@ -147,6 +148,8 @@ def pantiles(mb, S, polys, mat, r, age=0.5, north=False, phase=0.0, pitch=JP, st
         ws = steps * JC / S.k
         for q in polys:
             col = clip2(clip2(q, 1, 0, -x0), -1, 0, x0 + pitch)
+            if col and outs is not None:
+                col = clip2(col, 0, 1, outs.get(k, 0.0) / S.k)
             if not col:
                 continue
             top = clip2(col, 0, 1, -ws) if steps else col
@@ -167,7 +170,7 @@ def pantiles(mb, S, polys, mat, r, age=0.5, north=False, phase=0.0, pitch=JP, st
                         lay(s_, lift if not steps else JT * 0.9, *pick[k])
                 for j, (slot, row, dv, dh) in enumerate(one):
                     v0, v1 = j * JC + (dv if j else 0.0), (j + 1) * JC + 0.012
-                    s_ = clip2(clip2(clip2(clip2(col, 1, 0, -a), -1, 0, b), 0, 1, -v0 / S.k), 0, -1, v1 / S.k)
+                    s_ = clip2(clip2(clip2(clip2(col, 1, 0, -a), -1, 0, b), 0, 1, -v0 / S.k if j else 1.0), 0, -1, v1 / S.k)
                     if not s_:
                         continue
                     lay(s_, JT + dh, slot, row - j, v0, JT / JC)
@@ -193,13 +196,23 @@ def riser(mb, S, poly, a, b, w, ha, hb, t, mat, slot, xa, xb):
               [juv(slot, x[0], 0.985), juv(slot, x[1], 0.985), juv(slot, x[1], 1.10), juv(slot, x[0], 1.10)])       # the dark line of the lap below, tile above
 
 
-def eave_tiles(mb, S, ua, ub, mat, r, age, phase, pitch, lift, drop=0.024):
+def eave_outs(r, age):
+    """How far each eave tile stands out of the line, 4 to 14 mm: a dict that draws when it is asked."""
+    class Outs(dict):
+        def get(self, k, d=None):
+            if k not in self:
+                self[k] = 0.004 + r.random() * (0.002 + 0.006 * age)
+            return self[k]
+    return Outs()
+
+
+def eave_tiles(mb, S, ua, ub, mat, r, age, phase, pitch, lift, outs, drop=0.024):
     """The front faces of the eave row (万十軒瓦) from ua to ub: the wave above, a straight lower edge `drop` under the boarding, a hairline between tiles, each a
     little out of line on old roofs."""
     f = pitch / JP
     for k in range(int(math.floor((ua - phase) / pitch + 1e-6)), int(math.ceil((ub - phase) / pitch - 1e-6))):
         x0 = phase + k * pitch
-        out = 0.004 + r.random() * (0.002 + 0.006 * age); low = drop + r.uniform(0, 0.003) * (age > 0.4)
+        out = outs.get(k); low = drop + r.uniform(0, 0.003) * (age > 0.4)
         row, w = r.randrange(ROWS), -out / S.k
         lo, hi = max(ua, x0 + 0.0012), min(ub, x0 + pitch - 0.0012)
         if hi - lo < 0.01:
@@ -231,18 +244,19 @@ def verge_tiles(mb, S, u, side, w0, w1, mat, r, age, north=False, lift=0.0):
         a, b = w0 + v0 / S.k, w0 + v1 / S.k
         d0, d1 = 0.022 + r.random() * 0.005 * age, 0.010                        # how far the flap stands out at its lower and upper end
         t0, t1, dn = JB + lift + 0.052, JB + lift + 0.036, -0.105 - r.random() * 0.005 * age
+        db = dn + 0.005                                                         # the lower end of a flap hangs deeper than the upper end of the next: no two in one plane
         slot, row = r.choice(slots), r.randrange(ROWS)
 
         def uv(p, q):
             return juv(slot, p, row + q)
-        A = [S.P(u + side * d0, a, dn), S.P(u + side * d1, b, dn), S.P(u + side * d1, b, t1), S.P(u + side * d0, a, t0)]
+        A = [S.P(u + side * d0, a, dn), S.P(u + side * d1, b, db), S.P(u + side * d1, b, t1), S.P(u + side * d0, a, t0)]
         mb.poly_n(A, out, mat, [uv(0.45, 0.1), uv(0.45, 0.9), uv(0.95, 0.9), uv(0.95, 0.1)])
         wl = 0.062                                                              # the raised lip on the top
         mb.poly_n([A[3], A[2], S.P(u - side * wl, b, t1 - 0.012), S.P(u - side * wl, a, t0 - 0.012)], S.n, mat, [uv(0.2, 0.1), uv(0.2, 0.9), uv(0.45, 0.9), uv(0.45, 0.1)])
-        mb.poly_n([S.P(u - side * wl, a, t0 - 0.045), S.P(u - side * wl, a, t0 - 0.012), A[3], S.P(u + side * d0, a, t0 - 0.045)], mul(S.s, -1), mat,
+        mb.poly_n([S.P(u - side * wl, a, t0 - 0.045), S.P(u - side * wl, a, t0 - 0.012), S.P(u, a, t0 - 0.002), S.P(u, a, t0 - 0.045)], mul(S.s, -1), mat,
                   [juv(FACE, 0.2, row + 0.1), juv(FACE, 0.2, row + 0.5), juv(FACE, 0.5, row + 0.5), juv(FACE, 0.5, row + 0.1)])          # front of the lip
         mb.poly_n([A[0], A[3], S.P(u, a, t0), S.P(u, a, dn)], mul(S.s, -1), mat, [juv(FACE, 0.9, row), juv(FACE, 0.9, row + 0.6), juv(FACE, 0.98, row + 0.6), juv(FACE, 0.98, row)])
-        mb.poly_n([A[0], A[1], S.P(u - side * 0.004, b, dn), S.P(u - side * 0.004, a, dn)], mul(S.n, -1), mat, [juv(DARK, 0.1, 0.1), juv(DARK, 0.1, 0.9), juv(DARK, 0.3, 0.9), juv(DARK, 0.3, 0.1)])
+        mb.poly_n([A[0], A[1], S.P(u - side * 0.004, b, db), S.P(u - side * 0.004, a, dn)], mul(S.n, -1), mat, [juv(DARK, 0.1, 0.1), juv(DARK, 0.1, 0.9), juv(DARK, 0.3, 0.9), juv(DARK, 0.3, 0.1)])
         mb.poly_n([S.P(u - side * wl, a, t0 - 0.012), S.P(u - side * wl, b, t1 - 0.012), S.P(u - side * wl, b, JB), S.P(u - side * wl, a, JB)], mul(out, -1), mat,
                   [uv(0.1, 0.1), uv(0.1, 0.9), uv(0.2, 0.9), uv(0.2, 0.1)])
         j += 1
@@ -267,7 +281,7 @@ def flat_courses(mb, S, polys, mat, r, course, rows, width, across, step=0.0, h0
             mb.poly([S.P(u, w, h0 + step * (1 - (w * S.k - v0) / course)) for u, w in s_], mat, uv)
             if step:
                 c = cross_u(q, v0 / S.k)
-                if c:
+                if c and v0 > 0.01:                                             # (the eave has its own front face)
                     mb.poly_n([S.P(c[0], v0 / S.k, h0), S.P(c[1], v0 / S.k, h0), S.P(c[1], v0 / S.k, h0 + step), S.P(c[0], v0 / S.k, h0 + step)], mul(S.s, -1), mat,
                               [(c[0] + du, row * course), (c[1] + du, row * course), (c[1] + du, row * course + 0.012), (c[0] + du, row * course + 0.012)])
 
@@ -405,7 +419,7 @@ def metal_ridge(mb, a, b, mat, tan, det=None, w=0.105, box=0.032, ends="ab", lif
         nn = norm(add(mul(side, -(q[1] - p[1])), mul(up, q[0] - p[0])))
         mb.poly_n([P(a, p), P(b, p), P(b, q), P(a, q)], nn, mat)
     for s_, i in ((-1, 0), (1, 5)):                                             # the turned-down edge of the flaps
-        p = sec[i]; q = (p[0], p[1] - 0.018)
+        p = sec[i]; q = (p[0], p[1] - max(0.018, lift + 0.004))
         mb.poly_n([P(a, q), P(b, q), P(b, p), P(a, p)], mul(side, s_), mat)
     for k, q, nn in (("a", a, mul(dn, -1)), ("b", b, dn)):
         if k in ends:
@@ -442,6 +456,7 @@ def end_tile(mb, p, out, size, mat, r, kind=None):
     for i in range(n):
         a, b = line[i], line[(i + 1) % n]
         mb.poly_n([P(0, 0.4, 0.0), P(*a, 0.0), P(*b, 0.0)], o, mat, [uv(0, 0.4), uv(*a), uv(*b)])
+        mb.poly_n([P(0, 0.4, -th), P(*a, -th), P(*b, -th)], mul(o, -1), mat, [uv(0, 0.4), uv(*a), uv(*b)])        # its back: seen over the roof from the other side
         nn = norm(add(mul(side, -(b[1] - a[1])), (0, 0, b[0] - a[0])))
         if dot(nn, add(mul(side, (a[0] + b[0]) / 2), (0, 0, (a[1] + b[1]) / 2 - 0.4))) < 0:
             nn = mul(nn, -1)

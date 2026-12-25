@@ -66,7 +66,7 @@ class Face:
     eave, side runs along walls in `lines` of the roof."""
 
     def __init__(self, S, polys, over):
-        self.S, self.polys, self.over, self.eaves, self.verges, self.steps = S, polys, over, [], [], None
+        self.S, self.polys, self.over, self.eaves, self.verges, self.steps, self.lean = S, polys, over, [], [], None, 0.0
 
 
 class Plan:
@@ -165,7 +165,7 @@ def plan_of(x0, x1, y0, y1, z_eave, tan, axis="x", kind="gable", ends=None, eave
             if en == "gable":
                 f.verges.append((u, sd, 0.0, W, vg))
             elif en == "half_hip":
-                f.verges.append((u, sd, 0.0, (zh[en] - z_eave) / t + o - te * vg / t, vg))
+                f.verges.append((u, sd, 0.0, (zh[en] - z_eave) / t + o - te * vg / t, vg)); f.lean = te * vg / t
             elif en == "irimoya":
                 f.verges.append((u - sd * (d + o - vg), sd, d + o, W, vg))
             elif en == "wall":

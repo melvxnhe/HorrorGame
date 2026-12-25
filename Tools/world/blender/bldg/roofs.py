@@ -11,7 +11,7 @@ from .core import (CTX, FILL, M, MB, T, U, V, Z, add, cross, dmb, dot, fbox, fil
                    seed_of, sub, tube, world_to_local_dir)
 from .walls import free_spot, wall_mat_of
 from .signs import SIGNS
-from .roof_cover import JC, JP, JT, ROOF_STYLE, end_tile, eave_tiles, flat_courses, juv, metal_ridge, pantiles, sheets, tile_ridge, verge_tiles, DARK
+from .roof_cover import JC, JP, JT, ROOF_STYLE, eave_outs, end_tile, eave_tiles, flat_courses, juv, metal_ridge, pantiles, sheets, tile_ridge, verge_tiles, DARK
 from .roof_edge import (snow_guards, wall_pipe, barge, downpipe, drip_edge, eave_box, edge_u, flashing, gutter as hang_gutter, hip_rafter, plane_z, slope_quad, suv, upright_quad, verge_trim)
 from .roof_shape import Face, Plan, meet, plan_of, roof_look, tan_of
 from .roof_cover import Slope
@@ -88,10 +88,11 @@ def _cover(mb, det, f, look, r, steps):
         if (vl and vr) or u1 - u0 < 4.0:                                        # both edges finished: a whole number of tiles
             pitch = min(0.276, max(0.254, (u1 - u0) / max(1, round((u1 - u0) / JP))))
             phase = u0 if vl else u1 - pitch * math.ceil((u1 - u0) / pitch)
-        polys = [[(u, w if w > 1e-6 else -0.009) for u, w in q] for q in f.polys]
-        pantiles(mb, S, polys, look.mat, r, age, north, phase, pitch, steps)
+        outs = eave_outs(r, age)
+        polys = [[(u, w if w > 1e-6 else -0.02) for u, w in q] for q in f.polys]
+        pantiles(mb, S, polys, look.mat, r, age, north, phase, pitch, steps, outs=outs if f.eaves else None)
         for run in f.eaves:
-            eave_tiles(mb, S, run[0], run[1], look.mat, r, age, phase, pitch, JT if steps else 0.0)
+            eave_tiles(mb, S, run[0], run[1], look.mat, r, age, phase, pitch, JT if steps else 0.0, outs)
         for u, side, w0, w1, gap in f.verges:
             verge_tiles(mb, S, u, side, w0, w1, look.mat, r, age, north)
         if age > 0.6 and not steps:                                             # single tiles put back or in later: another tone, a little crooked
@@ -117,6 +118,9 @@ def _cover(mb, det, f, look, r, steps):
         if kind == "fold":
             for run in f.eaves:                                                 # the closed end of the folds, set back in the shade
                 mb.poly_n([S.P(run[0], 0.09, 0.0), S.P(run[1], 0.09, 0.0), S.P(run[1], 0.09, 0.094), S.P(run[0], 0.09, 0.094)], mul(S.s, -1), "IW_Bldg_SteelDark")
+        elif kind == "wave":
+            for run in f.eaves:                                                 # the filler strip in the hollows of corrugated sheets
+                mb.poly_n([S.P(run[0], 0.035, -0.013), S.P(run[1], 0.035, -0.013), S.P(run[1], 0.035, 0.024), S.P(run[0], 0.035, 0.024)], mul(S.s, -1), "IW_Bldg_SteelDark")
     if not (st == "metal" and look.sheet in ("fold", "wave")) and st != "ftile":
         for run in f.eaves:
             drip_edge(mb, S, run, cap if st == "slate" else look.mat)
@@ -124,15 +128,20 @@ def _cover(mb, det, f, look, r, steps):
         if st == "ftile":
             verge_trim(mb, S, u, side, w0, w1, look.mat, h=0.085, top=0.055)
         else:
-            verge_trim(mb, S, u, side, w0, w1, cap if st == "slate" else look.mat, h=0.045 if look.sheet != "fold" else 0.12)
+            verge_trim(mb, S, u, side, w0, w1, cap if st == "slate" else look.mat, h=0.045 if look.sheet != "fold" else 0.12,
+                       **({"fold": dict(rise=0.108, top=0.13), "wave": dict(rise=0.036, top=0.07)}.get(look.sheet, {}) if st == "metal" else {}))
 
 
 def odd_tiles(mb, S, polys, mat, r, phase, pitch):
     """A few single tiles that lie differently: replaced ones in another tone, one that has slipped."""
     big = max(polys, key=lambda q: abs(sum(q[i][0] * q[(i + 1) % len(q)][1] - q[(i + 1) % len(q)][0] * q[i][1] for i in range(len(q)))))
     u0, u1, w0, w1 = min(p[0] for p in big), max(p[0] for p in big), min(p[1] for p in big), max(p[1] for p in big)
+    used = set()
     for _ in range(r.randrange(2, 6)):
         k, j = int(r.uniform(0, (u1 - u0) / pitch)), int(r.uniform(2, (w1 - w0) * S.k / JC - 2))
+        if used & {(k, j - 1), (k, j), (k, j + 1)}:
+            continue
+        used.add((k, j))
         x0, v0 = phase + k * pitch, j * JC + r.uniform(-0.03, 0.0)
         q = [(x0 + a, (v0 + b) / S.k) for a, b in ((0.004, 0.0), (pitch - 0.004, 0.0), (pitch - 0.004, JC), (0.004, JC))]
         if not all(_in_poly(big, *p) for p in q):
@@ -184,7 +193,7 @@ def _lines(mb, det, p, look, r):
             elif look.style == "ftile":
                 tile_like_cap(mb, a, b, look, tan, r, ea, eb)
             else:
-                metal_ridge(mb, a, b, look.cap if look.style == "slate" else look.mat_cap, tan, det)
+                metal_ridge(mb, a, b, look.cap if look.style == "slate" else look.mat_cap, tan, det, lift=max(0.012, _high(look)), w=0.15 if _high(look) > 0.06 else 0.105)
         elif kind == "hip":
             d = norm(sub(b, a))
             t = abs(tan) / math.sqrt(2)                                         # the slopes fall away from a hip less steeply than from a ridge
@@ -197,7 +206,7 @@ def _lines(mb, det, p, look, r):
             elif look.style == "ftile":
                 tile_like_cap(mb, a, b, look, t, r, "gable", "hip")
             else:
-                metal_ridge(mb, a, b, look.cap if look.style == "slate" else look.mat_cap, t, det, w=0.095, ends="a")
+                metal_ridge(mb, a, b, look.cap if look.style == "slate" else look.mat_cap, t, det, w=0.095, ends="a", lift=max(0.012, _high(look)))
         elif kind == "valley":                                                  # 谷樋: a folded sheet under the tiles, tiles cut back 7 cm on both sides
             for S in (ea, eb):
                 pa, pb = S.uw(a[0], a[1]), S.uw(b[0], b[1])
@@ -227,6 +236,11 @@ def _lines(mb, det, p, look, r):
                 flashing(mb, a, b, ea, look.flash, up=0.09, apron=0.10, lift=lift, run=norm(add(side, (0, 0, -0.18))))
                 continue
             flashing(mb, a, b, ea, look.flash, lift=lift * S.k, run=run, up=0.09, apron=0.10)
+
+
+def _high(look):
+    """How high the folds, waves or seams of a sheet stand over the plane: what lies on it has to clear them."""
+    return {"fold": 0.102, "wave": 0.030, "bar": 0.034, "seam": 0.022}.get(look.sheet, 0.012) if look.style == "metal" else 0.0
 
 
 JB_TOP = 0.052
@@ -285,7 +299,7 @@ def build_plan(mb, p, look, r, gutter=True, pipes=None, z_foot=0.0, steps=None, 
         wall_w = [(f.over, True)] + [(f.over + 0.91 * k, False) for k in range(1, 12)]
         for u, side, w0, w1, gap in f.verges:
             barge(out, det, S, u, side, w0, w1, look, gap, f.over, zbox if w0 < 0.01 and f.eaves else None,
-                  [q for q in wall_w if q[0] < w1 - 0.3] + [(w1 - 0.05, True)] if look.eave == "open" else ())
+                  [q for q in wall_w if q[0] < w1 - 0.3] + [(w1 - 0.05, True)] if look.eave == "open" else (), f.lean)
         if hasattr(f, "high"):
             _high_edge(out, f, look)
     _lines(out, det, p, look, r)
@@ -350,8 +364,8 @@ def _high_edge(mb, f, look):
     S = f.S; a, b, W, he = f.high
     fh = look.fascia_h
     zt = plane_z(S, W, 0.0)
-    mat = look.fascia
-    upright_quad(mb, S, a, b, W, zt - fh, zt + 0.03, 1, mat)
+    mat = look.fascia; h = max(0.030, _high(look) + 0.004)
+    upright_quad(mb, S, a, b, W, zt - fh, zt + h, 1, mat)
     p0, p1 = S.P(a, W - 0.028), S.P(b, W - 0.028); q0, q1 = S.P(a, W), S.P(b, W)
     mb.poly_n([(p0[0], p0[1], zt - fh), (p1[0], p1[1], zt - fh), (q1[0], q1[1], zt - fh), (q0[0], q0[1], zt - fh)], (0, 0, -1), mat)
     if he > 0.05:
@@ -359,8 +373,8 @@ def _high_edge(mb, f, look):
         run = [a, b, 0, 0]
         slope_quad(mb, S, run, W - he, W - 0.028, -0.030, look.soffit, lambda u, w: suv(look.band, u, w - (W - he)))
     cap = look.cap if look.style == "slate" else look.mat_cap
-    t0, t1 = S.P(a, W - 0.10, 0.030), S.P(b, W - 0.10, 0.030)
-    k0, k1 = (q0[0] + S.g[0] * 0.008, q0[1] + S.g[1] * 0.008, zt + 0.034), (q1[0] + S.g[0] * 0.008, q1[1] + S.g[1] * 0.008, zt + 0.034)
+    t0, t1 = S.P(a, W - 0.10, h), S.P(b, W - 0.10, h)
+    k0, k1 = (q0[0] + S.g[0] * 0.008, q0[1] + S.g[1] * 0.008, zt + h + 0.004), (q1[0] + S.g[0] * 0.008, q1[1] + S.g[1] * 0.008, zt + h + 0.004)
     mb.poly_n([t0, t1, k1, k0], S.n, cap)
     mb.poly_n([k0, k1, (k1[0], k1[1], zt - 0.03), (k0[0], k0[1], zt - 0.03)], (S.g[0], S.g[1], 0.0), cap)
     s0, s1 = S.P(a, W - 0.10, 0.008), S.P(b, W - 0.10, 0.008)
@@ -579,6 +593,8 @@ def roof_flat(mb, pts, z_top, parapet, coping="IW_Bldg_SteelGrey", inset=0.15):
     cm = "IW_Bldg_Concrete" if mortar else coping
     mb.poly([(p[0], p[1], zr) for p in inner], "IW_Roof_Flat")
     eo, th, lip, fall = (0.045, 0.035, 0.035, 0.018) if mortar else (0.030, 0.030, 0.050, 0.010)
+    if parapet < 0.2:                                                           # huts: a broad metal edge down to the wall, which ends at the membrane
+        lip = parapet + 0.03
     oo, ii = offset_convex(pts, -eo), offset_convex(pts, inset + 0.03)
     zo, zi, zd = z_top + th + fall, z_top + th, z_top - lip                      # outer and inner height of its top, its lower edge
     up = min(0.22, parapet * 0.6)                                               # how far the membrane goes up
@@ -594,9 +610,9 @@ def roof_flat(mb, pts, z_top, parapet, coping="IW_Bldg_SteelGrey", inset=0.15):
         mb.poly(q((m1, zr + up), (m0, zr + up), (a, zr + up), (b, zr + up)), "IW_Roof_Flat")
         mb.poly(q((o0, zo), (o1, zo), (i1, zi), (i0, zi)), cm)
         mb.poly(q((o0, zd), (o1, zd), (o1, zo), (o0, zo)), cm)
-        mb.poly(q((A, zd), (o0, zd), (o1, zd), (B, zd)), cm)
+        mb.poly(q((A, zd), (B, zd), (o1, zd), (o0, zd)), cm)
         mb.poly(q((i1, z_top - 0.02), (i0, z_top - 0.02), (i0, zi), (i1, zi)), cm)
-        mb.poly(q((b, z_top - 0.02), (i1, z_top - 0.02), (i0, z_top - 0.02), (a, z_top - 0.02)), cm)
+        mb.poly(q((b, z_top - 0.02), (a, z_top - 0.02), (i0, z_top - 0.02), (i1, z_top - 0.02)), cm)
         L = math.hypot(o1[0] - o0[0], o1[1] - o0[1])
         if mortar or CTX.det is None or L < 2.4:
             continue
@@ -773,8 +789,10 @@ def add_roof(mb, b, W, D, z_eave, wall_mat, rng, overhang=0.6, caps=None, t=0.14
 
 
 def roof_kit(mb, b):
-    """ST-11 on the core buildings: tank, lift hut, railing and aerial on flat roofs of offices, flats and shops of 3 and more storeys."""
-    if b.get("roof") != "flat" or b["type"] not in ("C", "E", "F") or CTX.kit is None or b["id"] in ("b_p2_clinic", "b_p3_store") or b.get("scaffolding"):
+    """ST-11 on the core buildings: tank, lift hut, railing and aerial on flat roofs of offices, flats and shops of 3 and more storeys. A builder that furnishes the roof of
+    its house itself sets CTX.notes["own_roof"]."""
+    if b.get("roof") != "flat" or b["type"] not in ("C", "E", "F") or CTX.kit is None or b["id"] in ("b_p2_clinic", "b_p3_store") or b.get("scaffolding") \
+            or CTX.notes.get("own_roof"):
         return
     k = backdrop_kit; kit = CTX.kit
     r = random.Random(seed_of(b["id"], b["variant"], "v5 roof"))

@@ -78,10 +78,17 @@ def eave_box(mb, det, S, run, over, look, verge=(0.0, 0.0)):
         level_quad(mb, S, run, wf, wf + t, zs, False, look.fascia)
         a, b = edge_u(run, wf + t); upright_quad(mb, S, a, b, wf + t, zs, zs + 0.014, 1, look.fascia)       # the soffit lies 14 mm higher: a line of shadow
         level_quad(mb, S, run, wf + t, over, zs + 0.014, False, soff, lambda u, w: suv(look.band, u, over - w))
+        for k, sg in ((0, -1), (1, 1)):                                         # the box of a half hip ends on the wall: closed along the mitre
+            if run[4 + k] == "crown":
+                m = run[2 + k]
+                p, q = S.P(run[k] - sg * m * (wf + t), wf + t), S.P(run[k] - sg * m * over, over)
+                p1, q1 = S.P(run[k] - sg * m * (wf + t), wf + t, -0.02), S.P(run[k] - sg * m * over, over, -0.02)
+                f = [(p[0], p[1], zs), (q[0], q[1], zs), (q[0], q[1], q1[2]), (p[0], p[1], p1[2])]
+                mb.poly_n(f, add(mul(S.e3, sg), mul((S.g[0], S.g[1], 0.0), m)), look.barge)
         for k, sg in ((0, 1), (1, -1)):                                         # the box closed towards the gable
             if verge[k] > 0.02 and run[2 + k] == 0:
-                u = run[k]
-                upright_quad(mb, S, min(u, u + sg * verge[k]), max(u, u + sg * verge[k]), over, zs + 0.014, plane_z(S, over, -0.03), 1, soff,
+                u = run[k] + sg * 0.032                                         # (behind the barge board)
+                upright_quad(mb, S, min(u, run[k] + sg * verge[k]), max(u, run[k] + sg * verge[k]), over, zs + 0.014, plane_z(S, over, -0.03), 1, soff,
                              [suv("boards", 0, 0.1), suv("boards", verge[k], 0.1), suv("boards", verge[k], 0.4), suv("boards", 0, 0.4)])
         return zs
     fh = look.fascia_h if kind == "slope" else min(look.fascia_h, 0.125)
@@ -125,14 +132,14 @@ def hip_rafter(det, S, u, m, over):
 
 
 # ------------------------------------------------------------------------------------------------ verge
-def barge(mb, det, S, u, side, w0, w1, look, gap, over, boxed, purlins=()):
+def barge(mb, det, S, u, side, w0, w1, look, gap, over, boxed, purlins=(), lean=0.0):
     """Verge of a gable: barge board (破風板) under the edge of the cover, the soffit between it and the gable wall (gap wide), the ends of the purlins on old roofs.
-    side = +1: right end of the eave. boxed: the board closes the side of the eave box."""
+    side = +1: right end of the eave. boxed: the board closes the side of the eave box. lean: under a half hip the soffit goes on so much higher along the wall."""
     th, bh = 0.028, look.barge_h
     out = mul(S.e3, side)
     uo, ui = u - side * 0.004, u - side * (0.004 + th)                          # its outer and inner face
     top, low = -0.004, -bh
-    wa = w0 + (0.0 if w0 > 0.01 else 0.012)
+    wa = w0 + (0.0 if w0 > 0.01 else 0.012 if over >= 0.12 else 0.006)             # (just before the board of the eave)
 
     def Q(uu, w, h):                                                            # board edges are cut plumb: h is measured upright
         p = S.P(uu, w); return (p[0], p[1], p[2] + h * S.k)
@@ -157,8 +164,8 @@ def barge(mb, det, S, u, side, w0, w1, look, gap, over, boxed, purlins=()):
     if gap > 0.04:
         w_ = max(w0, 0.03) if not (boxed is not None and w0 < 0.01) else over
         uw_ = u - side * gap
-        mb.poly_n([S.P(ui, w_, -0.030), S.P(ui, w1, -0.030), S.P(uw_, w1, -0.030), S.P(uw_, w_, -0.030)], mul(S.n, -1), "IW_Bldg_SoffitWood" if look.eave == "open" else look.soffit,
-                  [suv("wood" if look.eave == "open" else "boards", w * S.k, abs(uu - uw_)) for uu, w in ((ui, w_), (ui, w1), (uw_, w1), (uw_, w_))])
+        mb.poly_n([S.P(ui, w_, -0.030), S.P(ui, w1, -0.030), S.P(uw_, w1 + lean, -0.030), S.P(uw_, w_, -0.030)], mul(S.n, -1), "IW_Bldg_SoffitWood" if look.eave == "open" else look.soffit,
+                  [suv("wood" if look.eave == "open" else "boards", w * S.k, abs(uu - uw_)) for uu, w in ((ui, w_), (ui, w1), (uw_, w1 + lean), (uw_, w_))])
         for w, big in purlins:                                                  # 母屋 / 桁: beam ends that carry the overhang
             if w < w0 + 0.05 or w > w1 + 0.01:
                 continue
@@ -167,15 +174,16 @@ def barge(mb, det, S, u, side, w0, w1, look, gap, over, boxed, purlins=()):
             obox(det, o, mul(out, gap - th - 0.004 if look.style != "metal" else gap - th - 0.004), (S.g[0] * 2 * b, S.g[1] * 2 * b, 0.0), (0, 0, h), look.timber, skip=[Z, mul(out, -1)])
 
 
-def verge_trim(mb, S, u, side, w0, w1, mat, h=0.050, top=0.045):
-    """Folded metal along the verge of slate and sheet metal roofs (ケラバ水切り)."""
+def verge_trim(mb, S, u, side, w0, w1, mat, h=0.050, top=0.045, rise=0.030):
+    """Folded metal along the verge of slate and sheet metal roofs (ケラバ水切り). rise = how high it stands over the plane: over the folds of a high sheet."""
     out = mul(S.e3, side)
     uo, ui = u + side * 0.010, u - side * top
-    mb.poly_n([S.P(uo, w0, -h), S.P(uo, w1, -h), S.P(uo, w1, 0.030), S.P(uo, w0, 0.030)], out, mat)
-    mb.poly_n([S.P(uo, w0, 0.030), S.P(uo, w1, 0.030), S.P(ui, w1, 0.022), S.P(ui, w0, 0.022)], S.n, mat)
-    mb.poly_n([S.P(ui, w0, 0.0), S.P(ui, w1, 0.0), S.P(ui, w1, 0.022), S.P(ui, w0, 0.022)], mul(out, -1), mat)
+    w0 = w0 - 0.007                                                             # its end stands before the drip edge and the seams: not in one plane with them
+    mb.poly_n([S.P(uo, w0, -h), S.P(uo, w1, -h), S.P(uo, w1, rise), S.P(uo, w0, rise)], out, mat)
+    mb.poly_n([S.P(uo, w0, rise), S.P(uo, w1, rise), S.P(ui, w1, rise - 0.008), S.P(ui, w0, rise - 0.008)], S.n, mat)
+    mb.poly_n([S.P(ui, w0, 0.0), S.P(ui, w1, 0.0), S.P(ui, w1, rise - 0.008), S.P(ui, w0, rise - 0.008)], mul(out, -1), mat)
     mb.poly_n([S.P(uo, w0, -h), S.P(uo, w1, -h), S.P(u - side * 0.004, w1, -h), S.P(u - side * 0.004, w0, -h)], mul(S.n, -1), mat)
-    mb.poly_n([S.P(uo, w0, -h), S.P(uo, w0, 0.030), S.P(ui, w0, 0.022), S.P(ui, w0, 0.0), S.P(u - side * 0.004, w0, -h)], mul(S.s, -1), mat)
+    mb.poly_n([S.P(uo, w0, -h), S.P(uo, w0, rise), S.P(ui, w0, rise - 0.008), S.P(ui, w0, 0.0), S.P(u - side * 0.004, w0, -h)], mul(S.s, -1), mat)
 
 
 def drip_edge(mb, S, run, mat, h=0.028):
@@ -261,7 +269,7 @@ def gutter(det, S, run, ends, look, r, top=None, drops=()):
             w = 0.009
             pts = [(-R - 0.052, 0.012), (-R - 0.004, 0.004)] + [(x * 1.05, z * 1.05) for x, z in sec[1:]] + [(R + 0.008, 0.006)]
             for (x0, z0), (x1, z1) in zip(pts[:-1], pts[1:]):
-                nn = norm(add(mul(out3, z0 - z1 if x0 < -R else (x0 + x1) / 2), (0, 0, x0 - x1 if x0 < -R else (z0 + z1) / 2 - 0.001)))
+                nn = norm(add(mul(out3, z1 - z0 if x0 < -R else (x0 + x1) / 2), (0, 0, x0 - x1 if x0 < -R else (z0 + z1) / 2 - 0.001)))
                 det.poly_n([P(u - w, x0, z0), P(u + w, x0, z0), P(u + w, x1, z1), P(u - w, x1, z1)], nn, look.bracket)
     return [(u, P(u, 0.0, -R if not square else -0.086)) for u in drops]
 
