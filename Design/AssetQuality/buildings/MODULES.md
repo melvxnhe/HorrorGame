@@ -94,7 +94,7 @@ Name, order of arguments, return value and the "stays" column are the contract. 
 | `doorset(mb, F, a, w, h, z, kind, r, ...)` | leaf (or sliding `pair`) in its frame, 100 mm deep. Returns the leaf's material | |
 | `entrance(mb, F, a, base, style, wm, lim, ...)` | recessed porch with door; **False** = no room, the caller sets `door()` | |
 | `back_door(mb, F, a, base, occ)` | kitchen door, adds its box to `occ` | |
-| `balcony(mb, F, a0, a1, zf, rng, depth=0.9, solid, wall_mat, laundry, ac, units, unit_ac)` | slab (top at `zf`), railing 1.1 m, poles, fill | nothing under 2.6 m stands out more than before |
+| `balcony(mb, F, a0, a1, zf, rng, depth=0.9, solid, wall_mat, laundry, ac, units, unit_ac, kind=None)` | balcony with its floor at `zf`, railing 1.1 m, poles, fill; **returns the facade its window belongs on**: section 9 | nothing under 2.6 m stands out more than before, except the posts of a kit in the yard: section 9 |
 | `railing(mb, F, a0, a1, z0, z1, d, mat, posts, pitch)` | bar railing at depth `d`; use it for every railing near a walk route (cut-out cards only far away) | |
 | `add_roof(mb, b, W, D, z_eave, wall_mat, rng, overhang, caps, t, gutter, shed_mat)` | the roof the layout names (`hip hip_tile gable shed flat`), top at `b["height"]`; sets `CTX.roof_style` | height; gable triangles are its part, the wall ring ends at `z_eave` |
 | `roof_pitched(mb, W, D, z_eave, z_ridge, kind, mat, wall_mat, ...)` | hip or gable roof over a box round the origin, ridge along the longer side, with gutters and downpipes (for another place: own `MB`, then `mb.append(roof, off=(x, y, 0))`). Returns the height of the eave's edge | |
@@ -171,3 +171,49 @@ Solids: `fbox(mb, F, a0, a1, z0, z1, d0, d1, mat, skip_back=True, extra_skip=())
 | Textures of the town (`IwMaterialBuilder`) | 281.4 MB | 290 MB until thread C raises it |
 
 Per building and type: `baseline_budget.json`.
+
+## 9. Doors, balconies, fittings (P8)
+
+### `balcony(...)`: which facade the window belongs on
+
+`F2 = balcony(mb, F, a0, a1, zf, rng, depth, solid, wall_mat, laundry, ac, units, unit_ac, kind)`. `F2` is `F` itself for every kind except `inset`, where it is the back wall of the recess (same `a`, same `z`).
+
+- For `inset` call `balcony()` **first**, then `window(mb, F2, ...)`: the recess is an opening in the pending wall of `F`, so a window that is cut before stands in its way. For the other kinds the order does not matter.
+- `inset` without room (`cut` says no) becomes `box` and returns `F`. `CTX.notes["balcony"]` holds the kind that was built.
+
+| `kind` | What | Chosen when `kind=None` |
+|---|---|---|
+| `alu` | kit of aluminium sections: beam 165 x 70, joists, boards, bars / frosted / smoked panels / slats, maybe a polycarbonate roof. Posts 70 x 70 to the ground where the front yard has room for them, else brackets | by period |
+| `steel` | angle iron, brackets, rust, bars or crosses, corrugated roof | by period, before 1980 |
+| `box` | wall to the waist in the cladding of the house, coping, soffit, drain head and pipe | `solid=True`, or by period |
+| `inset` | recess in the wall with a parapet; only when asked for | never |
+| `slab` | flats: concrete slab with drip groove, rails or pierced wall, downpipe through the floors, hatch | `units > 1` |
+
+- **The posts of `alu` stand in the yard** (in `mb`, so with a collider). They are the only part under 2.6 m; run `check_clearance.py` and `check_ways_back.py` after a change.
+- `units` = flats side by side: laundry, pots and poles per flat. The boards between them are the caller's: `partition(mb, F, a, zf, z1, depth, era=None)`, `z1` = underside of the slab above. `unit_ac=True` = the caller sets the coolers himself.
+- `railing(mb, F, a0, a1, z0, z1, d, mat, posts, pitch)` as before. In the plane of a frame: `rail_alu`, `rail_iron`.
+
+### `services(mb, F, base, fl=None, occ=None, want=None, dens=1.0)`: what the rooms behind a wall need
+
+Call it **once per side or back wall, after** the windows and doors of that wall and after the single calls (`gas_meter`, `elec_meter`, `acunit`). It reads the openings (bath, toilet, kitchen, room) and hangs hoods, stacks, waste pipes, coolers with their lines, tap and gas between them. A second call for the same wall does nothing.
+
+- `fl` = floor heights; `occ` = your list of boxes `(a0, a1, z0, z1)`: respected, and added to; `want` = set of `"hood" "stack" "waste" "cooler" "tap" "gas"`, None = all; `dens` scales the optional ones. Returns the new boxes.
+- The single calls keep their arguments and bring their own lines (to the eave, the hook, the ground). Coolers, water heaters and meters get their form from thread C later: their positions are what counts here.
+- `hung(F)` = boxes of everything that already hangs on `F`, canopies and porch roofs too. What you hang up yourself goes in there; `is_free(mb, F, a0, a1, z0, z1, more=occ)` asks openings and `hung` together.
+
+### `CTX.notes["stains"]`: where water, grease and rust run down
+
+List of `(F, a, z, width, what)`, `what` = `hood` `grease` `drain` `bracket` `overflow`; `z` = where the run begins (0 = a wet place on the ground). Written with `stain(F, a, z, width, what)`; the marks (P2) read it, nobody draws it here.
+
+### Doors
+
+`door`, `entrance`, `back_door`, `doorset` keep their arguments and return values; the leaf follows `CTX.era` and `kind`. None of these doors opens in the game. The lamps beside them keep `IW_Bldg_PorchLamp*` and their places (134 before, 134 after, none moved).
+
+### Washing
+
+| Material | Hangs |
+|---|---|
+| `IW_Bldg_Cloth*` | at any hour (about one household in five) |
+| `IW_Bldg_ClothDay*` | by day only: `ChunkCloth` in `IwWorldBuilder.SmallLife.cs` hides it in the evening and at night. **The house lab does not**, there it hangs at every hour |
+
+A piece of washing is one connected body, so that `ChunkCloth` finds and moves it; pegs and hangers are painted parts and stay. No other material may begin with `IW_Bldg_Cloth`.
