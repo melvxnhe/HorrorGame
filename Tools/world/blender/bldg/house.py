@@ -8,7 +8,7 @@ from entrances import back_door, door, entrance
 from .roofs import ROOF_STYLE, cover_of, solar_heater
 from .balcony import balcony
 from .fittings import acunit, drain_pipe, elec_meter, gas_meter, porch_lamp, tv_antenna, vent_hood, water_heater_tank
-from .yard import front_yard, porch_steps_side, yard_cars
+from .yard import front_yard, house_edge, porch_steps_side, yard_cars
 from .forms import OLD, Form
 
 
@@ -216,6 +216,8 @@ def build_house(mb, b, rng):
     services(f, b)
     on_the_roof(f, b, rng)
     front_yard(mb, b, rng, W, D, a_door, f.cars)
+    if fill_on():
+        house_edge(f, b)
 
 
 def porch(f, b, W, D, a_door, roof_mat):

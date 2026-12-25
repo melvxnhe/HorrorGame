@@ -16,7 +16,7 @@ import math
 from . import roof_shape as rs
 from .core import M, own_rng
 from .roof_cover import Slope
-from .roofs import _high_edge, _look_of, build_plan
+from .roofs import _high_edge, _look_of, build_plan, near_way
 
 M("IW_Bldg_Flashing", (0.42, 0.42, 0.42), None, None, 0.35, 0.2, finish="steel_paint", note="folded sheet: drip strips, edges of terraces")
 
@@ -438,6 +438,8 @@ def build(mb, bodies, blocks, mat, pipes=False, gutter=True, steps=None, tag="",
     p = plan(bodies, blocks)
     lk = _look_of(mat, None, look)
     b = bodies[0]
+    if steps is None and lk.style == "jtile":                                   # one course of single tiles over a low eave beside a way: from below nobody sees more of them
+        steps = int(any(f.eaves and f.S.o[2] < 3.8 and near_way(f.S, sum(sum(e[:2]) for e in f.eaves) / (2 * len(f.eaves))) for f in p.faces))
     build_plan(mb, p, lk, own_rng("roof", tag, round(b.x0, 2), round(b.y0, 2), round(b.z, 2)), gutter, pipes or False, 0.0, steps, None, False)
     for g in p.faces:
         for h in g.high_all:
