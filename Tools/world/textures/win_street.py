@@ -133,7 +133,7 @@ def shots(draft=False):
 
     def cam(c, o, r):
         c.type = "ORTHO"; c.sensor_fit = "HORIZONTAL"; c.ortho_scale = W; c.clip_end = 200; o.location = (W / 2, -40, H / 2 - FOOT); r.resolution_x, r.resolution_y = PX, PY; b = w.node_tree.nodes.get("Background") or w.node_tree.nodes.new("ShaderNodeBackground"); b.inputs[0].default_value = (0.62, 0.76, 1.0, 1); b.inputs[1].default_value = cam.sky
-    cam.sky = 0.9; a = s.shoot(samples=16 if draft else 64, cam=cam, alpha=True); al = a[..., 3:4].clip(0, 1); day = np.power(np.clip(a[..., :3] / np.maximum(al, 1e-4) / np.percentile(a[..., :3], 97) * 0.72, 0, 1), 1 / 2.2)
+    cam.sky = 0.9; a = s.shoot(samples=16 if draft else 48, cam=cam, alpha=True); al = a[..., 3:4].clip(0, 1); day = np.power(np.clip(a[..., :3] / np.maximum(al, 1e-4) / np.percentile(a[..., :3], 97) * 0.72, 0, 1), 1 / 2.2)
     near = day * al; m = al.copy()                             # colour runs on over the edge
     for _ in range(12):
         near = sum(np.roll(near, d, x) for d in (-1, 1) for x in (0, 1)) / 4 + near; m = sum(np.roll(m, d, x) for d in (-1, 1) for x in (0, 1)) / 4 + m; q = max(1e-6, m.max()); near /= q; m /= q
@@ -142,7 +142,7 @@ def shots(draft=False):
         if m_ is None:
             x, y, z, c = light; s.point(x, y, z, 14.0, 0.06); q = s.scene.collection.objects[-1]; q.data.color = c; continue
         b = m_.node_tree.nodes["Principled BSDF"]; base = b.inputs["Base Color"].default_value; b.inputs["Emission Color"].default_value = [light[i] * (0.35 + 0.65 * base[i]) for i in range(3)] + [1]; b.inputs["Emission Strength"].default_value = 1.0
-    n = s.shoot(samples=32 if draft else 160, cam=cam, alpha=True)[..., :3]; return np.concatenate([day, al], 2).clip(0, 1), np.power(np.clip(n, 0, 1), 1 / 2.2)
+    n = s.shoot(samples=32 if draft else 96, cam=cam, alpha=True)[..., :3]; return np.concatenate([day, al], 2).clip(0, 1), np.power(np.clip(n, 0, 1), 1 / 2.2)
 
 
 def strip(draft=False):
