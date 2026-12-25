@@ -291,9 +291,10 @@ NOT_FAR = ("H", "I_station", "bell_tower", "G", "canopy", "cafe")
 # What the far town is made of (research/F6_F9_F11_blocks_stations_far.md, F9): storeys by the type of the layout; first row = the town, second = across the railway
 _STOREYS = {"A": ((0.20, 0.72, 0.08, 0.0), (0.10, 0.87, 0.03, 0.0)), "B": ((0.0, 0.66, 0.34, 0.0), (0.0, 0.88, 0.12, 0.0)), "C": ((0.12, 0.66, 0.22, 0.0), (0.10, 0.75, 0.15, 0.0)),
             "E": ((0.0, 0.40, 0.42, 0.18), (0.0, 0.62, 0.32, 0.06)), "F": ((0.22, 0.43, 0.28, 0.07), (0.25, 0.55, 0.20, 0.0))}
-WALL_TONES = {"pale": ((0.90, 0.87, 0.79), (0.88, 0.86, 0.82), (0.84, 0.84, 0.83), (0.93, 0.91, 0.87), (0.80, 0.80, 0.78), (0.87, 0.82, 0.71), (0.89, 0.84, 0.76), (0.82, 0.83, 0.85)),
+WALL_TONES = {"pale": ((0.90, 0.87, 0.79), (0.88, 0.86, 0.82), (0.85, 0.83, 0.79), (0.93, 0.91, 0.87), (0.82, 0.79, 0.73), (0.87, 0.82, 0.71), (0.89, 0.84, 0.76), (0.83, 0.83, 0.83)),
               "tan": ((0.80, 0.71, 0.57), (0.76, 0.68, 0.57), (0.83, 0.76, 0.64), (0.72, 0.62, 0.50), (0.78, 0.66, 0.54)),
-              "mid": ((0.60, 0.58, 0.55), (0.56, 0.48, 0.41), (0.62, 0.64, 0.66), (0.57, 0.45, 0.37), (0.66, 0.71, 0.65), (0.64, 0.70, 0.75), (0.68, 0.60, 0.55)),
+              "mid": ((0.60, 0.58, 0.55), (0.56, 0.48, 0.41), (0.66, 0.65, 0.62), (0.57, 0.45, 0.37), (0.68, 0.70, 0.62), (0.64, 0.69, 0.73), (0.68, 0.60, 0.55)),
+              "wood": ((0.60, 0.50, 0.41), (0.54, 0.49, 0.44), (0.44, 0.36, 0.30), (0.62, 0.57, 0.51)),
               "dark": ((0.29, 0.30, 0.32), (0.27, 0.22, 0.19), (0.24, 0.27, 0.33))}
 ROOF_TONES = {"mid": (0.46, 0.48, 0.49), "light": (0.57, 0.58, 0.58), "bluegrey": (0.38, 0.42, 0.45), "pale": (0.75, 0.78, 0.79), "blue": (0.35, 0.50, 0.61), "brown": (0.45, 0.31, 0.25), "dark": (0.35, 0.36, 0.37)}
 _ROOFS = {"pitched": (("mid", 0.35), ("light", 0.26), ("bluegrey", 0.17), ("pale", 0.07), ("blue", 0.04), ("brown", 0.04), ("dark", 0.07)), "flat": (("pale", 0.56), ("light", 0.30), ("mid", 0.14))}
@@ -386,7 +387,7 @@ def plan(L):
         for turn in range(40):                                       # wall, tone, roof and windows: another draw as long as a neighbour looks alike
             wall = pick(r, _WALLS[kind]); fam = pick(r, (("pale", 0.70), ("tan", 0.17), ("mid", 0.10), ("dark", 0.03 if kind != "flats" else 0.01)))
             if wall == "board":
-                fam = pick(r, (("dark", 0.4), ("mid", 0.6)))
+                fam = pick(r, (("dark", 0.25), ("wood", 0.75)))      # weatherboards are bare or oiled wood, never paint
             tone = r.randrange(len(WALL_TONES[fam])); rt = pick(r, _ROOFS["flat" if roof == "flat" else "pitched"]); sett = r.randrange(24)
             tile = "flat" if roof == "flat" else "seam" if roof == "shed" else pick(r, (("kawara", 0.80 if roof == "irimoya" else 0.42), ("slate", 0.44), ("seam", 0.14)))
             if rt in ("pale",) and tile == "kawara":

@@ -331,7 +331,7 @@ def _wall(kind, ground, w, h, rng):
     elif kind == "tile":
         r = np.floor(Y / 0.0667).astype(int); k = np.floor(X / 0.235 + 0.5 * (r % 2)).astype(int); t = rng.random(997); v = v * (0.86 + 0.26 * t[(r * 131 + k * 17) % 997]); m = ((Y / 0.0667) % 1 < 0.14) | ((X / 0.235 + 0.5 * (r % 2)) % 1 < 0.04); v[m] *= 0.90; run = 0.10
     elif kind == "board":
-        s = (Y / 0.20) % 1; r = np.floor(Y / 0.20).astype(int); g = _noise(X.shape, X.shape[0] / 3, X.shape[1] / 300, rng); v = 0.62 + 0.20 * n + 0.26 * (g - 0.5); v *= (0.88 + 0.24 * rng.random(64))[(r * 5 + np.floor(X / 1.82).astype(int) * 3) % 64]; v[s < 0.09] *= 0.5; m = np.abs((X / 0.455 + 0.5) % 1 - 0.5) * 0.455 < 0.018; v[m] *= 1.12; m2 = np.roll(m, 5, 1) & ~m; v[m2] *= 0.6
+        s = (Y / 0.20) % 1; r = np.floor(Y / 0.20).astype(int); g = _noise(X.shape, X.shape[0] / 3, X.shape[1] / 300, rng); v = 0.72 + 0.14 * n + 0.20 * (g - 0.5); v *= (0.95 + 0.10 * rng.random(64))[(r * 5 + np.floor(X / 1.82).astype(int) * 3) % 64]; v[s < 0.09] *= 0.68; m = np.abs((X / 0.455 + 0.5) % 1 - 0.5) * 0.455 < 0.018; v[m] *= 1.06; m2 = np.roll(m, 3, 1) & ~m; v[m2] *= 0.74
     elif kind == "panel":
         k = np.floor(X / 0.606).astype(int); v = v * (0.96 + 0.08 * rng.random(64))[k % 64]; v[(X / 0.606) % 1 < 0.030] *= 0.70; v[Y < 0.02] *= 0.72; run = 0.12
     elif kind == "concrete":
