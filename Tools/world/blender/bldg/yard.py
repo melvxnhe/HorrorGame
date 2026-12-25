@@ -527,13 +527,14 @@ def house_edge(f, b):
             if q.side == "F" and pad and q.depth > f.D / 2 - 0.05:              # the pad's concrete runs up to the wall
                 x = sorted(((c - F.o[0]) * F.r[0] for c in pad))
                 parts = [(a0, min(a1, x[0])), (max(a0, x[1]), a1)]
+            level = bool(props_on(F, a0, a1, w + 0.05))                         # a post box or a cooler stands there: the strip lies level with the ground
             for p0, p1 in parts:
                 if p1 - p0 < 0.12:
                     continue
                 n = max(1, int(round((p1 - p0) / r.uniform(2.0, 2.7)))) if kind == "concrete" else 1
                 for i in range(n):
                     c0, c1 = p0 + (p1 - p0) * i / n + (g / 2 if i else 0.0), p0 + (p1 - p0) * (i + 1) / n - (g / 2 if i < n - 1 else 0.0)
-                    _strip(f.mb, F, c0, c1, w, kind)
+                    _strip(f.mb, F, c0, c1, w, kind, level)
     bench(f, r, pad, half, room)
 
 
@@ -560,11 +561,14 @@ def wall_before(F, a0, a1, reach):
 DEEP = -0.14                                # the ground beside a lot may lie a hand lower than the lot
 
 
-def _strip(mb, F, a0, a1, w, kind):
+def _strip(mb, F, a0, a1, w, kind, level=False):
     """One length of the strip on the foundation of facade F, cut off at the gutter of a lane that runs close by."""
     p, q = F.P(a0, 0.0), F.P(a1, 0.0, w)
     cuts = road_cuts(*sorted((p[0], q[0])), *sorted((p[1], q[1])))
     zi, zo, mat, top = (0.052, 0.040, "IW_Bldg_ConcretePad", w) if kind == "concrete" else (0.024, 0.024, "IW_Bldg_GravelBed", w - 0.05)
+    kerb = 0.062
+    if level:
+        zi, zo, kerb = (0.016, 0.010, 0.0) if kind == "concrete" else (0.010, 0.010, 0.016)
     pts = [F.P(a0, zi, -0.02), F.P(a0, zo, top), F.P(a1, zo, top), F.P(a1, zi, -0.02)]
     if cuts:
         pts = clipped(pts, cuts)
@@ -580,7 +584,7 @@ def _strip(mb, F, a0, a1, w, kind):
         return
     mb.poly_n(pts, Z, mat)
     if kind == "gravel":
-        fbox(mb, F, a0, a1, DEEP, 0.062, w - 0.05, w, "IW_Bldg_WallCap", skip_back=False, extra_skip=[(0, 0, -1)])
+        fbox(mb, F, a0, a1, DEEP, kerb, w - 0.05, w, "IW_Bldg_WallCap", skip_back=False, extra_skip=[(0, 0, -1)])
         return
     mb.poly_n([F.P(a0, DEEP, w), F.P(a1, DEEP, w), F.P(a1, zo, w), F.P(a0, zo, w)], F.n, mat)
     for a, s in ((a0, -1), (a1, 1)):

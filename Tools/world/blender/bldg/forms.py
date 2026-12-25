@@ -6,7 +6,7 @@ L the door's flank, R the far flank. When the door is on the right the plan is m
 """
 import math
 
-from .core import CTX, Fa, bevel_slab, compass, dmb, fbox, fprofile, frect, own_rng
+from .core import CTX, Fa, bevel_slab, compass, dmb, fbox, fprofile, frect, own_rng, props_on
 from .wall_build import SEAL
 from .walls import FINISH, LOOK, TRIM_WALLS, wallq
 from . import form_roofs as fr
@@ -262,6 +262,14 @@ class Form:
                     if side == r.pside and floor == r.floor and p0 - 0.01 < mid < p1 + 0.01:
                         s.mat = mat or s.mat
                 self.levels(r, s)
+        for r in self.runs:                                     # what the layout has standing at the wall: no window, door or pipe behind it
+            for a0, a1, d in props_on(r.F, 0.0, r.L, 0.28) if r.floor == 1 else ():
+                if 0.41 < a1 - a0 < 1.0 and d < 0.22:           # cooler, boiler, gas bottles
+                    r.occ.append((a0 - 0.05, a1 + 0.05, 0.0, 1.5))
+                elif a1 - a0 >= 1.0:                            # a bicycle along the wall: no window down to the floor
+                    r.occ.append((a0, a1, 0.0, 0.9))
+                elif 0.3 < a1 - a0 < 0.42 and d < 0.1:          # the plate with the address
+                    r.occ.append((a0 - 0.05, a1 + 0.05, 1.6, 2.1))
         for c in self.columns:
             self.column(*c)
         if self.low == self.high and not self.belt:             # one look from the foundation to the eave: one sheet of wall
