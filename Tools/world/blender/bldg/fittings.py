@@ -1071,7 +1071,7 @@ def tv_antenna(mb, x, y, z0, rng):
 # =============================================================================================== water
 def drain_pipe(dm, F, a, z_top):
     """Waste pipe (R§2.6 back-wall plumbing). Low: outlet of a sink, 50 mm, bent into the ground beside its concrete trap. Tall: stack from the upper floor with clips and sockets."""
-    FILL["drain_pipes"] += 1; r = own_rng("drain", round(a, 2)); m = "IW_Bldg_PipeGrey" if r.random() < 0.75 else "IW_Bldg_PipeIvory"; low = z_top < 1.2; rr = 0.025 if low else 0.038; d = rr + 0.030
+    FILL["drain_pipes"] += 1; r = own_rng("drain", round(a, 2)); m = "IW_Bldg_PipeGrey" if r.random() < 0.75 else "IW_Bldg_PipeIvory"; low = z_top < 1.2; rr = 0.025 if low else 0.041; d = rr + 0.030
     lay_pipe(dm, [F.P(a, z_top, 0.0), F.P(a, z_top, d), F.P(a, -0.05, d)], rr, m, 8, bend=rr * 1.5)
     collar(dm, F.P(a, z_top, 0.0), F.P(a, z_top, 0.010), rr * 1.8, "IW_Bldg_F8Beige", 8)
     z = 0.42 if low else 0.7
