@@ -27,7 +27,7 @@ PLASTER_N = LL + "/PaintedPlaster017/PaintedPlaster017_2K-JPG_NormalGL.jpg"
 METAL = LL + "/Metal009/Metal009_1K-JPG_Color.jpg"
 METAL_N = LL + "/Metal009/Metal009_1K-JPG_NormalGL.jpg"
 PAINT, PAINT_N, BRUSH, BRUSH_N = T("WallPaint"), T("WallPaint", "Normal"), T("Brushed"), T("Brushed", "Normal")
-P25 = (0.4, 0.4)
+P25 = (1 / 1.84, 1 / 1.84)                                              # Cafe_WallPaint: two widths of wallcloth, 1.84 m
 MARKS_TX = TX + "/Bldg_WallMarks/Bldg_WallMarks_Color.png"          # made by textures/shop_textures.py
 
 MATERIALS = {}
@@ -45,13 +45,18 @@ ROOM = {"_RoomCentre": [round(_CX, 3), round(C.FFL + 1.65, 3), round(_CZ, 3)], "
         "_RoomAxis": [round(math.cos(math.radians(C.FACING)), 6), round(math.sin(math.radians(C.FACING)), 6)]}
 
 
+# The wear of all floors is one picture over the plan of the ground floor (Cafe_FloorWear, 12 x 14 m; textures/cafe_shell.py): the lanes from the door to the
+# till, the tables and the toilets, and the trodden places behind the bar. [corner in the world x, z, 1 / width, 1 / depth]
+WEAR = {"_WearMap": T("FloorWear"), "_WearRect": [round(C.FRONT_NE[0], 4), round(C.FRONT_NE[1], 4), round(1 / C.WIDTH, 6), round(1 / C.DEPTH, 6)]}
+
+
 def M(name, color, albedo=None, normal=None, smooth=0.1, metal=0.0, emission=None, emissionTex=None, tiling=(1, 1),
       cutout=False, night=False, surface=None, night_off=False, note="", own=True, bump=1.0, spec=1.0, mirror=1.0, full=0.25, sheen=0.0,
-      sheen_col=None, transparent=None, night_em=None, night_col=None, late=False, lamps=None, gloss=None):
+      sheen_col=None, transparent=None, night_em=None, night_col=None, late=False, lamps=None, gloss=None, wear=None):
     """own: the shader IW/Interior (highlights of baked lamps, the room mirrored, velvet, vertex colours; graphics loop r1, FR-211); outside faces,
     clear glass and cutouts stay on Standard. lamps: how strongly the lamps of the room stand in it (IwRoomLamps.cginc, FR-350; polished things from
     smoothness 0.45 on unless told otherwise). gloss: (how much, middle): the smoothness follows the brightness of the albedo texture, so joints and
-    scratches are dull and a wiped tile shines more than its neighbour. night_em: a weaker emission for the night state instead of none."""
+    scratches are dull and a wiped tile shines more than its neighbour. wear: (dirt, dull, paler) how strongly the wear map of the floors shows. night_em: a weaker emission for the night state instead of none."""
     d = {"color": [round(c, 4) for c in color], "albedo": albedo, "normal": normal, "smoothness": smooth, "metallic": metal,
          "emission": [round(c, 4) for c in emission] if emission else None, "emissionTex": emissionTex,
          "tiling": [round(t, 6) for t in tiling], "cutout": cutout, "night_only_emission": night}
@@ -75,6 +80,8 @@ def M(name, color, albedo=None, normal=None, smooth=0.1, metal=0.0, emission=Non
         if sheen:
             d["props"]["_Sheen"] = sheen; d["props"]["_SheenColor"] = list(sheen_col or (1, 1, 1))
             d["keywords"] = ["_SHEEN"]
+        if wear:
+            d["props"].update(WEAR); d["props"]["_WearHow"] = [*wear, 0.0]; d["keywords"] = d.get("keywords", []) + ["_WEAR"]
     MATERIALS[name] = d
     if night_off:      # dark state for the night scene, swapped in by IwNightEmissives (chunks) / GameAssembler.Cafe (kit)
         dn = dict(d); dn["emission"] = [round(c, 4) for c in night_em] if night_em else None; dn["emissionTex"] = None
@@ -89,33 +96,35 @@ def M(name, color, albedo=None, normal=None, smooth=0.1, metal=0.0, emission=Non
 
 
 # floors (surface = footsteps, S§5.2)
-M("IW_Cafe_TileGrey", (1, 1, 1), T("TileGrey"), T("TileGrey", "Normal"), 0.78, tiling=(1 / 2.4, 1 / 2.4), surface="Paving", mirror=1.1, gloss=(0.8, 0.74), lamps=0.7,
+M("IW_Cafe_TileGrey", (1, 1, 1), T("TileGrey"), T("TileGrey", "Normal"), 0.78, tiling=(1 / 2.4, 1 / 2.4), surface="Paving", mirror=1.1, gloss=(0.8, 0.73), lamps=0.7, wear=(0.75, 0.55, 0.0),
   note="600 mm porcelain tile, front half (CD§5); half gloss, lamps stand in it (IN-2), a third weaker and with half the difference from tile to tile since FR-722")
-M("IW_Cafe_Checker", (1, 1, 1), T("Checker"), T("Checker", "Normal"), 0.3, tiling=(1 / 1.2, 1 / 1.2), surface="Paving", note="風除室 checker")
-M("IW_Cafe_AntiSlip", (1, 1, 1), T("AntiSlip"), T("AntiSlip", "Normal"), 0.3, tiling=(1 / 1.2, 1 / 1.2), surface="Paving", mirror=0.5, bump=0.6, note="bar, kitchen, toilets")
-M("IW_Cafe_PlankDark", (1, 1, 1), T("PlankDark"), T("PlankDark", "Normal"), 0.7, tiling=(0.5, 0.5), surface="Wood", mirror=1.1, gloss=(1.0, 0.21), note="dark oak-look plank, waxed, back half")
-M("IW_Cafe_Carpet", (1, 1, 1), T("Carpet"), T("Carpet", "Normal"), 0.02, surface="Carpet", note="deep red worn carpet under the booths")
+M("IW_Cafe_Checker", (1, 1, 1), T("Checker"), T("Checker", "Normal"), 0.42, tiling=(1 / 1.2, 1 / 1.2), surface="Paving", wear=(0.85, 0.7, 0.06), note="風除室 checker")
+M("IW_Cafe_AntiSlip", (1, 1, 1), T("AntiSlip"), T("AntiSlip", "Normal"), 0.3, tiling=(1 / 1.2, 1 / 1.2), surface="Paving", mirror=0.5, bump=0.8, wear=(0.8, 0.4, 0.10), note="bar, kitchen, toilets")
+M("IW_Cafe_PlankDark", (1.40, 1.45, 1.45), T("PlankDark"), T("PlankDark", "Normal"), 0.68, tiling=(0.5, 0.5), surface="Wood", mirror=1.1, gloss=(1.0, 0.143), wear=(0.55, 0.85, 0.55),
+  note="dark stained oak boards, waxed, back half; the lanes are dull and the stain is walked off them")
+M("IW_Cafe_Carpet", (1, 1, 1), T("Carpet"), T("Carpet", "Normal"), 0.02, surface="Carpet", wear=(0.7, 0.0, 0.12), note="deep red worn carpet under the booths")
 M("IW_Cafe_Coir", (1, 1, 1), T("Coir"), T("Coir", "Normal"), 0.02, surface="Carpet")
 M("IW_Cafe_SlabConcrete", (0.62, 0.62, 0.60), PLASTER, PLASTER_N, 0.05, tiling=(0.5, 0.5), surface="Paving", own=False, bump=0.4, note="side passage / yard slab")
 # walls, ceilings
 M("IW_Cafe_PaintWhite", (0.93, 0.91, 0.87), PAINT, PAINT_N, 0.12, tiling=P25, bump=0.5, mirror=0.3, note="warm white emulsion, front half (IN-9)")
-M("IW_Cafe_PlasterCream", (0.90, 0.80, 0.62), PAINT, PAINT_N, 0.1, tiling=P25, bump=0.7, mirror=0.3, note="cream plaster, 45 years of smoke and lamp light, back half")
-M("IW_Cafe_CeilingCharcoal", (0.24, 0.225, 0.21), PAINT, PAINT_N, 0.05, tiling=P25, bump=0.5, mirror=0.2, note="open ceiling painted charcoal")
-M("IW_Cafe_CeilingWhite", (0.90, 0.90, 0.87), PAINT, PAINT_N, 0.05, tiling=P25, bump=0.3, mirror=0.2)
+M("IW_Cafe_PlasterCream", (0.90, 0.80, 0.62), T("Plaster"), T("Plaster", "Normal"), 0.12, tiling=(1 / 1.6, 1 / 1.6), bump=0.65, mirror=0.3, note="cream plaster drawn with the trowel, 45 years of smoke and lamp light, back half")
+M("IW_Cafe_CeilingSpray", (0.94, 0.83, 0.64), T("Spray"), T("Spray", "Normal"), 0.02, tiling=(1 / 0.64, 1 / 0.64), bump=0.9, mirror=0.1, note="sprayed grain between the beams of the back half, browned by smoke")
+M("IW_Cafe_CeilingCharcoal", (0.27, 0.255, 0.24), PAINT, PAINT_N, 0.12, tiling=P25, bump=0.35, mirror=0.2, note="steel deck of the front half, sprayed charcoal; bright edges and the dust on its flanges are vertex colours")
+M("IW_Cafe_CeilingWhite", (0.90, 0.90, 0.87), T("CeilBoard"), T("CeilBoard", "Normal"), 0.05, tiling=(1 / 1.82, 1 / 1.82), bump=0.8, mirror=0.2, note="gypsum boards with worm tracks, 455 x 910 mm, service rooms")
 M("IW_Cafe_KitchenPanel", (0.90, 0.91, 0.90), PAINT, PAINT_N, 0.45, tiling=P25, bump=0.12, mirror=0.5, note="white panel walls, kitchen")
 M("IW_Cafe_WhiteTile", (0.96, 0.96, 0.95), T("WhiteTile"), T("WhiteTile", "Normal"), 0.84, tiling=(2.0, 2.0), mirror=0.9, gloss=(1.4, 0.93), note="100 mm wall tiles of the kitchen (FR-352)")
-M("IW_Cafe_Dado", (1, 1, 1), T("Dado"), T("Dado", "Normal"), 0.4, tiling=(0.5, 1 / 1.1), bump=0.5, mirror=0.4, note="washable grey-green paint up to 1.1 m in the rooms the guests do not see (IN-9)")
+M("IW_Cafe_Dado", (1, 1, 1), T("Dado"), T("Dado", "Normal"), 0.42, tiling=(0.5, 1 / 1.1), bump=0.7, mirror=0.4, note="washable grey-green paint up to 1.1 m in the rooms the guests do not see (IN-9)")
 M("IW_Cafe_ToiletTile", (1, 1, 1), T("TileGrey"), T("TileGrey", "Normal"), 0.5, tiling=(1 / 1.2, 1 / 1.2))
-M("IW_Cafe_Walnut", (1.25, 1.2, 1.15), T("Walnut"), T("Walnut", "Normal"), 0.5, tiling=(1.0, 1 / 1.1), spec=1.3, note="walnut wainscot panels, polished")
-M("IW_Cafe_WalnutPlain", (1.25, 1.2, 1.15), T("WalnutPlain"), None, 0.5, spec=1.3, note="dark-stained beams, frames, booth frames")
+M("IW_Cafe_Walnut", (1.25, 1.2, 1.15), T("Walnut"), T("Walnut", "Normal"), 0.5, tiling=(1.0, 1 / 1.1), spec=1.3, gloss=(0.8, 0.154), note="walnut wainscot, polished: the veneer; its rails and mouldings are geometry (cafe_shell.wainscot)")
+M("IW_Cafe_WalnutPlain", (1.36, 1.32, 1.27), T("WalnutPlain"), None, 0.5, spec=1.3, note="dark-stained beams, frames, booth frames")
 M("IW_Cafe_OakLight", (1, 1, 1), T("OakLight"), None, 0.42, note="light oak tops")
 M("IW_Cafe_Slats", (1, 1, 1), T("Slats"), T("Slats", "Normal"), 0.35, note="light-oak slat feature wall / bar front")
-M("IW_Cafe_BrickTile", (1.1, 1.05, 1.0), T("BrickTile"), T("BrickTile", "Normal"), 0.35, note="glazed brick tiles behind the siphons")
+M("IW_Cafe_BrickTile", (1.36, 1.30, 1.24), T("BrickTile"), T("BrickTile", "Normal"), 0.55, gloss=(1.1, 0.309), lamps=0.6, note="glazed brick tiles behind the siphons")
 M("IW_Cafe_ExtPlaster", (0.88, 0.83, 0.72), PLASTER, PLASTER_N, 0.05, tiling=(0.5, 0.5), own=False, bump=0.35, note="exterior cream plaster")
 M("IW_Cafe_ExtMosaic", (1, 1, 1), T("Mosaic"), T("Mosaic", "Normal"), 0.45, tiling=(1 / 0.6, 1 / 0.6),
   own=False, note="upper floors: 1979 ivory 45 x 95 mm 二丁掛 tile, own texture Cafe_Mosaic (albedo mean 0.83), 0.6 m repeat (review F2)")
 M("IW_Cafe_FasciaCharcoal", (0.16, 0.16, 0.17), None, None, 0.3, own=False)
-M("IW_Cafe_Awning", (0.30, 0.19, 0.12), None, None, 0.05, own=False, note="deep-brown canvas")
+M("IW_Cafe_Awning", (1, 1, 1), T("Awning"), None, 0.05, own=False, tiling=(1 / 1.2, 1.0), note="deep-brown canvas, its slope sun-bleached; u in metres, v 0 at the edge to 1 at the wall")
 M("IW_Cafe_RoofConcrete", (0.55, 0.55, 0.53), PLASTER, PLASTER_N, 0.05, tiling=(0.25, 0.25), own=False, bump=0.4)
 M("IW_Cafe_BlockWall", (0.70, 0.69, 0.66), PLASTER, PLASTER_N, 0.05, tiling=(0.5, 0.5), own=False, bump=0.4, note="block wall of the side passage")
 # metals
@@ -130,7 +139,9 @@ M("IW_Cafe_Shutter", (1, 1, 1), T("Shutter"), T("Shutter", "Normal"), 0.42, 0.3,
 M("IW_Cafe_ShutterPaint", (0.20, 0.13, 0.09), "%s/Cafe_Vinyl/Cafe_Vinyl_Color.png" % TX, None, 0.1, cutout=True, note="the shop name painted on the shutter")
 M("IW_Cafe_Notice", (0.94, 0.93, 0.90), MARKS_TX, None, 0.05, own=False, note="closing notice on the shutter: a cell of the wall marks atlas, opaque")
 M("IW_Cafe_WallMarks", (1, 1, 1), MARKS_TX, None, 0.05, own=False, transparent=1.0, note="rust, soot and lime runs on the upper floor (critic r3 4, FR-494); 12 mm off the wall as in buildings.py")
-MATERIALS["IW_Cafe_WallMarks"]["shader"] = "Iwatsuki/WallMark"      # lies in the shade like the wall (FR-755)
+M("IW_Cafe_Room_WallMarks", (1, 1, 1), T("Marks"), None, 0.05, own=False, transparent=1.0, note="what happened once on a wall or ceiling of the rooms: rubs of chair backs, hands, pale squares of old pictures, smoke, a water stain (cafe_shell.marks)")
+for n in ("IW_Cafe_WallMarks", "IW_Cafe_Room_WallMarks"):
+    MATERIALS[n]["shader"] = "Iwatsuki/WallMark"      # lies in the shade like the wall (FR-755)
 M("IW_Cafe_Grille", (1, 1, 1), T("Grille"), None, 0.35, 0.3, tiling=(2, 2), cutout=True, note="pipe grille of the side window by night (IN-5)")
 # stones, fabrics
 M("IW_Cafe_StoneBlack", (1, 1, 1), T("StoneBlack"), None, 0.88, tiling=(0.5, 0.5), spec=1.0, mirror=1.7)

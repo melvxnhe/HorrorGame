@@ -1,23 +1,28 @@
 """windows.py - pictures of windows, rain shutters, grilles and blinds (owner: buildings; materials in blender/bldg/windows.py)."""
+import hashlib
 import math
+import os
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
-from .common import _sash_frame, fbm, grey3, normal_from_height, save, tnoise, to_img
+from .common import TEX, _sash_frame, fbm, grey3, normal_from_height, save, tnoise, to_img
 
 
 def tex_amado():
-    """Closed amado rain-shutter panels (UV 0..1 per window): two panels, embossed horizontal ribs, frame."""
-    rng = np.random.default_rng(114); n = 512
-    ys = np.arange(n) / n
-    rib = (np.sin(ys * 2 * math.pi * 14) * 0.5 + 0.5)[:, None]
-    v = 0.60 + 0.08 * rib + 0.03 * (fbm(n, 4, rng, 3) - 0.5)
-    v = np.tile(v, (1, 1)) * np.ones((1, n))
-    img = to_img(grey3(v)); d = ImageDraw.Draw(img)
-    d.rectangle([0, 0, n - 1, n - 1], outline=(120, 120, 118), width=10)
-    d.line([n // 2, 0, n // 2, n], fill=(95, 95, 92), width=6)
-    save("Amado", img, normal_from_height(np.tile(rib, (1, n)), 3.0))
+    """Rain shutters, 512 x 1024 px; v = 1 m a repeat, u by kind (bldg/windows.py): 0-0.5 roller curtain (slats of 52.6 mm, arched, with their joint), 0.5-0.75 one sliding panel of 0.8 m
+    (40 ribs a metre in a frame), 0.75-1 the front of its pocket (broad ribs of 100 mm in a frame). Sheet that has hung in the rain for years: chalk, runs of dirt under the joints."""
+    rng = np.random.default_rng(114); W, H = 512, 1024; y = (np.arange(H) + 0.5)[::-1, None] / H; x = (np.arange(W) + 0.5)[None, :] / W                   # y up, in metres
+    h = np.zeros((H, W)); v = np.full((H, W), 0.80); cloud = np.asarray(Image.fromarray(fbm(1024, 4, rng, 4).astype(np.float32)).resize((W, H), Image.BOX))
+    streak = np.repeat(np.asarray(Image.fromarray(rng.random((1, W)).astype(np.float32)).filter(ImageFilter.GaussianBlur(0)))[:, :], H, 0); streak = (streak + np.roll(streak, 1, 1) + np.roll(streak, 2, 1)) / 3
+    f = (y * 19) % 1.0; arch = np.clip(np.sin(np.clip((f - 0.10) / 0.90, 0, 1) * math.pi), 0, 1) ** 0.55; joint = np.exp(-((f - 0.05) / 0.035) ** 2); r = x < 0.5
+    h = np.where(r, arch, h); v = np.where(r, 0.80 + 0.07 * (f - 0.5) - 0.42 * joint - 0.05 * np.exp(-((f - 0.97) / 0.05) ** 2), v)                       # a slat is lighter where it looks up
+    for u0, n, sharp, dark in ((0.5, 40, 1.0, 0.10), (0.75, 10, 0.35, 0.16)):
+        u = (x - u0) * 4; on = (u >= 0) & (u < 1); g = (y * n) % 1.0; rib = np.clip(np.sin(g * math.pi), 0, 1) ** sharp; edge = np.minimum(u, 1 - u) * 0.8; frame = edge < 0.032; gap = np.exp(-((edge - 0.036) / 0.004) ** 2)
+        h = np.where(on, np.where(frame, 1.25, rib * (0.5 if n > 20 else 1.0)), h); v = np.where(on, np.where(frame, 0.84, 0.78 + 0.05 * (g - 0.5) - dark * (1 - rib) ** 2) - 0.30 * gap, v)
+    v = v + 0.09 * (cloud - 0.5) - 0.05 * np.clip(streak - 0.55, 0, 1) * 2 + 0.012 * (rng.random((H, W)) - 0.5); warm = np.clip((streak - 0.6) * 2.2, 0, 0.35)[..., None] * np.array([0.02, -0.03, -0.09])
+    nm = normal_from_height(h, 1.0); lean = np.stack([np.zeros((H, W)), (np.roll(h, -1, 0) - np.roll(h, 1, 0)) * 2.4], -1); n3 = np.stack([-(np.roll(h, -1, 1) - np.roll(h, 1, 1)) * 0.8, lean[..., 1], np.ones((H, W))], -1)
+    nm = n3 / np.sqrt((n3 ** 2).sum(-1, keepdims=True)) * 0.5 + 0.5; save("Amado", np.clip(grey3(v) + warm, 0, 1), nm)
 
 
 _THINGS = {}
@@ -157,8 +162,7 @@ WIN_LIT_TINT = (0.95, 0.90, 0.80)       # emission colour of the warm window mat
 def tex_windows():
     """Window atlases, U2 fill: 4 x 4 variants per texture, 2048 px (512 px cells as before). Rows: 0 plain glass / room seen
     through, 1 lace and curtains, 2 blinds / roll screen / shoji / vertical blinds, 3 small frosted (bath, toilet, wired, patterned).
-    buildings.py picks the row as before (rng) and the column with the U2 generator. WinDark (unlit), WinLit (+ Emission), same
-    layout (the evening-only windows' _Night state shows WinDark with the same UVs). Each row, sash frames included, has the mean
+    WinLit (+ Emission). Each row, sash frames included, has the mean
     of the U1 cell it replaces (WIN_ROW_MEANS)."""
     rng = np.random.default_rng(115); n = 2048; h = n // 4
     fr_im = Image.new("RGB", (n, n)); fe_im = Image.new("RGB", (n, n))
@@ -199,11 +203,8 @@ def tex_windows():
             top = em.max(-1, keepdims=True)       # lamps roll off below white and keep their hue
             em = em * np.where(top > 0.62, (0.62 + 0.30 * (1 - np.exp(-(top - 0.62) / 0.30))) / np.maximum(top, 1e-6), 1.0)
         outs[kind] = (img, em)
-    save("WinDark", outs["dark"][0])
-    # P3: the colour of a lit pane hardly shows (the room is emission): half size, and its alpha channel is the picture of the things on the sill,
-    # which the shader Iwatsuki/Window hangs behind the glass of rooms (win_things.py)
-    import win_things
-    save("WinLit", to_img(outs["lit"][0]).resize((n // 2, n // 2), Image.LANCZOS), emission=outs["lit"][1], alpha=win_things.things(n // 2))
+    # houses do not use it any more (their windows are recipes: win_rooms, win_cloth, win_sill); the windows over the shops at Higashi station do (StationBuilder.Higashi.cs, Hi_WinWarm / Hi_WinCool), from 15 m and more
+    save("WinLit", to_img(outs["lit"][0]).resize((n // 2, n // 2), Image.LANCZOS), emission=to_img(outs["lit"][1]).resize((n // 2, n // 2), Image.LANCZOS))
 
 
 def tex_grille():
@@ -216,21 +217,47 @@ def tex_grille():
     save("Grille", rgb, alpha=a)
 
 
-def tex_sudare():
-    """U2 fill: sudare bamboo blind, 256 x 256 px = 1 x 1 m: horizontal split-bamboo slats ~4 mm with thin darker gaps,
-    per-slat tone variation, four vertical binding threads (dark brown) every 0.25 m. Light-to-mid albedo (sRGB mean ~0.6)."""
-    rng = np.random.default_rng(141)
-    n = 256
-    yy, xx = np.mgrid[0:n, 0:n]
-    slat = yy // 1                                   # 1 px = 3.9 mm per slat row
-    tone = 0.70 + 0.10 * rng.random(n)[slat] + 0.04 * (tnoise(n, 6, 64, rng) - 0.5)
-    gap = (yy % 3) == 2
-    v = np.where(gap, tone * 0.62, tone)
-    rgb = np.stack([v * 1.0, v * 0.90, v * 0.66], -1)
-    for c in (0.125, 0.375, 0.625, 0.875):           # binding threads
-        thr = np.abs(xx / n - c) < 1.6 / n
-        rgb[thr] = [0.30, 0.22, 0.15]
-    save("Sudare", rgb)
+def _kept(name, module, draw):
+    """Pictures rendered with Cycles take minutes: drawn only when their script is another than the one they were made with (textures/<module>.made: its sum and the picture's)."""
+    here = os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."); src, note = (os.path.join(here, module + e) for e in (".py", ".made")); pic = os.path.join(TEX, "Bldg_" + name, "Bldg_%s_Color.png" % name)
+
+    def sums():
+        return " ".join(hashlib.sha1(open(f, "rb").read()).hexdigest() for f in (src, pic) if os.path.exists(f))
+    if os.path.exists(note) and open(note).read().strip() == sums():
+        return
+    draw()
+    with open(note, "w") as f:
+        f.write(sums() + "\n")
 
 
-ALL = [tex_amado, tex_windows, tex_grille, tex_sudare]
+def tex_win_rooms():
+    """Bldg_WinRooms: sixteen rooms behind the windows, rendered with Cycles (win_rooms.py; ten minutes on four cores)."""
+    def draw():
+        import win_rooms
+        save("WinRooms", win_rooms.rooms(log=lambda *a: None))
+    _kept("WinRooms", "win_rooms", draw)
+
+
+def tex_win_cloth():
+    """Bldg_WinCloth: curtains, frosted glass, bamboo blind as four measures (win_cloth.py)."""
+    import win_cloth
+    a = win_cloth.cloth(); save("WinCloth", a[..., :3], alpha=a[..., 3])
+
+
+def tex_win_sill():
+    """Bldg_WinThings: what stands on the sills, rendered with Cycles (win_sill.py; about a minute)."""
+    def draw():
+        import win_sill
+        a = win_sill.sill(); save("WinThings", a[..., :3], alpha=a[..., 3])
+    _kept("WinThings", "win_sill", draw)
+
+
+def tex_win_street():
+    """Bldg_WinStreet: the other side of the street, mirrored in the panes; day above, its lights below (win_street.py, Cycles; three to nine minutes)."""
+    def draw():
+        import win_street
+        a = win_street.strip(); save("WinStreet", a[..., :3], alpha=a[..., 3])
+    _kept("WinStreet", "win_street", draw)
+
+
+ALL = [tex_amado, tex_windows, tex_grille, tex_win_cloth, tex_win_rooms, tex_win_sill, tex_win_street]

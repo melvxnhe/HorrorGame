@@ -1,5 +1,5 @@
 {
- "note": "Windows, shop fronts and glass walls (graphics loop r1: ST-8, ST-14, LI-10; shader Iwatsuki/Window). _Panes: panes per texture, then windows per texture. FR-618 (C5E-1): the panes mirrored the sky 0.62 times as bright as it is, head on, so every dark window was a blank sheet. Real panes: 0.08 head on, 0.16 at 60 degrees, 0.4 at 75. _MirrorFront x the strength of the scene (2.05 evening) / the sky's exposure (0.65) = 0.4 of the sky head on, _MirrorEdge twice its brightness; every pane takes 0.55 to 2.05 of that (IwWindow.shader), so 0.13 is the most a dark pane may have (FR-649: never brighter than the sky, checked in EnsureSkies); what stands behind the glass is seen first. _Within: see IwWindow.shader.",
+ "note": "Windows, shop fronts and glass walls (graphics loop r1: ST-8, ST-14, LI-10; shader Iwatsuki/Window). _Panes: panes per texture, then windows per texture. FR-618 (C5E-1): the panes mirrored the sky 0.62 times as bright as it is, head on, so every dark window was a blank sheet. Real panes: 0.08 head on, 0.16 at 60 degrees, 0.4 at 75. _MirrorFront x the strength of the scene (2.05 evening) / the sky's exposure (0.65) = 0.4 of the sky head on, _MirrorEdge twice its brightness; every pane takes 0.55 to 2.05 of that (IwWindow.shader), so 0.13 is the most a dark pane may have (FR-649: never brighter than the sky, checked in EnsureSkies); what stands behind the glass is seen first. _Within: see IwWindow.shader. House windows (IW_ROOM, buildings round 1): one shader state for dark and lit ones, what hangs in a window is in the coordinates of its pane (bldg/windows.py pane_uv); _Glass is their mirror head on (0.08 one pane, 0.15 two), _MirrorFront and _MirrorEdge say nothing there; _TintA / _TintB, the two lamps of a lit material, stand in bldg/windows.py.",
  "rules": [
   {
    "match": [
@@ -10,19 +10,22 @@
    "set": {
     "shader": "Iwatsuki/Window",
     "props": {
-     "_MirrorFront": 0.13,
+     "_MirrorFront": 0.12,
      "_MirrorEdge": 0.65,
      "_MirrorPower": 3,
-     "_Panes": [
-      8,
-      4,
-      4,
-      4
-     ],
      "_Tilt": 1.2,
+     "_Room": 1,
+     "_RoomTex": "Assets/Iwatsuki/Art/Textures/Bldg_WinRooms/Bldg_WinRooms_Color.png",
+     "_ClothTex": "Assets/Iwatsuki/Art/Textures/Bldg_WinCloth/Bldg_WinCloth_Color.png",
+     "_ThingTex": "Assets/Iwatsuki/Art/Textures/Bldg_WinThings/Bldg_WinThings_Color.png",
+     "_StreetTex": "Assets/Iwatsuki/Art/Textures/Bldg_WinStreet/Bldg_WinStreet_Color.png",
+     "_Glass": 0.1,
      "_Within": 0.1
     },
-    "smoothness": 0.93
+    "smoothness": 0.93,
+    "keywords": [
+     "IW_ROOM"
+    ]
    }
   },
   {
@@ -39,14 +42,14 @@
      "_MirrorFront": 0.07,
      "_MirrorEdge": 0.55,
      "_MirrorPower": 3,
-     "_Panes": [
-      8,
-      4,
-      4,
-      4
-     ],
-     "_Tilt": 1.0,
-     "_Room": 1
+     "_Tilt": 1.2,
+     "_Room": 1,
+     "_RoomTex": "Assets/Iwatsuki/Art/Textures/Bldg_WinRooms/Bldg_WinRooms_Color.png",
+     "_ClothTex": "Assets/Iwatsuki/Art/Textures/Bldg_WinCloth/Bldg_WinCloth_Color.png",
+     "_ThingTex": "Assets/Iwatsuki/Art/Textures/Bldg_WinThings/Bldg_WinThings_Color.png",
+     "_StreetTex": "Assets/Iwatsuki/Art/Textures/Bldg_WinStreet/Bldg_WinStreet_Color.png",
+     "_Glass": 0.1,
+     "_FlatGlow": 0.33
     },
     "smoothness": 0.93,
     "keywords": [

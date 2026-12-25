@@ -161,7 +161,9 @@ class Scene:
                 info = picture(p, self.cap)[1]; col = col * np.array(info["mean"], np.float32)
             M[i]["albedo"] = np.minimum(col, 0.9) * 0.78; M[i]["tile"] = m["tiling"]
             em = np.array(m["u"]["_EmissionColor"], np.float32)
-            if em.max() > 0:
+            if em.max() > 0 and "PANE" in m["defs"]:              # a lit window of a house: the light bake sees its mean (Meta pass of IwWindow.shader)
+                M[i]["emit"] = to_lin(em * (np.array(m["u"]["_TintA"][:3], np.float32) + np.array(m["u"]["_TintB"][:3], np.float32)) * (0.5 * m["u"]["_FlatGlow"]))
+            elif em.max() > 0:
                 e = self.reg.path(m["tex"]["_EmissionMap"]); M[i]["emit"] = to_lin(em) * (np.array(picture(e, self.cap)[1]["mean"], np.float32) if e else 1)
             if not m["shade"]:
                 M[i]["alpha"] = -2; continue

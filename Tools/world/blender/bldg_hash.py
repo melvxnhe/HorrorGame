@@ -24,7 +24,7 @@ import tarfile
 import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-FILES = ("Tools/world/materials/buildings.json", "Assets/Iwatsuki/Art/Textures/Bldg_Parts/Bldg_Parts_Color.png", "Assets/Iwatsuki/Art/Textures/Bldg_Parts/Bldg_Parts_Metal.png")
+FILES = ("Tools/world/materials/buildings.json", "Assets/Iwatsuki/Art/Textures/Bldg_Parts/Bldg_Parts_Color.png", "Assets/Iwatsuki/Art/Textures/Bldg_Parts/Bldg_Parts_Table.png")
 
 
 def opt(name, default=""):
@@ -109,6 +109,8 @@ def table(module_dir):
     objects = {o.name: mesh_hash(o) for o in bpy.data.objects if o.type == "MESH"}
     files = {}
     for p in FILES:
+        if not os.path.exists(os.path.join(buildings.REPO, p)):          # Bldg_Parts_Table is younger than some states to compare with
+            continue
         with open(os.path.join(buildings.REPO, p), "rb") as f:
             files[p] = hashlib.md5(f.read()).hexdigest()
     return {"objects": objects, "files": files}

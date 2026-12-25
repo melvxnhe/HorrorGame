@@ -169,8 +169,8 @@ namespace Iwatsuki.EditorTools
             double sum = 0;
             foreach (var p in paths)
             {
-                var t = string.IsNullOrEmpty(p) ? null : AssetDatabase.LoadAssetAtPath<Texture2D>(p);
-                if (t != null) sum += UnityEngine.Experimental.Rendering.GraphicsFormatUtility.ComputeMipChainSize(t.width, t.height, t.graphicsFormat, t.mipmapCount);
+                var t = string.IsNullOrEmpty(p) ? null : AssetDatabase.LoadAssetAtPath<Texture>(p); var layers = t as Texture2DArray;
+                if (t is Texture2D || layers != null) sum += (layers != null ? layers.depth : 1) * (double)UnityEngine.Experimental.Rendering.GraphicsFormatUtility.ComputeMipChainSize(t.width, t.height, t.graphicsFormat, t.mipmapCount);
             }
             return (float)(sum / (1024.0 * 1024.0));
         }
