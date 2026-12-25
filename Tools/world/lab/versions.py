@@ -18,6 +18,45 @@ KEEP, HOURS = 40, 4.0       # versions kept in the cache; older ones go when nob
 FROZEN = os.path.join(CACHE, "frozen")
 
 
+def git(*a, **k):
+    return subprocess.run(["git", "-C", REPO, *a], capture_output=True, **k)
+
+
+def archive(rev, d, paths):
+    """These paths of a commit as plain files under d (those it has)."""
+    have = [p for p in paths if git("cat-file", "-e", rev + ":" + p).returncode == 0]
+    if have:
+        a = subprocess.Popen(["git", "-C", REPO, "archive", rev, *have], stdout=subprocess.PIPE); subprocess.run(["tar", "-x", "-C", d], stdin=a.stdout, check=True); a.wait()
+
+
+def stored(rev, d):
+    """The pictures and meshes of a commit: they are not in git itself but in its store of large files (LFS); links into that store, so they cost nothing and never change."""
+    store = os.path.join(git("rev-parse", "--path-format=absolute", "--git-common-dir", text=True).stdout.strip(), "lfs", "objects"); lost = 0
+    rows = [l.split(None, 3) for l in git("ls-tree", "-r", rev, "--", *("Assets/Iwatsuki/Art/" + n for n in ("Textures", "Kit", "World", "Skies")), text=True).stdout.splitlines()]
+    out = git("cat-file", "--batch", input="".join(r[2] + "\n" for r in rows).encode()).stdout; at = 0
+    for _, _, _, rel in rows:
+        e = out.index(b"\n", at); n = int(out[at:e].split()[2]); b = out[e + 1:e + 1 + n]; at = e + 2 + n; f = os.path.join(d, rel.strip('"')); os.makedirs(os.path.dirname(f), exist_ok=True); m = re.match(rb"version https://git-lfs[^\n]*\noid sha256:(\w+)", b)
+        if not m:
+            with open(f, "wb") as h:
+                h.write(b)
+            continue
+        o = m.group(1).decode(); q = os.path.join(store, o[:2], o[2:4], o)
+        if not os.path.exists(q):
+            lost += 1; q = os.path.join(REPO, rel)
+        os.symlink(q, f)
+    if lost:
+        log("%d large files of %s are not in the local store: today's are used for them (git lfs fetch origin %s)" % (lost, rev, rev))
+
+
+def ports_of(repo):
+    """The folder with the ports of a version's shaders. A version from before the ports had files of their own gets the first ones: they were made after its shaders."""
+    d = os.path.join(repo, "Tools/world/lab/shaders")
+    if os.path.isdir(d):
+        return d
+    r = git("log", "--format=%H", "--diff-filter=A", "--", "Tools/world/lab/shaders/window.glsl", text=True).stdout.split()
+    return os.path.join(once("ports_" + r[-1][:12], lambda t: archive(r[-1], t, ("Tools/world/lab/shaders",))), "Tools/world/lab/shaders") if r else None
+
+
 def resolve(where):
     """--module-dir / --pair: nothing = this worktree; a folder with buildings.py; a repository or worktree; the name of a frozen copy; git:<commit>. -> folder with buildings.py"""
     if not where:
@@ -27,13 +66,9 @@ def resolve(where):
         if not rev:
             raise SystemExit("no such commit: " + where)
 
-        def make(d):        # scripts, materials and layout of the commit; its pictures are not in git itself (LFS), they come from this worktree
-            a = subprocess.Popen(["git", "-C", REPO, "archive", rev, "Tools/world/blender", "Tools/world/materials", "Assets/Iwatsuki/Layout", "Assets/Iwatsuki/Editor/IwWorldConfig.cs", "Assets/Iwatsuki/Shaders"], stdout=subprocess.PIPE); subprocess.run(["tar", "-x", "-C", d], stdin=a.stdout, check=True); a.wait()
-            os.makedirs(d + "/Assets/Iwatsuki/Art", exist_ok=True)
-            for n in ("Textures", "Kit", "World", "Skies"):
-                if not os.path.exists(d + "/Assets/Iwatsuki/Art/" + n):
-                    os.symlink(os.path.join(REPO, "Assets/Iwatsuki/Art", n), d + "/Assets/Iwatsuki/Art/" + n)
-        return os.path.join(once("git/" + rev, make), "Tools/world/blender")
+        def make(d):
+            archive(rev, d, ("Tools/world/blender", "Tools/world/materials", "Tools/world/lab/shaders", "Assets/Iwatsuki/Layout", "Assets/Iwatsuki/Editor/IwWorldConfig.cs", "Assets/Iwatsuki/Shaders")); stored(rev, d)
+        return os.path.join(once("git2/" + rev, make), "Tools/world/blender")
     for d in (where, os.path.join(where, "Tools/world/blender"), os.path.join(FROZEN, where, "Tools/world/blender")):
         if os.path.isfile(os.path.join(d, "buildings.py")):
             return os.path.abspath(d)
@@ -46,7 +81,7 @@ def freeze(name):
     if os.path.exists(d):
         raise SystemExit("%s exists already" % d)
     tmp = d + ".tmp%d" % os.getpid()
-    for rel in ("Tools/world/blender", "Tools/world/materials", "Assets/Iwatsuki/Layout", "Assets/Iwatsuki/Shaders", "Assets/Iwatsuki/Art/Skies", "Assets/Iwatsuki/Art/Kit"):
+    for rel in ("Tools/world/blender", "Tools/world/materials", "Tools/world/lab/shaders", "Assets/Iwatsuki/Layout", "Assets/Iwatsuki/Shaders", "Assets/Iwatsuki/Art/Skies", "Assets/Iwatsuki/Art/Kit"):
         shutil.copytree(os.path.join(REPO, rel), os.path.join(tmp, rel), ignore=shutil.ignore_patterns("__pycache__", "*.fbx"))
     os.makedirs(tmp + "/Assets/Iwatsuki/Editor"); shutil.copy2(os.path.join(REPO, "Assets/Iwatsuki/Editor/IwWorldConfig.cs"), tmp + "/Assets/Iwatsuki/Editor/")
     shutil.copytree(os.path.join(REPO, "Assets/Iwatsuki/Art/Textures"), tmp + "/Assets/Iwatsuki/Art/Textures"); os.replace(tmp, d); log("frozen:", d); return d
@@ -54,7 +89,7 @@ def freeze(name):
 
 class Version:
     def __init__(self, where=None):
-        self.where = where or ""; self.dir = resolve(where); r = os.path.abspath(os.path.join(self.dir, "..", "..", "..")); self.repo = r if os.path.isfile(os.path.join(r, "Assets/Iwatsuki/Layout/iwatsuki_layout.json")) else REPO; self.gen = None
+        self.where = where or ""; self.dir = resolve(where); r = os.path.abspath(os.path.join(self.dir, "..", "..", "..")); self.repo = r if os.path.isfile(os.path.join(r, "Assets/Iwatsuki/Layout/iwatsuki_layout.json")) else REPO; self.gen = None; self.materials, self.parts = None, None; self.ports = ports_of(self.repo)
         self.name = "worktree" if not where else where if ":" in where or "/" not in where else os.path.basename(where.rstrip("/")) if not where.rstrip("/").endswith("blender") else os.path.basename(self.repo); h = hashlib.sha1(FORMAT.encode())
         fs = [f for p in ("**/*.py", "*.json") for f in glob.glob(os.path.join(self.dir, p), recursive=True) if "__pycache__" not in f] + glob.glob(self.repo + "/Tools/world/materials/*.json") + glob.glob(self.repo + "/Assets/Iwatsuki/Art/Textures/Bldg_*/*.json") + [self.repo + "/Assets/Iwatsuki/Layout/iwatsuki_layout.json", self.repo + "/Assets/Iwatsuki/Art/Kit/Prop_Colliders.json"]
         for f in sorted(fs):
