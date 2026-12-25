@@ -122,6 +122,7 @@ Tools/test_all.sh --all           # also UI stress, traffic soak, the scripted t
 | `bash Tools/verify_all.sh` | every check that needs no Editor: keys, credits, look, sounds, bake links, props, figures in the vehicles, view from the train, unit tests, rebuild order, papers | both Python environments, the real LFS files, the Editor's folder (its compiler builds the unit tests); about 4 minutes |
 | `bash Tools/game/compile_check.sh all` | compiles all 12 assemblies, for the Editor and for a release player | an imported project, no licence |
 | `bash Tools/world/unity/compile_check.sh` | the same with stubs, for a container without Unity | dotnet 8 |
+| `python3 Tools/world/unity/shader_check.py <shader>` | compiles a surface shader in all keyword pairs with the HLSL compiler of the installed Editor (no licence), counts texture reads | an installed Editor |
 | `Tools/unity/run_method.sh Game.EditorTools.GameSceneChecks.RunBatch` | are the nine scenes complete and up to date | Unity |
 | `bash Tools/game/town_smoke.sh [steps]` | a scripted evening in the player, 4 to 7 minutes | Linux player |
 | `bash Tools/game/rail_smoke.sh [HH:MM]` | the scripted train ride, about 7 minutes | Linux player |

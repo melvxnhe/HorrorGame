@@ -113,6 +113,7 @@ namespace Iwatsuki.EditorTools
             sys.group = audioRoot != null ? audioRoot.Group("Positional") : null;
             Check(res, "traffic: mixer group Positional", sys.group != null, sys.group != null ? "found" : "missing");
             sys.vehiclePreset = SrcPreset(res, "Vehicle3D");
+            sys.headLamps = registry != null && registry.Values.Any(s => s.keywords.Contains("IW_RETRO"));     // signs with film want to know the lit vehicles (IwHeadLamps)
             sys.types = new IwTrafficSystem.TypeEntry[IwTrafficSim.TypeCount];
             int prefabs = 0;
             for (int t = 0; t < IwTrafficSim.TypeCount; t++)

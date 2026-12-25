@@ -103,6 +103,7 @@ namespace Iwatsuki
         [Header("Transit (Design/Transit/RUNTIME_CONTRACT.md)")]
         [Tooltip("Share of free car spawns that become a taxi by day (05:00-22:00).")] public float taxiShareDay = 0.06f;
         [Tooltip("Share of free car spawns that become a taxi at night (22:00-05:00).")] public float taxiShareNight = 0.04f;
+        [Tooltip("Signs with film (Iwatsuki/Asset, IW_RETRO) stand in the scene: hand them the lit vehicles. Set by the world builder.")] public bool headLamps;
 
         public IwTrafficSim Sim { get; private set; }
         public int Target { get; private set; }
@@ -173,7 +174,7 @@ namespace Iwatsuki
 
         void OnDestroy() { if (Current == this) { Current = null; PlayerInSim = true; } }
         void OnEnable() { FtfListenerFollower.ListenerTeleported += OnTeleport; }
-        void OnDisable() { FtfListenerFollower.ListenerTeleported -= OnTeleport; }
+        void OnDisable() { FtfListenerFollower.ListenerTeleported -= OnTeleport; if (headLamps) IwHeadLamps.Clear(); }
         void OnTeleport() { if (guard != null) guard.JumpAll(); }
 
         static int Pick(System.Random r, float[] w, int n)
@@ -482,6 +483,7 @@ namespace Iwatsuki
         {
             float m = IwTownClock.MinuteOfDay;
             bool blink = (Time.time * 1.5f) % 1f < 0.5f;
+            if (headLamps) IwHeadLamps.Begin(FxRange);
             for (int i = 0; i < IwTrafficSim.MaxVehicles; i++)
             {
                 var f = Sim.V[i];
@@ -512,8 +514,10 @@ namespace Iwatsuki
                 rig.SetLamps(lamp);
                 rig.SetIndicator(isBike ? 0 : f.hazards ? 2 : Sim.Indicator(f), blink);
                 rig.SetFx(lightsOn && d < FxRange && !isBike);
+                if (headLamps && lightsOn && !isBike) IwHeadLamps.Offer(f.pos + f.fwd * (rig.length * 0.5f), f.fwd, d);
                 rig.SetRiders(Quality > 0 || d < RiderRangeLow);
             }
+            if (headLamps) IwHeadLamps.End();
         }
 
         // ------------------------------------------------------------------------------------------------ sound
