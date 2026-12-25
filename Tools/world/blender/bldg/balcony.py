@@ -507,8 +507,8 @@ def _gear(mb, dm, F, a0, a1, zf, zl, depth, poles, units, kind, low, house):
                 for d in poles:                                       # the pole lies in a fork
                     for e in (-0.026, 0.020): fbox(dm, F, x - 0.011, x + 0.011, zl - 0.018, zl + 0.012, d + e, d + e + 0.006, m, skip_back=False, extra_skip=[_DOWN])
         for k, d in enumerate(poles):
-            lay_pipe(dm, [F.P(s0 - 0.06 + 0.05 * k, zl, d), F.P(s1 + 0.06 - 0.03 * k, zl, d)], 0.0155, pm, 8)                                                 # its caps close the ends
-            for x in (s0 - 0.062 + 0.05 * k, s1 + 0.032 - 0.03 * k): lay_pipe(dm, [F.P(x, zl, d), F.P(x + 0.03, zl, d)], 0.0175, "IW_Bldg_SteelDark" if pm != STEEL else "IW_Bldg_F8Blue", 8, caps=(True, True))
+            lay_pipe(dm, [F.P(s0 - 0.06 + 0.05 * k, zl, d), F.P(s1 + 0.06 - 0.03 * k, zl, d)], 0.0155, pm, 6)                                                 # its caps close the ends
+            for x in (s0 - 0.062 + 0.05 * k, s1 + 0.032 - 0.03 * k): lay_pipe(dm, [F.P(x, zl, d), F.P(x + 0.03, zl, d)], 0.0175, "IW_Bldg_SteelDark" if pm != STEEL else "IW_Bldg_F8Blue", 6, caps=(True, True))
 
 
 
