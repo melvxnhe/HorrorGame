@@ -26,13 +26,16 @@ NO_COLLIDER = ("wire", "cable", "leaves", "leaf", "foliage", "canopy", "decal", 
 DAY_OFF = ("IW_Lamp_LED", "IW_Lamp_Lantern", "IW_Light_", "IW_Window_Lit", "IW_Bldg_Facade", "IW_Bldg_SignSpot")                          # IwWorldConfig.DayNoEmissionPrefixes
 DARK = ("IW_Window_LitWarm", "IW_Window_LitWarmEve", "IW_Window_LitCool", "IW_Window_LitCoolEve", "IW_Window_LitNight")                  # IwWorldConfig.DayDarkWindows
 OVERLAYS = ("Iwatsuki/Window Rim", "Iwatsuki/WallMark")                                                                                   # light and stains laid over a wall: left out
+METRES = (9.0, 24.0, 70.0)
 LEVELS = ("_near", "_mid", "_away")                                                                                                       # IwWorldBuilder.PlantLods.cs
 VOLUMES = True                                                                                                                            # plants with uneven light have a volume of their own
 FAR = {"kit": 130.0, "small": 45.0}                                                                                                       # metres: kit pieces, those under 1.2 m
 
 
 def views(spec, when):
-    """[(name, Camera)] of a name (with *), "all", x,y,z,yaw,pitch or a JSON entry."""
+    """[(name, Camera)] of a name (with *), "all", x,y,z,yaw,pitch or a JSON entry; several with ; between them (the town is read once)."""
+    if ";" in spec:
+        return [v for q in spec.split(";") if q.strip() for v in views(q.strip(), when)]
     if spec.lstrip().startswith("{"):
         rows = [json.loads(spec)]
     elif spec.count(",") >= 3:
@@ -61,11 +64,26 @@ class Town:
                 self.cells.update(d.get("chunks", {}))
         self.baked = set(nat["baked_ids"])
         self.files = {f[:-4] for f in source.listdir(G.KIT_DIR) if f.endswith(".fbx")}
-        self.chunks = [m for f in source.listdir(G.WORLD_DIR) if f.endswith(".fbx") for m in G.load_fbx(source, G.WORLD_DIR + "/" + f)]
+        self.chunks, self.have = [], {}
+        for f in source.listdir(G.WORLD_DIR):
+            if f.endswith(".fbx"):
+                for m in G.load_fbx(source, G.WORLD_DIR + "/" + f):
+                    m.file, m.level = f[:-4], next((k for k, e in enumerate(LEVELS) if m.name.endswith(e)), None)
+                    m.cell = m.name if m.level is None else m.name[:-len(LEVELS[m.level])]
+                    self.chunks.append(m)
+                    if m.level is not None:
+                        self.have.setdefault((m.file, m.cell), []).append(m.level)
+        for q in self.have.values():
+            q.sort()
         self._pieces, self._ground = {}, None
         p = G.KIT_DIR + "/Prop_Instances.json"
         self.own = json.loads(source.read(p)).get("instances", {}) if source.exists(p) else {}
         self.lost = set()
+
+    def ends(self, m):
+        """{level: metres from the edge of the cell at which it ends, 0 = never} of the cell of this mesh; a level that is missing is bridged by the one before it (IwWorldBuilder.PlantLods.cs, SetPlantLevel)."""
+        far, have = (self.cells.get(m.file) or {}).get("lod_metres") or METRES, self.have[m.file, m.cell]
+        return dict(zip(have, [far[min(k - 1, len(far) - 1)] for k in have[1:]] + [far[-1]]))
 
     def piece(self, name):
         if name not in self._pieces:
@@ -233,14 +251,9 @@ def scene(town, cam, aspect, when, P, R):
     near = np.array((60.0, 40.0, 60.0))
     items, plants = [], []
     for m in town.chunks:
-        lv = [k for k, e in enumerate(LEVELS) if m.name.endswith(e)]
-        if lv:                                                                  # cells of plants with three levels
-            base, metres = m.name[:-len(LEVELS[lv[0]])], (6.0, 16.0, 60.0)
-            metres = next((c["lod_metres"] for n, c in town.cells.items() if m.name.startswith(n) and c.get("lod_metres")), metres)
+        if m.level is not None:                                                 # cells of plants with up to three levels
             d = float(np.linalg.norm((np.maximum(m.lo, np.minimum(m.hi, cam.pos)) - cam.pos)[[0, 2]]))
-            want = sum(1 for q in metres[:2] if d > q > 0)
-            have = [k for k, e in enumerate(LEVELS) if any(c.name == base + e for c in town.chunks)]
-            if lv[0] != max([k for k in have if k <= want] or have[:1]):
+            if m.level != next((k for k, e in town.ends(m).items() if d <= e or e <= 0), None):
                 continue
         seen = in_view(cam, aspect, m.lo, m.hi)
         cast = when == "day" and bool((m.lo < cam.pos + near).all() and (m.hi > cam.pos - near).all())

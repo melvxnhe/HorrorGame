@@ -3,7 +3,7 @@
 State 2026-12-25. Written and compiled without a signed-in Editor: **no line of this has run in Unity.** How to run it: [UNITY_RUN.md](../UNITY_RUN.md).
 
 **Round 1 (orders/engine.md), state of the tasks:** 1 no twins: done, 2 light bake: done, 3 contact shadows: done, 4 light volumes: done, 5 pictures with 2 samples: done, 6 census: done.
-**Round 1b (ROUND1B.md "engine"):** small corners: done (section below).
+**Round 1b (ROUND1B.md "engine"):** small corners: done, meshes in the census: done (sections below).
 
 ## What is there
 
@@ -103,14 +103,35 @@ The bench (`bench.py --msaa`) uses 4 samples unless told otherwise: its leaf edg
 ## Census without Unity (task 6)
 
 `/home/user/bpyvenv/bin/python Tools/world/plants/census.py` counts what the plants cost at all 79 fixed views (44 evening, 24 night, 11 day) beside main's: triangles by level at the real distances, copies, draws, plants with a light volume, casters within 40 m by day,
-and the pictures as BC7 against each family's budget. 10 seconds; with main's files read for the first time about a minute. `--pieces` lists every piece with its levels, `--csv` all views, `--views "gr_*"` a part.
+**the memory of the meshes for each chunk and kit, the near triangles of whole chunks against the limits of ROUND1B.md**, and the pictures as BC7 against each family's budget. 10 seconds; with main's files read for the first time about a minute.
+`--pieces` lists every piece and chunk with its levels, `--csv` all views, `--views "gr_*"` a part, `--no-views` only meshes and pictures.
 
 - **What it is for:** after each merge, to see which family pays for what. "largest shares" names the pieces that cost most over all views; the table shows the views that grew most.
 - **What it is not:** it counts everything in the frustum, also what houses hide, one pass, and copies of one mesh and level as one draw (the best case). People, cars and trains are missing. Real numbers: `IwDrawCount` on the built scene.
 - main's numbers beside the count made in Unity in graphics round 1 (`Design/FullReview/graphics/r1/V4_result.md`, same method, the 8 `gr_*` views in common): triangles 4 to 26 % more, draws 17 % fewer to 22 % more. The town has changed since that count, so this shows the right size and no more.
-- **As the tree lay on 25 December, 04:00, with all families in the middle of their work:** all together 6 to 9 % fewer triangles and 535 to 716 fewer draws a view than main (plants 134 thousand triangles and 562 draws in the mean evening view, main 222 and 1,268).
-  Dearest: the litter on the ground, `Nature_Ground_decal`, 40 % of all plant triangles (main 16 thousand a view): one mesh for each part of the ground, without levels. Pictures: trees 17.3 MB of 11; all others inside. All plants that stand use 75 MB, main 28;
-  18 of that are old sets still held by `Tree_GardenMix`, `Tree_CropRow*`, `Tree_GreenCurtain*`, `Tree_Sunflower`, `Tree_Potted_0..3` (atlases), by the soil of the flower beds and the grates of the street trees.
+- Repaired on 25 December: census and bench took the distances of a cell by the start of its name (`Nature_WeedsHerbs` got those of `Nature_Weeds`); now by the file it lies in, as the scene builder does. Both know cells without `_mid` or `_away`. Ground decals cast no shadow in the count.
+
+As the tree lay on 25 December, 08:55, with all families in the middle of their work (**run it again after the merge**):
+
+| | plants: thousand triangles, draws, copies | main | everything beside main |
+|---|---|---|---|
+| evening, mean of 44 views | 99, 259, 217 | 222, 1,268, 443 | -2.9 % triangles, -1,007 draws |
+| night, 24 views | 85, 218, 190 | 163, 961, 335 | -0.3 %, -742 |
+| day, 11 views | 86, 258, 227 | 189, 1,163, 403 | -1.5 %, -903 |
+
+| Meshes | near / mid / away, thousand triangles | limit of near | MB now | MB as Unity would import them |
+|---|---|---|---|---|
+| `Nature_Weeds` + `Nature_WeedsVerge` | 799 / 100 / 21 | 800 | 37.4 | 42.8 |
+| `Nature_WeedsHerbs` | 478 / 223 / 40 | 450, **over** | 32.1 | 36.8 |
+| `Nature_WeedsLawn` | 707 / 186 / 28 | 450, **over** | 44.8 | 51.4 |
+| `Nature_MoundTrees` | 540 / 210 / 48 | 500, **over** | 32.1 | 39.9 |
+| `Nature_LeafLitter` | 296 / 28 / 5 | 250, **over** | 10.3 | 11.7 |
+| ground decals | 27 | | 1.0 | 1.0 |
+| kits: trees 14.5, shrubs 7.1, pots 3.1, flowers 2.5, herbs 1.4, grass 1.1 | | | 29.7 | 35.6 |
+| **all plants that stand** | | | **187** | **219** |
+
+main has 17 MB of plant meshes and 30 MB of copies in the static batches of each town scene; ours leave the batches (0.9 MB is left). Every mesh has 16-bit indices.
+Dearest over all views: `Nature_MoundTrees` 32 % of all plant triangles. Views that grew most: `li_plaza` at night +55 %, `gr_shrine_gate` +48 %, `gr_shrine_steps` +47 % (the wood). Pictures over their budget: earth 15.0 MB of 8, mound 9.3 of 3.
 
 ## Small corners (round 1b)
 

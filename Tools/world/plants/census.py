@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""What the plants cost, counted without Unity: triangles by level, copies, draw calls and picture memory at the fixed views of the town, beside those of main.
+"""What the plants cost, counted without Unity: triangles by level, copies, draw calls, mesh and picture memory at the fixed views of the town, beside those of main.
 
   /home/user/bpyvenv/bin/python Tools/world/plants/census.py                        all views of the evening, night and day; about 25 seconds, the first time a minute
         --time evening            one time of day          --views "gr_*"     views by name          --ref origin/main    what to compare with ("" = nothing)
-        --worst 12                views in the table       --csv out.csv      all views              --pieces             triangles of every piece, by level
+        --worst 12                views in the table       --csv out.csv      all views              --pieces             triangles of every piece, by level        --no-views    only meshes and pictures (10 seconds)
 
 Same rules as the scene builder (IwWorldBuilder.PlantLods.cs, Kit.cs SetKitLods, PlantLight.cs), distances and frustum of the walking camera (60 degrees, 16:9), like IwDrawCount.cs, which counts the finished scene:
   - everything in the frustum counts, also what houses hide: the game draws less. Same for both trees, so the comparison holds.
@@ -11,6 +11,9 @@ Same rules as the scene builder (IwWorldBuilder.PlantLods.cs, Kit.cs SetKitLods,
   - draws: material slots; copies of an instanced piece in the same level are one (the best case), a plant with a light volume and everything not instanced is one for each copy and slot.
   - "rest" = houses, streets, props of the town as they lie in the tree: people, cars and trains are not in it. PLAN.md: draws not above main, triangles at most 5 % more on average.
   - pictures: BC7, 1 byte a pixel and a third for the mips, in the import size. A family pays for the materials of its file Tools/world/materials/plants_<family>.json; a picture two families use is paid by the first.
+  - meshes: bytes on the graphics card of a player, every level of every mesh once. Small corners (IwPlantMesh.cs) have 24 bytes, 28 where a material has a normal map; as Unity would import them 28 and 36 (Player Settings, vertex
+    compression); triangles 2 bytes a corner, 4 in a mesh of more than 65,535 corners. "batches": what is neither instanced nor a cell lies in the static batches of the scene, each copy with all its corners.
+  - LIMIT: near triangles of a whole chunk, ROUND1B.md.
 Reads the files as they lie in the tree: a family in the middle of its work shows as it is now."""
 import argparse
 import collections
@@ -32,6 +35,7 @@ import plant_light
 TAN = math.tan(math.radians(30.0))
 LOD0, CULL = 0.11, 0.012                                                                      # IwWorldConfig.KitLod0ScreenHeight, KitLodCullScreenHeight
 INSTANCE_FROM, CAST_MID, CAST_ALL, HEAVY_CASTER, SHADOW = 500, 0.4, 1.2, 3000, 40.0            # PlantLods.cs, IwPlantBuildStep.cs, IwDrawDistance.cs
+LIMIT = (("weeds", ("Nature_Weeds", "Nature_WeedsVerge"), 800), ("herbs", ("Nature_WeedsHerbs",), 450), ("lawn", ("Nature_WeedsLawn",), 450), ("wood", ("Nature_MoundTrees",), 500), ("litter", ("Nature_LeafLitter",), 250))        # thousand
 BUDGET = {"grass": 6, "herbs": 6, "flowers": 6.5, "pots": 7, "trees": 11, "mound": 3, "shrubs": 5.5, "earth": 8}        # BRIEF.md, MB over the family's old sets
 PLANT_CHUNKS = ("Nature_Weeds", "Nature_MoundTrees", "Nature_Ground_decal")                                                      # the last: leaves, moss and dirt lying on the ground (family earth)
 FAR = 1e9
@@ -54,18 +58,14 @@ class Copies:
                 self.piece(name, (x, y, z), facing, s, name.startswith(("Tree_", "Plant_")))
         cells = {}
         for m in town.chunks:
-            k = next((k for k, e in enumerate(W.LEVELS) if m.name.endswith(e)), None)
-            if k is None:
-                self.rows.append(self.row(m.name, m.name.startswith(PLANT_CHUNKS), m.lo, m.hi, [FAR], [m], False, "chunk"))
+            if m.level is None:
+                self.rows.append(self.row(re.sub(r"(_c?\d+)+$", "", m.name), m.name.startswith(PLANT_CHUNKS), m.lo, m.hi, [FAR], [m], False, "chunk"))
             else:
-                cells.setdefault(m.name[:-len(W.LEVELS[k])], {})[k] = m
-        for base, lv in sorted(cells.items()):
-            near = lv.get(0) or lv[min(lv)]
-            metres = next((c["lod_metres"] for n, c in sorted(town.cells.items(), key=lambda q: -len(q[0])) if base.startswith(n) and c.get("lod_metres")), (6.0, 16.0, 60.0))
+                cells.setdefault((m.file, m.cell), {})[m.level] = m
+        for (chunk, base), lv in sorted(cells.items()):
+            near, keys = lv[min(lv)], sorted(lv)
             edge = float(np.linalg.norm((near.hi - near.lo)[[0, 2]])) / 2
-            keys = sorted(lv)
-            ends = [metres[min(i, len(metres) - 1)] if i < len(keys) - 1 else metres[-1] for i in range(len(keys))]
-            self.rows.append(self.row(base.split("_c")[0], True, near.lo, near.hi, [e + edge if e > 0 else FAR for e in ends], [lv[k] for k in keys], False, "cell"))
+            self.rows.append(self.row(re.sub(r"(_c?\d+)+$", "", base), True, near.lo, near.hi, [e + edge if e > 0 else FAR for e in town.ends(near).values()], [lv[k] for k in keys], False, "cell"))
         self.lo, self.hi, self.mid = (np.array([r[k] for r in self.rows]) for k in ("lo", "hi", "mid"))
         self.ends = np.array([r["ends"] for r in self.rows])
         self.tris = np.array([r["tris"] for r in self.rows])
@@ -148,6 +148,36 @@ class Copies:
         return out
 
 
+def meshes(copies):
+    """[(group, name, meshes, near / mid / away triangles, corners of the largest mesh, MB, MB as Unity would import them, MB in the static batches)] of all plants that stand: chunks, then the kits of the families."""
+    town, reg, out = copies.town, G.load_registry(copies.town.source), {}
+    bumpy = {n for n, e in reg.items() if isinstance(e, dict) and e.get("normal") and e.get("shader") != "IW/Foliage"}
+
+    def add(group, name, m, level, small, batched=0):
+        c, relief = len(m.v), any(G.clean_name(q[0]) in bumpy for q in m.parts)
+        index = len(m.i) * (2 if c < 65536 else 4)
+        plain = c * (36 if relief else 28) + index
+        e = out.setdefault((group, name), [0, [0, 0, 0, 0], 0, 0.0, 0.0, 0.0])
+        e[0] += 1
+        e[1][level] += m.tris
+        e[2] = max(e[2], c)
+        e[3] += (0 if batched else c * (28 if relief else 24) + index if small else plain) / 1048576
+        e[4] += (0 if batched else plain) / 1048576
+        e[5] += batched * plain / 1048576
+    for m in town.chunks:
+        if m.level is not None:
+            add("chunk", m.file, m, m.level, True)
+        elif m.name.startswith(PLANT_CHUNKS):
+            add("chunk", re.sub(r"(_c?\d+)+$", "", m.name), m, 0, False)
+    stand = collections.Counter(r["name"] for r in copies.rows if r["kind"] == "piece" and r["plant"])
+    inst = {r["name"] for r in copies.rows if r["inst"]}
+    for n, k in stand.items():
+        small = bool((town.kit.get(n) or {}).get("lod_metres"))
+        for q, m in enumerate(town.piece(n)[:4]):
+            add("kit", copies.family.get(n, "old pieces"), m, q, small, 0 if small or n in inst else k)
+    return [(*k, *v) for k, v in sorted(out.items())]
+
+
 def pictures(source, materials=None, prefix=None):
     """{family or "": {picture: MB}} of the materials named, or of those in the files plants_<family>.json."""
     from PIL import Image
@@ -177,34 +207,7 @@ def used(copies):
     return sorted(out | {G.clean_name(m) for c in copies.town.chunks if c.name.startswith(PLANT_CHUNKS) for m, _, _ in c.parts})
 
 
-def main():
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--time", default="evening,night,day")
-    ap.add_argument("--views", default="*")
-    ap.add_argument("--ref", default="origin/main")
-    ap.add_argument("--worst", type=int, default=12)
-    ap.add_argument("--csv")
-    ap.add_argument("--pieces", action="store_true")
-    a = ap.parse_args()
-    t0 = time.time()
-    trees = [("now", Copies(G.Source()))] + ([("main", Copies(G.Source(a.ref)))] if a.ref else [])
-    now = trees[0][1]
-    print("census: %d plants and %d cells of plants stand in the town%s; read in %.0f s" % (sum(r["plant"] and r["kind"] == "piece" for r in now.rows), sum(r["kind"] == "cell" for r in now.rows),
-          ", main has %d plants" % sum(r["plant"] and r["kind"] == "piece" for r in trees[1][1].rows) if a.ref else "", time.time() - t0))
-    table, by, old = [], collections.Counter(), collections.Counter()
-    for when in a.time.split(","):
-        vol = now.volumes(when)
-        for name, cam in W.views("*", when):
-            if fnmatch.fnmatch(name, a.views):
-                e = {"time": when, "view": name, "now": now.view(cam, vol)}
-                by += e["now"]["by"]
-                if a.ref:
-                    e["main"] = trees[1][1].view(cam, np.zeros(len(trees[1][1].rows), bool))
-                    old += e["main"]["by"]
-                table.append(e)
-    if not table:
-        print("census: no view of this name", file=sys.stderr)
-        return 1
+def show_views(a, table, by, old):
     k = lambda v: "%6.0f" % (v / 1000)
     head = "%-24s %-7s %6s | %6s %6s %6s %6s %6s | %6s %5s %4s | %6s" % ("view, thousand triangles", "", "rest", "plants", "near", "mid", "far", "last", "copies", "draws", "vol", "sun")
     print(head + (" || %6s %6s %5s | %7s %7s" % ("main", "copies", "draws", "all", "draws") if a.ref else ""))
@@ -228,11 +231,69 @@ def main():
                                                                                                 s("now", "draws") + s("now", "rest_draws") - s("main", "draws") - s("main", "rest_draws"), s("main", "draws") + s("main", "rest_draws"))
         print(line)
     print("largest shares of the triangles over all views: " + ", ".join("%s %.0f %% (main %.0f k a view)" % (n, 100 * v / max(sum(by.values()), 1), old[n] / len(table) / 1000) if a.ref else "%s %.0f %%" % (n, 100 * v / max(sum(by.values()), 1)) for n, v in by.most_common(8)))
+
+
+def show_meshes(now, main):
+    """Memory of the meshes, and the near triangles of the chunks against the limits of the lead."""
+    rows = meshes(now)
+    print("meshes of the plants, MB on the graphics card (the same as Unity would import them), all levels once:")
+    for group, name, n, tris, most, mb, plain, batch in rows:
+        print("  %-5s %-22s %5d meshes  %s thousand triangles, largest mesh %6d corners: %6.1f (%.1f)%s" % (group, name, n, " / ".join("%.0f" % (t / 1000) for t in tris if t), most, mb, plain, ", static batches %.1f" % batch if batch else ""))
+    s = lambda q, r=rows: sum(e[q] for e in r)
+    line = "  all: %.1f (%.1f), static batches %.1f in each town scene" % (s(5), s(6), s(7))
+    if main:
+        old = meshes(main)
+        line += "; main: %.1f and %.1f" % (s(5, old), s(7, old))
+    print(line)
+    near = {e[1]: e[3][0] / 1000 for e in rows if e[0] == "chunk"}
+    print("near triangles of a whole chunk against its limit, thousand: " + ", ".join("%s %.0f of %d%s" % (n, v, top, " (OVER)" if v > top else "") for n, names, top in LIMIT for v in [sum(near.get(c, 0) for c in names)]))
+    big = [e[1] for e in rows if e[4] > 65535]
+    print("meshes with 32-bit indices: " + (", ".join(big) if big else "none"))
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--time", default="evening,night,day")
+    ap.add_argument("--views", default="*")
+    ap.add_argument("--ref", default="origin/main")
+    ap.add_argument("--worst", type=int, default=12)
+    ap.add_argument("--csv")
+    ap.add_argument("--pieces", action="store_true")
+    ap.add_argument("--no-views", action="store_true")
+    a = ap.parse_args()
+    t0 = time.time()
+    trees = [("now", Copies(G.Source()))] + ([("main", Copies(G.Source(a.ref)))] if a.ref else [])
+    now = trees[0][1]
+    print("census: %d plants and %d cells of plants stand in the town%s; read in %.0f s" % (sum(r["plant"] and r["kind"] == "piece" for r in now.rows), sum(r["kind"] == "cell" for r in now.rows),
+          ", main has %d plants" % sum(r["plant"] and r["kind"] == "piece" for r in trees[1][1].rows) if a.ref else "", time.time() - t0))
+    table, by, old = [], collections.Counter(), collections.Counter()
+    for when in [] if a.no_views else a.time.split(","):
+        vol = now.volumes(when)
+        for name, cam in W.views("*", when):
+            if fnmatch.fnmatch(name, a.views):
+                e = {"time": when, "view": name, "now": now.view(cam, vol)}
+                by += e["now"]["by"]
+                if a.ref:
+                    e["main"] = trees[1][1].view(cam, np.zeros(len(trees[1][1].rows), bool))
+                    old += e["main"]["by"]
+                table.append(e)
+    if table:
+        show_views(a, table, by, old)
+    elif not a.no_views:
+        print("census: no view of this name", file=sys.stderr)
+        return 1
+    show_meshes(now, trees[1][1] if a.ref else None)
     if a.pieces:
         for i, n in enumerate(now.names):
-            r = next(r for r, w in zip(now.rows, now.which) if w == i)
-            if r["plant"]:
-                print("  %-26s %-8s %5d x  %s triangles, ends %s m%s" % (n, now.family.get(n, "old" if r["kind"] == "piece" else "chunk"), int((now.which == i).sum()), " / ".join("%d" % v for v in r["tris"] if v), " / ".join("-" if q >= FAR else "%.0f" % q for q in r["ends"][:sum(v > 0 for v in r["tris"])]), ", instanced" if r["inst"] else ""))
+            rows = [r for r, w in zip(now.rows, now.which) if w == i]
+            r = max(rows, key=lambda q: q["tris"][0])
+            if not r["plant"]:
+                continue
+            ends = " / ".join("-" if q >= FAR else "%.0f" % q for q in r["ends"][:sum(v > 0 for v in r["tris"])])
+            if r["kind"] == "piece":
+                print("  %-26s %-8s %5d x  %s triangles, ends %s m%s" % (n, now.family.get(n, "old"), len(rows), " / ".join("%d" % v for v in r["tris"] if v), ends, ", instanced" if r["inst"] else ""))
+            else:
+                print("  %-26s %-8s %5d cells, together %s triangles; the largest %s, ends %s m" % (n, "chunk", len(rows), " / ".join("%d" % v for v in np.sum([q["tris"] for q in rows], 0) if v), " / ".join("%d" % v for v in r["tris"] if v), ends))
     now_mb = {p: v for q in pictures(now.town.source, used(now)).values() for p, v in q.items()}
     fams, lines = pictures(now.town.source), []
     old_mb = {p: v for q in pictures(trees[1][1].town.source, used(trees[1][1])).values() for p, v in q.items()} if a.ref else {}
