@@ -61,7 +61,7 @@ class Machiya(Shop):
         """Timber front (research 2.1): posts of 120 mm, a beam at 2.0 m over the doors, glass bars above it, the head beam, a sill on granite."""
         dm = s.dm; a0, a1 = bays[0][0], bays[-1][1]; zt = floor + 1.95; g = 0.034
         for i in range(len(bays) + 1):
-            x = bays[i][0] if i < len(bays) else a1; w = 0.10 if i in (0, len(bays)) else 0.055; fbox(mb, F, x - w, x + w, 0.17, h + 0.24, 0.0, 0.115, WOOD, extra_skip=[Z, DOWN])
+            x = bays[i][0] if i < len(bays) else a1; w = 0.10 if i in (0, len(bays)) else 0.055; fbox(mb, F, x - w, x + w, 0.17, h + 0.24, 0.0, 0.098, WOOD, extra_skip=[Z, DOWN])
         fbox(mb, F, a0 - 0.10, a1 + 0.10, h - 0.08, h + 0.24, 0.0, 0.135, WOOD)                                                          # 差鴨居
         for i, (p0, p1) in enumerate(bays):
             q0, q1 = p0 + 0.055, p1 - 0.055; fbox(dm, F, q0, q1, zt, zt + 0.12, g, 0.095, WOOD); n = max(2, int(round((q1 - q0) / 0.42)))
