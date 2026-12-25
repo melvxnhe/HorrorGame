@@ -342,11 +342,16 @@ class Plant:
     def emit(self, o):
         if o.lod == 2 and self.far:
             c = cells()[self.far]
-            for k in range(2):
-                a = self.yaw + k * math.pi / 2 * 0.9
+            g = 1.16 if self.h < 0.6 else 1.0                      # the thin tops drop out of the small picture: a low plant is shown a little larger to cover the same
+            m = 2 if self.h < 0.6 else 3
+            for k in range(m):
+                a = self.yaw + k * math.pi / m * 0.9
                 side = out(a)
                 self_n = unit(np.cross(side, UP) * 0.5 + UP * 0.6)
-                o.card(self.far, self.p - UP * 0.006, side * (1 if self.num % 2 else -1), UP, self.h, w=self.w * 1.02 if self.w else None, ph=PC.phase(self.num, 3 + k * 5), nor=self_n)
+                o.card(self.far, self.p - UP * 0.006, side * (1 if self.num % 2 else -1), UP, self.h * g, w=self.w * 1.02 * g if self.w else None, ph=PC.phase(self.num, 3 + k * 5), nor=self_n)
+            for fn, a, k, ph, seed in self.heads:                  # only the heads as big as a plate are still there one by one
+                if fn is h_sunflower:
+                    o.disc("su_front" + ("" if a[2] == "open" else "_old"), a[0], a[1], 0.135 * a[3], ph)
             return
         for pts, r0, r1, strip, wind, sides, thin, ph in self.stems:
             if o.lod == 0:
@@ -925,6 +930,8 @@ def h_sunflower(o, r, ph, p, d, state="open", s=1.0):
     a = unit(np.cross(d, V(0.2, 0.31, 1)) if abs(d[2]) < 0.95 else np.cross(d, V(1, 0.1, 0)))
     o.cone("mg_cup", p - d * 0.034 * s, d, 0.011 * s, 0.060 * s, 0.030 * s, 8, ph, dry=1.0 if not old else 0.5)
     o.dome("su_seeds" if old else "su_disc", p - d * 0.004 * s, d, 0.066 * s, (0.024 if old else 0.016 if state == "past" else 0.011) * s, 14, ph, roll=r.uniform(0, 6), rings=2)
+    if state == "open":                                           # a closed ring behind the rays: from ten metres on it keeps the head yellow
+        o.dome("su_front", p - d * 0.010 * s, d, 0.122 * s, 0.004 * s, 10, ph, roll=r.uniform(0, 6), down=0.10)
     k0 = r.uniform(0, 6)
     for i in range(14):                                            # bracts, their tips bent out
         e = turned(a, d, k0 + i * 2 * math.pi / 14 + r.gauss(0, 0.08))
@@ -1833,7 +1840,7 @@ def mix_zinnia(mb, rng, lod):
     o, r = Out(mb, lod), random.Random("mix_zinnia")
     hh = heap(o, r, (-0.80, 0.80), (-0.58, 0.60), 0.06)
     for i, (x, y, h, c) in enumerate(((-0.45, 0.22, 0.95, "p"), (-0.15, 0.16, 0.86, "r"), (0.16, 0.24, 1.02, "p"), (0.46, 0.18, 0.88, "p"))):
-        zinnia(("mixz", i), i, (x, y, hh(x, y)), h * 0.94, 0.44, c, 7, nodes=5, full=0.25).emit(o)
+        zinnia(("mixz", i), i, (x, y, hh(x, y)), h * 0.94, 0.44, c, 7, nodes=5, full=0.15).emit(o)
     for i, (x, y) in enumerate(((-0.54, -0.18), (-0.28, -0.26), (-0.02, -0.22), (0.22, -0.36))):
         salvia(("mixz", i), 8 + i, (x, y, hh(x, y)), 0.41, 0.31, spikes=9, full=0.12).emit(o)
     for i, (x, y, h) in enumerate(((0.26, -0.10, 0.44), (0.47, -0.27, 0.36), (0.58, -0.10, 0.42))):
