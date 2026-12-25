@@ -10,7 +10,7 @@ import math
 import os
 import random
 
-from .core import (CTX, FILL, M, MATERIALS, REPO, T, V, Z, Fa, add, bevel_slab, cross, dmb, dot, fbox, fill_on, frect, mul, norm, own_rng, pipe4, sub, to_local, tube,
+from .core import (CTX, FILL, M, MATERIALS, REPO, T, V, Z, Fa, add, bevel_slab, cross, dmb, dot, fbox, fill_on, frect, mul, norm, own_rng, pipe4, props_on, sub, to_local, tube,
                    world_to_local_dir)
 from .walls import free_spot, holes_on, wall_covers
 
@@ -256,6 +256,8 @@ def acunit(mb, F, a, z, d0=0.0, bracket=False):
     q = own_rng("cooler line", round(a, 2), round(z, 2)); hung(F).append((x0, x1 + 0.06, max(0.0, z - 0.5 if bracket else z), z + H)); top = wall_top(mb, F, a, z) or z + 2.6
     zc = z + q.uniform(2.15, 2.35) if z < 1.0 else z + max(0.95, 2.0 - z % 0.2)
     zc = min(zc, top - 0.22); places = [x1 + 0.10, x0 - 0.10, x1 + 0.22, x0 - 0.22, x1 + 0.36, x0 - 0.36]; ad = None
+    if z < 1.0:                                   # not behind a water heater or another thing of the layout that stands against the wall
+        places = [x for x in places if not props_on(F, x - 0.13, x + 0.13, 0.22)] or places
     if z < 1.0 and top > 4.9 and q.random() < 0.34:
         hi = top - q.uniform(0.45, 0.60); ad = upright(mb, F, places, 0.09, z + 0.3, hi + 0.12); zc = hi if ad is not None else zc
     if ad is None:
