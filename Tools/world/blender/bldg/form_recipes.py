@@ -22,7 +22,9 @@ def window_of(f, room, side, floor, width):
     if room in ("living", "washitsu", "room"):
         if sun and floor == 1:
             big = W(3.47, 2.56, 1.65) if old and width > 4.3 and room != "washitsu" else W(2.56, 1.65)
-            return big, head, 0.0, "floor", dict(shutter=True)
+            if big:
+                return big, head, 0.0, "floor", dict(shutter=True)
+            return W(1.19, 0.74), 1.10, head - 1.10, "sash", dict(shutter=True)              # the end of a room beside a car port: too short for one to the floor
         if room == "washitsu" or not dark:
             h = 1.10 if not (old and room == "washitsu") else 1.05
             return W(1.65, 1.19, 0.74), h, head - h, "sash", dict(shutter=not dark and (floor == 1 or old), grille=floor == 1 and old and r.random() < 0.5)

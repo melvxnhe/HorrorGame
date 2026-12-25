@@ -486,6 +486,10 @@ def house_edge(f, b):
     pad, half = CTX.notes.get("pad"), f.W / 2
     want = r.choice((0.45, 0.5, 0.6)) if kind == "concrete" else 0.55
     room = {k: (f.front_clear if f.front_clear >= 1.0 else 0.0) if k == "F" else f.gap(f.plan_side(k)) for k in "FRBL"}
+    for q in f.runs:
+        if q.floor == 1 and q.side != "F":                                      # up to the garden wall, not through it
+            near = wall_before(q.F, 0.1, q.L - 0.1, 1.2)
+            room[q.side] = min(room[q.side], 2 * near if near < 1.2 else 9.0)
     wide = {k: 0.0 if room[k] < 0.45 else min(want, room[k] / 2 - 0.02 if k != "F" else want) for k in "FRBL"}
     if kind:
         g = 0.010 if kind == "concrete" else 0.0
@@ -511,6 +515,26 @@ def house_edge(f, b):
                     c0, c1 = p0 + (p1 - p0) * i / n + (g / 2 if i else 0.0), p0 + (p1 - p0) * (i + 1) / n - (g / 2 if i < n - 1 else 0.0)
                     _strip(f.mb, F, c0, c1, w, kind)
     bench(f, r, pad, half, room)
+
+
+def wall_before(F, a0, a1, reach):
+    """Distance from facade F to the nearest garden wall or fence of the layout between a0 and a1, at most `reach`."""
+    d = reach
+    if CTX.xf is None:
+        return d
+    for w in LAYOUT_WALLS:
+        for p, q in zip(w["polyline"][:-1], w["polyline"][1:]):
+            if min(abs(p[0] - CTX.xf[1]) + abs(p[1] - CTX.xf[2]), abs(q[0] - CTX.xf[1]) + abs(q[1] - CTX.xf[2])) > 60:
+                continue
+            P, Q = to_local(*p), to_local(*q)
+            n = max(1, int(math.dist(P, Q) / 0.1))
+            for i in range(n + 1):
+                x, y = P[0] + (Q[0] - P[0]) * i / n - F.o[0], P[1] + (Q[1] - P[1]) * i / n - F.o[1]
+                if a0 < x * F.r[0] + y * F.r[1] < a1:
+                    k = x * F.n[0] + y * F.n[1]
+                    if -0.05 < k < d:
+                        d = k
+    return d
 
 
 def _strip(mb, F, a0, a1, w, kind):
@@ -551,7 +575,10 @@ def bench(f, r, pad, half, room):
     for o in sorted((o for o in f.open if o["floor"] == 1 and o["kind"] == "floor"), key=lambda o: -o["w"]):
         q = o["run"]; F, side = q.F, q.side
         d = 0.44 if not deck else min(1.5, room[side] - 0.9 if side != "F" else room[side] - 1.1)
-        if room[side] < d + 0.75 or d < 0.4:
+        fence = wall_before(F, o["a"] - 1.5, o["a"] + 1.5, 9.0) - 0.7
+        if fence < d and deck:
+            d = fence if fence > 0.8 else 0.0
+        if room[side] < d + 0.75 or d < 0.4 or fence < d:
             continue
         a0, a1 = o["a"] - o["w"] / 2 - (0.08 if not deck else 0.25), o["a"] + o["w"] / 2 + (0.08 if not deck else 0.25)
         a0, a1 = max(a0, 0.05), min(a1, q.L - 0.05)
