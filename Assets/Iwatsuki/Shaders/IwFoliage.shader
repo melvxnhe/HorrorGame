@@ -11,6 +11,7 @@
 // capture tool = no movement. Three scales: gusts that travel over the town, the swing of a branch, single leaves that twitch. _IwProbe: Scripts/IwPlantLight.cs.
 // LOD: whole leaves change one after another (the number of the leaf is the threshold), no dither pattern (report 10.11).
 // Alpha: the mips keep their coverage (import setting) and the edge is sharpened to one pixel, so far crowns neither thin out nor sparkle.
+// Contact shadows: the depth-normals picture comes from IwDepthNormals.shader (Graphics Settings); _IwLeaf tells it that this is a leaf, IwFoliageMove.cginc moves it the same way.
 // The bench (Tools/world/plants/bench_gl.py) carries a copy of this maths in GLSL: change both.
 Shader "IW/Foliage"
 {
@@ -37,6 +38,8 @@ Shader "IW/Foliage"
         [HideInInspector] _Glossiness ("", Float) = 0
         [HideInInspector] _Metallic ("", Float) = 0
         [HideInInspector] _Mode ("", Float) = 1
+        [HideInInspector] _IwLeaf ("", Float) = 1
+        [HideInInspector] _IwLeafCull ("", Float) = 0
     }
     SubShader
     {
@@ -50,13 +53,12 @@ Shader "IW/Foliage"
         #pragma target 3.5
         #pragma multi_compile _ LOD_FADE_CROSSFADE
         #include "UnityPBSLighting.cginc"
+        #include "IwFoliageMove.cginc"
 
         sampler2D _MainTex, _SurfTex;
         float4 _MainTex_TexelSize;
         fixed4 _Color, _TransTint, _UnderTint;
         half _Cutoff, _Trans, _Wrap, _Inside, _Variation, _Bump, _Gloss, _Under, _Dust, _Facet;
-        float _Sway, _Flutter, _Give;
-        float4 _IwWind, _IwPush;
         float4 _IwProbe;                      // IwPlantLight.cs. x, y = what the bake left of band 1 and 2 (0.59, 0.136 with Remove Ringing; 1, 1 without), z = 1 / light of the open sky of the scene (evening 190, night 900, day 0.001 = no lamps); all 0 = not set
 
         struct Input
@@ -80,39 +82,6 @@ Shader "IW/Foliage"
             half Gloss;
         };
 
-        // Offset in metres. A gust is a wide wave that travels with the wind (one passes in about 6 s, 25 m wide): a field of grass shows it, a crown leans as
-        // one body. The branch swings in its own phase, the leaf flutters at about 1.4 Hz and more in a gust.
-        float3 IwWindOffset (float3 wp, half weight, float phase, float flutterFade, out float f)
-        {
-            float t = _IwWind.w;
-            float2 dir = _IwWind.xy;
-            float along = dot(wp.xz, dir), across = dot(wp.xz, float2(-dir.y, dir.x));
-            float g = sin(along * 0.25 - t * 1.05 + sin(across * 0.13) * 1.7) * 0.5 + 0.5;
-            float gust = g * g * 0.95 + 0.05;                                                              // 0.05 .. 1: still air between the breaths
-            float ph = dot(wp.xz, float2(0.21, 0.17)) + phase * 6.283;
-            float sway = sin(t * 2.1 + ph) * 0.65 + sin(t * 1.27 + ph * 1.9 + 1.3) * 0.35;                 // about 0.33 and 0.2 Hz
-            float side = sin(t * 1.7 + ph * 1.3 + 2.1);
-            float3 o = float3(dir.x, 0, dir.y) * ((sway * 0.8 + 0.7) * gust) + float3(-dir.y, 0, dir.x) * (side * 0.3 * gust);
-            o *= _Sway;
-            o.y -= dot(o.xz, o.xz) * 2.0;                                                                  // what leans gets lower
-            // single leaves twitch: slots of 4.3 s, shifted per leaf and along the wind; 1 leaf in 10 in still air, 3 of 4 in a breath; 3.0 - 5.6 Hz, gone after 1.5 s
-            float leaf = frac(phase * 15.94), slot = t * 0.23 + leaf * 13.0 - along * 0.06, id = floor(slot), q = slot - id;
-            float on = step(frac(sin(id * 12.99 + leaf * 78.2) * 43758.5), 0.10 + 0.65 * gust);
-            f = sin(t * (19.0 + 16.0 * leaf)) * on * q * 32.6 * exp2(-17.3 * q) * flutterFade;
-            o += float3(f * 0.6, f, -f * 0.5) * (_Flutter * 1.6);
-            return o * (_IwWind.z * weight);
-        }
-
-        // Low plants lean away from the legs of the player: none beyond 0.75 m, all of _Give at the shin.
-        float3 IwPushOffset (float3 wp, half weight)
-        {
-            float2 d = wp.xz - _IwPush.xz;
-            float r = max(length(d), 0.02), h = wp.y - _IwPush.y;
-            float k = saturate(1 - r / 0.75); k *= k * (3 - 2 * k);
-            k *= _IwPush.w * weight * saturate(1.6 - h) * step(-0.4, h);
-            return float3(d.x / r, -0.55, d.y / r) * (k * _Give);
-        }
-
         void vert (inout appdata_full v, out Input o)
         {
             UNITY_INITIALIZE_OUTPUT(Input, o);
@@ -121,7 +90,7 @@ Shader "IW/Foliage"
         #if defined(UNITY_PASS_META)
             weight = 0;
         #endif
-            float fade = saturate(1.2 - distance(wp, _WorldSpaceCameraPos) * 0.05);              // no sub-pixel flutter beyond 24 m
+            float fade = IwFlutterFade(wp);
         #if defined(UNITY_PASS_SHADOWCASTER)
             if (any(unity_LightShadowBias)) fade = 0;                                            // a centimetre does not show in a shadow; without a bias this pass writes the
         #endif                                                                                   // depth picture of the camera (sun shadows, AO), which must match the colour
@@ -139,7 +108,7 @@ Shader "IW/Foliage"
         void surf (Input IN, inout SurfaceOutputIwFoliage o)
         {
             float3 dpx = ddx(IN.worldPos), dpy = ddy(IN.worldPos), eye = _WorldSpaceCameraPos - IN.worldPos;
-            half solid = step(1, IN.uv_MainTex.x);                                                // the generator writes u + 1 on real geometry, cards stay in 0..1
+            half solid = IwSolid(IN.uv_MainTex.x);                                                // the generator writes u + 1 on real geometry, cards stay in 0..1
         #ifdef LOD_FADE_CROSSFADE
             clip(unity_LODFade.x > 0 ? unity_LODFade.x - IN.leaf.z : unity_LODFade.x + IN.leaf.z);  // whole leaves change, one after another
         #endif

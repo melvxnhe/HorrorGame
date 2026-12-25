@@ -15,7 +15,7 @@ U() { nice -n 5 bash Tools/unity/run_method.sh "$@"; };  mkdir -p $R;  date +%s 
 ```
 $B Tools/world/plants/build.py --merge                       # kit entries of all families into materials/nature_baked_ids.json: the importer and the builder read them there
 python3 Tools/world/plants/variants.py                       # which piece stands where, so that no twins stand side by side (after every merge); commit Assets/Iwatsuki/Layout/plants/variants.json
-python3 Tools/world/plants/shader_check.py                   # leaf shader against Unity's CGIncludes: "PASS: 348 compiles, 0 failed, 0 problem(s)" (needs DXC, --dxc PATH)
+python3 Tools/world/plants/shader_check.py                   # leaf and depth-normals shader against Unity's CGIncludes: "PASS: 374 compiles, 0 failed, 0 problem(s)" (needs DXC, --dxc PATH)
 bash Tools/world/plants/offline_compile.sh all               # all C# against the real DLLs: "compile_check: PASS (all)"
 ```
 
@@ -38,6 +38,7 @@ U Iwatsuki.EditorTools.IwWorldBuilder.PlantCheckBatch -iwAssetsOnly
 
 The check names what is wrong: leaf shader does not compile, order or distances of the levels, no `_Surf` picture, no vertex colours, material without instancing, prefab missing.
 **Look at the shader first.** This is the first time that Unity's own generator and its two compilers see it. An error stands in the log as `Shader error in 'IW/Foliage'`, and all leaves are magenta.
+The second new shader, `Hidden/IW/DepthNormals`, draws the picture from which the contact shadows of **everything** take their normals: if it fails, walls and people lose theirs too. Way back in one step: Project Settings > Graphics > Depth Normals = built-in.
 From here on the present town scenes show the new prefabs whenever they are opened, because they hold prefab instances: do not save a town scene by hand.
 
 ## 4. The street as it was, with the new shader only (evening 10 minutes)
@@ -47,7 +48,7 @@ U Iwatsuki.EditorTools.IwPlantStage.CaptureBatch -iwScene Evening -iwSwap none -
 python3 Tools/unity/picture_diff.py Captures/world/unity/Iwatsuki_Evening/views $R/none/Iwatsuki_Evening/gfx --min-step 4     # "missing" lines are normal: more views lie there than these
 ```
 
-This separates two things: views without plants must be the same as the committed ones (if not, this container draws differently, and nothing below can be compared with them); in views with plants it shows what
+This separates two things: views without plants must be the same as the committed ones, contact shadows included (if not, this container draws differently, and nothing below can be compared with them); in views with plants it shows what
 the shader alone does. New prefabs already show here, on the places of the old scene: for the shader by itself run this step before step 3.
 
 ## 5. The new plants in the town, three times of day (evening 15, night 10, day 10 minutes; walks 15 more)

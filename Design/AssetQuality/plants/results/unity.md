@@ -2,7 +2,7 @@
 
 State 2026-12-25. Written and compiled without a signed-in Editor: **no line of this has run in Unity.** How to run it: [UNITY_RUN.md](../UNITY_RUN.md).
 
-**Round 1 (orders/engine.md), state of the tasks:** 1 no twins: done, 2 light bake: done. (The others follow below as they are finished.)
+**Round 1 (orders/engine.md), state of the tasks:** 1 no twins: done, 2 light bake: done, 3 contact shadows: done. (The others follow below as they are finished.)
 
 ## What is there
 
@@ -44,13 +44,31 @@ State 2026-12-25. Written and compiled without a signed-in Editor: **no line of 
 
 | Decision | Reason |
 |---|---|
-| the stand-ins are objects of their own, in no LODGroup | of a group the baker lets only level 0 shade its surroundings (Unity's manual, "Lightmapping and LODs"; not tried here): a level 1 that merely gets the flag would throw no shade |
+| the stand-ins are objects of their own, in no LODGroup | of a group the baker lets only level 0 shade its surroundings ([Unity's manual, "Lightmaps and LOD"](https://docs.unity3d.com/2020.1/Documentation/Manual/LODForBakedGI.html): "Only the most detailed model affects the lighting on the surrounding geometry"; not tried here): a level 1 that merely gets the flag would throw no shade |
 | the plants themselves only lose the flag ContributeGI and get it back | nothing else of the scene is touched; the same way as the quick bake does it today |
 | removed in a `finally`, then compared with a note taken before (flags, meshes, shadows, number of objects); a difference = error, `false`, scene not saved | an exception, a killed baker or a failed second state (café) must not leave a scene without shade |
 | flag for reflection pictures off on the stand-ins | they would stand in the reflection probes beside the real plants |
 
 With the triangle limits of BRIEF.md the 1,772 plants of the layout drop from about 8 to about 2 million triangles in the baker; the log line `FTF-BAKE plants:` gives the real numbers. `-iwBakeWhole` bakes with level 0 as it is, to compare the shade once.
 The rail stations are baked by their own code (`StationBuilder`) and keep all levels; they have a handful of plants.
+
+## Contact shadows (task 3)
+
+The contact shadows of the look (Scalable Ambient Obscurance) take their depth from the depth picture, which the shadow pass of the leaf shader draws and which already moves, and their normals from the depth-normals picture, which a shader of Unity draws for everything:
+without wind, without the push of the legs, front faces only, and with the normals that are bent outwards from the plant.
+
+| Part | What |
+|---|---|
+| `Assets/Iwatsuki/Shaders/IwDepthNormals.shader` | copy of Unity's `Internal-DepthNormalsTexture` (6000.3.29f1, read out of the Editor's own resources). 9 of 10 passes are Unity's word for word; the pass of the cutouts has one more branch for leaves: same movement as the colour, both sides, change of level leaf by leaf, cards seen from their edge left out, the face of the leaf as normal. It can also draw instanced (Unity's cannot), so instanced plants cost fewer draws here |
+| `ProjectSettings/GraphicsSettings.asset` | "Depth Normals" = this shader |
+| `Assets/Iwatsuki/Shaders/IwFoliageMove.cginc` | wind, push, fade of the flutter and the mark for real geometry, once for both shaders |
+| `IwPlantCheck.cs` | the setting is checked, and the errors of both shaders are read |
+
+**The tag of the leaves stays `TransparentCutout`; the order proposed one of our own.** `IwMaterialBuilder.CutsOut` reads the tag (it decides about the cut-out of the material), Unity's light baker very probably does too (a leaf it takes for solid would bake
+the shade of its whole card), and so do two helpers of the station builder. The shader therefore knows a leaf by a hidden property that only `IW/Foliage` has (`_IwLeaf`). Every other cutout (persons, hidden things, signs) is drawn as before.
+
+- With wind and push at 0 (Editor, capture tool) the only change in pictures is the direction of the leaves' normals and their back faces: crowns and hedges lose false dark spots. Mean luma of views full of leaves can rise a little.
+- To go back: Project Settings > Graphics > Depth Normals = built-in.
 
 ## Rules for the builders of the families
 
@@ -84,7 +102,7 @@ The rail stations are baked by their own code (`StationBuilder`) and keep all le
 ## Risks, largest first
 
 - **The light bake.** The baker sees about 2 million triangles of plants instead of 0.5 (8 without task 2), chunks not counted. It takes about 4 GB today, the night 6 to 7. Measure with the coarse bake first (UNITY_RUN step 7); if it is still too much, lower `BakeWhole` in `IwPlantBake.cs`.
-- **Unity's own surface shader generator, FXC and HLSLcc have not seen the shader.** The offline check expands it by hand after the known generated code and compiles 348 variants with DXC against Unity's own include files; it cannot
+- **Unity's own surface shader generator, FXC and HLSLcc have not seen the shader.** The offline check expands it by hand after the known generated code and compiles 374 variants with DXC against Unity's own include files; it cannot
   show what the generator makes of the source. A test with a separate HLSL parser was refused by the permission rules here and left out. First thing to look at after the import.
 - Direct3D 11: leaf shadows and alpha to coverage can only be judged on the owner's machine.
 
@@ -110,6 +128,6 @@ Read and right without a change: `IwMeshTrim`, `IwShadowMerge`, `IwDrawCount`, `
 | Check | Result |
 |---|---|
 | `Tools/world/plants/offline_compile.sh all`: 12 Editor and 6 player assemblies against the Editor's DLLs and the packages' sources | PASS |
-| `shader_check.py`: 348 compiles over the keyword sets of forward, added lights, shadow, meta | PASS |
+| `shader_check.py`: 374 compiles over the keyword sets of forward, added lights, shadow, meta, and all passes of the depth-normals shader; its copied passes against the source in the Editor | PASS, 9 of 10 passes equal, the tenth is ours |
 | the parts without Unity types (names, places files, merging of entries, shadow rule) in a small program | 21 of 21 (not in the repository) |
 | import, prefabs, stage, checks, build step in Unity | **not run** |

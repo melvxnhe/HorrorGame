@@ -736,7 +736,7 @@ float sheenOf(vec3 n, vec3 h, float gloss) { float e = exp2(3.0 + 4.5 * gloss); 
 void main()
 {
     vec4 c = texture(uMain, vUv) * uColor;
-    float a = sat((c.a - uCutoff) / max(fwidth(c.a), 0.004) + 0.5), solid = step(1.0, vUv.x);
+    float a = sat((c.a - uCutoff) / max(fwidth(c.a), 0.004) + 0.5), solid = step(1.0001, vUv.x);
     vec3 V = normalize(uEye - vPos), F = normalize(cross(dFdx(vPos), dFdy(vPos)));
     float fv = dot(F, V); F *= fv < 0.0 ? -1.0 : 1.0; fv = abs(fv);
     if (uOld == 0) a *= mix(sat((fv - 0.06) * 6.0), 1.0, solid);                                      // a card from its edge melts away

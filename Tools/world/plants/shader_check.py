@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compiles IW/Foliage without Unity: expands the surface shader by hand into the passes that Unity's generator writes and gives them to DXC.
+"""Compiles IW/Foliage and the depth-normals shader without Unity: expands the surface shader by hand into the passes that Unity's generator writes and gives them to DXC.
 
   python3 Tools/world/plants/shader_check.py [--dxc PATH] [--cg PATH] [--shader PATH] [--keep DIR]
 
@@ -7,6 +7,8 @@ What it proves: every name, type and macro resolves against Unity's own CGInclud
 LOD-fade arrays, light probe proxy volume, cross-fade, screen shadows, shadowmask, meta). What it does not prove: the work of Unity's own generator
 and of FXC / HLSLcc (that is the first import in Unity). The pass bodies below follow the generated code of Unity 2018+ (forward base, forward add,
 shadow caster, meta); if the generator differs, only these templates are wrong, not the shader.
+IwDepthNormals.shader (contact shadows) is a copy of Unity's own shader: its passes are compiled as they stand, and all but the one with our leaves are compared
+word for word with the source inside the Editor (Data/Resources/unity_builtin_extra).
 DXC: https://github.com/microsoft/DirectXShaderCompiler/releases (linux_dxc_*.tar.gz)."""
 import argparse, itertools, os, re, subprocess, sys, tempfile
 
@@ -126,6 +128,17 @@ fixed4 frag_main (v2f IN, bool facing : SV_IsFrontFace) : SV_Target {
   return UnityMetaFragment(metaIN); }
 """
 
+DEPTH_HEAD = """
+#define UNITY_COMPILER_DXC 1
+#include "HLSLSupport.cginc"
+#define UNITY_INSTANCED_LOD_FADE
+#define UNITY_INSTANCED_SH
+#define UNITY_INSTANCED_LIGHTMAPSTS
+#define UNITY_INSTANCED_RENDERER_BOUNDS
+#include "UnityShaderVariables.cginc"
+#include "UnityShaderUtilities.cginc"
+"""
+
 INST = ["INSTANCING_ON", "UNITY_INSTANCED_SH", "UNITY_INSTANCED_LOD_FADE", "UNITY_INSTANCED_RENDERER_BOUNDS", "UNITY_INSTANCED_LIGHTMAPSTS"]
 
 def passes():
@@ -141,10 +154,38 @@ def passes():
     yield "meta", META, ["UNITY_PASS_META"]
 
 
+def depth_passes(shader):
+    """Yields (label, source, keywords) of IwDepthNormals.shader: every pass as it stands, the cutouts in each keyword set."""
+    text = open(shader, encoding="utf-8").read()
+    for sub in re.split(r"(?m)^\s*SubShader\s*$", text)[1:]:
+        tag = re.search(r'"RenderType"="(\w+)"', sub).group(1)
+        for body in re.findall(r"CGPROGRAM(.*?)ENDCG", sub, re.S):
+            src = DEPTH_HEAD + re.sub(r"#pragma.*", "", body)
+            for keys in (itertools.chain(*k) for k in itertools.product(([], ["INSTANCING_ON"]), ([], ["LOD_FADE_CROSSFADE"]))) if "multi_compile" in body else ([],):
+                yield "depthnormals-" + tag, src, list(keys)
+
+
+def unity_copy(shader, extra):
+    """The passes of Unity's Internal-DepthNormalsTexture.shader, out of the Editor's resources, against ours. Returns (equal, ours differs, problems)."""
+    if not os.path.isfile(extra): return 0, 0, ["%s not found: the copy was not compared with Unity's source" % extra]
+    data = open(extra, "rb").read()
+    at = [m.start() for m in re.finditer(rb"Internal-DepthNormalsTexture\.shader", data)]
+    if not at: return 0, 0, ["Unity's depth-normals shader is not in %s" % extra]
+    text = re.sub(rb"[^\t\n\x20-\x7e]+", b"\0", data[at[0] - 8000:at[-1]]).decode()
+    text = text[text.index("Hidden/Internal-DepthNormalsTexture"):] if "Hidden/Internal-DepthNormalsTexture" in text else text
+    squeeze = lambda s: re.sub(r"\s+", "", s)
+    unity = [squeeze(s) for s in re.findall(r"/\* UNITY: Original start of shader \*/\n(.*?)\n\0", text, re.S)]
+    ours = [squeeze(s) for s in re.findall(r"CGPROGRAM(.*?)ENDCG", open(shader, encoding="utf-8").read(), re.S)]
+    if len(unity) != len(ours): return 0, 0, ["Unity's depth-normals shader has %d passes, ours %d" % (len(unity), len(ours))]
+    different = [k for k, (u, o) in enumerate(zip(unity, ours)) if u != o]
+    return len(ours) - len(different), len(different), [] if different == [1] else ["passes %s of the depth-normals shader differ from Unity's (only the cutouts, number 1, may)" % different]
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--dxc", default=os.environ.get("DXC", DXC)); ap.add_argument("--cg", default=CG); ap.add_argument("--keep")
     ap.add_argument("--shader", default=os.path.join(REPO, "Assets/Iwatsuki/Shaders/IwFoliage.shader"))
+    ap.add_argument("--depth", default=os.path.join(REPO, "Assets/Iwatsuki/Shaders/IwDepthNormals.shader"))
     a = ap.parse_args()
     text = open(a.shader, encoding="utf-8").read()
     body = re.search(r"CGPROGRAM(.*?)ENDCG", text, re.S).group(1)
@@ -165,13 +206,14 @@ def main():
     keep = a.keep or tempfile.mkdtemp(prefix="iwfoliage_")
     os.makedirs(keep, exist_ok=True)
     count = bad = 0
-    for i, (label, tmpl, keys) in enumerate(passes()):
-        src = HEAD + body + tmpl.replace("FILL", FILL % (struct, struct)).replace("LightingNAME", "Lighting" + name)
+    jobs = [(label, HEAD + body + tmpl.replace("FILL", FILL % (struct, struct)).replace("LightingNAME", "Lighting" + name), keys, ("vert_main", "frag_main")) for label, tmpl, keys in passes()]
+    jobs += [(label, src, keys, ("vert", "frag")) for label, src, keys in depth_passes(a.depth)]
+    for i, (label, src, keys, entries) in enumerate(jobs):
         path = os.path.join(keep, "%s_%03d.hlsl" % (label, i)); open(path, "w", encoding="utf-8").write(src)
         common = ["SHADER_API_D3D11=1", "SHADER_TARGET=" + "".join(target.groups()), "UNITY_COLORSPACE_GAMMA=1", "UNITY_VERSION=60003029", "UNITY_PBS_USE_BRDF1=1", "UNITY_SPECCUBE_BOX_PROJECTION=1", "UNITY_SPECCUBE_BLENDING=1"]
-        for stage, entry in (("vs_6_0", "vert_main"), ("ps_6_0", "frag_main")):
+        for stage, entry in zip(("vs_6_0", "ps_6_0"), entries):
             extra = ["SHADER_STAGE_VERTEX=1" if stage[0] == "v" else "SHADER_STAGE_FRAGMENT=1"]
-            cmd = [a.dxc, "-T", stage, "-E", entry, "-I", a.cg, "-Zpc", "-HV", "2018", "-Wno-ignored-attributes", "-Wno-conversion", "-Wno-parentheses-equality"]
+            cmd = [a.dxc, "-T", stage, "-E", entry, "-I", a.cg, "-I", os.path.dirname(os.path.abspath(a.shader)), "-Zpc", "-HV", "2018", "-Wno-ignored-attributes", "-Wno-conversion", "-Wno-parentheses-equality"]
             for k in common + keys + extra: cmd += ["-D", k if "=" in k else k + "=1"]
             r = subprocess.run(cmd + ["-Fo", os.devnull, path], capture_output=True, text=True)
             count += 1
@@ -181,7 +223,10 @@ def main():
                 bad += r.returncode != 0
                 print("%s %s %s: %s" % ("FAIL" if r.returncode else "note", label, stage, " ".join(keys))); print("\n".join("    " + l for l in notes[:6]))
                 if r.returncode and bad >= 4: print("stopped after four failures; sources in " + keep); return 1
+    same, other, found = unity_copy(a.depth, os.path.join(os.path.dirname(a.cg.rstrip("/")), "unity_builtin_extra"))
+    problems += found
     for p in problems: print("PROBLEM " + p)
+    print("depth-normals shader: %d of %d passes are Unity's own, word for word" % (same, same + other))
     print("SHADER-CHECK %s: %d compiles, %d failed, %d problem(s); sources in %s" % ("FAIL" if bad or problems else "PASS", count, bad, len(problems), keep))
     return 1 if bad or problems else 0
 
