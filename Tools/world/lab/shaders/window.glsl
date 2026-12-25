@@ -54,6 +54,12 @@ vec4 ClothAt(float cell, vec2 u, vec2 gx, vec2 gy)
     return tex2Dgrad(_ClothTex, at, gx * vec2(0.25, 0.5), gy * vec2(0.25, 0.5));
 }
 
+// Place in a cell of 0.5 x 0.5 m that goes on for ever: side by side, and upwards there and back (a cell has no neighbour above it).
+vec2 Again(vec2 p)
+{
+    return vec2(p.x * 2.0, 1.0 - abs(fract(p.y) * 2.0 - 1.0));
+}
+
 // A hanging curtain between x0 and x1 metres (soft, slightly waving edges); folds are pressed together where it is drawn aside.
 vec4 Hanging(float cell, vec2 p, float x0, float x1, float width, float height, vec2 gx, vec2 gy, float shift, float fx, inout float a)
 {
@@ -159,7 +165,7 @@ IwLook LookIn(vec2 cell, vec2 q, vec2 S, vec3 d, vec3 c, vec2 gx, vec2 gy, float
     // ------------------------------------------------------------------ frosted panes: light without a picture, bottles at the foot as spots
     if (frosted || P.y < low)
     {
-        vec4 g = ClothAt(6.0, P / 0.5, gx / 0.5, gy / 0.5); float grain = kind > 11.5 && kind < 12.5 || low > 0.0 ? g.g : g.r;
+        vec4 g = ClothAt(6.0, Again(P), gx / 0.5, gy / 0.5); float grain = kind > 11.5 && kind < 12.5 || low > 0.0 ? g.g : g.r;
         vec3 back = vec3(0.47, 0.51, 0.48) * (0.80 + 0.12 * h1 + 0.10 * P.y / S.y); vec3 lit3 = mix(vec3(1.0, 1.0, 1.0), board * 1.5, 0.12) * (0.52 + 0.55 * lamp);
         if (thing > 0.5)
         {
@@ -180,7 +186,7 @@ IwLook LookIn(vec2 cell, vec2 q, vec2 S, vec3 d, vec3 c, vec2 gx, vec2 gy, float
     {
         // reeds on threads: what lies behind shows through at a quarter; beside the glass there is only wall
         float on = Between(P.x + slope.x * z0, 0.0, S.x, fx) * Between(P.y + slope.y * z0, 0.0, S.y, fy); o.body = mix(vec3(0.16, 0.15, 0.14), o.body, on); o.glow *= on;
-        t = ClothAt(7.0, P / 0.5, gx / 0.5, gy / 0.5); vec3 reed = mix(vec3(0.80, 0.68, 0.45), vec3(0.62, 0.52, 0.38), h2);
+        t = ClothAt(7.0, Again(P), gx / 0.5, gy / 0.5); vec3 reed = mix(vec3(0.80, 0.68, 0.45), vec3(0.62, 0.52, 0.38), h2);
         vec3 warm = o.glow * 0.30 + vec3(1.0, 0.82, 0.50) * (0.16 * lamp * on * t.g); Lay(o, reed * t.r, warm, t.a); Lay(o, vec3(0.30, 0.22, 0.15), vec3(0.02, 0.015, 0.01), t.b); o.mirror = 0.0; o.sharp = 0.0;
     }
     else if (pane > 0.5)
