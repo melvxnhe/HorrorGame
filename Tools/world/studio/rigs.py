@@ -13,27 +13,30 @@ TAG = {"day": "day", "evening": "dusk", "night": "night"}
 
 
 class Rig:
-    """time: day | evening | night; place: street | cafe. Attributes with map_ are about surfaces that have a lightmap in the game (ground, walls)."""
+    """time: day | evening | night; place: street | cafe | train. Attributes with map_ are about surfaces that have a lightmap in the game (ground, walls).
+    dark = the thing is held before the eye (InspectView.cs): the scene behind it is dimmed."""
 
-    def __init__(self, cfg, time, root, place="street", open_sky=0.75):
+    def __init__(self, cfg, time, root, place="street", dark=False):
         ts = cfg.sets[time]
-        self.cfg, self.ts, self.time, self.root, self.place, self.open_sky = cfg, ts, time, root, place, open_sky
-        cafe = place == "cafe"
+        self.cfg, self.ts, self.time, self.root, self.place, self.dark = cfg, ts, time, root, place, dark
+        train = place == "train"
+        cafe = place == "cafe" or train                                    # indoors: lamps and no sky
         self.gammaspace = time == "day" and not cafe
         self.sun = self.gammaspace
-        self.refl_i = 0.0 if cafe else ts["refl_i"]
+        self.refl_i = 1.0 if train else 0.0 if cafe else ts["refl_i"]     # the carriage has a reflection probe of its own
         self.mirror, self.mirror_full = ts["mirror"], ts["mirror_full"]
         amb = np.asarray(ts["ambient"])
-        self.ambient = tuple(amb * (1.0 if self.gammaspace else 0.55 if cafe else 1.0))
+        self.ambient = tuple(amb * (1.0 if self.gammaspace else 0.15 if train else 0.55 if cafe else 1.0))
         self.map_ambient = self.ambient
         self.sun_dir = L.from_bearing(ts["sun_az"], ts["sun_el"])
-        self.ao_reach = 12.0
+        self.ao_reach = (40.0, 1.5)
         self.map_mirror = {"day": 1.0, "evening": 1.0, "night": 0.75}[time]
         self.map_sheen = {"day": 1.0, "evening": 1.0, "night": 0.8}[time]
         self.map_typical = {"day": 0.6, "evening": 0.22, "night": 0.13}[time]     # light number of a wall or road between two lamps
-        self.room_i = 0.5 if cafe else 0.0
+        self.room_i = 1.0 if train else 0.5 if cafe else 0.0
+        self.indirect = 1.0 if cafe else ts["indirect"]    # how much of the light goes on after the first bounce
         self.lamps = []
-        self.bounces = 1 if time != "day" or cafe else 0
+        self.bounces = 2 if train else 1 if time != "day" or cafe else 0
         self.has_dir = not cafe
 
     # ---- pictures
@@ -42,16 +45,35 @@ class Rig:
         return os.path.join(self.root, SKY_DIR, "iw_%s_%s.exr" % (TAG[self.time], kind))
 
     def env_key(self, which):
+        if self.place == "train" and which in ("room", "probe"):
+            return "train1"
         if which == "room":
             return "v2"
         f = self.env_file(which)
         st = os.stat(f)
-        return hashlib.sha1(("%s|%d|v2" % (os.path.basename(f), st.st_size)).encode() + open(f, "rb").read(65536)).hexdigest()[:10]
+        return hashlib.sha1(("%s|%d|v3" % (os.path.basename(f), st.st_size)).encode() + open(f, "rb").read(65536)).hexdigest()[:10]
 
     def env_source(self, which):
+        if self.place == "train" and which in ("room", "probe"):
+            return self.train_picture()
         if which == "room":
             return self.room_picture()
-        return L.read_exr(self.env_file(which))
+        a = L.read_exr(self.env_file(which))
+        return self.street_probe(a) if which == "probe" and self.time == "day" else a
+
+    @staticmethod
+    def street_probe(a):
+        """What a reflection probe in a street of the day scene holds, roughly: sky above the roofs, shaded and sunlit house fronts, asphalt. Gamma numbers."""
+        h, w = a.shape[:2]
+        d, _ = L._dirs(h, w)
+        el, az = np.degrees(np.arcsin(np.clip(d[..., 1], -1, 1))), np.degrees(np.arctan2(d[..., 0], d[..., 2]))
+        roof = 17 + 6 * np.sign(np.sin(np.radians(az * 5 + 20))) + 4 * np.sign(np.sin(np.radians(az * 13)))
+        lit = np.clip(np.cos(np.radians(az - 65)), 0, 1)[..., None]                     # fronts opposite the sun
+        front = np.array([0.20, 0.19, 0.18]) + lit * np.array([0.24, 0.21, 0.17])
+        k = np.clip((roof - el) / 1.5, 0, 1)[..., None]
+        a = a * (1 - k) + front * k
+        k = np.clip((-1 - el) / 1.5, 0, 1)[..., None]
+        return (a * (1 - k) + np.array([0.33, 0.32, 0.31]) * k).astype(np.float32)
 
     @staticmethod
     def room_picture():
@@ -73,6 +95,26 @@ class Rig:
                 a[(d @ v) > 0.9985] = (3.0, 2.3, 1.6)
         return a
 
+    def train_picture(self):
+        """The carriage as its reflection probe shows it from the middle of the aisle, roughly: white walls and ceiling with two strips of light, a band of windows with
+        the hour in them, blue seats, grey floor. Gamma numbers."""
+        h, w = 128, 256
+        d, _ = L._dirs(h, w)
+        t = np.minimum(1.30 / np.maximum(np.abs(d[..., 2]), 1e-3), 9.0 / np.maximum(np.abs(d[..., 0]), 1e-3))      # how far the side walls or the ends are
+        y, x = 1.2 + d[..., 1] * t, d[..., 0] * t
+        dim = {"day": 1.0, "evening": 1.0, "night": 0.7}[self.time]
+        a = np.zeros((h, w, 3), np.float32)
+        a[:] = np.array((0.62, 0.64, 0.61)) * dim
+        a[(y > 0.85) & (y < 1.72) & (np.abs(x) < 8.7)] = {"day": (0.62, 0.68, 0.74), "evening": (0.24, 0.16, 0.14), "night": (0.05, 0.055, 0.06)}[self.time]
+        a[y < 0.80] = np.array((0.09, 0.17, 0.30)) * dim
+        up, down = y > 2.30, y < 0.0
+        k = 1.10 / np.maximum(d[..., 1], 1e-3)
+        z = np.abs(d[..., 2] * k)
+        a[up] = np.array((0.50, 0.52, 0.50)) * dim
+        a[up & (np.abs(z - 0.62) < 0.09) & (np.abs(d[..., 0] * k) < 9)] = np.array((1.6, 1.7, 1.62)) * dim
+        a[down] = np.array((0.27, 0.265, 0.26)) * dim
+        return a
+
     # ---- lights of Cycles
     def build(self, scene):
         """World and lights."""
@@ -83,9 +125,10 @@ class Rig:
         nt.nodes.clear()
         out, mix, lp = nt.nodes.new("ShaderNodeOutputWorld"), nt.nodes.new("ShaderNodeMixShader"), nt.nodes.new("ShaderNodeLightPath")
         amb, cam = nt.nodes.new("ShaderNodeBackground"), nt.nodes.new("ShaderNodeBackground")
-        amb.inputs[0].default_value = (0, 0, 0, 1) if self.gammaspace else (*L.lin(self.ambient), 1)
-        if self.place == "cafe":
-            cam.inputs[0].default_value = (*L.lin((0.05, 0.04, 0.035)), 1)
+        amb.inputs[0].default_value = (0, 0, 0, 1) if self.gammaspace else (*(L.lin(self.ambient) * self.indirect), 1)     # the baker's indirect scale is on the sky colour too (measured)
+        if self.place != "street" or self.dark:
+            back = np.array((0.05, 0.04, 0.035) if self.place == "cafe" else (0.045, 0.045, 0.05))
+            cam.inputs[0].default_value = (*(back * (0.5 if self.dark else 1.0) if self.gammaspace else L.lin(back * (0.5 if self.dark else 1.0))), 1)
         else:
             co, mp, env = nt.nodes.new("ShaderNodeNewGeometry"), nt.nodes.new("ShaderNodeMapping"), nt.nodes.new("ShaderNodeTexEnvironment")
             img = bpy.data.images.load(os.path.join(self.root, SKY_DIR, "iw_%s_sky.exr" % TAG[self.time]), check_existing=True)
@@ -186,24 +229,34 @@ class Rig:
         return ob
 
     # ---- probes
-    def probe(self, p, seen=None, open_sky=None):
-        pr = L.sky_probe(self.ts, self.open_sky if open_sky is None else open_sky, p, self.lamps, seen) if self.place == "street" else self._room_probe(p, seen)
+    def open_probe(self, open_sky=0.6):
+        """For things far away: nobody sees where their light comes from."""
+        ts, pr = self.ts, L.Probe()
+        a = L.lin(ts["ambient"]) * (ts["indirect"] * open_sky)
+        pr.half((0, 1, 0), a)
+        pr.half((0, -1, 0), a * 0.15)
+        for col, i, az, el, w in ((ts["sun"], ts["sky_i"], ts["sun_az"], ts["sky_el"], ts["sky_angle"]), (ts["glow"], ts["glow_i"], ts["glow_az"], ts["glow_el"], ts["glow_angle"])):
+            if i > 0 and not ts["day"]:
+                pr.light(L.from_bearing(az, el), L.lin(col) * i ** L.G * open_sky, w)
         return pr
 
-    def _room_probe(self, p, seen):
-        pr = L.Probe()
-        a = L.lin(self.ambient)
-        pr.flat(a)
-        g = np.zeros(3)
-        for lp in self.lamps:
-            t, e = lp.seen_from(p)
-            k = seen(lp) if seen else 1.0
-            if k > 0:
-                pr.light(t, e * k, 8)
-            t, e = lp.seen_from((p[0], 0, p[2]))
-            g += e * max(t[1], 0)
-        pr.half((0, -1, 0), g * 0.2)
-        pr.flat(g * 0.05)
+    def probe(self, body, ray, solid=None):
+        if self.place == "street":
+            return L.place_probe(self.ts, body, ray, self.lamps, solid)
+        pr, pts = L.Probe(), body.places((lambda p: not solid(p)) if solid else (lambda p: True))
+        a, total = L.lin(self.ambient), sum(w for _, w in pts)
+        for p, w in pts:
+            w, g = w / total, np.zeros(3)
+            pr.flat(a * w * (1.0 if len(pts) == 1 else 0.7))
+            for lp in self.lamps:
+                t, e = lp.seen_from(p)
+                dist = float(np.linalg.norm(lp.pos - p))
+                if not (len(pts) > 1 and body.hit(p, t, dist)) and ray(p, t, dist - 0.1) is None:
+                    pr.light(t, e * w, 8)
+                t, e = lp.seen_from((p[0], 0, p[2]))
+                g += e * max(t[1], 0)
+            pr.half((0, -1, 0), g * 0.2 * w)
+            pr.flat(g * (0.35 if self.place == "train" else 0.05) * w)               # white walls and ceiling close by throw much back
         return pr
 
 

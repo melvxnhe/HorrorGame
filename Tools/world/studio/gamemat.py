@@ -102,7 +102,7 @@ class Registry:
                         if f.endswith(".mat"):
                             self._mats.setdefault(f[:-4], os.path.join(dp, f))
         short = re.sub(r"^IW_", "", name)
-        tries = ["TL_" + name, "BK_" + name, name, short, re.sub(r"^(BK|SH|Train|Veh)_", "", short)]
+        tries = ["TL_" + name, "BK_" + name, name, short, re.sub(r"^(BK|SH|Train|Veh)_", "", short)] + (["Items"] if name == "IW_Cafe_Item" else [])
         tries = [t + s for t in tries for s in (("_Day", "") if time == "day" else ("_Night", "") if time == "night" else ("",))]
         path = next((self._mats[t] for t in tries if t in self._mats), None)
         return self.read_mat(path) if path else None
@@ -157,10 +157,12 @@ class Registry:
 class Textures:
     """Pictures as the game holds them: raw numbers, scaled down to the size of the import settings (.meta, else the rule of IwImportRules)."""
 
-    def __init__(self, root):
-        self.root, self.memo, self.missing = root, {}, set()
+    def __init__(self, root, most=0):
+        self.root, self.memo, self.missing, self.most = root, {}, set(), most
 
     def limit(self, path, side):
+        if self.most:
+            return self.most
         meta = path + ".meta"
         if os.path.exists(meta):
             m = re.search(r"maxTextureSize: (\d+)", open(meta, encoding="utf-8").read())
@@ -209,11 +211,9 @@ class Textures:
 
 def float_image(name, a):
     """numpy (rows from the top, columns, 3) -> Blender float picture."""
-    old = bpy.data.images.get(name)
-    if old:
-        bpy.data.images.remove(old)
     h, w = a.shape[:2]
     img = bpy.data.images.new(name, w, h, alpha=False, float_buffer=True, is_data=True)
+    img["aq_env"] = name                                                 # its name for good: Blender may add .001 to the other one
     img.colorspace_settings.name = "Non-Color"
     img.pixels.foreach_set(np.concatenate([a[::-1], np.ones((h, w, 1), np.float32)], -1).astype(np.float32).ravel())
     img.update()
@@ -233,6 +233,55 @@ class Shaders:
         self.gammaspace = rig.gammaspace
         self.groups, self.mats, self.env = {}, {}, {}
         self.missing, self.unknown_shaders, self.used = set(), set(), {}
+        self.stored, self.fresh = None, 0
+        if style == "game":
+            self.load_groups()
+
+    # ---------------------------------------------------------------- node groups on disk: Blender needs a millisecond for a node, a town has ten thousand
+    def group_file(self):
+        if self.stored is None:
+            h = hashlib.sha1()
+            d = os.path.dirname(os.path.abspath(__file__))
+            for f in ("gamemat.py", "nodes.py", "gamelight.py", "rigs.py"):
+                h.update(open(os.path.join(d, f), "rb").read())
+            r = self.rig
+            h.update(repr((bpy.app.version, self.root, self.time, r.place, sorted((k, v) for k, v in r.__dict__.items() if isinstance(v, (int, float, str, bool)) or k in ("ambient", "map_ambient", "ao_reach")), [float(q) for q in r.sun_dir],
+                           [r.env_key(w) for w in ("sky", "probe", "room")])).encode())
+            for w in ("Noise", "WearMap", "PlotMap"):
+                f = os.path.join(self.root, TOWN_TEX % w)
+                h.update(str(os.stat(f).st_mtime_ns if os.path.exists(f) else 0).encode())
+            self.stored = os.path.join(CACHE, "groups", h.hexdigest()[:20] + ".blend")
+        return self.stored
+
+    def load_groups(self):
+        f = self.group_file()
+        if not os.path.exists(f):
+            return
+        try:
+            with bpy.data.libraries.load(f, link=False) as (src, dst):
+                dst.node_groups = [n for n in src.node_groups if n.startswith("aq_")]
+        except OSError:
+            return
+        for g in dst.node_groups:
+            if g is not None and g.get("aq_key"):
+                self.groups[g["aq_key"]] = g
+        first = {}
+        for i in list(bpy.data.images):                                   # one copy of each picture
+            k = i.get("aq_env")
+            if k and first.setdefault(k, i) is not i:
+                i.user_remap(first[k])
+                bpy.data.images.remove(i)
+
+    def save_groups(self):
+        """After the pictures: keep what this run has built (whole file or nothing)."""
+        if not self.fresh:
+            return
+        f = self.group_file()
+        os.makedirs(os.path.dirname(f), exist_ok=True)
+        tmp = "%s.%d.blend" % (f[:-6], os.getpid())
+        bpy.data.libraries.write(tmp, set(self.groups.values()), fake_user=True)
+        os.replace(tmp, f)
+        self.fresh = 0
 
     # ---------------------------------------------------------------- pieces every group uses
     def enc(self, e):
@@ -242,7 +291,12 @@ class Shaders:
         r = min(ENV_STEPS, key=lambda q: abs(q - rough))
         k = (which, r)
         if k not in self.env:
-            f = os.path.join(CACHE, "env", "%s_%s_%s_%.2f.npy" % (which, self.time, self.rig.env_key(which), r))
+            name = "%s_%s_%s_%.2f" % (which, self.time, self.rig.env_key(which), r)
+            have = next((i for i in bpy.data.images if i.get("aq_env") == name), None)       # made for another place, or read with the stored groups
+            if have:
+                self.env[k] = have
+                return have
+            f = os.path.join(CACHE, "env", name + ".npy")
             if os.path.exists(f):
                 a = np.load(f)
             else:
@@ -251,7 +305,7 @@ class Shaders:
                 tmp = "%s.%d.npy" % (f, os.getpid())
                 np.save(tmp, a.astype(np.float32))
                 os.replace(tmp, f)
-            self.env[k] = float_image("aq_env_%s_%s_%.2f" % (which, self.time, r), a)
+            self.env[k] = float_image(name, a)
         return self.env[k]
 
     def look_up(self, t, which, d, rough):
@@ -321,15 +375,23 @@ class Shaders:
         lobe = power(vmax(vis * a * a / (d * d + 1e-7), 1e-4), 0.5) * sat(nl * 100.0)     # Cycles bends normals at silhouettes: nothing where n.l is 0
         return diff * disney + (spec + (1.0 - spec) * power(1.0 - lh, 5.0)) * lobe
 
+    def bounce(self, t, glows=False):
+        """1 for the eye; for a ray that collects bounced light the bake's share of it. What glows has a lamp of its own in the bake and gives no light itself."""
+        lp = Ex(t, t.once("lightpath", lambda: t.node("ShaderNodeLightPath")).outputs["Is Diffuse Ray"], "f")
+        return 1.0 - lp * (1.0 if glows else 1.0 - self.rig.indirect)
+
     def sky_seen(self, t):
-        """Gamma number of the light that a place with a lightmap gets from the sky of the day, 1 in the open."""
+        """Gamma number of the light that a place with a lightmap gets from the sky of the day, 1 in the open: the sky (40 m) x the baked occlusion (1.5 m)."""
         def make():
-            n = t.node("ShaderNodeAmbientOcclusion")
-            n.samples = 3
-            n.inputs["Distance"].default_value = self.rig.ao_reach
-            return n
-        ao = Ex(t, t.once("ao", make).outputs["AO"], "f")
-        return power(ao * 0.9 + 0.1, 1 / L.G)
+            r = None
+            for i, reach in enumerate(self.rig.ao_reach):
+                n = t.node("ShaderNodeAmbientOcclusion")
+                n.samples = 2
+                n.inputs["Distance"].default_value = reach
+                q = Ex(t, n.outputs["AO"], "f") * (0.96, 0.9)[i] + (0.04, 0.1)[i]
+                r = q if r is None else r * q
+            return r
+        return power(t.once("ao", make), 1 / L.G)
 
     def shade(self, t, g, alb, metal, smooth, occ, emit, lit, mirror=None, rough=0.5, spec_scale=1.0, town=False):
         """Unity's Standard lighting, plus the mirrored sky of IwSkyMirror.cginc. rough: the constant roughness of the material (chooses the blurred
@@ -348,7 +410,7 @@ class Shaders:
         else:
             base = t.const((0.0, 0.0, 0.0))
             seen = t.const(rig.map_mirror)
-            closures.append(("diffuse", diff * power(occ, L.G), 1.0))
+            closures.append(("diffuse", diff * power(occ, L.G) * power(self.bounce(t), 1 / L.G), 1.0))
         if rig.sun:
             closures.append(("diffuse", self.sun_lobe(t, g, diff, spec, smooth, town), 1.0))
         if rig.refl_i > 0 and spec_scale > 0:
@@ -387,7 +449,7 @@ class Shaders:
         nt = t.nt
         out = t.node("ShaderNodeEmission")
         t.put(out.inputs[0], self.enc(vmax(emis, 0.0)))
-        out.inputs[1].default_value = 1.0
+        t.put(out.inputs[1], self.bounce(t, self.glows) if self.rig.bounces else 1.0)
         sh = out.outputs[0]
 
         def add(a, b):
@@ -552,9 +614,10 @@ class Shaders:
         alb = p["Tex"] * p["Color"]
         mirror = dict(front=p["_MirrorFront"], edge=p["_MirrorEdge"], power=p["_MirrorPower"], m=t.const(1.0), streak=p["_LampStreak"])
         share = p["_MirrorFront"] + (p["_MirrorEdge"] - p["_MirrorFront"]) * power(1.0 - g["nv"], p["_MirrorPower"])
-        emis, cl, _ = self.shade(t, g, alb * a, metal, smooth, occ, emit if k["shader"] != "Iwatsuki/Shop Pane" else t.const((0.0, 0.0, 0.0)), k["lit"], mirror, k["rough"])
-        cov = 1.0 - DIFF * (1.0 - metal) + a * DIFF * (1.0 - metal)
-        return self.output(t, g, emis, cl, trans=(1.0 - cov) * (1.0 - share), cull=k["cull"])
+        # measured on the drinks machines (gr_vending, evening and night, 2026-12-25: engine = 0.78 x what lies behind + the full diffuse light of the pane): alpha
+        # covers, it does not thin the pane's own colour. A pane of a pale colour looks milky in the game
+        emis, cl, _ = self.shade(t, g, alb, metal, smooth, occ, emit if k["shader"] != "Iwatsuki/Shop Pane" else t.const((0.0, 0.0, 0.0)), k["lit"], mirror, k["rough"])
+        return self.output(t, g, emis, cl, trans=(1.0 - a) * (1.0 - share), cull=k["cull"])
 
     def noise(self, t, uv, which="Noise"):
         """Town_Noise / Town_WearMap / Town_PlotMap at uv (a vector): (rgb, alpha)."""
@@ -696,7 +759,7 @@ class Shaders:
     BASE = dict(UV=(0.0, 0.0, 0.0), Tex=(1.0, 1.0, 1.0), TexA=1.0, Color=(1.0, 1.0, 1.0), Alpha=1.0, Nrm=(0.5, 0.5, 1.0), Bump=1.0, Metal=0.0, Smooth=0.1, Emis=(0.0, 0.0, 0.0), EmisColor=(1.0, 1.0, 1.0), Mask=(0.0, 1.0, 0.0), MaskA=0.1, Cutoff=0.5)
 
     def group(self, kind, k):
-        key = (kind, tuple(sorted((a, tuple(b) if isinstance(b, list) else b) for a, b in k.items())))
+        key = repr((kind, sorted((a, list(b) if isinstance(b, (list, tuple)) else b) for a, b in k.items())))
         ng = self.groups.get(key)
         if ng is None:
             ng = bpy.data.node_groups.new("aq_%s_%s_%d" % (kind, self.time, len(self.groups)), "ShaderNodeTree")
@@ -706,10 +769,13 @@ class Shaders:
                 ng.interface.new_socket(name, in_out="INPUT", socket_type="NodeSocketFloat" if isinstance(d, float) else "NodeSocketVector")
             ng.interface.new_socket("Shader", in_out="OUTPUT", socket_type="NodeSocketShader")
             p = {n: Ex(t, gi.outputs[n], "f" if isinstance(d, float) else "v") for n, d in {**self.BASE, **self.PROPS[kind]}.items()}
+            self.glows = k["emits"] or kind in ("rim", "window")
             sh = getattr(self, kind)(t, p, dict(k))
             go = ng.nodes.new("NodeGroupOutput")
             ng.links.new(sh, go.inputs[0])
+            ng["aq_key"] = key
             self.groups[key] = ng
+            self.fresh += 1
         return ng
 
     # ---------------------------------------------------------------- materials
@@ -781,8 +847,6 @@ class Shaders:
         ta = picture(e.get("albedo"))
         if ta:
             link["Tex"], link["TexA"] = ta.outputs[0], ta.outputs[1]
-        elif shader == "IW/Interior" or True:
-            pass
         tn = picture(e.get("normal"))
         if tn:
             link["Nrm"] = tn.outputs[0]
@@ -826,7 +890,7 @@ class Shaders:
             k["vary"] = True
         g = nt.nodes.new("ShaderNodeGroup")
         g.node_tree = self.group(kind, k)
-        for a, b in val.items():
+        for a, b in {**self.BASE, **val}.items():
             if a in g.inputs:
                 g.inputs[a].default_value = b
         for a, b in link.items():
@@ -848,7 +912,8 @@ class Shaders:
             nt.nodes.clear()
             g, out = nt.nodes.new("ShaderNodeGroup"), nt.nodes.new("ShaderNodeOutputMaterial")
             g.node_tree = self.group("standard", dict(shader="Standard", lit="probe", normal=False, mask=False, emits=False, cutout=False, cull=True, glass="", rough=0.85, keywords=[], metal=False, norefl=False))
-            g.inputs["Color"].default_value = colour
+            for a, b in {**self.BASE, **self.PROPS["standard"], "Color": colour}.items():
+                g.inputs[a].default_value = b
             nt.links.new(g.outputs[0], out.inputs[0])
             m.cycles.emission_sampling = "NONE"
             self.mats[key] = m

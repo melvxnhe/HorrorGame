@@ -69,6 +69,14 @@ class Library:
                             self.index.setdefault(f[:-4], os.path.join(dp, f))
         return self.index.get(os.path.basename(name)[:-4] if name.lower().endswith(".fbx") else name)
 
+    def collider(self, name):
+        """{"center", "size"} of a kit piece (Prop_Colliders.json) or None."""
+        if not hasattr(self, "colliders"):
+            import json
+            f = os.path.join(self.root, "Assets/Iwatsuki/Art/Kit/Prop_Colliders.json")
+            self.colliders = json.load(open(f, encoding="utf-8"))["colliders"] if os.path.exists(f) else {}
+        return self.colliders.get(re.sub(r"\.fbx$", "", os.path.basename(name)))
+
     def load(self, name):
         path = self.path(name)
         if path is None:
