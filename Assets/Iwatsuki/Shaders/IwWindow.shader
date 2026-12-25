@@ -1,10 +1,10 @@
 // IwWindow.shader  -  house windows, shop fronts and the glass walls of the hall: opaque panes that mirror the sky (IwSkyMirror.cginc), each pane hung a
 // little differently, and lit rooms with depth behind them. ST-8, ST-14; DECISIONS FR-162, FR-163.
-//   IW_ROOM  a lit dwelling window: the upper two rows of the 4 x 4 window atlas (plain glass and curtains) show a room of its own size behind the pane:
-//            walls, floor, a round ceiling lamp, a door or a cupboard, side curtains and sometimes lace in front. Colour and brightness come from the
-//            mean of the atlas cell, so the atlas stays in charge of both. Blinds, paper screens and frosted panes keep the atlas picture.
-//            On most sills something stands or hangs 6 cm behind the glass (FR-313): 16 silhouettes in the alpha channel of the colour atlas (textures/win_things.py).
-//            Half of them are seen the other way round, and the cat has one window in a field of 11 x 11 m, never two in one house (FR-443).
+//   IW_ROOM  every window of a house, dark or lit: IwWindowRooms.cginc shows screen, glass, sill, curtains and a room behind them; what hangs there is written in the coordinates of the pane
+//            (bldg/windows.py), the material only says whether the lamp burns (_EmissionColor) and in which two colours (_TintA, _TintB: one bit of the pane).
+//            The mirror is that of real glass here (GlassShare: 0.4 of the sky head on, more along the pane) and is added as light, not as a Gamma number: over a bright curtain it hardly
+//            shows, over a dark room it is what one sees. Every pane hangs a little differently and is a little bent, so no two mirror the same. At night the strongest lamp of the place
+//            stands in the glass (main direction of the baked light).
 //   IW_SHOP  a lit shop or convenience store front: shelves 3.4 m and 1.5 m behind the glass (the goods of the emission picture), ceiling with strip lamps, floor.
 //   IW_HALL  a glass wall with UVs in metres (CivicGlassLit): a deep hall with rows of ceiling lamps, doors, boards, and what stands in it as cut-outs in two planes
 //            (FR-442): benches, plants, a counter behind its closed screen, leaflets, columns, a glass case with a doll. At night half of the lamps are off.
@@ -31,7 +31,14 @@ Shader "Iwatsuki/Window"
         _Tilt ("Largest tilt of a pane (degrees)", Range(0, 4)) = 1.2
         _Across ("What stands opposite: metres to its roofs", Range(5, 60)) = 10
         _Within ("Dark window: light from the hall behind, in one of six", Range(0, 0.3)) = 0
-        [Toggle(IW_ROOM)] _Room ("Rooms behind the window atlas", Float) = 0
+        [Toggle(IW_ROOM)] _Room ("A window of a house", Float) = 0
+        _RoomTex ("Rooms", 2D) = "black" {}
+        _ClothTex ("Curtains, screens", 2D) = "white" {}
+        _ThingTex ("Things on the sill", 2D) = "black" {}
+        _TintA ("Light of the lamp", Color) = (1, 1, 1, 1)
+        _TintB ("Light of the other lamp", Color) = (1, 1, 1, 1)
+        _Glass ("Light thrown back head on: 0.08 one pane, 0.15 two", Range(0, 0.4)) = 0.11
+        _FlatGlow ("Mean light of a lit window (for the light bake)", Range(0, 1)) = 0.33
         [Toggle(IW_SHOP)] _Shop ("Shop behind the front", Float) = 0
         _ShopPic ("Goods in the picture of one front (x0, width, y0, height)", Vector) = (0.04, 0.42, 0.04, 0.9)
         [Toggle(IW_HALL)] _Hall ("Hall behind a glass wall", Float) = 0
@@ -48,56 +55,74 @@ Shader "Iwatsuki/Window"
         Tags { "RenderType" = "Opaque" }
         LOD 200
         CGPROGRAM
-        #pragma surface surf IwMirror fullforwardshadows vertex:vert
+        #pragma surface surf IwPane fullforwardshadows vertex:vert
         #pragma target 3.0
         #pragma shader_feature_local _ IW_ROOM IW_SHOP IW_HALL
         #include "IwSkyMirror.cginc"
-        sampler2D _MainTex, _EmissionMap; float4 _EmissionMap_TexelSize, _Panes, _ShopPic;
+        #ifdef IW_ROOM
+        #include "IwWindowRooms.cginc"
+        half4 _TintA, _TintB; half _Glass, _FlatGlow;
+        #endif
+        sampler2D _MainTex, _EmissionMap; float4 _Panes, _ShopPic;
         fixed4 _Color; half4 _EmissionColor; half _Glossiness, _Metallic, _Tilt, _RoomGain, _Within, _Across;
-        struct Input { float2 uv_MainTex; float3 rel; };
+        struct Input { float2 uv_MainTex; float3 rel; float4 win; };
 
-        // the position from the camera: small numbers, so the differences between neighbouring pixels stay exact 400 m from the origin
-        void vert (inout appdata_full v, out Input o) { UNITY_INITIALIZE_OUTPUT(Input, o); o.rel = mul(unity_ObjectToWorld, v.vertex).xyz - _WorldSpaceCameraPos; }
+        // rel: the position from the camera: small numbers, so the differences between neighbouring pixels stay exact 400 m from the origin.
+        // win: place on the glass of the whole window (0-1) and the recipe of the window, taken apart here, where the numbers are still exact
+        void vert (inout appdata_full v, out Input o)
+        {
+            UNITY_INITIALIZE_OUTPUT(Input, o); o.rel = mul(unity_ObjectToWorld, v.vertex).xyz - _WorldSpaceCameraPos;
+            float2 g = v.texcoord.xy * 32.0, i = floor(g); o.win = float4((g - i - 0.125) / 0.75, i);
+        }
+
+        struct SurfaceOutputIwPane
+        {
+            fixed3 Albedo; float3 Normal; half3 Emission; half Metallic; half Smoothness; half Occlusion; fixed Alpha; half Mirror;
+            half3 Glow;          // IW_ROOM: light of the room; added in the lighting, because light and mirror are summed as light there
+            half4 Facing;        // IW_ROOM: what the mirrored ray meets: rgb the houses opposite, a = open sky
+        };
+        inline SurfaceOutputIwMirror PaneMirror(SurfaceOutputIwPane s)
+        {
+            SurfaceOutputIwMirror o; o.Albedo = s.Albedo; o.Normal = s.Normal; o.Emission = s.Emission; o.Metallic = s.Metallic; o.Smoothness = s.Smoothness; o.Occlusion = s.Occlusion; o.Alpha = s.Alpha; o.Mirror = s.Mirror; return o;
+        }
+
+        // 1 by day, 0 at dusk and at night (the baked light at which a mirror is at full strength: 0.25, 0.06, 0.03)
+        inline half ByDay() { return saturate(_IwSkyMirror.y * 20 - 2.5); }
+
+        inline half4 LightingIwPane(SurfaceOutputIwPane s, half3 viewDir, UnityGI gi)
+        {
+            #ifdef IW_ROOM
+                half3 lamp = gi.indirect.specular; gi.indirect.specular = 0;
+                half4 c = LightingStandard(IwStd(PaneMirror(s)), viewDir, gi);
+                #ifdef UNITY_PASS_FORWARDBASE
+                half x = 1 - saturate(dot(s.Normal, viewDir)), f = GlassShare(x, _Glass);
+                // the sky as bright as the camera draws it: the strength of the scene's mirror (_IwSkyMirror.x: 0.5, 2.05, 2) back to the exposure of its sky (0.8, 0.65, 0.55)
+                half key = lerp(lerp(0.317, 0.275, _IwSkyMirror.w), 1.6, ByDay()), seen = IwMirrorOcclusion(gi.indirect.diffuse);
+                half3 sky = IwSkyTexel(reflect(-viewDir, s.Normal), s.Smoothness) * (_IwSkyMirror.x * key);
+                half3 m = lerp(s.Facing.rgb * (0.35 + 0.65 * seen), sky * sqrt(seen), s.Facing.a) * s.Mirror + lamp * s.Mirror;
+                c.rgb = Pow3(Pow3((c.rgb + s.Glow) * (1 - 0.8 * f * f), 2.2) + Pow3(m * f, 2.2), 0.4545);
+                #endif
+                return c;
+            #else
+                return LightingIwMirror(PaneMirror(s), viewDir, gi);
+            #endif
+        }
+
+        inline void LightingIwPane_GI(SurfaceOutputIwPane s, UnityGIInput data, inout UnityGI gi)
+        {
+            #ifdef IW_ROOM
+                gi = UnityGI_Base(data, s.Occlusion, s.Normal);
+                #if defined(UNITY_PASS_FORWARDBASE) && defined(LIGHTMAP_ON) && defined(DIRLIGHTMAP_COMBINED)
+                    half3 to = UNITY_SAMPLE_TEX2D_SAMPLER(unity_LightmapInd, unity_Lightmap, data.lightmapUV.xy).xyz * 2 - 1;      // main direction of the baked light, its length = how much of the light comes from there
+                    gi.indirect.specular = PaneLamp(gi.indirect.diffuse, to, reflect(-data.worldViewDir, s.Normal)) * (1 - ByDay());
+                #endif
+            #else
+                LightingStandard_GI(IwStd(PaneMirror(s)), data, gi);
+            #endif
+        }
 
         // 0-1 from the place of a window; a slow wave instead of a hash, so rounding cannot make a window flicker between two rooms
         inline half Wave(float3 c, float3 k, half ph) { return 0.5 + 0.5 * sin(dot(c, k) + ph); }
-
-        half3 Curtain(float x, float y, half hue, half folds)
-        {
-            half f = 0.72 + 0.28 * sin(x * folds + 0.5 * sin(y * 3.1)); f *= f;
-            half3 cloth = lerp(half3(1.0, 0.82, 0.60), half3(0.80, 0.92, 0.66), smoothstep(0.62, 0.8, hue)); cloth = lerp(cloth, half3(1.0, 0.68, 0.58), smoothstep(0.86, 0.95, hue));
-            return cloth * f * (0.62 + 0.30 * saturate(y));
-        }
-
-        // o: where the eye's ray enters the room (metres), d: its direction, R: the room (width, height, depth), L: the lamp under the ceiling
-        half3 Room(float3 o, float3 d, float3 R, float3 L, half h1, half h2)
-        {
-            float3 inv = 1 / (abs(d) + 1e-4) * (d < 0 ? -1 : 1);
-            float3 t3 = ((d > 0 ? R : 0) - o) * inv;
-            float t = min(t3.x, min(t3.y, t3.z));
-            float3 p = o + d * t;
-            half3 alb = half3(0.78, 0.74, 0.66); float3 n; half amb = 0.24;
-            if (t == t3.z)                                                   // back wall: a door, a cupboard
-            {
-                n = float3(0, 0, -1);
-                float dx = p.x - R.x * (0.12 + 0.5 * h1);
-                half door = step(abs(dx - 0.4), 0.4) * step(p.y, 1.95); alb = lerp(alb, half3(0.42, 0.29, 0.18) * (abs(dx - 0.4) > 0.36 ? 1.35 : 1), door * step(0.35, h2));
-                float cx = p.x - R.x * (0.95 - 0.45 * h1);
-                half cup = step(abs(cx), 0.62) * step(p.y, 0.85 + 0.9 * step(0.6, h1)); alb = lerp(alb, half3(0.30, 0.23, 0.17) * (frac(p.y * 2.2) < 0.06 ? 0.5 : 1), cup);
-            }
-            else if (t == t3.y)
-            {
-                if (d.y > 0)                                                 // ceiling with the round lamp
-                {
-                    float r = length(p.xz - L.xz);
-                    return half3(0.60, 0.57, 0.52) * (0.45 + 0.9 * exp(-r * 2.2)) + half3(1.5, 1.42, 1.25) * (1 - smoothstep(0.24, 0.29, r));
-                }
-                n = float3(0, 1, 0); alb = half3(0.44, 0.33, 0.21) * (0.85 + 0.15 * step(0.05, frac(p.x * 1.1)));
-            }
-            else { n = float3(d.x > 0 ? -1 : 1, 0, 0); alb *= 0.92; }
-            float3 v = L - p; float q = dot(v, v);
-            return alb * (amb + 2.1 * saturate(dot(n, v) / sqrt(q)) / (0.8 + q));
-        }
 
         // the goods of a shop picture: x in metres along the shelf (one picture every 1.15 m), y 0-1 over the shelf
         half3 Goods(float2 cell, float x, float y, float2 gx, float2 gy)
@@ -162,11 +187,38 @@ Shader "Iwatsuki/Window"
         }
         #endif
 
-        void surf (Input IN, inout SurfaceOutputIwMirror o)
+        #ifdef IW_ROOM
+        void surf (Input IN, inout SurfaceOutputIwPane o)
         {
+            float2 cell = floor(IN.win.zw + 0.5); half4 tint = (cell.x + 128 > 127.5 ? _TintB : _TintA) * _EmissionColor;
+            o.Metallic = 0; o.Occlusion = 1; o.Alpha = 1; o.Mirror = 0; o.Normal = half3(0, 0, 1); o.Glow = 0; o.Facing = 0;
+            #if defined(UNITY_PASS_META)
+                o.Albedo = 0.3; o.Smoothness = 0.5; o.Emission = tint.rgb * (_FlatGlow * IW_FLAT[(int)fmod(cell.y + 128.5, 16.0)]);      // the light bake sees the mean of the window
+            #elif defined(UNITY_PASS_SHADOWCASTER)
+                o.Albedo = 0.3; o.Smoothness = 0.5; o.Emission = 0;
+            #else
+                float2 q = IN.win.xy, ax = ddx(q), ay = ddy(q); float3 px = ddx(IN.rel), py = ddy(IN.rel); float det = ax.x * ay.y - ax.y * ay.x; det = abs(det) < 1e-12 ? 1e-12 : det;
+                float3 T = (px * ay.y - py * ax.y) / det, B = (py * ax.x - px * ay.x) / det;              // metres per window, along and up
+                float2 S = floor(float2(length(T), length(B)) * 40 + 0.5) / 40;                           // windows are made in steps of 2.5 cm: exact again
+                float3 t1 = normalize(T), b1 = normalize(B), n1 = normalize(cross(t1, b1)), v = normalize(IN.rel), c = IN.rel + _WorldSpaceCameraPos + T * (0.5 - q.x) + B * (0.5 - q.y);
+                if (dot(v, n1) < 0) n1 = -n1;                                                              // n1 points into the house
+                float3 d = float3(dot(v, t1), dot(v, b1), max(dot(v, n1), 0.02)); float2 gx = ax * S, gy = ay * S; float dist = length(IN.rel), fp = max(length(gx), length(gy));
+                half lit = saturate(dot(_EmissionColor.rgb, half3(1, 1, 1)) * 4);
+                IwLook w = LookIn(cell, q, S, d, c, gx, gy, dist, _IwSkyMirror.w, lit);
+                float2 hang = PaneBend(q, S, c, t1, fp, _Tilt); o.Normal = normalize(half3(hang * w.sharp, 1)); float3 r = reflect(v, normalize(-n1 + t1 * hang.x + b1 * hang.y));
+                o.Albedo = w.body; o.Smoothness = lerp(0.35, _Glossiness, w.sharp); o.Mirror = w.mirror; o.Emission = 0; o.Glow = w.glow * tint.rgb * _RoomGain;
+                o.Facing = FacingRow(IN.rel + _WorldSpaceCameraPos, r, t1, n1, _Across, fp, dist, ByDay(), _IwSkyMirror.w); o.Facing.a = lerp(0.55, o.Facing.a, w.sharp);
+                // one dark window in six has a little light from the hall behind its curtain
+                float2 e = q - float2(0.5 + 0.35 * sin(dot(c, float3(0.7, 1.9, 1.1))), 0.55); o.Glow += w.body * half3(1.0, 0.74, 0.44) * (_Within * smoothstep(0.90, 0.96, Wave01(c, float3(1.7, 0.9, -1.3), 2.2)) * (1 - ByDay()) * (0.35 + 0.9 * exp(-5 * dot(e, e))));
+            #endif
+        }
+        #else
+        void surf (Input IN, inout SurfaceOutputIwPane o)
+        {
+            o.Glow = 0; o.Facing = 0;
             float2 uv = IN.uv_MainTex;
             o.Albedo = tex2D(_MainTex, uv).rgb * _Color.rgb; o.Metallic = _Metallic; o.Smoothness = _Glossiness; o.Occlusion = 1; o.Alpha = 1; o.Mirror = 1;
-            half3 flatEm = tex2D(_EmissionMap, uv).rgb, within = 0;
+            half3 flatEm = tex2D(_EmissionMap, uv).rgb;
             o.Normal = half3(0, 0, 1);
             #if !defined(UNITY_PASS_META) && !defined(UNITY_PASS_SHADOWCASTER)
             // metres per texture unit from the pixel's neighbours: every pane knows its own size and centre
@@ -190,59 +242,6 @@ Shader "Iwatsuki/Window"
                 half open = smoothstep(-0.03 * _Across, 0.03 * _Across, opp.y - roof);
                 half share = lerp(0.55, 1.15, Wave(c, float3(2.3, 4.1, 1.9), 1.3)) + 0.9 * smoothstep(0.93, 0.97, Wave(c, float3(-1.1, 2.9, 3.3), 0.4));
                 o.Mirror = min(share * lerp(0.4, 1, open), 1 / max(IwMirrorShare(saturate(-dot(v, n2))), 0.01));
-            }
-            #endif
-            #if !defined(IW_ROOM) && !defined(IW_SHOP) && !defined(IW_HALL)
-            if (_Within > 0)
-            {
-                // cloth, blinds and paper hang right behind the pane and stand in the light of the street, the room behind them does not: more contrast than the picture has
-                o.Albedo = min(o.Albedo * lerp(0.8, 1.9, smoothstep(0.16, 0.42, dot(o.Albedo, 0.333))), 0.7);
-                float2 wc = (floor(uv * _Panes.zw) + 0.5) / _Panes.zw - uv; float3 cw = IN.rel + _WorldSpaceCameraPos + T * wc.x + B * wc.y;      // both sashes together
-                half some = smoothstep(0.90, 0.96, Wave(cw, float3(1.7, 0.9, -1.3), 2.2)) * saturate(3 - 20 * _IwSkyMirror.y);                      // not by day
-                float2 q = frac(uv * _Panes.zw) - float2(0.5 + 0.35 * sin(dot(cw, float3(0.7, 1.9, 1.1))), 0.55);
-                within = o.Albedo * half3(1.0, 0.74, 0.44) * (_Within * some * (0.35 + 0.9 * exp(-5 * dot(q, q))));
-            }
-            #endif
-            #ifdef IW_ROOM
-            float2 cell = floor(uv * 4), q = uv * 4 - cell; float2 S = float2(lt, lb) * 0.25;         // window size in metres
-            if (cell.y > 1.5)
-            {
-                float2 wc = (cell + 0.5) * 0.25 - uv; c = IN.rel + _WorldSpaceCameraPos + T * wc.x + B * wc.y;      // both sashes look into one room
-                half h1 = Wave(c, float3(0.61, 0.83, 0.47), cell.x * 2.1), h2 = Wave(c, float3(-0.37, 1.31, 0.71), cell.x + cell.y * 3.0), h3 = Wave(c, float3(0.53, -0.67, 0.29), cell.y);
-                // the mean of the cell: four reads of the 16 x 16 mip, where every cell is a DXT1 block of its own. In the 4 x 4 mip all sixteen cells share ONE block, that is
-                // four colours on a line from brown to cream: the blue room of a television came out cream, beside its blue light on the wall (C5B-3)
-                float4 mc = float4(cell * 0.25 + 0.0625, cell * 0.25 + 0.1875); float ml = log2(max(_EmissionMap_TexelSize.z, 16)) - 4;
-                half3 mean = 0.25 * (tex2Dlod(_EmissionMap, float4(mc.xy, 0, ml)).rgb + tex2Dlod(_EmissionMap, float4(mc.zy, 0, ml)).rgb +
-                                     tex2Dlod(_EmissionMap, float4(mc.xw, 0, ml)).rgb + tex2Dlod(_EmissionMap, float4(mc.zw, 0, ml)).rgb);
-                float sill = S.y > 1.55 ? 0.05 : 0.95;
-                float3 R = float3(S.x + 0.7 + 1.1 * h1, max(2.45, sill + S.y + 0.2), 2.4 + 1.3 * h2);
-                float3 org = float3(q.x * S.x + (R.x - S.x) * (0.2 + 0.6 * h2), q.y * S.y + sill, 0);
-                half3 room = Room(org, d, R, float3(R.x * 0.5, R.y - 0.09, R.z * 0.52), h1, h2);
-                // curtains 9 cm behind the pane: drawn aside, sometimes nearly closed; lace in the lower atlas row
-                float2 k = q + d.xy / d.z * 0.09 / max(S, 0.05);
-                bool drawn = cell.y > 2.5 && cell.x < 0.5;
-                half wl = drawn ? 0.42 + 0.1 * h1 : 0.10 + 0.16 * h1, wr = drawn ? 0.40 + 0.1 * h3 : 0.08 + 0.18 * h3;
-                half cover = saturate(max(smoothstep(wl + 0.012, wl - 0.012, k.x), smoothstep(1 - wr - 0.012, 1 - wr + 0.012, k.x)));
-                half lace = cell.y > 2.5 ? 0 : (0.42 + 0.25 * h2) * (0.86 + 0.14 * sin(k.x * S.x * 90));
-                half3 cur = Curtain(k.x * S.x * 1.0, k.y, frac(h1 * 1.7 + h3), 42);
-                room = lerp(room, half3(0.60, 0.56, 0.50) * (0.7 + 0.3 * k.y), lace * (1 - cover));
-                room = lerp(room, cur, cover * 0.94);
-                half far = saturate((max(length(ddx(q * S)), length(ddy(q * S))) - 0.07) * 12);
-                // the things on the sill: one of 12 (low window) or 4 (sash down to the floor); near the border between two choices they fade out, so nothing flickers
-                float2 g = q + d.xy / d.z * 0.06 / max(S, 0.05); g.x *= S.x / (sill < 0.5 ? 1.7 : 1.6);
-                float ph = frac(dot(c, float3(0.91, 0.37, 0.83)) + cell.x * 0.37) * (sill < 0.5 ? 4 : 12), pk = floor(ph) + (sill < 0.5 ? 12 : 0);
-                half fl = frac(dot(c, float3(0.67, 0.23, 0.49))), pf = min(min(frac(ph), 1 - frac(ph)), 4 * min(abs(fl - 0.5), min(fl, 1 - fl)));
-                float2 fc = (c.xz + float2(0, 2)) / 11; float3 cf = float3((frac(fc) - 0.5) * 11, c.y - (frac(dot(floor(fc), float2(0.38, 0.62))) < 0.5 ? 2.0 : 4.7));
-                half cd = 1.6 - length(cf);                                                              // the cat's window: the one near the middle of its field, on one floor
-                if (sill > 0.5) { pk = cd > 0 ? 3 : pk == 3 ? 0 : pk; pf = cd > 0 ? cd : min(pf, -cd); }
-                half inside = step(g.x, 0.99) * step(0.01, g.x); g.x = fl < 0.5 ? g.x : 1 - g.x;
-                float2 tc = float2(fmod(pk, 4), 3 - floor(pk * 0.25)); float2 gx = ddx(uv), gy = ddy(uv);
-                half thing = 1 - tex2Dgrad(_MainTex, (tc + clamp(g, 0.012, 0.988)) * 0.25, gx, gy).a;
-                thing *= step(0.8, S.y) * inside * saturate(pf * 20);
-                room *= 1 - 0.86 * thing;
-                half pane01 = saturate(max(flatEm.r, flatEm.g) * 30);                                    // the sash itself is black in the emission picture
-                o.Albedo *= lerp(1, 0.12, pane01 * (1 - far));
-                flatEm = lerp(room * mean * (1.75 * _RoomGain * pane01), flatEm, far);
             }
             #endif
             #ifdef IW_SHOP
@@ -305,8 +304,9 @@ Shader "Iwatsuki/Window"
             }
             #endif
             #endif
-            o.Emission = flatEm * _EmissionColor.rgb + within;
+            o.Emission = flatEm * _EmissionColor.rgb;
         }
+        #endif
         ENDCG
     }
     FallBack "Standard"
