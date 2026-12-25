@@ -35,7 +35,7 @@ import entrances  # noqa: E402
 import window_rims  # noqa: E402
 # Every public name of the parts is a name of this module too (buildings_gallery.py, check_houses.py ... use them). A new function or material in a part needs
 # no line here; only a new module does.
-from bldg import shade  # noqa: E402
+from bldg import far, shade  # noqa: E402
 from bldg.core import *  # noqa: E402,F401,F403
 from window_rims import RIM, rim_look  # noqa: E402,F401
 from bldg.walls import *  # noqa: E402,F401,F403
@@ -219,7 +219,10 @@ def core_objects(item, collection):
     if det is not None and det.F:   # U1: small parts without collider (IwWorldConfig.NoColliderTokens "detail")
         dpart = MB()
         dpart.append(det, rot=rot)
+        dpart, fine = far.split(dpart)          # P12: what ends at 45 m
         objs.append(dpart.to_object(b["id"] + "_detail", location=at, collection=collection))
+        if fine is not None:
+            objs.append(fine.to_object(b["id"] + "_detail_fine", location=at, collection=collection))
     if b["id"] in ROOMS:   # ST-9: "_pane" (collider in the glass plane, never an occluder) and "_shop_detail" (no collider)
         rooms, panes = ROOMS[b["id"]]
         pp = MB()

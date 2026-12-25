@@ -34,14 +34,14 @@ FAMILY = {"walls": "walls", "wall_build": "walls", "wall_stains": "walls", "wall
           "window_rims": "windows", "entrances": "doors", "balcony": "balconies", "fittings": "fittings", "yard": "yard", "signs": "shops", "shops": "shops", "shop_rooms": "shops", "house": "forms", "boxes": "forms",
           "sheds": "forms", "blocks": "forms", "scaffold": "forms", "forms": "forms", "far": "far version", "backdrop": "far town", "backdrop_kit": "far town", "backdrop_cells": "far town", "landmarks": "far town"}
 FAMS = ["walls", "roofs", "windows", "doors", "balconies", "fittings", "yard", "shops", "forms", "far town", "far version", "other"]
-KINDS = [("_roofkit_detail", "kit"), ("_glow_decal", "glow"), ("_decal", "decal"), ("_shop_detail", "room"), ("_pane", "pane"), ("_fine_detail", "fine"), ("_detail", "detail"), ("_far", "far"), ("_Merged", "merged")]
+KINDS = [("_roofkit_detail", "kit"), ("_glow_decal", "glow"), ("_decal", "decal"), ("_shop_detail", "room"), ("_pane", "pane"), ("_detail_fine", "fine"), ("_detail", "detail"), ("_far", "far"), ("_Merged", "merged")]
 TABLE = 1                                               # one more when generated() counts something else (its results are kept)
 W, H = 256, 144                                         # the depth picture
 KIT_CELL, KIT_END, ROOM_FAR, ROOM_KEEPS = 60.0, 130.0, 45.0, 0.745      # IwWorldBuilder.Far.cs; the far version of a room keeps three quarters of its triangles (LO_result.md)
 # rule -> {kind: (from, to)} in metres from the middle of the object (LODGroup), None = no end
-RULES = {"today": {"kit": (0, KIT_END)}}
+RULES = {"today": {"kit": (0, KIT_END)}, "far": {"kit": (0, KIT_END), "fine": (0, 45.0)}}
 EDITOR = {"st_shop_doll": (155, 453), "st_r122_long": (814, 3139), "st_pref2_long": (467, 2282), "st_lane_dark": (733, 2062), "st_lane_corner": (529, 1952), "st_mound_wall": (340, 765), "in_street": (412, 1658)}      # LO_result.md: IwDrawCount after occlusion
-WIDER = 0                                               # pixels by which gaps in the depth picture are widened
+WIDER = 3                                               # pixels by which gaps in the depth picture are widened: 3 fits the engine best (it hides less than rays do)
 SHADOW = ("near", "detail", "fine", "pane", "merged"); SHADOW_M = 40.0
 
 
@@ -110,6 +110,17 @@ def generated(where):
             n = len(self.F); append(self, other, *a, **k)
             for i, q in enumerate(other.F):
                 x = Face(self.F[n + i]); x.tag = getattr(q, "tag", Face.tag); self.F[n + i] = x
+
+        far = sys.modules.get("bldg.far")
+        if far is not None:
+            part = far.part
+
+            def part2(mb, faces):
+                out = part(mb, faces)
+                for k, i in enumerate(faces):
+                    x = Face(out.F[k]); x.tag = getattr(mb.F[i], "tag", Face.tag); out.F[k] = x
+                return out
+            far.part = part2
 
         class Stub:
             type = "NONE"
