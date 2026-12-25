@@ -234,6 +234,54 @@ def finish(name, s, bump=1.0, depth=0.45, smooth=(0.02, 0.22), even=0.0):
                                                                                                float(np.sqrt((n * n).sum(-1)).mean()), float(o.mean()), float(g.mean())), flush=True)
 
 
+def strew(s, size, count, seed, kinds, pale=0.45):
+    """whole leaves of Plant_EarthBits (tex_earth_bits.py, built first) laid on the ground at true size: they stand highest, so a thin layer ends at whole leaves; `pale` of them show the
+    grey underside"""
+    import json
+    d = os.path.join(TEX, "Plant_EarthBits", "Plant_EarthBits_")
+    col, sur = (np.asarray(Image.open(d + q + ".png").convert("RGBA"), np.float32) / 255 for q in ("Color", "Surf"))
+    from tex_earth_bits import LH, LW, SPECIES
+    names, r = list(SPECIES), np.random.default_rng(seed)
+    s = Scan(parts=(s.c.copy(), rank(s.h) * 0.72, s.n.copy(), s.o.copy(), s.r.copy()))
+    ppm = N / size
+    for q in range(count):
+        sp = names.index(kinds[r.integers(len(kinds))])
+        k = int(r.choice(8, p=(0.17, 0.17, 0.15, 0.17, 0.15, 0.13, 0.05, 0.01)))
+        y0, x0 = sp * LH, k * LW
+        L = SPECIES[names[sp]][0] * r.uniform(0.75, 1.15) * ppm                    # length in pixels
+        R = int(L * 0.62) + 3
+        yy, xx = np.mgrid[-R:R + 1, -R:R + 1].astype(np.float32)
+        a, wide = r.uniform(0, 2 * np.pi), r.uniform(0.62, 1.0)                      # a curled leaf looks narrower from above
+        u, v = xx * np.cos(a) + yy * np.sin(a), (-xx * np.sin(a) + yy * np.cos(a)) / wide
+        at = (np.clip(v / L * LW + LH / 2, 0, LH - 1), np.clip(u / L * LW + LW / 2, 0, LW - 1))
+        g = [ndi.map_coordinates(z[y0:y0 + LH, x0:x0 + LW], at, order=1) for z in (*np.moveaxis(col, 2, 0), sur[..., 0], sur[..., 1])]
+        inside = (np.abs(v / L * LW) < LH / 2 - 1) & (np.abs(u / L * LW) < LW / 2 - 1)
+        al = np.clip((g[3] * inside - 0.35) * 3.3, 0, 1)
+        c, nx, ny = np.dstack(g[:3]), g[4] * 2 - 1, g[5] * 2 - 1                    # nx along the leaf, ny up across it
+        cup = np.clip(v / L * LW / (LH * 0.4), -1, 1) * r.uniform(-0.15, 0.55)       # the two halves rise
+        c = c * (1 + 0.22 * cup * np.cos(a))[..., None]
+        if r.random() < pale:
+            y = (c @ LUM)[..., None]
+            c = (0.35 * c + 0.65 * y * np.array((1.10, 1.0, 0.84), np.float32)) * r.uniform(1.12, 1.4)
+        else:
+            y = (c @ LUM)[..., None]
+            c = y + (c - y) * 0.7                                                    # nothing loud that the eye would find again two metres on
+        c = c * r.uniform(0.80, 1.12)
+        ny = ny - cup
+        gx, gy = nx * np.cos(a) + ny * np.sin(a), -nx * np.sin(a) + ny * np.cos(a)
+        cy, cx = r.integers(0, N, 2)
+        iy, ix = np.ix_(np.arange(cy - R, cy + R + 1) % N, np.arange(cx - R, cx + R + 1) % N)
+        sh = ndi.shift(ndi.gaussian_filter(al, 0.05 * L), (0.045 * L, 0.03 * L), order=1)             # the dark under it
+        s.o[iy, ix] *= 1 - 0.62 * sh
+        t = al[..., None]
+        s.c[iy, ix] = s.c[iy, ix] * (1 - t) + c * t
+        s.n[iy, ix] = s.n[iy, ix] * (1 - t) + np.dstack([gx, gy]) * t
+        s.o[iy, ix] = s.o[iy, ix] * (1 - al) + al * (0.86 + 0.14 * np.abs(cup))
+        s.h[iy, ix] = s.h[iy, ix] * (1 - al) + al * (0.78 + 0.22 * q / count)
+        s.r[iy, ix] = s.r[iy, ix] * (1 - al) + al * 0.62
+    return s
+
+
 # ---------------------------------------------------------------- the eight grounds
 
 def yard():
@@ -288,10 +336,11 @@ def moss():
 
 def litter():
     s = Scan("forest_leaves_03").calm(0.3, 2.0, 0.15).tone((71, 57, 39), 1.15, 0.9, 0.7)
-    s = lay(s, Scan("dry_decay_leaves").turned(2).calm(0.3, 2.0, 0.1).tone((80, 64, 45), 0.9, 0.55, 0.6), 0.16, 62, 5, 24)
+    s = lay(s, Scan("dry_decay_leaves").turned(2).calm(0.3, 2.0, 0.1).tone((80, 64, 45), 0.9, 0.55, 0.6), 0.05, 62, 5, 24)
     s = lay(s, Scan("forest_leaves_04").turned(1).calm(0.3, 1.5, 0.1).tone((76, 62, 45), 0.85, 0.55, 0.4), 0.30, 63, 6, 40)
     s = lay(s, Scan("farm_soil").calm(0.3, 2.0, 0.1).tone((48, 40, 30), 1.2, 0.8, 0.4), 0.14, 64, 6, 40)
-    finish("Litter", s.calm(0.3, 2.0, 0.3), 1.1, 0.55, (0.03, 0.26), 0.15)
+    s = strew(s.calm(0.3, 2.0, 0.3), 2.0, 620, 65, ("cam", "oak", "shii", "shii", "zel", "zel", "cher"))
+    finish("Litter", s, 1.1, 0.55, (0.03, 0.26), 0.0)
 
 
 def gravel():
