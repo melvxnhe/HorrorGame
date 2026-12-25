@@ -453,7 +453,7 @@ def _a13(f, v):
     f.gable(uw, W, 0, vb, f.zp, p, e, g, "v")
     f.zl = 2.92
     if v != "m":
-        f.gable(0, uw + 1.4, back, D, f.zl, 0.42, 0.40, 0.36, "v", low=True, R=("wall",))
+        f.gable(0, uw + 1.4, back, D, f.zl, 0.42, 0.40, 0.36, "v", low=True, R=("wall",), inner=(("R", None),) if D - vb > 0.3 else ())
         if D - vb > 0.3:
             f.body(uw - 0.2, W, vb - 0.4, D, f.zl, low=True, L=("wall",), F=("wall",), B=("eave", 0.36, 0.36), R=("verge", 0.24))
     else:

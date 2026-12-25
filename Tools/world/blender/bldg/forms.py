@@ -57,6 +57,7 @@ class Seg:
 
     def __init__(self, a0, a1, kind):
         self.a0, self.a1, self.kind, self.z0, self.z1, self.mat, self.col = a0, a1, kind, 0.0, 0.0, None, None
+        self.up = []                                            # [(a0, a1, z)]: parts that go on higher, under a terrace
 
 
 class Form:
@@ -275,8 +276,16 @@ class Form:
             elif s.kind == "hang":
                 s.z1 = self.soffit
             else:
-                d = self.deck_at(r, (s.a0 + s.a1) / 2)
-                s.z1 = (d["z"] if d["kind"] == "box" else d["z"] - 0.18) if d else self.plate_at(self.lo, r, s, self.zl)
+                ds = [(self.deck_at(r, a), a) for a in (s.a0 + 0.05, (s.a0 + s.a1) / 2, s.a1 - 0.05)]
+                on = {id(d): d for d, _ in ds if d}
+                top = lambda d: d["z"] if d["kind"] == "box" else d["z"] - 0.18
+                s.z1 = min([top(d) for d in on.values()] + ([self.plate_at(self.lo, r, s, self.zl)] if len(on) == 0 or any(d is None for d, _ in ds) else []))
+                for d in on.values():                       # a terrace over a part of the wall: from the lowest top up to its floor
+                    x0, x1, y0, y1 = d["rect"]
+                    t = sorted((x - r.F.o[0]) * r.F.r[0] + (y - r.F.o[1]) * r.F.r[1] for x, y in ((x0, y0), (x1, y1)))
+                    a0, a1 = max(s.a0, t[0]), min(s.a1, t[1])
+                    if top(d) > s.z1 + 0.005 and a1 - a0 > 0.02:
+                        s.up.append((a0, a1, top(d)))
         else:
             s.z1 = self.plate_at(self.hi, r, s, self.zp)
             if s.kind == "flush":
@@ -336,6 +345,8 @@ class Form:
                 b1 = 0.012 if i == len(r.segs) - 1 and self.round_corner(r, 1) else 0.0
                 if s.z1 - s.z0 > 0.02:
                     wallq(mb, *r.pq(s.a0 + b0, s.a1 - b1), s.z0, s.z1, s.mat)
+                for a0, a1, z in s.up:
+                    wallq(mb, *r.pq(a0, a1), s.z1, z, s.mat)
                 roofs = self.lo if (r.floor == 1 and s.kind == "roof") else (self.hi if r.floor == 2 else [])
                 self.gable_part(r.F, s.a0, s.a1, s.z1, roofs, s.mat)
             self.corners(r)
