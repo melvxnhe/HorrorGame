@@ -36,9 +36,9 @@ LIMITS = {
     "row": (8000, 1800, 300), "shrub": (8000, 2000, 300), "tree": (16000, 5000, 1100, 250), "landmark": (26000, 8000, 1600, 350),
 }
 # metres at which the next level takes over, and where the piece ends (0 = never); written into kit/<family>.json, read by IwWorldBuilder.Plants.cs
-DISTANCES = {
-    "ground_m2": (6, 16, 60), "tuft": (5, 14, 60), "bed": (6, 16, 70), "pot": (6, 16, 70), "pots": (6, 16, 70), "row": (7, 20, 90), "shrub": (8, 22, 110),
-    "tree": (12, 30, 80, 0), "landmark": (15, 35, 90, 0),
+DISTANCES = {          # raised by half on 2026-12-25: the census showed 72,000 triangles of plants a view against 222,000 on main
+    "ground_m2": (9, 24, 70), "tuft": (8, 22, 70), "bed": (9, 24, 80), "pot": (9, 24, 80), "pots": (9, 24, 80), "row": (10, 28, 100), "shrub": (12, 30, 120),
+    "tree": (16, 40, 100, 0), "landmark": (20, 45, 110, 0),
 }
 _mine = {}          # name -> entry, materials of the family that is being built
 

@@ -54,14 +54,14 @@ Where craft.md and trees_shrubs.md differ about sky through a crown, the measure
 
 | Piece | LOD0 | LOD1 | LOD2 | LOD3 | shown to (m) |
 |---|---|---|---|---|---|
-| grass per m2 | 2,500 | 700 | 150 | - | 6 / 16 / 60 |
-| tuft, herb (under 0.7 m) | 1,500 | 350 | 60 | - | 5 / 14 / 60 |
-| flower bed 1 m, planter | 6,000 | 1,200 | 200 | - | 6 / 16 / 70 |
-| pot / group of pots | 3,000 / 8,000 | 700 / 1,600 | 120 / 250 | - | 6 / 16 / 70 |
-| crop row 3 m, green curtain | 8,000 | 1,800 | 300 | - | 7 / 20 / 90 |
-| shrub, hedge piece, conifer | 8,000 | 2,000 | 300 | - | 8 / 22 / 110 |
-| street and garden tree | 16,000 | 5,000 | 1,100 | 250 | 12 / 30 / 80 / end |
-| landmark tree (willow, ginkgo, zelkova, cherry) | 26,000 | 8,000 | 1,600 | 350 | 15 / 35 / 90 / end |
+| grass per m2 | 2,500 | 700 | 150 | - | 9 / 24 / 70 |
+| tuft, herb (under 0.7 m) | 1,500 | 350 | 60 | - | 8 / 22 / 70 |
+| flower bed 1 m, planter | 6,000 | 1,200 | 200 | - | 9 / 24 / 80 |
+| pot / group of pots | 3,000 / 8,000 | 700 / 1,600 | 120 / 250 | - | 9 / 24 / 80 |
+| crop row 3 m, green curtain | 8,000 | 1,800 | 300 | - | 10 / 28 / 100 |
+| shrub, hedge piece, conifer | 8,000 | 2,000 | 300 | - | 12 / 30 / 120 |
+| street and garden tree | 16,000 | 5,000 | 1,100 | 250 | 16 / 40 / 100 / end |
+| landmark tree (willow, ginkgo, zelkova, cherry) | 26,000 | 8,000 | 1,600 | 350 | 20 / 45 / 110 / end |
 
   World chunks (mound wood, weeds, verges) are cut into cells and carry `_near`, `_mid`, `_away` meshes with the same limits per m2; ask the lead before you invent another scheme.
 - Texture memory over the family's old sets (MB, BC7, both files): G 6, W 6, F 6.5, P 7, T 11, M 3 (shares T's leaves), S 5.5, E 8 (raised 2026-12-25 05:30). Old sets that nobody uses any more count for you.

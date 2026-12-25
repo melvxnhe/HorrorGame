@@ -1,0 +1,26 @@
+# Round 1, second part: what the lead saw (2026-12-25, 10:45)
+
+All eight families stand in a first version. New beside main in the bench: `/home/user/pw/work/lead/r1/` (`w_day.png`, `w_eve.png` = the fixed views of the town; `pots.png`, `flowers.png`, `shrubs.png`, `herbs.png`, `trees.png`). Finish the family, with these findings first.
+
+**For all**
+- `census.py`: plants cost 72,000 triangles a view, main's 222,000. So the distances of the levels are raised by half (`pl_common.DISTANCES`, table in BRIEF.md): build again, the near level is now seen up to 9 m (trees 16 m). Chunks: `lod_metres` 9 / 24 / 70.
+- **Memory of meshes is the limit now**: the chunks have about 3.4 million near triangles (main 0.25). Limits for near meshes of a whole chunk: `Nature_Weeds` + `Nature_WeedsVerge` 800,000, `Nature_WeedsHerbs` 450,000 (1,071,000 today), `Nature_WeedsLawn` 450,000 (707,000 today),
+  `Nature_MoundTrees` 500,000 (663,000 today), litter 250,000. Detail follows the distance to the ways of the player (`grass_town.py` does it): full where he passes within 3 m, cards only beyond 14 m of every way.
+- Brightness by day against main at 2 m: beds 0.58-0.71, green curtain 0.65, vine wall 0.70, group of pots 0.72, sunflower 0.59: too dark. Aim at 0.9-1.1. Beside a lantern: hedge 2.2, shrubs 1.4-1.55, vine wall 1.6: aim at 1.0-1.4.
+- Leaves beside the warm lanterns turned to autumn gold. The shader now takes red from green leaves there (AQ-B7, works where G > R x 1.17 in the picture): keep green leaves at G / R 1.25 to 1.45, keep straw and dry parts where they belong, not in every leaf.
+- **A player must like what he sees in the first second.** Several new pieces are botanically right and thinner, darker, sparser than main's crude ones. In a blind vote that loses. Full, lush, readable from 3 m, then the detail.
+- Work in the town, not only on the bare field: `bench.py --world gr_lane_lot --light day,evening --ref main`, or `--world x,y,z,yaw,pitch`.
+
+**grass:** the lane lot (`gr_lane_lot`) reads as an autumn meadow: everything is foxtail straw. August: green first (crab grass, goose grass, green foxtail with green ears), straw only 20-30 % and low; mix in white fleabane, horseweed, goldenrod without flowers from the herbs family; the lot's ground is bare where main has green:
+low ground weeds and thin grass over 50-60 % of it. Beside the lantern the tuft is one gold clump: show single blades with a dark inside.
+**herbs:** finish the chunk (it exists with 1.07 million triangles), fences and copings, night flower. Vine walls: fuller at their foot, less dark by day; the ivy leaves are small, dark and equal: larger ones among them, light new shoots at the edge.
+**flowers:** the ring round the willow has no flowers any more (main glowed orange at dusk: the picture of the plaza): flowers that read at dusk from 8 m. The long bed behind the bikes likewise. Beds must look loved: full, one strong colour area of 20-25 %, height steps. `Tree_FlowerBed_B` is two thin plants on bare soil.
+**pots:** tomato and cucumber rows are bare sticks: the builder threw leaves away at the triangle limit. Use sprays (cells with several leaves) for the inside and single leaves at the outline: a tomato in August is a wall of leaves. Same check for the green curtain (a little sparse at the top is right). Group at the door: good things, but
+small and dark from 2 m; one or two plants with a strong form (a large hydrangea or oleander in a big pot, a row of flowering vinca) carry it.
+**trees:** very good crowns. Trunks of street trees look thin beside main (check 25-35 cm trunks for 6-8 m trees in the plaza); the willow lost its curtain: strands hang to 1.6-2.0 m above the ground round the whole crown, lit from the lantern below (main's picture at dusk is the better one there). Crowns by day look grey-blue and soft from 15 m:
+a little more saturation and leaf contrast in the far cells.
+**mound:** behind the lane lot bright sky stands between the ground and the crowns in a hard horizontal strip (day and dusk): close the wood at the back with undergrowth and dark trunks, as main had it. Ferns at the gate are beautiful. Keep the view to the torii free as in main (`gr_shrine_steps`: a bough hangs before the torii now).
+**shrubs:** junipers and shrubs are right; hedge faces are good. Lamp side a little too bright, see above; the pine pads are small: main's tree is wider (keep the footprint of 1.0 x main).
+**earth:** on the plaza the litter lies as brown rectangles (`gr_plaza_trees`): the old litter cards lost their outline when the material was changed. All old quads of litter must go or keep an alpha outline. The lot needs less even soil. The gravel strip at the junipers is good.
+**engine:** (1) corners of plant meshes: smallest format that is safe (position 12 bytes, normal SNorm8 x4, colour UNorm8 x4, UV Float32 x2 because of u + 1 = 28 bytes; 16-bit indices per cell); look at `IwMeshTrim`; report memory before and after in the census. (2) census: MB of meshes per chunk and kit. (3) the rest of the list, then a second hostile
+reading of all C# of the plants for the first run in Unity, and `UNITY_RUN.md` brought up to date (what to run in which order, how long, what must be 0).
