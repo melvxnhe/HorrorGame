@@ -7,7 +7,8 @@
 // of that height: a volume from root to tip had its lowest points in the ground, and a fifth of the plants in the lamp pools were too dark (FR-550).
 // Boxes are automatic ones, made larger by an empty renderer: the engine (6000.3.29f1) reads a Custom box wrongly, the plants come out black (FR-551).
 // Asset quality update (plants): BuildPlants puts the plants of Assets/Iwatsuki/Layout/plants/*.json into World/Plants; cells with the levels _near, _mid,
-// _away share the volume of the near one. Levels, shadows and instancing: IwWorldBuilder.PlantLods.cs.
+// _away share the volume of the near one. VariedPlants gives the plants of the layout the pieces and bearings of variants.json (no twins side by side).
+// Levels, shadows and instancing: IwWorldBuilder.PlantLods.cs.
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -129,7 +130,43 @@ namespace Iwatsuki.EditorTools
 
         public static List<string> PlantPlaceFiles()
         {
-            return Directory.Exists(PlantPlacesDir) ? Directory.GetFiles(PlantPlacesDir, "*.json").Select(f => f.Replace('\\', '/')).OrderBy(f => f, StringComparer.Ordinal).ToList() : new List<string>();
+            return Directory.Exists(PlantPlacesDir) ? Directory.GetFiles(PlantPlacesDir, "*.json").Select(f => f.Replace('\\', '/')).Where(f => !f.EndsWith("/" + VariantsName, StringComparison.Ordinal)).OrderBy(f => f, StringComparer.Ordinal).ToList() : new List<string>();
+        }
+
+        public const string VariantsName = "variants.json";
+        /// <summary>What a plant of the layout takes instead of pieces[variant % n] and its own bearing, so that no two alike stand side by side.</summary>
+        public sealed class PlantVariant { public string piece; public float yaw, scale = 1f; }
+
+        /// <summary>variants.json (Tools/world/plants/variants.py): {"kinds": {kind: [pieces it was made with]}, "items": {id: [piece, degrees added to the facing, factor on the height]}}.</summary>
+        public static Dictionary<string, PlantVariant> ReadVariants(string text, Dictionary<string, List<string>> madeWith)
+        {
+            var map = new Dictionary<string, PlantVariant>(StringComparer.Ordinal); var d = J.O(IwJson.Parse(text)); if (d == null) throw new FormatException("no JSON object");
+            foreach (var kv in J.O(d, "kinds") ?? new Dictionary<string, object>()) madeWith[kv.Key] = (J.A(kv.Value) ?? new List<object>()).OfType<string>().ToList();
+            foreach (var kv in J.O(d, "items") ?? new Dictionary<string, object>())
+            {
+                var row = J.A(kv.Value); if (row == null || row.Count < 3 || !(row[0] is string)) throw new FormatException(kv.Key + ": needs [piece, yaw, scale]");
+                map[kv.Key] = new PlantVariant { piece = (string)row[0], yaw = J.F(row[1]), scale = J.F(row[2], 1f) };
+            }
+            return map;
+        }
+
+        /// <summary>The plants of the layout as BuildVegetation places them: copies with the piece (as `variant`), bearing and height of variants.json. The layout itself is not changed: it is used
+        /// for several scenes. A plant the file does not know, or whose piece the kit does not have, stays as the layout says.</summary>
+        static List<IwLayout.Veg> VariedPlants(Result res, IwLayout L, NatureKitMap nm)
+        {
+            string path = PlantPlacesDir + "/" + VariantsName; if (!File.Exists(path)) return L.vegetation;
+            var madeWith = new Dictionary<string, List<string>>(StringComparer.Ordinal); Dictionary<string, PlantVariant> map;
+            try { map = ReadVariants(File.ReadAllText(path), madeWith); } catch (Exception e) { Check(res, "variants of the plants " + path, false, e.Message); return L.vegetation; }
+            var l = new List<IwLayout.Veg>(L.vegetation.Count); int turned = 0, lost = 0; var stale = new SortedSet<string>(StringComparer.Ordinal);
+            foreach (var v in L.vegetation)
+            {
+                PlantVariant w; List<string> pieces, was; l.Add(v); if (!string.IsNullOrEmpty(v.kit) || !nm.pieces.TryGetValue(v.kind, out pieces)) continue;
+                if (madeWith.TryGetValue(v.kind, out was) && !was.SequenceEqual(pieces)) stale.Add(v.kind);
+                if (!map.TryGetValue(v.id, out w)) continue; int at = pieces.IndexOf(w.piece); if (at < 0) { lost++; continue; }
+                l[l.Count - 1] = new IwLayout.Veg { id = v.id, kind = v.kind, kit = v.kit, pos = v.pos, radius = v.radius, variant = at, facing = Mathf.Repeat(v.facing + w.yaw, 360f), height = v.height * w.scale }; turned++;
+            }
+            if (stale.Count + lost > 0) Warn(res, "variants.json was made with other pieces of " + string.Join(", ", stale.ToArray()) + " (" + lost + " plants stay as the layout says): run Tools/world/plants/variants.py");
+            Debug.Log("FTF-BUILD plant variants: " + turned + " of " + l.Count + " plants of the layout have a piece, bearing or size of their own"); return l;
         }
 
         /// <summary>{"family": "x", "pieces": [{"piece": "Plant_Y", "at": [[x, y or null, z, yaw, scale], ...]}]}</summary>

@@ -2,6 +2,8 @@
 
 State 2026-12-25. Written and compiled without a signed-in Editor: **no line of this has run in Unity.** How to run it: [UNITY_RUN.md](../UNITY_RUN.md).
 
+**Round 1 (orders/engine.md), state of the tasks:** 1 no twins: done. (The others follow below as they are finished.)
+
 ## What is there
 
 | File | What it does |
@@ -13,6 +15,28 @@ State 2026-12-25. Written and compiled without a signed-in Editor: **no line of 
 | `Assets/Iwatsuki/Editor/IwPlantCheck.cs` | `PlantCheckBatch`: files, pictures, materials, prefabs, scenes |
 | `Tools/world/plants/shader_check.py`, `Tools/world/plants/offline_compile.sh` | leaf shader and all C# without a licence |
 | commit "Plants: hooks in shared files" | the four agreed hooks. The version number of the import rules stays 2: new and changed files take the new rule by themselves, nobody else's files import again |
+
+## No twins (task 1)
+
+`python3 Tools/world/plants/variants.py` (6 seconds) chooses for every plant of the layout the piece, a turn and a size and writes `Assets/Iwatsuki/Layout/plants/variants.json`; `IwWorldBuilder.Plants.cs` (`VariedPlants`) and `bench_world.py` read it.
+`--check` counts twins (same mesh within 6 m, trees 15 m, fronts within 40 degrees) and says whether the file is out of date; `--list hedge` names those that are left.
+
+| Plants with a twin | main | now, with main's pieces | with 8 beds, 4 climbers, 3 sunflowers, 6 hedges (tried with names only) |
+|---|---|---|---|
+| weeds 687 | 677 | 0 | 0 |
+| flower beds 236 | 156 | 97 (two pieces, up to 19 beds within 6 m) | 0 |
+| crop rows 153 | 119 | 0 | 0 |
+| pots 203, groups 111 | 60 | 0 | 0 |
+| tall weeds, grass patches, garden corners | 47 | 0 | 0 |
+| sunflowers 40 / hedges 12 / climbers 62 / street trees 20 / pines 16 | 15 / 5 / 2 / 8 / 2 | 15 / 2 / 2 / 0 / 0 | 0 |
+| **all 1,772** | **1,091** | **116** | **0** |
+
+- **Run it again after every `build.py --merge` that brings new pieces** (`UNITY_RUN.md` step 1), otherwise the new variants stand nowhere: a place whose piece is unknown keeps the old rule, the scene builder warns.
+- Weeds, tall weeds and grass patches have any bearing and 0.92 to 1.08 of their height (never beyond `scale_clamp`). Street trees and crape myrtles turn by 90 degrees (square grate), crop rows by 180. Shrubs and trees change only where a twin stands near: their places were
+  checked against houses, lamps and wires. All others keep their bearing, only the piece changes.
+- **Families can say more in their `KINDS`** (all optional, head of `variants.py`): `"turn"`, `"symmetric"` (pieces of a hedge that may be turned round), `"sets"` (pieces of one species that may stand for each other: needed for more street trees, garden trees, broadleaf trees and
+  junipers, which otherwise keep the piece of the layout), `"by": {"crop": {"taro": [...]}}`, `"weights"` (a dead plant is seldom).
+- Checked: the C# code itself, run outside Unity against the layout, gives the same piece, bearing and height as the Python side for all 1,772 plants. `PlantCheckBatch` names plants that show another piece than the file.
 
 ## Rules for the builders of the families
 

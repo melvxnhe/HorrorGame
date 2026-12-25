@@ -2,7 +2,7 @@
 """bench_world.py - the fixed views of the built town, without Unity: called by `bench.py --world <view>` (the manual is there).
 
 What stands in the picture: every chunk of Art/World, the props and plants of the layout and the plants of Layout/plants/*.json, placed as IwWorldBuilder does it (ground snap, kind_to_kit,
-Prop_Instances.json with its material swaps, levels by distance). People, traffic, trains and small life are not there.
+variants.json, Prop_Instances.json with its material swaps, levels by distance). People, traffic, trains and small life are not there.
 Light: plants and props take the light probes of the baked town at their middle, as in the game. Walls and ground have lightmaps in the game; here they take the same probes from a grid of
 1.4 m round the view, so pools of lamps are softer than in the game. By day the sun with two shadow maps; the few lamps that shine at run time (layout
 `mixed`: rail road, plaza lanterns, willow) throw no shadows here. Probes come from the last bake: a plant moved to a place without probes takes what the neighbours have.
@@ -16,6 +16,7 @@ import time
 
 import bench_gl as G
 import numpy as np
+import variants
 
 LAYOUT = "Assets/Iwatsuki/Layout/iwatsuki_layout.json"
 PLACES = "Assets/Iwatsuki/Layout/plants"
@@ -87,17 +88,20 @@ class Town:
                 self.lost.add(p["kit"])
                 continue
             out.append((p["id"], k, *p["pos"], p.get("facing", 0.0), 1.0, own.get("materials") or {}, True))
+        varied = variants.table(self.source.read, self.source.exists)                      # no twins side by side; main has no such file
         for v in self.L["vegetation"]:
             k = self.kinds.get(v["kind"])
             if v["id"] in self.baked or not k or not k.get("pieces"):
                 continue
-            n = k["pieces"][int(v.get("variant", 0)) % len(k["pieces"])]
-            s = v["height"] / self.kit[n]["model_height"] if v.get("height") and n in self.kit else 1.0
+            n, turn, size = varied.get(v["id"], ("", 0.0, 1.0))
+            if n not in k["pieces"]:
+                n, turn, size = k["pieces"][int(v.get("variant", 0)) % len(k["pieces"])], 0.0, 1.0
+            s = v["height"] * size / self.kit[n]["model_height"] if v.get("height") and n in self.kit else 1.0
             if "scale_clamp" in k:
                 s = min(max(s, k["scale_clamp"][0]), k["scale_clamp"][1])
-            out.append((v["id"], self.swap.get(n, n), v["pos"][0], 0.0, v["pos"][1], v.get("facing", 0.0), s, {}, True))
+            out.append((v["id"], self.swap.get(n, n), v["pos"][0], 0.0, v["pos"][1], v.get("facing", 0.0) + turn, s, {}, True))
         for f in self.source.listdir(PLACES):
-            if f.endswith(".json"):
+            if f.endswith(".json") and f != variants.NAME:
                 for p in json.loads(self.source.read(PLACES + "/" + f)).get("pieces", []):
                     for k, row in enumerate(p["at"]):
                         x, y, z, yaw, s = (list(row) + [0.0, 1.0][len(row) - 3:])[:5]

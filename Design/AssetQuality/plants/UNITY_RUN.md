@@ -14,6 +14,7 @@ U() { nice -n 5 bash Tools/unity/run_method.sh "$@"; };  mkdir -p $R;  date +%s 
 
 ```
 $B Tools/world/plants/build.py --merge                       # kit entries of all families into materials/nature_baked_ids.json: the importer and the builder read them there
+python3 Tools/world/plants/variants.py                       # which piece stands where, so that no twins stand side by side (after every merge); commit Assets/Iwatsuki/Layout/plants/variants.json
 python3 Tools/world/plants/shader_check.py                   # leaf shader against Unity's CGIncludes: "PASS: 348 compiles, 0 failed, 0 problem(s)" (needs DXC, --dxc PATH)
 bash Tools/world/plants/offline_compile.sh all               # all C# against the real DLLs: "compile_check: PASS (all)"
 ```

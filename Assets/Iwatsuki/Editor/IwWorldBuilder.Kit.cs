@@ -363,7 +363,7 @@ namespace Iwatsuki.EditorTools
             var nm = LoadNatureKitMap(res);
             var missingKinds = new HashSet<string>();
             int mapped = 0; var unsnapped = new List<string>();
-            foreach (var v in L.vegetation)
+            foreach (var v in VariedPlants(res, L, nm))                                         // no twins side by side (IwWorldBuilder.Plants.cs)
             {
                 if (nm.baked.Contains(v.id)) { res.vegSkipped++; continue; }
                 KitInfo k = null; float sy, sxz;

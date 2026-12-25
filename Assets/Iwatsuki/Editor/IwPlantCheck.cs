@@ -137,6 +137,7 @@ namespace Iwatsuki.EditorTools
                     PlantSpec s; string want = specs.TryGetValue(p.piece, out s) ? s.collider ?? "" : ""; if (t.GetComponent<Collider>() != null != (want.Length > 0)) bad.Add(family + "/" + id + (want.Length > 0 ? " has no collider" : " has a collider nobody asked for"));
                 }
             }
+            var other = VariantsNotShown(world); if (other.Count > 0) bad.Add(other.Count + " plants of the layout show another piece than variants.json gives them (world build): " + string.Join(", ", other.Take(6).ToArray()));
             // cells of the chunks
             int cells = 0; float slack = 0f;
             foreach (Transform chunk in chunksRoot != null ? chunksRoot.Cast<Transform>() : new Transform[0])
@@ -158,6 +159,19 @@ namespace Iwatsuki.EditorTools
             var groups = PlantGroups(world); int soft = groups.Count(g => g.fadeMode != LODFadeMode.None); if (soft > 0) bad.Add(soft + " groups fade in the scene file: pictures would show the level of the view before (IwPlantBuildStep does it in the player)");
             var twin = world.GetComponentsInChildren<MeshRenderer>(true).Count(r => r.name.EndsWith(IwPlantBuildStep.Suffix, StringComparison.Ordinal)); if (twin > 0) bad.Add(twin + " casters of the player build are saved in the scene");
             counted = groups.Count + " plants with levels, " + placed + " from the places files, " + cells + " cells" + (cells > 0 ? " (largest: near mesh " + F(slack) + " m further than its metres)" : ""); return bad;
+        }
+
+        /// <summary>The plants of World/Vegetation whose prefab is not the piece of variants.json.</summary>
+        static List<string> VariantsNotShown(Transform world)
+        {
+            var l = new List<string>(); string path = PlantPlacesDir + "/" + VariantsName; var veg = world.Find("Vegetation"); if (veg == null || !File.Exists(path)) return l;
+            Dictionary<string, PlantVariant> map; try { map = ReadVariants(File.ReadAllText(path), new Dictionary<string, List<string>>()); } catch (Exception e) { l.Add(e.Message); return l; }
+            foreach (Transform t in veg)
+            {
+                PlantVariant w; if (!map.TryGetValue(t.name, out w)) continue; var source = PrefabUtility.GetCorrespondingObjectFromSource(t.gameObject);
+                if (source != null && source.name != w.piece) l.Add(t.name + " " + source.name + " for " + w.piece);
+            }
+            return l;
         }
 
         /// <summary>Memory of the plants in the open scene if every copy were batched, and as it is: corners x 44 bytes.</summary>
