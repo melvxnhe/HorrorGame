@@ -14,7 +14,7 @@ import time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bpy                                                              # noqa: E402
 import numpy as np                                                      # noqa: E402
-from mathutils import Matrix                                            # noqa: E402
+from mathutils import Matrix, Vector                                    # noqa: E402
 
 import gamelight as L                                                   # noqa: E402
 import gamemat                                                          # noqa: E402
@@ -22,8 +22,8 @@ import rigs                                                             # noqa: 
 import scene as S                                                       # noqa: E402
 
 FLOORS = {"asphalt": "IW_Road_Asphalt", "lane": "IW_Road_AsphaltLane", "pavement": "IW_Pave_Concrete", "redpave": "IW_Pave_RedBrown", "plaza": "IW_Pave_PlazaStone", "concrete": "IW_Lot_Concrete", "gravel": "IW_Ground_Base",
-          "cafe": "IW_Cafe_FloorTile", "wood": "IW_Cafe_FloorWood", "none": None}
-WALLS = {"mortar": "IW_Bldg_Mortar", "concrete": "IW_Bldg_Concrete", "block": "IW_Wall_Block", "siding": "IW_Bldg_Siding", "cafe": "IW_Cafe_WallPlaster"}
+          "cafe": "IW_Cafe_TileGrey", "wood": "IW_Cafe_PlankDark", "none": None}
+WALLS = {"mortar": "IW_Bldg_Mortar", "concrete": "IW_Bldg_Concrete", "block": "IW_Wall_Block", "siding": "IW_Bldg_Siding", "cafe": "IW_Cafe_PlasterCream"}
 CAMS = ("near", "close", "mid", "far", "threeq", "threeq_back")
 WEAR_AT = (322.0, 0.0, -33.0)                                           # the place of the town whose wear the stage floor shows
 
@@ -85,6 +85,15 @@ def pick(parts, a):
 
 def matrix_of(a):
     return S.placed(a.get("pos", (0, 0, 0)), a.get("facing", 180.0), a.get("pitch", 0.0), a.get("roll", 0.0), a.get("scale", 1.0))
+
+
+def body_of(parts, m, facing):
+    """Box that a thing fills, turned with it."""
+    q0, q1 = S.bounds(parts)
+    c = m @ ((Vector(q0) + Vector(q1)) / 2)
+    k = m.to_scale()
+    h = (q1 - q0) / 2
+    return L.Body((c.x, c.z, c.y), (h[0] * k.x, h[2] * k.z, h[1] * k.y), facing)
 
 
 def frame_box(shot, libs):
@@ -197,18 +206,24 @@ class Stage:
         f = shot.get("floor", "cafe" if place == "cafe" else "asphalt")
         self.floor = FLOORS.get(f, f)
 
-    def seen(self, what):
-        """Share of a light that the wall lets through to the asset."""
-        if self.wall is None or isinstance(what, str):
-            return 1.0
-        p = np.array([(self.lo[0] + self.hi[0]) / 2, (self.lo[1] + self.hi[1]) / 2, (self.lo[2] + self.hi[2]) / 2])
-        d = what if isinstance(what, np.ndarray) else what.pos - p
-        if d[2] <= 0:
-            return 1.0
-        if not isinstance(what, np.ndarray) and what.pos[2] <= self.wall_z:
-            return 1.0
-        el = math.degrees(math.atan2(d[1], math.hypot(d[0], d[2])))
-        return float(np.clip((el - 35) / 50, 0, 1))
+    def ray(self, p, d, dist):
+        """Walls of the stage for the light probes: floor, wall, and in the open a row of houses all round, 15 degrees high, as in any street of the town."""
+        best = None
+        def take(t, n):
+            nonlocal best
+            if 1e-3 < t < dist and (best is None or t < best[0]):
+                best = (t, np.array(n, float))
+        if d[1] < -1e-6:
+            take(-p[1] / d[1], (0, 1, 0))
+        if self.wall and d[2] > 1e-6 and p[2] < self.wall_z:
+            t = (self.wall_z - p[2]) / d[2]
+            if p[1] + d[1] * t < self.wall_h + (3 if self.place != "cafe" else 0):
+                take(t, (0, 0, -1))
+        if self.place != "cafe" and dist > 30:
+            flat = math.hypot(d[0], d[2])
+            if d[1] < flat * 0.27:
+                take(25 / max(flat, 1e-6), (-d[0] / flat, 0, -d[2] / flat))
+        return best
 
     def lamps(self, rig):
         """Lamps of the stage, Unity metres."""
@@ -271,7 +286,7 @@ class Stage:
             for i, c in enumerate(((0.75, 0.75, 0.72), (0.15, 0.25, 0.5))):
                 me.materials[i] = shaders.flat(c) if style == "game" else plain(style)
             ob["iw_vc"] = 0.0
-            rigs.tag_probe(ob, rig.probe((cx, 0.9, float(self.lo[2])), self.seen)) if style == "game" else None
+            rigs.tag_probe(ob, rig.probe(L.Body((ob.location.x, 0.85, ob.location.y), (0.05, 0.85, 0.05)), self.ray)) if style == "game" else None
             coll.objects.link(ob)
 
 
@@ -378,7 +393,7 @@ def main(argv=None):
             style = light if light in ("clay", "uv") else "game"
             place = shot.get("place") or ("cafe" if all(os.path.basename(q["fbx"]).startswith("Cafe_") for q in shot["assets"]) or shot.get("floor") in ("cafe", "wood") else "street")
             stage = Stage(shot, lo, hi, place)
-            rig = PlainRig(style) if style != "game" else rigs.Rig(cfg, light, root, place, open_sky=float(shot.get("open_sky", 0.55 if stage.wall else 0.8)))
+            rig = PlainRig(style) if style != "game" else rigs.Rig(cfg, light, root, place)
             if style == "game":
                 rig.lamps = stage.lamps(rig)
             key = (light, place)
@@ -392,8 +407,7 @@ def main(argv=None):
             for q, parts in sets:
                 m = matrix_of(q)
                 q0, q1 = S.bounds(parts, m)
-                c = (q0 + q1) / 2
-                pr = rig.probe((float(c[0]), float(c[2]), float(c[1])), stage.seen) if style == "game" else None
+                pr = rig.probe(body_of(parts, m, q.get("facing", 180.0)), stage.ray) if style == "game" else None
                 for p in parts:
                     if style == "uv":
                         S.texel_layer(p, sh, q.get("swap"))
@@ -426,6 +440,8 @@ def main(argv=None):
                 count += 1
                 print("%s  %.1f s%s" % (names[0], time.time() - t1, "  + .game.png" if len(names) > 1 else ""), flush=True)
                 info[shot["name"]].setdefault("cameras", {})[c["name"]] = {k: c[k] for k in c if k != "name"}
+    for s in shaders.values():
+        s.save_groups()
     miss = sorted({m for s in shaders.values() for m in s.missing})
     if miss:
         print("NO MATERIAL (magenta in the picture): " + ", ".join(miss))

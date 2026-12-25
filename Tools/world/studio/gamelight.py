@@ -216,35 +216,111 @@ def street_lamp(lp, ts):
     return out
 
 
-# ---------------------------------------------------------------- light that reaches a place in the open street
-GROUND = 0.15                                            # linear reflectance of the ground round a probe (asphalt 0.13, pavement 0.24)
+# ---------------------------------------------------------------- the light probe of one thing
+GROUND = 0.12                                            # linear reflectance of what a probe sees below it and around (asphalt 0.11, pavement 0.24)
+GOLDEN = 2.399963
 
 
-def sky_probe(ts, open_sky=1.0, p=(0, 1, 0), lamps=(), seen=None):
-    """The light probe of a place: ambient, the baked sky lights, the light the ground throws back, the lamps. open_sky: share of the sky that is not
-    hidden by houses; seen(lamp or direction) -> 0..1: shadow."""
-    pr = Probe()
-    amb = lin(ts["ambient"])
-    up, down = np.array([0, 1.0, 0]), np.array([0, -1.0, 0])
-    pr.half(up, amb * open_sky)
-    ground = amb * open_sky
-    vis = seen or (lambda what: 1.0)
-    for col, i, az, el, w in ((ts["sun"], ts["sky_i"], ts["sun_az"], ts["sky_el"], ts["sky_angle"]), (ts["glow"], ts["glow_i"], ts["glow_az"], ts["glow_el"], ts["glow_angle"])):
-        if i > 0 and not ts["day"]:
-            d = from_bearing(az, el)
-            k = vis(d) * lin(col) * i ** G
-            pr.light(d, k, w)
-            ground = ground + k * max(d[1], 0)
-    if ts["day"]:                                         # sun: drawn at run time; the bake has only what the sunlit ground throws back
-        ground = ground + lin(ts["sun"]) * ts["sun_i"] ** G * max(from_bearing(ts["sun_az"], ts["sun_el"])[1], 0) * vis("ground sun")
-    for lp in lamps:
-        t, e = lp.seen_from(p)
-        k = vis(lp)
-        if k > 0 and e.max() > 1e-6:
-            pr.light(t, e * k, 2 * math.degrees(math.atan2(max(lp.size, max(lp.wh or (0,)) / 2), max(np.linalg.norm(lp.pos - np.asarray(p)), 0.1))))
-        t, e = lp.seen_from((p[0], 0.0, p[2]))
-        ground = ground + e * max(t[1], 0) * k
-    pr.half(down, ground * GROUND * ts["indirect"])
+def even_directions(n):
+    y = 1 - 2 * (np.arange(n) + 0.5) / n
+    r, a = np.sqrt(1 - y * y), np.arange(n) * GOLDEN
+    return np.stack([np.cos(a) * r, y, np.sin(a) * r], 1)
+
+
+class Body:
+    """Box of a thing: centre and half size (Unity metres), bearing of its front. It shades the probes beside it (kit pieces are part of the bake)."""
+
+    def __init__(self, c, half, facing=180.0):
+        self.c, self.h = np.asarray(c, float), np.maximum(np.asarray(half, float), 0.01)
+        f = from_bearing(facing, 0)
+        self.axes = np.stack([np.cross((0, 1, 0), f), (0, 1.0, 0), f])
+
+    def hit(self, p, d):
+        """Does the ray p + t d go through the box?"""
+        o, v = self.axes @ (np.asarray(p) - self.c), self.axes @ np.asarray(d)
+        v = np.where(np.abs(v) < 1e-9, 1e-9, v)
+        t0, t1 = (-self.h * 0.96 - o) / v, (self.h * 0.96 - o) / v
+        near, far = np.minimum(t0, t1).max(), np.maximum(t0, t1).min()
+        return far > max(near, 0.0) and near > 1e-3
+
+    def holds(self, p, more=0.04):
+        return bool((np.abs(self.axes @ (np.asarray(p) - self.c)) < self.h + more).all())
+
+    def places(self):
+        """[(point, weight)]: where IwWorldBuilder.Probes.cs puts probes round a prop (0.35 m from its four sides), as they count at its middle height."""
+        base, top, y = self.c[1] - self.h[1], 2 * self.h[1], self.h[1]
+        wide = 2 * max(self.h[0], self.h[2])
+        if wide < 0.3 and top < 0.5 or base > 1.5:
+            return [(self.c, 1.0)]
+        hs = (0.1, 0.9, 2.2) if top > 1.6 and wide > 0.6 else (0.1, 0.9) if top > 0.6 else (0.3,)
+        y = min(max(y, hs[0]), hs[-1])
+        w = [max(0.0, 1 - abs(q - y) / max(abs(o - q) for o in hs if (o - q) * (y - q) >= 0 and o != q)) if any((o - q) * (y - q) >= 0 and o != q for o in hs) else 0.0 for q in hs] if len(hs) > 1 else [1.0]
+        if len(hs) > 1:
+            j = max(i for i, q in enumerate(hs[:-1]) if q <= y + 1e-9)
+            f = (y - hs[j]) / (hs[j + 1] - hs[j])
+            w = [1 - f if i == j else f if i == j + 1 else 0.0 for i in range(len(hs))]
+        out = []
+        for ax, half in ((self.axes[0], self.h[0]), (self.axes[2], self.h[2])):
+            for sg in (1, -1):
+                for q, k in zip(hs, w):
+                    if k > 0.02:
+                        p = self.c + ax * sg * (half + 0.35)
+                        out.append((np.array([p[0], base + q, p[2]]), k / 4))
+        return out
+
+
+def place_probe(ts, body, ray, lamps, solid=None, n=32):
+    """Light probe at the middle of a thing. ray(p, d, distance) -> (distance, normal) of the first wall or None (Unity axes); solid(p): is there another thing?"""
+    pr, amb, dirs = Probe(), lin(ts["ambient"]), even_directions(n)
+    pts = body.places()
+    single = len(pts) == 1
+    if not single:                                                         # the builder drops probes that stand in or behind a wall
+        ok = [(p, w) for p, w in pts if not (solid and solid(p)) and (lambda v: ray(body.c * np.array([1, 0, 1]) + np.array([0, p[1], 0]), v / np.linalg.norm(v), float(np.linalg.norm(v))) is None)((p - body.c) * np.array([1, 0, 1.0]))]
+        pts = ok or [(body.c + np.array([0, body.h[1] + 0.3, 0]), 1.0)]
+    total = sum(w for _, w in pts)
+    s = from_bearing(ts["sun_az"], ts["sun_el"])
+    wide = [(col, i, from_bearing(az, el), w) for col, i, az, el, w in ((ts["sun"], ts["sky_i"], ts["sun_az"], ts["sky_el"], ts["sky_angle"]), (ts["glow"], ts["glow_i"], ts["glow_az"], ts["glow_el"], ts["glow_angle"])) if i > 0 and not ts["day"]]
+    cones = []
+    for col, i, m, w in wide:
+        rt = np.cross(m, (0, 1, 0))
+        rt /= np.linalg.norm(rt)
+        up = np.cross(rt, m)
+        k = 6
+        for q in range(k):
+            r = math.tan(math.radians(min(w, 150) / 2)) * math.sqrt((q + 0.5) / k)
+            d = m + (rt * math.cos(q * GOLDEN) + up * math.sin(q * GOLDEN)) * r
+            d /= np.linalg.norm(d)
+            if d[1] > 0:
+                cones.append((d, lin(col) * i ** G / k))
+    for p, w in pts:
+        w = w / total
+        own = (lambda d: False) if single else (lambda d: body.hit(p, d))
+        ground = np.zeros(3)
+        for d in dirs:
+            if own(d):
+                continue
+            hit = ray(p, d, 60.0) if d[1] > -0.9 else (max(p[1], 0.1), np.array([0, 1.0, 0]))
+            k = amb if hit is None and d[1] > 0 else amb * 0.08
+            if ts["day"] and k is not amb:                                 # the sun of the day is in the bake with its bounced light only
+                q, nn = p + d * max((hit[0] if hit else 30.0) - 0.05, 0.0), hit[1] if hit else np.array([0, 1.0, 0])
+                nn = nn if nn @ d < 0 else -nn
+                if nn @ s > 0 and ray(q, s, 80.0) is None:
+                    k = k + lin(ts["sun"]) * ts["sun_i"] ** G * float(nn @ s) * GROUND * 0.6
+            pr.light(d, k * (4.0 * w / n), 0)
+        for d, k in cones:
+            if not own(d) and ray(p, d, 80.0) is None:
+                pr.light(d, k * w, 0)
+        for lp in lamps:
+            d, e = lp.seen_from(p)
+            if e.max() > 1e-6:
+                dist = float(np.linalg.norm(lp.pos - p))
+                if not own(d) and ray(p, d, dist - 0.12) is None:
+                    pr.light(d, e * w, 2 * math.degrees(math.atan2(max(lp.size, max(lp.wh or (0,)) / 2), max(dist, 0.1))))
+            g = np.array([p[0], 0.05, p[2]])
+            d, e = lp.seen_from(g)
+            if e.max() > 1e-6 and not own(d) and ray(g, d, float(np.linalg.norm(lp.pos - g)) - 0.12) is None:
+                ground = ground + e * max(d[1], 0)
+        pr.half((0, -1, 0), ground * (GROUND * ts["indirect"] * w))
     return pr
 
 
