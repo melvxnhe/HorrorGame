@@ -33,7 +33,7 @@ CELLS = {                                                             # x, y fro
     "sfox0": (880, 256, 200, 224), "sfox1": (1080, 256, 200, 224), "sfox2": (1280, 256, 200, 224), "sgoose0": (1480, 256, 200, 224), "sgoose1": (1680, 256, 200, 224), "sthin0": (1880, 256, 168, 224),
     # row 3
     "sstraw0": (0, 480, 176, 224), "sstraw1": (176, 480, 176, 224), "sstraw2": (352, 480, 176, 224), "sthin1": (528, 480, 176, 224),
-    "lawn1": (704, 480, 576, 76), "lawn2": (704, 556, 576, 74), "lawn3": (704, 630, 576, 74), "fox1": (1280, 480, 256, 224), "fox2": (1536, 480, 256, 224), "sedge1": (1792, 480, 256, 224),
+    "lawn1": (704, 480, 288, 76), "lawn2": (704, 556, 288, 74), "lawn3": (704, 630, 288, 74), "sod": (992, 480, 288, 224), "fox1": (1280, 480, 256, 224), "fox2": (1536, 480, 256, 224), "sedge1": (1792, 480, 256, 224),
     # row 4: whole plants for the far levels
     "susuki1": (0, 704, 288, 320), "chigaya1": (288, 704, 256, 320), "kaze1": (544, 704, 256, 320), "verge1": (800, 704, 256, 80), "verge2": (800, 784, 256, 80),
     "mat1": (800, 864, 256, 160), "mat0": (1056, 704, 352, 320),                  # lying crabgrass and goosegrass seen from above: the green floor of lots and verges
@@ -334,6 +334,25 @@ def lawn(seed, width, green=0.62):
     return P
 
 
+def sod(seed, w, d):
+    """A piece of 高麗芝 from above, as a lawn shows itself to somebody who stands: blades at every angle, straw and shade between them, lobed rim."""
+    P = M.Plant(random.Random("sod:%s" % seed))
+    r = P.rng
+    ph = [r.uniform(0, 6.3) for _ in range(3)]
+    n = 0
+    while n < 3000:
+        a, q = r.uniform(0, 2 * math.pi), math.sqrt(r.random())
+        rim = 0.86 + 0.09 * math.sin(4 * a + ph[0]) + 0.06 * math.sin(7 * a + ph[1])
+        if q > rim or r.random() < 0.92 * max(0.0, (q - rim + 0.50) / 0.50) ** 0.8:              # opens towards the rim: no outline shows where two pieces meet
+            continue
+        n += 1
+        low = r.random() < 0.35                                                 # dead ones lie below
+        e = r.uniform(0.0, 0.4) if low else r.uniform(0.35, 1.25)
+        P.leaf((math.cos(a) * q * w / 2 * 0.93, math.sin(a) * q * d / 2 * 0.93, 0.0 if low else r.uniform(0.0, 0.012)), r.uniform(0, 2 * math.pi), e, e - r.uniform(0.2, 1.0), r.uniform(0.022, 0.046), r.uniform(0.0019, 0.0026),
+               "straw" if low and r.random() < 0.6 else "half" if r.random() < 0.06 else "thin", 3, r.uniform(-0.8, 0.8), 0, "thin")
+    return P
+
+
 def tufts():
     T = {
         "crab1": lambda: tuft("crab1", ("crab", 0, 0, {"h": 0.24, "q": 1.2, "ears": 3, "spread": 0.30}), ("crab", 0.09, 0.05, {"h": 0.15, "q": 1.0, "ears": 0}), ("crab", -0.10, 0.03, {"h": 0.17, "q": 1.0, "ears": 1})),
@@ -376,8 +395,11 @@ def main(only=()):
             at.cell(n, scene(floor(n, w, h, k), at, mat, above=True), window=(-w / 2, -h / 2, w / 2, h / 2), thin=0.35, mean=(0.272, 0.360, 0.152), mean_strength=0.8, depth=0.7)
     for n, g in (("lawn1", 0.86), ("lawn2", 0.70), ("lawn3", 0.46)):
         if not only or n in only:
-            w = 0.360
-            at.cell(n, scene(lawn(n, w * 0.99, g), at, mat), window=(-w / 2, -0.001, w / 2, w / 576 * CELLS[n][3] - 0.001), thin=0.4, mean=((0.272, 0.360, 0.160), (0.300, 0.360, 0.175), (0.345, 0.365, 0.205))[int(n[-1]) - 1], mean_strength=0.8)
+            w = 0.180
+            at.cell(n, scene(lawn(n, w * 0.99, g), at, mat), window=(-w / 2, -0.001, w / 2, w / 288 * CELLS[n][3] - 0.001), thin=0.4, mean=((0.272, 0.360, 0.160), (0.300, 0.360, 0.175), (0.345, 0.365, 0.205))[int(n[-1]) - 1], mean_strength=0.8)
+    if not only or "sod" in only:
+        w, h = CELLS["sod"][2] / 800, CELLS["sod"][3] / 800
+        at.cell("sod", scene(sod(1, w, h), at, mat, above=True), window=(-w / 2, -h / 2, w / 2, h / 2), thin=0.3, mean=(0.300, 0.368, 0.170), mean_strength=0.8, depth=0.6)
     at.save()
 
 

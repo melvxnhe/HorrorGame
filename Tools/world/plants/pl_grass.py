@@ -210,7 +210,7 @@ def floor_mat(cell, x, y, z, size, az, rng, branch, tilt=(0.0, 0.0), dome=0.035,
     g = np.linspace(0, 1, n + 1)
     u, v = (q.ravel() for q in np.meshgrid(g, g))
     a, b = (u - 0.5) * w, (v - 0.5) * d
-    r2 = np.clip(((u - 0.5) ** 2 + (v - 0.5) ** 2) * 4, 0, 1)
+    r2 = np.clip(((u - 0.5) ** 2 + (v - 0.5) ** 2) * 4, 0, 1)                   # n = 1: flat
     h = z + dome * (1 - r2) * np.where(r2 < 0.9, 1.0, 0.0)
     ca, sa = math.cos(az), math.sin(az)
     X, Y = x + a * ca - b * sa, y + a * sa + b * ca
@@ -220,7 +220,7 @@ def floor_mat(cell, x, y, z, size, az, rng, branch, tilt=(0.0, 0.0), dome=0.035,
     i = np.array([[p * k + q, p * k + q + 1, (p + 1) * k + q + 1, (p + 1) * k + q] for p in range(n) for q in range(n)])
     F = np.concatenate([i[:, [0, 1, 2]], i[:, [0, 2, 3]]])
     N = M._unit(np.stack([(X - x) * 1.6 / max(w, 1e-3), (Y - y) * 1.6 / max(w, 1e-3), np.ones(len(u))], 1))
-    C = np.stack([0.55 + 0.35 * r2, np.ones(len(u)), np.full(len(u), dry), np.full(len(u), PC.phase(branch, rng.randrange(16)))], 1)
+    C = np.stack([0.78 - 0.30 * r2, np.ones(len(u)), np.full(len(u), dry), np.full(len(u), PC.phase(branch, rng.randrange(16)))], 1)
     return {"V": np.stack([X, Y, h], 1), "UV": np.stack([R[0] + (R[2] - R[0]) * (0.004 + 0.992 * u) + 1.0, R[1] + (R[3] - R[1]) * (0.004 + 0.992 * v)], 1), "N": N, "C": C, "F": F}
 
 

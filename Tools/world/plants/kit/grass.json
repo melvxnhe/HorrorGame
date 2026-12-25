@@ -4,46 +4,46 @@
    "cells": 554,
    "fbx": "Assets/Iwatsuki/Art/World/Nature_Weeds.fbx",
    "lod_metres": [
-    6,
-    16,
-    60
+    9,
+    24,
+    70
    ],
    "lod_tris": [
-    370149,
-    55956,
-    11564
+    371915,
+    71048,
+    11554
    ],
-   "tris": 370149
+   "tris": 371915
   },
   "Nature_WeedsLawn": {
-   "cells": 134,
+   "cells": 135,
    "fbx": "Assets/Iwatsuki/Art/World/Nature_WeedsLawn.fbx",
    "lod_metres": [
-    5,
-    13,
-    32
+    9,
+    24,
+    70
    ],
    "lod_tris": [
-    706753,
-    185756,
-    28386
+    419532,
+    220812,
+    34786
    ],
-   "tris": 706753
+   "tris": 419532
   },
   "Nature_WeedsVerge": {
    "cells": 136,
    "fbx": "Assets/Iwatsuki/Art/World/Nature_WeedsVerge.fbx",
    "lod_metres": [
-    6,
-    16,
-    60
+    9,
+    24,
+    70
    ],
    "lod_tris": [
-    428865,
-    43612,
-    9800
+    438378,
+    55076,
+    9812
    ],
-   "tris": 428865
+   "tris": 438378
   }
  },
  "kind_to_kit": {

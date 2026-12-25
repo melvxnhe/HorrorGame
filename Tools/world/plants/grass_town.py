@@ -17,7 +17,7 @@ import pl_spots as SP
 
 CELL, ORIGIN = 8.0, (-200.0, -200.0)
 JOINT = {"kerb", "poles", "edge_joint"}
-METRES = [6, 16, 60]
+METRES = [9, 24, 70]
 LOW = 0.17                                                                    # a cell with nothing higher than this casts no shadow (Nature_WeedsLow)
 
 
@@ -52,18 +52,18 @@ def detail(lay, P):
     lamp = np.full(len(P), 1e9)
     for l in lay["lamps"]:
         lamp = np.minimum(lamp, np.hypot(P[:, 0] - l["pos"][0], P[:, 1] - l["pos"][1]))
-    q = np.where(road < 2.5, 0.56, np.where(road < 6, 0.42, np.where(road < 14, 0.30, 0.0)))
-    q = np.where((walk < 6) & (road < 6), 0.76, q)
+    q = np.where(road < 3, 0.54, np.where(road < 6, 0.35, np.where(road < 14, 0.24, 0.0)))        # full where he passes within 3 m
+    q = np.where((walk < 5) & (road < 4), 0.74, q)
     return np.where((lamp < 5) & (road < 4), np.maximum(q, 0.72), q)
 
 
 # ---------------------------------------------------------------- which plant
 
 MIX = {                                                                       # old kind -> (species, weight, extra arguments)
-    "joint": (("goose", 0.42, {}), ("crab", 0.36, {}), ("seedling", 0.14, {}), ("dry", 0.08, {})),
+    "joint": (("goose", 0.42, {}), ("crab", 0.36, {}), ("seedling", 0.17, {}), ("dry", 0.05, {})),
     "crab": (("crab", 0.66, {}), ("kaze", 0.10, {}), ("sedge", 0.10, {}), ("goose", 0.14, {})),
-    "foxtail": (("foxtail", 0.80, {}), ("foxtail", 0.10, {"gold": True}), ("kaze", 0.10, {})),
-    "dry": (("dry", 0.54, {}), ("foxtail", 0.22, {"dry": 0.50, "ripe": 0.7}), ("crab", 0.24, {"dry": 0.45})),
+    "foxtail": (("foxtail", 0.82, {}), ("foxtail", 0.08, {"gold": True}), ("kaze", 0.10, {})),
+    "dry": (("dry", 0.26, {}), ("foxtail", 0.36, {"dry": 0.25, "ripe": 0.35}), ("crab", 0.38, {"dry": 0.30})),
     "grass": (("chigaya", 0.50, {}), ("kaze", 0.28, {}), ("foxtail", 0.22, {})),
     "weeds": (("foxtail", 0.45, {}), ("kaze", 0.28, {}), ("sedge", 0.27, {})),
     "moss": (("seedling", 0.50, {}), ("crab", 0.26, {}), ("goose", 0.24, {})),
@@ -250,6 +250,11 @@ def build_cell(G, L, qs):
         for P, sp, size, at, i in grow(s, q):
             away = s.away if i == 0 else None
             r = s.rng("mid%d" % i)
+            if sp == "crab" and s.group not in JOINT and size[1] > 0.10:           # its lying stems: a mat under the leaves, the same near and far
+                k = r.uniform(1.7, 2.3) * size[1] / 0.45
+                m = fit(G.floor_mat(G.MATS[r.random() < 0.5], 0.0, 0.0, r.uniform(-0.004, 0.002), k, r.uniform(0, 6.3), r, s.id, dome=0.035 * k), s, at)
+                near.append(m)
+                mid.append(m)
             mid.append(fit(G.far_cards(sp, *size, r, 1, away, branch=s.id + i), s, at))
             near.append(P.soup(rects, wind=lambda X, fx, z=at[2]: np.clip((X[..., 2] - z) / 0.45, 0, 1) ** 1.3 * fx) if q else mid[-1])
             far.append(fit(G.far_cards(sp, size[0], size[1] * 1.15, r, 2, away, branch=s.id + i), s, at))
