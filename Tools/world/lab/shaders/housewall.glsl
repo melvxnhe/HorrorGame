@@ -6,6 +6,13 @@ uniform sampler2D _Relief, _Grain, _Wave, _Wear, _Tones; uniform vec4 _Color2, _
 uniform float _CellTone, _CellTilt, _GrainScale, _GrainTone, _WaveScale, _Cloud, _ToneGain, _Pit, _PitShade, _Soil, _Runs, _Algae, _Cracks, _SplashHeight, _Rake;
 vec4 tone(float number, float row) { return textureLod(_Tones, vec2((number + 0.5) / 128.0, 1.0 - (row + 0.5) / 8.0), 0); }
 vec2 hash(vec2 p) { vec3 q = fract(p.xyx * vec3(0.1031, 0.1030, 0.0973)); q += dot(q, q.yzx + 33.33); return fract((q.xx + q.yz) * q.zy); }
+// tex2Dgrad of the relief: the software renderer takes the slopes of an anisotropic read from the place itself, which jumps between two boards, so the taps along the longer side are set here
+vec4 relief(vec2 p, vec2 a, vec2 b)
+{
+    vec2 s = vec2(textureSize(_Relief, 0)); float la = length(a * s), lb = length(b * s), hi = max(max(la, lb), 1e-3), lo = max(min(la, lb), hi / 8.0); vec2 d = la > lb ? a : b; int n = int(clamp(ceil(hi / max(lo, 1.0)), 1.0, 8.0)); vec4 o = vec4(0);
+    for (int i = 0; i < n; i++) o += textureLod(_Relief, p + d * ((float(i) + 0.5) / float(n) - 0.5), log2(max(max(lo, hi / float(n)), 1.0)));
+    return o / float(n);
+}
 void main()
 {
     vec3 ng = normalize(vn), v = normalize(-rel); Light l = fetchLight(ng); vec2 m = uv, high = vec2(m.x, wp.y); float number = floor(vc.a * 255.0 + 0.5), strip = 0, piece = 1, gloss = _Glossiness, sun = 0, upright = saturate(1.6 - 2.0 * abs(ng.y));
@@ -21,7 +28,7 @@ void main()
 
     vec2 at = m / _Cell.xy, wide = fwidth(at); float close = saturate(1.7 - 1.7 * max(wide.x, wide.y)), row = floor(at.y); at.x += row * _Cell.z;
     vec2 chance = hash(vec2(floor(at.x), row) + 17.0), pm = m; pm.x += floor(chance.y * 12.0) * _Cell.w;
-    vec4 r = textureGrad(_Relief, pm / _Size.xy, dFdx(m) / _Size.xy, dFdy(m) / _Size.xy), g = texture(_Grain, m * 3.125), w = texture(_Wave, high * 0.1887), e = texture(_Wear, high * 0.2381); r = mix(r, vec4(0.5, 0.5, 0, 0.5), strip);
+    vec4 r = relief(pm / _Size.xy, dFdx(m) / _Size.xy, dFdy(m) / _Size.xy), g = texture(_Grain, m * 3.125), w = texture(_Wave, high * 0.1887), e = texture(_Wear, high * 0.2381); r = mix(r, vec4(0.5, 0.5, 0, 0.5), strip);
     vec2 per = max(_Line.xy, 1e-3), d = abs(fract(m / per + 0.5) - 0.5) * per, px = fwidth(m) * 0.5 + 1e-4, hw = max(_Line.zz, px), l2 = saturate((hw + px - d) / (2.0 * px)) * (_Line.zz / hw) * step(1e-3, _Line.xy); float joint = max(r.b, max(l2.x, l2.y) * _Line.w * (1 - strip));
 
     vec3 c = mix(c1.rgb, c0.rgb, saturate(0.5 + (r.a - 0.5) * _ToneGain + (w.a - 0.5) * _Cloud));
