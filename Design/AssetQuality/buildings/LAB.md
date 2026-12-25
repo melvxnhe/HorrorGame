@@ -37,4 +37,30 @@ Pictures go to `/home/user/bq/out/<worktree>/lab/`: single ones, one contact she
 
 ## A new or changed shader
 
-One file per shader is being set up right now (`Tools/world/lab/shaders/<name>.glsl` with a few header lines; no other file to touch). Finish your shader first and look here again; this section is filled within the hour.
+Every shader of the game that the lab draws truly has **one file in `Tools/world/lab/shaders/`**, with the same maths as the `.shader` file: `town standard paint window rim shoproom shoppane foliage`. A new shader = a new file there, nothing else to edit
+(so branches merge). Commit your port with your shader. Example, complete:
+
+```glsl
+// Assets/Iwatsuki/Shaders/IwHousePart.shader
+//@ shader Iwatsuki/House Part
+//@ keyword IW_RELIEF RELIEF
+uniform sampler2D _FinishTex; uniform float _Wear;
+void main()
+{
+    vec3 ng = normalize(vn), n = bump(ng), v = normalize(-rel); Light l = fetchLight(ng);
+    vec3 c = texture(_MainTex, uv).rgb * _Color.rgb * mix(1.0, texture(_FinishTex, wp.xy).r * 2, _Wear);
+    frag = vec4(standard(c, _Metallic, _Glossiness, n, v, l, baked(l, n, ng)) + emission(), 1);
+}
+```
+
+- `//@ shader <name>` = the name in `Shader "..."`; the defaults of all numbers, colours and pictures are read from its Properties. Values of a material come from its registry or looks entry: `"shader": "Iwatsuki/House Part", "keywords": ["IW_RELIEF"], "props": {"_Wear": 0.4,
+  "_FinishTex": "Assets/Iwatsuki/Art/Textures/..."}`. A uniform is filled when its name is that of a property; a picture that is missing is told once on the console.
+- More head lines, each for the shader line above it: `//@ keyword UNITY_NAME DEFINE`; `//@ define NAME`; `//@ draw add` (Blend One One, light on a wall), `fade` (decal by alpha), `clear` (premultiplied glass, drawn last, does not block light); `//@ cutout never|always`; `//@ cull off`;
+  `//@ uv own` (no tiling; the material's comes as `wallTiling`); `//@ textures full` (never load a smaller version from far away: for rooms and atlases read with other coordinates).
+- Ready to use (`shaders.glsl`, part `common`): `rel` (place from the camera), `wp` (place in the world: x east, y up, z north), `vn`, `uv`, `uv1` (second UV layer), `vc` (vertex colour), `frame(T, B)` (metres per unit of `uv`), `bump(n)` (`_BumpMap`), `Light l = fetchLight(ng)`, `baked(l, n, ng)` (the lightmap with
+  its direction), `l.sun`, `standard(...)` and `brdf1(...)` (Unity's Standard, Gamma), `mirrored(...)` (IwSkyMirror.cginc), `emission()`, `isDay`, `_IwSkyMirror`, `sunDir`, `sunCol`. Unity's `i.worldPos` = `wp`, `s.Smoothness` = `_Glossiness`, `lerp` = `mix`, `tex2D` = `texture`, `frac` = `fract`.
+- Mistakes are shown with the line number of your file. A shader without a port is drawn as Standard; the console says so.
+- Pictures that `core.write_parts()` writes under `REPO` (the paint atlas) are caught in the cache: write further ones there too and give their path in the material.
+- `--pair=` and `--module-dir=` take shaders, looks and pictures of the other version with its houses.
+
+The files of the lab in your worktree may be newer than your branch (they are copied in when the tool improves). Leave them uncommitted, except the ports you add or change. For the integrator: merge `bq/lab` first, and where a port was changed by its owner (P4 `window rim`, P5 `shoproom shoppane`) take the owner's file.

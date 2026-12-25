@@ -7,19 +7,91 @@ import re
 
 import numpy as np
 
-from scene import CACHE, FORMAT, REPO, log, once, sha
+from scene import CACHE, FORMAT, HERE, REPO, log, once, sha
 
 DAY_OFF = ("IW_Lamp_LED", "IW_Lamp_Lantern", "IW_Light_", "IW_Window_Lit", "IW_Bldg_Facade", "IW_Bldg_SignSpot")                                   # IwWorldConfig.DayNoEmissionPrefixes
 DAY_DARK = {"IW_Window_LitWarm", "IW_Window_LitWarmEve", "IW_Window_LitCool", "IW_Window_LitCoolEve", "IW_Window_LitNight"}                          # .DayDarkWindows
 LIT = "!lit"            # suffix of a door lamp that burns in the evening (IwWorldBuilder.LightSources.cs: WearNight)
-SEE_THROUGH = ("Iwatsuki/Shop Pane", "Iwatsuki/Clear Glass", "Iwatsuki/PaintGlass", "Iwatsuki/Paint Glass", "Iwatsuki/WallMark", "Iwatsuki/Window Rim", "IW/Interior Glass", "Iwatsuki/Interior Glass", "Iwatsuki/Water Sheet", "Iwatsuki/Drip")
+
+
+# ------------------------------------------------------------------------------------------------ the game's shaders and their ports
+class Port:
+    """One of the game's shaders as the lab draws it: a "//@ shader" entry in the head of a file in shaders/ (LAB.md, "A new or changed shader")."""
+
+    def __init__(self, name, file, src):
+        self.name, self.file, self.src = name, file, src; self.key = file + " " + hashlib.sha1(src.encode()).hexdigest()[:8]; self.define = set(); self.keywords = {}; self.draw = "solid"; self.cutout = ""; self.two_sided = self.leaves = self.own_uv = self.full = False
+
+
+def read_ports(folder):
+    """{shader name: Port} of a folder of ports."""
+    out = {}
+    for f in sorted(glob.glob(folder + "/*.glsl")):
+        with open(f, encoding="utf-8") as h:
+            s = h.read()
+        p = None
+        for n, l in enumerate(s.split("\n"), 1):
+            if not l.startswith("//@"):
+                continue
+            w = l[3:].split(None, 1); k, v = w[0], w[1].strip() if len(w) > 1 else ""
+            if k == "shader":
+                p = out[v] = Port(v, os.path.basename(f)[:-5], s); continue
+            if p is None:
+                raise SystemExit("%s:%d: the first //@ line must be //@ shader <name>" % (f, n))
+            if k == "define":
+                p.define |= set(v.split())
+            elif k == "keyword":
+                a, b = v.split(); p.keywords[a] = b
+            elif k == "draw" and v in ("solid", "add", "fade", "clear"):
+                p.draw = v
+            elif k == "cutout" and v in ("never", "always"):
+                p.cutout = v
+            elif (k, v) == ("cull", "off"):
+                p.two_sided = True
+            elif (k, v) == ("uv", "own"):
+                p.own_uv = True
+            elif (k, v) == ("textures", "full"):
+                p.full = True
+            elif k == "leaves":
+                p.leaves = True
+            else:
+                raise SystemExit("%s:%d: unknown line: %s" % (f, n, l))
+    return out
+
+
+_SHADERS = {}
+
+
+def shader_file(repo, name):
+    """The .shader file of the game with this name, or None."""
+    d = os.path.join(repo, "Assets/Iwatsuki/Shaders")
+    if d not in _SHADERS:
+        _SHADERS[d] = {}
+        for f in sorted(glob.glob(d + "/*.shader")):
+            with open(f, encoding="utf-8") as h:
+                m = re.search(r'^\s*Shader\s+"([^"]+)"', h.read(), re.M)
+            if m:
+                _SHADERS[d][m.group(1)] = f
+    return _SHADERS[d].get(name)
+
+
+def defaults(repo, name):
+    """The Properties block of a shader: {name: number or tuple}, {name of a picture: "white" "gray" "bump" "black"}"""
+    out, tex = {}, {}; f = shader_file(repo, name)
+    if f:
+        with open(f, encoding="utf-8") as h:
+            s = h.read()
+        for n, v in re.findall(r"(_\w+) *\(\"[^\"]*\", *[^)\n]*?(?:\([^)]*\))?\) *= *(\([^)]*\)|[-\d.]+)", s):
+            out[n] = tuple(float(x) for x in v[1:-1].split(",")) if v[0] == "(" else float(v)
+        tex = dict(re.findall(r"(_\w+) *\(\"[^\"]*\", *2D *\) *= *\"(\w*)\"", s))
+    return out, tex
 
 
 class Registry:
     """All materials by name. `own` = MATERIALS of a generator (they win over its json, which is only written at the end of a full run)."""
 
-    def __init__(self, repo=REPO, own=None, parts=None):
-        self.repo = repo; self.parts = parts or {}; self.raw = {}; d = os.path.join(repo, "Tools/world/materials")
+    def __init__(self, repo=REPO, own=None, parts=None, ports=None):
+        """`ports`: folder with the ports of this version's shaders; None = those beside this file."""
+        self.ports = read_ports(ports or os.path.join(HERE, "shaders")); self.told = set(); self.repo = repo; self.parts = parts or {}; self.raw = {}; d = os.path.join(repo, "Tools/world/materials")
         for f in sorted(glob.glob(d + "/*.json")):
             if not f.endswith("_ids.json"):
                 with open(f, encoding="utf-8") as h:
@@ -65,9 +137,15 @@ class Registry:
             em = [e * r["night_emission"] for e in em]
         if time == "day" and n.startswith(DAY_OFF):
             em = None
-        r["em"] = em; r["see"] = (r.get("transparent") is not None and not r.get("cutout")) or r.get("shader") in SEE_THROUGH
+        r["em"] = em
         self._done[key] = r
         return r
+
+    def port(self, shader):
+        """How the lab draws this shader; without a port it is Unity's Standard."""
+        if shader and shader not in self.ports and shader not in self.told:
+            self.told.add(shader); log("no port of the shader %s in Tools/world/lab/shaders: drawn as Standard (LAB.md)" % shader)
+        return self.ports.get(shader) or self.ports["Standard"]
 
     def path(self, rel):
         if not rel:

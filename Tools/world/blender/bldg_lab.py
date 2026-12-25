@@ -198,7 +198,7 @@ def main():
                 mine = [s for s in ss if s.time in (None, t)]
                 if not mine:
                     continue
-                reg = materials.Registry(v.repo if v else scene.REPO, v.materials if v else None, v.parts if v else None); S = gl.Scene(G, scene.Soup(q.v, q.mat.copy(), q.obj, q.mats, q.objs), reg, t, L, [s.cam for s in mine], mode, A.tex, 0.5 if A.draft else 1.0, texel=0.0 if A.sharp else 0.4)
+                reg = materials.Registry(v.repo if v else scene.REPO, v.materials if v else None, v.parts if v else None, v.ports if v else None); S = gl.Scene(G, scene.Soup(q.v, q.mat.copy(), q.obj, q.mats, q.objs), reg, t, L, [s.cam for s in mine], mode, A.tex, 0.5 if A.draft else 1.0, texel=0.0 if A.sharp else 0.4)
                 for s in mine:
                     t1 = time.time(); a = S.picture(s.cam, res, clock, s.near); pics[(id(s), k)] = (post.clean(a, t) if not (mode in ("texel", "checker")) else (np.clip(a, 0, 1) * 255).astype(np.uint8), post.filtered(a, t) if (A.filter or A.both) and mode not in ("texel", "checker") else None); count += 1
                     if first is None:
