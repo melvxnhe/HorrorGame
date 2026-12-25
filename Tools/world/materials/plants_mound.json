@@ -20,10 +20,10 @@
    "_Flutter": 0.012,
    "_Give": 0.1,
    "_Gloss": 0.24,
-   "_Inside": 0.26,
+   "_Inside": 0.34,
    "_SurfTex": "Assets/Iwatsuki/Art/Textures/Plant_Mound/Plant_Mound_Surf.png",
    "_Sway": 0.1,
-   "_Trans": 0.8,
+   "_Trans": 1.0,
    "_TransTint": [
     0.95,
     1.0,

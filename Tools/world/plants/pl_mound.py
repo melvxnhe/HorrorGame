@@ -19,7 +19,7 @@ import atlas as A  # noqa: E402
 
 FAMILY = "mound"
 # little gloss: the mirrored sky lay as grey-blue milk over all shade by day (beside main the wood read as blue-grey, main's as green)
-MAT = PC.leaf_material("IW_Plant_Mound", "Mound", trans=0.80, gloss=0.24, bump=1.0, sway=0.10, flutter=0.012, under=0.30, under_tint=(0.50, 0.62, 0.34), variation=0.55, inside=0.26, facet=0.45, give=0.10)
+MAT = PC.leaf_material("IW_Plant_Mound", "Mound", trans=1.0, gloss=0.24, bump=1.0, sway=0.10, flutter=0.012, under=0.30, under_tint=(0.50, 0.62, 0.34), variation=0.55, inside=0.34, facet=0.45, give=0.10)
 # the leaves of the trees builder (his pictures) with the light of a wood: more light through the leaf, less gloss, one material for all species
 TREE = PC.leaf_material("IW_Plant_MoundTree", "TreeLeaf", trans=0.85, gloss=0.20, bump=1.0, sway=0.045, flutter=0.010, under=0.40, under_tint=(0.44, 0.58, 0.25), variation=0.60, inside=0.26, facet=0.55)
 C = A.load_cells("Mound")

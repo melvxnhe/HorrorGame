@@ -334,7 +334,7 @@ def blades_picture():
     w, h = CELLS["blades"][2:]
     ps = [L.blade_strip(1, seed=s, species="foxtail", w=w * 4 // 6, h=h * 4, blade=b, top=t, under=(0.31, 0.37, 0.23), tip_dry=d, vein=(0.36, 0.40, 0.20), spots=2)[0]
           for s, b, t, d in ((1, (0.012, 0.09), (0.228, 0.295, 0.120), 0.6), (2, (0.012, 0.09), (0.330, 0.340, 0.130), 1.6), (3, (0.012, 0.08), (0.49, 0.42, 0.29), 0.1),
-                             (4, (0.018, 0.16), (0.246, 0.336, 0.134), 1.0), (5, (0.018, 0.16), (0.262, 0.338, 0.126), 2.0), (6, (0.018, 0.16), (0.47, 0.40, 0.25), 0.1))]
+                             (4, (0.018, 0.16), (0.276, 0.376, 0.150), 1.0), (5, (0.018, 0.16), (0.293, 0.379, 0.141), 2.0), (6, (0.018, 0.16), (0.47, 0.40, 0.25), 0.1))]
     pic = {k: np.concatenate([p[k] if np.ndim(p[k]) else np.full(ps[0]["albedo"].shape[:2], p[k], np.float32) for p in ps], 1) for k in ("albedo", "normal", "through", "gloss")}
     pic["size_m"] = (0.09, 0.16)
     return pic, {n: (i / 6, 0.0, (i + 1) / 6, 1.0) for i, n in enumerate(("green", "tired", "straw", "sasa_a", "sasa_b", "sasa_straw"))}
@@ -350,13 +350,13 @@ def main(only=()):
         "bamboo_b": lambda n: at.cell(n, bamboo_branch(2, 0.54, bamboo_leaves(2), twigs=13, sag=0.95, rise=0.66, sides=4), mean=GREEN),
         "palm_old": lambda n: at.cell(n, palm_old()),
         "bare": lambda n: at.cell(n, A.moved(bamboo_branch(7, 0.50, dry_a, twigs=9, bark=(0.50, 0.44, 0.34), few=0.30, r=0.0034, sides=2), axis=(0, 0, 1), angle=1.25), thin=0.5),
-        "fern_a": lambda n: at.cell(n, A.moved(fern(1), **fr), mean=(0.252, 0.335, 0.130)),
-        "fern_b": lambda n: at.cell(n, A.moved(fern(2, 0.50, 0.19, 23, green=(0.170, 0.245, 0.095), axis=(0.30, 0.22, 0.12), cut=16, narrow=0.50), **fr), mean=(0.222, 0.300, 0.114)),
-        "sasa": lambda n: at.cell(n, sasa(), foot=True, mean=(0.274, 0.366, 0.142)),
-        "aoki_a": lambda n: at.cell(n, aoki(1, age=0.10, spots=1), mean=(0.222, 0.310, 0.122)),
-        "aoki_b": lambda n: at.cell(n, aoki(4, age=0.35, spots=6, holes=2, tip_dry=2.0)),
+        "fern_a": lambda n: at.cell(n, A.moved(fern(1), **fr), mean=(0.282, 0.375, 0.146)),
+        "fern_b": lambda n: at.cell(n, A.moved(fern(2, 0.50, 0.19, 23, green=(0.170, 0.245, 0.095), axis=(0.30, 0.22, 0.12), cut=16, narrow=0.50), **fr), mean=(0.249, 0.336, 0.128)),
+        "sasa": lambda n: at.cell(n, sasa(), foot=True, mean=(0.307, 0.410, 0.159)),
+        "aoki_a": lambda n: at.cell(n, aoki(1, age=0.10, spots=1), mean=(0.258, 0.360, 0.142)),
+        "aoki_b": lambda n: at.cell(n, aoki(4, age=0.35, spots=6, holes=2, tip_dry=2.0), mean=(0.262, 0.330, 0.132)),
         "blades": lambda n: at.strip(n, None, blades_picture()),
-        "yatsude": lambda n: at.cell(n, yatsude(), mean=(0.224, 0.308, 0.120)),
+        "yatsude": lambda n: at.cell(n, yatsude(), mean=(0.264, 0.363, 0.142)),
         "palm": lambda n: at.cell(n, palm(), mean=(0.245, 0.322, 0.126)),
         "litter_bamboo": lambda n: at.cell(n, round_scatter(dry_a * 2 + dry_b * 2 + bamboo_leaves(3)[-1:], 210, 0.150, 1), window=(-0.165, -0.165, 0.165, 0.165), depth=0.55, post=lambda c, s, a: ragged(c, s, a, 1)),
         "litter_broad": lambda n: at.cell(n, round_scatter(broad_dry(), 105, 0.116, 2) + round_scatter(dry_a, 9, 0.115, 3), window=(-0.19, -0.19, 0.19, 0.19), depth=0.55, post=lambda c, s, a: ragged(c, s, a, 2)),
