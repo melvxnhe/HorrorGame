@@ -13,7 +13,8 @@
 
 sampler2D _RoomTex;       // 4 x 4 rooms, each seen from its open front (textures/win_rooms.py): back wall 0.62 of the picture
 sampler2D _ClothTex;      // 4 x 2 cloths (textures/win_cloth.py): r = light from the front, g = light through it, b = print and threads, a = how much it covers
-sampler2D _ThingTex;      // 4 x 4 things of 0.8 x 0.5 m (textures/win_things.py)
+sampler2D _ThingTex;      // 4 x 4 things of 0.8 x 0.5 m (textures/win_sill.py)
+sampler2D _StreetTex;     // the other side of a street, 40 x 10 m (textures/win_street.py): upper half by day, a = something stands there; lower half its lit windows and porch lamps
 
 struct IwLook
 {
@@ -87,7 +88,7 @@ IwLook LookIn(float2 cell, float2 q, float2 S, float3 d, float3 c, float2 gx, fl
 
     // ------------------------------------------------------------------ cloth, blinds, paper: 5 to 14 cm behind the glass
     float2 pc = P + slope * (z0 + 0.14), pb = P + slope * (z0 + 0.06); half a = 0.0; half4 t;
-    half3 cloth = IW_CLOTH[(int)hue], through = Pow3(cloth, 1.35) * 1.12; half thick = frac(h2 * 5.0) > 0.72 ? 0.16 : 1.0;      // one drape in four lets no light through
+    half3 cloth = IW_CLOTH[(int)hue], through = Pow3(cloth, 1.35) * 1.12; through = lerp(through, dot(through, half3(0.3, 0.59, 0.11)) * half3(1.0, 1.0, 1.0), 0.25); half thick = frac(h2 * 5.0) > 0.72 ? 0.16 : 1.0;      // one drape in four lets no light through
     if (kind > 0.5 && kind < 5.5 || kind > 14.5)
     {
         bool lace = kind > 1.5 && (kind < 3.5 || kind > 4.5), shut = kind > 3.5 && kind < 4.5 || lit * night * step(0.34, frac(h3 * 3.0)) > 0.5 && kind < 3.5;      // at ten the drapes of a lit room are drawn
@@ -149,6 +150,12 @@ IwLook LookIn(float2 cell, float2 q, float2 S, float3 d, float3 c, float2 gx, fl
             Lay(o, s.rgb, s.rgb * 0.10, s.a * in_);
         }
     }
+    // the crescent lock on the meeting stile, 4 cm behind the glass, a finger's breadth of it beside the stile
+    if (S.x > 0.85 && S.y > 0.6 && !frosted && pane < 2.5 && (room < 11.5 || room > 13.5))
+    {
+        float2 pl = P + slope * (z0 + 0.045) - float2(S.x * 0.5, S.y > 1.5 ? 0.92 : S.y * 0.44); float2 k1 = pl / float2(0.030, 0.040), k2 = (pl - float2(0.008, 0.040)) / float2(0.010, 0.034); half lock = saturate((1.0 - min(dot(k1, k1), dot(k2, k2))) * 0.012 / max(fp, 0.0008) + 0.2);
+        Lay(o, half3(0.52, 0.52, 0.50) * (0.75 + 6.0 * pl.y), half3(0.10, 0.10, 0.10), lock * step(min(dot(k1, k1), dot(k2, k2)), 1.0));
+    }
     half deep = saturate(1.0 - 0.5 * abs(slope.x)); Lay(o, board * (0.42 + 0.30 * deep), board * (lamp * 0.62), casing * (frosted ? 0.0 : 1.0));
 
     // ------------------------------------------------------------------ frosted panes: light without a picture, bottles at the foot as spots
@@ -187,17 +194,14 @@ IwLook LookIn(float2 cell, float2 q, float2 S, float3 d, float3 c, float2 gx, fl
     return o;
 }
 
-// What a pane mirrors besides the sky: the houses across the street (metres to them: across) with their roofs and windows, and the wires before the sky. rgb = the houses, a = share of open sky.
-// They stand where the mirrored ray meets a plane, so they slide along the glass as one walks. day, night: 1 in that scene, both 0 = dusk.
+// What a pane mirrors besides the sky: the other side of the street (metres to it: across) as the picture _StreetTex shows it, and the wires before the sky. rgb = what stands there,
+// a = share of open sky. It stands where the mirrored ray meets a plane, so it slides along the glass as one walks. day, night: 1 in that scene, both 0 = dusk.
 half4 FacingRow(float3 w, float3 r, float3 t1, float3 n1, float across, float fp, float dist, half day, half night)
 {
-    float away = across / max(-dot(r, n1), 0.06); float3 h = w + r * away; float f = max(fp * (1.0 + away / dist), 0.03), row = floor(dot(w, n1) / 7.0), u = dot(h, t1) / 8.7 + 0.37 * row, k = floor(u), x = (u - k) * 8.7;
-    half h1 = frac(sin(k * 12.9898 + row * 78.233) * 437.585), h2 = frac(h1 * 7.31), h3 = frac(h1 * 23.7); float roof = 4.6 + 3.9 * h1, ridge = h2 > 0.45 ? 1.7 * (1.0 - abs(x / 4.35 - 1.0)) : 0.0;
-    half open = saturate((h.y - roof - ridge) / f + 0.5), tiles = saturate((h.y - roof + 0.15) / f + 0.5) * step(0.45, h2), eave = saturate(1.0 - (roof - h.y) / 0.7) * (1.0 - tiles);
-    float wx = abs(frac(x / 2.9) - 0.5) * 2.9, wy = abs(frac((h.y - 0.1) / 2.8) - 0.55) * 2.8; half pane = Between(wx, -1.0, 0.80, f) * Between(wy, -1.0, 0.56, f) * step(h.y, roof - 0.6), id = frac(sin(floor(x / 2.9) * 3.7 + floor(h.y / 2.8) * 9.1 + k * 5.3) * 91.7);
-    half3 tone = lerp(half3(0.74, 0.70, 0.62), half3(0.56, 0.55, 0.54), h3) * (0.70 + 0.30 * h2); tone = lerp(tone, half3(0.30, 0.31, 0.34), tiles) * (1.0 - 0.45 * eave);
-    half3 col = lerp(tone * (day > 0.5 ? 0.80 : night > 0.5 ? 0.035 : 0.13), half3(0.20, 0.23, 0.27) * (day > 0.5 ? 1.0 : 0.15), pane);
-    if (day < 0.5) col = lerp(col, id > 0.93 ? half3(0.62, 0.70, 0.68) : half3(0.70, 0.50, 0.28), pane * step(night > 0.5 ? 0.90 : 0.82, id));
+    float away = across / max(-dot(r, n1), 0.06); float3 h = w + r * away; float f = max(fp * (1.0 + away / dist), 0.002), row = floor(dot(w, n1) / 7.0 + 0.31), u = dot(h, t1) / 40.0 + 0.37 * row, v = (h.y + 0.4) * 0.1;
+    float lod = clamp(log2(f * 51.2), 0.0, 6.0), m = 0.0012 * exp2(lod), at = clamp(v, m, 1.0 - m) * 0.5; half4 s = tex2Dlod(_StreetTex, float4(u, 0.5 + at, 0.0, lod)); half3 lamps = tex2Dlod(_StreetTex, float4(u, at, 0.0, lod)).rgb;
+    float house = floor(frac(u) * 5.0 + 0.04) + 3.0 * row; half on = step(night > 0.5 ? 0.62 : 0.25, frac(sin(house * 12.9898 + 4.1) * 437.585)), open = 1.0 - s.a * saturate((1.0 - v) * 40.0);
+    half3 col = day > 0.5 ? s.rgb * 0.92 : s.rgb * lerp(half3(0.19, 0.16, 0.16), half3(0.045, 0.05, 0.06), night) + lamps * (on * lerp(0.64, 0.56, night));
     float half_ = across * 0.55 / max(-dot(r, n1), 0.06), y = w.y + r.y * half_, z = dot(w + r * half_, t1), fw = max(fp * (1.0 + half_ / dist), 0.004), sag = 0.35 * cos(z * 0.19);
     half wire = max(saturate(1.0 - abs(y - 6.1 + sag) / (0.02 + fw)) * saturate(0.03 / fw), max(saturate(1.0 - abs(y - 6.35 + sag * 0.9) / (0.012 + fw)) * saturate(0.016 / fw), saturate(1.0 - abs(y - 7.4 + sag * 0.7) / (0.014 + fw)) * saturate(0.02 / fw)));
     open *= 1.0 - 0.75 * wire; return half4(col, open);
@@ -215,10 +219,11 @@ float2 PaneBend(float2 q, float2 S, float3 c, float3 t1, float fp, half tilt)
     float2 wave = float2(0.0011 * sin(q.y * S.y * 13.0 + at.x * 5.0), 0.0016 * sin(q.y * S.y * 21.0 + at.z * 3.0 + q.x * 2.0)); return (hang + bow + wave) * near_;
 }
 
-// the lamp of the street in the glass at dusk and at night: baked = light on the pane, to = main direction it comes from (length: how much of it), r = mirrored ray
+// the lamp of the street in the glass at dusk and at night: baked = light on the pane, to = main direction it comes from (length: how much of it), r = mirrored ray.
+// The lamp is a flat box, half a metre long and a hand high, some eight metres away, with a little haze round it.
 half3 PaneLamp(half3 baked, float3 to, float3 r)
 {
-    float len = length(to); half spot = smoothstep(0.9950, 0.9992, dot(r, to / max(len, 1e-3))); half luma = dot(baked, half3(0.299, 0.587, 0.114));
-    return baked / max(luma, 1e-3) * (spot * saturate(len * 2.2 - 0.5) * saturate(luma * 7.0 - 0.15) * 2.4);
+    float len = length(to); float3 e = r - to / max(len, 1e-3); float side = sqrt(max(dot(e, e) - e.y * e.y, 0.0)); half spot = smoothstep(0.044, 0.030, side) * smoothstep(0.0115, 0.0060, abs(e.y)) + 0.10 * exp(-dot(e, e) * 900.0);
+    half luma = dot(baked, half3(0.299, 0.587, 0.114)); return baked / max(luma, 1e-3) * (spot * step(0.0, dot(r, to)) * saturate(len * 2.2 - 0.5) * saturate(luma * 7.0 - 0.15) * 2.4);
 }
 #endif

@@ -35,6 +35,7 @@ Shader "Iwatsuki/Window"
         _RoomTex ("Rooms", 2D) = "black" {}
         _ClothTex ("Curtains, screens", 2D) = "white" {}
         _ThingTex ("Things on the sill", 2D) = "black" {}
+        _StreetTex ("The other side of the street, mirrored", 2D) = "black" {}
         _TintA ("Light of the lamp", Color) = (1, 1, 1, 1)
         _TintB ("Light of the other lamp", Color) = (1, 1, 1, 1)
         _Glass ("Light thrown back head on: 0.08 one pane, 0.15 two", Range(0, 0.4)) = 0.11

@@ -233,4 +233,10 @@ def tex_win_sill():
     a = win_sill.sill(); save("WinThings", a[..., :3], alpha=a[..., 3])
 
 
-ALL = [tex_amado, tex_windows, tex_grille, tex_win_cloth, tex_win_rooms, tex_win_sill]
+def tex_win_street():
+    """Bldg_WinStreet: the other side of the street, mirrored in the panes; day above, its lights below (win_street.py; about a minute)."""
+    import win_street
+    a = win_street.strip(); save("WinStreet", a[..., :3], alpha=a[..., 3])
+
+
+ALL = [tex_amado, tex_windows, tex_grille, tex_win_cloth, tex_win_rooms, tex_win_sill, tex_win_street]

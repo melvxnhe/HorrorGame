@@ -18,6 +18,7 @@
      "_RoomTex": "Assets/Iwatsuki/Art/Textures/Bldg_WinRooms/Bldg_WinRooms_Color.png",
      "_ClothTex": "Assets/Iwatsuki/Art/Textures/Bldg_WinCloth/Bldg_WinCloth_Color.png",
      "_ThingTex": "Assets/Iwatsuki/Art/Textures/Bldg_WinThings/Bldg_WinThings_Color.png",
+     "_StreetTex": "Assets/Iwatsuki/Art/Textures/Bldg_WinStreet/Bldg_WinStreet_Color.png",
      "_Glass": 0.1,
      "_Within": 0.1
     },
@@ -46,6 +47,7 @@
      "_RoomTex": "Assets/Iwatsuki/Art/Textures/Bldg_WinRooms/Bldg_WinRooms_Color.png",
      "_ClothTex": "Assets/Iwatsuki/Art/Textures/Bldg_WinCloth/Bldg_WinCloth_Color.png",
      "_ThingTex": "Assets/Iwatsuki/Art/Textures/Bldg_WinThings/Bldg_WinThings_Color.png",
+     "_StreetTex": "Assets/Iwatsuki/Art/Textures/Bldg_WinStreet/Bldg_WinStreet_Color.png",
      "_Glass": 0.1,
      "_FlatGlow": 0.33
     },

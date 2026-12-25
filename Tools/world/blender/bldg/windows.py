@@ -97,9 +97,9 @@ def television(F, a, z):
 
 
 # room -> chance that its lamp burns (evening and night, evening only, night only) in a home where somebody is in: at 18:40 people cook, eat and sit; at 22:00 they bathe and go to bed
-BURNS = {LIVING: (0.34, 0.42, 0.02), LIVING_OLD: (0.34, 0.42, 0.02), KITCHEN: (0.07, 0.58, 0.02), KITCHEN_OLD: (0.07, 0.58, 0.02), TATAMI: (0.10, 0.22, 0.05), TATAMI_B: (0.08, 0.16, 0.05), BED: (0.05, 0.12, 0.24),
+BURNS = {LIVING: (0.34, 0.42, 0.02), LIVING_OLD: (0.34, 0.42, 0.02), KITCHEN: (0.07, 0.58, 0.02), KITCHEN_OLD: (0.07, 0.58, 0.02), TATAMI: (0.10, 0.22, 0.05), TATAMI_B: (0.08, 0.16, 0.05), BED: (0.06, 0.12, 0.30),
          CHILD: (0.17, 0.26, 0.06), STUDY: (0.10, 0.10, 0.05), STAIR: (0.07, 0.16, 0.03), CORRIDOR: (0.05, 0.12, 0.04), WASH: (0.05, 0.22, 0.14), OFFICE: (0.10, 0.36, 0.0), OFFICE_B: (0.10, 0.36, 0.0), EMPTY: (0, 0, 0), STORE: (0.02, 0.05, 0.0)}
-AT_HOME = 0.76
+AT_HOME = 0.85
 
 
 class Home:
@@ -160,7 +160,7 @@ class Home:
         if room in (WASH, CORRIDOR) and kind not in ("sash", "floor", "office") or kind in ("frosted", "louver") or kind == "small" and u < 0.62 or kind == "slit" and u < 0.45:
             u = r.random(); return (FROST_OLD if u < 0.50 else WIRED if u < 0.72 else FROST) if old else (FROST if u < 0.62 else WIRED if u < 0.9 else FROST_OLD) if e == "h1" else FROST
         if room in (OFFICE, OFFICE_B):
-            return _take(r, (VENETIAN, 4.5), (VENETIAN_UP, 2.6), (VERTICAL, 2.0), (ROLLER, 1.0), (BARE, 1.6))
+            return _take(r, (VENETIAN, 4.5), (VENETIAN_UP, 2.8), (VERTICAL, 2.2), (ROLLER, 0.35), (BARE, 1.6))
         if room == STORE:
             return _take(r, (BARE, 2), (VENETIAN_UP, 1), (ROLLER, 1))
         if room in (TATAMI, TATAMI_B):
@@ -244,6 +244,16 @@ def ring(mb, F, A, B, d, mat, sides="lrbt"):
             quad(mb, F, [(u, z, d) for u, z in p], F.n, mat)
 
 
+def bead(mb, F, B, d0, d1, mat, sides="lrbt", w=0.009):
+    """The glazing bead of a sash: a slope from the edge B of its face (depth d1) to the glass (depth d0), w wide. It shows the same few millimetres from every side, where a square step
+    would come and go in dashes from pixel to pixel."""
+    a0, a1, z0, z1 = B; l, r, b, t = (w if q in sides else 0.0 for q in "lrbt"); i = (a0 + l, a1 - r, z0 + b, z1 - t); k = d1 - d0
+    for s, p, n in (("l", ((a0, z0, d1), (i[0], i[2], d0), (i[0], i[3], d0), (a0, z1, d1)), F.r), ("r", ((a1, z0, d1), (i[1], i[2], d0), (i[1], i[3], d0), (a1, z1, d1)), mul(F.r, -1)),
+                    ("b", ((a0, z0, d1), (a1, z0, d1), (i[1], i[2], d0), (i[0], i[2], d0)), (0, 0, 1)), ("t", ((a0, z1, d1), (a1, z1, d1), (i[1], i[3], d0), (i[0], i[3], d0)), (0, 0, -1))):
+        if s in sides:
+            quad(mb, F, p, (F.n[0] * w + n[0] * k, F.n[1] * w + n[1] * k, n[2] * k), mat)
+
+
 def lip(mb, F, R, d0, d1, mat, sides="lrbt", out=False):
     """The faces from depth d0 to d1 along the sides of a rectangle: looking into it (a reveal) or, out=True, away from it (the sides of a block)."""
     a0, a1, z0, z1 = R; k = -1 if out else 1
@@ -281,7 +291,7 @@ def style():
     return CTX.notes["sash"]
 
 
-def leaves(mb, dm, F, H, G, pr, fm, g, k, splits, net=None, open_=False, rail=0.0, stile=0.0185, near=True):
+def leaves(mb, dm, F, H, G, pr, fm, g, k, splits, net=None, open_=False, rail=0.0, stile=0.0185, near=True, tv=False):
     """Sliding sashes in the hole H = (a0, a1, z0, z1) of a frame whose face is at depth pr; G = the glass of the whole window; splits = twelfths where a sash ends ((0, 6, 12): two sashes).
     net = index of the half that has the insect screen, open_: its sash is pushed aside."""
     n = len(splits) - 1; q = [s / 12.0 for s in splits]; gx = [G[0] + (G[1] - G[0]) * v for v in q]; front = [i == 1 for i in range(n)] if n == 2 else [i in (0, n - 1) for i in range(n)]; pf, pb = pr - 0.022, pr - 0.054; tone = FRAME_TONE.get(fm, 3)
@@ -296,10 +306,13 @@ def leaves(mb, dm, F, H, G, pr, fm, g, k, splits, net=None, open_=False, rail=0.
         lf, rf = first or front[i] or front[i - 1] == front[i], last or front[i] or front[i + 1] == front[i]      # has it a stile of its own to be seen there, or does it end behind its neighbour's?
         A = (H[0] if first else m0 - (stile if front[i] else 0), H[1] if last else m1 + (stile if front[i] else 0), H[2], H[3]); B = (G[0] if first else m0 + stile if lf else m0, G[1] if last else m1 - stile if rf else m1, G[2], G[3]); ring(dm, F, A, B, p, fm, "bt" + ("l" if lf else "") + ("r" if rf else ""))
         if near:
-            lip(dm, F, B, p - 0.008, p, fm, "bt" + ("l" if lf else "") + ("r" if rf else ""))
+            bead(dm, F, B, p - 0.0075 if not (tv and front[i]) else pb - 0.007, p, fm, "bt" + ("l" if lf else "") + ("r" if rf else ""), 0.009 if not (tv and front[i]) else 0.004)
             if front[i]:
                 lip(dm, F, A, pb, p, fm, ("" if first else "l") + ("" if last else "r"), out=True)
-        quad(mb, F, [(m0, G[2], p - 0.008), (m1, G[2], p - 0.008), (m1, G[3], p - 0.008), (m0, G[3], p - 0.008)], F.n, g, pane_uv(k, q[i], q[i + 1], 0, 1))
+        if not tv:
+            quad(mb, F, [(m0, G[2], p - 0.008), (m1, G[2], p - 0.008), (m1, G[3], p - 0.008), (m0, G[3], p - 0.008)], F.n, g, pane_uv(k, q[i], q[i + 1], 0, 1))
+        elif first:                                            # one pane behind both sashes: the light of the television is laid on one pane (IwWorldBuilder.SmallLife.cs, PanelOf)
+            quad(mb, F, [(G[0], G[2], pb - 0.008), (G[1], G[2], pb - 0.008), (G[1], G[3], pb - 0.008), (G[0], G[3], pb - 0.008)], F.n, g, pane_uv(k, 0, 1, 0, 1))
         if rail:
             zr = G[2] + rail * (G[3] - G[2]); quad(dm, F, [(B[0], zr, p), (B[1], zr, p), (B[1], zr + 0.045, p), (B[0], zr + 0.045, p)], F.n, fm)
         if near and front[i] and n > 1:                        # the recessed pull in the outer stile
@@ -334,12 +347,16 @@ def roller(mb, dm, F, O, pr, shut, mat, fm):
         prism(dm, F, a0 + 0.012, a1 - 0.012, [(d - 0.004, zb - 0.030), (d + 0.012, zb - 0.030), (d + 0.012, zb + 0.004), (d, zb + 0.010)], paint)
 
 
+def _plane(F):
+    return round(F.o[0], 2), round(F.o[1], 2), round(F.n[0], 2), round(F.n[1], 2)
+
+
 def pocket_side(mb, F, O):
     """-> (a0, a1) of a shutter pocket beside the opening, or None: only where nothing else will want the wall (front and upper floors: the services of a house hang on its other walls below)."""
     from .walls import holes_on
     if not (F.n[1] < -0.9 or O[2] > 2.6):
         return None
-    w = min(0.82, (O[1] - O[0]) / 2 + 0.03); hs = holes_on(mb, F); r = own_rng("pocket", round(O[0], 2), round(O[2], 2)); sides = [(O[0] - w, O[0] - 0.002), (O[1] + 0.002, O[1] + w)]
+    w = min(0.82, (O[1] - O[0]) / 2 + 0.03); hs = holes_on(mb, F); r = own_rng("pocket", round(O[0], 2), round(O[2], 2)); sides = [(O[0] - w, O[0] - 0.002), (O[1] + 0.002, O[1] + w)]; hs = [h for h in hs if not (h[0] < O[1] - 0.05 and h[1] > O[0] + 0.05 and h[2] < O[3] - 0.05 and h[3] > O[2] + 0.05)] + CTX.notes.get("pockets", {}).get(_plane(F), [])
     for a, b in sides if r.random() < 0.5 else sides[::-1]:
         if a > 0.12 and b < F.L - 0.12 and not any(h[0] < b + 0.10 and h[1] > a - 0.10 and h[2] < O[3] + 0.1 and h[3] > O[2] - 0.1 for h in hs) and len(pole_pieces(F, a, b, O[2] + 0.5, 0.16)) == 1 and not poles_on(F, a, b, O[2] + 0.5, 0.35):
             return a, b
@@ -359,6 +376,15 @@ def sliding(mb, dm, F, O, pr, side, shut, mat):
         for i, (b0, b1, dd) in enumerate(ps):
             quad(mb, F, [(b0, z0 - 0.026, dd), (b1, z0 - 0.026, dd), (b1, z1, dd), (b0, z1, dd)], F.n, mat, [(0.502, 0.0), (0.748, 0.0), (0.748, z1 - z0 + 0.026), (0.502, z1 - z0 + 0.026)])
             lip(dm, F, (b0, b1, z0 - 0.026, z1), dd - 0.016, dd, paint, "lr", out=True)
+
+
+def pocketed(mb, dm, F, O, pr, shut, mat, fm):
+    """Sliding shutters with their pocket on the side that is free; no side free: a roller shutter if it is down, else the window has none."""
+    side = pocket_side(mb, F, O)
+    if side:
+        CTX.notes.setdefault("pockets", {}).setdefault(_plane(F), []).append((side[0], side[1], O[2], O[3])); sliding(mb, dm, F, O, pr, side, 1.0 if shut > 0.8 else 0.5 if shut else 0.0, mat); STATS["pockets"] = STATS.get("pockets", 0) + 1
+    elif shut:
+        roller(mb, dm, F, O, pr, shut, mat, fm)
 
 
 def grille_bars(mb, F, a0, a1, z0, z1, d, mat="IW_Bldg_AluFrame", kind="bars"):
@@ -417,7 +443,7 @@ def sudare(mb, dm, F, a0, a1, ztop, zbot, d, g, k, rolled=0.0):
     """Bamboo blind hung free before a window: the blind is a pane of the window's own material (one sees light and things through its reeds), a batten above and below, two cords to hooks in the wall.
     rolled: share that is rolled up at the top."""
     FILL["sudare"] += 1; S = snap(a1 - a0), snap(ztop - zbot); m = (a0 + a1) / 2; a0, a1, zbot = m - S[0] / 2, m + S[0] / 2, ztop - S[1]
-    quad(mb, F, [(a0, zbot, d), (a1, zbot, d), (a1, ztop, d), (a0, ztop, d)], F.n, g, pane_uv(k, 0, 1, 0, 1, SUDARE)); lip(dm, F, (a0, a1, zbot, ztop), d - 0.008, d, "IW_Bldg_Pallet", "lr", out=True)
+    quad(mb, F, [(a0, zbot, d), (a1, zbot, d), (a1, ztop, d), (a0, ztop, d)], F.n, g, pane_uv(k, 0, 1, 0, 1, SUDARE, 0)); lip(dm, F, (a0, a1, zbot, ztop), d - 0.008, d, "IW_Bldg_Pallet", "lr", out=True)
     fbox(dm, F, a0 - 0.012, a1 + 0.012, ztop - 0.022, ztop + 0.006, d - 0.012, d + 0.010, "IW_Bldg_Pallet", skip_back=False); fbox(dm, F, a0 - 0.008, a1 + 0.008, zbot - 0.012, zbot + 0.010, d - 0.012, d + 0.008, "IW_Bldg_Pallet", skip_back=False)
     if rolled > 0:
         r = 0.022 + 0.030 * rolled; prism(dm, F, a0, a1, [(d - 0.01, zbot - 0.01 - 2 * r), (d + r * 0.6, zbot - 0.01 - 2 * r), (d + 1.4 * r, zbot - 0.01 - r), (d + r * 0.6, zbot - 0.01), (d - 0.01, zbot - 0.01)], "IW_Bldg_Pallet")
@@ -528,15 +554,15 @@ def window(mb, F, a, z, w, h, rng, small=False, office=False, amado=None, grille
                 quad(mb, F, [(G[0], G[2] + (G[3] - G[2]) * q0, p), (G[1], G[2] + (G[3] - G[2]) * q0, p), (G[1], G[2] + (G[3] - G[2]) * q1, p), (G[0], G[2] + (G[3] - G[2]) * q1, p)], F.n, g, pane_uv(k, 0, 1, q0, q1))
             fbox(dm, F, G[0], G[1], zs - 0.022, zs + 0.022, p, pr - 0.006, fm, extra_skip=[F.r, mul(F.r, -1)])
         else:
-            leaves(mb, dm, F, H, G, pr, fm, g, k, (0, 3, 6, 9, 12) if w > 2.4 else (0, 6, 12), net, open_, rail=0.36 if tall and CTX.era in ("s40", "s50") else 0.0, stile=0.026 if tall else 0.0185 * s)
+            leaves(mb, dm, F, H, G, pr, fm, g, k, (0, 3, 6, 9, 12) if w > 2.4 else (0, 6, 12), net, open_, rail=0.36 if tall and CTX.era in ("s40", "s50") else 0.0, stile=0.026 if tall else 0.0185 * s, tv=tv)
     else:                                                      # one pane, hung or fixed; wide ones with a post
         leaves(mb, dm, F, H, G, pr + 0.006, fm, g, k, (0, 12)) if w < 0.95 else leaves(mb, dm, F, H, G, pr, fm, g, k, (0, 6, 12), stile=0.022)
     # ---------------------------------------- shutters
     proud = pr
     if amado:
-        side = pocket_side(mb, F, O) if st.pocket and w < 2.0 else None
-        if side:
-            sliding(mb, dm, F, O, pr, side, 1.0 if shut > 0.8 else 0.5 if shut else 0.0, amado); proud = pr + 0.06; STATS["pockets"] = STATS.get("pockets", 0) + 1
+        if st.pocket and w < 2.0 and CTX.rims is not None and (F.n[1] < -0.9 or O[2] > 2.6):
+            # the pocket needs the wall beside the window, and only when all windows are cut one knows which side is free: built with the walls (window_rims.Rims.flush)
+            CTX.rims.later.append(lambda: pocketed(mb, dm, F, O, pr, shut, amado, fm)); proud = pr + 0.06
         else:
             roller(mb, dm, F, O, pr, shut, amado, fm); has_box = True; proud = pr + 0.034; zt = min(zt, O[3] - shut * (O[3] - O[2]))
     if closed:
