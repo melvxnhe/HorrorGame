@@ -29,3 +29,9 @@ old and new from the same cameras. Final message at most 14 lines: what is built
 Commit messages end with:
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01NrUMaQgZzD5aGm2rUQ3XXj
+
+**Added 2026-12-25, wins over the lines above where they differ.** Also read `LEAD_DECISIONS.md` ("All families" and your row). Heavy commands only through `/home/user/aq_work/slot.sh <command>`.
+The library and the studio are still being improved on the branches `aq/tools` and `aq/studio`: `git merge --no-edit aq/tools aq/studio` (one after the other) when you start and once in a while; functions that exist keep their arguments.
+Do not edit them; a function you miss goes into your own file and into "Asks". The usage limit or a restart can stop you at any minute without warning: commit after every asset, keep `rounds/<id>/r<N>_build.md` up to date from the
+first step on (what is finished, what is next), so that a successor can go on from your tree. If your tree already holds work of a predecessor, read that file and `git log`, look at the pictures and go on.
+Disk is short: caches in /tmp under 500 MB per family, delete them when you finish.
