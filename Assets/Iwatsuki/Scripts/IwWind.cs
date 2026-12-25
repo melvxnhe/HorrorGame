@@ -11,7 +11,7 @@ namespace Iwatsuki
         static readonly int Id = Shader.PropertyToID("_IwWind"), PushId = Shader.PropertyToID("_IwPush");
         const float EyeHeight = 1.56f;                                    // the feet are this far under the camera of a walking player
         const float RunSpeed = 4.5f, RideSpeed = 7f;                      // m/s: from RunSpeed on the camera sits in a vehicle, plants stay where they are
-        static int frame = -1;
+        static int frame = -1, pushFrame = -1;
         static Vector3 feet;
         static float push;
 
@@ -21,23 +21,21 @@ namespace Iwatsuki
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void Boot()
         {
-            frame = -1; Strength = 1f; push = 0f; feet = Vector3.zero;
+            frame = -1; pushFrame = -1; Strength = 1f; push = 0f; feet = Vector3.zero;
             Shader.SetGlobalVector(Id, Vector4.zero); Shader.SetGlobalVector(PushId, Vector4.zero);
             Camera.onPreCull -= OnPreCull; Camera.onPreCull += OnPreCull;
         }
 
         static void OnPreCull(Camera c)
         {
-            if (Time.frameCount == frame) return;                         // once per frame, whatever the number of cameras
-            frame = Time.frameCount;
-            Shader.SetGlobalVector(Id, At(Time.time, Strength));
-            Push(c);
+            if (Time.frameCount != frame) { frame = Time.frameCount; Shader.SetGlobalVector(Id, At(Time.time, Strength)); }      // once per frame, whatever the number of cameras
+            if (Time.frameCount != pushFrame && c.cameraType == CameraType.Game && c.targetTexture == null) { pushFrame = Time.frameCount; Push(c); }      // the first camera of the screen: a camera that draws a picture for the phone may come before it
         }
 
         /// <summary>Low plants give way to the legs of the player (IW/Foliage, _Give): the place follows the feet with a short lag, so a stem swings back behind them.</summary>
         static void Push(Camera c)
         {
-            if (c.cameraType != CameraType.Game || c.targetTexture != null || Time.deltaTime <= 0f) return;
+            if (Time.deltaTime <= 0f) return;                             // paused
             var now = c.transform.position - new Vector3(0f, EyeHeight, 0f);
             float speed = (now - feet).magnitude / Time.deltaTime;
             float want = 1f - Mathf.InverseLerp(RunSpeed, RideSpeed, speed);

@@ -44,7 +44,7 @@ Shader "IW/Foliage"
 
         CGPROGRAM
         #pragma surface surf IwFoliage vertex:vert addshadow fullforwardshadows keepalpha nofog nodynlightmap dithercrossfade exclude_path:deferred exclude_path:prepass
-        #pragma target 3.0
+        #pragma target 3.5
         #include "UnityPBSLighting.cginc"
 
         sampler2D _MainTex, _SurfTex;
@@ -70,7 +70,9 @@ Shader "IW/Foliage"
             fixed3 Emission;
             fixed Alpha;
             half3 Leaf;                       // with the relief of the leaf
-            half Open, Through, Gloss;
+            half Open;                        // one member per line: the source parser of the surface shader generator is an old one
+            half Through;
+            half Gloss;
         };
 
         // Offset in metres. A gust is a wide wave that travels with the wind (one passes in about 6 s, 25 m wide): a field of grass shows it, a crown leans as
@@ -111,11 +113,10 @@ Shader "IW/Foliage"
         #if defined(UNITY_PASS_META)
             weight = 0;
         #endif
-        #if defined(UNITY_PASS_SHADOWCASTER)
-            float fade = 0;                                                                      // a centimetre does not show in the shadow
-        #else
             float fade = saturate(1.2 - distance(wp, _WorldSpaceCameraPos) * 0.05);              // no sub-pixel flutter beyond 24 m
-        #endif
+        #if defined(UNITY_PASS_SHADOWCASTER)
+            if (any(unity_LightShadowBias)) fade = 0;                                            // a centimetre does not show in a shadow; without a bias this pass writes the
+        #endif                                                                                   // depth picture of the camera (sun shadows, AO), which must match the colour
             float3 move = IwWindOffset(wp, weight, v.color.a, fade) + IwPushOffset(wp, weight);
             v.vertex.xyz += mul((float3x3)unity_WorldToObject, move);
 
@@ -190,7 +191,8 @@ Shader "IW/Foliage"
         void LightingIwFoliage_GI (SurfaceOutputIwFoliage s, UnityGIInput data, inout UnityGI gi)
         {
             half ao = lerp(_Inside, 1, s.Open);
-            half3 n = s.Leaf, r = reflect(-data.worldViewDir, s.Leaf);
+            half3 view = normalize(UnityWorldSpaceViewDir(data.worldPos));                        // own one: not every version of the generator fills data.worldViewDir
+            half3 n = s.Leaf, r = reflect(-view, s.Leaf);
         #if UNITY_SHOULD_SAMPLE_SH && !defined(LIGHTMAP_ON)
             ResetUnityGI(gi);
             gi.light = data.light;
@@ -215,7 +217,7 @@ Shader "IW/Foliage"
             half3 front = max(0, l0 + l1 + rest), back = max(0, l0 - l1 + rest);
             half3 e = front * ao + back * _TransTint.rgb * (_Trans * 0.5 * s.Open * s.Through);
             // a waxy leaf shows the side the light comes from: only what is brighter there than all round, more at a flat angle
-            half rim = 1 - saturate(dot(data.worldViewDir, n)); rim *= rim;
+            half rim = 1 - saturate(dot(view, n)); rim *= rim;
             half3 sheen = max(0, lr) * (s.Gloss * ao * (0.10 + 0.5 * rim * rim));
             #ifdef UNITY_COLORSPACE_GAMMA
             e = LinearToGammaSpace(e);
