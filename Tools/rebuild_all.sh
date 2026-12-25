@@ -129,7 +129,7 @@ Tools/game/render_census.py Tools/game/ui_contact_sheet.py part of a script besi
 Tools/town_life/process.py Tools/town_life/traffic_audio.py Tools/town_life/train_audio.py Tools/world/station/rail_audio.py sounds: committed, made from paid or synthetic sources
 Tools/world/people/people_prepare.py the figures: committed, their source data is not in the repository
 Tools/world/layout/draw_map.py Tools/world/layout/validate_layout.py Tools/world/layout/clearance_closeups.py Tools/world/fill/ layout tools; build_layout.py runs the first two
-Tools/world/blender/fbx_diff.py Tools/world/blender/buildings_zfight.py Tools/world/unity/axis_probe.py measuring tools
+Tools/world/blender/fbx_diff.py Tools/world/blender/buildings_zfight.py Tools/world/blender/bldg_hash.py Tools/world/blender/bldg_budget.py Tools/world/unity/axis_probe.py measuring tools
 scenery_view.py _preview.py _gallery.py blender/preview.py cafe_clearance.py cafe_faces.py previews and checks
 "
 
