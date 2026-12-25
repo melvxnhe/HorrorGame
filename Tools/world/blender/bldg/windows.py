@@ -26,14 +26,20 @@ FLAT_GLOW = 0.33             # mean light of a lit window as a share of its lamp
 FLAT = (1.00, 0.92, 0.95, 0.88, 0.62, 1.00, 0.80, 0.90, 0.90, 1.05, 0.85, 1.20, 1.15, 1.15, 0.95, 1.05)      # by cloth: IW_FLAT in IwWindowRooms.cginc
 # two lamps per material, chosen by one bit of the pane: bulbs and warm tubes (2700, 3000 K) | neutral and cold ones (4000 to 5000, 6500 K); research 1.7: most Japanese rooms are lit white
 TINT = {"LitWarm": ((1.0, 0.76, 0.50), (1.0, 0.86, 0.66)), "LitCool": ((0.97, 0.99, 0.90), (0.84, 0.95, 1.0)), "LitNight": ((0.97, 0.99, 0.90), (1.0, 0.81, 0.56))}
-M("IW_Window_Dark", (1, 1, 1), None, None, 0.93, note="unlit glass of a house, with the room and the curtains behind it")
-M("IW_Window_LitWarm", (1, 1, 1), None, None, 0.93, emission=LAMP, note="warm lit window, evening and night (W§8)")
-M("IW_Window_LitCool", (1, 1, 1), None, None, 0.93, emission=LAMP, note="window lit in neutral or cold white, evening and night")
-M("IW_Window_LitNight", (1, 1, 1), None, None, 0.93, emission=LAMP, night=True, note="windows that light only in the night scene")
-M("IW_Window_LitWarmEve", (1, 1, 1), None, None, 0.93, emission=LAMP, note="warm lit window in the evening only; its _Night entry is dark glass (people go to bed)")
-M("IW_Window_LitWarmEve_Night", (1, 1, 1), None, None, 0.93, note="night state of IW_Window_LitWarmEve: unlit (same recipe)")
-M("IW_Window_LitCoolEve", (1, 1, 1), None, None, 0.93, emission=LAMP, note="white lit window in the evening only")
-M("IW_Window_LitCoolEve_Night", (1, 1, 1), None, None, 0.93, note="night state of IW_Window_LitCoolEve: unlit")
+
+
+def _two(lit):
+    return {"shader": "Iwatsuki/Window", "props": {"_TintA": list(TINT[lit][0]) + [1.0], "_TintB": list(TINT[lit][1]) + [1.0]}}      # (the shader is named here too: a material without one would be laid into the paint atlas)
+
+
+M("IW_Window_Dark", (1, 1, 1), None, None, 0.93, extra={"shader": "Iwatsuki/Window"}, note="unlit glass of a house, with the room and the curtains behind it")
+M("IW_Window_LitWarm", (1, 1, 1), None, None, 0.93, emission=LAMP, extra=_two("LitWarm"), note="warm lit window, evening and night (W§8)")
+M("IW_Window_LitCool", (1, 1, 1), None, None, 0.93, emission=LAMP, extra=_two("LitCool"), note="window lit in neutral or cold white, evening and night")
+M("IW_Window_LitNight", (1, 1, 1), None, None, 0.93, emission=LAMP, extra=_two("LitNight"), night=True, note="windows that light only in the night scene")
+M("IW_Window_LitWarmEve", (1, 1, 1), None, None, 0.93, emission=LAMP, extra=_two("LitWarm"), note="warm lit window in the evening only; its _Night entry is dark glass (people go to bed)")
+M("IW_Window_LitWarmEve_Night", (1, 1, 1), None, None, 0.93, extra={"shader": "Iwatsuki/Window"}, note="night state of IW_Window_LitWarmEve: unlit (same recipe)")
+M("IW_Window_LitCoolEve", (1, 1, 1), None, None, 0.93, emission=LAMP, extra=_two("LitCool"), note="white lit window in the evening only")
+M("IW_Window_LitCoolEve_Night", (1, 1, 1), None, None, 0.93, extra={"shader": "Iwatsuki/Window"}, note="night state of IW_Window_LitCoolEve: unlit")
 # frames
 M("IW_Bldg_SashSilver", (0.63, 0.65, 0.62), None, None, 0.42, 0.55, finish="alu")
 M("IW_Bldg_SashBronze", (0.27, 0.23, 0.18), None, None, 0.40, 0.45, finish="alu_bronze")
@@ -45,7 +51,6 @@ M("IW_Bldg_PullDark", (0.05, 0.05, 0.05), None, None, 0.3, 0.0, finish="plastic"
 M("IW_Bldg_Amado", (0.82, 0.82, 0.80), T("Amado"), T("Amado", "Normal"), 0.3, 0.3, note="rain shutters: u 0-0.5 roller slats, 0.5-0.75 sliding panel, 0.75-1 pocket; v in metres")
 M("IW_Bldg_AmadoBrown", (0.60, 0.50, 0.42), T("Amado"), T("Amado", "Normal"), 0.3, 0.3)
 M("IW_Bldg_Grille", (0.9, 0.9, 0.9), T("Grille"), None, 0.4, 0.5, cutout=True)
-M("IW_Bldg_Sudare", (1, 1, 1), T("Sudare"), None, 0.1, tiling=(1, 1), note="sudare bamboo blind, UV in metres (1 m per tile)")
 AMADO = ("IW_Bldg_Amado", "IW_Bldg_AmadoBrown")
 
 # ------------------------------------------------------------------------------------------------ the recipe of a window
@@ -121,7 +126,7 @@ class Home:
             t = {BED: 1.8, CHILD: 1.5, TATAMI_B: 1.1 * tatami, STUDY: 0.7, L[0]: 0.25} if kind != "floor" else {BED: 2.0, TATAMI: 1.3 * tatami, CHILD: 0.9, L[0]: 0.5}
         else:
             t = {L[0]: 0.6 + 2.2 * south, TATAMI: (0.4 + 1.4 * south) * tatami, K: 2.4 - 1.8 * south, STUDY: 0.35, TATAMI_B: 0.7 * tatami, WASH: 0.15}
-        has = [q for (f, q) in self.rooms]
+        has = [q[1] for q in self.rooms]
         for q in t:
             t[q] *= 0.22 if q in has and q not in (OFFICE, OFFICE_B, STORE) else 1.0
         u = r.random() * sum(t.values())
