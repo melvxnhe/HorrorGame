@@ -47,3 +47,14 @@ Thread C builds a new **AC unit, water heater, meters** and a shared **garden wa
 
 **A usage limit can end you without warning.** Commit after every finished step (your files only). Keep `/home/user/bq/out/<package>/PROGRESS.md` up to date from the start: what is done, what is next, what you learned. If that file already exists when you
 begin, an earlier builder of the same package was cut off: read it and the branch's log, and go on from there.
+
+## Second start (2026-12-25, 08:20 UTC): two waves
+
+All builders were ended by a usage limit after 35 minutes. Their state is committed on their branches (`State at the interruption ...`) and the newest house lab is merged into every worktree.
+
+- **Wave 1, the kits:** P0, P2, P3, P4, P8, and P9, P10, P11, which stand alone. **Wave 2, the houses made from the kits:** P1, P5, P6, P7, after the integrator has merged wave 1, so that they judge the real result and not stand-ins.
+- **Go on from your PROGRESS.md; do not start again and do not read everything again.** Read: PROGRESS.md, `git log --stat bq-base..HEAD`, your own files, BRIEF.md, this file, then only the sections of the research and sceptic files that you need for the step at hand.
+- **Always deliverable:** every commit must build the whole town without an error. First bring what is there to a state that works from end to end (one honest picture of each kind of part), commit, then improve worst first. A half-finished redesign is worth nothing when a limit ends you.
+- Aim to finish within about 60 to 80 minutes. Stop when the list of round-1 requirements is met and write down the rest; round 2 comes anyway.
+- You may merge another builder's branch for a finished kit (`git merge bq/p3` = roofs) when you need it for judging; never edit files of another package.
+- Generated pictures of your own textures stay uncommitted, but the generator that makes them must be committed and must be called by `buildings_textures.py` (or `cafe_build.py` / the station tool), because the integrator only runs those.
