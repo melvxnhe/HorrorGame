@@ -449,7 +449,7 @@ def hedge(species, face="full", seed=0):
                 b.clip = sec.shears(0.02, r2)
                 f0 = len(mb.faces)
                 emit_card(b, sh, s=f, warp=0.10, shift=-0.02)
-                if sh.deep and species in ("privet", "camellia"):
+                if sh.deep:
                     second += range(f0, len(mb.faces))
             b.clip = None
             for sh in [q for q in shoots if q.layer == 2][:18]:
@@ -460,7 +460,7 @@ def hedge(species, face="full", seed=0):
         f_in = len(mb.faces)
         tiles = [] if lod == 2 else [(side, ix, iz) for side in (-1, 1) for ix in range(4) for iz in range(3)]
         for side, ix, iz in tiles:
-            x, z = (ix - 1.5) * (LONG - 0.34) / 3, d["foot"] + 0.06 + (iz + 0.5) * (d["H"] - d["foot"] - 0.20) / 3
+            x, z = (ix - 1.5) * (LONG - 0.62) / 3, d["foot"] + 0.06 + (iz + 0.5) * (d["H"] - d["foot"] - 0.20) / 3
             w = weight((x, 0, z))
             if face == "thin" and w < 0.5:
                 continue
@@ -510,7 +510,7 @@ def hedge(species, face="full", seed=0):
         PC.openness(mb, bend=0.45, reach=0.55, rays=36 if lod == 0 else 30, top=86)
         lift(mb, 0.80)
         tilt(mb, 0.35)
-        shade(mb, second, {"box": 0.46, "privet": 0.34 if lod < 2 else 0.55}.get(species, 0.52))
+        shade(mb, second, {"box": (0.46, 0.46, 0.25), "privet": (0.34, 0.34, 0.18), "camellia": (0.52, 0.52, 0.36), "photinia": (0.52, 0.52, 0.72)}[species][lod])      # the far level: fitted to the middle one by day and in the evening
         dark(mb, *f_in)
     return build
 
@@ -723,7 +723,7 @@ def juniper(H, R, foot=0.12, lean=(0.0, 0.0), style="flame", dead=None, needle=0
         if lod == 0:
             conifer_litter(b, r3, 16, 0.28, R * 0.95, "juniper_d0", "juniper_d1")
         PC.openness(mb, bend=0.62, reach=0.70, rays=36 if lod == 0 else 30, top=90)
-        lift(mb, 0.60)
+        lift(mb, 0.60 if lod < 2 else 1.20)
         dark(mb, *f_dark)
         dark(mb, f_wood, len(mb.faces), lambda q: q[2] > foot + 0.10 and is_dead(math.atan2(q[1], q[0]), q[2], 0) < 0.5)
     return build
@@ -832,7 +832,7 @@ def pine(H, R, trunk, limbs, head, seed=0, prop=False):
                 else:
                     b.ribbon(h0, end, 0.018 if lod == 1 else 0.03, 0.009, np.array((0, -1.0, 0.2)), bark="bark_pine")
             step = {0: 1, 1: 3.6, 2: max(1, n_t / (7.0 if i < 20 else 3.0))}[lod]
-            grow = {0: 1.15, 1: 1.84, 2: 3.2}[lod]
+            grow = {0: 1.15, 1: 1.84, 2: 3.55}[lod]
             r2 = random.Random("pine:%d:%d:%d" % (seed, i, lod))
             for t in [tufts[min(n_t - 1, int(q * step))] for q in range(int(math.ceil(n_t / step)))]:
                 p, ax, rad_, u, a, j, w = t
@@ -969,7 +969,7 @@ def bush(species, H, lobes, dens, deep, f, t=(), regrow=0, sink=0.06, s=(0.9, 1.
             r2.shuffle(pool)
             for sh in pool[:104]:
                 b.clip = shears(0.02) if clip else None
-                f_ = {"oleander": 0.84, "osmanthus": 0.95}.get(species, 1.04) * min(2.6, math.sqrt(len(pool) / 104.0))
+                f_ = {"oleander": 0.79, "osmanthus": 0.89, "camellia": 0.96}.get(species, 1.04) * min(2.6, math.sqrt(len(pool) / 104.0))
                 emit_card(b, sh, s=f_, warp=0.10, shift=0.055 * (f_ - 1))
             for sh in tops[:10]:
                 emit_card(b, sh, s=1.2)
@@ -979,7 +979,7 @@ def bush(species, H, lobes, dens, deep, f, t=(), regrow=0, sink=0.06, s=(0.9, 1.
             if not isinstance(q, S) and (lod == 0 or q[5] % (2 if lod == 1 else 6) == 0):
                 _, p, N, u, g, i = q
                 F = rot_z(frame_of(unit(Z + g * 0.3), N), u[0] * 6.28)
-                sc = core_s * (1.0 if lod == 0 else 1.20 if lod == 1 else 2.0)
+                sc = core_s * (1.0 if lod == 0 else 1.20 if lod == 1 else 1.55)
                 b.card("inside", p - (F[:, 0] + F[:, 1]) * 0.18 * sc, F, sc, (1, 1, 0.95, PC.phase(i, i)), warp=0.10)
         f_wood = len(mb.faces)
         stems_(b, lod, L_, stems, stem_r, bark, spread, fork, H, real, seed)
@@ -991,7 +991,7 @@ def bush(species, H, lobes, dens, deep, f, t=(), regrow=0, sink=0.06, s=(0.9, 1.
         if lod == 0 and litter:
             foot_litter(b, r2, 1.5 * max(q[3] for q in L_), 1.3 * max(q[4] for q in L_), litter, 22, 1.0)
         PC.openness(mb, bend=0.55, reach=0.60, rays=36 if lod == 0 else 30, top=top)
-        lift(mb, 0.62)
+        lift(mb, 0.62 if lod < 2 or species in ("oleander", "azalea") else 0.42)
         dark(mb, f_core, f_wood)
         dark(mb, f_wood, f_end, lambda q: inside(np.asarray(q, float), -1, 0.82))
     return build
@@ -1147,7 +1147,7 @@ def canes(species, H, R, n, forks=2, shoot=("aoki_f0",), s=(0.85, 1.1), low=0.35
                         b.ribbon(p0, q, 0.0060 * sc, 0.0042 * sc, unit(np.cross(v, sd) + Z * 0.3), bark="bark_cane", half=0, col=(1, 1 - 0.6 * wd, 1, ph))
                     if lod == 2 and m % 3 == 1:
                         continue
-                    palm(b, "yatsude_a" if (m + j) % 3 else "yatsude_b", q, F, sc * (1.45 - 0.60 * t) * (1.0, 1.10, 1.45)[lod], r2.uniform(0.18, 0.50), (1, 1 - wd, 0.25 if old else r2.uniform(0.88, 1.0), ph), lod)
+                    palm(b, "yatsude_a" if (m + j) % 3 else "yatsude_b", q, F, sc * (1.45 - 0.60 * t) * (1.0, 1.10, 1.72)[lod], r2.uniform(0.18, 0.50), (1, 1 - wd, 0.25 if old else r2.uniform(0.88, 1.0), ph), lod)
                 continue
             name = shoot[(i * 5 + k) % len(shoot)]
             t = TX.SHOOTS[name]
@@ -1157,11 +1157,13 @@ def canes(species, H, R, n, forks=2, shoot=("aoki_f0",), s=(0.85, 1.1), low=0.35
             if lod == 0:
                 emit_leaves(b, sh, r2, big=True, twig=0.04)
             else:
-                emit_card(b, sh, s=1.05 if lod == 1 else 1.42, warp=0.16)
+                if lod == 2:
+                    sh.p = sh.p - ax * 0.45 * t.twig[-1][1] * sc                                  # larger pictures, same outline
+                emit_card(b, sh, s=(1.0 if wall else 1.03) if lod == 1 else 1.58, warp=0.16)
                 if lod == 1:
                     R0 = sh.R
                     sh.R = frame_of(ax, np.cross(ax, R0[:, 2]))
-                    emit_card(b, sh, s=0.95, warp=0.16)
+                    emit_card(b, sh, s=0.70 if wall else 0.84, warp=0.16)
         if lod == 0:
             foot_litter(b, r2, 1.3 * R, 1.3 * R * depth, "aoki_s", 9, 0.9)
         if wall:
@@ -1212,7 +1214,7 @@ def nandina(H, R, n, fruit=3, seed=0, depth=1.0, wall=False):
                     q = p0 * (1 - f) ** 2 + 2 * f * (1 - f) * (2 * m - (p0 + e) / 2) + e * f * f
                     vv = unit(out * (1.0 if sd == 0 else 0.42) + sidew * sd * 0.95 + Z * (0.10 - 0.25 * f) + np.array((r2.gauss(0, 0.08), r2.gauss(0, 0.08), r2.gauss(0, 0.08))))
                     up = unit(Z + np.array((r2.gauss(0, 0.20), r2.gauss(0, 0.20), 0)))
-                    sc = (1.22 if sd == 0 else 1.05) * (1.18 - 0.28 * f) * r2.uniform(0.85, 1.12) * (1.30, 1.62, 2.6)[lod] * (H / 1.6) ** 0.5
+                    sc = (1.22 if sd == 0 else 1.05) * (1.18 - 0.28 * f) * r2.uniform(0.85, 1.12) * (1.30, 1.66, 2.95)[lod] * (H / 1.6) ** 0.5
                     F = frame_of(vv, up)
                     col = (1, 1 - wd, 0.35 if red else (1.0 if not young else 0.90), PC.phase(i * 3 + k, k * 5 + j))
                     c = cells()["nandina_p%d" % (j % 2)]
@@ -1241,7 +1243,7 @@ def nandina(H, R, n, fruit=3, seed=0, depth=1.0, wall=False):
         if wall:
             press(mb, H)
         PC.openness(mb, bend=0.30, reach=0.50, rays=36 if lod == 0 else 30, top=86)
-        deepen(mb, 0.55)
+        deepen(mb, 0.55 if lod < 2 else 0.80)
     return build
 
 

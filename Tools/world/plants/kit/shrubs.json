@@ -345,14 +345,14 @@
     120
    ],
    "lod_tris": [
-    6458,
-    1048,
+    6454,
+    1044,
     276
    ],
    "model_height": 1.353,
    "model_radius": 0.758,
    "note": "photinia with a place one can look through",
-   "tris": 6458
+   "tris": 6454
   },
   "Tree_Hedge_C": {
    "class": "shrub",
@@ -421,14 +421,14 @@
     120
    ],
    "lod_tris": [
-    6886,
-    1522,
+    6882,
+    1518,
     276
    ],
    "model_height": 1.332,
    "model_radius": 0.772,
    "note": "inutsuge with a thin place",
-   "tris": 6886
+   "tris": 6882
   },
   "Tree_Hedge_G": {
    "class": "shrub",
