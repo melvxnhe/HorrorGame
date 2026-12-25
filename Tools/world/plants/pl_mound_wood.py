@@ -555,6 +555,13 @@ class Wood:
         while s < self.wallL - 1.2:                                        # over the wall: seen from 5 m lower, so they stand a step behind the coping
             put(self.wa + self.wd * s - self.wo * rng.uniform(1.0, 2.1), rng.uniform(1.4, 2.7), rng.uniform(0.80, 1.20), 0.95, low=0.10)
             s += rng.uniform(1.0, 1.9)
+        mem = (M.memorial.x, M.memorial.y)
+        for _ in range(900):                                               # the memorial stands in a green room: whoever is there must not look out between the trunks at the sky over the houses
+            a, r = rng.uniform(0, 6.28), rng.uniform(3.6, 9.0)
+            p = (mem[0] + math.cos(a) * r, mem[1] + math.sin(a) * r)
+            u = min(1.0, max(0.0, ((p[0] - mem[0]) * 6.0 + (p[1] - mem[1]) * 6.2) / 74.4))      # the open strip from the stone towards the shrine: from there one comes and looks
+            if stand(p) < 4 and west(p) > 4.6 and math.hypot(p[0] - mem[0] - 6.0 * u, p[1] - mem[1] - 6.2 * u) > 2.3:
+                put(p, rng.uniform(2.6, 4.0) + 0.28 * (r - 3.6), rng.uniform(1.0, 1.45), 1.05, 2.0, low=0.12)
         for _ in range(9000):                                              # inside
             p = box()
             if not self.NL.inside(p, M.outline) or min(M.d_edge(p), M.d_wall(p)) < 2.4 or west(p) < 5.2 or stand(p) > 1 or self.way(p) < 2.6:
@@ -639,15 +646,17 @@ class Wood:
         # the foot of the open slopes: closed up to the knee, with bare places
         xs, ys = [p[0] for p in M.outline], [p[1] for p in M.outline]
         ph = random.Random("nature:mound:foot").uniform(0, 6)
+        west = lambda p: math.hypot(p[0] + 15.6, p[1] - 65.8)               # noqa: E731
         for _ in range(int(6.5 * (max(xs) - min(xs)) * (max(ys) - min(ys)))):
             p = (rng.uniform(min(xs), max(xs)), rng.uniform(min(ys), max(ys)))
             if not self.free(p, 1.6) or M.d_wall(p) < 1.2:
                 continue
             e = M.d_edge(p)
-            if not 0.30 < e < 6.0 or rng.random() < (e - 2.5) / 4.0 or math.sin(p[0] * 0.9 + ph) * math.sin(p[1] * 0.8 + 2 * ph) > 0.42:
+            w = west(p) < 5.5                                              # the slope under the bamboo at the west foot, the first of the mound one meets on the street: closed higher up
+            if not 0.30 < e < (7.5 if w else 6.0) or rng.random() < (e - (4.0 if w else 2.5)) / 4.0 or math.sin(p[0] * 0.9 + ph) * math.sin(p[1] * 0.8 + 2 * ph) > (0.75 if w else 0.42):
                 continue
             u = rng.random()
-            if u < 0.035:
+            if u < (0.07 if w else 0.035):
                 self.plant(B.aoki if rng.random() < 0.7 else B.yatsude, "e", p, rng.uniform(0.8, 1.4), 0.98)
             elif u < 0.13:
                 self.plant(B.fern, "e", p, rng.uniform(0.40, 0.65), 0.98, e < 3)
@@ -939,7 +948,7 @@ class Wood:
         fog = B.Fog([self.L[0]], voxel=0.40)
         fog.apply(self.L, reach=3.6, floor=0.0, bend=0.45, grid=0.40, sel=lambda mb: [i for i, p in enumerate(mb.part) if p != "u"])
         fog = B.Fog([self.L[0]], voxel=0.22)
-        fog.apply(self.L, reach=1.3, floor=0.08, bend=0.35, grid=0.22, power=0.8, sel=lambda mb: [i for i, p in enumerate(mb.part) if p == "u"])
+        fog.apply(self.L, reach=1.3, floor=0.16, bend=0.35, grid=0.22, power=0.62, sel=lambda mb: [i for i, p in enumerate(mb.part) if p == "u"])
         # beside the steps the lanterns shine into the plants from the front, not from the sky: there the leaves open up, or the bank is a black hole beside a lit stair
         a, b = np.append(self.sf - self.sd * 0.5, 1.2), np.append(self.sf + self.sd * (self.M.stair_run + 1.2), self.M.h_top_stairs + 1.2)
         for mb in self.L:
