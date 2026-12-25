@@ -28,7 +28,7 @@ void main()
     vec4 wide = vec4(foot, foot) * 0.75, r = max(vec4(bevel), wide), free_ = step(vec4(0.0), s), k = saturate(1.0 - d / r) * free_ * saturate(bevel / r) * _Edge;
     vec4 rub = saturate(1.0 - d / max(vec4(0.012), wide * 2.0)) * free_, seam = max(vec4(0.006), wide * 2.0), corner = saturate(1.0 - (d - 0.002) / seam) * (0.006 / seam) * (1.0 - free_), damp = saturate(1.0 - d / 0.05) * (1.0 - free_);
     float edge = max(max(rub.x, rub.z), max(rub.y, rub.w)), joint = max(max(corner.x, corner.z), max(corner.y, corner.w)), wet = max(max(damp.x, damp.z), max(damp.y, damp.w));
-    float v = i_under.a, much = 0.2 + mix(1.6, 3.2 * a.r, sharp) * b.r, worn = saturate(v * v * mix(0.55, 0.12, sharp) * much + v * v * level * (0.35 - 0.25 * sharp) + v * edge * edge * (0.12 + 0.40 * a.g) * (0.5 + 0.5 * much) + v * wet * 0.22 * (0.2 + a.r) + v * rub.y * side * 0.18);
+    float v = i_under.a, much = 0.2 + mix(1.6, 3.2 * a.r, sharp) * b.r, worn = saturate(v * v * mix(0.55, 0.12, sharp) * much + v * v * level * (0.35 - 0.25 * sharp) + v * edge * edge * (0.10 + 0.40 * a.g) * mix(0.5 + 0.5 * much, min(much * much, 1.6), sharp) + v * wet * 0.22 * (0.2 + a.r) + v * rub.y * side * 0.18);
     float soft_ = mix(0.60, 0.045, sharp) + 0.25 * far_, gone = mix(saturate((worn * (1.0 + soft_) - tone.a) / soft_), worn, far_);
     vec3 c = i_paint.rgb * mix(tone.rgb * 2.0, vec3(1.0), far_ * 0.5); float gloss = i_look.a, metal = i_look.r;
     float halo = saturate((worn * (1.0 + soft_) + 0.10 - tone.a) * 10.0) * sharp * i_dirt.b * saturate(v * 2.0) * (1.0 - far_);

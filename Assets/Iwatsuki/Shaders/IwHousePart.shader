@@ -97,7 +97,7 @@ Shader "Iwatsuki/House Part"
             half4 rub = saturate(1.0 - d / max(0.012h, wide * 2.0h)) * free_, seam = max(0.006h, wide * 2.0h), corner = saturate(1.0 - (d - 0.002) / seam) * (0.006h / seam) * (1.0h - free_), damp = saturate(1.0 - d / 0.05) * (1.0h - free_);
             half edge = max(max(rub.x, rub.z), max(rub.y, rub.w)), joint = max(max(corner.x, corner.z), max(corner.y, corner.w)), wet = max(max(damp.x, damp.z), max(damp.y, damp.w));
             // ---- worn places: more of them where the piece is old, at its edges, low down, where water stands; the picture says in which order the spots go
-            half v = IN.under.a, much = 0.2h + lerp(1.6h, 3.2h * a.r, sharp) * b.r, worn = saturate(v * v * lerp(0.55h, 0.12h, sharp) * much + v * v * level * (0.35h - 0.25h * sharp) + v * edge * edge * (0.12h + 0.40h * a.g) * (0.5h + 0.5h * much) + v * wet * 0.22h * (0.2h + a.r) + v * rub.y * side * 0.18h);
+            half v = IN.under.a, much = 0.2h + lerp(1.6h, 3.2h * a.r, sharp) * b.r, worn = saturate(v * v * lerp(0.55h, 0.12h, sharp) * much + v * v * level * (0.35h - 0.25h * sharp) + v * edge * edge * (0.10h + 0.40h * a.g) * lerp(0.5h + 0.5h * much, min(much * much, 1.6h), sharp) + v * wet * 0.22h * (0.2h + a.r) + v * rub.y * side * 0.18h);
             half soft_ = lerp(0.60h, 0.045h, sharp) + 0.25h * far_, gone = lerp(saturate((worn * (1.0h + soft_) - tone.a) / soft_), worn, far_);
             half3 c = IN.paint.rgb * lerp(tone.rgb * 2.0h, 1.0h, far_ * 0.5h); half gloss = IN.look.a, metal = IN.look.r;
             half halo = saturate((worn * (1.0h + soft_) + 0.10h - tone.a) * 10.0h) * sharp * IN.dirt.b * saturate(v * 2.0h) * (1.0h - far_);          // rust creeps under the paint round a chip
