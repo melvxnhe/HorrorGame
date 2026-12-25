@@ -1,23 +1,23 @@
-// Assets/Iwatsuki/Shaders/IwInterior.shader with IwRoomLamps.cginc: rooms lit by baked lamps. Lamp table (lampPos ...), roomCol (colour of the room in a rough mirror) come from
-// a driver that knows the room; without one lampCount = 0 and roomCol = 0, and what is left is vertex colour, _GlossVary, the highlight of the baked light and velvet.
+// Assets/Iwatsuki/Shaders/IwInterior.shader with IwRoomLamps.cginc: rooms lit by baked lamps. Lamp table (_IwLampPos ...), roomCol (colour of the room in a rough mirror) come from
+// a driver that knows the room; without one _IwLampCount = 0 and roomCol = 0, and what is left is vertex colour, _GlossVary, the highlight of the baked light and velvet.
 //@ shader IW/Interior
 //@ keyword _LAMPS LAMPS
 //@ keyword _SHEEN SHEEN
 //@ keyword _WEAR WEAR
 uniform sampler2D _WearMap; uniform vec4 _RoomAxis, _WearRect, _WearHow;
 uniform float _GlossVary, _GlossMiddle, _BakedSpec, _Mirror, _MirrorFullAt, _Lamps, _Sheen; uniform vec4 _SheenColor; uniform vec3 roomCol;
-uniform vec4 lampPos[40], lampAxis[40], lampCol[40], lampBox[40]; uniform vec4 lampFrame; uniform float lampCount;
+uniform vec4 _IwLampPos[40], _IwLampAxis[40], _IwLampColor[40], _IwLampBox[40]; uniform vec4 _IwLampFrame; uniform float _IwLampCount;
 vec3 roomLamps(vec3 p, vec3 n, vec3 v, float smoothness)
 {
-    vec2 q = p.xz - lampFrame.xy; q = vec2(q.x * lampFrame.z + q.y * lampFrame.w, q.x * lampFrame.w - q.y * lampFrame.z);
+    vec2 q = p.xz - _IwLampFrame.xy; q = vec2(q.x * _IwLampFrame.z + q.y * _IwLampFrame.w, q.x * _IwLampFrame.w - q.y * _IwLampFrame.z);
     float rough = max(1 - smoothness, 0.05); rough *= rough; vec3 nx = dFdx(n), ny = dFdy(n); float a2 = min(rough * rough + min(0.5 * (dot(nx, nx) + dot(ny, ny)), 0.12), 1); vec3 r = reflect(-v, n), sum = vec3(0);
-    for (int i = 0; i < int(lampCount); i++)
+    for (int i = 0; i < int(_IwLampCount); i++)
     {
-        vec4 box = lampBox[i]; if (q.x < box.x || q.y < box.y || q.x > box.z || q.y > box.w) continue;
-        vec3 l = lampPos[i].xyz - p, tube = lampAxis[i].xyz; float radius = lampPos[i].w, tt = dot(tube, tube), up = dot(r, tube), along = clamp((dot(r, l) * up - dot(l, tube)) / max(tt - up * up, 1e-4), -1, 1); l += tube * along;
+        vec4 box = _IwLampBox[i]; if (q.x < box.x || q.y < box.y || q.x > box.z || q.y > box.w) continue;
+        vec3 l = _IwLampPos[i].xyz - p, tube = _IwLampAxis[i].xyz; float radius = _IwLampPos[i].w, tt = dot(tube, tube), up = dot(r, tube), along = clamp((dot(r, l) * up - dot(l, tube)) / max(tt - up * up, 1e-4), -1, 1); l += tube * along;
         vec3 off = dot(l, r) * r - l, c = l + off * saturate(radius * inversesqrt(max(dot(off, off), 1e-8))); float d2 = max(dot(c, c), 1e-4); c *= inversesqrt(d2); float nl = dot(n, c); if (nl <= 0) continue;
         float nh = saturate(dot(n, normalize(c + v))), lobe = a2 / (nh * nh * (a2 - 1) + 1), size = radius * inversesqrt(radius * radius + 4 * a2 * d2); size = tt > 0 ? sqrt(size) : size;
-        float can = lampAxis[i].w; can = can < -0.5 ? 1.0 : saturate((c.y - can) / (1.02 - can) * 4); vec3 one = lampCol[i].rgb * (lobe * size * can * saturate(nl * 12)); sum += one * one;
+        float can = _IwLampAxis[i].w; can = can < -0.5 ? 1.0 : saturate((c.y - can) / (1.02 - can) * 4); vec3 one = _IwLampColor[i].rgb * (lobe * size * can * saturate(nl * 12)); sum += one * one;
     }
     return min(sqrt(sum), vec3(6)) * saturate((smoothness - 0.3) * 3.5);
 }

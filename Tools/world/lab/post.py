@@ -21,8 +21,7 @@ def _down(a):
 
 def _up(a, shape, scale):
     """The 3 x 3 tent of PPv2 with taps `scale` texels apart, read bilinearly at the larger size."""
-    from scipy.ndimage import map_coordinates
-    H, W = shape; h, w = a.shape[:2]; out = np.zeros((H, W, 3), np.float32); y = (np.arange(H) + 0.5) * h / H - 0.5; x = (np.arange(W) + 0.5) * w / W - 0.5
+    H, W = shape; h, w = a.shape[:2]; y = (np.arange(H) + 0.5) * h / H - 0.5; x = (np.arange(W) + 0.5) * w / W - 0.5
 
     def lin(b, c, ax):
         n = b.shape[ax]; c = np.clip(c, 0, n - 1); i = np.floor(c).astype(int); f = (c - i).astype(np.float32); s = [1, 1, 1]; s[ax] = -1; return np.take(b, i, ax) * (1 - f.reshape(s)) + np.take(b, np.minimum(i + 1, n - 1), ax) * f.reshape(s)
