@@ -1,0 +1,110 @@
+{
+ "grass": {
+  "angle": "C",
+  "family": "grass",
+  "claims": [
+   {
+    "id": 1,
+    "sev": 2,
+    "picture": "/home/user/pw/disprove/r1/C_low/a1/at -26.22 17.82_day.png",
+    "where": "x 380-1280, y 720-1080 (crop x1.png, upper half)",
+    "see": "seed heads of foxtail are flat ribbons as large as a maize cob, blades bend in one sharp corner like bent wire",
+    "should": "ghost_of_tsushima/07: smooth curve of each blade",
+    "repair": "4-5 segments for near blades, heads 30 % smaller, crossed and with a soft edge"
+   }
+  ],
+  "attacks_without_result": [],
+  "marks": {},
+  "biggest_gain": ""
+ },
+ "herbs": {
+  "angle": "C",
+  "family": "herbs",
+  "claims": [
+   {
+    "id": 1,
+    "sev": 2,
+    "picture": "/home/user/pw/disprove/r1/C_low/a1/at -14.9 81.69_day.png",
+    "where": "x 640-1300, y 380-640 (crop x2.png)",
+    "see": "the lower two thirds of the climber are one flat dark blot, single leaves cannot be told apart, sharp step between lit upper leaves and dead lower ones",
+    "should": "tlou2/13, uncharted4/20: leaves in shade still differ by facing and gloss",
+    "repair": "keep real facet light in shade, lighten the occlusion of the lower part, vary leaf tone by 25 %"
+   },
+   {
+    "id": 2,
+    "sev": 2,
+    "picture": "/home/user/pw/show/herbs/near_fence_day.png",
+    "where": "x 1440-1900, y 200-900 (crop x_fence.png)",
+    "see": "leaves are squares folded once along the middle, like paper tents, with cut-off corners; several hang without a stem",
+    "should": "rounded lobes, waved edge, petiole at the wire",
+    "repair": "at least 2 x 4 faces, outline inside the texture and not the edge of the quad, a petiole for each leaf"
+   }
+  ],
+  "attacks_without_result": [],
+  "marks": {},
+  "biggest_gain": ""
+ },
+ "earth": {
+  "angle": "C",
+  "family": "earth",
+  "claims": [
+   {
+    "id": 1,
+    "sev": 1,
+    "picture": "/home/user/pw/disprove/r1/C_low/a1/at -42.87 48.64_day.png",
+    "where": "x 200-1840, y 790-812 (crop x_wallfoot.png); again in a1/at 2.56 -4.52_day.png, 369.71 39.07, 334.57 -8.39, 45.31 105.67",
+    "see": "every garden wall stands on a strip of hard-edged, pure black blots like camouflage paint; the pattern runs the whole length",
+    "should": "a soft, damp, brown-green stain that fades upward and is broken by soil and moss (kcd2/09 trodden edge, stalker2/08)",
+    "repair": "find the material (alpha cut-out of a soft stain, or black cells of the atlas): blend it, colour at least 0.05 brown, fade at the top"
+   },
+   {
+    "id": 2,
+    "sev": 2,
+    "picture": "/home/user/pw/disprove/r1/C_low/a1/at 358.19 38.77_day.png",
+    "where": "x 700-1400, y 860-1080 (crop x1.png, lower half)",
+    "see": "lawn is a slab: straight side with vertically stretched texture, a bright mown polygon with a corner lies on a second, brown grass picture",
+    "should": "kcd2/01: grass thins out blade by blade into trodden soil",
+    "repair": "round the edge into the soil within 10-20 cm, no vertical face, one grass colour below, tufts over the edge"
+   }
+  ],
+  "attacks_without_result": [],
+  "marks": {},
+  "biggest_gain": ""
+ },
+ "flowers": {
+  "angle": "C",
+  "family": "flowers",
+  "claims": [
+   {
+    "id": 1,
+    "sev": 2,
+    "picture": "/home/user/pw/disprove/r1/C_low/a1/at 323.88 2.57_day.png",
+    "where": "x 180-1000, y 480-1080 (crop x3.png)",
+    "see": "the long bed has a kerb on one side only: salvias stand on the paving slabs, soil ends without an edge; between two pieces the front kerb breaks off and leaves a gap (x 880-1010, y 830-900)",
+    "should": "a bed closed on four sides or let into the paving; joints of kerb stones meet",
+    "repair": "kerb at the back too, pieces that overlap at the ends, or soil sunk below the slabs"
+   }
+  ],
+  "attacks_without_result": [],
+  "marks": {},
+  "biggest_gain": ""
+ },
+ "pots": {
+  "angle": "C",
+  "family": "pots",
+  "claims": [
+   {
+    "id": 1,
+    "sev": 2,
+    "picture": "/home/user/pw/show/pots/near_tomato.png",
+    "where": "x 130-260, y 610-760 and x 890-1000, y 600-780 (crop x_tom.png)",
+    "see": "tomatoes are blocks with 5-6 corners, the calyx is a flat yellow star that floats beside the fruit, the big leaves are flat saw-edged boards",
+    "should": "round fruit, green calyx on the stem side",
+    "repair": "sphere of at least 8 x 6 faces with smooth normals, calyx green and at the stalk"
+   }
+  ],
+  "attacks_without_result": [],
+  "marks": {},
+  "biggest_gain": ""
+ }
+}

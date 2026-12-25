@@ -1,0 +1,299 @@
+{
+ "trees": {
+  "angle": "R",
+  "family": "trees",
+  "claims": [
+   {
+    "id": 1,
+    "sev": 2,
+    "picture": "/home/user/pw/show/trees/willow_day.png; enlarged /home/user/pw/disprove/r1/R_trees/c_willow_top.png",
+    "where": "crown, x 640-1400, y 0-460 (tops at 830,10; 970,10; 1100,20; 1300,70); town place 344.4,1.54,5.0 bearing 306",
+    "see": "The willow is a round row of upright green brushes: about ten separate bundles, each with a pointed or cut-off top at nearly the same height, hanging dead plumb to the ground like tinsel or a car-wash curtain. No bough can be followed from the trunk into a bundle; between the tops stand bare thin wires with angular kinks (at 960,45 and 1190,75). The whole mass is one closed yellow-green.",
+    "should": "ref/yanagi/i172092063_0, i303661839_0, i387723943_0: the outline of a shidare-yanagi is an irregular, broken dome; twigs leave the boughs upwards or sideways, arch over and only then hang, each at another height and with another swing; one sees sky and brown twigs through the whole crown, and the leaves are thin, greyish and paler below.",
+    "repair": "Let every strand start on a bough with an arc of 0.3 to 0.8 m before it falls, spread the starts over the whole length of the bough instead of bundles at its end, 30 to 40 % less leaf area with real gaps, lean and curve per strand, leaf underside grey-green."
+   },
+   {
+    "id": 2,
+    "sev": 2,
+    "picture": "/home/user/pw/show/trees/near_crape.png (also lamp.png and near_crape_blossom_day.png)",
+    "where": "panicles at 0-480,190-420 (left), 860-1420,0-440 (middle), 100-290,770-980 (lower left)",
+    "see": "The flower heads of the crape myrtle are pink feather dusters: streaks that all run lengthwise, no single flower, no centre, no bud, a closed solid body with a comb-like edge. They stick out stiffly and level like corals. The colour is a dull salmon rose with brown shade.",
+    "should": "ref/sarusuberi/i127198929_0 and others: a panicle is a loose cone of single flowers 3 to 4 cm wide, crinkled petals on thin claws with air between them, a yellow tuft of stamens in each, round green buds at the tip and green capsules at the foot; heavy ones nod. In August it is a clean strong pink, the brightest thing in the street.",
+    "repair": "Build near panicles of 25 to 40 cards with ONE flower each (three or four different cells with stamens) plus ball buds and capsules, gaps of 20 to 30 %, let them nod, raise the saturation of the pink."
+   },
+   {
+    "id": 3,
+    "sev": 2,
+    "picture": "/home/user/pw/disprove/r1/R_trees/t1/at 335.57 9.45_day.png; enlarged /home/user/pw/disprove/r1/R_trees/c_willow_stump.png",
+    "where": "main fork of the willow, 790-1000,190-420 (enlarged: 110-500,280-560); 3.2 m west of the trunk, eye level looking up 15 degrees",
+    "see": "The left limb ends 2.5 m above the ground in an open, hollow collar: flat triangular faces, a sharp dark edge, bark stretched over it in broad smears; twigs as thin as wires grow out of the inside of this cup. The strand 0.5 m before the eye (right edge, 1190-1260,60-400) turns into a strap as wide as a hand with black holes.",
+    "should": "A pollarded street willow has a closed knob: callus rolls, a dark sunken cut face with cracks, a crowd of shoots of finger thickness out of the bark around the cut (ref/yanagi/i303661839_0: solid fissured fork, bark plates run on into the limb).",
+    "repair": "Close the limb with a knob mesh (cap + callus ring + cell for a cut face), let the shoots start on its outer side with 1 to 2 cm; hide or thin out strands nearer than 0.6 m."
+   },
+   {
+    "id": 4,
+    "sev": 2,
+    "picture": "/home/user/pw/disprove/r1/R_trees/t1/at 138.5 -21.43_day.png; enlarged /home/user/pw/disprove/r1/R_trees/c_cherry_foot.png; bare: /home/user/pw/disprove/r1/R_trees/p_trees/Tree_Cherry_day_01.png (490,590)",
+    "where": "foot of the old cherry, 915-1020,850-940; the street cherry has the same foot: show/trees/day.png 320-385,460-530",
+    "see": "The trunk stands on a smooth round bell, as if it had been set on a sandbag or a stone: a bulge without roots, with one even fine texture, closed off by a clean line against the lawn; right above it the trunk is thinner. No root runs into the ground.",
+    "should": "ref/sakura: the foot of an old Somei-yoshino opens into 4 to 7 root ribs that run out 0.5 to 1 m as ridges into the soil, with hollows between them; bark there is torn in black plates, with moss, resin and suckers; the grass is worn and full of dropped leaves.",
+    "repair": "Shape the foot as separate ribs of unequal length that dive under the ground at different distances, coarse bark below 0.6 m, bare soil and leaves around it."
+   },
+   {
+    "id": 5,
+    "sev": 2,
+    "picture": "/home/user/pw/disprove/r1/R_trees/p_trees/Tree_StreetTree_day_01.png and p_trees/Tree_StreetTree_day_00.png",
+    "where": "whole tree, 320-690,110-630",
+    "see": "The zelkova is a lollipop: a round, closed ball of leaves on a clear pole of 2 m, foliage in flat overlapping scales that all lie level. The limbs fork at one point and vanish at once in a dark mass.",
+    "should": "ref/keyaki, ref/zelkova: keyaki is known by its broom or vase: many straight limbs rise steeply from one fork at 2 to 3 m, fan out and get finer without a leader; the crown is widest near the top, its lower edge is open and one can follow the limbs right to the outline; twigs zigzag in fine flat sprays and hang a little at the ends.",
+    "repair": "Steeper limbs (20 to 35 degrees from the vertical), widest place at 75 % of the height, flat to round top, open wedge between the lower limbs, leaves only on the outer metre."
+   },
+   {
+    "id": 6,
+    "sev": 3,
+    "picture": "/home/user/pw/disprove/r1/R_trees/t1/at 546 30_day.png; enlarged /home/user/pw/disprove/r1/R_trees/c_ginkgo_crown.png",
+    "where": "crown of the old ginkgo, 640-1280,0-600",
+    "see": "The crown is one egg of equal upright torches, all of the same length, thickness and green; no dead wood, no broad gap, no limb that leaves the outline. A tree of 1896 reads as a cypress. The trunk below is a regular cone with ribs that run straight and parallel like a pleated skirt (c_ginkgo_foot.png).",
+    "should": "ref/ichou/a226378008_0, i133868883_0: old ginkgos show heavy limbs of very different length up to the outline, spur shoots like bottle brushes along them, large windows of sky, storm breaks; bark in long crossing corky ridges, burrs and hanging chichi.",
+    "repair": "Fewer, longer limbs of unequal length that leave the egg by 1 to 2 m, leaves in sleeves along the limbs, four or five windows, one broken top; ridges that fork and cross, burrs."
+   },
+   {
+    "id": 7,
+    "sev": 3,
+    "picture": "/home/user/pw/disprove/r1/R_trees/p_trees/Tree_Yard_Kaki_day_00.png",
+    "where": "whole crown, 60-960,0-440",
+    "see": "The persimmon carries no fruit that one can find at 1.5 m; its leaves are matt and all of one green.",
+    "should": "ref/kaki: in mid-August green, four-cornered fruit of 4 to 6 cm with a large calyx hang between leaves that shine like lacquer; it is the mark by which anybody knows the tree.",
+    "repair": "Ten to twenty green fruit of real geometry on the lower outer twigs, lighter than the leaves, gloss painted into the leaf colour."
+   }
+  ],
+  "attacks_without_result": [
+   "Leaf shape of the ginkgo near the foot: fans with a notch, right.",
+   "Trunk thickness against height of the street trees: 16 to 30 cm at 5 to 8 m, in the range of the photographs.",
+   "Cherry bark at 1.1 m (level lenticel lines, stub, lichen): holds up against ref/sakura.",
+   "Season: no autumn colour, no spring blossom; crape myrtle in flower is right for mid-August.",
+   "Smooth pale mottled stems of the crape myrtle, several from one foot: right.",
+   "Moss, litter and tree grate on the plaza: present and in scale.",
+   "Floating or sunken feet at 6 places (ginkgo, both cherries, willow, two street trees): none.",
+   "Shadows of the crowns on walls and paving: leaf-sized, believable.",
+   "Camphor at 9 m: outline in clouds and thick low limbs fit the photographs."
+  ],
+  "marks": {
+   "show/trees by day (plaza, willow)": {
+    "photograph": 4,
+    "best_game": 5
+   },
+   "near views (bark, blossom)": {
+    "photograph": 4,
+    "best_game": 5
+   },
+   "evening and lamp": {
+    "photograph": 6,
+    "best_game": 6
+   },
+   "old ginkgo and cherries": {
+    "photograph": 4,
+    "best_game": 5
+   }
+  },
+  "biggest_gain": "The willow: strands that arch out of the boughs at many heights with sky between them. It stands alone in the middle of the plaza."
+ },
+ "mound": {
+  "angle": "R",
+  "family": "mound",
+  "claims": [
+   {
+    "id": 1,
+    "sev": 2,
+    "picture": "/home/user/pw/disprove/r1/R_trees/m1/at -19.5 64.2_day.png and m1/at -16.5 64.3_day.png; enlarged c_mound_cut1.png, c_mound_cut2.png, c_mound_cut3.png",
+    "where": "west foot of the mound seen from the pavement: 840-895,630-675; 955-1015,705-735; 1115-1170,610 (first picture); 320-540,370-435 and 0-240,240-285 (second); m1/at -17.5 63_day.png 1310-1500,583-640",
+    "see": "Several tufts of dwarf bamboo are cut off dead straight by a level line: some have a flat top with leaves hanging down from it, some a flat bottom and float over bare litter. They look like green shelves or scraps of paper stuck in the slope.",
+    "should": "ref/sasa/i178479989_0, i56302847_0: every shoot of azumanezasa is a thin stalk from the soil with a hand of 5 to 9 leaves at its end; nowhere does a plant end in a level line.",
+    "repair": "Find which step cuts these pictures (level edge = the picture sheet is clipped or turned over at the slope) and take out every sheet whose foot is not in the ground; on slopes lay the foot of the sheet along the slope."
+   },
+   {
+    "id": 2,
+    "sev": 2,
+    "picture": "/home/user/pw/disprove/r1/R_trees/m1/at -45 52_day.png; enlarged /home/user/pw/disprove/r1/R_trees/c_mound_far.png",
+    "where": "crowns of the mound from 45 m, 850-1370,200-560; outline at the left 850-930,290-560 and at the top 1140-1200,205-240",
+    "see": "Every leaf picture reads as ONE giant leaf: crowns 40 m away consist of lobes as long as half a metre, with smears between them. The trees look like huge pot plants, the mound loses its size.",
+    "should": "ref/shirakashi, ref/sudajii, ref/camphor: at 40 m an evergreen oak or shii is a fine-grained cauliflower: hundreds of small rounded heads, light on top, dark joints, single leaves cannot be seen at all.",
+    "repair": "For the far level use pictures of whole boughs with many small leaves (leaf 6 to 10 cm at true scale), turned as rounded heads; soft ragged edge instead of large lobes."
+   },
+   {
+    "id": 3,
+    "sev": 2,
+    "picture": "/home/user/pw/disprove/r1/R_trees/m1/at 24 115.5_day.png; enlarged /home/user/pw/disprove/r1/R_trees/c_wall_edge.png",
+    "where": "top of the retaining wall at the left, 60-95,190-340",
+    "see": "A brown square-cut stump as thick as an arm hangs down over the face of the wall and ends in the air with a flat cut. It reads as a trunk that was put upside down.",
+    "should": "Roots that cross a coping flatten, branch and taper, cling to the wall and end in cracks or thin threads; the wall below is stained by them.",
+    "repair": "Taper it to nothing, press it flat to the wall, two or three side roots, or remove it."
+   },
+   {
+    "id": 4,
+    "sev": 2,
+    "picture": "/home/user/pw/disprove/r1/R_trees/m1/at -16.5 64.3_day.png; enlarged /home/user/pw/disprove/r1/R_trees/c_mound_culm.png and c_mound_cut1.png",
+    "where": "culms at 210-330,0-630, 765-875,0-930, 1115-1185,0-700",
+    "see": "The nodes are thin dark lines drawn round a smooth tube, the outline does not change at them; on the grey culms they are evenly spaced like the marks of a ruler. No branch, no scar, no sheath at any node. One culm is blue-grey like painted steel.",
+    "should": "ref/madake/a205488078_1, ref/moso: madake has two raised rings with a white wax band below, one sees the bulge in the outline; the internodes grow from about 10 cm at the foot to 30 cm and more at eye height, stand slightly bent to the left and right in turn, with a flat groove above a branch.",
+    "repair": "Two rings of geometry at each node (3 to 4 mm out), white band below, internodes that lengthen upwards on ALL culms, small bend at the nodes, some sheaths and dead twigs at the lower nodes, the blue-grey one towards straw."
+   },
+   {
+    "id": 5,
+    "sev": 3,
+    "picture": "/home/user/pw/disprove/r1/R_trees/m1/at 17.5 87.6_day.png; enlarged /home/user/pw/disprove/r1/R_trees/c_wood_trunk.png",
+    "where": "trunk at 740-955,0-880, belt at y 250-420, step at 735,530",
+    "see": "The bark is one even fine net without direction; in the middle of the trunk the pattern changes in a level belt from long cracks to smeared cross lines and back, and the outline jumps at y 530. No moss, no hole, no old bough, no light and dark side.",
+    "should": "ref/sudajii, ref/keyaki, ref/shirakashi: old shii has long deep cracks from the foot to the first fork; damp shaded side green with moss and lichen, scars of boughs, roots like buttresses.",
+    "repair": "Keep one direction and one scale of the bark along the whole trunk (no turn of the texture at a joint of the rings), add a moss side, scars and one or two dead stubs."
+   },
+   {
+    "id": 6,
+    "sev": 3,
+    "picture": "/home/user/pw/disprove/r1/R_trees/m1/at -16.5 64.3_day.png and m1/at -19.5 64.2_day.png",
+    "where": "floor and undergrowth, whole lower half",
+    "see": "The undergrowth is three or four kinds that stand as separate tufts with clean litter between them; the tufts of dwarf bamboo are stars of 20 to 30 broad leaves out of one point, like small palms; the yatsude leaf at 0-750,710-1080 is one flat cut-out without thickness, veins or gloss.",
+    "should": "ref/sasa, ref/ground_bamboo: azumanezasa is a closed knee-high to man-high thicket of thin stalks with narrow leaves, dry straw-coloured ones between them; ivy, jano-hige, creeping seedlings, fallen culms and broken sheaths cover the floor between the culms.",
+    "repair": "Close stands instead of tufts, half of the shoots thinner and taller, 20 % dry leaves, seedlings and ivy in the gaps, more fallen culms."
+   },
+   {
+    "id": 7,
+    "sev": 3,
+    "picture": "/home/user/pw/disprove/r1/R_trees/m1/at 6 75.6_day.png and m1/at 19.53 81.42_day.png",
+    "where": "whole picture; median brightness 14 and 16 of 255 at noon in August",
+    "see": "By day the inside of the wood is as black as in the evening: beside the memorial and the steps no species, no trunk and no floor can be told apart although bright sky stands between the leaves. (Darkness as a look is accepted; this is the day scene, and it hides the work.)",
+    "should": "ref/ground_bamboo, ref/moso: the shade in a bamboo or shii wood at noon is a soft green light that comes from above through the leaves; leaves over the eye shine yellow-green, trunks and floor are clearly readable.",
+    "repair": "Light through the leaves for the crowns overhead, a green lift of the probes under the crowns in the day scene (aim: median 30 to 40)."
+   }
+  ],
+  "attacks_without_result": [
+   "Colour of the culms by age (fresh green with white band, older yellow-green, dead straw): fits ref/moso, apart from the blue-grey one.",
+   "Mixture of the wood (shii, oak, camphor, bamboo, yatsude, aoki, ferns): right for a kofun mound in Saitama.",
+   "Leaning and dead culms: present.",
+   "Ferns at the steps: outline of inode / benishida is right.",
+   "Bamboo litter on the slope: size and colour of the dry leaves right.",
+   "Hole between slope and retaining wall at the coping (-3.9..24, 90..115): none seen.",
+   "Leaves inside the lamp heads or the house at the steps: none seen.",
+   "Leaves over the road profile of the railway road: none lower than the lorry height at two places.",
+   "Wall face: stains and ivy at the coping believable from 5 m."
+  ],
+  "marks": {
+   "west foot by day": {
+    "photograph": 4,
+    "best_game": 5
+   },
+   "from 45 m by day": {
+    "photograph": 4,
+    "best_game": 5
+   },
+   "top and memorial by day": {
+    "photograph": 4,
+    "best_game": 5
+   },
+   "steps in the evening": {
+    "photograph": 6,
+    "best_game": 6
+   }
+  },
+  "biggest_gain": "Take out the cut and floating pictures of dwarf bamboo at the west foot (a clear mistake beside a pavement), then smaller leaf grain in the far crowns."
+ },
+ "shrubs": {
+  "angle": "R",
+  "family": "shrubs",
+  "claims": [
+   {
+    "id": 1,
+    "sev": 2,
+    "picture": "/home/user/pw/disprove/r1/R_trees/p_shrubs/Tree_Shrub_C_day_00.png, Tree_Hedge_H_day_00.png, Tree_Shrub_F_day_00.png, Tree_Hedge_day_00.png",
+    "where": "whole plants at 0.7 m in the sun, e.g. tsubaki leaves 500-900,250-600",
+    "see": "No leaf shines. Camellia, sasanqua, aucuba, photinia, privet and osmanthus are matt felt of nearly the same yellow-green, brightest leaves 90 to 125 of 255 in full sun. One cannot tell the species apart by their surface.",
+    "should": "ref/sazanka/i383210037_0, i394290831_0, ref/aoki/i242792251_0, ref/redrobin: these are the lacquered leaves of a Japanese garden (照葉樹): deep blue-green, nearly black in the shade, with a hard white or sky-blue gleam on every third leaf. The gleam is how one knows them.",
+    "repair": "Since the light of the probes gives no gleam: paint it. Base colour 25 to 35 % darker and bluer, pale sky-blue sheen on one half of 25 to 35 % of the leaves, more per species (tsubaki, aoki most, azalea none)."
+   },
+   {
+    "id": 2,
+    "sev": 2,
+    "picture": "/home/user/pw/disprove/r1/R_trees/p_shrubs/Tree_JuniperColumn_day_00.png; also show/shrubs/near_Tree_JuniperColumn_day.png",
+    "where": "front of the column, 310-520,150-700: pale strips at 330,170; 360,300; 520,560; 480,640",
+    "see": "The juniper is made of flat level fans in lime green, like a thuja or hinoki; between them sheets stand on edge as pale torn strips with a bright rim. The column is a stack of loose scraps, and dark holes show the empty inside.",
+    "should": "ref/ibuki/a331512083_0, _2, i378309440_0: kaizuka-ibuki is round, not flat: cord-like twigs 1 to 2 mm thick, packed into full tongues that twist upwards round the axis like flames, deep green with yellow-green tips; the surface is closed and soft.",
+    "repair": "Sprays as full tufts (three crossed sheets, normals of a ball) that turn round the axis and point up 40 to 70 degrees, cord-like twigs in the picture, darker green, no sheet closer than 25 degrees to the line of sight at the front."
+   },
+   {
+    "id": 3,
+    "sev": 2,
+    "picture": "/home/user/pw/disprove/r1/R_trees/p_shrubs/Tree_Shrub_F_day_00.png; the same leaves over the wall in show/shrubs/wall_day.png 360-1440,440-620",
+    "where": "leaves at 480-760,310-610 (first picture)",
+    "see": "The leaves of the aucuba are kites: two flat halves with a sharp fold and straight edges, pointed at both ends, with one or two notches. At the garden wall a player stands less than 1 m from them. Camellia and sasanqua have the same kite (Tree_Shrub_C).",
+    "should": "ref/aoki/i306940540_0, i242792251_0: long ellipse of 15 to 20 cm, widest beyond the middle, 5 to 9 coarse teeth on each side of the upper half, arched along its length, pairs crossed and crowded at the end of a thick green shoot; many garden plants are speckled with yellow.",
+    "repair": "Six to eight triangles for the 40 leaves nearest to a player with the outline from the picture (cut-out, not the mesh), arch along the length, one plant in three speckled."
+   },
+   {
+    "id": 4,
+    "sev": 2,
+    "picture": "/home/user/pw/show/shrubs/hedge_yard_patched.png",
+    "where": "hedge 865-1730,470-880, its underside at 900-1560,600-880",
+    "see": "The clipped hedge floats: a green box on bare black stakes 30 to 40 cm high, one stake every half metre, straight out of compacted gravel. One looks through under it to the wall and the air conditioner. The top is ruled level. It runs unbroken in front of a door.",
+    "should": "ref/hedge, ref/redrobin/i59648122_0: photinia hedges in front of houses stand in a strip of soil or behind a row of kerb stones, are leafy down to 10 to 20 cm or show several forked stems of different thickness per plant, with weeds and dropped red leaves below; and they stop at a door.",
+    "repair": "Lower the skirt to 10 to 15 cm on most pieces with some holes, three to five forked stems per plant, strip of earth with litter and an edging stone as part of the piece; move or take away the piece at the door."
+   },
+   {
+    "id": 5,
+    "sev": 3,
+    "picture": "/home/user/pw/disprove/r1/R_trees/p_shrubs/Tree_Hedge_day_00.png",
+    "where": "front, 0-920,20-560; shoots at 250-920,20-260",
+    "see": "The leaves of the red-robin hedge are short kites of 4 to 5 cm like those of the sasanqua beside it, the new shoots are pale orange-salmon.",
+    "should": "ref/redrobin/a38011045_1, i95816307_0: leaves 8 to 14 cm long, oblong with parallel sides and a finely saw-toothed edge, leathery; young leaves crimson to wine red with gloss, turning bronze and then green from the foot of the shoot.",
+    "repair": "Longer oblong leaf (length : width = 3 : 1), crimson instead of orange, a bronze step between red and green."
+   },
+   {
+    "id": 6,
+    "sev": 3,
+    "picture": "/home/user/pw/disprove/r1/R_trees/p_shrubs/Tree_Shrub_E_day_00.png",
+    "where": "leaves at 510-760,430-690; 380-610,290-430; 330-510,90-240",
+    "see": "The yatsude leaf is half a hand: five or six lobes that all point forward and hang down like a folded umbrella; stalks can hardly be seen; pale lines instead of veins; no gloss.",
+    "should": "ref/yatsude/i403790195_0, i174923331_0: a nearly full circle of 7 to 9 lobes, also backwards beside the stalk, held level like a plate on a stalk of 15 to 35 cm, crowded in a wheel at the end of a bare stem, thick and shining.",
+    "repair": "Leaf mesh of three quarters to a full circle, lay it level with a slight dish, long visible stalks in a wheel at the end of the shoot."
+   },
+   {
+    "id": 7,
+    "sev": 3,
+    "picture": "/home/user/pw/disprove/r1/R_trees/p_shrubs/Tree_PineNiwaki_day_01.png and Tree_PineNiwaki_B_day_01.png",
+    "where": "all pads, e.g. 160-500,230-420 (first picture)",
+    "see": "The garden pine is five or six equal thin plates threaded on a bent pole; each plate is closed and dark blue-green on top, its underside shows no twigs. From 2.5 m the needles become round knobs like broccoli.",
+    "should": "ref/matsu/i135736812_0: a clipped black pine in August is light: clear yellow-green new needles 8 to 12 cm long that stand up like brushes, below them a visible fan of grey crooked twigs; the pads differ in size and depth and overlap.",
+    "repair": "New needles lighter and more yellow on the upper side, twig fans under every pad, pads of clearly different size, needle tufts at the edge longer for the middle level."
+   }
+  ],
+  "attacks_without_result": [
+   "Azalea (Tree_Shrub_I): low clipped dome, whorls of small leaves, no flowers in August: right.",
+   "Inutsuge hedge (Tree_Hedge_E) at 0.7 m: leaf size and closed face hold up against ref/inutsuge.",
+   "Bark of the garden pine at 0.7 m: plates right.",
+   "Half-dead juniper (C): brown inner sprays believable, common in old rows.",
+   "Oleander: narrow leaves in threes, pink flowers in August: right.",
+   "Long shoots over the clipped top of hedges six to eight weeks after the June cut: right.",
+   "Prop under the lowest pine bough: a correct Japanese detail.",
+   "Floating pieces on the bare field, 18 pieces: none (the hedge on stakes is claim 4).",
+   "Nandina: no red berries in August: right."
+  ],
+  "marks": {
+   "near 0.7 m by day": {
+    "photograph": 4,
+    "best_game": 5
+   },
+   "whole plants 2.5 m by day": {
+    "photograph": 5,
+    "best_game": 6
+   },
+   "in the town (yard, wall)": {
+    "photograph": 5,
+    "best_game": 5
+   },
+   "evening and night": {
+    "photograph": 6,
+    "best_game": 6
+   }
+  },
+  "biggest_gain": "Painted gloss and a darker, bluer base colour for the lacquered evergreens: it repairs six species at once."
+ }
+}

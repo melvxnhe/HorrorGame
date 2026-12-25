@@ -1,0 +1,31 @@
+{
+ "flowers": {
+  "angle": "R",
+  "family": "flowers",
+  "claims": [
+   {
+    "id": 1,
+    "sev": 2,
+    "picture": "/home/user/pw/show/flowers/sunflower_day.png",
+    "where": "x 740-1160, y 0-640 (camera at 57.77,-0.95 looks south, bearing 180, straight into the faces); layout: facing = 0 for 40 of 40 sunflowers, variants.json adds 0",
+    "see": "every sunflower of the town looks due north",
+    "should": "ripe sunflower heads stay turned to the east (morning sun); at 36 N north is the one side with no direct sun on the face; the head of variants.py itself says 'they look east'",
+    "repair": "add 90 degrees (+-15) to all sunflowers in variants.py"
+   },
+   {
+    "id": 2,
+    "sev": 2,
+    "picture": "/home/user/pw/show/flowers/near_mix_day.png",
+    "where": "c3 crop: combs at x 1070-1160 y 505, x 1280-1380 y 540, x 1235-1340 y 655 of the picture",
+    "see": "cockscomb = crinkled red slabs lying on their side",
+    "should": "comb 75-300 mm, edge crimped every 3-6 mm like a brain, stalk widening like a fan under it",
+    "repair": "own comb head"
+   }
+  ]
+ },
+ "pots": {
+  "angle": "R",
+  "family": "pots",
+  "claims": []
+ }
+}

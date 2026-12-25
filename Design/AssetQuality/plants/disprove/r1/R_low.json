@@ -1,0 +1,200 @@
+{
+ "grass": {
+  "angle": "R",
+  "family": "grass",
+  "claims": [
+   {
+    "id": 1,
+    "sev": 2,
+    "picture": "/home/user/pw/show/grass/day.png",
+    "where": "(395,600), (590,600), (925,690), (960,690); crop /home/user/pw/disprove/r1/R_low/crop_ears.png",
+    "see": "Foxtail ears are short rectangles cut off square at both ends, many half cream, half black; the culm is not visible, so they hang in the air as little blocks. Also /home/user/pw/show/grass/top.png (30,385) and (88,408): two loose cream rectangles.",
+    "should": "ref/enokorogusa/street_418374413.jpg, street_308857709.jpg: a brush that tapers to a round tip, bristles as a halo, bent, always on a visible thin culm.",
+    "repair": "Own far picture of the ear with a tapered alpha (no full-width cell to the edge), round it in the mips too, keep a culm at least 1 pixel wide up to 12 m, fewer and longer ears."
+   },
+   {
+    "id": 2,
+    "sev": 2,
+    "picture": "/home/user/pw/show/grass/lawn_day.png",
+    "where": "(640,470) to (1100,1000), and the whole lawn",
+    "see": "The lawn is a green block 15 to 20 cm thick with a vertical, straight cut side of brown texture; its top is one saturated yellow-green carpet of equal short upright blades.",
+    "should": "ref/koraishiba, ref/ground_mown/whole: sod 2 to 4 cm over the soil, runners creeping over the edge; of an ordinary August lawn 23 to 40 % is straw (builders' own table, research 2.2).",
+    "repair": "Lay the lawn 3 cm over the neighbouring ground with a sloped soil edge; put straw blades and dead runners into 25 to 40 % of the area; less saturated green."
+   },
+   {
+    "id": 3,
+    "sev": 2,
+    "picture": "/home/user/pw/show/grass/near_piece.png",
+    "where": "whole piece, day and lantern",
+    "see": "A patch of weeds is a round cushion of about 12 separate grass fountains, each leaf fan from one point, on bare soil with a sharp end.",
+    "should": "ref/mehishiba/street_434580484.jpg, ref/enokorogusa/street_225602916.jpg: lying, forked, rooting stems that run into each other and thin out over the soil, no fountain.",
+    "repair": "Join the clumps by lying runners and single plants up to 40 cm outside the patch; make half of the plants crabgrass with forked lying culms."
+   },
+   {
+    "id": 4,
+    "sev": 2,
+    "picture": "/home/user/pw/show/grass/near_lot_day.png",
+    "where": "(1000,560) to (1350,720), (1270,230); also top.png (965,570), (1140,680)",
+    "see": "Crabgrass lies as flat oval mats with an even edge on bare soil: islands of turf that look like bath mats. No finger ears of crabgrass or goosegrass can be seen anywhere in the picture.",
+    "should": "ref/mehishiba/close_739272512.jpg, close_726332371.jpg: in mid August it flowers; hair-thin finger ears of 5 to 15 cm stand over every mat, stems radiate and root.",
+    "repair": "Finger ears (2 to 4 per mat, 1 mm fingers) on every second mat; break the oval with runners of 10 to 30 cm."
+   },
+   {
+    "id": 5,
+    "sev": 3,
+    "picture": "/home/user/pw/show/grass/lamp.png",
+    "where": "(1650,1000), (1450,700)",
+    "see": "Under the warm lantern the mats are bright yellow-green while the soil beside them is dark brown.",
+    "should": "Warm light on dusty grass gives olive to brown; the difference to the soil is small.",
+    "repair": "Lower the green reflectance of the mats by 20 to 30 % in lamp light."
+   },
+   {
+    "id": 6,
+    "sev": 3,
+    "picture": "/home/user/pw/show/grass/rail_day.png",
+    "where": "(1500,480)",
+    "see": "A round tuft with stubby cream blocks stands on the white edge line of the road.",
+    "should": "Weeds of a kerb joint stand in the joint and are cut by tyres.",
+    "repair": "Smaller factor or 0.4 m towards the fence for these ids (known to the builders)."
+   }
+  ],
+  "attacks_without_result": [],
+  "marks": {
+   "photograph": 4,
+   "best_game": 5
+  },
+  "biggest_gain": "Foxtail ears: tapered outline on a visible culm."
+ },
+ "herbs": {
+  "angle": "R",
+  "family": "herbs",
+  "claims": [
+   {
+    "id": 1,
+    "sev": 1,
+    "picture": "/home/user/pw/show/herbs/near_fence_day.png",
+    "where": "(1560,240), (1510,390), (1000,500), (760,730); crop /home/user/pw/disprove/r1/R_low/crop_karasuuri.png",
+    "see": "The snake gourd leaves are kites and squares of green paper: straight edges, one sharp crease through the middle, no heart notch, no teeth, no lobes; they hang in the air before the mesh, with no stalk and nearly no vine.",
+    "should": "ref/karasuuri/street_723840222.jpg, close_554962838.jpg: heart or 3 to 5 shallow lobes, deep notch at the stalk, toothed and gnawed edge, sunk veins, each leaf on a stalk of 3 to 8 cm on a visible stem with tendrils.",
+    "repair": "Leaf mesh of 12 to 16 corners with the notch and lobes, alpha of a toothed outline, soft bend instead of one crease; a stalk for each leaf within 4 m and a stem tube through the fence."
+   },
+   {
+    "id": 2,
+    "sev": 1,
+    "picture": "/home/user/pw/show/herbs/evening.png",
+    "where": "(860,250) to (1100,850), (1800,300)",
+    "see": "The same climber under the street lamp at dusk, the hour the player sees: a cloud of pale mint-green scraps, all equally bright, hanging in a dark fence. It looks like torn paper stuck on the wire.",
+    "should": "Leaves of a real climber in lamp light: only the ones turned to the lamp are light, the others sink into dark; heart outline.",
+    "repair": "Same mesh repair; darker underside and stronger falloff inside the plant, lower reflectance."
+   },
+   {
+    "id": 3,
+    "sev": 2,
+    "picture": "/home/user/pw/show/herbs/near_fence_night.png",
+    "where": "(820,735), (845,905), (665,790)",
+    "see": "The night flower of the snake gourd is a white woolly ball; the star of five petals is missing.",
+    "should": "ref/karasuuri/close_148035576.jpg: five clear white petals of 2 cm in a star, the threads hang from their tips as a net.",
+    "repair": "Draw five petals as bright cards in the middle, threads only outside of them and thinner."
+   },
+   {
+    "id": 4,
+    "sev": 2,
+    "picture": "/home/user/pw/show/herbs/near_lot_day.png",
+    "where": "(1130,230), (1270,520), (1385,690), (1270,720)",
+    "see": "Beside a post the climber is a stack of loose light-green triangles, and four to six leaves float free over the road without any stem.",
+    "should": "ref/hekusokazura/street_48920840.jpg: a climber on a post twines round it; every leaf pair sits on the stem.",
+    "repair": "Stem helix round the post, leaves only on it; delete leaves farther than 6 cm from a stem."
+   },
+   {
+    "id": 5,
+    "sev": 2,
+    "picture": "/home/user/pw/show/herbs/day.png",
+    "where": "(400,400) to (1195,740), right end at x 1195",
+    "see": "Ivy as a mass of yellow-green kites of equal size and brightness, all facing the eye, cut off straight at the right end; no trunk, no brown stems.",
+    "should": "ref/ivy/whole_519681852.jpg, street_726694498.jpg: dark blue-green, half gloss, pale veins, five-pointed or three-lobed leaves lying as tiles, woody stems visible; young leaves only at the tips light green.",
+    "repair": "Darken and cool the old leaves, light green only on the last 20 cm of a shoot; ragged end with single shoots of 20 to 60 cm; stems."
+   },
+   {
+    "id": 6,
+    "sev": 3,
+    "picture": "/home/user/pw/show/herbs/near_lot_day.png",
+    "where": "(700,265), (755,450), (680,530)",
+    "see": "The fleabane is perfect: every head open, flat, white, turned up, on straight wires.",
+    "should": "ref/himejoon/*: rays narrow and in part lilac, heads nod in bud, by mid August half of them brown or gone.",
+    "repair": "Half of the heads withered or in bud, thinner rays with gaps, a hint of lilac."
+   },
+   {
+    "id": 7,
+    "sev": 3,
+    "picture": "/home/user/pw/show/herbs/near_wall_day.png",
+    "where": "(300,200) to (1200,1050)",
+    "see": "The bushkiller on a shaded wall by day is one black-green body; leaflets, stems and the orange-green umbels cannot be told apart.",
+    "should": "ref/yabugarashi/street_310826456.jpg, street_719576824.jpg: also in shade by day single five-leaflet leaves, red stems and umbels are clear.",
+    "repair": "Raise the light of climbers in day shade, lighter umbels (known to the builders)."
+   }
+  ],
+  "attacks_without_result": [],
+  "marks": {
+   "photograph": 3,
+   "best_game": 4
+  },
+  "biggest_gain": "Real leaf outlines on a real stem for the climbers, first the snake gourd on the fence of the lot."
+ },
+ "earth": {
+  "angle": "R",
+  "family": "earth",
+  "claims": [
+   {
+    "id": 1,
+    "sev": 2,
+    "picture": "/home/user/pw/show/herbs/day.png",
+    "where": "(400,820) to (1900,1030); crop /home/user/pw/disprove/r1/R_low/crop_foot_ivy_lawn.png top",
+    "see": "Between the wall and the soil runs a wavy black line and a grey strip: the soil ends in a scalloped edge in front of the wall, the wall seems to float.",
+    "should": "ref/ground_soil/*: soil and dust lie against the foot of the wall, highest there, with moss and leaves in the corner.",
+    "repair": "Extend the soil strip 3 cm into the wall and let its far edge rise 1 to 2 cm instead of fading out."
+   },
+   {
+    "id": 2,
+    "sev": 2,
+    "picture": "/home/user/pw/show/grass/lawn_day.png",
+    "where": "(0,560) to (900,1080)",
+    "see": "The gravel yard is a blurred speckle picture with relief that looks like crumpled carpet; there are no stones, and a step 10 cm high with the same picture on its side; stepping stones are flat pale pentagons all of one shape.",
+    "should": "Real gravel at 1.5 m: single stones of 1 to 3 cm with a dark gap and a shadow, stepping stones round or irregular and sunk in.",
+    "repair": "Sharper gravel picture (stones 10 to 30 mm, 1024 or 2048 for 1 m) and loose stones as geometry on the edge; three to five outlines of stepping stones."
+   },
+   {
+    "id": 3,
+    "sev": 3,
+    "picture": "/home/user/pw/show/earth/6_plaza_from_60cm_no_filter.jpg",
+    "where": "top picture, (300,270), (520,205); right (860,450) to (940,350)",
+    "see": "Fallen leaves as clean lemon-yellow and lime petals in tidy heaps beside the trunk; black torn strokes on the paving at the right.",
+    "should": "ref/ground_litter/*: brown, curled, broken, half covered with dust; in August few, dry.",
+    "repair": "Browner and curled leaves, 1 in 10 yellow; repair the film with the black strokes."
+   },
+   {
+    "id": 4,
+    "sev": 3,
+    "picture": "/home/user/pw/show/earth/4_day_close.jpg",
+    "where": "yard440, foot (columns 1 and 2, last row)",
+    "see": "Swept yards are one brown speckle texture without scale from wall to wall: no footprint, no wet corner, no tyre track.",
+    "should": "ref/ground_soil/whole_*: trodden paths lighter and smooth, loose crumbs and leaves at the rim, moss in the shade.",
+    "repair": "A trodden track from gate to door, dust to the middle, moss and leaves to the walls."
+   },
+   {
+    "id": 5,
+    "sev": 3,
+    "picture": "/home/user/pw/show/grass/near_lot_day.png",
+    "where": "(690,460) to (1200,830)",
+    "see": "Soil of the lot ends at the gutter in a dark ragged bank with a strip of black crumbs, as if cut with a spade.",
+    "should": "Soil slumps over the lid, dust and grass cover the joint.",
+    "repair": "A soft slope and dust on 5 to 10 cm of the lids in places."
+   }
+  ],
+  "attacks_without_result": [],
+  "marks": {
+   "photograph": 4,
+   "best_game": 5
+  },
+  "biggest_gain": "Close the gap between soil and wall and draw gravel as stones."
+ }
+}
