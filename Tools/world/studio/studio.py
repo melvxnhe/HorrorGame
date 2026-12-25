@@ -87,13 +87,16 @@ def matrix_of(a):
     return S.placed(a.get("pos", (0, 0, 0)), a.get("facing", 180.0), a.get("pitch", 0.0), a.get("roll", 0.0), a.get("scale", 1.0))
 
 
-def body_of(parts, m, facing):
-    """Box that a thing fills, turned with it."""
+def body_of(parts, m, facing, collider=None):
+    """Box that a thing fills, turned with it: its collider (centre, size in Unity axes) or its bounds."""
     q0, q1 = S.bounds(parts)
-    c = m @ ((Vector(q0) + Vector(q1)) / 2)
+    mid = m @ ((Vector(q0) + Vector(q1)) / 2)
+    c, h = mid, (q1 - q0) / 2
+    if collider:
+        x, y, z = collider["center"]
+        c, h = m @ Vector((x, z, y)), np.array(collider["size"])[[0, 2, 1]] / 2
     k = m.to_scale()
-    h = (q1 - q0) / 2
-    return L.Body((c.x, c.z, c.y), (h[0] * k.x, h[2] * k.z, h[1] * k.y), facing)
+    return L.Body((c.x, c.z, c.y), (h[0] * k.x, h[2] * k.z, h[1] * k.y), facing, (mid.x, mid.z, mid.y))
 
 
 def frame_box(shot, libs):
@@ -225,6 +228,10 @@ class Stage:
                 take(25 / max(flat, 1e-6), (-d[0] / flat, 0, -d[2] / flat))
         return best
 
+    def solid(self, p):
+        """No probe stands in the wall or between it and something less than 1.1 m from it (the thing itself: its depth counts)."""
+        return self.wall is not None and p[2] > self.wall_z - 0.1
+
     def lamps(self, rig):
         """Lamps of the stage, Unity metres."""
         lo, hi, t = self.lo, self.hi, rig.time
@@ -250,9 +257,11 @@ class Stage:
                 if "VendingMachine" in a["fbx"] and a.get("glow", True):
                     x, y, z = a.get("pos", (0, 0, 0))
                     f = L.from_bearing(a.get("facing", 180.0), 0)
-                    v = 1.7 * rig.ts["scale"]["vendingLight"]
+                    v = 1.7 * rig.ts["scale"]["vendingLight"] * (0.77 if t == "night" else 1.0)
                     q = math.radians(16)
-                    out.append(L.Lamp("area", np.array([x, y + 1.25, z]) + f * 0.5, (0.92, 0.96, 1.0), v, 8.0, f * math.cos(q) - np.array([0, math.sin(q), 0]), wh=(0.85, 0.9), name="vending"))
+                    at = np.array([x, y + 1.25, z]) + f * 0.59
+                    out.append(L.Lamp("area", at, (0.72, 0.84, 1.0), v, 8.0, f * math.cos(q) - np.array([0, math.sin(q), 0]), wh=(0.82, 0.88), name="vending"))
+                    out.append(L.Lamp("point", at + f * 0.45 + np.array([0, 0.1, 0]), (0.72, 0.84, 1.0), v * 0.5, 4.5, size=0.1, name="vending_fill"))
         for q in s.get("lamps", []):
             out.append(L.Lamp(q.get("kind", "point"), q["pos"], q.get("color", (1, 0.62, 0.36)), q.get("intensity", 1.0) * (1 if q.get("raw") else rig.ts["scale"].get(q.get("scale", ""), 1.0)), q.get("range", 5.0), q.get("aim", (0, -1, 0)), q.get("angle", 90),
                               q.get("inner", 20), q.get("size", 0.08), q.get("wh")))
@@ -407,7 +416,7 @@ def main(argv=None):
             for q, parts in sets:
                 m = matrix_of(q)
                 q0, q1 = S.bounds(parts, m)
-                pr = rig.probe(body_of(parts, m, q.get("facing", 180.0)), stage.ray) if style == "game" else None
+                pr = rig.probe(body_of(parts, m, q.get("facing", 180.0), lib.collider(q["fbx"])), stage.ray, stage.solid) if style == "game" else None
                 for p in parts:
                     if style == "uv":
                         S.texel_layer(p, sh, q.get("swap"))

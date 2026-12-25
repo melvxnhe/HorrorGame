@@ -216,14 +216,15 @@ class Rig:
     def probe(self, body, ray, solid=None):
         if self.place == "street":
             return L.place_probe(self.ts, body, ray, self.lamps, solid)
-        pr, pts = L.Probe(), body.places()
+        pr, pts = L.Probe(), body.places((lambda p: not solid(p)) if solid else (lambda p: True))
         a, total = L.lin(self.ambient), sum(w for _, w in pts)
         for p, w in pts:
             w, g = w / total, np.zeros(3)
             pr.flat(a * w * (1.0 if len(pts) == 1 else 0.7))
             for lp in self.lamps:
                 t, e = lp.seen_from(p)
-                if not (len(pts) > 1 and body.hit(p, t)) and ray(p, t, float(np.linalg.norm(lp.pos - p)) - 0.1) is None:
+                dist = float(np.linalg.norm(lp.pos - p))
+                if not (len(pts) > 1 and body.hit(p, t, dist)) and ray(p, t, dist - 0.1) is None:
                     pr.light(t, e * w, 8)
                 t, e = lp.seen_from((p[0], 0, p[2]))
                 g += e * max(t[1], 0)

@@ -614,9 +614,10 @@ class Shaders:
         alb = p["Tex"] * p["Color"]
         mirror = dict(front=p["_MirrorFront"], edge=p["_MirrorEdge"], power=p["_MirrorPower"], m=t.const(1.0), streak=p["_LampStreak"])
         share = p["_MirrorFront"] + (p["_MirrorEdge"] - p["_MirrorFront"]) * power(1.0 - g["nv"], p["_MirrorPower"])
-        emis, cl, _ = self.shade(t, g, alb * a, metal, smooth, occ, emit if k["shader"] != "Iwatsuki/Shop Pane" else t.const((0.0, 0.0, 0.0)), k["lit"], mirror, k["rough"])
-        cov = 1.0 - DIFF * (1.0 - metal) + a * DIFF * (1.0 - metal)
-        return self.output(t, g, emis, cl, trans=(1.0 - cov) * (1.0 - share), cull=k["cull"])
+        # measured on the drinks machines (gr_vending, evening and night, 2026-12-25: engine = 0.78 x what lies behind + the full diffuse light of the pane): alpha
+        # covers, it does not thin the pane's own colour. A pane of a pale colour looks milky in the game
+        emis, cl, _ = self.shade(t, g, alb, metal, smooth, occ, emit if k["shader"] != "Iwatsuki/Shop Pane" else t.const((0.0, 0.0, 0.0)), k["lit"], mirror, k["rough"])
+        return self.output(t, g, emis, cl, trans=(1.0 - a) * (1.0 - share), cull=k["cull"])
 
     def noise(self, t, uv, which="Noise"):
         """Town_Noise / Town_WearMap / Town_PlotMap at uv (a vector): (rgb, alpha)."""
