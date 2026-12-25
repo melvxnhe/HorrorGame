@@ -193,15 +193,15 @@
     0
    ],
    "lod_tris": [
-    25878,
+    25774,
     7970,
     1588,
     346
    ],
-   "model_height": 19.732,
-   "model_radius": 6.839,
+   "model_height": 19.833,
+   "model_radius": 6.63,
    "note": "planted 1896: five trunks, chichi, props, skirt of suckers",
-   "tris": 25878,
+   "tris": 25774,
    "trunk_radius": 0.95
   },
   "Tree_StreetTree": {

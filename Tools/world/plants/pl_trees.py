@@ -25,7 +25,7 @@ LEAFSET, BARKSET = "TreeLeaf", "TreeBark"
 
 # one atlas, four leaf surfaces. Matt street leaves; wax leaves (camphor, oaks, osmanthus, persimmon); willow with its pale underside and long swing; bark pictures twice (rough, half gloss)
 MATT = PC.leaf_material("IW_Plant_TreeLeaf", LEAFSET, trans=0.80, gloss=0.22, bump=1.0, sway=0.045, flutter=0.012, under=0.35, under_tint=(0.43, 0.56, 0.26), dust=0.03, variation=0.45, inside=0.28, facet=0.55)
-WAX = PC.leaf_material("IW_Plant_TreeLeafWax", LEAFSET, trans=0.50, gloss=0.42, bump=1.0, sway=0.035, flutter=0.008, under=0.55, under_tint=(0.42, 0.50, 0.28), dust=0.04, variation=0.55, inside=0.25, facet=0.55)
+WAX = PC.leaf_material("IW_Plant_TreeLeafWax", LEAFSET, trans=0.50, gloss=0.34, bump=1.0, sway=0.035, flutter=0.008, under=0.55, under_tint=(0.42, 0.50, 0.28), dust=0.04, variation=0.55, inside=0.25, facet=0.55)
 WILLOW = PC.leaf_material("IW_Plant_TreeLeafWillow", LEAFSET, trans=0.95, gloss=0.24, bump=1.0, sway=0.11, flutter=0.016, under=0.5, under_tint=(0.50, 0.60, 0.34), dust=0.02, variation=0.5, inside=0.60, facet=0.45)
 CRAPE = PC.leaf_material("IW_Plant_TreeLeafCrape", LEAFSET, trans=0.90, trans_tint=(1.0, 0.94, 0.90), gloss=0.24, bump=1.0, sway=0.05, flutter=0.012, under=0.15, under_tint=(0.50, 0.55, 0.34), dust=0.02,
                          variation=0.22, inside=0.42, facet=0.45)
@@ -358,7 +358,7 @@ def ginkgo(rng, H=7.7, R=1.35, r0=0.128, first=2.35, limbs=31, n_near=40, storey
 # ---------------------------------------------------------------- someiyoshino
 
 def cherry(rng, H=6.0, R=2.8, r0=0.150, fork=1.45, edge=2.05, limbs=4, gap=0.215, n_near=75, size=(1.05, 1.4), wood=(4300, 1500, 330, 70), web=False, suckers=5, stubs=2, inner=0.55,
-           second=2):
+           second=2, top=80):
     """Umbrella: low fork, long limbs that leave at 45 to 65 degrees from the vertical and end level, tips hanging; bare and dark inside; leaves hang in rosettes; stubs, suckers, one nest of the webworm."""
     t = G.Tree("cherry", rng, young="cherry", young_r=0.0)
     tr = t.limb(0, polar(rng.uniform(0, 6.28), math.radians(84)), fork, order=0, step=0.11, wob=0.10)
@@ -408,7 +408,7 @@ def cherry(rng, H=6.0, R=2.8, r0=0.150, fork=1.45, edge=2.05, limbs=4, gap=0.215
         q = min(pts, key=lambda p: abs(p[2] - edge - 0.45) + 0.3 * abs(math.hypot(p[0], p[1]) - R * 0.8))
         for k in range(4):
             t.spray("web", q + rand_unit(rng) * 0.05 - polar(0, 0) * 0.12, unit(rand_unit(rng) * 0.5 + unit((q[0], q[1], 0))), rand_unit(rng), rng.uniform(0.9, 1.15), 3, small=True)
-    return Plan(t, mats("cher"), droop=0.75, wood=wood, flat_z=3.6, light=dict(top=80, floor=0.08))
+    return Plan(t, mats("cher"), droop=0.75, wood=wood, flat_z=3.6, light=dict(top=top, floor=0.08))
 
 
 # ---------------------------------------------------------------- kinmokusei and other clipped evergreens
@@ -444,7 +444,7 @@ def osmanthus(rng, H=4.8, R=1.55, r0=0.034, stems=4, bottom=1.35, gap=0.106, n_n
         t.root(az0 + k * 6.28 / (stems + 1), 0.20, r0 * 0.9, r0 * 0.3, drop=0.05, z0=0.03, k=r0 * 1.4)
     dead_twigs(t, crown, 10, rng)
     t.sprays_on(pts, list(cell), crown, size=size, out=0.40, light=0.30, rnd=0.9, faces=((0.40, 0, 36), (0.35, 40, 70), (0.25, 74, 95)), skin="rough", near=lowest(pts, n_near))      # half of them stand up: a cut face is rough, not shingled; a third stands straight out of it
-    return Plan(t, mats(sp, WAX), droop=0.15, wood=(3300, 1200, 280, 50), flat_z=1.9, light=dict(bend=0.85, reach=0.6, floor=0.36))
+    return Plan(t, mats(sp, WAX), droop=0.15, wood=(3300, 1200, 280, 50), flat_z=1.9, light=dict(bend=0.85, reach=0.6, floor=0.27, top=94))
 
 
 # ---------------------------------------------------------------- shidare-yanagi, topped and grown again
@@ -806,7 +806,7 @@ PIECES = [
     P("Tree_StreetTree_I", "crape_myrtle", tree("crape", True, H=4.9, R=1.95, stems=4, per=(10, 14), bloom=0.80), "tree", collider="trunk", note="second crape myrtle"),
     P("Tree_GardenTree", "garden_tree", tree("osmanthus"), "tree", collider="trunk", note="kinmokusei cut to an egg"),
     P("Tree_GardenTree_B", "garden_tree", tree("crape", H=4.8, R=1.9, stems=4, knob=1.4, per=(10, 14), fists=2), "tree", collider="trunk", note="crape myrtle in bloom without a grate"),
-    P("Tree_Cherry", "cherry", tree("cherry", H=7.4, R=3.35, r0=0.20, fork=1.5, limbs=5, gap=0.30, size=(1.25, 1.7), wood=(6500, 2300, 480, 90), n_near=130, web=True, stubs=3, second=3, cls="landmark"), "landmark",
+    P("Tree_Cherry", "cherry", tree("cherry", H=7.4, R=3.35, r0=0.20, fork=1.5, limbs=5, gap=0.30, size=(1.25, 1.7), wood=(6500, 2300, 480, 90), n_near=130, web=True, stubs=3, second=3, top=97, cls="landmark"), "landmark",
       collider="trunk", note="old Somei-yoshino, one nest of the webworm"),
     P("Tree_WeepingWillow", "weeping_willow", tree("willow", cls="landmark"), "landmark", collider="trunk", note="willow of the plaza: topped long ago, leaning, a curtain down to 1.4 to 2.1 m"),
     P("Tree_Ginkgo", "ginkgo", tree("ginkgo_old", cls="landmark"), "landmark", collider="trunk", note="planted 1896: five trunks, chichi, props, skirt of suckers"),
