@@ -141,6 +141,7 @@ namespace Iwatsuki.EditorTools
             BuildChunks(res, world);
             BuildKit(res, world, L, kitInfo);
             BuildVegetation(res, world, L, kitInfo);
+            BuildPlants(res, world, L, kitInfo);              // more plants than the layout names (IwWorldBuilder.Plants.cs)
             BuildBoundaries(res, world, L);
             var em = BuildNightEmissives(res, world, ts);
             if (ts.day) ApplyDayMaterials(world);

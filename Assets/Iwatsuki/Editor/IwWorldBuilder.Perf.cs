@@ -49,6 +49,7 @@ namespace Iwatsuki.EditorTools
             foreach (var r in inst.GetComponentsInChildren<MeshRenderer>(true))
             {
                 if (r == null || IsFarPart(r.name)) continue;                             // made from the others: SetFar
+                if (IsPlantLevel(r.name)) { changed |= SetPlantLevel(chunk, r); continue; }      // Nature_*_near / _mid / _away (IwWorldBuilder.PlantLods.cs)
                 var cast = IsFlat(chunk, r.name) ? ShadowCastingMode.Off : ShadowCastingMode.On;
                 if (r.shadowCastingMode != cast) { r.shadowCastingMode = cast; Record(r); changed = true; }
                 if (SetFrontLight(r)) { Record(r); changed = true; }

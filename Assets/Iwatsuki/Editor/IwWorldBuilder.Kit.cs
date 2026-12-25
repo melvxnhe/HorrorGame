@@ -79,6 +79,7 @@ namespace Iwatsuki.EditorTools
                         bc.center = cb.center; bc.size = Vector3.Max(cb.size, new Vector3(0.05f, 0.05f, 0.05f));
                     }
                 }
+                if (IsPlantPiece(kit)) PlantPrefab(root);                                // levels, shadows, instancing (IwWorldBuilder.PlantLods.cs)
                 var prefab = PrefabUtility.SaveAsPrefabAsset(root, KitPrefabPath(kit));
                 UnityEngine.Object.DestroyImmediate(root);
                 if (prefab == null) { Warn(res, "kit prefab not saved: " + KitPrefabPath(kit)); continue; }

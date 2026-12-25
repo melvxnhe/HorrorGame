@@ -9,6 +9,7 @@
 //   Textures (*.png / *.jpg / *.tga): bilinear, mipmaps, repeat, default compression, aniso 1 (the quality level forces anisotropy, §10.3 step 3,
 //     §10.2 step 6), max size 1024 unless the file itself is 2048 (then 2048) or it is one of SmallTextures; *_Normal.* as Normal map (linear), everything else sRGB.
 //     Textures/Town/Town_*: the painted maps of IW/Town, BC7, up to 4096 (graphics loop r1).
+//     Textures/Plant_*: leaves, blades, petals and their relief (asset quality update, plants), BC7, trilinear, up to 4096. Models Kit/Tree_* and Kit/Plant_*: no lightmap UVs.
 //     Skies (Art/Skies/): cube maps, IwWorldBuilder.SkyImport.
 // Re-import after a rule change: Tools/unity/run_method.sh Iwatsuki.EditorTools.IwImportRules.ReimportBatch
 using System;
@@ -57,6 +58,8 @@ namespace Iwatsuki.EditorTools
             if (Array.IndexOf(PlanLightmapUv, file) >= 0) mi.generateSecondaryUV = false;
             // Buildings and block walls: IwLightmapUv lays the charts out after the import (OnPostprocessModel)
             else if (IwLightmapUv.GapFor(file) > 0f && WorldChunk) mi.generateSecondaryUV = false;
+            // Plants are probe-lit and use one picture coordinate. Older files keep what they have until they change: no new Version for this
+            if (assetPath.Replace('\\', '/').Contains("/Art/Kit/Tree_") || assetPath.Replace('\\', '/').Contains("/Art/Kit/Plant_")) mi.generateSecondaryUV = false;
             // Living Iwatsuki traffic (TL M3) and trains (TL M4): moving vehicles are probe-lit, never lightmapped
             if (assetPath.Replace('\\', '/').Contains("/Art/Traffic/") || assetPath.Replace('\\', '/').Contains("/Art/Trains/")) mi.generateSecondaryUV = false;
         }
@@ -125,6 +128,17 @@ namespace Iwatsuki.EditorTools
             if (assetPath.EndsWith("_Pack.png", StringComparison.Ordinal) && folder == "People")      // figures (FR-330): normal x, y and the hair's cut-out in one map
             {
                 ti.sRGBTexture = false; ti.alphaIsTransparency = false; ti.mipMapsPreserveCoverage = true; ti.alphaTestReferenceValue = 0.45f;
+            }
+            if (folder != null && folder.StartsWith("Plant_", StringComparison.Ordinal))
+            {
+                // Four channels that have nothing to do with each other = BC7; a slow change of the mip level, or a line runs through a meadow where it changes.
+                // The coverage of a leaf stays the same in every mip, so far crowns do not thin out. The generator has bled the colours into the empty pixels:
+                // alphaIsTransparency would do that again, over them.
+                ti.textureCompression = TextureImporterCompression.CompressedHQ; ti.filterMode = FilterMode.Trilinear; ti.maxTextureSize = 4096; ti.mipmapFilter = TextureImporterMipFilter.BoxFilter;
+                ti.alphaSource = TextureImporterAlphaSource.FromInput; ti.alphaIsTransparency = false;
+                string file = Path.GetFileNameWithoutExtension(assetPath); bool leaves = file.EndsWith("_Color", StringComparison.Ordinal);
+                ti.mipMapsPreserveCoverage = leaves; if (leaves) ti.alphaTestReferenceValue = 0.5f;
+                if (file.EndsWith("_Surf", StringComparison.Ordinal)) ti.sRGBTexture = false;                    // relief, light through the leaf, gloss: numbers
             }
             if (assetPath.Replace('\\', '/').Contains("/Textures/Town/Town_"))
             {
