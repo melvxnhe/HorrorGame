@@ -2814,7 +2814,7 @@
    "lod_tris": [
     6759,
     1689,
-    34
+    162
    ],
    "model_height": 1.08,
    "model_radius": 0.83,
@@ -2852,7 +2852,7 @@
    "lod_tris": [
     7844,
     1321,
-    60
+    188
    ],
    "model_height": 1.08,
    "model_radius": 0.981,
@@ -2871,7 +2871,7 @@
    "lod_tris": [
     4259,
     675,
-    46
+    66
    ],
    "model_height": 1.8,
    "model_radius": 0.682,
@@ -2890,7 +2890,7 @@
    "lod_tris": [
     3587,
     563,
-    40
+    56
    ],
    "model_height": 1.8,
    "model_radius": 0.736,
@@ -2909,7 +2909,7 @@
    "lod_tris": [
     3111,
     527,
-    40
+    56
    ],
    "model_height": 1.8,
    "model_radius": 0.74,

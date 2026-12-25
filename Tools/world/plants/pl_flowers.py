@@ -342,14 +342,22 @@ class Plant:
     def emit(self, o):
         if o.lod == 2 and self.far:
             c = cells()[self.far]
-            g = 1.16 if self.h < 0.6 else 1.0                      # the thin tops drop out of the small picture: a low plant is shown a little larger to cover the same
-            m = 2 if self.h < 0.6 else 3
+            g = 1.16 if self.h < 0.6 else 1.0                      # the thin tops drop out of the small picture: a low plant is shown a little larger to cover the same,
+            thin = self.far.startswith(("im_zinnia", "im_sun", "im_fuyo"))              # a tall one with few leaves broader and with more pictures
+            m = 5 if thin and self.h >= 0.6 else 2 if self.h < 0.6 else 3
+            wide = 1.30 if m == 5 else 1.02 * g
             for k in range(m):
                 a = self.yaw + k * math.pi / m * 0.9
                 side = out(a)
                 self_n = unit(np.cross(side, UP) * 0.5 + UP * 0.6)
-                o.card(self.far, self.p - UP * 0.006, side * (1 if self.num % 2 else -1), UP, self.h * g, w=self.w * 1.02 * g if self.w else None, ph=PC.phase(self.num, 3 + k * 5), nor=self_n)
-            for fn, a, k, ph, seed in self.heads:                  # only the heads as big as a plate are still there one by one
+                o.card(self.far, self.p - UP * 0.006, side * (1 if self.num % 2 else -1), UP, self.h * g, w=self.w * wide if self.w else None, ph=PC.phase(self.num, 3 + k * 5), nor=self_n)
+            if m == 5 and self.far.startswith("im_zinnia"):        # its thin picture melts away: the body of a leafy bush behind it, with pink flowers as well
+                for k in range(2):
+                    side = out(self.yaw + 0.4 + k * 1.5)
+                    o.card("im_fuyo", self.p - UP * 0.006, side, UP, self.h * 0.86, w=self.w * 1.25, ph=PC.phase(self.num, 9 + k), nor=unit(np.cross(side, UP) * 0.5 + UP * 0.6))
+            for fn, a, k, ph, seed in self.heads:                  # only large heads are still there one by one
+                if fn in (h_zinnia, h_fuyo) and self.h >= 0.6:
+                    fn(o, random.Random(seed), ph, *a, **k)
                 if fn is h_sunflower:
                     o.disc("su_front" + ("" if a[2] == "open" else "_old"), a[0], a[1], 0.135 * a[3], ph)
             return
