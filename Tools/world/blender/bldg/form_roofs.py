@@ -184,6 +184,38 @@ def sliver(p):
     return area(p) < 0.003 * max((math.hypot(c[0] - p[i - 1][0], c[1] - p[i - 1][1]) for i, c in enumerate(p)), default=1.0) + 1e-5
 
 
+def hull(pts):
+    pts = sorted(set((round(x, 6), round(y, 6)) for x, y in pts))
+    def half_of(q):
+        out = []
+        for c in q:
+            while len(out) > 1 and (out[-1][0] - out[-2][0]) * (c[1] - out[-2][1]) - (out[-1][1] - out[-2][1]) * (c[0] - out[-2][0]) <= 1e-7:
+                out.pop()
+            out.append(c)
+        return out[:-1]
+    return half_of(pts) + half_of(pts[::-1])
+
+
+def joined(polys):
+    """Convex pieces of one slope put together again where the sum is convex too: every piece costs the tile roof a row of rolls. First those that lie one above the other."""
+    polys = [list(q) for q in polys]
+    def wide(p, q): return min(max(c[0] for c in p), max(c[0] for c in q)) - max(min(c[0] for c in p), min(c[0] for c in q))
+    while True:
+        best = None
+        for i, p in enumerate(polys):
+            for j in range(i):
+                h = hull(p + polys[j])
+                if len(h) > 2 and abs(abs(area(h)) - abs(area(p)) - abs(area(polys[j]))) < 2e-5:
+                    g = wide(p, polys[j])
+                    if best is None or g > best[0]:
+                        best = (g, i, j, h)
+        if best is None:
+            return polys
+        _, i, j, h = best
+        polys[j] = h if area(h) * area(polys[j]) > 0 else h[::-1]
+        polys.pop(i)
+
+
 def tidy(p):
     """Without repeated and collinear corners."""
     q = [c for i, c in enumerate(p) if math.hypot(c[0] - p[i - 1][0], c[1] - p[i - 1][1]) > 1e-5]
@@ -398,7 +430,7 @@ def plan(bodies, blocks=(), real=None):
             for c in cut:                                                       # only along the channel: the slope may go on past its end
                 rest = [k for q in rest for k in without(q, c)]
             polys += [[S.uw(*c) for c in q] for q in map(tidy, rest) if len(q) > 2 and not sliver(q)]
-        g = rs.Face(S, polys, f.over); g.high_all = []
+        g = rs.Face(S, joined(polys), f.over); g.high_all = []
         of[f.key] = g; p.faces.append(g)
     for l in lines:
         f, g = l.face, of[l.face.key]; S = g.S
