@@ -82,10 +82,16 @@ def _lay(P, uv, wuv_, light, when, n, m, wall):
     R.C += [tuple(min(1.0, v * c) for v, c in zip(light, colour)) + (when,)] * 4; R.N.append((n[0], n[1])); R.M.append(tuple(round(v, 3) for v in m)); R.mat.append(picture)
 
 
+def _layer(what):
+    """Distance of a piece of light from its wall: neighbours overlap, so they take turns (the kit's windows use 5.0 mm, stains 4.0 and 9.0 upwards)."""
+    CTX.notes[what] = k = CTX.notes.get(what, 0) + 1; return 0.0063 if k % 2 else 0.0076
+
+
 def _pool(mb, F, wall, a, z, rx, up, dn, light, when=0.5, lim=(0.0, 1e9), zlim=(0.0, 1e9)):
     """Light of a lamp on the wall behind it, round the openings."""
     if CTX.rims is None:
         return
+    e = _layer("wall light")
     holes = holes_on(mb, F); m = F.P(a, z, 0.0)
     for x0, x1 in ((a - rx, a), (a, a + rx)):
         for z0, z1, h in ((z - dn, z, dn), (z, z + up, up)):
@@ -94,20 +100,20 @@ def _pool(mb, F, wall, a, z, rx, up, dn, light, when=0.5, lim=(0.0, 1e9), zlim=(
                 continue
             for p in window_rims.without(q, holes):
                 c = ((p[0], p[2]), (p[1], p[2]), (p[1], p[3]), (p[0], p[3]))
-                _lay([F.P(u, v, 0.005) for u, v in c], [(abs(u - a) / rx, abs(v - z) / h) for u, v in c], [(F.o[0] * F.r[0] + F.o[1] * F.r[1] + u, v) for u, v in c], light, when, F.n, m, wall)
+                _lay([F.P(u, v, e) for u, v in c], [(abs(u - a) / rx, abs(v - z) / h) for u, v in c], [(F.o[0] * F.r[0] + F.o[1] * F.r[1] + u, v) for u, v in c], light, when, F.n, m, wall)
 
 
 def _overhead(F, wall, a, d, z, ra, d0, d1, light, when=0.5, lim=(0.0, 1e9), rd=None):
     """Light under a slab at height z: round a lamp at (a, d), or (d = the wall) in front of a lit window."""
     if CTX.rims is None:
         return
-    m = F.P(a, z - 0.4, 0.0); rd = rd or max(d1 - d, d - d0)
+    m = F.P(a, z - 0.4, 0.0); rd = rd or max(d1 - d, d - d0); ze = z - _layer("ceiling light")
     for x0, x1 in ((a - ra, a), (a, a + ra)):
         for e0, e1 in ((d0, d), (d, d1)):
             x0_, x1_ = max(x0, lim[0]), min(x1, lim[1])
             if e1 - e0 < 0.02 or x1_ - x0_ < 0.02:
                 continue
-            c = ((x0_, e0), (x1_, e0), (x1_, e1), (x0_, e1)); P = [F.P(u, z - 0.005, e) for u, e in c]
+            c = ((x0_, e0), (x1_, e0), (x1_, e1), (x0_, e1)); P = [F.P(u, ze, e) for u, e in c]
             uv = [(abs(u - a) / ra, abs(e - d) / rd) for u, e in c]; w = [(p[0], p[1]) for p in P]
             if newell(P)[2] > 0:
                 P, uv, w = P[::-1], uv[::-1], w[::-1]
@@ -212,11 +218,11 @@ def _joints(mb, F, a0, a1, z0, z1, levels, every=3.2, dark=False):
                 a = h[0] - 0.06 if a - h[0] < h[1] - a else h[1] + 0.06
                 break
         for q0, q1 in line(z0, z1, [(h[2], h[3]) for h in hs if h[0] - 0.02 < a < h[1] + 0.02]):
-            frect(dm, F, a - 0.012, a + 0.012, q0, q1, 0.004, mat)
+            frect(dm, F, a - 0.012, a + 0.012, q0, q1, 0.009, mat)
     for z in levels:
         if z0 + 0.1 < z < z1 - 0.1:
             for q0, q1 in line(a0, a1, [(h[0], h[1]) for h in hs if h[2] - 0.02 < z < h[3] + 0.02]):
-                frect(dm, F, q0, q1, z - 0.012, z + 0.012, 0.006, mat)
+                frect(dm, F, q0, q1, z - 0.012, z + 0.012, 0.012, mat)
 
 
 def _downpipe(dm, F, a, z0, z1, d, mat="IW_Bldg_PipeGrey", r=0.040, hopper=True):
@@ -463,7 +469,7 @@ def _stair(mb, S, fl, sh, top, sp, straight, homes_light):
         zb_ = _flight(S, mb, *b, tl, g, zm, zb, 9, kind, rail, edge)
         # landing half a storey up
         if rc:
-            S.box(mb, 0.0, w, tl, d - 0.12, zm - 0.18, zm, FLOOR, "z")
+            S.box(mb, 0.02, w, tl, d - 0.12, zm - 0.18, zm, FLOOR, "z")
             S.quad(mb, [(0.0, tl, zm - 0.18), (w, tl, zm - 0.18), (w, d - 0.12, zm - 0.18), (0.0, d - 0.12, zm - 0.18)], (0, 0, -1), UNDER)
             S.box(mb, 0.0, w, d - 0.12, d, zm - 0.24, zm + 1.10, tile, "")
             S.box(dm, -0.02, w, d - 0.14, d + 0.02, zm + 1.10, zm + 1.15, "IW_Bldg_AluFrame", "")
@@ -477,7 +483,7 @@ def _stair(mb, S, fl, sh, top, sp, straight, homes_light):
                 _slope_rail(S, mb, s, l0, l1, zq, "IW_Bldg_AluFrame", bars=False)
         else:
             S.box(mb, 0.02, w - 0.02, tl, d - 0.02, zm - 0.05, zm, edge)
-            for q in ((0.02, w - 0.02, tl, tl + 0.06), (0.02, w - 0.02, d - 0.08, d - 0.02), (0.02, 0.08, tl + 0.06, d - 0.08)):
+            for q in ((0.02, w - 0.02, tl + 0.006, tl + 0.06), (0.02, w - 0.02, d - 0.08, d - 0.02), (0.02, 0.08, tl + 0.06, d - 0.08)):
                 S.box(dm, *q, zm - 0.22, zm - 0.05, rail)
             for zq, lane, (l0, l1) in ((za_, a, (g, tl)), (zb_, b, (tl, g))):
                 out = lane[0] < 1
@@ -502,7 +508,7 @@ def _gallery(mb, F, W, core, bay, fl, sh, sp, units, homes, r, near, g=1.3):
     dm = dmb(mb); st = len(fl); tile, band, inner = _wall(sp["tile2"]), _wall(sp["band"]), _wall(sp["inner"]); lamp = _LAMP[sp["lamp"]]
     bars = sp["gallery"] == "bars"; rail = sp.get("rail", "IW_Bldg_AluFrame")
     out0, out1 = min(core[0], bay[0]), max(core[1], bay[1])
-    fbox(mb, F, core[0], core[1], 0.0, fl[0], 0.0, g, FLOOR, extra_skip=[(0, 0, -1)])
+    fbox(mb, F, core[0] + 0.004, core[1] - 0.004, 0.0, fl[0], 0.0, g, FLOOR, extra_skip=[(0, 0, -1)])
     for k, z in enumerate(fl):
         zt = z + sh - 0.20
         for i, (u0, u1) in enumerate(units):
@@ -539,7 +545,7 @@ def _gallery(mb, F, W, core, bay, fl, sh, sp, units, homes, r, near, g=1.3):
             else:
                 _parapet(mb, F, out0, out1, z, g, tile, band, sp.get("gallery_gaps", lambda *_: ())(core, units, k))
                 for a0, a1, s in ((out0, out0 + 0.14, -1), (out1 - 0.14, out1, 1)):      # returns to the wall
-                    fbox(mb, F, a0, a1, z - 0.20, z + 1.14, 0.0, g - 0.14, tile, skip_back=False, extra_skip=[F.n])
+                    fbox(mb, F, a0, a1, z - 0.203, z + 1.14, 0.0, g - 0.14, tile, skip_back=False, extra_skip=[F.n])
                     fbox(dm, F, a0 - 0.02, a1 + 0.02, z + 1.14, z + 1.19, 0.0, g - 0.16, "IW_Bldg_AluFrame", skip_back=False)
     e1 = core[1] if core[1] == out1 else core[0]                              # rain water of the galleries: down the far end
     q = e1 - 0.30 if e1 == out1 else e1 + 0.30
@@ -627,13 +633,13 @@ def _veranda(mb, F, span, fl, sh, sp, units, homes, r, near, bd, ground0=(0.0, 0
         if closed:
             _parapet(mb, F, a0 + 0.004, a1 - 0.004, z, bd, tile, band, _gaps(sp, units, k, r), ends=(not ends, not ends), t=0.14)
         else:
-            fbox(mb, F, a0, a1, z, z + 0.09, bd - 0.10, bd - 0.002, band, skip_back=False, extra_skip=[(0, 0, -1)])
+            fbox(mb, F, a0 + 0.01, a1 - 0.01, z, z + 0.09, bd - 0.10, bd - 0.002, band, skip_back=False, extra_skip=[(0, 0, -1)])
             _bars(mb, F, a0 + 0.03, a1 - 0.03, z + 0.17, z + 1.13, bd - 0.05, rail, pitch=sp.get("pitch", 0.12), solid=True, far=True)
         if not ends:
             for a, s in ((a0, -1), (a1, 1)):
                 if closed:
                     lo, hi = (a, a + 0.14) if s < 0 else (a - 0.14, a)
-                    fbox(mb, F, lo, hi, z - 0.2, z + 1.14, 0.0, bd - 0.14, tile, skip_back=False, extra_skip=[F.n])
+                    fbox(mb, F, lo, hi, z - 0.203, z + 1.14, 0.0, bd - 0.14, tile, skip_back=False, extra_skip=[F.n])
                     fbox(dm, F, lo - 0.02, hi + 0.02, z + 1.14, z + 1.19, 0.0, bd - 0.16, "IW_Bldg_AluFrame", skip_back=False)
                 else:
                     Fe = Fa(F.P(a - s * 0.05, 0.0, 0.0), F.n, mul(F.r, s), bd)
@@ -950,7 +956,7 @@ def _passage(mb, b, W, D, bay, left, ya, ys, bd, fl, zu, sp, key, r, void, cafe)
     x_in = bx1 if left else bx0                                               # wall of the flats beside the passage
     Fi = Fa((x_in, D / 2 - 1.3, 0), (0, -1, 0), (-1, 0, 0), D / 2 - 1.3 - ya) if left else Fa((x_in, ya, 0), (0, 1, 0), (1, 0, 0), D / 2 - 1.3 - ya)
     at = (lambda q: Fi.L - q) if left else (lambda q: q)                      # metres from the front
-    box(mb, bx0, bx1, -D / 2 + (0.02 if not void else 0.6), D / 2, 0.0, base, FLOOR)
+    box(mb, bx0 + 0.004, bx1 - 0.004, -D / 2 + (0.02 if not void else 0.6), D / 2 - 0.004, 0.0, base, FLOOR)
     box(dm, bx0 + 0.16, bx1 - 0.14, -D / 2 + (0.05 if not void else 0.65), ya + 1.6, base, base + 0.006, "IW_Bldg_PorchTileGrey")
     rows = 4; n = sp["units"] * len(fl) - (sp["units"] if cafe else 0); cols = int(math.ceil(n / rows))
     lx = 0.55 + cols * 0.13
@@ -1024,7 +1030,7 @@ def _wood_flats(mb, b, rng):
     wall, rail, edge = _wall("paint_ivory"), "IW_Bldg_SteelBrown", "IW_Bldg_RailRust"
     walls(mb, [(x0, ya), (x1, ya), (x1, yb), (x0, yb)], 0.30, ze, wall)
     for F in rect_facades(x0, x1, ya, yb):                                    # foundation, drip strip
-        fbox(mb, F, -0.012, F.L + 0.012, 0.0, 0.30, 0.0, 0.012, "IW_Bldg_Base", extra_skip=[(0, 0, -1)])
+        o = 0.012 if F.n[1] else 0.0; fbox(mb, F, -o, F.L + o, 0.0, 0.30, 0.0, 0.012, "IW_Bldg_Base", extra_skip=[(0, 0, -1)])
         fbox(dm, F, -0.025, F.L + 0.025, 0.295, 0.315, 0.0, 0.025, rail)
         fbox(dm, F, -0.016, F.L + 0.016, fl[1] - 0.26, fl[1] - 0.06, 0.0, 0.016 + 0.001 * abs(F.r[1]), rail) if F.n[1] >= 0 else None      # belt board
     Fw = Fa((x0, ya, 0), (1, 0, 0), (0, -1, 0), x1 - x0); n = 4; uw = Fw.L / n; homes = [[_Home(k, i) for i in range(n)] for k in range(st if st < 3 else 2)]; lamp = _LAMP["tube"]
@@ -1119,7 +1125,7 @@ _OFFICES = {
     "b_origin_white_office": dict(front="frame", stair=None, win=1.65, band="IW_Bldg_Concrete", canopy=0.42, right="door", sign=(0.04, 0.96), lit=(True, True), frame="IW_Bldg_AluFrame"),
     "b_builder_office": dict(front="ribbon", stair=None, win=1.75, pier="Tile45_Grey", right="shutter", lit=(True, False), frame="IW_Bldg_SashBronze", pier_top=1.75),
     "b_r122n_12": dict(front="ribbon", stair="right", win=1.50, pier="Tile45_White", panel="Tile45_Blue", sign=(0.05, 0.50), lit=(False, False), frame="IW_Bldg_AluFrame"),
-    "b_r122s_09": dict(front="frame", stair="left", win=2.10, pier="Nicho_Tan", band="IW_Bldg_Concrete", sign=(0.02, 0.98), lit=(False, True), frame="IW_Bldg_SashBronze"),
+    "b_r122s_09": dict(front="frame", stair="left", win=2.10, pier="Nicho_Tan", band="IW_Bldg_Concrete", sign=(0.02, 0.98), lit=(False, True), frame="IW_Bldg_SashBronze", hall="IW_Window_LitCool"),
     "b_r122s_10": dict(front="fins", stair="left", win=1.45, pier="Tile45_Grey", band="IW_Bldg_Concrete", sign=(0.02, 0.98), lit=(True, True), frame="IW_Bldg_AluFrame"),
     "b_rrw_00": dict(front="ribbon", stair="right", win=1.85, pier="Tile45_Beige", panel="Tile45_Beige", sign=(0.30, 0.72), lit=(False, True), frame="IW_Bldg_SashBlack"),
     "b_u2_f_001": dict(front="frame", stair="right", win=1.65, band="IW_Bldg_Concrete", right="door", sign=(0.03, 0.46), lit=(True, True), frame="IW_Bldg_AluFrame"),
@@ -1150,8 +1156,6 @@ def _framed(mb, F, a0, a1, z, h, unit, rng, frame, mat="IW_Bldg_Concrete"):
         x0, x1, z0, z1 = a - w / 2 - 0.052, a + w / 2 + 0.052, z - 0.052, z + h + 0.052
         for q0, q1, c0, c1, d in ((x0 - 0.10, x1 + 0.10, z1, z1 + 0.10, 0.13), (x0 - 0.10, x1 + 0.10, z0 - 0.10, z0, 0.13), (x0 - 0.10, x0, z0, z1, 0.125), (x1, x1 + 0.10, z0, z1, 0.125)):
             fbox(mb, F, q0, q1, c0, c1, 0.0, d, mat, extra_skip=[] if c1 - c0 < 0.2 else [Z, (0, 0, -1)])
-        if CTX.dec is not None and i % 2 == 0:
-            CTX.notes.setdefault("stains", []).append((F, x0 - 0.05, z0 - 0.10, 0.10, "water"))
 
 
 def _glass(mb, F, a0, a1, z0, z1, d, room, cloth, mat="IW_Window_Dark", hue=0, thing=0):
@@ -1170,7 +1174,7 @@ def _hall_door(mb, F, a, z, mat="IW_Window_Dark", w=0.95, h=2.1, side=0.55):
     fbox(dm, F, a0 + 0.10, a0 + 0.125, z + 0.85, z + 1.35, e + 0.055, e + 0.080, "IW_Bldg_SteelGrey", skip_back=False)
     for c in (0.90, 1.28):
         fbox(dm, F, a0 + 0.105, a0 + 0.12, z + c, z + c + 0.02, e + 0.02, e + 0.055, "IW_Bldg_SteelGrey")
-    fbox(mb, F, a0 - 0.05, b1 + 0.05, z - 0.015, z + 0.012, min(e - 0.04, 0.0), 0.10, "IW_Bldg_Stone", skip_back=False)
+    fbox(mb, F, a0 - 0.075, b1 + 0.075, z - 0.015, z + 0.012, min(e - 0.04, 0.0), 0.10, "IW_Bldg_Stone", skip_back=False)
 
 
 def _dark_front(mb, F, a0, a1, h, base, door_at=0):
@@ -1202,8 +1206,8 @@ def _guard(dm, x, y, s, faces):
                 frect(dm, F, q0, q1, 0.25 + 0.2 * k, 0.45 + 0.2 * k, 0.012, "IW_Bldg_SafetyYellow" if k % 2 == 0 else "IW_Bldg_SteelDark")
 
 
-def _pilotis(mb, x0, x1, y0, y1, zg, cols, col_mat, F, lamps, lit=True, floor=0.02, bays=True):
-    """Parking under a building: beams between the pillars, a ceiling of boards, tubes, rain pipes at the pillars, wheel stops, white lines. (x0, y0) front left."""
+def _pilotis(mb, x0, x1, y0, y1, zg, cols, col_mat, F, lamps, lit=True, floor=0.02, bays=True, doors=()):
+    """Parking under a building: beams between the pillars, a ceiling of boards, tubes, rain pipes at the pillars, wheel stops, white lines. (x0, y0) front left; doors = parts of the back wall nobody may park before."""
     dm = dmb(mb); C = "IW_Bldg_Concrete"; s = 0.25
     fr = lambda y: Fa((x0, y, 0), (1, 0, 0), (0, -1, 0), x1 - x0)
     box(mb, x0 + 0.03, x1 - 0.03, y0 + 0.03, y0 + 0.38, zg - 0.40, zg - 0.001, C, skip=(Z,))
@@ -1217,7 +1221,7 @@ def _pilotis(mb, x0, x1, y0, y1, zg, cols, col_mat, F, lamps, lit=True, floor=0.
             _downpipe(dm, fr(py + s), px - x0 + 0.12, 0.03, zg - 0.36, -0.07, hopper=False, mat="IW_Bldg_PipeGrey")
     y = y0 + 1.75
     while y < y1 - 0.5:                                                       # joints of the ceiling boards
-        mb_ = [(x0 + 0.4, y - 0.008, zg - 0.004), (x1 - 0.4, y - 0.008, zg - 0.004), (x1 - 0.4, y + 0.008, zg - 0.004), (x0 + 0.4, y + 0.008, zg - 0.004)]
+        mb_ = [(x0 + 0.4, y - 0.008, zg - 0.009), (x1 - 0.4, y - 0.008, zg - 0.009), (x1 - 0.4, y + 0.008, zg - 0.009), (x0 + 0.4, y + 0.008, zg - 0.009)]
         dm.poly_n(mb_, (0, 0, -1), "IW_Bldg_JointDark"); y += 0.91
     G = fr(y0)
     for a, d in lamps:
@@ -1231,7 +1235,7 @@ def _pilotis(mb, x0, x1, y0, y1, zg, cols, col_mat, F, lamps, lit=True, floor=0.
             if 0 < i < n:
                 dm.poly_n([(a - 0.05, y0 + 0.75, floor + 0.004), (a + 0.05, y0 + 0.75, floor + 0.004), (a + 0.05, y1 - 0.25, floor + 0.004), (a - 0.05, y1 - 0.25, floor + 0.004)], Z, "IW_Bldg_SiteBoard")
             if i < n:
-                for q in (0.28, 0.72):
+                for q in (0.28, 0.72) if not any(d0 < a - x0 + w and d1 > a - x0 for d0, d1 in doors) else ():
                     fbox(dm, fr(y1 - 0.62), a - x0 + w * q - 0.30, a - x0 + w * q + 0.30, floor, floor + 0.10, 0.0, 0.13, C, skip_back=False, extra_skip=[(0, 0, -1)])
 
 
@@ -1250,7 +1254,6 @@ def _office_side(mb, F, fl, sh, z0, H, wm, front_right, stair_side, rng):
     if any(t in wm for t in ("Tile45", "Nicho")):
         _joints(mb, F, 0.0, L, z0, H - 0.05, [z - 0.12 for z in fl[1:]], every=3.6)
     _downpipe(dm, F, at(0.20), 0.0, H - 0.75, 0.06, mat="IW_Bldg_PipeIvory")
-    CTX.notes.setdefault("stains", []).append((F, at(L * 0.40), H - 0.06, 0.22, "water"))
 
 
 def build_office(mb, b, rng):
@@ -1272,9 +1275,9 @@ def build_office(mb, b, rng):
             shopfront(mb, Fe, W * 0.55, W - 0.6, 2.6, lit=True, rng=rng, door_at=0, floor=0.05, office=True)
         else:
             _dark_front(mb, Fe, W * 0.55, W - 0.6, 2.6, 0.05)
-        _pilotis(mb, -W / 2, W / 2, -D / 2, 0.0, zg, [(a - W / 2, -D / 2 + 0.25) for a in cols_a], STONE, F, lamps)
+        _pilotis(mb, -W / 2, W / 2, -D / 2, 0.0, zg, [(a - W / 2, -D / 2 + 0.25) for a in cols_a], STONE, F, lamps, doors=((0.6, 2.2), (W * 0.55, W * 0.55 + 1.2)))
         # the stair hall behind the parking places: glazed door, letter boxes, the board of the firms, meters, a hose box
-        _hall_door(mb, Fe, 1.15, 0.05); _letters(dm, Fe, 2.55, 0.95, 2, st); _notice(dm, Fe, 3.55, 1.15, r, w=0.8, h=0.75); _extinguisher(dm, Fe, 4.35, 0.32)
+        _hall_door(mb, Fe, 1.15, 0.05, mat=sp.get("hall", "IW_Window_LitCoolEve")); _letters(dm, Fe, 2.55, 0.95, 2, st); _notice(dm, Fe, 3.55, 1.15, r, w=0.8, h=0.75); _extinguisher(dm, Fe, 4.35, 0.32)
         fbox(dm, Fe, W * 0.55 - 0.95, W * 0.55 - 0.30, 1.05, 1.95, 0.0, 0.16, "IW_Bldg_SteelGrey"); tube(dm, [Fe.P(W * 0.55 - 0.62, 1.95, 0.05), Fe.P(W * 0.55 - 0.62, zg - 0.01, 0.05)], 0.022, "IW_Bldg_PipeGrey", sides=5)
         _pool(mb, Fe, wm, 1.4, 2.75, 1.4, 0.3, 2.3, [0.6 * v for v in _LAMP["tube"]], lim=(0.0, W * 0.5), zlim=(0.02, zg - 0.01)); _lamp(dm, Fe, 1.4, 0.45, zg, round_=False)
         z_low = zg
@@ -1309,14 +1312,14 @@ def build_office(mb, b, rng):
             zf = fl[k]
             if is_stair:
                 if k < st - 1 or st == 2:                                     # landing: half a storey up
-                    window(mb, F, (a0 + a1) / 2, zf + sh * 0.5 + 0.75, 1.15, 1.15, rng, office=True, kind="fix", frame=sp["frame"], glass=("IW_Window_LitCoolEve", Recipe(STAIR, 0, 0, BARE, 0)))
+                    window(mb, F, (a0 + a1) / 2, zf + sh * 0.5 + 0.75, 1.15, 1.15, rng, office=True, kind="fix", frame=sp["frame"], glass=(sp.get("hall", "IW_Window_LitCoolEve"), Recipe(STAIR, 0, 0, BARE, 0)))
             elif sp["front"] == "frame":
                 _framed(mb, F, a0, a1, zf + 0.85, 1.35, sp["win"], rng, sp["frame"])
             else:
                 if "panel" in sp:                                             # spandrel in the second tone of the tile
                     fbox(mb, F, a0, a1, zf + (0.72 if k == 1 else 0.02), zf + 0.73 - (0.0 if k > 1 else -0.004), 0.0, 0.022, "IW_Bldg_W" + sp["panel"]) if k > 1 else None
                 _ribbon(mb, F, a0, a1, zf + 0.85, 1.35, sp["win"], rng, sp["frame"], fins=0.26 if sp["front"] == "fins" else 0.0, fin_z=(zf + 0.62 if k == 1 else zf - 0.02, zf + sh - 0.30))
-        for k in range(2, st):                                                # slab edges
+        for k in range(2, st) if not is_stair else ():                        # slab edges; none in the stair bay, whose windows sit there
             fbox(mb, F, a0 - 0.02, a1 + 0.02, fl[k] - 0.30, fl[k] - 0.02, 0.0, 0.055, band); frect_down(dm, F, a0, a1, 0.012, 0.030, fl[k] - 0.303, "IW_Bldg_JointDark")
             CTX.notes.setdefault("stains", []).append((F, a0 + 0.1 + r.random() * (a1 - a0 - 0.2), fl[k] - 0.30, 0.18, "water"))
         if sp["front"] != "frame" and "raised" not in sb:                     # crown
@@ -1366,6 +1369,7 @@ def _clinic(mb, b, rng):
     """b_p2_clinic (W§3.3): red-brown tiles below, a white tiled volume with a round corner and one dark band of windows above, a parking place under it. Its name stands on a red board without the
     cross that clinics may not use; a screen of slats hides the machines on the roof."""
     W, D = b["size"]; H = float(b["height"]); gh, base, par = 3.0, 0.1, 0.6; fl, sh, _ = storey_plan(b, base, ground_h=gh, parapet=par); zg = base + gh; dm = dmb(mb)
+    CTX.notes["wall_age"] = 0.12                                              # a practice washes its front
     white, red, dark = "IW_Bldg_WTile45_White", "IW_Bldg_BrickRed", "IW_Bldg_SashBlack"; R, N = 3.2, 18; cx, cy = W / 2 - R, -D / 2 + R
     arc = [(cx + R * math.sin(math.pi / 2 * i / N), cy - R * math.cos(math.pi / 2 * i / N)) for i in range(N + 1)]
     up = [(-W / 2, -D / 2)] + arc + [(W / 2, D / 2), (-W / 2, D / 2)]
