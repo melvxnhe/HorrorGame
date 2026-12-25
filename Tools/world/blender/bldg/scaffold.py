@@ -41,10 +41,11 @@ def _standard(mb, F, a, d, top, sole, rings, r, sleeve=False):
     dm = dmb(mb); z0 = 0.045 if sole else 0.006
     old = "IW_Bldg_ScaffoldTubeOld" if r.random() < 0.4 else "IW_Bldg_ScaffoldTube"
     jack = 0.16 + 0.10 * r.random()
+    di = d - (0.17 if d > 0.5 else 0.048)                                     # the inner row keeps clear of what stands before the house (the notice board)
     if sole:
         s = r.uniform(-0.04, 0.04)
-        fbox(dm, F, a - 0.12 + s, a + 0.12 + s, 0.0, 0.038, d - 0.17, d + 0.17, "IW_Bldg_ScaffoldSole", skip_back=False, extra_skip=[(0, 0, -1)])
-    fbox(dm, F, a - 0.07, a + 0.07, z0 - 0.007, z0, d - 0.07, d + 0.07, "IW_Bldg_ScaffoldWedge", skip_back=False, extra_skip=[(0, 0, -1)])
+        fbox(dm, F, a - 0.12 + s, a + 0.12 + s, 0.0, 0.038, di, d + 0.17, "IW_Bldg_ScaffoldSole", skip_back=False, extra_skip=[(0, 0, -1)])
+    fbox(dm, F, a - 0.07, a + 0.07, z0 - 0.007, z0, max(di, d - 0.07), d + 0.07, "IW_Bldg_ScaffoldWedge", skip_back=False, extra_skip=[(0, 0, -1)])
     tube(dm, [F.P(a, z0, d), F.P(a, z0 + jack, d)], 0.017, "IW_Bldg_ScaffoldWedge", sides=5)
     fbox(dm, F, a - 0.075, a + 0.075, z0 + jack - 0.030, z0 + jack - 0.012, d - 0.014, d + 0.014, "IW_Bldg_ScaffoldWedge", skip_back=False)      # nut with its two wings
     zf = z0 + jack - 0.02

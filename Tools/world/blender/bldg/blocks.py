@@ -682,7 +682,7 @@ def _veranda(mb, F, span, fl, sh, sp, units, homes, r, near, bd, ground0=(0.0, 0
     for i in range(1, n):                                                     # upright walls of the frame, floor to roof
         if fin and i % fin == 0:
             x = units[i][0]
-            fbox(mb, F, x - 0.09, x + 0.09, z0 if not (ground0[0] < x < ground0[1]) else fl[1] - 0.2, zr - 0.20, 0.0, bd + 0.05, fin_mat, skip_back=False, extra_skip=[Z, mul(F.n, -1)])
+            fbox(mb, F, x - 0.09, x + 0.09, z0 if not (ground0[0] < x < ground0[1]) else fl[1] - 0.2, zr - 0.20, 0.0, bd + sp.get("proud", 0.05), fin_mat, skip_back=False, extra_skip=[Z, mul(F.n, -1)])
     if ends:
         for lo, hi in ((a0, a0 + 0.18), (a1 - 0.18, a1)):
             fbox(mb, F, lo, hi, z0, zr - 0.20, 0.0, bd + 0.05, _wall(sp.get("end", sp["tile"])), extra_skip=[Z])
@@ -843,7 +843,7 @@ _FLATS = {
                         service="closet", lamp="warm", roof="set", end="beige", vrail="IW_Bldg_AluFrame", room2="floor", fins=3, bd=1.05, laundry=0.65),
     # steel frame of the nineties in grey siding with a white middle, stair on the left
     "b_lbr_00": dict(front="veranda", units=4, stair="steel", gallery="bars", veranda="bars", tile="siding", tile2="siding", band="siding_white", inner="siding_white", crown="siding", door="IW_Bldg_DoorSteelNavy",
-                     service="heater", lamp="led", roof="set", end="siding", rail="IW_Bldg_SteelGrey", vrail="IW_Bldg_SteelGrey", left=True, fins=2, fin="siding"),
+                     service="heater", lamp="led", roof="set", end="siding", rail="IW_Bldg_SteelGrey", vrail="IW_Bldg_SteelGrey", left=True, fins=2, fin="siding", proud=0.032),
     # the painted concrete block over the café, being repainted behind the net
     "b_mound_apartment80s": dict(front="veranda", units=3, stair="steel", gallery="closed", veranda="closed", tile="paint_white", tile2="paint_white", band="concrete", inner="paint_white", crown="paint_white",
                                  door="IW_Bldg_DoorSteelBeige", service="heater", lamp="tube", roof="flush", end="paint_white", void=True, rail="IW_Bldg_RailRust", laundry=0.0, bedding=0.0, cover=True),
@@ -1016,7 +1016,7 @@ def _passage(mb, b, W, D, bay, left, ya, ys, bd, fl, zu, sp, key, r, void, cafe)
     for y, q in ((ya, -1), (ys, 1)):
         mb.poly_n([(w0, y, 0.0), (w1, y, 0.0), (w1, y, zu), (w0, y, zu)], (0, q, 0), endm)
     e = a1 if left else a0                                                    # inner pier and beam of the porch, before the verandas
-    fbox(mb, F, e - 0.13, e + 0.13, 0.0, zu, bd - 0.34, bd + 0.065, pier, skip_back=False, extra_skip=[Z])
+    fbox(mb, F, e - 0.13, e + 0.13, 0.0, zu, bd - 0.34, bd + sp.get("proud", 0.05) + 0.015, pier, skip_back=False, extra_skip=[Z])
     p0, p1 = (a0 + 0.18, e - 0.13) if left else (e + 0.13, a1 - 0.18)
     fbox(mb, F, p0, p1, zu - 0.42, zu, bd - 0.16, bd + 0.035, pier, skip_back=False, extra_skip=[Z])
     if key:
@@ -1163,7 +1163,7 @@ def _wood_flats(mb, b, rng):
 # ground floor has beside its glass front (no pilotis), sign = (from, to) as shares of the width, lit = (shop, sign) as the town's light was set with.
 _OFFICES = {
     "b_origin_white_office": dict(front="frame", stair=None, win=1.65, band="IW_Bldg_Concrete", canopy=0.42, right="door", sign=(0.04, 0.96), lit=(True, True), frame="IW_Bldg_AluFrame",
-                                  fewer={"IW_Window_LitNight": "IW_Window_Dark"}),
+                                  fewer={"IW_Window_LitNight": "IW_Window_Dark"}, shop_end=0.40),      # clear of the bicycles before it
     "b_builder_office": dict(front="ribbon", stair=None, win=1.75, pier="Tile45_Grey", right="shutter", lit=(True, False), frame="IW_Bldg_SashBronze", pier_top=1.75),
     "b_r122n_12": dict(front="ribbon", stair="right", win=1.50, pier="Tile45_White", panel="Tile45_Blue", sign=(0.05, 0.50), lit=(False, False), frame="IW_Bldg_AluFrame"),
     "b_r122s_09": dict(front="frame", stair="left", win=2.10, pier="Nicho_Tan", band="IW_Bldg_Concrete", sign=(0.02, 0.98), lit=(False, True), frame="IW_Bldg_SashBronze", hall="IW_Window_LitCool",
@@ -1325,7 +1325,7 @@ def build_office(mb, b, rng):
         z_low = zg
     else:
         walls(mb, up, 0, H, wm); box(mb, -W / 2 - 0.01, W / 2 + 0.01, -D / 2 - 0.01, D / 2 + 0.01, 0, base, "IW_Bldg_Base"); z_low = base
-        shopfront(mb, F, 0.55, W * 0.5 - 0.25, 2.7, lit=shop_lit, rng=rng, door_at=0, floor=base, office=True)
+        shopfront(mb, F, 0.55, W * 0.5 - sp.get("shop_end", 0.25), 2.7, lit=shop_lit, rng=rng, door_at=0, floor=base, office=True)
         q0, q1 = W * 0.5 + 0.30, W - 0.55
         if sp.get("right") == "shutter":                                      # store of the builder: a roller shutter one drives a small van behind
             shutter(mb, F, q0, q1 - 0.15, 2.6, own_rng("shutter"))
