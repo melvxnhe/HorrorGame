@@ -79,6 +79,16 @@ def mg_leaf(k):
                      fold=0.1, droop=0.05)
 
 
+def spray(leaves, seed, length=0.125, spacing=0.017, scale=0.9, lay="opposite", col=(0.30, 0.30, 0.15), r=0.0016, start=0.02, sizes=(0.9, 1.0, 0.95, 0.6), angle=0.95, flat=0.75, turn=None, **k):
+    """A leafy shoot for the inside of a bush: many leaves on few triangles."""
+    st = L.stem((0, 0, 0), (0, 1, 0), length, r, r * 0.6, wobble=0.25, seed=("spray", seed))
+    return [st.tube(col, sides=6)] + L.leafy(st, leaves, lay=lay, spacing=spacing, start=start, angle=angle, sizes=sizes, facing=(0, 0.1, 1), flat=flat, jitter=0.22, seed=("spray", seed), scale=scale, turn=turn, **k)
+
+
+def mg_spray(k):
+    return spray([mg_leaf(i) for i in ((0, 1, 2, 0, 2) if k == 0 else (0, 2, 3, 1, 3))], ("mg", k), 0.115, 0.013, 0.82, turn=0.4 + k)
+
+
 def mari_petals(c, n=6, seed=0, **k):
     kind, ch = MARI[c]
     return F.petal_set(kind, n, seed=("bed", c, seed), ppm=5000, **dict(ch, points=TONGUE, **k))
@@ -133,13 +143,27 @@ def mg_bud():
 
 V_W = recolour([(0, (0.50, 0.05, 0.16)), (0.10, (0.50, 0.06, 0.18)), (0.17, (0.62, 0.46, 0.50)), (0.30, (0.66, 0.65, 0.63)), (1, (0.68, 0.67, 0.645))])
 V_P = recolour([(0, (0.44, 0.025, 0.20)), (0.12, (0.48, 0.03, 0.24)), (0.26, (0.57, 0.17, 0.41)), (1, (0.60, 0.24, 0.47))])
-PROP = [(0, 0), (0.15, 0.10), (0.46, 0.32), (0.84, 0.58), (1.0, 0.78), (0.95, 0.90), (0.74, 0.975), (0.40, 1.0), (0, 0.985)]              # overlaps like a propeller
+PROP = [(0, 0), (0.13, 0.10), (0.42, 0.32), (0.80, 0.55), (0.99, 0.70), (1.0, 0.78), (0.88, 0.885), (0.62, 0.965), (0.30, 1.0), (0, 1.0)]              # overlaps like a propeller
 VINCA = {c: dict(k, points=PROP, ratio=1.30, skew=0.18) for c, k in (("w", V_W), ("p", V_P))}
 
 
 def vi_leaf(k):
     lf = L.leaf("vinca", ("vi", k), 1870, age=(0, 0, 0.05, 0.5)[k], length=0.052, top=((0.165, 0.255, 0.095), (0.180, 0.270, 0.100), (0.160, 0.245, 0.095), (0.30, 0.31, 0.12))[k], vein=(0.46, 0.52, 0.32), ratio=0.42)
     return flat(lf)
+
+
+def vi_spray(k):
+    return spray([L.leaf("vinca", ("vi", i), 1870, age=0.05 * i, length=0.050, top=((0.165, 0.255, 0.095), (0.180, 0.270, 0.100), (0.160, 0.245, 0.095))[i % 3], vein=(0.46, 0.52, 0.32), ratio=0.42) for i in range(4)], ("vi", k), 0.10, 0.0145, 0.92,
+                 turn=0.5 + 0.9 * k, col=(0.28, 0.30, 0.14), angle=1.05, sizes=(1.0, 1.0, 0.9, 0.55))
+
+
+def mi_spray(k):
+    return spray([L.leaf("four_oclock", ("mis", i), 1870, age=0.08 * i, length=0.066, ratio=0.62, holes=i % 2, top=((0.175, 0.258, 0.098), (0.195, 0.275, 0.105))[i % 2]) for i in range(4)], ("mi", k), 0.17, 0.034, 0.95, turn=0.6 + k,
+                 col=(0.30, 0.33, 0.15), r=0.0026, angle=1.0, sizes=(1.1, 1.05, 0.85, 0.6), petiole=0.014)
+
+
+def zi_spray(k):
+    return spray([L.leaf("zinnia", ("zis", i), 1870, age=0.1 * i, length=0.066, top=(0.205, 0.280, 0.120)) for i in range(4)], ("zi", k), 0.16, 0.030, 1.0, turn=0.7, col=(0.27, 0.32, 0.14), r=0.0020, angle=1.0, sizes=(1.0, 1.05, 0.9, 0.6))
 
 
 def vi_flower(c, seed=0):
@@ -214,7 +238,7 @@ def sa_spike(state, seed=0, length=0.15):
 
 # ---------------------------------------------------------------- celosia (feather and comb)
 
-C_MAG, C_GOLD, C_FOOT = (0.40, 0.020, 0.17), (0.60, 0.36, 0.03), (0.42, 0.37, 0.31)
+C_MAG, C_GOLD, C_FOOT = (0.56, 0.035, 0.245), (0.68, 0.42, 0.04), (0.46, 0.39, 0.32)
 
 
 def ce_leaf(k):
@@ -556,6 +580,8 @@ def parts():
         P[name] = (ppm and ppm * (1.0 if name[:2] in ("su", "hy", "hi") else 1.16), scene, k)
     for k in range(4):
         add("mg_leaf%d" % k, 1500, lambda k=k: mg_leaf(k), thin=0.3)
+    for k in range(2):
+        add("mg_spray%d" % k, 1100, lambda k=k: mg_spray(k), thin=0.3)
     for c in "oym":
         for k in range(2):
             add("mg_ray_%s%d" % (c, k), 2100, lambda c=c, k=k: flat(mari_petals(c, 2, "ray")[k]))
@@ -565,6 +591,10 @@ def parts():
     add("mg_cup", 2100, mg_cup, window=(-0.0052, -0.0235, 0.0052, -0.0005))
     add("mg_old", 1800, mg_old)
     add("mg_bud", 1800, mg_bud)
+    for k in range(2):
+        add("vi_spray%d" % k, 1150, lambda k=k: vi_spray(k))
+    add("mi_spray", 900, lambda: mi_spray(0))
+    add("zi_spray", 900, lambda: zi_spray(0))
     for k in range(4):
         add("vi_leaf%d" % k, 1500, lambda k=k: vi_leaf(k))
     for c in "wp":
@@ -634,7 +664,7 @@ def parts():
 
 
 PLANTS = {"im_mari_o": (112, 112), "im_mari_y": (112, 112), "im_vinca_w": (112, 112), "im_vinca_p": (112, 112), "im_salvia": (112, 144), "im_celo_m": (96, 160), "im_celo_y": (96, 160), "im_mira_m": (128, 128),
-          "im_mira_w": (128, 128), "im_zinnia_p": (112, 160), "im_zinnia_r": (112, 160)}        # whole plants for LOD2, photographed from the meshes
+          "im_mira_w": (128, 128), "im_zinnia_p": (112, 160), "im_zinnia_r": (112, 160), "im_comb": (96, 160)}        # whole plants for LOD2, photographed from the meshes
 
 CRAPE = {"crape_a": lambda: F.crape_myrtle(1, length=0.185, width=0.15, flowers=78, buds=46, color=(0.60, 0.17, 0.40)),
          "crape_b": lambda: F.crape_myrtle(7, length=0.17, width=0.11, flowers=50, buds=60, color=(0.60, 0.17, 0.40)),
