@@ -188,8 +188,14 @@ class Leaf:
                             uvs = None if paint else [self.uv(skin, xx, yy, b0, off) for xx, yy in ((x0, y), (x1, y), (x1, t), (x0, t))]
                             self.quad(x0, x1, y, t, e, mat, uvs)
                         y = max(y, min(h1, end))
-        if gap:
-            self.quad(X0, X1, Y0, Y1, e - 0.0045, "IW_Bldg_SteelDark", mb=self.dm)
+        if gap:                                                              # the dark ground of the grooves, open where a window sits
+            cuts = sorted({X0, X1, *[c for h in holes for c in h[:2]]})
+            for x0, x1 in zip(cuts[:-1], cuts[1:]):
+                y = Y0
+                for h0, h1 in [*sorted((h[2], h[3]) for h in holes if h[0] < (x0 + x1) / 2 < h[1]), (Y1, Y1)]:
+                    if h0 - y > 1e-4:
+                        self.quad(x0, x1, y, h0, e - 0.0045, "IW_Bldg_SteelDark", mb=self.dm)
+                    y = h1
 
     def full(self, cell, mat):
         """A leaf whose picture is a whole cell."""
@@ -347,7 +353,7 @@ def leaf_back(L, r, era, frame):
     """Kitchen door (勝手口): slats of glass that tilt, a pane behind a grille, or two panes; ribbed panel below. Older ones flush, of painted plywood with a small window."""
     w, h = L.w, L.h; m = frame; x0, x1 = 0.085, w - 0.085; form = r.choice({"s40": ("flush", "bars", "slats"), "s50": ("bars", "slats", "slats", "flush")}.get(era, ("slats", "bars", "two"))); glass = r.choice(("frost", "figured", "wire") if era in ("s40", "s50") else ("frost",)); k = 0.86
     if form == "flush":
-        q = (w / 2 - 0.15, w / 2 + 0.15, h - 0.62, h - 0.20); L.quad(0, w, 0, h, -0.0045, "IW_Bldg_SteelDark", mb=L.dm); L.face("walnut", [w / 3, 2 * w / 3], holes=[q], mat="IW_Bldg_F8Timber" if r.random() < 0.4 else "IW_Bldg_Door", gap=0.004)
+        q = (w / 2 - 0.15, w / 2 + 0.15, h - 0.62, h - 0.20); L.face("walnut", [w / 3, 2 * w / 3], holes=[q], mat="IW_Bldg_F8Timber" if r.random() < 0.4 else "IW_Bldg_Door", gap=0.004)
         L.pane(*q, "wire", 0.014, m); L.mould(q[0] - 0.026, q[1] + 0.026, q[2] - 0.026, q[3] + 0.026, m, 0.026, 0.008); L.box(0.0, w, 0.0, 0.16, 0.0, 0.0025, GALV)
         knob(L.dm, L.F, L.a(w - 0.075), L.z0 + 0.95, L.d, STEEL); return m
     top = h - 0.085; low = (x0, x1, 0.12, k - 0.075); q = (x0, x1, k, top); L.face(None, [], holes=[q, low], mat=m)
