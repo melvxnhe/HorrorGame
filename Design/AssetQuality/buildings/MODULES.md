@@ -182,7 +182,7 @@ finish become **one material `IW_Bldg_W<Finish>`** and the tone goes into the ve
 
 | I want | I do |
 |---|---|
-| the look of this house | `wall_mat_of(b)` (layout wall, period, no twin within 32 m); second look of the ground floor: `siding_below(b, wm)` or None |
+| the look of this house | `wall_mat_of(b)` (layout wall, period, no twin within 32 m, brightness near the level of the layout wall: `walls._LEVEL`, because the light of the town was set with it); second look of the ground floor: `siding_below(b, wm)` or None |
 | a wall with openings | `walls(...)` / `wallq(...)`, then `cut(...)`. The wall becomes one welded piece with holes (one lightmap chart, no bands), joints and weather are made in `flush_walls` |
 | a small part that belongs to a wall | its look as material, UV not given or in **metres**; weather and tone are added by themselves, and a face in the plane of a wall goes on with that wall's picture |
 | the old names (`IW_Bldg_MortarBeige`, `TimberDark`, `Concrete`, `Base` ...) | still work. For a whole wall they mean "one of a few looks, the same for the whole house"; on a small part one fixed look (`wall_looks.OLD`) |
