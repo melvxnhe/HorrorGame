@@ -7,8 +7,8 @@ Writes to Assets/Iwatsuki/Station/Art; colours measured on photographs (research
     T_ShellUp     3.6 m, four upright metal panels of 0.9 m, one level joint         T_ShellLevel  3.6 m, 2 x 6 level panels of 1.8 x 0.6 m
     T_ShellHall   3.6 m from the floor up: steel skirting, dark dado to 1.0 m, cream panels 1.8 x 1.1 m; alpha = smoothness
     T_ShellStrip  1.2 m, eight ceiling strips of 0.15 m                              T_ShellBlock  1 m, 5 x 5 glass blocks
-    T_ShellRoof   2 m, metal roof in the form of tiles, u along the eaves            T_ShellDeck   4 m of painted steel: lower half clean, upper half rusty at the joints
-    T_ShellTrim   4 m of every plain paint, one row each (shell_kit.TRIMS)           T_ShellLit    downlights, windows from outside and inside, rooms, with T_ShellLit_Emission
+    T_ShellRoof   2 m, metal roof in the form of tiles, u along the eaves            T_ShellTrim   4 m of every plain paint, one row each (shell_kit.TRIMS), and below
+    them 4 m of painted steel in eight bands: lower half clean, upper half rusty      T_ShellLit    downlights, windows from outside and inside, rooms, with T_ShellLit_Emission
 """
 import argparse
 import os
@@ -45,8 +45,16 @@ def blur(a, s):
     return gaussian_filter(a, s, mode="wrap")
 
 
+HALF = {"T_ShellHall_Normal", "T_ShellLevel_Normal", "T_ShellUp_Normal", "T_ShellLit_Color"}      # half as fine as drawn: 7 mm per pixel carries a joint of 10 mm, and a station stays within 4 MB
+
+
 def save(name, rgb, alpha=None):
-    a = clip(rgb if rgb.ndim == 3 else np.dstack([rgb] * 3)); a = np.dstack([a, clip(alpha)]) if alpha is not None else a; Image.fromarray((a * 255 + 0.5).astype(np.uint8)).save(os.path.join(OUT, name + ".png"), optimize=True)
+    a = clip(rgb if rgb.ndim == 3 else np.dstack([rgb] * 3)); a = np.dstack([a, clip(alpha)]) if alpha is not None else a
+    if name in HALF:
+        h, w, c = a.shape; a = a.reshape(h // 2, 2, w // 2, 2, c).mean((1, 3))
+        if name.endswith("_Normal"):
+            n = a * 2 - 1; a = n / np.linalg.norm(n, axis=2, keepdims=True) * 0.5 + 0.5
+    Image.fromarray((a * 255 + 0.5).astype(np.uint8)).save(os.path.join(OUT, name + ".png"), optimize=True)
 
 
 def normal(name, h, k=1.0, tx=0.0, ty=0.0):
@@ -152,7 +160,7 @@ def deck():
         else:
             rgb = paint(s, 0.06, 0); rgb, _ = rusty(h, w, rgb, 0.45 * np.ones((h, w)), s + 7)
         out[H - (k + 1) * h:H - k * h] = rgb
-    save("T_ShellDeck_Color", out)
+    return out
 
 
 def trim():
@@ -165,7 +173,7 @@ def trim():
         if k == "footblue":                                          # rubbed to the primer
             e = clip(field(h, w, 6, 70, s + 5) * 3 - 1.0); rgb = rgb * (1 - 0.6 * e[..., None]) + np.array([0.62, 0.62, 0.60]) * 0.6 * e[..., None]
         out[y0:y1] = rgb
-    save("T_ShellTrim_Color", out)
+    save("T_ShellTrim_Color", np.concatenate([out, deck()]))
 
 
 # ------------------------------------------------------------------------------------------------ lights and rooms
@@ -215,7 +223,14 @@ def lit():
     save("T_ShellLit_Color", C); save("T_ShellLit_Emission", E)
 
 
-ALL = dict(up=up, level=level, hall=hall, strip=strip, block=blockwall, roof=roof, deck=deck, trim=trim, lit=lit)
+ALL = dict(up=up, level=level, hall=hall, strip=strip, block=blockwall, roof=roof, trim=trim, lit=lit)
+
+
+def build():
+    """All pictures (station_surfaces.main calls it, so station_art.py makes them, too)."""
+    os.makedirs(OUT, exist_ok=True)
+    for f in ALL.values():
+        f()
 
 
 def main():
@@ -223,7 +238,7 @@ def main():
     for k in a.only.split(",") if a.only else ALL:
         ALL[k]()
     if a.sheet:
-        F = ["Up", "Level", "Hall", "Strip", "Block", "Roof", "Deck", "Trim", "Lit"]; S = Image.new("RGB", (512 * 5, 1024 + 512)); at = 0
+        F = ["Up", "Level", "Hall", "Strip", "Block", "Roof", "Trim", "Lit"]; S = Image.new("RGB", (512 * 5, 1024 + 512)); at = 0
         for k in F + [f + "|" for f in F[:6]] + ["Lit^"]:
             f = os.path.join(OUT, "T_Shell%s_%s.png" % (k.strip("|^"), "Normal" if k[-1] == "|" else "Emission" if k[-1] == "^" else "Color"))
             if at < 15 and os.path.exists(f):

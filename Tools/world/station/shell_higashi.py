@@ -78,11 +78,11 @@ def seams(b, P0, P1, Q0, Q1, n, step=0.45, h=0.03):
 
 def gable_window(b, F, w, v0, v1, pitch, lit="stairroom", depth=0.10):
     """The window that fills a low gable: level sill, a head that follows the roof, a post in the middle."""
-    P = lambda u, v, d: F.at(u, v, d); tip = v1 + w * pitch; O = [(-w, v0), (-w, v1), (0, tip), (w, v1), (w, v0)]; r = lit_uv(lit if lit else "stairroom"); U = lambda u, v: (r[0] + (u + w) / (2 * w) * (r[2] - r[0]), r[1] + (v - v0) / (tip - v0) * (r[3] - r[1]))
+    P = lambda u, v, d: F.at(u, v, d); tip = v1 + w * pitch; O = [(-w, v0), (-w, v1), (0, tip), (w, v1), (w, v0)]; r = lit_uv(lit if lit else "glass"); U = lambda u, v: (r[0] + (u + w) / (2 * w) * (r[2] - r[0]), r[1] + (v - v0) / (tip - v0) * (r[3] - r[1]))
     for (a, c) in zip(O, O[1:] + O[:1]):
         m = F.U * (-(a[0] + c[0]) / 2) + UP * ((v0 + v1) / 2 + 0.2 - (a[1] + c[1]) / 2); b.quad(P(*a, 0), P(*c, 0), P(*c, -depth), P(*a, -depth), m, "t.black")
     for q in ([(-w, v0), (-w, v1), (0, tip), (0, v0)], [(0, v0), (0, tip), (w, v1), (w, v0)]):
-        b.face([P(*c, -depth) for c in q], F.N, "ShellLit" if lit else "GlassDark", uv=[U(*c) for c in q] if lit else None)
+        b.face([P(*c, -depth) for c in q], F.N, "ShellLit", uv=[U(*c) for c in q])
     f = 0.07; e = -depth + 0.03
     for x0, x1 in ((-w, -w + f), (-f / 2, f / 2), (w - f, w)):
         t = lambda u: v1 + (w - abs(u)) * pitch; b.quad(P(x0, v0, e), P(x0, t(x0), e), P(x1, t(x1), e), P(x1, v0, e), F.N, "t.black")
@@ -128,12 +128,12 @@ def street(b, S, tower):
     """All of an exit stair but its steps, rails and the escalator: inner walls, dado, sloped ceiling with tubes, outer walls, two stepping gables, the porch."""
     zt, zb, s0, s1, e1 = S["zt"], S["zb"], S["s0"], S["s1"], S["e1"]; d = 1 if zb > zt else -1; run = abs(zb - zt); xc = (s0 + s1) / 2; sl = Slope(V(xc, DECK, zt), V(0, 0, d), run, DECK - PLAZA, 1.8); lo = PLAZA + 3.4; ceil = lambda a: HEAD0 + (lo - HEAD0) * a / run; T = 0.2
     # ---- inside: the two walls, the dado, windows as the outside has them
-    zm = zt + d * run * 0.49; wins = [(3.9, 7.35), (5.9, 6.55), (9.2, 4.65)]
+    zm = zt + d * run * 0.49; wins = [(3.9, 7.35), (5.9, 6.55), (9.2, 4.65)]; g0 = lit_uv("glass")
     for x, n in ((s0, 1), (e1, -1)):
         F = Face(V(x, 0, 0), V(n, 0, 0)); u = lambda z: z * F.U[2]; ln = [(u(zt + d * a), y - 0.5) for a, y in sl.line()]; wall_between(b, F, sorted(ln), sorted([(u(zt), HEAD0), (u(zb), lo)]), PANEL)
         side = np.cross(UP, sl.d)[0]; slope_dado(b, sl, (x - xc) * side, 1 if side * n > 0 else -1, h=1.0 if x == s0 else 1.15, d=0.012)
         for a, y in wins:
-            h = tuple(sorted((u(zt + d * (a - 0.45)), u(zt + d * (a + 0.45))))) + (y, y + 1.05); b.quad(F.at(h[0], h[2], 0.006), F.at(h[0], h[3], 0.006), F.at(h[1], h[3], 0.006), F.at(h[1], h[2], 0.006), F.N, "GlassDark"); sash(b, F, h, 0.022, 1, 2, 0.05, "t.black"); reveal(b, F, h, 0.022, 0.0, "t.black")
+            h = tuple(sorted((u(zt + d * (a - 0.45)), u(zt + d * (a + 0.45))))) + (y, y + 1.05); b.quad(F.at(h[0], h[2], 0.006), F.at(h[0], h[3], 0.006), F.at(h[1], h[3], 0.006), F.at(h[1], h[2], 0.006), F.N, "ShellLit", uv=[(g0[0], g0[1]), (g0[0], g0[3]), (g0[2], g0[3]), (g0[2], g0[1])]); sash(b, F, h, 0.022, 1, 2, 0.05, "t.black"); reveal(b, F, h, 0.022, 0.0, "t.black")
     # parapet between the steps and the escalator, a steel cap on it
     for x, n in ((s1, -1), (s1 + 0.2, 1)):
         F = Face(V(x, 0, 0), V(n, 0, 0)); u = lambda z: z * F.U[2]; ln = [(u(zt + d * a), y) for a, y in sl.line()]; wall_between(b, F, sorted((p, y - 0.5) for p, y in ln), sorted((p, y + 0.9) for p, y in ln), "t.ivory")
@@ -235,7 +235,7 @@ def bridge(shell, inner, glass, floors):
         else:
             shell.quad(V(x0, SLAB, z0), V(x1, SLAB, z0), V(x1, SLAB, z1), V(x0, SLAB, z1), -UP, "DeckUnder")
     for x, z0, z1 in ((0.0, -3.2, 10.5), (7.0, -3.2, 10.5), (26.5, -10.8, 10.5), (30.0, -10.8, 10.5), (38.0, -10.8, -0.8), (48.0, -10.8, -0.8), (57.0, -10.8, -0.8), (18.4, 1.35, 10.5), (18.4, -3.2, -1.35), (12.0, 1.35, 10.5)):
-        for w, h, y in ((0.30, 0.04, SLAB - 0.58), (0.03, 0.56, SLAB - 0.28)):
+        for w, h, y in ((0.30, 0.04, SLAB - 0.40), (0.03, 0.38, SLAB - 0.19)):
             shell.beam(V(x, y, z0), V(x, y, z1), w, h, "t.creamrust", faces="lrb" if h > 0.1 else "lrtb", ends="ab")
     for z, x0, x1 in ((-3.1, -2.2, 23.5), (4.6, -2.2, 32.2), (9.9, -2.2, 32.2), (-10.7, 23.6, 58.2), (-5.8, 23.6, 58.2), (-0.9, 32.3, 58.2)):
         shell.beam(V(x0, SLAB - 0.15, z), V(x1, SLAB - 0.15, z), 0.15, 0.30, "t.cream", faces="lrb")
@@ -260,8 +260,8 @@ def bridge(shell, inner, glass, floors):
     for a, c in zip(zj, zj[1:]):
         q(fs, S[0] + 0.35, S[1], a + (j if a > S[2] else 0), c - (j if c < S[3] else 0), "ShellFloorC")
         if c < S[3]:
-            q(fs, S[0] + 0.35, S[1], c - j, c + j, "t.joint")
-    q(fw, E[0], E[0] + 2 * j, E[2], E[3], "t.joint"); q(fw, E[0] + 2 * j, 45.0, E[2], E[3], "ShellFloorC"); q(fw, 45.0, 45.0 + 2 * j, E[2], E[3], "t.joint"); q(fw, 45.0 + 2 * j, E[1], E[2], E[3], "ShellFloorC"); q(fd, D[0], D[1], D[2], D[3] - 2 * j, "ShellFloorC"); q(fd, D[0], D[1], D[3] - 2 * j, D[3], "t.joint")
+            q(inner, S[0] + 0.35, S[1], c - j, c + j, "t.joint")
+    q(inner, E[0], E[0] + 2 * j, E[2], E[3], "t.joint"); q(fw, E[0] + 2 * j, 45.0, E[2], E[3], "ShellFloorC"); q(inner, 45.0, 45.0 + 2 * j, E[2], E[3], "t.joint"); q(fw, 45.0 + 2 * j, E[1], E[2], E[3], "ShellFloorC"); q(fd, D[0], D[1], D[2], D[3] - 2 * j, "ShellFloorC"); q(inner, D[0], D[1], D[3] - 2 * j, D[3], "t.joint")
     # ---- ceilings: white boards with a shadow gap along the walls
     b = inner
     for x0, x1, z0, z1 in (P, S, E, D):
@@ -349,7 +349,7 @@ def under(b):
         b.box(V(x - 0.35, GROUND, z - 0.35), V(x + 0.35, SLAB, z + 0.35), "t.white", "xXzZ"); b.box(V(x - 0.36, GROUND, z - 0.36), V(x + 0.36, 0.9, z + 0.36), DARK, "xXzZY")
     b.box(V(-1.8, GROUND, 10.1), V(-1.1, SLAB, 10.8), "t.concrete", "xXzZ")
     for x, z, n in ((32.33, 27.2, 0), (32.33, 12.0, 0), (58.33, -2.0, 0), (58.33, -19.4, 0), (24.4, -10.85, -1), (31.9, -10.85, -1)):     # rain pipes
-        dz = 0.06 * n; g = V(x, 0, z + dz); downpipe(b, [g + UP * (EAVE + 0.02), g + UP * (0.1 if z > 8 or z < -12 else SLAB - 0.4)], 0.05)
+        dz = 0.06 * n; g = V(x, 0, z + dz); downpipe(b, [g + UP * (EAVE + 0.02), g + UP * 0.1] if z > 8 else [g + UP * (EAVE + 0.02), g + UP * 2.6, V(x - 0.16, 2.44, z)] if z < -12 else [g + UP * (EAVE + 0.02), g + UP * (SLAB - 0.4)], 0.05)
 
 
 def base(b, F, u0, u1, h=1.0):
@@ -392,7 +392,7 @@ def platform(canopy, stair, stairb, lift, deckc):
     # lift on the platform
     lx0, lx1, lz0, lz1 = LIFT; lift.box(V(lx0, PTOP + 1.0, lz0), V(lx1, SLAB, lz1), PANEL, "xXzZ"); lift.box(V(lx0 - 0.012, PTOP, lz0 - 0.012), V(lx1 + 0.012, PTOP + 1.0, lz1 + 0.012), DARK, "xXzZY"); lift_frame(lift, Face(V(lx0, 0, 0), V(-1, 0, 0)), PTOP)
     for k, (x, z) in enumerate(DECK_COLUMNS):
-        column(deckc, x, z, PTOP, SLAB - 0.60, "columnH2" if k % 2 else "columnH", 0.3, block=False, head=False)
+        column(deckc, x, z, PTOP, SLAB - 0.42, "columnH2" if k % 2 else "columnH", 0.3, block=False, head=False)
 
 
 def base_on(b, F, u0, u1):

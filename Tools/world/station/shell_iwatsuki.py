@@ -80,14 +80,14 @@ def bridge(shell, inner, glass, floors):
         for x0, x1, m in ((PX[0], xs, "ShellFloorB"), (xs, PX[1], "ShellFloorA")):
             fp.quad(V(x0, DECK, a), V(x0, DECK, c), V(x1, DECK, c), V(x1, DECK, a), UP, m)
         if z1 < PZ[1]:
-            fp.quad(V(PX[0], DECK, z1 - g), V(PX[0], DECK, z1 + g), V(PX[1], DECK, z1 + g), V(PX[1], DECK, z1 - g), UP, "t.joint")
+            inner.quad(V(PX[0], DECK, z1 - g), V(PX[0], DECK, z1 + g), V(PX[1], DECK, z1 + g), V(PX[1], DECK, z1 - g), UP, "t.joint")
     jx = [QX[0], GX1 + 0.4] + [x for x in np.arange(GX1 + 0.4 + 3.6, QX[1] - 1, 3.6)] + [QX[1]]
     for i, (x0, x1) in enumerate(zip(jx, jx[1:])):
         a, c = x0 + (g if i else 0), x1 - (g if x1 < QX[1] else 0); parts = [(QZ[0], QZ[1], "ShellFloorB")] if i == 0 else [(QZ[0], QZ[0] + 3.2, "ShellFloorB"), (QZ[0] + 3.2, QZ[1], "ShellFloorA")]
         for z0, z1, m in parts:
             fq.quad(V(a, DECK, z0), V(a, DECK, z1), V(c, DECK, z1), V(c, DECK, z0), UP, m)
         if x1 < QX[1]:
-            fq.quad(V(x1 - g, DECK, QZ[0]), V(x1 - g, DECK, QZ[1]), V(x1 + g, DECK, QZ[1]), V(x1 + g, DECK, QZ[0]), UP, "t.joint")
+            inner.quad(V(x1 - g, DECK, QZ[0]), V(x1 - g, DECK, QZ[1]), V(x1 + g, DECK, QZ[1]), V(x1 + g, DECK, QZ[0]), UP, "t.joint")
     # ---- ceilings: strips along the walk, a pale shadow gap along the walls
     b = inner; e = 0.12
     for (x0, x1), (z0, z1), along in (((PX[0], PX[1]), PZ, "z"), ((GX1, QX[1]), QZ, "x")):
@@ -109,7 +109,7 @@ def bridge(shell, inner, glass, floors):
     b.box(V(GX0 + t, DECK, BOOTH0), V(GX1 - t, CEIL, BOOTH0 + 0.02), "ShellHall", "Z"); b.box(V(GX0 + t, DECK, BOOTH1 - 0.02), V(GX1 - t, CEIL, BOOTH1), "ShellHall", "z"); b.quad(V(GX0 + t, DECK + 2.6, BOOTH0), V(GX0 + t, DECK + 2.6, BOOTH1), V(GX1 - t, DECK + 2.6, BOOTH1), V(GX1 - t, DECK + 2.6, BOOTH0), -UP, "t.soffit")
     # ---- shop annex behind the glass
     ax = PX[0] - w - 3.6; ix = ax + 0.3; z0, z1 = SHOP[0] - 0.3, SHOP[1] + 0.3; x1 = PX[0] - w; shell.box(V(ax, SLAB, SHOP[0] - 0.6), V(x1, TOP - 0.3, SHOP[1] + 0.6), WHITE, "xyzZ"); shell.quad(V(ax - 0.1, TOP - 0.3, SHOP[0] - 0.7), V(x1, TOP - 0.05, SHOP[0] - 0.7), V(x1, TOP - 0.05, SHOP[1] + 0.7), V(ax - 0.1, TOP - 0.3, SHOP[1] + 0.7), UP, "t.roofdark"); shell.box(V(ax - 0.1, TOP - 0.5, SHOP[0] - 0.7), V(ax, TOP - 0.3, SHOP[1] + 0.7), "t.gutter", "xyzZ")
-    b.quad(V(ix, DECK, z0), V(ix, DECK, z1), V(x1, DECK, z1), V(x1, DECK, z0), UP, "ShellFloorA"); b.quad(V(ix, DECK + 2.8, z0), V(ix, DECK + 2.8, z1), V(x1, DECK + 2.8, z1), V(x1, DECK + 2.8, z0), -UP, "t.soffit")
+    floors[0].quad(V(ix, DECK, z0), V(ix, DECK, z1), V(x1, DECK, z1), V(x1, DECK, z0), UP, "ShellFloorA"); b.quad(V(ix, DECK + 2.8, z0), V(ix, DECK + 2.8, z1), V(x1, DECK + 2.8, z1), V(x1, DECK + 2.8, z0), -UP, "t.soffit")
     for z, n in ((z0, 1), (z1, -1)):
         b.quad(V(ix, DECK, z), V(ix, DECK + 2.8, z), V(x1, DECK + 2.8, z), V(x1, DECK, z), V(0, 0, n), "ShellHall")
 
@@ -123,7 +123,7 @@ def panels():
 
 
 def downlights(b):
-    """Two small round lamps for every light panel of before: four rows in the passage, eight in the paid hall. StationBuilder.Shell.cs draws the same (Downlights)."""
+    """Two small round lamps for every light panel of before: four rows in the passage, eight in the paid hall. The area lights stay where they were."""
     for x, z, along, on in panels():
         for s in (-1, 1):
             downlight(b, x + (0 if along else s * 1.05), z + (s * 1.18 if along else 0), CEIL, on)
@@ -274,16 +274,16 @@ def in_stair(x, m):
 
 
 def canopies(p1, island):
-    for b, z0, z1, mid, sz, seed in ((p1, P1[0] - 0.1, P1[1] + 0.3, P1_MID, STAIR_P1, 1), (island, ISLAND[0] - 0.3 + 0.3, ISLAND[1] + 0.3 - 0.3, IS_MID, STAIR_IS, 2)):
+    for b, z0, z1, mid, sz, seed in ((p1, *P1, P1_MID, STAIR_P1, 1), (island, *ISLAND, IS_MID, STAIR_IS, 2)):
         cols = [x for x in np.arange(-47.5, CANOPY_X[1] + 1e-3, 10.0) if not in_stair(x, 1.5)]; beams = [x for x in np.arange(CANOPY_X[0] + 2.5, CANOPY_X[1], 5.0) if not in_stair(x, 0.4)]
         platform_roof(b, *CANOPY_X, z0, z1, mid, [(STAIR_X, STAIR_X + STAIR_RUN, sz[0] - 0.25, sz[1] + 0.25)], cols, beams, 0.10, "columnI", pipes=(1, 3, 5, 6))
 
 
 # ------------------------------------------------------------------------------------------------ all of it
 def build():
-    B = {n: Batch(n) for n in ("DeckShell", "DeckInterior", "DeckGlass", "Floor_Passage", "Floor_Paid", "StationFront", "StationBacks", "Sign_front_iwatsuki", "Stair_East", "Stair_West", "Stair_P1", "Stair_Island", "Canopy_P1", "Canopy_Island", "DeckColumns")}
+    B = {n: Batch(n) for n in ("DeckShell", "DeckInterior", "DeckGlass", "Floor_Passage", "Floor_Paid", "StationFront", "Sign_front_iwatsuki", "Stair_East", "Stair_West", "Stair_P1", "Stair_Island", "Canopy_P1", "Canopy_Island", "DeckColumns")}
     bridge(B["DeckShell"], B["DeckInterior"], B["DeckGlass"], (B["Floor_Passage"], B["Floor_Paid"])); downlights(B["DeckInterior"]); under_bridge(B["DeckShell"])
-    front(B["StationFront"], B["StationBacks"], B["DeckGlass"], B["Sign_front_iwatsuki"]); west(B["StationFront"], B["StationBacks"])
+    front(B["StationFront"], B["DeckShell"], B["DeckGlass"], B["Sign_front_iwatsuki"]); west(B["DeckShell"], B["DeckShell"]); B["DeckShell"].give(B["DeckInterior"], "ShellHall")      # what nobody sees from the plaza needs no renderer of its own
     for nm, (zt, zb), e1 in (("Stair_East", EAST, 4.55), ("Stair_West", WEST, 3.0)):
         S = street_stair(B[nm], zt, zb, -3.0, 3.0, -3.0, e1, DECK - PLAZA, 1.8, "ShellHall", "ShellStrip", low=3.4 if nm == "Stair_East" else 3.4, glow_rows=2)
         if nm == "Stair_East":                                       # parapet between the steps and the escalator, a steel cap on it
@@ -297,7 +297,7 @@ def build():
             slope_dado(B[nm], S, (3.0 - 0.0) * np.cross(UP, S.d)[0], -1 if np.cross(UP, S.d)[0] > 0 else 1, h=0.98)
         B[nm].box(V(-3.0, GROUND, zt - 0.2 if zb < zt else zt), V(3.0, SLAB, zt if zb < zt else zt + 0.2), "t.concrete", "Z" if zb < zt else "z")
     for nm, sz in (("Stair_P1", STAIR_P1), ("Stair_Island", STAIR_IS)):
-        platform_stair(B[nm], STAIR_X, STAIR_RUN, *sz, STAIR_T, DECK - PTOP, 1.6, WHITE, "ShellHall", "ShellBase")
+        platform_stair(B[nm], STAIR_X, STAIR_RUN, *sz, STAIR_T, DECK - PTOP, 1.6, WHITE, "ShellHall", "t.dado")
     canopies(B["Canopy_P1"], B["Canopy_Island"]); deck_columns(B["DeckColumns"])
     return list(B.values())
 

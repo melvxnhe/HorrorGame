@@ -134,7 +134,7 @@ BAND = {"clean": 0, "rusty": 1, "rib": 2, "ribrust": 3, "columnI": 4, "columnH":
 
 
 def deck_uv(band, u, w0, w1):
-    """T_ShellDeck: 4 m along (repeats) x eight bands across, counted from below; w 0..1 across a band. For a quad (u0 w0, u0 w1, u1 w1, u1 w0)."""
+    """Lower half of T_ShellTrim: 4 m along (repeats) x eight bands across, counted from below; w 0..1 across a band. For a quad (u0 w0, u0 w1, u1 w1, u1 w0)."""
     v = lambda w: (BAND[band] + 0.04 + 0.92 * w) / 8; return [(u[0] / 4, v(w0)), (u[0] / 4, v(w1)), (u[1] / 4, v(w1)), (u[1] / 4, v(w0))]
 
 
@@ -142,7 +142,7 @@ def platform_roof(b, x0, x1, z0, z1, mid, holes, columns, beams, rust, band="col
     """Folded-plate roof of a platform on one row of columns: ribs across the platform, purlins along it, tapered arms, a centre beam, gutter and fascia at both edges.
     holes: [(x0, x1, z0, z1)] over the stairs. rust: which beams show much rust, 0..1. Its lowest plane is `top`, where the C# code hangs the tubes."""
     y = top; rng = np.random.default_rng(11); W = z1 - z0; rz = lambda a, c, i: rust > 0 and rng.random() < rust
-    # ---- the folded plate: ribs across the platform (z), two faces per rib; the flats of the real profile are drawn in T_ShellDeck (its third band)
+    # ---- the folded plate: ribs across the platform (z), two faces per rib; the flats of the real profile are drawn in the picture (the third band)
     def plate(a, c, za, zb):
         n = max(1, round((c - a) / pitch)); p = (c - a) / n
         for i in range(n):
@@ -192,11 +192,11 @@ def platform_roof(b, x0, x1, z0, z1, mid, holes, columns, beams, rust, band="col
     for k, x in enumerate(columns):
         column(b, x, mid, PTOP, y - 0.35, band if k % 2 == 0 or band != "columnH" else "columnH2")
         if k in pipes:                                               # rain pipe: from the gutter along the arm, down the column
-            s = 1 if k % 2 else -1; ze = z1 if s > 0 else z0; px = x + 0.21; downpipe(b, [V(px, y - 0.12, ze - s * 0.15), V(px, y - 0.30, ze - s * 0.32), V(px, y - 0.42, mid + s * 0.22), V(px, y - 0.55, mid + s * 0.10), V(px, PTOP + 0.05, mid + s * 0.10)], 0.04)
+            s = 1 if k % 2 else -1; ze = z1 if s > 0 else z0; px = x + 0.21; downpipe(b, [V(px, y - 0.12, ze - s * 0.15), V(px, y - 0.30, ze - s * 0.32), V(px, y - 0.42, mid + s * 0.22), V(px, y - 0.55, mid + s * 0.10), V(px, PTOP + 2.35, mid + s * 0.10), V(x + 0.1, PTOP + 2.2, mid + s * 0.10)], 0.04)      # into the column over head height: its collider is the column alone
 
 
 def column(b, x, z, y0, y1, band="columnI", w=0.16, block=True, head=True):
-    """Box column out of one picture (T_ShellDeck: rubbed foot, ring, rust at the plates), a concrete block under it, the bolted plate and two gussets at its head."""
+    """Box column out of one picture (painted steel: rubbed foot, ring, rust at the plates), a concrete block under it, the bolted plate and two gussets at its head."""
     lo = y0 + (0.10 if block else 0.0); bw = w + 0.05; r = abs(x * 0.37 + z) % 1
     if block:
         b.box(V(x - bw, y0, z - bw), V(x + bw, y0 + 0.10, z + bw), "t.concrete", "xXzZY")
@@ -219,11 +219,11 @@ def platform_stair(b, x0, run, z0, z1, wall_t, drop, landing, outside, inside, f
         S = Slope(V(X(0), DECK, zc), V(flip, 0, 0), run, drop, landing); a, c = sorted((ui(X(0)), ui(X(run)))); ln = S.line(); low = sorted([(ui(X(q)), y - 0.45) for q, y in ln]); wall_between(b, I, low, sorted([(ui(X(0)), CEIL - 0.0), (ui(X(run)), CANOPY)]), inside); slope_dado(b, S, side_of(S, zo - s * wall_t), 1 if np.cross(UP, S.d)[2] * -s > 0 else -1, mat=dado)
         if glass_band:                                               # a slanted window on both faces of the wall, on the upper flight
             for F, u in ((O, uo), (I, ui)):
-                sloped_window(b, F, [(u(X(1.2)), DECK - 0.6 * drop / run), (u(X(6.6)), DECK - 6.0 * drop / run)], 1.35, 2.05, "GlassDark", posts=4)
+                sloped_window(b, F, [(u(X(1.2)), DECK - 0.6 * drop / run), (u(X(6.6)), DECK - 6.0 * drop / run)], 1.35, 2.05, "ShellLit", uv=lit_uv("glass"), posts=4)
         b.quad(V(X(run), PTOP, zo), V(X(run), yr(run), zo), V(X(run), yr(run), zo - s * wall_t), V(X(run), PTOP, zo - s * wall_t), V(flip, 0, 0), "t.cap")
     # roof: skin with a fascia, strip ceiling under it
     e = 0.15; r0, r1 = -0.0, run + 0.35; q = lambda a, dy, z: V(X(a), yr(a) + dy, z); n = V(flip * (hi - lo) / run, 1, 0)
-    b.quad(q(r0, 0.16, z0 - e), q(r1, 0.16, z0 - e), q(r1, 0.16, z1 + e), q(r0, 0.16, z1 + e), n, "ShellRoof", uv=[(z0 - e, 0), (z0 - e, r1 * 1.12), (z1 + e, r1 * 1.12), (z1 + e, 0)]); L = run * 1.12
+    b.quad(q(r0, 0.16, z0 - e), q(r1, 0.16, z0 - e), q(r1, 0.16, z1 + e), q(r0, 0.16, z1 + e), n, "t.roofdark"); L = run * 1.12
     b.quad(q(r0, -0.25, z0 + wall_t), q(run, -0.25, z0 + wall_t), q(run, -0.25, z1 - wall_t), q(r0, -0.25, z1 - wall_t), -n, ceiling, uv=[(z0, 0), (z0, L), (z1, L), (z1, 0)])
     for z, s in ((z0 - e, -1), (z1 + e, 1)):
         b.quad(q(r0, -0.06, z), q(r0, 0.16, z), q(r1, 0.16, z), q(r1, -0.06, z), V(0, 0, s), "t.roofdark"); b.quad(q(r0, -0.06, z), q(r1, -0.06, z), q(r1, -0.06, z - s * e), q(r0, -0.06, z - s * e), -n, "t.soffit")

@@ -198,7 +198,7 @@ def keys_of(o, ids):
 
 def stays(station, o, ids):
     """True per triangle of today's scene that the C# code keeps when the Blender shell is on (StationBuilder.Shell.cs does the same with the batches)."""
-    b = o[0].split("|")[1]; v = o[2]["p"].reshape(-1, 3, 3); c = v.mean(1)
+    b = re.sub("_Night$", "", o[0].split("|")[1]); v = o[2]["p"].reshape(-1, 3, 3); c = v.mean(1)
     if b in GONE[station]:
         return np.zeros(len(c), bool)
     k = keys_of(o, ids); shell = np.array([q in SHELL_MATS or q.replace("Station_", "") in SHELL_KEYS for q in k]); bare = b.replace("Station_", "").replace("Hi_", "")
@@ -208,10 +208,10 @@ def stays(station, o, ids):
         return ~shell
     if bare.startswith("Stair_"):
         steps = np.isin(k, ("Station_FloorTile",)); return ~(shell & ~steps)
-    if bare.startswith("Canopy"):
+    if bare in ("Canopy", "Canopy_P1", "Canopy_Island"):
         return ~shell | ((c[:, 1] > 4.44) & (c[:, 1] < 4.605) & (k == "SteelWhite") & (np.ptp(v[:, :, 0], axis=1) < 1.4) & (np.ptp(v[:, :, 2], axis=1) < 0.2))
     if bare == "PlazaProps" and station == "iwatsuki":
-        lo, hi = v.min(1), v.max(1); box = (lo[:, 0] > -16.6) & (hi[:, 0] < -10.4) & (lo[:, 2] > -52) & (hi[:, 2] < -46.5); lamp = (np.abs(c[:, 0] + 13.6) < 0.35) & (hi[:, 1] < 3.45) & (lo[:, 1] > 2.75) & (c[:, 2] < -47.0); return ~box | lamp
+        lo, hi = v.min(1), v.max(1); box = (lo[:, 0] > -16.6) & (hi[:, 0] < -10.4) & (lo[:, 2] > -52) & (hi[:, 2] < -41.5); lamp = (np.abs(c[:, 0] + 13.6) < 0.35) & (hi[:, 1] < 3.45) & (lo[:, 1] > 2.75) & (c[:, 2] < -47.0); return ~box | lamp
     return np.ones(len(c), bool)
 
 
@@ -245,7 +245,7 @@ def registry(mats, station_root):
 
 
 def relight(station, lamps, spot=0.62, warm=(1.0, 0.90, 0.78)):
-    """The hall lamps as the new ceiling has them (StationBuilder.Shell.cs, Downlights): every area light under a panel of 0.6 x 1.72 m becomes two baked spots under two round lamps."""
+    """The hall lamps as the new ceiling has them (an idea for later, --relight): every area light under a panel of 0.6 x 1.72 m becomes two baked spots under two round lamps."""
     if station != "iwatsuki":
         return lamps
     out = []
@@ -318,7 +318,7 @@ def engine(root, station, time_, name):
 
 def main():
     A = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter); A.add_argument("station", choices=("iwatsuki", "higashi")); A.add_argument("views", nargs="?", default=""); A.add_argument("--time", default="evening"); A.add_argument("--old", action="store_true"); A.add_argument("--side", action="store_true")
-    A.add_argument("--filter", action="store_true"); A.add_argument("--count", action="store_true"); A.add_argument("--mode", default=""); A.add_argument("--res", default="960x540"); A.add_argument("--out", default=OUT); A.add_argument("--tag", default=""); A.add_argument("--oldlamps", action="store_true"); A.add_argument("--spot", type=float, default=0.62); a = A.parse_args(); a.station = a.station.lower(); root = first_checkout()
+    A.add_argument("--filter", action="store_true"); A.add_argument("--count", action="store_true"); A.add_argument("--mode", default=""); A.add_argument("--res", default="960x540"); A.add_argument("--out", default=OUT); A.add_argument("--tag", default=""); A.add_argument("--relight", action="store_true", help="Iwatsuki: two spots under the round lamps instead of every area light (an idea, not what the C# code does)"); A.add_argument("--spot", type=float, default=0.62); a = A.parse_args(); a.station = a.station.lower(); root = first_checkout()
     name = {"iwatsuki": "Iwatsuki_Station", "higashi": "Higashi_Station"}[a.station]; ids = art_ids(root); cams = cameras(a.station, a.views); res = tuple(int(x) for x in a.res.split("x")); os.makedirs(a.out, exist_ok=True)
     import shell_kit as K
     gen = __import__("shell_" + a.station)
@@ -332,7 +332,7 @@ def main():
             count(old, keep, B, cams, res); continue
         soup = soup_of(old) if a.old else S.Soup.join([soup_of(keep), new]); reg = registry(mats, root)
         import gl as GLM, post
-        G = G or GLM.Context(threads=3); sc = scene_class()(G, soup, reg, t, lamps if a.old or a.oldlamps else relight(a.station, lamps, a.spot), a.mode)
+        G = G or GLM.Context(threads=3); sc = scene_class()(G, soup, reg, t, relight(a.station, lamps, a.spot) if a.relight else lamps, a.mode)
         for n, c in cams:
             img = sc.picture(c, res); f = os.path.join(a.out, "%s_%s_%s%s%s" % (a.station[:3], t[:3], n, "_old" if a.old else "", a.tag)); from PIL import Image
             pic = (np.clip(img, 0, 1) * 255 + .5).astype(np.uint8) if a.mode else post.clean(img, t); out = [pic]
@@ -347,25 +347,27 @@ def main():
 
 
 def count(old, keep, B, cams, res):
-    """Triangles inside the frustum and draw calls (renderer x material) of today and of the new station; no occlusion, both with the same measure."""
+    """Triangles and draw calls (renderer x material) of the renderers in the frustum, today and new; no occlusion, both with the same measure."""
     from gl import camera
     new = [(b.name, sorted(set(b.m)), None, None, b) for b in B if len(b)]; sums = lambda L: sum(len(o[3]) for o in L); print("whole scene: %d -> %d triangles (%d stay)" % (sums(old), sums(keep) + sum(len(b) for b in B), sums(keep)))
 
-    def seen(P, vp):
-        q = np.concatenate([P.reshape(-1, 3), np.ones((P.size // 3, 1), P.dtype)], 1) @ vp.T; w = q[:, 3:]; out = np.concatenate([q[:, :1] > w, q[:, :1] < -w, q[:, 1:2] > w, q[:, 1:2] < -w, w < 0.05], 1).reshape(-1, 3, 5); return ~out.all(1).any(1)
-    kn = {o[0].split("|")[1].replace("Station_", ""): o for o in keep}
+    def seen(P, vp):                                                 # as Unity culls: the box round the whole renderer against the six planes
+        P = P.reshape(-1, 3); lo, hi = P.min(0), P.max(0); P = np.array([[(lo, hi)[i >> k & 1][k] for k in range(3)] for i in range(8)], P.dtype); w = np.concatenate([P, np.ones((8, 1), P.dtype)], 1) @ vp.T; w, q = w[:, 3], w
+        return np.array([not any(o.all() for o in (q[:, 0] > w, q[:, 0] < -w, q[:, 1] > w, q[:, 1] < -w, w < 0.05))])
+
+    kn = {re.sub("_Night$", "", o[0].split("|")[1].replace("Station_", "")): o for o in keep}
     for n, c in cams:
         vp = camera(c, res)[0]; r = [0, 0, 0, 0]
         for o in old:
             if len(o[3]):
                 s = seen(o[2]["p"].reshape(-1, 3, 3), vp)
                 if s.any():
-                    r[0] += len(s); r[1] += len(set(o[3].tolist()))
+                    r[0] += len(o[3]); r[1] += len(set(o[3].tolist()))
         done = set()
         for b in B:
             if len(b):
-                P = np.array(b.p).reshape(-1, 3, 3); s = seen(P, vp); k = kn.get(b.name); s2 = k is not None and seen(k[2]["p"].reshape(-1, 3, 3), vp).any(); done.add(b.name)
-                if s.any() or s2:
+                P = np.array(b.p, np.float32); k = kn.get(b.name); P = P if k is None else np.concatenate([P, k[2]["p"]]); s = seen(P, vp); done.add(b.name)
+                if s.any():
                     r[2] += len(b) + (len(k[3]) if k else 0); r[3] += len(set(b.m)) + (len(set(k[3].tolist())) if k else 0)
         for q, k in kn.items():
             if q not in done and seen(k[2]["p"].reshape(-1, 3, 3), vp).any():

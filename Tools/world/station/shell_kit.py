@@ -44,7 +44,7 @@ def art(name):
 
 # the shell's materials: `tile` = metres per repeat of the picture (UVs of the mesh are metres), `floor` = height at which v is 0 (already in the UVs)
 MATS = {
-    "ShellTrim": dict(tex="T_ShellTrim_Color", smooth=0.38, metal=0.0, tile=1.0, note="all plain paints; UVs of its own"),
+    "ShellTrim": dict(tex="T_ShellTrim_Color", smooth=0.36, metal=0.0, tile=1.0, note="upper half: all plain paints; lower half: painted steel of the platform roofs, clean and rusty (mat \"ShellDeck\"); UVs of its own"),
     "ShellUp": dict(tex="T_ShellUp_Color", normal="T_ShellUp_Normal", bump=0.6, smooth=0.42, tile=3.6, color=(0.97, 0.97, 0.97), note="Iwatsuki outside: upright white metal panels"),
     "ShellLevel": dict(tex="T_ShellLevel_Color", normal="T_ShellLevel_Normal", bump=0.6, smooth=0.36, tile=3.6, color=(1.0, 0.99, 0.95), note="Higashi outside and hall: level panels 1.8 x 0.6"),
     "ShellBase": dict(tex="T_HallFloor_Color", normal="T_HallFloor_Normal", bump=0.5, smooth=0.28, tile=2.4, color=(0.36, 0.345, 0.325), note="dark tile base, 0.3 x 0.6"),
@@ -53,7 +53,6 @@ MATS = {
     "ShellHall": dict(tex="T_ShellHall_Color", normal="T_ShellHall_Normal", bump=0.7, smooth=0.75, alpha_smooth=True, tile=3.6, floor=DECK, note="Iwatsuki hall: cream panels over a dark dado"),
     "ShellStrip": dict(tex="T_ShellStrip_Color", normal="T_ShellStrip_Normal", bump=0.8, smooth=0.35, metal=0.15, tile=1.2, note="Iwatsuki hall: dark aluminium strip ceiling"),
     "ShellBlock": dict(tex="T_ShellBlock_Color", normal="T_ShellBlock_Normal", bump=1.0, smooth=0.86, tile=1.0, note="glass blocks 0.2 m"),
-    "ShellDeck": dict(tex="T_ShellDeck_Color", smooth=0.3, tile=4.0, note="painted steel of the platform roofs; lower half clean, upper half rusty"),
     "ShellFloorA": dict(tex="T_HallFloor_Color", normal="T_HallFloor_Normal", gloss="T_HallFloor_Gloss", bump=0.6, smooth=1.0, tile=2.4, color=(0.72, 0.72, 0.725), note="light grey hall floor"),
     "ShellFloorB": dict(tex="T_HallFloor_Color", normal="T_HallFloor_Normal", gloss="T_HallFloor_Gloss", bump=0.6, smooth=1.0, tile=2.4, color=(0.47, 0.485, 0.53), note="charcoal strip of the hall floor"),
     "ShellFloorC": dict(tex="T_HallFloor_Color", normal="T_HallFloor_Normal", gloss="T_HallFloor_Gloss", bump=0.6, smooth=1.0, tile=2.4, color=(0.72, 0.635, 0.555), note="Higashi: beige-brown floor"),
@@ -61,7 +60,7 @@ MATS = {
 }
 LIT = {"down": (0, 0, 128, 128), "downoff": (128, 0, 128, 128), "letters": (256, 0, 64, 64), "lettersblue": (320, 0, 64, 64), "leaf": (384, 0, 320, 100), "leafin": (704, 0, 320, 100),
        "hall": (0, 128, 1024, 256), "office": (0, 384, 512, 256), "stairroom": (512, 384, 512, 256), "shopA": (0, 640, 512, 256), "shopB": (512, 640, 512, 256),
-       "slide": (0, 896, 192, 128), "slidelit": (192, 896, 192, 128), "tall": (384, 896, 256, 128), "talllit": (640, 896, 256, 128)}        # px in T_ShellLit, from the top; leaves and tall windows lie on their side
+       "glass": (36, 908, 54, 96), "slide": (0, 896, 192, 128), "slidelit": (192, 896, 192, 128), "tall": (384, 896, 256, 128), "talllit": (640, 896, 256, 128)}        # px in T_ShellLit, from the top; leaves and tall windows lie on their side
 LIT_SIZE = 1024
 
 
@@ -70,7 +69,8 @@ def lit_uv(key, pad=1.5):
 
 
 def write_materials():
-    p = os.path.join(HERE, "shell_materials.json"); out = {}
+    p = os.path.join(REPO, FBX_DIR, "shell_materials.json"); out = {}      # read by StationBuilder.Shell.cs, like art.json
+    os.makedirs(os.path.dirname(p), exist_ok=True)
     for k, m in MATS.items():
         out[k] = dict(m); out[k]["color"] = list(m.get("color", (1.0, 1.0, 1.0)))
         if "emission" in m:
@@ -108,7 +108,9 @@ class Batch:
             return
         if c @ np.asarray(want, np.float64) < 0:
             P = P[::-1]; uv = uv[::-1] if uv is not None else None; smooth = smooth[::-1] if smooth is not None else None; c = -c
-        n = c / l; uv = self.project(P, n, mat) if uv is None else uv; name = "ShellTrim" if mat.startswith("t.") else mat
+        n = c / l; uv = self.project(P, n, mat) if uv is None else uv; own = mat.startswith("t.") or mat == "ShellDeck"; name = "ShellTrim" if own else mat
+        if own:                                                      # one picture, one draw call: paints above, painted steel below
+            uv = [(q[0], q[1] * 0.5 + (0.0 if mat == "ShellDeck" else 0.5)) for q in uv]
         for i in range(1, len(P) - 1):
             a, b = P[i] - P[0], P[i + 1] - P[0]
             if np.linalg.norm(np.cross(a, b)) < 1e-9:
@@ -116,6 +118,13 @@ class Batch:
             for k in (0, i, i + 1):
                 self.p.append(P[k]); self.n.append(n if smooth is None else smooth[k]); self.t.append(uv[k])
             self.m.append(name)
+
+    def give(self, to, mat):
+        """Hands the triangles of one material to another batch that has the material anyway: one draw call less."""
+        m = np.array(self.m, dtype=object) == mat; c = np.repeat(m, 3)
+        for a, b in ((self.p, to.p), (self.n, to.n), (self.t, to.t)):
+            b.extend(q for q, k in zip(a, c) if k); a[:] = [q for q, k in zip(a, c) if not k]
+        to.m.extend(q for q, k in zip(self.m, m) if k); self.m[:] = [q for q, k in zip(self.m, m) if not k]
 
     def project(self, P, n, mat):
         """UVs in metres: u to the right of whoever stands before the face, v up; on level faces x and z. Trims: along the longest side, across the row."""
