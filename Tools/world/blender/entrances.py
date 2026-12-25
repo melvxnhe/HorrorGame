@@ -699,7 +699,7 @@ def tile_block(mb, F, a0, a1, z0, z1, d1, mat, k, nose, edges=("front",), d0=0.0
         t = z1 - (lip if on else 0); _tiled(mb, F, [P(x, z0, d0), P(x, z0, d1), P(x, t, d1), P(x, t, d0)] if not (f and not on) else [P(x, z0, d0), P(x, z0, d1), P(x, z1 - lip, d1), P(x, z1 - lip, D1), P(x, z1, D1), P(x, z1, d0)], mul(F.r, s), mat, k)
 
 
-def entrance(mb, F, a, base, style, wm, lim, roof_mat=None, sside=0, landing=0.35, steps=0.0, inner=None, slab=False):
+def entrance(mb, F, a, base, style, wm, lim, roof_mat=None, sside=0, landing=0.35, steps=0.0, inner=None, slab=False, hood=True):
     """Recessed porch around the door at a; lim = (a0, a1) free part of the front wall. Returns True when it was built (else the caller sets a plain
     door). sside / landing: as in buildings.door (steps along the wall where a car or a narrow passage is in front)."""
     r = own_rng("entrance"); era = CTX.era or "h1"
@@ -765,7 +765,9 @@ def entrance(mb, F, a, base, style, wm, lim, roof_mat=None, sside=0, landing=0.3
             if i < n - 1 and back > 0.004:                                                       # the sides under the upper steps
                 for x, s in ((s0 + nw, -1), (s1 - nw, 1)):
                     _tiled(mb, F, [F.P(x, i * rise, 0.0), F.P(x, i * rise, back - 0.002), F.P(x, (i + 1) * rise, back - 0.002), F.P(x, (i + 1) * rise, 0.0)], mul(F.r, s), tile, k)
-    if old:
+    if not hood:                    # a lower roof or the floor above covers the door already (forms of type A)
+        pass
+    elif old:
         porch_roof(mb, F, a0 - 0.28, a1 + 0.28, base + hs + 0.12, 0.72, roof_mat); hung(F).append((a0 - 0.28, a1 + 0.28, base + hs - 0.44, base + hs + 0.50))
     elif not slab and r.random() < 0.6:
         z = base + hs + 0.10

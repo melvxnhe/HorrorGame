@@ -353,12 +353,14 @@ def _settle(p, look, r):
 
 
 def _pipe_places(p, f, run, gaps, pipes, r):
-    """[(u, foot)] of the downpipes of one eave: named places (x, y, z_foot) next to it, else one near a corner of the wall, two on long eaves."""
+    """[(u, foot)] of the downpipes of one eave: named places (x, y, z_foot[, outward normal of its wall]) next to it, else one near a corner of the wall, two on long eaves."""
     a, b = edge_u(run, f.over)
     a, b = a + gaps[0], b - gaps[1]
     if pipes is not None:
         out = []
         for q in pipes:
+            if len(q) > 3 and q[3][0] * f.S.g[0] + q[3][1] * f.S.g[1] > -0.9:   # a place for the other eave at this corner: one pipe drains both
+                continue
             u, w = f.S.uw(q[0], q[1])
             if abs(w - f.over) < 0.35 and run[0] - 0.05 < u < run[1] + 0.05:
                 out.append((min(run[1] - 0.12, max(run[0] + 0.12, u)), q[2] if len(q) > 2 else None))

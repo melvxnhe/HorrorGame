@@ -2,7 +2,7 @@
 streets owner (streets_world.py). Contracts: Design/AssetQuality/buildings/MODULES.md."""
 import math
 
-from .core import CAR_DIMS, CTX, FILL, M, MB, T, U, V, YARD, Z, _clip, bevel_slab, box, dmb, Fa, fbox, fill_on, fprofile, mul, pole_r, to_local
+from .core import CAR_DIMS, CTX, FILL, M, MB, T, TEXREL, U, V, YARD, Z, _clip, bevel_slab, box, dmb, Fa, fbox, fill_on, fprofile, mul, own_rng, pole_r, poles_on, props_on, to_local
 
 # U1 round 2 (R§2.3, R§2.5): front-yard block walls at the streets owner's numbers, gate piers, entrance items, carports, pads
 M("IW_Bldg_ConcretePad", (0.80, 0.80, 0.78), T("Concrete"), None, 0.05, tiling=(0.25, 0.25), note="parking pads")
@@ -20,6 +20,10 @@ M("IW_Bldg_Mailbox", (0.24, 0.22, 0.20), None, None, 0.45, 0.5, note="post / pie
 M("IW_Bldg_Nameplate", (0.80, 0.78, 0.72), None, None, 0.35, note="BLANK nameplate (no 表札 text, W§5a)")
 M("IW_Bldg_Polycarbonate", (0.50, 0.42, 0.30), None, None, 0.8, transparent=0.45, note="carport roof, bronze polycarbonate")
 M("IW_Bldg_Fence", (1, 1, 1), T("Fence"), None, 0.3, 0.3, cutout=True)
+
+M("IW_Bldg_GravelBed", (0.80, 0.80, 0.78), TEXREL + "/Nature_Gravel/Nature_Gravel_Color.png", None, 0.02, tiling=(0.65, 0.65), note="strip of gravel along the foundation (防犯砂利)")
+M("IW_Bldg_Nureen", (0.50, 0.46, 0.40), None, None, 0.06, finish="wood_grey", note="bench of boards under a garden window (濡れ縁), grey with age")
+M("IW_Bldg_DeckBoards", (0.43, 0.29, 0.19), None, None, 0.12, finish="wood", note="wood deck, stained")
 
 LAYOUT_WALLS = []
 # U1 round 2 (review U1-1 Buildings 1, 2, 4; R§2.3, R§2.5): the front-yard block walls use the visual language of the streets
@@ -322,6 +326,23 @@ def carport(mb, dm, x0, x1, y0, y1, side, u):
     dm.poly_n(q, (0, 0, -1), "IW_Bldg_Polycarbonate", [(0, 0), (rx1 - rx0, 0), (rx1 - rx0, y1 - y0), (0, y1 - y0)])
     del F
 
+# Detached houses keep the pad's side and the lamp on the gate pier that the town was furnished and lit for, whatever the house behind them draws from the random stream
+# (props, parked cars, ways and lamps count on them). Names without "b_".
+_PAD_LEFT = (
+    "eastr_00 lal_00 lar_02 lar_03 lar_04 lar_05 lbl_02 mlse_04 mlse_05 mlse_06 mlse_08 p1sl_03 p1sr_00 p2nw_08 p2nw_10 p2se_06 p2se_09 p2se_10 p6l_02 "
+    "p6l_05 r122n_13 r122n_14 r122s_06 r122s_08 r122s_12 r122wl_00 rrd_03 southl_01 southl_03 southr_00 u2_a_003 u2_a_007 u2_a_012 u2_a_027")
+_PAD_RIGHT = (
+    "mlnw_01 mlse_01 southl_02")
+_GATE_LAMP = (
+    "lar_01 lar_03 lbl_00 mlse_04 p2nw_08 p2nw_10 p2se_06 p2se_09 p6r_02 r122n_07 r122n_13 r122s_08 r122wl_00 southr_00 u2_a_003 u2_a_007 u2_a_011 u2_a_015 "
+    "u2_a_016 u2_a_021 u2_a_022 u2_a_027")
+_GATE_DARK = (
+    "eastr_00 lal_00 lal_01 lar_02 lar_04 lar_05 lar_06 lar_07 lbl_02 lbr_01 lbr_02 mlnw_01 mlse_01 mlse_02 mlse_05 mlse_06 mlse_08 mound_blueroof p1sl_01 "
+    "p1sl_03 p1sr_00 p2se_10 p6l_02 p6l_04 p6l_05 p6l_07 r122n_14 r122n_16 r122s_00 r122s_06 r122s_12 rrd_03 southl_01 southl_02 southl_03 southl_04 "
+    "southr_01 u2_a_004 u2_a_010 u2_a_012 u2_a_013 u2_a_017 u2_a_026")
+KEPT_PAD = {**{"b_" + k: -1 for k in _PAD_LEFT.split()}, **{"b_" + k: 1 for k in _PAD_RIGHT.split()}}
+KEPT_LAMP = {**{"b_" + k: True for k in _GATE_LAMP.split()}, **{"b_" + k: False for k in _GATE_DARK.split()}}
+
 
 def front_yard(mb, b, rng, W, D, a_door, cars=None):
     fr = b.get("front") or {}
@@ -335,6 +356,7 @@ def front_yard(mb, b, rng, W, D, a_door, cars=None):
     yw = yl + 0.25                    # wall line
     park = bool(fr.get("parking_pad")) and yd >= 2.0
     ps = 1 if rng.random() < 0.5 else -1
+    ps = KEPT_PAD.get(b["id"], ps)
     if park and cars:                 # review U1-1 Buildings 2: the pad is where the layout car stands, and long enough for it
         ps = -1 if sum((c[0] + c[1]) / 2 for c in cars) < 0 else 1
     openings, pad = [], None
@@ -348,7 +370,7 @@ def front_yard(mb, b, rng, W, D, a_door, cars=None):
             px0 = -W / 2
         if px1 > W / 2 - 0.6:
             px1 = W / 2
-        pad = (px0, px1)
+        pad = CTX.notes["pad"] = (px0, px1)
         openings.append((px0, px1))
         parking_pad(mb, dec, px0, px1, yl, -D / 2, cars, u)
     xd = a_door - W / 2
@@ -420,7 +442,7 @@ def front_yard(mb, b, rng, W, D, a_door, cars=None):
     kit_x = None
     if piers:
         kit_x = piers[0] if len(piers) == 1 else (piers[1] if (pad is None or ps < 0) else piers[0])
-    lamp = u.random() < 0.4
+    lamp = KEPT_LAMP.get(b["id"], u.random() < 0.4)
     for x in piers:
         gate_pier(mb, dm, x, yw, ptop, pmat, lamp=lamp and x == kit_x)
     if kit_x is not None:
@@ -430,6 +452,7 @@ def front_yard(mb, b, rng, W, D, a_door, cars=None):
         if park and sx == ps:
             continue
         x = sx * (W / 2 - 0.06)
+        CTX.notes.setdefault("returns", set()).add("L" if sx < 0 else "R")
         y0r = yw + (0.075 if hb > 1.0 else 0.06)
         Fr = seg_frame((x, y0r), (x, -D / 2))
         if Fr.L > 0.3:
@@ -470,3 +493,154 @@ def layout_front_has_wall(b, W, D):
             if math.hypot(x0 + t * dx - wx, y0 + t * dy - wy) < 2.0:
                 return True
     return False
+
+
+# ------------------------------------------------------------------------------------------------ the edge between house and ground
+def house_edge(f, b):
+    """What lies along the foundation of a detached house: 犬走り (a strip of concrete cast in lengths, falling a little outwards) or a bed of gravel behind a thin kerb,
+    and under one garden window the bench of boards one sits down on. f = the Form of the house (forms.py); call it when the pad, the doors and the services are there."""
+    r = own_rng("edge")
+    era, old = f.era, f.era in ("s40", "s50")
+    kind = "concrete" if r.random() < {"s40": 0.85, "s50": 0.85, "h1": 0.75, "h10": 0.5, "r1": 0.35}[era] else "gravel" if era in ("h1", "h10", "r1") else None
+    pad, half = CTX.notes.get("pad"), f.W / 2
+    want = r.choice((0.45, 0.5, 0.6)) if kind == "concrete" else 0.55
+    room = {k: (f.front_clear if f.front_clear >= 1.0 else 0.0) if k == "F" else f.gap(f.plan_side(k)) for k in "FRBL"}
+    for q in f.runs:
+        if q.floor == 1 and q.side != "F":                                      # up to the garden wall, not through it
+            near = wall_before(q.F, 0.1, q.L - 0.1, 1.2)
+            room[q.side] = min(room[q.side], 2 * near if near < 1.2 else 9.0)
+    wide = {k: 0.0 if room[k] < 0.45 else min(want, room[k] / 2 - 0.02 if k != "F" else want) for k in "FRBL"}
+    stand = {}                                                                  # what the layout has standing there stays on the ground: the strip ends behind it or leaves a gap
+    for q in f.runs:
+        if q.floor == 1 and wide[q.side]:
+            for a0, a1, d in props_on(q.F, -0.6, q.L + 0.6, wide[q.side] + 0.13):
+                if d > 0.32:
+                    wide[q.side] = min(wide[q.side], d - 0.12)
+                else:
+                    stand.setdefault(id(q), []).append((a0 - 0.17, a1 + 0.17))
+    if kind:
+        g = 0.010 if kind == "concrete" else 0.0
+        for q in f.runs:
+            if q.floor != 1 or q.L < 0.3 or wide[q.side] < 0.2:
+                continue
+            w, F = wide[q.side], q.F
+            if q.side in "FB":                                                  # front and back strips take the corners, the flanks stop at them
+                nxt = {"F": ("L", "R"), "B": ("R", "L")}[q.side]
+                cut_at = CTX.notes.get("returns", ()) if q.side == "F" else ()  # the yard's side wall stands on the corner: the strip ends at it
+                a0, a1 = -(wide[nxt[0]] if q.ends[0] and nxt[0] not in cut_at else 0.0), F.L + (wide[nxt[1]] if q.ends[1] and nxt[1] not in cut_at else 0.0)
+            else:
+                nxt = {"R": ("F", "B"), "L": ("B", "F")}[q.side]
+                a0, a1 = 0.02 if q.ends[0] else wide[nxt[1]], F.L - (0.02 if q.ends[1] else wide[nxt[0]])
+            parts = [(a0, a1)]
+            if q.side == "F" and pad and q.depth > f.D / 2 - 0.05:              # the pad's concrete runs up to the wall
+                x = sorted(((c - F.o[0]) * F.r[0] for c in pad))
+                parts = [(a0, min(a1, x[0])), (max(a0, x[1]), a1)]
+            for x0, x1 in stand.get(id(q), ()):
+                parts = [k for p0, p1 in parts for k in ((p0, min(p1, x0)), (max(p0, x1), p1))]
+            for p0, p1 in parts:
+                if p1 - p0 < 0.12:
+                    continue
+                n = max(1, int(round((p1 - p0) / r.uniform(2.0, 2.7)))) if kind == "concrete" else 1
+                for i in range(n):
+                    c0, c1 = p0 + (p1 - p0) * i / n + (g / 2 if i else 0.0), p0 + (p1 - p0) * (i + 1) / n - (g / 2 if i < n - 1 else 0.0)
+                    _strip(f.mb, F, c0, c1, w, kind)
+    bench(f, r, pad, half, room)
+
+
+def wall_before(F, a0, a1, reach):
+    """Distance from facade F to the nearest garden wall or fence of the layout between a0 and a1, at most `reach`."""
+    d = reach
+    if CTX.xf is None:
+        return d
+    for w in LAYOUT_WALLS:
+        for p, q in zip(w["polyline"][:-1], w["polyline"][1:]):
+            if min(abs(p[0] - CTX.xf[1]) + abs(p[1] - CTX.xf[2]), abs(q[0] - CTX.xf[1]) + abs(q[1] - CTX.xf[2])) > 60:
+                continue
+            P, Q = to_local(*p), to_local(*q)
+            n = max(1, int(math.dist(P, Q) / 0.1))
+            for i in range(n + 1):
+                x, y = P[0] + (Q[0] - P[0]) * i / n - F.o[0], P[1] + (Q[1] - P[1]) * i / n - F.o[1]
+                if a0 < x * F.r[0] + y * F.r[1] < a1:
+                    k = x * F.n[0] + y * F.n[1]
+                    if -0.05 < k < d:
+                        d = k
+    return d
+
+
+DEEP = -0.14                                # the ground beside a lot may lie a hand lower than the lot
+
+
+def _strip(mb, F, a0, a1, w, kind):
+    """One length of the strip on the foundation of facade F, cut off at the gutter of a lane that runs close by."""
+    p, q = F.P(a0, 0.0), F.P(a1, 0.0, w)
+    cuts = road_cuts(*sorted((p[0], q[0])), *sorted((p[1], q[1])))
+    zi, zo, mat, top = (0.052, 0.040, "IW_Bldg_ConcretePad", w) if kind == "concrete" else (0.024, 0.024, "IW_Bldg_GravelBed", w - 0.05)
+    pts = [F.P(a0, zi, -0.02), F.P(a0, zo, top), F.P(a1, zo, top), F.P(a1, zi, -0.02)]
+    if cuts:
+        pts = clipped(pts, cuts)
+        if len(pts) < 3 or poly_area(pts) < 0.03:
+            return
+        mb.poly_n(pts, Z, mat)
+        for a, c in zip(pts, pts[1:] + pts[:1]):                                # edges: down to the ground
+            n = (c[1] - a[1], a[0] - c[0], 0.0); m = ((a[0] + c[0]) / 2 - F.P((a0 + a1) / 2, 0.0, w / 2)[0], (a[1] + c[1]) / 2 - F.P((a0 + a1) / 2, 0.0, w / 2)[1])
+            if n[0] * m[0] + n[1] * m[1] < 0:
+                n = (-n[0], -n[1], 0.0)
+            if n[0] * F.n[0] + n[1] * F.n[1] > -0.9 * math.hypot(n[0], n[1]):
+                mb.poly_n([(a[0], a[1], DEEP), (c[0], c[1], DEEP), c, a], n, "IW_Bldg_ConcretePad")
+        return
+    mb.poly_n(pts, Z, mat)
+    if kind == "gravel":
+        fbox(mb, F, a0, a1, DEEP, 0.062, w - 0.05, w, "IW_Bldg_WallCap", skip_back=False, extra_skip=[(0, 0, -1)])
+        return
+    mb.poly_n([F.P(a0, DEEP, w), F.P(a1, DEEP, w), F.P(a1, zo, w), F.P(a0, zo, w)], F.n, mat)
+    for a, s in ((a0, -1), (a1, 1)):
+        mb.poly_n([F.P(a, DEEP, 0.0), F.P(a, DEEP, w), F.P(a, zo, w), F.P(a, zi, 0.0)], mul(F.r, s), mat)
+
+
+def bench(f, r, pad, half, room):
+    """濡れ縁 before one sweep window of the ground floor, on short posts; since 2010 a deck. Only where nothing stands and the yard has room."""
+    p = {"s40": 0.75, "s50": 0.65, "h1": 0.40, "h10": 0.25, "r1": 0.45}[f.era]
+    if r.random() > p:
+        return
+    from . import fittings
+    mb, dm = f.mb, dmb(f.mb)
+    deck = f.era in ("h10", "r1")
+    for o in sorted((o for o in f.open if o["floor"] == 1 and o["kind"] == "floor"), key=lambda o: -o["w"]):
+        q = o["run"]; F, side = q.F, q.side
+        d = 0.44 if not deck else min(1.5, room[side] - 0.9 if side != "F" else room[side] - 1.1)
+        fence = wall_before(F, o["a"] - 1.5, o["a"] + 1.5, 9.0) - 0.7
+        if fence < d and deck:
+            d = fence if fence > 0.8 else 0.0
+        if room[side] < d + 0.75 or d < 0.4 or fence < d:
+            continue
+        a0, a1 = o["a"] - o["w"] / 2 - (0.08 if not deck else 0.25), o["a"] + o["w"] / 2 + (0.08 if not deck else 0.25)
+        a0, a1 = max(a0, 0.05), min(a1, q.L - 0.05)
+        if any(k[0] < a1 and k[1] > a0 and k[2] < 0.5 and not (k[0] < o["a"] < k[1] and k[2] > 0.2) for k in q.occ + fittings.hung(F)):
+            continue
+        x = sorted((F.P(a0, 0.0)[0], F.P(a1, 0.0)[0]))
+        if side == "F" and (pad and x[0] < pad[1] + 0.1 and x[1] > pad[0] - 0.1 or abs((x[0] + x[1]) / 2 - f.coord("F", 1.1)) < (a1 - a0) / 2 + 1.3):
+            continue
+        c = [F.P(a0, 0.0), F.P(a1, 0.0, d)]
+        y = sorted((c[0][1], c[1][1])); x = sorted((c[0][0], c[1][0]))
+        if any(k[0] < x[1] + 0.3 and k[1] > x[0] - 0.3 and k[2] < y[1] + 0.3 and k[3] > y[0] - 0.3 for k in f.cars) or props_on(F, a0 - 0.1, a1 + 0.1, d + 0.15) or \
+           poles_on(F, a0, a1, 0.3, d + 0.2) or road_cuts(*x, *y):
+            continue
+        top, t = f.base - (0.06 if not deck else 0.03), 0.028
+        mat = "IW_Bldg_Nureen" if old_wood(f, r) else "IW_Bldg_AluFrame" if f.era == "h1" else "IW_Bldg_DeckBoards"
+        n = 4 if not deck else max(4, int(round((d - 0.03) / 0.145)))
+        bw = (d - 0.04) / n
+        for i in range(n):                                                      # boards along the wall
+            fbox(mb, F, a0, a1, top - t, top, 0.04 + bw * i, 0.04 + bw * (i + 1) - 0.010, mat, skip_back=False)
+        fbox(dm, F, a0 + 0.03, a1 - 0.03, top - t - 0.085, top - t, d - 0.065, d - 0.025, mat, skip_back=False)          # the beam under the outer board
+        m = max(2, int(round((a1 - a0) / 1.1)) + 1)
+        for i in range(m):
+            x = a0 + 0.06 + (a1 - a0 - 0.18) * i / (m - 1)
+            fbox(dm, F, x, x + 0.06, 0.06, top - t - 0.085, d - 0.075, d - 0.015, mat, skip_back=False, extra_skip=[(0, 0, 1), (0, 0, -1)])
+            fbox(dm, F, x - 0.04, x + 0.10, 0.0, 0.06 + 0.002 * (i % 2), d - 0.115, d + 0.025, "IW_Bldg_ConcretePad", skip_back=False, extra_skip=[(0, 0, -1)])
+            fbox(dm, F, x + 0.01, x + 0.05, top - t - 0.06, top - t, 0.0, d - 0.065, mat, extra_skip=[(0, 0, 1)])
+        FILL["benches"] = FILL.get("benches", 0) + 1
+        return
+
+
+def old_wood(f, r):
+    return f.era in ("s40", "s50") or f.era == "h1" and r.random() < 0.5
