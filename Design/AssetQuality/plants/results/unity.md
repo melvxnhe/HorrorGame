@@ -245,8 +245,8 @@ Suspected, read, and right: only `Prop_*` gets a collider from the kit; the day 
 
 1. **Done by us, agreed (05:15):** `IwWorldBuilder.Far.cs`, `WantsFar`: `&& !IsPlantLevel(renderer)`. Chunks with levels bring their own far mesh; without this the validator wanted a second one as soon as `Nature_MoundTrees` has levels.
 2. **Done by us, agreed (05:15):** `StationBuilder.TownKit.cs`: the heights between the first and the last level are spread in even (geometric) steps. Nothing changes for things with two levels. A station that was built before needs a new build once `Tree_StreetTree_*` has more than two.
-3. **MUST, before the first run (UNITY_RUN step 3):** `IwMaterialBuilder.cs` line 158, `TextureLimitMb` from 290 to **340**. The town had 281.7 MB, new pictures of the plants 64.7, old ones for 12 to 24 leave the registry: 322 to 334. Above the limit `Build` answers "no": `PlantPrefabsBatch`,
-   `-iwMake` and every world build end with an error. If earth and mound come down to their budgets it is 13 MB less.
+3. **MUST be in this tree before the first run (UNITY_RUN step 3):** the picture limit, `IwMaterialBuilder.cs` line 158, `TextureLimitMb`. Thread C raises it to 480 MB (agreed, orders/engine.md); on 25 December it is still 290 here, on `origin/main` and in every other branch of this clone.
+   The plants need 322 to 334 MB: the town had 281.7, the new pictures are 64.7, old ones for 12 to 24 leave the registry. Above the limit `Build` answers "no": `PlantPrefabsBatch`, `-iwMake` and every world build end with an error.
    Line 274 sets `enableInstancing = false` for all: leave plant materials out, else `BuildBatch` alone switches it off until `PlantPrefabsBatch` or a world build runs.
 4. `IwWorldBuilder.SourceFiles()`: `Layout/plants/*.json` and `Layout/plants/*/*.json` belong into the world stamp, so that a changed place asks for a new world.
 5. `IwWorldValidate`: one line that calls `IwWorldBuilder.PlantSceneProblems(out counted)`.

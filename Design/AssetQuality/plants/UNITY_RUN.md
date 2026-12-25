@@ -4,8 +4,8 @@ For the lead, once the Editor is signed in. One Unity process at a time, no othe
 Every command can simply be given again after a crash or a restart: imports, materials and prefabs are made anew in the same way, picture runs go on with `-iwSince`. Logs: `Logs/run_*.log`, exit code 0 = good.
 **The times are guesses** for this machine (4 cores, no graphics card) unless a source is named: nothing of this has run in Unity yet. Steps 1 to 6 change no scene file; the town is judged there with its old light.
 
-**Before the first start, or step 3 ends with FAIL although nothing is broken:** `TextureLimitMb` in `Assets/Iwatsuki/Editor/IwMaterialBuilder.cs` (thread C's file) must rise from 290 to **340**. The town had 281.7 MB, the new pictures are 64.7, old ones for 12 to 24 leave the registry:
-322 to 334 expected. Until then `IwMaterialBuilder.Build` answers "no", and with it `PlantPrefabsBatch`, `-iwMake` and every world build.
+**Before the first start, or step 3 ends with FAIL although nothing is broken:** `TextureLimitMb` in `Assets/Iwatsuki/Editor/IwMaterialBuilder.cs` still says 290. Thread C has agreed to raise it to **480** (orders/engine.md), but on 25 December neither this branch nor `origin/main` nor any other branch
+in this clone has the change: get it in first. The plants need 322 to 334 MB (town 281.7, new pictures 64.7, old ones for 12 to 24 leave the registry). Until then `IwMaterialBuilder.Build` answers "no", and with it `PlantPrefabsBatch`, `-iwMake` and every world build.
 
 ## What must come out, on one page
 
