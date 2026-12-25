@@ -254,7 +254,7 @@ namespace Game.EditorTools
             for (float x = -10.5f; x < 10.5f; x += 3f)
                 shell.BoxMM(V3(x, 2.2f, fz0 - 0.03f), V3(x + 1.6f, 5.6f, fz0), "GlassDark", FZN | FXN | FXP | FYP | FYN);
 
-            Emit(shell, parent);
+            Emit(shell, parent); if (BlenderShell) Emit(new MB("StationFront"), parent);      // the front to the plaza is in the FBX alone
             Emit(inner, parent); Emit(floorFree, parent, Lit.Lightmap, Cfg.FloorLightmapScale); Emit(floorPaid, parent, Lit.Lightmap, Cfg.FloorLightmapScale);
             Emit(glass, parent, Lit.Probe);
             Log("deck: passage x " + F2(PX0) + ".." + F2(PX1) + " z " + F2(PZ0) + ".." + F2(PZ1) + ", paid x " + F2(QX0) + ".." + F2(QX1) + " z " + F2(QZ0) + ".." + F2(QZ1) +

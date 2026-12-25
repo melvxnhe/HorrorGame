@@ -35,6 +35,7 @@ import entrances  # noqa: E402
 import window_rims  # noqa: E402
 # Every public name of the parts is a name of this module too (buildings_gallery.py, check_houses.py ... use them). A new function or material in a part needs
 # no line here; only a new module does.
+from bldg import shade  # noqa: E402
 from bldg.core import *  # noqa: E402,F401,F403
 from window_rims import RIM, rim_look  # noqa: E402,F401
 from bldg.walls import *  # noqa: E402,F401,F403
@@ -56,7 +57,7 @@ from bldg.landmarks import *  # noqa: E402,F401,F403
 from bldg.backdrop import *  # noqa: E402,F401,F403
 # what this file itself uses
 from bldg.core import (CAR_DIMS, CTX, FILL, GOODS_INDEX, KEEP, MARKS_INDEX, MAT_JSON, MATERIALS, MB, PREVIEW, REPO, SIGN_INDEX, STATS, STORE_INDEX, YARD,  # noqa: E402
-                       begin_fill, end_fill, get_bmat, load_props, material_preview_colors, seed_of, write_parts)
+                       begin_fill, end_fill, get_bmat, load_props, material_preview_colors, parts_cells, seed_of, write_parts)
 from bldg.walls import flush_walls  # noqa: E402
 from bldg.signs import SIGNS  # noqa: E402
 from bldg.roofs import roof_kit  # noqa: E402
@@ -187,6 +188,7 @@ def build_mesh(b):
         roof_kit(mb, b)
         flush_walls()
         end_fill()
+        shade.house(b, [mb, det, CTX.kit], parts_cells(), MATERIALS, CTX.era)         # P0: corner shade, touching sides, wear of the small parts
     else:
         build_backdrop(mb, b, rng)
     if CTX.rims is not None:
@@ -296,6 +298,7 @@ def main():
     args = sys.argv[1:]
     only = [w for a in args if a.startswith("--only=") for w in a.split("=", 1)[1].split(",") if w]
     export = "--export" in args if only else "--no-export" not in args
+    shade.FAST = shade.FAST or "--fast" in args                             # P0: no rays, no corner shade: only for a quick look at forms
     if "--tex" in args if only else "--no-tex" not in args:
         subprocess.run([sys.executable, os.path.join(REPO, "Tools", "world", "textures", "buildings_textures.py")], check=True)
     wlib.reset_scene()

@@ -22,7 +22,7 @@ ATLAS = {}                           # filled by cafe_build from Cafe_Atlas_inde
 # shell() / props() / outside() reaches no chunk. The list also goes into cafe.json "chunkObjects" for GameAssembler.CafeChunks.
 EXPECTED_OBJECTS = {
     "Cafe_Shell": ["Floor_Tile", "Floor_Checker", "Floor_Service", "Floor_Wood", "Floor_Carpet", "Ext_Shell", "Ext_Decals", "Int_Walls",
-                   "Int_Partitions", "Int_Cladding", "Int_Ceiling", "Int_Joinery"],
+                   "Int_Partitions", "Int_Cladding", "Int_Ceiling", "Int_Joinery", "Int_Decals"],
     "Cafe_Props_Bar": ["Int_BarProps", "Small_Bar", "Small_Rims"],
     "Cafe_Props_Floor": ["Int_FloorProps", "Int_Lamps", "Small_Floor", "Small_Open"],
     "Cafe_Props_Back": ["Int_BackProps", "Small_Back", "Small_Staff"],
@@ -76,10 +76,6 @@ def paper_back(mb, center, w, h):
 
 def floor_rect(mb, x0, x1, y0, y1, mat, z=0.0):
     mb.poly_n([(x0, y0, z), (x1, y0, z), (x1, y1, z), (x0, y1, z)], (0, 0, 1), mat)
-
-
-def ceil_rect(mb, x0, x1, y0, y1, z, mat):
-    mb.poly_n([(x0, y0, z), (x1, y0, z), (x1, y1, z), (x0, y1, z)], (0, 0, -1), mat)
 
 
 # ================================================================================================ shell
@@ -153,7 +149,8 @@ def shell():
         box(iw, a, b, Y1 + 0.04, C.DEPTH - 0.04, c0, c1, "IW_Cafe_AluFrame")
     box(iw, kx0 + 0.04, kx1 - 0.04, Y1 + 0.09, Y1 + 0.11, kz0 + 0.04, kz1 - 0.04, "IW_Cafe_GlassRibbed", skip="")
     # front wall above the shop front (z 3.05 .. parapet), upper windows; the fascia covers its lower band outside
-    fr_holes = [(1.6, 3.4, 4.9, 6.2), (7.6, 9.4, 4.9, 6.2)]
+    import cafe_facade
+    fr_holes = [cafe_facade.WIN1, cafe_facade.WIN2]
     wall_with_holes(ext, "x", WT / 2, 0, C.WIDTH, C.FASCIA0, C.PARAPET, fr_holes, WT, "IW_Cafe_ExtMosaic", "IW_Cafe_PaintWhite", "IW_Cafe_ExtMosaic", sides="-")
     # interior bulkhead above the glazing, front half
     box(iw, X0, X1, 0.12, 0.20, 3.0, C.CEIL_FRONT, "IW_Cafe_CeilingCharcoal", skip="yxX")
@@ -170,7 +167,7 @@ def shell():
     box(ext, C.WIDTH, C.WIDTH + 0.02, 7.0, C.DEPTH, 0, 1.0, "IW_Cafe_BrickTile", skip="x")
     box(ext, C.WIDTH, C.WIDTH + 0.02, 0.0, 2.0, 0, 1.0, "IW_Cafe_BrickTile", skip="x")
     # upper windows: aluminium frames, blinds just behind the glass, one lit in the evening (front left, CD§4)
-    for (axis, a0, a1, z0, z1, lit) in (("front", 1.6, 3.4, 4.9, 6.2, True), ("front", 7.6, 9.4, 4.9, 6.2, False),
+    for (axis, a0, a1, z0, z1, lit) in (("front", *cafe_facade.WIN1, True), ("front", *cafe_facade.WIN2, False),
                                         ("sw", 3.0, 4.6, 4.9, 6.2, False), ("back", 8.0, 9.2, 4.9, 6.0, False)):
         upper_window(ext, axis, a0, a1, z0, z1, lit)
     # ground floor front: black steel shop front (CD§4), showcase, door, fixed glass, vinyl letters
@@ -182,22 +179,13 @@ def shell():
     box(ext, C.WIDTH - 0.11, C.WIDTH - 0.09, 2.0, 7.0, 0.12, 3.0, "IW_Cafe_Glass", skip="")
     box(ext, C.WIDTH - WT, C.WIDTH, 2.0, 7.0, 0.05, 0.12, "IW_Cafe_SteelBlack")
     # fascia band (CD§4): charcoal box 0.7 m with the lit name and mark; doubles as the shutter box
-    box(ext, 0, C.WIDTH, -0.32, 0.0, C.FASCIA0, C.FASCIA1, "IW_Cafe_FasciaCharcoal", skip="Y")
+    cafe_facade.fascia(ext)
     sign_quad(ext, (3.9, -0.325, (C.FASCIA0 + C.FASCIA1) / 2), "-y", 3.6, 0.62, "IW_Cafe_SignsLit", cellr("signs", "fascia"))
     # fascia return on the SW side (seen from Route 122)
-    box(ext, C.WIDTH, C.WIDTH + 0.06, -0.32, 2.6, C.FASCIA0, C.FASCIA1, "IW_Cafe_FasciaCharcoal", skip="x")
     sign_quad(ext, (C.WIDTH + 0.065, 1.15, (C.FASCIA0 + C.FASCIA1) / 2), "+x", 2.6, 0.48, "IW_Cafe_SignsLit", cellr("signs", "fascia"))
     # side shutter box above the SW glazing
     box(ext, C.WIDTH, C.WIDTH + 0.25, 1.9, 7.1, 3.0, 3.3, "IW_Cafe_SteelGrey", skip="x")
-    # awning over the banquette window (deep-brown canvas), steel arms
-    aw = [(0.3, 0.0, 3.0), (7.8, 0.0, 3.0), (7.8, -1.0, 2.62), (0.3, -1.0, 2.62)]
-    ext.poly_n(aw, (0, -0.36, 0.93), "IW_Cafe_Awning")
-    ext.poly_n(aw, (0, 0.36, -0.93), "IW_Cafe_Awning")
-    box(ext, 0.3, 7.8, -1.01, -0.99, 2.40, 2.62, "IW_Cafe_Awning", skip="")
-    for xc in (2.175, 5.925):                                                        # printed valance (review G1, extra atlas)
-        sign_quad(ext, (xc, -1.0115, 2.51), "-y", 3.5, 0.2, "IW_Cafe_Extra", cellr("extra", "valance"))
-    for x in (0.4, 4.05, 7.7):
-        box(ext, x - 0.015, x + 0.015, -1.0, 0.0, 2.6, 2.64, "IW_Cafe_SteelBlack")
+    cafe_facade.awning(ext)                                                          # canvas over the banquette window, printed valance (review G1)
     # projecting sign (突き出し看板, review F1): a vertical name sign 0.45 x 1.35 at the SW corner, よたか珈琲店 top to bottom with
     # the mark small at the top (signs atlas 'blade', 1:3), lit both faces, on two black brackets; seen from Route 122
     bx0, bx1, by0, by1, bz0, bz1 = C.WIDTH - 0.17, C.WIDTH - 0.01, -0.64, -0.17, 3.95, 5.32
@@ -214,7 +202,6 @@ def shell():
     box(ext, 2.6, 3.2, 12.5, 13.1, C.ROOF + 0.55, C.ROOF + 0.6, "IW_Cafe_Stainless")
     box(ext, 2.75, 3.05, 12.65, 12.95, C.ROOF + 0.6, C.ROOF + 0.75, "IW_Cafe_Duct", skip="z")
     box(ext, 5.0, 5.8, 9.0, 9.8, C.ROOF, C.ROOF + 0.35, "IW_Cafe_SteelGrey", skip="z")
-    import cafe_facade
     dec = MB()
     cafe_facade.window_life(ext); cafe_facade.upper_floor(ext, dec)                  # critic r3 4 (FR-494)
     o["Ext_Shell"] = ext
@@ -274,37 +261,26 @@ def shell():
     o["Int_Partitions"] = ip
 
     # ---------------------------------------------------------------- wall claddings (front half white, back half wainscot + plaster)
+    import cafe_dress as D
+    import cafe_shell as S
+    import cafe_work as W
+    S.casings(ip)                                                                    # frames and linings of every opening (P10)
     cl = MB()
-    # back half guest walls: NE wall (siphon zone) brick tile y 7.2-10.54; SW wall wainscot + cream above, y 7.0-10.54
+    # NE wall of the siphon zone: brick tile y 7.2-10.54. Wainscot, plaster over it, skirtings, sockets, floor strips: cafe_shell
     box(cl, X0, X0 + 0.015, 7.2, YS - 0.06, 0.85, C.CEIL_LOW, "IW_Cafe_BrickTile", skip="x")
-    box(cl, X1 - 0.02, X1, 7.0, YS - 0.06, 0, 1.1, "IW_Cafe_Walnut", skip="X")
-    box(cl, X1 - 0.03, X1, 7.0, YS - 0.06, 1.1, 1.14, "IW_Cafe_WalnutPlain", skip="X")
-    box(cl, X1 - 0.01, X1, 7.0, YS - 0.06, 1.14, C.CEIL_LOW, "IW_Cafe_PlasterCream", skip="X")
-    # wainscot on the guest side of the y=10.6 partition (front face y 10.54), around the openings
-    for (a0, a1) in ((2.4, C.STAFF_DOOR_X0), (C.STAFF_DOOR_X1, 9.7), (10.5, X1)):
-        box(cl, a0, a1, YS - 0.08, YS - 0.06, 0, 1.1, "IW_Cafe_Walnut", skip="Y")
-        box(cl, a0, a1, YS - 0.09, YS - 0.06, 1.1, 1.14, "IW_Cafe_WalnutPlain", skip="Y")
+    S.walls(cl)
     # light-oak slat feature wall behind the register / back bar (NE wall, y 1.0-7.2, z 1.0-2.9)
     box(cl, X0, X0 + 0.03, 1.0, 7.2, 0.9, 2.9, "IW_Cafe_Slats", skip="x")
     # kitchen: white panel walls (already), stainless splashback behind the range and sink
     box(cl, 2.55, 3.40, YS + 0.06, YS + 0.08, 0.85, 1.6, "IW_Cafe_Stainless", skip="y")
-    import cafe_dress as D
-    import cafe_work as W
     W.kitchen_tiles(cl)                                                              # FR-352
-    D.dado(cl)                                                                       # IN-9: washable paint in the back rooms
     o["Int_Cladding"] = cl
+    mk = MB(); S.marks(mk); o["Int_Decals"] = mk                                     # no collider, no shadow (material *WallMarks)
 
     # ---------------------------------------------------------------- ceilings
     ce = MB()
-    ceil_rect(ce, X0, X1, Y0, 7.2, C.CEIL_FRONT, "IW_Cafe_CeilingCharcoal")
-    ceil_rect(ce, X0, X1, 7.2, YS, C.CEIL_LOW, "IW_Cafe_PlasterCream")
-    ceil_rect(ce, X0, X1, YS, Y1, C.CEIL_LOW, "IW_Cafe_CeilingWhite")
-    ce.poly_n([(X0, 7.2, C.CEIL_LOW), (X1, 7.2, C.CEIL_LOW), (X1, 7.2, C.CEIL_FRONT), (X0, 7.2, C.CEIL_FRONT)], (0, -1, 0), "IW_Cafe_CeilingCharcoal")
+    S.ceilings(ce)                                                                   # steel deck in front, timbers and sprayed plaster behind, boards in the service rooms
     box(ce, 10.23, X1, Y0, 1.77, 2.58, 2.6, "IW_Cafe_CeilingWhite", skip="Z")         # 風除室 ceiling
-    # dark-stained beams every 0.9 m across the back half (CD§5)
-    for y in (7.55, 8.45, 9.35, 10.25):
-        box(ce, X0, X1, y - 0.075, y + 0.075, C.CEIL_LOW - 0.18, C.CEIL_LOW - 0.001, "IW_Cafe_WalnutPlain", skip="Z")
-    box(ce, X0, X1, 7.2, 7.32, C.CEIL_LOW - 0.22, C.CEIL_LOW - 0.001, "IW_Cafe_WalnutPlain", skip="Z")
     # front half: exposed ducts, a round duct, cable tray (CD§5)
     box(ce, 5.75, 6.25, 0.5, 7.15, 2.95, 3.25, "IW_Cafe_Duct")
     for y in (2.1, 4.3, 6.3):            # review C2-B M5: clear of the downlight cans at y 3.2 / 5.4 (was 1.6, 3.4, 5.2)
@@ -323,25 +299,27 @@ def shell():
 
 def upper_window(mb, side, a0, a1, z0, z1, lit):
     """Aluminium sash window with a blind behind the glass; `side`: front (y=0), sw (x=12), back (y=14)."""
-    t = 0.05
+    t = 0.05; ax = "x" if side != "sw" else "y"                                      # only what can be seen from the street: no faces into the wall or into the closed room
+    inn, lo, hi = {"front": "Y", "back": "y", "sw": "x"}[side], ax, ax.upper()
     def B(u0, u1, d0, d1, w0, w1, mat, skip=""):
+        skip += inn
         if side == "front":
             box(mb, u0, u1, d0, d1, w0, w1, mat, skip=skip)
         elif side == "back":
             box(mb, u0, u1, C.DEPTH - d1, C.DEPTH - d0, w0, w1, mat, skip=skip)
         else:
             box(mb, C.WIDTH - d1, C.WIDTH - d0, u0, u1, w0, w1, mat, skip=skip)
-    B(a0, a1, 0.02, 0.08, z0, z0 + t, "IW_Cafe_AluFrame")
-    B(a0, a1, 0.02, 0.08, z1 - t, z1, "IW_Cafe_AluFrame")
-    B(a0, a0 + t, 0.02, 0.08, z0, z1, "IW_Cafe_AluFrame")
-    B(a1 - t, a1, 0.02, 0.08, z0, z1, "IW_Cafe_AluFrame")
+    B(a0, a1, 0.02, 0.08, z0, z0 + t, "IW_Cafe_AluFrame", "z" + lo + hi)
+    B(a0, a1, 0.02, 0.08, z1 - t, z1, "IW_Cafe_AluFrame", "Z" + lo + hi)
+    B(a0, a0 + t, 0.02, 0.08, z0, z1, "IW_Cafe_AluFrame", "zZ" + lo)
+    B(a1 - t, a1, 0.02, 0.08, z0, z1, "IW_Cafe_AluFrame", "zZ" + hi)
     m = (a0 + a1) / 2
-    B(m - 0.02, m + 0.02, 0.03, 0.08, z0, z1, "IW_Cafe_AluFrame")
-    B(a0 + t, a1 - t, 0.05, 0.055, z0 + t, z1 - t, "IW_Cafe_Glass", skip="")
-    B(a0 + t, a1 - t, 0.151, 0.155, z0 + t, z1 - t, "IW_Cafe_Blind")                 # closes the hole; what is seen stands before it (cafe_facade.window_life)
+    B(m - 0.02, m + 0.02, 0.03, 0.08, z0, z1, "IW_Cafe_AluFrame", "zZ")
+    B(a0 + t, a1 - t, 0.05, 0.055, z0 + t, z1 - t, "IW_Cafe_Glass", "zZ" + lo + hi)
+    B(a0 + t, a1 - t, 0.151, 0.155, z0 + t, z1 - t, "IW_Cafe_Blind", "zZ" + lo + hi)   # closes the hole; what is seen stands before it (cafe_facade.window_life)
     # sill and reveals
     B(a0 - 0.05, a1 + 0.05, -0.06, 0.02, z0 - 0.04, z0, "IW_Cafe_AluFrame")
-    B(a0, a1, 0.08, 0.2, z0, z0 + 0.001, "IW_Cafe_ExtPlaster")
+    B(a0, a1, 0.08, 0.2, z0, z0 + 0.001, "IW_Cafe_ExtPlaster", "z" + lo + hi)
 
 
 def shop_front(ext, iw):
@@ -349,41 +327,44 @@ def shop_front(ext, iw):
     x 9.4-10.5 (the outer leaf's pocket), outer automatic door x 10.5-11.5, vinyl letters."""
     H = 3.05
     # corner posts and head
-    box(ext, 0, WT, 0, WT, 0, H, "IW_Cafe_SteelBlack")
-    box(ext, C.WIDTH - WT, C.WIDTH, 0, WT, 0, H, "IW_Cafe_SteelBlack")
-    box(ext, WT, C.WIDTH - WT, 0, 0.12, H - 0.08, H, "IW_Cafe_SteelBlack")
-    box(ext, WT, 7.9, 0, 0.12, 0, 0.12, "IW_Cafe_SteelBlack")                     # sill
+    import cafe_facade
+    g0, gz = cafe_facade.PIER, cafe_facade.BASE_Z + 0.02                          # where the glass begins: beside the brick pier, over the tiled base
+    cafe_facade.base(ext)
+    box(ext, g0, C.WIDTH - WT, 0, 0.12, H - 0.08, H, "IW_Cafe_SteelBlack")
+    box(ext, g0, 7.87, 0.02, 0.12, gz, gz + 0.045, "IW_Cafe_SteelBlack", skip="z")         # lower frame of the window
+    box(ext, g0, g0 + 0.035, 0.02, 0.12, gz, H - 0.08, "IW_Cafe_SteelBlack", skip="xzZ")
     # banquette glazing x 0.2-7.9, mullions every ~1.28
     xs = [WT + k * (7.9 - WT) / 6 for k in range(7)]
     for x in xs[1:-1]:
-        box(ext, x - 0.03, x + 0.03, 0, 0.12, 0.12, H - 0.08, "IW_Cafe_SteelBlack")
-    box(ext, 7.87, 7.93, 0, 0.12, 0, H - 0.08, "IW_Cafe_SteelBlack")
-    box(ext, WT, 7.87, 0.055, 0.065, 0.12, H - 0.08, "IW_Cafe_Glass", skip="")
+        box(ext, x - 0.03, x + 0.03, 0, 0.12, gz, H - 0.08, "IW_Cafe_SteelBlack", skip="zZ")
+    box(ext, 7.87, 7.93, 0, 0.12, 0, H - 0.08, "IW_Cafe_SteelBlack", skip="zZ")
+    box(ext, g0, 7.87, 0.055, 0.065, gz, H - 0.08, "IW_Cafe_Glass", skip="xXzZ")
     # transom bar at 2.4 across the whole front
-    box(ext, WT, C.WIDTH - WT, 0, 0.12, 2.38, 2.44, "IW_Cafe_SteelBlack")
+    box(ext, g0, C.WIDTH - WT, 0, 0.12, 2.38, 2.44, "IW_Cafe_SteelBlack")
     # showcase x 7.9-9.4: wood base 0-0.6, glass 0.6-1.7 (display box inside y 0.12-0.6), glass above
     box(ext, 7.93, 9.4, 0, 0.6, 0, 0.6, "IW_Cafe_WalnutPlain", skip="z")
-    box(ext, 7.93, 9.4, 0.055, 0.065, 0.6, H - 0.08, "IW_Cafe_Glass", skip="")
+    box(ext, 7.93, 9.4, 0.055, 0.065, 0.6, H - 0.08, "IW_Cafe_Glass", skip="xXzZ")
     box(ext, 7.93, 9.4, 0.065, 0.6, 1.72, 1.78, "IW_Cafe_WalnutPlain")              # display box lid
     box(ext, 7.93, 9.4, 0.58, 0.62, 0.6, 1.72, "IW_Cafe_WalnutPlain")               # display box back
     box(ext, 7.95, 9.38, 0.1, 0.55, 1.69, 1.72, "IW_Cafe_Showcase", skip="")        # cool tube / light panel
-    box(ext, 9.37, 9.43, 0, 0.12, 0, H - 0.08, "IW_Cafe_SteelBlack")
+    box(ext, 9.37, 9.43, 0, 0.12, 0, H - 0.08, "IW_Cafe_SteelBlack", skip="zZ")
     # fixed glass (door pocket) x 9.4-10.5, door frame x 10.5-11.5, fixed x 11.5-11.8
-    box(ext, 9.43, 10.47, 0.055, 0.065, 0.05, H - 0.08, "IW_Cafe_Glass", skip="")
-    box(ext, 10.47, 10.53, 0, 0.12, 0, H - 0.08, "IW_Cafe_SteelBlack")
-    box(ext, 11.47, 11.53, 0, 0.12, 0, H - 0.08, "IW_Cafe_SteelBlack")
-    box(ext, 11.53, C.WIDTH - WT, 0.055, 0.065, 0.05, H - 0.08, "IW_Cafe_Glass", skip="")
-    box(ext, 10.53, 11.47, 0.055, 0.065, 2.44, H - 0.08, "IW_Cafe_Glass", skip="")   # transom over the door
+    box(ext, 9.43, 10.47, 0.055, 0.065, 0.05, H - 0.08, "IW_Cafe_Glass", skip="xXzZ")
+    box(ext, 10.47, 10.53, 0, 0.12, 0, H - 0.08, "IW_Cafe_SteelBlack", skip="zZ")
+    box(ext, 11.47, 11.53, 0, 0.12, 0, H - 0.08, "IW_Cafe_SteelBlack", skip="zZ")
+    box(ext, 11.53, C.WIDTH - WT, 0.055, 0.065, 0.05, H - 0.08, "IW_Cafe_Glass", skip="xXzZ")
+    box(ext, 10.53, 11.47, 0.055, 0.065, 2.44, H - 0.08, "IW_Cafe_Glass", skip="xXzZ")   # transom over the door
     box(ext, 10.5, 11.5, 0.0, 0.2, 2.30, 2.38, "IW_Cafe_SteelBlack")                # door head / operator box
     box(ext, 9.4, 11.5, 0.12, 0.2, 2.30, 2.44, "IW_Cafe_SteelBlack")                # sliding track inside
     # food samples in the showcase (CD§3.1 zone 2, review B2): three tiers, 15 replicas, price cards
     samples(ext)
     # vinyl letters (white, cutout) on the glass: shop name on the banquette glass, hours on the fixed glass by the door
-    sign_quad(ext, (2.2, -0.001, 1.55), "-y", 1.2, 0.3, "IW_Cafe_Vinyl", cellr("vinyl", "glass_name"))
-    sign_quad(ext, (9.95, -0.001, 1.45), "-y", 0.9, 0.225, "IW_Cafe_Vinyl", cellr("vinyl", "door_hours"))
-    sign_quad(ext, (9.95, -0.001, 1.15), "-y", 0.9, 0.225, "IW_Cafe_Vinyl", cellr("vinyl", "door_rules"))
-    sign_quad(ext, (11.0, -0.001, 2.47), "-y", 0.8, 0.2, "IW_Cafe_Vinyl", cellr("vinyl", "door_auto"))
-    sign_quad(ext, (11.65, -0.001, 1.30), "-y", 0.24, 0.06, "IW_Cafe_SignsFlat", cellr("signs", "cashless"))
+    # on the pane (they floated 5 cm before it, over a mullion), and seen from behind inside
+    for x, z, w, h, nm in ((2.125, 1.55, 1.2, 0.3, "glass_name"), (9.95, 1.45, 0.9, 0.225, "door_hours"), (9.95, 1.15, 0.9, 0.225, "door_rules"), (11.0, 2.57, 0.8, 0.2, "door_auto")):
+        sign_quad(ext, (x, 0.0535, z), "-y", w, h, "IW_Cafe_Vinyl", cellr("vinyl", nm))
+        u0, v0, u1, v1 = cellr("vinyl", nm)
+        ext.poly_n([(x - w / 2, 0.0665, z - h / 2), (x + w / 2, 0.0665, z - h / 2), (x + w / 2, 0.0665, z + h / 2), (x - w / 2, 0.0665, z + h / 2)], (0, 1, 0), "IW_Cafe_Vinyl", uv=[(u1, v0), (u0, v0), (u0, v1), (u1, v1)])
+    sign_quad(ext, (11.65, 0.0535, 1.30), "-y", 0.24, 0.06, "IW_Cafe_SignsFlat", cellr("signs", "cashless"))
     # お盆 notice taped inside the fixed glass, facing out
     sign_quad(ext, (9.7, 0.068, 1.0), "-y", 0.21, 0.30, "IW_Cafe_Paper", cellr("paper", "obon_notice"))
     paper_back(ext, (9.7, 0.0685, 1.0), 0.21, 0.30)                                  # its blank back, seen from inside

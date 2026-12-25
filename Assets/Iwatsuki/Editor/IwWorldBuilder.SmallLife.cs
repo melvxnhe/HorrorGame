@@ -298,9 +298,11 @@ namespace Iwatsuki.EditorTools
                         string mn = ms[s] == null ? "" : ms[s].name; bool again = mn.EndsWith(HiddenSuffix, StringComparison.Ordinal); if (again) mn = mn.Substring(0, mn.Length - HiddenSuffix.Length);
                         if (!mn.StartsWith(prefix, StringComparison.Ordinal)) continue;
                         var own = RegistryMaterial(IwMaterialBuilder.CleanName(mn)); if (own == null) continue;
+                        bool dayOnly = !sheet && mn.StartsWith("IW_Bldg_ClothDay", StringComparison.Ordinal);   // washing that is taken in before the evening (asset quality F8): its slot is hidden in every scene (one set of shadow casters), the moving copy hangs by day only
+                        if (dayOnly && !f.ts.day) { ms[s] = HiddenTwin(own); changed = true; look = look ?? own; continue; }
                         d = d ?? new Iwatsuki_MeshTris(r.GetComponent<MeshFilter>().sharedMesh, r.transform.localToWorldMatrix);
                         var ix = d.Sub(s); var parts = sheet ? Rectangles(d.pos, ix) : ClothParts(d.pos, ix); var near = parts.Where(q => { var m = d.pos[q[0]]; var e = new Vector2(m.x, m.z); return pts.Any(o => (o - e).sqrMagnitude < reach * reach); }).ToList();
-                        if (near.Count == 0) continue;
+                        if (near.Count == 0 && !dayOnly) continue;
                         if (near.Count < parts.Count) near = parts;                                    // a slot moves as a whole or not at all
                         look = look ?? own;
                         foreach (var part in near)

@@ -53,7 +53,7 @@ def ports_of(repo):
     d = os.path.join(repo, "Tools/world/lab/shaders")
     if os.path.isdir(d):
         return d
-    r = git("log", "--format=%H", "--diff-filter=A", "--", "Tools/world/lab/shaders/window.glsl", text=True).stdout.split()
+    r = git("log", "--format=%H", "--diff-filter=A", "--", "Tools/world/lab/shaders/standard.glsl", text=True).stdout.split()
     return os.path.join(once("ports_" + r[-1][:12], lambda t: archive(r[-1], t, ("Tools/world/lab/shaders",))), "Tools/world/lab/shaders") if r else None
 
 

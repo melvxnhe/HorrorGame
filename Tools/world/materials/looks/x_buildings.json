@@ -1,0 +1,4 @@
+{
+ "note": "Walls and small parts of the houses (asset update, thread A). The wall looks themselves (IW_Bldg_W*, IW_Bldg_MortarBeige ...) need no row: bldg/walls.py writes shader Iwatsuki/House Wall and its numbers into the registry. Rows here lie over town.json, which is read before this file.",
+ "rules": []
+}
