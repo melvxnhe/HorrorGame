@@ -41,7 +41,7 @@ Shader "Iwatsuki/House Part"
         Tags { "RenderType" = "Opaque" }
         LOD 200
         CGPROGRAM
-        #pragma surface surf Part fullforwardshadows vertex:vert nofog nodynlightmap noinstancing exclude_path:deferred exclude_path:prepass
+        #pragma surface surf Part fullforwardshadows vertex:vert nofog nodynlightmap exclude_path:deferred exclude_path:prepass
         #pragma target 3.5
         #include "IwSkyMirror.cginc"
         sampler2D _MainTex, _PartsTable, _TownNoise;
@@ -50,7 +50,7 @@ Shader "Iwatsuki/House Part"
         half _Glossiness, _Metallic, _Dirt, _Relief, _Edge, _Ao, _LampStreak;
 
         // paint: colour, open. look: metal, finish, gloss below, gloss. form: size / 2 m, bevel / 16 mm, relief / 2, sharp. under: colour below, readiness x wear. dirt: piece, dust, bleed, wear
-        struct Input { float4 side; float3 rel; float3 worldPos; half3 facing; half4 paint, look, form, under, dirt; };
+        struct Input { float4 side; float3 rel; float3 worldPos; float3 worldNormal; half4 paint, look, form, under, dirt; };
 
         struct SurfaceOutputPart
         {
@@ -66,7 +66,7 @@ Shader "Iwatsuki/House Part"
             half4 c = tex2Dlod(_MainTex, float4(cell.x, 1.0 - cell.y, 0, 0)), z = tex2Dlod(_PartsTable, float4(q.x + 0.5, 0.5 - q.y, 0, 0));
             o.look = tex2Dlod(_PartsTable, float4(q.x, 1.0 - q.y, 0, 0)); o.form = tex2Dlod(_PartsTable, float4(q.x + 0.5, 1.0 - q.y, 0, 0)); o.under = tex2Dlod(_PartsTable, float4(q.x, 0.5 - q.y, 0, 0));
             o.under.a *= v.color.b; o.dirt = half4(v.color.g, z.g, z.b, v.color.b); o.paint = half4(c.rgb * _Color.rgb * (1.0h + 0.25h * z.r * (v.color.g * 2.0h - 1.0h)), v.color.r);
-            o.side = float4(v.texcoord.xy, v.texcoord2.xy); o.rel = mul(unity_ObjectToWorld, v.vertex).xyz - _WorldSpaceCameraPos; o.facing = UnityObjectToWorldNormal(v.normal);
+            o.side = float4(v.texcoord.xy, v.texcoord2.xy); o.rel = mul(unity_ObjectToWorld, v.vertex).xyz - _WorldSpaceCameraPos;
         }
 
         // the highlight of Unity's BRDF2 in Gamma space (as in IW/Town), without its peak: thin parts would sparkle
@@ -79,7 +79,7 @@ Shader "Iwatsuki/House Part"
         void surf (Input IN, inout SurfaceOutputPart o)
         {
             float4 s = IN.side, d = abs(s); half size = IN.form.r * 2.0h, bevel = max(IN.form.g * 0.016h, 0.0001h), sharp = IN.form.a, open = saturate(1.0h - _Ao * (1.0h - IN.paint.a)), age = IN.dirt.a, piece = IN.dirt.r;
-            float3 n = normalize(IN.facing);
+            float3 n = normalize(IN.worldNormal);
             // ---- metres per pixel along the face and across it, and the two directions in the world
             float2 ax = ddx(s.xy), ay = ddy(s.xy); float3 px = ddx(IN.rel), py = ddy(IN.rel); float det = ax.x * ay.y - ax.y * ay.x; det = abs(det) < 1e-12 ? 1e-12 : det;
             float3 T = (px * ay.y - py * ax.y) / det, B = (py * ax.x - px * ay.x) / det; T -= n * dot(n, T); B -= n * dot(n, B); T /= max(length(T), 1e-6); B /= max(length(B), 1e-6);

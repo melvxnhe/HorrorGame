@@ -35,6 +35,7 @@ MATERIALS = {}
 
 
 FINISHES = ("alu", "alu_bronze", "steel_paint", "galvanised", "rust", "plastic", "rubber", "wood", "wood_paint", "concrete", "render", "ceramic", "cloth", "paper", "earth", "leaf")
+FINISHES_MORE = {"alu_paint": "steel_paint", "stainless": "alu", "wood_grey": "wood"}      # more finishes that borrow the picture of another one
 FINISH = {}             # paint -> finish, None = not said (then paint_finish() goes by its name)
 SOFT = set()            # materials with a picture whose neighbouring faces shade as one round surface (paints always do)
 
@@ -45,7 +46,7 @@ def M(name, color, albedo=None, normal=None, smooth=0.1, metal=0.0, emission=Non
     thing is made of, one of FINISHES: it chooses relief, gloss and wear of the shared material of all small parts. soft (materials with a picture): faces that meet
     flatter than 72 degrees shade as one round surface, as those of all paints do."""
     assert name not in MATERIALS, (name, "registered twice")
-    assert finish is None or finish in FINISHES, (name, finish)
+    assert finish is None or finish in FINISHES or finish in FINISHES_MORE, (name, finish)
     FINISH[name] = finish
     if soft:
         SOFT.add(name)
@@ -155,24 +156,27 @@ FINISH_LOOK = {k: {**_F, **v} for k, v in {
     "alu_bronze": dict(size=0.5, bevel=1.2, relief=1.0, sharp=0.0, gloss=(0.44, 0.60), metal=0.50, under=lambda c: _mix(c, (0.52, 0.47, 0.42), 0.45), gloss2=0.28, wear=0.50, spread=0.03, dust=0.7),
     "steel_paint": dict(size=1.0, bevel=2.0, relief=1.0, sharp=0.92, gloss=(0.30, 0.52), metal=0.0, under=lambda c: (0.27, 0.155, 0.10), gloss2=0.12, wear=0.75, spread=0.03, dust=0.6, bleed=0.8),
     "galvanised": dict(size=0.5, bevel=1.5, relief=1.0, sharp=0.2, gloss=(0.36, 0.52), metal=0.60, under=lambda c: _mix(c, (0.40, 0.31, 0.24), 0.75), gloss2=0.12, wear=0.42, spread=0.05, dust=0.6, bleed=0.35),
+    "alu_paint": dict(size=1.0, bevel=1.5, relief=0.6, sharp=0.0, gloss=(0.28, 0.55), metal=0.0, under=lambda c: _mix(c, (0.62, 0.61, 0.58), 0.35), gloss2=0.14, wear=0.55, spread=0.02, dust=0.7),
+    "stainless": dict(size=0.5, bevel=1.5, relief=0.8, sharp=0.0, gloss=(0.52, 0.74), metal=0.78, under=lambda c: _mix(c, (0.50, 0.49, 0.46), 0.5), gloss2=0.40, wear=0.22, spread=0.02, dust=0.4),
     "rust": dict(size=0.5, bevel=2.5, relief=1.0, sharp=0.4, gloss=(0.08, 0.18), metal=0.0, under=lambda c: _mix(c, (0.17, 0.10, 0.07), 0.6), gloss2=0.08, wear=0.8, spread=0.08, dust=0.4, bleed=0.6),
     "plastic": dict(size=1.0, bevel=2.2, relief=1.0, sharp=0.0, gloss=(0.26, 0.60), metal=0.0, under=lambda c: _yellow(c), gloss2=0.16, wear=0.95, spread=0.035, dust=0.8),
     "rubber": dict(size=0.5, bevel=2.5, relief=1.0, sharp=0.0, gloss=(0.10, 0.25), metal=0.0, under=lambda c: _mix(c, (0.40, 0.39, 0.37), 0.35), gloss2=0.06, wear=0.7, spread=0.04, dust=1.0),
     "wood": dict(size=1.0, bevel=3.0, relief=1.0, sharp=0.1, gloss=(0.04, 0.20), metal=0.0, under=lambda c: _mix(_grey(c, 1.02), (0.50, 0.48, 0.45), 0.35), gloss2=0.05, wear=0.95, spread=0.09, dust=0.6),
+    "wood_grey": dict(size=1.0, bevel=4.0, relief=1.5, sharp=0.1, gloss=(0.0, 0.10), metal=0.0, under=lambda c: _mix(_grey(c, 0.80), (0.33, 0.33, 0.30), 0.3), gloss2=0.02, wear=0.8, spread=0.14, dust=0.4),
     "wood_paint": dict(size=1.0, bevel=3.0, relief=1.0, sharp=0.85, gloss=(0.16, 0.36), metal=0.0, under=lambda c: (0.43, 0.37, 0.31), gloss2=0.06, wear=0.60, spread=0.04, dust=0.7),
     "concrete": dict(size=1.0, bevel=6.0, relief=1.0, sharp=0.1, gloss=(0.02, 0.14), metal=0.0, under=lambda c: tuple(q * f for q, f in zip(c, (0.62, 0.63, 0.57))), gloss2=0.04, wear=0.9, spread=0.05, dust=0.5),
     "render": dict(size=1.0, bevel=5.0, relief=0.34, sharp=0.1, gloss=(0.02, 0.10), metal=0.0, under=lambda c: tuple(q * f for q, f in zip(c, (0.74, 0.72, 0.68))), gloss2=0.04, wear=0.6, spread=0.03, dust=0.5),
-    "ceramic": dict(size=0.5, bevel=4.0, relief=1.0, sharp=0.2, gloss=(0.62, 0.86), metal=0.0, under=lambda c: _mix(c, (0.44, 0.40, 0.34), 0.35), gloss2=0.45, wear=0.25, spread=0.03, dust=0.7),
+    "ceramic": dict(size=0.5, bevel=4.0, relief=1.0, sharp=0.2, gloss=(0.18, 0.86), metal=0.0, under=lambda c: _mix(c, (0.44, 0.40, 0.34), 0.35), gloss2=0.45, wear=0.25, spread=0.03, dust=0.7),
     "cloth": dict(size=0.5, bevel=0.0, relief=1.0, sharp=0.0, gloss=(0.0, 0.05), metal=0.0, under=lambda c: _mix(c, (0.70, 0.67, 0.60), 0.25), gloss2=0.0, wear=0.5, spread=0.04, dust=0.2),
     "paper": dict(size=0.5, bevel=0.0, relief=1.0, sharp=0.0, gloss=(0.02, 0.12), metal=0.0, under=lambda c: _mix(c, (0.68, 0.60, 0.44), 0.4), gloss2=0.02, wear=0.9, spread=0.04, dust=0.3),
     "earth": dict(size=0.25, bevel=0.0, relief=1.0, sharp=0.2, gloss=(0.0, 0.06), metal=0.0, under=lambda c: _mix(c, (0.16, 0.18, 0.09), 0.5), gloss2=0.02, wear=0.5, spread=0.06, dust=0.0),
     "leaf": dict(size=0.25, bevel=0.0, relief=1.0, sharp=0.3, gloss=(0.18, 0.34), metal=0.0, under=lambda c: _mix(c, (0.52, 0.44, 0.17), 0.55), gloss2=0.12, wear=0.28, spread=0.10, dust=0.1)}.items()}
 # paints without a finish of their own: the first word that their name contains
 FINISH_OF = [(re.compile(w), f) for w, f in (
-    ("Mailbox|Drum|Dish|ACBody|Hopper|Bracket", "steel_paint"), ("BronzeAlu|AluBronze", "alu_bronze"), ("Alu|Sash", "alu"), ("Bronze|Brass|Copper", "alu_bronze"), ("Rust", "rust"), ("Galv|Zinc", "galvanised"),
+    ("Mailbox|Drum|Dish|ACBody|Hopper|Bracket", "steel_paint"), ("Stainless", "stainless"), ("AluPaint|SashWhite|SashCream", "alu_paint"), ("BronzeAlu|AluBronze|SashBronze|SashBlack|SashBrown", "alu_bronze"), ("Alu|Sash", "alu"), ("Bronze|Brass|Copper", "alu_bronze"), ("Rust", "rust"), ("Galv|Zinc", "galvanised"),
     ("Rubber|Gasket|Seal|Hose|Cable|Wire|Tyre", "rubber"), ("Leaf|Plant|Moss|Hedge", "leaf"), ("Soil|Earth", "earth"), ("Fabric|Cloth|Curtain|Awning|Noren|Towel|Rope", "cloth"), ("Paper|Shoji|Poster|Card", "paper"),
     ("SolarCollector|Glass|Tile|Ceramic|Porcelain|Glaze|Nameplate|Insulator", "ceramic"), ("Terracotta|Mortar|Concrete|Kerb|Stone|Block|Slab|Cement", "concrete"), ("Soffit|Plaster|Render|Stucco", "render"),
-    ("Pallet|Plywood|Ladder|Bamboo|Timber|Log|WoodRaw", "wood"), ("Fascia|Barge|WoodPaint|Painted", "wood_paint"), ("Wood|Board|Plank|Beam|Lattice", "wood"), ("Pipe|Gutter|Duct|Pot|Crate|Plastic|Resin|Pvc|PVC|Lamp|Acryl", "plastic"),
+    ("WoodGrey|WoodOld|OldWood|Driftwood", "wood_grey"), ("Pallet|Plywood|Ladder|Bamboo|Timber|Log|WoodRaw", "wood"), ("Fascia|Barge|WoodPaint|Painted", "wood_paint"), ("Wood|Board|Plank|Beam|Lattice", "wood"), ("Pipe|Gutter|Duct|Pot|Crate|Plastic|Resin|Pvc|PVC|Lamp|Acryl", "plastic"),
     ("Steel|Iron|Metal|Rail", "steel_paint"))]
 
 
@@ -192,6 +196,8 @@ def _yellow(c):
 def paint_finish(name):
     """The finish of a paint: what M() was told, else by its name, else by its gloss and metal."""
     m = MATERIALS[name]
+    if FINISH.get(name) == "steel_paint" and re.search("Sash|Alu", name):          # painted aluminium does not rust
+        return "alu_paint"
     return FINISH.get(name) or next((f for w, f in FINISH_OF if w.search(name[len("IW_Bldg_"):])), "steel_paint" if m["metallic"] > 0.25 else "plastic" if m["smoothness"] >= 0.2 else "render")
 
 
@@ -225,7 +231,7 @@ def write_parts():
         if n:
             m = MATERIALS[n]; f = paint_finish(n); q = FINISH_LOOK[f]; x, y = k % PARTS_GRID * 8, k // PARTS_GRID * 8; b = lambda *v: tuple(max(0, min(255, round(255 * i))) for i in v)
             c.paste(b(*m["color"][:3]), (x, y, x + 8, y + 8))
-            for dx, dy, v in ((0, 0, (m["metallic"] if q["metal"] is None else q["metal"], (FINISHES.index(f) + 0.5) / 16, q["gloss2"], max(q["gloss"][0], min(q["gloss"][1], m["smoothness"])))),
+            for dx, dy, v in ((0, 0, (m["metallic"] if q["metal"] is None else q["metal"], (FINISHES.index(FINISHES_MORE.get(f, f)) + 0.5) / 16, q["gloss2"], max(q["gloss"][0], min(q["gloss"][1], m["smoothness"])))),
                               (w, 0, (q["size"] / 2, q["bevel"] / 16, q["relief"] / 2, q["sharp"])), (0, w, (*q["under"](m["color"][:3]), q["wear"])), (w, w, (q["spread"] / 0.25, q["dust"], q["bleed"], 1.0))):
                 t.paste(b(*v), (x + dx, y + dy, x + dx + 8, y + dy + 8))
     for im, kind in ((c, "Color"), (t, "Table")):
