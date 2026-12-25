@@ -523,7 +523,7 @@ def _block_garage(s):
     pipe_down(s.dm, F[1], 0.25, zt - 0.20, 0.0, "IW_Bldg_PipeGrey", swan=0.18); pipe_down(s.dm, F[3], D - 0.25, zt - 0.20, 0.9, "IW_Bldg_PipeGrey", swan=0.18)
     s.bulb(F[0], 3.72, 2.18)
     drum(s.dm, F[3], D - 0.28, 0.36, 0.0, "IW_Bldg_F8Blue")                                             # rain butt under the broken pipe
-    tyres(s.dm, F[1], 4.4, 0.36, 0.0, 4, r); ladder(s.dm, F[1], 5.4, 2.3, r)
+    tyres(s.dm, F[1], 3.3, 0.36, 0.0, 4, r); ladder(s.dm, F[1], 5.4, 2.3, r)
     CTX.notes.setdefault("stains", []).extend([(F[0], a0 + 0.2, zt, 0.4, "water"), (F[3], D - 0.4, 0.0, 0.8, "drain")])
 
 

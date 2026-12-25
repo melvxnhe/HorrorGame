@@ -649,7 +649,7 @@ def _hip(h):
     wh = p.get("pipe", "IW_Bldg_Fascia")
     pent_roof(h.mb, F2, 0.0, al, zw, sb + 0.32, kp, p.get("roof", "IW_Roof_SlateDark"), ends=(True, True if full else "wall"), wall_d=sb, wall_mat=low if full else h.main, verge=0.22,
               snow=False, fascia="IW_Bldg_Fascia", pipe=wh, soffit="IW_Bldg_Soffit", pipes=False, gutter_kind="square")
-    pipe_down(h.dm, h.sol.Fs[0], 0.14, zw - kp * (sb + 0.32) - 0.125, 0.0, wh, swan=0.30)
+    pipe_down(h.dm, h.sol.Fs[0], p.get("low_pipe", 0.14), zw - kp * (sb + 0.32) - 0.125, 0.0, wh, swan=0.30)
     if full:
         e = h.roof(h.x0, h.x1, y_up, h.y1, ze, k, "x", [(2, W - 0.14, 0.0)], kind="hip", eave=0.42, fascia="IW_Bldg_Fascia", soffit="IW_Bldg_Soffit", pipe=wh)
         h.pipe(0, W - 0.14, e, 0.42, zw - 0.1, wh, inn=sb)
@@ -928,7 +928,7 @@ HOUSES = {
     "b_mlnw_00": (_slant, dict(main=W("Ledge_Grey"), acc=W("Groove_Ivory"), box=W("Groove_Ivory"), sash=S_WHITE, pitch=0.15, up="left", f2=3.25, roof="IW_Roof_Galvalume", gas=False)),
     "b_mlnw_03": (_slant, dict(main=W("Roller_White"), acc=W("Spandrel_Wood"), box=W("Spandrel_Wood"), pitch=0.18, up="left", bal=4.10, gas=False, tap=False)),
     "b_rrd_01": (_gable, dict(main=W("Groove_Blue"), sash=S_WHITE, pitch=0.4, f2=3.20, lining=WOOD, lid_mat=_W, pipe_front=True)),
-    "b_rrd_02": (_hip, dict(main=W("Groove_Beige"), low=W("Ledge_Umber"), sash=S_BRONZE, pitch=0.38, f2=3.25, full=True, bay=True, roof="IW_Roof_SlateGrey")),
+    "b_rrd_02": (_hip, dict(main=W("Groove_Beige"), low=W("Ledge_Umber"), sash=S_BRONZE, pitch=0.38, f2=3.25, full=True, bay=True, low_pipe=7.42, roof="IW_Roof_SlateGrey")),
     "b_rrd_04": (_ridge, dict(main=W("Groove_Ivory"), low=W("Ledge_Stone"), sash=S_GREY, pitch=(0.30, 0.30), f2=3.20, roof="IW_Roof_SlateGrey", pipe=_W)),
     "b_p6l_03": (_ridge, dict(main=W("Groove_White"), low=W("BrickBoard_Red"), box=W("Groove_White"), sash=S_BRONZE, pitch=0.35, half=True, f2=3.25, roof="IW_Roof_SlateDark")),
     "b_p6l_06": (_wedge, dict(wash=1.8, main=W("Roller_Greige"), acc=W("Groove_White"), box=W("Groove_White"), left_balcony=True, pitch=0.14, f2=3.20)),
