@@ -223,13 +223,13 @@ def pinna(seed, n=5, length=0.125):
 
 # ---------------------------------------------------------------- juniper, pine
 
-def juniper(seed, dead=0.0, ends=46, height=0.135, thick=0.0027, col=(0.140, 0.212, 0.084), tip=(0.270, 0.355, 0.130)):
+def juniper(seed, dead=0.0, grey=0.0, ends=46, height=0.135, thick=0.0027, col=(0.140, 0.212, 0.084), tip=(0.270, 0.355, 0.130)):
     """Spray of Kaizuka: cords covered with scale leaves that fork two or three times and all rise again, like coral or a flame; the last centimetre is the lightest. dead: brown, bare, half of the cords gone."""
     rng = rng_of("juniper", seed, dead)
     out = []
     todo = [(np.zeros(3), np.array((0, 1.0, 0)), height * 0.24, 0)]
     if dead:
-        ends, col, tip = int(ends * 0.55), (0.330, 0.205, 0.115), (0.420, 0.300, 0.190)
+        ends, col, tip = int(ends * 0.55), tuple(np.array((0.300, 0.190, 0.108)) * (1 - grey) + np.array((0.225, 0.195, 0.160)) * grey), tuple(np.array((0.380, 0.265, 0.165)) * (1 - grey) + np.array((0.300, 0.265, 0.220)) * grey)
     n = 1
     while todo:
         p, d, ln, lvl = todo.pop(0)
@@ -319,18 +319,20 @@ def web(seed, n=128):
     rng = rng_of("web", seed)
     y, x = np.mgrid[0:n, 0:n] / (n - 1.0) * 2 - 1
     a, r = np.arctan2(y, x), np.hypot(x, y)
-    lim = 0.74 + 0.13 * np.sin(a * 3 + 1) + 0.10 * np.sin(a * 5 + 2.2) + 0.05 * np.sin(a * 11)
-    al = smooth(0.12, -0.02, r - lim)
+    lim = 0.70 + 0.13 * np.sin(a * 2 + 0.6) + 0.10 * np.sin(a * 3 + 2.2) + 0.05 * np.sin(a * 7)
     th = np.zeros((n, n))
-    for i in range(70):                                                     # threads: straight lines at all angles, denser in the middle
-        t, d = rng.uniform(0, math.pi), rng.normal(0, 0.42)
-        th = np.maximum(th, np.exp(-(((x * math.cos(t) + y * math.sin(t) - d) * n / 2) / 0.75) ** 2) * rng.uniform(0.35, 1.0))
-    gauze = smooth(-0.35, 0.55, fbm(rng, n, n, n / 7, 4)) * smooth(1.0, 0.2, r / lim)
-    al = np.clip(np.maximum(gauze * 0.86, th * 0.9) * al, 0, 1)
-    c = np.full((n, n, 3), (0.36, 0.35, 0.32), np.float32) * (0.86 + 0.20 * fbm(rng, n, n, 9, 3))[..., None]
-    crumbs = smooth(0.72, 0.85, noise(rng, n, n, 5) * 0.5 + 0.5)
-    c = mix(c, (0.17, 0.13, 0.08), crumbs * 0.8)
-    return {"albedo": c, "normal": np.dstack([fbm(rng, n, n, 14, 3) * 0.25] * 2), "through": 0.5, "gloss": 0.12, "alpha": np.maximum(al, crumbs * al * 1.2)}
+    for i in range(110):                                                    # threads: short crooked chords, laid over each other until they are felt
+        t, d, c0 = rng.uniform(0, math.pi), rng.normal(0, 0.40), rng.normal(0, 0.35)
+        u, v = x * math.cos(t) + y * math.sin(t), -x * math.sin(t) + y * math.cos(t)
+        th = np.maximum(th, np.exp(-(((u - d - 0.05 * np.sin(v * 4 + i)) * n / 2) / 0.62) ** 2) * smooth(0.75, 0.35, np.abs(v - c0)) * rng.uniform(0.5, 1.0))
+    q = r / lim
+    felt = smooth(-0.10, 0.30, fbm(rng, n, n, n / 9, 4) + 0.75 - 1.05 * q)   # closed in the middle, ragged holes outwards
+    net = th * smooth(1.05, 0.80, q)
+    al = np.clip(np.maximum(felt, net), 0, 1) * smooth(1.10, 0.98, q)
+    c = np.full((n, n, 3), (0.270, 0.258, 0.225), np.float32) * (0.80 + 0.26 * fbm(rng, n, n, 9, 3) + 0.18 * th)[..., None]
+    crumbs = smooth(0.66, 0.80, noise(rng, n, n, 5) * 0.5 + 0.5) * felt
+    c = mix(c, (0.15, 0.11, 0.07), crumbs * 0.85)
+    return {"albedo": c, "normal": np.dstack([fbm(rng, n, n, 14, 3) * 0.25] * 2), "through": 0.45, "gloss": 0.08, "alpha": np.maximum(al, crumbs)}
 
 
 def berries(seed):
@@ -425,18 +427,18 @@ def bark_pine(w, h, px):
             idx = np.where(m, i, idx)
             d1 = np.where(m, d, d1)
         return (d2 - d1) * px, g.random(n)[idx]
-    e, lvl = cells(0.060 * 0.030, 0.42, 9, 1)                                   # plates; distance to the furrow in metres
+    e, lvl = cells(0.075 * 0.028, 0.30, 15, 1)                                   # plates; distance to the furrow in metres
     e2, lvl2 = cells(0.022 * 0.014, 0.60, 6, 2)                                 # scales on them
-    wide = 0.0035 + 0.0030 * (_per(rng, h, w, 40, 30, 3) * 0.5 + 0.5)
+    wide = 0.0024 + 0.0075 * np.clip(_per(rng, h, w, 40, 30, 3) * 0.5 + 0.5, 0, 1) ** 1.5
     plate = smooth(0.0004, 1.0, e / wide)
     scale = smooth(0.0002, 0.0014, e2)
     fine = _per(rng, h, w, 5, 9, 3)
     ht = plate * 0.0075 + plate * (0.0016 * lvl2 + 0.0008 * scale) + 0.0006 * fine
-    c = mix(np.full((h, w, 3), (0.150, 0.112, 0.094), np.float32), (0.290, 0.225, 0.190), smooth(0.05, 0.55, plate))
-    c = mix(c, (0.385, 0.350, 0.325), smooth(0.45, 0.95, plate) * (0.55 + 0.45 * lvl2))
-    c = mix(c, (0.250, 0.200, 0.175), 0.45 * (1 - scale) * plate)
-    c = mix(c, (0.470, 0.430, 0.400), 0.45 * plate * smooth(0.62, 0.95, lvl2) * scale)
-    c = mix(c, (0.345, 0.360, 0.290), 0.35 * plate * smooth(0.45, 0.85, _per(rng, h, w, 24, 20, 4)))      # lichen dust
+    c = mix(np.full((h, w, 3), (0.095, 0.070, 0.058), np.float32), (0.235, 0.175, 0.143), smooth(0.05, 0.55, plate))
+    c = mix(c, (0.300, 0.268, 0.243), smooth(0.45, 0.95, plate) * (0.55 + 0.45 * lvl2))
+    c = mix(c, (0.190, 0.148, 0.126), 0.55 * (1 - scale) * plate)
+    c = mix(c, (0.385, 0.348, 0.318), 0.40 * plate * smooth(0.62, 0.95, lvl2) * scale)
+    c = mix(c, (0.285, 0.300, 0.235), 0.40 * plate * smooth(0.45, 0.85, _per(rng, h, w, 24, 20, 4)))      # lichen dust
     c *= (0.90 + 0.14 * lvl + 0.13 * fine)[..., None]
     return _bark(c, ht, px)
 
@@ -524,13 +526,13 @@ def scenes():
     for i in range(4):
         out["juniper_%d" % i] = (juniper(i + 1), 1350, dict(pad=5, depth=0.45, thin=0.3))
     out["juniper_n"] = (juniper_needle(1), 1350, dict(pad=5, depth=0.45, thin=0.4))
-    out["juniper_d0"], out["juniper_d1"] = (juniper(11, dead=1.0), 1250, dict(pad=5, depth=0.40, thin=0.4)), (juniper(12, dead=1.0), 1250, dict(pad=5, depth=0.40, thin=0.4))
+    out["juniper_d0"], out["juniper_d1"] = (juniper(11, dead=1.0), 1250, dict(pad=5, depth=0.40, thin=0.4)), (juniper(12, dead=1.0, grey=0.85), 1250, dict(pad=5, depth=0.40, thin=0.4))
     out["pine_0"], out["pine_1"] = (pine_fan(1), 1100, dict(pad=5, depth=0.40, thin=0.7)), (pine_fan(2, old=0.10), 1100, dict(pad=5, depth=0.40, thin=0.7))
     out["pine_star"] = (pine_star(1), 1100, dict(pad=5, depth=0.40, thin=0.7))
     out["pine_old"] = (F.needles(n=34, length=0.085, seed=("old", 1), twig=0.06, width=0.0020, col=(0.40, 0.27, 0.13), tip=(0.42, 0.30, 0.17), cone=(1.2, 2.5), old=0.0), 900, dict(pad=5, depth=0.35, thin=0.7))
     out["inside"] = (inside(1), 620, dict(window=(0.0, 0.0, 0.36, 0.36), depth=0.62, soft=0.5))
     out["berries"] = (berries(1), 800, dict(pad=4, thin=0.5))
-    out["oleander_b"] = (oleander_flowers(1), 1250, dict(pad=5, depth=0.35))
+    out["oleander_fl"] = (oleander_flowers(1), 1250, dict(pad=5, depth=0.35))
     return out
 
 
