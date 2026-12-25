@@ -76,6 +76,7 @@ class Shop:
     def shell(s, front, side, kind="mask", low=None, z_low=3.2, z_side=None, roof="IW_Roof_Galvalume", pitch=0.22, coping="IW_Bldg_SteelGrey", tm=0.16, **look):
         """Walls and roof. "mask": the front goes up as a flat board to the height of the house and hides a low gable; "lean": it hides a roof that falls to the back;
         "flat": concrete or steel frame with a parapet; "gable": an ordinary house with its gable to the street. low = other material of the front up to z_low. look: words of the roof."""
+        look.setdefault("steps", 0)                                                      # the eave row of the kit is enough: these eaves lie 5 m up
         mb, W, D, H, x, y = s.mb, s.W, s.D, s.H, s.W / 2, s.D / 2; front, side, low = whole_wall(front), whole_wall(side), whole_wall(low) if low else None
         box(mb, -x, x, -y, y, 0, s.base, "IW_Bldg_Base"); s.kind, s.front, s.side = kind, front, side; low_edge = (0, 0, -1)
         def face(z0, z1, m):
@@ -277,12 +278,12 @@ class Shop:
         """Cloth awning: slope and face of one picture over a frame of pipes, the cloth hangs between the ribs. a = middle, z = height of the back edge, drop = fall of the slope.
         torn: [(from, to, depth)] along the front, share of the width: the face hangs in rags there."""
         F, mb, dm, q = s.F, s.mb, s.dm, board_of(key); w = w or q["w"]; L, h = q["slope"], q["h"]; fh = h - L; out = math.sqrt(L * L - drop * drop); a0 = a - w / 2; r = own_rng("awning", key); m = "IW_Bldg_ShopBoards"
-        nx, ny = ribs * 4, 4; vs = 1 - L / h                                             # v of the front edge
+        nx, ny = ribs * 3, 3; vs = 1 - L / h                                             # v of the front edge
         def hang(i):
-            return 0.5 - 0.5 * math.cos(2 * math.pi * i / 4)
+            return 0.5 - 0.5 * math.cos(2 * math.pi * i / 3)
         belly = [r.uniform(0.6, 1.35) for _ in range(ribs + 1)]
         def pt(i, j):
-            f = j / ny; y = -sag * hang(i) * belly[min(ribs, i // 4)] * math.sin(math.pi * min(1, f * 0.92 + 0.04)); return F.P(a0 + w * i / nx, z - drop * f + y - (0.012 * hang(i) if j == ny else 0), 0.012 + out * f)
+            f = j / ny; y = -sag * hang(i) * belly[min(ribs, i // 3)] * math.sin(math.pi * min(1, f * 0.92 + 0.04)); return F.P(a0 + w * i / nx, z - drop * f + y - (0.012 * hang(i) if j == ny else 0), 0.012 + out * f)
         def uv(i, j):
             return (q["uv"][0] + (q["uv"][2] - q["uv"][0]) * i / nx, q["uv"][3] - (q["uv"][3] - q["uv"][1]) * (1 - vs) * j / ny)
         back = 0.008                                                                      # the lower side of the cloth
@@ -296,7 +297,7 @@ class Shop:
                 if t0 <= x <= t1:
                     lift = deep * fh * (0.55 + 0.45 * r.random())
             return lift
-        low = [edge(i) for i in range(nx + 1)]; nk = 3
+        low = [edge(i) for i in range(nx + 1)]; nk = 2
         def fp(i, k):
             f = k / nk; drop_ = (fh - low[i]) * f; p = pt(i, ny); return add(p, add((0, 0, -drop_), mul(F.n, -0.022 * hang(i) * f + 0.012 * math.sin(math.pi * f))))
         def fuv(i, k):

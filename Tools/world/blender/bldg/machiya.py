@@ -57,10 +57,6 @@ class Machiya(Shop):
         """The painted end of an arm."""
         fbox(s.dm, s.F, a - 0.046, a + 0.046, z - 0.066, z + 0.066, d, d + 0.004, "IW_Bldg_KuraWhite")
 
-    def rafters(s, step=0.455):
-        """Rafter ends of the lean-to: what one sees above one's head in front of the glass."""
-        return
-
     def frame(s, mb, F, bays, door_at, h, floor, frame, sill=None):
         """Timber front (research 2.1): posts of 120 mm, a beam at 2.0 m over the doors, glass bars above it, the head beam, a sill on granite."""
         dm = s.dm; a0, a1 = bays[0][0], bays[-1][1]; zt = floor + 1.95; g = 0.034
@@ -128,7 +124,7 @@ class Machiya(Shop):
         for i in range(n):
             x0, x1 = a0 + w * i, a0 + w * (i + 1); d = 0.045 + 0.03 * (i % 2)
             if ajar == i:
-                frect(dm, F, x0, x1, z0, z1, 0.012, "IW_Bldg_ShopDim"); x0 += w * 0.55
+                frect(dm, F, x0, x1, z0, z1, 0.022, "IW_Bldg_ShopDim"); x0 += w * 0.55
             fbox(dm, F, x0 - 0.02, x1 + 0.02, z0, z1, 0.0, d, mat, extra_skip=[Z, DOWN])
             for z in (z0 + 0.05, (z0 + z1) / 2, z1 - 0.09):
                 fbox(dm, F, x0 - 0.02, x1 + 0.02, z, z + 0.045, d, d + 0.016, mat)
@@ -171,7 +167,7 @@ class Machiya(Shop):
             z = z0 + (z1 - z0) * i / m; z = min(max(z, z0 + 0.02), z1 - 0.02); fprofile(dm, F, a0, a1, [(d, z - 0.022), (d + 0.017, z - 0.009), (d + 0.017, z + 0.009), (d, z + 0.022)], W_)
         for i in range(n + 1):
             x = min(max(a0 + (a1 - a0) * i / n, a0 + 0.02), a1 - 0.02); P = F.P
-            for (x0, d0), (x1, d1) in (((-0.022, 0.0), (-0.009, 0.0165)), ((-0.009, 0.0165), (0.009, 0.0165)), ((0.009, 0.0165), (0.022, 0.0))):
+            for (x0, d0), (x1, d1) in (((-0.022, 0.0), (-0.009, 0.014)), ((-0.009, 0.014), (0.009, 0.014)), ((0.009, 0.014), (0.022, 0.0))):
                 dm.poly_n([P(x + x0, z0, d + d0), P(x + x1, z0, d + d1), P(x + x1, z1, d + d1), P(x + x0, z1, d + d0)], add(F.n, mul(F.r, (x0 + x1) * 40)), W_)
 
     # ----------------------------------------------------------------------------------------- shop

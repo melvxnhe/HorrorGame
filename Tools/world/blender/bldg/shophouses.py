@@ -161,9 +161,9 @@ def _aoyagi(s):
     pent_roof(s.mb, F, 0.0, W, z, e, k / e, "IW_Roof_MetalRed", verge=0.10, sheet="bar", arms=True)
     door(s.mb, F, 7.11, 0.8, 2.0, "back", z=s.base, canopy=False, frame=BROWN); s.blade("aoyagi_v", W - 0.42, 3.62, rim=RUST)
     for a in (1.9, 4.9):
-        s.win(a, 4.15, 1.65, 1.15, frame=BROWN); frect(s.dm, F, a - 0.92, a + 0.92, 4.05, 5.38, 0.085, "IW_Bldg_Lattice", [(0, 0), (1.84, 0), (1.84, 1), (0, 1)])
+        s.win(a, 4.15, 1.65, 1.15, frame=BROWN); frect(s.dm, F, a - 0.92, a + 0.92, 4.05, 5.38, 0.104, "IW_Bldg_Lattice", [(0, 0), (1.84, 0), (1.84, 1), (0, 1)])
         for zz in (4.02, 5.36):
-            fbox(s.dm, F, a - 0.95, a + 0.95, zz, zz + 0.045, 0.02, 0.095, BROWN)
+            fbox(s.dm, F, a - 0.95, a + 0.95, zz, zz + 0.045, 0.02, 0.112, BROWN)
 
 
 def _shigisawa(s):
@@ -180,7 +180,7 @@ def _ayukai(s):
     F, W = s.F, s.W; a1, a2 = s.fl[1], s.fl[2]
     s.shell("IW_Bldg_PlasterWhite", "IW_Bldg_MortarBeige", "flat"); s.frame("IW_Bldg_ShopSqGreen", 0.42, 0.36, 0.0, z1=3.24)
     s.shutters(0.55, 4.30, [(1, "green", 0.0), (1, "cream", 0.0)], post="IW_Bldg_ShopGreen", notices=[_note(HOLIDAY, 1)])
-    s.awning("a_ayukai", 2.42, 3.18, drop=0.40, ribs=4); s.buckets(1.55, 0.02, 2, 1.75, 0.65); s.buckets(3.62, 0.02, 1, 1.15, 0.35); s.paper("p_flower", 4.58, 1.62, 0.005)
+    s.awning("a_ayukai", 2.42, 3.18, drop=0.40, ribs=4); s.buckets(1.55, 0.02, 2, 1.75, 0.65); s.buckets(3.62, 0.02, 1, 1.15, 0.35); s.paper("p_flower", 4.58, 1.62, 0.012)
     door(s.mb, F, 5.21, 0.8, 2.0, "carved", z=s.base, canopy=True); s.blade("ayukai_v", W - 0.40, 3.60); s.win(2.15, a1 + 1.0, 1.65, 1.15, cover="slab", rail=True); s.win(4.35, a1 + 1.25, 0.75, 0.80, small=True)
     s.win(1.95, a2 + 0.95, 1.65, 1.10, cover="slab", amado="IW_Bldg_Amado"); s.win(4.45, a2 + 0.95, 1.20, 1.10, cover="slab"); acunit(s.mb, F, 3.25, a2 - 0.72, bracket=True)
 
