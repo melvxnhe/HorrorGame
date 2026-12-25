@@ -35,3 +35,5 @@ The library and the studio are still being improved on the branches `aq/tools` a
 Do not edit them; a function you miss goes into your own file and into "Asks". The usage limit or a restart can stop you at any minute without warning: commit after every asset, keep `rounds/<id>/r<N>_build.md` up to date from the
 first step on (what is finished, what is next), so that a successor can go on from your tree. If your tree already holds work of a predecessor, read that file and `git log`, look at the pictures and go on.
 Disk is short: caches in /tmp under 500 MB per family, delete them when you finish.
+**Added 08:15 UTC.** Bake caches of assetlib: delete `/tmp/assetlib_cache_<id>` whenever it passes 500 MB. Work in small committed steps: after each asset (shape, bake, wear, LODs, register, picture looked at) one commit. Save your own usage: read files in parts, look at contact sheets
+first and at single pictures only when needed, do not print long outputs. When your family's build list is only partly done and you have finished three to five assets to the bar, it is right to stop, write the result file with "next" and end: the lead starts a successor.
