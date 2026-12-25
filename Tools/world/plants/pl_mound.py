@@ -18,7 +18,10 @@ import pl_common as PC  # noqa: E402
 import atlas as A  # noqa: E402
 
 FAMILY = "mound"
-MAT = PC.leaf_material("IW_Plant_Mound", "Mound", trans=0.60, gloss=0.42, bump=1.0, sway=0.10, flutter=0.012, under=0.30, under_tint=(0.56, 0.62, 0.42), variation=0.45, inside=0.10, facet=0.45, give=0.10)
+# little gloss: the mirrored sky lay as grey-blue milk over all shade by day (beside main the wood read as blue-grey, main's as green)
+MAT = PC.leaf_material("IW_Plant_Mound", "Mound", trans=0.80, gloss=0.24, bump=1.0, sway=0.10, flutter=0.012, under=0.30, under_tint=(0.50, 0.62, 0.34), variation=0.55, inside=0.26, facet=0.45, give=0.10)
+# the leaves of the trees builder (his pictures) with the light of a wood: more light through the leaf, less gloss, one material for all species
+TREE = PC.leaf_material("IW_Plant_MoundTree", "TreeLeaf", trans=0.85, gloss=0.20, bump=1.0, sway=0.045, flutter=0.010, under=0.40, under_tint=(0.44, 0.58, 0.25), variation=0.60, inside=0.26, facet=0.55)
 C = A.load_cells("Mound")
 CULM_W, AGES, NODES = 48, 5, 4                                       # as in tex_mound.py
 Z = np.array((0.0, 0.0, 1.0))
@@ -214,9 +217,9 @@ def branch_card(mb, cell, p, out, s, tilt, bend, col, nu=2, nv=2, up=Z, mirror=F
     cell_card(mb, cell, place, col, nu, nv)
 
 
-def culm_leaves(mb, c, lod, first=0.48, amount=1.0, leaves=("bamboo_a", "bamboo_b"), rich=False, keep=None, size=1.0):
+def culm_leaves(mb, c, lod, first=0.48, amount=1.0, leaves=("bamboo_a", "bamboo_b"), rich=False, keep=None, size=1.0, lite=False):
     """Two branches at every node from `first` of the height up, alternately left and right; long ones below, short ones at the top; the tip hangs. A branch is an arc of thin wood that disappears
-    in its plumes; plumes begin at the culm. rich: more and smaller plumes. keep(p) = False drops a branch (sight windows, the way)."""
+    in its plumes; plumes begin at the culm. rich: more and smaller plumes; lite: fewer and larger ones without wood (nobody comes near). keep(p) = False drops a branch (sight windows, the way)."""
     rng = random.Random("leaves:" + c.key)
     n = len(c.P)
     i0 = int(np.searchsorted(c.S, c.L * first))
@@ -253,18 +256,18 @@ def culm_leaves(mb, c, lod, first=0.48, amount=1.0, leaves=("bamboo_a", "bamboo_
             flat = unit(d + down * (0.12, 0.12, 0.15 + 0.25 * t, 0.15 + 0.60 * t)[lod])      # one card for several branches: near the top it must not rise over the tip
             if lod == 0:
                 arc = [p + d * (Lb * f) + down * (0.42 * Lb * f * f) for f in (0.0, 0.36, 0.72)]
-                if Lb > 0.75:                                            # the wood of the branch: ends inside its last plume
+                if Lb > 0.75 and not lite:                               # the wood of the branch: ends inside its last plume
                     ca = (0.75, 1 - min(1, sw + 0.1), 1.0, a)
                     strip_tube(mb, np.array(arc), (0.0055, 0.0038, 0.0012), 3, c.age, (0.05, 0.11, 0.17), (ca, ca, ca))
-                k = max(1, int(round(Lb / (0.40 if rich else 0.62))))
+                k = max(1, int(round(Lb / (0.40 if rich else 1.0 if lite else 0.62))))
                 for j in range(k):
                     f = 0.0 if j == 0 else 0.72 * j / max(k - 1, 1)      # the first plume begins at the culm, the last where the wood ends
                     q0 = p + d * (Lb * f) + down * (0.42 * Lb * f * f)
                     dd = unit(d + down * (0.84 * f + 0.10))
                     turn = (q[8 + j] - 0.5) * 0.7 + (0.38 if j % 2 else -0.38) * (1 if k > 1 else 0)
                     dd = unit(np.array((dd[0] * math.cos(turn) - dd[1] * math.sin(turn), dd[0] * math.sin(turn) + dd[1] * math.cos(turn), dd[2])))
-                    s = lerp(0.95, 1.22, q[14 + j]) * min(1.05, 0.78 + 0.30 * Lb) * (1.0 if rich else 1.18)
-                    branch_card(mb, C[leaves[(j + b) % len(leaves)]], q0, dd, s, tilt + (j % 2) * 1.0 - 0.4, bend, lambda x, y, f=f: col(x, y, f * 0.8, 1.0), 2 if rich and s * w > 0.8 else 1, 2)
+                    s = lerp(0.95, 1.22, q[14 + j]) * min(1.05, 0.78 + 0.30 * Lb) * (1.0 if rich else 1.42 if lite else 1.18)
+                    branch_card(mb, C[leaves[(j + b) % len(leaves)]], q0, dd, s, tilt + (j % 2) * 1.0 - 0.4, bend, lambda x, y, f=f: col(x, y, f * 0.8, 1.0), 2 if rich and s * w > 0.8 else 1, 1 if lite else 2)
             elif lod == 1:
                 if b == 1 and Lb < 0.6:
                     continue
@@ -621,22 +624,30 @@ def sasa(mb, key, p, n=(0, 0, 1), S=0.6, lod=0, dim=0.9, num=None):
                 box = "sasa_straw" if rng.random() < 0.10 else "sasa_a" if rng.random() < 0.6 else "sasa_b"
                 L = rng.uniform(0.15, 0.24) * min(1.15, 0.6 + 0.6 * S)
                 lance(mb, s0, d, L, L * rng.uniform(0.17, 0.22), box, (dim * lerp(0.45, 1.0, t), 0.55, 1.0, PC.phase(br, leaf)), 2, rng.uniform(0.5, 1.1))
+        sasa_cards(mb, rng, p, S * 0.80, 1, dim * 0.85, br, 2)            # the inside of the clump: pictures, a hand lower than the leaves
         return
+    sasa_cards(mb, rng, p, S, lod, dim, br)
+
+
+def sasa_cards(mb, rng, p, S, lod, dim, br, m=None):
+    """The picture of a clump on two or three sheets that stand behind one another and cross at the edge, wider than high: a stand closes to a carpet. (All sheets through one foot read as spiky balls.)"""
     cell = C["sasa"]
-    m = 3 if lod == 1 else 2
+    m = m or (3 if lod < 2 else 2)
     a0 = rng.uniform(0, 3.14)
     for k in range(m):
-        a = a0 + math.pi * k / m + rng.uniform(-0.2, 0.2)
+        a = a0 + math.pi * k / m + rng.uniform(-0.25, 0.25)
         side = np.array((math.cos(a), math.sin(a), 0))
         nn = np.array((-math.sin(a), math.cos(a), 0))
-        s = S * rng.uniform(0.95, 1.12) / 0.6 * (1.0 if lod == 1 else 1.12)
-        lean = nn * rng.uniform(-0.35, 0.35)
+        s = S * rng.uniform(0.92, 1.12) / 0.6
+        w = s * rng.uniform(1.15, 1.45) * (-1 if rng.random() < 0.5 else 1) * (1.0 if lod < 2 else 1.2)
+        o = p + nn * (S * (k - (m - 1) / 2) * 0.32) + side * (S * rng.uniform(-0.22, 0.22))
+        lean = nn * (rng.uniform(0.10, 0.50) * (1 if k >= m / 2 else -1))
         pa = PC.phase(br, k * 5)
 
         def place(x, y):
             h = max(0.0, y) / 0.6
-            return p + side * (x * s) + (Z * (1 - 0.12 * h) + lean * h) * (y * s) - Z * 0.03, unit(Z * 0.9 + nn * 0.35 + side * x)
-        cell_card(mb, cell, place, lambda x, y: (dim * lerp(0.12, 1.0, min(1, max(0, y / 0.5))), 1 - 0.45 * min(1, max(0, y / 0.6)), 1.0, pa), 1, 2 if lod == 1 else 1)
+            return o + side * (x * w) + (Z * (1 - 0.12 * h) + lean * h) * (y * s) - Z * 0.03, unit(Z * 0.9 + nn * 0.35 + side * x)
+        cell_card(mb, cell, place, lambda x, y: (dim * lerp(0.15, 1.0, min(1, max(0, y / 0.42))), 1 - 0.45 * min(1, max(0, y / 0.6)), 1.0, pa), 1, 2 if lod < 2 else 1, flip=w < 0)
 
 
 def leaf_on(mb, cell, p, d, L, W, col, nu=2, nv=2, droop=0.5, fold=0.22, roll=0.0, y0=0.0, up=Z):
@@ -803,6 +814,71 @@ def palm(mb, key, p, H=3.6, lod=0, dim=0.95):
                   lambda x, y: (r, 1 - 0.12 * min(1, max(0, -y) / 0.5), 1.0, pa), (2, 1, 1)[lod], (2, 1, 1)[lod])
 
 
+class Sapling:
+    """A young tree or a bush of the understorey (shii, oak, camphor, suckers of zelkova): two to five leaning stems, each with a rounded mass of sprays. This is what closes a shrine wood between
+    knee and crown; without it the sky stands under the crowns. at = foot, o = way to the light (x, y), reach = how far it leans there."""
+
+    def __init__(self, key, at, H, R, sp, o=(0, 0), reach=0.0, low=0.22, gap=0.40, near=None):
+        import tree_grow as G
+        rng = random.Random("sapling:" + key)
+        self.at, self.sp = np.asarray(at, float), sp
+        self.t = T = G.Tree("camphor", rng)
+        self.lobes = []
+        n = max(2, int(round(1.6 + H * 0.55 + R * 0.9)))
+        a0 = rng.uniform(0, 6.28)
+        lean = np.array((o[0], o[1], 0.0)) * reach
+        for k in range(n):
+            f = (k + 0.5) / n                                             # 0 = lowest, outside; 1 = the top
+            a = a0 + k * 2.399 + rng.uniform(-0.4, 0.4)
+            q = R * lerp(0.62, 0.50, f) * rng.uniform(0.85, 1.15)
+            out = max(0.0, R - q) * lerp(1.0, 0.25, f)
+            z = lerp(low * H + q * 0.75, H - q * 0.80, f)
+            self.lobes.append((np.array((math.cos(a) * out, math.sin(a) * out, max(z, q * 0.7))) + lean * (0.3 + 0.7 * f), (q, q, q * rng.uniform(0.80, 1.10))))
+        crown = G.Crown(self.lobes, zmin=min(0.35, 0.12 * H))
+        c = np.array([x[0] for x in self.lobes])
+        for q in crown.shell(rng, gap, inner=0.55 * R, under=0.55):
+            k = int(np.argmin(np.linalg.norm(c - q, axis=1)))
+            u = unit(q - c[k] + Z * 0.05)
+            sz = rng.uniform(1.25, 1.75)
+            d = unit(u * 0.75 + Z * rng.uniform(-0.15, 0.45) + G.rand_unit(rng) * 0.35)
+            tilt = math.radians(rng.uniform(50, 82) if rng.random() < 0.62 else rng.uniform(-5, 22))
+            up = unit(Z * math.cos(tilt) + unit(np.array((u[0], u[1], 0.0)) + 1e-6) * math.sin(tilt) + G.rand_unit(rng) * 0.20)
+            T.spray(rng.choice(sp), q - d * 0.14 * sz, d, up, sz, k, near=bool(near and near(q + self.at)), dry=1.0 if rng.random() > 0.04 else 0.5)
+        self.stems = []
+        for k, (p, q) in enumerate(self.lobes):
+            b = np.array((math.cos(k * 2.4), math.sin(k * 2.4), 0)) * 0.05 * R
+            self.stems.append(((b - Z * 0.05), b * 1.5 + p * np.array((0.35, 0.35, 0.50)) + G.rand_unit(rng) * 0.06, p + Z * q[2] * 0.3))
+
+    def write(self, mb, lod, mats=None, dim=1.0, droop=0.45):
+        import pl_trees as PT
+        import tree_grow as G
+        mb.at = tuple(self.at[:2])
+        T, out = self.t, G.Put(mb, tuple(self.at))
+        if lod < 2:
+            r = 0.007 + 0.0042 * max(p[2] for p, _ in self.lobes)
+            for k, P in enumerate(self.stems):
+                stalk(mb, np.array(P) + self.at, r, lambda t: (dim * 0.45, 1 - 0.10 * t, 0.6, PC.phase(k, 0)), "straw", 4 if lod == 0 else 3)
+        n = len(T.sp)
+        f0 = len(mb.faces)
+        if lod == 0:
+            for q in T.sp:
+                if q["near"] and mats is not None and mats.boxes:
+                    G.leaf_spray(out, dict(q, size=q["size"] * 0.8), mats.boxes, TREE, mats.lay, PT.BARK)
+                    G.spray_card(out, PT.cells()[q["cell"]], dict(q, p=q["p"] - unit(q["d"]) * 0.10), TREE, 1, 1, droop=droop, fold=0.16)
+                else:
+                    G.spray_card(out, PT.cells()[q["cell"]], q, TREE, 1, 1, droop=droop, fold=0.16)
+        else:
+            for q, k, c in G.cluster(T.sp, max((14, 5)[lod - 1], int(n * (0.42, 0.14)[lod - 1]))):
+                f = max(1.0, (1.0, 0.92)[lod - 1] * math.sqrt(k))
+                h = PT.cells()[q["cell"]].window[3]
+                G.spray_card(out, PT.cells()[q["cell"]], dict(q, p=c - q["d"] * (0.5 * h * q["size"] * f), size=q["size"] * f), TREE, 1, 1, droop=droop / max(1.0, f * 0.8), fold=0.16)
+        if dim < 1:
+            for i in range(f0, len(mb.faces)):
+                if mb.mats[i] == TREE:
+                    mb.cols[i] = [(q[0] * dim, q[1], q[2], q[3]) for q in mb.cols[i]]
+        return mb
+
+
 # ---------------------------------------------------------------- what lies there
 
 def litter(mb, key, p, ground, S=0.45, lod=0, cell="litter_bamboo", dim=0.8, curl=5, lift=0.0):
@@ -862,3 +938,9 @@ PIECES = [
     PC.Piece("Tree_Bamboo_C", "bamboo", lambda mb, rng, lod: bamboo_clump(mb, "c", lod, n=12, dead=1, leaning=0), "tree", note="dense stand"),
 ]
 KINDS = {"bamboo": {"pieces": ["Tree_Bamboo", "Tree_Bamboo_B", "Tree_Bamboo_C"]}}
+
+
+def chunks(lay):
+    """Nature_MoundTrees (build.py --family mound --chunks)."""
+    import pl_mound_wood
+    return pl_mound_wood.chunks(lay)
