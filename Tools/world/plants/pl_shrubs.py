@@ -892,7 +892,7 @@ def bush(species, H, lobes, dens, deep, f, t=(), regrow=0, sink=0.06, s=(0.9, 1.
                     g = np.array((rng.gauss(0, 1), rng.gauss(0, 1), rng.gauss(0, 1)))
                     dv = np.array((math.sqrt(max(0, 1 - zz * zz)) * math.cos(a), math.sqrt(max(0, 1 - zz * zz)) * math.sin(a), zz)) + g * 0.03
                     p = q[:3] + dv * r
-                    if p[2] < zmin or inside(p, i, 0.93):
+                    if p[2] < zmin or inside(p, i, 0.88):
                         continue
                     N = unit(dv / r)
                     if layer == 3:
@@ -903,7 +903,7 @@ def bush(species, H, lobes, dens, deep, f, t=(), regrow=0, sink=0.06, s=(0.9, 1.
                         continue
                     if noise(p) > 1 - 1.7 * gap and u[5] < 0.85 and layer == 0:
                         continue
-                    if N[2] < -0.45 and u[5] < 0.6:
+                    if N[2] < -0.45 and u[5] < 0.6 and not inside(p, i, 1.45):                       # bare below, but not in the notch over another head: one would see the black inside
                         continue
                     ax = unit(N * 0.8 + Z * up + g * 0.22)
                     sc = s[0] + (s[1] - s[0]) * u[0]
@@ -981,7 +981,7 @@ def bush(species, H, lobes, dens, deep, f, t=(), regrow=0, sink=0.06, s=(0.9, 1.
         if lod == 0 and litter:
             foot_litter(b, r2, 1.5 * max(q[3] for q in L_), 1.3 * max(q[4] for q in L_), litter, 22, 1.0)
         PC.openness(mb, bend=0.55, reach=0.60, rays=36 if lod == 0 else 30, top=top)
-        lift(mb, 0.75)
+        lift(mb, 0.62)
         dark(mb, f_core, f_wood)
         dark(mb, f_wood, f_end, lambda q: inside(np.asarray(q, float), -1, 0.82))
     return build
@@ -1266,20 +1266,20 @@ PIECES += [
     P_("Tree_PineNiwaki_C", "pine_niwaki", pine(3.0, 1.3, [(0, 0, -0.08, 0.125), (0.02, 0.05, 0.28, 0.105), (-0.06, 0.16, 0.80, 0.090), (-0.20, 0.10, 1.30, 0.076), (-0.10, -0.08, 1.80, 0.060), (0.08, -0.06, 2.25, 0.045), (0.10, 0.0, 2.68, 0.030)],
                                                 [(0.70, 5.20, 0.70, 0.12, 0.40), (1.05, 3.60, 0.80, -0.02, 0.44), (1.35, 0.90, 0.82, 0.02, 0.46), (1.70, 4.60, 0.60, 0.06, 0.36), (1.95, 2.70, 0.56, 0.06, 0.34), (2.20, 0.10, 0.50, 0.06, 0.33), (2.35, 4.0, 0.40, 0.08, 0.27)],
                                                 0.36, seed=2), "shrub", note="seven clouds, old thick foot"),
-    P_("Tree_Shrub", "shrub", bush("osmanthus", 2.35, [(0, 0, 1.36, 0.92, 0.88, 0.92), (0.18, -0.12, 0.80, 0.78, 0.74, 0.58), (-0.20, 0.10, 1.70, 0.60, 0.62, 0.55)], 17, 62, ("osmanthus_f0",), ("osmanthus_t0",), regrow=40, sink=0.10, s=(0.95, 1.2), rough=0.05,
+    P_("Tree_Shrub", "shrub", bush("osmanthus", 2.35, [(0, 0, 1.36, 0.92, 0.88, 0.92), (0.18, -0.12, 0.80, 0.78, 0.74, 0.58), (-0.20, 0.10, 1.70, 0.60, 0.62, 0.55)], 13.2, 66, ("osmanthus_f0",), ("osmanthus_t0",), regrow=40, sink=0.10, s=(0.95, 1.2), rough=0.05,
                                    stems=3, stem_r=0.030, core=12, core_s=1.0, litter="osmanthus_s", zmin=0.20, gap=0.06, spread=0.16, seed=0), "shrub", note="kinmokusei, once shorn to an egg, shaggy again"),
-    P_("Tree_Shrub_B", "shrub", bush("camellia", 2.30, [(0.12, 0, 1.40, 0.80, 0.76, 0.82), (-0.32, 0.10, 0.92, 0.64, 0.62, 0.60), (0.40, -0.14, 0.82, 0.58, 0.58, 0.52)], 27, 72, ("camellia_f0", "camellia_f1"), ("camellia_t0",), regrow=56, sink=0.08, s=(1.05, 1.4),
+    P_("Tree_Shrub_B", "shrub", bush("camellia", 2.30, [(0.12, 0, 1.40, 0.80, 0.76, 0.82), (-0.32, 0.10, 0.92, 0.64, 0.62, 0.60), (0.40, -0.14, 0.82, 0.58, 0.58, 0.52)], 21.8, 80, ("camellia_f0", "camellia_f1"), ("camellia_t0",), regrow=56, sink=0.08, s=(1.05, 1.4),
                                      rough=0.09, stems=5, stem_r=0.026, core=11, core_s=0.90, litter="camellia_s", zmin=0.20, gap=0.12, seed=1), "shrub", note="sasanqua, loose, thin on one side"),
     P_("Tree_Shrub_C", "shrub", bush("camellia", 2.40, [(0, 0.05, 1.56, 0.86, 0.84, 0.80), (0.26, -0.22, 1.08, 0.70, 0.62, 0.50), (-0.30, 0.10, 1.05, 0.60, 0.58, 0.46)], 27, 48, ("camellia_f0", "camellia_f1"), ("camellia_t0",), regrow=30, sink=0.09, s=(1.4, 1.75), rough=0.09,
                                      stems=3, stem_r=0.040, core=10, core_s=1.0, litter="camellia_s", zmin=0.52, gap=0.12, spread=0.07, seed=2), "shrub", note="tsubaki: small tree with pale stems, bare to the knee"),
-    P_("Tree_Shrub_D", "shrub", bush("privet", 2.30, [(0, 0, 1.36, 0.82, 0.80, 0.82), (-0.30, 0.12, 0.92, 0.66, 0.62, 0.62), (0.40, 0.0, 0.78, 0.60, 0.60, 0.55)], 9.6, 160, ("privet_f0",), ("privet_t0",), regrow=84, sink=0.06, s=(1.15, 1.55), rough=0.12,
+    P_("Tree_Shrub_D", "shrub", bush("privet", 2.30, [(0, 0, 1.36, 0.82, 0.80, 0.82), (-0.30, 0.12, 0.92, 0.66, 0.62, 0.62), (0.40, 0.0, 0.78, 0.60, 0.60, 0.55)], 7.6, 160, ("privet_f0",), ("privet_t0",), regrow=84, sink=0.06, s=(1.15, 1.55), rough=0.12,
                                      stems=6, stem_r=0.020, bark="bark_twig", core=11, core_s=0.90, litter="privet_a", zmin=0.16, gap=0.12, wind=0.65, seed=3), "shrub", note="privet run wild"),
     P_("Tree_Shrub_E", "shrub", canes("yatsude", 2.05, 1.15, 13, forks=2, seed=0, r=0.013, low=1.0), "shrub", note="yatsude (fatsia): umbrellas of lobed leaves"),
     P_("Tree_Shrub_F", "shrub", canes("aoki", 1.95, 1.15, 24, forks=3, shoot=("aoki_f0",), seed=1, s=(1.25, 1.65), low=0.9), "shrub", note="aoki of the wood's edge, black tips"),
-    P_("Tree_Shrub_G", "shrub", bush("oleander", 2.60, [(0, 0, 1.70, 0.76, 0.72, 0.80), (0.36, -0.16, 1.05, 0.62, 0.60, 0.72), (-0.38, 0.12, 1.08, 0.62, 0.58, 0.74)], 11, 100, ("oleander_f0",), ("oleander_f0",), regrow=24, sink=0.14, s=(0.95, 1.3), rough=0.12,
+    P_("Tree_Shrub_G", "shrub", bush("oleander", 2.60, [(0, 0, 1.70, 0.76, 0.72, 0.80), (0.36, -0.16, 1.05, 0.62, 0.60, 0.72), (-0.38, 0.12, 1.08, 0.62, 0.58, 0.74)], 9.9, 100, ("oleander_f0",), ("oleander_f0",), regrow=24, sink=0.14, s=(0.95, 1.3), rough=0.12,
                                      stems=9, stem_r=0.016, core=9, core_s=0.85, litter="oleander_s", zmin=0.24, gap=0.12, up=0.9, wind=0.7, spread=0.22, seed=4, flowers=34), "shrub", note="oleander in flower"),
     P_("Tree_Shrub_H", "shrub", nandina(2.10, 0.95, 15, fruit=4, seed=0), "shrub", note="nandina with green panicles"),
-    P_("Tree_Shrub_I", "shrub", bush("azalea", 1.60, [(0, 0, 0.74, 1.02, 0.96, 0.78), (0.42, 0.22, 0.86, 0.66, 0.62, 0.62), (-0.46, -0.12, 0.70, 0.66, 0.70, 0.62)], 8, 116, ("azalea_f0", "azalea_f0", "azalea_f1"), ("azalea_t0",), regrow=90, sink=0.035, s=(1.45, 1.95), rough=0.05,
+    P_("Tree_Shrub_I", "shrub", bush("azalea", 1.60, [(0, 0, 0.74, 1.02, 0.96, 0.78), (0.42, 0.22, 0.86, 0.66, 0.62, 0.62), (-0.46, -0.12, 0.70, 0.66, 0.70, 0.62)], 7.0, 120, ("azalea_f0", "azalea_f0", "azalea_f1"), ("azalea_t0",), regrow=52, sink=0.035, s=(1.45, 1.95), rough=0.05,
                                      stems=9, stem_r=0.013, bark="bark_twig", core=11, core_s=0.85, litter="azalea_s", zmin=0.12, gap=0.10, up=0.7, spread=0.30, seed=5), "shrub", note="oomurasaki azalea, wide and round, seven weeks after the cut: for the low places of the layout"),
 ]
 # behind walls (places below): round and narrow, 0.45 m of free earth, dense at the top because 0.1 to 0.4 m of them show over the wall
@@ -1297,11 +1297,11 @@ SHRUBS = [p.name for p in PIECES if p.kind == "shrub"]
 
 _PH, _BX, _CA, _PR = HEDGES[0:4], HEDGES[4:7], HEDGES[7:10], HEDGES[10:12]
 KINDS = {
-    "hedge": {"pieces": HEDGES, "symmetric": HEDGES, "by": {"id": {**{"v_hedge_%03d" % i: _BX for i in (2, 3, 4)}, **{"v_hedge_%03d" % i: _PH for i in (5, 6, 9, 10, 11, 12)}, **{"v_hedge_%03d" % i: _CA for i in (7, 8)}, "v_hedge_001": _PR}}, "note": "1.35 m piece along local X for a pitch of 1.2 m (0.15 m overlap, no joints between pieces of one species); variants 0-3 photinia, 4-6 inutsuge, 7-9 sasanqua, 10-11 privet"},
-    # by height and place: on the mound and at the wood's edge what lives in shade (azalea to 1.6 m, aoki, yatsude, over 2.1 m tsubaki and privet); in the gardens what people plant
-    "shrub": {"pieces": SHRUBS, "by": {"id": {**{"v_shrub_%03d" % i: ["Tree_Shrub_I"] for i in (2, 6, 9)}, **{"v_shrub_%03d" % i: ["Tree_Shrub_F", "Tree_Shrub_E"] for i in (1, 3, 5, 7, 8, 10, 13)},
-                                              **{"v_shrub_%03d" % i: ["Tree_Shrub_C", "Tree_Shrub_D", "Tree_Shrub_E"] for i in (4, 11, 12, 14)},
-                                              **{"v_shrub_%03d" % i: ["Tree_Shrub", "Tree_Shrub_B", "Tree_Shrub_G"] for i in (15, 17, 21, 22)}, **{"v_shrub_%03d" % i: ["Tree_Shrub_H", "Tree_Shrub_B", "Tree_Shrub"] for i in (16, 18, 19, 20)}}}, "note": "kinmokusei, sasanqua, tsubaki, privet, yatsude, aoki, oleander in flower, nandina; scale = height / model_height"},
+    "hedge": {"pieces": HEDGES, "symmetric": HEDGES, "turn_by": {"id": {"v_hedge_%03d" % i: 90 for i in range(1, 13)}},          # fill_u2.py gives a hedge the bearing ALONG its boundary, the piece is long across its front
+              "by": {"id": {**{"v_hedge_%03d" % i: _BX for i in (2, 3, 4)}, **{"v_hedge_%03d" % i: _PH for i in (5, 6, 9, 10, 11, 12)}, **{"v_hedge_%03d" % i: _CA for i in (7, 8)}, "v_hedge_001": _PR}}, "note": "1.35 m piece along local X for a pitch of 1.2 m (0.15 m overlap, no joints between pieces of one species); variants 0-3 photinia, 4-6 inutsuge, 7-9 sasanqua, 10-11 privet"},
+    # one species for each of the eight places that are objects (001-014 are drawn by the mound); needs the turn_by / wish lines of variants.py, see results/shrubs.md. Without them the order of the list decides
+    "shrub": {"pieces": SHRUBS, "by": {"id": {"v_shrub_015": ["Tree_Shrub_B"], "v_shrub_016": ["Tree_Shrub_H"], "v_shrub_017": ["Tree_Shrub_G"], "v_shrub_018": ["Tree_Shrub"], "v_shrub_019": ["Tree_Shrub_D"],
+                                              "v_shrub_020": ["Tree_Shrub_E", "Tree_Shrub_F"], "v_shrub_021": ["Tree_Shrub_C"], "v_shrub_022": ["Tree_Shrub_G"]}}, "note": "kinmokusei, sasanqua, tsubaki, privet, yatsude, aoki, oleander in flower, nandina; scale = height / model_height"},
     "juniper_column": {"pieces": [p.name for p in PIECES if p.kind == "juniper_column"], "scale_clamp": [0.98, 1.02], "note": "five plants of their own height (2.25-3.15 m) and width; the third one is half dead"},
     "pine_niwaki": {"pieces": ["Tree_PineNiwaki", "Tree_PineNiwaki_B", "Tree_PineNiwaki_C"]},
 }

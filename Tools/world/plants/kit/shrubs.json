@@ -99,7 +99,23 @@
     "Tree_Hedge_J",
     "Tree_Hedge_K",
     "Tree_Hedge_L"
-   ]
+   ],
+   "turn_by": {
+    "id": {
+     "v_hedge_001": 90,
+     "v_hedge_002": 90,
+     "v_hedge_003": 90,
+     "v_hedge_004": 90,
+     "v_hedge_005": 90,
+     "v_hedge_006": 90,
+     "v_hedge_007": 90,
+     "v_hedge_008": 90,
+     "v_hedge_009": 90,
+     "v_hedge_010": 90,
+     "v_hedge_011": 90,
+     "v_hedge_012": 90
+    }
+   }
   },
   "juniper_column": {
    "note": "five plants of their own height (2.25-3.15 m) and width; the third one is half dead",
@@ -123,6 +139,35 @@
    ]
   },
   "shrub": {
+   "by": {
+    "id": {
+     "v_shrub_015": [
+      "Tree_Shrub_B"
+     ],
+     "v_shrub_016": [
+      "Tree_Shrub_H"
+     ],
+     "v_shrub_017": [
+      "Tree_Shrub_G"
+     ],
+     "v_shrub_018": [
+      "Tree_Shrub"
+     ],
+     "v_shrub_019": [
+      "Tree_Shrub_D"
+     ],
+     "v_shrub_020": [
+      "Tree_Shrub_E",
+      "Tree_Shrub_F"
+     ],
+     "v_shrub_021": [
+      "Tree_Shrub_C"
+     ],
+     "v_shrub_022": [
+      "Tree_Shrub_G"
+     ]
+    }
+   },
    "note": "kinmokusei, sasanqua, tsubaki, privet, yatsude, aoki, oleander in flower, nandina; scale = height / model_height",
    "pieces": [
     "Tree_Shrub",
@@ -661,14 +706,14 @@
     120
    ],
    "lod_tris": [
-    7834,
-    1374,
+    7994,
+    1586,
     284
    ],
-   "model_height": 2.374,
-   "model_radius": 0.993,
+   "model_height": 2.373,
+   "model_radius": 0.975,
    "note": "kinmokusei, once shorn to an egg, shaggy again",
-   "tris": 7834
+   "tris": 7994
   },
   "Tree_Shrub_B": {
    "class": "shrub",
@@ -680,14 +725,14 @@
     120
    ],
    "lod_tris": [
-    7864,
-    1482,
-    274
+    7844,
+    1650,
+    276
    ],
-   "model_height": 2.341,
-   "model_radius": 1.047,
+   "model_height": 2.312,
+   "model_radius": 1.057,
    "note": "sasanqua, loose, thin on one side",
-   "tris": 7864
+   "tris": 7844
   },
   "Tree_Shrub_C": {
    "class": "shrub",
@@ -699,14 +744,14 @@
     120
    ],
    "lod_tris": [
-    6692,
-    1154,
-    270
+    7930,
+    1366,
+    272
    ],
-   "model_height": 2.438,
-   "model_radius": 1.019,
+   "model_height": 2.446,
+   "model_radius": 1.023,
    "note": "tsubaki: small tree with pale stems, bare to the knee",
-   "tris": 6692
+   "tris": 7930
   },
   "Tree_Shrub_D": {
    "class": "shrub",
@@ -718,14 +763,14 @@
     120
    ],
    "lod_tris": [
-    7636,
-    1810,
+    7984,
+    1808,
     272
    ],
-   "model_height": 2.304,
-   "model_radius": 1.05,
+   "model_height": 2.254,
+   "model_radius": 1.072,
    "note": "privet run wild",
-   "tris": 7636
+   "tris": 7984
   },
   "Tree_Shrub_E": {
    "class": "shrub",
@@ -775,14 +820,14 @@
     120
    ],
    "lod_tris": [
-    7870,
-    1700,
+    7956,
+    1806,
     294
    ],
-   "model_height": 2.72,
-   "model_radius": 1.1,
+   "model_height": 2.589,
+   "model_radius": 1.102,
    "note": "oleander in flower",
-   "tris": 7870
+   "tris": 7956
   },
   "Tree_Shrub_H": {
    "class": "shrub",
@@ -813,14 +858,14 @@
     120
    ],
    "lod_tris": [
-    7322,
-    1816,
-    274
+    7872,
+    1908,
+    278
    ],
-   "model_height": 1.534,
-   "model_radius": 1.187,
+   "model_height": 1.552,
+   "model_radius": 1.157,
    "note": "oomurasaki azalea, wide and round, seven weeks after the cut: for the low places of the layout",
-   "tris": 7322
+   "tris": 7872
   }
  }
 }
