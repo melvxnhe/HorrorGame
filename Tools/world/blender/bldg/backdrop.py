@@ -15,7 +15,7 @@ TOWN = "IW_Bldg_FacadeTown"
 for _n in ("", "_Night"):
     M(TOWN + _n, (1, 1, 1), T("FacadeTown"), None, 0.14, emission=(0.025, 0.025, 0.025), emissionTex=T("FacadeTown", "Emission"), finish=None,
       note="every house of the far town: walls, roofs, openings; paint and lamps in the vertex colour" + (" (night state)" if _n else ""),
-      extra={"shader": "Iwatsuki/Far Town", "props": {"_Night": 1 if _n else 0, "_LampGain": 30, "_StreetGain": 12, "_GlassGloss": 0.9, "_Mottle": 0.10, "_Streak": 0.14, "_MirrorFront": 0.13, "_MirrorEdge": 0.6,
+      extra={"shader": "Iwatsuki/Far Town", "props": {"_Night": 1 if _n else 0, "_LampGain": 30, "_StreetGain": 7, "_GlassGloss": 0.9, "_Mottle": 0.10, "_Streak": 0.14, "_MirrorFront": 0.13, "_MirrorEdge": 0.6,
                                                        "_MirrorPower": 3, "_Across": 12, "_TownNoise": "Assets/Iwatsuki/Art/Textures/Town/Town_Noise.png"}})
 
 PLAN = {}       # backdrop_kit.plan(): what every house of the far town is
@@ -25,7 +25,7 @@ SHEET = ((0.62, 0.63, 0.63), (0.72, 0.70, 0.64), (0.46, 0.44, 0.40), (0.50, 0.56
 TRIM = ((0.90, 0.89, 0.86), (0.82, 0.80, 0.74), (0.50, 0.44, 0.37), (0.36, 0.33, 0.30), (0.62, 0.63, 0.63), (0.30, 0.30, 0.31))   # fascia, gutters, balcony caps
 SOFFIT = (0.80, 0.79, 0.75)
 HUES = ((0, 0.34), (1, 0.22), (2, 0.05), (3, 0.22), (4, 0.07), (5, 0.05), (6, 0.03), (7, 0.02))      # Hue() of the shader: 6 of 10 warm, a quarter neutral, a tenth cool
-STEPS = ((0, 0.34), (1, 0.38), (2, 0.20), (3, 0.08))                                                 # strength 0.16 / 0.36 / 0.76 / 1.36
+STEPS = ((0, 0.14), (1, 0.36), (2, 0.34), (3, 0.16))                                                 # strength 0.16 / 0.36 / 0.76 / 1.36
 _pick = backdrop_kit.pick
 _count = backdrop_kit.count
 
@@ -121,7 +121,7 @@ class _House:
         a1 = F.L if a1 is None else a1; k = min(1.0, 15.4 / F.L); name = f"{cell}_{'g' if floor == 0 else 'u'}"; h = z1 - z0
         glow = None
         if s.lamp is not None and i == 0 and s.lv(0) < 3 and z0 < 6:
-            glow = lambda q: min(126.0, 150.0 * (1 + ((q[0] - s.lamp) ** 2 + (q[1] - 3.4) ** 2 * 0.8) / 7.0) ** -1.1) / 255.0
+            glow = lambda q: min(116.0, 120.0 * (1 + ((q[0] - s.lamp) ** 2 + (q[1] - 3.4) ** 2 * 0.8) / 7.0) ** -1.1) / 255.0
         L = [(a0, z0), (a0, z1)]; hs = sorted(q for q in holes if q[0] > a0 and q[1] < a1)
         if glow and not hs and F.L > 5 and a0 == 0.0:                       # a corner in the middle for the pool of light
             m = min(max(s.lamp, 1.5), F.L - 1.5); s.strip(F, L, [(m, z0), (m, z1)], name, paint, h, uo, k, z0, glow); L = [(m, z0), (m, z1)]
@@ -139,12 +139,14 @@ class _House:
 
     def lamps(s):
         """Which rooms have light on a summer evening at 18:40 and at 22:00: in most homes one or two windows, few at night."""
-        r, by = s.r, {}
+        r, by = s.r, {}; F = next((o["F"] for o in s.open if o["i"] == 0 and o["z"][0] < 2.6), None)
+        if s.lamp is not None and s.lv(0) < 2 and F:                 # where the pool of light on the front comes from: a small tube lamp on the wall
+            a = min(max(s.lamp, 0.6), F.L - 0.6); s.opening(F, 0, "bath0", a - 0.24, a + 0.24, 3.02, 3.13, "lamp", None, 0.16); s.box(F, a - 0.28, a + 0.28, 3.13, 3.19, 0.0, 0.18, (0.62, 0.63, 0.62), "flrtb")
         for o in s.open:
             by.setdefault(o["room"], []).append(o); o["ev"] = o["nt"] = False
         k = s.e["kind"]
         if k in ("house", "shophouse"):
-            if r.random() < 0.76:
+            if r.random() < 0.80:
                 want = [("living", 0.62), ("bath", 0.16), ("sleeping", 0.30), ("stairs", 0.10), ("entry", 0.30)]
                 for q, p in want:
                     L = by.get(q, [])
@@ -155,9 +157,13 @@ class _House:
                 if L: r.choice(L)["nt"] = True
             for o in by.get("shop", []):
                 o["ev"] = r.random() < 0.4
+            q = random.Random(seed_of(s.b["id"], "v6 lamps"))         # a side that people see is not dark in every second house
+            for i in range(4):
+                L = [o for o in s.open if o["i"] == i and o["room"] in ("living", "sleeping", "bath", "stairs")]
+                if L and s.seen(i) and s.lv(i) < 3 and not any(o["ev"] for o in s.open if o["i"] == i) and q.random() < 0.62: q.choice(L)["ev"] = True
         elif k == "flats":
             for o in s.open:
-                o["ev"], o["nt"] = (True, True) if o["room"] == "corridor" else (r.random() < {"entry": 0.0, "bath": 0.16}.get(o["room"], 0.34), r.random() < {"entry": 0.0, "bath": 0.08}.get(o["room"], 0.17))
+                o["ev"], o["nt"] = (True, True) if o["room"] == "corridor" else (r.random() < {"entry": 0.0, "bath": 0.16}.get(o["room"], 0.42), r.random() < {"entry": 0.0, "bath": 0.08}.get(o["room"], 0.17))
         else:
             on = [r.random() < 0.5 for _ in range(6)]
             for o in s.open:
@@ -167,6 +173,7 @@ class _House:
             q = o["room"] if k in ("house", "shophouse") else (o["room"], round(o["a"][0]), round(o["z"][0])); q = "office" if k == "office" else q; hue.setdefault(q, (_pick(r, HUES), _pick(r, STEPS)))
             if o["room"] in ("shop", "office", "corridor"):
                 hue[q] = (_pick(r, ((3, 0.6), (4, 0.4))), 2 if o["room"] == "corridor" else _pick(r, ((1, 0.5), (2, 0.5))))
+            if o["room"] == "lamp": o["ev"] = o["nt"] = True; hue[q] = (3, 2)
             lit = o["ev"] or o["nt"]; num = hue[q][0] + 8 * hue[q][1] if lit else r.randrange(32); o["code"] = (128 + 32 * (o["ev"] + 2 * o["nt"]) + num) / 255.0
             if o["cell"][:3] in ("sas", "wid", "flo", "sma", "bat", "sli", "cas", "off", "sho"):
                 _count("far windows"); _count("lit in the evening", o["ev"]); _count("lit at night", o["nt"])
