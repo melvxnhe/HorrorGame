@@ -6,12 +6,16 @@
 // The lowest points of a volume of weeds or shrubs stand PlantLow above the soil, where the probes of the lamps are, and what is lower takes the light
 // of that height: a volume from root to tip had its lowest points in the ground, and a fifth of the plants in the lamp pools were too dark (FR-550).
 // Boxes are automatic ones, made larger by an empty renderer: the engine (6000.3.29f1) reads a Custom box wrongly, the plants come out black (FR-551).
+// Asset quality update (plants): BuildPlants puts the plants of Assets/Iwatsuki/Layout/plants/*.json into World/Plants; cells with the levels _near, _mid,
+// _away share the volume of the near one. Levels, shadows and instancing: IwWorldBuilder.PlantLods.cs.
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.Rendering;
+using J = Iwatsuki.EditorTools.IwJson;
 
 namespace Iwatsuki.EditorTools
 {
@@ -27,9 +31,11 @@ namespace Iwatsuki.EditorTools
         static void SetPlantLight(string chunk, GameObject inst)
         {
             bool shrine = chunk == ShrineChunk;
-            if (!shrine && Array.IndexOf(PlantChunks, chunk) < 0) return;
-            foreach (var r in inst.GetComponentsInChildren<MeshRenderer>(true))
+            var all = inst.GetComponentsInChildren<MeshRenderer>(true);
+            if (!shrine && Array.IndexOf(PlantChunks, chunk) < 0 && !all.Any(r => IsPlantLevel(r.name))) return;
+            foreach (var r in all)
             {
+                if (IsPlantLevel(r.name)) { SetLevelLight(r); continue; }
                 if (shrine && !r.name.StartsWith(ShrineDetail, StringComparison.Ordinal)) continue;
                 if (r.name == VolumeEnd) continue;
                 if (IsFarPart(r.name))                                                   // the far version (IwWorldBuilder.Far.cs) reads the volume of the near one
@@ -52,6 +58,23 @@ namespace Iwatsuki.EditorTools
                 Record(r); Record(v);
             }
         }
+
+        /// <summary>The light of a cell with levels: the near mesh has the volume (two layers for what is low, eight for a wood), the others read it.</summary>
+        static void SetLevelLight(MeshRenderer r)
+        {
+            r.receiveGI = ReceiveGI.LightProbes; r.lightProbeUsage = LightProbeUsage.UseProxyVolume;
+            var near = PlantLevel(r.name) == 0 ? r : NearLevel(r);
+            if (near != r) { r.lightProbeProxyVolumeOverride = near != null ? near.gameObject : null; Record(r); return; }
+            r.lightProbeProxyVolumeOverride = null;
+            var v = r.GetComponent<LightProbeProxyVolume>(); if (v == null) v = r.gameObject.AddComponent<LightProbeProxyVolume>();   // no "??": Unity fake-null
+            v.boundingBoxMode = LightProbeProxyVolume.BoundingBoxMode.AutomaticWorld; v.resolutionMode = LightProbeProxyVolume.ResolutionMode.Custom;
+            v.probePositionMode = LightProbeProxyVolume.ProbePositionMode.CellCenter; v.refreshMode = LightProbeProxyVolume.RefreshMode.Automatic;
+            if (r.name.StartsWith("Nature_MoundTrees", StringComparison.Ordinal) || r.bounds.size.y > WoodHeight)
+            { v.gridResolutionX = WeedPoints(r.bounds.size.x); v.gridResolutionY = 8; v.gridResolutionZ = WeedPoints(r.bounds.size.z); }
+            else PlantBox(r, v);
+            Record(r); Record(v);
+        }
+        const float WoodHeight = 6f;                                                      // a cell higher than this holds trees or lies on the slope of the mound
 
         const float PlantLow = 0.4f;                                                      // the lower height of the probes round lamps, windows and on the lanes (IwWorldBuilder.Probes.cs)
         const float WeedGrid = 1.9f;                                                      // metres between two points: 32 in a cell of 60 m (FR-236)
@@ -85,12 +108,93 @@ namespace Iwatsuki.EditorTools
         /// <summary>What is wrong with the light of a weed or shrub renderer; null = nothing, or no such renderer (IwWorldValidate, PatchPerf).</summary>
         public static string PlantLightProblem(MeshRenderer r)
         {
+            if (PlantLevel(r.name) > 0)
+            {
+                if (!IsPlantLevel(r.name)) return null; var near = NearLevel(r);
+                return near != null && near.GetComponent<LightProbeProxyVolume>() != null && r.lightProbeUsage == LightProbeUsage.UseProxyVolume && r.lightProbeProxyVolumeOverride == near.gameObject ? null : r.name + " does not read the volume of its near mesh";
+            }
             if (!r.name.StartsWith("Nature_Weeds", StringComparison.Ordinal)) return null;
             var v = r.GetComponent<LightProbeProxyVolume>(); var end = r.transform.Find(VolumeEnd);
             if (v == null || r.lightProbeUsage != LightProbeUsage.UseProxyVolume) return r.name + " without a volume";
             if (v.boundingBoxMode != LightProbeProxyVolume.BoundingBoxMode.AutomaticWorld) return r.name + " volume " + v.boundingBoxMode;
             float low = r.bounds.min.y, high = Mathf.Max(r.bounds.max.y, end != null ? end.position.y : low), first = low + (high - low) / v.gridResolutionY * 0.5f;
             return first > PlantLow - 0.02f && first < PlantLow + 0.35f ? null : r.name + " lowest points at " + F(first) + " m";
+        }
+
+        // ------------------------------------------------------------------ plants that the layout does not name
+
+        public const string PlantsRootName = "Plants", PlantPlacesDir = IwWorldConfig.Root + "/Layout/plants";
+        /// <summary>One plant of a places file (pl_common.write_places): layout axes x east, y up, z north; y null = on the ground; yaw = compass bearing of the front.</summary>
+        public sealed class PlantPlace { public string family, piece; public Vector3 pos; public bool onGround; public float yaw, scale = 1f; }
+
+        public static List<string> PlantPlaceFiles()
+        {
+            return Directory.Exists(PlantPlacesDir) ? Directory.GetFiles(PlantPlacesDir, "*.json").Select(f => f.Replace('\\', '/')).OrderBy(f => f, StringComparer.Ordinal).ToList() : new List<string>();
+        }
+
+        /// <summary>{"family": "x", "pieces": [{"piece": "Plant_Y", "at": [[x, y or null, z, yaw, scale], ...]}]}</summary>
+        public static List<PlantPlace> ReadPlaces(string text, string family)
+        {
+            var l = new List<PlantPlace>(); var d = J.O(IwJson.Parse(text)); if (d == null) throw new FormatException("no JSON object"); family = J.S(d, "family", family);
+            foreach (var p in (J.A(d, "pieces") ?? new List<object>()).Select(o => J.O(o)))
+            {
+                string piece = J.S(p, "piece"); if (string.IsNullOrEmpty(piece)) throw new FormatException("an entry without \"piece\"");
+                foreach (var row in (J.A(p, "at") ?? new List<object>()).Select(o => J.A(o)))
+                {
+                    if (row == null || row.Count < 3 || row[0] == null || row[2] == null) throw new FormatException(piece + ": a place needs [x, y or null, z, yaw, scale]");
+                    l.Add(new PlantPlace { family = family, piece = piece, pos = new Vector3(J.F(row[0]), J.F(row[1]), J.F(row[2])), onGround = row[1] == null, yaw = row.Count > 3 ? J.F(row[3]) : 0f, scale = row.Count > 4 ? J.F(row[4], 1f) : 1f });
+                }
+            }
+            return l;
+        }
+
+        /// <summary>Height of the ground under a plant. The town is level (SnapY: roads, lots, kerbs near 0); the mound stands on it, and the ground plate goes on underneath.</summary>
+        static float PlantGround(float x, float z, out int state)
+        {
+            float? top = null;
+            foreach (var h in Physics.RaycastAll(new Vector3(x, 14f, z), Vector3.down, 14.5f, ~0, QueryTriggerInteraction.Ignore))
+                if (h.normal.y >= 0.5f && h.collider.name.StartsWith("Nature_Mound", StringComparison.Ordinal) && (chunksRoot == null || h.collider.transform.IsChildOf(chunksRoot)) && (top == null || h.point.y > top.Value)) top = h.point.y;
+            if (top.HasValue && top.Value > IwWorldConfig.SnapUp) { state = 0; return top.Value; }
+            return SnapY(new Vector3(x, 0f, z), out state);
+        }
+
+        /// <summary>World/Plants/&lt;family&gt;/&lt;piece&gt;_&lt;number&gt; from every file in PlantPlacesDir. A collider only where the kit entry asks for one: "trunk" (a post under the crown) or
+        /// "box" (what is too dense to walk through); BuildVegetation gives the plants of the layout theirs by kind.</summary>
+        static void BuildPlants(Result res, Transform world, IwLayout L, Dictionary<string, KitInfo> kits)
+        {
+            var files = PlantPlaceFiles(); if (files.Count == 0) return;
+            var root = Group(PlantsRootName, world); var specs = PlantSpecs(); Physics.SyncTransforms();
+            var missing = new HashSet<string>(); var lost = new List<string>(); int placed = 0, solid = 0;
+            foreach (var f in files)
+            {
+                List<PlantPlace> places;
+                try { places = ReadPlaces(File.ReadAllText(f), Path.GetFileNameWithoutExtension(f)); }
+                catch (Exception e) { Check(res, "places of the plants " + f, false, e.Message); continue; }
+                var group = Group(Path.GetFileNameWithoutExtension(f), root); var number = new Dictionary<string, int>();
+                foreach (var p in places)
+                {
+                    int n; number.TryGetValue(p.piece, out n); number[p.piece] = n + 1; string id = p.piece + "_" + n.ToString("000");
+                    KitInfo k; if (!kits.TryGetValue(p.piece, out k)) { missing.Add(p.piece); continue; }
+                    int st = 0; float y = p.onGround ? PlantGround(p.pos.x, p.pos.z, out st) : p.pos.y; if (st == 1) lost.Add(id);
+                    var go = Place(k, group, id, new Vector3(p.pos.x, y, p.pos.z), p.yaw, Vector3.one * p.scale);
+                    PlantSpec s; if (specs.TryGetValue(p.piece, out s) && AddPlantCollider(go, s, k, p.scale)) solid++;
+                    placed++;
+                }
+            }
+            if (missing.Count > 0) Check(res, "kit prefabs of the placed plants", false, "no prefab for " + string.Join(", ", missing.OrderBy(x => x).ToArray()));
+            if (lost.Count > 0) Warn(res, "plants without a ground under them (kept at 0): " + lost.Count + ": " + string.Join(", ", lost.Take(16).ToArray()));
+            Debug.Log("FTF-BUILD plants: " + placed + " placed from " + files.Count + " files, " + solid + " with a collider");
+        }
+
+        static bool AddPlantCollider(GameObject go, PlantSpec s, KitInfo k, float scale)
+        {
+            if (s.collider == "trunk")
+            {
+                float by = Mathf.Max(scale, 1e-3f); var cap = go.AddComponent<CapsuleCollider>(); cap.direction = 1;      // sizes in metres of the world, as in BuildVegetation
+                cap.radius = (s.trunk > 0f ? s.trunk * scale : 0.2f) / by; cap.height = 2.2f / by; cap.center = new Vector3(0f, 1.1f / by, 0f); return true;
+            }
+            if (s.collider != "box") return false;
+            var bc = go.AddComponent<BoxCollider>(); bc.center = k.bounds.center; bc.size = k.bounds.size; return true;
         }
 
         /// <summary>A vending machine takes one light for its whole body, from its middle, where half of it is the light its own window throws in front: a back
