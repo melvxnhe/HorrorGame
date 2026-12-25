@@ -328,3 +328,17 @@ List of `(F, a, z, width, what)`, `what` = `hood` `grease` `drain` `bracket` `ov
 | `IW_Bldg_ClothDay*` | by day only: `ChunkCloth` in `IwWorldBuilder.SmallLife.cs` hides it in the evening and at night. **The house lab does not**, there it hangs at every hour |
 
 A piece of washing is one connected body, so that `ChunkCloth` finds and moves it; pegs and hangers are painted parts and stay. No other material may begin with `IW_Bldg_Cloth`.
+
+## 12. House forms, type A (P1)
+
+`house.build_house` = `form_choice.of(b)` (who the house is: recipe, variant, period) -> `Form` (`forms.py`) -> a recipe (`form_recipes.py`, thirteen of them, `_a1` to `_a13`) -> walls, roofs, services, yard.
+
+- **Plan coordinates** of a `Form`: `u` along the street from the flank with the door, `v` away from the street; sides `F B L R` in that sense, turned round when the door is on the right (`plan_side` / `real_side`). Everything on the 0.91 m module (`mu`, `mv`).
+- A recipe calls `ground(...)`, `upper(...)`, roof bodies (`gable`, `hip`, `irimoya`, `body`; `low=True` = lower roof), `deck`, `canopy`, `porch_gable`, and returns a function that places the openings by room and compass (`ground_front`, `ground_rest`, `rooms`, `upper_rest`).
+- **Heights and pitches** come from the recipe (`f.zl`, `f.plate`), not from `storey_plan`; that one serves the other types only.
+- `Run.occ` = taken places of a wall (a0, a1, z0, z1). `lay()` enters what the layout has standing at a wall (coolers, boilers, gas bottles, bicycles, address plates), so no window, door or pipe lands behind it.
+- **Roofs**: `form_roofs.skin(bodies, blocks)` cuts the bodies against each other and against the upper floor, `plan()` hands the faces and lines to `roofs.build_plan`. `past_walls` ends a lower roof at the corner of the upper floor.
+- `roofs.build_plan(pipes=...)`: a named place may carry the outward normal of its wall as a fourth value; then only the eave on that side drains there.
+- **Kept places**: `yard.KEPT_PAD`, `yard.KEPT_LAMP` hold the pad side and the gate lamp of every house as the town was furnished. Do not derive them from the random stream again.
+- `yard.house_edge(f, b)`: strip of concrete or gravel along the foundation, bench or deck. `CTX.notes["pad"]`, `CTX.notes["returns"]` come from `front_yard`; it narrows or leaves a gap where a prop stands.
+- After `buildings.py --export` also run `streets_build.py --notex`: the cable hooks look for a free piece of wall again, or `check_houses.py` reports hooks on windows.
