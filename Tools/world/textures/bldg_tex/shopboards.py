@@ -439,10 +439,10 @@ def tex_shop_tile():
         r = np.random.default_rng(seed); W = 0.908 if nx == 4 else 0.60; H = 0.90 if ny == 15 else 0.60; x, y = (np.arange(n) + 0.5) / n * nx, (np.arange(n) + 0.5) / n * ny
         row = y.astype(int); X = (x[None, :] + bond * (row % 2)[:, None]) % nx; col = X.astype(int); fx = np.minimum(X % 1, 1 - X % 1) * W / nx; fy = (np.minimum(y % 1, 1 - y % 1) * H / ny)[:, None] * np.ones((1, n)); e = np.minimum(fx, fy)
         inside = np.clip((e - 0.0032) / 0.0022, 0, 1); tone = r.normal(0, 1, (ny, nx)); t = tone[row[:, None] * np.ones((1, n), int), col]; g = fbm(n, 6, r, 4)
-        v = (0.74 + (0.055 if bond else 0.02) * t + 0.10 * (g - 0.5)) * (1 - 0.10 * np.clip(1 - (e - 0.003) / 0.008, 0, 1)); joint = 0.46 + 0.14 * (g - 0.5)
+        v = ((0.66 if bond else 0.74) + (0.055 if bond else 0.02) * t + 0.10 * (g - 0.5)) * (1 - 0.10 * np.clip(1 - (e - 0.003) / 0.008, 0, 1)); joint = (0.72 if bond else 0.46) + 0.16 * (g - 0.5)       # slips: grey mortar, lighter than dark tiles; squares: a dark line
         v = joint * (1 - inside) + v * inside; v *= 1 - 0.18 * np.clip(fbm(n, 3, r, 3) - 0.55, 0, 1) * 2
         tilt = r.normal(0, 1, (ny, nx)); hgt = inside * (0.8 + 0.12 * np.clip((e - 0.003) / 0.010, 0, 1)) + inside * tilt[row[:, None] * np.ones((1, n), int), col] * (X % 1 - 0.5) * 0.18 + 0.05 * (g - 0.5)
-        save(name, grey3(np.clip(v, 0, 1)), normal_from_height(hgt, 2.2 if bond else 1.8))
+        save(name, grey3(np.clip(v, 0, 1)), normal_from_height(hgt, 1.4 if bond else 1.5))
 
 
 ALL = [tex_shop_boards, tex_shop_tile]

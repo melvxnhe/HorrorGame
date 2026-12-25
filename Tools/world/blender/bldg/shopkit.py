@@ -29,7 +29,7 @@ M("IW_Bldg_ShopBoards", (1, 1, 1), T("ShopBoards"), None, 0.18, note="painted bo
 M("IW_Bldg_SignSpotShop", (1, 1, 1), T("ShopBoards"), None, 0.25, emission=(0.62, 0.50, 0.33), emissionTex=T("ShopBoards"), note="wooden board under two small lamps, evening only")
 M("IW_Bldg_SignSpotShop_Night", (1, 1, 1), T("ShopBoards"), None, 0.25, note="night: the lamps over the board are off")
 # tiles (one grey picture, colour by material), sheet metal
-for _n, _c in {"Brown": (0.50, 0.33, 0.25), "Navy": (0.25, 0.31, 0.42), "Cream": (0.98, 0.90, 0.74), "Moss": (0.40, 0.46, 0.36), "Slate": (0.46, 0.46, 0.47), "Wine": (0.50, 0.25, 0.23)}.items():
+for _n, _c in {"Brown": (0.56, 0.38, 0.29), "Navy": (0.30, 0.36, 0.47), "Cream": (1.0, 0.96, 0.82), "Moss": (0.45, 0.51, 0.40), "Slate": (0.52, 0.52, 0.53), "Wine": (0.56, 0.30, 0.27)}.items():
     M(f"IW_Bldg_ShopTile{_n}", _c, T("ShopTile"), T("ShopTile", "Normal"), 0.40, tiling=(1 / 0.908, 1 / 0.90), note="tile slips round a shop front")
 for _n, _c in {"White": (1.0, 1.0, 0.97), "Aqua": (0.66, 0.86, 0.88), "Green": (0.42, 0.62, 0.50)}.items():
     M(f"IW_Bldg_ShopSq{_n}", _c, T("ShopTileSq"), T("ShopTileSq", "Normal"), 0.60, tiling=(1 / 0.60, 1 / 0.60), note="100 mm square tiles, glazed")
