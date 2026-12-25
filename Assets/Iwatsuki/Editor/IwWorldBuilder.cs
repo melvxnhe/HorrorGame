@@ -184,7 +184,7 @@ namespace Iwatsuki.EditorTools
             // the strength of the mirror, against the brightness of the drawn sky
             float most = LargestPaneShare();
             Check(res, "Iwatsuki/Window: largest share of a pane read from the shader", most > 0f, F(most));
-            foreach (var g in new[] { "IW_Window_Dark", "IW_Bldg_CivicGlass", "IW_Bldg_ShopGlass" })
+            foreach (var g in new[] { "IW_Window_Dark", "IW_Bldg_CivicGlass" })
             {
                 var pane = AssetDatabase.LoadAssetAtPath<Material>(IwWorldConfig.MaterialsDir + "/" + g + ".mat"); if (pane == null || !pane.HasProperty("_MirrorFront")) continue;      // the materials come later in a first build
                 float atDusk = most * pane.GetFloat("_MirrorFront") * IwWorldConfig.ReflDusk / IwWorldConfig.SkyDuskExposure, atNight = most * pane.GetFloat("_MirrorFront") * IwWorldConfig.ReflNight / IwWorldConfig.SkyNightExposure;

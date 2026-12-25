@@ -34,6 +34,7 @@ void main()
     float halo = saturate((worn * (1.0 + soft_) + 0.10 - tone.a) * 10.0) * sharp * i_dirt.b * saturate(v * 2.0) * (1.0 - far_);
     c = mix(c, c * 0.45 + i_under.rgb * 0.55, halo * 0.6);
     c = mix(c, i_under.rgb * (tone.rgb * (2.0 - 2.0 * sharp) + (0.6 + 0.8 * a.g) * (0.55 + 0.9 * relief.b) * sharp), gone);
+    gloss = mix(gloss * min(relief.a * 2.0, 1.5), i_look.b, gone); metal *= 1.0 - gone;
     c *= 1.0 + edge * (1.0 - gone) * 0.10 * _Edge;
     float run = side * saturate(b.b * 1.8 - 0.35), drip = side * saturate(1.0 - d.y / max(0.010, wide.y * 2.0)) * free_.y * saturate(0.010 / max(wide.y * 2.0, 0.010));
     c = mix(c, i_under.rgb * 1.15, saturate(i_dirt.b * v * run * (0.25 + 0.5 * a.g)));

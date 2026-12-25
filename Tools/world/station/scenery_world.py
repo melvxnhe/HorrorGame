@@ -26,7 +26,7 @@ GROUND = -0.20
 EYE = 2.40
 SKY = {"evening": "iw_dusk_sky.exr", "night": "iw_night_sky.exr"}
 LINE_BEARING = 47.0         # compass bearing of the car's +x (RailScenes.AddSky)
-CHUNKS = ("Bldg_RailRoad", "Bldg_BackLanes", "Bldg_BackLanes_2", "Bldg_MoundLane", "Bldg_R122_North", "Bldg_R122_South", "Bldg_Pref2")
+CHUNKS = ("Bldg_RailRoad", "Bldg_BackLanes", "Bldg_BackLanes_2", "Bldg_BackLanes_3", "Bldg_MoundLane", "Bldg_R122_North", "Bldg_R122_South", "Bldg_Pref2")
 
 SLIT = """shader slit(output point position = 0.0, output vector direction = 0.0, output color throughput = 1.0)
 {

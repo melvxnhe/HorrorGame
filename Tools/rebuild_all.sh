@@ -77,7 +77,7 @@ models|bike|run|$BPY Tools/world/bike/bike_build.py
 models|scooter|run|$BPY Tools/world/share/share_signs.py && $BPY Tools/world/share/share_build.py
 models|ride_body|run|$BPY Tools/world/car/ride_body_build.py
 models|figures|run|$BPY Tools/world/people/check_figures.py
-models|station_art|run|$BPY Tools/world/station/signs.py && $BPY Tools/world/station/station_art.py && $BPY Tools/world/station/plaza_wear.py && $BPY Tools/world/station/train_spill.py && $BPY Tools/world/station/scenery.py --missing
+models|station_art|run|$BPY Tools/world/station/signs.py && $BPY Tools/world/station/station_art.py && $BPY Tools/world/station/shell_iwatsuki.py && $BPY Tools/world/station/shell_higashi.py && $BPY Tools/world/station/plaza_wear.py && $BPY Tools/world/station/train_spill.py && $BPY Tools/world/station/scenery.py --missing
 import|project|unity|FtfLook.EditorTools.FtfProjectSetup.ApplyBatch
 import|reimport|unity|Iwatsuki.EditorTools.IwImportRules.ReimportBatch
 import|materials|unity|Iwatsuki.EditorTools.IwMaterialBuilder.BuildBatch
@@ -129,7 +129,9 @@ Tools/game/render_census.py Tools/game/ui_contact_sheet.py part of a script besi
 Tools/town_life/process.py Tools/town_life/traffic_audio.py Tools/town_life/train_audio.py Tools/world/station/rail_audio.py sounds: committed, made from paid or synthetic sources
 Tools/world/people/people_prepare.py the figures: committed, their source data is not in the repository
 Tools/world/layout/draw_map.py Tools/world/layout/validate_layout.py Tools/world/layout/clearance_closeups.py Tools/world/fill/ layout tools; build_layout.py runs the first two
-Tools/world/blender/fbx_diff.py Tools/world/blender/buildings_zfight.py Tools/world/blender/bldg_hash.py Tools/world/blender/bldg_budget.py Tools/world/unity/axis_probe.py measuring tools
+Tools/world/blender/fbx_diff.py Tools/world/blender/buildings_zfight.py Tools/world/blender/bldg_hash.py Tools/world/blender/bldg_budget.py Tools/world/blender/bldg_views_cost.py Tools/world/layout/backdrop_sight.py Tools/world/station/shell_check.py Tools/world/unity/axis_probe.py measuring tools
+Tools/world/blender/bldg_lab.py Tools/world/lab/ Tools/world/station/shell_lab.py the house lab: pictures without Unity
+Tools/world/textures/win_ started by bldg_tex/windows.py when their script changed
 scenery_view.py _preview.py _gallery.py blender/preview.py cafe_clearance.py cafe_faces.py previews and checks
 "
 

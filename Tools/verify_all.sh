@@ -57,6 +57,7 @@ step ground_closed -lfs Assets/Iwatsuki/Art/World/Streets_Edges.fbx -exe "$BPY" 
 houses() { # light round the lit windows, corner shade of framed plates, cable hooks off windows and signs (FR-562 to FR-564)
   "$BPY" Tools/world/blender/check_houses.py | grep -v '^FBX version'; return ${PIPESTATUS[0]}
 }
+step window_recipes -exe "$BPY" "$BPY" Tools/world/blender/test_window_uv.py
 step houses -lfs Assets/Iwatsuki/Art/World/Bldg_Pref2.fbx -lfs Assets/Iwatsuki/Art/Kit/Prop_SignStop.fbx -exe "$BPY" houses
 figures() { # arms, legs and passengers as the player sees them in the built vehicles (R4V-1 to R4V-4); exit code 2 = a model is only an LFS pointer
   "$BPY" Tools/world/people/check_figures.py | grep '^\[figures\]'; local rc=${PIPESTATUS[0]}

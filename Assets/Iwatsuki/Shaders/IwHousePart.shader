@@ -102,7 +102,8 @@ Shader "Iwatsuki/House Part"
             half3 c = IN.paint.rgb * lerp(tone.rgb * 2.0h, 1.0h, far_ * 0.5h); half gloss = IN.look.a, metal = IN.look.r;
             half halo = saturate((worn * (1.0h + soft_) + 0.10h - tone.a) * 10.0h) * sharp * IN.dirt.b * saturate(v * 2.0h) * (1.0h - far_);          // rust creeps under the paint round a chip
             c = lerp(c, c * 0.45h + IN.under.rgb * 0.55h, halo * 0.6h);
-            c = lerp(c, IN.under.rgb * (tone.rgb * (2.0h - 2.0h * sharp) + (0.6h + 0.8h * a.g) * (0.55h + 0.9h * relief.b) * sharp), gone);                 // what only ages keeps its grain, what chips shows something else gloss = lerp(gloss * min(relief.a * 2.0h, 1.5h), IN.look.b, gone); metal *= 1.0h - gone;
+            c = lerp(c, IN.under.rgb * (tone.rgb * (2.0h - 2.0h * sharp) + (0.6h + 0.8h * a.g) * (0.55h + 0.9h * relief.b) * sharp), gone);                 // what only ages keeps its grain, what chips shows something else
+            gloss = lerp(gloss * min(relief.a * 2.0h, 1.5h), IN.look.b, gone); metal *= 1.0h - gone;
             c *= 1.0h + edge * (1.0h - gone) * 0.10h * _Edge;                                                                        // rubbed: a little lighter
             // ---- dirt: run-off on upright faces, what is below runs down with it, corners, the drop line at the lower edge, dust on level faces
             half run = side * saturate(b.b * 1.8h - 0.35h), drip = side * saturate(1.0 - d.y / max(0.010h, wide.y * 2.0h)) * free_.y * saturate(0.010h / max(wide.y * 2.0h, 0.010h));
