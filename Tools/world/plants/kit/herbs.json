@@ -3,16 +3,16 @@
   "Nature_WeedsHerbs": {
    "fbx": "Assets/Iwatsuki/Art/World/Nature_WeedsHerbs.fbx",
    "lod_metres": [
-    6,
-    16,
-    60
+    9,
+    24,
+    70
    ],
    "lod_tris": [
-    1071446,
-    360584,
-    49468
+    448142,
+    205614,
+    40000
    ],
-   "tris": 1071446
+   "tris": 448142
   }
  },
  "kind_to_kit": {
@@ -32,6 +32,25 @@
   }
  },
  "kit": {
+  "Plant_GourdFlowers": {
+   "class": "tuft",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Plant_GourdFlowers.fbx",
+   "kind": "night",
+   "lod_metres": [
+    6,
+    16,
+    45
+   ],
+   "lod_tris": [
+    352,
+    88,
+    22
+   ],
+   "model_height": 1.4,
+   "model_radius": 0.925,
+   "note": "flowers of karasu-uri (Trichosanthes cucumeroides) on Tree_VineWall_F: night scene only",
+   "tris": 352
+  },
   "Tree_VineWall": {
    "class": "shrub",
    "fbx": "Assets/Iwatsuki/Art/Kit/Tree_VineWall.fbx",

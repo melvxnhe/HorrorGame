@@ -7,8 +7,12 @@ Builder's log. Orders: `../orders/herbs.md`. Modules: `Tools/world/plants/tex_he
 1. **Pictures** `Plant_Herbs` 2048 x 1024 (5.6 MB as BC7): green leaves raised to the brightness of main's climbers (table `MEAN` in `tex_herbs.py`; ivy 0.198 -> 0.27), G / R 1.2 to 1.5 so that lanterns do not turn them gold. Done.
 2. **Wall pieces** (`vine_wall`, 62 places): six pieces rebuilt: `Climber.fill()` closes the mat with larger leaves (small and light at the rim), `Climber.under()` lays pictures of leaves behind them. Twice the covered area, day 0.77-0.85 of main at 2 m
    (the rest is real shade of leaf on leaf; no field of the material changes it), lantern 1.1-1.3.
-3. **Chunk** `Nature_WeedsHerbs`: near meshes by the distance to the ways of the player (`detail()`): bent leaves beside the walks and lamps, plain ones beside roads, light ones further off, cards beyond. Being tuned to 450,000 near triangles.
-4. Next: look at the chunk in the town, night flower of karasu-uri, old climbers off in `nature_border.py`, two rounds of self-disproof, show folder.
+3. **Chunk** `Nature_WeedsHerbs`: near meshes by the distance to the ways of the player (`detail()`): 0 bent leaves beside the walks and lamps, 3 plain leaves beside roads near a walk, 4 light ones beside other roads, 1 and 2 cards beyond.
+   6662 plants, 30 climbers, 388 cells: 448,142 / 205,614 / 40,000 triangles (limit 450,000 near), largest near mesh 11,496, 44.6 MB (was 1,071,446 and 97 MB). White fleabane raised (larger looser heads, share on lots and railway).
+4. **Night flower** `Plant_GourdFlowers` (352 / 88 / 22): lace stars of karasu-uri in the frame of `Tree_VineWall_F`. `--places` writes them to `Assets/Iwatsuki/Layout/plants/night/herbs.json` (11 places), which the engine reads in the
+   night scene only. `wall_choice()` takes the pieces of `variants.json`, and solves the vine walls itself while that file is older than the six pieces (same result as the full run, 62 of 62).
+5. **Old climbers** in `nature_border.py` off behind `CARD_CLIMBERS = False` (23 of 23 runs and all herb spots unchanged).
+6. Next: two rounds of self-disproof, show folder, milestone commit of pictures and FBX.
 
 ## Commands
 
@@ -16,6 +20,9 @@ Builder's log. Orders: `../orders/herbs.md`. Modules: `Tools/world/plants/tex_he
 PY=/home/user/bpyvenv/bin/python; cd /home/user/HorrorGame
 /home/user/pw/heavy.sh $PY Tools/world/plants/tex_herbs.py                                   # pictures, 1 minute
 /home/user/pw/heavy.sh $PY Tools/world/plants/build.py --family herbs --mesh | --chunks      # kit pieces, chunk
+$PY Tools/world/plants/build.py --family herbs --places                                      # night flowers, after variants.py
+$PY /home/user/pw/work/herbs/count3.py                                                       # near / mid / far triangles of the herbs by tier, without a build
+/home/user/pw/work/herbs/tw.sh day,evening out 2 "gr_lane_lot;gr_rail_verge" --ref main     # several town views in one run
 $PY /home/user/pw/work/herbs/try.py [piece]                                                  # triangles of every level, no export
 python3 /home/user/pw/work/herbs/vw.py 020,045 day,evening b/x.png 1.9 0.4 [bench arguments]     # vine walls 020 and 045 of the layout at their places in the town
 ```

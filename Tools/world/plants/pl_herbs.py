@@ -311,7 +311,7 @@ class Growth:
                 if max(r0, r1) < stem1:
                     continue
                 P = P[sorted(set(list(range(0, len(P), 2)) + [len(P) - 1]))]
-            if half and half < 0.5 and self.back and d["br"] % 5 > 1 and max(r0, r1) < 0.004:                     # their stems are in the picture
+            if half and half < 0.5 and self.back and len(self.blooms) < 8 and d["br"] % 5 > 1 and max(r0, r1) < 0.004:                     # their stems are in the picture
                 continue
             if self.tapes and d["order"] == 2 or half and max(r0, r1) < 0.004:
                 if len(P) > 3:
@@ -877,6 +877,41 @@ def gourds(v):
         v.bloom("gfruit", p, frame(UP + np.array([g.gauss(0, 0.12), 0, 0]), OUT), g.uniform(0.95, 1.2), 0.25, l["br"], lv=1, cross=True, foot=True)
 
 
+def blossoms(v, n, seed):
+    """The flowers of karasu-uri for one plant v, in its frame: white stars with a lace of threads 8 to 10 cm wide on a pale tube, open from dusk to dawn only (S 4.4). A Growth of its own: a piece for the night scene."""
+    f = Growth(seed)
+    g = f.g
+    L = [l for l in v.leaves if l["s"] > 0.5 and 0.30 < l["p"][2] < v.H + 0.08 and not l["cell"].startswith("dry")]
+    out = max(abs(l["p"][1]) for l in L)
+    done = []
+    for l in sorted(L, key=lambda l: g.random() - 0.8 * abs(l["p"][1]) / out):    # those of the outermost leaves first
+        if len(done) >= n:
+            break
+        face = -1.0 if v.both and l["p"][1] > 0 else 1.0
+        d = unit(OUT * face + UP * g.uniform(-0.05, 0.5) + np.array([g.gauss(0, 0.45), 0, 0]))
+        c = l["p"] + d * g.uniform(0.045, 0.070) + UP * g.uniform(-0.02, 0.03)
+        if any(np.linalg.norm(c - q) < 0.13 for q in done):
+            continue
+        done.append(c)
+        k, a = g.uniform(1.15, 1.45), g.uniform(0, 6.28)
+        f.stem([c - d * 0.062 - UP * 0.010, c - d * 0.030 - UP * 0.003, c - d * 0.002], 0.0018, 0.0036, "ribbed", (0.25, 0.35), len(done), 0)
+        x = unit(np.cross(d, (0.2, 0.1, 1.0)))
+        y = np.cross(d, x)
+        f.bloom("gfl", c, frame(x * math.cos(a) + y * math.sin(a), d), k, 0.35, len(done), lv=2, nu=2, nv=2, belly=0.32, bow=0.0)       # the threads hang back a little
+        f.bloom("gfl", c + d * 0.004, frame(x * math.cos(a + 0.63) + y * math.sin(a + 0.63), d), k * 0.80, 0.35, len(done), lv=0, nu=2, nv=2, belly=-0.10, bow=0.0)
+    f.S = v.S
+    return f
+
+
+def night_piece(name, source, make, n):
+    """The flowers that belong to the climber `source` as a kit piece: same origin, turn and size as the climber."""
+    def build(mb, rng, lod):
+        f = grown(name, lambda: blossoms(grown(source, lambda: make(source)), n, name))
+        f.emit(mb, lod, sides=(4, 4, 4))
+        PC.openness(mb, reach=0.2, rays=24, floor=0.8)
+    return PC.Piece(name, "night", build, "tuft", dist=(6, 16, 45), height=1.40, note="flowers of karasu-uri (Trichosanthes cucumeroides) on %s: night scene only" % source)
+
+
 def report(name):
     v = _grown.get(name)
     if v:
@@ -1167,8 +1202,8 @@ def fleabane(seed, H, n):
         o = disc(g, 0.05, n, i)
         h = H * (g.uniform(0.7, 1.0) if i else 1.0)
         P = tall_stem(v, o, h * 0.70, i, ("flea0", "flea1"), 0.034, (1.0, 1.0, 0.8, 0.5), el=0.6, dead=0.2, lean=0.16, r0=0.0024)
-        for j in range(int(5 + 5 * h)):
-            t = 0.55 + 0.45 * (j + 1) / int(5 + 5 * h)
+        for j in range(int(6 + 7 * h)):                                          # a loose white head that reads across the road
+            t = 0.58 + 0.42 * (j + 1) / int(6 + 7 * h)
             x = t * (len(P) - 1)
             m = min(len(P) - 2, int(x))
             q = P[m] + (P[m + 1] - P[m]) * (x - m)
@@ -1180,12 +1215,12 @@ def fleabane(seed, H, n):
                 p = B[-1] + (e * 0.022 if z else 0)
                 if z:
                     v.stem([B[-1] - e * 0.004, p], 0.0009, 0.0008, "ribbed", (0.8, 0.8), i, 2)
-                old = g.random() < 0.40
+                old = g.random() < 0.22
                 f = unit(e + UP * 0.8 + 0.35 * np.array([g.gauss(0, 1), g.gauss(0, 1), 0]))
                 if old:
                     v.bloom("flea_o", p - e * 0.010, frame(e, (math.cos(a), math.sin(a), 0.1)), 1.0, 0.8, i, lv=0, foot=True)
                 else:
-                    v.bloom("flea_f", p, frame(np.cross(f, (0.3, 1, 0.1)), f), g.uniform(0.75, 1.0), 0.8, i, lv=1, belly=-0.25)
+                    v.bloom("flea_f", p, frame(np.cross(f, (0.3, 1, 0.1)), f), g.uniform(0.95, 1.30), 0.8, i, lv=1, belly=-0.25)
     v.dead_foot(3, 0.10, ("horsed", "dry1"))
     c = cells()["s_flea"].size
     v.upright("s_flea", 2 + (n > 2), H / c[1], (1, 2), nu=1, nv=2, spread=0.05, w=0.6, bow=0.1)
@@ -1434,10 +1469,10 @@ FLAT = {True: (("spurge", 46), ("oxred", 24), ("plan", 14), ("ox", 9), ("clover"
         False: (("ox", 30), ("plan", 22), ("clover", 16), ("spurge", 14), ("dokured", 8), ("oxred", 6), ("comm", 4))}
 PLANT = {
     "dokudami": (("doku", 80), ("comm", 14), ("mug", 6)),
-    "mugwort": (("mug", 74), ("comm", 12), ("gold", 8), ("flea", 6)),
+    "mugwort": (("mug", 62), ("comm", 11), ("flea", 17), ("gold", 10)),
     "fleabane": (("flea", 58), ("horse", 18), ("mug", 14), ("gold", 10)),
-    "horse": (("horse", 88), ("poke", 12)),
-    "gold": (("gold", 82), ("poke", 10), ("mug", 8)),
+    "horse": (("horse", 66), ("flea", 24), ("poke", 10)),
+    "gold": (("gold", 74), ("flea", 12), ("poke", 7), ("mug", 7)),
 }
 
 
@@ -1479,11 +1514,11 @@ def detail(lay, P, H, behind):
     for l in lay["lamps"]:
         lamp = np.minimum(lamp, np.hypot(P[:, 0] - l["pos"][0], P[:, 1] - l["pos"][1]))
     tall = np.where(H > 0.5, 2.0, 0.0)
-    out = np.where(road < 10 + tall, 1, 2)
-    out = np.where(road < 2.6 + tall, 4, out)
-    out = np.where((road < 2.0 + tall / 2) & (walk < 11), 3, out)
+    out = np.where(road < 7 + tall, 1, 2)
+    out = np.where(road < 2.2 + tall, 4, out)
+    out = np.where((road < 2.0 + tall / 2) & (walk < 9), 3, out)
     out = np.where((out == 3) & behind, 4, out)
-    return np.where((walk < 4.6) & (road < 1.8) | (lamp < 4) & (road < 2.2), 0, out)
+    return np.where((walk < 4.2) & (road < 1.8) | (lamp < 4) & (road < 2.2), 0, out)
 
 
 def plan_herbs(lay):
@@ -1623,7 +1658,7 @@ def climber_parts(lay):
         walk = _dist(P, *_segments([line(lay["walk_route"]), line(lay["walk_route_2"])]))[0]
         road = min(_dist(P, *_segments([q["polyline"]]))[0] - q["width"] / 2 for q in lay["roads"])
         k = 1.0 if r.kind != "ivy" else 0.62
-        return int(k * (5200 if walk < 10 and road < 4 else 3600 if road < 5 else 1900 if road < 13 else 1300))
+        return int(k * (4200 if walk < 10 and road < 4 else 2900 if road < 5 else 1700 if road < 13 else 1200))
     out = []
     for r in SP.climber_runs(lay):
         L = math.dist(r.a, r.b)
@@ -1719,12 +1754,46 @@ def chunks(lay):
     return {CHUNK: {"tris": tris[0], "lod_tris": tris, "fbx": os.path.relpath(path, wlib.REPO), "lod_metres": [9, 24, 70]}}
 
 
+GOURD = curtain("kara", [(0.35, 0.36, 11, 1.15), (-0.60, 0.18, 5, 0.90)], [(-0.55, 3, 1.3), (0.4, 2, 0.8)], heap=4, after=gourds)
 PIECES = [
     wall_piece("Tree_VineWall", ivy("Tree_VineWall", [(-0.62, 2, 1.5), (0.02, 3, 1.9), (0.60, 2, 1.3)], [(-0.2, 0.5, 1.2, 0.6)], size=1.25), "ivy (Hedera) from the foot of a wall: old wood, leaf mosaic, young shoots over the coping"),
     wall_piece("Tree_VineWall_B", curtain("bush", [(-0.28, 0.36, 8, 1.25), (0.62, 0.17, 4, 0.85)], [(0.20, 2, 0.8), (-0.45, 2, 0.7)], heap=5, flowers=0.09, size=1.12, fill=(110, 0.16, 0.05)), "yabugarashi (Cayratia japonica) hanging over a wall, five leaflets, flat umbels"),
     wall_piece("Tree_VineWall_C", curtain("skunk", [(0.22, 0.42, 16, 1.15), (-0.70, 0.14, 5, 0.7)], [(-0.25, 4, 1.1), (0.5, 3, 0.7)], heap=5, flowers=0.11, fill=(260, 0.13, 0.05)), "hekusokazura (Paederia foetida) in flower over a wall"),
     wall_piece("Tree_VineWall_D", creeper("Tree_VineWall_D", [(-0.45, 3, 1.8), (0.45, 3, 1.7)], [(-0.1, 0.4, 1.7, 0.9), (0.5, 0.5, 2.4, 0.8), (-0.4, 0.7, 0.7, 0.8)], size=1.15), "tsuta (Parthenocissus tricuspidata) from the foot of a wall"),
     wall_piece("Tree_VineWall_E", curtain("ivy", [(-0.15, 0.40, 15, 1.0), (0.72, 0.14, 5, 0.60)], [], heap=8, off=0.03, size=1.2, fill=(280, 0.13, 0.0)), "ivy that comes over the wall from the garden and hangs"),
-    wall_piece("Tree_VineWall_F", curtain("kara", [(0.35, 0.36, 11, 1.15), (-0.60, 0.18, 5, 0.90)], [(-0.55, 3, 1.3), (0.4, 2, 0.8)], heap=4, after=gourds), "karasu-uri (Trichosanthes cucumeroides) with green fruits over a wall"),
+    wall_piece("Tree_VineWall_F", GOURD, "karasu-uri (Trichosanthes cucumeroides) with green fruits over a wall"),
 ]
+PIECES.append(night_piece("Plant_GourdFlowers", "Tree_VineWall_F", GOURD, 11))
 KINDS = {"vine_wall": {"pieces": [p.name for p in PIECES if p.kind == "vine_wall"], "scale_clamp": [0.56, 1.3]}}
+
+
+def wall_choice(lay):
+    """{id: (piece, degrees, factor)} of every vine_wall as variants.py chooses it. The file counts when it was made with these six pieces; otherwise the same search runs here (it looks only at its own kind, so
+    the later run over all kinds gives the same)."""
+    import json
+    P = list(KINDS["vine_wall"]["pieces"])
+    with open(os.path.join(PC.PLACES_DIR, "variants.json"), encoding="utf-8") as f:
+        d = json.load(f)
+    walls = [q for q in lay["vegetation"] if q["kind"] == "vine_wall"]
+    own = {q["id"]: (P[int(q.get("variant", 0)) % len(P)], 0.0, 1.0) for q in walls}
+    if d["kinds"].get("vine_wall") == P:
+        return {k: tuple(d["items"].get(k, v)) for k, v in own.items()}
+    import variants as V
+    kinds = V.Kinds()
+    ps = [p for p in V.plants(kinds) if p.kind == "vine_wall"]
+    V.neighbours(ps)
+    V.solve(kinds, ps)
+    return {p.id: (p.piece, p.yaw, p.scale) for p in ps}
+
+
+def places(lay):
+    """Layout/plants/night/herbs.json: the flowers at every Tree_VineWall_F that variants.py chooses. The folder night/ is for the night scene only (PlantPlaceFiles); herbs.json itself stays empty."""
+    lo, hi = KINDS["vine_wall"]["scale_clamp"]
+    it, rows = wall_choice(lay), []
+    for q in lay["vegetation"]:
+        if q["kind"] == "vine_wall" and it[q["id"]][0] == "Tree_VineWall_F":
+            _, yaw, k = it[q["id"]]
+            rows.append(("Plant_GourdFlowers", q["pos"][0], None, q["pos"][-1], q["facing"] + yaw, min(hi, max(lo, q["height"] * k / 1.40))))
+    os.makedirs(os.path.join(PC.PLACES_DIR, "night"), exist_ok=True)
+    print("%s: %d places" % (PC.write_places("night/" + FAMILY, rows), len(rows)))
+    return []
