@@ -1,7 +1,7 @@
 """win_street.py - what the windows of the town mirror: the other side of a street, 40 m of it, built from simple solids and rendered with Blender's Cycles. Bldg_WinStreet_Color.png, 2048 x 1024:
 upper half by day (alpha: 0 = sky), lower half only the light of its windows and porch lamps, for dusk and night. IwWindowRooms.cginc (FacingRow) looks it up where the mirrored ray meets it.
 
-    /home/user/bpyvenv/bin/python Tools/world/textures/win_street.py [--draft] [--out=<folder>]            (needs the python that has bpy, about a minute)
+    /home/user/bpyvenv/bin/python Tools/world/textures/win_street.py [--draft] [--out=<folder>]            (needs the python that has bpy, three to nine minutes, --draft: one)
 
 40 m wide and 10 m high (the street lies 0.4 m over the lower edge), both ends fit together. Ordinary houses of 1975 to 2015, a parking place, a pole: no signs, no writing, nobody. All own work."""
 import math
