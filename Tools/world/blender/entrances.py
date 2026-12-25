@@ -34,10 +34,13 @@ M("IW_Bldg_PorchTile", (0.66, 0.45, 0.36), T("PorchTile"), None, 0.25, tiling=(1
 M("IW_Bldg_PorchTileGrey", (0.70, 0.68, 0.63), T("PorchTile"), None, 0.25, tiling=(1 / 1.2, 1 / 1.2), note="the same tile, stone grey, 300 mm of newer houses")
 M("IW_Bldg_F8Nosing", (0.40, 0.27, 0.21), None, None, 0.25, note="nosing tiles on the edge of a step, red-brown", finish="ceramic")
 M("IW_Bldg_F8NosingGrey", (0.50, 0.49, 0.46), None, None, 0.25, note="the same, grey", finish="ceramic")
-M("IW_Bldg_F8Silver", (0.62, 0.65, 0.61), None, None, 0.40, 0.5, note="door and railing sections, old silver aluminium", finish="alu")
+M("IW_Bldg_F8Silver", (0.635, 0.645, 0.635), None, None, 0.40, 0.5, note="door and railing sections, old silver aluminium", finish="alu")
 M("IW_Bldg_F8Bronze", (0.27, 0.23, 0.18), None, None, 0.35, 0.4, note="the same, bronze", finish="alu_bronze")
 M("IW_Bldg_F8Black", (0.10, 0.10, 0.105), None, None, 0.35, 0.4, note="the same, black", finish="alu")
 M("IW_Bldg_F8Ivory", (0.80, 0.78, 0.71), None, None, 0.35, note="the same, painted white", finish="alu")
+M("IW_Bldg_F8LeafBronze", (0.445, 0.365, 0.285), None, None, 0.30, note="mouldings of cast doors, the tone of their skin (Bldg_Door)", finish="alu_bronze")
+M("IW_Bldg_F8LeafWalnut", (0.355, 0.270, 0.205), None, None, 0.30, note="the same, walnut print", finish="wood_paint")
+M("IW_Bldg_F8LeafChar", (0.255, 0.236, 0.223), None, None, 0.30, note="the same, charcoal print", finish="wood_paint")
 M("IW_Bldg_F8Timber", (0.36, 0.27, 0.20), None, None, 0.12, note="weathered timber of canopies and brackets", finish="wood")
 M("IW_Bldg_F8Enamel", (0.52, 0.50, 0.46), None, None, 0.30, note="steel frames of flats' doors", finish="steel_paint")
 M("IW_Bldg_F8Straw", (0.60, 0.50, 0.32), None, None, 0.08, note="broom, coir mat", finish="cloth")
@@ -198,10 +201,10 @@ class Leaf:
             self.dm.poly_n([self.P(x, 0, 0), self.P(x, self.h, 0), self.P(x, self.h, -t), self.P(x, 0, -t)], mul(self.F.r, -s if self.flip else s), mat)
 
     def pane(self, x0, x1, y0, y1, glass, sink=0.012, bead=BRONZE):
-        """Glass behind its beads; the light behind it belongs to it. Panes wider than half a cell are laid in two mirrored halves."""
-        cuts = [x0, x1] if x1 - x0 <= SKIN_W else [x0, (x0 + x1) / 2, x1]; off = 0.0 if len(cuts) == 3 else self.r.uniform(0.0, SKIN_W - (x1 - x0))
+        """Glass behind its beads; the light behind it belongs to it. The pattern repeats after half a cell: a wider pane is laid in two pieces."""
+        cuts = [x0, x1] if x1 - x0 <= SKIN_W else [x0, x0 + SKIN_W, x1]; off = 0.0 if len(cuts) == 3 else self.r.uniform(0.0, SKIN_W - (x1 - x0))
         for i, (c0, c1) in enumerate(zip(cuts[:-1], cuts[1:])):
-            pts = ((c0, y0), (c1, y0), (c1, y1), (c0, y1)); uvs = [self.uv(glass, x if i == 0 else 2 * c0 - x, y, c0 if i == 0 else 2 * c0 - c1, off) for x, y in pts]
+            pts = ((c0, y0), (c1, y0), (c1, y1), (c0, y1)); uvs = [self.uv(glass, x, y, c0, off) for x, y in pts]
             self.quad(c0, c1, y0, y1, -sink, self.gm, uvs)
         self.lit_area += (x1 - x0) * (y1 - y0); self.glass_kind = glass
         if sink > 0.004:
@@ -269,7 +272,7 @@ def leaf_modern(L, r, era, frame):
 
 def leaf_carved(L, r, era, frame):
     """1975 to 1995: cast or pressed aluminium in bronze with mouldings: tall pane with an arched head, six fields, or one narrow pane between two long panels; a few with wood print."""
-    w, h = L.w, L.h; skin = "bronze" if era in ("s40", "s50", "h1") and r.random() < 0.75 else r.choice(("walnut", "char")); m = BRONZE if skin != "char" else BLACK; inner = None; form = r.choice(("arch", "arch", "fields", "narrow")); glass = r.choice(("figured", "figured", "frost")); xs = halves(w)
+    w, h = L.w, L.h; skin = "bronze" if era in ("s40", "s50", "h1") and r.random() < 0.75 else r.choice(("walnut", "char")); m = BRONZE if skin != "char" else BLACK; mm = {"bronze": "IW_Bldg_F8LeafBronze", "walnut": "IW_Bldg_F8LeafWalnut"}.get(skin, "IW_Bldg_F8LeafChar"); form = r.choice(("arch", "arch", "fields", "narrow")); glass = r.choice(("figured", "figured", "frost")); xs = halves(w)
     if form == "arch":
         x0, x1, y0, y1 = 0.27, w - 0.27, 0.66, h - 0.17; L.face(skin, xs, holes=[(x0, x1, y0, y1)]); L.pane(x0, x1, y0, y1, glass, bead=m); R = (x1 - x0) / 2; k = 5; rise = R * 0.72
         for s in (0, 1):                          # the two corners that make the arch
@@ -278,19 +281,19 @@ def leaf_carved(L, r, era, frame):
                 q = [(x0 + x1 - x, y) for x, y in q]
             L.mb.poly_n([L.P(x, y, 0.0005) for x, y in q], L.F.n, "IW_Bldg_Door", [L.uv(skin, x, y, x0 if not s else x1 - R, 0.05) for x, y in q])
         L.bars(x0, x1, y0, y1 - 0.02, 3, m, 0.010); L.rungs(x0, x1, y0, y1 - rise, 2, m, 0.010); L.mould(x0 - 0.030, x1 + 0.030, y0 - 0.030, y1 + 0.030, m, 0.026, 0.010)
-        L.mould(0.27 - 0.03, w - 0.27 + 0.03, 0.12, 0.56, m, 0.024, 0.010)
+        L.mould(0.27 - 0.03, w - 0.27 + 0.03, 0.12, 0.56, mm, 0.024, 0.010)
         for a0, a1 in ((0.055, 0.185), (w - 0.185, w - 0.055)):
-            L.mould(a0, a1, 1.24 if a0 > w / 2 else 1.08, h - 0.14, m, 0.018, 0.008); L.mould(a0, a1, 0.12, 0.84 if a0 > w / 2 else 1.00, m, 0.018, 0.008)
+            L.mould(a0, a1, 1.24 if a0 > w / 2 else 1.08, h - 0.14, mm, 0.018, 0.008); L.mould(a0, a1, 0.12, 0.84 if a0 > w / 2 else 1.00, mm, 0.018, 0.008)
     elif form == "fields":
         cols = ((0.09, w / 2 - 0.035), (w / 2 + 0.035, w - 0.135)); top = (h - 0.50, h - 0.13); q = [(a, b, *top) for a, b in cols]; L.face(skin, xs, holes=q)
         for a, b in cols:
             L.pane(a, b, *top, glass, bead=m); L.bars(a, b, *top, 1, m, 0.010); L.rungs(a, b, *top, 1, m, 0.010); L.mould(a - 0.022, b + 0.022, top[0] - 0.022, top[1] + 0.022, m, 0.020, 0.009)
-            L.mould(a - 0.02, b + 0.02, 0.98, h - 0.60, m, 0.030, 0.013); L.mould(a + 0.03, b - 0.03, 1.03, h - 0.65, m, 0.016, 0.006); L.mould(a - 0.02, b + 0.02, 0.13, 0.86, m, 0.030, 0.013); L.mould(a + 0.03, b - 0.03, 0.18, 0.81, m, 0.016, 0.006)
+            L.mould(a - 0.02, b + 0.02, 0.98, h - 0.60, mm, 0.030, 0.013); L.mould(a + 0.03, b - 0.03, 1.03, h - 0.65, mm, 0.016, 0.006); L.mould(a - 0.02, b + 0.02, 0.13, 0.86, mm, 0.030, 0.013); L.mould(a + 0.03, b - 0.03, 0.18, 0.81, mm, 0.016, 0.006)
     else:
         x0, x1, y0, y1 = w / 2 - 0.085, w / 2 + 0.085, 0.32, h - 0.20; L.face(skin, xs, holes=[(x0, x1, y0, y1)]); L.pane(x0, x1, y0, y1, glass, bead=m); L.rungs(x0, x1, y0, y1, 6, m, 0.012); L.mould(x0 - 0.026, x1 + 0.026, y0 - 0.026, y1 + 0.026, m, 0.024, 0.010)
         for a0, a1, b0 in ((0.07, x0 - 0.06, 0.16), (x1 + 0.06, w - 0.07, 1.22)):
-            L.mould(a0, a1, b0, h - 0.16, m, 0.024, 0.010)
-        L.mould(x1 + 0.06, w - 0.07, 0.16, 0.78, m, 0.024, 0.010)
+            L.mould(a0, a1, b0, h - 0.16, mm, 0.024, 0.010)
+        L.mould(x1 + 0.06, w - 0.07, 0.16, 0.78, mm, 0.024, 0.010)
     (thumb_latch if form != "narrow" or r.random() < 0.6 else knob)(L.dm, L.F, L.a(w - 0.085), L.z0 + 1.00, L.d, m if r.random() < 0.4 else STEEL)
     return m
 
@@ -757,11 +760,11 @@ def entrance(mb, F, a, base, style, wm, lim, roof_mat=None, sside=0, landing=0.3
                 for x, s in ((s0 + nw, -1), (s1 - nw, 1)):
                     _tiled(mb, F, [F.P(x, i * rise, 0.0), F.P(x, i * rise, back - 0.002), F.P(x, (i + 1) * rise, back - 0.002), F.P(x, (i + 1) * rise, 0.0)], mul(F.r, s), tile, k)
     if old:
-        porch_roof(mb, F, a0 - 0.28, a1 + 0.28, base + hs + 0.12, 0.72, roof_mat)
+        porch_roof(mb, F, a0 - 0.28, a1 + 0.28, base + hs + 0.12, 0.72, roof_mat); hung(F).append((a0 - 0.28, a1 + 0.28, base + hs - 0.44, base + hs + 0.50))
     elif not slab and r.random() < 0.6:
         z = base + hs + 0.10
         c0, c1 = _off_poles(F, a0 - 0.12, a1 + 0.12, a, z, 0.6)
-        canopy(mb, F, c0, c1, z, 0.52, {"s40": "sheet", "s50": r.choice(("sheet", "slab", "tin")), "h1": r.choice(("sheet", "slab", "plate"))}.get(era, "plate"), r)
+        hung(F).append((c0, c1, z - 0.42, z + 0.30)); canopy(mb, F, c0, c1, z, 0.52, {"s40": "sheet", "s50": r.choice(("sheet", "slab", "tin")), "h1": r.choice(("sheet", "slab", "plate"))}.get(era, "plate"), r)
     # lamp (same two draws of the U2 row as buildings.porch_lamp): on the back wall beside the door, else in the soffit
     if fill_on():
         V().random()
@@ -806,7 +809,7 @@ def door(mb, F, a, w, h, kind, z=0.0, canopy=True, steps=0.0, frame="IW_Bldg_Alu
     doorset(mb, F, a, w, h, z, kind if isinstance(kind, str) else r.choice(kind), r, frame)
     if canopy:
         zc = z + h + 0.22; c0, c1 = _off_poles(F, a - w / 2 - 0.4, a + w / 2 + 0.4, a, zc, 0.90)
-        roof_over(mb, F, c0, c1, zc, 0.85, canopy_kind(r), r)
+        roof_over(mb, F, c0, c1, zc, 0.85, canopy_kind(r), r); hung(F).append((c0, c1, zc - 0.42, zc + 0.30))
     st, ns = "IW_Bldg_Stone", "IW_Bldg_F8Concrete"
     if steps > 0.05 and side_steps:
         YARD["side_steps"] += 1

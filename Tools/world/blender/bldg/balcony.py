@@ -177,6 +177,15 @@ def _feet(mb, F, xs, d):
     return True
 
 
+def _bracket_at(mb, F, x, lo, hi, zf, zb):
+    """Place, height and reach (share of the depth) of a wall bracket near x: full size where the wall is free, else a little beside it, else a short one over what is there."""
+    for h, e in ((0.66, 0.72), (0.46, 0.55), (0.30, 0.36)):
+        for q in (0.0, 0.16, -0.16, 0.32, -0.32):
+            if lo - 1e-6 <= x + q <= hi + 1e-6 and not any(b[0] < x + q + 0.06 and b[1] > x + q - 0.06 and b[2] < zb and b[3] > zf - h - 0.12 for b in (*holes_on(mb, F), *hung(F))):
+                return x + q, h, e
+    return x, 0.30, 0.36
+
+
 def _downpipe(mb, dm, F, a0, a1, zt, r, mat, first=1, z_foot=0.0, near=()):
     """A pipe on the wall from zt to the ground at one of the two ends of the balcony, where nothing hangs yet. Gives its place, or None."""
     cands = [q for k in ((a1, a0) if first > 0 else (a0, a1)) for q in ((k - 0.06, k + 0.07, k - 0.20, k + 0.20) if k == a1 else (k + 0.06, k - 0.07, k + 0.20, k - 0.20))]; d = r + 0.030
@@ -282,7 +291,7 @@ def balcony(mb, F, a0, a1, zf, rng, depth=0.9, solid=False, wall_mat=None, laund
 def _alu(mb, F, a0, a1, zf, depth, r, house):
     """Kit of aluminium sections (F4F8 section 3, A)."""
     dm = dmb(mb); era = CTX.era or "h1"; m = house.choice({"s40": (SILVER, BRONZE), "s50": (SILVER, BRONZE, BRONZE), "h1": (BRONZE, BRONZE, SILVER, IVORY)}.get(era, (BLACK, BRONZE, IVORY, SILVER))); L = a1 - a0; hb = 0.165; zb = zf - hb
-    fill = house.choice(("bars", "bars", "bars", "IW_Bldg_F8Frost", "slats") if era in OLD else ("bars", "bars", "slats", "IW_Bldg_F8Frost", "IW_Bldg_F8Smoke")); d1 = depth - 0.01
+    fill = house.choice(("bars",) * 6 + ("IW_Bldg_F8Frost", "slats") if era in OLD else ("bars",) * 4 + ("slats", "IW_Bldg_F8Frost", "IW_Bldg_F8Frost", "IW_Bldg_F8Smoke")); d1 = depth - 0.01
     fprofile(mb, F, a0, a1, [(d1 - 0.070, zb), (d1 - 0.006, zb), (d1, zb + 0.006), (d1, zf - 0.006), (d1 - 0.006, zf), (d1 - 0.070, zf)], m)                                                       # front beam with two lines in its face
     for z, h in ((zf - 0.040, 0.034), (zb + 0.012, 0.012)):
         fbox(dm, F, a0 - 0.004, a1 + 0.004, z, z + h, d1, d1 + 0.007, m)
@@ -308,8 +317,8 @@ def _alu(mb, F, a0, a1, zf, depth, r, house):
             fbox(dm, F, *sorted((x + q * 0.034, e + q * 0.030)), z, z + 0.018, dp - 0.040, dp + 0.020, m, skip_back=False)
     else:
         for x in ([a0 + 0.045, a1 - 0.045] if L < 3.0 else [a0 + 0.045, (a0 + a1) / 2, a1 - 0.045]):                                                                                              # brackets
-            fbox(dm, F, x - 0.040, x + 0.040, zf - 0.72, zb + 0.030, 0.0, 0.010, m); P = [F.P(x, zf - 0.66, 0.018), F.P(x, zb + 0.008, depth * 0.72)]; pipe4(dm, P[0], P[1], 0.042, m)
-            fbox(dm, F, x - 0.024, x + 0.024, zb - 0.030, zb + 0.013, 0.010, depth * 0.80, m, skip_back=False); stain(F, x, zf - 0.72, 0.08, "bracket")
+            x, h, e = _bracket_at(mb, F, x, a0 + 0.045, a1 - 0.045, zf, zb); fbox(dm, F, x - 0.040, x + 0.040, zf - h - 0.06, zb + 0.030, 0.0, 0.010, m); pipe4(dm, F.P(x, zf - h, 0.018), F.P(x, zb + 0.008, depth * e), 0.042, m)
+            fbox(dm, F, x - 0.024, x + 0.024, zb - 0.030, zb + 0.013, 0.010, depth * 0.80, m, skip_back=False); stain(F, x, zf - h - 0.06, 0.08, "bracket")
         e = (a1 - 0.10) if side > 0 else (a0 + 0.10); lay_pipe(dm, [F.P(e, zb + 0.01, d1 - 0.10), F.P(e, zb - 0.055, d1 - 0.10), F.P(e, zb - 0.16, 0.055), F.P(e, zb - 0.22, 0.055)], 0.020, "IW_Bldg_PipeGrey", 8, bend=0.02)
         a = _downpipe(mb, dm, F, e - 0.06 if side < 0 else a0, e + 0.06 if side > 0 else a1, zb - 0.21, 0.020, "IW_Bldg_PipeGrey", side)
         if a is not None and abs(a - e) > 0.01:
@@ -331,8 +340,8 @@ def _steel(mb, F, a0, a1, zf, depth, r, house):
     _boards(dm, F, a0 + 0.008, a1 - 0.008, zf - 0.028, 0.008, d1 - 0.008, 0.105 if wood else 0.090, "IW_Bldg_F8Timber" if wood else GALV, zf - 0.006)
     X = _bays(a0 + 0.03, a1 - 0.03, 1.35)
     for i, x in enumerate(X):                                                                                                                                                                    # bracket: arm, strut, plate, bolts; joints rusty
-        fbox(dm, F, x - 0.022, x + 0.022, zb - 0.052, zb - 0.007, 0.0, d1 - 0.012, m, skip_back=False); pipe4(dm, F.P(x, zf - 0.70, 0.016), F.P(x, zb - 0.045, depth * 0.78), 0.032, m)
-        fbox(dm, F, x - 0.030, x + 0.030, zf - 0.78, zb - 0.052, 0.0, 0.007, m); fbox(dm, F, x - 0.034, x + 0.034, zf - 0.79, zf - 0.70, 0.0, 0.0095, rust); stain(F, x, zf - 0.79, 0.09, "bracket")
+        x, h, e = _bracket_at(mb, F, x, a0 + 0.03, a1 - 0.03, zf, zb); fbox(dm, F, x - 0.022, x + 0.022, zb - 0.052, zb - 0.007, 0.0, d1 - 0.012, m, skip_back=False); pipe4(dm, F.P(x, zf - h - 0.04, 0.016), F.P(x, zb - 0.045, depth * (e + 0.06)), 0.032, m)
+        fbox(dm, F, x - 0.030, x + 0.030, zf - h - 0.12, zb - 0.052, 0.0, 0.007, m); fbox(dm, F, x - 0.034, x + 0.034, zf - h - 0.13, zf - h - 0.04, 0.0, 0.0095, rust); stain(F, x, zf - h - 0.13, 0.09, "bracket")
     for x in _bays(a0 + 0.02, a1 - 0.02, 0.46)[1:-1]:
         fbox(dm, F, x - 0.018, x + 0.018, zb, zf - 0.036, 0.008, d1 - 0.062, m, skip_back=False, extra_skip=[_UP])
     G = Fa(F.P(0.0, 0.0, d1 - 0.025), F.r, F.n, F.L); rail_iron(dm, G, a0 + 0.022, a1 - 0.022, zf - 0.004, zf + 1.02, m, form, rust)

@@ -165,8 +165,8 @@ def _modern():
 
 def _carved():
     """Cast aluminium in bronze (1975 to 1995), chalky from the foot | charcoal print."""
-    w, h = HW, H; ham = _n(w, h, 46, 180, 21, 2); y, x = np.mgrid[0:h, 0:w]; lin = np.asarray(Image.fromarray((np.random.default_rng(22).random((h, w // 2)) * 255).astype(np.uint8)).resize((w, h), Image.BILINEAR), float) / 255
-    v = 0.86 + 0.18 * (ham - 0.5) + 0.06 * (lin - 0.5) + 0.10 * (_n(w, h, 3, 4, 23) - 0.5); gx = np.gradient(ham, axis=1) - np.gradient(ham, axis=0); v += np.clip(gx * 1.3, -0.10, 0.10)
+    w, h = HW, H; ham = _n(w, h, 74, 300, 21, 2); y, x = np.mgrid[0:h, 0:w]; lin = np.asarray(Image.fromarray((np.random.default_rng(22).random((h, w // 2)) * 255).astype(np.uint8)).resize((w, h), Image.BILINEAR), float) / 255
+    v = 0.86 + 0.09 * (ham - 0.5) + 0.06 * (lin - 0.5) + 0.10 * (_n(w, h, 3, 4, 23) - 0.5); gx = np.gradient(ham, axis=1) - np.gradient(ham, axis=0); v += np.clip(gx * 0.42, -0.045, 0.045)
     bronze = np.stack([v * c for c in (122, 97, 73)], -1)
     return _pair(_aged(bronze, 21, chalk=0.55, foot=0.5), _aged(_print((70, 66, 64), 17, 0.8, 0.8), 17, bleach=0.30))
 
@@ -187,7 +187,7 @@ def _sheet(pat, seed):
     """(day, light) of one half cell of obscure glass over the whole height of a leaf; behind it the hall: lamp near the top, a shoe cupboard 0.95 m high, the floor."""
     w, h = HW, H; y, x = np.mgrid[0:h, 0:w]; soft = _n(w, h, 3, 5, seed)
     if pat == "reed":
-        t = (x % 12) / 12.0; fr = 0.80 + 0.42 * np.sin(t * math.pi) ** 0.8 - 0.20 * (t > 0.86) + 0.05 * (_n(w, h, 6, 40, seed + 1) - 0.5)
+        t = (x % 12.8) / 12.8; fr = 0.80 + 0.42 * np.sin(t * math.pi) ** 0.8 - 0.20 * (t > 0.86) + 0.05 * (_n(w, h, 6, 40, seed + 1) - 0.5)
     elif pat == "figured":
         fr = _facets(w, h, 19, seed + 2)
     else:
