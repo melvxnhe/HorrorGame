@@ -37,7 +37,8 @@ void main()
     float chalk = sun * age * (0.5 + 0.7 * e.r), lum = dot(c, vec3(0.3, 0.59, 0.11)); c = mix(c, mix(vec3(lum), c, 0.45) * 1.06 + 0.035, saturate(chalk * 0.75));
     c *= mix(vec3(1), _SoilColor.rgb, soil * (0.75 + 0.5 * joint));
     float splash = saturate(1 - wp.y / (_SplashHeight * (0.55 + 1.1 * e.r))); splash *= splash * (0.45 + 0.9 * e.g) * upright * (0.45 + 0.55 * age); c *= mix(vec3(1), _SoilColor.rgb * 0.92, saturate(splash));
-    float green = saturate((damp * 1.55 + (e.g - 0.5) * 1.1 + (e.r - 0.5) * 1.2 + joint * 0.22 - 0.95) * 2.0) * _Algae * (0.45 + 0.55 * age); c = mix(c, _AlgaeColor.rgb * (0.55 + 0.45 * lum + 0.35 * (g.a - 0.5)), saturate(green) * 0.62);
+    float wet = saturate(damp * 2.1 + (e.r - 0.5) * 1.0 + joint * 0.12 - 0.95); wet *= 1.7 - 0.7 * wet; float green = saturate(wet * (0.35 + 1.3 * e.g) * (0.8 + 0.4 * joint)) * _Algae * (0.4 + 0.6 * age);
+    c = mix(c, _AlgaeColor.rgb * (0.55 + 0.45 * lum + 0.35 * (g.a - 0.5)), saturate(green) * 0.66);
     c *= 1 - 0.55 * e.a * _Cracks * saturate(age * 2.2 - 0.75) * (1 - strip);
 
     float smoo = saturate(gloss * (1 - 0.55 * joint) * (1 - 0.6 * saturate(chalk + soil + splash + green)) * (1 + 0.3 * (g.a - 0.5))), metal = _Metallic * (1 - soil) * (1 - strip); vec3 n = ng;

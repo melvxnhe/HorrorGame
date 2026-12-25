@@ -11,7 +11,7 @@ light of the town was set with (a white house 222, not 242)."""
 # line = panel joints. trim: how corners and joints are made: None (render: rounded edge), "board" (ceramic siding), "metal", "alc", "tile", "wood", "concrete".
 FINISH = {
     "Lysin": dict(pic="Lysin", size=(1.28, 1.28), smooth=0.05, trim=None, props=dict(_GrainScale=0.5, _GrainTone=0.14, _WaveScale=0.55, _Cloud=0.10, _Pit=0.60, _PitShade=0.35, _Cracks=0.8)),
-    "Stucco": dict(pic="Stucco", size=(1.28, 1.28), smooth=0.06, trim=None, props=dict(_GrainScale=0.5, _GrainTone=0.10, _WaveScale=0.55, _Cloud=0.10, _Pit=0.55, _PitShade=0.45, _Cracks=0.7)),
+    "Stucco": dict(pic="Stucco", size=(1.28, 1.28), smooth=0.06, trim=None, props=dict(_GrainScale=0.5, _GrainTone=0.10, _WaveScale=0.55, _Cloud=0.10, _Pit=0.36, _PitShade=0.50, _Cracks=0.7)),
     "Blob": dict(pic="Blob", size=(1.28, 1.28), smooth=0.28, trim=None, props=dict(_GrainScale=0.12, _GrainTone=0.05, _WaveScale=0.45, _Cloud=0.08, _Pit=0.35, _PitShade=0.30, _Cracks=0.7)),
     "Roller": dict(pic="Roller", size=(0.8192, 0.8192), smooth=0.22, trim=None, props=dict(_GrainScale=0.10, _GrainTone=0.05, _WaveScale=0.45, _Cloud=0.07, _Pit=0.30, _PitShade=0.20, _Cracks=0.6)),
     "Plaster": dict(pic="Roller", size=(1.31, 1.31), smooth=0.14, trim=None, props=dict(_BumpScale=0.22, _GrainScale=0.16, _GrainTone=0.07, _WaveScale=0.9, _Cloud=0.10, _Pit=0.2, _PitShade=0.1, _Cracks=1.0)),

@@ -215,9 +215,10 @@ Shader "Iwatsuki/House Wall"
             half splash = saturate(1.0h - IN.worldPos.y / (_SplashHeight * (0.55h + 1.1h * e.r)));
             splash *= splash * (0.45h + 0.9h * e.g) * upright * (0.45h + 0.55h * age);
             c *= lerp(1.0h, _SoilColor.rgb * 0.92h, saturate(splash));
-            // algae: where it stays damp, first in the pits and joints, in patches
-            half green = saturate((damp * 1.55h + (e.g - 0.5h) * 1.1h + (e.r - 0.5h) * 1.2h + joint * 0.22h - 0.95h) * 2.0h) * _Algae * (0.45h + 0.55h * age);
-            c = lerp(c, _AlgaeColor.rgb * (0.55h + 0.45h * lum + 0.35h * (g.a - 0.5h)), saturate(green) * 0.62h);
+            // algae: a film where it stays damp, thick in pits and joints, thin and mottled at its rim; none on a wall that dries
+            half wet = saturate(damp * 2.1h + (e.r - 0.5h) * 1.0h + joint * 0.12h - 0.95h); wet *= 1.7h - 0.7h * wet;
+            half green = saturate(wet * (0.35h + 1.3h * e.g) * (0.8h + 0.4h * joint)) * _Algae * (0.4h + 0.6h * age);
+            c = lerp(c, _AlgaeColor.rgb * (0.55h + 0.45h * lum + 0.35h * (g.a - 0.5h)), saturate(green) * 0.66h);
             half crack = e.a * _Cracks * saturate(age * 2.2h - 0.75h) * (1.0h - strip);
             c *= 1.0h - 0.55h * crack;
 

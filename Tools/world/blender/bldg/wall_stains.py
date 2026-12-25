@@ -50,8 +50,8 @@ class Sheet:
 
 
 def _strength(climate, F, cov, a, z, side, age):
-    """0 new or dry ... 1 the full rain of many years."""
-    return climate.at(F, cov, a, z, side)[0] * smooth(0.18, 0.85, age)
+    """0 new or dry ... 1 the full rain of many years; a wall painted ten years ago has its first runs."""
+    return climate.at(F, cov, a, z, side)[0] * smooth(0.04, 0.72, age)
 
 
 def hang(todo, look, climate, age):
@@ -92,14 +92,14 @@ def _openings(s, w, u0, fin, climate, cov, side, age, r):
         k = _strength(climate, s.F, cov, (a0 + a1) / 2, z0 - 0.08, side, age)
         for i, (a, sg) in enumerate(((a0, 1), (a1, -1))):          # water leaves a sill at its ends
             if q[i] < 0.35 + 0.6 * k and k > 0.10:
-                wd = 0.11 + 0.10 * q[2 + i]; s.run(r, a + sg * (0.01 + 0.03 * q[4 + i]), z0 - 0.045, wd, (0.30 + 0.75 * q[6 + i]) * (0.55 + 0.6 * k), DUST, (0.30 + 0.45 * k) * (0.7 + 0.5 * q[4 + i]))
+                wd = 0.11 + 0.10 * q[2 + i]; s.run(r, a + sg * (0.01 + 0.03 * q[4 + i]), z0 - 0.045, wd, (0.30 + 0.75 * q[6 + i]) * (0.6 + 0.75 * k), DUST, (0.60 + 0.55 * k) * (0.7 + 0.5 * q[4 + i]))
         if q[8] < 0.55 * k and a1 - a0 > 0.6:
-            s.run(r, (a0 + a1) / 2, z0 - 0.045, (a1 - a0) * 0.9, 0.35 + 0.4 * q[3], DUST, 0.10 + 0.22 * k, 0.0075)
+            s.run(r, (a0 + a1) / 2, z0 - 0.045, (a1 - a0) * 0.9, 0.35 + 0.4 * q[3], DUST, 0.18 + 0.38 * k, 0.0075)
         # cracks of the coat start at the corners of openings (F2 4.3), the older the wall the more; one in three was filled
         crack = {"Lysin": 0.42, "Stucco": 0.36, "Plaster": 0.42, "Roller": 0.22, "Blob": 0.22, "Concrete": 0.25}.get(fin, 0.0) * smooth(0.22, 0.80, age); e = r.random(); size = r.uniform(0.7, 1.25); right, up, fill = r.random() < 0.5, r.random() < 0.45, r.random() < 0.34
         if e < crack:
             cw, ch = STAIN["crack0"][4] * size, STAIN["crack0"][5] * size; x = a1 - 0.004 if right else a0 + 0.004 - cw; zc = z1 - 0.01 if up else z0 + 0.01 - ch; lum = 0.92 if r.random() < 0.6 else 1.08
-            box = (x + (0.012 if right else -0.012), zc + (0.012 if up else -0.012)); s.put("fill0" if fill else "crack%d" % r.randrange(3), box[0], box[0] + cw, box[1], box[1] + ch, tuple(min(255, c * lum) for c in s.wall) if fill else DUST, 0.80 if fill else 0.42 + 0.35 * age, 0.0055, (not right, up), cut=False)
+            box = (x + (0.012 if right else -0.012), zc + (0.012 if up else -0.012)); s.put("fill0" if fill else "crack%d" % r.randrange(3), box[0], box[0] + cw, box[1], box[1] + ch, tuple(min(255, c * lum) for c in s.wall) if fill else DUST, 0.80 if fill else 0.62 + 0.35 * age, 0.0055, (not right, up), cut=False)
 
 
 def _top(s, w, u0, lot, climate, cov, side, age, r):
@@ -110,7 +110,7 @@ def _top(s, w, u0, lot, climate, cov, side, age, r):
     while a < w.L - 0.15:
         k = _strength(climate, s.F, cov, u0 + a, w.z1 - 0.15, side, age)
         if k > 0.15 and r.random() < 0.40 + 0.5 * k:
-            wide = r.random() < 0.3; s.run(r, u0 + a, w.z1 - 0.01, r.uniform(0.5, 1.2) if wide else r.uniform(0.12, 0.26), r.uniform(0.35, 1.0) * (0.6 + 1.1 * k), DUST, (0.22 if wide else 0.45) * (0.5 + 0.7 * k), 0.0075 if wide else 0.009)
+            wide = r.random() < 0.3; s.run(r, u0 + a, w.z1 - 0.01, r.uniform(0.5, 1.2) if wide else r.uniform(0.12, 0.26), (r.uniform(0.5, 1.1) if wide else r.uniform(0.5, 2.0)) * (0.7 + 0.9 * k), DUST, (0.42 if wide else 0.85) * (0.5 + 0.7 * k), 0.0075 if wide else 0.009)
         a += r.uniform(0.7, 2.6)
 
 
