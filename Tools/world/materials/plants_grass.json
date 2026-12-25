@@ -1,0 +1,49 @@
+{
+ "IW_Plant_Grass": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Plant_Grass/Plant_Grass_Color.png",
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "cutoff": 0.5,
+  "cutout": true,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "props": {
+   "_Bump": 0.8,
+   "_Dust": 0.22,
+   "_Facet": 0.4,
+   "_Flutter": 0.007,
+   "_Give": 0.13,
+   "_Gloss": 0.3,
+   "_Inside": 0.3,
+   "_SurfTex": "Assets/Iwatsuki/Art/Textures/Plant_Grass/Plant_Grass_Surf.png",
+   "_Sway": 0.05,
+   "_Trans": 0.85,
+   "_TransTint": [
+    0.95,
+    1.0,
+    0.6,
+    1.0
+   ],
+   "_Under": 0.0,
+   "_UnderTint": [
+    0.55,
+    0.6,
+    0.48,
+    1.0
+   ],
+   "_Variation": 0.7
+  },
+  "shader": "IW/Foliage",
+  "smoothness": 0.0,
+  "tiling": [
+   1,
+   1
+  ]
+ }
+}
