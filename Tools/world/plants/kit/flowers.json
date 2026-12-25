@@ -2035,14 +2035,7 @@
       "Tree_FlowerBed_H"
      ],
      "v_flower_bed_210": [
-      "Tree_FlowerBed",
-      "Tree_FlowerBed_B",
-      "Tree_FlowerBed_C",
-      "Tree_FlowerBed_D",
-      "Tree_FlowerBed_E",
-      "Tree_FlowerBed_F",
-      "Tree_FlowerBed_G",
-      "Tree_FlowerBed_H"
+      "Tree_FlowerBed"
      ],
      "v_flower_bed_211": [
       "Tree_FlowerBed",
@@ -2382,14 +2375,14 @@
     80
    ],
    "lod_tris": [
-    5571,
+    5650,
     882,
     56
    ],
    "model_height": 0.45,
    "model_radius": 0.643,
    "note": "eighteen degrees of the ring at the willow (radius 3 m), kerb outside and inside",
-   "tris": 5571
+   "tris": 5650
   },
   "Plant_RingBed_B": {
    "class": "bed",
@@ -2401,14 +2394,14 @@
     80
    ],
    "lod_tris": [
-    5805,
+    5756,
     892,
     56
    ],
    "model_height": 0.45,
    "model_radius": 0.623,
    "note": "eighteen degrees of the ring at the willow (radius 3 m), kerb outside and inside",
-   "tris": 5805
+   "tris": 5756
   },
   "Plant_RingBed_C": {
    "class": "bed",
@@ -2420,14 +2413,14 @@
     80
    ],
    "lod_tris": [
-    5985,
+    5951,
     886,
     56
    ],
    "model_height": 0.45,
    "model_radius": 0.664,
    "note": "eighteen degrees of the ring at the willow (radius 3 m), kerb outside and inside",
-   "tris": 5985
+   "tris": 5951
   },
   "Plant_RingBed_D": {
    "class": "bed",
@@ -2439,14 +2432,14 @@
     80
    ],
    "lod_tris": [
-    5430,
+    5472,
     840,
     56
    ],
    "model_height": 0.45,
    "model_radius": 0.643,
    "note": "eighteen degrees of the ring at the willow (radius 3 m), kerb outside and inside",
-   "tris": 5430
+   "tris": 5472
   },
   "Plant_RingBed_E": {
    "class": "bed",
@@ -2458,14 +2451,14 @@
     80
    ],
    "lod_tris": [
-    4913,
+    4768,
     826,
     52
    ],
    "model_height": 0.45,
    "model_radius": 0.621,
    "note": "eighteen degrees of the ring at the willow (radius 3 m), kerb outside and inside",
-   "tris": 4913
+   "tris": 4768
   },
   "Plant_RingBed_F": {
    "class": "bed",
@@ -2477,14 +2470,14 @@
     80
    ],
    "lod_tris": [
-    5446,
+    5798,
     864,
     56
    ],
    "model_height": 0.45,
    "model_radius": 0.621,
    "note": "eighteen degrees of the ring at the willow (radius 3 m), kerb outside and inside",
-   "tris": 5446
+   "tris": 5798
   },
   "Plant_StripBed": {
    "class": "bed",
@@ -2496,14 +2489,14 @@
     80
    ],
    "lod_tris": [
-    5958,
+    5987,
     998,
     64
    ],
    "model_height": 0.45,
    "model_radius": 0.636,
    "note": "a metre of the town's long beds: marigold yellow and orange, red sage, cast kerb",
-   "tris": 5958
+   "tris": 5987
   },
   "Plant_StripBed_B": {
    "class": "bed",
@@ -2515,14 +2508,14 @@
     80
    ],
    "lod_tris": [
-    5526,
+    5603,
     936,
     64
    ],
    "model_height": 0.45,
    "model_radius": 0.66,
    "note": "a metre of the town's long beds: marigold yellow and orange, red sage, cast kerb",
-   "tris": 5526
+   "tris": 5603
   },
   "Plant_StripBed_C": {
    "class": "bed",
@@ -2534,14 +2527,14 @@
     80
    ],
    "lod_tris": [
-    5800,
+    5983,
     984,
     64
    ],
    "model_height": 0.45,
    "model_radius": 0.632,
    "note": "a metre of the town's long beds: marigold yellow and orange, red sage, cast kerb",
-   "tris": 5800
+   "tris": 5983
   },
   "Plant_StripBed_D": {
    "class": "bed",
@@ -2553,14 +2546,14 @@
     80
    ],
    "lod_tris": [
-    5754,
+    5949,
     934,
     64
    ],
    "model_height": 0.45,
    "model_radius": 0.65,
    "note": "a metre of the town's long beds: marigold yellow and orange, red sage, cast kerb",
-   "tris": 5754
+   "tris": 5949
   },
   "Plant_StripBed_E": {
    "class": "bed",
@@ -2572,14 +2565,14 @@
     80
    ],
    "lod_tris": [
-    5631,
+    5538,
     950,
     64
    ],
    "model_height": 0.45,
    "model_radius": 0.647,
    "note": "a metre of the town's long beds: marigold yellow and orange, red sage, cast kerb",
-   "tris": 5631
+   "tris": 5538
   },
   "Plant_StripBed_F": {
    "class": "bed",
@@ -2591,14 +2584,14 @@
     80
    ],
    "lod_tris": [
-    5143,
+    5303,
     886,
     60
    ],
    "model_height": 0.45,
    "model_radius": 0.656,
    "note": "a metre of the town's long beds: marigold yellow and orange, red sage, cast kerb",
-   "tris": 5143
+   "tris": 5303
   },
   "Plant_StripBed_G": {
    "class": "bed",
@@ -2610,14 +2603,14 @@
     80
    ],
    "lod_tris": [
-    5750,
+    5785,
     954,
     64
    ],
    "model_height": 0.45,
    "model_radius": 0.644,
    "note": "a metre of the town's long beds: marigold yellow and orange, red sage, cast kerb",
-   "tris": 5750
+   "tris": 5785
   },
   "Plant_StripBed_H": {
    "class": "bed",
@@ -2629,14 +2622,14 @@
     80
    ],
    "lod_tris": [
-    5512,
+    5490,
     942,
     64
    ],
    "model_height": 0.45,
    "model_radius": 0.648,
    "note": "a metre of the town's long beds: marigold yellow and orange, red sage, cast kerb",
-   "tris": 5512
+   "tris": 5490
   },
   "Tree_FlowerBed": {
    "class": "bed",
@@ -2648,14 +2641,14 @@
     80
    ],
    "lod_tris": [
-    5545,
-    787,
+    5809,
+    805,
     56
    ],
    "model_height": 0.475,
-   "model_radius": 0.663,
+   "model_radius": 0.647,
    "note": "marigolds in half-buried hollow blocks; 1 m, tiles along X",
-   "tris": 5545
+   "tris": 5809
   },
   "Tree_FlowerBed_B": {
    "class": "bed",
@@ -2667,14 +2660,14 @@
     80
    ],
    "lod_tris": [
-    5842,
-    1189,
+    5763,
+    1191,
     28
    ],
    "model_height": 0.475,
    "model_radius": 0.694,
    "note": "no border: two four-o'clocks, white periwinkle, foxtail, sown by themselves",
-   "tris": 5842
+   "tris": 5763
   },
   "Tree_FlowerBed_C": {
    "class": "bed",
@@ -2710,7 +2703,7 @@
     44
    ],
    "model_height": 0.475,
-   "model_radius": 0.584,
+   "model_radius": 0.579,
    "note": "scarlet sage behind a plank on pegs",
    "tris": 5433
   },
@@ -2724,14 +2717,14 @@
     80
    ],
    "lod_tris": [
-    5382,
+    5457,
     948,
     164
    ],
    "model_height": 0.475,
    "model_radius": 0.605,
    "note": "feather celosia and marigold behind field stones",
-   "tris": 5382
+   "tris": 5457
   },
   "Tree_FlowerBed_F": {
    "class": "bed",
@@ -2743,14 +2736,14 @@
     80
    ],
    "lod_tris": [
-    5836,
-    1040,
+    5772,
+    1020,
     72
    ],
    "model_height": 0.475,
-   "model_radius": 0.595,
+   "model_radius": 0.604,
    "note": "cockscomb and globe amaranth behind roof tiles",
-   "tris": 5836
+   "tris": 5772
   },
   "Tree_FlowerBed_G": {
    "class": "bed",
@@ -2762,14 +2755,14 @@
     80
    ],
    "lod_tris": [
-    5189,
-    728,
+    5312,
+    720,
     36
    ],
    "model_height": 0.475,
-   "model_radius": 0.65,
+   "model_radius": 0.652,
    "note": "zinnias tied to poles, concrete kerb",
-   "tris": 5189
+   "tris": 5312
   },
   "Tree_FlowerBed_H": {
    "class": "bed",
@@ -2800,14 +2793,14 @@
     120
    ],
    "lod_tris": [
-    6935,
+    6995,
     1768,
     140
    ],
    "model_height": 1.08,
    "model_radius": 1.022,
    "note": "hydrangea after bloom, field stones, marigolds, white periwinkle",
-   "tris": 6935
+   "tris": 6995
   },
   "Tree_GardenMix_B": {
    "class": "shrub",
@@ -2819,14 +2812,14 @@
     120
    ],
    "lod_tris": [
-    5617,
-    1211,
+    6497,
+    1635,
     32
    ],
    "model_height": 1.08,
    "model_radius": 0.988,
    "note": "cotton rose, some flowers open, some rolled up; periwinkle",
-   "tris": 5617
+   "tris": 6497
   },
   "Tree_GardenMix_C": {
    "class": "shrub",
@@ -2838,14 +2831,14 @@
     120
    ],
    "lod_tris": [
-    7307,
-    1414,
-    40
+    7698,
+    1430,
+    44
    ],
    "model_height": 1.08,
    "model_radius": 1.007,
    "note": "four-o'clocks magenta and white, feather celosia, marigolds",
-   "tris": 7307
+   "tris": 7698
   },
   "Tree_GardenMix_D": {
    "class": "shrub",
@@ -2857,14 +2850,14 @@
     120
    ],
    "lod_tris": [
-    7328,
-    1217,
-    48
+    7992,
+    1321,
+    52
    ],
    "model_height": 1.08,
    "model_radius": 0.998,
    "note": "tall zinnias on poles, sage, cockscomb",
-   "tris": 7328
+   "tris": 7992
   },
   "Tree_Sunflower": {
    "class": "shrub",

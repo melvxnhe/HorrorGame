@@ -31,10 +31,10 @@ FIXED = {"crape_a": (0, 0, 192, 224), "crape_b": (192, 0, 160, 224), "crape_youn
 # How bright the picture is: factor on what the painter makes (first match counts). Round 1, second part: the beds were 0.6 as bright as main's. Petals now have their colour in daylight, leaves the
 # green of main's garden plants (mean about 62, 88, 37) with green : red at 1.3 to 1.45, so that a warm lamp leaves them green (AQ-B7). The blossom of the crape myrtle stays: the trees builder set it.
 GAIN = (("crape*", 1.0), ("im_*", 1.0),
-        ("mg_*_o*", (1.43, 1.68, 2.4)), ("mg_*_y*", (1.46, 1.62, 3.0)), ("mg_*_m*", (1.55, 1.70, 1.8)), ("mg_bud", (1.25, 1.40, 1.2)), ("mg_old", 1.2),
+        ("mg_*_o*", (1.46, 1.44, 1.9)), ("mg_*_y*", (1.46, 1.62, 3.0)), ("mg_*_m*", (1.55, 1.70, 1.8)), ("mg_bud", (1.25, 1.40, 1.2)), ("mg_old", 1.2),
         ("vi_*_w*", (1.34, 1.36, 1.35)), ("vi_*_p*", (1.44, 1.75, 1.50)),
         ("sa_calyx_old", 1.25), ("sa_spike_brown", 1.25), ("sa_spike_half", (1.60, 1.50, 1.45)), ("sa_calyx*", (1.68, 3.0, 2.2)), ("sa_tube", (1.42, 3.0, 2.2)), ("sa_spike*", (1.68, 3.0, 2.2)),
-        ("ce_*_m*", (1.82, 1.70, 1.85)), ("ce_*_y*", (1.85, 2.00, 1.7)), ("ce_crest", (1.95, 1.30, 1.45)), ("ce_leaf1", (1.30, 1.20, 1.2)),
+        ("ce_*_m*", (1.82, 1.70, 1.85)), ("ce_*_y*", (1.85, 2.00, 1.7)), ("ce_crest", (1.78, 1.25, 1.35)), ("ce_leaf1", (1.30, 1.20, 1.2)),
         ("mi_limb_m", (1.50, 1.60, 1.50)), ("mi_limb_w", 1.36), ("mi_tube*", 1.35), ("mi_bud*", 1.35), ("mi_string", 1.2),
         ("zi_ray_p*", (1.54, 1.80, 1.54)), ("zi_front_p", (1.58, 1.70, 1.58)), ("zi_ray_r*", (1.58, 1.95, 1.7)), ("zi_front_r", (1.58, 1.85, 1.7)), ("zi_ray_f", 1.35), ("zi_core", (1.60, 1.60, 1.5)),
         ("go_head", (1.95, 1.75, 2.0)), ("hi_petal*", (1.46, 1.58, 1.48)), ("hi_rolled", (1.60, 1.45, 1.50)), ("hy_sepal*", (1.35, 1.45, 1.45)), ("hy_floret", (1.40, 1.50, 1.50)), ("hy_head*", (1.45, 1.60, 1.60)),
