@@ -40,7 +40,7 @@ class Machiya(Shop):
         gable_roof_on(mb, -x, x, yb, y, z_e, pitch, "x", roof, side, eave=(eave, 0.70), verge=tuple(s.v), layers=layers, cap="scroll", pipes=[(x - 0.12, yb, zp - 0.1), (-x + 0.12, y)], **words)
         pv = [max(0.05, min(0.24, eave_room(-x, x, -y, yb, z1, 0.24, q))) for q in ((-1, 0), (1, 0))]
         pent_roof(mb, s.U, 0.0, W, zp, sb + out, tan, roof, wall_d=sb, wall_mat=side, verge=min(pv), steps=1, pipes=[(W - 0.10, 0.0)], **words)
-        fbox(mb, s.F, -0.02, W + 0.02, 0.0, 0.17, 0.0, 0.055, STONE, extra_skip=[DOWN])                 # granite under the sill
+        fbox(mb, s.F, 0.0, W, 0.0, 0.17, 0.0, 0.055, STONE, extra_skip=[DOWN])                 # granite under the sill
         return z_e
 
     # ----------------------------------------------------------------------------------------- timber
@@ -69,7 +69,7 @@ class Machiya(Shop):
                 x = q0 + (q1 - q0) * k / n; fbox(dm, F, x - 0.011, x + 0.011, zt + 0.12, h - 0.08, g, g + 0.028, WOOD, extra_skip=[Z, DOWN])
             fbox(dm, F, q0, q1, zt + 0.12 + (h - 0.2 - zt) * 0.5 - 0.011, zt + 0.12 + (h - 0.2 - zt) * 0.5 + 0.011, g, g + 0.024, WOOD)
             if i == door_at:
-                fbox(mb, F, p0, p1, 0.0, floor + 0.012, 0.0, 0.16, STONE, extra_skip=[DOWN]); fbox(dm, F, q0, q1, floor + 0.012, floor + 0.03, g, 0.10, WOOD); continue
+                fbox(mb, F, p0, p1, 0.0, floor + 0.012, 0.0, 0.122, STONE, extra_skip=[DOWN]); fbox(dm, F, q0, q1, floor + 0.012, floor + 0.03, g, 0.10, WOOD); continue
             fbox(mb, F, q0, q1, 0.17, 0.25, 0.0, 0.10, WOOD); m = (q0 + q1) / 2                                                               # two sliding sashes that overlap by 40 mm, their foot a board
             for j, (r0, r1, d) in enumerate(((q0, m + 0.02, 0.052), (m - 0.02, q1, g))):
                 fbox(dm, F, r0, r1, 0.25, 0.40, g, d + 0.022, WOOD, extra_skip=[DOWN])
@@ -237,7 +237,7 @@ def _kyujudo(s, lit, door_at):
     F, U = s.F, s.U
     for d, z, t in ((0.10, 0.10, 0.12), (0.18, 0.22, 0.12), (0.26, 0.34, 0.12)):                             # stepped cornice under the rafters
         fbox(s.dm, U, 0.0, W, s.top - 0.62 + z, s.top - 0.62 + z + t, 0.0, d, K)
-    fbox(s.mb, F, -0.02, W + 0.02, 3.0, 3.16, 0.0, 0.20, K); s.geta(d=0.50, n=12)
+    fbox(s.mb, F, -0.02, W + 0.02, 3.0, 3.16, 0.0, 0.20, K); s.geta(d=0.50, n=11)
     for a0, a1 in ((-0.03, 0.15), (W - 0.15, W + 0.03)):
         bevel_slab(s.mb, F, a0, a1, 1.30, 3.0, 0.0, 0.20, K, bev=0.02); s.namako(F, a0, a1, 0.17, 1.30, d=0.215, t=0.28)
     for a in (1.55, W - 1.55):

@@ -79,7 +79,7 @@ def _kobato(s):
     F, W = s.F, s.W
     s.shell("IW_Bldg_PlasterWhite", "IW_Bldg_WhitePanel", "mask", roof="IW_Roof_MetalRed"); s.frame("IW_Bldg_ShopTileNavy", 0.58, 0.50, 0.44)
     s.shutters(0.75, 7.15, [(1, "cream", 0.0), (1, "cream", 0.05), (0.9, "steel", 0.0)], post="IW_Bldg_ShopCream", notices=[_note(CLOSED, 0)])
-    s.awning("a_kobato", 3.95, 3.22, drop=0.36, ribs=7, sag=0.042, torn=[(0.10, 0.17, 0.75)]); s.board("kobato", 3.1, 3.40, depth=0.12); s.paper("p_wool", 0.29, 1.55, 0.061, tilt=0.03)
+    s.awning("a_kobato", 4.06, 3.22, w=6.2, drop=0.36, ribs=7, sag=0.042, torn=[(0.10, 0.17, 0.75)]); s.board("kobato", 3.1, 3.40, depth=0.12); s.paper("p_wool", 0.29, 1.55, 0.061, tilt=0.03)
     door(s.mb, F, 7.98, 0.8, 2.0, "back", z=s.base, canopy=True)
     s.win(2.35, 4.45, 1.65, 1.20, cover="slab", rail=True); s.win(6.15, 4.45, 1.65, 1.20, cover="slab", amado="IW_Bldg_Amado", closed_p=1.0)
 
@@ -129,7 +129,7 @@ def _miura(s):
     s.clad(0.18, 0.45, 0.1, 2.66, "IW_Bldg_ShopSqWhite", 0.04); s.clad(5.70, 5.97, 0.1, 2.66, "IW_Bldg_ShopSqWhite", 0.04)
     s.board("miura", W / 2, 2.72, depth=0.22); s.louvres(0.80, W - 0.80, 3.84, 6.90, "IW_Bldg_ShopCream", d=0.22, pitch=0.16, upright=True); s.louvres(0.30, 0.79, 3.84, 6.90, "IW_Bldg_ShopRed", d=0.24, pitch=0.16, upright=True); s.louvres(W - 0.79, W - 0.30, 3.84, 6.90, "IW_Bldg_ShopRed", d=0.24, pitch=0.16, upright=True)
     s.win(2.6, 4.35, 1.65, 1.10); s.win(5.4, 4.35, 1.65, 1.10)
-    s.washer(6.30, 0.05); s.paper("p_aircon", 5.835, 1.62, 0.046, tilt=0.02); door(s.mb, F, 7.04, 0.8, 2.0, "steel", z=s.base, canopy=False); tv_antenna(s.mb, -W / 2 + 1.0, -s.D / 2 + 1.6, s.H - 0.5, own_rng("aerial"))
+    s.washer(5.28, 0.10); s.paper("p_aircon", 5.835, 1.62, 0.046, tilt=0.02); door(s.mb, F, 7.04, 0.8, 2.0, "steel", z=s.base, canopy=False); tv_antenna(s.mb, -W / 2 + 1.0, -s.D / 2 + 1.6, s.H - 0.5, own_rng("aerial"))
 
 
 def _yukishita(s):
@@ -171,7 +171,7 @@ def _shigisawa(s):
     F, W = s.F, s.W; a1, a2 = s.fl[1], s.fl[2]
     s.shell("IW_Bldg_MortarBeige", "IW_Bldg_SidingCream", "mask", roof="IW_Roof_MetalBlue", low="IW_Bldg_SidingBlue", z_low=3.22); fbox(s.mb, F, 0, W, 3.20, 3.28, 0.0, 0.03, "IW_Bldg_Fascia")
     s.shutters(0.45, 4.45, [(1, "blue", 0.0)], h=2.55, hood="IW_Bldg_Fascia", notices=[_note(("n_parking", 0.46, 0.294), 0)]); s.board("shigisawa", 2.75, 3.42, depth=0.10); s.ladder(0.75, 0.02, z=4.62, L=3.4, n=12)
-    door(s.mb, F, 5.53, 0.8, 2.0, "steel", z=s.base, canopy=True); s.tin(4.80, 0.06, 3); s.tin(4.80, 0.32, 1, mat="IW_Bldg_ShopRed"); s.paper("p_paint", 4.80, 1.75, 0.005)
+    door(s.mb, F, 5.53, 0.8, 2.0, "steel", z=s.base, canopy=True); s.tin(4.64, 0.06, 3); s.tin(4.64, 0.32, 1, mat="IW_Bldg_ShopRed"); s.paper("p_paint", 4.80, 1.75, 0.005)
     s.win(5.35, a1 + 1.15, 1.20, 1.10, cover="tin"); s.bal(2.55, 3.4, a2, laundry=True); s.win(5.35, a2 + 0.95, 1.20, 1.10)
 
 
@@ -180,7 +180,7 @@ def _ayukai(s):
     F, W = s.F, s.W; a1, a2 = s.fl[1], s.fl[2]
     s.shell("IW_Bldg_PlasterWhite", "IW_Bldg_MortarBeige", "flat"); s.frame("IW_Bldg_ShopSqGreen", 0.42, 0.36, 0.0, z1=3.24)
     s.shutters(0.55, 4.30, [(1, "green", 0.0), (1, "cream", 0.0)], post="IW_Bldg_ShopGreen", notices=[_note(HOLIDAY, 1)])
-    s.awning("a_ayukai", 2.42, 3.18, drop=0.40, ribs=4); s.buckets(1.55, 0.02, 2, 1.75, 0.65); s.buckets(3.62, 0.02, 1, 1.15, 0.35); s.paper("p_flower", 4.58, 1.62, 0.012)
+    s.awning("a_ayukai", 2.42, 3.18, drop=0.40, ribs=4); s.buckets(3.52, 0.02, 2, 0.60, 0.9); s.paper("p_flower", 4.58, 1.62, 0.012)
     door(s.mb, F, 5.21, 0.8, 2.0, "carved", z=s.base, canopy=True); s.blade("ayukai_v", W - 0.40, 3.60); s.win(2.15, a1 + 1.0, 1.65, 1.15, cover="slab", rail=True); s.win(4.35, a1 + 1.25, 0.75, 0.80, small=True)
     s.win(1.95, a2 + 0.95, 1.65, 1.10, cover="slab", amado="IW_Bldg_Amado"); s.win(4.45, a2 + 0.95, 1.20, 1.10, cover="slab"); acunit(s.mb, F, 3.25, a2 - 0.72, bracket=True)
 
@@ -189,9 +189,9 @@ def _udono(s):
     """Barber, 1975: small blue tiles, frosted glass, the pole that turns until closing time."""
     F, W = s.F, s.W
     s.shell("IW_Bldg_PlasterWhite", "IW_Bldg_MortarGrey", "mask", low="IW_Bldg_ShopSqAqua", z_low=2.66, roof="IW_Roof_MetalBlue"); s.frame("IW_Bldg_ShopTileNavy", 0.40, 0.40, 0.42, z0=2.70)
-    s.front_glass(0.55, 4.55, [(1.25, "blind"), (1.0, "door"), (1.0, "win")], z0=0.80, z1=2.42, transom=2.02, base_mat="IW_Bldg_ShopSqAqua"); s.board("udono", 2.55, 2.76, depth=0.16); s.barber_pole(5.15, 1.10, 0.22)
-    fbox(s.mb, F, 0.40, 4.75, 2.52, 2.60, 0.0, 0.55, "IW_Bldg_Concrete"); door(s.mb, F, 6.31, 0.8, 2.0, "steel", z=s.base, canopy=True)
-    s.win(2.05, 4.30, 1.65, 1.20, cover="slab", rail=True); s.win(5.05, 4.30, 1.65, 1.20, cover="slab"); s.drum(4.86, s.base, 0.22, 0.13, 0.24, "IW_Bldg_PotTerracotta", 8, top=False, r1=0.16); s.drum(4.86, s.base + 0.20, 0.22, 0.12, 0.42, "IW_Bldg_PlantLeafDark", 7, r1=0.24)
+    s.front_glass(0.55, 4.55, [(1.25, "blind"), (1.0, "door"), (1.0, "win")], z0=0.80, z1=2.42, transom=2.02, base_mat="IW_Bldg_ShopSqAqua"); s.board("udono", 2.55, 2.76, depth=0.16); s.barber_pole(5.30, 1.10, 0.22)
+    fbox(s.mb, F, 0.40, 4.75, 2.52, 2.60, 0.0, 0.55, "IW_Bldg_Concrete"); door(s.mb, F, 6.31, 0.8, 2.0, "steel", z=s.base, canopy=False)
+    s.win(2.05, 4.30, 1.65, 1.20, cover="slab", rail=True); s.win(5.05, 4.30, 1.65, 1.20, cover="slab")
 
 
 def _shirasagi(s):
