@@ -215,15 +215,39 @@ def paper_lamp(R, x, y, z_top, z, s=0.17, col=AMBER, power=0.7, cell="lampwarm",
 
 
 def shelf_unit(R, x0, x1, y1, z0, z1, cell, rows, wood="wood", depth=0.28, side=True, seg=3):
-    """Open shelf: picture of goods on its back, real boards in front of it (they move against each other)."""
-    R.quad(x0, x1, z0, z1, y1 - 0.02, cell, nu=seg, nv=rows)
-    h = (z1 - z0) / rows
+    """Open shelf with real boards. The goods are boxes where the atlas knows the runs of its picture ("<cell>#row.run"), each run at a depth of its own, some places empty;
+    else (bottles, files) the picture itself stands on the back."""
+    h = (z1 - z0) / rows; runs = _runs(R.c, cell)
+    if runs:
+        R.quad(x0, x1, z0, z1, y1 - 0.015, "shade" if "shade" in R.c else wood, nu=1, nv=rows); u0, v0, u1, v1 = R.c[cell]; n = max(runs) + 1; r = random.Random(int(x0 * 100) + rows * 7 + len(cell)); s = r.randrange(n)
+        for k in range(rows):
+            zb = z0 + k * h + 0.012; row = runs.get((s + k * 2 + (k // n)) % n, []); vh = (v1 - v0) / n
+            for key in row:
+                if r.random() < 0.07:
+                    continue
+                q = R.c[key]; a0 = x0 + (q[0] - u0) / (u1 - u0) * (x1 - x0); a1 = x0 + (q[2] - u0) / (u1 - u0) * (x1 - x0); top = zb + (q[3] - q[1]) / vh * h; y0 = y1 - depth + r.uniform(0.015, 0.075); e = 1 if a0 > R.W * 0.5 else 0
+                R.quad(a0, a1, zb, top, y0, key)
+                for a, sg in ((a0, 0), (a1, 1)):                                          # the side that looks to the middle of the front is the one that is seen
+                    if sg != e:
+                        R.grid((a, y1 - 0.03, zb) if sg == 0 else (a, y0, zb), (0, y0 - y1 + 0.03, 0) if sg == 0 else (0, y1 - 0.03 - y0, 0), (0, 0, top - zb), key, uv=(0.02, 0.02, 0.05, 0.10) if sg == 0 else (0.93, 0.02, 0.96, 0.10))
+                if top < R.floor + 1.55:
+                    R.grid((a0, y0, top), (a1 - a0, 0, 0), (0, y1 - 0.03 - y0, 0), key, uv=(0.02, 0.02, 0.05, 0.10))
+    else:
+        R.quad(x0, x1, z0, z1, y1 - 0.02, cell, nu=seg, nv=rows)
     for k in range(rows + 1):
         z = z0 + k * h
         R.box(x0, x1, y1 - (depth if k < rows else depth), y1 - 0.03, z - 0.012 if k else z, z + 0.012, wood, sides=False, seg=seg, bottom=z > 1.4)
     if side:
         for x in (x0 - 0.025, x1):
             R.box(x, x + 0.025, y1 - depth, y1, z0, z1 + 0.012, wood)
+
+
+def _runs(cells, cell):
+    """{row: [names of the runs]} of a shelf picture, from the left."""
+    out = {}
+    for k in sorted(c for c in cells if c.startswith(cell + "#")):
+        out.setdefault(int(k.split("#")[1].split(".")[0]), []).append(k)
+    return out
 
 
 def tag(R, x, y, z, k, s=0.075):
@@ -844,11 +868,14 @@ def estate(R, bays, door, kind):
         xc = (x0 + x1) / 2
         counter(R, xc - 0.6, xc + 0.6, 1.2, 1.7, R.floor, 0.72, "white", "planks_light")
         R.box(xc - 0.2, xc + 0.2, 1.40, 1.44, R.floor + 0.80, R.floor + 1.08, "black"); R.box(xc - 0.05, xc + 0.05, 1.38, 1.5, R.floor + 0.72, R.floor + 0.80, "black")
+        for q in range(3):                                                                    # a pile of folders on the counter
+            R.box(xc + 0.27 + 0.02 * ((q + k) % 3), xc + 0.55 + 0.02 * ((q + k) % 3), 1.28, 1.50, R.floor + 0.721 + q * 0.045, R.floor + 0.762 + q * 0.045, ("cream", "offwhite", "blue")[(q + k) % 3])
         chair(R, xc - 0.1, 0.85, R.floor, 1, "blue", "metal")
         shelf_unit(R, x0 + 0.1, x1 - 0.1, R.D, R.floor + 0.8, R.floor + 2.1, "shelf_books", 3, "metal", 0.26, seg=2)
         k += 1
     R.quad(dx - 0.4, dx + 0.4, R.floor + 1.1, R.floor + 2.0, R.D - 0.01, "listings", uv=(0, 0, 0.45, 1))
-    R.quad(dx + 0.55, dx + 0.83, R.floor + 1.5, R.floor + 1.92, R.D - 0.01, "calendar")
+    R.quad(dx + 0.55, dx + 0.83, R.floor + 1.5, R.floor + 1.92, R.D - 0.01, "calendar"); R.quad(dx - 0.14, dx + 0.14, R.floor + 2.10, R.floor + 2.38, R.D - 0.012, "clock")
+    R.quad(dx - 0.95, dx - 0.52, R.floor + 1.55, R.floor + 1.87, R.D - 0.012, "certificate")                          # the licence every agent has to hang up
     for q in range(3):
         tube_lamp(R, R.W * (q + 0.5) / 3, 1.0, R.H, 1.3, COOL, 0.8)
 

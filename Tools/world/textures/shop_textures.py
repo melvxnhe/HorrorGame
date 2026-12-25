@@ -534,16 +534,23 @@ def _cert(w, h):
 
 
 # ---------------------------------------------------------------------------------------------- shelves full of goods (pictures on back walls)
-def _packs(d, x0, x1, yb, hmax, r, palette, texts, wr=(0.05, 0.10), W=1, jars=False):
+RUNS = {}                   # shelf cell -> [(row from the top, x0, x1, upper edge, foot)] of every run of equal packs, 0..1 of the picture: shop_rooms.py builds them as boxes
+
+
+def _packs(d, x0, x1, yb, hmax, r, palette, texts, wr=(0.05, 0.10), W=1, jars=False, runs=None):
     x = x0
     while x < x1:
         w = W * r.uniform(*wr)
         n = int(r.integers(1, 5))                       # the same goods stand two to four side by side
         hh = hmax * r.uniform(0.5, 0.96); c = palette[int(r.integers(len(palette)))]
-        t = texts[int(r.integers(len(texts)))] if texts else ""
+        t = texts[int(r.integers(len(texts)))] if texts else ""; xs = x
         for k in range(n):
             if x + w > x1:
                 return
+            if runs is not None:
+                if k == 0:
+                    runs.append(None)
+                runs[-1] = (xs, x + w * 0.94, yb - hh, yb)
             cc = tuple(int(v * r.uniform(0.92, 1.03)) for v in c)
             if jars:
                 d.rounded_rectangle([x, yb - hh * 0.86, x + w * 0.92, yb], w * 0.16, fill=cc)
@@ -559,15 +566,17 @@ def _packs(d, x0, x1, yb, hmax, r, palette, texts, wr=(0.05, 0.10), W=1, jars=Fa
         x += W * r.uniform(0.004, 0.02)
 
 
-def shelf_picture(rows, back, board, palette, texts, seed, wr=(0.05, 0.10), jars=False, tags=True):
+def shelf_picture(rows, back, board, palette, texts, seed, wr=(0.05, 0.10), jars=False, tags=True, name=None):
     def paint(w, h):
-        r = np.random.default_rng(seed)
+        r = np.random.default_rng(seed); out = RUNS.setdefault(name, []) if name else None; del (out or [])[:]
         im = shade(flat(w, h, back), 0.06, 3, seed); d = ImageDraw.Draw(im)
         rh = h / rows
         for k in range(rows):
             yb = rh * (k + 1) - rh * 0.13
             d.rectangle([0, rh * k, w, rh * k + rh * 0.16], fill=tuple(int(v * 0.62) for v in back))    # shadow under the board above
-            _packs(d, w * 0.012, w * 0.988, yb, rh * 0.76, r, palette, texts, wr, w, jars)
+            q = []; _packs(d, w * 0.012, w * 0.988, yb, rh * 0.76, r, palette, texts, wr, w, jars, q)
+            if out is not None:
+                out += [(k, x0 / w, x1 / w, y0 / h, y1 / h) for x0, x1, y0, y1 in q]
             d.rectangle([0, yb, w, yb + rh * 0.13], fill=board)
             d.rectangle([0, yb + rh * 0.105, w, yb + rh * 0.13], fill=tuple(int(v * 0.6) for v in board))
             if tags:
@@ -580,14 +589,14 @@ def shelf_picture(rows, back, board, palette, texts, seed, wr=(0.05, 0.10), jars
 
 
 MED = [(236, 236, 232), (206, 60, 52), (60, 116, 176), (238, 196, 70), (78, 150, 110), (228, 226, 214), (222, 130, 60), (170, 196, 214), (240, 238, 226)]
-CELLS["shelf_medicine"] = (512, 384, shelf_picture(5, (214, 218, 214), (238, 238, 234), MED, ["かぜ", "胃腸", "目薬", "漢方", "湿布", "のど", "栄養", "消毒", "鼻炎"], 71, (0.045, 0.085)))
-CELLS["shelf_drug2"] = (256, 384, shelf_picture(6, (208, 214, 212), (236, 236, 232), MED, ["洗顔", "絆創膏", "歯", "石けん", "綿", "日用"], 72, (0.08, 0.16)))
+CELLS["shelf_medicine"] = (512, 384, shelf_picture(5, (214, 218, 214), (238, 238, 234), MED, ["かぜ", "胃腸", "目薬", "漢方", "湿布", "のど", "栄養", "消毒", "鼻炎"], 71, (0.045, 0.085), name="shelf_medicine"))
+CELLS["shelf_drug2"] = (256, 384, shelf_picture(6, (208, 214, 212), (236, 236, 232), MED, ["洗顔", "絆創膏", "歯", "石けん", "綿", "日用"], 72, (0.08, 0.16), name="shelf_drug2"))
 CELLS["shelf_gift"] = (512, 256, shelf_picture(3, (150, 112, 74), (112, 76, 46), [(238, 226, 206), (150, 34, 36), (52, 78, 56), (214, 188, 140), (92, 56, 84), (232, 214, 170)],
-                                               ["最中", "羊羹", "煎餅", "饅頭", "落雁", "銘菓"], 73, (0.07, 0.13)))
+                                               ["最中", "羊羹", "煎餅", "饅頭", "落雁", "銘菓"], 73, (0.07, 0.13), name="shelf_gift"))
 CELLS["shelf_bottles"] = (512, 256, shelf_picture(3, (96, 66, 46), (68, 44, 30), [(60, 90, 60), (120, 70, 36), (52, 60, 96), (176, 150, 96), (40, 40, 44), (150, 160, 150)], None, 74,
                                                   (0.022, 0.034), True, False))
 CELLS["shelf_boxes"] = (512, 256, shelf_picture(2, (142, 112, 80), (104, 74, 48), [(208, 178, 128), (202, 170, 118), (196, 160, 108), (214, 188, 140), (180, 146, 98)],
-                                                ["雛", "兜", "御所", "官女", "親王", "市松", "五月", "木目込"], 76, (0.08, 0.12), False, False))
+                                                ["雛", "兜", "御所", "官女", "親王", "市松", "五月", "木目込"], 76, (0.08, 0.12), False, False, name="shelf_boxes"))
 
 
 @cell("shelf_books", 256, 256)
@@ -825,6 +834,8 @@ def tex_shop_goods():
         atlas[y - PAD:y + h + PAD, x - PAD:x + w + PAD] = a
         e = 1.0
         index[name] = [round((x + e) / N, 6), round(1 - (y + h - e) / N, 6), round((x + w - e) / N, 6), round(1 - (y + e) / N, 6)]
+        for i, (k, x0, x1, y0, y1) in enumerate(RUNS.get(name, ())):               # "shelf_medicine#2.03": third row from the top, fourth run
+            index[f"{name}#{k}.{i:02d}"] = [round((x + x0 * w + 0.4) / N, 6), round(1 - (y + y1 * h - 0.4) / N, 6), round((x + x1 * w - 0.6) / N, 6), round(1 - (y + y0 * h + 0.4) / N, 6)]
     d = os.path.join(bt.TEX, "Bldg_ShopGoods")
     os.makedirs(d, exist_ok=True)
     Image.fromarray(atlas).save(os.path.join(d, "Bldg_ShopGoods_Color.png"), optimize=True)
