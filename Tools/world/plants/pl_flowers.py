@@ -827,6 +827,9 @@ def mirabilis(seed, num, p, h=0.48, w=0.55, c="m", stems=5, states=(("open", 62)
             q.leaf("mi_spray", b, unit(e + dd * 0.5), UP + e * 0.4, r.uniform(0.75, 1.0) * min(1.0, h / 0.5), "strip", droop=r.uniform(0.3, 0.9), fold=0, twist=r.gauss(0, 0.3), wind=(0.1, 0.4), dry=0.7 if k == 0 else 1.0)
         b, dd = at(pts, 0.55)
         leaves(b, dd, az + 1.57, 0.25, 1.15)
+        for k in range(4 if h > 0.6 else 0):                       # a high one is closed in its middle as well
+            b, dd = at(pts, 0.35 + 0.2 * k)
+            spray(b, dd, az + (k * 2 - 3) * 1.1 + r.gauss(0, 0.3), 0.4, 1.05)
         b, dd = at(pts, 1.0)
         leaves(b, dd, az, 0.4, 1.15)
         for f in range(2):                                        # forks at the swollen node
@@ -957,6 +960,7 @@ def h_hydrangea(o, r, ph, p, d, state="a", s=1.0):
         return
     a = unit(np.cross(d, V(0.2, 0.31, 1)) if abs(d[2]) < 0.95 else np.cross(d, V(1, 0.1, 0)))
     n = 24
+    green = r.choice((0.0, 0.25, 0.8)) if state == "a" else 0.0      # how far a head has gone from its colour to green, no two the same
     for i in range(n):
         el = 1.35 * math.sqrt((i + 0.5) / n) + 0.10
         e = turned(a, d, i * 2.399963 + r.gauss(0, 0.2))
@@ -966,7 +970,7 @@ def h_hydrangea(o, r, ph, p, d, state="a", s=1.0):
             o.sheet("hy_sepal_%s" % r.choice("gwb"), q, unit(turned(unit(np.cross(o_, a)), o_, r.uniform(0, 6)) + o_ * 0.5), o_, s * r.uniform(1.0, 1.4), "flat", 0, 0, ph=ph, wind=(1, 1), dry=r.uniform(0.6, 1.0))
         else:
             x = turned(unit(np.cross(o_, V(0.3, 0.2, 1))), o_, r.uniform(0, 6))
-            o.sheet("hy_floret", q, x, unit(o_ + V(r.gauss(0, 0.25), r.gauss(0, 0.25), r.gauss(0, 0.25))), s * r.uniform(0.95, 1.25), "flat", droop=r.uniform(-0.2, 0.5), fold=0, ph=ph, wind=(1, 1), dry=r.uniform(0.6, 1.0))
+            o.sheet("hy_floret_g" if r.random() < green else "hy_floret", q, x, unit(o_ + V(r.gauss(0, 0.25), r.gauss(0, 0.25), r.gauss(0, 0.25))), s * r.uniform(0.95, 1.25), "flat", droop=r.uniform(-0.2, 0.5), fold=0, ph=ph, wind=(1, 1), dry=r.uniform(0.6, 1.0))
 
 
 def h_fuyo(o, r, ph, p, d, state="rolled", s=1.0):
@@ -1825,7 +1829,7 @@ def mix_mirabilis(mb, rng, lod):
     mirabilis("mixm0", 0, (-0.26, 0.04, hh(-0.26, 0.04)), 0.84, 0.90, "m", 6, full=0.10).emit(o)
     mirabilis("mixm1", 1, (0.36, -0.14, hh(0.36, -0.14)), 0.56, 0.66, "w", 4, full=0.15).emit(o)
     for i, (x, y, h, c) in enumerate(((0.24, 0.30, 1.00, "m"), (0.44, 0.22, 0.86, "y"), (0.08, 0.38, 0.92, "m"), (0.60, 0.30, 0.94, "m"))):
-        celosia(("mixm", i), 11 + i, (x, y, hh(x, y)), h, 0.24, c, leaves=22).emit(o)
+        celosia(("mixm", i), 11 + i, (x, y, hh(x, y)), h, 0.24, c, leaves=19).emit(o)
     for i, (x, y) in enumerate(((-0.46, -0.36), (-0.16, -0.40), (0.14, -0.42))):
         marigold(("mixm", i), 7 + i, (x, y, hh(x, y)), 0.21, 0.29, "o", heads=11, full=0.12).emit(o)
     if lod < 2:

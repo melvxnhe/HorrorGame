@@ -2831,14 +2831,14 @@
     120
    ],
    "lod_tris": [
-    7698,
-    1430,
+    7655,
+    1432,
     54
    ],
    "model_height": 1.08,
    "model_radius": 1.007,
    "note": "four-o'clocks magenta and white, feather celosia, marigolds",
-   "tris": 7698
+   "tris": 7655
   },
   "Tree_GardenMix_D": {
    "class": "shrub",
