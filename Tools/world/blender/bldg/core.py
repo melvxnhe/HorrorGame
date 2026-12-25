@@ -137,7 +137,8 @@ def compass(F):
 
 
 # =============================================================================================== mesh builder
-KEEP = ("IW_Bldg_ACBody", "IW_Bldg_PipeGrey", "IW_Bldg_SteelDark")      # in no building mesh any more (FR-316), but C# asks the registry for them (hose, kitchen fan, curtain rod)
+KEEP = ("IW_Bldg_ACBody", "IW_Bldg_PipeGrey", "IW_Bldg_SteelDark",       # in no building mesh any more (FR-316), but C# asks the registry for them (hose, kitchen fan, curtain rod)
+        "IW_Bldg_Galvalume", "IW_Bldg_SidingMetal", "IW_Bldg_WhitePanel", "IW_Bldg_TimberDark", "IW_Bldg_Concrete", "IW_Bldg_Base")      # and meshes of other packages use them (station scenery, nature_border)
 PARTS_GRID = 16         # cells per side of Bldg_Parts (8 px each): 256 paints, the number of a paint travels in the alpha of the vertex colour
 # The cell of a paint is its place in this row, so it does not move when modules are added or imported in another order. A new paint needs no entry
 # here: new ones follow in the order of their names.
@@ -241,10 +242,14 @@ def write_parts():
 PARTS = {}
 
 
+DRESS = []              # called by MB.to_object for every mesh: f(mb) before the Blender mesh is made, f(mb, me) once it is there (walls.share_walls)
+
+
 class MB:
-    """Polygon soup with per-face material and UVs; vertices not shared (flat shading)."""
+    """Polygon soup with per-face material and UVs; vertices not shared (flat shading). C: colours (r, g, b, a) per corner of the faces that have some, by their number."""
 
     def __init__(self):
+        self.C = {}
         self.V, self.F, self.UV, self.MI, self.mats, self._mi = [], [], [], [], [], {}
         self.X = []         # one entry per face: what shade.house() found out about it, or None
 
@@ -284,6 +289,7 @@ class MB:
     def append(self, other, rot=0.0, off=(0, 0, 0)):
         c, s = math.cos(rot), math.sin(rot)
         b = len(self.V)
+        self.C.update({len(self.F) + k: v for k, v in other.C.items()})
         for (x, y, zz) in other.V:
             self.V.append((x * c - y * s + off[0], x * s + y * c + off[1], zz + off[2]))
         for f, uv, mi, x in zip(other.F, other.UV, other.MI, other.X):
@@ -301,6 +307,8 @@ class MB:
 
     def to_object(self, name, location=(0, 0, 0), collection=None):
         """The Blender mesh. One with small parts in it also carries vertex colours, a third UV layer (the second belongs to the lightmap) and round normals: shade.dress()."""
+        for f in DRESS:
+            f(self)
         uv, sides, colours, normals, places = shade.dress(self, parts_cells(), SOFT)
         mats, mi = self.share_parts()
         parts, soft = "IW_Bldg_Parts" in mats, bool(SOFT.intersection(mats))
@@ -321,6 +329,8 @@ class MB:
         for mn in mats:
             me.materials.append(get_bmat(mn))
         me.polygons.foreach_set("material_index", mi)
+        for f in DRESS:
+            f(self, me)
         me.validate(clean_customdata=False)
         me.update()
         ob = bpy.data.objects.new(name, me)
