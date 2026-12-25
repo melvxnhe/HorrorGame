@@ -273,6 +273,42 @@ def _ridge(mb, a, b, near, key):
     return 2 * m * (len(across) - 1)
 
 
+def bank(mb, ring, o, mat, d):
+    """the side of a soft lot: ring = [(point on its edge, point at the foot)], o = outwards. Close to the walk routes a crumbled bank with a round lip, washed out here and there; -> triangles"""
+    P, Q = np.array([q[0] for q in ring], float), np.array([q[1] for q in ring], float)
+    o = np.array((*o, 0.0))
+    near = d < 5.0
+    if near:
+        L = np.concatenate([[0], np.cumsum(np.hypot(*(P[1:] - P[:-1])[:, :2].T))])
+        n = max(len(ring) - 1, int(round(L[-1] / 0.30)))
+        s = np.unique(np.concatenate([L, np.linspace(0, L[-1], n + 1)[1:-1]]))
+        s = s[np.concatenate([[True], (np.diff(s) > 0.08) | np.isin(s[1:], L)])]
+        P, Q = (np.stack([np.interp(s, L, a[:, k]) for k in range(3)], -1) for a in (P, Q))
+        inner = np.minimum(1, np.minimum(s, L[-1] - s) / 0.25)                      # the ends meet the next side
+    else:
+        inner = np.zeros(len(P))
+    rows = ((0.0, 0.0, 0.10, 0.0), (0.24, 0.10, 0.42, 0.3), (0.62, 0.52, 0.72, 1.0), (1.0, 1.0, 0.55, 0.4)) if near else ((0.0, 0.0, 0.35, 0.0), (1.0, 1.0, 0.70, 0.0))
+    R, N, C = [], [], []
+    for u, v, tilt, rough in rows:
+        w = Q - P
+        q = P + w * u
+        q[:, 2] = P[:, 2] + w[:, 2] * v
+        g = (fb(q[:, 0], q[:, 1], 0.45, 77, 2) - 0.5) * 2
+        q += o[None] * (0.045 * rough * inner * g)[:, None]
+        q[:, 2] += 0.014 * rough * inner * (fb(q[:, 0], q[:, 1], 0.6, 78, 2) - 0.5) * 2 * (u < 1)
+        t = np.clip(tilt + 0.18 * rough * g, 0, 0.9)
+        R.append(q)
+        N.append(np.stack([o[0] * t, o[1] * t, np.sqrt(1 - t * t)], -1))
+        m = np.stack([np.clip(0.9 * fb(q[:, 0], q[:, 1], 0.8, 79) - 0.15 + 0.35 * u, 0, 1), np.full(len(q), 0.18 + 0.42 * u) * (0.6 + 0.8 * fb(q[:, 0], q[:, 1], 1.7, 80)), 0 * g], -1)
+        C.append(_cols(m))
+    ids = [[mb.v(p) for p in r] for r in R]
+    for i in range(len(rows) - 1):
+        for j in range(len(P) - 1):
+            k = [(i, j + 1), (i, j), (i + 1, j), (i + 1, j + 1)]
+            mb.face([ids[a][b] for a, b in k], [tuple(R[a][b][:2]) for a, b in k], mat, [tuple(N[a][b]) for a, b in k], [tuple(C[a][b]) for a, b in k])
+    return 2 * (len(rows) - 1) * (len(P) - 1)
+
+
 _ways = []                          # the walk routes, for what is only looked at from afar
 
 
@@ -368,7 +404,8 @@ def _mesh(out, key, w, X, Y, cover, marks, mat, cell, lift, heap, keep, name):
     """cells of the plan where a layer lies: cover at the corners of the grid X, Y. A cell over a step takes the lower ground (what is on the kerb side runs under the kerb).
     w: hi, lo = highest and lowest ground round every corner and inside every cell"""
     cover = np.clip(cover, -1, 1.5)
-    c4 = np.stack([cover[:-1, :-1], cover[:-1, 1:], cover[1:, 1:], cover[1:, :-1]])
+    brink = np.minimum(cover, w["brink"])                                           # over a drop a layer thins out before the edge; at its foot it lies against the step
+    c4 = np.where(w["step"], *(np.stack([c[:-1, :-1], c[:-1, 1:], c[1:, 1:], c[1:, :-1]]) for c in (cover, brink)))
     use = (c4.max(0) > 0.04) & keep
     if not use.any():
         return
@@ -376,7 +413,6 @@ def _mesh(out, key, w, X, Y, cover, marks, mat, cell, lift, heap, keep, name):
     gy, gx = np.gradient(dz, cell)
     nor = swell(X, Y) + np.stack([-gx, -gy, 0 * gx], -1)
     nor /= np.linalg.norm(nor, axis=-1, keepdims=True)
-    col = _cols(marks, cover)
     js, is_ = np.nonzero(use)
     nx = X.shape[1]
     low = w["step"][js, is_]
@@ -386,13 +422,14 @@ def _mesh(out, key, w, X, Y, cover, marks, mat, cell, lift, heap, keep, name):
     other = thick[0] + thick[2] < thick[1] + thick[3]                              # split along the thicker diagonal: rounder edges
     q = np.where(other[:, None, None], np.array([[0, 1, 3], [1, 2, 3]])[None], np.array([[0, 1, 2], [0, 2, 3]])[None]).reshape(-1, 3)
     f = np.repeat(np.arange(len(js)), 2)
-    ok = cover.ravel()[at[f[:, None], q]].max(1) > 0.04
+    ok = thick.T[f[:, None], q].max(1) > 0.04
     f, q = f[ok], q[ok]
     pts, zs = at[f[:, None], q].ravel(), z[f[:, None], q].ravel()
-    code, back = np.unique(np.stack([pts, np.round(zs * 1000).astype(np.int64)], -1), axis=0, return_inverse=True)
+    code, back = np.unique(np.stack([pts, np.round(zs * 1000).astype(np.int64), np.repeat(low[f], 3)], -1), axis=0, return_inverse=True)
     v, h = code[:, 0], code[:, 1] / 1000.0
+    col = _cols(marks.reshape(-1, 3)[v], np.where(code[:, 2] > 0, cover.ravel()[v], brink.ravel()[v]))
     co = np.stack([X.ravel()[v], Y.ravel()[v], h + lift + dz.ravel()[v] + np.where(h < -0.05, 0.004, 0)], -1)
-    out.add(mat, key, co, back.reshape(-1, 3), nor.reshape(-1, 3)[v], col.reshape(-1, 4)[v], name, float(np.clip(c4, 0, 1).mean(0)[use].sum()) * cell * cell)
+    out.add(mat, key, co, back.reshape(-1, 3), nor.reshape(-1, 3)[v], col, name, float(np.clip(c4, 0, 1).mean(0)[use].sum()) * cell * cell)
 
 
 FINE = 6.5                                                                       # m from the walk routes: cells of 0.1875 m, further away 0.375 m
@@ -436,6 +473,7 @@ def _films_cell(out, key, corner, t, walk, heavy, closed, box, i0, j0, i1, j1, n
     soft = T.far(np.isin(kind_, (T.SOFT, T.PLATE)) & ~house)
     inside = T.far(hard | (kind_ == T.PLATE))                                    # how far into a soft lot
     kerb = T.far(ndi.maximum_filter(hf, size=5) - hf > 0.05)                      # the lower side of a step
+    drop = T.far(hf - ndi.minimum_filter(hf, size=3) > 0.028)                     # the upper side of a step
     lane = T.far(~np.isin(kind_, (T.ROAD, T.LID)))
     shade = ndi.uniform_filter(solid[::4, ::4].astype(np.float32), 13)            # walls all round: damp
     yard = ndi.grey_dilation(np.where(kind_ == T.SOFT, t.use[box], 0)[::2, ::2], size=(7, 7))
@@ -467,7 +505,7 @@ def _films_cell(out, key, corner, t, walk, heavy, closed, box, i0, j0, i1, j1, n
         n = (len(jj) - 1, len(ii) - 1)
         w = np.lib.stride_tricks.sliding_window_view(np.pad(hf, 1, mode="edge"), (k + 2, k + 2))[jj[:-1]][:, ii[:-1]].reshape(*n, -1)
         lo = np.partition(w, w.shape[-1] // 16, -1)[..., w.shape[-1] // 16]
-        z = {"low": lo, "step": w.max(-1) - lo > 0.028, "corner": s(top)}
+        z = {"low": lo, "step": w.max(-1) - lo > 0.028, "corner": s(top), "brink": (s(drop) - 0.05) / cell}
         del w
         n1, n2, n3 = fb(X, Y, 0.62, 91), fb(X, Y, 2.6, 92), fb(X, Y, 7.0, 93)
         firm = np.isin(kind, (T.ROAD, T.PAVE, T.LID))

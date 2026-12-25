@@ -6,7 +6,7 @@
 //   Surf map: R, G normal, B how open a pixel is, A smoothness.
 //   _TownMap = Town_WearMap by world position: R tone (x2), G drifted soil and dust, B moss, A polished. _TownNoise (tileable): R clouds, G blotches.
 // The pictures lie on the ground by world position (x right, z up; tiling = repeats per metre), so the mesh needs neither tangents nor exact texture coordinates (a player keeps those in
-//   16 bits, IwMeshTrim), and no seam shows between two meshes. Not for steep faces.
+//   16 bits, IwMeshTrim), and no seam shows between two meshes. Not for walls.
 // Cost: 5 texture reads, 7 with a second ground (IW/Town: 5 to 6). Forward only, no instancing, as IW/Town.
 Shader "IW/Earth"
 {
@@ -156,7 +156,8 @@ Shader "IW/Earth"
             // EARTH-BEGIN: bench_gl.py holds the same lines in GLSL
             half4 a = tex2D(_TownNoise, IN.town.zw), w = tex2D(_TownMap, IN.town.xy);
             half3 n = half3(tex2D(_TownNoise, IN.town.wz * (0.059 / 0.37) + 0.37).r, a.r, a.g);      // clouds of 17 m, clouds of 3 m, blotches
-            float2 uv = IN.worldPos.xz * _MainTex_ST.xy;
+            // a bank of 11 cm or a hoed ridge: the picture is laid down the slope, not pulled through it from above (up to 0.3 m of height, more is a hill)
+            float2 uv = (IN.worldPos.xz - o.Normal.xz * (clamp(IN.worldPos.y, -0.3, 0.3) / (1.0 + abs(o.Normal.y)))) * _MainTex_ST.xy;
             half4 c = tex2D(_MainTex, uv), s = tex2D(_SurfTex, uv);
             c.rgb *= _Color.rgb;
             half3 mark = 1.0h - IN.color.rgb;       // second ground, damp, trodden

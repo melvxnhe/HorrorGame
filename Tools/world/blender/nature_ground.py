@@ -319,7 +319,7 @@ def _placed(mb, p, z, h, away=None):
 def rim(mb, poly, mat, rng, core, routes, others):
     """The earth edge of a soft lot (graphics loop r1, GR-9). A lot is a sheet 10 cm over the base plate and ends 5-15 cm before the gutter; without
     a side one looked under it, a black ruler line along every lane. The edge falls 11 cm on 6-13 cm: ragged near the walk routes, one plain
-    quad elsewhere inside the core, none outside it and where the neighbour's ground goes on."""
+    quad elsewhere inside the core, none outside it and where the neighbour's ground goes on. The face itself: pl_earth.bank."""
     if NL.signed_area(poly) < 0:
         poly = poly[::-1]
     n = len(poly)
@@ -352,9 +352,7 @@ def rim(mb, poly, mat, rng, core, routes, others):
                 w = o * rng.uniform(0.06, 0.135)
             p = a.lerp(b, j / k)
             ring.append(((p.x, p.y, Z_GROUND), (p.x + w.x, p.y + w.y, Z_GROUND - 0.108)))
-        for (p0, q0), (p1, q1) in zip(ring[:-1], ring[1:]):
-            NL.add_poly(mb, [p1, p0, q0, q1], mat, uv=[(q[0], q[1]) for q in (p1, p0, q0, q1)], ln=(o.x * 0.6, o.y * 0.6, 0.8))
-            m += 2
+        m += earth().bank(mb, ring, (o.x, o.y), mat, d)
     return m
 
 

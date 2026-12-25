@@ -20,7 +20,7 @@ def fragment(standard):
     code = re.sub(r"\bhalf([234]?)\b", lambda m: "vec" + m.group(1) if m.group(1) else "float", code)
     code = re.sub(r"\bfloat([234])\b", r"vec\1", code)
     code = code.replace("saturate(", "sat(").replace("tex2D(", "texture(").replace("lerp(1.0, _DampColor.rgb, damp)", "mix(vec3(1.0), _DampColor.rgb, damp)").replace("lerp(", "mix(")
-    code = code.replace("IN.town", "town").replace("IN.color", "vCol").replace("IN.worldPos", "vPos").replace("_MainTex_ST", "uTile").replace("_MainTex", "uMain").replace("_Color.", "uColor.")
+    code = code.replace("IN.town", "town").replace("IN.color", "vCol").replace("IN.worldPos", "vPos").replace("o.Normal", "normalize(vNor)").replace("_MainTex_ST", "uTile").replace("_MainTex", "uMain").replace("_Color.", "uColor.")
     code = code.replace("clip(cover);", "edge = sat(cover / max(fwidth(cover), 0.004) + 0.5); if (uCount == 0 && edge < 0.3) discard;")
     code = re.sub(r"#ifdef _EARTH_SECOND(.*?)#endif", r"if (uHasSecond == 1) {\1}", code, flags=re.S)
     code = re.sub(r"#ifdef _ALPHATEST_ON(.*?)#endif", r"if (uCutout == 1) {\1}", code, flags=re.S)
