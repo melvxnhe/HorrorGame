@@ -18,6 +18,7 @@ Asset quality update, plants (Design/AssetQuality/plants/BRIEF.md). How well it 
 
 Views   --dist   metres from the eye to the nearest part of the plant that is lower than 2 m (--axis: to its middle), seen from the south
         --height eye height (1.56 = the player), --fov 60 (the game), --yaw turn of the plant (0 = its front to the eye), --turn n sides, --top 45 degrees from above
+        (with a wall: n places of the eye on an arc of 120 degrees before it); --zoom cuts every tile to the plant and enlarges it by a whole number
         --lod    0..3, or auto (default) = the level the game shows at that distance (plants/kit/*.json lod_metres; older trees: 0.11 of the screen height)
 Light   day (sun from the left behind the eye, 42 degrees high), shade, evening (dusk between two lamps), lamp (evening, lane lamp 4 m away, 4.8 m high, left behind the eye),
         lantern (evening, warm post light 2 m away), night, nightlamp. These are light probes of the baked town, at typical plants. `evening@33.8,77.8` = the probes of the
@@ -192,10 +193,13 @@ def look_at(lo, hi, dist, height, fov, edge, look=0.0):
 
 
 def look_from_above(lo, hi, fov):
-    c = (lo + hi) / 2
-    r = max(0.5, 0.62 * float(np.linalg.norm(hi - lo)))
-    d = r / math.tan(math.radians(fov) / 2) * 0.95 + 0.2
-    return G.Camera.looking(c + np.array((0, d * math.sqrt(0.5), -d * math.sqrt(0.5))), c, fov)
+    """45 degrees from above, as near as the whole box fits into the picture."""
+    c, t = (lo + hi) / 2, math.tan(math.radians(fov) / 2) * 0.88
+    q = np.array([[x, y, z] for x in (lo[0], hi[0]) for y in (lo[1], hi[1]) for z in (lo[2], hi[2])]) - c
+    k = math.sqrt(0.5)
+    depth, up, right = (q[:, 2] - q[:, 1]) * k, (q[:, 1] + q[:, 2]) * k, q[:, 0]
+    d = max(0.7, float(np.max(np.maximum(np.abs(up) / t, np.abs(right) / (t * 16 / 9)) - depth)))
+    return G.Camera.looking(c + np.array((0, d * k, -d * k)), c, fov)
 
 
 # ---------------------------------------------------------------- pictures
@@ -230,6 +234,30 @@ def sheet(rows, path, width):
     os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
     out.save(path)
     print("bench: %s  %d x %d" % (path, *out.size))
+
+
+def crop(masks, size, limit=6):
+    """(x, y, w, h, enlargement) of the part of a tile that holds the plant, in the shape of the tile."""
+    w, h = size
+    q = np.zeros((h, w), bool)
+    for m in masks:
+        q |= m > 0.5
+    ys, xs = np.nonzero(q)
+    if not len(ys):
+        return 0, 0, w, h, 1
+    f = max(1, min(limit, int(min(w / (np.ptp(xs) + 60.0), h / (np.ptp(ys) + 40.0)))))
+    cw, ch = w // f, h // f
+    return int(np.clip((xs.min() + xs.max()) // 2 - cw // 2, 0, w - cw)), int(np.clip((ys.min() + ys.max()) // 2 - ch // 2, 0, h - ch)), cw, ch, f
+
+
+def cut(img, c):
+    x, y, w, h, f = c
+    if f == 1:
+        return img
+    part = np.repeat(np.repeat(img[y:y + h, x:x + w], f, 0), f, 1)
+    out = np.zeros_like(img)
+    out[:part.shape[0], :part.shape[1]] = part
+    return out
 
 
 def finish(rgb, L, filtered):
@@ -275,16 +303,23 @@ class Bench:
         wall = a.wall if a.wall is not None else AUTO_WALL.get(q.name)
         if wall is not None and wall < 0:                                        # --wall without a number: behind the plant
             wall = float(q.levels[0].hi[2]) + 0.15
-        jobs = [(d, a.yaw, False) for d in a.dist] + [(a.dist[0], a.yaw + 360.0 * k / a.turn, False) for k in range(1, a.turn)] + ([(0, a.yaw, True)] if a.top else [])
+        jobs = [(d, a.yaw, 0.0, False) for d in a.dist]
+        if wall is None:
+            jobs += [(a.dist[0], a.yaw + 360.0 * k / a.turn, 0.0, False) for k in range(1, a.turn)]
+        else:
+            jobs += [(a.dist[0], a.yaw, -60.0 + 120.0 * k / max(1, a.turn - 2), False) for k in range(a.turn - 1)]
+        jobs += [(0, a.yaw, 0.0, True)] if a.top else []
         lo, hi = q.levels[0].lo, q.levels[0].hi
-        for d, yaw, top in jobs:
+        for d, yaw, side, top in jobs:
             edge = 0.0 if a.axis else q.edge(yaw)
             cam = look_from_above(lo, hi, a.fov) if top else look_at(lo, hi, d, a.height, a.fov, edge)
+            if side:
+                cam = G.Camera((-math.sin(math.radians(side)) * (edge + d), a.height, -math.cos(math.radians(side)) * (edge + d)), side, cam.pitch, a.fov)
             lod = 0 if top and a.lod == "auto" else p.level(a.lod, d + edge)
             it = G.Item(p.levels[lod], p.source, [[0, 0, 0, 180 + yaw, 1]])
             push = (0.0, 0.0, -(q.edge(yaw) + a.push), 1.0) if a.push is not None else None
             rgb, mask = self.shot([it], cam, L, wall, push=push)
-            what = "from above" if top else "%g m" % d + (", turned %g" % yaw if yaw else "")
+            what = "from above" if top else "%g m" % d + (", turned %g" % yaw if yaw else "") + (", %g from the side" % side if side else "")
             yield "%s LOD%d" % (what, lod), d, rgb, mask, p.levels[lod].tris
 
 
@@ -315,6 +350,7 @@ def do_sheet(B, names, lights, out):
                 else:
                     print("bench: %s has no %s (use --ref-piece)" % (a.ref, old_name))
             means = {}
+            crops = [crop([t[k][3] for _, t in sides], B.size) if a.zoom else (0, 0, *B.size, 1) for k in range(len(sides[0][1]))]
             for tag, tiles in sides:
                 for f in B.filters:
                     row = []
@@ -322,7 +358,7 @@ def do_sheet(B, names, lights, out):
                         img = finish(rgb, L, f)
                         m = measure(img, mask)
                         n = old_name if tag == a.ref and tag else name
-                        row.append(label(img, "%s%s  %s  %s  %d tris%s" % (n, " " + tag if tag else "", ln, what, tris, "" if f else "  no filter")))
+                        row.append(label(cut(img, crops[k]), "%s%s  %s  %s  %d tris%s%s" % (n, " " + tag if tag else "", ln, what, tris, "" if f else "  no filter", "  x%d" % crops[k][4] if crops[k][4] > 1 else "")))
                         if m:
                             note = ""
                             if tag == "new":
@@ -335,6 +371,9 @@ def do_sheet(B, names, lights, out):
                             from PIL import Image
                             Image.fromarray(img).save(os.path.join(a.tiles, "%s%s_%s_%02d%s.png" % (n, "_" + tag.replace("/", "-") if tag else "", ln.replace("@", "_").replace(",", "_"), k, "" if f else "_plain")))
                     rows.append(row)
+    if all(len(r) == 1 for r in rows):                                          # one view: the lights (and main, and the filter) stand side by side
+        n = len(rows) // len(names)
+        rows = [[r[0] for r in rows[k:k + n]] for k in range(0, len(rows), n)]
     sheet(rows, out, a.sheet_width)
 
 
@@ -383,18 +422,9 @@ def do_lods(B, names, lights, out):
                     rgb, mask = B.shot([G.Item(p.levels[lod], p.source, [[0, 0, 0, 180 + a.yaw, 1]])], cam, L)
                     img = finish(rgb, L, B.filters[0])
                     got.append((measure(G.plain(rgb, L.state), mask), mask > 0.5, img))
-                ys, xs = np.nonzero(got[0][1] | got[1][1])
-                w, h = B.size
-                if len(ys) == 0:
-                    continue
-                f = max(1, int(min(w / (np.ptp(xs) + 60.0), h / (np.ptp(ys) + 40.0))))                  # enlarged when the plant is small
-                cw, ch = w // f, h // f
-                x0, y0 = int(np.clip((xs.min() + xs.max()) // 2 - cw // 2, 0, w - cw)), int(np.clip((ys.min() + ys.max()) // 2 - ch // 2, 0, h - ch))
+                c = crop([g[1] for g in got], B.size, 20)
                 for lod, (m, _, img) in zip((k, k + 1), got):
-                    c = np.repeat(np.repeat(img[y0:y0 + ch, x0:x0 + cw], f, 0), f, 1)
-                    full = np.zeros((h, w, 3), np.uint8)
-                    full[:c.shape[0], :c.shape[1]] = c
-                    row.append(label(full, "%s LOD%d  %d tris  %s  %g m%s" % (name, lod, p.levels[lod].tris, ln, d, "  x%d" % f if f > 1 else "")))
+                    row.append(label(cut(img, c), "%s LOD%d  %d tris  %s  %.0f m%s" % (name, lod, p.levels[lod].tris, ln, d, "  x%d" % c[4] if c[4] > 1 else "")))
                 rows.append(row)
                 (m0, a0, _), (m1, a1, _) = got
                 if m0 and m1:
@@ -521,6 +551,7 @@ def main():
     ap.add_argument("--yaw", type=float, default=0.0)
     ap.add_argument("--turn", type=int, default=1)
     ap.add_argument("--top", action="store_true")
+    ap.add_argument("--zoom", action="store_true")
     ap.add_argument("--fov", type=float, default=60.0)
     ap.add_argument("--lod", default="auto")
     ap.add_argument("--ground", default="soil", choices=[*GROUNDS, "none"])
