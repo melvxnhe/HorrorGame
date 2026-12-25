@@ -112,7 +112,7 @@ def settle(t, seed=7, cache=True):
     shut = ndi.binary_dilation(t.shut, iterations=1)[k2, k2] | t.house[k2, k2]
     res = T.RES * 2
     nz, nx = h.shape
-    walk = T.far(t.route)[k2, k2]
+    walk = T.far(T.half(t.route), 2)
     hard = (kind == T.ROAD) | (kind == T.PAVE) | (kind == T.LID)
     reach = (np.minimum(ndi.distance_transform_edt(~hard) * res, walk) < REACH) & t.core[k2, k2]
     road = (kind == T.ROAD) | (kind == T.LID)
@@ -231,7 +231,7 @@ def report(t, rest):
     j, i = T.at(rest["x"], rest["y"])
     np.add.at(f, (j // 16, i // 16), 1)
     hard = np.isin(t.kind, (T.ROAD, T.PAVE, T.LID))
-    near = (T.far(hard)[k2, k2] < REACH) & t.core[k2, k2] & ~t.house[k2, k2]
+    near = (T.far(T.half(hard), 2) < REACH) & t.core[k2, k2] & ~t.house[k2, k2]
     ok = near[:T.NZ // 2, :T.NX // 2].reshape(T.NZ // 16, 8, T.NX // 16, 8).mean((1, 3)) > 0.5
     v = np.sort(f[ok])[::-1]
     n = max(1, int(len(v) * 0.2))

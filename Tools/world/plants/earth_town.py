@@ -211,9 +211,16 @@ def _outline(b):
     return [(x + k * u * w / 2 + s * v * l / 2, z - s * u * w / 2 + k * v * l / 2) for u, v in ((1, 1), (1, -1), (-1, -1), (-1, 1))]
 
 
-def far(mask):
-    """metres to the nearest True cell"""
-    return ndi.distance_transform_edt(~mask).astype(np.float32) * RES
+def far(mask, k=1):
+    """metres to the nearest True cell; k: the picture holds every k-th cell"""
+    if not mask.any():
+        return np.full(mask.shape, 99.0, np.float32)
+    return ndi.distance_transform_edt(~mask).astype(np.float32) * (RES * k)
+
+
+def half(mask):
+    """the same in cells twice as wide: True where one of the four was"""
+    return mask[::2, ::2] | mask[1::2, ::2] | mask[::2, 1::2] | mask[1::2, 1::2]
 
 
 def at(x, y):

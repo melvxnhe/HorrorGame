@@ -282,13 +282,13 @@ def build(out_dir=None):
         d.line([((p[0] - X0) / RES - 0.5, (p[1] - Z0) / RES - 0.5) for p in lay[k]], fill=1, width=2)
     route_d = ndi.distance_transform_edt(np.asarray(im) == 0) * RES
     g, feet = Ground(), house_feet()                      # both clear the scene: before the first piece is made
-    mb, stats = pl_earth.films(lay, cracks(*open_plate(g, cls, core, lay, feet), route_d))
+    sheets = pl_earth.films(lay, cracks(*open_plate(g, cls, core, lay, feet), route_d))
     NL.EXTRA.setdefault("IW_Road_CrackSeal", {"color": [0.1, 0.1, 0.1]})
-    stats["gum"] = gum(mb, g)
-    wlib.log("edges:", stats)
+    mb = NL.MB()
+    wlib.log("edges:", sheets.n, "gum:", gum(mb, g))
 
     S.clear_objects()
-    objs = ground_uv2.add(wlib.split_cells(mb.to_object("Streets_Edges_decal")), gap=PAGE_GAP)
+    objs = ground_uv2.add(sheets.objects("Streets_Edges") + wlib.split_cells(mb.to_object("Streets_Edges_gum_decal")), gap=PAGE_GAP)
     objs += ground_uv2.add(wlib.split_cells(strips(g, cls, core, lay, feet).to_object("Streets_Ground_Lots_strip_decal")), 8.0, gap=PAGE_GAP)
     path = os.path.join(out_dir or wlib.WORLD_DIR, "Streets_Edges.fbx")
     tris = S.export(objs, path)

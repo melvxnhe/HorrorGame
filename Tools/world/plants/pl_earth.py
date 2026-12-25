@@ -27,7 +27,7 @@ BITS = PC.leaf_material("IW_Plant_EarthBits", "EarthBits", trans=0.45, gloss=0.3
 EDGE, GRAVEL, LITTER = "IW_Ground_Edges", "IW_Plant_EdgeGravel", "IW_Plant_EdgeLitter"
 Z_GROUND = 0.02
 CELL = 7.0
-METRES = (6.0, 15.0, 42.0)
+METRES = (9.0, 24.0, 60.0)
 
 
 def _ground_entry(name, a, b, size_a, size_b, color, second, **props):
@@ -75,13 +75,9 @@ class Plan:
 
     def __init__(self, t):
         self.t = t
-        k = slice(None, None, 2)
-        solid = t.shut | t.house
-        self.wall = T.far(solid)[k, k]
-        self.walk = T.far(t.route)[k, k]
-        hard = np.isin(t.kind, (T.ROAD, T.PAVE, T.LID))
-        self.hard = T.far(hard)[k, k]
-        self.soft = T.far(np.isin(t.kind, (T.SOFT, T.PLATE)) & ~t.house)[k, k]
+        self.wall = T.far(T.half(t.shut | t.house), 2)
+        self.walk = T.far(T.half(t.route), 2)
+        self.hard = T.far(T.half(np.isin(t.kind, (T.ROAD, T.PAVE, T.LID))), 2)
 
     def __call__(self, name, x, y):
         j, i = T.at(x, y)
@@ -323,90 +319,150 @@ def _stone_ring(mb, c, rad, q):
 
 # ---------------------------------------------------------------- Streets_Edges
 
-def _mesh(mb, t, X, Y, cover, marks, mat, cell, lift, heap, keep, stats, name):
-    """cells of the plan where a layer lies: cover at the corners of the grid X, Y. A cell over a step takes the lower ground (what is on the kerb side runs under the kerb)."""
-    k = int(round(cell / T.RES))
-    ny, nx = X.shape[0] - 1, X.shape[1] - 1
+class Sheets:
+    """thin layers as arrays, one mesh per 60 m cell and material: 100,000 faces in a list of tuples took 4 GB"""
+
+    def __init__(self):
+        self.parts = {}                                                          # (material, cell east, cell north) -> [(co, triangles, normals, colours)]
+        self.n = {}
+
+    def add(self, mat, key, co, tri, nor, col, name, m2):
+        self.parts.setdefault((mat, *key), []).append((co, tri, nor, col))
+        self.n[name] = self.n.get(name, 0) + len(tri)
+        self.n[name + " m2"] = round(self.n.get(name + " m2", 0) + m2, 1)
+
+    def objects(self, name):
+        """-> Blender objects <name>[_layer]_decal_cXX_ZZ; the layers lie over each other, so each has a light page of its own"""
+        import bpy
+        import nature_lib as NL
+        layer = {EDGE: "", GRAVEL: "_gravel", LITTER: "_litter"}
+        out = []
+        for (mat, i, j), ps in sorted(self.parts.items()):
+            off = np.cumsum([0] + [len(q[0]) for q in ps])
+            co, nor, col = (np.concatenate([q[k] for q in ps]).astype(np.float32) for k in (0, 2, 3))
+            tri = np.concatenate([q[1] + o for q, o in zip(ps, off)]).astype(np.int32)
+            n = "%s%s_decal_c%02d_%02d" % (name, layer[mat], i, j)
+            me = bpy.data.meshes.new(n)
+            me.vertices.add(len(co)); me.loops.add(tri.size); me.polygons.add(len(tri))
+            me.vertices.foreach_set("co", co.ravel())
+            me.loops.foreach_set("vertex_index", tri.ravel())
+            me.polygons.foreach_set("loop_start", np.arange(0, tri.size, 3, dtype=np.int32))
+            me.polygons.foreach_set("use_smooth", np.ones(len(tri), bool))
+            me.materials.append(NL.material(mat))
+            me.uv_layers.new(name="UVMap", do_init=False).data.foreach_set("uv", co[tri.ravel(), :2].ravel())
+            me.update(calc_edges=True)
+            me.normals_split_custom_set(nor[tri.ravel()])
+            me.color_attributes.new("Col", "BYTE_COLOR", "CORNER").data.foreach_set("color_srgb", col[tri.ravel()].ravel())
+            ob = bpy.data.objects.new(n, me)
+            bpy.context.scene.collection.objects.link(ob)
+            out.append(ob)
+        return out
+
+
+def _mesh(out, key, w, X, Y, cover, marks, mat, cell, lift, heap, keep, name):
+    """cells of the plan where a layer lies: cover at the corners of the grid X, Y. A cell over a step takes the lower ground (what is on the kerb side runs under the kerb).
+    w: hi, lo = highest and lowest ground round every corner and inside every cell"""
     c4 = np.stack([cover[:-1, :-1], cover[:-1, 1:], cover[1:, 1:], cover[1:, :-1]])
-    use = (c4.max(0) > 0.10) & (c4.sum(0) > 0.16) & keep
-    js, is_ = np.nonzero(use)
-    j0, i0 = T.at(X[0, 0] + 1e-4, Y[0, 0] + 1e-4)
-    h = t.h
-    hf = np.where(np.isfinite(h), h, -0.076)
-    ids, faces = {}, 0
+    use = (c4.max(0) > 0.14) & (c4.sum(0) > 0.30) & keep
+    if not use.any():
+        return
     dz = heap * np.clip(cover * 1.25 - 0.35, 0, 1) ** 1.5 * (0.6 + 0.8 * fb(X, Y, 0.45, 81, 2))
     gy, gx = np.gradient(dz, cell)
     nor = swell(X, Y) + np.stack([-gx, -gy, 0 * gx], -1)
     nor /= np.linalg.norm(nor, axis=-1, keepdims=True)
     col = _cols(marks, np.clip(cover, 0, 1))
+    js, is_ = np.nonzero(use)
+    nx = X.shape[1]
+    low = w["step"][js, is_]
+    at = np.stack([js * nx + is_, js * nx + is_ + 1, (js + 1) * nx + is_ + 1, (js + 1) * nx + is_], -1)
+    z = np.where(low[:, None], w["low"][js, is_][:, None], w["corner"].ravel()[at])
+    thick = c4[:, js, is_]
+    other = thick[0] + thick[2] < thick[1] + thick[3]                              # split along the thicker diagonal: rounder edges
+    q = np.where(other[:, None, None], np.array([[0, 1, 3], [1, 2, 3]])[None], np.array([[0, 1, 2], [0, 2, 3]])[None]).reshape(-1, 3)
+    f = np.repeat(np.arange(len(js)), 2)
+    ok = cover.ravel()[at[f[:, None], q]].max(1) > 0.14
+    f, q = f[ok], q[ok]
+    pts, zs = at[f[:, None], q].ravel(), z[f[:, None], q].ravel()
+    code, back = np.unique(np.stack([pts, np.round(zs * 1000).astype(np.int64)], -1), axis=0, return_inverse=True)
+    v, h = code[:, 0], code[:, 1] / 1000.0
+    co = np.stack([X.ravel()[v], Y.ravel()[v], h + lift + dz.ravel()[v] + np.where(h < -0.05, 0.004, 0)], -1)
+    out.add(mat, key, co, back.reshape(-1, 3), nor.reshape(-1, 3)[v], col.reshape(-1, 4)[v], name, float(np.minimum(c4.mean(0), 1)[use].sum()) * cell * cell)
 
-    def corner(j, i, low, z):
-        key = (j, i, z if low else None)
-        if key not in ids:
-            if low:
-                q = z
-            else:
-                a, b = j0 + j * k, i0 + i * k
-                q = float(hf[max(0, a - 2):a + 2, max(0, b - 2):b + 2].max())
-            ids[key] = mb.v((X[j, i], Y[j, i], q + lift + dz[j, i] + (0.004 if q < -0.05 else 0)))
-        return ids[key]
-    for j, i in zip(js.tolist(), is_.tolist()):
-        a, b = j0 + j * k, i0 + i * k
-        w = hf[a - 1:a + k + 1, b - 1:b + k + 1]
-        lo = round(float(np.percentile(w, 6)), 3)
-        step = float(w.max()) - lo > 0.028
-        q = [(j, i), (j, i + 1), (j + 1, i + 1), (j + 1, i)]
-        f = [corner(u, v, step, lo) for u, v in q]
-        if c4[0, j, i] + c4[2, j, i] < c4[1, j, i] + c4[3, j, i]:              # split along the thicker diagonal: rounder edges
-            tri = ((0, 1, 3), (1, 2, 3))
-        else:
-            tri = ((0, 1, 2), (0, 2, 3))
-        for s in tri:
-            if max(cover[q[v]] for v in s) <= 0.10:
-                continue
-            mb.face([f[v] for v in s], [(X[q[v]], Y[q[v]]) for v in s], mat, [tuple(nor[q[v]]) for v in s], [tuple(col[q[v]]) for v in s])
-            faces += 1
-    stats[name] = stats.get(name, 0) + faces
-    stats[name + " m2"] = round(stats.get(name + " m2", 0) + float(np.minimum(c4.mean(0), 1)[use].sum()) * cell * cell)
+
+FINE = 4.5                                                                       # m from the walk routes: cells of 0.1875 m, further away 0.375 m
+FAR = 34.0
 
 
 def films(lay, closed=None):
-    """-> (nature_lib.MB, stats). closed: cells of the plan (0.0625 m) that a crack leaves open and soil must fill (streets_edges.slits)"""
-    NL = _lib()
+    """-> Sheets. closed: cells of the plan (0.0625 m) that a crack leaves open and soil must fill (streets_edges.cracks). Works through the town in cells of 60 m (memory)"""
+    _lib()
+    import wlib
     from scipy import ndimage as ndi
     t = T.town(lay)
     rest = EL.settle(t)
-    heavy = EL.field(t, rest, 1.3)
-    mb, stats = NL.MB(), {}
-    solid = t.shut | t.house
-    hf = np.where(np.isfinite(t.h), t.h, -0.076)
-    hard = np.isin(t.kind, (T.ROAD, T.PAVE, T.LID))
+    heavy = EL.field(t, rest, 1.3).astype(np.float32)
+    del rest
+    walk = T.far(T.half(t.route), 2)
+    out = Sheets()
+    for ci in range(int((T.X0 - wlib.CELL_ORIGIN[0]) // 60), int((T.X0 + T.NX * T.RES - wlib.CELL_ORIGIN[0]) // 60) + 1):
+        for cj in range(int((T.Z0 - wlib.CELL_ORIGIN[1]) // 60), int((T.Z0 + T.NZ * T.RES - wlib.CELL_ORIGIN[1]) // 60) + 1):
+            x0, y0 = wlib.CELL_ORIGIN[0] + 60 * ci, wlib.CELL_ORIGIN[1] + 60 * cj
+            # window in cells of the plan, a multiple of 12 (0.75 m) from the corner of the plan, 4 m wider than the cell
+            i0, i1 = (int(np.floor((x0 + a - T.X0) / T.RES / 12)) * 12 for a in (-4, 64.8))
+            j0, j1 = (int(np.floor((y0 + a - T.Z0) / T.RES / 12)) * 12 for a in (-4, 64.8))
+            i0, j0, i1, j1 = max(i0, 0), max(j0, 0), min(i1, T.NX - 12), min(j1, T.NZ - 12)
+            if i1 - i0 < 24 or j1 - j0 < 24:
+                continue
+            box = (slice(j0, j1 + 6), slice(i0, i1 + 6))
+            half = (slice(j0 // 2, (j1 + 6) // 2), slice(i0 // 2, (i1 + 6) // 2))
+            if not t.core[box].any() or walk[half].min() > FAR:
+                continue
+            _films_cell(out, (ci, cj), (x0, y0), t, walk[half], heavy[half], closed[box] if closed is not None else None, box, i0, j0, i1, j1, ndi)
+    return out
+
+
+def _films_cell(out, key, corner, t, walk, heavy, closed, box, i0, j0, i1, j1, ndi):
+    kind_, house, shut, paint, core_ = t.kind[box], t.house[box], t.shut[box], t.paint[box], t.core[box]
+    solid = shut | house
+    hf = np.where(np.isfinite(t.h[box]), t.h[box], -0.076)
+    hard = np.isin(kind_, (T.ROAD, T.PAVE, T.LID))
     wall = T.far(solid)
-    walk = T.far(t.route)
-    soft = T.far(np.isin(t.kind, (T.SOFT, T.PLATE)) & ~t.house)
-    inside = T.far(hard | (t.kind == T.PLATE))                                  # how far into a soft lot
-    kerb = T.far(ndi.maximum_filter(hf, size=5) - hf > 0.05)                    # the lower side of a step
-    lane = T.far(~np.isin(t.kind, (T.ROAD, T.LID)))
-    shade = ndi.uniform_filter(solid[::4, ::4].astype(np.float32), 13)          # walls all round: damp
-    yard = ndi.grey_dilation(np.where(t.kind == T.SOFT, t.use, 0)[::2, ::2], size=(7, 7))
+    soft = T.far(np.isin(kind_, (T.SOFT, T.PLATE)) & ~house)
+    inside = T.far(hard | (kind_ == T.PLATE))                                    # how far into a soft lot
+    kerb = T.far(ndi.maximum_filter(hf, size=5) - hf > 0.05)                      # the lower side of a step
+    lane = T.far(~np.isin(kind_, (T.ROAD, T.LID)))
+    shade = ndi.uniform_filter(solid[::4, ::4].astype(np.float32), 13)            # walls all round: damp
+    yard = ndi.grey_dilation(np.where(kind_ == T.SOFT, t.use[box], 0)[::2, ::2], size=(7, 7))
     crack = T.far(closed) if closed is not None and closed.any() else None
-    for near, cell in ((True, 0.1875), (False, 0.375)):
+    top = ndi.maximum_filter(hf, size=4)                                          # the ground round a corner: two cells to every side
+    for cell in (0.1875, 0.375):
         k = int(round(cell / T.RES))
-        jj, ii = np.arange(0, T.NZ - k, k), np.arange(0, T.NX - k, k)
-        ii, jj = ii[:(len(ii) // 2) * 2 + 1] if len(ii) % 2 == 0 else ii, jj
-        X, Y = np.meshgrid(T.X0 + ii * T.RES, T.Z0 + jj * T.RES)
+        jj, ii = np.arange(0, j1 - j0 + 1, k), np.arange(0, i1 - i0 + 1, k)
+        X, Y = np.meshgrid(T.X0 + (i0 + ii) * T.RES, T.Z0 + (j0 + jj) * T.RES)
         g = np.ix_(jj, ii)
 
         def s(a, f=1):
-            return a[np.ix_(jj // f, ii // f)]
-        d_wall, d_walk, d_soft, d_in, d_kerb, d_lane = s(wall), s(walk), s(soft), s(inside), s(kerb), s(lane)
-        kind = t.kind[g]
-        mid = np.minimum.reduce([s(walk)[:-1, :-1], s(walk)[1:, 1:]])
-        reach = (mid < 12.0) if near else (mid >= 12.0) & (mid < 45.0)
-        body = t.house[g]
+            return a[np.ix_(np.minimum(jj // f, a.shape[0] - 1), np.minimum(ii // f, a.shape[1] - 1))]
+        d_wall, d_walk, d_soft, d_in, d_kerb, d_lane = s(wall), s(walk, 2), s(soft), s(inside), s(kerb), s(lane)
+        kind = kind_[g]
+        # fine or coarse by blocks of 0.375 m, so that the two grids fill the plan without a gap
+        r = 0.375 / cell
+        a, b = np.arange(len(jj) - 1) // int(r) * int(r), np.arange(len(ii) - 1) // int(r) * int(r)
+        mid = d_walk[np.ix_(a, b)]
+        reach = (mid < FINE) if cell < 0.2 else (mid >= FINE) & (mid < FAR)
+        mx, my = X[:-1, :-1] + cell / 2, Y[:-1, :-1] + cell / 2
+        reach &= (mx >= corner[0]) & (mx < corner[0] + 60) & (my >= corner[1]) & (my < corner[1] + 60)
+        body = house[g]
         body = body[:-1, :-1] & body[1:, 1:] & body[:-1, 1:] & body[1:, :-1]
-        core = t.core[g]
+        core = core_[g]
         keep = reach & ~body & core[:-1, :-1] & core[1:, 1:]
+        if not keep.any():
+            continue
+        n = (len(jj) - 1, len(ii) - 1)
+        w = np.lib.stride_tricks.sliding_window_view(np.pad(hf, 1, mode="edge"), (k + 2, k + 2))[jj[:-1]][:, ii[:-1]].reshape(*n, -1)
+        lo = np.partition(w, w.shape[-1] // 16, -1)[..., w.shape[-1] // 16]
+        z = {"low": lo, "step": w.max(-1) - lo > 0.028, "corner": s(top)}
+        del w
         n1, n2, n3 = fb(X, Y, 0.62, 91), fb(X, Y, 2.6, 92), fb(X, Y, 7.0, 93)
         firm = np.isin(kind, (T.ROAD, T.PAVE, T.LID))
         # -- soil and moss: washed over the borders, blown against walls and kerbs; never as wide for two metres
@@ -419,7 +475,7 @@ def films(lay, closed=None):
         gut = np.where(firm, 1.0 - np.maximum(d_kerb - 0.03, 0) / w, -1)
         cover = np.maximum.reduce([border, foot, gut])
         cover -= 0.9 * (1 - ramp(0.35, 1.0, d_walk)) + 1.2 * ramp(0.25, 0.7, np.where(np.isin(kind, (T.ROAD, T.LID)), d_lane, 0)) * (d_wall > 0.3)
-        cover -= 0.8 * t.paint[g] + 0.55 * (kind == T.LID) + 0.5 * (kind == T.STONE)
+        cover -= 0.8 * paint[g] + 0.55 * (kind == T.LID) + 0.5 * (kind == T.STONE)
         cover = np.where(n3 < 0.30, cover - 0.35, cover)                       # whole stretches somebody keeps clean
         if crack is not None:
             cover = np.maximum(cover, 1.25 - s(crack) / 0.16)
@@ -429,18 +485,17 @@ def films(lay, closed=None):
         marks = np.stack([moss, 0.6 * damp, 0.25 * (1 - moss) * n2], -1)
         u = s(yard, 2)
         stony = np.where(((u == 1) & (n2 > 0.46)) | ((u == 2) & (n3 > 0.55)), 1.0, 0.0) * (d_wall > 0.12)
-        _mesh(mb, t, X, Y, np.where(stony > 0, 0, cover), marks, EDGE, cell, 0.005, 0.014, keep, stats, "soil")
-        _mesh(mb, t, X, Y, np.where(ndi.maximum_filter(stony, 3) > 0, cover, 0), marks * (0.0, 0.7, 1.0), GRAVEL, cell, 0.006, 0.010, keep, stats, "gravel")
+        _mesh(out, key, z, X, Y, np.where(stony > 0, 0, cover), marks, EDGE, cell, 0.005, 0.014, keep, "soil")
+        gravel = np.where(ndi.maximum_filter(stony, 3) > 0, cover, 0)
         # -- the band of gravel along the inside of the gardens
         band = np.where((u == 2) & (kind == T.SOFT), 1.15 - np.maximum(d_in - 0.10, 0) / (0.18 + 0.42 * n1), 0) * (d_in < 0.62)
-        _mesh(mb, t, X, Y, np.clip(band, 0, 1), marks * (0.5, 0.6, 1.0), GRAVEL, cell, 0.007, 0.012, keep, stats, "band")
+        _mesh(out, key, z, X, Y, np.clip(np.maximum(band, gravel), 0, 1), marks * (0.3, 0.7, 1.0), GRAVEL, cell, 0.007, 0.012, keep, "gravel")
         # -- leaves, where many lie: the layer under them
         f = s(heavy, 2)
         lit = np.clip(ramp(16, 95, f) * 1.05 - 0.30 * (n1 - 0.5) - 0.05, 0, 1)
         lit = np.where(f < 14, 0, lit)
         straw = np.clip(ramp(0.45, 0.65, n2) * 0.5, 0, 1)
-        _mesh(mb, t, X, Y, lit, np.stack([straw, 0.45 * damp, 0 * damp], -1), LITTER, cell, 0.009, 0.028, keep, stats, "litter")
-    return mb, stats
+        _mesh(out, key, z, X, Y, lit, np.stack([straw, 0.45 * damp, 0 * damp], -1), LITTER, cell, 0.009, 0.028, keep, "litter")
 
 
 # ---------------------------------------------------------------- Nature_LeafLitter
@@ -457,7 +512,7 @@ def _rect(name):
 
 def leaf(mb, p, name, r, length, wide, order, lod, dark):
     """a dry leaf: folded along the midrib, curled along its length, lying on its tips or on its back"""
-    u0, v0, u1, v1 = _rect(name)["rect"]
+    u0, v0, u1, v1 = _rect(name).rect
     turn = r.uniform(0, 2 * math.pi)
     d, n = np.array((math.cos(turn), math.sin(turn), 0.0)), np.array((-math.sin(turn), math.cos(turn), 0.0))
     up = np.array((0.0, 0.0, 1.0))
@@ -510,7 +565,7 @@ def leaf(mb, p, name, r, length, wide, order, lod, dark):
 
 def stick(mb, p, name, r, length, rad, lod, bent=0.25, sides=3):
     """twig, straw or needle: a thin three-sided tube of one to three pieces"""
-    u0, v0, u1, v1 = _rect(name)["rect"]
+    u0, v0, u1, v1 = _rect(name).rect
     turn, m = r.uniform(0, 6.283), 1 if lod or length < 0.05 else 3 if length > 0.12 else 2
     q = [np.array((p[0], p[1], p[2] + rad + 0.002))]
     for i in range(m):
@@ -536,7 +591,7 @@ def stick(mb, p, name, r, length, rad, lod, bent=0.25, sides=3):
 
 def lump(mb, p, name, r, size, flat=0.6, sides=5, third=None):
     """stone, clod, acorn: half of a rough ball in the ground"""
-    u0, v0, u1, v1 = _rect(name)["rect"]
+    u0, v0, u1, v1 = _rect(name).rect
     if third is not None:
         u0, u1 = u0 + (u1 - u0) * third / 3, u0 + (u1 - u0) * (third + 1) / 3
     turn = r.uniform(0, 6.28)
@@ -568,7 +623,7 @@ def lump(mb, p, name, r, size, flat=0.6, sides=5, third=None):
 
 def shell(mb, p, r):
     """what a cicada leaves behind: a split back, a round head with two eyes, six bent legs. 30 mm"""
-    u0, v0, u1, v1 = _rect("husk")["rect"]
+    u0, v0, u1, v1 = _rect("husk").rect
     turn, roll = r.uniform(0, 6.28), r.gauss(0, 0.5)
     ct, st = math.cos(turn), math.sin(turn)
     a = r.random()
@@ -674,8 +729,8 @@ def litter(lay):
             grow = (1, 1.25, 1.7)[lod]
             if name in LONG:
                 j = rr.choices(range(8), (1.3, 1.3, 1.1, 1.1, 1.2, 1.2, 0.5, 0.35))[0]
-                c = _rect("%s%d" % (name, j))["px"]
-                leaf(mb, (x, y, z), "%s%d" % (name, j), rr, LONG[name] * rr.uniform(0.72, 1.15) * grow, c[3] / c[2], int(o), lod, min(1.0, hv / 90))
+                c = _rect("%s%d" % (name, j)).size
+                leaf(mb, (x, y, z), "%s%d" % (name, j), rr, LONG[name] * rr.uniform(0.72, 1.15) * grow, c[1] / c[0], int(o), lod, min(1.0, hv / 90))
             elif name == "straw":
                 stick(mb, (x, y, z), "straw", rr, rr.uniform(0.05, 0.19) * grow, rr.uniform(0.0011, 0.0020) * grow, lod, 0.18)
             elif name == "needle":
