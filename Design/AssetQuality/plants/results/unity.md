@@ -3,7 +3,7 @@
 State 2026-12-25. Written and compiled without a signed-in Editor: **no line of this has run in Unity.** How to run it: [UNITY_RUN.md](../UNITY_RUN.md).
 
 **Round 1 (orders/engine.md), state of the tasks:** 1 no twins: done, 2 light bake: done, 3 contact shadows: done, 4 light volumes: done, 5 pictures with 2 samples: done, 6 census: done.
-**Round 1b (ROUND1B.md "engine"):** small corners: done, meshes in the census: done, task 7 (hostile review of the shader): done, second reading of the C#: done (sections below).
+**Round 1b (ROUND1B.md "engine"):** small corners: done, meshes in the census: done, UNITY_RUN.md brought up to date: done, task 7 (hostile review of the shader): done, second reading of the C#: done (sections below).
 
 ## What is there
 
@@ -111,27 +111,27 @@ The bench (`bench.py --msaa`) uses 4 samples unless told otherwise: its leaf edg
 - main's numbers beside the count made in Unity in graphics round 1 (`Design/FullReview/graphics/r1/V4_result.md`, same method, the 8 `gr_*` views in common): triangles 4 to 26 % more, draws 17 % fewer to 22 % more. The town has changed since that count, so this shows the right size and no more.
 - Repaired on 25 December: census and bench took the distances of a cell by the start of its name (`Nature_WeedsHerbs` got those of `Nature_Weeds`); now by the file it lies in, as the scene builder does. Both know cells without `_mid` or `_away`. Ground decals cast no shadow in the count.
 
-As the tree lay on 25 December, 08:55, with all families in the middle of their work (**run it again after the merge**):
+As the tree lay on 25 December, 09:28, with the families still at work (**run it again after the merge**):
 
 | | plants: thousand triangles, draws, copies | main | everything beside main |
 |---|---|---|---|
-| evening, mean of 44 views | 99, 259, 217 | 222, 1,268, 443 | -2.9 % triangles, -1,007 draws |
-| night, 24 views | 85, 218, 190 | 163, 961, 335 | -0.3 %, -742 |
-| day, 11 views | 86, 258, 227 | 189, 1,163, 403 | -1.5 %, -903 |
+| evening, mean of 44 views | 105, 272, 228 | 222, 1,268, 443 | -0.3 % triangles, -995 draws of 3,308 |
+| night, 24 views | 91, 230, 200 | 163, 961, 335 | +2.4 %, -730 of 2,586 |
+| day, 11 views | 98, 274, 241 | 189, 1,163, 403 | +1.8 %, -887 of 3,121 |
 
 | Meshes | near / mid / away, thousand triangles | limit of near | MB now | MB as Unity would import them |
 |---|---|---|---|---|
-| `Nature_Weeds` + `Nature_WeedsVerge` | 799 / 100 / 21 | 800 | 37.4 | 42.8 |
-| `Nature_WeedsHerbs` | 478 / 223 / 40 | 450, **over** | 32.1 | 36.8 |
-| `Nature_WeedsLawn` | 707 / 186 / 28 | 450, **over** | 44.8 | 51.4 |
-| `Nature_MoundTrees` | 540 / 210 / 48 | 500, **over** | 32.1 | 39.9 |
-| `Nature_LeafLitter` | 296 / 28 / 5 | 250, **over** | 10.3 | 11.7 |
-| ground decals | 27 | | 1.0 | 1.0 |
-| kits: trees 14.5, shrubs 7.1, pots 3.1, flowers 2.5, herbs 1.4, grass 1.1 | | | 29.7 | 35.6 |
-| **all plants that stand** | | | **187** | **219** |
+| `Nature_Weeds` + `Nature_WeedsVerge` | 810 / 126 / 22 | 800, **over** by 1 % | 38.4 | 43.9 |
+| `Nature_WeedsHerbs` | 448 / 206 / 40 | 450 | 30.5 | 34.9 |
+| `Nature_WeedsLawn` | 420 / 221 / 35 | 450 | 31.3 | 35.8 |
+| `Nature_MoundTrees` | 466 / 160 / 49 | 500 | 28.9 | 36.0 |
+| `Nature_LeafLitter` | 192 / 38 / 12 | 250 | 9.0 | 10.3 |
+| ground decals | 28 | | 1.0 | 1.0 |
+| kits: trees 14.7, shrubs 7.3, pots 3.1, flowers 2.6, herbs 1.4, grass 1.1 | | | 30.2 | 36.3 |
+| **all plants that stand** | | | **169** | **198** |
 
-main has 17 MB of plant meshes and 30 MB of copies in the static batches of each town scene; ours leave the batches (0.9 MB is left). Every mesh has 16-bit indices.
-Dearest over all views: `Nature_MoundTrees` 32 % of all plant triangles. Views that grew most: `li_plaza` at night +55 %, `gr_shrine_gate` +48 %, `gr_shrine_steps` +47 % (the wood). Pictures over their budget: earth 15.0 MB of 8, mound 9.3 of 3.
+main has 17 MB of plant meshes and 30 MB of copies in the static batches of each town scene; ours have none there. Every mesh has 16-bit indices.
+Dearest over all views: `Nature_MoundTrees` 28 % of all plant triangles, ground decals 11 %, `Nature_WeedsHerbs` 10 %. Views that grew most: `li_plaza` at night +62 %, `gr_shrine_gate` +52 %, `gr_plaza_trees` +49 %, `gr_shrine_steps` +46 %. Pictures over their budget: earth 15.0 MB of 8, mound 9.3 of 3.
 
 ## Small corners (round 1b)
 
@@ -198,7 +198,7 @@ All 11 files of the plants, as somebody who wants the first run in Unity to fail
 | a mesh imported before its materials were in the registry keeps tangents for ever | `PlantCheckBatch` names it: import again |
 | `Layout/plants/night/herbs.json` (flowers of karasu-uri that open at night, written by `pl_herbs.py --places`) was read by nobody | the flowers would have stood nowhere, without a word. Scene builder, stage, check, bench, light rule and census now read a folder for each time of day; tried with one plant: it stands in the night count and not in the evening's. The call in `IwWorldBuilder.cs` (our own hook) got one more argument, `ts.name` |
 
-Looked for and not found: a plant that keeps its collider from the kit, a chunk whose levels are swapped, a group that is measured by its bounds and not by metres, a leaf material that the day or night swap of the scene builder replaces, a bake that leaves stand-ins in the scene.
+Suspected, read, and right: only `Prop_*` gets a collider from the kit; the day swap touches six groups of names (`DayNoEmissionPrefixes`) and none of our 20 materials; distances are worked out from metres and the size of the group (`HeightAt`), not from the share of the screen a piece happens to fill; after a bake every plant is compared with the note taken before it.
 
 ## Rules for the builders of the families
 
@@ -235,13 +235,18 @@ Looked for and not found: a plant that keeps its collider from the kit, a chunk 
 - **Unity's own surface shader generator, FXC and HLSLcc have not seen the shader.** The offline check expands it by hand after the known generated code and compiles 374 variants with DXC against Unity's own include files; it cannot
   show what the generator makes of the source. A test with a separate HLSL parser was refused by the permission rules here and left out. First thing to look at after the import.
 - **Direct3D 11: leaf shadows (own pass, task 7) and alpha to coverage can only be judged on the owner's machine.** First thing to look at there: by day, does a street tree throw a shadow with holes?
+- **The picture limit stops the first run**: item 3 of "For thread C". It must go in before `PlantPrefabsBatch`.
+- **Size of the scene files.** 19 MB each today. A cell writes its levels, light volume and flags into the scene, by estimate 12 kB; with 1,973 cells 40 to 50 MB a scene. GitHub warns above 50 MB and refuses above 100. Two thirds of the cells are litter: fewer, larger ones are the first thing to change.
+- **1,970 light volumes** (one for each cell; main has 68) with about 83 thousand points (main 90 thousand), about 5 MB, filled once at load. The time of that is not known; the occlusion bake gets about 5,500 more things that can be hidden.
+- **Unity's build may round the small corners** although nothing written says so: `PlantFormatBatch` shows it in the first minutes, and one line takes it back.
 
 ## For thread C (shared files; not changed by me)
 
 1. **Done by us, agreed (05:15):** `IwWorldBuilder.Far.cs`, `WantsFar`: `&& !IsPlantLevel(renderer)`. Chunks with levels bring their own far mesh; without this the validator wanted a second one as soon as `Nature_MoundTrees` has levels.
 2. **Done by us, agreed (05:15):** `StationBuilder.TownKit.cs`: the heights between the first and the last level are spread in even (geometric) steps. Nothing changes for things with two levels. A station that was built before needs a new build once `Tree_StreetTree_*` has more than two.
-3. `IwMaterialBuilder.cs`: the picture limit `TextureLimitMb` is 290 and the town is at 281.7: raise it by the budget of the plants. Line 274 sets `enableInstancing = false` for all: leave plant materials out,
-   else `BuildBatch` alone switches it off until `PlantPrefabsBatch` or a world build runs.
+3. **MUST, before the first run (UNITY_RUN step 3):** `IwMaterialBuilder.cs` line 158, `TextureLimitMb` from 290 to **340**. The town had 281.7 MB, new pictures of the plants 64.7, old ones for 12 to 24 leave the registry: 322 to 334. Above the limit `Build` answers "no": `PlantPrefabsBatch`,
+   `-iwMake` and every world build end with an error. If earth and mound come down to their budgets it is 13 MB less.
+   Line 274 sets `enableInstancing = false` for all: leave plant materials out, else `BuildBatch` alone switches it off until `PlantPrefabsBatch` or a world build runs.
 4. `IwWorldBuilder.SourceFiles()`: `Layout/plants/*.json` and `Layout/plants/*/*.json` belong into the world stamp, so that a changed place asks for a new world.
 5. `IwWorldValidate`: one line that calls `IwWorldBuilder.PlantSceneProblems(out counted)`.
 6. The dark spots under trees at lamps (LightPools) read the capsules of `World/Vegetation` only: also `World/Plants`.
@@ -261,6 +266,7 @@ Read and right without a change: `IwMeshTrim`, `IwShadowMerge`, `IwDrawCount`, `
 | `Tools/world/plants/offline_compile.sh all`: 12 Editor and 6 player assemblies against the Editor's DLLs and the packages' sources | PASS |
 | `shader_check.py`: 374 compiles over the keyword sets of forward, added lights, the own shadow pass, meta, and all passes of the depth-normals shader; its copied passes against the source in the Editor | PASS, 9 of 10 passes equal, the tenth is ours |
 | `IwPlantMesh.Shrink` outside Unity over all 4,435 plant meshes, output read again in Python | 0 problems |
+| a plant in `Layout/plants/night/` put in for a test (bench, census) | in the night view, not in the evening view; the C# side only compiled |
 | the parts without Unity types (names, places files, merging of entries, shadow rule) in a small program | 21 of 21 (not in the repository) |
 | `census.py`: main's numbers beside the count made in Unity for graphics round 1 | triangles +4 to +26 %, draws -17 to +22 %, on an older state of the town |
 | import, prefabs, stage, checks, build step in Unity | **not run** |
