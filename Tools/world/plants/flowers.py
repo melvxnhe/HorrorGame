@@ -25,7 +25,7 @@ import leaves as L  # noqa: E402
 from atlas import Mat, Mesh, flatten  # noqa: E402,F401
 from leaves import GOLDEN, fbm, frame_of, mix, noise, rng_of, smooth, unit  # noqa: E402
 
-_P = dict(a=0.8, b=0.35, points=None, length=0.02, length_sd=0.08, ratio=0.5, ratio_sd=0.08, skew=0.06, notches=0, notch=0.0,           # outline; notch = depth in shares of the length
+_P = dict(a=0.8, b=0.35, points=None, length=0.02, length_sd=0.08, ratio=0.5, ratio_sd=0.08, skew=0.06, notches=0, notch=0.0, uneven=0.6,           # outline; notch = depth in shares of the length
           stops=((0.0, (0.80, 0.55, 0.05)), (1.0, (0.85, 0.62, 0.06))), edge=None, edge_width=0.10, blotch=None, blotch_at=0.4, blotch_soft=0.25,   # colours from the foot to the tip
           veins=9, vein_col=None, vein=0.15, crinkle=0.0, ripple=0.00008, through=0.72, gloss=0.18, under=None, brown=0.15,
           fold=(0.0, 0.25), droop=(0.1, 0.6), curl=(-0.4, 0.3), wave=(0.0, 0.0006), wave_n=(1.0, 2.5), twist=0.15, sabre=0.10)
@@ -39,11 +39,11 @@ def _pt(**k):
 
 _SPOON = [(0, 0), (0.10, 0.10), (0.16, 0.26), (0.34, 0.42), (0.72, 0.58), (0.98, 0.76), (0.90, 0.92), (0.55, 0.995), (0.25, 1.0), (0, 0.985)]
 PETALS = {
-    "marigold_red": _pt(points=_SPOON, length=0.019, ratio=0.95, notches=2, notch=0.05, stops=((0, (0.78, 0.42, 0.03)), (0.28, (0.62, 0.13, 0.02)), (0.85, (0.50, 0.065, 0.02)), (1, (0.56, 0.10, 0.02))),
-                        edge=(0.82, 0.45, 0.03), edge_width=0.10, crinkle=0.00035, wave=(0.0006, 0.0018), curl=(-0.5, 0.5), vein=0.10),
-    "marigold_orange": _pt(points=_SPOON, length=0.018, ratio=0.95, notches=2, notch=0.05, stops=((0, (0.80, 0.42, 0.02)), (0.5, (0.80, 0.33, 0.015)), (1, (0.83, 0.38, 0.02))), edge=(0.85, 0.47, 0.03),
+    "marigold_red": _pt(points=_SPOON, length=0.0185, ratio=1.02, notches=1, notch=0.075, uneven=1.0, stops=((0, (0.78, 0.42, 0.03)), (0.28, (0.62, 0.13, 0.02)), (0.85, (0.50, 0.065, 0.02)), (1, (0.56, 0.10, 0.02))),
+                        edge=(0.80, 0.42, 0.03), edge_width=0.055, crinkle=0.00035, wave=(0.0006, 0.0018), curl=(-0.5, 0.5), vein=0.10),
+    "marigold_orange": _pt(points=_SPOON, length=0.0180, ratio=1.02, notches=1, notch=0.075, uneven=1.0, stops=((0, (0.80, 0.42, 0.02)), (0.5, (0.80, 0.33, 0.015)), (1, (0.83, 0.38, 0.02))), edge=(0.85, 0.47, 0.03),
                            crinkle=0.00040, wave=(0.0008, 0.0022), curl=(-0.5, 0.5)),
-    "marigold_yellow": _pt(points=_SPOON, length=0.018, ratio=0.95, notches=2, notch=0.05, stops=((0, (0.80, 0.54, 0.02)), (1, (0.83, 0.60, 0.04))), crinkle=0.00040, wave=(0.0008, 0.0022), curl=(-0.5, 0.5)),
+    "marigold_yellow": _pt(points=_SPOON, length=0.0180, ratio=1.02, notches=1, notch=0.075, uneven=1.0, stops=((0, (0.80, 0.54, 0.02)), (1, (0.83, 0.60, 0.04))), crinkle=0.00040, wave=(0.0008, 0.0022), curl=(-0.5, 0.5)),
     "sunflower": _pt(a=0.55, b=0.78, length=0.070, ratio=0.28, stops=((0, (0.72, 0.40, 0.02)), (0.3, (0.80, 0.52, 0.03)), (1, (0.82, 0.58, 0.04))), veins=11, vein=0.22, vein_col=(0.70, 0.42, 0.02), ripple=0.00020,
                      fold=(0.05, 0.4), droop=(0.0, 0.7), wave=(0.0005, 0.0015), brown=0.4),
     "zinnia": _pt(a=0.7, b=0.28, length=0.026, ratio=0.42, stops=((0, (0.50, 0.08, 0.10)), (1, (0.66, 0.10, 0.20))), veins=7, vein=0.18, ripple=0.00014, fold=(-0.1, 0.1), droop=(0.2, 0.9), curl=(0.1, 0.6)),
@@ -72,9 +72,11 @@ def _petal(sp, seed, ppm, name):
     for s in (1, -1):
         h = L.half_points(sp["points"]) if sp["points"] is not None else L.half_simple(sp["a"] * rng.uniform(0.92, 1.08), sp["b"] * rng.uniform(0.9, 1.1))
         h = h * [W / 2 * (1 + s * sk), Lm]
-        if sp["notches"]:
+        if sp["notches"]:                                                      # no two teeth alike
             k = np.abs(h[:, 0]) / (W / 2)
-            h[:, 1] -= Lm * sp["notch"] * (0.5 + 0.5 * np.cos(math.pi * (2 * k * sp["notches"] + (0 if sp["notches"] % 2 else 1)))) * smooth(0.55, 0.85, h[:, 1] / Lm)
+            wob = 0.55 * np.interp(k, np.linspace(0, 1, 5), np.r_[0, rng.normal(0, 1, 4)]) * sp["uneven"]
+            deep = 1 + sp["uneven"] * np.interp(k, np.linspace(0, 1, 6), rng.uniform(-0.9, 0.9, 6))
+            h[:, 1] -= Lm * sp["notch"] * deep * (0.5 + 0.5 * np.cos(math.pi * (2 * k * sp["notches"] + (0 if sp["notches"] % 2 else 1)) + wob)) * smooth(0.55, 0.85, h[:, 1] / Lm)
         h[0, 0] = 0
         h[-1, 0] = 0
         sides.append(h * [s, 1])
@@ -109,7 +111,7 @@ def _petal(sp, seed, ppm, name):
     if sp["blotch"] is not None:
         c = mix(c, sp["blotch"], smooth(sp["blotch_at"] + sp["blotch_soft"] / 2, sp["blotch_at"] - sp["blotch_soft"] / 2, t + 0.10 * streak + 0.12 * np.abs(q)))
     if sp["edge"] is not None:
-        c = mix(c, sp["edge"], smooth(1.25, 0.6, np.maximum(D, 0) / (sp["edge_width"] * W / 2) + 0.35 * fine) * smooth(0.25, 0.6, t))
+        c = mix(c, sp["edge"], smooth(1.45, 0.45, np.maximum(D, 0) / (sp["edge_width"] * W / 2) + 0.30 * fine + 0.55 * big + 0.65 * streak) * smooth(0.25, 0.6, t))
     vc = np.array(sp["vein_col"] if sp["vein_col"] is not None else np.asarray(st[-1][1]) * 0.72, np.float32)
     c = mix(c, vc, v * sp["vein"])
     c = c * (1 + 0.05 * big + 0.05 * streak + 0.02 * fine)[..., None]
@@ -255,21 +257,29 @@ def marigold(seed=0, color="orange", size=0.040, ppm=5000, stalk=0.05, full=1.0)
     s = size / 0.040
     pt = petal_set("marigold_" + color, 6, seed=(seed, "a"), ppm=ppm) if isinstance(color, str) else color
     inn = petal_set("marigold_" + ("orange" if color == "red" else color), 5, seed=(seed, "b"), ppm=ppm, length=0.015, ratio=0.75) if isinstance(color, str) else color
-    out = petals_round(pt, 8, 0.0035 * s, 0.05, s, seed=(seed, 0), jitter=0.10, droop=0.55)
+    out = petals_round(pt, 8, 0.0040 * s, 0.10, s, seed=(seed, 0), jitter=0.10, z=0.0010 * s, droop=0.28)
     if full > 0.4:
-        out += petals_round(pt, 8, 0.0030 * s, 0.32, 0.90 * s, seed=(seed, 1), turn=0.4, jitter=0.12, z=0.002 * s, droop=0.45)
+        out += petals_round(pt, 8, 0.0034 * s, 0.30, 0.88 * s, seed=(seed, 1), turn=0.4, jitter=0.13, z=0.0020 * s, droop=0.35)
     if full > 0.7:
-        out += petals_round(pt, 7, 0.0026 * s, 0.62, 0.74 * s, seed=(seed, 2), turn=0.1, jitter=0.16, z=0.0038 * s, droop=0.4)
-    n = int(22 * full) + 6
+        out += petals_round(pt, 7, 0.0028 * s, 0.58, 0.70 * s, seed=(seed, 2), turn=0.1, jitter=0.18, z=0.0030 * s, droop=0.35)
+    core = (0.52, 0.24, 0.02) if color != "yellow" else (0.52, 0.36, 0.02)
+    out.append(ball((0, 0, 0.0025 * s), 0.0052 * s, core, (1, 1, 0.7), n=7, through=0.3))                                   # nothing green shows between the florets
+    n = int(30 * full) + 8
     for i in range(n):
         q = math.sqrt((i + 0.5) / n)
         a = i * GOLDEN
-        e = math.pi / 2 - 0.75 * q + rng.normal(0, 0.10)
+        e = math.pi / 2 - 0.95 * q + rng.normal(0, 0.10)
         d = (math.cos(a) * math.cos(e), math.sin(a) * math.cos(e), math.sin(e))
-        m = inn[int(rng.integers(len(inn)))].mesh(3, 5, s * rng.uniform(0.62, 0.85), seed=int(rng.integers(1 << 30)), curl=rng.uniform(-1.4, -0.4), fold=0.5, droop=rng.uniform(0.2, 0.9))
-        out.append(m.frame(frame_of(d, rng.normal(0, 1, 3) + [0, 0, 0.5]), (math.cos(a) * q * 0.0042 * s, math.sin(a) * q * 0.0042 * s, 0.002 * s)))
-    prof = np.array([(0.0060, 0.0005), (0.0062, -0.004), (0.0056, -0.010), (0.0042, -0.0145), (0.0026, -0.017), (0.0021, -0.022), (0.0016, -0.030)]) * s
-    out.append(L.tube(np.stack([np.zeros(7), np.zeros(7), prof[:, 1]], 1), 0, 0, (0.27, 0.34, 0.13), sides=10, radii=prof[:, 0]))
+        m = inn[int(rng.integers(len(inn)))].mesh(3, 5, s * rng.uniform(0.50, 0.78), seed=int(rng.integers(1 << 30)), curl=rng.uniform(-1.5, -0.5), fold=0.55, droop=rng.uniform(0.2, 1.0))
+        out.append(m.frame(frame_of(d, rng.normal(0, 1, 3) + [0, 0, 0.5]), (math.cos(a) * q * 0.0052 * s, math.sin(a) * q * 0.0052 * s, 0.0035 * s)))
+    if full < 0.7:
+        out += [m.move((0, 0, 0.004 * s)) for m in disc(0.0050 * s, 46, (0.74, 0.40, 0.02), (0.50, 0.26, 0.03), dome=0.5, seed=seed, tip=(0.78, 0.50, 0.04))]
+    prof = np.array([(0.0044, 0.0022), (0.0050, -0.0010), (0.0050, -0.0060), (0.0044, -0.0110), (0.0032, -0.0150), (0.0023, -0.0180), (0.0019, -0.0230), (0.0016, -0.0300)]) * s
+    k = np.linspace(0, 7, 22)
+    prof = np.stack([ndi.map_coordinates(prof[:, j], [k], order=2, mode="nearest") for j in (0, 1)], 1)
+    out.append(L.tube(np.stack([np.zeros(22), np.zeros(22), prof[:, 1]], 1), 0, 0, (0.27, 0.34, 0.13), sides=14, radii=prof[:, 0]))
+    rib = np.arange(9) * 2 * math.pi / 9 + rng.normal(0, 0.05, 9)                                                           # ribs of the cup, its teeth under the florets
+    out += [L.tube([(math.cos(a) * r, math.sin(a) * r, z) for r, z in prof[:15:2]], 0.0006 * s, 0.0003 * s, (0.31, 0.37, 0.15), sides=5) for a in rib]
     if stalk > 0.03:
         st = L.stem((0, 0, prof[-1, 1]), (0, 0, -1), stalk - 0.03, 0.0016 * s, 0.0013 * s, wobble=0.25, seed=(seed, "st"))
         out.append(st.tube((0.27, 0.34, 0.13), sides=7))
@@ -447,7 +457,7 @@ def crape_myrtle(seed=0, length=0.16, width=0.11, flowers=46, buds=40, color=Non
 
 # ---------------------------------------------------------------- ears, needles, scale leaves
 
-def foxtail_ear(seed=0, length=0.055, width=0.009, bristle=0.0075, col=(0.36, 0.42, 0.15), hair=(0.52, 0.53, 0.28), hair_tip=None, bend=0.7, ppm=2000, dense=1.0):
+def foxtail_ear(seed=0, length=0.055, width=0.0085, bristle=0.0095, col=(0.36, 0.42, 0.15), hair=(0.52, 0.53, 0.28), hair_tip=None, bend=0.7, ppm=2000, dense=1.0):
     """Ear of the green foxtail (enokorogusa) from its foot at 0, 0, 0 to +y, nodding by `bend`: rows of small grains and soft bristles. hair_tip e.g. (0.42, 0.20, 0.20) = purple form."""
     rng = rng_of("ear", seed)
     st = L.stem((0, 0, 0), (rng.normal(0, 0.05), 1, 0), length, width * 0.12, width * 0.05, sag=bend, wobble=0.15, n=20, seed=(seed, 0), gravity=(rng.choice([-1, 1]) * 0.8, -0.6, 0))
@@ -478,6 +488,31 @@ def foxtail_ear(seed=0, length=0.055, width=0.009, bristle=0.0075, col=(0.36, 0.
             cc.append(np.asarray(hair) * rng.uniform(0.85, 1.12))
     out.append(Mesh(np.concatenate(V), np.concatenate(F), None, _solid(0.3), np.concatenate(C)))
     out.append(hairs(p0, p1, max(0.00011, 0.36 / ppm), np.array(cc), None if hair_tip is None else hair_tip, tip=0.5))
+    return out
+
+
+def culms(blades, n=9, height=0.50, radius=0.03, seed=0, ear=None, leaves=4, lean=0.35, var=0.35, col=(0.34, 0.39, 0.18), col1=(0.40, 0.42, 0.20), r=0.0011, sag=0.35, light=(0, 0.5, 0.85), top_leaf=0.72, scale=1.0):
+    """Grass in ear from the front, foot at y = 0: n stalks that lean out, each with some blades and an ear. ear = function (seed) -> meshes that grow from 0, 0, 0 to +y (foxtail_ear ...)."""
+    rng = rng_of("culms", seed)
+    out = []
+    for i in range(n):
+        a, q = i * GOLDEN + rng.uniform(-0.4, 0.4), math.sqrt((i + 0.3) / n)
+        x, z = q * math.cos(a), q * math.sin(a)
+        h = height * rng.uniform(1 - var, 1.0)
+        st = L.stem((x * radius, 0, z * radius), (x * lean + rng.normal(0, 0.10), 1, z * lean + rng.normal(0, 0.10)), h, r, r * 0.55, sag=sag * q, wobble=0.35, zigzag=0.03, n=22, seed=(seed, i))
+        out.append(st.tube(col, col1))
+        for k in range(leaves):
+            t = (0.06 + top_leaf * (k + rng.uniform(0, 0.5)) / leaves)
+            p, T, rr = st.at(t * h)
+            b = a + k * math.pi + rng.normal(0, 0.5)
+            o = np.array([math.cos(b), 0, math.sin(b)])
+            d = unit(T * 0.95 + o * rng.uniform(0.35, 0.75))
+            m = blades[int(rng.integers(len(blades)))].mesh(2, 14, scale * rng.uniform(0.75, 1.15) * (1 - 0.35 * abs(t - 0.35)), seed=int(rng.integers(1 << 30)), tint=(rng.uniform(0.94, 1.08),) * 3)
+            out.append(m.frame(frame_of(d, unit(T * 0.6 - o * 0.5 + np.asarray(light, float) * 0.6 + rng.normal(0, 0.15, 3))), p))
+        if ear is not None:
+            p, T, _ = st.at(h)
+            for m in flatten(ear((seed, i))):
+                out.append(m.frame(frame_of(T, (0, 0, 1)), p))
     return out
 
 

@@ -189,7 +189,7 @@ def _sp(**k):
     return d
 
 
-HEART = [(0, 0), (0.16, -0.055), (0.42, -0.125), (0.72, -0.095), (0.94, 0.035), (1.0, 0.19), (0.92, 0.36), (0.72, 0.54), (0.46, 0.71), (0.22, 0.85), (0.07, 0.945), (0, 1)]
+HEART = [(0, 0), (0.16, -0.055), (0.42, -0.125), (0.72, -0.095), (0.94, 0.035), (1.0, 0.19), (0.92, 0.36), (0.70, 0.53), (0.42, 0.69), (0.185, 0.82), (0.06, 0.92), (0.012, 0.985), (0, 1)]
 BROAD = [(0, 0), (0.30, -0.02), (0.66, 0.045), (0.92, 0.18), (1.0, 0.34), (0.90, 0.52), (0.66, 0.70), (0.38, 0.84), (0.14, 0.94), (0.03, 0.985), (0, 1)]
 SPECIES = {
     # trees
@@ -231,7 +231,7 @@ SPECIES = {
     "kudzu": _sp(points=BROAD,  length=0.125, ratio=0.86, ratio_sd=0.10, pairs=6, angle=0.95, arch=0.45, tert="ladder", tert_size=0.0045, quilt=0.00075, groove=0.0006, midrib=0.0016, sec=0.0008,
                  top=(0.225, 0.300, 0.120), vein=(0.44, 0.48, 0.24), under=(0.40, 0.46, 0.33), gloss=0.32, petiole=0.006, petiole_r=0.0013, wave=(0.002, 0.005), droop=(0.2, 0.9), holes=1.0, chew=0.6, spots=3),   # leaflet
     "dokudami": _sp(points=HEART,  length=0.058, ratio=0.88, basal=(0.35, 0.85, 1.5), pairs=2, angle=0.7, arch=0.9, vein_from=0.25, vein_to=0.6, quilt=0.00030, tert_size=0.004,
-                    top=(0.175, 0.250, 0.115), vein=(0.36, 0.38, 0.20), edge=(0.42, 0.13, 0.12), edge_width=0.0008, under=(0.36, 0.33, 0.24), gloss=0.42, petiole=0.030, petiole_r=0.0010,
+                    top=(0.205, 0.285, 0.115), vein=(0.37, 0.41, 0.20), edge=(0.42, 0.13, 0.12), edge_width=0.0008, under=(0.36, 0.33, 0.24), gloss=0.42, petiole=0.030, petiole_r=0.0010,
                     petiole_col=(0.42, 0.20, 0.16), spacing=0.035, holes=0.5, wave=(0.001, 0.003)),
     "mugwort": _sp(shape="pinnatifid", a=0.55, b=0.6, length=0.080, ratio=0.72, lobes=dict(pairs=3, depth=0.72, point=0.75), teeth=26, tooth=0.0016, pairs=3, angle=0.75, arch=0.1, loop=False,
                    top=(0.195, 0.260, 0.130), under=(0.50, 0.53, 0.46), gloss=0.25, petiole=0.012, spacing=0.022, lay="spiral", quilt=0.0002),                                                          # yomogi
@@ -272,6 +272,8 @@ SPECIES = {
                  fold=(0.2, 0.7), droop=(0.4, 1.8), sabre=0.15, twist=0.8, tip_dry=1.0, holes=0, chew=0.3, spots=2, wave=(0, 0.0002), streaks=1.0),
     "miscanthus": _sp(shape="blade", length=0.70, length_sd=0.2, ratio=0.018, parallel=11, pairs=0, midrib=0.0024, vein_top=1.0, vein=(0.60, 0.62, 0.46), ripple=0.00012, quilt=0.0, top=(0.215, 0.285, 0.125),
                       under=(0.29, 0.36, 0.20), gloss=0.35, petiole=0.0, fold=(0.2, 0.6), droop=(0.5, 2.2), sabre=0.1, twist=0.7, tip_dry=1.0, holes=0, chew=0.2, spots=3, wave=(0, 0.0004), streaks=1.0),                      # susuki
+    "foxtail": _sp(shape="blade", length=0.17, length_sd=0.2, ratio=0.062, parallel=9, pairs=0, midrib=0.0009, vein_top=0.6, ripple=0.00010, quilt=0.0, top=(0.215, 0.300, 0.115), under=(0.26, 0.34, 0.17),
+                   gloss=0.36, petiole=0.0, fold=(0.1, 0.5), droop=(0.5, 1.7), sabre=0.15, twist=0.8, tip_dry=0.8, holes=0, chew=0.4, spots=2, wave=(0.0003, 0.0012), wave_n=(2, 5), streaks=1.0, spacing=0.07, stem_angle=0.6),   # also mehishiba
     "straw": _sp(shape="blade", length=0.26, length_sd=0.25, ratio=0.014, parallel=6, pairs=0, midrib=0.0005, ripple=0.00012, quilt=0.0, top=(0.46, 0.38, 0.22), under=(0.48, 0.41, 0.26), vein=(0.55, 0.47, 0.30),
                  gloss=0.2, petiole=0.0, fold=(0.4, 1.0), droop=(0.6, 2.6), twist=2.0, tip_dry=0.2, holes=0, chew=0, spots=4, wave=(0.0002, 0.0008), through=0.4, streaks=1.4, age=0.0),
 }
@@ -1137,13 +1139,17 @@ def stalked(lf, rng, scale=1.0, petiole=None, pitch=None, tint=0.07, nu=4, nv=8,
     return out
 
 
-def trifoliate(leaflets, seed=0, stalk=0.12, stalk_r=0.0016, col=(0.36, 0.40, 0.18), open_=1.25, end=0.03, side=0.86, spread=1.0, fold=None, droop=None, **shape):
-    """Kudzu, clover, beans: three leaflets on a stalk. end = stalk of the middle leaflet, side = size of the side leaflets, open_ = their angle."""
+def trifoliate(leaflets, seed=0, stalk=0.12, stalk_r=0.0016, col=(0.36, 0.40, 0.18), open_=1.25, end=0.03, side=0.86, spread=1.0, fold=None, droop=None, back=0.0, **shape):
+    """Kudzu, clover, beans: three leaflets on a stalk. end = stalk of the middle leaflet, side = size of the side leaflets, open_ = their angle, back = how far the stalk comes from behind (0 .. 1.3 rad)."""
     rng = rng_of("tri", seed)
     out = []
     k = np.linspace(0, 1, 9)
     if stalk > 0:
-        out.append(tube(np.stack([0.04 * stalk * np.sin(k * 3.1) * rng.uniform(-1, 1), k * (stalk + end), 0.05 * stalk * np.sin(k * 3.1)], 1), stalk_r * 1.2, stalk_r * 0.7, col, sides=6))
+        f = np.minimum(k * (stalk + end) - stalk, 0)                              # < 0 below the side leaflets
+        line = np.stack([0.04 * stalk * np.sin(k * 3.1) * rng.uniform(-1, 1), k * (stalk + end), 0.05 * stalk * np.sin(k * 3.1)], 1)
+        line[:, 1] = np.where(f < 0, stalk + f * math.cos(back), line[:, 1])
+        line[:, 2] += f * math.sin(back)
+        out.append(tube(line, stalk_r * 1.2, stalk_r * 0.7, col, sides=6))
     for i, a in enumerate((0, 1, -1)):
         lf = leaflets[int(rng.integers(len(leaflets)))]
         ang = a * open_ * spread * rng.uniform(0.85, 1.12) + rng.normal(0, 0.06)
@@ -1264,8 +1270,9 @@ def twig(leaves, length=0.35, spacing=None, seed=0, lay=None, side=5, side_len=0
 
 
 def clump(leaves, stems=12, radius=0.08, height=0.25, seed=0, spacing=None, lean=0.35, col=(0.36, 0.30, 0.16), col1=None, r=0.0016, flat=0.45, angle=1.0, lay=None, sizes=(0.75, 1.0, 0.95, 0.55), light=(0, 0.75, 0.65),
-          start=0.25, var=0.35, sag=0.25, scale=1.0, tops=None, **k):
-    """An herb with many upright leafy stems, seen from the front: ground at y = 0. lean = how far the outer stems lean out, tops = function (rng, point, direction) -> meshes on each tip."""
+          start=0.25, var=0.35, sag=0.25, scale=1.0, tops=None, wobble=0.22, zigzag=0.08, **k):
+    """An herb with many upright leafy stems, seen from the front: ground at y = 0. More leaves face the eye with light=(0, 0.5, 1), or tip the whole thing towards it: moved(clump(...), axis=(1, 0, 0), angle=0.4).
+    lean = how far the outer stems lean out, wobble / zigzag = how crooked they are, tops = function (rng, point, direction) -> meshes on each tip."""
     rng = rng_of("clump", seed)
     first = next((q for q in leaves if isinstance(q, Leaf)), None)
     sp = first.sp if first is not None else _BASE
@@ -1275,7 +1282,7 @@ def clump(leaves, stems=12, radius=0.08, height=0.25, seed=0, spacing=None, lean
         x, z = q * math.cos(a), q * math.sin(a)
         h = height * (1 - var * q ** 2 * 0.8) * rng.uniform(1 - var * 0.6, 1.05)
         d = (x * lean + rng.normal(0, 0.08), 1, z * lean + rng.normal(0, 0.08))
-        st = stem((x * radius, 0, z * radius), d, h, r * rng.uniform(0.8, 1.1), r * 0.55, sag=sag * q, wobble=0.35, zigzag=0.08, n=18, seed=(seed, i))
+        st = stem((x * radius, 0, z * radius), d, h, r * rng.uniform(0.8, 1.1), r * 0.55, sag=sag * q, wobble=wobble, zigzag=zigzag, n=18, seed=(seed, i))
         out.append(st.tube(col, col1 or col))
         face = unit(np.asarray(light, float) + np.array([x, 0, z]) * 0.8)
         out += leafy(st, leaves, lay=lay or sp["lay"], spacing=spacing or sp["spacing"], start=start, angle=angle, sizes=sizes, facing=face, flat=flat, seed=(seed, i), turn=rng.uniform(0, 6.28), scale=scale, **k)
@@ -1335,7 +1342,8 @@ def blade_strip(k=6, seed=0, species="grass", w=512, h=2048, blade=(0.006, 0.30)
         n = int(cols[i + 1] - cols[i])
         q = ((np.arange(n) + 0.5) / n * 2 - 1)[None].repeat(h, 0).astype(np.float32)
         t = (1 - (np.arange(h) + 0.5) / h)[:, None].repeat(n, 1).astype(np.float32)
-        c, _, r, th, gl = _blade_fields(rng, sp, h, n, q, t, blade[0], blade[1])
+        one = dict(sp, tip_dry=sp["tip_dry"] * float(rng.choice([0.0, 0.35, 0.8, 1.5])) * rng.uniform(0.7, 1.3))        # every blade dries differently
+        c, _, r, th, gl = _blade_fields(rng, one, h, n, q, t, blade[0], blade[1])
         parts.append((np.clip(c, 0.01, 1), _slopes(ndi.gaussian_filter(r, 0.6), blade[0] / n, blade[1] / h), np.clip(th, 0, 1), np.clip(gl, 0, 1)))
         boxes[str(i)] = (i / k, 0.0, (i + 1) / k, 1.0)
     pic = {"albedo": np.concatenate([p[0] for p in parts], 1), "normal": np.concatenate([p[1] for p in parts], 1), "through": np.concatenate([p[2] for p in parts], 1),
@@ -1490,16 +1498,23 @@ def wall_patch(leaves, width=0.5, height=0.5, n=130, seed=0, tip=(0, -1, 0), fac
     edge = rng.uniform(-1, 1, (ny + 3, nx + 3))
     pts = []
     for i in range(vines):
-        x = width * (i + rng.uniform(0.2, 0.8)) / vines - width / 2
-        st = stem((x, -height / 2 * 0.9, 0), (rng.normal(0, 0.25), 1, 0), height * rng.uniform(0.8, 0.98), 0.0024, 0.0011, wobble=1.1, n=30, seed=(seed, i))
+        x = width * 0.8 * ((i + rng.uniform(0.2, 0.8)) / vines - 0.5)
+        st = stem((x, -height * 0.42, 0), (rng.normal(-0.5 * x / width, 0.15), 1, 0), height * rng.uniform(0.70, 0.88), 0.0022, 0.0009, wobble=0.55, n=30, seed=(seed, i))
+        st.p[:, 0] = np.clip(st.p[:, 0], -width * 0.42, width * 0.42)
         out.append(st.tube(vine_col, kind="bark"))
         pts.append(st)
+    seen = np.zeros((0, 2))
     while k < n and tries < n * 6:
         tries += 1
-        x, y = rng.uniform(-0.5, 0.5), rng.uniform(-0.5, 0.5)
-        e = float(ndi.map_coordinates(edge, [[(y + 0.5) * ny + 1], [(x + 0.5) * nx + 1]], order=1)[0])
-        if min(0.5 - abs(x), 0.5 - abs(y)) < 0.05 + rough * (0.12 + 0.18 * e):
+        q = rng.uniform(-0.5, 0.5, (5, 2))                                         # of five places the one with the most room: no heaps, no holes
+        e = ndi.map_coordinates(edge, [(q[:, 1] + 0.5) * ny + 1, (q[:, 0] + 0.5) * nx + 1], order=1)
+        q = q[np.minimum(0.5 - abs(q[:, 0]), 0.5 - abs(q[:, 1])) >= 0.05 + rough * (0.12 + 0.18 * e)]
+        if not len(q):
             continue
+        if len(seen):
+            q = q[[np.argmax(((q[:, None] - seen[None]) ** 2 * [width ** 2, height ** 2]).sum(2).min(1))]]
+        x, y = q[0]
+        seen = np.vstack([seen, q[:1]])
         lf = leaves[int(rng.integers(len(leaves)))]
         a = rng.normal(0, fan)
         d = np.array([T0[0] * math.cos(a) - T0[1] * math.sin(a), T0[0] * math.sin(a) + T0[1] * math.cos(a), 0])
