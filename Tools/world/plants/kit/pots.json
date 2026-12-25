@@ -223,7 +223,7 @@
    ],
    "lod_tris": [
     5652,
-    953,
+    1109,
     18
    ],
    "model_height": 0.353,
@@ -467,7 +467,7 @@
     215
    ],
    "model_height": 0.86,
-   "model_radius": 0.665,
+   "model_radius": 0.677,
    "note": "row of blocks as a shelf, chrysanthemums on stakes, hibiscus",
    "tris": 7583
   },
@@ -715,14 +715,14 @@
     80
    ],
    "lod_tris": [
-    1854,
-    585,
+    2042,
+    625,
     34
    ],
-   "model_height": 1.058,
+   "model_height": 1.099,
    "model_radius": 0.305,
    "note": "blue school pot, morning glory on rings",
-   "tris": 1854
+   "tris": 2042
   },
   "Tree_Potted_3": {
    "class": "pot",
@@ -734,14 +734,14 @@
     80
    ],
    "lod_tris": [
-    1610,
-    550,
+    1802,
+    584,
     18
    ],
-   "model_height": 1.062,
-   "model_radius": 0.435,
+   "model_height": 0.997,
+   "model_radius": 0.396,
    "note": "planter with a bar and strings, morning glory",
-   "tris": 1610
+   "tris": 1802
   },
   "Tree_Potted_4": {
    "class": "pot",
@@ -753,14 +753,14 @@
     80
    ],
    "lod_tris": [
-    1789,
-    330,
+    2213,
+    390,
     38
    ],
-   "model_height": 0.57,
-   "model_radius": 0.37,
+   "model_height": 0.621,
+   "model_radius": 0.38,
    "note": "aloe in a brown glazed pot",
-   "tris": 1789
+   "tris": 2213
   },
   "Tree_Potted_5": {
    "class": "pot",

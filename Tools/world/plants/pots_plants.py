@@ -288,13 +288,13 @@ def aloe(seed, h=0.34, stems=3):
             t = i / (m - 1)
             p, d = at(pts, lerp(0.45, 1.0, t))
             az = i * GOLDEN + a
-            L = r.uniform(0.20, 0.27) * lerp(0.95, 0.65, max(0, t - 0.7) / 0.3) * (1.0 if b == 0 else 0.75)
+            L = r.uniform(0.22, 0.30) * lerp(0.95, 0.65, max(0, t - 0.7) / 0.3) * (1.0 if b == 0 else 0.75)
             el = lerp(-0.05, 1.25, t) + r.normal(0, 0.1)
             c = curve(p, polar(az, el), L, 5, pull=lerp(0.95, 0.25, t), wobble=0.05, r=r)
             dead = t < 0.15 and r.random() < 0.6
             if dead:
                 c = curve(p, polar(az, -0.4), L * 0.7, 4, to=(0, 0, -1), pull=1.2, wobble=0.2, r=r)
-            P.ribbon("aloe0", c, 0.048 * r.uniform(0.85, 1.0), None, fold=0.55, nv1=2, pic=True, taper=(1, 1, 1), dry=0.35 if dead else 0.0, sway=0.02)
+            P.ribbon("aloe0", c, 0.056 * r.uniform(0.88, 1.05), None, fold=0.50, nv1=2, pic=True, taper=(1, 1, 1), dry=0.35 if dead else 0.0, sway=0.02)
     return P
 
 
@@ -707,7 +707,7 @@ def andon(seed, R=0.135, z0=0.0, z1=0.78, leaves=48, buds=4, rags=3, open_=5):
             p, d = at(pts, t)
             out = unit(np.array([p[0], p[1], 0]))
             old = t < 0.38 and r.random() < 0.45
-            _hang(P, p, out, ["asagao0", "asagao1", "asagao2"], np.interp(t, [0, 0.5, 1], [0.95, 0.9, 0.55]) * r.uniform(0.75, 1.1), r, 0.050, old="asagaoY" if old else None, dry=0.1 if old else 0.0, up=0.7)
+            _hang(P, p, out, ["asagao0", "asagao1", "asagao2"], np.interp(t, [0, 0.5, 1], [0.95, 0.95, 0.75]) * r.uniform(0.78, 1.12), r, 0.050, old="asagaoY" if old else None, dry=0.1 if old else 0.0, up=0.7)
     for i in range(buds + rags):
         pts, a = vines[i % 3]
         t = lerp(0.35, 0.98, (i + 0.5) / (buds + rags))
@@ -991,11 +991,11 @@ def edamame(seed, h=0.55, n=3, sprays=6):
 ARCH = {
     "pela_a": (40, 48, lambda n: geranium(n, 0.25, 5, 2, 4)), "pela_b": (40, 40, lambda n: geranium(n, 0.19, 4, 1, 2, spread=0.9)), "pela_c": (40, 48, lambda n: geranium(n, 0.27, 5, 0, 6, yellow=0.25)),
     "crassula_a": (32, 32, lambda n: crassula(n, 0.30, 2)), "crassula_b": (32, 32, lambda n: crassula(n, 0.24, 1)),
-    "aloe_a": (48, 40, lambda n: aloe(n, 0.36, 3)), "aloe_b": (40, 40, lambda n: aloe(n, 0.26, 2)),
+    "aloe_a": (48, 40, lambda n: aloe(n, 0.42, 5)), "aloe_b": (40, 40, lambda n: aloe(n, 0.26, 2)),
     "spider_a": (56, 56, lambda n: spider(n, 34, 0.29, 3)), "spider_b": (48, 32, lambda n: spider(n, 26, 0.24, 0)),
     "fern_a": (56, 48, lambda n: fern(n, 17, 0.42)), "fern_b": (48, 40, lambda n: fern(n, 13, 0.33)),
     "rhapis_a": (64, 104, lambda n: rhapis(n, 0.95, 6)), "rhapis_b": (56, 72, lambda n: rhapis(n, 0.62, 4)),
-    "andon_a": (40, 80, lambda n: andon(n, 0.135, 0.0, 0.76, 51)),
+    "andon_a": (40, 80, lambda n: andon(n, 0.135, 0.0, 0.80, 66, 4, 3, 6)),
     "mari_a": (40, 40, lambda n: marigold(n, 0.25, 0.28, 10, 3)), "mari_b": (40, 40, lambda n: marigold(n, 0.21, 0.23, 7, 3, 20, 5)),
     "vinca_a": (40, 48, lambda n: vinca(n, 0.31, 0.32, 14, "W")), "vinca_b": (40, 40, lambda n: vinca(n, 0.25, 0.26, 10, "P", None, 34, 7)),
     "shiso_a": (40, 56, lambda n: shiso(n, 0.40, 3)), "shiso_b": (32, 40, lambda n: shiso(n, 0.30, 2)),
@@ -1015,7 +1015,7 @@ ARCH = {
     "asagao_net": (168, 200, lambda n: curtain(n, "asagao", 1.80, 2.16, 0.24, 400, 125, (0.85, 1.30), clump="asagaoC", yellow=0.06, buds=10, rags=12, fruits=0, holes=3, ck=(1.05, 1.35), blooms=30)),
     "goya_net": (168, 200, lambda n: curtain(n, "goya", 1.80, 2.22, 0.24, 430, 130, (0.95, 1.50), clump="goyaC", yellow=0.07, fruits=9, holes=3, flowers=30, ck=(1.05, 1.35))),
     "goya_thin": (168, 200, lambda n: curtain(n, "goya", 1.76, 2.16, 0.24, 360, 95, (0.90, 1.40), clump="goyaC", yellow=0.12, fruits=5, holes=6, top=0.80, flowers=26, ck=(0.95, 1.25))),
-    "asagao_strings": (64, 80, lambda n: curtain(n, "asagao", 0.56, 0.78, 0.0, 86, 6, (0.72, 1.0), feet=(-0.2, 0.02, 0.22), clump="asagaoC", yellow=0.10, buds=7, rags=5, fruits=0, holes=1, net=0, both=0.4, depth=0.06)),
+    "asagao_strings": (64, 80, lambda n: curtain(n, "asagao", 0.56, 0.78, 0.0, 96, 13, (0.72, 1.0), ck=(0.50, 0.70), blooms=7, feet=(-0.2, 0.02, 0.22), clump="asagaoC", yellow=0.10, buds=4, rags=4, fruits=0, holes=1, net=0, both=0.4, depth=0.06)),
     "negi_c": (40, 56, lambda n: negi(n, ((-0.06, 0), (0.05, 0.012)), 0.56, 7, 0.0)), "negi_d": (40, 56, lambda n: negi(n, ((-0.055, 0.01), (0.03, -0.01)), 0.50, 7, 0.04)),
     "kyuri_net": (248, 144, lambda n: curtain(n, "kyuri", 3.0, 1.72, 0.06, 340, 130, (0.85, 1.30), feet=(-1.25, -0.75, -0.25, 0.25, 0.75, 1.25), clump="kyuriC", yellow=0.05, foot_dead=0.45, fruits=10, holes=4, both=0.45, depth=0.08, flowers=34, ck=(0.95, 1.25))),
     "taro_a": (88, 96, lambda n: taro(n, 0.90, 9, 1.16, 4)), "taro_b": (80, 80, lambda n: taro(n, 0.74, 8, 1.05, 4)), "taro_c": (88, 104, lambda n: taro(n, 1.00, 9, 1.22, 4)),

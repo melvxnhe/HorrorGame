@@ -190,7 +190,7 @@ def ajisai_head(seed, kind):
         p = d * [0.074, 0.062, 0.060] * r.uniform(0.93, 1.03)
         fl = F.petals_round(sets[int(r.choice(4, p=[0.42, 0.30, 0.18, 0.10]))], 4, 0.0004, 0.12, r.uniform(0.80, 1.05), seed=(seed, i), jitter=0.12, turn=r.uniform(0, 6))
         out += [m.frame(L.frame_of(np.cross(d, [0.2, 1, 0.3]), d), p) for m in fl]
-    out.append(F.ball((0, 0, -0.004), 0.050, (0.17, 0.20, 0.12), n=8))
+    out.append(F.ball((0, 0, -0.004), 0.057, (0.40, 0.44, 0.52) if kind == "blue" else (0.50, 0.36, 0.40), n=8))
     return out
 
 
@@ -574,7 +574,7 @@ def gain(n):
     if stem in GREENS or stem in ("goyaC", "asagaoC", "kyuriC", "tomatoC", "nasuC", "mameC", "hibiC"):
         k = {"taro": 0.77, "nasu": 0.88, "nasuC": 0.86, "kyuri": 0.95, "kyuriC": 0.95, "hibiC": 0.80}.get(stem, 1.0)
         return tuple(k * v for v in LIFT)
-    return (1.08, 1.08, 1.05) if stem in ("vincaCW", "vincaCP", "mariC") else (1.10, 1.10, 1.06) if stem in ("goyaY", "asagaoY", "nasuY") else (0.88, 0.90, 0.90) if stem == "okraY" else (1, 1, 1)
+    return (1.30, 1.32, 1.20) if stem == "aloe" else (1.08, 1.08, 1.05) if stem in ("vincaCW", "vincaCP", "mariC") else (1.10, 1.10, 1.06) if stem in ("goyaY", "asagaoY", "nasuY") else (0.88, 0.90, 0.90) if stem == "okraY" else (1, 1, 1)
 
 
 def lifted(pic, k):

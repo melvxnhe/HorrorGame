@@ -522,7 +522,7 @@ def negi_row(g):
     """Leeks for the winter: a line of clumps, the earth drawn up to them."""
     xs = np.linspace(-1.42, 1.42, 13)
     ridge(g, 0.46, 0.10)
-    _row(g, ("negi_c", "negi_d"), list(xs), 0.075, 0.42, 0.018, yaw=None, k=1.0)
+    _row(g, ("negi_c", "negi_d"), list(xs), 0.075, 0.33, 0.018, yaw=None, k=1.0)
     _weeds(g, 5)
 
 
@@ -530,7 +530,7 @@ def imo_row(g):
     """Sweet potatoes: the whole ridge under leaves."""
     ridge(g, 0.72, 0.13)
     if g.lod < 2:
-        g.plant("imo_a", Frame((0, 0, 0.075)), thin=0.50)
+        g.plant("imo_a", Frame((0, 0, 0.075)), thin=0.30)
     else:
         far_row(g, "imo_a", 0.35)
         PP.plant("imo_a").far(g.mb, Frame((0, 0, 0.0)), "far_imo_a", 0.0, both=False)
@@ -672,6 +672,9 @@ KINDS = {
 
 # ---------------------------------------------------------------- pictures of whole plants for level 2 (tex_pots.py far)
 
+FAR_TONE = {"asagao_net": 0.85, "goya_net": 0.83, "goya_thin": 0.85, "kyuri_net": 0.83, "imo_a": 0.85, "vinca_row": 0.84, "vinca_roww": 0.84, "olea_a": 0.86, "ajisai_rose": 0.90, "taro_a": 1.22, "taro_b": 1.22, "taro_c": 1.22}       # measured with bench.py --lods: no jump of light where the picture takes over
+
+
 def photograph_far(rects, names=None):
     import os
 
@@ -693,5 +696,6 @@ def photograph_far(rects, names=None):
             v += [(mb.co[i][0], mb.co[i][2], -mb.co[i][1]) for i in face]
             uv += [(q[0] - 1.0, q[1]) for q in u]
             f += [(k, k + i, k + i + 1) for i in range(1, len(face) - 1)]
-        at.cell(n, [A.Mesh(v, f, uv, m)], pad=1, depth=0.45)
+        t = FAR_TONE.get(n[4:], 1.0)
+        at.cell(n, [A.Mesh(v, f, uv, m)], pad=1, depth=0.45, gain=(t, t, t))
     at.save()
