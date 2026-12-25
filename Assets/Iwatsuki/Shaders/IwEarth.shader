@@ -2,7 +2,7 @@
 // The light, the sky at a grazing angle and the painted wear map are those of IW/Town, so that no border shows where a yard meets a road. New is what soil needs:
 //   two grounds in one material, laid into each other along their own crumbs: the alpha of a colour map is the height of the pixel, evenly spread over 0..1;
 //   _ALPHATEST_ON: a thin layer (litter, crumbs, moss at the foot of a wall) ends at its own leaves and crumbs: a pixel stays where its height is above 1 - cover;
-//   vertex colours, 1 = nothing special: R 1 - share of the second ground, G 1 - damp, B 1 - trodden (fines pressed flat, pale), A cover of a thin layer.
+//   vertex colours, 1 = nothing special: R 1 - share of the second ground, G 1 - damp, B 1 - trodden (fines pressed flat, pale), A (1 + cover of a thin layer) / 2.5.
 //   Surf map: R, G normal, B how open a pixel is, A smoothness.
 //   _TownMap = Town_WearMap by world position: R tone (x2), G drifted soil and dust, B moss, A polished. _TownNoise (tileable): R clouds, G blotches.
 // The pictures lie on the ground by world position (x right, z up; tiling = repeats per metre), so the mesh needs neither tangents nor exact texture coordinates (a player keeps those in
@@ -172,8 +172,9 @@ Shader "IW/Earth"
             #endif
             half cover = 1.0h;
             #ifdef _ALPHATEST_ON
-                cover = IN.color.a + _Fray * (n.z + 0.4h * n.y - 0.7h) * (4.0h * IN.color.a * (1.0h - IN.color.a));
-                cover = c.a - 1.0h + cover;
+                cover = IN.color.a * 2.5h - 1.0h;       // from -1 (far outside) to 1.5: the edge runs where the plan says, not along the triangles
+                half k = saturate(cover);
+                cover += c.a - 1.0h + _Fray * (n.z + 0.4h * n.y - 0.7h) * (4.0h * k * (1.0h - k));
                 clip(cover);
                 cover = saturate(0.55h + cover * 4.0h);         // the lowest crumbs at its edge lie in the shade of the others
             #endif

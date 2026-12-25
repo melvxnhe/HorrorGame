@@ -154,8 +154,13 @@ def _marks(use, x, y, plan, ctx):
     return np.clip(np.stack([second, damp * (1 - 0.6 * worn), worn], -1), 0, 1)
 
 
+def veil(cover):
+    """cover of a thin layer (-1 .. 1.5; it shows from 0 up) as IW/Earth reads it out of the alpha of a corner"""
+    return (np.clip(cover, -1, 1.5) + 1) / 2.5
+
+
 def _cols(m, cover=None):
-    c = np.concatenate([1 - m, np.ones(m.shape[:-1] + (1,)) if cover is None else np.asarray(cover)[..., None]], -1)
+    c = np.concatenate([1 - m, np.ones(m.shape[:-1] + (1,)) if cover is None else veil(np.asarray(cover))[..., None]], -1)
     return np.clip(c, 0, 1)
 
 
@@ -314,7 +319,7 @@ def _stone_ring(mb, c, rad, q):
     for i in range(k):
         j = (i + 1) % k
         f = [a[i], b[i], b[j], a[j]]
-        mb.face(f, [mb.co[v][:2] for v in f], EDGE, [(0, 0, 1)] * 4, [(1 - g[i], .75, 1, 1), (1 - g[i], .85, 1, 0), (1 - g[j], .85, 1, 0), (1 - g[j], .75, 1, 1)])
+        mb.face(f, [mb.co[v][:2] for v in f], EDGE, [(0, 0, 1)] * 4, [(1 - g[i], .75, 1, veil(1.0)), (1 - g[i], .85, 1, veil(-0.1)), (1 - g[j], .85, 1, veil(-0.1)), (1 - g[j], .75, 1, veil(1.0))])
 
 
 # ---------------------------------------------------------------- Streets_Edges
@@ -362,15 +367,16 @@ class Sheets:
 def _mesh(out, key, w, X, Y, cover, marks, mat, cell, lift, heap, keep, name):
     """cells of the plan where a layer lies: cover at the corners of the grid X, Y. A cell over a step takes the lower ground (what is on the kerb side runs under the kerb).
     w: hi, lo = highest and lowest ground round every corner and inside every cell"""
+    cover = np.clip(cover, -1, 1.5)
     c4 = np.stack([cover[:-1, :-1], cover[:-1, 1:], cover[1:, 1:], cover[1:, :-1]])
-    use = (c4.max(0) > 0.14) & (c4.sum(0) > 0.30) & keep
+    use = (c4.max(0) > 0.04) & keep
     if not use.any():
         return
     dz = heap * np.clip(cover * 1.25 - 0.35, 0, 1) ** 1.5 * (0.6 + 0.8 * fb(X, Y, 0.45, 81, 2))
     gy, gx = np.gradient(dz, cell)
     nor = swell(X, Y) + np.stack([-gx, -gy, 0 * gx], -1)
     nor /= np.linalg.norm(nor, axis=-1, keepdims=True)
-    col = _cols(marks, np.clip(cover, 0, 1))
+    col = _cols(marks, cover)
     js, is_ = np.nonzero(use)
     nx = X.shape[1]
     low = w["step"][js, is_]
@@ -380,16 +386,16 @@ def _mesh(out, key, w, X, Y, cover, marks, mat, cell, lift, heap, keep, name):
     other = thick[0] + thick[2] < thick[1] + thick[3]                              # split along the thicker diagonal: rounder edges
     q = np.where(other[:, None, None], np.array([[0, 1, 3], [1, 2, 3]])[None], np.array([[0, 1, 2], [0, 2, 3]])[None]).reshape(-1, 3)
     f = np.repeat(np.arange(len(js)), 2)
-    ok = cover.ravel()[at[f[:, None], q]].max(1) > 0.14
+    ok = cover.ravel()[at[f[:, None], q]].max(1) > 0.04
     f, q = f[ok], q[ok]
     pts, zs = at[f[:, None], q].ravel(), z[f[:, None], q].ravel()
     code, back = np.unique(np.stack([pts, np.round(zs * 1000).astype(np.int64)], -1), axis=0, return_inverse=True)
     v, h = code[:, 0], code[:, 1] / 1000.0
     co = np.stack([X.ravel()[v], Y.ravel()[v], h + lift + dz.ravel()[v] + np.where(h < -0.05, 0.004, 0)], -1)
-    out.add(mat, key, co, back.reshape(-1, 3), nor.reshape(-1, 3)[v], col.reshape(-1, 4)[v], name, float(np.minimum(c4.mean(0), 1)[use].sum()) * cell * cell)
+    out.add(mat, key, co, back.reshape(-1, 3), nor.reshape(-1, 3)[v], col.reshape(-1, 4)[v], name, float(np.clip(c4, 0, 1).mean(0)[use].sum()) * cell * cell)
 
 
-FINE = 4.5                                                                       # m from the walk routes: cells of 0.1875 m, further away 0.375 m
+FINE = 6.5                                                                       # m from the walk routes: cells of 0.1875 m, further away 0.375 m
 FAR = 34.0
 
 
@@ -423,7 +429,7 @@ def films(lay, closed=None):
 
 def _films_cell(out, key, corner, t, walk, heavy, closed, box, i0, j0, i1, j1, ndi):
     kind_, house, shut, paint, core_ = t.kind[box], t.house[box], t.shut[box], t.paint[box], t.core[box]
-    solid = shut | house
+    solid = (shut & ~t.prop[box]) | house
     hf = np.where(np.isfinite(t.h[box]), t.h[box], -0.076)
     hard = np.isin(kind_, (T.ROAD, T.PAVE, T.LID))
     wall = T.far(solid)
@@ -434,7 +440,7 @@ def _films_cell(out, key, corner, t, walk, heavy, closed, box, i0, j0, i1, j1, n
     shade = ndi.uniform_filter(solid[::4, ::4].astype(np.float32), 13)            # walls all round: damp
     yard = ndi.grey_dilation(np.where(kind_ == T.SOFT, t.use[box], 0)[::2, ::2], size=(7, 7))
     crack = T.far(closed) if closed is not None and closed.any() else None
-    top = ndi.maximum_filter(hf, size=4)                                          # the ground round a corner: two cells to every side
+    top = ndi.maximum_filter(hf, size=2)                                          # the highest of the four cells that touch a corner
     for cell in (0.1875, 0.375):
         k = int(round(cell / T.RES))
         jj, ii = np.arange(0, j1 - j0 + 1, k), np.arange(0, i1 - i0 + 1, k)
@@ -467,41 +473,41 @@ def _films_cell(out, key, corner, t, walk, heavy, closed, box, i0, j0, i1, j1, n
         firm = np.isin(kind, (T.ROAD, T.PAVE, T.LID))
         # -- soil and moss: washed over the borders, blown against walls and kerbs; never as wide for two metres
         w = 0.03 + 0.62 * np.clip(n1 * 1.5 - 0.28, 0, 1) ** 1.6 * (0.35 + 1.1 * n2)
-        border = np.where(firm, 1.12 - d_soft / w, 1.12 - np.maximum(d_in - 0.05, 0) / (0.4 * w + 0.03))
+
+
+        def fall(d, w):                                                            # 0 at the distance w; never steeper than the grid can draw, or the edge follows the triangles
+            return (w - d) / np.maximum(w, cell)
+        border = np.where(firm, fall(d_soft, w), fall(np.maximum(d_in - 0.05, 0), 0.4 * w + 0.03)) + 0.12
         border = np.where(d_in > 0.5, -1, border)
         w = 0.02 + 0.30 * np.clip(n1 * 1.6 - 0.35, 0, 1) * (0.3 + 1.2 * n2)
-        foot = 1.05 - np.maximum(d_wall - 0.05, 0) / w
+        foot = fall(np.maximum(d_wall - 0.05, 0), w) + 0.05
         w = 0.02 + 0.26 * np.clip(n2 * 1.8 - 0.55, 0, 1) * (0.4 + n1)
-        gut = np.where(firm, 1.0 - np.maximum(d_kerb - 0.03, 0) / w, -1)
+        gut = np.where(firm, fall(np.maximum(d_kerb - 0.03, 0), w), -1)
         cover = np.maximum.reduce([border, foot, gut])
         cover -= 0.9 * (1 - ramp(0.35, 1.0, d_walk)) + 1.2 * ramp(0.25, 0.7, np.where(np.isin(kind, (T.ROAD, T.LID)), d_lane, 0)) * (d_wall > 0.3)
         cover -= 0.8 * paint[g] + 0.55 * (kind == T.LID) + 0.5 * (kind == T.STONE)
         cover = np.where(n3 < 0.30, cover - 0.35, cover)                       # whole stretches somebody keeps clean
         if crack is not None:
-            cover = np.maximum(cover, 1.25 - s(crack) / 0.16)
-        cover = np.clip(cover, 0, 1)
+            cover = np.maximum(cover, 1.25 - s(crack) / max(0.16, 0.7 * cell))
         damp = np.clip(1.6 * s(shade, 4) + 0.55 * (n3 - 0.5) + 0.25 * (1 - ramp(0, 0.3, d_wall)), 0, 1)
         moss = np.clip(ramp(0.30, 0.62, damp + 0.5 * (n2 - 0.5)) * ramp(0.25, 0.6, n1) * 1.1, 0, 1)
         marks = np.stack([moss, 0.6 * damp, 0.25 * (1 - moss) * n2], -1)
         u = s(yard, 2)
-        stony = np.where(((u == 1) & (n2 > 0.46)) | ((u == 2) & (n3 > 0.55)), 1.0, 0.0) * (d_wall > 0.12)
-        _mesh(out, key, z, X, Y, np.where(stony > 0, 0, cover), marks, EDGE, cell, 0.005, 0.014, keep, "soil")
-        gravel = np.where(ndi.maximum_filter(stony, 3) > 0, cover, 0)
+        stony = np.clip(np.where(u == 1, (n2 - 0.46) * 14, np.where(u == 2, (n3 - 0.55) * 20, -1.0)), -1, 1.5)       # yards and gardens: gravel here, soil there
+        _mesh(out, key, z, X, Y, np.minimum(cover, 0.9 - stony), marks, EDGE, cell, 0.005, 0.014, keep, "soil")
         # -- the band of gravel along the inside of the gardens
-        band = np.where((u == 2) & (kind == T.SOFT), 1.15 - np.maximum(d_in - 0.10, 0) / (0.18 + 0.42 * n1), 0) * (d_in < 0.62)
-        _mesh(out, key, z, X, Y, np.clip(np.maximum(band, gravel), 0, 1), marks * (0.3, 0.7, 1.0), GRAVEL, cell, 0.007, 0.012, keep, "gravel")
+        band = np.where((u == 2) & (kind == T.SOFT), 1.15 - np.maximum(d_in - 0.10, 0) / (0.18 + 0.42 * n1), -1)
+        _mesh(out, key, z, X, Y, np.maximum(band, np.minimum(cover, 0.6 + stony)), marks * (0.3, 0.7, 1.0), GRAVEL, cell, 0.007, 0.012, keep, "gravel")
         # -- leaves, where many lie: the layer under them
         f = s(heavy, 2)
-        lit = np.clip(ramp(16, 95, f) * 1.05 - 0.30 * (n1 - 0.5) - 0.05, 0, 1)
-        lit = np.where(f < 14, 0, lit)
         straw = np.clip(ramp(0.45, 0.65, n2) * 0.5, 0, 1)
-        _mesh(out, key, z, X, Y, lit, np.stack([straw, 0.45 * damp, 0 * damp], -1), LITTER, cell, 0.009, 0.028, keep, "litter")
+        _mesh(out, key, z, X, Y, np.minimum((f - 24) / 55 - 0.5 * (n1 - 0.5), 1.05), np.stack([straw, 0.45 * damp, 0 * damp], -1), LITTER, cell, 0.009, 0.028, keep, "litter")
 
 
 # ---------------------------------------------------------------- Nature_LeafLitter
 
 C = None
-LONG = {"zel": 0.055, "cher": 0.085, "cam": 0.080, "oak": 0.092, "shii": 0.072, "crape": 0.046, "bamboo": 0.105, "petal": 0.016}
+LONG = {"zel": 0.055, "cher": 0.085, "cam": 0.080, "oak": 0.092, "shii": 0.072, "crape": 0.046, "bamboo": 0.105, "petal": 0.024}
 
 
 def _rect(name):
@@ -511,7 +517,7 @@ def _rect(name):
 
 
 def leaf(mb, p, name, r, length, wide, order, lod, dark):
-    """a dry leaf: folded along the midrib, curled along its length, lying on its tips or on its back"""
+    """a dry leaf: folded along the midrib, curled along its length, lying on its tips or on its back. lod 0: 8 or 12 triangles, 1: a curled strip of 4, 2: a flat piece of 2"""
     u0, v0, u1, v1 = _rect(name).rect
     turn = r.uniform(0, 2 * math.pi)
     d, n = np.array((math.cos(turn), math.sin(turn), 0.0)), np.array((-math.sin(turn), math.cos(turn), 0.0))
@@ -520,9 +526,9 @@ def leaf(mb, p, name, r, length, wide, order, lod, dark):
     curl = r.gauss(0, 1.0) * (0.5 if name.startswith("bamboo") else 1.15)              # radians from base to tip
     fold = abs(r.gauss(0.15, 0.40)) * (1 if curl > 0 else 0.6)
     tilt, roll = r.gauss(0, 0.10 + 0.16 * min(order, 4)), r.gauss(0, 0.12 + 0.16 * min(order, 4))
-    na = 1 if lod else (3 if length > 0.06 and not petal else 2)
-    if lod:
-        curl, fold = curl * 0.3, 0
+    na = 1 if lod == 2 else (3 if length > 0.06 and not petal and not lod else 2)
+    if lod == 2:
+        curl, fold = 0, 0
     s = np.linspace(-0.5, 0.5, na + 1)
     if na == 1:
         P = [(-0.5 * length, 0.0), (0.5 * length, 0.0)]
@@ -532,7 +538,7 @@ def leaf(mb, p, name, r, length, wide, order, lod, dark):
         z = np.concatenate([[0], np.cumsum(np.sin((ang[1:] + ang[:-1]) / 2) / na)])
         P = list(zip(x * length, z * length))
     half = wide * length / 2
-    vs = (-1, 1) if lod else (-1, 0, 1)
+    vs = (-1, 1) if lod or petal else (-1, 0, 1)
     pts = np.zeros((na + 1, len(vs), 3))
     for i, (x, z) in enumerate(P):
         for j, q in enumerate(vs):
@@ -557,7 +563,7 @@ def leaf(mb, p, name, r, length, wide, order, lod, dark):
                 v = f / (len(vs) - 1)
                 uv.append((1 + u0 + (u1 - u0) * e / na, v0 + (v1 - v0) * (1 - v if flip else v)))
                 h = pts[e, f, 2] - p[2] - base
-                o = min(1.0, (0.45 + 18 * h) * (1 - 0.35 * dark) + 0.12 * order)
+                o = min(1.0, (0.70 + 14 * h) * (1 - 0.30 * dark) + 0.10 * order)
                 col.append((max(0.25, o), 1.0, 1.0, a))
                 nn.append(tuple(N[e, f] / np.linalg.norm(N[e, f])))
             mb.face([ids[e][f] for e, f in k], uv, BITS, nn, col)
@@ -715,28 +721,28 @@ def litter(lay):
         key = int((x - T.X0) // CELL), int((y - T.Z0) // CELL)
         return cells.setdefault(key, [NL.MB(), NL.MB(), NL.MB()])[lod]
     n = {}
+    far = plan("walk", rest["x"], rest["y"])
     for q in np.flatnonzero(keep):
         x, y, z, k, o, hv = (float(rest[c][q]) for c in ("x", "y", "z", "kind", "order", "heavy"))
-        name = EL.KINDS[int(k)]
+        name, fresh = EL.KINDS[int(k)], bool(rest["fresh"][q])
         n[name] = n.get(name, 0) + 1
-        r = random.Random("bit:%.3f:%.3f" % (x, y))
+        fine = 0 if far[q] < 3.5 else 1 if far[q] < 14 else 2                      # who walks by sees the curl, from the lane one sees that it lies there
+        lot = random.Random("bit:%.3f:%.3f" % (x, y)).random()
         for lod in range(3):
-            if lod == 1 and r.random() > (0.5 if name in LONG and name != "petal" else 0.12):
+            if lot > ((1, 0.62, 0.28) if name in LONG and name != "petal" else (1, 0.22, 0.05))[lod]:
                 break
-            if lod == 2 and r.random() > 0.24:
-                break
-            mb, rr = mb_of(x, y, lod), random.Random("bit:%.3f:%.3f" % (x, y))
-            grow = (1, 1.25, 1.7)[lod]
+            mb, rr = mb_of(x, y, lod), random.Random("leaf:%.3f:%.3f" % (x, y))
+            grow = (1, 1.27, 1.85)[lod]
             if name in LONG:
-                j = rr.choices(range(8), (1.3, 1.3, 1.1, 1.1, 1.2, 1.2, 0.5, 0.35))[0]
+                j = rr.choices(range(8), (0.7, 0.7, 0.9, 1.0, 0.5, 0.1, 1.6, 1.1) if fresh else (1.3, 1.3, 1.1, 1.1, 1.2, 1.2, 0.5, 0.35))[0]
                 c = _rect("%s%d" % (name, j)).size
-                leaf(mb, (x, y, z), "%s%d" % (name, j), rr, LONG[name] * rr.uniform(0.72, 1.15) * grow, c[1] / c[0], int(o), lod, min(1.0, hv / 90))
+                leaf(mb, (x, y, z), "%s%d" % (name, j), rr, LONG[name] * rr.uniform(0.72, 1.15) * grow, c[1] / c[0], int(o), fine if lod == 0 else 2, min(1.0, hv / 90))
             elif name == "straw":
-                stick(mb, (x, y, z), "straw", rr, rr.uniform(0.05, 0.19) * grow, rr.uniform(0.0011, 0.0020) * grow, lod, 0.18)
+                stick(mb, (x, y, z), "straw", rr, rr.uniform(0.05, 0.19) * grow, rr.uniform(0.0011, 0.0020) * grow, lod + fine, 0.18)
             elif name == "needle":
                 stick(mb, (x, y, z), "nut", rr, rr.uniform(0.07, 0.11) * grow, 0.0009 * grow, 1, 0.1)
             else:
-                stick(mb, (x, y, z), "twig" if rr.random() < 0.6 else "twig_pale", rr, rr.uniform(0.06, 0.30) * grow, rr.uniform(0.0016, 0.0042) * grow, lod, 0.32)
+                stick(mb, (x, y, z), "twig" if rr.random() < 0.6 else "twig_pale", rr, rr.uniform(0.06, 0.30) * grow, rr.uniform(0.0016, 0.0042) * grow, lod + fine, 0.32)
     for x, y, what in _dress(t, plan, lay):
         j, i = T.at(x, y)
         if t.shut[j, i] or not np.isfinite(t.h[j, i]) or plan("walk", x, y) > 14:

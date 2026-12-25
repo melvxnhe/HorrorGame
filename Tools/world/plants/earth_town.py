@@ -5,6 +5,7 @@
     t.kind        what it is: SOFT soil and lawn, ROAD, PAVE (pavement, kerb, lot), LID (gutter lids and gratings), PLATE (the plate under everything), STONE (stepping stones)
     t.paint       True on road paint
     t.shut        True where something stands: walls, houses, poles, posts, cars, solid props (cut 12 to 45 cm over the ground)
+    t.prop        True where a thing stands that somebody can move (planter, machine, bench): part of t.shut; leaves gather there, soil and moss do not
     t.use         which soft lot: 0 none, 1 yard, 2 garden, 3 vegetable_plot, 4 empty_lot
 """
 import hashlib
@@ -183,7 +184,8 @@ def town(lay=None, world=None, cache=True):
             q = [(cx + sn * u * hl + cs * v * hw, cz + cs * u * hl - sn * v * hw) for u, v in ((1, 1), (1, -1), (-1, -1), (-1, 1))]
             dr.polygon([((x - X0) / RES - 0.5, (z - Z0) / RES - 0.5) for x, z in q], fill=1)
         house = polygon([[p[:2] for p in _outline(b)] for b in lay["buildings"]]) > 0
-        t.shut = shut | (np.asarray(im) > 0)
+        t.prop = (np.asarray(im) > 0) & ~shut
+        t.shut = shut | t.prop
         t.house = house
         use = np.zeros((NZ, NX), np.uint8)
         for k, u in enumerate(USES):
@@ -195,7 +197,7 @@ def town(lay=None, world=None, cache=True):
             for f in os.listdir(CACHE):
                 if f.startswith("town_"):
                     os.remove(os.path.join(CACHE, f))
-            np.savez_compressed(path + ".tmp.npz", h=t.h, kind=t.kind, paint=t.paint, shut=t.shut, use=t.use, house=t.house)
+            np.savez_compressed(path + ".tmp.npz", h=t.h, kind=t.kind, paint=t.paint, shut=t.shut, prop=t.prop, use=t.use, house=t.house)
             os.replace(path + ".tmp.npz", path)
     t.core = polygon([lay["boundaries"][0]["polyline"]]) > 0
     t.route = line([lay["walk_route"], lay["walk_route_2"]], 2)

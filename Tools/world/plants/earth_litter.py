@@ -2,7 +2,7 @@
 something holds it: a wall, a kerb, a corner, grass; cars clear the carriageway, feet and brooms the way people walk. Thick in corners and on the lee side, nothing on the trodden
 line, and always the leaves of the tree that stands above. No bpy.
 
-  rest = settle(t)     dict of arrays: x, y, z (m), kind (number in KINDS), order (0 = lies on the ground, 1, 2 .. on others), heavy (leaves per m2 around it)
+  rest = settle(t)     dict of arrays: x, y, z (m), kind (number in KINDS), order (0 = lies on the ground, 1, 2 .. on others), heavy (leaves per m2 around it), fresh (1 = fell since the last broom)
   field(t, rest)       leaves per m2 on the cells of the plan / 2 (0.125 m)
 """
 import hashlib
@@ -27,10 +27,14 @@ TREES = {
     "garden_mix": ({"crape": 0.6, "oak": 0.4}, 5), "vine_wall": ({"cam": 1.0}, 4), "tall_weeds": ({"straw": 1.0}, 14), "weeds": ({"straw": 1.0}, 7), "crop_row": ({"straw": 1.0}, 9),
 }
 BROAD = ({"cam": 1.0}, {"oak": 1.0}, {"shii": 0.85, "oak": 0.15})                     # the evergreen trees of the mound, by number of the tree
-# where water and wind leave things on the station plaza (graphics round 3 and 4, FR-455, FR-561): foot, heading of the line, length, leaves per metre
-PLACES = ((338.5, 3.13, 55, 3.4, 40), (341.9, 5.51, 55, 0.9, 30), (350.2, 11.33, 55, 2.6, 40), (353.9, 13.92, 55, 0.9, 26), (357.5, 16.44, 55, 3.4, 42), (362.6, 20.02, 55, 1.7, 34),
-          (325.9, 7.10, 145, 2.5, 34), (328.0, 4.10, 145, 0.9, 26), (337.2, -1.70, 100, 2.5, 34), (359.95, 12.35, 55, 1.7, 34), (352.75, 18.25, 55, 1.7, 44), (354.0, 16.75, 55, 1.6, 36),
-          (368.2, 18.4, 145, 1.9, 44), (341.15, 6.75, 52, 2.4, 30), (362.1, 16.3, 10, 1.6, 40), (363.4, 15.6, 100, 1.2, 30))
+# where water and wind leave things on the station plaza (graphics round 3 and 4, FR-455, FR-561): foot, heading of the line they lie along, heading they were blown from, length, leaves per metre
+PLACES = ((338.5, 3.13, 55, 145, 4.2, 44), (341.9, 5.51, 55, 325, 1.6, 26), (345.6, 8.10, 55, 145, 2.4, 14), (350.2, 11.33, 55, 145, 3.4, 44), (353.9, 13.92, 55, 325, 1.6, 26), (357.5, 16.44, 55, 145, 4.2, 46),
+          (362.6, 20.02, 55, 325, 2.4, 34),                                                     # the slot drain
+          (325.9, 7.10, 145, 55, 3.2, 36), (328.0, 4.10, 145, 55, 1.6, 24),                     # western border, before the hall
+          (337.2, -1.70, 100, 190, 3.2, 34), (359.95, 12.35, 55, 325, 2.0, 34),                 # edge of a crown; foot of the notice board
+          (352.75, 18.25, 55, 145, 1.9, 42), (354.0, 16.75, 55, 325, 1.8, 34), (368.2, 18.4, 145, 235, 2.2, 44), (341.15, 6.75, 52, 322, 2.8, 32))      # benches, the ring of the willow
+# loose ones the wind drives over the slabs in long thin rows: middle, heading of the wind, length, half width, number
+ROWS = ((361.6, 15.9, 100, 5.5, 0.34, 58), (365.4, 13.6, 100, 4.0, 0.25, 26), (346.0, 4.6, 80, 5.0, 0.30, 34), (333.0, 2.4, 110, 4.5, 0.3, 30), (356.4, 10.9, 80, 4.0, 0.3, 22), (351.0, 15.6, 60, 4.0, 0.35, 24))
 REACH = 9.0                                    # m from a road, a pavement or the walk routes: further away nobody stands
 STEP = 0.022                                   # m a leaf can be blown up
 
@@ -93,6 +97,22 @@ def fb(x, y, scale, seed, octaves=3):
         out = out + amp * ((h(i, j) * (1 - u) + h(i + 1, j) * u) * (1 - v) + (h(i, j + 1) * (1 - u) + h(i + 1, j + 1) * u) * v)
         tot, amp, x, y = tot + amp, amp * 0.5, x * 2.03 + 11.3, y * 2.03 + 5.7
     return out / tot
+
+
+def _crowns(t):
+    """(leaf, x, y, radius) of the trees that stand over paving"""
+    try:
+        import variants
+        table = variants.table()
+    except Exception:                          # noqa: BLE001
+        table = {}
+    leaf = {"Tree_StreetTree": "zel", "Tree_StreetTree_B": "cam", "Tree_StreetTree_C": "crape", "Tree_StreetTree_D": "zel", "Tree_StreetTree_E": "cher"}
+    for v in t.lay["vegetation"]:
+        if v["kind"] not in ("street_tree", "cherry", "crape_myrtle"):
+            continue
+        q = table.get(v["id"])
+        n = leaf.get(q[0] if isinstance(q, (list, tuple)) else None) or {"cherry": "cher", "crape_myrtle": "crape"}.get(v["kind"], "zel")
+        yield n, v["pos"][0], v["pos"][1], max(1.0, float(v.get("radius") or 1.4))
 
 
 def lay_mound(t):
@@ -177,19 +197,46 @@ def settle(t, seed=7, cache=True):
     x, y, k = x[~gone], y[~gone], k[~gone]
     # the plaza: placed by hand
     px, py, pk = [], [], []
-    for cx, cy, line, run, per in PLACES:
-        c = int(run * per)
-        f = math.radians(line)
-        s, q = rng.uniform(-0.5, 0.5, c) * run * (1 + 0.25 * rng.standard_normal(c)), rng.normal(0, 0.13, c)
-        px.append(cx + math.sin(f) * s + math.cos(f) * q)
-        py.append(cy + math.cos(f) * s - math.sin(f) * q)
-        pk.append(np.where(rng.random(c) < 0.95, K["zel"], K["twig"]))
+
+    def put(cx, cy, along, across, u, v):
+        px.append(cx + math.sin(along) * u + math.sin(across) * v)
+        py.append(cy + math.cos(along) * u + math.cos(across) * v)
+        pk.append(np.where(rng.random(len(u)) < 0.96, K["zel"], K["twig"]))
+    for cx, cy, line, blown, run, per in PLACES:
+        c = int(run * per * 1.9)
+        u = rng.uniform(-0.62, 0.62, c) * run
+        clump = fb(u + cx, 0 * u + cy, 0.55, 31, 2) * (1 - np.clip(np.abs(u) / (0.62 * run), 0, 1) ** 3)       # thick here, gone there: never a bar
+        v = np.where(rng.random(c) < 0.82, rng.exponential(0.075 + 0.16 * clump), rng.exponential(0.55, c)) - 0.03
+        ok = rng.random(c) < np.clip(clump * 1.9 - 0.35, 0, 1)
+        put(cx, cy, math.radians(line), math.radians(blown), u[ok], v[ok])
+    for cx, cy, wind, run, half, c in ROWS:
+        u = np.sort(rng.uniform(-0.5, 0.5, c * 3)) * run
+        ok = rng.random(c * 3) < np.clip(fb(u + cy, 0 * u, 0.8, 33, 2) * 2.4 - 0.85, 0, 1)
+        u = u[ok][:c * 2]
+        put(cx, cy, math.radians(wind), math.radians(wind + 90), u, half * (0.45 * np.sin(u * 1.3 + cx) + rng.normal(0, 0.55, len(u)) * (0.4 + fb(u, 0 * u + cx, 1.0, 34, 1))))
     x, y, k = np.concatenate([x] + px), np.concatenate([y] + py), np.concatenate([k] + pk)
+    # what came down since the last broom: loose under every crown beside the ways, yellow and green ones among them, the pink ring of a crape myrtle
+    old = len(x)
+    fx, fy, fk = [], [], []
+    for name, cx, cy, r in _crowns(t):
+        n, per = ("petal", 34) if name == "crape" else (name, 6.5 if name == "zel" else 5.0)
+        a, q = rng.uniform(0, 2 * np.pi, 4000), (r + 0.5) * np.sqrt(rng.uniform(0, 1.0, 4000))
+        qx, qy = cx + np.cos(a) * q, cy + np.sin(a) * q
+        c = rng.poisson(per * math.pi * (r + 0.5) ** 2)
+        ok = np.flatnonzero(rng.random(4000) < np.clip(fb(qx, qy, 0.9, 35, 2) * 2.6 - 0.8, 0, 1) * (1 - 0.5 * q / (r + 0.5)))[:c]
+        fx.append(qx[ok])
+        fy.append(qy[ok])
+        fk.append(np.where(rng.random(len(ok)) < (0.86 if n == "petal" else 0.97), K[n], K["crape"] if n == "petal" else K["twig"]))
+    fx, fy, fk = (np.concatenate(q) for q in (fx, fy, fk))
+    j, i = cell(fx, fy)
+    ok = ~((walk[j, i] < 0.6) & (rng.random(len(fx)) < 0.55)) & ~((lane[j, i] > 0.5) & (rng.random(len(fx)) < 0.80)) & reach[j, i]
+    x, y, k = np.concatenate([x, fx[ok]]), np.concatenate([y, fy[ok]]), np.concatenate([k, fk[ok]])
+    fresh = np.arange(len(x)) >= old
     # exact place inside the cell, away from the wall; order in the pile
     x, y = x + rng.uniform(-0.05, 0.05, len(x)), y + rng.uniform(-0.05, 0.05, len(x))
     j, i = T.at(x, y)
     ok = ~t.shut[j, i] & np.isfinite(t.h[j, i])
-    x, y, k, j, i = x[ok], y[ok], k[ok], j[ok], i[ok]
+    x, y, k, j, i, fresh = x[ok], y[ok], k[ok], j[ok], i[ok], fresh[ok]
     big = ndi.maximum_filter(np.nan_to_num(t.h, nan=-9), size=3)
     small = ndi.minimum_filter(np.nan_to_num(t.h, nan=9), size=3)
     z = np.where(big[j, i] - small[j, i] < 0.03, big[j, i], t.h[j, i])
@@ -201,7 +248,7 @@ def settle(t, seed=7, cache=True):
     start = np.maximum.accumulate(np.where(first, np.arange(len(s)), 0))
     order = np.empty(len(s), int)
     order[perm[s]] = np.arange(len(s)) - start
-    out = {"x": x.astype(np.float32), "y": y.astype(np.float32), "z": z.astype(np.float32), "kind": k.astype(np.uint8), "order": order.astype(np.uint8)}
+    out = {"x": x.astype(np.float32), "y": y.astype(np.float32), "z": z.astype(np.float32), "kind": k.astype(np.uint8), "order": order.astype(np.uint8), "fresh": fresh.astype(np.uint8)}
     f = field(t, out)
     out["heavy"] = f[T.at(x, y)[0] // 2, T.at(x, y)[1] // 2].astype(np.float32)
     if cache:
