@@ -1,7 +1,7 @@
 # Craft research: how to make the best plants (families G W F P T M S E)
 
 For builders and the lead of thread B. **In a hurry: part 3 (tells), your family in part 5, and 1.4.** Lead: part 4 (light, wind, edges).
-State: complete (second version). Changed against the first: 4.1 (no speed bug, the compiler already merges the reads), 4.2 (better formula for kit pieces), costs measured, all snippets compiled together, counts from the layout.
+State: complete (third version). **New and most important: 4.0, the bake takes away almost half of the direction of every lamp.** Changed against the first version: 4.1 (no speed bug, the compiler already merges the reads), 4.2 (formula that knows the damping), costs and effect measured, all snippets compiled together, counts from the layout.
 
 ## 1. What the best games do, and where they are weak
 
@@ -76,7 +76,7 @@ that leans is seen, a row of upright blades melts.
 
 | # | Tell | What to do here | Who | Gain | Cost |
 |---|---|---|---|---|---|
-| 1 | **Every leaf of a plant has the same brightness** at dusk and night: probe light on a bent normal has no contrast from leaf to leaf | One virtual lamp fitted out of the probe (4.2) + the real face of the leaf mixed into the normal (4.3). Check: standard deviation of luma inside a lamp-lit clump over its mean at least 0.35 (filter off) | S | 5 | 1 |
+| 1 | **Every leaf of a plant has the same brightness** at dusk and night: the bake damps the lamps, probe light on a bent normal has no contrast from leaf to leaf | Undo the damping (4.0), one virtual lamp fitted out of the probe (4.2) + the real face of the leaf mixed into the normal (4.3). Check: standard deviation of luma inside a lamp-lit clump over its mean at least 0.35 (filter off) | S | 5 | 1 |
 | 2 | **The lamp shines through the whole plant**: far side and inside as bright as the lamp side | Directional shade from openness and body normal (4.4), only on the lamp's share, not on the ambient | S | 5 | 1 |
 | 3 | **Blades thinner than a pixel** flicker, thin out, vanish (2x MSAA only, no temporal AA) | Width rule: at the distance where a level ENDS its blades and stems are at least 1 pixel = distance / 935: 6.5 mm at 6 m, 17 mm at 16 m, 64 mm at 60 m. Blades get wider and fewer per level at equal covered area; thin stems at the outline 1.5 pixels | all | 5 | 1 |
 | 4 | **Hard line where the plant meets the ground**: the plant floats | Three layers at every foot: root third darkened (R 0.35-0.6) and tinted towards the soil, a skirt of dead thatch, leaves or crumbs lying flat and crossing the border, two or three runner stems outwards. Never a level cut at one height: roots sunk 1-4 cm by noise | G W F E | 5 | 2 |
@@ -107,25 +107,40 @@ that leans is seen, a row of upright blades melts.
 ## 4. Critique of the shader and the plan
 
 What is right and stays: bent body normals, Surf map with light-through, coverage kept in the mips, alpha sharpened to one pixel, one draw for both sides, no fog, no point filtering. What follows is ordered by gain. All snippets
-belong to `IwFoliage.shader` and its copy in `bench.py`. **All of it is put together in a test copy, `/home/user/pw/work/craft/v3/IwFoliage_v3.shader`** (made by `make.py` beside it from the committed shader of 636c16a4): 348 of 348 variants compile with `shader_check.py`; its one complaint is the missing `dithercrossfade`, which is left out on purpose (4.9). Never run in Unity, never seen in a picture: take it as a start, not as a result.
+belong to `IwFoliage.shader` and its copy in `bench.py`. **All of it is put together in a test copy, `/home/user/pw/work/craft/v3/IwFoliage_v3.shader`** (made by `make.py` beside it from the shader of commit 636c16a4): 348 of 348 variants compile with `shader_check.py`; its one complaint is the missing `dithercrossfade`, left out on purpose (4.9).
+The same light runs in the bench: `bench_v3.py` in that folder takes all arguments of `bench.py` (its picture `cmp.png` shows today beside the changes). Not run in Unity.
 
 | Base pass, one pixel (DXC, scalar arithmetic) | today | test copy |
 |---|---|---|
-| kit piece | 353 arithmetic, 2 reads | 602, 2 reads |
-| plant with a light volume | 449, 6 reads | 671, 6 reads |
+| kit piece | 353 arithmetic, 2 reads | 625, 2 reads |
+| plant with a light volume | 449, 6 reads | 692, 6 reads |
 
-So about +220 to +250, no texture read more. If plants fill the whole picture four times over (1080p, 2 billion more operations), that is about 0.3 ms at full use of a 6 T/s card (RTX 3060 class), in practice perhaps 0.5 ms.
+About +240 to +270, no texture read more. If plants fill the whole picture four times over (1080p, 2.2 billion more operations), that is 0.3-0.4 ms at full use of a card with 6 T/s (RTX 3060 class), in practice perhaps 0.6 ms.
 
-**What it gains** (simulation of a round bush, 60,000 points of the visible side, openness from 0 to 1, `/home/user/pw/work/craft/v3/sim.py`; contrast = std / mean on the screen):
+### 4.0 First of all: the bake damps every lamp ("Remove Ringing")
+The probe group of all three town scenes has `m_Dering: 1` (the default of `AddComponent<LightProbeGroup>()`, `IwWorldBuilder.Probes.cs`; also in both Look Lab scenes). Unity then weakens the directional bands of a probe until its dark side does not overshoot.
+Measured on the raw probes of the committed bakes (1,660 of the evening and 1,581 of the night brighter than 10 times the middle one, `v3/dering2.py`): the second band has exactly the form one lamp gives (correlation 0.99-1.00 in the middle) but **only 22-23 % of its strength** against the first band,
+and |L1| / 2 L0 stops at 0.50-0.53, where one lamp with its bounce should give 0.8-0.9. With the usual window 1 / (1 + c l^2 (l+1)^2) (Sloan; that Unity uses this one is my assumption) band 1 keeps **59 %** and band 2 **14 %**.
+Result, if that window is right: the lamp side of a plant gets **57-59 % of its true light** (78 % on the screen), the far side too much. One bake of a small test scene with and without the tick proves it. That is why everything lit by probes stands in a lamp pool like a cut-out: plants, but also people, cars and small things of the café.
 
-| Light | mean light, new / old | contrast old | contrast new | darkest / brightest 5 %, old | new |
-|---|---|---|---|---|---|
-| post lamp above | 1.03 | 0.27 | **0.46** | 0.52 / 1.42 | 0.48 / 1.89 |
-| lamp to the side | 0.99 | 0.30 | **0.56** | 0.50 / 1.47 | 0.40 / 2.09 |
-| dusk sky + lamp | 0.93 | 0.23 | 0.29 | 0.60 / 1.35 | 0.59 / 1.51 |
-| dusk sky only | 0.88 | 0.19 | 0.21 | 0.68 / 1.29 | 0.66 / 1.34 |
+Two ways, they can follow each other:
+- **A, the right one: `lpg.dering = false;` and a new bake** (lead with thread A and C, because everything with probe light changes). Kit pieces then carry an error of 3 % instead of 40 % on the lamp side; the dark side clamps to black in a few directions, which the shader of 4.2 repairs for plants.
+  Try it in the evening scene first: the walk mean will rise a little in lamp pools.
+- **B, only in the leaf shader, without a new bake:** divide the damping out where a lamp rules (4.2). A lamp is what is at least 1.5-5 times brighter than the sky of the scene (middle probe light at plants: evening 0.0052, night 0.0011; under lamps 5-30 times that). One global vector for each scene, set by the scene builder or `IwWind.cs`:
+  `_IwProbe = (0.59, 0.136, 1 / middle light, 0)`; after a bake without ringing removal `(1, 1, 1 / middle light, 0)`; day `(1, 1, 1, 0)` = no lamp, nothing changes.
 
-The mean stays under lamps; under the open dusk sky plants get about 12 % less light (5 % on the screen), because light through every leaf is cut to the outline: raise the factor 0.3 in the ambient part of `through` if the walk mean needs it.
+Seen and measured in the bench (present pieces, 1.8 m, no filter):
+
+| Tree_Shrub | mean luma | std / mean | lamp-side quarter : far quarter | darkest / brightest 5 % |
+|---|---|---|---|---|
+| lantern, today | 38.6 | 0.30 | 1.16 | 23 / 60 |
+| lantern, A alone (shader of today) | 42.9 | 0.33 | 1.37 | 23 / 69 |
+| lantern, B | 48.7 | 0.34 | **1.49** | **20 / 77** |
+| lane lamp, today | 23.8 | 0.31 | 1.14 | 14 / 37 |
+| lane lamp, B | 31.2 | 0.31 | 1.31 | 16 / 48 |
+
+The shrub becomes a body with a lit and a black side. **But look at the second piece: `Tree_VineWall` gets brighter and nothing else (std / mean 0.20 before and after)**, because all its normals point out of the wall, it has no relief and its openness is nearly the same everywhere. The shader can only show what the mesh carries:
+honest openness (4.4), full tilt in the Surf map, real faces (4.3). In a simulation of a round bush with openness from 0 to 1 and leaves turned freely (`v3/sim.py`) the same light brings std / mean from 0.27-0.30 to 0.46-0.56. That is the target for new pieces; the check of 0.35 in part 3 is met only by both together.
 
 ### 4.1 Read the probe once
 **Correction of the first version of this file:** three calls of `SHEvalLinearL0L1_SampleProbeVolume` look like nine 3D reads, but they read the same place and the compiler merges them (measured with DXC: 6 reads in all, before and after). No speed is lost today and none is won. Reading the
@@ -150,8 +165,8 @@ void IwProbe (float3 wp, out half4 r, out half4 g, out half4 b)      // same mat
 ```
 Unity folds a part of the second band into the constant: the true mean of a kit piece is `r.w + unity_SHBr.z / 3` (same for g, b); use it for `focus` and ambient colour only.
 
-### 4.2 The probe is wrong exactly where we look: under lamps
-A linear L1 probe cannot show one lamp. Measured here (numpy, 20,000 directions, truth = integral over the hemisphere; error = rms in % of the brightest value; "focus" = |L1| / 2 L0):
+### 4.2 One virtual lamp out of the probe
+Even without the damping of 4.0 a linear L1 probe cannot show one lamp. Measured here for undamped probes (numpy, 20,000 directions, truth = integral over the hemisphere; error = rms in % of the brightest value; "focus" = |L1| / 2 L0):
 
 | Light at the place | focus | brightest side, L1 linear | directions that come out pure black | error L1 linear | error L1+L2 | error **new**, volumes (L1) | error **new**, kit (L1+L2) |
 |---|---|---|---|---|---|---|---|
@@ -162,29 +177,31 @@ A linear L1 probe cannot show one lamp. Measured here (numpy, 20,000 directions,
 | dusk sky + lamp | 0.51 | 84 % | 1 % | 10 | 2 | 5 | 2 |
 | two lamps from two sides | 0.55 | - | - | 10 | 4 | 10 | 5 |
 
-So weeds (L1 volumes) under a lamp are a quarter too dark on the lamp side and black behind, while a pot beside them (L1 + L2) is right: that is one reason why weeds and shrubs never look as if they stood in the same light. The repair
-is one line on top of the linear value. It keeps L0 and L1 of the probe exactly (the mean brightness of the picture does not move) and yields a **virtual lamp** (direction, colour) that relief, gloss, light-through and shade can use like a real one:
+So weeds and shrubs (light volumes: L1 only) under a lamp are a quarter too dark on the lamp side and black behind, on top of 4.0. The repair keeps the mean of the probe exactly and yields a **virtual lamp** (direction, colour) that relief, gloss, light-through and shade can use like a real one:
 
 ```hlsl
-struct IwLamp { half3 dir, col, amb; half k, focus; };               // col = light of the virtual lamp on a surface that faces it
-IwLamp IwFit (half4 r, half4 g, half4 b)
+float4 _IwProbe;                                                     // see 4.0
+struct IwLamp { half3 dir, col, amb; half k, focus; };               // col = light of the virtual lamp on a surface that faces it (k is in it)
+IwLamp IwFit (half4 r, half4 g, half4 b, half l2)                    // l2 = 1 kit piece, 0 light volume
 {
-    IwLamp o; const half3 Y = half3(0.30, 0.59, 0.11); half3 L0 = half3(r.w, g.w, b.w);
-    float3 v = r.xyz * Y.x + g.xyz * Y.y + b.xyz * Y.z; float m = max(length(v), 1e-5);
-    o.dir = v / m; o.focus = saturate(0.5 * m / max(dot(L0, Y), 1e-5)); o.k = smoothstep(0.35, 0.70, o.focus);
-    o.col = max(0, 2 * half3(dot(r.xyz, o.dir), dot(g.xyz, o.dir), dot(b.xyz, o.dir)));
-    o.amb = L0; return o;
+    IwLamp o; const half3 Y = half3(0.30, 0.59, 0.11);
+    o.amb = half3(r.w, g.w, b.w) + half3(unity_SHBr.z, unity_SHBg.z, unity_SHBb.z) * (l2 / 3);
+    float3 v = r.xyz * Y.x + g.xyz * Y.y + b.xyz * Y.z; float m = max(length(v), 1e-5), mean = max(dot(o.amb, Y), 1e-5);
+    o.dir = v / m; o.focus = min(0.5 * m / (_IwProbe.x * mean), 0.92);                                  // 1 = one lamp and nothing else, 0.5 = open sky
+    o.k = smoothstep(0.35, 0.60, o.focus) * smoothstep(1.5, 5, mean * _IwProbe.z);
+    o.col = max(0, half3(dot(r.xyz, o.dir), dot(g.xyz, o.dir), dot(b.xyz, o.dir))) * (4 * o.focus * mean / m * o.k);
+    return o;
 }
-// Diffuse light: the probe's own value stays; the blurred share of the lamp is taken out and put back as light from one side. Blue sky above and a warm lamp beside stay apart.
-// lin = L0 + L1.n (+ data.ambient of a kit piece = L2 and vertex lights at the bent normal N), x = dot(n, p.dir), X = dot(N, p.dir), l2 = 1 kit piece / 0 light volume, shade = 4.4
+// Diffuse light: the probe's own value stays; the blurred (and damped) share of the lamp is taken out and put back as light from one side. Blue sky above and a warm lamp beside stay apart.
+// lin = L0 + L1.n (+ data.ambient of a kit piece = L2 and vertex lights at the bent normal N), x = dot(n, p.dir), X = dot(N, p.dir), shade = 4.4
 half3 IwLight (IwLamp p, half3 lin, half x, half X, half l2, half shade)
 {
-    half3 lamp = p.col * p.k;
-    return max(0, lin - lamp * (0.25 + 0.5 * x + l2 * 0.15625 * (3 * X * X - 1))) + lamp * saturate(x) * shade;
+    return max(0, lin - p.col * (0.25 + 0.5 * _IwProbe.x * x + l2 * _IwProbe.y * 0.15625 * (3 * X * X - 1))) + p.col * saturate(x) * shade;
 }
-``` The idea is known: fit a directional light to the L1 band (Sloan, *Stupid SH Tricks*, 2008), non-linear L1 (Hazel; error 2-6 % in the same test, but no direction for gloss), an imaginary lamp for baked gloss in Frostbite (O'Donnell, GDC 2018); addresses in part 6. Its limit: two lamps from opposite sides become one weak lamp between them (last row); it is then no worse than today.
+```
+The idea is known: fit a directional light to the L1 band (Sloan, *Stupid SH Tricks*, 2008), non-linear L1 (Hazel; error 2-6 % in the same test, but no direction for gloss), an imaginary lamp for baked gloss in Frostbite (O'Donnell, GDC 2018); addresses in part 6. Its limit: two lamps from opposite sides become one weak lamp between them (last row); it is then no worse than today.
 Without the correction a normal map does nothing useful at night: `L1.n` changes by at most a third of what the lamp does.
-Then `k` is 0 under the open dusk sky and 1 in a lamp pool: soft plants in the open, modelled plants under lamps, without a switch.
+Then `k` is 0 under the open dusk sky and 1 in a lamp pool: soft plants in the open, modelled plants under lamps, without a switch. In the snippets below `p.col` already contains `k`; write `p.col`, not `p.col * p.k`.
 
 ### 4.3 Give each leaf its own face
 All corners carry the normal of the plant's body, so a leaf turned to the lamp and one turned away get the same light. By night this is the whole difference between a plant and a green cloud. The true face costs nothing, `ddx/ddy` of the position are there already:
@@ -195,7 +212,7 @@ F *= dot(F, V) < 0 ? -1 : 1;                                            // alway
 half near = saturate(1.6 - distance(IN.worldPos, _WorldSpaceCameraPos) * 0.12);   // full to 5 m, gone at 13 m
 N = normalize(lerp(N, F, _Facet * near * solid));                       // _Facet 0.55 leaves, 0.35 blades, 0.7 big leaves
 ```
-**Only for real geometry, never for cards** (a card would light up as a plane). To tell them apart without a new channel: the generator writes `u + 1` for real geometry (textures repeat, so the same texel is read) and the shader takes
+**Only for real geometry, never for cards** (a card would light up as a plane; tried in the bench on the present card shrub: lit side : far side falls from 1.5 back to 1.1). To tell them apart without a new channel: the generator writes `u + 1` for real geometry (textures repeat, so the same texel is read) and the shader takes
 `solid = step(1, IN.uv_MainTex.x)`. Cards get the same effect from the Surf map, provided the atlas is baked with the full tilt of each leaf (do not flatten it: a leaf that stands 60 degrees off the card must have |xy| of 0.87) and `_Bump` is 1.
 Two-sided rule: relief flips with the side (it does already), body normal does not, face normal always looks at the eye.
 
@@ -218,7 +235,7 @@ half g = s.Gloss * lerp(0.6, 1, sqrt(p.focus));                         // a wid
 half3 r = reflect(-V, n);
 half so = saturate(lerp(0.55 + dot(r, N), 1, s.Open));                  // a mirror ray that goes into the plant sees no lamp
 half fres = 0.04 + 0.5 * pow(1 - saturate(dot(n, V)), 5) * g;
-spec  = p.col * p.k * Sheen(n, normalize(p.dir + V), g) * shade * so * saturate(dot(n, p.dir) * 4);
+spec  = p.col * Sheen(n, normalize(p.dir + V), g) * shade * so * saturate(dot(n, p.dir) * 4);
 spec += max(0, lin_r) * (1 - 0.7 * p.k) * g * so * fres * 1.5;          // the sky in wax: at dusk the cool top light on camphor, aoki, ivy; lin_r = L0 + L1.r
 ```
 In lamp light a waxy leaf is a dark leaf with a small white mark; put the energy there and take `_Under`, `dust` and age into the gloss (old leaves 0.5 of the young ones). `Sheen` is about 2.8 times the energy of a dielectric at gloss 0.35
@@ -230,7 +247,7 @@ Three faults: the light goes through a whole bush (`Open` is linear), its colour
 half3 tc = s.Albedo * sqrt(s.Albedo / max(max(s.Albedo.r, s.Albedo.g), 0.05)) * _TransTint.rgb;   // light that crossed the leaf is more saturated
 half view = pow(saturate(dot(V, -normalize(p.dir + n * 0.3))), 2);      // seen against the lamp
 half back = saturate(-dot(n, p.dir));                                   // the side one sees looks away from the lamp
-e += tc_ratio * p.col * p.k * _Trans * s.Through * s.Open * s.Open * (0.35 * back + 0.65 * view);
+e += tc_ratio * p.col * _Trans * s.Through * s.Open * s.Open * (0.35 * back + 0.65 * view);
 ```
 (`tc_ratio` = `tc / s.Albedo`, since `e` is multiplied by the albedo later.) Thin and young leaves: brighter and yellower; thick ones (camphor, aoki, camellia) B = 0.15-0.3: nearly dark against the lamp with a yellow vein. Thickness is in the leaf, so
 veins and overlaps must be dark in B: where two leaves lie on each other in the atlas, B is the product, not the maximum. That overlap pattern is what people know from looking up into a lit tree.
@@ -291,7 +308,7 @@ Later, if the pools still look soft: a map of the town with the nearest lamp per
 - `_Variation` changes only warm/cool. Add value: +-8 % by plant; the eye reads value first under this filter.
 - `o.Leaf` for LOD2+ : fade `_Bump` out with distance (`* near2`): relief under one pixel is noise without temporal AA (Toksvig). 1 instruction.
 - Gamma project: mips of the colour map average in gamma space, so contrast-rich cells (white petals between dark leaves) get darker far away than the same thing seen near (one quarter petals of 0.85 between leaves of 0.2: 0.36 instead of 0.48; for leaves alone it hardly matters). Average flower cells in linear light in `atlas.py`, or lift the far levels of family F by tint.
-- Order of work in the plan: atlases first, light later. Turn it round: **4.1 to 4.6 before the first judged picture**, because they decide which atlas details can be seen at all. A leaf atlas judged in the old light gets painted contrast, which then doubles with the new.
+- Order of work in the plan: atlases first, light later. Turn it round: **4.0 to 4.6 before the first judged picture**, because they decide which atlas details can be seen at all. A leaf atlas judged in the old light gets painted contrast, which then doubles with the new.
 
 ## 5. The bar of each family
 
