@@ -126,8 +126,8 @@ def _net(mb, F, a0, a1, z0, z1, d, belly, seam_l, seam_r, r):
     dm = dmb(mb); n = max(1, int(round((z1 - z0) / LIFT)))
     p, q = a0 + (a1 - a0) * r.uniform(0.27, 0.36), a0 + (a1 - a0) * r.uniform(0.62, 0.72); mid = belly * r.uniform(0.55, 1.0)
     parts = ((a0, p, d, d + belly), (p, q, d + belly, d + mid), (q, a1, d + mid, d)) if a1 - a0 > 1.0 else ((a0, a1, d, d),)
-    # the picture (2 m wide, a rope every metre) has two torn places between 0.80 and 1.18 m: a sheet takes the clean part from 1.22 to 2.78, turned back at its folds
-    lo, hi = 1.22, 2.78; w = [u1 - u0 for u0, u1, _, _ in parts]; u = lo if r.random() < 0.5 else hi; us = []; dv = r.choice((0.0, 1.0))
+    # the picture (2 m wide, a rope every metre) has two torn places between 0.80 and 1.38 m: a sheet takes the clean part from 1.40 to 2.79, turned back at its folds
+    lo, hi = 1.40, 2.79; w = [u1 - u0 for u0, u1, _, _ in parts]; u = lo if r.random() < 0.5 else hi; us = []; dv = r.choice((0.0, 1.0))
     for i, x in enumerate(w):
         s = 1 if u + x <= hi and (u == lo or u - x < lo) else -1
         us.append((u, u + s * x)); u += s * x

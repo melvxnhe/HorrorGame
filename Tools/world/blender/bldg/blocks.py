@@ -9,15 +9,15 @@ import random
 import window_rims
 from window_rims import rim_look
 
-from .core import (CTX, FILL, M, MB as MB_, STATS, T, Z, Fa, add, bevel_slab, box, dmb, dot, fbox, frect, mul, newell, obox, own_rng, pipe4, rect, rect_facades, rect_uv, slots, sub, tube)
+from .core import (CTX, FILL, M, MB as MB_, STATS, T, Z, Fa, add, bevel_slab, box, dmb, dot, fbox, frect, mul, newell, obox, own_rng, pipe4, pole_pieces, rect, rect_facades, rect_uv, slots, sub, tube)
 from .walls import cut, flush_walls, holes_on, wall_mat_of, walls
-from .windows import Home, _count, lamp_light, window
+from .windows import BARE, CORRIDOR, OFFICE, STAIR, VENETIAN, VENETIAN_UP, VERTICAL, Home, Recipe, _count, lamp_light, pane_uv, window
 from .roofs import roof_flat, roof_pitched
 from .fittings import acunit, bs_dish, faces_sw, hang_laundry, pot_plant
 from .signs import SIGNS, board_face, sign_band, sign_blade, sign_quad, text_board
-from .roofs import flat_rainpipe, rainpipe
+from .roofs import flat_rainpipe
 from .house import back_fill, side_fill, side_windows, storey_plan
-from .shops import room_cut, shopfront
+from .shops import room_cut, shopfront, shutter
 from .scaffold import scaffolding
 
 # ----------------------------------------------------------------------------------------------- what the blocks are made of
@@ -1111,106 +1111,327 @@ def _wood_flats(mb, b, rng):
     CTX.det = det
 
 
-def build_office(mb, b, rng):
-    """W§4 F: small office / clinic / builder: mosaic or brick-tile cladding, ribbon windows, pilotis parking.
-    b_p2_clinic (W§3.3): red-brick-tile ground floor, white curved upper floor, red medical sign with a white cross."""
-    W, D = b["size"]; wm = wall_mat_of(b)
-    H = float(b["height"]); st = int(b["storeys"])
-    clinic = b["id"] == "b_p2_clinic"
-    pil = b.get("ground") == "pilotis"
-    gh = 3.0
-    base = 0.1
-    par = 0.6
-    fl, sh, z_top = storey_plan(b, base, ground_h=gh, parapet=par)
-    up_mat = "IW_Bldg_WhitePanel" if clinic else wm
-    gmat = "IW_Bldg_BrickRed" if clinic else wm
-    sb = SIGNS["by_building"].get(b["id"], {})
-    # upper volume footprint (clinic: rounded front corner at +x, -y, toward the origin)
-    if clinic:
-        r = 3.2
-        cx, cy = W / 2 - r, -D / 2 + r
-        up = [(-W / 2, -D / 2), (cx, -D / 2)]
-        for i in range(1, 8):
-            ang = -math.pi / 2 + i * (math.pi / 2) / 8
-            up.append((cx + r * math.cos(ang), cy + r * math.sin(ang)))
-        up += [(W / 2, cy), (W / 2, D / 2), (-W / 2, D / 2)]
-    else:
-        up = rect(W, D)
-    zg = base + gh
-    if pil:
-        walls(mb, up, zg, H, up_mat)
-        mb.poly([(p[0], p[1], zg) for p in up][::-1], "IW_Bldg_Concrete")
-        # enclosed ground part
-        if clinic:
-            encl = rect(W / 2 + 0.5, D, -W / 2, -D / 2)
-            back = rect(W / 2 - 0.5, 4.0, 0.5, D / 2 - 4.0)
-            for e in (encl, back):
-                walls(mb, e, 0, zg, gmat)
-            box(mb, 0.5, W / 2 - 0.005, -D / 2 + 0.005, D / 2 - 4.0, 0, 0.02, "IW_Bldg_PilotisFloor", skip=((0, 0, -1),))   # r3: 5 mm
-                                                                                               # inside the column faces
-            Fe = Fa((-W / 2, -D / 2, 0), (1, 0, 0), (0, -1, 0), W / 2 + 0.5)
-            shopfront(mb, Fe, 1.0, W / 2 - 0.8, 2.6, lit=True, rng=rng, door_at=1, floor=0.05)
-            cols = [(W / 2 - 0.25, -D / 2 + 0.25), (W / 2 - 0.25, 0.0), (W / 2 - 0.25, D / 2 - 4.25), (0.75, -D / 2 + 0.25)]   # r3:
-            # the back column ends at the back block instead of standing 5 cm into its wall face
+# ----------------------------------------------------------------------------------------------- offices, workshops, the clinic (research F6 section 2)
+# front: "ribbon" = windows post to post between pilasters, "frame" = single windows in proud concrete frames, "fins" = a ribbon behind upright fins. stair = side of the front with the stair
+# bay: blank wall and landing windows half a storey up. win = width of a window unit, pier / panel = tones of the wall's own finish (no new material), band = slab edges, right = what the
+# ground floor has beside its glass front (no pilotis), sign = (from, to) as shares of the width, lit = (shop, sign) as the town's light was set with.
+_OFFICES = {
+    "b_origin_white_office": dict(front="frame", stair=None, win=1.65, band="IW_Bldg_Concrete", canopy=0.42, right="door", sign=(0.04, 0.96), lit=(True, True), frame="IW_Bldg_AluFrame"),
+    "b_builder_office": dict(front="ribbon", stair=None, win=1.75, pier="Tile45_Grey", right="shutter", lit=(True, False), frame="IW_Bldg_SashBronze", pier_top=1.75),
+    "b_r122n_12": dict(front="ribbon", stair="right", win=1.50, pier="Tile45_White", panel="Tile45_Blue", sign=(0.05, 0.50), lit=(False, False), frame="IW_Bldg_AluFrame"),
+    "b_r122s_09": dict(front="frame", stair="left", win=2.10, pier="Nicho_Tan", band="IW_Bldg_Concrete", sign=(0.02, 0.98), lit=(False, True), frame="IW_Bldg_SashBronze"),
+    "b_r122s_10": dict(front="fins", stair="left", win=1.45, pier="Tile45_Grey", band="IW_Bldg_Concrete", sign=(0.02, 0.98), lit=(True, True), frame="IW_Bldg_AluFrame"),
+    "b_rrw_00": dict(front="ribbon", stair="right", win=1.85, pier="Tile45_Beige", panel="Tile45_Beige", sign=(0.30, 0.72), lit=(False, True), frame="IW_Bldg_SashBlack"),
+    "b_u2_f_001": dict(front="frame", stair="right", win=1.65, band="IW_Bldg_Concrete", right="door", sign=(0.03, 0.46), lit=(True, True), frame="IW_Bldg_AluFrame"),
+}
+
+
+def _ribbon(mb, F, a0, a1, z, h, unit, rng, frame, posts=True, fins=0.0, fin_z=None):
+    """Band of windows from post to post: the strips of wall between the openings disappear behind upright profiles, a sill and a head run through."""
+    dm = dmb(mb); n = max(1, int(round((a1 - a0) / unit))); bw = (a1 - a0) / n; post = 0.10
+    for i in range(n):
+        window(mb, F, a0 + bw * (i + 0.5), z, bw - 0.12 - post, h, rng, office=True, frame=frame)
+    for i in range(n + 1):
+        x = a0 + bw * i
+        if fins:
+            fbox(mb, F, x - 0.055, x + 0.055, fin_z[0], fin_z[1], 0.0, fins, "IW_Bldg_Concrete")
+        elif posts:
+            fbox(dm, F, max(a0, x - 0.062), min(a1, x + 0.062), z - 0.052, z + h + 0.052, 0.0, 0.034, frame, extra_skip=[Z, (0, 0, -1)])
+    fbox(dm, F, a0, a1, z - 0.115, z - 0.052, 0.0, 0.062, frame)
+    fbox(dm, F, a0, a1, z + h + 0.052, z + h + 0.098, 0.0, 0.042, frame)
+    return n
+
+
+def _framed(mb, F, a0, a1, z, h, unit, rng, frame, mat="IW_Bldg_Concrete"):
+    """Single windows in proud frames of concrete: the frame throws a shadow, its lower side is the sill."""
+    dm = dmb(mb); n = max(1, int((a1 - a0) / (unit + 0.42))); bw = (a1 - a0) / n
+    for i in range(n):
+        a = a0 + bw * (i + 0.5); w = min(unit, bw - 0.40); window(mb, F, a, z, w, h, rng, office=True, frame=frame)
+        x0, x1, z0, z1 = a - w / 2 - 0.052, a + w / 2 + 0.052, z - 0.052, z + h + 0.052
+        for q0, q1, c0, c1, d in ((x0 - 0.10, x1 + 0.10, z1, z1 + 0.10, 0.13), (x0 - 0.10, x1 + 0.10, z0 - 0.10, z0, 0.13), (x0 - 0.10, x0, z0, z1, 0.125), (x1, x1 + 0.10, z0, z1, 0.125)):
+            fbox(mb, F, q0, q1, c0, c1, 0.0, d, mat, extra_skip=[] if c1 - c0 < 0.2 else [Z, (0, 0, -1)])
+        if CTX.dec is not None and i % 2 == 0:
+            CTX.notes.setdefault("stains", []).append((F, x0 - 0.05, z0 - 0.10, 0.10, "water"))
+
+
+def _glass(mb, F, a0, a1, z0, z1, d, room, cloth, mat="IW_Window_Dark", hue=0, thing=0):
+    mb.poly_n([F.P(a0, z0, d), F.P(a1, z0, d), F.P(a1, z1, d), F.P(a0, z1, d)], F.n, mat, pane_uv(Recipe(room, hue, 0, cloth, thing), 0, 1, 0, 1))
+
+
+def _hall_door(mb, F, a, z, mat="IW_Window_Dark", w=0.95, h=2.1, side=0.55):
+    """Glazed door of a stair hall: aluminium leaf with a pull bar and a kick plate, a fixed pane beside it, the closer above."""
+    dm = dmb(mb); f = "IW_Bldg_AluFrame"; a0, a1 = a - w / 2, a + w / 2; b1 = a1 + side
+    ok = cut(mb, F, a0 - 0.05, b1 + 0.05, z, z + h + 0.05); e = -0.06 if ok else 0.02
+    for q0, q1, c0, c1 in ((a0 - 0.05, a0, z, z + h), (a1 - 0.025, a1 + 0.025, z, z + h), (b1, b1 + 0.05, z, z + h), (a0 - 0.05, b1 + 0.05, z + h, z + h + 0.05)):
+        fbox(dm, F, q0, q1, c0, c1, e - 0.04, e + 0.05, f, skip_back=False)
+    for q0, q1, c0, c1 in ((a0, a1 - 0.025, z + 0.01, z + 0.22), (a0, a1 - 0.025, z + h - 0.09, z + h), (a0, a0 + 0.075, z + 0.22, z + h - 0.09), (a1 - 0.10, a1 - 0.025, z + 0.22, z + h - 0.09), (a1 + 0.025, b1, z, z + 0.12)):
+        fbox(dm, F, q0, q1, c0, c1, e - 0.02, e + 0.022, f)
+    _glass(mb, F, a0 + 0.075, a1 - 0.10, z + 0.22, z + h - 0.09, e, CORRIDOR, BARE, mat); _glass(mb, F, a1 + 0.025, b1, z + 0.12, z + h, e, CORRIDOR, BARE, mat)
+    fbox(dm, F, a0 + 0.10, a0 + 0.125, z + 0.85, z + 1.35, e + 0.055, e + 0.080, "IW_Bldg_SteelGrey", skip_back=False)
+    for c in (0.90, 1.28):
+        fbox(dm, F, a0 + 0.105, a0 + 0.12, z + c, z + c + 0.02, e + 0.02, e + 0.055, "IW_Bldg_SteelGrey")
+    fbox(mb, F, a0 - 0.05, b1 + 0.05, z - 0.015, z + 0.012, min(e - 0.04, 0.0), 0.10, "IW_Bldg_Stone", skip_back=False)
+
+
+def _dark_front(mb, F, a0, a1, h, base, door_at=0):
+    """Glass front of an office after hours: rooms with their blinds behind the glass (the picture of a dark shop was a black hole)."""
+    dm = dmb(mb); f = "IW_Bldg_AluFrame"; n = max(2, int(round((a1 - a0) / 1.25))); w = (a1 - a0) / n; d = 0.03; r = own_rng("dark front"); cl = r.choice((VENETIAN, VERTICAL, VENETIAN_UP))
+    for i in range(n + 1):
+        fbox(mb, F, a0 + w * i - 0.035, a0 + w * i + 0.035, 0.0, h - 0.08, 0.0, 0.09, f, extra_skip=[Z, (0, 0, -1)])
+    fbox(mb, F, a0 - 0.035, a1 + 0.035, h - 0.08, h, 0.0, 0.09, f); fbox(dm, F, a0, a1, 2.12, 2.17, 0.0, 0.08, f)
+    for i in range(n):
+        x0, x1 = a0 + w * i + 0.035, a0 + w * (i + 1) - 0.035; c = cl if r.random() < 0.8 else BARE
+        _glass(mb, F, x0, x1, 2.17, h - 0.08, d, OFFICE, BARE)
+        if i == door_at:
+            _glass(mb, F, x0 + 0.06, x1 - 0.06, 0.20, 2.04, d + 0.012, OFFICE, BARE)
+            for q0, q1, c0, c1 in ((x0, x0 + 0.06, base, 2.12), (x1 - 0.06, x1, base, 2.12), (x0 + 0.06, x1 - 0.06, base, 0.20), (x0 + 0.06, x1 - 0.06, 2.04, 2.12)):
+                fbox(dm, F, q0, q1, c0, c1, 0.0, 0.065, f)
+            fbox(dm, F, x1 - 0.13, x1 - 0.105, 0.85, 1.30, 0.10, 0.125, "IW_Bldg_SteelGrey", skip_back=False)
+            fbox(mb, F, x0, x1, 0.0, base, 0.0, 0.07, "IW_Bldg_Stone", extra_skip=[(0, 0, -1)])
         else:
-            encl = rect(W, D / 2, -W / 2, 0.0)
-            walls(mb, encl, 0, zg, gmat)
-            box(mb, -W / 2 + 0.005, W / 2 - 0.005, -D / 2 + 0.005, 0.0, 0, 0.02, "IW_Bldg_ConcretePad", skip=((0, 0, -1),))   # r3
-            Fe = Fa((-W / 2, 0.0, 0), (1, 0, 0), (0, -1, 0), W)
-            shopfront(mb, Fe, W * 0.55, W - 0.6, 2.6, lit=rng.random() < 0.6, rng=rng, door_at=0, floor=0.05, office=True)
-            cols = [(-W / 2 + 0.25, -D / 2 + 0.25), (W / 2 - 0.25, -D / 2 + 0.25)]
-            if W > 9:
-                cols.append((0.0, -D / 2 + 0.25))
-        for (px, py) in cols:
-            box(mb, px - 0.25, px + 0.25, py - 0.25, py + 0.25, 0, zg, "IW_Bldg_Concrete" if not clinic else "IW_Bldg_BrickRed")
+            _glass(mb, F, x0, x1, 0.32, 2.12, d, OFFICE, c)
+            fbox(mb, F, x0, x1, 0.0, 0.32, 0.0, 0.06, "IW_Bldg_SteelDark", extra_skip=[(0, 0, -1)])
+
+
+def _guard(dm, x, y, s, faces):
+    """Yellow and black corner guard on a pillar of 50 cm: strips of rubber on its two outer edges, 0.25 to 1.05 m high, scraped."""
+    for nx, ny in faces:
+        F = Fa((x + (nx * s if nx else -s if ny < 0 else s), y + (ny * s if ny else -s if nx > 0 else s), 0), (-ny, nx, 0), (nx, ny, 0), 2 * s)
+        for q0, q1 in ((0.0, 0.055), (2 * s - 0.055, 2 * s)):
+            for k in range(4):
+                frect(dm, F, q0, q1, 0.25 + 0.2 * k, 0.45 + 0.2 * k, 0.012, "IW_Bldg_SafetyYellow" if k % 2 == 0 else "IW_Bldg_SteelDark")
+
+
+def _pilotis(mb, x0, x1, y0, y1, zg, cols, col_mat, F, lamps, lit=True, floor=0.02, bays=True):
+    """Parking under a building: beams between the pillars, a ceiling of boards, tubes, rain pipes at the pillars, wheel stops, white lines. (x0, y0) front left."""
+    dm = dmb(mb); C = "IW_Bldg_Concrete"; s = 0.25
+    fr = lambda y: Fa((x0, y, 0), (1, 0, 0), (0, -1, 0), x1 - x0)
+    box(mb, x0 + 0.03, x1 - 0.03, y0 + 0.03, y0 + 0.38, zg - 0.40, zg - 0.001, C, skip=(Z,))
+    for x in (x1 - 0.38,) + ((x0 + 0.03,) if x0 < -abs(x1) + 0.1 else ()):
+        box(mb, x, x + 0.35, y0 + 0.38, y1, zg - 0.40, zg - 0.001, C, skip=(Z, (0, -1, 0), (0, 1, 0)))
+    for px, py in cols:
+        box(mb, px - s, px + s, py - s, py + s, 0, zg, col_mat, skip=(Z, (0, 0, -1)))
+        _guard(dm, px, py, s, ((0, -1), (1 if px < (x0 + x1) / 2 else -1, 0)))
+        if x0 + 0.6 < px < x1 - 0.6 and py < y0 + 0.6:
+            box(mb, px - 0.15, px + 0.15, y0 + 0.38, y1, zg - 0.36, zg - 0.001, C, skip=(Z, (0, -1, 0), (0, 1, 0)))
+            _downpipe(dm, fr(py + s), px - x0 + 0.12, 0.03, zg - 0.36, -0.07, hopper=False, mat="IW_Bldg_PipeGrey")
+    y = y0 + 1.75
+    while y < y1 - 0.5:                                                       # joints of the ceiling boards
+        mb_ = [(x0 + 0.4, y - 0.008, zg - 0.004), (x1 - 0.4, y - 0.008, zg - 0.004), (x1 - 0.4, y + 0.008, zg - 0.004), (x0 + 0.4, y + 0.008, zg - 0.004)]
+        dm.poly_n(mb_, (0, 0, -1), "IW_Bldg_JointDark"); y += 0.91
+    G = fr(y0)
+    for a, d in lamps:
+        _lamp(dm, G, a - x0, d, zg, round_=False)
+        if lit:
+            _overhead(G, UNDER, a - x0, d, zg, 1.7, d - 1.5, min(-0.42, d + 1.5), [0.9 * v for v in _LAMP["tube"]], lim=(0.4, x1 - x0 - 0.4), rd=1.6)
+    if bays:
+        n = max(1, int((x1 - x0 - 0.6) // 2.45)); w = (x1 - x0 - 0.5) / n
+        for i in range(n + 1):
+            a = x0 + 0.25 + w * i
+            if 0 < i < n:
+                dm.poly_n([(a - 0.05, y0 + 0.75, floor + 0.004), (a + 0.05, y0 + 0.75, floor + 0.004), (a + 0.05, y1 - 0.25, floor + 0.004), (a - 0.05, y1 - 0.25, floor + 0.004)], Z, "IW_Bldg_SiteBoard")
+            if i < n:
+                for q in (0.28, 0.72):
+                    fbox(dm, fr(y1 - 0.62), a - x0 + w * q - 0.30, a - x0 + w * q + 0.30, floor, floor + 0.10, 0.0, 0.13, C, skip_back=False, extra_skip=[(0, 0, -1)])
+
+
+def _office_side(mb, F, fl, sh, z0, H, wm, front_right, stair_side, rng):
+    """Side wall of an office: toilets over each other with their vents, one office window near the street, joints, a rain pipe. front_right: the street is at the right end of this wall."""
+    dm = dmb(mb); L = F.L; at = (lambda q: L - q) if front_right else (lambda q: q)
+    for k, zf in enumerate(fl):
+        if k == 0:
+            continue
+        window(mb, F, at(L * 0.66), zf + 1.35, 0.6, 0.65, rng, small=True, office=True, kind="frosted")
+        _cap(dm, F, at(L * 0.66 + 0.62), zf + 1.95)
+        if not stair_side:
+            window(mb, F, at(2.35), zf + 0.95, 1.5, 1.2, rng, office=True)
+        elif k < len(fl) - 1:
+            window(mb, F, at(L * 0.86), zf + sh - 0.35, 0.6, 1.0, rng, office=True, kind="fix")
+    if any(t in wm for t in ("Tile45", "Nicho")):
+        _joints(mb, F, 0.0, L, z0, H - 0.05, [z - 0.12 for z in fl[1:]], every=3.6)
+    _downpipe(dm, F, at(0.20), 0.0, H - 0.75, 0.06, mat="IW_Bldg_PipeIvory")
+    CTX.notes.setdefault("stains", []).append((F, at(L * 0.40), H - 0.06, 0.22, "water"))
+
+
+def build_office(mb, b, rng):
+    """W§4 F: offices, a builder, a cram school, the clinic on pilotis (b_p2_clinic, W§3.3)."""
+    if b["id"] == "b_p2_clinic":
+        return _clinic(mb, b, rng)
+    sp = _OFFICES.get(b["id"]) or dict(front="ribbon", stair="left", win=1.7, sign=(0.05, 0.5), lit=(False, False), frame="IW_Bldg_AluFrame")
+    W, D = b["size"]; wm = wall_mat_of(b); H = float(b["height"]); st = int(b["storeys"]); pil = b.get("ground") == "pilotis"; gh, base, par = 3.0, 0.1, 0.6
+    fl, sh, _ = storey_plan(b, base, ground_h=gh, parapet=par); sb = SIGNS["by_building"].get(b["id"], {}); zg = base + gh; dm = dmb(mb); up = rect(W, D); r = own_rng("office"); STONE = "IW_Bldg_Concrete"
+    pier = "IW_Bldg_W" + sp["pier"] if "pier" in sp else wm; band = sp.get("band", pier); shop_lit, sign_lit = sp["lit"]
+    Fs = rect_facades(-W / 2, W / 2, -D / 2, D / 2); F = Fs[0]
+    cols_a = [0.25, W - 0.25] + ([W / 2] if W > 9 else [])
+    if pil:
+        walls(mb, up, zg, H, wm); walls(mb, rect(W, D / 2, -W / 2, 0.0), 0, zg, wm)
+        mb.poly([(p[0], p[1], zg) for p in up][::-1], UNDER)
+        box(mb, -W / 2 + 0.005, W / 2 - 0.005, -D / 2 + 0.005, 0.0, 0, 0.02, "IW_Bldg_ConcretePad", skip=((0, 0, -1),))
+        Fe = Fa((-W / 2, 0.0, 0), (1, 0, 0), (0, -1, 0), W); lamps = [(-W / 4, -D / 4), (W / 4, -D / 4)] if b["id"] != "b_r122s_10" else [(-W / 4, -1.2)]      # the lamp over the right bay there is the layout's (lights_r2.HALL)
+        if shop_lit:
+            shopfront(mb, Fe, W * 0.55, W - 0.6, 2.6, lit=True, rng=rng, door_at=0, floor=0.05, office=True)
+        else:
+            _dark_front(mb, Fe, W * 0.55, W - 0.6, 2.6, 0.05)
+        _pilotis(mb, -W / 2, W / 2, -D / 2, 0.0, zg, [(a - W / 2, -D / 2 + 0.25) for a in cols_a], STONE, F, lamps)
+        # the stair hall behind the parking places: glazed door, letter boxes, the board of the firms, meters, a hose box
+        _hall_door(mb, Fe, 1.15, 0.05); _letters(dm, Fe, 2.55, 0.95, 2, st); _notice(dm, Fe, 3.55, 1.15, r, w=0.8, h=0.75); _extinguisher(dm, Fe, 4.35, 0.32)
+        fbox(dm, Fe, W * 0.55 - 0.95, W * 0.55 - 0.30, 1.05, 1.95, 0.0, 0.16, "IW_Bldg_SteelGrey"); tube(dm, [Fe.P(W * 0.55 - 0.62, 1.95, 0.05), Fe.P(W * 0.55 - 0.62, zg - 0.01, 0.05)], 0.022, "IW_Bldg_PipeGrey", sides=5)
+        _pool(mb, Fe, wm, 1.4, 2.75, 1.4, 0.3, 2.3, [0.6 * v for v in _LAMP["tube"]], lim=(0.0, W * 0.5), zlim=(0.02, zg - 0.01)); _lamp(dm, Fe, 1.4, 0.45, zg, round_=False)
+        z_low = zg
     else:
-        walls(mb, up, 0, H, wm)
-        box(mb, -W / 2 - 0.01, W / 2 + 0.01, -D / 2 - 0.01, D / 2 + 0.01, 0, base, "IW_Bldg_Base")   # r3: plinth 10 mm proud
-    if clinic:
-        # floor plate UVs: map the PilotisFloor face to 5 m per texture
-        for fi in range(len(mb.F) - 1, -1, -1):
-            if mb.mats[mb.MI[fi]] == "IW_Bldg_PilotisFloor":
-                mb.UV[fi] = [((mb.V[v][0] - 0.5) / (W / 2 - 0.5), (mb.V[v][1] + D / 2) / 5.0) for v in mb.F[fi]]
+        walls(mb, up, 0, H, wm); box(mb, -W / 2 - 0.01, W / 2 + 0.01, -D / 2 - 0.01, D / 2 + 0.01, 0, base, "IW_Bldg_Base"); z_low = base
+        shopfront(mb, F, 0.55, W * 0.5 - 0.25, 2.7, lit=shop_lit, rng=rng, door_at=0, floor=base, office=True)
+        q0, q1 = W * 0.5 + 0.30, W - 0.55
+        if sp.get("right") == "shutter":                                      # store of the builder: a roller shutter one drives a small van behind
+            shutter(mb, F, q0, q1 - 0.15, 2.6, own_rng("shutter"))
+        else:
+            _hall_door(mb, F, q0 + 0.62, base); _letters(dm, F, q0 + 2.05, base + 0.90, 1, 3)
+            if q1 - q0 > 4.2:
+                window(mb, F, q1 - 1.15, base + 0.85, 1.5, 1.2, rng, office=True, grille=True); _lamp(dm, F, q0 + 0.62, 0.30, 2.62, round_=False)
     roof_flat(mb, up, H, par)
-    if rng.random() < 0.6:  # rooftop water tank / plant box
-        box(mb, -W / 4, -W / 4 + 1.6, D / 4, D / 4 + 1.2, H - par, H + 0.8, "IW_Bldg_SteelGrey")
-    Fs = rect_facades(-W / 2, W / 2, -D / 2, D / 2)
-    F = Fs[0]
-    # ribbon windows on upper floors
-    r_end = W - (3.4 if clinic else 0.0)
-    for k in range(1, len(fl)):
-        zf = fl[k]
-        for a in slots(r_end, 0.9, 2.2):
-            window(mb, F, a, zf + 0.85, 1.8, 1.35, rng, office=True)
-    if clinic:
-        Fr = Fa((W / 2, -D / 2 + 3.2, 0), (0, 1, 0), (1, 0, 0), D - 3.2)
-        for k in range(1, len(fl)):
-            for a in slots(Fr.L, 0.9, 2.2):
-                window(mb, Fr, a, fl[k] + 0.85, 1.8, 1.35, rng, office=True)
-        sign_band(mb, F, 0.8, 7.8, H - 1.45, H - 0.3, "clinic", True)
-        # red cross box on the rounded corner roof edge
-        fbox(mb, Fs[3], 0.6, 2.4, H - 0.2, H + 1.6, 0.0, 0.3, "IW_Bldg_SteelGrey", skip_back=False)
-        sign_blade(mb, F, 0.15, zg + 0.2, zg + 3.0, "clinic_v", True)
-        Fl = Fs[3]
-        for k in range(1, len(fl)):
-            for a in slots(Fl.L, 1.5, 3.0):
-                window(mb, Fl, a, fl[k] + 0.85, 1.6, 1.3, rng, office=True, cheap=True)
+    # ---- the frame of the front: pilasters over the pillars, slab edges, a stair bay
+    z_top = H - sp.get("pier_top", 0.17); stair = sp["stair"]; sw = 2.35; lines = sorted(set(cols_a)); lo, hi = 0.5, W - 0.5
+    if stair == "left":
+        lines = [a for a in lines if a < 0.5 or a > sw + 2.0] + [sw + 0.2]
+    elif stair == "right":
+        lines = [a for a in lines if a > W - 0.5 or a < W - sw - 2.0] + [W - sw - 0.2]
+    lines.sort()
+    if sp["front"] != "frame" or stair:
+        for a in lines:
+            half = 0.25 if a in (0.25, W - 0.25) else 0.20
+            zt = H - 0.17 if a in (0.25, W - 0.25) else z_top
+            for q0, q1, d in pole_pieces(F, a - half, a + half, H * 0.6, 0.07):
+                fbox(mb, F, q0, q1, z_low, zt, 0.0, d, pier, extra_skip=[(0, 0, -1)])
+    for (l0, l1) in zip(lines, lines[1:]):
+        a0 = l0 + (0.25 if l0 == 0.25 else 0.20) + 0.02; a1 = l1 - (0.25 if l1 == W - 0.25 else 0.20) - 0.02
+        is_stair = stair == "left" and l0 == lines[0] or stair == "right" and l1 == lines[-1]
+        for k in range(1, st):
+            zf = fl[k]
+            if is_stair:
+                if k < st - 1 or st == 2:                                     # landing: half a storey up
+                    window(mb, F, (a0 + a1) / 2, zf + sh * 0.5 + 0.75, 1.15, 1.15, rng, office=True, kind="fix", frame=sp["frame"], glass=("IW_Window_LitCoolEve", Recipe(STAIR, 0, 0, BARE, 0)))
+            elif sp["front"] == "frame":
+                _framed(mb, F, a0, a1, zf + 0.85, 1.35, sp["win"], rng, sp["frame"])
+            else:
+                if "panel" in sp:                                             # spandrel in the second tone of the tile
+                    fbox(mb, F, a0, a1, zf + (0.72 if k == 1 else 0.02), zf + 0.73 - (0.0 if k > 1 else -0.004), 0.0, 0.022, "IW_Bldg_W" + sp["panel"]) if k > 1 else None
+                _ribbon(mb, F, a0, a1, zf + 0.85, 1.35, sp["win"], rng, sp["frame"], fins=0.26 if sp["front"] == "fins" else 0.0, fin_z=(zf + 0.62 if k == 1 else zf - 0.02, zf + sh - 0.30))
+        for k in range(2, st):                                                # slab edges
+            fbox(mb, F, a0 - 0.02, a1 + 0.02, fl[k] - 0.30, fl[k] - 0.02, 0.0, 0.055, band); frect_down(dm, F, a0, a1, 0.012, 0.030, fl[k] - 0.303, "IW_Bldg_JointDark")
+            CTX.notes.setdefault("stains", []).append((F, a0 + 0.1 + r.random() * (a1 - a0 - 0.2), fl[k] - 0.30, 0.18, "water"))
+        if sp["front"] != "frame" and "raised" not in sb:                     # crown
+            fbox(mb, F, a0 - 0.02, a1 + 0.02, H - 0.62, H - 0.17, 0.0, 0.055, band)
+    if sp.get("canopy"):                                                      # thin slabs over the windows and over the door, as in the seventies
+        for z in [zf + 2.52 for zf in fl[1:]] + [2.84]:
+            for q0, q1, d in pole_pieces(F, 0.12, W - 0.12, z, sp["canopy"]):
+                fbox(mb, F, q0, q1, z, z + 0.10, 0.0, d, STONE); frect_down(dm, F, q0 + 0.03, q1 - 0.03, d - 0.075, d - 0.05, z - 0.004, "IW_Bldg_JointDark")
+            CTX.notes.setdefault("stains", []).append((F, W * (0.2 + 0.6 * r.random()), z, 0.3, "water"))
+    if "band" in sb:
+        s0, s1 = sp["sign"]; sign_band(mb, F, W * s0, W * s1, zg + 0.05, zg + 0.62, sb["band"], sign_lit, sheets=s1 - s0 > 0.6)
+    if "raised" in sb:                                                        # the builder's old raised characters on the tiles (W§3.4)
+        text_board(mb, F, W * 0.15, W * 0.85, H - 1.55, H - 0.75, 0.03, sb["raised"], "IW_Bldg_SignBand")
+    # ---- sides and back
+    if b["id"] in _BARE:                                                      # its left wall carries the painted sign of the car park (marks.WALL_MARKS)
+        side_windows(mb, Fs[1], fl[1:], sh, rng, density=0.5, office=True); _downpipe(dm, Fs[1], 0.20, 0.0, H - 0.75, 0.06, mat="IW_Bldg_PipeIvory")
     else:
-        if not pil:
-            Fg = F
-            ad = W * 0.25
-            shopfront(mb, Fg, 0.4, W * 0.5, 2.7, lit=rng.random() < 0.5, rng=rng, door_at=0, floor=base, office=True)
-            for a in slots(W, W * 0.5 + 0.8, 2.2):
-                if a > W * 0.55:
-                    window(mb, Fg, a, 0.95, 1.6, 1.2, rng, office=True)
-        if "band" in sb:
-            sign_band(mb, F, 0.3, W - 0.3, zg + 0.05, zg + 0.7, sb["band"], rng.random() < 0.6)
-        if "raised" in sb:   # builder's old raised characters on the mosaic facade (W§3.4)
-            text_board(mb, F, W * 0.15, W * 0.85, H - 1.55, H - 0.75, 0.03, sb["raised"], "IW_Bldg_SignBand")
-        for F2 in Fs[1:]:
-            side_windows(mb, F2, fl[1:], sh, rng, density=0.5, office=True)
-    rainpipe(mb, F, 0.1, H)
-    back_fill(mb, b, Fs[2], base, fl, "office", door_p=0.9)   # U2: back door, small windows, AC bank
+        _office_side(mb, Fs[1], fl, sh, zg if pil else base, H, wm, False, stair == "right", rng); _office_side(mb, Fs[3], fl, sh, zg if pil else base, H, wm, True, stair == "left", rng)
+    back_fill(mb, b, Fs[2], base, fl, "office", door_p=0.9)
+    for F2 in (Fs[1], Fs[3]):
+        side_fill(mb, F2, base, "office")
+    flat_rainpipe(mb, Fs[2], H)
+
+
+_BARE = ("b_origin_white_office",)
+
+
+def _strip(mb, pts, z0, z1, d0, d1, mat, faces="ftb"):
+    """Profile that follows an open line of the plan (outside on the right), mitred at its corners: front, top, bottom."""
+    n = []
+    for i in range(len(pts) - 1):
+        dx, dy = pts[i + 1][0] - pts[i][0], pts[i + 1][1] - pts[i][1]; k = math.hypot(dx, dy); n.append((dy / k, -dx / k))
+    off = []
+    for i, p in enumerate(pts):
+        a, c = n[max(0, i - 1)], n[min(len(n) - 1, i)]; m = (a[0] + c[0], a[1] + c[1]); k = 2.0 / (m[0] ** 2 + m[1] ** 2)
+        off.append(lambda d, p=p, m=m, k=k: (p[0] + m[0] * k * d, p[1] + m[1] * k * d))
+    for i in range(len(pts) - 1):
+        a, c = off[i], off[i + 1]; nn = (n[i][0], n[i][1], 0.0)
+        if "f" in faces:
+            mb.poly_n([a(d1) + (z0,), c(d1) + (z0,), c(d1) + (z1,), a(d1) + (z1,)], nn, mat)
+        for q, z, u in (("t", z1, 1), ("b", z0, -1)):
+            if q in faces:
+                mb.poly_n([a(d0) + (z,), c(d0) + (z,), c(d1) + (z,), a(d1) + (z,)], (0, 0, u), mat)
+
+
+def _clinic(mb, b, rng):
+    """b_p2_clinic (W§3.3): red-brown tiles below, a white tiled volume with a round corner and one dark band of windows above, a parking place under it. Its name stands on a red board without the
+    cross that clinics may not use; a screen of slats hides the machines on the roof."""
+    W, D = b["size"]; H = float(b["height"]); gh, base, par = 3.0, 0.1, 0.6; fl, sh, _ = storey_plan(b, base, ground_h=gh, parapet=par); zg = base + gh; dm = dmb(mb)
+    white, red, dark = "IW_Bldg_WTile45_White", "IW_Bldg_BrickRed", "IW_Bldg_SashBlack"; R, N = 3.2, 18; cx, cy = W / 2 - R, -D / 2 + R
+    arc = [(cx + R * math.sin(math.pi / 2 * i / N), cy - R * math.cos(math.pi / 2 * i / N)) for i in range(N + 1)]
+    up = [(-W / 2, -D / 2)] + arc + [(W / 2, D / 2), (-W / 2, D / 2)]
+    walls(mb, up, zg, H, white); mb.poly([(p[0], p[1], zg) for p in up][::-1], UNDER)
+    encl, back = rect(W / 2 + 0.5, D, -W / 2, -D / 2), rect(W / 2 - 0.5, 4.0, 0.5, D / 2 - 4.0)
+    for e in (encl, back):
+        walls(mb, e, 0, zg, red)
+    box(mb, 0.5, W / 2 - 0.005, -D / 2 + 0.005, D / 2 - 4.0, 0, 0.02, "IW_Bldg_PilotisFloor", skip=((0, 0, -1),))
+    for fi in range(len(mb.F) - 1, -1, -1):                                   # floor picture: 5 m to a repeat
+        if mb.mats[mb.MI[fi]] == "IW_Bldg_PilotisFloor":
+            mb.UV[fi] = [((mb.V[v][0] - 0.5) / (W / 2 - 0.5), (mb.V[v][1] + D / 2) / 5.0) for v in mb.F[fi]]
+    Fs = rect_facades(-W / 2, W / 2, -D / 2, D / 2); F = Fs[0]
+    Fe = Fa((-W / 2, -D / 2, 0), (1, 0, 0), (0, -1, 0), W / 2 + 0.5); shopfront(mb, Fe, 1.0, W / 2 - 0.8, 2.6, lit=True, rng=rng, door_at=1, floor=0.05)
+    cols = [(W / 2 - 0.25, 0.0), (W / 2 - 0.25, D / 2 - 4.25), (0.75, -D / 2 + 0.25), (W / 2 - 0.25, -D / 2 + 0.25)]
+    # beams follow the volume above: straight ones between the pillars, set back from the round corner
+    C = "IW_Bldg_Concrete"; y1 = D / 2 - 4.0
+    box(mb, 1.0, W / 2 - 0.5, -D / 2 + R - 0.15, -D / 2 + R + 0.15, zg - 0.38, zg - 0.001, C, skip=(Z,)); box(mb, W / 2 - 0.42, W / 2 - 0.08, -D / 2 + R, y1, zg - 0.38, zg - 0.001, C, skip=(Z, (0, 1, 0)))
+    box(mb, 0.5, W / 2 - 0.42, 1.0, 1.3, zg - 0.38, zg - 0.001, C, skip=(Z, (-1, 0, 0), (1, 0, 0)))
+    for px, py in cols:
+        box(mb, px - 0.25, px + 0.25, py - 0.25, py + 0.25, 0, zg, red, skip=(Z, (0, 0, -1))); _guard(dm, px, py, 0.25, ((0, -1), (-1, 0) if px > 2 else (1, 0)))
+    G = Fa((0.5, -D / 2, 0), (1, 0, 0), (0, -1, 0), W / 2 - 0.5)
+    for a, d in ((2.4, -1.6), (6.6, -1.9), (2.4, -5.9), (6.8, -5.9), (4.6, -9.6)):
+        _lamp(dm, G, a, d, zg, round_=False); _overhead(G, UNDER, a, d, zg, 1.5, d - 1.2, min(-0.1, d + 1.2), [0.85 * v for v in _LAMP["tube"]], lim=(0.05, G.L - 0.5), rd=1.5)
+    Fb = Fa((0.5, y1, 0), (1, 0, 0), (0, -1, 0), W / 2 - 0.5)                  # back wall of the parking place: staff door, hose, wheel stops, a rubber strip where bumpers touch
+    _flat_door(mb, Fb, 1.0, 0.02, "IW_Bldg_DoorSteelGrey", 1, own_rng("clinic")); _extinguisher(dm, Fb, 1.95, 0.32); _lamp(dm, Fb, 1.0, 0.25, 2.45, round_=False)
+    fbox(dm, Fb, 2.4, Fb.L - 0.7, 0.42, 0.56, 0.0, 0.03, "IW_Bldg_SteelDark")
+    for a in (3.4, 5.0, 6.2, 7.8):
+        fbox(dm, Fb, a - 0.3, a + 0.3, 0.02, 0.12, 0.55, 0.68, C, skip_back=False, extra_skip=[(0, 0, -1)])
+    Fw = Fa((0.5, y1, 0), (0, -1, 0), (1, 0, 0), y1 + D / 2)                   # wall of the practice beside it: a stack and the gas pipe to the kitchen upstairs
+    _downpipe(dm, Fw, 1.2, 0.03, zg, 0.06, hopper=False); tube(dm, [Fw.P(1.5, 0.6, 0.04), Fw.P(1.5, zg, 0.04)], 0.018, "IW_Bldg_PipeIvory", sides=5)
+    # ---- one band of windows from the left end round the corner
+    zw, hw = fl[1] + 0.85, 1.35; flat = W - R
+    _ribbon(mb, F, 0.75, flat - 0.02, zw, hw, 1.98, rng, dark)
+    Fr = Fa((W / 2, cy, 0), (0, 1, 0), (1, 0, 0), D - R); rr = 5.9
+    _ribbon(mb, Fr, 0.02, rr, zw, hw, 1.98, rng, dark)
+    home = CTX.notes["homes"].get(("office", 1)) if "homes" in CTX.notes else None; M5 = 5
+    for i in range(M5):                                                       # five flat panes round the corner
+        t0, t1 = math.pi / 2 * i / M5, math.pi / 2 * (i + 1) / M5; q = R + 0.016 + R * (1 - math.cos((t1 - t0) / 2)); p0, p1 = [(cx + q * math.sin(t), cy - q * math.cos(t)) for t in (t0, t1)]
+        k = math.hypot(p1[0] - p0[0], p1[1] - p0[1]); rx = ((p1[0] - p0[0]) / k, (p1[1] - p0[1]) / k, 0.0); Fc = Fa((p0[0], p0[1], 0), rx, (rx[1], -rx[0], 0.0), k)
+        g = home.window(Fc, k / 2, zw, k, hw, "office", True) if home else (None, Recipe(OFFICE, 0, 0, VENETIAN, 0)); m = _count(g[0], Fc, k / 2, zw); mb.poly_n([Fc.P(0.03, zw - 0.02, 0), Fc.P(k - 0.03, zw - 0.02, 0), Fc.P(k - 0.03, zw + hw + 0.02, 0), Fc.P(0.03, zw + hw + 0.02, 0)], Fc.n, m, pane_uv(g[1], 0, 1, 0, 1))
+        for q0, q1 in ((-0.02, 0.035), (k - 0.035, k + 0.02)):
+            fbox(dm, Fc, q0, q1, zw - 0.05, zw + hw + 0.05, -0.05, 0.022 + 0.001 * i, dark, skip_back=False, extra_skip=[Z, (0, 0, -1)])
+    line = [(-W / 2 + 0.75, -D / 2)] + arc + [(W / 2, cy + rr)]
+    _strip(dm, line, zw - 0.17, zw - 0.045, 0.0, 0.075, "IW_Bldg_AluFrame"); _strip(dm, line, zw + hw + 0.045, zw + hw + 0.14, 0.0, 0.065, dark)
+    _strip(mb, [(-W / 2, -D / 2)] + arc + [(W / 2, D / 2)], zg - 0.001, zg + 0.16, 0.0, 0.05, "IW_Bldg_Concrete"); _strip(dm, [(-W / 2, -D / 2)] + arc + [(W / 2, D / 2)], H - 1.62, H - 1.605, 0.0, 0.004, "IW_Bldg_JointSeal", "f")
+    _joints(mb, Fs[1], R + 0.02, D, zg + 0.2, zw - 0.2, []); _joints(mb, F, 0.0, flat, zg + 0.2, zw - 0.2, [])
+    # ---- signs: the cell of the atlas has a white cross at its left end; the board shows only the name
+    r0 = SIGNS["band"].get("clinic")
+    if r0:
+        u0, v0, u1, v1 = r0; name = (u0 + (u1 - u0) * 0.262, v0, u1, v1)
+        fbox(mb, F, 0.8, 7.8, H - 1.45, H - 0.3, 0.0, 0.16, "IW_Bldg_SteelGrey"); board_face(mb, F, 0.83, 7.77, H - 1.42, H - 0.33, 0.165, "IW_Bldg_SignBandLit", name, aspect=3.05)
+    sign_blade(mb, F, 0.15, zg + 0.2, zg + 3.0, "clinic_v", True)
+    roof_flat(mb, up, H, par)
+    kit = CTX.kit
+    if kit is not None:                                                       # slats before the machines on the roof
+        Fk = Fa((-W / 2, -D / 2 + 1.2, 0), (1, 0, 0), (0, -1, 0), W)
+        for k in range(7):
+            fbox(kit, Fk, 8.6, 15.4, H + 0.02 + 0.17 * k, H + 0.12 + 0.17 * k, 0.0, 0.03, "IW_Bldg_SashWhite", skip_back=False, extra_skip=[Fk.r, mul(Fk.r, -1)])
+        for a in (8.7, 10.9, 13.1, 15.3):
+            fbox(kit, Fk, a - 0.03, a + 0.03, H - 0.55, H + 1.2, -0.06, 0.0, "IW_Bldg_SteelGrey", skip_back=False)
+        for a in (9.4, 11.6, 13.8):
+            fbox(kit, Fk, a - 0.45, a + 0.45, H - 0.5, H + 0.85, -1.0, -0.65, "IW_Bldg_ACBody", skip_back=False)
+    Fl = Fs[3]
+    for a in slots(Fl.L, 1.5, 3.0):
+        window(mb, Fl, a, fl[1] + 0.85, 1.6, 1.3, rng, office=True, cheap=True)
+    back_fill(mb, b, Fs[2], base, fl, "office", door_p=0.9)
     for F2 in (Fs[1], Fs[3]):
         side_fill(mb, F2, base, "office")
     flat_rainpipe(mb, Fs[2], H)
