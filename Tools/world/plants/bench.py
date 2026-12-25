@@ -569,6 +569,8 @@ def main():
     ap.add_argument("--scene")
     ap.add_argument("--grid", nargs=3, type=float, metavar=("NX", "NZ", "PITCH"))
     ap.add_argument("--world", metavar="VIEW")
+    ap.add_argument("--both-refs", action="store_true", help="with --world and --ref: this tree and the ref side by side (else the ref alone)")
+    ap.add_argument("--swap", help="with --world: Tree_Weeds=Plant_Dokudami,... another piece in the places of a piece")
     ap.add_argument("--engine", action="store_true", help="with --world: the committed picture of the engine beside it")
     ap.add_argument("--res", default="960x540")
     ap.add_argument("--msaa", type=int, default=4)

@@ -796,7 +796,7 @@ void main()
     if (uGround == 1 && uContactRect.z > 0.0) { vec2 q = (vPos.xz - uContactRect.xy) / uContactRect.zw; if (all(greaterThan(q, vec2(0.0))) && all(lessThan(q, vec2(1.0)))) dark = 1.0 - texture(uContact, q).r; }
     float omr = 0.779083699 * (1.0 - uMetal);
     vec3 diff = albedo * omr, spec = mix(vec3(0.220916301), albedo, uMetal);
-    float pr = 1.0 - uSmooth, r = max(pr * pr, 0.002), nv = abs(dot(N, V));
+    float pr = 1.0 - uSmooth, r = max(pr * pr, 0.002), nv = min(abs(dot(N, V)), 1.0);
     vec4 shR, shG, shB; float k; probe(vPos, shR, shG, shB, k);
     vec3 E = toGamma(max(vec3(0.0), vec3(dot(shR, vec4(N, 1.0)), dot(shG, vec4(N, 1.0)), dot(shB, vec4(N, 1.0))) + vRest * k) * dark);
     vec3 R = reflect(-V, N), env = toGamma(max(vec3(0.0), vec3(dot(shR, vec4(R, 1.0)), dot(shG, vec4(R, 1.0)), dot(shB, vec4(R, 1.0))))) * uReflect * dark;
@@ -903,7 +903,7 @@ vec3 toLinear(vec3 c) { return mix(pow((c + 0.055) / 1.055, vec3(2.4)), c / 12.9
 vec3 toSRGB(vec3 c) { return mix(1.055 * pow(max(c, vec3(1e-7)), vec3(1.0 / 2.4)) - 0.055, c * 12.92, lessThanEqual(c, vec3(0.0031308))); }
 void main()
 {
-    if (uStep == 3) { o = vec4(texture(uTex, uv).rgb * toSRGB(vec3(1.0 - clamp(texture(uAo, uv).r, 0.0, 1.0))), 1.0); return; }                   // obscurance over the picture
+    if (uStep == 3) { vec3 q = texture(uTex, uv).rgb; if (any(isnan(q)) || any(isinf(q))) q = vec3(0.0); o = vec4(q * toSRGB(vec3(1.0 - clamp(texture(uAo, uv).r, 0.0, 1.0))), 1.0); return; }     // Stop NaN, then obscurance over the picture
     if (uStep == 4) { o = vec4(toSRGB(toLinear(max(texture(uAdd, uv).rgb, vec3(0.0))) + tent(uScale) * (exp2(0.326) - 1.0)), 1.0); return; }    // Uber
     if (uStep == 2) { o = vec4(tent(uScale) + texture(uAdd, uv).rgb, 1.0); return; }
     vec3 g = T(vec2(0)), b = T(vec2(0, -1)), f = T(vec2(-1, 0)), h = T(vec2(1, 0)), l = T(vec2(0, 1));
@@ -959,8 +959,9 @@ class Camera:
 class Item:
     """One mesh at one or many places. places: rows x, y, z, bearing of the front, scale. mask: value written for its pixels (0 = ground, wall)."""
 
-    def __init__(self, mesh, source, places, mask=1.0, light=None, ground=False, tone=1.0, shadow=True):
+    def __init__(self, mesh, source, places, mask=1.0, light=None, ground=False, tone=1.0, shadow=True, seen=True, swaps=None):
         self.mesh, self.source, self.mask, self.light, self.ground, self.tone, self.shadow = mesh, source, mask, light, ground, tone, shadow
+        self.seen, self.swaps = seen, swaps or {}           # seen False = only its shadow falls into the picture; swaps: other materials in its slots
         p = np.atleast_2d(np.asarray(places, float))
         a = np.radians(180.0 - p[:, 3])
         self.inst = np.stack([p[:, 0], p[:, 1], p[:, 2], p[:, 4], np.cos(a), np.sin(a)], 1).astype("f4")
@@ -1008,6 +1009,9 @@ class Renderer:
             q = max(q[0] // 2, 1), max(q[1] // 2, 1)
         self.tex, self.flat, self.skies, self.regs, self.missing = {}, {}, {}, {}, set()
         self.bytes = 0
+        self.limit = None                                    # largest side of pictures that are not leaves (bench_world.py)
+        self.rename = lambda name, reg: name                 # materials that change with the time of day
+        self.skip = ()                                       # shaders that lay light or stains over what is there
 
     def _target(self, size, dtype):
         t = self.ctx.texture(size, 4, dtype=dtype)
@@ -1040,6 +1044,8 @@ class Renderer:
             self.missing.add(rel)
             self.tex[key] = None
             return None
+        while self.limit and max(lv[0].shape[:2]) > self.limit and len(lv) > 1 and not os.path.basename(os.path.dirname(rel)).startswith(("Plant_", "Tree")):
+            lv = lv[1:]
         h, w = lv[0].shape[:2]
         t = self.ctx.texture((w, h), 4, lv[0].tobytes())
         t.build_mipmaps(0, len(lv) - 1)
@@ -1089,12 +1095,15 @@ class Renderer:
     # ------------------------------------------------ one material
     def _material(self, source, name, prog):
         """Sets the uniforms of registry material `name`; returns None when nothing is drawn."""
+        name = self.rename(name, self.registry(source))
         e = self.registry(source).get(name)
         if e is None:
             if name not in self.missing:
                 print("bench: WARN no material %s in the registry%s (magenta)" % (name, "" if source.ref is None else " of " + source.ref), file=sys.stderr)
                 self.missing.add(name)
             e = {"color": [1.0, 0.0, 1.0]}
+        if e.get("shader") in self.skip:
+            return None
         leaf = e.get("shader") == "IW/Foliage"
         p = self.prog[prog or ("leaf" if leaf else "std")]
         pr = e.get("props") or {}
@@ -1104,6 +1113,9 @@ class Renderer:
         t = e.get("tiling") or [1, 1]
         put(p, "uTiling", (float(t[0]), float(t[1])))
         cut = e.get("cutout")
+        if e.get("transparent"):                             # no blending here: a pane is not drawn, a stain or a line of paint is cut at half
+            cut, col = 0.5, col[:3] + [float(e["transparent"])]
+            put(p, "uColor", tuple(col))
         put(p, "uCutout", int(bool(cut)))
         put(p, "uCutoff", float(e.get("cutoff", cut if isinstance(cut, float) else 0.5)))
         (self.texture(source, e.get("albedo")) or self.colour(1, 1, 1, 1)).use(0)
@@ -1184,11 +1196,15 @@ class Renderer:
 
     def draw_items(self, items, clip, cam, L, prog=None, count=False, contact=None, wind=None, push=None, sun=None, keep_culling=False):
         for it in items:
-            if prog == "shadow" and not it.shadow:
+            if prog == "shadow" and not it.shadow or prog != "shadow" and not it.seen:
                 continue
             light = it.light or L
             for mat, first, n in it.mesh.parts:
-                p, leaf, cut = self._material(it.source, mat, prog)
+                mat = it.swaps.get(mat, mat)
+                got = self._material(it.source, mat, prog)
+                if got is None:
+                    continue
+                p, leaf, cut = got
                 put = self.put
                 put(p, "uClip", clip.T)
                 put(p, "uEye", tuple(cam.pos))
