@@ -621,8 +621,9 @@ class Climber(Growth):
         self.front += new
         return placed
 
-    def under(self, n, d=(0.012, 0.022), s=1.0, lods=(0, 1), seed=5, nu=1, nv=1, least=0.35, dry=0.95, mid=0.0):
-        """The inside of a closed mat: pictures of leaves that cover its whole area close to the wall; what one sees between the leaves in front is leaf, not wall. mid = share that hangs half way out."""
+    def under(self, n, d=(0.012, 0.022), s=1.0, lods=(0, 1), seed=5, nu=1, nv=1, least=0.35, dry=0.95, mid=0.0, cover=0.0):
+        """The inside of a closed mat: pictures of leaves that cover its whole area close to the wall; what one sees between the leaves in front is leaf, not wall. mid = share that hangs half way out.
+        cover: no picture larger than the leaves before it can hide (fences: a bare one is a flat dark sheet with straight edges)."""
         P = np.array([l["p"] + l["R"][:, 1] * l["L"] * 0.4 for l in self.leaves])
         W = np.array([l["L"] ** 2 for l in self.leaves])
         c, m = groups(P, W, max(3, int(n * 0.55)), seed)                      # few and large: a small picture has leaves the size of confetti
@@ -633,6 +634,15 @@ class Climber(Growth):
                 continue
             e = np.sqrt(((P[k] - ci) ** 2 * W[k, None]).sum(0) / W[k].sum())
             sc = max(0.72, min(1.25, s * 3.3 * math.hypot(e[0], e[2]) / math.hypot(*h)))
+            if cover:                                                            # a net of points over the picture: so many of them have a leaf before them, and half as many one behind
+                while sc >= 0.52:
+                    net = [(ci[0] + a * h[0] * sc, ci[2] + b * h[1] * sc) for a in (-0.42, -0.21, 0, 0.21, 0.42) for b in (-0.42, -0.21, 0, 0.21, 0.42)]
+                    hid = [np.mean([bool(np.any((P[q, 0] - u) ** 2 + (P[q, 2] - v) ** 2 < 0.25 * W[q])) for u, v in net]) for q in (P[:, 1] < -0.008, P[:, 1] > 0.0)]
+                    if hid[0] >= cover and hid[1] >= 0.5 * cover:
+                        break
+                    sc *= 0.92
+                if sc < 0.52:
+                    continue
             z = max(h[1] * sc * 0.46, min(self.H - h[1] * sc * 0.44, ci[2]) if self.wall else ci[2])
             x = max(-self.W / 2 + h[0] * sc / 2, min(self.W / 2 - h[0] * sc / 2, ci[0]))
             y = unit(UP + np.array([self.g.gauss(0, 0.5), 0, 0]))
@@ -997,7 +1007,7 @@ def fence(sp, W, H, inner, outer, foot=5.0, top=4.0, creep=0.0, size=1.0, flower
             after(v)
         v.litter(int(W * 5), reach=min(0.3, inner))
         if dark:
-            v.under(int(W * dark), d=(0.006, 0.030), s=1.0, mid=0.4)
+            v.under(int(W * dark), d=(0.006, 0.030), s=1.0, mid=0.0, cover=0.72)
         v.far(int(W * far))
         return v
     return make
