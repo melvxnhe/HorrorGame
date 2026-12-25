@@ -138,18 +138,21 @@ def planks():
 
 # ------------------------------------------------------------------------------------------------ walls and ceilings
 def plaster():
-    """Cream plaster of 1979, thrown on and drawn once with the trowel, 1024 px = 1.6 m: short strokes over one another, each with a ridge where the trowel left it; smoke
-    lies in the hollows. Neutral; the material tints it."""
-    n = 1024; r = random.Random(1110); g = np.random.default_rng(1110); h = 0.5 * fbm(n, 6, g, 3)
-    for _ in range(760):
-        l, w = r.uniform(90, 210), r.uniform(34, 74); a = r.gauss(0.55, 0.55) if r.random() < 0.7 else r.uniform(0, math.pi); cx, cy = r.uniform(0, n), r.uniform(0, n); m = int(l / 2 + w / 2) + 4
-        yy, xx = np.mgrid[-m:m, -m:m]; u = xx * math.cos(a) + yy * math.sin(a); v = -xx * math.sin(a) + yy * math.cos(a) + r.uniform(-0.0022, 0.0022) * u * u
-        t = np.clip((l / 2 - np.abs(u)) / 14, 0, 1) * np.clip((w / 2 - np.abs(v)) / 5, 0, 1); lip = np.exp(-((v - w / 2 + 6) / 3.2) ** 2) * 0.55 + np.exp(-((u - l / 2 + 9) / 5) ** 2) * 0.35
-        base = r.uniform(0.15, 0.95) + 0.0035 * v + 0.0012 * u; iy = (int(cy) + np.arange(-m, m)) % n; ix = (int(cx) + np.arange(-m, m)) % n; old = h[np.ix_(iy, ix)]; k = t * r.uniform(0.55, 0.95); h[np.ix_(iy, ix)] = old * (1 - k) + (base + lip) * k
-    grain = fbm(n, 210, g, 2); h = blur(h, 1) + 0.16 * (grain - 0.5); hollow = np.clip((blur(h, 9) - h) * 3.0, -1, 1); cloud = fbm(n, 4, g, 4)
-    v = 0.955 - 0.050 * np.maximum(hollow, 0) + 0.020 * np.maximum(-hollow, 0) + 0.045 * (cloud - 0.5) + 0.03 * (grain - 0.5)
+    """Cream plaster of 1979, thrown on and drawn once with the trowel, 1024 px = 1.6 m: wide arcs over one another, each a shallow dish with a soft ridge along the side where the
+    trowel left it, some of it struck flat again; smoke lies in the hollows. Neutral; the material tints it. Relief 1 to 2 mm: it shows at 2 m and is gone at 8."""
+    n = 1024; r = random.Random(1110); g = np.random.default_rng(1110); h = 0.8 * fbm(n, 4, g, 3); wob = fbm(n, 12, g, 3)
+    for _ in range(330):
+        l, w = r.uniform(150, 330), r.uniform(70, 150); a = r.gauss(0.5, 0.45) if r.random() < 0.75 else r.uniform(0, math.pi); cx, cy = r.uniform(0, n), r.uniform(0, n); m = int(l / 2 + w / 2) + 4
+        yy, xx = np.mgrid[-m:m, -m:m]; iy = (int(cy) + np.arange(-m, m)) % n; ix = (int(cx) + np.arange(-m, m)) % n; q = (wob[np.ix_(iy, ix)] - 0.5) * 34
+        u = xx * math.cos(a) + yy * math.sin(a) + q * 0.6; v = -xx * math.sin(a) + yy * math.cos(a) + r.uniform(-0.0024, 0.0024) * u * u + q
+        t = np.clip((l / 2 - np.abs(u)) / 46, 0, 1) * np.clip((w / 2 - np.abs(v)) / 13, 0, 1); t = t * t * (3 - 2 * t); along = np.clip(0.55 + 0.45 * np.sin(u / l * 5 + r.uniform(0, 6)), 0, 1)
+        lip = np.exp(-((v - w / 2 + 15) / 7.0) ** 2) * 0.30 * along; base = r.uniform(0.25, 0.75) + 0.0016 * v
+        k = t * r.uniform(0.45, 0.85); old = h[np.ix_(iy, ix)]; h[np.ix_(iy, ix)] = old * (1 - k) + (base + lip) * k
+    flat = np.clip((fbm(n, 5, g, 3) - 0.46) * 5, 0, 1); h = blur(h, 2); h = h * (1 - 0.6 * flat) + blur(h, 26) * 0.6 * flat
+    grain = fbm(n, 200, g, 2); h = h + 0.09 * (grain - 0.5) + 0.05 * (fbm(n, 60, g, 2) - 0.5); hollow = np.clip((blur(h, 11) - h) * 4.0, -1, 1); cloud = fbm(n, 4, g, 4)
+    v = 0.955 - 0.055 * np.maximum(hollow, 0) + 0.018 * np.maximum(-hollow, 0) + 0.050 * (cloud - 0.5) + 0.03 * (grain - 0.5)
     col = np.stack([v, v * (0.992 - 0.02 * np.maximum(hollow, 0)), v * (0.968 - 0.06 * np.maximum(hollow, 0))], -1)
-    save("Plaster", to_img(col), normal_from_height(h, 5.0))
+    save("Plaster", to_img(col), normal_from_height(h, 6.0))
 
 
 def spray():

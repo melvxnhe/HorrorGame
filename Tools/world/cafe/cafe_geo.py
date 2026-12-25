@@ -22,7 +22,7 @@ ATLAS = {}                           # filled by cafe_build from Cafe_Atlas_inde
 # shell() / props() / outside() reaches no chunk. The list also goes into cafe.json "chunkObjects" for GameAssembler.CafeChunks.
 EXPECTED_OBJECTS = {
     "Cafe_Shell": ["Floor_Tile", "Floor_Checker", "Floor_Service", "Floor_Wood", "Floor_Carpet", "Ext_Shell", "Ext_Decals", "Int_Walls",
-                   "Int_Partitions", "Int_Cladding", "Int_Ceiling", "Int_Joinery"],
+                   "Int_Partitions", "Int_Cladding", "Int_Ceiling", "Int_Joinery", "Int_Decals"],
     "Cafe_Props_Bar": ["Int_BarProps", "Small_Bar", "Small_Rims"],
     "Cafe_Props_Floor": ["Int_FloorProps", "Int_Lamps", "Small_Floor", "Small_Open"],
     "Cafe_Props_Back": ["Int_BackProps", "Small_Back", "Small_Staff"],
@@ -274,37 +274,26 @@ def shell():
     o["Int_Partitions"] = ip
 
     # ---------------------------------------------------------------- wall claddings (front half white, back half wainscot + plaster)
+    import cafe_dress as D
+    import cafe_shell as S
+    import cafe_work as W
+    S.casings(ip)                                                                    # frames and linings of every opening (P10)
     cl = MB()
-    # back half guest walls: NE wall (siphon zone) brick tile y 7.2-10.54; SW wall wainscot + cream above, y 7.0-10.54
+    # NE wall of the siphon zone: brick tile y 7.2-10.54. Wainscot, plaster over it, skirtings, sockets, floor strips: cafe_shell
     box(cl, X0, X0 + 0.015, 7.2, YS - 0.06, 0.85, C.CEIL_LOW, "IW_Cafe_BrickTile", skip="x")
-    box(cl, X1 - 0.02, X1, 7.0, YS - 0.06, 0, 1.1, "IW_Cafe_Walnut", skip="X")
-    box(cl, X1 - 0.03, X1, 7.0, YS - 0.06, 1.1, 1.14, "IW_Cafe_WalnutPlain", skip="X")
-    box(cl, X1 - 0.01, X1, 7.0, YS - 0.06, 1.14, C.CEIL_LOW, "IW_Cafe_PlasterCream", skip="X")
-    # wainscot on the guest side of the y=10.6 partition (front face y 10.54), around the openings
-    for (a0, a1) in ((2.4, C.STAFF_DOOR_X0), (C.STAFF_DOOR_X1, 9.7), (10.5, X1)):
-        box(cl, a0, a1, YS - 0.08, YS - 0.06, 0, 1.1, "IW_Cafe_Walnut", skip="Y")
-        box(cl, a0, a1, YS - 0.09, YS - 0.06, 1.1, 1.14, "IW_Cafe_WalnutPlain", skip="Y")
+    S.walls(cl)
     # light-oak slat feature wall behind the register / back bar (NE wall, y 1.0-7.2, z 1.0-2.9)
     box(cl, X0, X0 + 0.03, 1.0, 7.2, 0.9, 2.9, "IW_Cafe_Slats", skip="x")
     # kitchen: white panel walls (already), stainless splashback behind the range and sink
     box(cl, 2.55, 3.40, YS + 0.06, YS + 0.08, 0.85, 1.6, "IW_Cafe_Stainless", skip="y")
-    import cafe_dress as D
-    import cafe_work as W
     W.kitchen_tiles(cl)                                                              # FR-352
-    D.dado(cl)                                                                       # IN-9: washable paint in the back rooms
     o["Int_Cladding"] = cl
+    mk = MB(); S.marks(mk); o["Int_Decals"] = mk                                     # no collider, no shadow (material *WallMarks)
 
     # ---------------------------------------------------------------- ceilings
     ce = MB()
-    ceil_rect(ce, X0, X1, Y0, 7.2, C.CEIL_FRONT, "IW_Cafe_CeilingCharcoal")
-    ceil_rect(ce, X0, X1, 7.2, YS, C.CEIL_LOW, "IW_Cafe_PlasterCream")
-    ceil_rect(ce, X0, X1, YS, Y1, C.CEIL_LOW, "IW_Cafe_CeilingWhite")
-    ce.poly_n([(X0, 7.2, C.CEIL_LOW), (X1, 7.2, C.CEIL_LOW), (X1, 7.2, C.CEIL_FRONT), (X0, 7.2, C.CEIL_FRONT)], (0, -1, 0), "IW_Cafe_CeilingCharcoal")
+    S.ceilings(ce)                                                                   # steel deck in front, timbers and sprayed plaster behind, boards in the service rooms
     box(ce, 10.23, X1, Y0, 1.77, 2.58, 2.6, "IW_Cafe_CeilingWhite", skip="Z")         # 風除室 ceiling
-    # dark-stained beams every 0.9 m across the back half (CD§5)
-    for y in (7.55, 8.45, 9.35, 10.25):
-        box(ce, X0, X1, y - 0.075, y + 0.075, C.CEIL_LOW - 0.18, C.CEIL_LOW - 0.001, "IW_Cafe_WalnutPlain", skip="Z")
-    box(ce, X0, X1, 7.2, 7.32, C.CEIL_LOW - 0.22, C.CEIL_LOW - 0.001, "IW_Cafe_WalnutPlain", skip="Z")
     # front half: exposed ducts, a round duct, cable tray (CD§5)
     box(ce, 5.75, 6.25, 0.5, 7.15, 2.95, 3.25, "IW_Cafe_Duct")
     for y in (2.1, 4.3, 6.3):            # review C2-B M5: clear of the downlight cans at y 3.2 / 5.4 (was 1.6, 3.4, 5.2)
