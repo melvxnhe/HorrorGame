@@ -8,7 +8,7 @@ namespace UnityEngine.EventSystems
 {
     public abstract class UIBehaviour : MonoBehaviour { public virtual bool IsActive() { return false; } }
     public class BaseRaycaster : UIBehaviour { }
-    public class BaseInputModule : UIBehaviour { }
+    public class BaseInputModule : UIBehaviour { public virtual Vector2 ConvertPointerEventScrollDeltaToTicks(Vector2 scrollDelta) { return default(Vector2); } }
     public class EventSystem : UIBehaviour
     {
         public static EventSystem current { get; set; }
@@ -271,7 +271,7 @@ namespace UnityEngine.UI
         public bool ignoreReversedGraphics { get; set; }
         public BlockingObjects blockingObjects { get; set; }
     }
-    public class RectMask2D : UIBehaviour { }
+    public class RectMask2D : UIBehaviour { public Vector4 padding { get; set; } public Vector2Int softness { get; set; } }
     public class Mask : UIBehaviour { public bool showMaskGraphic { get; set; } }
     public class LayoutElement : UIBehaviour { public float minWidth { get; set; } public float minHeight { get; set; } public float preferredWidth { get; set; } public float preferredHeight { get; set; } public bool ignoreLayout { get; set; } }
     public static class LayoutRebuilder { public static void ForceRebuildLayoutImmediate(RectTransform t) { } public static void MarkLayoutForRebuild(RectTransform t) { } }

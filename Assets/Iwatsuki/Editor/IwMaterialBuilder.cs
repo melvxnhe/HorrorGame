@@ -9,6 +9,7 @@
 //   Graphics loop (FR stage 8), all optional: "shader": shader name (default Standard; a missing shader = WARN + Standard); "bumpScale";
 //   "reflections": false switches the reflection probe / sky reflection off for this material, true keeps it on where the scene has one;
 //   Tools/world/materials/looks/*.json lays such fields over the entries the generators write (IwMaterialLooks, FR-164).
+//   "mask": path of a mask picture (R metallic, G corners, B dirt, A smoothness) -> _MaskMap, only for a shader that has one (Iwatsuki/Asset; phase AQ);
 //   "props": {"_Name": number | "texture path" | [x, y] vector | [r, g, b(, a)] colour}; "keywords": ["..."].
 // Batch: Tools/unity/run_method.sh Iwatsuki.EditorTools.IwMaterialBuilder.BuildBatch   (FTF-BUILD / FTF-CHECK lines; exit 0 = no FAIL)
 using System;
@@ -25,7 +26,7 @@ namespace Iwatsuki.EditorTools
     {
         public class Spec
         {
-            public string name, owner, albedo, normal, emissionTex, surface;
+            public string name, owner, albedo, normal, emissionTex, surface, mask;
             public Color color = Color.white;
             public Color? emission;
             public float smoothness = 0.1f, metallic = 0f, cutoff = 0.5f;
@@ -74,7 +75,7 @@ namespace Iwatsuki.EditorTools
                     d = IwMaterialLooks.Over(kv.Key, d);                                             // Tools/world/materials/looks/*.json
                     var s = new Spec { name = kv.Key, owner = owner };
                     s.color = J.Col(J.Get(d, "color")) ?? Color.white;
-                    s.albedo = J.S(d, "albedo"); s.normal = J.S(d, "normal"); s.emissionTex = J.S(d, "emissionTex");
+                    s.albedo = J.S(d, "albedo"); s.normal = J.S(d, "normal"); s.emissionTex = J.S(d, "emissionTex"); s.mask = J.S(d, "mask");
                     s.smoothness = J.F(d, "smoothness", 0.1f); s.metallic = J.F(d, "metallic", 0f);
                     s.emission = J.Col(J.Get(d, "emission"));
                     var t = J.V2(J.Get(d, "tiling")); if (t.HasValue) s.tiling = t.Value;
@@ -134,6 +135,7 @@ namespace Iwatsuki.EditorTools
             {
                 var own = string.IsNullOrEmpty(s.shader) ? null : Shader.Find(s.shader);
                 if (s.cutout && own != null && !CutsOut(own)) problems.Add("material " + s.name + " is a cut-out, its shader " + s.shader + " is not: the holes of its picture would be drawn (FR-250)");
+                if (!string.IsNullOrEmpty(s.mask) && (own == null || own.FindPropertyIndex("_MaskMap") < 0)) problems.Add("material " + s.name + " has a mask picture, its shader " + (s.shader ?? "Standard") + " does not read one (use Iwatsuki/Asset)");
                 if (own != null) foreach (var k in s.keywords) if (!own.keywordSpace.FindKeyword(k).isValid) problems.Add("material " + s.name + " asks for " + k + ", its shader " + s.shader + " does not know it (FR-255)");
                 warns += Write(s, s.name, !s.nightOnly && s.Emissive, shader);
                 made++;
@@ -154,8 +156,8 @@ namespace Iwatsuki.EditorTools
             return problems.Count == 0;
         }
 
-        /// <summary>Limit of the graphics loop: 5 % over the 269 MB the registries had before its first round, plus a little room (FR-254).</summary>
-        const float TextureLimitMb = 290f;
+        /// <summary>Limit of phase AQ (Design/AssetQuality/other/PLAN.md "Budgets"): the 282 MB of 2026-12-24 plus room for the texture sets of the new assets. Before: 290 (FR-254).</summary>
+        const float TextureLimitMb = 420f;
 
         /// <summary>Video memory of all different textures the registries name, with their mip levels.</summary>
         static float TextureMegabytes(IEnumerable<Spec> specs)
@@ -163,7 +165,7 @@ namespace Iwatsuki.EditorTools
             var paths = new HashSet<string>();
             foreach (var s in specs)
             {
-                paths.Add(s.albedo); paths.Add(s.normal); paths.Add(s.emissionTex);
+                paths.Add(s.albedo); paths.Add(s.normal); paths.Add(s.emissionTex); paths.Add(s.mask);
                 if (s.props != null) foreach (var v in s.props.Values.OfType<string>()) paths.Add(v);
             }
             double sum = 0;
@@ -230,6 +232,8 @@ namespace Iwatsuki.EditorTools
             m.SetTexture("_BumpMap", normal);
             m.SetFloat("_BumpScale", s.bumpScale);
             if (normal != null) m.EnableKeyword("_NORMALMAP");
+            var mask = Tex(s.mask, "mask", name, ref warns);                              // the _Night twin gets it too; every other material stays as it was
+            if (mask != null && m.HasProperty("_MaskMap")) m.SetTexture("_MaskMap", mask);
 
             // surface type: opaque or cutout (Standard shader's own property set, as ArtImport.SetCutout)
             m.DisableKeyword("_ALPHATEST_ON"); m.DisableKeyword("_ALPHABLEND_ON"); m.DisableKeyword("_ALPHAPREMULTIPLY_ON");
@@ -276,7 +280,7 @@ namespace Iwatsuki.EditorTools
             if (s.reflections == false) m.EnableKeyword("_GLOSSYREFLECTIONS_OFF");
             if (s.props != null) foreach (var kv in s.props) warns += SetProp(m, name, kv.Key, kv.Value);
             foreach (var k in s.keywords) m.EnableKeyword(k);
-            m.doubleSidedGI = shader.name == "IW/Foliage";               // GR-4: one card = both sides, also for the light bake
+            m.doubleSidedGI = shader.name == "IW/Foliage" || s.keywords.Contains("IW_TWOSIDED");               // GR-4: one card = both sides, also for the light bake
             if (isNew) AssetDatabase.CreateAsset(m, path); else EditorUtility.SetDirty(m);
             return warns;
         }

@@ -83,6 +83,19 @@ static class RefPatch
         AddGenericInstance(eng.GetType("UnityEngine", "Component"), "GetComponentInParent", eng.TypeSystem.Boolean);
         AddGenericInstance(eng.GetType("UnityEngine", "GameObject"), "GetComponentInParent", eng.TypeSystem.Boolean);
 
+        // ---- 4g. names the later phases use (added in phase AQ, 2026-12-25, so that the check passes again): Shader.keywordSpace / FindSubshaderTagValue (2021.2),
+        //          GraphicsFormatUtility.ComputeMipChainSize (2022.2), Object.GetEntityId + UnityEngine.EntityId (6000.2), LightDataGI.InitNoBake(EntityId)
+        var shader = eng.GetType("UnityEngine", "Shader"); var tagId = eng.GetType("UnityEngine.Rendering", "ShaderTagId");
+        var lk = eng.GetType("UnityEngine.Rendering", "LocalKeyword") ?? AddStruct("UnityEngine.Rendering", "LocalKeyword"); AddProperty(lk, "isValid", eng.TypeSystem.Boolean);
+        var lks = eng.GetType("UnityEngine.Rendering", "LocalKeywordSpace") ?? AddStruct("UnityEngine.Rendering", "LocalKeywordSpace"); AddMethod(lks, "FindKeyword", lk, false, eng.TypeSystem.String);
+        AddProperty(shader, "keywordSpace", lks);
+        AddMethod(shader, "FindSubshaderTagValue", tagId, false, eng.TypeSystem.Int32, tagId);
+        AddMethod(eng.GetType("UnityEngine.Experimental.Rendering", "GraphicsFormatUtility"), "ComputeMipChainSize", eng.TypeSystem.UInt32, true,
+                  eng.TypeSystem.Int32, eng.TypeSystem.Int32, eng.GetType("UnityEngine.Experimental.Rendering", "GraphicsFormat"), eng.TypeSystem.Int32);
+        var entity = eng.GetType("UnityEngine", "EntityId") ?? AddStruct("UnityEngine", "EntityId");
+        AddMethod(obj, "GetEntityId", entity, false);
+        AddMethod(eng.GetType("UnityEngine.Experimental.GlobalIllumination", "LightDataGI"), "InitNoBake", eng.TypeSystem.Void, false, entity);
+
         // ---- 5. Span overloads (Unity 2022.2+ / 6): AudioClip.GetData(Span<float>, int), AudioClip.SetData(ReadOnlySpan<float>, int)
         var ns21 = new AssemblyNameReference("netstandard", new Version(2, 1, 0, 0)) { PublicKeyToken = new byte[] { 0xcc, 0x7b, 0x13, 0xff, 0xcd, 0x2d, 0xdd, 0x51 } };
         eng.AssemblyReferences.Add(ns21);
@@ -136,6 +149,12 @@ static class RefPatch
         AddMethod(ps, "GetScriptingBackend", impl, true, nbt);
         AddMethod(ps, "GetScriptingDefineSymbols", ed.TypeSystem.String, true, nbt);
         AddMethod(ps, "SetScriptingDefineSymbols", ed.TypeSystem.Void, true, nbt, ed.TypeSystem.String);
+        // ---- 6c. PlayerSettings.Get/SetIcons(NamedBuildTarget, ..., IconKind) (2021.2), BuildOptions.CleanBuildCache (2021.2)
+        var tex2d = new ArrayType(ed.GetTypeReferences().First(t => t.FullName == "UnityEngine.Texture2D")); var kind = ed.GetType("UnityEditor", "IconKind");
+        AddMethod(ps, "GetIcons", tex2d, true, nbt, kind);
+        AddMethod(ps, "SetIcons", ed.TypeSystem.Void, true, nbt, tex2d, kind);
+        var opts = ed.GetType("UnityEditor", "BuildOptions");
+        if (!opts.Fields.Any(f => f.Name == "CleanBuildCache")) opts.Fields.Add(new FieldDefinition("CleanBuildCache", FieldAttributes.Public | FieldAttributes.Static | FieldAttributes.Literal | FieldAttributes.HasDefault, opts) { Constant = 128 });
         // ---- 6b. ShaderData.GetSerializedSubshader(int) (2021.2+; the 2021.1 name is GetSubshader)
         var sd = ed.GetType("UnityEditor", "ShaderData");
         var sub = sd != null ? sd.NestedTypes.FirstOrDefault(t => t.Name == "Subshader") : null;
@@ -188,6 +207,14 @@ static class RefPatch
             e.Fields.Add(new FieldDefinition(values[i], FieldAttributes.Public | FieldAttributes.Static | FieldAttributes.Literal | FieldAttributes.HasDefault, e) { Constant = i });
         eng.Types.Add(e);
         return e;
+    }
+
+    static TypeDefinition AddStruct(string ns, string name)
+    {
+        var t = new TypeDefinition(ns, name, TypeAttributes.Public | TypeAttributes.Sealed | TypeAttributes.SequentialLayout, CoreType("System", "ValueType"));
+        t.Fields.Add(new FieldDefinition("raw", FieldAttributes.Private, eng.TypeSystem.Int32));
+        eng.Types.Add(t);
+        return t;
     }
 
     static void ThrowBody(MethodDefinition m)

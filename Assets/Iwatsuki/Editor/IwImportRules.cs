@@ -9,6 +9,7 @@
 //   Textures (*.png / *.jpg / *.tga): bilinear, mipmaps, repeat, default compression, aniso 1 (the quality level forces anisotropy, §10.3 step 3,
 //     §10.2 step 6), max size 1024 unless the file itself is 2048 (then 2048) or it is one of SmallTextures; *_Normal.* as Normal map (linear), everything else sRGB.
 //     Textures/Town/Town_*: the painted maps of IW/Town, BC7, up to 4096 (graphics loop r1).
+//     Textures/Asset_*/: the texture sets of phase AQ (assetlib.py), ApplyAssetSet: BC7 colour and mask, BC5 normal, the size of the file (512 to 2048).
 //     Skies (Art/Skies/): cube maps, IwWorldBuilder.SkyImport.
 // Re-import after a rule change: Tools/unity/run_method.sh Iwatsuki.EditorTools.IwImportRules.ReimportBatch
 using System;
@@ -133,6 +134,33 @@ namespace Iwatsuki.EditorTools
                 ti.maxTextureSize = 4096;
                 if (!assetPath.EndsWith("_Noise.png", StringComparison.Ordinal)) ti.wrapMode = TextureWrapMode.Clamp;
             }
+            if (folder != null && folder.StartsWith("Asset_", StringComparison.Ordinal)) ApplyAssetSet(ti, assetPath, normal);
+        }
+
+        /// <summary>Texture sets of single assets (phase AQ, Tools/world/blender/assetlib.py: Textures/Asset_&lt;Set&gt;/Asset_&lt;Set&gt;_Color, _Normal, _Mask, _Emission).
+        /// Size = the file's own (512, 1024, 2048): the generator chose it by the pixels per metre. Formats by quality per MB, all of them 1 byte per pixel except the emission:
+        ///   colour BC7, not DXT1 (half the memory): DXT1 keeps 5 / 6 / 5 bits per end colour, so grey enamel and concrete get green and violet blocks, and the look lifts the
+        ///     dark by x1.3 to x2.0; BC7 costs 0.67 MB more per 1024 picture. The same size as DXT5, so cut-outs lose nothing;
+        ///   normal BC5: two free channels of 8 steps per block, for the long flat waves of sheet metal;
+        ///   mask BC7: four channels that have nothing to do with each other, DXT5 would put three of them on one line per block;
+        ///   emission DXT1: mostly black.
+        /// Trilinear is not needed, wrap stays Repeat (all UVs lie inside the picture). Asset_Detail/*_Pack: the tiling detail maps of Iwatsuki/Asset, linear.</summary>
+        static void ApplyAssetSet(TextureImporter ti, string path, bool normal)
+        {
+            string file = Path.GetFileNameWithoutExtension(path);
+            bool data = normal || file.EndsWith("_Mask", StringComparison.Ordinal) || file.EndsWith("_Pack", StringComparison.Ordinal), glow = file.EndsWith("_Emission", StringComparison.Ordinal);
+            ti.sRGBTexture = !data;
+            if (!normal) ti.alphaIsTransparency = false;                                       // the generator has filled the colour under the holes; alpha of a mask is smoothness
+            if (file.EndsWith("_Color", StringComparison.Ordinal) && ti.DoesSourceTextureHaveAlpha()) { ti.mipMapsPreserveCoverage = true; ti.alphaTestReferenceValue = 0.5f; }
+            ti.mipmapFilter = TextureImporterMipFilter.KaiserFilter;                           // prints and thin edges stay sharp one level longer
+            int size = Mathf.Clamp(PngOrJpgSize(path), 32, 2048);
+            ti.maxTextureSize = size;
+            ti.textureCompression = glow ? TextureImporterCompression.Compressed : TextureImporterCompression.CompressedHQ;
+            ti.SetPlatformTextureSettings(new TextureImporterPlatformSettings
+            {
+                name = "Standalone", overridden = true, maxTextureSize = size, textureCompression = ti.textureCompression, compressionQuality = 100,
+                format = normal ? TextureImporterFormat.BC5 : glow ? TextureImporterFormat.DXT1 : TextureImporterFormat.BC7,
+            });
         }
 
         /// <summary>Paving whose pattern stays strong at one's feet and calms down with distance (FR-571): share of the contrast that each mip level keeps (the last value holds for

@@ -24,7 +24,7 @@ namespace Iwatsuki.EditorTools
         /// IwWorldValidate reads the sources of these shaders again.</summary>
         public static readonly Dictionary<string, bool> Shaders = new Dictionary<string, bool>
         {
-            { "Standard", true }, { "IW/Town", true }, { "IW/Interior", true }, { "Iwatsuki/Paint", true },
+            { "Standard", true }, { "IW/Town", true }, { "IW/Interior", true }, { "Iwatsuki/Paint", true }, { "Iwatsuki/Asset", true },
             { "IW/Foliage", false }, { "Iwatsuki/Clear Glass", false }, { "Iwatsuki/Shop Room", false }, { "Iwatsuki/Shop Pane", false }, { "Iwatsuki/WallMark", false },
         };
         static readonly string[] Keywords = { "_NORMALMAP", "_PARALLAXMAP", "_DETAIL_MULX2" };

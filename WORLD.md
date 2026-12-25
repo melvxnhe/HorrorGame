@@ -99,6 +99,7 @@ feet `build_layout.py --small` (`fill_small.py`, ids `pr_p4_*`), small lamps `li
 | `IW/Town` | roads, ground, walls (painted wear map, dirt, moss, highlight of baked lamps) |
 | `IW/Foliage` | leaves, grass, trees |
 | `Iwatsuki/Prop` | painted things that stand still: dirt by world position, so never on anything that moves (FR-322) |
+| `Iwatsuki/Asset` | things with a texture set of their own, baked from a high-poly (phase AQ, `Tools/world/blender/assetlib.py`): `_Color`, `_Normal`, `_Mask` in the set's own folder under `Assets/Iwatsuki/Art/Textures/`, its name begins with `Asset_`; on moving things without `IW_DIRT_WORLD` |
 | `Iwatsuki/Paint`, `Iwatsuki/Clear Glass` | car paint, chrome, lamps; glass one looks through |
 | `Iwatsuki/Cabin`, `Iwatsuki/Person` | inside of vehicles; people in them (FR-331) |
 | `Iwatsuki/Window`, `Iwatsuki/Shop Room`, `Iwatsuki/Shop Pane` | house windows with a room behind them, shop rooms, their panes |
@@ -109,14 +110,14 @@ feet `build_layout.py --small` (`fill_small.py`, ids `pr_p4_*`), small lamps `li
 | `Iwatsuki/Cloth`, `Iwatsuki/Insects`, `Iwatsuki/Sitter`, `Iwatsuki/Birds`, `Iwatsuki/Drip`, `Iwatsuki/Rotor`, `Iwatsuki/Steam`, `Iwatsuki/TvGlow`, `Iwatsuki/LampDip` | small life (FR-380 on) |
 | `Iwatsuki/Hidden` | a slot that draws nothing |
 
-- Textures 1024² (2048² only for large surfaces), bilinear, mipmaps, aniso forced (§10.3 step 3).
+- Textures 1024² (2048² only for large surfaces; asset sets 512² to 2048² by their pixels per metre), bilinear, mipmaps, aniso forced (§10.3 step 3).
 - One paint for the houses: a material of `buildings.py` that is only a colour becomes a cell of `IW_Bldg_Parts` (FR-316). To add one: an entry in the
   registry as usual; `write_parts()` paints it. A name that only C# asks for goes into `KEEP`, or the registry loses it.
 - `looks/*.json`: one file per subject (`town`, `walls`, `props`, `vehicles`, `glass`, `metal`, `cloth`, `night`); later rules win.
 - Blender material names = Unity material names, prefix `IW_` (e.g. `IW_Asphalt`, `IW_RoofTile_Grey`). Each owner lists its materials in
   `Tools/world/materials/<owner>.json`: `{"IW_Name": {"color": [r,g,b], "albedo": "Assets/.../X_Color.png" | null, "normal": ... | null,
   "smoothness": 0.1, "metallic": 0, "emission": [r,g,b] | null, "emissionTex": ... | null, "tiling": [1,1], "cutout": false, "night_only_emission": false}}`.
-  Optional since phase FR: `"shader"`, `"props"`, `"keywords"`, `"bumpScale"`, `"reflections"`, `"night_emission"` (the head of `IwMaterialBuilder.cs`
+  Optional since phase AQ: `"mask"` (path, R metallic, G corners, B dirt, A smoothness; shader `Iwatsuki/Asset`). Since phase FR: `"shader"`, `"props"`, `"keywords"`, `"bumpScale"`, `"reflections"`, `"night_emission"` (the head of `IwMaterialBuilder.cs`
   explains each). Colours are sRGB 0-1 (Gamma project). A name is owned by exactly one file. Existing Look Lab textures (ambientCG, already in CREDITS.md,
   `Assets/LookLab/Art/Textures/`) may be referenced by path, e.g. Asphalt033, Grass004, Metal009, PaintedPlaster017.
 - UVs in metres for tiling surfaces (1 UV unit = 1 m unless `tiling` says otherwise). Lightmap UVs: flat ground and café bring their own; buildings, walls, poles and stations get
@@ -144,7 +145,7 @@ The names of phase W, when five agents shared one tree. They still say which gen
   round 5 on 2026-12-23: 1.85 M in all, the largest chunk 168 k.
 - Chunks are split by area so lightmaps and culling stay sane (e.g. `Streets_R122`, `Bldg_R122_North`).
 - Lightmap density: by chunk and by distance to the walk routes, pages 1024 (`IwWorldBuilder.LightmapScale.cs`, FR-182).
-- All textures of the registries together stay under 290 MB (`IwMaterialBuilder` checks it). The sum on 2026-12-24, everything merged: 281.4 MB
+- All textures of the registries together stay under 420 MB (`IwMaterialBuilder` checks it; 290 before phase AQ, shares in `Design/AssetQuality/other/PLAN.md`). The sum on 2026-12-24, everything merged: 281.4 MB
   (`Tools/unity/run_method.sh Iwatsuki.EditorTools.IwMaterialBuilder.BuildBatch`, log line "textures of the registries").
 - A new chunk or prop must not make a fixed view more than 5 % heavier; graphics rounds 2 and 3 worked with 2 %; what went over it stands in VISUAL_LOG.md, "Accepted over the limit" (`IwDrawCount.CountBatch`, `Tools/game/render_census.sh`).
 - Mixed lights: at most 4 overlapping anywhere (§10.3 step 6); street lamps Baked except the few the layout marks `mixed: true`.
