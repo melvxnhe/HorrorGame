@@ -16,6 +16,10 @@ from .core import M, T, Z, add, cross, dot, mul, norm, sub
 M("IW_Roof_TileGrey", (0.66, 0.67, 0.68), T("RoofTile"), T("RoofTile", "Normal"), 0.25, tiling=(1 / 2.12, 1 / 2.115))
 M("IW_Roof_TileDark", (0.40, 0.41, 0.43), T("RoofTile"), T("RoofTile", "Normal"), 0.25, tiling=(1 / 2.12, 1 / 2.115))
 M("IW_Roof_TileBlue", (0.32, 0.44, 0.66), T("RoofTile"), T("RoofTile", "Normal"), 0.6, tiling=(1 / 2.12, 1 / 2.115), note="blue glazed tile (W§3.5)")
+M("IW_Roof_TileBrown", (0.50, 0.36, 0.28), T("RoofTile"), T("RoofTile", "Normal"), 0.55, tiling=(1 / 2.12, 1 / 2.115), note="brown glazed tile, plain surface: porch roofs")
+M("IW_Roof_TileGreen", (0.33, 0.42, 0.36), T("RoofTile"), T("RoofTile", "Normal"), 0.55, tiling=(1 / 2.12, 1 / 2.115), note="green glazed tile, plain surface")
+M("IW_Roof_STileOrange", (0.70, 0.43, 0.30), T("RoofTile"), T("RoofTile", "Normal"), 0.3, tiling=(1 / 2.12, 1 / 2.115), note="orange tile, plain surface")
+M("IW_Roof_STileBrown", (0.55, 0.37, 0.29), T("RoofTile"), T("RoofTile", "Normal"), 0.3, tiling=(1 / 2.12, 1 / 2.115), note="red-brown tile, plain surface")
 M("IW_Roof_MetalDark", (0.26, 0.27, 0.28), T("RoofSeam"), T("RoofSeam", "Normal"), 0.45, 0.5, tiling=(1 / 2.09, 1 / 2.09))
 M("IW_Roof_Galvalume", (0.40, 0.41, 0.43), T("RoofSeam"), T("RoofSeam", "Normal"), 0.45, 0.5, tiling=(1 / 2.09, 1 / 2.09))
 M("IW_Roof_MetalRed", (0.52, 0.30, 0.24), T("RoofSeam"), T("RoofSeam", "Normal"), 0.4, 0.35, tiling=(1 / 2.09, 1 / 2.09))   # U2 r2: J roofs
