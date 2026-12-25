@@ -210,7 +210,7 @@
     228
    ],
    "model_height": 1.65,
-   "model_radius": 0.898,
+   "model_radius": 0.941,
    "note": "nandina at a corner of a wall",
    "tris": 4848
   },
@@ -226,10 +226,10 @@
    "lod_tris": [
     2424,
     708,
-    118
+    150
    ],
-   "model_height": 1.748,
-   "model_radius": 0.788,
+   "model_height": 1.752,
+   "model_radius": 0.795,
    "note": "fatsia behind a wall",
    "tris": 2424
   },
@@ -245,10 +245,10 @@
    "lod_tris": [
     2440,
     728,
-    130
+    164
    ],
-   "model_height": 1.795,
-   "model_radius": 0.816,
+   "model_height": 1.799,
+   "model_radius": 0.823,
    "note": "",
    "tris": 2440
   },
@@ -264,10 +264,10 @@
    "lod_tris": [
     2658,
     756,
-    122
+    150
    ],
-   "model_height": 1.857,
-   "model_radius": 0.812,
+   "model_height": 1.861,
+   "model_radius": 0.818,
    "note": "",
    "tris": 2658
   },
@@ -604,14 +604,14 @@
     120
    ],
    "lod_tris": [
-    7390,
-    1798,
-    264
+    7528,
+    1826,
+    266
    ],
-   "model_height": 3.241,
-   "model_radius": 1.588,
+   "model_height": 3.281,
+   "model_radius": 1.634,
    "note": "black pine in clouds, S-shaped trunk",
-   "tris": 7390
+   "tris": 7528
   },
   "Tree_PineNiwaki_B": {
    "class": "shrub",
@@ -623,14 +623,14 @@
     120
    ],
    "lod_tris": [
-    6532,
-    1632,
-    250
+    6660,
+    1650,
+    248
    ],
-   "model_height": 2.762,
-   "model_radius": 1.626,
+   "model_height": 2.8,
+   "model_radius": 1.668,
    "note": "low, a long arm on a pole",
-   "tris": 6532
+   "tris": 6660
   },
   "Tree_PineNiwaki_C": {
    "class": "shrub",
@@ -642,14 +642,14 @@
     120
    ],
    "lod_tris": [
-    7074,
-    1750,
+    7174,
+    1762,
     262
    ],
-   "model_height": 3.016,
-   "model_radius": 1.542,
+   "model_height": 3.053,
+   "model_radius": 1.584,
    "note": "seven clouds, old thick foot",
-   "tris": 7074
+   "tris": 7174
   },
   "Tree_Shrub": {
    "class": "shrub",
@@ -739,10 +739,10 @@
    "lod_tris": [
     5816,
     1690,
-    170
+    222
    ],
-   "model_height": 2.069,
-   "model_radius": 1.214,
+   "model_height": 2.072,
+   "model_radius": 1.218,
    "note": "yatsude (fatsia): umbrellas of lobed leaves",
    "tris": 5816
   },
@@ -798,8 +798,8 @@
     1920,
     298
    ],
-   "model_height": 1.785,
-   "model_radius": 1.257,
+   "model_height": 1.784,
+   "model_radius": 1.299,
    "note": "nandina with green panicles",
    "tris": 6388
   },

@@ -431,7 +431,7 @@ def hedge(species, face="full", seed=0):
         elif lod == 1:
             left = 2000 - 330
             pool = [q for q in shoots if q.layer != 1] + ([q for q in shoots if q.layer == 1] if d["deep"] < 90 else [q for i, q in enumerate(z for z in shoots if z.layer == 1) if i % (5 if species == "box" else 2) == 0])
-            f = 1.0 if species != "box" else 1.75
+            f = {"box": 1.75, "privet": 1.16}.get(species, 1.0)
             r2.shuffle(pool)
             pool = pool[:left // 2]
             for sh in pool:
@@ -447,7 +447,10 @@ def hedge(species, face="full", seed=0):
             f = math.sqrt(LONG * sec.long * 2.6 / (len(pool) * 0.62 * (cells()[d["f"][0]].size[0] ** 2)))
             for sh in pool:
                 b.clip = sec.shears(0.02, r2)
+                f0 = len(mb.faces)
                 emit_card(b, sh, s=f, warp=0.10, shift=-0.02)
+                if sh.deep and species in ("privet", "camellia"):
+                    second += range(f0, len(mb.faces))
             b.clip = None
             for sh in [q for q in shoots if q.layer == 2][:18]:
                 emit_card(b, sh, s=1.25)
@@ -473,7 +476,8 @@ def hedge(species, face="full", seed=0):
                 R = np.stack([np.array((-side, 0, 0.0)), Z, np.array((0, side, 0.0))], 1)
                 for ix in range(3):
                     sc = (d["H"] - d["foot"] - 0.08) / 0.36
-                    b.card("inside", np.array(((ix - 1) * 0.44, side * (sec.hy - in_), d["foot"] + 0.02)) - R[:, 0] * 0.18 * sc, R, sc, (1, 1, 1, PC.phase(ix, 1)))
+                    sx = 0.42 / (0.36 * sc)                                                   # three narrow sheets: a square one would stand out of the ends
+                    b.card("inside", np.array(((ix - 1) * 0.41, side * (sec.hy - in_), d["foot"] + 0.02)) - R[:, 0] * 0.18 * sc * sx, R, sc, (1, 1, 1, PC.phase(ix, 1)), sx=sx)
         f_in = (f_in, len(mb.faces))
         # stems: single plants
         r3 = random.Random("%s:%s:%d:stems" % (species, face, seed))
@@ -506,7 +510,7 @@ def hedge(species, face="full", seed=0):
         PC.openness(mb, bend=0.45, reach=0.55, rays=36 if lod == 0 else 30, top=86)
         lift(mb, 0.80)
         tilt(mb, 0.35)
-        shade(mb, second, {"box": 0.46, "privet": 0.34}.get(species, 0.52))
+        shade(mb, second, {"box": 0.46, "privet": 0.34 if lod < 2 else 0.55}.get(species, 0.52))
         dark(mb, *f_in)
     return build
 
@@ -731,9 +735,9 @@ def pine(H, R, trunk, limbs, head, seed=0, prop=False):
     """Kuromatsu niwaki: S-shaped trunk with plates, limbs from the outside of each bend, one pad each: tufts of needles on top, flat and bare below, black forks like antlers, air between the pads.
     trunk = [(x, y, z, radius)], limbs = [(height on the trunk, bearing, reach, rise, pad radius)], head = radius of the top pad."""
     T = [np.array(q[:3], float) for q in trunk]
-    limbs = [(z, a, reach * 0.80, rise, pr * 1.34) for z, a, reach, rise, pr in limbs]          # one broad pad on each limb: what one sees of a niwaki from the street are its clouds
+    limbs = [(z, a, reach * 0.80, rise, pr * 1.42) for z, a, reach, rise, pr in limbs]          # one broad pad on each limb: what one sees of a niwaki from the street are its clouds
     trunk = [(x, y, z, r * 1.22) for x, y, z, r in trunk]
-    head *= 1.30
+    head *= 1.48
 
     def on_trunk(z):
         for (a, b_) in zip(range(len(T) - 1), range(1, len(T))):
@@ -792,7 +796,7 @@ def pine(H, R, trunk, limbs, head, seed=0, prop=False):
             def edge(a):
                 return pr * (1 + 0.10 * math.sin(2 * a + ph[0]) + 0.09 * math.sin(3 * a + ph[1]) + 0.05 * math.sin(5 * a + ph[2]))
             # antlers: forks under the pad that carry the tufts
-            n_t = max(8, int(math.pi * pr * pr * el * 80))
+            n_t = max(8, int(math.pi * pr * pr * el * 72))
             tufts = []
             for j in range(n_t):
                 u = math.sqrt((j + 0.5) / n_t)
@@ -818,7 +822,7 @@ def pine(H, R, trunk, limbs, head, seed=0, prop=False):
                 else:
                     b.ribbon(h0, end, 0.018 if lod == 1 else 0.03, 0.009, np.array((0, -1.0, 0.2)), bark="bark_pine")
             step = {0: 1, 1: 3.6, 2: max(1, n_t / (7.0 if i < 20 else 3.0))}[lod]
-            grow = {0: 1.10, 1: 1.80, 2: 2.8}[lod]
+            grow = {0: 1.15, 1: 1.84, 2: 3.2}[lod]
             r2 = random.Random("pine:%d:%d:%d" % (seed, i, lod))
             for t in [tufts[min(n_t - 1, int(q * step))] for q in range(int(math.ceil(n_t / step)))]:
                 p, ax, rad_, u, a, j, w = t
@@ -955,7 +959,7 @@ def bush(species, H, lobes, dens, deep, f, t=(), regrow=0, sink=0.06, s=(0.9, 1.
             r2.shuffle(pool)
             for sh in pool[:104]:
                 b.clip = shears(0.02) if clip else None
-                f_ = 1.12 * min(2.6, math.sqrt(len(pool) / 104.0))
+                f_ = {"oleander": 0.84, "osmanthus": 0.95}.get(species, 1.04) * min(2.6, math.sqrt(len(pool) / 104.0))
                 emit_card(b, sh, s=f_, warp=0.10, shift=0.055 * (f_ - 1))
             for sh in tops[:10]:
                 emit_card(b, sh, s=1.2)
@@ -965,7 +969,7 @@ def bush(species, H, lobes, dens, deep, f, t=(), regrow=0, sink=0.06, s=(0.9, 1.
             if not isinstance(q, S) and (lod == 0 or q[5] % (2 if lod == 1 else 6) == 0):
                 _, p, N, u, g, i = q
                 F = rot_z(frame_of(unit(Z + g * 0.3), N), u[0] * 6.28)
-                sc = core_s * (1.0 if lod == 0 else 1.35 if lod == 1 else 2.0)
+                sc = core_s * (1.0 if lod == 0 else 1.20 if lod == 1 else 2.0)
                 b.card("inside", p - (F[:, 0] + F[:, 1]) * 0.18 * sc, F, sc, (1, 1, 0.95, PC.phase(i, i)), warp=0.10)
         f_wood = len(mb.faces)
         stems_(b, lod, L_, stems, stem_r, bark, spread, fork, H, real, seed)
@@ -1131,7 +1135,7 @@ def canes(species, H, R, n, forks=2, shoot=("aoki_f0",), s=(0.85, 1.1), low=0.35
                         continue
                     if lod == 0 or lod == 1 and m % 2 == 0:
                         b.ribbon(p0, q, 0.0060 * sc, 0.0042 * sc, unit(np.cross(v, sd) + Z * 0.3), bark="bark_cane", half=0, col=(1, 1 - 0.6 * wd, 1, ph))
-                    if lod == 2 and m % 2:
+                    if lod == 2 and m % 3 == 1:
                         continue
                     palm(b, "yatsude_a" if (m + j) % 3 else "yatsude_b", q, F, sc * (1.45 - 0.60 * t) * (1.0, 1.10, 1.45)[lod], r2.uniform(0.18, 0.50), (1, 1 - wd, 0.25 if old else r2.uniform(0.88, 1.0), ph), lod)
                 continue
@@ -1197,7 +1201,7 @@ def nandina(H, R, n, fruit=3, seed=0, depth=1.0, wall=False):
                     q = p0 * (1 - f) ** 2 + 2 * f * (1 - f) * (2 * m - (p0 + e) / 2) + e * f * f
                     vv = unit(out * (1.0 if sd == 0 else 0.42) + sidew * sd * 0.95 + Z * (0.10 - 0.25 * f) + np.array((r2.gauss(0, 0.08), r2.gauss(0, 0.08), r2.gauss(0, 0.08))))
                     up = unit(Z + np.array((r2.gauss(0, 0.20), r2.gauss(0, 0.20), 0)))
-                    sc = (1.22 if sd == 0 else 1.05) * (1.18 - 0.28 * f) * r2.uniform(0.85, 1.12) * (1.12, 1.62, 2.8)[lod] * (H / 1.6) ** 0.5
+                    sc = (1.22 if sd == 0 else 1.05) * (1.18 - 0.28 * f) * r2.uniform(0.85, 1.12) * (1.30, 1.62, 2.6)[lod] * (H / 1.6) ** 0.5
                     F = frame_of(vv, up)
                     col = (1, 1 - wd, 0.35 if red else (1.0 if not young else 0.90), PC.phase(i * 3 + k, k * 5 + j))
                     c = cells()["nandina_p%d" % (j % 2)]
@@ -1294,7 +1298,10 @@ SHRUBS = [p.name for p in PIECES if p.kind == "shrub"]
 _PH, _BX, _CA, _PR = HEDGES[0:4], HEDGES[4:7], HEDGES[7:10], HEDGES[10:12]
 KINDS = {
     "hedge": {"pieces": HEDGES, "symmetric": HEDGES, "by": {"id": {**{"v_hedge_%03d" % i: _BX for i in (2, 3, 4)}, **{"v_hedge_%03d" % i: _PH for i in (5, 6, 9, 10, 11, 12)}, **{"v_hedge_%03d" % i: _CA for i in (7, 8)}, "v_hedge_001": _PR}}, "note": "1.35 m piece along local X for a pitch of 1.2 m (0.15 m overlap, no joints between pieces of one species); variants 0-3 photinia, 4-6 inutsuge, 7-9 sasanqua, 10-11 privet"},
-    "shrub": {"pieces": SHRUBS, "note": "kinmokusei, sasanqua, tsubaki, privet, yatsude, aoki, oleander in flower, nandina; scale = height / model_height"},
+    # by height and place: on the mound and at the wood's edge what lives in shade (azalea to 1.6 m, aoki, yatsude, over 2.1 m tsubaki and privet); in the gardens what people plant
+    "shrub": {"pieces": SHRUBS, "by": {"id": {**{"v_shrub_%03d" % i: ["Tree_Shrub_I"] for i in (2, 6, 9)}, **{"v_shrub_%03d" % i: ["Tree_Shrub_F", "Tree_Shrub_E"] for i in (1, 3, 5, 7, 8, 10, 13)},
+                                              **{"v_shrub_%03d" % i: ["Tree_Shrub_C", "Tree_Shrub_D", "Tree_Shrub_E"] for i in (4, 11, 12, 14)},
+                                              **{"v_shrub_%03d" % i: ["Tree_Shrub", "Tree_Shrub_B", "Tree_Shrub_G"] for i in (15, 17, 21, 22)}, **{"v_shrub_%03d" % i: ["Tree_Shrub_H", "Tree_Shrub_B", "Tree_Shrub"] for i in (16, 18, 19, 20)}}}, "note": "kinmokusei, sasanqua, tsubaki, privet, yatsude, aoki, oleander in flower, nandina; scale = height / model_height"},
     "juniper_column": {"pieces": [p.name for p in PIECES if p.kind == "juniper_column"], "scale_clamp": [0.98, 1.02], "note": "five plants of their own height (2.25-3.15 m) and width; the third one is half dead"},
     "pine_niwaki": {"pieces": ["Tree_PineNiwaki", "Tree_PineNiwaki_B", "Tree_PineNiwaki_C"]},
 }

@@ -71,11 +71,11 @@ SPECIES = {
         "v": ("aoki", 4, dict(length=0.140, ratio=0.42, top=(0.170, 0.240, 0.094)))}),                                                                      # with yellow flecks (fu-iri)
     "yatsude": dict(ppm=820, sppm=560, leaves={
         "a": ("maple", 1, dict(length=0.175, petiole=0.0, teeth=54, tooth=0.0022, tooth_kind="crenate", double=0.0, pairs=5, midrib=0.0024, sec=0.0008, vein_top=0.55, vein=(0.40, 0.47, 0.22), quilt=0.0006, under=(0.38, 0.44, 0.29),
-                               lobes=dict(lobes=(0.62, 0.86, 0.98, 1.0, 0.98, 0.86, 0.62, 0.42, 0.42), angles=(-1.92, -1.25, -0.62, 0, 0.62, 1.25, 1.92, 2.52, -2.52), spread=(0.36, 0.36, 0.36, 0.36, 0.36, 0.36, 0.36, 0.30, 0.30),
-                                          bay=0.36, sharp=0.72), top=(0.174, 0.240, 0.099), gloss=0.75, spots=2, holes=0.5)),
+                               lobes=dict(lobes=(0.62, 0.86, 0.98, 1.0, 0.98, 0.86, 0.62, 0.42, 0.42), angles=(-1.92, -1.25, -0.62, 0, 0.62, 1.25, 1.92, 2.52, -2.52), spread=(0.37, 0.375, 0.38, 0.38, 0.38, 0.375, 0.37, 0.33, 0.33),
+                                          bay=0.33, sharp=1.55), top=(0.174, 0.240, 0.099), gloss=0.75, spots=2, holes=0.0, chew=0.0)),
         "b": ("maple", 2, dict(length=0.150, petiole=0.0, teeth=54, tooth=0.0020, tooth_kind="crenate", double=0.0, pairs=5, midrib=0.0022, sec=0.0008, vein_top=0.55, vein=(0.42, 0.49, 0.22), quilt=0.0006, under=(0.38, 0.44, 0.29),
-                               lobes=dict(lobes=(0.66, 0.90, 1.0, 1.0, 0.90, 0.66, 0.40, 0.40), angles=(-1.75, -1.02, -0.34, 0.34, 1.02, 1.75, 2.45, -2.45), spread=(0.38,) * 6 + (0.30, 0.30), bay=0.36, sharp=0.72),
-                               top=(0.188, 0.262, 0.106), gloss=0.75, spots=6, holes=1.5, chew=1.0, age=0.2))}),
+                               lobes=dict(lobes=(0.66, 0.90, 1.0, 1.0, 0.90, 0.66, 0.40, 0.40), angles=(-1.75, -1.02, -0.34, 0.34, 1.02, 1.75, 2.45, -2.45), spread=(0.43,) * 6 + (0.36, 0.36), bay=0.33, sharp=1.55),
+                               top=(0.188, 0.262, 0.106), gloss=0.75, spots=6, holes=1.5, chew=0.4, age=0.2))}),
     "oleander": dict(ppm=1300, sppm=800, leaves={"a": _oleander(1), "b": _oleander(2, length=0.105, ratio=0.19, top=(0.205, 0.268, 0.120)),
                                                  "s": _oleander(3, length=0.115, top=(0.400, 0.360, 0.120), age=0.9, spots=6, tip_dry=1.0)}),
     "nandina": dict(ppm=1870, sppm=1000, leaves={"a": ("nandina", 1, dict(length=0.050, top=(0.170, 0.245, 0.098))), "b": ("nandina", 2, dict(length=0.042, ratio=0.36, top=(0.195, 0.270, 0.105))),
@@ -314,11 +314,11 @@ def juniper_needle(seed):
 
 
 def pine_fan(seed, old=0.04, n=84, length=0.105):
-    return F.needles(n=n, length=length, seed=("fan", seed), spread=1.0, twig=0.055, width=0.0023, pairs=True, col=(0.130, 0.212, 0.078), tip=(0.23, 0.31, 0.10), cone=(0.16, 1.15), old=old, bark=(0.32, 0.23, 0.15))
+    return F.needles(n=n, length=length, seed=("fan", seed), spread=1.0, twig=0.055, width=0.0023, pairs=True, col=(0.122, 0.200, 0.073), tip=(0.23, 0.31, 0.10), cone=(0.16, 1.15), old=old, bark=(0.32, 0.23, 0.15))
 
 
 def pine_star(seed):
-    ms = F.needles(n=100, length=0.100, seed=("star", seed), spread=1.0, twig=0.028, width=0.0024, pairs=True, col=(0.137, 0.224, 0.081), tip=(0.24, 0.32, 0.105), cone=(0.20, 1.45), old=0.03)
+    ms = F.needles(n=100, length=0.100, seed=("star", seed), spread=1.0, twig=0.028, width=0.0024, pairs=True, col=(0.128, 0.210, 0.076), tip=(0.24, 0.32, 0.105), cone=(0.20, 1.45), old=0.03)
     bud = L.tube([(0, 0.026, 0), (0, 0.034, 0), (0, 0.047, 0)], 0, 0, (0.62, 0.50, 0.40), (0.55, 0.38, 0.26), radii=[0.0032, 0.0040, 0.0008], sides=8)
     return A.moved(ms + [bud], axis=(1, 0, 0), angle=1.45)
 
