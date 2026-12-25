@@ -326,6 +326,23 @@ def carport(mb, dm, x0, x1, y0, y1, side, u):
     dm.poly_n(q, (0, 0, -1), "IW_Bldg_Polycarbonate", [(0, 0), (rx1 - rx0, 0), (rx1 - rx0, y1 - y0), (0, y1 - y0)])
     del F
 
+# Detached houses keep the pad's side and the lamp on the gate pier that the town was furnished and lit for, whatever the house behind them draws from the random stream
+# (props, parked cars, ways and lamps count on them). Names without "b_".
+_PAD_LEFT = (
+    "eastr_00 lal_00 lar_02 lar_03 lar_04 lar_05 lbl_02 mlse_04 mlse_05 mlse_06 mlse_08 p1sl_03 p1sr_00 p2nw_08 p2nw_10 p2se_06 p2se_09 p2se_10 p6l_02 "
+    "p6l_05 r122n_13 r122n_14 r122s_06 r122s_08 r122s_12 r122wl_00 rrd_03 southl_01 southl_03 southr_00 u2_a_003 u2_a_007 u2_a_012 u2_a_027")
+_PAD_RIGHT = (
+    "mlnw_01 mlse_01 southl_02")
+_GATE_LAMP = (
+    "lar_01 lar_03 lbl_00 mlse_04 p2nw_08 p2nw_10 p2se_06 p2se_09 p6r_02 r122n_07 r122n_13 r122s_08 r122wl_00 southr_00 u2_a_003 u2_a_007 u2_a_011 u2_a_015 "
+    "u2_a_016 u2_a_021 u2_a_022 u2_a_027")
+_GATE_DARK = (
+    "eastr_00 lal_00 lal_01 lar_02 lar_04 lar_05 lar_06 lar_07 lbl_02 lbr_01 lbr_02 mlnw_01 mlse_01 mlse_02 mlse_05 mlse_06 mlse_08 mound_blueroof p1sl_01 "
+    "p1sl_03 p1sr_00 p2se_10 p6l_02 p6l_04 p6l_05 p6l_07 r122n_14 r122n_16 r122s_00 r122s_06 r122s_12 rrd_03 southl_01 southl_02 southl_03 southl_04 "
+    "southr_01 u2_a_004 u2_a_010 u2_a_012 u2_a_013 u2_a_017 u2_a_026")
+KEPT_PAD = {**{"b_" + k: -1 for k in _PAD_LEFT.split()}, **{"b_" + k: 1 for k in _PAD_RIGHT.split()}}
+KEPT_LAMP = {**{"b_" + k: True for k in _GATE_LAMP.split()}, **{"b_" + k: False for k in _GATE_DARK.split()}}
+
 
 def front_yard(mb, b, rng, W, D, a_door, cars=None):
     fr = b.get("front") or {}
@@ -339,6 +356,7 @@ def front_yard(mb, b, rng, W, D, a_door, cars=None):
     yw = yl + 0.25                    # wall line
     park = bool(fr.get("parking_pad")) and yd >= 2.0
     ps = 1 if rng.random() < 0.5 else -1
+    ps = KEPT_PAD.get(b["id"], ps)
     if park and cars:                 # review U1-1 Buildings 2: the pad is where the layout car stands, and long enough for it
         ps = -1 if sum((c[0] + c[1]) / 2 for c in cars) < 0 else 1
     openings, pad = [], None
@@ -424,7 +442,7 @@ def front_yard(mb, b, rng, W, D, a_door, cars=None):
     kit_x = None
     if piers:
         kit_x = piers[0] if len(piers) == 1 else (piers[1] if (pad is None or ps < 0) else piers[0])
-    lamp = u.random() < 0.4
+    lamp = KEPT_LAMP.get(b["id"], u.random() < 0.4)
     for x in piers:
         gate_pier(mb, dm, x, yw, ptop, pmat, lamp=lamp and x == kit_x)
     if kit_x is not None:
