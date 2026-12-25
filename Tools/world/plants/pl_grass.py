@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """pl_grass.py - family G: grass of the town (Design/AssetQuality/plants/BRIEF.md, orders/grass.md). Built by build.py --family grass; pictures: tex_grass.py; the plants: grass_model.py; places: pl_spots.py.
 
-  kit      Tree_Weeds (A B C D), Tree_GrassPatch (A B C D), Tree_TallWeeds (A B C D), Plant_Lawn_* (lawns of the gardens)
-  chunks   Nature_Weeds, Nature_WeedsVerge (with the object Nature_WeedsLow): every spot of pl_spots.grass_spots is one plant of its own, no two alike; cells of 8 m with _near / _mid / _away
+  kit      Tree_Weeds (A to E), Tree_GrassPatch (A to D), Tree_TallWeeds (A to D): clumps of grass over a green floor, with fleabane, horseweed and goldenrod of the herbs family (their material, a second draw)
+  chunks   Nature_Weeds, Nature_WeedsVerge (with the object Nature_WeedsLow): every spot of pl_spots.grass_spots is one plant of its own, no two alike (grass_town.py); Nature_WeedsLawn: lawns and the floor
+           of the lots (grass_lawn.py); cells of 8 m with _near / _mid / _away
 Near = blades, culms and ears as geometry; mid = cards with the picture of the same plants, bent and leaning outwards, with single blades at the outline; away = one or two cards a plant.
 """
 import math
@@ -20,7 +21,7 @@ import pl_common as PC  # noqa: E402
 
 FAMILY = "grass"
 PI = math.pi
-GRASS = PC.leaf_material("IW_Plant_Grass", "Grass", trans=0.85, gloss=0.30, bump=0.8, sway=0.050, flutter=0.007, dust=0.22, variation=0.7, inside=0.30, facet=0.40, give=0.13)
+GRASS = PC.leaf_material("IW_Plant_Grass", "Grass", trans=0.85, gloss=0.30, bump=0.8, sway=0.050, flutter=0.007, dust=0.12, variation=0.5, inside=0.32, facet=0.40, give=0.13)
 _cells = None
 
 
@@ -56,7 +57,7 @@ def ribbons(P):
 
 
 # species -> cells of the far levels: (cell, height of the plant in the picture)
-CARDS = {"crab": ("crab1", "crab2"), "foxtail": ("fox1", "fox2"), "goose": ("goose1",), "kaze": ("kaze1",), "sedge": ("sedge1",), "chigaya": ("chigaya1",), "susuki": ("susuki1",), "horseweed": ("horse1",),
+CARDS = {"crab": ("crab1", "crab2"), "foxtail": ("fox1", "fox2"), "goose": ("goose1",), "kaze": ("kaze1",), "sedge": ("sedge1",), "chigaya": ("chigaya1",), "susuki": ("susuki1",),
          "dry": ("dry1", "dry2"), "seedling": ("crab2",), "verge": ("verge1", "verge2")}
 
 
@@ -190,7 +191,7 @@ def plan(name, radius, n, mix, hmax, edge=0.45, gap=0.09, hole=0.0, fixed=(), sq
             pick -= w[i]
             i += 1
         t = r / rim
-        h = hmax * scale[names[i]] * (0.55 + 0.45 * u) * (1 - edge * t ** 2.2) * rng.uniform(0.66, 1.12)
+        h = hmax * scale[names[i]] * (0.72 + 0.28 * u) * (1 - edge * t ** 2.6) * rng.uniform(0.76, 1.10)
         out.append([names[i], x, y, h, "%s:%d" % (name, len(out)), (math.cos(a), math.sin(a)) if t > 0.62 and rng.random() < 0.7 else None])
     top = max(o[3] for o in out)
     for o in out:                                                               # the highest plant is as high as the piece says
@@ -198,11 +199,61 @@ def plan(name, radius, n, mix, hmax, edge=0.45, gap=0.09, hole=0.0, fixed=(), sq
     return out
 
 
-def patch(name, radius, n, mix, hmax, q=1.0, edge=0.45, gap=0.09, hole=0.0, straw=14, far=1.0, fixed=(), squash=1.0, away_n=0.34, verge=2):
+MATS = ("mat0", "mat1")
+
+
+def floor_mat(cell, x, y, z, size, az, rng, branch, tilt=(0.0, 0.0), dome=0.035, n=2, dry=1.0):
+    """A mat of lying crabgrass seen from above, on the ground: a low dome of n x n quads, its rim at z. Geometry for the shader (u + 1): it must not melt away when it is seen from a flat angle."""
+    c = cells()[cell]
+    x0, y0, x1, y1 = c.window
+    w, d = (x1 - x0) * size, (y1 - y0) * size
+    g = np.linspace(0, 1, n + 1)
+    u, v = (q.ravel() for q in np.meshgrid(g, g))
+    a, b = (u - 0.5) * w, (v - 0.5) * d
+    r2 = np.clip(((u - 0.5) ** 2 + (v - 0.5) ** 2) * 4, 0, 1)
+    h = z + dome * (1 - r2) * np.where(r2 < 0.9, 1.0, 0.0)
+    ca, sa = math.cos(az), math.sin(az)
+    X, Y = x + a * ca - b * sa, y + a * sa + b * ca
+    h = h + (X - x) * tilt[0] + (Y - y) * tilt[1]
+    R = c.rect
+    k = n + 1
+    i = np.array([[p * k + q, p * k + q + 1, (p + 1) * k + q + 1, (p + 1) * k + q] for p in range(n) for q in range(n)])
+    F = np.concatenate([i[:, [0, 1, 2]], i[:, [0, 2, 3]]])
+    N = M._unit(np.stack([(X - x) * 1.6 / max(w, 1e-3), (Y - y) * 1.6 / max(w, 1e-3), np.ones(len(u))], 1))
+    C = np.stack([0.55 + 0.35 * r2, np.ones(len(u)), np.full(len(u), dry), np.full(len(u), PC.phase(branch, rng.randrange(16)))], 1)
+    return {"V": np.stack([X, Y, h], 1), "UV": np.stack([R[0] + (R[2] - R[0]) * (0.004 + 0.992 * u) + 1.0, R[1] + (R[3] - R[1]) * (0.004 + 0.992 * v)], 1), "N": N, "C": C, "F": F}
+
+
+def herb(mb, kind, size, k, lod, at, yaw, scale, half=True):
+    """One plant of the herbs family (pl_herbs.template) into the mesh builder, with its own material."""
+    import pl_herbs as W
+    S = W.template(kind, size, k)[2][lod if lod or not half else 3]
+    c, s = math.cos(yaw), math.sin(yaw)
+    R = np.array([[c, -s, 0], [s, c, 0], [0, 0, 1]])
+    co, nor = (S.co * scale) @ R.T + np.asarray(at, float), S.nor @ R.T
+    b, j = len(mb.co), 0
+    for v in co.tolist():
+        mb.v(v)
+    for n in S.n.tolist():
+        q = range(j, j + n)
+        mb.face([b + int(S.idx[i]) for i in q], [tuple(S.uv[i].tolist()) for i in q], W.MAT, [tuple(nor[i].tolist()) for i in q], [tuple(S.col[i].tolist()) for i in q])
+        j += n
+
+
+HERB_H = {("flea", 0): 0.36, ("flea", 1): 0.62, ("flea", 2): 0.88, ("horse", 0): 0.32, ("horse", 1): 0.75, ("horse", 2): 1.15, ("gold", 0): 0.48, ("gold", 1): 0.95, ("mug", 1): 0.25, ("mug", 2): 0.42, ("mug", 3): 0.64}
+
+
+def patch(name, radius, n, mix, hmax, q=1.0, edge=0.45, gap=0.09, hole=0.0, straw=14, far=1.0, fixed=(), squash=1.0, away_n=0.34, verge=2, herbs=(), mats=6):
+    """herbs: (kind, size, x, y, height) in shares of the radius and of hmax."""
     def build(mb, rng, lod):
         P = plan(name, radius, n, mix, hmax, edge, gap, hole, fixed, squash)
         parts = []
         size = {} if lod == 0 else {o[4]: size_of(grow(o[0], o[4], o[3], q, away=o[5])) for o in P}
+        r = random.Random("mats:" + name)                                       # the green floor between the clumps, the same on every level
+        for k in range(mats if lod < 2 else (mats + 1) // 2):
+            a, d = k * 2.399963 + r.uniform(-0.4, 0.4), radius * 0.92 * math.sqrt((k + 0.4) / mats)
+            parts.append(floor_mat(MATS[r.random() < 0.3], math.cos(a) * d, math.sin(a) * d * squash, r.uniform(-0.004, 0.004), r.uniform(0.70, 1.25) * (1 if lod < 2 else 1.35), r.uniform(0, 7), r, k,
+                                   tilt=(r.uniform(-0.05, 0.05), r.uniform(-0.05, 0.05)), dome=r.uniform(0.025, 0.045)))
         if lod == 0:
             for i, (sp, x, y, h, seed, away) in enumerate(P):
                 p = grow(sp, seed, h, q, away=away)
@@ -228,32 +279,51 @@ def patch(name, radius, n, mix, hmax, q=1.0, edge=0.45, gap=0.09, hole=0.0, stra
                 d = 0.0 if verge < 3 else radius * 0.35 * (1 if k % 4 < 2 else -1)
                 parts.append(card("verge%d" % (1 + k % 2), (math.cos(a) * d, math.sin(a) * d, -0.01), a, (radius * 1.7 / (c.window[2] - c.window[0]), sy), 0, 0.1, 2, 1, 15, k * 6 + 2, 0.3, 1.0, mirror=k % 3 == 1))
         into(mb, join(parts))
-        PC.openness(mb, rays=24, reach=0.55, cover=0.40, top=85, lo=0.0)
+        r = random.Random("herbs:" + name)
+        for i, (kind, sz, x, y, h) in enumerate(herbs):
+            yaw, k = r.uniform(0, 2 * PI), r.randrange(4)
+            herb(mb, kind, sz, k, lod, (x * radius, y * radius, 0.0), yaw, h * hmax / HERB_H[kind, sz])
+        PC.openness(mb, rays=24, reach=0.45, cover=0.30, top=80, lo=0.0)
+        flat = 8 * (mats if lod < 2 else (mats + 1) // 2)
+        for i, c in enumerate(mb.cols):                                          # grass lets more light in than a crown: by day the clump was a third darker than main's; the floor stays darker than the tips
+            mb.cols[i] = [(q[0] ** 0.6 * (0.62 if i < flat else 1.0), *q[1:]) for q in c]
     return build
 
 
 def _p(name, kind, cls, note, radius, n, mix, hmax, q, **kw):
-    return PC.Piece(name, kind, patch(name, radius, n, mix, hmax, q, **kw), cls, note=note)
+    return PC.Piece(name, kind, patch(name, radius, n, mix, hmax, q, **kw), cls, note=note, dist=(9, 24, 80) if cls == "row" else None)
 
 
+# August: green first; straw stays low and under a quarter. "row" = 8,000 / 1,800 / 300 triangles for patches of 3 to 6.5 m2 (BRIEF: 2,500 / 700 / 150 a m2)
 PIECES = [
-    _p("Tree_Weeds", "weeds", "ground_m2", "crabgrass and foxtail, radius 0.6 m", 0.60, 25, (("crab", 0.40, 0.66), ("foxtail", 0.34, 1.0), ("dry", 0.18, 0.7), ("goose", 0.08, 0.6)), 0.50, 0.56, gap=0.10, hole=0.08),
-    _p("Tree_Weeds_B", "weeds", "ground_m2", "low: lying crabgrass, goosegrass, a few sedges", 0.60, 24, (("crab", 0.58, 0.62), ("goose", 0.17, 0.62), ("sedge", 0.10, 1.0), ("dry", 0.15, 0.55)), 0.44, 0.52, gap=0.11, hole=0.12),
-    _p("Tree_Weeds_C", "weeds", "ground_m2", "half dead: straw, golden foxtail, new shoots", 0.60, 27, (("dry", 0.46, 0.75), ("foxtail", 0.34, 1.0), ("crab", 0.20, 0.55)), 0.48, 0.55, gap=0.10, hole=0.10, straw=26),
-    _p("Tree_Weeds_D", "weeds", "ground_m2", "kazekusa tufts with their violet haze over crabgrass", 0.60, 22, (("kaze", 0.36, 1.0), ("crab", 0.36, 0.50), ("dry", 0.16, 0.5), ("foxtail", 0.12, 0.8)), 0.52, 0.60, gap=0.11, hole=0.08),
-    _p("Tree_Weeds_E", "weeds", "ground_m2", "a long, thin stand of foxtail", 0.74, 24, (("foxtail", 0.60, 1.0), ("dry", 0.22, 0.6), ("crab", 0.18, 0.5)), 0.52, 0.52, gap=0.09, squash=0.55),
-    _p("Tree_GrassPatch", "grass_patch", "bed", "chigaya with crabgrass at its foot, radius 1.3 m", 1.25, 62, (("chigaya", 0.52, 1.0), ("crab", 0.18, 0.36), ("kaze", 0.14, 0.75), ("dry", 0.16, 0.45)), 0.80, 0.62, gap=0.17, hole=0.05, straw=40, verge=4, away_n=0.22),
-    _p("Tree_GrassPatch_B", "grass_patch", "bed", "kazekusa and foxtail", 1.25, 52, (("kaze", 0.42, 0.85), ("foxtail", 0.30, 1.0), ("crab", 0.16, 0.35), ("dry", 0.12, 0.45)), 0.78, 0.62, gap=0.18, hole=0.06, straw=36, verge=4, away_n=0.24),
-    _p("Tree_GrassPatch_C", "grass_patch", "bed", "a young susuki in chigaya", 1.25, 50, (("chigaya", 0.44, 0.75), ("dry", 0.22, 0.4), ("crab", 0.20, 0.32), ("foxtail", 0.14, 0.7)), 0.82, 0.60, gap=0.18, hole=0.06, straw=40,
-       fixed=(("susuki", 0.25, 0.20, 0.82), ("susuki", -0.45, -0.10, 0.60)), verge=4, away_n=0.22),
-    _p("Tree_GrassPatch_D", "grass_patch", "bed", "foxtail and straw, half dead", 1.25, 58, (("foxtail", 0.42, 1.0), ("dry", 0.32, 0.55), ("crab", 0.16, 0.36), ("kaze", 0.10, 0.8)), 0.76, 0.58, gap=0.17, hole=0.08, straw=52, verge=4, away_n=0.22),
-    _p("Tree_TallWeeds", "tall_weeds", "bed", "susuki, tall foxtail, fleabane stalks, radius 1.0 m", 0.98, 36, (("foxtail", 0.44, 0.84), ("chigaya", 0.20, 0.72), ("horseweed", 0.12, 1.0), ("dry", 0.12, 0.42), ("crab", 0.12, 0.32)), 1.00, 0.66, edge=0.55, gap=0.15,
-       straw=30, fixed=(("susuki", 0.15, 0.10, 0.92), ("susuki", -0.42, 0.30, 0.72)), verge=4, away_n=0.36),
-    _p("Tree_TallWeeds_B", "tall_weeds", "bed", "dense foxtail mat with fleabane, radius 1.5 m", 1.45, 52, (("foxtail", 0.56, 0.92), ("horseweed", 0.12, 1.0), ("chigaya", 0.12, 0.7), ("dry", 0.12, 0.42), ("crab", 0.08, 0.30)), 1.00, 0.50, edge=0.25, gap=0.21,
-       straw=40, verge=6, away_n=0.26),
-    _p("Tree_TallWeeds_C", "tall_weeds", "bed", "chigaya and kazekusa with a susuki at the side", 1.02, 42, (("chigaya", 0.46, 0.80), ("kaze", 0.22, 0.85), ("horseweed", 0.08, 1.0), ("dry", 0.14, 0.42), ("crab", 0.10, 0.30)), 0.98, 0.70, edge=0.45, gap=0.15,
-       straw=36, fixed=(("susuki", 0.48, -0.22, 0.98),), verge=4, away_n=0.34),
-    _p("Tree_TallWeeds_D", "tall_weeds", "bed", "fleabane stalks over straw and foxtail", 1.08, 44, (("horseweed", 0.26, 1.0), ("foxtail", 0.30, 0.74), ("dry", 0.26, 0.48), ("crab", 0.18, 0.32)), 1.04, 0.62, edge=0.40, gap=0.16, straw=44, verge=4, away_n=0.40),
+    _p("Tree_Weeds", "weeds", "bed", "crabgrass and green foxtail, a fleabane, radius 0.75 m", 0.75, 30, (("crab", 0.46, 0.66), ("foxtail", 0.42, 1.0), ("goose", 0.12, 0.6)), 0.54, 0.50, gap=0.12, hole=0.04, straw=10,
+       herbs=(("flea", 0, 0.20, 0.30, 1.15), ("flea", 0, -0.45, -0.10, 0.95), ("flea", 0, 0.50, -0.25, 1.0))),
+    _p("Tree_Weeds_B", "weeds", "bed", "low: lying crabgrass, goosegrass, a few sedges", 0.75, 32, (("crab", 0.62, 0.62), ("goose", 0.20, 0.62), ("sedge", 0.10, 1.0), ("dry", 0.08, 0.5)), 0.46, 0.48, gap=0.12, hole=0.06, straw=12, mats=8,
+       herbs=(("mug", 1, 0.45, 0.25, 0.7),)),
+    _p("Tree_Weeds_C", "weeds", "bed", "golden foxtail over crabgrass, old straw below", 0.75, 31, (("foxtail", 0.48, 1.0), ("crab", 0.34, 0.60), ("dry", 0.18, 0.55)), 0.52, 0.50, gap=0.12, hole=0.06, straw=20,
+       herbs=(("horse", 0, -0.25, 0.35, 1.0),)),
+    _p("Tree_Weeds_D", "weeds", "bed", "kazekusa tufts with their violet haze over crabgrass", 0.75, 30, (("kaze", 0.34, 1.0), ("crab", 0.44, 0.52), ("foxtail", 0.22, 0.85)), 0.56, 0.52, gap=0.12, hole=0.05, straw=12, mats=8,
+       herbs=(("flea", 0, 0.35, -0.20, 0.95),)),
+    _p("Tree_Weeds_E", "weeds", "bed", "a long stand of foxtail with mugwort", 0.95, 32, (("foxtail", 0.66, 1.0), ("crab", 0.26, 0.55), ("dry", 0.08, 0.5)), 0.52, 0.45, gap=0.11, squash=0.55, straw=10,
+       herbs=(("mug", 2, -0.55, 0.05, 0.85), ("flea", 0, 0.35, 0.10, 1.05))),
+    _p("Tree_GrassPatch", "grass_patch", "row", "chigaya with crabgrass at its foot, radius 1.3 m", 1.25, 66, (("chigaya", 0.54, 1.0), ("crab", 0.22, 0.38), ("kaze", 0.14, 0.75), ("foxtail", 0.10, 0.75)), 0.80, 0.62, gap=0.17, hole=0.04, straw=30, verge=4, away_n=0.22, mats=12,
+       herbs=(("horse", 1, 0.3, 0.2, 1.2), ("flea", 1, -0.5, 0.1, 0.9))),
+    _p("Tree_GrassPatch_B", "grass_patch", "row", "kazekusa and foxtail", 1.25, 50, (("kaze", 0.36, 0.85), ("foxtail", 0.42, 1.0), ("crab", 0.22, 0.40)), 0.78, 0.52, gap=0.19, hole=0.04, straw=26, verge=4, away_n=0.24, mats=12,
+       herbs=(("flea", 1, 0.4, 0.3, 1.0), ("flea", 1, 0.1, -0.5, 0.9), ("mug", 3, -0.6, 0.2, 0.7))),
+    _p("Tree_GrassPatch_C", "grass_patch", "row", "a young susuki in chigaya", 1.25, 54, (("chigaya", 0.50, 0.75), ("crab", 0.26, 0.36), ("foxtail", 0.18, 0.8), ("dry", 0.06, 0.4)), 0.82, 0.60, gap=0.18, hole=0.05, straw=30,
+       fixed=(("susuki", 0.25, 0.20, 0.82), ("susuki", -0.45, -0.10, 0.60)), verge=4, away_n=0.22, mats=12, herbs=(("gold", 1, -0.3, 0.55, 1.05),)),
+    _p("Tree_GrassPatch_D", "grass_patch", "row", "foxtail with old straw below", 1.25, 50, (("foxtail", 0.56, 1.0), ("crab", 0.22, 0.40), ("dry", 0.12, 0.50), ("kaze", 0.10, 0.8)), 0.76, 0.48, gap=0.19, hole=0.05, straw=40, verge=4, away_n=0.22, mats=12,
+       herbs=(("horse", 1, -0.2, -0.3, 1.25), ("horse", 1, 0.5, 0.2, 1.05), ("flea", 1, 0.1, 0.5, 0.95))),
+    _p("Tree_TallWeeds", "tall_weeds", "row", "susuki, tall foxtail, fleabane in flower, radius 1.0 m", 0.98, 33, (("foxtail", 0.60, 0.80), ("chigaya", 0.22, 0.72), ("crab", 0.18, 0.36)), 1.00, 0.54, edge=0.42, gap=0.16, straw=22,
+       fixed=(("susuki", 0.15, 0.10, 0.90), ("susuki", -0.42, 0.30, 0.72)), verge=4, away_n=0.36, mats=9,
+       herbs=(("flea", 2, 0.45, 0.30, 1.0), ("flea", 2, -0.05, -0.40, 0.95), ("flea", 2, 0.25, 0.05, 1.05), ("flea", 1, 0.62, -0.30, 0.78), ("flea", 1, -0.70, 0.15, 0.80), ("horse", 2, -0.55, -0.15, 1.12), ("gold", 1, 0.10, 0.62, 0.92))),
+    _p("Tree_TallWeeds_B", "tall_weeds", "row", "dense foxtail with fleabane and goldenrod, radius 1.5 m", 1.45, 46, (("foxtail", 0.66, 0.84), ("chigaya", 0.14, 0.7), ("crab", 0.14, 0.34), ("dry", 0.06, 0.40)), 1.00, 0.44, edge=0.22, gap=0.23,
+       straw=30, verge=6, away_n=0.26, mats=14,
+       herbs=(("flea", 2, 0.35, 0.40, 0.92), ("flea", 2, -0.45, 0.10, 0.88), ("flea", 1, 0.10, -0.60, 0.72), ("horse", 2, 0.62, -0.20, 1.10), ("horse", 2, -0.25, 0.62, 1.05), ("gold", 1, -0.60, -0.42, 0.95), ("gold", 1, 0.05, 0.05, 1.0))),
+    _p("Tree_TallWeeds_C", "tall_weeds", "row", "chigaya and kazekusa with a susuki at the side", 1.02, 44, (("chigaya", 0.46, 0.84), ("kaze", 0.22, 0.85), ("foxtail", 0.18, 0.80), ("crab", 0.14, 0.34)), 0.98, 0.64, edge=0.36, gap=0.14, straw=26,
+       fixed=(("susuki", 0.48, -0.22, 0.98),), verge=4, away_n=0.34, mats=9, herbs=(("gold", 1, -0.35, 0.25, 0.98), ("gold", 1, -0.60, -0.15, 0.86), ("flea", 1, -0.05, -0.62, 0.75), ("mug", 3, 0.10, 0.60, 0.70))),
+    _p("Tree_TallWeeds_D", "tall_weeds", "row", "horseweed and fleabane over foxtail", 1.08, 36, (("foxtail", 0.56, 0.78), ("crab", 0.26, 0.38), ("dry", 0.08, 0.45), ("kaze", 0.10, 0.8)), 1.04, 0.48, edge=0.30, gap=0.15, straw=30, verge=4, away_n=0.40, mats=10,
+       herbs=(("horse", 2, 0.10, 0.20, 1.0), ("horse", 2, -0.50, 0.30, 0.90), ("horse", 1, 0.55, 0.05, 0.78), ("horse", 1, -0.15, -0.60, 0.70), ("flea", 2, 0.40, -0.45, 0.85), ("flea", 2, -0.55, -0.25, 0.80), ("mug", 3, 0.20, 0.70, 0.62))),
 ]
 KINDS = {
     "weeds": {"pieces": ["Tree_Weeds", "Tree_Weeds_B", "Tree_Weeds_C", "Tree_Weeds_D", "Tree_Weeds_E"], "scale_clamp": [0.55, 1.55], "turn": "free"},

@@ -12,12 +12,17 @@ State 2026-12-25. Work folder `/home/user/pw/work/grass/` (`b.sh Piece,...` = bu
 ## State of the pieces
 | Piece | Triangles | State |
 |---|---|---|
-| `Tree_Weeds` A-E | 1,784-2,293 / 208-268 / 22-26 | stand |
-| `Tree_GrassPatch` A-D | 4,420-5,951 / 456-540 / 42-52 | stand |
-| `Tree_TallWeeds` A-D | 4,284-5,288 / 320-420 / 54-76 | stand |
-| `Nature_Weeds` 554 cells | 370,149 / 55,956 / 11,564 | stands (29 MB); 10,373 plants in both files, each its own |
-| `Nature_WeedsVerge` 136 cells, 32 of them `Nature_WeedsLow_*` | 428,865 / 43,612 / 9,800 | stands (27 MB) |
-| lawns of the gardens | | to do |
+| `Tree_Weeds` A-E | 2,613-3,208 / 372-466 / 64-76 | second version: green, radius 0.75 m, floor of lying crabgrass, fleabane, mugwort |
+| `Tree_GrassPatch` A-D | 5,260-6,651 / 664-784 / 108-138 | second version |
+| `Tree_TallWeeds` A-D | 5,498-6,963 / 800-1,098 / 156-216 | second version: foxtail with green ears, fleabane in flower, horseweed, goldenrod |
+| chunks `Nature_Weeds`, `Nature_WeedsVerge` | 799,014 near | to be built again with the new pictures and distances 9 / 24 / 70 |
+| `Nature_WeedsLawn` (lawns, floor of the lots) | 706,753 near | to do: limit 450,000, lots 50-60 % green |
+
+## Second part of round 1 (ROUND1B)
+- Pictures: greens G / R 1.33-1.37 (were 1.2: gold beside a lantern), sprays cover 25-40 % of their card (were 13-20 %: that made every clump thin), two mats seen from above (`mat0`, `mat1`), horseweed cell gone (herbs family has the better plant), far verge cells a quarter as large.
+- Kit pieces carry `IW_Plant_Herbs` as a second material (fleabane, horseweed, goldenrod, mugwort from `pl_herbs.template`): a second draw per patch.
+- Straw only as low thatch and in 6-18 % of the plants.
+- `cmp.sh`, `sh.sh`, `town.sh`, `tex.sh`, `b2.sh` in the work folder: comparison with main, sheets, town views, pictures, single pieces.
 
 ## Commands
 `/home/user/pw/heavy.sh /home/user/bpyvenv/bin/python Tools/world/plants/build.py --family grass [--tex | --mesh | --chunks | --places | --only X,Y]`

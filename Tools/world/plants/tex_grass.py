@@ -35,10 +35,12 @@ CELLS = {                                                             # x, y fro
     "sstraw0": (0, 480, 176, 224), "sstraw1": (176, 480, 176, 224), "sstraw2": (352, 480, 176, 224), "sthin1": (528, 480, 176, 224),
     "lawn1": (704, 480, 576, 76), "lawn2": (704, 556, 576, 74), "lawn3": (704, 630, 576, 74), "fox1": (1280, 480, 256, 224), "fox2": (1536, 480, 256, 224), "sedge1": (1792, 480, 256, 224),
     # row 4: whole plants for the far levels
-    "susuki1": (0, 704, 288, 320), "chigaya1": (288, 704, 256, 320), "kaze1": (544, 704, 256, 320), "horse1": (800, 704, 96, 320), "verge1": (896, 704, 512, 160), "verge2": (896, 864, 512, 160),
+    "susuki1": (0, 704, 288, 320), "chigaya1": (288, 704, 256, 320), "kaze1": (544, 704, 256, 320), "verge1": (800, 704, 256, 80), "verge2": (800, 784, 256, 80),
+    "mat1": (800, 864, 256, 160), "mat0": (1056, 704, 352, 320),                  # lying crabgrass and goosegrass seen from above: the green floor of lots and verges
     "crab1": (1408, 704, 320, 160), "crab2": (1408, 864, 320, 160), "dry1": (1728, 704, 160, 160), "dry2": (1888, 704, 160, 160), "goose1": (1728, 864, 320, 160),
 }
-GREEN, STRAW_MEAN = (0.285, 0.350, 0.160), (0.425, 0.385, 0.235)
+GREEN, THIN, SPRAY = (0.284, 0.391, 0.157), (0.274, 0.375, 0.155), (0.284, 0.389, 0.159)      # G / R 1.37: under 1.17 (after dust and dryness) the shader takes a leaf for straw and leaves it gold beside a lantern
+STRAW_MEAN = (0.425, 0.385, 0.235)
 
 
 # ---------------------------------------------------------------- strips
@@ -63,8 +65,8 @@ def end_dark(pic, amount=0.30, reach=0.16, soil=(0.23, 0.20, 0.15)):
     return p, boxes
 
 
-def calm(pic, mean, spread=0.72, most=1.30):
-    """August, not spring: colours drawn to their mean, never greener than `most` x red (research chapter 1: grasses have R about 0.85 of G)."""
+def calm(pic, mean, spread=0.72, most=1.44):
+    """August, not spring: colours drawn to their mean, never greener than `most` x red."""
     p, boxes = pic
     m = np.asarray(mean, np.float32)
     c = np.asarray(p["albedo"], np.float32)
@@ -79,7 +81,7 @@ def strips(at):
     g = L.blade_strip(10, seed=11, species="foxtail", w=640, h=512, blade=(0.0095, 0.11), top=(0.262, 0.345, 0.150), tip_dry=1.1, spots=3, vein_top=0.75)
     at.strip("green", None, end_dark(calm(folded(g, 10, 0.16), GREEN)), mean=GREEN)
     g = L.blade_strip(8, seed=12, species="grass", w=384, h=512, blade=(0.0050, 0.17), top=(0.235, 0.315, 0.135), tip_dry=1.6, spots=2)
-    at.strip("thin", None, end_dark(calm(folded(g, 8, 0.30), (0.275, 0.335, 0.158))), mean=(0.275, 0.335, 0.158))
+    at.strip("thin", None, end_dark(calm(folded(g, 8, 0.30), THIN)), mean=THIN)
     g = L.blade_strip(4, seed=13, species="foxtail", w=256, h=512, blade=(0.0095, 0.11), top=(0.30, 0.33, 0.14), age=0.55, tip_dry=5.0, spots=4)
     at.strip("half", None, end_dark(calm(folded(g, 4, 0.18), (0.365, 0.350, 0.180))), mean=(0.365, 0.350, 0.180))
     g = L.blade_strip(8, seed=14, species="straw", w=384, h=512, blade=(0.0055, 0.16), spots=6)
@@ -89,7 +91,7 @@ def strips(at):
         p["albedo"][:, i * k:(i + 1) * k] *= np.array(c, np.float32) * v              # fresh hay, weathered grey, rotting brown
     at.strip("straw", None, (p, b), mean=STRAW_MEAN)
     g = L.blade_strip(4, seed=15, species="miscanthus", w=384, h=512, blade=(0.0115, 0.75), top=(0.255, 0.325, 0.150), tip_dry=1.8, midrib=0.0030)
-    at.strip("susuki", None, end_dark(calm(folded(g, 4, 0.20), (0.300, 0.350, 0.185), 0.8)), mean=(0.300, 0.350, 0.185))
+    at.strip("susuki", None, end_dark(calm(folded(g, 4, 0.20), (0.285, 0.368, 0.178), 0.8)), mean=(0.285, 0.368, 0.178))
     s, b = L.stem_strip(((0.33, 0.39, 0.18), (0.40, 0.235, 0.185), (0.47, 0.41, 0.26), (0.62, 0.66, 0.50), (0.37, 0.31, 0.27), (0.34, 0.27, 0.18)), seed=16, w=192, h=512)
     at.strip("stem", None, (s, b))
 
@@ -189,7 +191,7 @@ def ears(at):
            F.foxtail_ear(3, col=(0.52, 0.45, 0.27), hair=(0.66, 0.58, 0.42), hair_tip=(0.58, 0.47, 0.34), **G),
            F.foxtail_ear(4, col=(0.44, 0.44, 0.19), hair=(0.62, 0.52, 0.26), hair_tip=(0.66, 0.50, 0.22), **dict(G, bristle=0.0085, width=0.0100))]
     for i, e in enumerate(ear):                                                  # not brighter than the leaves by more than a third: they are small and catch every lamp
-        at.cell("ear%d" % i, e, window=(-0.0130, -0.0015, 0.0130, 0.0707), thin=0.7, mean=((0.375, 0.415, 0.190), (0.410, 0.415, 0.235), (0.430, 0.375, 0.235), (0.430, 0.380, 0.180))[i], mean_strength=0.9)
+        at.cell("ear%d" % i, e, window=(-0.0130, -0.0015, 0.0130, 0.0707), thin=0.7, mean=((0.385, 0.450, 0.225), (0.440, 0.470, 0.285), (0.430, 0.375, 0.235), (0.430, 0.380, 0.180))[i], mean_strength=0.9)
     for i, c in enumerate((((0.36, 0.44, 0.20), (0.42, 0.47, 0.26)), ((0.40, 0.42, 0.24), (0.36, 0.33, 0.25)), ((0.52, 0.47, 0.31), (0.45, 0.42, 0.25)))):
         at.cell("fcrab%d" % i, crab_finger(i, c), window=(-0.0021, 0.0, 0.0021, 0.085), thin=0.4)
     for i, (c, r) in enumerate(((((0.27, 0.36, 0.15), (0.32, 0.41, 0.19)), 0), (((0.40, 0.43, 0.22), (0.50, 0.46, 0.28)), 0), (((0.58, 0.50, 0.33), (0.52, 0.45, 0.28)), 1))):
@@ -201,28 +203,32 @@ def ears(at):
 # ---------------------------------------------------------------- sprays: a shoot with ten leaves on a card as large as a hand
 
 def sprays(at):
-    broad = L.leaf_set("foxtail", 9, seed=21, ppm=1400, length=0.056, length_sd=0.18, ratio=0.150, top=(0.262, 0.345, 0.150), tip_dry=0.9, spots=2)
-    old = L.leaf_set("foxtail", 3, seed=22, ppm=1400, length=0.052, ratio=0.15, top=(0.37, 0.35, 0.17), age=0.6, tip_dry=5.0, spots=5)
+    broad = L.leaf_set("foxtail", 9, seed=21, ppm=1400, length=0.082, length_sd=0.20, ratio=0.105, top=(0.262, 0.345, 0.150), tip_dry=0.9, spots=2)
+    old = L.leaf_set("foxtail", 3, seed=22, ppm=1400, length=0.075, ratio=0.105, top=(0.37, 0.35, 0.17), age=0.6, tip_dry=5.0, spots=5)
     long_ = L.leaf_set("foxtail", 9, seed=23, ppm=1200, length=0.145, length_sd=0.18, ratio=0.070, top=(0.258, 0.340, 0.148), tip_dry=0.9, spots=2)
     thin = L.leaf_set("grass", 9, seed=24, ppm=1200, length=0.20, ratio=0.026, top=(0.245, 0.320, 0.140), tip_dry=1.5)
     goose = L.leaf_set("grass", 8, seed=25, ppm=1200, length=0.165, ratio=0.034, top=(0.225, 0.310, 0.130), tip_dry=1.2, droop=(0.2, 0.8), fold=(0.5, 0.9))
     hay = L.leaf_set("straw", 8, seed=26, ppm=1200, length=0.18, ratio=0.028) + L.leaf_set("straw", 5, seed=27, ppm=1200, length=0.10, ratio=0.050, top=(0.36, 0.28, 0.17))
-    for i in range(5):
+    for i in range(5):                                                       # three shoots in a fan: one alone covers a seventh of its card, that is what made the clumps thin
         ls = broad * 3 + (old if i % 2 else old[:1]) + (old * 3 if i == 4 else [])
-        sc = L.twig(ls, length=0.128, spacing=0.0125, seed=30 + i, side=5 if i < 3 else 4, side_len=0.66, side_angle=0.80, r0=0.0011, bark=(0.40, 0.25, 0.20) if i != 1 else (0.34, 0.39, 0.18), tip=(0.35, 0.40, 0.19), start=0.04,
-                    flat=0.72, angle=0.86, depth=0.30, sizes=(0.85, 1.05, 1.0, 0.8), lay="alternate")
-        at.cell("scrab%d" % i, sc, window=spray_window(sc, 176, 224, 0.992), post=tame, mean=GREEN if i < 4 else (0.345, 0.355, 0.175), mean_strength=0.85)
+        r = L.rng_of("scrab", i)
+        sc = []
+        for k, (turn, size, z) in enumerate(((0.0, 1.0, 0.0), (0.50, 0.90, -0.016), (-0.46, 0.94, -0.026), (0.95, 0.72, -0.034), (-0.90, 0.76, -0.040), (0.22, 0.80, -0.048))):
+            tw = L.twig(ls, length=0.125, spacing=0.0190, seed=30 + i + 10 * k, side=3 if (i + k) % 3 else 2, side_len=0.62, side_angle=0.70, r0=0.0011, bark=(0.40, 0.25, 0.20) if (i + k) % 3 else (0.34, 0.39, 0.18), tip=(0.35, 0.40, 0.19),
+                        start=0.04, flat=0.60, angle=0.78, depth=0.40, sizes=(0.85, 1.05, 1.0, 0.8), lay="alternate")
+            sc += A.moved(tw, (0, 0, z), (0, 0, 1), turn + r.normal(0, 0.08), size * r.uniform(0.94, 1.06))
+        at.cell("scrab%d" % i, sc, window=spray_window(sc, 176, 224, 0.91), post=tame, mean=SPRAY if i < 4 else (0.345, 0.355, 0.175), mean_strength=0.85, depth=0.6)
     for i in range(3):
-        sc = L.grass_tuft(long_ * 3 + (thin[:3] if i else []), n=44, height=0.175, radius=0.018, seed=40 + i, lean=0.95, dry=hay, dry_share=0.16)
-        at.cell("sfox%d" % i, sc, window=spray_window(sc, 200, 224), mean=(0.290, 0.345, 0.165), mean_strength=0.8, thin=0.3, post=tame)
+        sc = L.grass_tuft(long_ * 3 + (thin[:3] if i else []), n=62, height=0.175, radius=0.040, seed=40 + i, lean=(0.62, 0.75, 1.0)[i], var=0.60, dry=hay, dry_share=0.07)
+        at.cell("sfox%d" % i, sc, window=spray_window(sc, 200, 224, 0.95), mean=SPRAY, mean_strength=0.8, thin=0.3, post=tame, depth=0.5)
     for i in range(2):
-        sc = L.grass_tuft(goose * 2, n=34, height=0.165, radius=0.012, seed=50 + i, lean=1.5, dry=hay, dry_share=0.14, droop=0.5)
-        at.cell("sgoose%d" % i, sc, window=spray_window(sc, 200, 224), mean=(0.280, 0.335, 0.165), mean_strength=0.8, thin=0.3, post=tame)
-        sc = L.grass_tuft(thin * 2, n=66, height=0.21, radius=0.022, seed=60 + i, lean=0.75, dry=hay, dry_share=0.25)
-        at.cell("sthin%d" % i, sc, window=spray_window(sc, 168 if i == 0 else 176, 224), mean=(0.295, 0.345, 0.170), mean_strength=0.8, thin=0.3, post=tame)
+        sc = L.grass_tuft(goose * 2, n=100, height=0.165, radius=0.020, seed=50 + i, lean=1.5, dry=hay, dry_share=0.08, droop=0.5)
+        at.cell("sgoose%d" % i, sc, window=spray_window(sc, 200, 224, 0.93), mean=THIN, mean_strength=0.8, thin=0.3, post=tame)
+        sc = L.grass_tuft(thin * 2, n=170, height=0.21, radius=0.036, seed=60 + i, lean=0.75, dry=hay, dry_share=0.10)
+        at.cell("sthin%d" % i, sc, window=spray_window(sc, 168 if i == 0 else 176, 224, 0.94), mean=(0.282, 0.378, 0.162), mean_strength=0.8, thin=0.3, post=tame)
     for i in range(3):
-        sc = L.grass_tuft(hay, n=62, height=0.18, radius=0.030, seed=70 + i, lean=1.05, var=0.65, dry=broad, dry_share=(0.0, 0.10, 0.22)[i])
-        at.cell("sstraw%d" % i, sc, window=spray_window(sc, 176, 224), mean=((0.44, 0.395, 0.245), (0.385, 0.350, 0.215), (0.405, 0.385, 0.215))[i], mean_strength=0.8, thin=0.3, post=tame)
+        sc = L.grass_tuft(hay, n=130, height=0.18, radius=0.040, seed=70 + i, lean=1.05, var=0.65, dry=broad, dry_share=(0.0, 0.10, 0.22)[i])
+        at.cell("sstraw%d" % i, sc, window=spray_window(sc, 176, 224, 0.94), mean=((0.44, 0.395, 0.245), (0.385, 0.350, 0.215), (0.405, 0.385, 0.215))[i], mean_strength=0.8, thin=0.3, post=tame)
 
 
 def tame(rgb, s, a):
@@ -231,7 +237,7 @@ def tame(rgb, s, a):
     c = np.asarray(rgb, np.float32).copy()
     mean = c[m].mean(0)
     c = mean + (c - mean) * 0.80
-    c[..., 0] = np.maximum(c[..., 0], c[..., 1] / 1.32)
+    c[..., 0] = np.maximum(c[..., 0], c[..., 1] / 1.48)
     c[..., 2] = np.minimum(np.maximum(c[..., 2], c[..., 1] * 0.38), c[..., 1] * 0.70)
     return np.clip(c, 0.02, 1), s, a
 
@@ -253,12 +259,12 @@ def picture_of(at):
     return A.Mat(at.col.copy(), None, (n - 128) / 127, at.srf[..., 2].copy(), at.srf[..., 3].copy(), name="grass")
 
 
-def scene(plant, at, mat, turn=0.0, keep=None):
-    """A Plant as a scene of the atlas, seen from the south after a turn about the vertical."""
+def scene(plant, at, mat, turn=0.0, above=False):
+    """A Plant as a scene of the atlas, seen from the south after a turn about the vertical, or from above."""
     s = plant.soup(M.rects({k: A.Cell(v, k) for k, v in at.cells.items()}), up=0.0)
     c, q = math.cos(turn), math.sin(turn)
     V = s["V"]
-    V = np.stack([V[:, 0] * c - V[:, 1] * q, V[:, 2], -(V[:, 0] * q + V[:, 1] * c)], 1)
+    V = np.stack([V[:, 0] * c - V[:, 1] * q, V[:, 2], -(V[:, 0] * q + V[:, 1] * c)], 1) if not above else V.copy()
     uv = s["UV"].copy()
     uv[:, 0] -= np.floor(uv[:, 0])
     dry = s["C"][:, 2:3]
@@ -274,6 +280,29 @@ def tuft(seed, *parts):
         p.whole = False
         M.SPECIES[sp](p, **kw)
         out.add(p, (x, y, 0))
+    return out
+
+
+def floor(seed, w, d, n):
+    """A mat of lying crabgrass with goosegrass in it, w x d metres, seen from above: lobed, open towards the rim, single shoots creep out of it."""
+    r = random.Random("floor:%s" % seed)
+    out = M.Plant(r)
+    M.thatch(out, 40, min(w, d) * 0.40, None, z=0.001, size=(0.03, 0.09), w=(0.003, 0.005))
+    ph = [r.uniform(0, 6.3) for _ in range(3)]
+    rim = lambda a: 0.80 + 0.13 * math.sin(3 * a + ph[0]) + 0.10 * math.sin(5 * a + ph[1]) + 0.05 * math.sin(8 * a + ph[2])
+    for i in range(n):
+        a, q = i * 2.399963 + r.gauss(0, 0.3), ((i + 0.5) / n) ** 0.62                # 0.62: closer in the middle than at the rim
+        k = rim(a) * q
+        x, y = math.cos(a) * k * (w / 2 - 0.045), math.sin(a) * k * (d / 2 - 0.045)
+        p = M.Plant(random.Random("floor:%s:%d" % (seed, i)))
+        p.whole = False
+        if q > 0.72:                                                           # a shoot that creeps outwards
+            M.crab(p, r.uniform(0.08, 0.12), 0.9, away=(math.cos(a), math.sin(a)), spread=r.uniform(0.07, 0.10), ears=0, dry=r.choice((0.05, 0.1, 0.3)))
+        elif r.random() < 0.80:
+            M.crab(p, r.uniform(0.10, 0.17), 1.2, spread=r.uniform(0.08, 0.13), ears=0, dry=r.choice((0.03, 0.05, 0.1, 0.35)))
+        else:
+            M.goose(p, r.uniform(0.06, 0.12), 0.5, ears=0, dry=0.1)                       # q 0.5: without the white sheaths
+        out.add(p, (x, y, r.uniform(0, 0.012)))
     return out
 
 
@@ -294,7 +323,7 @@ def lawn(seed, width, green=0.62):
     """The edge of a lawn from the side: 高麗芝 criss-cross, half of the blades nearly lying, straw below, cut tips."""
     P = M.Plant(random.Random("lawn:%s" % seed))
     r = P.rng
-    n = int(width / 0.00115)
+    n = int(width / 0.00070)
     for i in range(n):
         x, y = r.uniform(-width / 2, width / 2), r.uniform(-0.02, 0.02)
         low = r.random() < 0.40
@@ -311,15 +340,14 @@ def tufts():
         "crab2": lambda: tuft("crab2", ("crab", 0, 0, {"h": 0.17, "q": 1.2, "ears": 1, "spread": 0.30, "dry": 0.3}), ("crab", -0.08, 0.04, {"h": 0.13, "q": 1.1, "ears": 0}), ("crab", 0.12, 0.04, {"h": 0.12, "q": 1.1, "ears": 0, "dry": 0.35})),
         "goose1": lambda: tuft("goose1", ("goose", 0, 0, {"h": 0.20, "q": 1.2, "ears": 4})),
         "fox1": lambda: tuft("fox1", ("foxtail", 0, 0, {"h": 0.42, "q": 1.2, "n": 8}), ("foxtail", 0.05, 0.05, {"h": 0.30, "q": 1.0, "n": 4})),
-        "fox2": lambda: tuft("fox2", ("foxtail", 0, 0, {"h": 0.40, "q": 1.2, "n": 7, "dry": 0.35, "ripe": 0.6}), ("foxtail", -0.05, 0.05, {"h": 0.27, "q": 1.0, "n": 4, "ripe": 0.5}), ("dry", 0.03, 0.0, {"h": 0.18, "q": 0.8})),
+        "fox2": lambda: tuft("fox2", ("foxtail", 0, 0, {"h": 0.40, "q": 1.2, "n": 7, "dry": 0.2, "ripe": 0.3}), ("foxtail", -0.05, 0.05, {"h": 0.27, "q": 1.0, "n": 4, "ripe": 0.2}), ("crab", 0.03, 0.0, {"h": 0.15, "q": 0.9, "ears": 0})),
         "dry1": lambda: tuft("dry1", ("dry", 0, 0, {"h": 0.30, "q": 1.3}), ("dry", 0.05, 0.03, {"h": 0.22, "q": 1.0}), ("dry", -0.05, 0.02, {"h": 0.2, "q": 1.0})),
         "dry2": lambda: tuft("dry2", ("dry", 0, 0, {"h": 0.26, "q": 1.3, "green": 0.3}), ("crab", 0.03, 0.03, {"h": 0.14, "q": 0.9, "ears": 0, "dry": 0.5}), ("dry", 0.06, 0.0, {"h": 0.20, "q": 1.0})),
         "chigaya1": lambda: tuft("chigaya1", *[("chigaya", x, 0.04 * (i % 2), {"h": 0.50, "q": 1.0, "r": 0.06}) for i, x in enumerate((-0.11, -0.06, -0.02, 0.03, 0.08, 0.12))]),
         "sedge1": lambda: tuft("sedge1", ("sedge", 0, 0, {"h": 0.36, "q": 1.2}), ("sedge", 0.02, 0.02, {"h": 0.26, "q": 1.0})),
         "kaze1": lambda: tuft("kaze1", ("kaze", 0, 0, {"h": 0.60, "q": 1.2, "ears": 2})),
-        "horse1": lambda: tuft("horse1", ("horseweed", 0, 0, {"h": 1.0, "q": 1.2})),
         "susuki1": lambda: tuft("susuki1", ("susuki", 0, 0, {"h": 1.30, "q": 1.3}), ("susuki", 0.02, 0.05, {"h": 1.1, "q": 1.0})),
-        "verge1": lambda: verge("a", 1.1, 0.46, 0.30), "verge2": lambda: verge("b", 1.1, 0.40, 0.45),
+        "verge1": lambda: verge("a", 1.1, 0.46, 0.06), "verge2": lambda: verge("b", 1.1, 0.40, 0.18),
     }
     return T
 
@@ -339,11 +367,17 @@ def main(only=()):
         if only and n not in only and "tufts" not in only:
             continue
         sc = scene(f(), at, mat)
-        at.cell(n, sc, window=spray_window(sc, *CELLS[n][2:], share=0.985), thin=0.12 if n == "kaze1" else 0.35)
-    for n, g in (("lawn1", 0.74), ("lawn2", 0.60), ("lawn3", 0.34)):
+        green = n.startswith(("crab", "fox", "goose", "verge", "chig", "susu"))
+        at.cell(n, sc, window=spray_window(sc, *CELLS[n][2:], share=0.985), thin=0.12 if n == "kaze1" else 0.35, mean=(0.292, 0.380, 0.163) if green else None, mean_strength=0.8)
+    for n, k in (("mat0", 21), ("mat1", 10)):
+        if not only or n in only or "tufts" in only:
+            x, y, w, h = CELLS[n]
+            w, h = w / 704, h / 704
+            at.cell(n, scene(floor(n, w, h, k), at, mat, above=True), window=(-w / 2, -h / 2, w / 2, h / 2), thin=0.35, mean=(0.272, 0.360, 0.152), mean_strength=0.8, depth=0.7)
+    for n, g in (("lawn1", 0.86), ("lawn2", 0.70), ("lawn3", 0.46)):
         if not only or n in only:
             w = 0.360
-            at.cell(n, scene(lawn(n, w * 0.99, g), at, mat), window=(-w / 2, -0.001, w / 2, w / 576 * CELLS[n][3] - 0.001), thin=0.4)
+            at.cell(n, scene(lawn(n, w * 0.99, g), at, mat), window=(-w / 2, -0.001, w / 2, w / 576 * CELLS[n][3] - 0.001), thin=0.4, mean=((0.272, 0.360, 0.160), (0.300, 0.360, 0.175), (0.345, 0.365, 0.205))[int(n[-1]) - 1], mean_strength=0.8)
     at.save()
 
 

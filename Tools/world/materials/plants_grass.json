@@ -15,12 +15,12 @@
   "normal": null,
   "props": {
    "_Bump": 0.8,
-   "_Dust": 0.22,
+   "_Dust": 0.12,
    "_Facet": 0.4,
    "_Flutter": 0.007,
    "_Give": 0.13,
    "_Gloss": 0.3,
-   "_Inside": 0.3,
+   "_Inside": 0.32,
    "_SurfTex": "Assets/Iwatsuki/Art/Textures/Plant_Grass/Plant_Grass_Surf.png",
    "_Sway": 0.05,
    "_Trans": 0.85,
@@ -37,7 +37,7 @@
     0.48,
     1.0
    ],
-   "_Variation": 0.7
+   "_Variation": 0.5
   },
   "shader": "IW/Foliage",
   "smoothness": 0.0,

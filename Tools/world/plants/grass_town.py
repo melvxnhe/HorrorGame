@@ -138,7 +138,7 @@ def grow(s, q):
     for i, (dx, dy, hh) in enumerate(parts):
         rng = s.rng("plant%d" % i)
         P = M.Plant(rng)
-        a = sp if i == 0 or rng.random() < 0.6 else rng.choice(("foxtail", "chigaya", "kaze", "horseweed", "dry"))
+        a = sp if i == 0 or rng.random() < 0.6 else rng.choice(("foxtail", "chigaya", "kaze", "foxtail"))
         k = kw if a == sp else {}
         M.SPECIES[a](P, max(0.03, hh), q or 0.3, away=s.away if len(parts) == 1 else None, **k)
         P.nstem += (s.id + i) * 3
