@@ -40,6 +40,13 @@ namespace Iwatsuki.EditorTools
         public static List<string> PlantAssetProblems(out string counted)
         {
             var bad = new List<string>(); var specs = PlantSpecs(); var mats = new HashSet<Material>(); int pieces = 0, instanced = 0;
+            var shader = Shader.Find(FoliageShader);
+            if (shader == null) bad.Add("shader " + FoliageShader + " not found");
+            else
+            {
+                foreach (var m in ShaderUtil.GetShaderMessages(shader)) if (m.severity == UnityEditor.Rendering.ShaderCompilerMessageSeverity.Error) bad.Add(FoliageShader + " line " + m.line + ": " + m.message); else Debug.Log("FTF-CHECK " + FoliageShader + " warning, line " + m.line + ": " + m.message);
+                if (ShaderUtil.ShaderHasError(shader) || !shader.isSupported) bad.Add(FoliageShader + " does not compile or is not supported here");
+            }
             foreach (var s in specs.Values)
             {
                 if (s.metres.Length == 0) { bad.Add(s.name + ": lod_metres is empty"); continue; }

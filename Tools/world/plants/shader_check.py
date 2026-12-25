@@ -158,7 +158,7 @@ def main():
         if not re.search(r"\b%s\b" % need, members): problems.append("the output structure has no %s (the generator writes it)" % need)
     if re.search(r"^\s*\w+\s+\w+\s*,", members, re.M): problems.append("two members in one declaration: the generator's own parser may drop one, write one per line")
     code = re.sub(r"//.*", "", body)
-    if "dithercrossfade" not in pragma.group(3): problems.append("no dithercrossfade: LOD groups would pop")
+    if "dithercrossfade" not in pragma.group(3) and "LOD_FADE_CROSSFADE" not in code: problems.append("neither dithercrossfade nor code for LOD_FADE_CROSSFADE: LOD groups would pop")
     if int(target.group(1) + target.group(2)) < 35: problems.append("target below 3.5: UNITY_SUPPORT_INSTANCING is off unless Unity raises it by itself")
     if re.search(r"o\.Normal\s*=", code): problems.append("surf writes o.Normal: then worldNormal needs INTERNAL_DATA and the mesh needs tangents")
     body = re.sub(r"#pragma (surface|target|instancing_options|multi_compile\w*).*", "", body)

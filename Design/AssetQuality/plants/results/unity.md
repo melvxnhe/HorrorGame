@@ -1,0 +1,77 @@
+# Plants: the Unity side
+
+State 2026-12-25. Written and compiled without a signed-in Editor: **no line of this has run in Unity.** How to run it: [UNITY_RUN.md](../UNITY_RUN.md).
+
+## What is there
+
+| File | What it does |
+|---|---|
+| `Assets/Iwatsuki/Editor/IwWorldBuilder.Plants.cs` | light of the plants (as before, now with levels), `BuildPlants`: places of `Assets/Iwatsuki/Layout/plants/<family>.json` under `World/Plants/<family>/<piece>_NNN`, on the ground when y is null (a mound's surface first, then `SnapY`), colliders only by the kit entry (`trunk`: capsule, radius from the optional field `trunk_radius`; `box`: bounds) |
+| `Assets/Iwatsuki/Editor/IwWorldBuilder.PlantLods.cs` | levels of kit pieces and of cells of chunks, shadows, instancing; batches `PlantImportBatch`, `PlantPrefabsBatch` |
+| `Assets/Iwatsuki/Editor/IwPlantBuildStep.cs` | what only a player (and play mode) gets: soft change between levels, simple casters |
+| `Assets/Iwatsuki/Editor/IwPlantStage.cs` | `IwPlantStage.CaptureBatch`: new plants in the finished town with the old bake, nothing saved |
+| `Assets/Iwatsuki/Editor/IwPlantCheck.cs` | `PlantCheckBatch`: files, pictures, materials, prefabs, scenes |
+| `Tools/world/plants/shader_check.py`, `Tools/world/plants/offline_compile.sh` | leaf shader and all C# without a licence |
+| commit "Plants: hooks in shared files" | the four agreed hooks. The version number of the import rules stays 2: new and changed files take the new rule by themselves, nobody else's files import again |
+
+## Rules for the builders of the families
+
+- Kit entry: `"lod_metres": [a, b, c]`, one number per level, rising; the last is where the piece ends, 0 = never. `"collider"`: `"trunk"`, `"box"` or nothing.
+- Chunks: meshes `<X>_near`, `<X>_mid`, `<X>_away` beside each other in one FBX, one trio per cell; the entry of the chunk has `"lod_metres": [near, mid, end]` (default 6, 16, 60).
+  The distance counts from the edge of the cell, so half the diagonal is added: **cells of 6 to 8 m**. A cell of 30 m keeps its near mesh up to 27 m away.
+- The name of the chunk or of the mesh needs one of the words that keep colliders away (`weed`, `leaf`, `leaves`, `foliage`, `trees`, `detail` ... `IwWorldConfig.NoColliderTokens`). The check names the ones without.
+- Shadows: level 0 always casts, level 1 from 0.4 m height on, all levels from 1.2 m on. In the player a near mesh over 3,000 triangles does not cast; its level 1 does it.
+
+## Changes in shader and wind (commit 636c16a4)
+
+| Found | Repaired |
+|---|---|
+| `#pragma target 3.0`: `UNITY_SUPPORT_INSTANCING` needs 3.5 | target 3.5 |
+| the shadow pass switched the flutter off, but the same pass also draws the camera's depth picture: leaves up to 12 mm beside their own depth, wrong shadow edges on them | flutter is off only when the light has a shadow bias (a real shadow map) |
+| `LightingIwFoliage_GI` used `data.worldViewDir`, which not every generated pass fills | works it out itself |
+| three members of the output structure in one line; the generator's older parser may lose some (a suspicion, cheap to avoid) | one per line |
+| `IwWind`: a camera that draws into a picture (phone clips) could use up the push of the legs of that frame | the push takes the first screen camera |
+
+## Decisions (the lead numbers them)
+
+1. **Levels change by time (`animateCrossFading`, half a second), not over a band of distance.** A band stands still as a stipple when the player stands still, and draws both levels all the while. The scene files keep the hard change;
+   the build step switches the soft one on, because picture runs jump from view to view and would catch the half second. Bark uses the Standard shader, which has no fade: both trunks are drawn for that half second.
+   The fade is Unity's dither pattern. Report section 10.11 excludes ordered dithering as a look; `research/craft.md` 4.9 proposes to dissolve leaf by leaf instead. That works with this code unchanged; the lead decides.
+2. **Instancing instead of static batching from 500 corners over all levels.** Batching copies every corner of every instance (28 to 44 bytes). With the layout's 1,772 plants at the limits of BRIEF.md that is 456 to 684 MB a scene;
+   instanced 28 to 41 MB; today's plants need about 36 MB. Smaller pieces stay batched. Not instanced by Unity: objects with a light probe volume (trees, chunks) and the extra lights of the forward pass.
+3. **One volume per plant or cell.** Near mesh owns it, the others use it, so brightness does not jump at a change of level.
+4. **Colours are not bled again by the importer** (`alphaIsTransparency` off): the generators did it. Mips keep their coverage at 0.5, which is also the cutoff the check asks for.
+5. **Only level 0 counts in the light bake**, as the other kit pieces do it.
+
+## Risks, largest first
+
+- **The light bake.** Level 0 of all placed plants grows from 0.5 to about 8 million triangles, chunks not counted. The baker takes about 4 GB today, the night 6 to 7. Measure with the coarse bake first (UNITY_RUN step 7); way out: proposal 10.
+- **Unity's own surface shader generator, FXC and HLSLcc have not seen the shader.** The offline check expands it by hand after the known generated code and compiles 348 variants with DXC against Unity's own include files; it cannot
+  show what the generator makes of the source. A test with a separate HLSL parser was refused by the permission rules here and left out. First thing to look at after the import.
+- Direct3D 11: leaf shadows and alpha to coverage can only be judged on the owner's machine.
+
+## For thread C (shared files; not changed by me)
+
+1. **Needed as soon as `Nature_MoundTrees` has levels:** `IwWorldBuilder.Far.cs`, `WantsFar`: add `&& !IsPlantLevel(renderer)`. Otherwise it wants far versions of the levels and `IwWorldValidate` fails.
+2. **Needed as soon as `Tree_StreetTree_*` has more than two levels:** `StationBuilder.TownKit.cs` sets only the first and the last height of a LODGroup. Spread those between them (geometric steps), or the order can break and `SetLODs` refuses.
+3. `IwMaterialBuilder.cs`: the picture limit `TextureLimitMb` is 290 and the town is at 281.7: raise it by the budget of the plants. Line 274 sets `enableInstancing = false` for all: leave plant materials out,
+   else `BuildBatch` alone switches it off until `PlantPrefabsBatch` or a world build runs.
+4. `IwWorldBuilder.SourceFiles()`: `Layout/plants/*.json` belongs into the world stamp, so that a changed place asks for a new world.
+5. `IwWorldValidate`: one line that calls `IwWorldBuilder.PlantSceneProblems(out counted)`.
+6. The dark spots under trees at lamps (LightPools) read the capsules of `World/Vegetation` only: also `World/Plants`.
+7. `Tools/rebuild_all.sh`: a step `plants` in stage `meshes`: `$BPY Tools/world/plants/build.py --all`, after `nature`.
+8. `IwWorldCapture` draws without MSAA, the game has 2x: leaf edges in pictures are harder than in the game. An option for 2 samples would show the truth.
+9. **Quality menu (`MenuSettingsApplier.ApplyQuality`), a proposal, nothing needed now.** Low already halves `lodBias`, so plants change level at half the distance (near mesh to 3 to 6 m, end at 30 to 45 m), and shadows follow the level.
+   If Medium is too slow on the owner's machine, 0.75 there is the first thing to try. No own setting for plants.
+10. If the bake is too large: let level 1 stand in for level 0 above 3,000 triangles while baking (in `BakeOpenScene`, as `Solids` does it for occlusion). The shade on ground and walls comes from the outline, which both share.
+
+Read and right without a change: `IwMeshTrim`, `IwShadowMerge`, `IwDrawCount`, `RailCapture`, occlusion, `IwDrawDistance`, `GameSceneChecks`, `CafeHours`, `IwWorldRelight`, the light probes, the material `IW_Nature_WeedAtlas` of the stations.
+
+## Checked how
+
+| Check | Result |
+|---|---|
+| `Tools/world/plants/offline_compile.sh all`: 12 Editor and 6 player assemblies against the Editor's DLLs and the packages' sources | PASS |
+| `shader_check.py`: 348 compiles over the keyword sets of forward, added lights, shadow, meta | PASS |
+| the parts without Unity types (names, places files, merging of entries, shadow rule) in a small program | 21 of 21 (not in the repository) |
+| import, prefabs, stage, checks, build step in Unity | **not run** |

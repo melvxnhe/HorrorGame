@@ -12,8 +12,9 @@
 // the editor and the capture tools the levels change at once, so a picture depends on nothing but the place of the camera.
 // Bake: only LOD0 and _near contribute to it.
 //
-// Instancing: static batching writes the vertices of EVERY level of EVERY copy into its batches, 40 to 52 bytes a corner. 120 flower beds of 7,400 triangles (about 11,000 corners)
-// would take 60 MB, all plants of the layout about 200 MB per scene. A piece with InstanceFrom corners or more is therefore not batched: its copies share one mesh and
+// Instancing: static batching writes the vertices of EVERY level of EVERY copy into its batches, 28 to 44 bytes a corner. 120 flower beds of 7,400 triangles (about 11,000 corners)
+// would take 40 to 60 MB, the 1,772 plants of the layout at the triangle limits of BRIEF.md 450 MB per scene and more (the old ones: about 30), one copy of each piece
+// 30 to 40 MB. A piece with InstanceFrom corners or more is therefore not batched: its copies share one mesh and
 // draw together by GPU instancing (one draw per level and material instead of one per copy). What is smaller stays in the batches: under that size the copies cost
 // less than the draws they save. A chunk mesh exists once: the batch replaces it, nothing is gained by instancing.
 using System;
