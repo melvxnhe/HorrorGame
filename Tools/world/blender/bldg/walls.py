@@ -270,7 +270,7 @@ def _foundation(mbs, low, base):
                     x -= w.d[1] * SET_BACK; y += w.d[0] * SET_BACK
             mb.V[i] = (x, y, p[2])
     for w in low:
-        F = wall_build.face_of(w); e = SET_BACK + 0.002; w.mb.poly_n([F.P(-0.012, base - 0.011, 0.001), F.P(w.L + 0.012, base - 0.011, 0.001), F.P(w.L + 0.012, base - 0.011, -e), F.P(-0.012, base - 0.011, -e)], (0, 0, -1), "IW_Bldg_WBase")
+        F = wall_build.face_of(w); e = SET_BACK + 0.002; w.mb.poly_n([F.P(-0.012, base - 0.007, 0.001), F.P(w.L + 0.012, base - 0.007, 0.001), F.P(w.L + 0.012, base - 0.007, -e), F.P(-0.012, base - 0.007, -e)], (0, 0, -1), "IW_Bldg_WBase")
         w.mb.C[len(w.mb.F) - 1] = [(0.0, 0.2, 0.5, wall_build.GAP / 255.0)] * 4
 
 

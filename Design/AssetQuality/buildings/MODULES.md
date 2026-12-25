@@ -171,3 +171,29 @@ Solids: `fbox(mb, F, a0, a1, z0, z1, d0, d1, mat, skip_back=True, extra_skip=())
 | Textures of the town (`IwMaterialBuilder`) | 281.4 MB | 290 MB until thread C raises it |
 
 Per building and type: `baseline_budget.json`.
+
+## 9. Walls (P2)
+
+Files: `bldg/walls.py` (which house wears what, pending walls, openings), `wall_looks.py` (finishes, tones, stain cells: plain data), `wall_build.py` (mesh of a wall, weather, joints), `wall_stains.py` (stains with a cause), `bldg_tex/wall_relief.py`
+(pictures), shader `Iwatsuki/House Wall` with its port `lab/shaders/housewall.glsl`. The interface of section 4 (`walls`, `wallq`, `cut`, `holes_on`, `free_spot`, `spot`, `wall_covers`, `corner_finish`) is unchanged.
+
+**A look is a finish and a tone**: `IW_Bldg_W<Finish>_<Tone>`, e.g. `IW_Bldg_WLysin_Ivory`, `IW_Bldg_WLedge_Umber` (all pairs: `wall_looks.TONES`). You give that name as the material of a wall or of any small part. When a mesh goes to Blender, all looks of one
+finish become **one material `IW_Bldg_W<Finish>`** and the tone goes into the vertex colour: another colour costs no draw call, another finish costs one per house. So give jambs, parapets, waist walls and piers the look of the wall they belong to.
+
+| I want | I do |
+|---|---|
+| the look of this house | `wall_mat_of(b)` (layout wall, period, no twin within 32 m); second look of the ground floor: `siding_below(b, wm)` or None |
+| a wall with openings | `walls(...)` / `wallq(...)`, then `cut(...)`. The wall becomes one welded piece with holes (one lightmap chart, no bands), joints and weather are made in `flush_walls` |
+| a small part that belongs to a wall | its look as material, UV not given or in **metres**; weather and tone are added by themselves, and a face in the plane of a wall goes on with that wall's picture |
+| the old names (`IW_Bldg_MortarBeige`, `TimberDark`, `Concrete`, `Base` ...) | still work. For a whole wall they mean "one of a few looks, the same for the whole house"; on a small part one fixed look (`wall_looks.OLD`) |
+| a new colour | a row `_t(...)` in `wall_looks.py`, then the picture again (`buildings_textures.py --only=tex_tones`), because the numbers of the tones move (at most 125, 81 used) |
+| a stain | `CTX.notes.setdefault("stains", []).append((F, a, z, width, what))`: `a` middle of the cause, `z` its lower edge, `width` in metres. `what`: `water` `hood` `soot` `grease` `bracket` `rust` `overflow` `lime` `drain` (`drain` = damp foot at the ground). Length, strength and age are chosen here; where no rain comes, water and rust leave nothing. Before `flush_walls` |
+
+- **Weather in the vertex colour** `Col` of every wall face: R rain, G damp, B age, A number of the tone (+125 = its flat strip: sealant, bent corner sheet). A = 255, also what a mesh without colours has, means "no data": the material's own colour, a middling wear. So a wall look may also be used by
+  other packages on meshes without colours (the scenery of the trains does).
+- `CTX.notes["wall_age"]` (0 new or repainted ... 1 neglected, `wall_build.house_age()`): use it for the age of your own parts, so that a neglected house is neglected as a whole.
+- Rain is kept off by whatever stands out over the wall **in the mesh** (eaves, balconies, pent roofs): build these before `flush_walls`, as today.
+- Corners: `corner_finish` puts the pieces of metal and ceramic siding into the wall's own mesh. `TRIM_WALLS` get `bevel=0`.
+- UVs of walls are metres near 0 (a player keeps 16 bits); `v` begins at the first board. Pictures `*_Relief.png` hold normal x, normal y, joints, tone; `IwImportRules` imports them linear, BC7.
+- Gone: pictures Mortar, Siding, Panel, SidingBrick, Timber and `looks/walls.json`. `looks/x_buildings.json` is for rows of all building packages that must lie over `town.json`.
+- After `git checkout -- <FBX or PNG>` in a worktree run `git lfs checkout <the same paths>`: else pointers of 130 bytes lie there.

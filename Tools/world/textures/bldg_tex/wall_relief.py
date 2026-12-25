@@ -190,9 +190,9 @@ def relief_tile45():
 
 def relief_nicho():
     """Nicho-gake, 227 x 60 mm on a net of 235 x 70, half bond: 4 x 14 tiles on 0.94 x 0.98 m; drawn clay with sand and long scratches, no two alike (tone: _Cell)."""
-    n = 512; px, py = 940.0 / n, 980.0 / n; rng = np.random.default_rng(2113); y, x = np.mgrid[0:n, 0:n]; X, Y = (x + 0.5) * px, (y + 0.5) * py; r = np.floor(Y / 70).astype(int); X = (X + 117.5 * (r % 2)) % 940
-    e = np.minimum(np.minimum(X % 235, 235 - X % 235) - 4.0, np.minimum(Y % 70, 70 - Y % 70) - 5.0); drag = band(n, 3, 26, rng, ax=0.12); h = np.where(e > 0, (6.0 + 0.30 * drag + 0.16 * band(n, 3, 8, rng)) * step(-0.5, 2.8, e), 0.25 * band(n, 3, 8, rng))
-    return save_relief("Nicho", blur(h, 0.4), (px, py), 1 - step(-1.2, 1.4, e), 0.5 + 0.09 * drag + 0.05 * band(n, 4, 40, rng))
+    n = 1024; px, py = 940.0 / n, 980.0 / n; rng = np.random.default_rng(2113); y, x = np.mgrid[0:n, 0:n]; X, Y = (x + 0.5) * px, (y + 0.5) * py; r = np.floor(Y / 70).astype(int); X = (X + 117.5 * (r % 2)) % 940
+    e = np.minimum(np.minimum(X % 235, 235 - X % 235) - 4.0, np.minimum(Y % 70, 70 - Y % 70) - 5.0); drag = band(n, 4, 52, rng, ax=0.12); h = np.where(e > 0, (6.0 + 0.30 * drag + 0.16 * band(n, 3, 8, rng)) * step(-0.5, 2.8, e), 0.25 * band(n, 3, 8, rng))
+    return save_relief("Nicho", blur(h, 0.4), (px, py), 1 - step(-1.2, 1.4, e), 0.5 + 0.09 * drag + 0.05 * band(n, 8, 80, rng))
 
 
 def relief_boards():

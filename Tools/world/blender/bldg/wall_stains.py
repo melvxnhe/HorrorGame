@@ -23,7 +23,7 @@ class Sheet:
     """The stains of one facade F: cuts them at what lies below, keeps them inside the wall."""
 
     def __init__(self, F, walls, covers, tone):
-        self.F, self.walls, self.covers = F, walls, covers; c = TONES[tone][1][2] if tone else (170, 168, 160); self.wall = c; self.dark = 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2] < 95
+        self.F, self.walls, self.covers, self.n = F, walls, covers, 0; c = TONES[tone][1][2] if tone else (170, 168, 160); self.wall = c; self.dark = 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2] < 95
         self.holes = [(h[0] + u, h[1] + u, h[2], h[3]) for w, u in walls for h in w.holes]; self.low = min(w.z0 for w, _ in walls)
 
     def put(self, cell, a0, a1, z0, z1, colour, strength, d, flip=(False, False), cut=True):
@@ -38,7 +38,7 @@ class Sheet:
         if z1 - low < 0.06:
             return False
         v0 = v1 - (v1 - v0) * (z1 - low) / (z1 - z0); f = (u1, v0, u0, v1) if flip[0] else (u0, v0, u1, v1); f = (f[0], f[3], f[2], f[1]) if flip[1] else f
-        m = CTX.dec; frect(m, self.F, a0, a1, low, z1, d, "IW_Bldg_WStain_WallMarks", rect_uv(f)); m.C[len(m.F) - 1] = [tuple(c / 255.0 for c in colour) + (min(1.0, strength),)] * 4; FILL["wall_stains"] = FILL.get("wall_stains", 0) + 1
+        m = CTX.dec; self.n = (self.n + 1) % 4; frect(m, self.F, a0, a1, low, z1, d + 0.0012 * self.n, "IW_Bldg_WStain_WallMarks", rect_uv(f)); m.C[len(m.F) - 1] = [tuple(c / 255.0 for c in colour) + (min(1.0, strength),)] * 4; FILL["wall_stains"] = FILL.get("wall_stains", 0) + 1
         return True
 
     def run(self, r, a, z, width, length, colour, strength, d=0.009):
