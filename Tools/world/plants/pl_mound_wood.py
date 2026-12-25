@@ -185,6 +185,10 @@ class Wood:
             x, y = v["xy"]
             o, de = self.outward((x, y))
             edge = 1 - smooth((de - 1.5) / 4.0)                          # 1 = at the edge of the wood: leans out, crown to the light, low branches on that side
+            r0 = self.rec[v["id"]]["trunk_radius"] / 1.25
+            s, off = float((np.array((x, y)) - self.wa) @ self.wd), float((np.array((x, y)) - self.wa) @ self.wo)
+            if 0 < s < self.wallL and off > -(1.7 * r0 + 0.12):             # five trees of the layout stand on the line of the wall or close to it: half the trunk hung over the pavement. Drawn behind the coping
+                x, y = np.array((x, y)) - self.wo * (off + 1.7 * r0 + 0.12)      # (0.2 to 0.9 m); their colliders stay, up there nobody walks
             z = self.g(x, y)[0] - 0.02
             low = lerp(c["low"], 0.20, edge) * H
             ao = math.atan2(o[1], o[0])
@@ -841,6 +845,8 @@ class Wood:
                 if p is None:
                     continue
                 r = rng.uniform(0.12, 0.30)
+                if math.hypot(p[0] + 15.6, p[1] - 65.8) < 7:                 # on the slope at the west foot, in the sun, a grey stone is a white ball between the culms
+                    continue
             h = r * rng.uniform(0.40, 0.60)
             a, b, lump = r, r * rng.uniform(0.6, 0.95), self.NL.lump_fn(rng, 0.20, 4)
             for lod, mb in enumerate(self.L[:1 if r < 0.2 else 2]):            # pale balls on the slope from afar: they end early and sit deep
@@ -853,7 +859,9 @@ class Wood:
                 return
             bam = any(math.hypot(p[0] - q[0], p[1] - q[1]) < 1.5 for q in self.feet)
             kind = kind or ("litter_bamboo" if rng.random() < (0.85 if bam else 0.10) else "litter_broad")
-            dim = 0.95 if kind != "litter_bamboo" else 0.35                # pale straw: in the light of a lantern it lay like lace on the dark floor
+            if kind == "litter_bamboo" and self.way(p) < 6:                 # pale straw: in the light of a lantern it lay like lace on the dark floor
+                kind = "litter_broad"
+            dim = 0.95 if kind != "litter_bamboo" else 0.5
             k = "l%d" % len(L0.faces)
             L0.what = "f"
             B.litter(L0, k, p, g, S, 0 if near else 1, kind, dim=dim, curl=4 if near else 0, lift=lift)
@@ -887,7 +895,7 @@ class Wood:
             p = self.spot(rng, 1.0)
             if p:
                 L0.what = "f"
-                B.flat(L0, "t%d" % len(L0.faces), p, g, rng.uniform(0.35, 0.8), "sticks", 0.9, 0.022)
+                B.flat(L0, "t%d" % len(L0.faces), p, g, rng.uniform(0.35, 0.8), "sticks", 0.9 if self.way(p) > 6 else 0.25, 0.022)
         # leaves in the corners of the steps
         n = max(6, int(round(M.h_top_stairs / 0.2)))
         rise, run = M.h_top_stairs / n, M.stair_run / n
