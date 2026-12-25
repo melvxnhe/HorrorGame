@@ -5,4 +5,4 @@ Begin with `Tree_VineWall` (variants: ivy, hekusokazura, yabugarashi) and climbe
 Species in the order of the research ranking: dokudami without flowers, konishikiso in joints, katabami, yabugarashi, hekusokazura, oo-arechinogiku, mugwort, fleabane, ivy, kudzu at the railway, pokeweed, commelina (closed by afternoon), karasu-uri in bloom only at night
 (a separate piece the scene builder can switch per scene, if `results/unity.md` gives a way; otherwise write down what is needed).
 The old climbers come from `Tools/world/blender/nature_border.py` (climb, ivy) and `nature_fill.py` (vine_wall): your work replaces them; switch them off behind one constant in `nature_border.py` (yours, except the shrub functions, which belong to the shrubs builder) and keep the places.
-Textures 5.5 MB (BC7, both files).
+Textures 6 MB (BC7, both files).

@@ -14,4 +14,6 @@ Tasks in this order, each finished, compiled, documented in `results/unity.md` a
 6. **Census offline**: `Tools/world/plants/census.py` reads kit files, chunk entries, layout, places, and reports per fixed view of `bench_world.py`: triangles by level at those distances, instances, estimated draw calls, texture MB as BC7 against the budget, compared with main's plants. Under a minute.
 7. The shader once more as a hostile reviewer: Direct3D 11 (alpha to coverage with discard, VFACE with instancing, half precision of world positions, NaN from normalising zero vectors, u + 1 at the seam), cost of added lights from car headlights, the shadow pass. Repair what you can prove; keep the copy
    in `bench_gl.py` the same.
+Thread C agreed (05:15) that you make these changes of shared files yourself, each in its own commit: `IwWorldBuilder.Far.cs` WantsFar `&& !IsPlantLevel(renderer)`; `StationBuilder.TownKit.cs`: heights between first and last level spread in geometric steps when a street tree has more than two levels;
+the call in `BakeOpenScene` (task 2). The texture limit is raised to 480 MB by thread C, nothing to do for you.
 Not yours: `pl_common.py`, `atlas.py`, `leaves.py`, `flowers.py`, files of the family builders.

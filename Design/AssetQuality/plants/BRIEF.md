@@ -64,7 +64,7 @@ Where craft.md and trees_shrubs.md differ about sky through a crown, the measure
 | landmark tree (willow, ginkgo, zelkova, cherry) | 26,000 | 8,000 | 1,600 | 350 | 15 / 35 / 90 / end |
 
   World chunks (mound wood, weeds, verges) are cut into cells and carry `_near`, `_mid`, `_away` meshes with the same limits per m2; ask the lead before you invent another scheme.
-- Texture memory over the family's old sets (MB, BC7, both files): G 5.5, W 5.5, F 5.5, P 5.5, T 8, M 2 (shares T's leaves), S 4, E 6. Old sets that nobody uses any more count for you.
+- Texture memory over the family's old sets (MB, BC7, both files): G 6, W 6, F 6.5, P 7, T 11, M 3 (shares T's leaves), S 5.5, E 8 (raised 2026-12-25 05:30). Old sets that nobody uses any more count for you.
 - New places: `Assets/Iwatsuki/Layout/plants/<family>.json` through `pl_common.write_places` (piece, x, y or null = on the ground, z, yaw, scale). Never in a walkway, door, gate, parking space, lane, sight line of a sign or signal,
   and not where the ledger of phase FR took plants away (LEDGER of FullReview: glowing leaves at lamps, tufts on bars, shrubs before doors). `Tools/world/upgrade/check_clearance.py` and `Tools/world/layout/check_walkable.py` stay at 0.
 

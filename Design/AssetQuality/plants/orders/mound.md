@@ -6,4 +6,4 @@ Read `Tools/world/blender/nature_mound.py` completely (retaining wall with its t
 earlier reviews and stay.
 `Nature_MoundTrees` (154,552 triangles today, one mesh without levels) becomes cells of 6 to 8 m with `_near/_mid/_away`; `Tree_Bamboo` with 3 variants; undergrowth, litter, culm leaves, twigs on `Nature_Mound`. The earth builder owns the ground textures, you own what lies and grows on it.
 Leaf cells and grower of the trees come from the trees builder (`pl_trees.py`, `tex_trees.py`, `results/trees.md`): begin with bamboo, ferns and floor, then use his grower. The outline of the wood against the evening sky stays as tall and dense as today, with a better edge.
-Textures 2 MB of your own; the whole mound seen from the street not above today's 155,000 triangles on average; near cells within 6 m may be rich.
+Textures 3 MB of your own; the whole mound seen from the street not above today's 155,000 triangles on average; near cells within 6 m may be rich.

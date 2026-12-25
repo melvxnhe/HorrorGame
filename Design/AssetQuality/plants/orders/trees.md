@@ -6,4 +6,4 @@ Write a shared grower first (skeleton by species with real angles, taper, collar
 Pieces: `Tree_StreetTree`, `_B`, `_C` (crape myrtle), `_D`, `_E`, `Tree_GardenTree`, `_B` and more, `Tree_Broadleaf_0/_1`, `Tree_Cherry`, `Tree_WeepingWillow`, `Tree_Ginkgo` (planted 1896): names, heights, origins, trunk positions and what code and stations need
 (`nature_trees.py`, `nature_lib.py`; kit field collider "trunk", trunk_radius) stay; add variants.
 LOD0: trunk and low branches of high quality, sprays with leaf geometry at the ends a player can come near to (under about 3 m), cards above; trunk and big limbs are the same mesh in LOD0 to LOD2. Four levels.
-Bark: own or CC0 (Poly Haven, ambientCG), one texture per species group, 1 texel per pixel at 0.6 m, with moss, lichen, lenticels, old pruning wounds; Standard material. Textures 8 MB (BC7, all files); the mound uses your leaf cells.
+Bark: own or CC0 (Poly Haven, ambientCG), one texture per species group, 1 texel per pixel at 0.6 m, with moss, lichen, lenticels, old pruning wounds; Standard material. Textures 11 MB (BC7, all files); the mound uses your leaf cells.
