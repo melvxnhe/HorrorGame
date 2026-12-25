@@ -13,7 +13,7 @@ State 2026-12-25, 14:00 (round 1, last part). Work folder `/home/user/pw/work/gr
 ## What stands (all built from the same code and pictures)
 | Piece | Triangles near / mid / away | |
 |---|---|---|
-| `Tree_Weeds` A-E | 2,191-3,104 / 406-710 / 62-72 | radius 0.64-0.80 m, 2 to 5 tall foxtails in each |
+| `Tree_Weeds` A-E | 2,620-3,549 / 570-938 / 66-78 | radius 0.60-0.76 m, 2 to 8 tall foxtails with pale ears in each |
 | `Tree_GrassPatch` A-D | 5,967-6,940 / 1,038-1,248 / 116-144 | radius 1.25 m |
 | `Tree_TallWeeds` A-D | 5,926-7,422 / 1,314-1,690 / 156-212 | one plant in five stands 70 to 105 cm with pale ears; `stands` (0.88-0.92) = the height the layout means, the ears rise above it |
 | chunk `Nature_Weeds` | 370,539 / 71,056 / 11,558 | 331 cells (were 554), 27.5 MB file |
@@ -27,7 +27,7 @@ State 2026-12-25, 14:00 (round 1, last part). Work folder `/home/user/pw/work/gr
 2. New species `plume`: foxtails of 70 to 105 cm with pale nodding brushes in two or three groups of a patch, geometry to 24 m. Tall weeds are narrower and higher (crabgrass 26 % -> 8 %), new : old brightness at 4 m 1.0 to 1.1.
 3. Foxtail ears: dark plait and few long bristles; before, the bristles closed in the small mip levels and an ear was a green lolly.
 4. Leaves G / R 1.28 (were 1.37); each plant has its own age.
-5. Weeds pieces 15 % narrower, clamp of the scale 1.25 (was 1.55): fewer lie over the edge line of the road.
+5. Weeds pieces 20 % narrower and higher, with a crown of pale ears (area at 4 m 0.79 of main, was 0.62 in between), clamp of the scale 1.25 (was 1.55): fewer lie over the edge line of the road.
 6. Thin cells of a 16 m square are one cell: 234 cells = 702 meshes fewer.
 
 ## Open, for the lead
@@ -35,6 +35,8 @@ State 2026-12-25, 14:00 (round 1, last part). Work folder `/home/user/pw/work/gr
   line. The grass family can only make the pieces narrower (done). To free the line: a smaller factor for these ids in `variants.json` (third value; `variants.py` belongs to the engine family) or their places 0.4 m towards the fence in the layout. `line.py` prints them with distance and radius.
 - After `--merge`: `variants.py` again (scale clamp and radii have changed), then census.
 - Weaker than the best: from near to middle level the tall weeds get 8 % brighter by day and 19 % beside a lantern (cards look up more than blades); outline shared 64 to 73 %. Culms are flat ribbons (two crossed ones on the tall plants). Mats follow no unevenness of the soil. No wind check in Unity yet.
+
+- Second round of self-disproof: main's `Tree_Weeds` still shows a closer crown of pale heads from 4 m than ours (it has flowers of no plant); if a blind vote falls there, more fleabane in A, C and E (`herbs=` in `pl_grass.py`, each about 150 triangles).
 
 ## Commands
 `/home/user/pw/heavy.sh /home/user/bpyvenv/bin/python Tools/world/plants/build.py --family grass [--tex | --mesh | --chunks | --places | --only X,Y]`

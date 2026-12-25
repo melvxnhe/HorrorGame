@@ -316,15 +316,15 @@ def _p(name, kind, cls, note, radius, n, mix, hmax, q, stands=None, **kw):
 
 # August: green first; straw stays low and under a quarter. "row" = 8,000 / 1,800 / 300 triangles for patches of 3 to 6.5 m2 (BRIEF: 2,500 / 700 / 150 a m2)
 PIECES = [
-    _p("Tree_Weeds", "weeds", "bed", "crabgrass and green foxtail, a fleabane, radius 0.65 m", 0.64, 26, (("crab", 0.46, 0.66), ("foxtail", 0.42, 1.0), ("goose", 0.12, 0.6)), 0.54, 0.50, gap=0.105, hole=0.04, straw=10, tall=3,
+    _p("Tree_Weeds", "weeds", "bed", "crabgrass and green foxtail, a fleabane, radius 0.65 m", 0.60, 26, (("crab", 0.46, 0.66), ("foxtail", 0.42, 1.0), ("goose", 0.12, 0.6)), 0.64, 0.50, edge=0.34, gap=0.105, hole=0.04, straw=10, tall=7, stands=0.56,
        herbs=(("flea", 0, 0.20, 0.30, 1.15), ("flea", 0, -0.45, -0.10, 0.95), ("flea", 0, 0.50, -0.25, 1.0))),
-    _p("Tree_Weeds_B", "weeds", "bed", "low: lying crabgrass, goosegrass, a few sedges", 0.64, 27, (("crab", 0.62, 0.62), ("goose", 0.20, 0.62), ("sedge", 0.10, 1.0), ("dry", 0.08, 0.5)), 0.46, 0.48, gap=0.105, hole=0.06, straw=12, mats=8,
+    _p("Tree_Weeds_B", "weeds", "bed", "low: lying crabgrass, goosegrass, a few sedges", 0.60, 27, (("crab", 0.62, 0.62), ("goose", 0.20, 0.62), ("sedge", 0.10, 1.0), ("dry", 0.08, 0.5)), 0.52, 0.48, edge=0.34, gap=0.105, hole=0.06, straw=12, tall=2, stands=0.48, mats=8,
        herbs=(("mug", 1, 0.45, 0.25, 0.7),)),
-    _p("Tree_Weeds_C", "weeds", "bed", "golden foxtail over crabgrass, old straw below", 0.64, 27, (("foxtail", 0.48, 1.0), ("crab", 0.34, 0.60), ("dry", 0.18, 0.55)), 0.52, 0.50, gap=0.105, hole=0.06, straw=20, tall=4,
+    _p("Tree_Weeds_C", "weeds", "bed", "golden foxtail over crabgrass, old straw below", 0.60, 27, (("foxtail", 0.48, 1.0), ("crab", 0.34, 0.60), ("dry", 0.18, 0.55)), 0.61, 0.50, edge=0.34, gap=0.105, hole=0.06, straw=20, tall=8, stands=0.54,
        herbs=(("horse", 0, -0.25, 0.35, 1.0),)),
-    _p("Tree_Weeds_D", "weeds", "bed", "kazekusa tufts with their violet haze over crabgrass", 0.64, 26, (("kaze", 0.34, 1.0), ("crab", 0.44, 0.52), ("foxtail", 0.22, 0.85)), 0.56, 0.52, gap=0.105, hole=0.05, straw=12, tall=2, mats=8,
+    _p("Tree_Weeds_D", "weeds", "bed", "kazekusa tufts with their violet haze over crabgrass", 0.60, 26, (("kaze", 0.34, 1.0), ("crab", 0.44, 0.52), ("foxtail", 0.22, 0.85)), 0.64, 0.52, edge=0.34, gap=0.105, hole=0.05, straw=12, tall=5, stands=0.56, mats=8,
        herbs=(("flea", 0, 0.35, -0.20, 0.95),)),
-    _p("Tree_Weeds_E", "weeds", "bed", "a long stand of foxtail with mugwort", 0.80, 28, (("foxtail", 0.66, 1.0), ("crab", 0.26, 0.55), ("dry", 0.08, 0.5)), 0.52, 0.45, gap=0.10, squash=0.55, straw=10, tall=5,
+    _p("Tree_Weeds_E", "weeds", "bed", "a long stand of foxtail with mugwort", 0.76, 28, (("foxtail", 0.66, 1.0), ("crab", 0.26, 0.55), ("dry", 0.08, 0.5)), 0.61, 0.45, edge=0.34, gap=0.10, squash=0.55, straw=10, tall=8, stands=0.54,
        herbs=(("mug", 2, -0.55, 0.05, 0.85), ("flea", 0, 0.35, 0.10, 1.05))),
     _p("Tree_GrassPatch", "grass_patch", "row", "chigaya with crabgrass at its foot, radius 1.3 m", 1.25, 66, (("chigaya", 0.54, 1.0), ("crab", 0.22, 0.38), ("kaze", 0.14, 0.75), ("foxtail", 0.10, 0.75)), 0.80, 0.62, gap=0.17, hole=0.04, straw=30, verge=4, away_n=0.22, mats=12, tall=5,
        herbs=(("horse", 1, 0.3, 0.2, 1.2), ("flea", 1, -0.5, 0.1, 0.9))),
