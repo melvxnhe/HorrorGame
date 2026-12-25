@@ -1,27 +1,32 @@
-"""entrances.py - doors and house entrances of the town (graphics loop r2, package P3; used by buildings.py).
+"""entrances.py - doors and house entrances of the town (graphics loop r2, package P3; used by the modules of bldg/ and by buildings.py).
 
 doorset()   one door in its frame: the leaf is a cell of Bldg_Door (textures/door_textures.py), handle, plate, rails and the meeting stiles of a
             sliding pair are geometry. About half of the leaves with glass have the hall light on behind them (IW_Window_LitDoor*).
 entrance()  a recessed porch: opening in the front wall, tiled floor and steps, side walls, soffit, the door in the back wall, a side light, and
             what stands there (mat, umbrella stand, plants, intercom, blank plate). Nothing stands further out than the old porch steps did.
-All choices come from random.Random(md5(building id : "p3" : ...)), so no other random row of the generator moves.
+door()      the older plain door with canopy and steps (flats, shops, sheds); back_door() = 勝手口.
+All choices come from core.own_rng() = random.Random(md5(building id : "p3" : ...)), so no other random row of the generator moves.
 """
-import random
+from bldg.core import (CTX, FILL, M, T, V, YARD, Z, Fa, add, bevel_slab, dmb, fbox, fill_on, frect, mul, own_rng, pipe4, poles_on, props_on, rect_uv,
+                       tube)
+from bldg.fittings import lamp_box, pot_plant
+from bldg.roofs import extrude_down, slope_basis
+from bldg.walls import cut, holes_on, wallq
+from bldg.windows import rim
+
+M("IW_Bldg_Door", (1, 1, 1), T("Door"), None, 0.3, note="4 x 2 door leaves (textures/door_textures.py)")
+M("IW_Window_LitDoor", (1, 1, 1), T("Door"), None, 0.3, emission=(0.52, 0.49, 0.44), emissionTex=T("Door", "Emission"),
+  note="P3: the hall light is on behind the frosted glass, evening only")
+M("IW_Window_LitDoor_Night", (1, 1, 1), T("Door"), None, 0.3, note="night state of IW_Window_LitDoor: the hall is dark")
+M("IW_Window_LitDoorAll", (1, 1, 1), T("Door"), None, 0.3, emission=(0.52, 0.49, 0.44), emissionTex=T("Door", "Emission"), note="hall light on all night (the name begins like the lit windows, so the day scene puts it out)")
+M("IW_Window_LitDoorAll_Night", (1, 1, 1), T("Door"), None, 0.3, emission=(0.27, 0.25, 0.23), emissionTex=T("Door", "Emission"),
+  note="night gain is x2.0 instead of x1.3 (rule of FR-20); one lamp instead of two")
+M("IW_Bldg_PorchTile", (0.74, 0.54, 0.44), T("PorchTile"), None, 0.25, tiling=(1 / 1.2, 1 / 1.2), note="P3: porch floor and steps, terracotta tile 300 mm")
+M("IW_Bldg_PorchTileGrey", (0.76, 0.75, 0.72), T("PorchTile"), None, 0.25, tiling=(1 / 1.2, 1 / 1.2), note="the same tile, stone grey")
 
 DOOR_CELLS = ["modern", "carved", "slide", "flat", "back", "steel", "shop", "timber"]       # textures/door_textures.py
 GLASS = {"modern", "carved", "slide", "back", "timber"}
 STAT = {"doors": 0, "lit": 0, "lit_all": 0, "porches": 0, "pairs": 0, "side_lights": 0}
-
-
-def bind(g):
-    """Gives this module the mesh helpers of buildings.py (which may run as __main__)."""
-    for k in ("CTX", "Fa", "MB", "Z", "add", "mul", "norm", "seed_of", "cut", "dmb", "fbox", "frect", "rect_uv", "bevel_slab", "tube", "pipe4", "wallq",
-              "poles_on", "extrude_down", "slope_basis", "pot_plant", "lamp_box", "V", "fill_on", "holes_on", "props_on", "rim"):
-        globals()[k] = g[k]
-
-
-def rng(*what):
-    return random.Random(seed_of(CTX.bid, "p3", *what))
 
 
 def door_uv(kind, flip=False, part=(0.0, 0.0, 1.0, 1.0)):
@@ -160,7 +165,7 @@ def porch_roof(mb, F, a0, a1, z, depth, mat):
 def entrance(mb, F, a, base, style, wm, lim, roof_mat=None, sside=0, landing=0.35, steps=0.0, inner=None, slab=False):
     """Recessed porch around the door at a; lim = (a0, a1) free part of the front wall. Returns True when it was built (else the caller sets a plain
     door). sside / landing: as in buildings.door (steps along the wall where a car or a narrow passage is in front)."""
-    r = rng("entrance")
+    r = own_rng("entrance")
     old = style == "slide"
     aw = min(lim[1] - lim[0], 1.80 if old else r.choice((1.60, 1.75, 1.90)))
     if aw < (1.50 if old else 1.22):
@@ -259,3 +264,64 @@ def entrance(mb, F, a, base, style, wm, lim, roof_mat=None, sside=0, landing=0.3
             intercom(dm, F, x, base + 1.22)
             fbox(dm, F, x - 0.09, x + 0.09, base + 1.44, base + 1.53, 0.0, 0.014, "IW_Bldg_Nameplate")       # blank on purpose
     return True
+
+
+def door(mb, F, a, w, h, kind, z=0.0, canopy=True, steps=0.0, frame="IW_Bldg_AluFrame", side_steps=0, landing=0.35):
+    """Entrance door (R§2.5). U1: leaf set 70 mm back in an opening, frame 30 mm proud with reveals, dark threshold gap;
+    canopy 0.85 deep slab with drip edge and two brackets at 2.3-2.4 m; porch steps of 0.15-0.18 rise, tread 0.30.
+    U1 round 2: side_steps = +1 / -1 turns the porch steps along the wall (a `landing` deep landing at the door, the risers
+    stepping down towards +F.r / -F.r) where a parked car stands in front of the door; the canopy is cut back around a pole.
+    P3 (graphics loop r2): kind = a cell of the door atlas (DOOR_CELLS) or a tuple to choose from; the leaf with its
+    handle comes from doorset."""
+    dm = dmb(mb)
+    r = own_rng("door", round(a, 2), round(F.n[0], 1), round(F.n[1], 1), round(z, 1))
+    doorset(mb, F, a, w, h, z, kind if isinstance(kind, str) else r.choice(kind), r, frame)
+    if canopy:
+        cd = 0.85
+        zc = z + h + 0.22
+        c0, c1 = a - w / 2 - 0.4, a + w / 2 + 0.4
+        for fa, fd, r in poles_on(F, c0, c1, zc, cd + 0.05):   # keep the canopy off a pole in front of the door
+            if fa < a:
+                c0 = max(c0, fa + r + 0.05)
+            else:
+                c1 = min(c1, fa - r - 0.05)
+        bevel_slab(dm, F, c0, c1, zc, zc + 0.07, 0.0, cd, "IW_Bldg_SteelGrey", bev=0.012)
+        fbox(dm, F, c0, c1, zc - 0.03, zc, cd - 0.02, cd, "IW_Bldg_SteelGrey", skip_back=False)
+        for aa in (max(c0 + 0.08, a - w / 2 - 0.3), min(c1 - 0.08, a + w / 2 + 0.3)):   # diagonal brackets
+            pipe4(dm, F.P(aa, zc - 0.45, 0.0), F.P(aa, zc, cd * 0.8), 0.03, "IW_Bldg_SteelGrey")
+    if steps > 0.05 and side_steps:
+        YARD["side_steps"] += 1
+        n = max(1, int(round(steps / 0.16)))
+        rise = steps / n
+        l0, l1 = a - w / 2 - 0.15, a + w / 2 + 0.15
+        bevel_slab(mb, F, l0, l1, 0.0, steps, 0.0, landing, "IW_Bldg_Stone", bev=0.01)
+        for i in range(1, n):
+            e = l1 + 0.30 * (i - 1) if side_steps > 0 else l0 - 0.30 * i
+            bevel_slab(mb, F, e, e + 0.30, 0.0, steps - i * rise, 0.0, landing, "IW_Bldg_Stone", bev=0.01)
+    elif steps > 0.05:
+        n = max(1, int(round(steps / 0.16)))
+        rise = steps / n
+        for i in range(n):
+            nw = 0.003 * i   # r3: each higher step 3 mm narrower each side, so the stacked end caps are not coplanar
+            bevel_slab(mb, F, a - w / 2 - 0.3 + nw, a + w / 2 + 0.3 - nw, 0.0, (i + 1) * rise, 0.0, (n - i) * 0.30, "IW_Bldg_Stone",
+                       bev=0.01)
+
+
+def back_door(mb, F, a, base, occ):
+    """勝手口: back door 0.78 x 1.85 in an opening, small steel canopy (霧除け) 0.45 deep, one or two block steps, a lamp."""
+    dm, v = dmb(mb), V()
+    FILL["back_doors"] += 1
+    v.random()      # (the old choice of the leaf: the U2 row stays in step)
+    door(mb, F, a, 0.78, 1.85, ("back", "back", "back", "back", "steel", "flat"), z=base, canopy=False,
+         frame="IW_Bldg_AluFrame" if v.random() < 0.7 else "IW_Bldg_SteelDark")
+    zc = base + 1.85 + 0.16
+    cm = ("IW_Bldg_SteelGrey", "IW_Bldg_Fascia", "IW_Bldg_FasciaBrown")[int(v.random() * 3)]
+    bevel_slab(dm, F, a - 0.62, a + 0.62, zc, zc + 0.05, 0.0, 0.45, cm, bev=0.01)
+    fbox(dm, F, a - 0.62, a + 0.62, zc - 0.035, zc, 0.43, 0.45, cm, skip_back=False)
+    if base > 0.1:
+        n = 1 if base < 0.3 else 2
+        for i in range(n):
+            bevel_slab(mb, F, a - 0.45 + 0.003 * i, a + 0.45 - 0.003 * i, 0.0, base * (i + 1) / n - 0.01, 0.0, 0.32 * (n - i),
+                       "IW_Bldg_Concrete", bev=0.01)
+    lamp_box(dm, F, a + (0.62 if v.random() < 0.5 else -0.62), zc - 0.30, lit_p=CTX.fill.get("back_lit", 0.3) if CTX.fill else 0.3)
+    occ.append((a - 0.75, a + 0.75, 0.0, zc + 0.1))

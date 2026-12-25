@@ -9,6 +9,7 @@ compass bearing `facing`). Brief: `Tools/world/brief/iwatsuki-world-design-promp
 ```
 /home/user/bpyvenv/bin/python Tools/world/blender/buildings.py              # textures + all chunks + materials json (~25 s)
 /home/user/bpyvenv/bin/python Tools/world/blender/buildings.py --no-tex     # skip the texture script (~2 s)
+/home/user/bpyvenv/bin/python Tools/world/blender/buildings.py --only=b_r122n_14,J,Bldg_Pref2   # some ids, types or chunks, nothing exported
 /home/user/bpyvenv/bin/python Tools/world/blender/buildings.py --no-tex --no-export --preview --view=origin --view=pref2
                                                                             # self-check renders to /tmp/bldg_preview_<view>.png
 ```
@@ -17,8 +18,10 @@ Views (in `buildings_preview.py`): origin, west, south, pref2, plaza, mound, sca
 aerial. `--no-others` leaves out the Streets_/Nature_ chunks the preview otherwise imports for context.
 Deterministic: every choice comes from `random.Random(md5(id:variant))`; two runs give byte-identical PNGs and json.
 
-Files: `buildings.py` (generator, chunk split, FBX export via `wlib.export_fbx`, registry), `buildings_preview.py`,
-`Tools/world/textures/buildings_textures.py` (all textures and the sign atlases), `Tools/world/materials/buildings.json`.
+Files: `buildings.py` (entry point: chunk split, FBX export via `wlib.export_fbx`, registry), `bldg/` (the generator in modules),
+`buildings_preview.py`, `Tools/world/textures/buildings_textures.py` (entry point of `bldg_tex/`: all textures and the sign atlases),
+`Tools/world/materials/buildings.json`; `bldg_hash.py` (which objects did a change touch?), `bldg_budget.py` (what do they cost?).
+Which module holds what, and what the modules rely on: `Design/AssetQuality/buildings/MODULES.md`.
 
 ## U1 asset upgrade (2026-12-09)
 

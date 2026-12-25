@@ -1,17 +1,15 @@
 """buildings_gallery.py - self-check gallery of the building catalogue (owner: buildings; fill pass U2). Not the look check.
 
 Builds one sample of every catalogue type / variant (A-F, J) in a row on a flat preview ground, all facing south (front -Y),
-with the real builder functions of buildings.py, and renders their backs, sides and fronts with Cycles (CPU, 960 x 540).
+with buildings.build_one(), and renders their backs, sides and fronts with Cycles (CPU, 960 x 540).
 Nothing is exported. The samples copy real layout entries (by id) and override position, facing, yard and front, so a back-land
 "front on a narrow passage" case is shown too.
 
     /home/user/bpyvenv/bin/python Tools/world/blender/buildings_gallery.py [--module-dir=<dir>] [--out=/tmp/gal_] [--view=back0 ...]
-    --module-dir: build with the buildings.py found there (before / after renders). --list: print the views and exit.
+    --module-dir: build with the buildings.py found there (before / after renders; one that has build_one). --list: print the views and exit.
 """
-import json
 import math
 import os
-import random
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -44,7 +42,7 @@ SAMPLES = [
     ("b_r122n_02", {}),                                                    # C garage (gable)
     ("b_origin_cream3", {"id": "b_gal_cream3"}),                            # C shop shutter (flat), 3 storeys
     ("b_pref2_yellowsign", {}),                                            # C shop glass (gable)
-    ("b_pref2_dollshop", {}),                                              # D machiya
+    ("b_pref2_dollshop2", {}),                                              # D machiya
     ("_E", {}),                                                            # E apartment (first E with a lobby)
     ("b_origin_white_office", {"id": "b_gal_office"}),                      # F office
     ("_J1", {}),                                                           # J workshop, shed roof, galvalume
@@ -96,34 +94,12 @@ def samples():
 
 
 def build(bs):
-    with open(B.SIGN_INDEX, encoding="utf-8") as f:
-        B.SIGNS.update(json.load(f))
-    B.PREVIEW.update(B.material_preview_colors())
     wlib.reset_scene()
-    B.CTX.poles, B.CTX.cars = [], []
-    col = bpy.context.scene.collection
+    B.load_data()
+    B.CTX.poles, B.CTX.cars, B.CTX.lanes, B.CTX.props = [], [], [], []      # the samples do not stand in the town
     tris = 0
     for b in bs:
-        rng = random.Random(B.seed_of(b["id"], b["variant"]))
-        mb = B.MB()
-        B.CTX.urng = random.Random(B.seed_of(b["id"], b["variant"], "u1"))
-        if hasattr(B, "begin_fill"):
-            B.begin_fill(b)
-        det, dec = B.MB(), B.MB()
-        B.CTX.det, B.CTX.walls, B.CTX.dec = det, [], dec
-        B.CTX.xf = (math.radians(180 - b["facing"]), b["center"][0], b["center"][1])
-        B.BUILDERS.get(b["type"], B.build_house)(mb, b, rng)
-        B.flush_walls()
-        if hasattr(B, "end_fill"):
-            B.end_fill()
-        B.CTX.det, B.CTX.walls, B.CTX.dec, B.CTX.xf = None, None, None, None
-        rot = math.radians(180 - b["facing"])
-        objs = []
-        for m, suffix in ((mb, ""), (det, "_detail"), (dec, "_decal")):
-            if m.F:
-                part = B.MB(); part.append(m, rot=rot)
-                objs.append(part.to_object(b["id"] + suffix, location=(b["center"][0], b["center"][1], 0.0), collection=col))
-        t = wlib.tri_count(objs)
+        t = wlib.tri_count(B.build_one(b))
         tris += t
         wlib.log(f"gallery {b['id']} type {b['type']} {b['roof']} {b['size']} {t} tris")
     wlib.log(f"gallery total {tris} tris")

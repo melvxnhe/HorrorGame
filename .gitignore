@@ -54,6 +54,8 @@ sysinfo.txt
 UnityCrashHandler*.log
 *.stackdump
 core.*
+# not a crash report: the shared part of the building generator (Tools/world/blender/bldg/core.py)
+!core.py
 hs_err_pid*
 
 # Builds and packages

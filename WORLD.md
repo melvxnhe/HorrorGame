@@ -46,7 +46,7 @@ Helpers of the generators (phase FR; none of them runs alone unless it says so i
 
 | Called by | Helpers |
 |---|---|
-| `buildings.py` | `entrances.py` (doors, porches), `shop_rooms.py` (rooms behind shop windows, the store), `window_rims.py` (light of a lit window on the wall under and round it and on its frame, FR-562, FR-619), `backdrop_kit.py` (outline of far houses); pictures: `door_textures.py`, `store_textures.py`, `shop_textures.py`, `win_things.py` |
+| `buildings.py` | `bldg/` (walls, roofs, windows, types of houses: `Design/AssetQuality/buildings/MODULES.md`), `entrances.py` (doors, porches), `shop_rooms.py` (rooms behind shop windows, the store), `window_rims.py` (light of a lit window on the wall under and round it and on its frame, FR-562, FR-619), `backdrop_kit.py` (outline of far houses); pictures: `door_textures.py`, `store_textures.py`, `shop_textures.py`, `win_things.py` |
 | `streets_build.py` | `streets_vending.py`, `streets_poles.py`, `streets_small.py`, `streets_ao.py` (corner shade for `Iwatsuki/Prop`), `car_dress.py`, `ground_uv2.py` (lightmap UVs of flat ground); picture of the phone box: `phone_box.py` (FR-440) |
 | `nature_build.py` | `nature_trees.py`, `nature_mound.py`, `nature_shrine.py`, `nature_verge.py`, `nature_border.py`, `nature_ground.py`; picture: `nature_shrine_textures.py` |
 | `nature_lib.py`, `streets_world.py`, `streets_edges.py` | `winding.py`: stops the generator when faces look the wrong way (FR-450). Unity does not draw such faces, a Blender preview does |
@@ -110,7 +110,7 @@ feet `build_layout.py --small` (`fill_small.py`, ids `pr_p4_*`), small lamps `li
 | `Iwatsuki/Hidden` | a slot that draws nothing |
 
 - Textures 1024² (2048² only for large surfaces), bilinear, mipmaps, aniso forced (§10.3 step 3).
-- One paint for the houses: a material of `buildings.py` that is only a colour becomes a cell of `IW_Bldg_Parts` (FR-316). To add one: an entry in the
+- One paint for the houses: a material of the buildings (`bldg/*.py`) that is only a colour becomes a cell of `IW_Bldg_Parts` (FR-316). To add one: an entry in the
   registry as usual; `write_parts()` paints it. A name that only C# asks for goes into `KEEP`, or the registry loses it.
 - `looks/*.json`: one file per subject (`town`, `walls`, `props`, `vehicles`, `glass`, `metal`, `cloth`, `night`); later rules win.
 - Blender material names = Unity material names, prefix `IW_` (e.g. `IW_Asphalt`, `IW_RoofTile_Grey`). Each owner lists its materials in

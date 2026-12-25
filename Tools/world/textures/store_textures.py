@@ -1,4 +1,4 @@
-"""store_textures.py - goods, fridges and posters of the convenience store (graphics loop r2, package P3; called by buildings_textures.tex_store_goods).
+"""store_textures.py - goods, fridges and posters of the convenience store (graphics loop r2, package P3; called by bldg_tex/signs.py).
 
 Bldg_StoreGoods  1024 px, packed cells (index Bldg_StoreGoods_index.json: name -> u0, v0, u1, v1), read by blender/buildings.py for the room behind the
 store's glass (blender/shop_rooms.py, theme "store"). Invented goods without names: kinds of food and prices only.
@@ -10,7 +10,7 @@ import os
 import numpy as np
 from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
-import buildings_textures as bt
+from bldg_tex import common as bt
 import shop_textures as st
 
 N, PAD = 1024, 4
