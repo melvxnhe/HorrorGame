@@ -409,7 +409,7 @@ class Form:
                 continue
             fin, tone = LOOK.get(s.mat, (None, 0)); kind = FINISH[fin]["trim"] if fin else None
             if kind in ("metal", "board"):
-                leg, t = (0.06, 0.010) if kind == "metal" else (0.075, 0.005)
+                leg, t = (0.06, 0.017) if kind == "metal" else (0.075, 0.005)
                 a0, a1 = (r.L - leg, r.L + t + 0.002) if e else (-t, leg); b = len(self.mb.F)
                 fbox(self.mb, r.F, a0, a1, s.z0 + (0.012 if r.floor == 1 else 0.0), s.z1 - 0.003 * e, 0.0, t + 0.002 * e, s.mat, extra_skip=[(0, 0, -1)] if r.floor == 1 else [])
                 if kind == "board":

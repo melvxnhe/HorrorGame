@@ -527,6 +527,7 @@ def build(mb, bodies, blocks, mat, pipes=False, gutter=True, steps=None, tag="",
             continue
         n = ((b[1] - a[1]) / L, -(b[0] - a[0]) / L, 0.0); za, zb = face.H(*a), face.H(*b)
         q = [(a[0], a[1], za - 0.17), (b[0], b[1], zb - 0.17), (b[0], b[1], zb + 0.055), (a[0], a[1], za + 0.055)]
+        q = [tuple(c + k * 0.003 for c, k in zip(x, n)) for x in q]             # a hair before the end of the boarding
         o = [tuple(c + k * 0.022 for c, k in zip(x, n)) for x in q]
         mb.poly_n(o, n, lk.barge); mb.poly_n(q, (-n[0], -n[1], 0.0), lk.barge)
         for i, m in ((0, (0, 0, -1)), (2, (0, 0, 1))):
@@ -543,6 +544,8 @@ def inner_gable(mb, b, side, others, mat, sheet=None):
     own, low = profile([b], p, q), profile(others, p, q) if others else []
     L = math.hypot(q[0] - p[0], q[1] - p[1]); d = ((q[0] - p[0]) / L, (q[1] - p[1]) / L)
     n = (d[1], -d[0], 0.0)
+    if b.spec[side][0] == "wall":                           # the high side of a lean-to: behind the board on its edge, not in one plane with it
+        p, q = [(c[0] - n[0] * 0.012, c[1] - n[1] * 0.012) for c in (p, q)]
     for a0, z0, a1, z1 in own:
         for c0, y0, c1, y1 in low:
             t0, t1 = max(a0, c0), min(a1, c1)
