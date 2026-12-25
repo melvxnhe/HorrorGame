@@ -162,7 +162,7 @@ def barge(mb, det, S, u, side, w0, w1, look, gap, over, boxed, purlins=(), lean=
                 mb.poly_n([f[0], f[1], back[1], back[0]], (0, 0, -1), look.barge)
                 mb.poly_n([f[1], f[2], back[2], back[1]], (S.g[0], S.g[1], 0.0), look.barge)
     if gap > 0.04:
-        w_ = max(w0, 0.03) if not (boxed is not None and w0 < 0.01) else over
+        w_ = max(w0, 0.03) if not ((boxed is not None or look.eave == "slope" or 0.0 < over < 0.16) and w0 < 0.01) else over        # (the soffit of the eave reaches as far as the barge board)
         uw_ = u - side * gap
         mb.poly_n([S.P(ui, w_, -0.030), S.P(ui, w1, -0.030), S.P(uw_, w1 + lean, -0.030), S.P(uw_, w_, -0.030)], mul(S.n, -1), "IW_Bldg_SoffitWood" if look.eave == "open" else look.soffit,
                   [suv("wood" if look.eave == "open" else "boards", w * S.k, abs(uu - uw_)) for uu, w in ((ui, w_), (ui, w1), (uw_, w1 + lean), (uw_, w_))])
@@ -356,7 +356,7 @@ def downpipe(det, S, u, top, over, z_foot, look, r, wall_gap=0.055):
         z -= 0.9 if z - 0.9 > end + 0.25 else 0.7
     L = z2 - end                                                                # one joint sleeve where two lengths meet
     if L > 3.2:
-        ring(det, (w[0], w[1], end + L * r.uniform(0.35, 0.6)), Z, R, R + 0.004, 0.06, m)
+        ring(det, (w[0], w[1], end + L * r.uniform(0.35, 0.6)), Z, R, R + 0.008, 0.06, m)
 
 
 # ------------------------------------------------------------------------------------------------ against a wall

@@ -26,7 +26,7 @@ M("IW_Roof_JDark", (0.43, 0.44, 0.46), smooth=0.45, note="near pantiles, dark gr
 M("IW_Roof_JBlue", (0.30, 0.42, 0.64), smooth=0.62, note="near pantiles, blue glaze", **_J)
 M("IW_Roof_JBrown", (0.50, 0.36, 0.28), smooth=0.55, note="near pantiles, brown glaze", **_J)
 M("IW_Roof_JGreen", (0.33, 0.42, 0.36), smooth=0.58, note="near pantiles, dark green glaze", **_J)
-M("IW_Roof_JOrange", (0.86, 0.50, 0.33), smooth=0.3, note="S-shaped tiles, orange", **_J)
+M("IW_Roof_JOrange", (0.70, 0.43, 0.30), smooth=0.3, note="S-shaped tiles, orange", **_J)
 M("IW_Roof_JTerra", (0.55, 0.37, 0.29), smooth=0.3, note="S-shaped tiles, red-brown", **_J)
 _F = dict(albedo=T("RoofFTile"), normal=T("RoofFTile", "Normal"), tiling=(1 / 3.06, 1 / 2.80))
 M("IW_Roof_FTileDark", (0.40, 0.41, 0.43), smooth=0.3, note="flat interlocking tiles (平板瓦), charcoal", **_F)

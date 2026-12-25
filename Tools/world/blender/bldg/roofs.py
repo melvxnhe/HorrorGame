@@ -777,8 +777,13 @@ def flat_rainpipe(mb, F, top):
     FILL["rainpipes"] += 1
 
 
-def roof_mat_of(b):
+def _layout_mat(b):
     return ROOF_MAT.get(b.get("roof_color", "grey"), "IW_Roof_TileGrey")
+
+
+def roof_mat_of(b):
+    """The material of a building's pitched roofs: the cover chosen for the house (cover_of), else the colour the layout names."""
+    return _town().get(b.get("id"), (_layout_mat(b),))[0]
 
 
 # share of covers by period on houses with a pitched roof [research F1 1.2, F2_F3 3]: (public name without IW_Roof_, sheet, share). "Tile" and "Slate" take their colour from TONES.
@@ -796,7 +801,7 @@ TOWN = {}           # the covers of all houses, chosen once so that no two neigh
 
 def _draw_cover(b, era, r):
     """One draw of (public name, sheet). A blue or metal roof of the layout stays, a roof of type hip_tile stays a tile roof."""
-    rm = roof_mat_of(b); name, sheet = "Tile", None
+    rm = _layout_mat(b); name, sheet = "Tile", None
     if "Metal" in rm or "Blue" in rm:
         return rm, None
     if b.get("roof") != "hip_tile":
@@ -843,7 +848,7 @@ def shed_sheet(W, D):
 def add_roof(mb, b, W, D, z_eave, wall_mat, rng, overhang=0.6, caps=None, t=0.14, gutter=True, shed_mat=None):
     """The roof the layout names, over the box W x D round the origin, its top at b["height"]. Cover, eaves, gutters follow the period of the house. t is not used any more."""
     H = float(b["height"]); roof = b["roof"]
-    rm = roof_mat_of(b); u = U()
+    rm = _layout_mat(b); u = U()
     if roof in ("hip", "hip_tile", "gable"):
         kind = "gable" if roof == "gable" else "hip"
         old = rm                                                                # the draws of the first version keep their number (MODULES.md, part 3) ...
