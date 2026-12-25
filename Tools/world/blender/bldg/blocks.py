@@ -319,16 +319,19 @@ def _cooler(mb, F, a, z, d0=0.10, top=None):
     FILL["ac_units"] = FILL.get("ac_units", 0) + 1
 
 
+def _become(m, to):
+    """Faces of a mesh change their material, {old: new}; the old one goes from its list (and from its index, so that what is built later still finds its own)."""
+    for a, b in to.items():
+        if a in m.mats and b in m.mats:
+            i, j = m.mats.index(a), m.mats.index(b); m.MI[:] = [(k if k < i else k - 1) for k in (j if k == i else k for k in m.MI)]; m.mats.pop(i)
+    m._mi = {n: i for i, n in enumerate(m.mats)}
+
+
 def _few_cloths(mb, day=2, always=1):
     """Every colour of washing is a material of its own (it swings): a block of flats keeps `day` + `always` of them."""
-    dm = dmb(mb)
-    for head, n in (("IW_Bldg_ClothDay", day), ("IW_Bldg_Cloth", always)):
-        ks = [i for i, m in enumerate(dm.mats) if m.startswith(head) and (head.endswith("Day") or not m.startswith("IW_Bldg_ClothDay"))]
-        to = {k: ks[j % n] for j, k in enumerate(ks[n:], n)}
-        if to:
-            dm.MI[:] = [to.get(i, i) for i in dm.MI]
-            for k in sorted(to, reverse=True):
-                dm.mats.pop(k); dm.MI[:] = [i - (i > k) for i in dm.MI]
+    dm = dmb(mb); days = [m for m in dm.mats if m.startswith("IW_Bldg_ClothDay")]; rest = [m for m in dm.mats if m.startswith("IW_Bldg_Cloth") and m not in days]
+    for ms, n in ((days, day), (rest, always)):
+        _become(dm, {m: ms[j % n] for j, m in enumerate(ms[n:], n)})
 
 
 def _bedding(mb, F, a, z_top, d0, d1, r):
@@ -664,7 +667,7 @@ def _veranda(mb, F, span, fl, sh, sp, units, homes, r, near, bd, ground0=(0.0, 0
                 else:
                     Fe = Fa(F.P(a - s * 0.05, 0.0, 0.0), F.n, mul(F.r, s), bd)
                     _bars(mb, Fe, 0.02, bd - 0.08, z + 0.17, z + 1.13, 0.0, rail, far=True)
-    z0 = fl[1] - 0.2 if skip0 else 0.0
+    z0 = fl[1] - 0.212 if skip0 else 0.0                                      # 12 mm under the slab: not in one plane with its ceiling
     for i in range(1, n):                                                     # upright walls of the frame, floor to roof
         if fin and i % fin == 0:
             x = units[i][0]
@@ -823,7 +826,7 @@ _FLATS = {
                        service="heater", lamp="tube", roof="set", end="ochre", rail="IW_Bldg_RailRust", fins=2, fin="umber", gap="IW_Bldg_SteelBrown", gap_w=0.55, gap_at=0.5, pipe="IW_Bldg_PipeBrown"),
     # one-room flats of about 1990 in dark tiles, smoked glass, slab edge at the top
     "b_p2nw_03": dict(front="veranda", units=5, stair="rc", gallery="closed", veranda="closed", tile="dark", tile2="tan", band="paint_white", inner="paint_white", fin="tan", fins=5, crown="dark",
-                      door="IW_Bldg_DoorSteelGrey", service="closet", lamp="led", gap="smoke", gap_pair=True, gap_w=0.62, roof="set", end="tan", sash=1.6, laundry=0.3, bedding=0.12),
+                      door="IW_Bldg_DoorSteelGrey", service="closet", lamp="led", gap="smoke", gap_pair=True, gap_w=0.62, roof="set", end="tan", sash=1.6, laundry=0.3, bedding=0.12, cloths=1),
     # pale green paint and beige tiles, light metal rails
     "b_r122wl_01": dict(front="veranda", units=3, stair="rc", gallery="closed", veranda="bars", tile="beige", tile2="beige", band="sage", inner="sage", crown="beige", door="IW_Bldg_DoorSteelBrown",
                         service="closet", lamp="warm", roof="set", end="beige", vrail="IW_Bldg_AluFrame", room2="floor", fins=3, bd=1.05, laundry=0.65),
@@ -921,7 +924,7 @@ def build_apartment(mb, b, rng):
         Ff = Fa((-W / 2, -D / 2 + 1.0, 0), (1, 0, 0), (0, -1, 0), W); ca0, ca1, ch = 0.2, W - 2.8, fl[1] - 0.6
         cn = max(1, int(math.ceil((ca1 - ca0) / 2.0)))
         opened = room_cut(mb, Ff, ca0, ca1, ch, (ca0 + (ca1 - ca0) / cn, ca0 + 2 * (ca1 - ca0) / cn))
-    _few_cloths(mb); _roof_things(mb, b, W, D, H, zr, core, r, st)
+    _few_cloths(mb, day=sp.get("cloths", 2)); _roof_things(mb, b, W, D, H, zr, core, r, st)
     flush_walls()
     if cafe:
         shopfront(mb, Ff, ca0, ca1, ch, lit=True, rng=rng, door_at=1, floor=base, opened=opened)
@@ -1144,13 +1147,14 @@ def _wood_flats(mb, b, rng):
 # bay: blank wall and landing windows half a storey up. win = width of a window unit, pier / panel = tones of the wall's own finish (no new material), band = slab edges, right = what the
 # ground floor has beside its glass front (no pilotis), sign = (from, to) as shares of the width, lit = (shop, sign) as the town's light was set with.
 _OFFICES = {
-    "b_origin_white_office": dict(front="frame", stair=None, win=1.65, band="IW_Bldg_Concrete", canopy=0.42, right="door", sign=(0.04, 0.96), lit=(True, True), frame="IW_Bldg_AluFrame"),
+    "b_origin_white_office": dict(front="frame", stair=None, win=1.65, band="IW_Bldg_Concrete", canopy=0.42, right="door", sign=(0.04, 0.96), lit=(True, True), frame="IW_Bldg_AluFrame",
+                                  fewer={"IW_Window_LitNight": "IW_Window_Dark"}),
     "b_builder_office": dict(front="ribbon", stair=None, win=1.75, pier="Tile45_Grey", right="shutter", lit=(True, False), frame="IW_Bldg_SashBronze", pier_top=1.75),
     "b_r122n_12": dict(front="ribbon", stair="right", win=1.50, pier="Tile45_White", panel="Tile45_Blue", sign=(0.05, 0.50), lit=(False, False), frame="IW_Bldg_AluFrame"),
     "b_r122s_09": dict(front="frame", stair="left", win=2.10, pier="Nicho_Tan", band="IW_Bldg_Concrete", sign=(0.02, 0.98), lit=(False, True), frame="IW_Bldg_SashBronze", hall="IW_Window_LitCool"),
     "b_r122s_10": dict(front="fins", stair="left", win=1.45, pier="Tile45_Grey", band="IW_Bldg_Concrete", sign=(0.02, 0.98), lit=(True, True), frame="IW_Bldg_AluFrame"),
     "b_rrw_00": dict(front="ribbon", stair="right", win=1.85, pier="Tile45_Beige", panel="Tile45_Beige", sign=(0.30, 0.72), lit=(False, True), frame="IW_Bldg_SashBlack"),
-    "b_u2_f_001": dict(front="frame", stair="right", win=1.65, band="IW_Bldg_Concrete", right="door", sign=(0.03, 0.46), lit=(True, True), frame="IW_Bldg_AluFrame"),
+    "b_u2_f_001": dict(front="frame", stair="right", win=1.65, band="IW_Bldg_Concrete", right="door", sign=(0.03, 0.46), lit=(True, True), frame="IW_Bldg_AluFrame", fewer={"IW_Window_LitCool": "IW_Window_LitCoolEve"}),
 }
 
 
@@ -1364,6 +1368,8 @@ def build_office(mb, b, rng):
     for F2 in (Fs[1], Fs[3]):
         side_fill(mb, F2, base, "office")
     flat_rainpipe(mb, Fs[2], H)
+    for m in (mb, dm):                                                        # a rare small pane takes the look of a common one: no more materials than the house had
+        _become(m, sp.get("fewer", {}))
 
 
 _BARE = ("b_origin_white_office",)

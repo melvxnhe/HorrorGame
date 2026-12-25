@@ -228,7 +228,7 @@ def scaffolding(mb, W, D, H, rng):
         for q in (0.475, 0.95):
             _transom(dm, front, at[0], z + q, "IW_Bldg_ScaffoldTube")
     # braces: zigzag at both ends and once in the middle, outside of the ledgers
-    e = IN + WIDTH - 0.045
+    e = IN + WIDTH - 0.052
     for col in (0, 4, len(at) - 3):
         zz = [FIRST - 0.075] + [z - 0.075 for z in decks[1:]] + [decks[-1] + 0.95]
         for k, (q0, q1) in enumerate(zip(zz, zz[1:])):
@@ -247,7 +247,7 @@ def scaffolding(mb, W, D, H, rng):
     belly = [r.uniform(0.018, 0.055) if r.random() < 0.75 else -r.uniform(0.0, 0.012) for _ in range(30)]
     for i, (a0, a1) in enumerate(zip(at, at[1:])):
         _net(mb, front, a0 if i else a0 - 0.03, a1 if i < len(at) - 2 else a1 + 0.039, net0, net1, dn, belly[i], True, False, r)
-    end = Fa((x0 - 0.035, -D / 2, 0), (0, -1, 0), (-1, 0, 0), 1.0)            # the end at the neighbour
+    end = Fa((x0 - 0.040, -D / 2, 0), (0, -1, 0), (-1, 0, 0), 1.0)            # the end at the neighbour
     _net(mb, end, IN - 0.03, dn - 0.012, net0, net1, 0.0, 0.0, True, False, r)
     # ---- right side: two bays under the net, then a straight edge; in the next bay the stair
     lo = FIRST - LIFT
