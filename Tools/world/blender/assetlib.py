@@ -45,6 +45,11 @@ WEAR (asset_wear.py, here L)     materials: enamel zinc metal plastic rubber con
   own layers: a function f(s) that uses s.noise, s.edge, s.dist, s.cells, s.runs, s.strokes, s.project and writes with s.put(mask, colour, smoothness, metallic, height)
 WHAT COMES OUT   Asset_<Set>_Color.png (sRGB; alpha = cut-out or glass), _Normal.png (OpenGL, tangents as Unity makes them), _Mask.png (linear: R metallic, G corners, B where dirt
   gathers: the shader adds more there from instance to instance, A smoothness), _Emission.png. The colour picture is complete without the shader's dirt.
+LEVELS IN A WORLD CHUNK (poles, wall sections, road pieces; WORLD.md "Levels of detail in a chunk")   objs = lod_group("Streets_Poles_017", [near, mid, far], collider=low)
+  gives one empty per thing with the meshes Streets_Poles_017_LOD0, _LOD1, _LOD2 and _COL under it; add objs to the list for wlib.export_fbx. The builder makes the rest: switch
+  distances (LodRows in IwWorldBuilder.Lods.cs), lightmap at full, half and a quarter of the texels, collider from _COL (never drawn; its material = footstep sound), else from LOD0.
+  Kit pieces (Prop_*) need no empty: make() names their levels, the builder switches them by their height in the picture.
+BAKE CACHE   the last bake of every asset, /tmp/assetlib_cache_<work tree> (ASSETLIB_CACHE), together at most 300 MB (ASSETLIB_CACHE_MB): paint again without baking again.
 RULES THAT SAVE TIME
   - LOD0 of a thing one stands beside: 3 to 10 k triangles. Bevels on LOD0 with 1 or 2 segments, on LOD1 none; everything under 2 mm only in the high-poly.
   - 1 px = 1 mm (1000 px per metre) holds at 0.5 m together with the detail map of the shader. The report prints what you get; .texels(0.5) on backs and undersides,
@@ -103,28 +108,37 @@ def _png(path, a):
 
 
 def save_set(name, s, folder=None, alpha=False, sizes=None):
-    """Writes the pictures of a painted Surf. sizes = {"Mask": 1024}: a smaller picture where nobody sees the difference. Returns {kind: path}, megabytes."""
+    """Writes the pictures of a painted Surf. sizes = {"Mask": 1024}: a smaller picture where nobody sees the difference. Returns {kind: path}, megabytes.
+    The colour picture is called _ColorMark.png when its alpha says where the detail map stays away and what glows (stickers, prints, chrome, glaze); it costs nothing more."""
     B = s.B
     folder = folder or os.path.join(TEX, "Asset_" + name)
     v = s.v
     r = np.random.default_rng(5)
     n = s.normal() * 0.5 + 0.5
     n = n + (r.random(n.shape) - 0.5) / 255.0 * (n != 0.5)                           # long flat waves would show steps of 1/255
-    pics = {"Color": K.fill(s.img(np.concatenate([s.col, s.alpha[:, None]], 1) if alpha else s.col), v), "Normal": n,
+    marks = None if alpha or not ((s.fine < 0.98).any() or s.mark.any()) else 0.5 * (1 + s.fine * (1 - s.mark) - s.mark)       # 1 plain, 0.5 without the detail map, 0 glows / throws light back
+    colour = "ColorMark" if marks is not None else "Color"
+    pics = {colour: K.fill(s.img(np.concatenate([s.col, (s.alpha if alpha else marks)[:, None]], 1) if alpha or marks is not None else s.col), v), "Normal": n,
             "Mask": K.fill(s.img(np.stack([s.met, np.clip(s.ao * (0.55 + 0.45 * s.cav), 0, 1), np.clip(s.dirt, 0, 1), s.smo], 1)), v)}
     if s.emi is not None:
         pics["Emission"] = K.fill(s.img(s.emi), v)
     out, mb = {}, 0.0
     for k, a in pics.items():
-        want = (sizes or {}).get(k, B.size)
+        kind = "Color" if k == "ColorMark" else k
+        want = (sizes or {}).get(kind, B.size)
         while a.shape[0] > want:
             a = (a[::2, ::2] + a[1::2, ::2] + a[::2, 1::2] + a[1::2, 1::2]) / 4
         if k == "Normal":
             q = a * 2 - 1
             a = q / np.maximum(np.linalg.norm(q, axis=2, keepdims=True), 1e-6) * 0.5 + 0.5
-        out[k] = os.path.join(folder, "Asset_%s_%s.png" % (name, k))
-        _png(out[k], a)
-        m = a.shape[0] ** 2 * BITS[k] / 8 * 4 / 3 / 1048576
+        out[kind] = os.path.join(folder, "Asset_%s_%s.png" % (name, k))
+        _png(out[kind], a)
+        if kind == "Color":                                                          # the other name of an earlier run
+            old = os.path.join(folder, "Asset_%s_%s.png" % (name, "Color" if k == "ColorMark" else "ColorMark"))
+            for f in (old, old + ".meta"):
+                if os.path.exists(f):
+                    os.remove(f)
+        m = a.shape[0] ** 2 * BITS[kind] / 8 * 4 / 3 / 1048576
         mb += m
         note("%-9s %4d px  %.2f MB in the game" % (k, a.shape[0], m))
     note("set Asset_%s: %.2f MB in the game" % (name, mb))
@@ -149,11 +163,38 @@ def register(family, entries):
     return p
 
 
-def entry(pics, detail=None, vary=0.35, cutout=False, surface=None, emission=None, props=None, keywords=(), size=2048, density=1000.0):
+def cafe_room():
+    """The guest room as a box in the world, for things in the cafe (from the registry of the cafe itself)."""
+    with open(os.path.join(wlib.MAT_DIR, "cafe.json"), encoding="utf-8") as f:
+        d = json.load(f)
+    pr = next(e["props"] for e in d.values() if isinstance(e, dict) and "_RoomCentre" in (e.get("props") or {}))
+    return {k: pr[k] for k in ("_RoomCentre", "_RoomHalf", "_RoomAxis", "_MirrorFullAt")}
+
+
+def entry(pics, detail=None, vary=0.35, cutout=False, surface=None, emission=None, props=None, keywords=(), size=2048, density=1000.0, room=False, sheen=0.0, sheen_colour=(1, 1, 1),
+          retro=0.0, glow=None):
     """Registry entry of a texture set for the shader Iwatsuki/Asset. detail = "Paint", "Plastic", "Stone", "Metal", "Fabric" (asset_detail.py) or None; size and density
-    (pixels per metre) give its scale. vary = how much more dirt some instances get: 0 for everything that moves. See-through glass is a slot of its own: slots=."""
+    (pixels per metre) give its scale. vary = how much more dirt some instances get: 0 for everything that moves. See-through glass is a slot of its own: slots=.
+    room = a thing in the cafe: mirrors its room and its lamps (vary is off then). sheen 0-2 = cloth and velvet, only where the set is rough. retro = film of traffic signs (layer L.film says
+    where), 2 is a good start. glow = (r, g, b): prints marked with L.lit shine in their own colours times this; an _Emission picture of L.glow needs emission instead."""
     pr, kw = {}, list(keywords)
-    if vary > 0:
+    if room:
+        pr.update(cafe_room())
+        kw.append("IW_ROOM")
+    if sheen:
+        pr.update(_Sheen=sheen, _SheenColor=list(sheen_colour))
+        kw.append("IW_SHEEN")
+    if retro:
+        pr["_Retro"] = retro
+        kw.append("IW_RETRO")
+    if glow is not None:
+        emission = list(glow)
+        kw.append("IW_GLOW_PRINT")
+    if "Emission" in pics and emission is None:
+        emission = [1.0, 1.0, 1.0]
+    if (retro or glow is not None) and not pics["Color"].endswith("Mark.png"):
+        note("WARN retro / glow, but nothing in the set is marked: L.film(part) or L.lit(part) is missing")
+    if vary > 0 and not room:
         pr.update(_DirtVary=vary, _TownNoise="Assets/Iwatsuki/Art/Textures/Town/Town_Noise.png")
         kw.append("IW_DIRT_WORLD")
     if detail:
@@ -204,15 +245,42 @@ def dress(ob, slots, base):
     return ob
 
 
+def lod_group(name, levels, collider=None):
+    """A thing with levels of detail inside a world chunk: one empty `name` and under it name_LOD0, name_LOD1, ... (levels: objects, near first, each at its true place in the
+    town) and name_COL (collider: a low closed object or None). The name begins with the name of the chunk. Returns the objects for wlib.export_fbx. The rule: IwWorldBuilder.Lods.cs."""
+    assert len(levels) > 1, "%s: a thing without levels needs no group" % name
+    e = bpy.data.objects.new(name, None)
+    bpy.context.scene.collection.objects.link(e)
+    tris = [wlib.tri_count([o]) for o in levels]
+    assert all(a > b for a, b in zip(tris, tris[1:])), "%s: every level needs fewer triangles than the one before: %s" % (name, tris)
+    out = [e]
+    for o, n in [(o, "%s_LOD%d" % (name, i)) for i, o in enumerate(levels)] + ([(collider, name + "_COL")] if collider else []):
+        o.name = n
+        o.data.name = n if o.data.users == 1 else o.data.name                       # things of one kind may share their mesh
+        assert o.name == n and e.name == name, "the name %s is taken" % n
+        m = o.matrix_world.copy()
+        o.parent = e
+        o.matrix_world = m
+        out.append(o)
+    bpy.context.view_layer.update()
+    box = [np.array([o.matrix_world @ v.co for v in o.data.vertices]) for o in levels]
+    size = np.ptp(box[0], axis=0).max()
+    for o, b in zip(levels[1:], box[1:]):
+        off = max(abs(b.min(0) - box[0].min(0)).max(), abs(b.max(0) - box[0].max(0)).max())
+        if off > max(0.05, 0.05 * size):
+            note("WARN %s reaches %.2f m further or less far than LOD0" % (o.name, off))
+    return out
+
+
 def make(name, family, build, stack, size=1024, lods=(0, 1, 2), set_name=None, out=None, slots=None, seed=1, detail="Paint", cage=0.004, depth=0.03, ground=True,
-         alpha=False, sizes=None, vary=0.35, spp=(6, 24), entries=None, fbx=None, cutout=False):
+         alpha=False, sizes=None, vary=0.35, spp=(6, 24), entries=None, fbx=None, cutout=False, look=None):
     """One asset from start to end. out = folder: everything goes there and nothing into the project (samples, tests). slots = {"glass": "IW_..."}: keys with a
-    material of their own. Returns a dict with objects, bakes, surf, pictures."""
-    return make_set(set_name or name.replace("Prop_", ""), family, {name: (build, (0, 0, 0))}, stack, size, lods, out, slots, seed, detail, cage, depth, ground, alpha, sizes, vary, spp, entries, fbx, cutout)
+    material of their own. look = more for entry(): dict(room=True), dict(sheen=0.8), dict(retro=2), dict(glow=(1, 0.95, 0.8)). Returns a dict with objects, bakes, surf, pictures."""
+    return make_set(set_name or name.replace("Prop_", ""), family, {name: (build, (0, 0, 0))}, stack, size, lods, out, slots, seed, detail, cage, depth, ground, alpha, sizes, vary, spp, entries, fbx, cutout, look)
 
 
 def make_set(set_name, family, objects, stack, size=2048, lods=(0, 1, 2), out=None, slots=None, seed=1, detail="Paint", cage=0.004, depth=0.03, ground=True, alpha=False,
-             sizes=None, vary=0.35, spp=(6, 24), entries=None, fbx=None, cutout=False):
+             sizes=None, vary=0.35, spp=(6, 24), entries=None, fbx=None, cutout=False, look=None):
     """Several objects on one texture set: objects = {"Prop_A": (build, (x, y, z)), ...}, the place is where it stands during the bake (apart from the others).
     Each becomes its own FBX with LODs around its own origin."""
     t0 = time.time()
@@ -235,7 +303,7 @@ def make_set(set_name, family, objects, stack, size=2048, lods=(0, 1, 2), out=No
     l0 = joined.to_object("LOW")
     dens = K.unwrap(l0, size)
     t = time.time()
-    B = K.bake_set(l0, Piece.join(hi), size, cage, depth, ground, spp)
+    B = K.bake_set(l0, Piece.join(hi), size, cage, depth, ground, spp, name=set_name)
     T["bake"] = time.time() - t
     t = time.time()
     s = L.paint(B, stack, seed)
@@ -269,7 +337,7 @@ def make_set(set_name, family, objects, stack, size=2048, lods=(0, 1, 2), out=No
         note("%s: %s triangles, %d KB" % (rel(path) if not out else path, " / ".join(str(wlib.tri_count([o])) for o in obs), os.path.getsize(path) // 1024))
         result[name] = obs
     bpy.data.objects.remove(l0)
-    e = {base: entry(pics, detail, vary, cutout, size=size, density=dens)}
+    e = {base: entry(pics, detail, vary, cutout, size=size, density=dens, **(look or {}))}
     e.update(entries or {})
     if out:
         with open(os.path.join(out, "asset_%s.json" % family), "w", encoding="utf-8") as f:
@@ -337,7 +405,8 @@ def preview_material(name, pics, props=None):
         d = tex(os.path.join(REPO, props["_DetailMap"]), True, sc.outputs[0])
         dn, dc, ds = props.get("_DetailNormal", 1.0), props.get("_DetailColour", 0.2), props.get("_DetailSmooth", 0.35)
         p, q = N("SeparateColor", d.outputs[0]).outputs, N("SeparateColor", normal).outputs
-        half = lambda x, s_: math_("MULTIPLY", math_("SUBTRACT", x, 0.5), s_)  # noqa: E731
+        keep = math_("MAXIMUM", math_("SUBTRACT", math_("MULTIPLY", c.outputs[1], 2.0), 1.0), 0.0) if pics["Color"].endswith("Mark.png") else 1.0
+        half = lambda x, s_: math_("MULTIPLY", math_("MULTIPLY", math_("SUBTRACT", x, 0.5), s_), keep)  # noqa: E731
         normal = N("CombineColor", math_("ADD", q[0], half(d.outputs[1], dn)), math_("ADD", q[1], half(p[1], dn)), q[2]).outputs[0]
         smooth = math_("ADD", smooth, math_("MULTIPLY", half(p[2], 2 * ds), math_("ADD", 0.3, smooth)), )
         g = math_("POWER", math_("ADD", 1.0, half(p[0], 2 * dc)), 2.2)

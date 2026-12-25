@@ -1,14 +1,15 @@
 // IwAsset.shader  -  things with a texture set of their own (asset quality, phase AQ): baked from a high-poly and painted by Tools/world/blender/assetlib.py.
 // Standard metallic lighting plus the mirrored sky (IwSkyMirror.cginc) steered by the pictures instead of one number per material:
 //   _MainTex  colour (sRGB)          _BumpMap  normal (OpenGL, MikkTSpace)          _EmissionMap  light of its own
-//             its alpha: holes with _ALPHATEST_ON, else a mark (1 where a print glows or a film throws light back; a picture without alpha is 1 everywhere)
+//             its alpha: holes with _ALPHATEST_ON; else (assetlib writes it, "_ColorMark") 1 = plain, 0.5 = no detail map here (stickers, prints, chrome, glaze), 0 = that and
+//             the print glows (IW_GLOW_PRINT) or the film throws light back (IW_RETRO). A picture without alpha is plain everywhere
 //   _MaskMap  linear: R metallic, G corners (occlusion), B where loose dirt gathers, A smoothness. _Metallic and _Glossiness multiply it (1 = as painted).
 // Optional, each behind a keyword of its own, so nobody pays for what he does not use:
 //   IW_DETAIL       _DetailMap for the last half metre: R colour, G normal y, B smoothness, A normal x, all around 0.5 (so its mips fade it out with distance)
 //   IW_DIRT_WORLD   more dirt where the mask has some, by the place in the world: two cabinets of one kind are not equally dirty. Works for instanced, batched and
 //                   lightmapped things; ONLY for things that stand still (on a moving one the dirt would swim): assetlib vary=0 leaves the keyword away
 //   IW_TWOSIDED     both sides of a sheet are drawn (set _Cull 0 with it)          _ALPHATEST_ON  holes from the alpha of the colour picture
-//   IW_GLOW_PRINT   light = _EmissionColor x _EmissionMap (may stay empty) x colour picture x its alpha: a lit panel or display needs no second picture of its print
+//   IW_GLOW_PRINT   light = _EmissionColor x _EmissionMap (may stay empty) x colour picture where its alpha is 0: a lit panel or display needs no second picture of its print
 //   IW_SHEEN        cloth and velvet: the pile lights up at flat angles. Only where the mask is rough (smoothness under 0.35) and no metal, so wood and brass of the same set stay
 //   IW_ROOM         a thing in the cafe: the room's own reflection probe on the turned box of the room and the pictures of the lamps (as IW/Interior with _LAMPS,
 //                   IwRoomLamps.cginc) instead of the sky. Room box and strengths: assetlib entry(room=True)
@@ -33,7 +34,7 @@ Shader "Iwatsuki/Asset"
         _Ao ("Strength of the corners", Range(0, 1)) = 1
         _EmissionColor ("Emission", Color) = (0, 0, 0)
         [NoScaleOffset] _EmissionMap ("Emission map", 2D) = "white" {}
-        [Toggle(IW_GLOW_PRINT)] _GlowPrint ("Emission x colour picture x its alpha", Float) = 0
+        [Toggle(IW_GLOW_PRINT)] _GlowPrint ("Emission x colour picture where its alpha is 0", Float) = 0
         _Mirror ("Mirrored sky (IW_ROOM: room) x", Range(0, 2)) = 1
         _LampStreak ("Highlight of the baked lamps", Range(0, 4)) = 0.6
         [Toggle(IW_DETAIL)] _Detail ("Detail map", Float) = 0
@@ -226,18 +227,19 @@ Shader "Iwatsuki/Asset"
         // ------------------------------------------------------------ surface
         void surf (Input IN, inout SurfaceOutputIwMirror o)
         {
-            fixed4 c = tex2D(_MainTex, IN.uv_MainTex) * _Color;
-            half mark = 1;
+            fixed4 c = tex2D(_MainTex, IN.uv_MainTex);
+            half mark = 1, grain = 1;
             #ifdef _ALPHATEST_ON
-            clip(c.a - _Cutoff);
+            clip(c.a * _Color.a - _Cutoff);
             #else
-            mark = c.a;
+            mark = saturate(1 - 2 * c.a); grain = saturate(2 * c.a - 1);
             #endif
+            c.rgb *= _Color.rgb;
             half4 m = tex2D(_MaskMap, IN.uv_MainTex);
             half smoothness = m.a * _Glossiness, side = 1;
             half2 fine = 0;
             #ifdef IW_DETAIL
-            half4 d = tex2D(_DetailMap, IN.uv_MainTex * _DetailTiling) * 2 - 1;
+            half4 d = (tex2D(_DetailMap, IN.uv_MainTex * _DetailTiling) * 2 - 1) * grain;
             fine = d.ag * _DetailNormal;
             smoothness += d.b * _DetailSmooth * (0.3 + m.a);
             c.rgb *= 1 + d.r * _DetailColour;

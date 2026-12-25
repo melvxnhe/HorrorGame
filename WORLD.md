@@ -138,7 +138,7 @@ For things that stand in a world chunk and are worth more triangles near than fa
 | `Streets_Poles_017_COL` | under it, may be missing: a low closed mesh to bump into, never drawn; its material gives the footstep sound. Without it LOD0 is the collider. A thing without levels may have one too: `X` and `X_COL` |
 
 - Switch distances: `LodRows` in `IwWorldBuilder.Lods.cs`, by the beginning of the name, in metres from the edge of the thing to the eye: poles and lamps 16 / 45, walls 12 / 35, roads 10 / 28, others 14 / 40. Nothing ends
-  unless the row says so. A family adds or changes its row. A thing may be at most about 2.3 times as long as its first distance (walls 25 m), or LOD1 comes too late.
+  unless the row says so. A family adds or changes its row. A thing may be at most about 2.5 times as long as its first distance (walls 30 m), or LOD1 comes too late.
 - Import: nothing to set. Lightmap UVs come as for the rest of the file (`IwLightmapUv` for walls, poles and lamps, `ground_uv2.add` for roads: run it on every level, not on `_COL`). Every level has a lightmap of its own,
   LOD1 with half and LOD2 with a quarter of the texels per metre: about a third more light page. Unity bakes each level as if the others were not there.
 - Things of one kind may share one mesh (objects with a transform): one mesh in memory, a lightmap place for each.

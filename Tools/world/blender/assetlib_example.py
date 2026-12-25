@@ -156,7 +156,7 @@ STACK = [
     # what it is made of
     L.enamel("paint", (0.565, 0.57, 0.52), gloss=0.60, age=0.55),
     L.zinc("galv", age=0.55), L.metal("stainless", "stainless", age=0.3), L.metal("alu", "aluminium", brush=(1, 0, 0)), L.metal("zinc", "zinc_cast", age=0.5), L.metal("chrome", "chrome"),
-    L.rubber("rubber"), L.concrete("concrete", worn=0.45), L.plastic("plastic", (0.42, 0.43, 0.44)), L.plastic("green", (0.16, 0.36, 0.20), age=0.6), L.plain("dark", (0.035, 0.034, 0.032), 0.1),
+    L.rubber("rubber"), L.concrete("concrete", kind="old", worn=0.40, age=0.55), L.plastic("plastic", (0.42, 0.43, 0.44)), L.plastic("green", (0.16, 0.36, 0.20), age=0.6), L.plain("dark", (0.035, 0.034, 0.032), 0.1),
     # prints
     L.sign(A.label(0.150, 0.046, plate), (-0.02, FY - 0.0035, 1.150), 0.150, 0.046, gloss=0.42, on="alu"),
     L.sticker(A.label(0.105, 0.074, bill), (0.10, FY - 0.002, 0.645), 0.105, 0.074, turn=-2, torn=0.72, age=0.9, bleach=0.7, on="paint", seed=4),
@@ -166,8 +166,9 @@ STACK = [
     L.dents("paint", [((0.16, FY, 0.47), 0.07, 0.0020), ((-0.35, -0.02, 0.62), 0.09, 0.0028), ((-0.12, FY, 0.30), 0.035, 0.0010)]),
     L.chips("paint", amount=0.45, where=lambda s: s.spot((W / 2 - LIP, FY, 0.77), 0.16)), L.rust("paint", 0.30), L.rust("stainless", 0.12, 0.1, seed=3),
     L.scratches("paint", 160), L.scratches("paint", 40, 0.07, 0.0005, (1, 0, -0.3), 25, where=lambda s: s.spot(HAND, 0.18), seed=5),
-    L.grime(0.45), L.rain(strength=0.5), L.streaks("rust", n=260, strength=0.55), L.fingers(HAND, 0.06, 0.5),
-    L.splash(0.32, 0.55), L.moss(0.35, "concrete", 0.10), L.dust(0.5), L.corners(0.3),
+    L.grime(0.45), L.rain(strength=0.5), L.streaks("rust", n=260, strength=0.55), L.streaks("crack", (0.78, 0.77, 0.73), n=60, length=0.08, on="concrete"),
+    L.touch([((HAND[0], FY - 0.012, 0.76), 0.055)], "zinc"), L.fingers(HAND, 0.06, 0.5),
+    L.splash(0.32, 0.55), L.moss(0.35, "concrete", 0.10), L.tide("paint", 0.35), L.dust(0.5), L.corners(0.3),
 ]
 
 if __name__ == "__main__":

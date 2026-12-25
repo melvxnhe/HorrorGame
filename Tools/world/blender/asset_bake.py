@@ -8,7 +8,10 @@ import hashlib
 import math
 import os
 import pickle
+import re
+import sys
 import time
+import zlib
 
 import bpy
 import numpy as np
@@ -431,8 +434,11 @@ def pack_rects(wh, size, margin):
 CACHE = os.environ.get("ASSETLIB_CACHE", "/tmp/assetlib_cache_%s" % os.path.basename(os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", ".."))))
 
 
-def _store(low, high, *args):
-    """File of the last bake: named after everything that goes into it (own folder per work tree, the newest three are kept)."""
+CACHE_MB = int(os.environ.get("ASSETLIB_CACHE_MB", "300"))                    # the whole folder, i.e. one family
+
+
+def _store(low, high, name, *args):
+    """File of the last bake: <asset>_<number of everything that goes into it>.bake (own folder per work tree)."""
     h = hashlib.sha1(repr(args).encode())
     me = low.data
     for a in (_get(me.vertices, "co", len(me.vertices), d=3), _get(me.loops, "vertex_index", len(me.loops), np.int32), _get(me.uv_layers[0].data, "uv", len(me.loops), d=2),
@@ -441,7 +447,67 @@ def _store(low, high, *args):
     h.update(repr((G.MATS, G.TAGS, G.GROUPS)).encode())
     with open(__file__, "rb") as f:
         h.update(f.read())
-    return os.path.join(CACHE, h.hexdigest()[:16] + ".bake")
+    return os.path.join(CACHE, "%s_%s.bake" % (re.sub(r"[^A-Za-z0-9-]+", "-", name or os.path.basename(sys.argv[0]) or "asset"), h.hexdigest()[:16]))
+
+
+def _pack(B):
+    """The bake small: only pixels inside the charts, 16 bit (places in steps of the asset's size / 65535), shares of materials 8 bit and pressed together."""
+    v, d = B.valid, {}
+    for k, a in B.__dict__.items():
+        if k == "valid":
+            d[k] = ("mask", a.shape, zlib.compress(np.packbits(a).tobytes(), 1))
+        elif k == "P":
+            q = a[v]
+            lo, w = q.min(0), np.maximum(np.ptp(q, axis=0), 1e-6)
+            d[k] = ("place", lo, w, np.rint((q - lo) / w * 65535).astype(np.uint16))
+        elif k in ("ids", "tags", "groups"):
+            d[k] = ("shares", {n: zlib.compress(np.rint(m[v] * 255).astype(np.uint8).tobytes(), 1) for n, m in a.items()})
+        elif isinstance(a, np.ndarray):
+            d[k] = ("half", 1024.0 if k == "mpp" else 1.0, float(np.median(a[v])) if k == "mpp" else 0.0, np.clip(a[v] * (1024.0 if k == "mpp" else 1.0), -65000, 65000).astype(np.float16))
+        else:
+            d[k] = ("as it is", a)
+    return d
+
+
+def _unpack(d):
+    B, (_, shape, bits) = Bakes(), d["valid"]
+    v = np.unpackbits(np.frombuffer(zlib.decompress(bits), np.uint8), count=shape[0] * shape[1]).astype(bool).reshape(shape)
+
+    def full(a, empty=0.0):
+        o = np.full(shape + a.shape[1:], empty, np.float32)
+        o[v] = a
+        return o
+    for k, x in d.items():
+        if x[0] == "mask":
+            B.valid = v
+        elif x[0] == "place":
+            setattr(B, k, full(x[3].astype(np.float32) / 65535 * x[2] + x[1]))
+        elif x[0] == "shares":
+            setattr(B, k, {n: full(np.frombuffer(zlib.decompress(m), np.uint8).astype(np.float32) / 255) for n, m in x[1].items()})
+        elif x[0] == "half":
+            setattr(B, k, full(x[3].astype(np.float32) / x[1], x[2]))
+        else:
+            setattr(B, k, x[1])
+    B.TN[~v] = (0, 0, 1)
+    return B
+
+
+def _keep(store, d):
+    """Writes the bake, drops the older ones of the same asset, then the oldest of the family until CACHE_MB holds."""
+    os.makedirs(CACHE, exist_ok=True)
+    with open(store + ".%d.part" % os.getpid(), "wb") as f:
+        pickle.dump(d, f, protocol=5)
+    os.replace(store + ".%d.part" % os.getpid(), store)
+    mine, now, total = os.path.basename(store)[:-22], time.time(), os.path.getsize(store)
+    for f in sorted((os.path.join(CACHE, x) for x in os.listdir(CACHE)), key=os.path.getmtime, reverse=True):
+        x = os.path.basename(f)
+        if f == store or x.endswith(".part") and now - os.path.getmtime(f) < 900:
+            continue
+        total += os.path.getsize(f)
+        if x[:-22] == mine or not re.search(r"_[0-9a-f]{16}\.bake$", x) or total > CACHE_MB * 1e6:
+            total -= os.path.getsize(f)
+            os.remove(f)
+    note("bake kept: %.0f MB, the family together %.0f MB of %d (%s)" % (os.path.getsize(store) / 1e6, total / 1e6, CACHE_MB, CACHE))
 
 
 class Bakes:
@@ -546,16 +612,16 @@ def split_faces(ob, faces, name):
     return o
 
 
-def bake_set(low, high, size=2048, cage=0.004, depth=0.03, ground=True, spp=(6, 24), ao=0.25, occluders=()):
+def bake_set(low, high, size=2048, cage=0.004, depth=0.03, ground=True, spp=(6, 24), ao=0.25, occluders=(), name=None):
     """Bakes the high-poly on the unwrapped LOD0. low = object from Piece.to_object + unwrap; high = Piece of the build function at level -1.
     cage = how far (m) the high-poly may stand out over the low one; depth = how deep it may lie under it. ground = the floor shades the foot.
-    spp = samples (shape passes, light passes). Returns Bakes."""
+    spp = samples (shape passes, light passes). name = asset, for the cache (one bake per asset is kept). Returns Bakes."""
     t0 = time.time()
-    store = _store(low, high, size, cage, depth, ground, spp, ao, [p.co.sum() for p in occluders])
+    store = _store(low, high, name, size, cage, depth, ground, spp, ao, [p.co.sum() for p in occluders])
     if os.path.exists(store):                                                   # same shape, same size: the bake of last time
-        B = Bakes()
         with open(store, "rb") as f:
-            B.__dict__.update(pickle.load(f))
+            B = _unpack(pickle.load(f))
+        os.utime(store)
         note("bake taken from %s" % store)
         return B
     s = bpy.context.scene
@@ -697,13 +763,9 @@ def bake_set(low, high, size=2048, cage=0.004, depth=0.03, ground=True, spp=(6, 
         B.valid = B.valid & ~miss
     B.seconds = time.time() - t0
     note("bake %d px: %.0f s (%s)" % (size, B.seconds, ", ".join(times)))
-    os.makedirs(CACHE, exist_ok=True)
-    for f in sorted((os.path.join(CACHE, x) for x in os.listdir(CACHE)), key=os.path.getmtime)[:-3]:
-        os.remove(f)
-    with open(store + ".part", "wb") as f:
-        pickle.dump(B.__dict__, f, protocol=5)
-    os.replace(store + ".part", store)
-    return B
+    d = _pack(B)
+    _keep(store, d)
+    return _unpack(d)                                                           # the same numbers as next time from the file
 
 
 def blur(a, valid, px):
