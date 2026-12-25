@@ -30,6 +30,8 @@ SKY = {"day": ("iw_day_sky", 0.8), "evening": ("iw_dusk_sky", 0.65), "night": ("
 VERSION = "3"                                       # of the cached files
 
 sys.path.insert(0, os.path.join(REPO, "Tools"))
+sys.path.insert(0, HERE)
+import bench_earth  # noqa: E402
 
 
 # ---------------------------------------------------------------- files, also of another commit
@@ -1048,7 +1050,7 @@ class Renderer:
         w, h = size
         self.fbo = c.framebuffer([c.texture(size, 4, dtype="f2"), c.texture(size, 4)], c.depth_renderbuffer(size))
         self.ms = c.framebuffer([c.renderbuffer(size, 4, samples=msaa, dtype="f2"), c.renderbuffer(size, 4, samples=msaa)], c.depth_renderbuffer(size, samples=msaa)) if msaa else self.fbo
-        self.prog = {"leaf": c.program(vertex_shader=VERT, fragment_shader=FOLIAGE), "std": c.program(vertex_shader=VERT, fragment_shader=STANDARD),
+        self.prog = {"leaf": c.program(vertex_shader=VERT, fragment_shader=FOLIAGE), "std": c.program(vertex_shader=VERT, fragment_shader=STANDARD), "earth": c.program(vertex_shader=VERT, fragment_shader=bench_earth.fragment(STANDARD)),
                      "shadow": c.program(vertex_shader=VERT, fragment_shader=SHADOW), "sky": c.program(vertex_shader=SKY_VERT, fragment_shader=SKY_FRAG)}
         self.shadows = []
         self.quad_vbo = c.buffer(np.array([-1, -1, 3, -1, -1, 3], "f4").tobytes())
@@ -1162,8 +1164,8 @@ class Renderer:
             e = {"color": [1.0, 0.0, 1.0]}
         if e.get("shader") in self.skip:
             return None
-        leaf = e.get("shader") == "IW/Foliage"
-        p = self.prog[prog or ("leaf" if leaf else "std")]
+        leaf, earth = e.get("shader") == "IW/Foliage", e.get("shader") == "IW/Earth"
+        p = self.prog[prog or ("leaf" if leaf else "earth" if earth else "std")]
         pr = e.get("props") or {}
         put = self.put
         col = list(e.get("color") or (1, 1, 1))[:4]
@@ -1203,6 +1205,8 @@ class Renderer:
             put(p, "uEmission", tuple(float(c) for c in (em or (1, 1, 1))[:3]) if glow else (0.0, 0.0, 0.0))
             ((self.texture(source, e.get("emissionTex")) if glow else None) or self.colour(1, 1, 1, 1)).use(2)
             put(p, "uEmissionTex", 2)
+            if earth:
+                bench_earth.put(self, p, source, e, prog)
         return p, leaf, bool(cut)
 
     _shaders = {}
@@ -1326,7 +1330,7 @@ class Renderer:
                     self.ctx.disable(self.gl.CULL_FACE)
                 else:
                     self.ctx.enable(self.gl.CULL_FACE)
-                vao = self._vao(it.mesh, prog or ("leaf" if leaf else "std"))
+                vao = self._vao(it.mesh, prog or ("leaf" if leaf else "earth" if p is self.prog["earth"] else "std"))
                 b = it.inst.tobytes()
                 if it.mesh.ins.size != len(b):
                     it.mesh.ins.orphan(len(b))
