@@ -58,7 +58,7 @@ class Context:
                 p = self.ctx.program(vertex_shader=h + self.src[vertex], fragment_shader=body + "#line 1\n" + own)
             except self.gl.Error as e:
                 raise SystemExit("%s does not compile (defines: %s); line numbers count in that file:\n%s" % ("Tools/world/lab/shaders/%s.glsl" % port.file if port else "shaders.glsl, " + name, " ".join(k[1]) or "none", e))
-            self.progs[k] = p; p.samplers = [n for n in p if getattr(p[n], "gl_type", 0) == 0x8B5E]
+            self.progs[k] = p; p.samplers = [n for n in p if getattr(p[n], "gl_type", 0) in (0x8B5E, 0x8DC1)]; p.arrays = [n for n in p.samplers if p[n].gl_type == 0x8DC1]
         return self.progs[k]
 
     def texture(self, path, need, cap):
@@ -70,13 +70,21 @@ class Context:
             full = picture(path, cap)[1]["unity"]; px = picture(path, min(cap, need) if need < max(full) else cap)[0]; t = self.ctx.texture((px.shape[1], px.shape[0]), 4, np.ascontiguousarray(px)); t.build_mipmaps(); t.filter = (self.gl.LINEAR_MIPMAP_LINEAR, self.gl.LINEAR); t.anisotropy = 4.0; t.need, t.full = need, full; self.tex[path] = t; self.bytes += t.width * t.height * 16 // 3
         t.stamp = self.clock; return t
 
+    def array(self, path, cap, grid=4):
+        """A sheet of grid x grid squares as Unity cuts it into a texture array (sampler2DArray in a port): the first layer is the square at the top left."""
+        k = path + " array"; t = self.tex.get(k)
+        if t is None:
+            px = np.asarray(picture(path, cap)[0])[::-1]; n = px.shape[0] // grid; a = np.concatenate([px[y * n:y * n + n, x * n:x * n + n][::-1] for y in range(grid) for x in range(grid)])
+            t = self.ctx.texture_array((n, n, grid * grid), 4, np.ascontiguousarray(a)); t.build_mipmaps(); t.filter = (self.gl.LINEAR_MIPMAP_LINEAR, self.gl.LINEAR); t.anisotropy = 4.0; self.tex[k] = t; self.bytes += px.size * 4 // 3
+        t.stamp = self.clock; return t
+
     def tidy(self, limit=600e6):
         """After a picture: forget the textures nobody used for the longest time."""
         self.clock += 1
         for p, t in sorted(self.tex.items(), key=lambda x: x[1].stamp):
             if self.bytes < limit or t.stamp >= self.clock - 1:
                 break
-            self.bytes -= t.width * t.height * 16 // 3; t.release(); del self.tex[p]
+            self.bytes -= t.width * t.height * getattr(t, "layers", 1) * 16 // 3; t.release(); del self.tex[p]
 
     def targets(self, res):
         if res not in self.fbos:
@@ -264,7 +272,7 @@ class Scene:
                 ctx.disable(gl.BLEND)
                 if m["blend"] and not (self.mode and m["layer"] < 4):
                     ctx.enable(gl.BLEND); ctx.blend_func = {"add": (gl.ONE, gl.ONE), "fade": (gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE), "premul": (gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE)}[m["blend"]]
-                x = {k: self._tex(mi, k) for k in p.samplers if k not in shared}; x.update(shared); self._bind(p, x)
+                x = {k: self._tex(mi, k, k in p.arrays) for k in p.samplers if k not in shared}; x.update(shared); self._bind(p, x)
                 self._set(p, tiling=[1.0, 1.0, 0, 0] if m["port"].own_uv else m["tiling"] + [0, 0], wallTiling=m["tiling"], **m["u"], mode=1.0 if self.mode == "checker" else 0.0, texSize=tuple(float(s) for s in (self._size(m))))
                 cache[(id(p), own is None)].render(first=base + a, vertices=n)
         tick("depth"); draw(g1, 0); tick("shade"); ms.depth_mask = False
@@ -299,8 +307,10 @@ class Scene:
             return "texel", {"CUTOUT"} if m["cut"] else set()
         return m["port"], m["defs"]
 
-    def _tex(self, mi, slot):
+    def _tex(self, mi, slot, array=False):
         m = self.m[mi]; p = self.reg.path(m["tex"].get(slot))
+        if p and array:
+            return self.G.array(p, self.cap)
         if p:
             return self.G.texture(p, self.need.get(mi, self.cap) if slot in STANDARD_SLOTS and not m["port"].full else self.cap, self.cap)
         if m["tex"].get(slot) and (slot, m["tex"][slot]) not in self.reg.told:

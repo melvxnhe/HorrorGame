@@ -114,7 +114,7 @@ def from_objects(objs, name_of=lambda o: o.name):
         v = np.zeros(3 * n, VTX); p = co[vi] @ rot.T.astype(np.float32) + mw[:3, 3].astype(np.float32); nr = nor[li] @ np.linalg.inv(rot).astype(np.float32)
         nr /= np.maximum(np.linalg.norm(nr, axis=1, keepdims=True), 1e-12)
         v["p"] = p[:, [0, 2, 1]]; v["n"][:, :3] = np.round(nr[:, [0, 2, 1]] * 127)
-        for k, f in ((0, "t"), (1, "w")):
+        for k, f in ((0, "t"), (2 if len(me.uv_layers) > 2 else 1, "w")):       # of three layers the second is the lightmap's, the third is read by the shader (IwHousePart)
             if len(me.uv_layers) > k:
                 v[f] = arr(me.uv_layers[k].data, "uv", len(me.loops), 2, np.float32)[li]
         v["c"] = 255

@@ -164,7 +164,7 @@ def room_lamps(ts, cam, repo=REPO):
     t = CAFE.get(ts["time"], ts["time"]); L = [l for l in d.get("lampImages", []) if t in l.get("scenes", [t])][:40]; k = d.get("lampDay", 1.0) if t == "day" else d.get("lampLate", 1.0) if t == "night_open" else 1.0; P, A, C, B = (np.zeros((40, 4), "f4") for _ in range(4))
     for i, l in enumerate(L):
         P[i] = (*l["pos"], l.get("radius", 0.05)); A[i] = (*(l.get("tube") or (0, 0, 0)), math.cos(math.radians(l["cone"] / 2)) if l.get("cone", 180) < 180 else -1); C[i, :3] = np.array(l["color"][:3]) * k; B[i] = l["box"]
-    return {"_IwLampPos": P, "_IwLampAxis": A, "_IwLampColor": C, "_IwLampBox": B, "_IwLampFrame": tuple(d["lampFrame"]), "_IwLampCount": float(len(L))}
+    return {"_IwLampPos": P, "_IwLampAxis": A, "_IwLampColor": C, "_IwLampBox": B, "_IwLampFrame": tuple(d["lampFrame"]), "_IwLampCount": float(len(L)), "roomCol": (0.13, 0.095, 0.065) if len(L) > 20 else (0.01, 0.01, 0.01)}
 
 
 KINDS = (("IW_Bldg_ShopGlassLit", "Shop"), ("IW_Bldg_StoreGlass", "Store"), ("IW_Bldg_CivicGlassLit", "Civic"), ("IW_Bldg_SignBandLit", "Sign"), ("IW_Sign_Store", "Sign"), ("IW_Vend_Front_", "Vending"),
