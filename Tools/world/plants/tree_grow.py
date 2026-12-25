@@ -389,7 +389,7 @@ class Tree:
     def sprays_on(self, pts, cells, crown=None, size=(0.9, 1.15), out=0.45, light=0.35, faces=((0.45, -8, 18), (0.55, 45, 80)), hang=0.0, near=None, roots=None, rnd=0.25, reach=0.9, dry=0.06, pick=None, skin=False, **k):
         """One spray for every point of pts: its foot sits on the nearest thin twig, it grows past the point. out = share of the crown's outward direction in its own, light = share of the way up, hang = down.
         faces: how the upper sides look, [(share, from, to)], degrees from the vertical towards the outside of the crown. A flat picture that points at the eye is a line: leave out the angles under which the
-        crown is seen from below (about 20 to 45 degrees). skin = the angles count from the crown's own surface (clipped trees). near(p) True = built leaf by leaf. pick(p, outward) -> cell name (default: cells in turn). Returns the entries."""
+        crown is seen from below (about 20 to 45 degrees). skin = the angles count from the crown's own surface (clipped trees); "rough": leaning every way. near(p) True = built leaf by leaf. pick(p, outward) -> cell name (default: cells in turn). Returns the entries."""
         rng = self.rng
         ids = [i for i in range(1, len(self.p)) if self.order[i] >= 2 and i not in self.dead] if roots is None else list(roots)
         tree = cKDTree(np.array([self.p[i] for i in ids]))
@@ -418,6 +418,9 @@ class Tree:
             t = math.radians(rng.uniform(f[1], f[2]))
             h = np.array((o[0], o[1], 0.0)) + 0.15 * np.array((rng.uniform(-1, 1), rng.uniform(-1, 1), 0))
             up = unit(Z3 * math.cos(t) + unit(h) * math.sin(t) + rand_unit(rng) * 0.16) if not skin else unit(o * math.cos(t) + Z3 * abs(math.sin(t)) + rand_unit(rng) * 0.22)
+            if skin == "rough":                                                  # they lean every way round the outward direction, a little more often upwards: no storeys, no shingles
+                e = rand_unit(rng) + Z3 * 0.45
+                up = unit(o * math.cos(t) + unit(e - o * e.dot(o)) * math.sin(t))
             d = d - up * d.dot(up)
             if np.linalg.norm(d) < 0.2:
                 d = np.cross(up, rand_unit(rng))
@@ -509,7 +512,7 @@ class Tree:
                     k += 1
                 else:
                     name = s["cell"] if not lod or "hang" not in s else DENSE.get(s["cell"], s["cell"])      # thin hems vanish in small pictures: the fuller cells, wider towards the ground
-                    spray_card(out, cells[name], s if not lod or "hang" not in s else dict(s, wide=1.25 if s["hang"][0] == 0 else 1.9), mats.leaf, 1, c // 2, droop=droop, fold=fold, wind=wind)
+                    spray_card(out, cells[name], s if not lod or "hang" not in s else dict(s, wide=1.10 if s["hang"][0] == 0 else 1.55), mats.leaf, 1, c // 2, droop=droop, fold=fold, wind=wind)
         elif self.tress:
             self._tresses(out, lod, cells, mats, room, nv[lod])
         else:
@@ -566,12 +569,12 @@ class Tree:
                 C.append(i)
                 used += n_of(T[i])
                 d = np.minimum(d, np.linalg.norm(E - E[i], axis=1))
-            wide = min(5.0, math.sqrt(len(T) / len(C)) * (4.6 if lod == 3 else 2.2))
+            wide = min(5.0, math.sqrt(len(T) / len(C)) * (4.6 if lod == 3 else 2.5))
             T = [T[i] for i in C]
         else:
             T.sort(key=lambda q: -q[2])                                          # crossed strips for the long ones first
             rolls = 3
-            wide = 2.25
+            wide = 2.6
         left = quads - sum(n_of(q) for q in T)
         names = [c for c in ("willow_a", "willow_b", "willow_c", "willow_d") if c in cells]
         for k, (p, o, ln, b, dry, m) in enumerate(T):

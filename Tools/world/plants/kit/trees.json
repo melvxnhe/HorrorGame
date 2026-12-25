@@ -124,15 +124,15 @@
     0
    ],
    "lod_tris": [
-    23291,
-    5691,
+    22470,
+    4898,
     1588,
     346
    ],
-   "model_height": 7.715,
-   "model_radius": 4.76,
+   "model_height": 7.543,
+   "model_radius": 4.111,
    "note": "old Somei-yoshino, one nest of the webworm",
-   "tris": 23291,
+   "tris": 22470,
    "trunk_radius": 0.24
   },
   "Tree_GardenTree": {
@@ -147,15 +147,15 @@
     0
    ],
    "lod_tris": [
-    15816,
+    15818,
     4970,
     1088,
     246
    ],
-   "model_height": 4.655,
-   "model_radius": 1.663,
+   "model_height": 4.85,
+   "model_radius": 1.846,
    "note": "kinmokusei cut to an egg",
-   "tris": 15816,
+   "tris": 15818,
    "trunk_radius": 0.2
   },
   "Tree_GardenTree_B": {
@@ -170,15 +170,15 @@
     0
    ],
    "lod_tris": [
-    15836,
-    3912,
+    15796,
+    3988,
     1088,
     246
    ],
-   "model_height": 4.508,
-   "model_radius": 2.32,
+   "model_height": 4.662,
+   "model_radius": 2.421,
    "note": "crape myrtle in bloom without a grate",
-   "tris": 15836,
+   "tris": 15796,
    "trunk_radius": 0.24
   },
   "Tree_Ginkgo": {
@@ -193,15 +193,15 @@
     0
    ],
    "lod_tris": [
-    25780,
+    25878,
     7970,
     1588,
     346
    ],
-   "model_height": 19.423,
-   "model_radius": 6.582,
+   "model_height": 19.732,
+   "model_radius": 6.839,
    "note": "planted 1896: five trunks, chichi, props, skirt of suckers",
-   "tris": 25780,
+   "tris": 25878,
    "trunk_radius": 0.95
   },
   "Tree_StreetTree": {
@@ -239,15 +239,15 @@
     0
    ],
    "lod_tris": [
-    15806,
-    3234,
+    15828,
+    4580,
     1088,
     246
    ],
-   "model_height": 5.242,
-   "model_radius": 2.356,
+   "model_height": 5.128,
+   "model_radius": 2.598,
    "note": "flowering dogwood 5.3 m, fruit and brown edges of August, grate",
-   "tris": 15806,
+   "tris": 15828,
    "trunk_radius": 0.12
   },
   "Tree_StreetTree_C": {
@@ -262,15 +262,15 @@
     0
    ],
    "lod_tris": [
-    15806,
-    4920,
+    15874,
+    4912,
     1088,
     246
    ],
-   "model_height": 4.942,
-   "model_radius": 2.519,
+   "model_height": 5.004,
+   "model_radius": 2.515,
    "note": "crape myrtle in bloom, several stems, grate",
-   "tris": 15806,
+   "tris": 15874,
    "trunk_radius": 0.24
   },
   "Tree_StreetTree_D": {
@@ -354,15 +354,15 @@
     0
    ],
    "lod_tris": [
-    15786,
-    3290,
+    15790,
+    4554,
     1088,
     246
    ],
-   "model_height": 4.779,
-   "model_radius": 2.499,
+   "model_height": 4.885,
+   "model_radius": 2.398,
    "note": "second dogwood",
-   "tris": 15786,
+   "tris": 15790,
    "trunk_radius": 0.12
   },
   "Tree_StreetTree_H": {
@@ -401,12 +401,12 @@
    ],
    "lod_tris": [
     15790,
-    4388,
+    4540,
     1088,
     246
    ],
-   "model_height": 4.765,
-   "model_radius": 2.302,
+   "model_height": 4.882,
+   "model_radius": 2.389,
    "note": "second crape myrtle",
    "tris": 15790,
    "trunk_radius": 0.24
@@ -492,15 +492,15 @@
     0
    ],
    "lod_tris": [
-    11690,
-    1764,
-    812,
+    14544,
+    2524,
+    1088,
     246
    ],
-   "model_height": 3.594,
-   "model_radius": 1.418,
+   "model_height": 3.573,
+   "model_radius": 1.303,
    "note": "clipped shirakashi of a yard",
-   "tris": 11690,
+   "tris": 14544,
    "trunk_radius": 0.12
   }
  }

@@ -107,7 +107,7 @@ def lowest(pts, n):
     return lambda p: tuple(np.round(p, 4)) in keep
 
 
-def dead_twigs(t, crown, n, rng, cells_=("twig_a", "twig_b")):
+def dead_twigs(t, crown, n, rng, cells_=("twig_a", "twig_b"), size=1.0):
     """Grey twigs in the bare inside of the crown and a few that stand out of it."""
     ids = [i for i in range(1, len(t.p)) if t.order[i] >= 1 and t.kids and t.kids[i]] if t.r is not None else []
     if not ids:
@@ -119,7 +119,7 @@ def dead_twigs(t, crown, n, rng, cells_=("twig_a", "twig_b")):
     for k in range(n):
         i = rng.choice(inside if k % 3 else edge)
         o = unit(t.p[i] - crown.c.mean(0) + rand_unit(rng) * 0.4)
-        t.spray(cells_[k % len(cells_)], t.p[i], unit(o + Z * rng.uniform(-0.5, 0.4) + rand_unit(rng) * 0.5), rand_unit(rng), rng.uniform(0.7, 1.1) * (1.0 if k % 3 else 1.3), t.branch[i], small=True)
+        t.spray(cells_[k % len(cells_)], t.p[i], unit(o + Z * rng.uniform(-0.5, 0.4) + rand_unit(rng) * 0.5), rand_unit(rng), rng.uniform(0.7, 1.1) * (1.0 if k % 3 else 1.3) * size, t.branch[i], small=True)
 
 
 # ---------------------------------------------------------------- keyaki
@@ -180,7 +180,7 @@ def dogwood(rng, H=5.35, R=1.95, r0=0.082, first=1.85, gap=0.150, n_near=110, si
         f = (z - first) / (H - first)
         ln = R * (0.98 if f < 0.35 else 1.0 - 0.72 * (f - 0.35) / 0.65) * (0.86 if n == 0 else 1.0)
         for s in (0, math.pi):
-            if rng.random() < 0.10 and n:
+            if rng.random() < 0.04 and n:
                 continue
             a = az + s + rng.uniform(-0.25, 0.25)
             l_ = ln * rng.uniform(0.80, 1.08)
@@ -190,9 +190,9 @@ def dogwood(rng, H=5.35, R=1.95, r0=0.082, first=1.85, gap=0.150, n_near=110, si
             e = t.p[i] + out * l_ * 0.86 + Z * rise
             t.reach(i, e, unit(out + Z * rng.uniform(0.40, 0.62)), unit(out * 0.8 + Z * 0.5), order=1, branch=len(lobes) + 1, step=0.12, wob=0.05, kink=0.16, kink_every=0.35)
             c = t.p[i] + out * l_ * 0.60 + Z * (rise * 0.75 + 0.03)
-            lobes.append((c, (l_ * 0.44, l_ * 0.44, 0.15 + 0.05 * rng.random())))
+            lobes.append((c, (l_ * 0.48, l_ * 0.48, 0.21 + 0.06 * rng.random())))
         az += math.pi / 2 + rng.uniform(-0.35, 0.35)
-        z += rng.uniform(0.34, 0.50) * (1 - 0.25 * f)
+        z += rng.uniform(0.31, 0.44) * (1 - 0.25 * f)
         n += 1
     top = t.p[tr[-1]]
     lobes.append((top + Z * 0.02, (0.34, 0.34, 0.26)))
@@ -227,7 +227,7 @@ def crape(rng, H=5.1, R=2.05, r0=0.050, stems=5, bloom=0.88, fists=3, shoot=(0.6
             t.p.append(np.array((math.cos(az) * 0.10, math.sin(az) * 0.10, -0.06))); t.par.append(0); t.order.append(0); t.branch.append(k)
             st = len(t.p) - 1
         mid = k == stems - 1 and stems > 3                                         # the stem in the middle carries the dome
-        zt = H * (rng.uniform(0.66, 0.70) if mid else rng.uniform(0.54, 0.64))
+        zt = H * (rng.uniform(0.71, 0.75) if mid else rng.uniform(0.54, 0.64))
         rr = R * rng.uniform(0.46, 0.64) * (0.18 if mid else 1)
         e = np.array((math.cos(az) * rr, math.sin(az) * rr, zt))
         m = t.reach(st, e, polar(az, math.radians(rng.uniform(62, 76) if not single else rng.uniform(45, 65))), unit(np.array((math.cos(az) * 0.5, math.sin(az) * 0.5, 1))), order=1, branch=k + 1, step=0.09, wob=0.05,
@@ -408,7 +408,7 @@ def cherry(rng, H=6.0, R=2.8, r0=0.150, fork=1.45, edge=2.05, limbs=4, gap=0.215
         q = min(pts, key=lambda p: abs(p[2] - edge - 0.45) + 0.3 * abs(math.hypot(p[0], p[1]) - R * 0.8))
         for k in range(4):
             t.spray("web", q + rand_unit(rng) * 0.05 - polar(0, 0) * 0.12, unit(rand_unit(rng) * 0.5 + unit((q[0], q[1], 0))), rand_unit(rng), rng.uniform(0.9, 1.15), 3, small=True)
-    return Plan(t, mats("cher"), droop=0.75, wood=wood, flat_z=3.6)
+    return Plan(t, mats("cher"), droop=0.75, wood=wood, flat_z=3.6, light=dict(top=80, floor=0.08))
 
 
 # ---------------------------------------------------------------- kinmokusei and other clipped evergreens
@@ -427,12 +427,12 @@ def osmanthus(rng, H=4.8, R=1.55, r0=0.034, stems=4, bottom=1.35, gap=0.106, n_n
             a2 = az + rng.uniform(-1.2, 1.2)
             t.limb(i, polar(a2, rng.uniform(0.35, 0.9)), R * rng.uniform(0.35, 0.65), order=1, step=0.10, trop=(0, 0, 0.5), wob=0.2, kink=0.2, branch=k * 5 + j + 5)
     zc = bottom + (H - bottom) * 0.46
-    lobes = [(np.array((0, 0, zc)), (R * 0.86, R * 0.86, (H - bottom) * 0.50))]
-    for k in range(7):                                                             # not a perfect egg: last year's cut left bulges
+    lobes = [(np.array((0, 0, zc)), (R * 0.80, R * 0.80, (H - bottom) * 0.48))]
+    for k in range(9):                                                             # not a perfect egg: last year's cut left bulges
         a = k * 2.4 + az0
         f = rng.uniform(-0.6, 0.6)
         q = R * rng.uniform(0.36, 0.46)
-        lobes.append((np.array((math.cos(a) * R * 0.52 * math.sqrt(1 - f * f * 0.8), math.sin(a) * R * 0.52 * math.sqrt(1 - f * f * 0.8), zc + f * (H - bottom) * 0.42)), (q, q, q * 1.05)))
+        lobes.append((np.array((math.cos(a) * R * 0.60 * math.sqrt(1 - f * f * 0.8), math.sin(a) * R * 0.60 * math.sqrt(1 - f * f * 0.8), zc + f * (H - bottom) * 0.42)), (q, q, q * 1.05)))
     top = max(c[2] + q[2] for c, q in lobes)
     lobes = [(c * np.array((1, 1, (H - 0.16) / top)), q) for c, q in lobes]
     crown = G.Crown(lobes, zmin=bottom - 0.05)
@@ -443,8 +443,8 @@ def osmanthus(rng, H=4.8, R=1.55, r0=0.034, stems=4, bottom=1.35, gap=0.106, n_n
     for k in range(stems + 1):
         t.root(az0 + k * 6.28 / (stems + 1), 0.20, r0 * 0.9, r0 * 0.3, drop=0.05, z0=0.03, k=r0 * 1.4)
     dead_twigs(t, crown, 10, rng)
-    t.sprays_on(pts, list(cell), crown, size=size, out=0.25, light=0.30, rnd=0.9, faces=((0.45, -34, 34), (0.55, 40, 72)), skin=True, near=lowest(pts, n_near))      # half of them stand up: a cut face is rough, not shingled
-    return Plan(t, mats(sp, WAX), droop=0.15, wood=(3300, 1200, 280, 50), flat_z=1.9, light=dict(bend=0.85, reach=0.6, floor=0.58))
+    t.sprays_on(pts, list(cell), crown, size=size, out=0.40, light=0.30, rnd=0.9, faces=((0.40, 0, 36), (0.35, 40, 70), (0.25, 74, 95)), skin="rough", near=lowest(pts, n_near))      # half of them stand up: a cut face is rough, not shingled; a third stands straight out of it
+    return Plan(t, mats(sp, WAX), droop=0.15, wood=(3300, 1200, 280, 50), flat_z=1.9, light=dict(bend=0.85, reach=0.6, floor=0.36))
 
 
 # ---------------------------------------------------------------- shidare-yanagi, topped and grown again
@@ -530,12 +530,12 @@ def willow(rng, H=6.05, R=2.75, r0=0.25, n_near=34, size=1.0, lean=None, gap=0.5
         i = tr[rng.randint(3, len(tr) - 1)]
         az = rng.uniform(0, 6.28)
         t.hang(t.p[i] + polar(az, 0) * t.r[i], polar(az, 0.9), rng.uniform(0.35, 0.6), ["willow_f"], ["willow_f", "willow_e"], size=0.7, rolls=1, tress=-1 - k)
-    return Plan(t, mats("willow", WILLOW), wood=(6800, 2300, 480, 90), nv=(2, 1, 1, 1), flat_z=99.0, over=(1.0, 1.0, 0.80, 0.70), light=dict(bend=0.30, reach=0.7, floor=0.66, top=74, dim=(1.0, 1.0, 0.50, 0.55)))
+    return Plan(t, mats("willow", WILLOW), wood=(6800, 2300, 480, 90), nv=(2, 1, 1, 1), flat_z=99.0, over=(1.0, 1.0, 0.80, 0.70), light=dict(bend=0.30, reach=0.7, floor=0.56, top=70, dim=(1.0, 1.0, 0.62, 0.85)))
 
 
 # ---------------------------------------------------------------- icho, planted 1896
 
-def ginkgo_old(rng, H=18.9, R=6.2, r0=0.72, n_near=60, gap=0.24):
+def ginkgo_old(rng, H=18.9, R=6.9, r0=0.72, n_near=60, gap=0.27):
     """Meiji 29, by the bell: a fluted trunk of four and a half metres round that breaks up into five trunks, cork ridges, "breasts" under the old limbs, a skirt of suckers, props under the lowest limbs,
     every branch a green rope of tufts on short shoots."""
     t = G.Tree("ginkgo", rng, young="ginkgo", young_r=0.0)
@@ -706,7 +706,7 @@ def dome(rng, sp="cam", bark="camphor", H=12.9, R=6.0, r0=0.38, fork=2.7, limbs=
     t.radii(tip=0.0025 if H < 6 else 0.004, root=r0)
     feet(t, r0, 7, rng, reach=2.4)
     crust(t, r0, rng, moss=(0.12, 0.16, 0.5) if H > 6 else (0.08,), lichen=(1.3, 1.8) if H > 6 else (0.5,))
-    dead_twigs(t, crown, 14, rng)
+    dead_twigs(t, crown, 14 if H > 6 else 5, rng, size=1.0 if H > 6 else 0.55)
     t.sprays_on(pts, list(cell), crown, size=size, out=0.45, light=0.10, faces=faces, near=lowest(pts, n_near))
     return Plan(t, mats(sp, WAX), droop=0.35, wood=wood, flat_z=5.0 if H > 8 else 2.8)
 
@@ -793,7 +793,7 @@ def tree(name, grate=False, cls="tree", **k):
 
 
 P = PC.Piece
-_yard_oak = dict(H=3.4, R=0.95, r0=0.045, fork=0.75, limbs=4, lobes=12, base=1.35, gap=0.118, size=(0.85, 1.1), n_near=44, wood=(3200, 1200, 280, 50))
+_yard_oak = dict(H=3.4, R=0.95, r0=0.045, fork=0.75, limbs=4, lobes=18, q=(0.27, 0.36), base=1.35, gap=0.118, size=(0.85, 1.1), n_near=44, wood=(3200, 1200, 280, 50))
 PIECES = [
     P("Tree_StreetTree", "street_tree", tree("zelkova", True), "tree", collider="trunk", note="zelkova 7.8 m, 28 cm trunk, cast-iron grate"),
     P("Tree_StreetTree_B", "street_tree", tree("dogwood", True), "tree", collider="trunk", note="flowering dogwood 5.3 m, fruit and brown edges of August, grate"),
@@ -806,7 +806,7 @@ PIECES = [
     P("Tree_StreetTree_I", "crape_myrtle", tree("crape", True, H=4.9, R=1.95, stems=4, per=(10, 14), bloom=0.80), "tree", collider="trunk", note="second crape myrtle"),
     P("Tree_GardenTree", "garden_tree", tree("osmanthus"), "tree", collider="trunk", note="kinmokusei cut to an egg"),
     P("Tree_GardenTree_B", "garden_tree", tree("crape", H=4.8, R=1.9, stems=4, knob=1.4, per=(10, 14), fists=2), "tree", collider="trunk", note="crape myrtle in bloom without a grate"),
-    P("Tree_Cherry", "cherry", tree("cherry", H=7.4, R=3.9, r0=0.20, fork=1.5, limbs=5, gap=0.30, size=(1.25, 1.7), wood=(6500, 2300, 480, 90), n_near=130, web=True, stubs=3, second=3, cls="landmark"), "landmark",
+    P("Tree_Cherry", "cherry", tree("cherry", H=7.4, R=3.35, r0=0.20, fork=1.5, limbs=5, gap=0.30, size=(1.25, 1.7), wood=(6500, 2300, 480, 90), n_near=130, web=True, stubs=3, second=3, cls="landmark"), "landmark",
       collider="trunk", note="old Somei-yoshino, one nest of the webworm"),
     P("Tree_WeepingWillow", "weeping_willow", tree("willow", cls="landmark"), "landmark", collider="trunk", note="willow of the plaza: topped long ago, leaning, a curtain down to 1.4 to 2.1 m"),
     P("Tree_Ginkgo", "ginkgo", tree("ginkgo_old", cls="landmark"), "landmark", collider="trunk", note="planted 1896: five trunks, chichi, props, skirt of suckers"),
