@@ -6,6 +6,7 @@
     $T --per-view --md=<file>                # the table per view (and as Markdown)
     $T --functions=40                        # the functions whose triangles stand in the most pictures: where to cut
     $T --types                               # per building type and family, triangles as built: the budget
+    $T --textures                            # memory of the pictures of the building materials after import (IwImportRules.cs), against main: seconds
     $T --calibrate                           # everything in the town at main against the engine's own count (Tools/game/render_census_baseline.json = Captures/perf/render_census_fr.json)
     options: --rules=today|far (distance rules, see RULES), --views=engine|walk|all, --json=<file>
 
@@ -356,7 +357,33 @@ def calibrate(T, V, depth):
     return r, rt
 
 
+def textures(repo):
+    """{folder/file: bytes on the graphics card} of every picture that a building material names: DXT1 without alpha, DXT5 with it and for normal maps, BC7 for *_Relief and Bldg_Finish, none for Bldg_Parts; IwImportRules.OnPreprocessTexture."""
+    from PIL import Image
+    with open(os.path.join(repo, "Tools/world/materials/buildings.json"), encoding="utf-8") as f:
+        mats = json.load(f)
+    with open(os.path.join(repo, "Assets/Iwatsuki/Editor/IwImportRules.cs") if os.path.exists(os.path.join(repo, "Assets/Iwatsuki/Editor/IwImportRules.cs")) else os.path.join(scene.REPO, "Assets/Iwatsuki/Editor/IwImportRules.cs"), encoding="utf-8") as f:
+        small = {n: int(size) for size, names in re.findall(r"\{ (\d+), new\[\] \{([^}]*)\}", f.read()) for n in re.findall(r'"(\w+)"', names)}
+    files = set(re.findall(r'Assets/[^"]+?\.(?:png|jpg)', json.dumps(mats))); out = {}
+    for rel in sorted(files):
+        path = os.path.join(repo, rel); folder, name = rel.split("/")[-2:]
+        if not os.path.exists(path):
+            print("missing:", rel); continue
+        with Image.open(path) as im:
+            w, h = im.size; alpha = im.mode in ("RGBA", "LA", "PA") or "transparency" in im.info
+        top = small.get(folder, 2048 if max(w, h) >= 2048 else 1024); k = min(1.0, top / max(w, h)); raw = folder == "Bldg_Parts"
+        per = 4.0 if raw else 1.0 if alpha or folder == "Bldg_Finish" or name.endswith(("_Normal.png", "_Normal.jpg", "_Relief.png")) else 0.5
+        out[folder + "/" + name] = w * k * h * k * per * (1 if raw or folder == "Bldg_WTones" else 4 / 3)
+    return out
+
+
 def main():
+    if "--textures" in sys.argv:
+        x, y = [textures(versions.Version(w).repo) for w in (opt("a", "git:bq-base"), opt("b", ""))]; mb = lambda t: sum(t.values()) / 2 ** 20
+        for n in sorted(set(x) | set(y), key=lambda n: -abs(y.get(n, 0) - x.get(n, 0))):
+            if abs(y.get(n, 0) - x.get(n, 0)) > 1e5:
+                print("%-52s %6.1f -> %6.1f MB" % (n, x.get(n, 0) / 2 ** 20, y.get(n, 0) / 2 ** 20))
+        print("pictures of the building materials: %d -> %d, %.1f -> %.1f MB (%+.1f, limit +60)" % (len(x), len(y), mb(x), mb(y), mb(y) - mb(x))); return
     t0 = time.time(); V = views(opt("views", "all")); T = scene.Town(versions.Version("git:bq-base").repo); depth = depth_pictures(V, T); print("[%.0f s] %d views" % (time.time() - t0, len(V)), flush=True)
     if "--calibrate" in sys.argv:
         calibrate(T, V, depth); print("%.0f s" % (time.time() - t0)); return

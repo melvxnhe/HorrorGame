@@ -339,4 +339,4 @@ Budget, numbers per view and what is still to be had: [COST.md](COST.md). `bldg/
 - **Thin and tiny pieces end early** (`fine`): a connected piece under 30 mm thick or under 150 mm long goes to `<id>_detail_fine`. Pieces that share corners are one piece: a clip welded to a long rail stays with the rail. Materials with
   `Cloth Lamp Light Sign Glass Window Lit` in the name always stay in `<id>_detail`.
 - Round things: 8 sides stand up to 2 m, 4 to 6 are enough under 25 mm (`lay_pipe` chooses). A step of less than 6 mm on a pipe or gutter needs no end face.
-- What does my change cost? `$P Tools/world/blender/bldg_views_cost.py --b=<worktree> --rules=far` (2 minutes): triangles and draws in 133 views against main, the whole picture against the limit, per family; `--functions=40` = where to cut, `--types` = the budget.
+- What does my change cost? `$P Tools/world/blender/bldg_views_cost.py --b=<worktree> --rules=far` (2 to 3 minutes): triangles and draws in 133 views against main, the whole picture against the limit, per family; `--functions=40` = where to cut, `--types` = the budget.
