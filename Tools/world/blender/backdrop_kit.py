@@ -285,7 +285,7 @@ def _near(p, lines):
 
 
 SIGHT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "layout", "backdrop_sight.json")
-LEVELS = (28, 56, 120, 900, 9999)      # metres from which a side of a house is seen: see plan()
+LEVELS = (25, 52, 110, 900, 9999)      # metres from which a side of a house is seen: see plan()
 NOT_FAR = ("H", "I_station", "bell_tower", "G", "canopy", "cafe")
 
 # What the far town is made of (research/F6_F9_F11_blocks_stations_far.md, F9): storeys by the type of the layout; first row = the town, second = across the railway
@@ -295,7 +295,7 @@ WALL_TONES = {"pale": ((0.90, 0.87, 0.79), (0.88, 0.86, 0.82), (0.84, 0.84, 0.83
               "tan": ((0.80, 0.71, 0.57), (0.76, 0.68, 0.57), (0.83, 0.76, 0.64), (0.72, 0.62, 0.50), (0.78, 0.66, 0.54)),
               "mid": ((0.60, 0.58, 0.55), (0.56, 0.48, 0.41), (0.62, 0.64, 0.66), (0.57, 0.45, 0.37), (0.66, 0.71, 0.65), (0.64, 0.70, 0.75), (0.68, 0.60, 0.55)),
               "dark": ((0.29, 0.30, 0.32), (0.27, 0.22, 0.19), (0.24, 0.27, 0.33))}
-ROOF_TONES = {"mid": (0.49, 0.52, 0.54), "light": (0.62, 0.64, 0.65), "bluegrey": (0.41, 0.46, 0.50), "pale": (0.75, 0.78, 0.79), "blue": (0.35, 0.50, 0.61), "brown": (0.45, 0.31, 0.25), "dark": (0.35, 0.36, 0.37)}
+ROOF_TONES = {"mid": (0.46, 0.48, 0.49), "light": (0.57, 0.58, 0.58), "bluegrey": (0.38, 0.42, 0.45), "pale": (0.75, 0.78, 0.79), "blue": (0.35, 0.50, 0.61), "brown": (0.45, 0.31, 0.25), "dark": (0.35, 0.36, 0.37)}
 _ROOFS = {"pitched": (("mid", 0.35), ("light", 0.26), ("bluegrey", 0.17), ("pale", 0.07), ("blue", 0.04), ("brown", 0.04), ("dark", 0.07)), "flat": (("pale", 0.56), ("light", 0.30), ("mid", 0.14))}
 _WALLS = {"house": (("render", 0.42), ("lap", 0.20), ("block", 0.20), ("rib", 0.08), ("board", 0.07), ("panel", 0.03)), "shophouse": (("render", 0.42), ("lap", 0.16), ("rib", 0.20), ("tile", 0.12), ("board", 0.10)),
           "flats": (("render", 0.30), ("tile", 0.28), ("block", 0.14), ("panel", 0.18), ("concrete", 0.10)), "office": (("panel", 0.30), ("tile", 0.24), ("render", 0.18), ("concrete", 0.10), ("rib", 0.18))}

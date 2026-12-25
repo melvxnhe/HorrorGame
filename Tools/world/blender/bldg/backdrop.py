@@ -597,8 +597,6 @@ def _block(s):
                     if s.lv(bal) < 2:
                         for u in range(1, n):                        # partitions
                             s.box(F, u * w - 0.03, u * w + 0.03, z, z + 1.85, 0.0, 1.0, (0.78, 0.77, 0.73), "lr")
-                        for u in range(n):
-                            if near and r.random() < 0.7: _ac(s, F, u * w + w * 0.55, z + 0.03, 0.15)
             G = fr[cor]
             if s.seen(cor):
                 for u in range(n):
@@ -687,7 +685,8 @@ def _roof_things(s, B, z, st):
             for sy in (-1, 1):
                 k.rod(s.kit, (cx + sx * (q - 0.08), cy + sy * (q - 0.08), z), (cx + sx * (q - 0.08), cy + sy * (q - 0.08), z + leg), 0.09, k.STEEL)
         for F in _sides(cx - q, cx + q, cy - q, cy + q):
-            s.plain([F.P(0, z + leg), F.P(F.L, z + leg), F.P(F.L, z + leg + h), F.P(0, z + leg + h)], c); s.plain([F.P(-0.03, z + leg + h * 0.5, 0.03), F.P(F.L + 0.03, z + leg + h * 0.5, 0.03), F.P(F.L + 0.03, z + leg + h * 0.56, 0.03), F.P(-0.03, z + leg + h * 0.56, 0.03)], _mul(c, 0.75))
+            s.plain([F.P(0, z + leg), F.P(F.L, z + leg), F.P(F.L, z + leg + h), F.P(0, z + leg + h)], c)
+            if s.ring < 2: s.plain([F.P(-0.03, z + leg + h * 0.5, 0.03), F.P(F.L + 0.03, z + leg + h * 0.5, 0.03), F.P(F.L + 0.03, z + leg + h * 0.56, 0.03), F.P(-0.03, z + leg + h * 0.56, 0.03)], _mul(c, 0.75))
         s.plain([(cx - q, cy - q, z + leg + h), (cx + q, cy - q, z + leg + h), (cx + q, cy + q, z + leg + h), (cx - q, cy + q, z + leg + h)], c); s.plain([(cx - q, cy + q, z + leg), (cx + q, cy + q, z + leg), (cx + q, cy - q, z + leg), (cx - q, cy - q, z + leg)], _mul(c, 0.6))
     if s.ring == 0 and r.random() < 0.6:
         F = _sides(*B)[0]
@@ -698,7 +697,7 @@ def _roof_things(s, B, z, st):
 def build_backdrop(mb, b, rng):
     """One house of the far town (see plan() for what it is, _dwelling and _block for how it is built)."""
     e = PLAN[b["id"]]; s = _House(mb, b, e); n0 = mb.tris(); (B, ztop, zr, along) = _block(s) if e["kind"] in ("flats", "office") else _dwelling(s); r = s.r; k = backdrop_kit
-    if e["near"] < 110 and s.kit is not None and r.random() < 0.45:                         # television aerial on the ridge or the parapet
+    if e["near"] < 80 and s.kit is not None and r.random() < 0.42:                         # television aerial on the ridge or the parapet
         cx, cy = (B[0] + B[1]) / 2, (B[2] + B[3]) / 2; q = r.uniform(-0.3, 0.3); x, y = (cx + q * (B[1] - B[0]) * 0.6, cy) if along == "x" else (cx, cy + q * (B[3] - B[2]) * 0.6) if along == "y" else (B[0] + 0.3, B[3] - 0.3)
         z = zr if along else zr - 0.3
         if along or e["roof"] == "flat":
