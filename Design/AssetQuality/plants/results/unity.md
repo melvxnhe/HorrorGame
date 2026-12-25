@@ -236,8 +236,9 @@ Suspected, read, and right: only `Prop_*` gets a collider from the kit; the day 
   show what the generator makes of the source. A test with a separate HLSL parser was refused by the permission rules here and left out. First thing to look at after the import.
 - **Direct3D 11: leaf shadows (own pass, task 7) and alpha to coverage can only be judged on the owner's machine.** First thing to look at there: by day, does a street tree throw a shadow with holes?
 - **The picture limit stops the first run**: item 3 of "For thread C". It must go in before `PlantPrefabsBatch`.
-- **Size of the scene files.** 19 MB each today. A cell writes its levels, light volume and flags into the scene, by estimate 12 kB; with 1,973 cells 40 to 50 MB a scene. GitHub warns above 50 MB and refuses above 100. Two thirds of the cells are litter: fewer, larger ones are the first thing to change.
-- **1,970 light volumes** (one for each cell; main has 68) with about 83 thousand points (main 90 thousand), about 5 MB, filled once at load. The time of that is not known; the occlusion bake gets about 5,500 more things that can be hidden.
+- **Size of the scene files.** 19 MB each today. A cell writes its levels, light volume and flags into the scene, by estimate 12 kB; with 1,974 cells 40 to 50 MB a scene. GitHub warns above 50 MB and refuses above 100.
+  **For the earth builder:** 719 cells are litter, and half of them have 40 triangles or fewer in their near mesh (weeds 349, herbs 630). Each costs a group, a light volume, a draw and its lines in three scene files: put small ones together, and leave `_mid` and `_away` out below about 100 triangles.
+- **About 2,000 light volumes** (one for each cell; main has 68) with about 83 thousand points (main 90 thousand), about 5 MB, filled once at load. The time of that is not known; the occlusion bake gets about 5,500 more things that can be hidden.
 - **Unity's build may round the small corners** although nothing written says so: `PlantFormatBatch` shows it in the first minutes, and one line takes it back.
 
 ## For thread C (shared files; not changed by me)
