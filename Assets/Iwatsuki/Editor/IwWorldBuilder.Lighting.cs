@@ -356,7 +356,7 @@ namespace Iwatsuki.EditorTools
             Debug.Log("FTF-BAKE start " + ts.name + ": " + ls.lightmapper + ", " + F(ls.lightmapResolution) + " texels/unit, page " + ls.lightmapMaxSize + ", samples " + ls.directSampleCount + "/" + ls.indirectSampleCount + "/" + ls.environmentSampleCount + ", cores " + SystemInfo.processorCount);
             EmptyLightmapUvs();
             var sw = Stopwatch.StartNew();
-            bool ok = BakeStates(ts, scene, res);                                              // IwWorldSecondLight.cs: the night scene twice, with the café open and closed (FR-263)
+            bool ok = BakeWithSimplePlants(scene, () => BakeStates(ts, scene, res));           // IwPlantBake.cs: heavy plants bake with their level 1; IwWorldSecondLight.cs: the night scene twice, with the café open and closed (FR-263)
             sw.Stop();
             foreach (var kv in shrunk) kv.Key.scaleInLightmap = kv.Value;
             foreach (var g in left) GameObjectUtility.SetStaticEditorFlags(g, GameObjectUtility.GetStaticEditorFlags(g) | StaticEditorFlags.ContributeGI);

@@ -2,7 +2,7 @@
 
 State 2026-12-25. Written and compiled without a signed-in Editor: **no line of this has run in Unity.** How to run it: [UNITY_RUN.md](../UNITY_RUN.md).
 
-**Round 1 (orders/engine.md), state of the tasks:** 1 no twins: done. (The others follow below as they are finished.)
+**Round 1 (orders/engine.md), state of the tasks:** 1 no twins: done, 2 light bake: done. (The others follow below as they are finished.)
 
 ## What is there
 
@@ -38,6 +38,20 @@ State 2026-12-25. Written and compiled without a signed-in Editor: **no line of 
   junipers, which otherwise keep the piece of the layout), `"by": {"crop": {"taro": [...]}}`, `"weights"` (a dead plant is seldom).
 - Checked: the C# code itself, run outside Unity against the layout, gives the same piece, bearing and height as the Python side for all 1,772 plants. `PlantCheckBatch` names plants that show another piece than the file.
 
+## Light bake with simple plants (task 2)
+
+`Assets/Iwatsuki/Editor/IwPlantBake.cs`, called once in `BakeOpenScene`. While a bake runs, every piece of more than 1,500 triangles in level 0 is replaced by its level 1 and every cell of a chunk by its `_mid` mesh; ground, walls and probes get the shade of the same outline.
+
+| Decision | Reason |
+|---|---|
+| the stand-ins are objects of their own, in no LODGroup | of a group the baker lets only level 0 shade its surroundings (Unity's manual, "Lightmapping and LODs"; not tried here): a level 1 that merely gets the flag would throw no shade |
+| the plants themselves only lose the flag ContributeGI and get it back | nothing else of the scene is touched; the same way as the quick bake does it today |
+| removed in a `finally`, then compared with a note taken before (flags, meshes, shadows, number of objects); a difference = error, `false`, scene not saved | an exception, a killed baker or a failed second state (café) must not leave a scene without shade |
+| flag for reflection pictures off on the stand-ins | they would stand in the reflection probes beside the real plants |
+
+With the triangle limits of BRIEF.md the 1,772 plants of the layout drop from about 8 to about 2 million triangles in the baker; the log line `FTF-BAKE plants:` gives the real numbers. `-iwBakeWhole` bakes with level 0 as it is, to compare the shade once.
+The rail stations are baked by their own code (`StationBuilder`) and keep all levels; they have a handful of plants.
+
 ## Rules for the builders of the families
 
 - Kit entry: `"lod_metres": [a, b, c]`, one number per level, rising; the last is where the piece ends, 0 = never. `"collider"`: `"trunk"`, `"box"` or nothing.
@@ -65,11 +79,11 @@ State 2026-12-25. Written and compiled without a signed-in Editor: **no line of 
    instanced 28 to 41 MB; today's plants need about 36 MB. Smaller pieces stay batched. Not instanced by Unity: objects with a light probe volume (trees, chunks) and the extra lights of the forward pass.
 3. **One volume per plant or cell.** Near mesh owns it, the others use it, so brightness does not jump at a change of level.
 4. **Colours are not bled again by the importer** (`alphaIsTransparency` off): the generators did it. Mips keep their coverage at 0.5, which is also the cutoff the check asks for.
-5. **Only level 0 counts in the light bake**, as the other kit pieces do it.
+5. **Only one level counts in the light bake**: level 0 of light pieces, level 1 or `_mid` of heavy ones (task 2).
 
 ## Risks, largest first
 
-- **The light bake.** Level 0 of all placed plants grows from 0.5 to about 8 million triangles, chunks not counted. The baker takes about 4 GB today, the night 6 to 7. Measure with the coarse bake first (UNITY_RUN step 7); way out: proposal 10.
+- **The light bake.** The baker sees about 2 million triangles of plants instead of 0.5 (8 without task 2), chunks not counted. It takes about 4 GB today, the night 6 to 7. Measure with the coarse bake first (UNITY_RUN step 7); if it is still too much, lower `BakeWhole` in `IwPlantBake.cs`.
 - **Unity's own surface shader generator, FXC and HLSLcc have not seen the shader.** The offline check expands it by hand after the known generated code and compiles 348 variants with DXC against Unity's own include files; it cannot
   show what the generator makes of the source. A test with a separate HLSL parser was refused by the permission rules here and left out. First thing to look at after the import.
 - Direct3D 11: leaf shadows and alpha to coverage can only be judged on the owner's machine.
@@ -87,7 +101,7 @@ State 2026-12-25. Written and compiled without a signed-in Editor: **no line of 
 8. `IwWorldCapture` draws without MSAA, the game has 2x: leaf edges in pictures are harder than in the game. An option for 2 samples would show the truth.
 9. **Quality menu (`MenuSettingsApplier.ApplyQuality`), a proposal, nothing needed now.** Low already halves `lodBias`, so plants change level at half the distance (near mesh to 3 to 6 m, end at 30 to 45 m), and shadows follow the level.
    If Medium is too slow on the owner's machine, 0.75 there is the first thing to try. No own setting for plants.
-10. If the bake is too large: let level 1 stand in for level 0 above 3,000 triangles while baking (in `BakeOpenScene`, as `Solids` does it for occlusion). The shade on ground and walls comes from the outline, which both share.
+10. **Done by us, agreed (05:15):** the one line in `BakeOpenScene` (`IwWorldBuilder.Lighting.cs`): `bool ok = BakeWithSimplePlants(scene, () => BakeStates(ts, scene, res));` in place of `bool ok = BakeStates(ts, scene, res);`. Everything else is in `IwPlantBake.cs`.
 
 Read and right without a change: `IwMeshTrim`, `IwShadowMerge`, `IwDrawCount`, `RailCapture`, occlusion, `IwDrawDistance`, `GameSceneChecks`, `CafeHours`, `IwWorldRelight`, the light probes, the material `IW_Nature_WeedAtlas` of the stations.
 
