@@ -506,6 +506,22 @@ def patch(sp, seed):
     return out
 
 
+def olive_twig(seed):
+    """A shoot of an olive, 24 cm: narrow leaves in crossed pairs, grey-green, some with the silver side to the eye."""
+    r = rng_of("olive", seed)
+    ls = [leaf("oleander", "o%s%d" % (seed, i), 1700, length=0.056, ratio=0.20, top=((0.200, 0.240, 0.150), (0.225, 0.262, 0.172), (0.330, 0.360, 0.290))[i], gloss=0.22) for i in range(3)]
+    out = [L.tube([(0.004 * math.sin(3 * t), 0.235 * t, 0) for t in np.linspace(0, 1, 8)], 0.0017, 0.0008, (0.33, 0.31, 0.23))]
+    for i in range(11):
+        t = 0.05 + 0.90 * i / 10
+        for s in (-1, 1):
+            k = (0.80 + 0.35 * math.sin(math.pi * min(1, t * 1.1))) * (1 - 0.35 * t ** 4) * r.uniform(0.85, 1.12)
+            a = 0.95 - 0.35 * t + r.normal(0, 0.16)
+            d = L.unit((s * math.sin(a) * (1.0 if i % 2 else 0.72), math.cos(a), r.normal(0.12 if i % 2 else 0.35, 0.15)))
+            out.append(ls[2 if r.random() < 0.24 else i % 2].mesh(3, 8, k, fold=0.15, droop=r.uniform(0.0, 0.5), seed=(i, s)).frame(L.frame_of(d, (r.normal(0, 0.3), 0, 1)), (0.004 * math.sin(3 * t), 0.235 * t, 0.001 * s)))
+    out.append(ls[0].mesh(3, 8, 0.8, seed=99).frame(L.frame_of((0.05, 1, 0.1), (0, 0, 1)), (0.0006, 0.232, 0)))
+    return out
+
+
 CELLS = {                                                                        # name: (w, h, painter)
     # climbers, seen from 0.5 m
     **{"goya%d" % i: (134, 148, lambda i=i: flat(leaf("goya", i, length=0.078, **GREEN))) for i in range(3)},
@@ -554,6 +570,7 @@ CELLS = {                                                                       
     "hibiF": (112, 112, lambda: F.hibiscus(1, 0.115)), "hibiR": (36, 88, lambda: rolled(0)), "hibi0": (72, 100, lambda: flat(leaf("hibi", 0))), "hibi1": (72, 100, lambda: flat(leaf("hibi", 1, age=0.35))),
     "olea0": (44, 168, lambda: flat(leaf("oleander", 0, 1500))), "oleaF": (112, 112, lambda: __import__("tex_shrubs").oleander_flowers(1)),
     "tomatoC0": (196, 204, lambda: tomato_spray(0)), "tomatoC1": (196, 204, lambda: tomato_spray(1)), "nasuC": (192, 192, lambda: patch("eggplant", 0)), "mameC": (144, 144, lambda: bean_spray(0)), "hibiC": (132, 132, lambda: leaf_spray("hibi", 0, 24, 0.13, 0.95)), "mariC": (156, 140, lambda: marigold_spray(0)),
+    "oliveC": (88, 208, lambda: olive_twig(0)),
     "nasuS": (40, 96, ("pic", lambda w, h: skin("nasu", w, h, (0.040, 0.026, 0.042), (0.062, 0.036, 0.056), 1.0))), "kyuriO": (40, 88, ("pic", lambda w, h: skin("kyo", w, h, (0.520, 0.440, 0.120), (0.360, 0.370, 0.110), 0.6, 0.22))), "kyuriS": (48, 96, ("pic", lambda w, h: skin("kyuri", w, h, (0.150, 0.215, 0.080), (0.090, 0.165, 0.070), 0.6, 0.18))),
     "okraS": (32, 96, ("pic", lambda w, h: skin("okra", w, h, (0.225, 0.315, 0.115), (0.270, 0.350, 0.140), 0.35, 0.22))),
     "tomaR": (32, 32, ("pic", lambda w, h: skin("tr", w, h, (0.56, 0.095, 0.045), (0.52, 0.15, 0.05), 1.0))), "tomaO": (32, 32, ("pic", lambda w, h: skin("to", w, h, (0.60, 0.30, 0.055), (0.42, 0.38, 0.10), 1.0))),
@@ -570,8 +587,8 @@ LIFT = (1.30, 1.36, 1.18)
 
 def gain(n):
     stem = n.rstrip("0123456789")
-    if stem in GREENS or stem in ("goyaC", "asagaoC", "kyuriC", "tomatoC", "nasuC", "mameC", "hibiC"):
-        k = {"taro": 0.77, "nasu": 0.88, "nasuC": 0.86, "kyuri": 0.95, "kyuriC": 0.95, "hibiC": 0.80}.get(stem, 1.0)
+    if stem in GREENS or stem in ("goyaC", "asagaoC", "kyuriC", "tomatoC", "nasuC", "mameC", "hibiC", "oliveC"):
+        k = {"taro": 0.77, "nasu": 0.88, "nasuC": 0.86, "kyuri": 0.95, "kyuriC": 0.95, "hibiC": 0.80, "oliveC": 0.90}.get(stem, 1.0)
         return tuple(k * v for v in LIFT)
     return (1.30, 1.32, 1.20) if stem == "aloe" else (1.08, 1.08, 1.05) if stem in ("vincaCW", "vincaCP", "mariC") else (1.10, 1.10, 1.06) if stem in ("goyaY", "asagaoY", "nasuY") else (0.88, 0.90, 0.90) if stem == "okraY" else (1, 1, 1)
 
@@ -588,7 +605,7 @@ def matt(c, s, a):
 def paint(at, n):
     w, h, p = CELLS[n]
     if callable(p):
-        return at.cell(n, p(), pad=3, gain=gain(n), post=matt if n == "hibiC" else None)
+        return at.cell(n, p(), pad=3, gain=gain(n), post=matt if n in ("hibiC", "oliveC") else None)
     kind = p[0]
     r = rng_of("strip", n)
     if kind == "strip":

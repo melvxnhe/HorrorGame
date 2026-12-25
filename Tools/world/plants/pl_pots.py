@@ -136,14 +136,14 @@ def stock_corner(g):
 
 
 def old_house(g):
-    """Beside an old door: palm in the blue pot, kumquat, lily-turf straps, fern: nothing new for twenty years, everything alive."""
+    """Beside an old door: palm in the blue pot, kumquat, lily-turf straps, fern: nothing new for twenty years, everything alive; the white periwinkle sows itself."""
     g.pot("blueglaze", -0.420, 0.070, 0.290, plant="rhapis_a", soil="soil_b", k=1.0, tilt=0.012)
     g.pot("browngl", 0.355, 0.065, 0.300, plant="kumquat_a", soil="soil_b", k=1.12)
     g.pot("clay_moss", -0.110, 0.115, 0.200, plant="fern_b", soil="soil_b", lift=0.0)
     g.pot("glazed", -0.215, -0.130, 0.185, plant="omoto_a", soil="soil_b", k=0.95)
     g.pot("clay_moss", 0.080, -0.125, 0.165, plant="omoto_b", soil="soil_b")
-    g.pot("glazed", 0.560, 0.120, 0.150, plant="spider_b", soil="soil_c", k=0.82)
-    g.pot("clay", 0.545, -0.140, 0.140, plant="weeds_a", soil="soil_b")
+    g.pot("white", 0.560, 0.120, 0.165, plant="spider_b", soil="soil_c", k=0.95)
+    g.pot("white", 0.500, -0.130, 0.200, plant="vinca_a", soil="soil_b", k=1.0)
     g.empty("clay_moss", 0.215, -0.170, 0.110, n=2, upside=True)
     g.litter((-0.60, -0.20, 0.62, 0.22), 26, seed=7)
     g.moss_foot(-0.42, 0.07, 0.10, n=3, a0=-1.7, spread=0.8)
@@ -166,7 +166,7 @@ def crate_group(g):
 
 def proud(g):
     """The house where somebody waters twice a day: an oleander in the big pot, a box of pink periwinkle before it, marigold, geranium."""
-    g.pot("browngl", -0.330, 0.055, 0.340, plant="olea_a", soil="soil_a", k=1.0, h=0.27)
+    g.pot("browngl", -0.330, 0.045, 0.370, plant="olea_a", soil="soil_a", k=0.98, h=0.29)
     g.pot("clay", 0.045, 0.095, 0.240, plant="pela_c", soil="soil_a", k=1.12)
     g.pot("white", 0.310, 0.090, 0.235, plant="vinca_a", soil="soil_a", k=1.05)
     g.planter(0.080, -0.165, 0.02, (0.65, 0.21, 0.175), "box_salmon", soil="soil_a", plants=[("vinca_row", 0.0, 0.0, 1.0, 0.0)])
@@ -290,9 +290,19 @@ def hibiscus_pot(g):
 
 
 def oleander_pot(g):
-    g.pot("blueglaze", 0.0, 0.020, 0.340, plant="olea_a", soil="soil_a", k=1.0, tilt=0.01, h=0.31)
+    g.pot("blueglaze", 0.0, 0.020, 0.410, plant="olea_a", soil="soil_a", k=1.0, tilt=0.01, h=0.33)
     g.moss_foot(0.0, 0.02, 0.11, n=3, a0=-1.4)
     g.litter((-0.30, -0.26, 0.32, 0.20), 10, seed=25)
+
+
+def olive_pot(g, name="olive_a", yaw=0.0, seed=26):
+    """Potted olive beside a door (the two at the cafe): a tall pale pot, stones and two dry leaves on the earth."""
+    g.pot("white", 0.0, 0.0, 0.350, plant=name, soil="soil_b", k=1.0, tilt=0.006, h=0.345, yaw=yaw)
+    g.litter((-0.24, -0.26, 0.26, 0.20), 5, seed=seed)
+
+
+def olive_pot_b(g):
+    olive_pot(g, "olive_b", 1.9, 27)
 
 
 def tired_tomato(g):
@@ -343,7 +353,7 @@ def asagao_curtain(g):
 def goya_curtain(g):
     """Bitter melon: a wall of cut leaves with holes for the light, warty fruit, one that nobody picked has turned orange."""
     _frame(g, 1.78, 2.24)
-    s = [g.planter(-0.46, 0.0, 0.0, (0.72, 0.26, 0.220), "box_brown", soil="straw"), g.planter(0.38, 0.0, -0.02, (0.72, 0.26, 0.220), "box_brown", soil="straw")]
+    s = [g.planter(-0.46, 0.0, 0.0, (0.72, 0.26, 0.220), "box_salmon", soil="straw"), g.planter(0.38, 0.0, -0.02, (0.72, 0.26, 0.220), "box_salmon", soil="straw")]
     _net(g, "goya_net", 2.24)
     g.empty("black", 0.830, -0.080, 0.110, n=3)
     g.bucket(-0.72, -0.270, soil="water", d=0.235, h=0.215, fill=0.6)
@@ -642,6 +652,8 @@ PIECES = [
     _p("Tree_Potted_11", "potted", given_up, "pot", "a dead one, one full of weeds, the watering can"),
     _p("Tree_Potted_12", "potted", hibiscus_pot, "pot", "red hibiscus on a cane, marigold"),
     _p("Tree_Potted_13", "potted", oleander_pot, "pot", "oleander in a blue glazed pot"),
+    _p("Tree_Potted_14", "potted", olive_pot, "pot", "olive in a pale pot (the cafe door)"),
+    _p("Tree_Potted_15", "potted", olive_pot_b, "pot", "olive in a pale pot, its neighbour"),
     _p("Tree_GreenCurtain", "green_curtain", asagao_curtain, "pots", "morning glory on a net, closed in the evening", reach=0.6, rays=32),
     _p("Tree_GreenCurtain_B", "green_curtain", goya_curtain, "pots", "bitter melon on a net, fruit, straw on the planters", reach=0.6, rays=32),
     _p("Tree_GreenCurtain_C", "green_curtain", goya_young, "pots", "bitter melon, half a net full, fish boxes", reach=0.6, rays=32),
@@ -659,7 +671,8 @@ PIECES = [
 ]
 _names = lambda kind: [p.name for p in PIECES if p.kind == kind]
 KINDS = {
-    "potted": {"pieces": _names("potted"), "scale_clamp": [0.95, 1.08], "weights": {"Tree_Potted_2": 0.6, "Tree_Potted_3": 0.5, "Tree_Potted_11": 0.6, "Tree_Potted_10": 0.8}},
+    "potted": {"pieces": _names("potted"), "scale_clamp": [0.95, 1.08], "weights": {"Tree_Potted_2": 0.6, "Tree_Potted_3": 0.5, "Tree_Potted_11": 0.6, "Tree_Potted_10": 0.8, "Tree_Potted_14": 0.4, "Tree_Potted_15": 0.4},
+               "by": {"note": {"potted olive by the caf\u00e9 door (CD\u00a74)": ["Tree_Potted_14", "Tree_Potted_15"]}}},
     "potted_cluster": {"pieces": _names("potted_cluster"), "scale_clamp": [0.95, 1.06], "collider": "box", "weights": {"Tree_PottedCluster_F": 0.7},
                        "note": "1.3 x 0.5 m along local X, back edge (+Y, y = 0.25) against the house wall, front -Y; pots keep their true sizes"},
     "green_curtain": {"pieces": _names("green_curtain"), "scale_clamp": [0.95, 1.08], "collider": "box",

@@ -238,10 +238,10 @@ def shiso(seed, h=0.42, n=3):
 
 def kiku(seed, h=0.52, n=4, stakes=True):
     """Pot chrysanthemums grown for November: tall stems, green buds, brown rags at the foot."""
-    P = bushy(seed, h, n, ["kiku0", "kiku1", "kiku1"], 1.45, 14, spread=0.26, r0=0.0040, opposite=False, el=(-0.25, 0.7), fold=0.3, droop=0.7, start=0.10, petiole=0.008, old="kikuD", old_below=0.30, size=(0.9, 1.05, 0.55), wobble=0.08, foot=0.05, flex=0.15, pull=2.0)
+    P = bushy(seed, h, n, ["kiku0", "kiku1", "kiku1"], 1.55, 25, spread=0.30, r0=0.0040, opposite=False, el=(-0.30, 0.75), fold=0.3, droop=0.7, start=0.05, nv=1, petiole=0.008, old="kikuD", old_below=0.30, size=(0.9, 1.05, 0.55), wobble=0.08, foot=0.05, flex=0.15, pull=2.0)
     r = P.r
     for pts, _ in P.ends:
-        for i in range(4):
+        for i in range(2):
             p = pts[-1] + polar(i * GOLDEN, 0.9) * r.uniform(0.012, 0.028)
             P.fruit("stems", p, UP, [(0, 0.001), (0.005, 0.0042), (0.009, 0.0025)], 3, 3, box="green", keep=0.2)
     return P
@@ -364,7 +364,7 @@ def rhapis(seed, h=1.05, canes=6, fan=7):
             el = lerp(0.25, 1.15, i / (m - 1)) + r.normal(0, 0.1)
             pl = r.uniform(0.13, 0.20)
             c = p + polar(az, el) * pl
-            P.stalk(p, c, 0.0040, "green", 0.006, keep=0.8)
+            P.stalk(p, c, 0.0068, "green", 0.010, keep=0.95)
             axis = unit(polar(az, el - 0.35))
             side = unit(np.cross(axis, UP))
             nrm = np.cross(side, axis)
@@ -472,7 +472,7 @@ def hibiscus(seed, h=0.72, n=6, flowers=5, rolled=3, w=0.24):
 
 
 def oleander(seed, h=1.10, n=6, flowers=6, k=1.0):
-    """Kyochikuto in a big pot: canes that fan out, narrow leaves in threes, pink bunches at the ends: a tall light form against a wall."""
+    """Kyochikuto in a big pot: canes that fan out, narrow leaves in threes, pink bunches at the ends: cut back every year, so it is a round bush and no vase."""
     P = Plant(seed, 0.25)
     r = P.r
     ends = []
@@ -480,7 +480,7 @@ def oleander(seed, h=1.10, n=6, flowers=6, k=1.0):
         a = b * GOLDEN + r.normal(0, 0.2)
         q = math.sqrt((b + 0.3) / n)
         ln = h * r.uniform(0.85, 1.05) * (1 - 0.22 * q)
-        pts = curve(polar(a) * 0.05 * q - [0, 0, 0.01], polar(a, 1.571 - 0.62 * q), ln, 7, pull=0.30, wobble=0.07, r=r)
+        pts = curve(polar(a) * 0.07 * q - [0, 0, 0.01], polar(a, 1.571 - 0.86 * q), ln, 7, pull=0.22, wobble=0.07, r=r)
         P.group()
         P.stem("grey", pts[[0, 2, 4, 7]], 0.0085, 0.0035, 5, 2)
         tops = [(pts, 0.13, 1.0, 12)]
@@ -498,7 +498,7 @@ def oleander(seed, h=1.10, n=6, flowers=6, k=1.0):
                 for j in range(3):
                     az = i * 1.047 + j * 2.094 + r.normal(0, 0.15)
                     dd = polar(az, lerp(0.35, 1.05, t) + r.normal(0, 0.12))
-                    P.leaf("olea0", p, dd, _leafn(dd, 0.2, r), 1.30 * k * s0 * lerp(1.10, 0.85, t) * r.uniform(0.85, 1.1), fold=0.12, droop=r.uniform(0.2, 0.8), nv=1, sway=0.2, keep=r.random())
+                    P.leaf("olea0", p, dd, _leafn(dd, 0.2, r), 1.42 * k * s0 * lerp(1.10, 0.90, t) * r.uniform(0.85, 1.1), fold=0.12, droop=r.uniform(0.2, 0.8), nv=1, sway=0.2, keep=r.random())
     for b in range(4):                                                                       # young shoots from the foot hide the bare legs
         a = -1.57 + (b - 1.5) * 1.0 + r.normal(0, 0.2)
         line = curve(polar(a) * 0.03 - [0, 0, 0.01], polar(a, 1.05), h * r.uniform(0.30, 0.46), 3, pull=-0.2, wobble=0.06, r=r)
@@ -515,6 +515,34 @@ def oleander(seed, h=1.10, n=6, flowers=6, k=1.0):
         nn = unit(UP * 0.8 + polar(-1.57, 0) * 0.5 + np.array([c[0], c[1], 0]) * 2.0)
         P.group()
         ball(P, "oleaF", c + nn * 0.030, nn, r.uniform(0.95, 1.15), 0.040)
+    return P
+
+
+def olive(seed, h=1.0, trunk=0.34, n=6, lean=0.05):
+    """Olive in a pot, as it stands beside doors of shops: a grey stem, thin upright boughs, an airy silver crown; pruned, never dense."""
+    P = Plant(seed, 0.22)
+    r = P.r
+    P.group()
+    st = curve((0, 0, -0.01), (lean, 0.02, 1), trunk + 0.02, 4, wobble=0.10, r=r)
+    P.stem("grey", st, 0.0125, 0.0095, 7, 2)
+    top, H = st[-1], h - trunk
+    for b in range(n):
+        P.group()
+        a, q = b * GOLDEN + r.normal(0, 0.2), math.sqrt((b + 0.2) / n)
+        ln = H * (1.0 - 0.20 * q) * r.uniform(0.90, 1.03)
+        pts = curve(top - UP * 0.10 * q * trunk, polar(a, 1.50 - 0.95 * q), ln, 6, pull=0.75, wobble=0.10, r=r)
+        P.stem("grey", pts[[0, 2, 4, 6]], 0.0062, 0.0022, 4, 2)
+        for i in range(9):
+            t = lerp(0.18, 0.97, i / 8) + r.normal(0, 0.02)
+            p, d = at(pts, min(t, 1.0))
+            az = a + i * GOLDEN + r.normal(0, 0.3)
+            dd = unit(polar(az, lerp(0.10, 0.75, t) + r.normal(0, 0.18)) + d * 0.35)
+            k = lerp(1.0, 0.72, t) * r.uniform(0.82, 1.12)
+            P.leaf("oliveC", p, dd, _leafn(dd, 0.35, r), k, 0.35 * r.uniform(0.6, 1.3), 0.55 * r.uniform(0.3, 1.4), twist=r.normal(0, 0.3), nv=3, sway=0.35, keep=r.random())
+            if i % 2 == 0:                                                                    # a second shoot turned across, so no twig is one flat card
+                d2 = unit(polar(az + r.uniform(1.4, 2.4), lerp(-0.15, 0.6, t)) + d * 0.3)
+                P.leaf("oliveC", p, d2, _leafn(d2, -0.2, r), k * 0.80, 0.35, 0.8 * r.uniform(0.4, 1.3), twist=r.normal(0, 0.5), nv=2, sway=0.35, keep=0.7 * r.random())
+        P.leaf("oliveC", pts[-2], unit(pts[-1] - pts[-2] + UP * 0.02), _leafn(polar(a, 0.5), 0.3, r), 0.80, 0.4, 0.3, nv=3, sway=0.4, keep=0.95)
     return P
 
 
@@ -1049,7 +1077,8 @@ ARCH = {
     # round 1b: plants with a strong form, one of them carries a group
     "ajisai_big": (88, 80, lambda n: hydrangea(n, 0.60, 9, 7, ("ajisaiB", "ajisaiB", "ajisaiF"), 0.85, 1.08, 0.06, 1.12)), "ajisai_rose": (72, 64, lambda n: hydrangea(n, 0.50, 7, 5, ("ajisaiR", "ajisaiF"), 0.80, 1.0, 0.045, 1.05)),
     "hibi_a": (72, 80, lambda n: hibiscus(n, 0.72, 6, 6, 3, 0.25)), "hibi_b": (56, 64, lambda n: hibiscus(n, 0.55, 5, 4, 2, 0.20)),
-    "olea_a": (88, 120, lambda n: oleander(n, 1.12, 6, 8)),
+    "olea_a": (100, 108, lambda n: oleander(n, 0.86, 7, 9)),
+    "olive_a": (80, 120, lambda n: olive(n, 1.02, 0.36, 7)), "olive_b": (80, 116, lambda n: olive(n, 0.96, 0.31, 6, -0.07)),
     "vinca_row": (88, 40, lambda n: vinca(n, 0.28, 0.60, 22, "P", 0.27, 60, 17)), "vinca_roww": (88, 40, lambda n: vinca(n, 0.27, 0.62, 22, "W", 0.27, 60, 17)),
 }
 
