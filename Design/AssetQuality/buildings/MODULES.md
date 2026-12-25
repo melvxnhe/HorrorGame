@@ -1,0 +1,173 @@
+# Building generator: modules and contracts
+
+For everybody who works on `Tools/world/blender/bldg/`. State: the split of 2026-12-25, output identical to before. Paths below are relative to `Tools/world/blender/` unless they begin with `Tools/`, `Assets/` or `Design/`.
+
+## 1. Commands
+
+`P=/home/user/bpyvenv/bin/python`. A full run or a render goes through the queue of the work area (one Blender at a time).
+
+| What for | Command | Time |
+|---|---|---|
+| Some buildings, nothing exported | `$P Tools/world/blender/buildings.py --only=b_r122n_14,J,Bldg_Pref2` (ids, types A to J / canopy / ..., `backdrop`, chunks) | seconds |
+| The same, whole chunks of them as FBX | add `--export` (deletes nothing, adds new materials to the registry) | |
+| From Python (picture lab) | `import buildings as B; obs = B.build_one(b)` (b = a layout entry or a dict like one), `B.build_objects(["b_r122n_14"])` | |
+| What did I change? | `$P Tools/world/blender/bldg_hash.py --ref=HEAD --list` (every object: same / order / changed / new / gone) | 1 to 2 min |
+| What does it cost? | `$P Tools/world/blender/bldg_budget.py --compare=Design/AssetQuality/buildings/baseline_budget.json` (`--only=...`, `--textures`, `--no-build`) | 15 s |
+| Faces in one plane | `$P Tools/world/blender/buildings_zfight.py` | |
+| Pictures of one module | `$P Tools/world/textures/buildings_textures.py --only=walls` (also function names: `--only=tex_doors`) | |
+| Everything, as the integrator does | `$P Tools/world/blender/buildings.py`, then `streets_build.py`, `nature_build.py`, `streets_edges.py`, `check_houses.py`, `Tools/world/upgrade/check_clearance.py` | |
+
+- **Every run of `buildings.py`, also with `--only`, writes `Bldg_Parts_*.png`; a full run and `--export` write `Tools/world/materials/buildings.json`.** These and all FBX and PNG files are the integrator's: do not commit them, `git checkout --` them before you merge.
+- Before a merge: `bldg_hash --list` shows only objects you wanted to change. A module that only moved code shows nothing.
+- `build_one` gives `<id>`, `<id>_detail`, `<id>_pane`, `<id>_shop_detail` exactly as the full run, and its own share of the chunk objects as `<id>_roofkit_detail`, `<id>_decal`, `<id>_glow_decal` (a far house: `<id>_Merged`). It does not empty the scene. Give each sample an own `id`.
+- `buildings_preview.py` and `buildings_gallery.py` (Cycles) draw `<...>_glow_decal` as white cards round lit windows: the shader that adds this light exists in Unity only. Hide these objects in a picture, or add them as light.
+
+## 2. Who holds what
+
+Import runs one way, in this order; import from the left only, never back. What two later modules need goes to an earlier one.
+
+| Module | Holds |
+|---|---|
+| `bldg/core.py` | `CTX`, `MATERIALS` / `M()` / `T()`, paint atlas, `MB`, `Fa`, vectors, basic solids (`fbox`, `frect`, `box`, `obox`, `tube`, `pipe4`, `fprofile`, `bevel_slab`, `strap`), random rows, poles and props near a front, counters `STATS` `YARD` `FILL` |
+| `window_rims.py` | light of lit openings on the wall (`Rims`, `cell_light`, `rim_look`, `WHEN`, `RIM`) |
+| `bldg/walls.py` | wall materials, `WALL_MAT`, pending walls and openings, free places on a wall, corner trims, siding of ground floors, base vents |
+| `bldg/signs.py`, `bldg/windows.py`, `bldg/fittings.py` | sign boards / windows, grilles, sudare, `rim()` / air conditioners, meters, hoods, lamps, pots, laundry, dishes, tanks, aerials |
+| `bldg/roofs.py` | roof materials, `roof_pitched`, `roof_flat`, `add_roof`, downpipes, solar heater, roof things of the core (`roof_kit`) |
+| `entrances.py` | door leaves, `doorset`, `entrance` (porch), `door`, `back_door` |
+| `bldg/balcony.py`, `bldg/marks.py`, `bldg/yard.py` | balconies and railings / marks on blank side walls (`WALL_MARKS` by id) / front yard, garden wall, piers, pad, carport |
+| `bldg/house.py` | type A, and what other types borrow: `storey_plan`, `side_windows`, `back_fill`, `side_fill` |
+| `shop_rooms.py`, `bldg/shops.py` | rooms behind glass / types C and D, shop fronts, shutters, `SHOP_ROOMS` by id |
+| `bldg/boxes.py`, `bldg/sheds.py`, `bldg/blocks.py`, `bldg/scaffold.py` | type B / J / E and F / scaffold of `b_mound_apartment80s` |
+| `bldg/landmarks.py` | type G, canopy, bell tower, station, tower |
+| `backdrop_kit.py`, `bldg/backdrop.py` | far houses |
+| `buildings.py` | layout, chunks, `build_mesh`, `build_one`, export, registry. Nobody but the integrator changes it; only a **new module** needs a line there |
+
+Pictures: `Tools/world/textures/bldg_tex/` `walls` (also garden wall, ground decals, wall marks), `roofs`, `windows`, `signs` (also shutters, shop fronts, goods), `facade` (far town, landmarks), `fittings` (doors, air conditioner, railing, fence, net), `common` (`save`, noise, fonts); drawings behind them in `door_textures.py`, `shop_textures.py`, `store_textures.py`, `win_things.py`. A new picture: a function with its own fixed seed, added to `ALL` of its module. Only `tex_roofslate` depends on another one (`tex_rooftile`, runs before it).
+
+So that eleven branches merge: change only your own modules; new material, new helper, new counter in your own file; a public name exists once in the whole package (`buildings` re-exports all of them, the last import would win), private helpers begin with `_`. You need a change in a foreign function: add a keyword argument whose default keeps today's result, one line, and say so in your report.
+
+## 3. How one building is made (`buildings.build_mesh`)
+
+`BUILDERS[type](mb, b, rng)` -> `side_wall_marks` -> `roof_kit` -> `flush_walls`. Far houses: `build_backdrop(mb, b, rng)`.
+
+- **Frame of the building**: metres, centre of the footprint at the origin, z = 0 the ground, **front = -y**, right = +x (seen from the street: `Fs[0]` runs left to right). `W, D = b["size"]`. `buildings.py` turns and moves it into the world afterwards (`place`): never do it yourself.
+- **Frame of a facade `Fa(o, r, n, L)`**: `F.P(a, z, d)`: `a` along the wall from its left end as seen from outside (0 to `F.L`), `z` up, `d` out of the wall along `n` (negative = into the house). `rect_facades(x0, x1, y0, y1)` returns front, right, back, left.
+- `b`: the layout entry: `id type size height storeys roof roof_color wall frontage yard_depth front{wall, gate, parking_pad} shutter_width scaffolding facing center zone variant`, sometimes more (`upper_wall`, `curved_corner`, `u2`, `ground`). Read only.
+- `mb` = the house: gets a collider, a lightmap, casts shadow, may hide what is behind it.
+
+### Random numbers
+
+`rng` (choices of the first version), `U()` = `CTX.urng`, `V()` = `CTX.vrng` are **rows**: one call more or less, or in another order, changes every later window, balcony and lamp of the house. Keep every existing call, also when its result is not used any more (`rng.random()` with a comment). **A new choice takes its own row: `r = own_rng("what", round(a, 2))`** (seed = building id + your words): it moves nothing else.
+
+### `CTX`, the building in work (set and emptied by `build_mesh`)
+
+| Field | Meaning |
+|---|---|
+| `det` | detail mesh. Write to it through `dmb(mb)` only: without one (far houses) it returns `mb` |
+| `dec` | decals of the building (`MB`), None for far houses |
+| `kit` | thin roof parts (`MB`), for all houses |
+| `walls`, `rims` | openings not cut yet; lights noted by `rim()`. Do not touch: `wallq`, `cut`, `rim` |
+| `rooms`, `panes`, `shop_floor` | shop rooms `[(F, a0, Room)]`, glass `[MB]`, floor of the shop front in work |
+| `bid`, `home`, `xf` | id, centre in the world, (turn, x, y) |
+| `fill` | dict of the summer fill, None = none (`fill_on()`); `sudare_p`, `back_lit`, `shop_lit`, `night_extra` |
+| `roof_style`, `roof_overhang`, `antenna` | set by `add_roof` / `tv_antenna`: "jtile", "slate", "metal"; metres; (x, y) |
+| `poles`, `cars`, `props`, `lanes` | things of the layout in the world: ask with `poles_on`, `props_on`, `yard_cars`, `road_cuts` |
+| `notes` | empty dict per building for what your module must remember between two of its functions: `CTX.notes["yard_gate"] = a` |
+
+Counters: `FILL["my_thing"] = FILL.get("my_thing", 0) + 1`; they are printed at the end of a full run.
+
+## 4. Functions other modules rely on
+
+Name, order of arguments, return value and the "stays" column are the contract. What it looks like inside is yours.
+
+| Function | Does, returns | Stays |
+|---|---|---|
+| `walls(mb, pts, z0, z1, mat, bevel=0.0)` | wall ring round `pts` (2D, counter-clockwise from above); chamfered corners with `bevel` | walls are **pending** until `flush_walls()`. One call per material zone; an opening must lie wholly in one zone |
+| `wallq(mb, a, b, z0, z1, mat)` | one pending wall from a to b, outside on the right | |
+| `cut(mb, F, a0, a1, z0, z1)` | opening in a pending wall. **True**, or **False** when no single wall holds it (under 2 cm to its end, zone border) or it meets an opening: then the caller builds its part in front of the wall | openings are cut **before** `flush_walls`; the caller closes the hole (frame, pane, back) |
+| `holes_on(mb, F)`, `free_spot(mb, F, cands, w, z0, z1)`, `spot(mb, F, occ, cands, w, z0, z1, margin=0.5, gap=0.08)`, `wall_covers(mb, F, a0, a1, z)` | openings `[(a0, a1, z0, z1)]`; first middle `a` of `cands` that is free, or None; `occ` = your own list of the same boxes, add to it what you hang up | |
+| `corner_finish(mb, W, D, z0, z1, wm, trim_only=False)` | corner trims for `TRIM_WALLS` | |
+| `window(mb, F, a, z, w, h, rng, small, office, amado, grille, frame, cheap, glass, closed_p)` | window with the clear opening `w` x `h`, **middle at `a`, lower edge at `z`**. Cuts the wall (5 cm wider all round), frame, two sashes, sill, shutter box (`amado` = material of the closed shutter or None), `grille` bars, maybe a sudare, light on the wall. `glass=(material, (u0, v0, u1, v1))` fixes the pane. Returns the pane's material | calls to `rng`; panes are quads in `mb` with an `IW_Window_*` material, 45 and 75 mm behind the frame's face, u to the right and v up as seen from outside; `rim()` is called once per window |
+| `glass_for(rng, small, office)` | (material, uv cell) of a pane: lit or dark, 4 x 4 cells | shares of lit windows (evening 29 %, night 23 %) |
+| `rim(mb, F, (a0, a1, z0, z1), material, uv cell, picture="WinLit", frame=None)` | notes the light of a lit opening; call it after `cut` | the numbers in `window_rims.py` are light, not form |
+| `door(mb, F, a, w, h, kind, z=0.0, canopy, steps, frame, side_steps, landing)` | door with canopy and steps, middle at `a`, floor at `z`; `kind` = a cell of `DOOR_CELLS` or a tuple to draw from | **place of the door, floor height, landing**: the player's ways, lamps and props stand there |
+| `doorset(mb, F, a, w, h, z, kind, r, ...)` | leaf (or sliding `pair`) in its frame, 100 mm deep. Returns the leaf's material | |
+| `entrance(mb, F, a, base, style, wm, lim, ...)` | recessed porch with door; **False** = no room, the caller sets `door()` | |
+| `back_door(mb, F, a, base, occ)` | kitchen door, adds its box to `occ` | |
+| `balcony(mb, F, a0, a1, zf, rng, depth=0.9, solid, wall_mat, laundry, ac, units, unit_ac)` | slab (top at `zf`), railing 1.1 m, poles, fill | nothing under 2.6 m stands out more than before |
+| `railing(mb, F, a0, a1, z0, z1, d, mat, posts, pitch)` | bar railing at depth `d`; use it for every railing near a walk route (cut-out cards only far away) | |
+| `add_roof(mb, b, W, D, z_eave, wall_mat, rng, overhang, caps, t, gutter, shed_mat)` | the roof the layout names (`hip hip_tile gable shed flat`), top at `b["height"]`; sets `CTX.roof_style` | height; gable triangles are its part, the wall ring ends at `z_eave` |
+| `roof_pitched(mb, W, D, z_eave, z_ridge, kind, mat, wall_mat, ...)` | hip or gable roof over a box round the origin, ridge along the longer side, with gutters and downpipes (for another place: own `MB`, then `mb.append(roof, off=(x, y, 0))`). Returns the height of the eave's edge | |
+| `roof_flat(mb, pts, z_top, parapet, coping, inset)` | roof surface, parapet inside, coping. The outside of the parapet is wall: `walls(..., z_top, ...)` | |
+| `rainpipe`, `flat_rainpipe`, `acunit(mb, F, a, z, d0, bracket)`, `gas_meter(mb, F, a)`, `elec_meter(mb, F, a, z)`, `vent_hood(mb, F, a, z)`, `lamp_box`, `porch_lamp`, `drain_pipe`, `tv_antenna(mb, x, y, z0, rng)` | one thing on facade `F` at `a`; nothing looks for free room by itself: ask `free_spot` / `spot` first | `lamp_box`: its lit face carries `IW_Bldg_PorchLamp` |
+| `storey_plan(b, base, ground_h=None, parapet=0.5)` | (floor heights, storey height, height of the eave) | |
+| `side_windows`, `back_fill(mb, b, F, base, fl, kind, ...)`, `side_fill` | windows and services of sides and backs, used by A to F | |
+| `front_yard(mb, b, rng, W, D, a_door, cars)`, `yard_cars`, `porch_steps_side` | front yard from `b["front"]`: wall line at y = -D/2 - yard_depth + 0.25 | that line, its openings and the pad: `nature_lib.front_wall_lines` and the layout's cars use them |
+| `shopfront(mb, F, a0, a1, h, lit, rng, store, frame, door_at, floor, opened, office)` | glass front with bays up to 2 m: a real room when `SHOP_ROOMS` has the id, else a picture | glass plane 30 mm before the wall, plinth 0.25 m |
+| `shutter(mb, F, a0, a1, h, paint)`, `sign_band(mb, F, a0, a1, z0, z1, key, lit, ...)`, `sign_blade`, `text_board(mb, F, a0, a1, z0, z1, d, key, mat, aspect=4.0)` | `key` = text cell in `SIGNS["band"]` / `["vert"]` (`Bldg_Signs_index.json`, from the names in the layout); missing key = no sign | the face of a sign is **one plane** (`check_houses.py`: signs) |
+| `mark(F, name, a, z0, w, h, d=0.010, flip)` | decal of `Bldg_WallMarks` into `CTX.dec` | |
+| `pole_pieces(F, a0, a1, z, d)`, `poles_on`, `props_on` | cut a part back round a pole of the layout: everything that stands out more than 5 cm and is longer than 1 m asks | |
+
+Solids: `fbox(mb, F, a0, a1, z0, z1, d0, d1, mat, skip_back=True, extra_skip=())` leaves out the face to the wall; `extra_skip` = outward directions of more faces nobody sees. `bevel_slab` for edges that catch light, `tube(..., sides=6)`, `fprofile(mb, F, a0, a1, [(d, z), ...], mat)` for mouldings. `mb.poly(pts, mat, uv, basis)`: **corners counter-clockwise seen from outside** (Unity draws one side only); `mb.poly_n(pts, n, mat, uv)` turns them so that they look along `n`. Two planes closer than 3 mm flicker (`buildings_zfight.py`).
+
+## 5. Meshes, UVs, colours, paints
+
+- **Flat shading**: every polygon has its own corners, normals come from the faces. No smooth groups: a round thing needs enough sides, or light in the texture.
+- **UV** when none is given: metres (along the wall, height), or (x, y) on faces that lie flat; `basis=(e, s)` lays them along a slope. The material's `tiling` turns metres into repeats: a picture of 2 m has `tiling=(0.5, 0.5)`. Atlas cells need explicit UVs.
+- **Vertex colours**: houses have none (shader `Standard` and `IW/Town` ignore them). Only two objects carry the layer `Col`: `_shop_detail` (light of the room, shader x 2) and `_glow_decal`. A mesh with a new layer needs a shader that reads it.
+- **Paint atlas**: a material that is only a colour (no picture, light, cut-out, transparency, shader) becomes one cell of `Bldg_Parts` and draws together with all others as `IW_Bldg_Parts`. Its own UVs are lost and its name is in no mesh. So a plain paint is free: `M("IW_Bldg_MyPaint", (r, g, b), None, None, smooth, metal)` at the top of your module, nothing else (31 of 64 cells are used; over 64 the picture grows by itself). Not in the atlas: `IW_Bldg_Cloth*`.
+- `M()` belongs at the top of a module, not inside a function (`rim_look` is the one exception): the atlas is laid out once. A name is registered once, else an assertion stops you.
+- `M(name, colour, T("Siding"), T("Siding", "Normal"), smooth, metal, emission=, emissionTex=, tiling=, cutout=, transparent=, night=, extra={"shader": ..., "props": {...}, "keywords": [...]})`. A state `<name>_Night` is a second entry of that name: the night scene swaps it in.
+- Every picture a material adds is one more draw per house that uses it. A new wall: prefer a tint of an existing picture. Two wall materials with the same picture must have the same `tiling` (`rim_look` stops you otherwise).
+- **Looks**: `Tools/world/materials/looks/{town,walls,glass}.json` lay shader and values over materials **by name**: all large wall materials, `ConcretePad`, `PilotisFloor`, `BlockWall`, `WallCap`, `Facade*` get `IW/Town`; the unlit and lit house windows and `ShopGlass`, `CivicGlass*` get `Iwatsuki/Window`. A new or renamed wall or pane needs its name there too, or it stays plain `Standard`.
+- `Iwatsuki/Window` counts on the atlas: 4 x 4 windows of two panes in `Bldg_WinDark` / `Bldg_WinLit`, same cells in both (by day the lit ones become `IW_Window_Dark` on the same UVs), upper two rows = rooms in 3D, lower two = the picture itself. New cells: change picture, `wuv` and `_Panes` together.
+
+## 6. Objects and what their names cause in Unity
+
+| Object | Made of | Collider | Shadow | Lightmap | Notes |
+|---|---|---|---|---|---|
+| `<id>` | `mb` | yes | yes | yes | hides what is behind it through its opaque parts (`OccluderPrefixes`, `SolidPrefixes` "Bldg_") |
+| `<id>_detail` | `dmb(mb)` | **no** (token `detail`) | yes, one caster together with `<id>` (`IwShadowMerge.House`) | yes | everything small. What a player can walk into below 2 m belongs to `mb` |
+| `<id>_pane` | `CTX.panes` | yes | yes | yes | clear glass before a room |
+| `<id>_shop_detail` | `CTX.rooms` | no | no | no | own light in the vertex colours; from 45 m on a version without small parts |
+| `<chunk>_roofkit_detail` | `CTX.kit` | no | no | no | ambient light and sun only; cells of 60 m, gone from 130 m on |
+| `<chunk>_decal` | `CTX.dec` | no | no | yes | contact shadows, stains, wall marks |
+| `<chunk>_glow_decal` | `window_rims` | no | no | no | light of lit windows; UV layers `UVMap` and `Wall`, colours `Col` |
+| `<chunk>_Merged` | far houses | yes | yes | yes, 0.4 texels per metre | |
+
+- **No collider** for any object or chunk whose name contains `wire cable leaves leaf foliage canopy decal marking weed trees detail` (`IwWorldConfig.NoColliderTokens`). No shadow: `_decal`, `_shop_detail`, `_roofkit_detail`. So no building id and no new object name may contain these words by chance (`b_plaza_canopy` does: one walks through its posts, as before).
+- `IwLightmapUv` makes the lightmap UVs of all `Bldg_*` files at import: pieces under 0.18 m wide or 0.08 m2 read the light of the sheet next to them. Large flat faces are cheap, thousands of 0.2 m tiles cost light-page room. Density: 2.5 / 1.25 / 0.6 texels per metre near a route / within 30 m / beyond.
+- `IwMeshTrim` drops tangents where no material of the renderer has a normal map or a shader outside its list (`Iwatsuki/Window`): one such slot costs them for the whole mesh. The houses need them anyway; keep `_detail` free of both. Meshes over 64,000 corners are not batched.
+- Material names, found **by prefix**: do not rename, and do not begin another name with them.
+
+| Name | What it causes |
+|---|---|
+| `IW_Bldg_ShopGlassLit*`, `StoreGlass*`, `CivicGlassLit*`, `SignBandLit*` | a real area light before every such face over 0.12 m2 in the core (`IwWorldBuilder.LightSources.cs`): a second pane = a second light |
+| `IW_Bldg_PorchLamp*` | a lamp at every connected piece; `PinnedDoors` looks for the lamps of `b_p6l_04` and `b_p2se_10` within 1 m of their place |
+| `IW_Window_Lit*` | light off by day; `LitWarm LitWarmEve LitCool LitCoolEve LitNight` become `IW_Window_Dark` |
+| `IW_Window_Dark`, `IW_Bldg_ShopGlass`, `IW_Bldg_CivicGlass` | checked for too much sky in the glass; televisions stand behind six `IW_Window_Dark` panes found by place (0.6 m, `iwatsuki_smalllife.json`) |
+| `IW_Bldg_Facade*` | light off by day; the stations use the same picture |
+| `IW_Bldg_Cloth*`, `IW_Bldg_ScaffoldNet` | taken out of the mesh near a walk route and set swinging: single pieces, free on all sides |
+| `IW_Bldg_SteelDark`, `PipeGrey`, `ACBody` | asked for by name (`core.KEEP`) |
+| `IW_Bldg_WallMarks` | shader `Iwatsuki/WallMark`, drawn after the walls; the stations use it too |
+| names with `Window Glass Sign Door Amado Shutter StoreGoods` | service cables hook nothing there (`streets_world.SOFT`): a new opening or sign has one of these words in its material |
+| words like `Grass Wood Timber Tile Stone Concrete Steel` | sound of steps on it (`IwWorldConfig.SurfaceKeywords`; the surface with the most triangles counts for the whole object) |
+
+- Pictures: at most 1024 px in Unity unless the file is 2048 or more (`IwImportRules`); `Bldg_RoofTile`, `Bldg_RoofSlate` 512, `Bldg_Grille` 256: a sharper roof picture needs its row there changed. `*_Normal` = normal map, 1 byte per pixel; without alpha half a byte.
+
+## 7. Things outside that count on today's houses
+
+- **Ids and chunks by name**: `Tools/world/station/scenery_world.py` (`CHUNKS`, `FAMILY`, `BOXES`, `FLATS`: a chunk that is split anew, e.g. `Bldg_RailRoad_2`, must be added there), `b_station_p12` (trains), `SHOP_ROOMS`, `WALL_MARKS`, `roof_kit` exceptions.
+- **Places on a wall**: `Tools/world/layout/lights_r2.py` (`WALLS`, `EAVE`, `HALL`: small lamps on twelve houses), televisions and the noodle shop's curtain (`iwatsuki_smalllife.json`), one kitchen window of `b_west_brown4` (`Tools/town_life/place_beats.py`), cable hooks and poles (`streets_build.py` measures the finished FBX: runs after `buildings.py`). Moved a wall lamp's place, a gallery, a pent roof or those windows: say so in the report.
+- **Footprint** on the ground, door place and floor height, height of the house: layout, walk routes, props and cars. `check_clearance.py` finds props in walls, `check_ways_back.py` places one cannot leave.
+
+## 8. Limits
+
+| | Now | Limit |
+|---|---|---|
+| Triangles, whole set | 989,536 | +8 % on average over the fixed views (PLAN.md) |
+| One chunk file | | over 270,000 it is split, at 300,000 `buildings.py` stops |
+| Textures of the buildings | 58.3 MB | +45 MB |
+| Textures of the town (`IwMaterialBuilder`) | 281.4 MB | 290 MB until thread C raises it |
+
+Per building and type: `baseline_budget.json`.
