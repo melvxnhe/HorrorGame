@@ -17,7 +17,7 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from bldg_tex import facade, fittings, roofs, signs, walls, windows  # noqa: E402
+from bldg_tex import facade, fittings, roofs, signs, wall_relief, walls, windows  # noqa: E402
 from bldg_tex.common import *  # noqa: E402,F401,F403      (paths, fonts and helpers have always been names of this module too)
 from bldg_tex.common import _fit_font, log  # noqa: E402,F401
 from bldg_tex.walls import *  # noqa: E402,F401,F403      (and so have the drawing functions)
@@ -27,7 +27,7 @@ from bldg_tex.signs import *  # noqa: E402,F401,F403
 from bldg_tex.facade import *  # noqa: E402,F401,F403
 from bldg_tex.fittings import *  # noqa: E402,F401,F403
 
-MODULES = {"walls": walls, "roofs": roofs, "windows": windows, "signs": signs, "facade": facade, "fittings": fittings}
+MODULES = {"walls": walls, "wall_relief": wall_relief, "roofs": roofs, "windows": windows, "signs": signs, "facade": facade, "fittings": fittings}
 ALL = [fn for m in MODULES.values() for fn in m.ALL]
 
 
