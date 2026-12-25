@@ -244,8 +244,8 @@ def front_frame(mb, F, bays, door_at, h, floor, frame, sill=None):
             fbox(mb, F, p0, p1, 0.0, floor, 0, 0.06, "IW_Bldg_Concrete"); fbox(dm, F, p0 + 0.03, p1 - 0.03, floor, floor + 0.018, 0.0, 0.075, "IW_Bldg_AluFrame")
 
 
-def shopfront(mb, F, a0, a1, h, lit, rng, store=False, frame="IW_Bldg_AluFrame", door_at=None, floor=0.1, opened=False, office=False, edges=None, sill=None, ceiling=None):
-    """Front of glass between a0 and a1 up to the head h. edges: the posts, where the bays are not all alike; sill: tiles of the foot under the glass; ceiling: height of the room."""
+def shopfront(mb, F, a0, a1, h, lit, rng, store=False, frame="IW_Bldg_AluFrame", door_at=None, floor=0.1, opened=False, office=False, edges=None, sill=None, ceiling=None, make_frame=None):
+    """Front of glass between a0 and a1 up to the head h. edges: the posts, where the bays are not all alike; sill: tiles of the foot under the glass; ceiling: height of the room; make_frame: draws the wood or metal round the glass instead of front_frame."""
     n = len(edges) - 1 if edges else max(1, int(math.ceil((a1 - a0) / 2.0)))
     pw = (a1 - a0) / n
     spec = SHOP_ROOMS.get(CTX.bid)
@@ -259,7 +259,7 @@ def shopfront(mb, F, a0, a1, h, lit, rng, store=False, frame="IW_Bldg_AluFrame",
             if i != door_at:
                 rng.randrange(4)          # the random row of the old picture fronts stays in step
         if shop_room(mb, F, a0, a1, h, bays, door_at, spec, floor, frame, opened, ceiling):
-            front_frame(mb, F, bays, door_at, h, floor, frame, sill)
+            (make_frame or front_frame)(mb, F, bays, door_at, h, floor, frame, sill)
             return
     gm = "IW_Bldg_StoreGlass" if store else ("IW_Bldg_ShopGlassLit" if lit else "IW_Bldg_ShopGlass")
     room = store and CTX.rooms is not None and store_room(mb, F, a0, a1, h, [(a0 + i * pw, a0 + (i + 1) * pw) for i in range(n)], n // 2, floor)
@@ -296,50 +296,5 @@ def shopfront(mb, F, a0, a1, h, lit, rng, store=False, frame="IW_Bldg_AluFrame",
         fbox(mb, F, a0, a1, 0.0, 0.25, 0, 0.06, "IW_Bldg_SteelDark")
 
 
-from .shophouses import build_shop_house      # noqa: E402,F401      (they use shopfront() of this module)
-
-
-def build_machiya(mb, b, rng):
-    """W§4 D / W§3.6: traditional two-storey wooden shop house: heavy clay-tile roof, deep ground-floor eave,
-    dark timber, wide glass shop windows, wooden roof signboard (kanban)."""
-    W, D = b["size"]
-    H = float(b["height"])
-    base = 0.15; gh = 3.3
-    fl, sh, z_eave = storey_plan(b, base, ground_h=gh)
-    box(mb, -W / 2, W / 2, -D / 2, D / 2, 0, base, "IW_Bldg_Stone")
-    walls(mb, rect(W, D), base, gh + base, "IW_Bldg_TimberDark")
-    walls(mb, rect(W, D), gh + base, z_eave, "IW_Bldg_PlasterWhite" if rng.random() < 0.4 else "IW_Bldg_TimberDark")
-    roof_pitched(mb, W, D, z_eave, H, "hip", "IW_Roof_TileDark", "IW_Bldg_TimberDark", overhang=0.95, t=0.24, caps=True,
-                 gutter=False)
-    Fs = rect_facades(-W / 2, W / 2, -D / 2, D / 2)
-    F = Fs[0]
-    shopfront(mb, F, 0.25, W - 0.25, gh - 0.15, lit=rng.random() < 0.7, rng=rng, frame="IW_Bldg_TimberDark",
-              door_at=int(rng.random() * 3), floor=base)
-    # deep ground-floor eave (hisashi), tiled lean-to
-    zh = gh + base + 0.25
-    dep = 1.35
-    top = [(-W / 2 - 0.25, -D / 2 - dep, zh - 0.55), (W / 2 + 0.25, -D / 2 - dep, zh - 0.55),
-           (W / 2 + 0.25, -D / 2, zh), (-W / 2 - 0.25, -D / 2, zh)]
-    extrude_down(mb, top, 0.18, "IW_Roof_TileDark", slope_basis(top), lambda i: True)
-    for a in (0.2, W - 0.2):  # timber posts / brackets
-        fbox(mb, F, a - 0.09, a + 0.09, 0.0, gh, 0, 0.18, "IW_Bldg_TimberDark")
-    sb = SIGNS["by_building"].get(b["id"], {})
-    if "roof" in sb:   # kanban on the hisashi
-        sw = min(W * 0.62, 6.0)
-        fbox(mb, F, (W - sw) / 2, (W + sw) / 2, zh - 0.1, zh + 0.95, 0.35, 0.5, "IW_Bldg_TimberDark", skip_back=False)
-        text_board(mb, F, (W - sw) / 2 + 0.06, (W + sw) / 2 - 0.06, zh - 0.04, zh + 0.89, 0.505, sb["roof"],
-                   "IW_Bldg_SignSpot" if b["id"] in SHOP_ROOMS else "IW_Bldg_SignBand")
-        if b["id"] in SHOP_ROOMS:      # ST-12: two gooseneck lamps over the board of an open shop
-            dm = dmb(mb)
-            for a in (W / 2 - sw * 0.26, W / 2 + sw * 0.26):
-                tube(dm, [F.P(a, zh + 0.93, 0.42), F.P(a, zh + 1.10, 0.44), F.P(a, zh + 1.17, 0.62), F.P(a, zh + 1.12, 0.84)], 0.011, "IW_Bldg_SteelDark", sides=5)
-                fbox(dm, F, a - 0.075, a + 0.075, zh + 1.03, zh + 1.12, 0.76, 0.92, "IW_Bldg_SteelDark", skip_back=False)
-    # upper floor: lattice windows
-    zf = fl[1] if len(fl) > 1 else gh + base
-    for a in slots(W, 1.4, 2.6):
-        g = window(mb, F, a, zf + 0.75, 1.8, 1.15, rng, frame="IW_Bldg_TimberDark")
-        frect(mb, F, a - 0.95, a + 0.95, zf + 0.7, zf + 1.95, 0.08, "IW_Bldg_Lattice", [(0, 0), (1.9, 0), (1.9, 1), (0, 1)])
-    for F2 in Fs[1:]:
-        side_windows(mb, F2, fl[1:], sh, rng, density=0.4, cheap=True)
-    gas_meter(mb, Fs[1], 1.2)
-    back_fill(mb, b, Fs[2], base, fl, "machiya")   # U2
+from .machiya import build_machiya            # noqa: E402,F401      (they use shopfront() of this module)
+from .shophouses import build_shop_house      # noqa: E402,F401
