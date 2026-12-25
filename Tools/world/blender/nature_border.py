@@ -177,8 +177,13 @@ def NV_grass(*a, **k):
 
 # ---------------------------------------------------------------- climbers
 
+CARD_CLIMBERS = False                                  # False: climbers on fences and ivy on copings are geometry in Nature_WeedsHerbs (Tools/world/plants/pl_herbs.py climber_parts()); the places and every random number stay as they were
+
+
 def climb(mb, rng, a, b, top, kind, ground, both=True):
     """Leaves on a fat skin round a fence from a to b: up the near side, over the top, half down the other side; ragged at both ends and along the top."""
+    if not CARD_CLIMBERS:
+        mb = NL.MB()                                                                 # drawn beside the chunk
     a, b = Vector(a), Vector(b)
     L, d = (b - a).length, (b - a).normalized()
     n = Vector((-d.y, d.x))
@@ -267,6 +272,8 @@ def shrub(mb, rng, q, z, d, H, kind):
 def ivy(mb, rng, p, d, back, h):
     """Ivy over the coping, down the road side: three or four sheets side by side that overlap, two that lie on top. Single leaf cards spread over a metre
     hung on the wall like black rags (C4A-5). Leaf size of the cell at 0.55 m: 4 to 5 cm."""
+    if not CARD_CLIMBERS:
+        mb = NL.MB()
     s = NG._SITE
     top, on = s.under((p.x + back.x * 0.02, p.y + back.y * 0.02), h + 0.4) if s else (h, "")
     if top is None or abs(top - h) > 0.35 or on.startswith(NG.BARS) or on.startswith(SOFT):          # it lies on a coping, whatever height that has, or it is not there
