@@ -324,7 +324,7 @@ def main():
     gen = __import__("shell_" + a.station)
     G = None
     for t in ("evening", "night") if a.time == "both" else (a.time,):
-        objs, mats, lamps = load_scene(root, name + "_" + t.capitalize())
+        objs, mats, lamps = load_scene(root, name + "_" + {"day": "evening"}.get(t, t).capitalize())      # there is no day scene of the stations: the evening one under the day sky
         old = objs; new = None
         if not a.old or a.count:
             B = gen.build(); new = K.soup(B); keep = [cut(o, stays(a.station, o, ids)) for o in objs]; keep = [o for o in keep if len(o[3])]

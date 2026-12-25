@@ -399,6 +399,58 @@ def _inside(p, q):
 
 
 # ------------------------------------------------------------------------------------------------ out
+def settle(batches, step=0.003, tol=0.001, least=1e-4, rounds=3):
+    """No two faces in one plane (they would flicker): of two that lie on each other and look the same way the smaller one comes `step` forward. -> number of faces moved."""
+    from collections import defaultdict
+    def cut(P, Q):                                                   # convex polygons in the plane, both counterclockwise
+        for a, b in zip(Q, Q[1:] + Q[:1]):
+            out = []; f = lambda p: (b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0])
+            for p, q in zip(P, P[1:] + P[:1]):
+                u, v = f(p), f(q)
+                if u >= 0:
+                    out.append(p)
+                if (u >= 0) != (v >= 0):
+                    out.append((p[0] + (q[0] - p[0]) * u / (u - v), p[1] + (q[1] - p[1]) * u / (u - v)))
+            P = out
+            if len(P) < 3:
+                return []
+        return P
+    area = lambda P: sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(P, P[1:] + P[:1])) / 2; moved = 0
+    for _ in range(rounds):
+        T = np.concatenate([np.array(b.p, float).reshape(-1, 3, 3) for b in batches if len(b)]); at = [(b, i) for b in batches for i in range(len(b))]; c = np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]); A = np.linalg.norm(c, axis=1); N = c / np.maximum(A, 1e-12)[:, None]; D = (N * T[:, 0]).sum(1)
+        face = np.arange(len(T))                                     # neighbours in the list that share two corners in one plane belong to one face
+        for i in range(1, len(T)):
+            if at[i][0] is at[i - 1][0] and N[i] @ N[i - 1] > 0.99999 and abs(D[i] - D[i - 1]) < 1e-5 and sum(np.abs(T[i][:, None] - T[i - 1][None]).max(2).min(1) < 1e-6) >= 2:
+                face[i] = face[i - 1]
+        size = np.bincount(face, A, len(T)); K = np.round(N * 60).astype(int); Q = np.floor(D / tol).astype(int); cells = defaultdict(list); over = defaultdict(set)
+        for i in np.nonzero(A > 2e-6)[0]:
+            cells[(*K[i], Q[i])].append(i)
+        for k, own in cells.items():
+            more = cells.get(k[:3] + (k[3] + 1,), [])
+            if len(own) + len(more) < 2:
+                continue
+            n = N[own[0]]; a = np.array([1.0, 0, 0]) if abs(n[0]) < 0.9 else np.array([0, 1.0, 0]); u = np.cross(n, a); u /= np.linalg.norm(u); v = np.cross(n, u); al = own + more; F = {i: [(float(p @ u), float(p @ v)) for p in T[i]] for i in al}; F = {i: f if area(f) > 0 else f[::-1] for i, f in F.items()}; lo = {i: np.min(f, 0) for i, f in F.items()}; hi = {i: np.max(f, 0) for i, f in F.items()}; first = set(own); live = []
+            for i in sorted(al, key=lambda i: lo[i][0]):
+                live = [j for j in live if hi[j][0] > lo[i][0]]
+                for j in live:
+                    if face[i] != face[j] and (i in first or j in first) and hi[j][1] > lo[i][1] and hi[i][1] > lo[j][1] and N[i] @ N[j] > 0.9999 and abs(D[i] - D[j]) < tol:
+                        r = cut(F[i], F[j])
+                        if r and area(r) > least / 2:
+                            over[face[i]].add(face[j]); over[face[j]].add(face[i])
+                live.append(i)
+        if not over:
+            break
+        rank = {}
+        for g in sorted(over, key=lambda g: (-size[g], g)):          # the largest stays, each smaller one before all it lies on
+            rank[g] = 1 + max([rank[h] for h in over[g] if h in rank], default=-1)
+        for i in np.nonzero(np.isin(face, [g for g, r in rank.items() if r]))[0]:
+            b, k = at[i]; d = N[i] * step * rank[face[i]]
+            for q in range(3 * k, 3 * k + 3):
+                b.p[q] = np.asarray(b.p[q], float) + d
+            moved += 1
+    return moved
+
+
 def export(path, batches):
     """One FBX with one object per batch, the way the town's chunks are written (wlib.export_fbx)."""
     sys.path.insert(0, os.path.join(REPO, "Tools/world/blender")); import bpy, wlib

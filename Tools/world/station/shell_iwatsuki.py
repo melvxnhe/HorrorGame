@@ -299,6 +299,7 @@ def build():
     for nm, sz in (("Stair_P1", STAIR_P1), ("Stair_Island", STAIR_IS)):
         platform_stair(B[nm], STAIR_X, STAIR_RUN, *sz, STAIR_T, DECK - PTOP, 1.6, WHITE, "ShellHall", "t.dado")
     canopies(B["Canopy_P1"], B["Canopy_Island"]); deck_columns(B["DeckColumns"])
+    K.settle(list(B.values()))                                      # no two faces in one plane
     return list(B.values())
 
 

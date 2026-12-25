@@ -192,7 +192,7 @@ def platform_roof(b, x0, x1, z0, z1, mid, holes, columns, beams, rust, band="col
     for k, x in enumerate(columns):
         column(b, x, mid, PTOP, y - 0.35, band if k % 2 == 0 or band != "columnH" else "columnH2")
         if k in pipes:                                               # rain pipe: from the gutter along the arm, down the column
-            s = 1 if k % 2 else -1; ze = z1 if s > 0 else z0; px = x + 0.21; downpipe(b, [V(px, y - 0.12, ze - s * 0.15), V(px, y - 0.30, ze - s * 0.32), V(px, y - 0.42, mid + s * 0.22), V(px, y - 0.55, mid + s * 0.10), V(px, PTOP + 2.35, mid + s * 0.10), V(x + 0.1, PTOP + 2.2, mid + s * 0.10)], 0.04)      # into the column over head height: its collider is the column alone
+            s = 1 if k % 2 else -1; ze = z1 if s > 0 else z0; px = x + 0.21; downpipe(b, [V(px, y - 0.12, ze - s * 0.15), V(px, y - 0.30, ze - s * 0.32), V(px, y - 0.40, mid + s * 0.32), V(px, y - 0.68, mid + s * 0.10), V(px, PTOP + 2.35, mid + s * 0.10), V(x + 0.1, PTOP + 2.2, mid + s * 0.10)], 0.04)      # into the column over head height: its collider is the column alone
 
 
 def column(b, x, z, y0, y1, band="columnI", w=0.16, block=True, head=True):

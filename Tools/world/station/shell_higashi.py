@@ -413,6 +413,7 @@ def build():
     bridge(B["DeckShell"], B["DeckInterior"], B["DeckGlass"], [B["Floor_" + q] for q in ("Paid", "Passage", "EastWing", "SouthDeck")]); names(B["Sign_front_higashi"])
     street(B["Stair_North"], NORTH, TOWERS[0]); street(B["Stair_South"], SOUTH, TOWERS[1]); lift_tower(B["DeckShell"], TOWERS[0]); lift_tower(B["DeckShell"], TOWERS[1])
     platform(B["Canopy"], B["Stair_Esc"], B["Stair_B"], B["Elevator"], B["DeckColumns"])
+    K.settle(list(B.values()))                                      # no two faces in one plane
     return list(B.values())
 
 
