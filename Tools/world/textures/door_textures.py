@@ -1,4 +1,4 @@
-"""door_textures.py - doors that can be looked at from one metre (graphics loop r2, package P3; called by buildings_textures.tex_doors).
+"""door_textures.py - doors that can be looked at from one metre (graphics loop r2, package P3; called by bldg_tex/fittings.py).
 
 Bldg_Door: 2048 x 2048, 4 x 2 cells of 512 x 1024 px = one leaf of about 0.9 x 2.05 m (DOOR_CELLS, row 0 = upper row of the picture).
 Bldg_Door_Emission: the same cells, only what shines when the light behind the door is on (frosted glass, slits); the frame is black.
@@ -11,7 +11,7 @@ import os
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
-import buildings_textures as bt
+from bldg_tex import common as bt
 
 DOOR_CELLS = ["modern", "carved", "slide", "flat", "back", "steel", "shop", "timber"]
 W, H = 512, 1024

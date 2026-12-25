@@ -179,7 +179,7 @@ def creatures():
 def noren(text, base, ink, panels):
     """Shop curtain: woven cloth, faded towards the hem and at the folds, one character per panel, stitched hem and rod loops at the top."""
     sys.path.insert(0, HERE)
-    import buildings_textures as bt
+    from bldg_tex import common as bt
     from shop_textures import center_text
     w, h = 512, 256
     rng = np.random.default_rng(sum(map(ord, text)))

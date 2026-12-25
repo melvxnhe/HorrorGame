@@ -17,7 +17,7 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 from scipy.spatial import cKDTree
 
-import buildings_textures as bt
+from bldg_tex import common as bt
 
 N = 2048
 PAD = 5

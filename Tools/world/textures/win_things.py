@@ -1,4 +1,4 @@
-"""win_things.py - what stands on window sills and hangs in windows, as soft silhouettes (graphics loop r2, package P3; used by buildings_textures.tex_windows).
+"""win_things.py - what stands on window sills and hangs in windows, as soft silhouettes (graphics loop r2, package P3; used by bldg_tex/windows.py).
 
 things(n): n x n array, 4 x 4 pictures of one window each, 1 = free, 0 = something stands there. Rows 0-2: windows with a sill (about 1.6 x 1.1 m), row 3:
 tall sashes down to the floor. It is the alpha channel of Bldg_WinLit_Color; the shader Iwatsuki/Window puts it 6 cm behind the glass of a lit room.
