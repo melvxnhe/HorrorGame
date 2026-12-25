@@ -94,7 +94,7 @@ Shader "Iwatsuki/House Part"
             half4 rub = saturate(1.0 - d / max(0.012h, wide * 2.0h)) * free_, seam = max(0.006h, wide * 2.0h), corner = saturate(1.0 - (d - 0.002) / seam) * (0.006h / seam) * (1.0h - free_), damp = saturate(1.0 - d / 0.05) * (1.0h - free_);
             half edge = max(max(rub.x, rub.z), max(rub.y, rub.w)), joint = max(max(corner.x, corner.z), max(corner.y, corner.w)), wet = max(max(damp.x, damp.z), max(damp.y, damp.w));
             // ---- worn places: more of them where the piece is old, at its edges, low down, where water stands; the picture says in which order the spots go
-            half v = IN.under.a, worn = saturate(v * v * lerp(0.55h, 0.12h, sharp) * (0.3h + 1.4h * a.r) + v * edge * edge * (0.12h + 0.45h * a.g) + v * wet * 0.22h * (0.2h + a.r) + v * rub.y * side * 0.18h);
+            half v = IN.under.a, much = 0.2h + 3.2h * a.r * b.r, worn = saturate(v * v * lerp(0.55h, 0.12h, sharp) * much + v * edge * edge * (0.12h + 0.40h * a.g) * (0.5h + 0.5h * much) + v * wet * 0.22h * (0.2h + a.r) + v * rub.y * side * 0.18h);
             half soft_ = lerp(0.60h, 0.10h, sharp), gone = lerp(saturate((worn * (1.0h + soft_) - tone.a) / soft_), worn, far_);
             half3 c = IN.paint.rgb * lerp(tone.rgb * 2.0h, 1.0h, far_ * 0.5h); half gloss = IN.look.a, metal = IN.look.r;
             c = lerp(c, IN.under.rgb * (0.6h + 0.8h * a.g) * (0.55h + 0.9h * relief.b), gone); gloss = lerp(gloss * min(relief.a * 2.0h, 1.5h), IN.look.b, gone); metal *= 1.0h - gone;
@@ -128,7 +128,7 @@ Shader "Iwatsuki/House Part"
             #ifdef UNITY_PASS_FORWARDBASE
                 half rough = 1.0h - s.Smoothness, probes = max(unity_SpecCube0_HDR.x, unity_SpecCube1_HDR.x);
                 // by day the probes show the sky already: only metal gets both. At night a full 22 % (Gamma) would lay a veil on dark paint
-                half3 mirror = (probes > 0 ? s.Metallic : 0.3h + 0.7h * s.Metallic) * IwSkyTexel(reflect(-data.worldViewDir, s.Bent), s.Smoothness) * (_IwSkyMirror.x * IwMirrorOcclusion(gi.indirect.diffuse) * s.Mirror);
+                half3 mirror = (probes > 0 ? s.Metallic : 0.12h + 0.6h * s.Metallic) * IwSkyTexel(reflect(-data.worldViewDir, s.Bent), s.Smoothness) * (_IwSkyMirror.x * IwMirrorOcclusion(gi.indirect.diffuse) * s.Mirror);
                 UNITY_BRANCH
                 if (probes > 0)
                 {

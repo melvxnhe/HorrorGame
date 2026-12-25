@@ -26,7 +26,7 @@ void main()
     vec4 wide = vec4(foot, foot) * 0.75, r = max(vec4(bevel), wide), free_ = step(vec4(0.0), s), k = saturate(1.0 - d / r) * free_ * saturate(bevel / r) * _Edge;
     vec4 rub = saturate(1.0 - d / max(vec4(0.012), wide * 2.0)) * free_, seam = max(vec4(0.006), wide * 2.0), corner = saturate(1.0 - (d - 0.002) / seam) * (0.006 / seam) * (1.0 - free_), damp = saturate(1.0 - d / 0.05) * (1.0 - free_);
     float edge = max(max(rub.x, rub.z), max(rub.y, rub.w)), joint = max(max(corner.x, corner.z), max(corner.y, corner.w)), wet = max(max(damp.x, damp.z), max(damp.y, damp.w));
-    float v = i_under.a, worn = saturate(v * v * mix(0.55, 0.12, sharp) * (0.3 + 1.4 * a.r) + v * edge * edge * (0.12 + 0.45 * a.g) + v * wet * 0.22 * (0.2 + a.r) + v * rub.y * side * 0.18);
+    float v = i_under.a, much = 0.2 + 3.2 * a.r * b.r, worn = saturate(v * v * mix(0.55, 0.12, sharp) * much + v * edge * edge * (0.12 + 0.40 * a.g) * (0.5 + 0.5 * much) + v * wet * 0.22 * (0.2 + a.r) + v * rub.y * side * 0.18);
     float soft_ = mix(0.60, 0.10, sharp), gone = mix(saturate((worn * (1.0 + soft_) - tone.a) / soft_), worn, far_);
     vec3 c = i_paint.rgb * mix(tone.rgb * 2.0, vec3(1.0), far_ * 0.5); float gloss = i_look.a, metal = i_look.r;
     c = mix(c, i_under.rgb * (0.6 + 0.8 * a.g) * (0.55 + 0.9 * relief.b), gone); gloss = mix(gloss * min(relief.a * 2.0, 1.5), i_look.b, gone); metal *= 1.0 - gone;
@@ -42,7 +42,7 @@ void main()
     Albedo = saturate(c * mix(1.0, open, 0.25)); Metallic = metal * _Metallic; Smoothness = saturate(gloss * _Glossiness * (1.0 - 0.12 * far_)); Occlusion = open; Mirror = open * open * (1.0 - 0.6 * dull);
     // LightingPart_GI and Standard
     vec3 ng = normalize(vn), view = normalize(-rel); Light li = fetchLight(ng); vec3 gd = baked(li, Bent, ng) * Occlusion; float rough = 1.0 - Smoothness, omr = DIEL.a * (1 - Metallic);
-    vec3 mirror = (reflProbe > 0 ? Metallic : 0.3 + 0.7 * Metallic) * refl(reflect(-view, Bent), rough * (1.7 - 0.7 * rough) * _IwSkyMirror.z) * (_IwSkyMirror.x * saturate(dot(gd, LUMA) / max(_IwSkyMirror.y, 1e-3)) * Mirror) + probe(Bent, view, Smoothness) * Mirror;
+    vec3 mirror = (reflProbe > 0 ? Metallic : 0.12 + 0.6 * Metallic) * refl(reflect(-view, Bent), rough * (1.7 - 0.7 * rough) * _IwSkyMirror.z) * (_IwSkyMirror.x * saturate(dot(gd, LUMA) / max(_IwSkyMirror.y, 1e-3)) * Mirror) + probe(Bent, view, Smoothness) * Mirror;
     float directed = saturate(dot(Bent, li.dir) * 0.5 / max(0.5 + 0.5 * dot(ng, li.dir), 1e-2)); mirror += gd * (_LampStreak * directed * PartLobe(Bent, normalize(li.dir + 1e-4), view, rough * rough));
     frag = vec4(brdf1(Albedo * omr, mix(DIEL.rgb, Albedo, Metallic), omr, Smoothness, Bent, view, sunDir, sunCol * li.sun, gd, mirror), 1);
 }

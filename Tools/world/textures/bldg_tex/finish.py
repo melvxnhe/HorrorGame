@@ -87,7 +87,7 @@ def steel_paint(r):
     s = SIZE["steel_paint"]; peel = grain(r, 7, 7, s, 0.5); wave = layers(r, 90, 60, s, 3); cl = layers(r, 130, 80, s, 3); fine = layers(r, 16, 11, s, 4, 0.6); chips = spots(r, 420, 2.5, 14, s, 1.25, 3)
     # paint lets go in flakes that gather in families: large clouds decide where, a sharp fine field decides the outline
     order = -(0.9 * cl + 1.0 * fine + 1.6 * chips * soft(cl, -0.6, 1.2)); o = rank(order); blister = soft(o, 0.10, 0.03) - 1.4 * soft(o, 0.035, 0.028); runs = grain(r, 500, 9, s)
-    h = 0.03 * peel + 0.05 * wave + 0.35 * blister + 0.012 * runs; return pack("steel_paint", h, 1.0 + 0.07 * wave - 0.05 * runs - 0.25 * soft(o, 0.16, 0.05), 1 + 0.016 * wave + 0.010 * runs - 0.05 * soft(o, 0.12, 0.04), order)
+    h = 0.03 * peel + 0.05 * wave + 0.20 * blister + 0.012 * runs; return pack("steel_paint", h, 1.0 + 0.07 * wave - 0.05 * runs - 0.25 * soft(o, 0.16, 0.05), 1 + 0.016 * wave + 0.010 * runs - 0.05 * soft(o, 0.12, 0.04), order)
 
 
 def galvanised(r):

@@ -186,7 +186,7 @@ def _grey(c, k=1.0):
 
 def _yellow(c):
     """Old plastic: light ones turn ivory, dark ones chalk."""
-    g = _grey(c)[0]; return _mix(c, (min(1.0, g * 1.02 + 0.05), min(1.0, g * 0.95 + 0.03), g * 0.74), 0.75) if g > 0.45 else _mix(c, (0.55, 0.53, 0.50), 0.30)
+    g = _grey(c)[0]; return _mix(c, (min(1.0, g * 1.02 + 0.05), min(1.0, g * 0.96 + 0.03), g * 0.80), 0.6) if g > 0.45 else _mix(c, (0.55, 0.53, 0.50), 0.30)
 
 
 def paint_finish(name):
