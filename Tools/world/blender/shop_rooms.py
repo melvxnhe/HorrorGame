@@ -868,11 +868,14 @@ def estate(R, bays, door, kind):
         xc = (x0 + x1) / 2
         counter(R, xc - 0.6, xc + 0.6, 1.2, 1.7, R.floor, 0.72, "white", "planks_light")
         R.box(xc - 0.2, xc + 0.2, 1.40, 1.44, R.floor + 0.80, R.floor + 1.08, "black"); R.box(xc - 0.05, xc + 0.05, 1.38, 1.5, R.floor + 0.72, R.floor + 0.80, "black")
+        for q in range(3):                                                                    # a pile of folders on the counter
+            R.box(xc + 0.27 + 0.02 * ((q + k) % 3), xc + 0.55 + 0.02 * ((q + k) % 3), 1.28, 1.50, R.floor + 0.721 + q * 0.045, R.floor + 0.762 + q * 0.045, ("cream", "offwhite", "blue")[(q + k) % 3])
         chair(R, xc - 0.1, 0.85, R.floor, 1, "blue", "metal")
         shelf_unit(R, x0 + 0.1, x1 - 0.1, R.D, R.floor + 0.8, R.floor + 2.1, "shelf_books", 3, "metal", 0.26, seg=2)
         k += 1
     R.quad(dx - 0.4, dx + 0.4, R.floor + 1.1, R.floor + 2.0, R.D - 0.01, "listings", uv=(0, 0, 0.45, 1))
-    R.quad(dx + 0.55, dx + 0.83, R.floor + 1.5, R.floor + 1.92, R.D - 0.01, "calendar")
+    R.quad(dx + 0.55, dx + 0.83, R.floor + 1.5, R.floor + 1.92, R.D - 0.01, "calendar"); R.quad(dx - 0.14, dx + 0.14, R.floor + 2.10, R.floor + 2.38, R.D - 0.012, "clock")
+    R.quad(dx - 0.95, dx - 0.52, R.floor + 1.55, R.floor + 1.87, R.D - 0.012, "certificate")                          # the licence every agent has to hang up
     for q in range(3):
         tube_lamp(R, R.W * (q + 0.5) / 3, 1.0, R.H, 1.3, COOL, 0.8)
 
