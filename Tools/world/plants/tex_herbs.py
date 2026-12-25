@@ -409,12 +409,15 @@ def leaves_of():
     d.update(plan0=L.leaf("plantain", "1.1", P, length=0.075, dust=0.5), plan1=L.leaf("plantain", "1.2", P, length=0.075, dust=0.5, holes=2.5))
     d.update(dry0=L.scan_leaf("hornbeam_dry", 1, scale=0.8), dry1=L.scan_leaf("hornbeam_dry", 3, scale=0.8))
     for k, m in MEAN.items():
+        up = next((q for n, q in VINES.items() if k.startswith(n)), 1.0)
+        m = tuple(q * up for q in m) if isinstance(m, tuple) else m * up
         d[k] = L.tone(d[k], gain=m, sat=1.05) if isinstance(m, float) else L.tone(d[k], mean=m, sat=1.04)
     return d
 
 
 # Mean colour of the green leaves (or a factor), set by eye beside main's climbers and weeds, whose leaves are 0.27 to 0.29 bright: ours were 0.20 to 0.25 and read as black by day.
 # G / R 1.25 to 1.5: below 1.17 the shader takes a leaf for a dry one and lets it turn gold beside a warm lantern (AQ-B7).
+VINES = {"ivy": 1.08, "bush": 1.13, "tsuta": 1.08, "skw": 1.16, "skn": 1.16, "sky": 1.16, "kara": 1.13}       # the climbers of the walls once more lighter: by day they were 0.71 to 0.85 of main's
 MEAN = {
     **{"ivy%d" % i: (0.222, 0.328, 0.134) for i in range(4)}, "ivyy0": (0.275, 0.365, 0.135), "ivyy1": (0.250, 0.345, 0.125), "ivyy2": (0.290, 0.385, 0.145),
     "bush0": (0.228, 0.312, 0.160), "bush1": (0.235, 0.310, 0.152), "bush2": (0.240, 0.316, 0.152), "bush3": (0.268, 0.318, 0.165), "tsuta0": 1.12, "tsuta1": 1.12, "tsuta2": (0.285, 0.345, 0.140), "tsuta3": (0.330, 0.235, 0.120), "skw0": 1.06, "skw1": 1.16, "skw2": 1.14, "skn0": 1.14, "skn1": 1.12, "sky": 1.08,

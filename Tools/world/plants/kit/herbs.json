@@ -47,7 +47,7 @@
     22
    ],
    "model_height": 1.4,
-   "model_radius": 0.907,
+   "model_radius": 0.81,
    "note": "flowers of karasu-uri (Trichosanthes cucumeroides) on Tree_VineWall_F: night scene only",
    "tris": 352
   },
@@ -118,14 +118,14 @@
     120
    ],
    "lod_tris": [
-    7844,
-    1822,
+    7866,
+    1874,
     176
    ],
    "model_height": 1.4,
-   "model_radius": 0.988,
+   "model_radius": 1.043,
    "note": "yabugarashi (Cayratia japonica) hanging over a wall, five leaflets, flat umbels",
-   "tris": 7844
+   "tris": 7866
   },
   "Tree_VineWall_C": {
    "class": "shrub",
@@ -137,14 +137,14 @@
     120
    ],
    "lod_tris": [
-    7788,
-    1956,
+    7762,
+    1936,
     176
    ],
    "model_height": 1.4,
-   "model_radius": 1.023,
+   "model_radius": 0.984,
    "note": "hekusokazura (Paederia foetida) in flower over a wall",
-   "tris": 7788
+   "tris": 7762
   },
   "Tree_VineWall_D": {
    "class": "shrub",
@@ -175,14 +175,14 @@
     120
    ],
    "lod_tris": [
-    7278,
-    1184,
+    7772,
+    1550,
     176
    ],
    "model_height": 1.4,
-   "model_radius": 1.017,
+   "model_radius": 1.003,
    "note": "ivy that comes over the wall from the garden and hangs",
-   "tris": 7278
+   "tris": 7772
   },
   "Tree_VineWall_F": {
    "class": "shrub",
@@ -194,14 +194,14 @@
     120
    ],
    "lod_tris": [
-    6564,
-    1066,
+    7828,
+    1208,
     176
    ],
    "model_height": 1.4,
-   "model_radius": 0.986,
+   "model_radius": 0.969,
    "note": "karasu-uri (Trichosanthes cucumeroides) with green fruits over a wall",
-   "tris": 6564
+   "tris": 7828
   }
  }
 }

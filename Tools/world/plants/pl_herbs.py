@@ -20,7 +20,7 @@ import atlas as A  # noqa: E402
 import pl_common as PC  # noqa: E402
 
 FAMILY = "herbs"
-MAT = PC.leaf_material("IW_Plant_Herbs", "Herbs", trans=0.80, gloss=0.20, bump=1.0, sway=0.035, flutter=0.010, under=0.45, under_tint=(0.62, 0.70, 0.48), dust=0.08, variation=0.50, inside=0.42, facet=0.50)
+MAT = PC.leaf_material("IW_Plant_Herbs", "Herbs", trans=0.80, gloss=0.20, bump=1.0, sway=0.035, flutter=0.010, under=0.45, under_tint=(0.62, 0.70, 0.48), dust=0.08, variation=0.50, inside=0.62, facet=0.50)
 STEM = {k: i for i, k in enumerate(("green", "bark", "wine", "pink", "poke", "straw", "olive", "ribbed"))}
 C = {}
 
@@ -808,7 +808,7 @@ def vine(name, make, **emit):
     def build(mb, rng, lod):
         v = grown(name, lambda: make(name))
         fit(mb, v, lod, PC.LIMITS["shrub"][lod], **emit)
-        with_wall(mb, 3.0, v.H, power=(0.62, 0.62, 1.6)[lod], bend=0.25, reach=0.9, lo=0.06, rays=36)
+        with_wall(mb, 3.0, v.H, power=(0.54, 0.54, 1.5)[lod], bend=0.25, reach=0.9, lo=0.06, rays=36)
     return build
 
 
@@ -829,26 +829,35 @@ def ivy(name, roots, seed_shoots, over=0.05, size=1.0, dark=26, far=22, fill=(33
     return make
 
 
-def curtain(sp, tops, foot=(), size=1.0, dark=24, far=22, litter=10, flowers=0.0, heap=0, off=0.035, hang=0.30, after=None, fill=(200, 0.14, 0.0), W=2.0, H=1.40):
+def curtain(sp, tops, foot=(), size=1.0, dark=24, far=22, litter=10, flowers=0.0, heap=0, off=0.035, hang=0.30, after=None, fill=(200, 0.14, 0.0), W=2.0, H=1.40, trail=0):
     """Comes over the wall from the garden behind and hangs down to the street. tops = (x, spread, shoots, longest), foot = (x, shoots, length) for shoots that climb from the ground,
-    heap = shoots that lie on the coping and rise."""
+    heap = shoots that lie on the coping and rise, trail = single long shoots with small leaves that hang out of the lower edge."""
     def make(n):
         v = Climber(n, sp, W, H)
         g = v.g
+
+        def at(x, sprd):                                                         # no shoot beyond the end of the piece, and none piled up there: the sides run out
+            t = [x + g.gauss(0, sprd) for _ in range(9)]
+            return next((q for q in t if abs(q) < v.W / 2 - 0.12), max(-v.W / 2 + 0.12, min(v.W / 2 - 0.12, x)))
         for x, sprd, k, ln in tops:
             for i in range(k):
-                q = max(-v.W / 2 + 0.12, min(v.W / 2 - 0.12, x + g.gauss(0, sprd)))
+                q = at(x, sprd)
                 far_ = abs(q - x) / (2.2 * sprd + 1e-6)                            # the middle of a curtain hangs lowest: a bib, not a fringe
                 l_ = ln * (1.05 - 0.75 * min(1, far_)) * g.uniform(0.55, 1.10) + 0.22
                 v.strand((q, g.uniform(0.06, 0.14), v.H + g.uniform(0.005, 0.05)), (g.gauss(0, 0.35), -1.0, 0.12), l_, 0, g.uniform(0.0018, 0.0034), size, hang, off, up_tip=0.14, flowers=flowers)
             for i in range(heap):
-                q = max(-v.W / 2 + 0.12, min(v.W / 2 - 0.12, x + g.gauss(0, sprd)))
+                q = at(x, sprd)
                 v.strand((q, g.uniform(0.02, 0.12), v.H + 0.02), (g.gauss(0, 0.9), g.uniform(-0.5, 0.3), 0.5), g.uniform(0.18, 0.40), 1, 0.0018, size * 0.95, 0.03, 0.03, up_tip=0.9, br_share=0.2, flowers=flowers * 2.2, w=(0.15, 0.7))
         for x, k, ln in foot:
             for i in range(k):
                 v.strand((x + g.gauss(0, 0.04), -0.03, 0.0), (g.gauss(0, 0.25), -0.05, 1.0), ln * g.uniform(0.6, 1.1), 0, g.uniform(0.0022, 0.0038), size * 0.92, -0.22, 0.02, br_share=0.45, w=(0.0, 0.35), leaf_from=0.10, flowers=flowers * 0.5)
         if fill:
             v.fill(*fill[:2], size, foot=fill[2])
+        for i in range(trail):                                                   # after the filling: they stay thin, and the lower edge is no longer cut with scissors
+            x, sprd, _, ln = tops[i % len(tops)]
+            q = max(-v.W / 2 + 0.10, min(v.W / 2 - 0.10, x + (i / max(1, trail - 1) - 0.5) * 2.6 * sprd + g.gauss(0, 0.05)))
+            l_ = min(v.H * 0.93, (ln + 0.20) * g.uniform(0.95, 1.75))
+            v.strand((q, g.uniform(0.04, 0.10), v.H + 0.02), (g.gauss(0, 0.5), -1.0, 0.1), l_, 1, g.uniform(0.0014, 0.0020), size * g.uniform(0.60, 0.82), hang * 1.3, off * 1.5, up_tip=0.10 if g.random() < 0.6 else 0.0, br_share=0.12, w=(0.10, 0.75), flowers=flowers)
         if after:
             after(v)
         v.under(dark)
@@ -1672,6 +1681,7 @@ def lay_down(S, rec, SP, low):
 
 RUNS = {5: "kara", 7: "bush", 9: "skunk", 10: "skunk", 12: "bush", 6: "bush"}       # instead of the morning glory of main (it belongs on green curtains: family flowers); the others stay kudzu
 RAIL_KUDZU = (0, 1, 2, 3, 4)
+COPING = ([(0.0, 0.26, 9, 0.66)], [(-0.30, 0.17, 6, 0.74), (0.34, 0.13, 4, 0.36)], [(0.22, 0.20, 7, 0.52), (-0.34, 0.12, 3, 0.78)], [(-0.05, 0.36, 10, 0.40)], [(0.30, 0.15, 5, 0.86), (-0.20, 0.22, 5, 0.42)])       # masses of ivy on a coping: no two forms alike
 
 
 def climber_parts(lay):
@@ -1698,7 +1708,7 @@ def climber_parts(lay):
             name = "herbs:run%d.%d" % (r.id, i)
             w = L / n + (0.35 if n > 1 else 0.0)
             if r.kind == "ivy":
-                make = curtain("ivy", [(0.0, 0.26, 9, 0.66)], [], heap=6, dark=11, far=11, litter=6, off=0.03, size=1.2, fill=(120, 0.13, 0.0), W=1.5, H=r.top)
+                make = curtain("ivy", COPING[r.id % len(COPING)], [], heap=6, dark=11, far=11, litter=6, off=0.03, size=1.2, fill=(110, 0.12, 0.0), W=1.5, H=r.top, trail=4)
                 out.append((grown(name, lambda: make(name)), x + r.side[0] * 0.10, y + r.side[1] * 0.10, r.ground, yaw, True, name, room(r)))
                 continue
             sp = "kudzu" if r.kind == "kudzu" and r.id != 6 else RUNS[r.id]
@@ -1746,7 +1756,7 @@ def chunks(lay):
             mb = NL.MB()
             fit(mb, v, lod, (room, max(500, min(1500, int(room * 0.42))), 200)[lod])
             if wall:
-                with_wall(mb, 3.0, v.H, power=(0.62, 0.62, 1.6)[lod], bend=0.25, reach=0.9, lo=0.06, rays=36)
+                with_wall(mb, 3.0, v.H, power=(0.54, 0.54, 1.5)[lod], bend=0.25, reach=0.9, lo=0.06, rays=36)
             else:
                 PC.openness(mb, bend=0.35, reach=0.8, rays=36, lo=0.05)
             S = Sheet(mb)
@@ -1782,13 +1792,13 @@ def chunks(lay):
     return {CHUNK: {"tris": tris[0], "lod_tris": tris, "fbx": os.path.relpath(path, wlib.REPO), "lod_metres": [9, 24, 70]}}
 
 
-GOURD = curtain("kara", [(0.35, 0.36, 11, 1.15), (-0.60, 0.18, 5, 0.90)], [(-0.55, 3, 1.3), (0.4, 2, 0.8)], heap=4, after=gourds)
+GOURD = curtain("kara", [(0.35, 0.36, 11, 1.15), (-0.60, 0.18, 5, 0.90)], [(-0.55, 3, 1.3), (0.4, 2, 0.8)], heap=4, after=gourds, trail=4)
 PIECES = [
     wall_piece("Tree_VineWall", ivy("Tree_VineWall", [(-0.62, 2, 1.5), (0.02, 3, 1.9), (0.60, 2, 1.3)], [(-0.2, 0.5, 1.2, 0.6)], size=1.25), "ivy (Hedera) from the foot of a wall: old wood, leaf mosaic, young shoots over the coping"),
-    wall_piece("Tree_VineWall_B", curtain("bush", [(-0.28, 0.36, 8, 1.25), (0.62, 0.17, 4, 0.85)], [(0.20, 2, 0.8), (-0.45, 2, 0.7)], heap=5, flowers=0.09, size=1.12, fill=(110, 0.16, 0.05)), "yabugarashi (Cayratia japonica) hanging over a wall, five leaflets, flat umbels"),
-    wall_piece("Tree_VineWall_C", curtain("skunk", [(0.22, 0.42, 16, 1.15), (-0.70, 0.14, 5, 0.7)], [(-0.25, 4, 1.1), (0.5, 3, 0.7)], heap=5, flowers=0.11, fill=(260, 0.13, 0.05)), "hekusokazura (Paederia foetida) in flower over a wall"),
+    wall_piece("Tree_VineWall_B", curtain("bush", [(-0.28, 0.36, 8, 1.25), (0.62, 0.17, 4, 0.85)], [(0.20, 2, 0.8), (-0.45, 2, 0.7)], heap=5, flowers=0.09, size=1.12, fill=(88, 0.16, 0.05), trail=2), "yabugarashi (Cayratia japonica) hanging over a wall, five leaflets, flat umbels"),
+    wall_piece("Tree_VineWall_C", curtain("skunk", [(0.22, 0.42, 16, 1.15), (-0.70, 0.14, 5, 0.7)], [(-0.25, 4, 1.1), (0.5, 3, 0.7)], heap=5, flowers=0.11, fill=(260, 0.13, 0.05), trail=5), "hekusokazura (Paederia foetida) in flower over a wall"),
     wall_piece("Tree_VineWall_D", creeper("Tree_VineWall_D", [(-0.45, 3, 1.8), (0.45, 3, 1.7)], [(-0.1, 0.4, 1.7, 0.9), (0.5, 0.5, 2.4, 0.8), (-0.4, 0.7, 0.7, 0.8)], size=1.15), "tsuta (Parthenocissus tricuspidata) from the foot of a wall"),
-    wall_piece("Tree_VineWall_E", curtain("ivy", [(-0.15, 0.40, 15, 1.0), (0.72, 0.14, 5, 0.60)], [], heap=8, off=0.03, size=1.2, fill=(280, 0.13, 0.0)), "ivy that comes over the wall from the garden and hangs"),
+    wall_piece("Tree_VineWall_E", curtain("ivy", [(-0.15, 0.40, 15, 1.0), (0.72, 0.14, 5, 0.60)], [], heap=8, off=0.03, size=1.2, fill=(280, 0.13, 0.0), trail=6), "ivy that comes over the wall from the garden and hangs"),
     wall_piece("Tree_VineWall_F", GOURD, "karasu-uri (Trichosanthes cucumeroides) with green fruits over a wall"),
 ]
 PIECES.append(night_piece("Plant_GourdFlowers", "Tree_VineWall_F", GOURD, 11))
