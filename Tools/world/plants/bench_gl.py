@@ -624,21 +624,23 @@ uniform vec4 uWind, uPush; uniform float uSway, uFlutter, uGive, uVariation; uni
 uniform vec4 uSHB[4];                               // unity_SHBr, g, b, unity_SHC
 out vec3 vPos; out vec3 vNor; out vec2 vUv; out vec4 vLeaf; out vec3 vRest; out vec4 vCol;
 
-// ---- IwFoliage.shader IwWindOffset / IwPushOffset, the second version
-vec3 windOffset(vec3 wp, float weight, float phase, float flutterFade)
+// ---- IwFoliage.shader IwWindOffset / IwPushOffset, the third version
+vec3 windOffset(vec3 wp, float weight, float phase, float flutterFade, out float f)
 {
     float t = uWind.w; vec2 dir = uWind.xy;
     float along = dot(wp.xz, dir), across = dot(wp.xz, vec2(-dir.y, dir.x));
     float g = sin(along * 0.25 - t * 1.05 + sin(across * 0.13) * 1.7) * 0.5 + 0.5;
-    float gust = g * g * 0.8 + 0.2;
+    float gust = g * g * 0.95 + 0.05;
     float ph = dot(wp.xz, vec2(0.21, 0.17)) + phase * 6.283;
     float sway = sin(t * 2.1 + ph) * 0.65 + sin(t * 1.27 + ph * 1.9 + 1.3) * 0.35;
     float side = sin(t * 1.7 + ph * 1.3 + 2.1);
     vec3 o = vec3(dir.x, 0, dir.y) * ((sway * 0.8 + 0.7) * gust) + vec3(-dir.y, 0, dir.x) * (side * 0.3 * gust);
     o *= uSway;
     o.y -= dot(o.xz, o.xz) * 2.0;
-    float f = sin(t * 8.6 + dot(wp, vec3(3.1, 2.3, 2.7)) + phase * 17.0);
-    o += vec3(f * 0.6, f, -f * 0.5) * (uFlutter * flutterFade * (0.4 + gust));
+    float leaf = fract(phase * 15.94), slot = t * 0.23 + leaf * 13.0 - along * 0.06, id = floor(slot), q = slot - id;
+    float on = step(fract(sin(id * 12.99 + leaf * 78.2) * 43758.5), 0.10 + 0.65 * gust);
+    f = sin(t * (19.0 + 16.0 * leaf)) * on * q * 32.6 * exp2(-17.3 * q) * flutterFade;
+    o += vec3(f * 0.6, f, -f * 0.5) * (uFlutter * 1.6);
     return o * (uWind.z * weight);
 }
 vec3 pushOffset(vec3 wp, float weight)
@@ -668,7 +670,9 @@ void main()
     vNor = turn(aNor);
     float weight = 1.0 - aCol.g, fade = uShadowPass == 1 ? 0.0 : sat(1.2 - distance(wp, uEye) * 0.05);
     float n = sin(wp.x * 0.23 + sin(wp.z * 0.11) * 2.0) + sin(wp.z * 0.29 + sin(wp.x * 0.13) * 2.0);
-    vec3 move = uOld == 1 ? windOffsetOld(wp, weight, fade) : windOffset(wp, weight, aCol.a, fade) + pushOffset(wp, weight);
+    float twitch = 0.0;
+    vec3 move = uOld == 1 ? windOffsetOld(wp, weight, fade) : windOffset(wp, weight, aCol.a, fade, twitch) + pushOffset(wp, weight);
+    if (uOld == 0) vNor = normalize(vNor + vec3(twitch, 0.0, -twitch) * (0.35 * uWind.z * weight));
     if (uOld == 0) n += (fract(aCol.a * 7.31 + 0.31) - 0.5) * 1.2 * step(aCol.a, 0.998);
     vec3 tint = 1.0 + uVariation * vec3(0.11, 0.05, -0.10) * n;
     tint *= mix(vec3(1.22, 1.02, 0.55), vec3(1.0), aCol.b);
@@ -724,7 +728,7 @@ FOLIAGE = """#version 430
 """ + COMMON + LIGHT + """
 in vec3 vPos; in vec3 vNor; in vec2 vUv; in vec4 vLeaf; in vec3 vRest; in vec4 vCol;
 uniform sampler2D uMain, uSurf; uniform vec4 uColor, uTransTint, uUnderTint;
-uniform float uCutoff, uBump, uGloss, uTrans, uUnder, uDust, uWrap, uInside; uniform int uOld, uCount; uniform vec4 uMaskValue;
+uniform float uCutoff, uBump, uGloss, uTrans, uUnder, uDust, uWrap, uInside, uFacet, uFade; uniform int uOld, uCount; uniform vec4 uMaskValue; uniform vec3 uProbe; uniform vec4 uSHB[4];
 layout(location = 0) out vec4 oColor; layout(location = 1) out vec4 oMask;
 
 float sheenOf(vec3 n, vec3 h, float gloss) { float e = exp2(3.0 + 4.5 * gloss); return pow(sat(dot(n, h)), e) * (e + 8.0) * 0.04 * gloss; }
@@ -732,12 +736,16 @@ float sheenOf(vec3 n, vec3 h, float gloss) { float e = exp2(3.0 + 4.5 * gloss); 
 void main()
 {
     vec4 c = texture(uMain, vUv) * uColor;
-    float a = sat((c.a - uCutoff) / max(fwidth(c.a), 0.004) + 0.5);
+    float a = sat((c.a - uCutoff) / max(fwidth(c.a), 0.004) + 0.5), solid = step(1.0, vUv.x);
+    vec3 V = normalize(uEye - vPos), F = normalize(cross(dFdx(vPos), dFdy(vPos)));
+    float fv = dot(F, V); F *= fv < 0.0 ? -1.0 : 1.0; fv = abs(fv);
+    if (uOld == 0) a *= mix(sat((fv - 0.06) * 6.0), 1.0, solid);                                      // a card from its edge melts away
+    if (uFade != 0.0) { float leafNo = fract(vCol.a * 15.94); if ((uFade > 0.0 ? uFade - leafNo : uFade + leafNo) < 0.0) discard; }      // change of level, whole leaves
     if (uCount == 1) { oColor = vec4(a >= 0.3 ? 1.0 : 0.0, 1.0, 0.0, 1.0); oMask = vec4(0.0); return; }      // overdraw (bench.py --stats)
     if (a < 0.3) discard;
     vec4 s = uOld == 1 ? vec4(0.5) : texture(uSurf, vUv);
     float facing = gl_FrontFacing ? 1.0 : -1.0, back = sat(-facing);
-    vec3 N = normalize(vNor), V = normalize(uEye - vPos), col = c.rgb * vLeaf.rgb;
+    vec3 N = normalize(vNor), col = c.rgb * vLeaf.rgb;
     float open = vLeaf.a, through = 1.0, gloss = 0.0;
     vec3 leaf = N;
     if (uOld == 0)
@@ -745,7 +753,7 @@ void main()
         float grey = dot(col, vec3(0.3, 0.59, 0.11));
         col = mix(col, uUnderTint.rgb * (0.4 + grey), back * uUnder);
         float up = sat(N.y * 0.8 + 0.2) * (1.0 - back) * sat(1.5 - vPos.y * 0.5) * uDust;
-        col = mix(col, vec3(0.44, 0.41, 0.35) * (0.5 + grey), up * (0.35 + 0.65 * s.a));
+        col = mix(col, grey * vec3(1.15, 1.07, 0.92) + 0.02, up * (0.35 + 0.65 * s.a));
         through = s.b * 2.0 * (1.0 - 0.5 * up);
         gloss = s.a * uGloss * (1.0 - 0.7 * up) * (1.0 - 0.6 * back);
         vec2 bump = (s.rg * 2.0 - 1.004) * uBump * facing;
@@ -753,19 +761,37 @@ void main()
         float side = dux.x * duy.y - dux.y * duy.x < 0.0 ? -1.0 : 1.0;
         vec3 T = (dpx * duy.y - dpy * dux.y) * side, B = (dpy * dux.x - dpx * duy.x) * side;
         float inv = inversesqrt(max(max(dot(T, T), dot(B, B)), 1e-20));
-        leaf = normalize(N + (T * inv) * bump.x + (B * inv) * bump.y);
+        float near = sat(1.6 - distance(uEye, vPos) * 0.12); bump *= mix(0.35, 1.0, near);
+        leaf = normalize(mix(N, F, uFacet * near * solid) + (T * inv) * bump.x + (B * inv) * bump.y);
     }
     float ao = mix(uInside, 1.0, open);
 
     // LightingIwFoliage_GI
     vec4 shR, shG, shB; float k; probe(vPos, shR, shG, shB, k);
-    vec3 l0 = vec3(shR.w, shG.w, shB.w), l1 = vec3(dot(shR.xyz, leaf), dot(shG.xyz, leaf), dot(shB.xyz, leaf)), rest = vRest * k;
-    vec3 R = reflect(-V, leaf), lr = vec3(dot(shR.xyz, R), dot(shG.xyz, R), dot(shB.xyz, R));
-    vec3 front = max(vec3(0.0), l0 + l1 + rest), far = max(vec3(0.0), l0 - l1 + rest);
-    vec3 e = toGamma(front * ao + far * uTransTint.rgb * (uTrans * 0.5 * open * through));
-    float rim = 1.0 - sat(dot(V, leaf)); rim *= rim;
-    vec3 sheen = toGamma(max(vec3(0.0), lr) * (gloss * ao * (0.10 + 0.5 * rim * rim))) * sat(gloss * 4.0) * 0.6;
-    vec3 o = col * e + sheen;
+    vec3 l0 = vec3(shR.w, shG.w, shB.w), l1 = vec3(dot(shR.xyz, leaf), dot(shG.xyz, leaf), dot(shB.xyz, leaf)), rest = vRest * k, R = reflect(-V, leaf), o;
+    vec3 lr = vec3(dot(shR.xyz, R), dot(shG.xyz, R), dot(shB.xyz, R));
+    if (uOld == 1)
+    {
+        vec3 front = max(vec3(0.0), l0 + l1 + rest), far = max(vec3(0.0), l0 - l1 + rest);
+        o = col * toGamma(front * ao + far * uTransTint.rgb * (uTrans * 0.5 * open));
+    }
+    else
+    {
+        vec3 mean = l0 + vec3(uSHB[0].z, uSHB[1].z, uSHB[2].z) * (k / 3.0), v1 = shR.xyz * 0.30 + shG.xyz * 0.59 + shB.xyz * 0.11;
+        float m = max(length(v1), 1e-5), my = max(dot(mean, vec3(0.30, 0.59, 0.11)), 1e-5), focus = min(0.5 * m / (uProbe.x * my), 0.92);
+        vec3 dir = v1 / m;
+        float kk = smoothstep(0.35, 0.60, focus) * smoothstep(1.5, 5.0, my * uProbe.z);
+        vec3 lamp = max(vec3(0.0), vec3(dot(shR.xyz, dir), dot(shG.xyz, dir), dot(shB.xyz, dir))) * (4.0 * focus * my / m * kk);
+        float x = dot(leaf, dir), X = dot(N, dir);
+        vec3 ambient = max(vec3(0.0), l0 + l1 + rest - lamp * (0.25 + 0.5 * uProbe.x * x + k * uProbe.y * 0.15625 * (3.0 * X * X - 1.0)));
+        float open2 = open * open, shade = sat(mix(0.45 + 0.9 * X, 1.0, open2)), seen = sat(dot(V, -normalize(dir + leaf * 0.3))); seen *= seen;
+        vec3 thr = lamp * (uTrans * through * open2 * (0.35 * sat(-x) + 0.65 * seen)) + mean * (0.5 * uTrans * 0.3 * open2 * through * (1.0 - kk));
+        vec3 leafCol = sqrt(col / max(max(col.r, col.g), 0.05)) * uTransTint.rgb;
+        vec3 e = toGamma(ambient * ao + lamp * (sat(x) * shade * mix(1.0, 1.2, 1.0 - ao)) + thr * leafCol);
+        float g = gloss * mix(0.6, 1.0, sqrt(focus)), hidden = sat(mix(0.55 + dot(R, N), 1.0, open)), rim = 1.0 - sat(dot(leaf, V)); rim *= rim; rim *= rim;
+        vec3 sheen = toGamma(lamp * (sheenOf(leaf, normalize(dir + V), g) * 0.4 * shade * hidden * sat(x * 4.0)) + max(vec3(0.0), mean + lr) * ((1.0 - 0.7 * kk) * g * hidden * (0.06 + 0.75 * rim * g)));
+        o = col * e + min(sheen * sat(g * 4.0), vec3(0.6));
+    }
 
     // LightingIwFoliage: the sun, then the lamps
     for (int k = -1; k < uLamps; ++k)
@@ -940,15 +966,24 @@ void main()
 
 # ---------------------------------------------------------------- drawing
 
+PROBE = {"day": (0.59, 0.136, 0.001), "evening": (0.59, 0.136, 1 / (0.52 * 0.01041)), "night": (0.59, 0.136, 1 / (0.52 * 0.0020))}      # what IwPlantLight.Measure finds in the bakes of 2026-12-24
+UNDAMPED = os.environ.get("IW_UNDAMPED") == "1"              # as after a new bake without "Remove Ringing" (estimate: craft.md 4.0)
+
+
 class Light:
     """What falls on a plant: sh (3, 9) linear, sun direction (towards it) and colour, the sky behind, the state of the look."""
 
     def __init__(self, sh, time, sun=False, sky=None, volume=None):
         self.sh, self.time, self.sky, self.volume = np.asarray(sh, float), time, sky or time, volume
+        if UNDAMPED and time != "day":
+            self.sh = self.sh / np.array([1] + [0.59] * 3 + [0.136] * 5)
         az, el = math.radians(245.0), math.radians(42.0)                                                      # IwWorldConfig.Day
         self.sun_dir = (math.sin(az) * math.cos(el), math.sin(el), math.cos(az) * math.cos(el))
         self.sun_col = tuple(c * 0.85 for c in (1.00, 0.95, 0.86)) if sun else (0.0, 0.0, 0.0)
         self.reflect = 0.5 if time == "day" else 0.0
+        self.probe = PROBE.get(time, PROBE["evening"])       # _IwProbe of IwPlantLight.cs
+        if UNDAMPED and time != "day":
+            self.probe = (1.0, 1.0, self.probe[2])
         self.state = "WalkingDark" if time == "night" else "WalkingLit"
         self.lamps = []                                      # [(position, range, direction, cos of the outer edge, colour x strength, cos of the inner edge)], at most 8
 
@@ -1149,7 +1184,7 @@ class Renderer:
             put(p, u, float(pr.get(k, d)) if leaf else 0.0)
         if leaf:
             for u, k, d in (("uTrans", "_Trans", 0.7), ("uWrap", "_Wrap", 0.4), ("uInside", "_Inside", 0.35), ("uBump", "_Bump", 0.0), ("uGloss", "_Gloss", 0.0), ("uUnder", "_Under", 0.0),
-                            ("uDust", "_Dust", 0.0)):
+                            ("uDust", "_Dust", 0.0), ("uFacet", "_Facet", 0.5)):
                 put(p, u, float(pr.get(k, d)))
             put(p, "uTransTint", tuple(pr.get("_TransTint", (0.95, 1.0, 0.60, 1.0))))
             put(p, "uUnderTint", tuple(pr.get("_UnderTint", (0.55, 0.60, 0.48, 1.0))))
@@ -1182,6 +1217,7 @@ class Renderer:
         s = L.sh
         self.put(p, "uSHA", np.stack([(s[c, 3], s[c, 1], s[c, 2], s[c, 0] - s[c, 6]) for c in range(3)]))
         self.put(p, "uSHB", np.stack([(s[c, 4], s[c, 5], s[c, 6] * 3, s[c, 7]) for c in range(3)] + [(s[0, 8], s[1, 8], s[2, 8], 1.0)]))
+        self.put(p, "uProbe", tuple(L.probe))
         self.put(p, "uSunDir", tuple(L.sun_dir))
         self.put(p, "uSunCol", tuple(L.sun_col))
         self.put(p, "uReflect", L.reflect)

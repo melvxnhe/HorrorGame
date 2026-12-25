@@ -1,8 +1,8 @@
 // IwPlantBuildStep.cs  -  what the plants of a player have more than those of a scene file (asset quality update, plants).
-//   soft changes   every LODGroup of a plant fades from one level to the next in half a second, over a pattern of 4 x 4 pixels (LODGroup.animateCrossFading; IW/Foliage dithercrossfade).
-//                  By time and not by distance: a band of distance (fadeTransitionWidth) leaves the pattern on every plant that happens to stand in it while the player
-//                  stands still, and draws both levels there all the time. By time it is gone after half a second and costs one level on average. The Standard shader
-//                  (bark, pots) has no such pattern: it draws both levels for that half second.
+//   soft changes   every LODGroup of a plant changes from one level to the next in half a second, leaf after leaf: IW/Foliage takes the number of the leaf (vertex colour A) as the
+//                  threshold, no dither pattern (report 10.11). LODGroup.animateCrossFading, by time and not by distance: a band of distance (fadeTransitionWidth) leaves a plant that
+//                  happens to stand in it half changed while the player stands still, and draws both levels there all the time. The Standard shader (bark, pots) has no such change:
+//                  it draws both levels for that half second.
 //                  Also in play mode of the Editor. Not in a scene file: a picture taken by a batch jumps from view to view within one frame and would show the level of
 //                  the view before.
 //   casters        a near mesh of more than CasterFrom triangles casts none itself: the mesh of the next level does it for it, shadows only (each lamp with shadows draws it six

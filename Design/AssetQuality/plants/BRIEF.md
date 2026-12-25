@@ -25,10 +25,25 @@ You own ONE family of PLAN.md. You are botanist, modeller and technical artist i
 - No text, no logo, nothing taken from a game. CC0 or CC BY sources only, each with a row in `CREDITS_PLANTS.md`.
 
 ## Shader `IW/Foliage` (one material type for all leaves, blades, petals; twigs and bark use `IW_Tree_Bark`-like Standard materials)
-Vertex colour, all with 1 = nothing special: **R** openness (1 = free, 0 = deep in the plant), **G** 1 - wind weight (0 at the tips, 1 at the root and on wood), **B** 1 - dryness (0 = straw yellow), **A** phase of the branch
-(one random number per branch or blade group, so that they do not swing in step). Vertex normals: bent outwards from the body of the plant (`nature_trees.soften`), relief comes from the Surf map.
-Material fields (`pl_common.leaf_material`): `trans` light through, `gloss`, `bump`, `sway` and `flutter` in metres, `under` paler underside (front of a card = upper side of the leaf), `dust`, `variation`, `inside`.
-Wind and the push of the player's legs move a vertex by its weight; the root (G = 1) never moves. The shader draws both sides of a face: emit each card once.
+Dusk and night have no light at run time, only light probes. The third version of the shader (AQ-B3, craft.md part 4) reads **one lamp** out of the probe and lights each leaf with it: relief, gloss, the dark inside and the far side
+of a plant now show **if the mesh carries them**. A plant whose normals all point one way, whose openness is even and whose picture is flat only gets brighter. So the contract is:
+- **Real geometry writes u + 1** (`pl_common.sheet` and `blade` do it; a card made with `NL.card` / `bent_card` stays in 0..1). Geometry gets the light of its own face (`facet`), a card seen from its edge melts away, so no plant may depend on a single card.
+- Vertex colour **R = openness, measured**: call `pl_common.openness(mb, bend=...)` when the plant is complete, once per level. 1 only in the outermost tenth, 0 at stems and deep inside. `build_piece` prints the spread and warns when it is too even.
+- **G** = 1 - wind weight (0 at the tips, 1 at the root and on wood). **B** = 1 - dryness (0 = straw yellow). **A** = `pl_common.phase(branch, leaf)`: the same number on every corner of a leaf or card and in every level: leaves of a branch swing together,
+  each leaf twitches by itself, and whole leaves change one after another when the level changes.
+- Vertex normals: bent outwards from the body of the plant (`openness(bend=0.7)` for crowns and shrubs, 0 for petals and blades).
+- Relief (`_Surf` R, G) with the full tilt of each leaf: do not flatten it. `gloss` x picture under 0.4 (above it leaves burn white by day). Gloss by species: camphor, aoki, camellia, photinia, ivy high; grass 0.3; mugwort, hydrangea, sunflower low.
+Material fields (`pl_common.leaf_material`): `trans` light through, `gloss`, `bump`, `facet`, `sway` and `flutter` in metres, `under` paler underside (front of a card = upper side of the leaf), `dust`, `variation`, `inside`, `give`.
+The shader draws both sides of a face: emit each card once.
+
+## The five things that decide (craft.md part 3; read its table of 25)
+1. Light and shade inside the plant under a lamp: std / mean of luma inside a lamp-lit clump at least 0.35 with the filter off (`bench.py --light lantern,lamp,nightlamp`).
+2. Nothing thinner than a pixel at the distance where a level ends: width >= distance / 935 (6.5 mm at 6 m, 17 mm at 16 m).
+3. The foot: root third darker, a skirt of dead leaves or thatch, runners that cross the border. No plant floats.
+4. Dead parts: brown tips, holes, yellow lowest leaves, straw: lawn 15-25 %, verge 20-35 %, shrubs 3-8 %, pots 5-15 % of the area.
+5. No twins: at least 4 variants of common pieces; no two equal ones within 6 m turned by less than 40 degrees (today 322 of 687 weeds, 107 of 236 beds, 119 of 153 crop rows).
+Judge first where a player really sees plants at dusk and night: the 104 plants within 5 m of a lamp (`bench.py --light evening@x,z`, `--world gr_...`). Then by day. A plant seen in the dark is an outline and a movement.
+Where craft.md and trees_shrubs.md differ about sky through a crown, the measured values win: 4-8 % in full summer crowns (zelkova, camphor, cherry), 15-25 % in pruned or thin-leaved ones (willow, crape myrtle, garden pine pads).
 
 ## Meshes
 - Metres, Blender frame (X east, Y north, Z up), origin at the root on the ground, front to -Y. Deterministic: `random.Random("plants:<piece>")`.

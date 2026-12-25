@@ -9,7 +9,9 @@ A family module pl_<family>.py has
     def places(lay): ...                   optional: new plants; returns [(piece, x, y or None, z, yaw, scale), ...]
 and is run by build.py. Same seed for every level: random.Random("plants:<piece>"), so all levels are the same plant.
 
-Vertex colours (white = nothing special): R openness, G 1 - wind weight, B 1 - dryness, A phase of the branch; see Assets/Iwatsuki/Shaders/IwFoliage.shader.
+Vertex colours (white = nothing special): R openness (openness() measures it), G 1 - wind weight, B 1 - dryness, A phase(branch, leaf); see Assets/Iwatsuki/Shaders/IwFoliage.shader.
+Real geometry (blades, petals, leaves with their own shape) carries u + 1: sheet() and blade() do it, a card (NL.card, NL.bent_card) stays in 0..1. The shader gives geometry the light of its
+own face and lets a card that is seen from its edge melt away.
 """
 import json
 import math
@@ -59,10 +61,12 @@ def tex_path(set_, part="Color"):
 
 
 def leaf_material(name, set_, trans=0.7, gloss=0.35, bump=1.0, sway=0.04, flutter=0.012, under=0.0, under_tint=(0.55, 0.60, 0.48), dust=0.0, variation=0.5, inside=0.35,
-                  give=0.0, trans_tint=(0.95, 1.0, 0.60), color=(1, 1, 1), cutoff=0.5, surf=True):
-    """Leaves, blades, petals: shader IW/Foliage with the two pictures Plant_<set>_Color and _Surf. give = metres a low plant yields to the player's legs."""
+                  facet=0.5, give=0.0, trans_tint=(0.95, 1.0, 0.60), color=(1, 1, 1), cutoff=0.5, surf=True):
+    """Leaves, blades, petals: shader IW/Foliage with the two pictures Plant_<set>_Color and _Surf. give = metres a low plant yields to the player's legs.
+    gloss x the gloss of the picture stays under 0.4 (above it leaves burn white by day). facet: how much real geometry is lit by its own face (0.35 blades, 0.55 leaves, 0.7 big leaves)."""
+    assert gloss <= 0.8 and 0 <= facet <= 1, name
     props = {"_Trans": trans, "_TransTint": [*trans_tint, 1.0], "_Gloss": gloss if surf else 0.0, "_Bump": bump if surf else 0.0, "_Sway": sway, "_Flutter": flutter, "_Under": under,
-             "_UnderTint": [*under_tint, 1.0], "_Dust": dust, "_Variation": variation, "_Inside": inside, "_Give": give}
+             "_UnderTint": [*under_tint, 1.0], "_Dust": dust, "_Variation": variation, "_Inside": inside, "_Give": give, "_Facet": facet}
     if surf:
         props["_SurfTex"] = tex_path(set_, "Surf")
     return _entry(name, {"color": [round(c, 3) for c in color], "albedo": tex_path(set_), "normal": None, "smoothness": 0.0, "metallic": 0.0, "emission": None, "emissionTex": None,
@@ -128,6 +132,11 @@ def build_piece(p, scale=1.0):
         elif abs(size[0] - out["model_height"]) > 0.06 * out["model_height"] + 0.02:
             print("WARN %s LOD%d is %.3f m high, LOD0 %.3f m" % (p.name, lod, size[0], out["model_height"]))
         tris.append(n)
+        rep = leaf_report(mb)
+        if rep and lod == 0:
+            print("%-28s leaves: %d %% real geometry, openness %.2f / %.2f / %.2f, %d leaf numbers%s" % (p.name, rep[0] * 100, *rep[1], rep[2], ", %d FACES WITHOUT COLOURS" % rep[3] if rep[3] else ""))
+            if rep[1][2] - rep[1][0] < 0.35 or rep[2] < 8:
+                print("WARN %s: too even inside, lamp light will not show its shape (openness(), phase())" % p.name)
         obs.append(mb.to_object(p.name + "_LOD%d" % lod if p.levels > 1 else p.name))
     path = wlib.export_fbx(os.path.join(wlib.KIT_DIR, p.name + ".fbx"), obs)
     out.update({"tris": tris[0], "lod_tris": tris, "lod_metres": list(p.dist), "class": p.cls, "fbx": os.path.relpath(path, wlib.REPO), "kind": p.kind, "note": p.note})
@@ -192,8 +201,16 @@ def write_places(family, rows):
 
 # ---------------------------------------------------------------- geometry of leaves and blades (into a nature_lib.MB)
 
-def sheet(mb, rows, uv, mat, normals=None, cols=None):
-    """Grid of points rows[i][j] (Vector or tuple) with uv[i][j]: a bent leaf, petal or blade. normals / cols the same shape, or one value. A row with one point is a tip."""
+def phase(branch, leaf):
+    """Vertex colour A: branch and leaf are any whole numbers. Leaves of one branch swing together, each leaf twitches and changes its level by itself: every corner of a leaf or card gets the same."""
+    return ((int(branch) % 16) * 16 + int(leaf) % 16) / 255.0
+
+
+def sheet(mb, rows, uv, mat, normals=None, cols=None, solid=True):
+    """Grid of points rows[i][j] (Vector or tuple) with uv[i][j]: a bent leaf, petal or blade. normals / cols the same shape, or one value. A row with one point is a tip.
+    solid = the outline is geometry (u + 1 for the shader); False for a bent card whose outline is in the picture and that shows several leaves."""
+    if solid:
+        uv = [[(q[0] + 1.0, q[1]) for q in r] for r in uv]
     ids = [[mb.v(p) for p in r] for r in rows]
 
     def at(src, i, j):
@@ -214,6 +231,84 @@ def sheet(mb, rows, uv, mat, normals=None, cols=None):
                 continue
             mb.face([ids[p][q] for p, q in ks], [uv[p][q] for p, q in ks], mat, [tuple(at(normals, p, q)) for p, q in ks],
                     None if cols is None else [at(cols, p, q) for p, q in ks])
+
+
+def openness(mb, f0=0, rays=40, reach=1.5, bend=0.0, floor=0.0, ground=True, cover=0.55, lo=0.04, top=88, skip=()):
+    """Measures vertex colour R of all leaf faces from face f0 on: rays from every corner through the plant's own leaves and wood. 1 = free (the outermost tenth of the plant), 0 = deep inside or at the
+    foot. bend > 0 also mixes the direction in which most light comes in into the vertex normals (0.7: crowns, shrubs; 0: petals, blades). cover = how much light a card stops (solid faces: 0.85).
+    lo, top = free share that counts as 0, percentile of the plant that counts as 1. Call it once per level when the plant is complete; about 3 s for 10,000 corners."""
+    import nature_lib as NL
+    from mathutils import Vector
+    from mathutils.bvhtree import BVHTree
+    leafy = [i for i in range(f0, len(mb.faces)) if NL.one_sheet(mb.mats[i]) and mb.mats[i] not in skip]
+    if not leafy:
+        return
+    stop = []
+    for i in range(len(mb.faces)):
+        stop.append(1.0 if not NL.one_sheet(mb.mats[i]) else 0.85 if min(q[0] for q in mb.uvs[i]) >= 1.0 else cover)
+    tree = BVHTree.FromPolygons(mb.co, mb.faces, all_triangles=False)
+    k = np.arange(rays) + 0.5                                      # directions over the sphere above -0.35, even
+    z = 1 - 1.35 * k / rays
+    a = math.pi * (1 + 5 ** 0.5) * k
+    D = np.stack([np.sqrt(1 - z * z) * np.cos(a), np.sqrt(1 - z * z) * np.sin(a), z], 1)
+    V = [Vector(d) for d in D]
+    corners = sorted({v for i in leafy for v in mb.faces[i]})
+    see, dirs = {}, {}
+    zmin = min(mb.co[v][2] for v in corners)
+    for v in corners:
+        p = Vector(mb.co[v])
+        free = np.empty(rays)
+        for j, d in enumerate(V):
+            if ground and d.z < 0 and p.z + d.z * reach < zmin:
+                free[j] = 0.0
+                continue
+            t, q, left = 1.0, p + d * 0.004, reach
+            for _ in range(6):
+                hit = tree.ray_cast(q, d, left)
+                if hit[0] is None:
+                    break
+                t *= 1 - stop[hit[2]]
+                left -= hit[3] + 0.002
+                q = hit[0] + d * 0.002
+                if t < 0.03 or left <= 0:
+                    break
+            free[j] = t
+        see[v] = free.mean()
+        b = (D * free[:, None]).sum(0)
+        dirs[v] = b / max(np.linalg.norm(b), 1e-9)
+    hi = max(np.percentile(list(see.values()), top), lo + 0.05)
+    for i in leafy:
+        f = mb.faces[i]
+        old = mb.cols[i]
+        c = [(1, 1, 1, 1)] * len(f) if old is None else [old] * len(f) if isinstance(old[0], (int, float)) else list(old)
+        mb.cols[i] = [(max(floor, min(1.0, (see[v] - lo) / (hi - lo))), q[1], q[2], q[3] if len(q) > 3 else 1.0) for v, q in zip(f, c)]
+        if bend > 0:
+            n = mb.lnor[i]
+            n = [(0, 0, 1.0)] * len(f) if n is None else [n] * len(f) if isinstance(n[0], (int, float)) else list(n)
+            m = [np.array(x, float) * (1 - bend) + dirs[v] * bend for v, x in zip(f, n)]
+            mb.lnor[i] = [tuple(x / max(np.linalg.norm(x), 1e-9)) for x in m]
+
+
+def leaf_report(mb):
+    """(share of leaf triangles that are real geometry, 10th / 50th / 90th percentile of R, how many numbers of leaves, faces without colours)"""
+    import nature_lib as NL
+    tri = solid = bare = 0
+    r, a = [], set()
+    for f, u, m, c in zip(mb.faces, mb.uvs, mb.mats, mb.cols):
+        if not NL.one_sheet(m):
+            continue
+        n = len(f) - 2
+        tri += n
+        solid += n * (min(q[0] for q in u) >= 1.0)
+        if c is None:
+            bare += 1
+            continue
+        for q in ([c] if isinstance(c[0], (int, float)) else c):
+            r.append(q[0])
+            a.add(round((q[3] if len(q) > 3 else 1.0) * 255))
+    if not tri:
+        return None
+    return round(solid / tri, 2), tuple(np.percentile(r, [10, 50, 90]).round(2).tolist()) if r else (1, 1, 1), len(a), bare
 
 
 def _grid_normals(rows):
