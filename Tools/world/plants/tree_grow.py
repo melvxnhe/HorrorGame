@@ -38,6 +38,9 @@ assert _x == SIZE
 MISC = {"cut": (0, 64), "hollow": (72, 48), "dead": (128, 1024), "rope": (1160, 256), "post": (1424, 616)}
 
 
+Z3 = np.array((0.0, 0.0, 1.0))
+
+
 def unit(v):
     v = np.asarray(v, float)
     return v / max(float(np.linalg.norm(v)), 1e-9)
@@ -320,9 +323,10 @@ class Tree:
             up = np.cross(d, (1.0, 0.3, 0.2))
         self.sp.append(dict(cell=cell, p=np.asarray(p, float), d=d, up=unit(up), size=size, branch=int(branch), near=near, dry=dry, n=len(self.sp), **k))
 
-    def sprays_on(self, pts, cells, crown=None, size=(0.9, 1.15), out=0.45, light=0.35, tilt=0.35, hang=0.0, near=None, roots=None, rnd=0.25, reach=0.9, dry=0.06, pick=None, **k):
-        """One spray for every point of pts: its foot sits on the nearest thin twig, it grows past the point. out = share of the crown's outward direction in its own, light = share of the way up,
-        tilt = how far its upper side turns outwards from the vertical, hang = pulled down. near(p) True = built leaf by leaf. pick(p, outward) -> cell name (default: cells in turn). Returns the entries."""
+    def sprays_on(self, pts, cells, crown=None, size=(0.9, 1.15), out=0.45, light=0.35, faces=((0.45, -8, 18), (0.55, 45, 80)), hang=0.0, near=None, roots=None, rnd=0.25, reach=0.9, dry=0.06, pick=None, **k):
+        """One spray for every point of pts: its foot sits on the nearest thin twig, it grows past the point. out = share of the crown's outward direction in its own, light = share of the way up, hang = down.
+        faces: how the upper sides look, [(share, from, to)], degrees from the vertical towards the outside of the crown. A flat picture that points at the eye is a line: leave out the angles under which the
+        crown is seen from below (about 20 to 45 degrees). near(p) True = built leaf by leaf. pick(p, outward) -> cell name (default: cells in turn). Returns the entries."""
         rng = self.rng
         ids = [i for i in range(1, len(self.p)) if self.order[i] >= 2 and i not in self.dead] if roots is None else list(roots)
         tree = cKDTree(np.array([self.p[i] for i in ids]))
@@ -343,11 +347,49 @@ class Tree:
             a = q - self.p[i]
             la = float(np.linalg.norm(a))
             d = unit((a / la if la > 0.03 else self.dir(i)) * (1 - out) + self.dir(i) * 0.35 + o * out + np.array((0, 0, light - hang)) + rand_unit(rng) * rnd)
-            up = unit(np.array((0, 0, 1.0)) * (1 - tilt) + o * tilt + rand_unit(rng) * 0.22)
+            w = rng.random() * sum(f[0] for f in faces)
+            for f in faces:
+                w -= f[0]
+                if w <= 0:
+                    break
+            t = math.radians(rng.uniform(f[1], f[2]))
+            h = np.array((o[0], o[1], 0.0)) + 0.15 * np.array((rng.uniform(-1, 1), rng.uniform(-1, 1), 0))
+            up = unit(Z3 * math.cos(t) + unit(h) * math.sin(t) + rand_unit(rng) * 0.16)
+            d = d - up * d.dot(up)
+            if np.linalg.norm(d) < 0.2:
+                d = np.cross(up, rand_unit(rng))
+            d = unit(d)
             sz = rng.uniform(*size)
             foot = self.p[i] if la < 0.35 * sz else q - d * 0.10 * sz
             c = pick(q, o) if pick else cells[(n * 7 + int(rng.random() * 3)) % len(cells)]
             self.spray(c, foot, d, up, sz, self.branch[i], near=bool(near and near(q)), dry=1.0 - rng.random() * dry - (0.35 if rng.random() < dry else 0), **k)
+        return self.sp[first:]
+
+    def rope(self, nodes, cells, gap=0.16, size=(0.9, 1.1), rolls=2, spread=0.25, tilt=0.0, start=0.0, near=None, skip=0.0, **k):
+        """Sprays strung along the line of `nodes`, their twig on the limb itself: limbs clothed with leaves (ginkgo short shoots, willow, epicormic tufts). rolls = cards round the limb at each place,
+        spread = how far they leave its direction, skip = share of the places left bare."""
+        rng = self.rng
+        P = np.array([self.p[i] for i in nodes])
+        s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]
+        u, first, roll = start + gap * rng.random() * 0.5, len(self.sp), rng.uniform(0, 3.1)
+        while u < s[-1]:
+            i = min(len(s) - 2, int(np.searchsorted(s, u, side="right")) - 1)
+            q = P[i] + (P[i + 1] - P[i]) * ((u - s[i]) / max(s[i + 1] - s[i], 1e-6))
+            T = unit(P[i + 1] - P[i])
+            a = unit(np.cross(T, (0.13, 0.21, 0.97)) if abs(T[2]) < 0.9 else np.cross(T, (1.0, 0.1, 0.1)))
+            b = np.cross(a, T)
+            for z in range(rolls):
+                if rng.random() < skip:
+                    continue
+                an = roll + z * math.pi / rolls
+                up = a * math.cos(an) + b * math.sin(an)
+                if up[2] < -0.05:
+                    up = -up
+                up = unit(up + Z3 * tilt)
+                d = unit(T + rand_unit(rng) * spread)
+                self.spray(cells[int(rng.random() * len(cells))], q, d, up, rng.uniform(*size), self.branch[nodes[i]], near=bool(near and near(q)), **k)
+            roll += 1.1 + rng.uniform(-0.3, 0.3)
+            u += gap * rng.uniform(0.8, 1.2)
         return self.sp[first:]
 
     def cut(self, node, r=None):
@@ -357,31 +399,38 @@ class Tree:
             self.rmin[node] = r
 
     # ------------------------------------------------------------ all of one level
-    def emit(self, mb, lod, mats, cells, at=None, yaw=0.0, scale=1.0, wood=(5200, 1500, 330, 70), cards=(None, None, 380, 85), over=(1.0, 1.0, 0.80, 0.80), droop=0.45, fold=0.14,
-             wind=(0.02, 0.75), nv=(2, 1, 1, 1), col=(1, 1, 1, 1), rmin=(0.0035, 0.006, 0.014, 0.03), twig=None, flat_z=3.6):
-        """Wood and leaves of one level. wood = most triangles of the wood, cards = how many cards (None = one per spray), over = size of a card that stands for n sprays: over x sqrt(n)."""
+    def emit(self, mb, lod, mats, cells, at=None, yaw=0.0, scale=1.0, wood=(4200, 1500, 330, 70), total=(15900, 4950, 1080, 245), over=(1.0, 1.0, 0.80, 0.80), droop=0.45, fold=0.14, wind=(0.02, 0.75),
+             nv=(2, 1, 1, 1), col=(1, 1, 1, 1), rmin=(0.0035, 0.006, 0.014, 0.03), twig=None, flat_z=3.6):
+        """Wood and leaves of one level. wood = most triangles of the wood, total = most triangles of everything: the sprays marked near are built leaf by leaf, the lowest first, as long as that leaves room
+        for the others as cards; where there are more sprays than room, one card stands for n of them, over x sqrt(n) as large. Cards above flat_z have no bend."""
         out = Put(mb, at, yaw, scale)
-        n0 = mb.tris() if hasattr(mb, "tris") else 0
+        n0 = mb.tris()
         self.wood(out, lod, mats.bark, rmin=rmin, budget=wood[lod], mat_young=mats.young, col=col)
+        n1 = mb.tris()
         if not self.sp:
             return
-        n1 = mb.tris() if hasattr(mb, "tris") else 0
-        if cards[lod] is None:
-            for s in sorted(self.sp, key=lambda s: not s["near"]):
-                if lod == 0 and s["near"] and mats.boxes:
+        room = total[lod] - (n1 - n0)
+        cost = [2 * nv[lod] if s["p"][2] < flat_z else 2 for s in self.sp]
+        k = 0
+        if sum(cost) <= room or lod == 0:
+            left = room - sum(cost)
+            for s, c in sorted(zip(self.sp, cost), key=lambda q: (not q[0]["near"], q[0]["p"][2])):
+                if lod == 0 and s["near"] and mats.boxes and left > 170:
+                    m = mb.tris()
                     leaf_spray(out, s, mats.boxes, mats.leaf, s.get("lay") or mats.lay, twig or mats.bark, wind=wind)
+                    left -= mb.tris() - m - c
+                    k += 1
                 else:
-                    spray_card(out, cells[s["cell"]], s, mats.leaf, 1, nv[lod] if s["p"][2] < flat_z else 1, droop=droop, fold=fold, wind=wind)
-            if os.environ.get("TREE_COUNT"):
-                k = sum(1 for s in self.sp if s["near"])
-                print("lod %d: wood %d, leaves %d in %d sprays, %d of them leaf by leaf" % (lod, n1 - n0, mb.tris() - n1, len(self.sp), k if lod == 0 else 0))
-            return
-        full = [s for s in self.sp if not s.get("small")]
-        for s, n, c in cluster(full, cards[lod]):
-            f = over[lod] * math.sqrt(n) if n > 1 else 1.0
-            h = cells[s["cell"]].window[3]
-            q = dict(s, p=c - s["d"] * (0.5 * h * s["size"] * f), size=s["size"] * f)
-            spray_card(out, cells[s["cell"]], q, mats.leaf, 1, nv[lod], droop=droop / max(1.0, f * 0.8), fold=fold, wind=wind)
+                    spray_card(out, cells[s["cell"]], s, mats.leaf, 1, c // 2, droop=droop, fold=fold, wind=wind)
+        else:
+            full = [s for s in self.sp if not s.get("small")]
+            for s, n, c in cluster(full, room // (2 * nv[lod])):
+                f = max(1.0, over[lod] * math.sqrt(n))
+                h = cells[s["cell"]].window[3]
+                q = dict(s, p=c - s["d"] * (0.5 * h * s["size"] * f), size=s["size"] * f)
+                spray_card(out, cells[s["cell"]], q, mats.leaf, 1, nv[lod], droop=droop / max(1.0, f * 0.8), fold=fold, wind=wind)
+        if os.environ.get("TREE_COUNT"):
+            print("lod %d: wood %d, leaves %d in %d sprays, %d of them leaf by leaf" % (lod, n1 - n0, mb.tris() - n1, len(self.sp), k))
 
     # ------------------------------------------------------------ surface
     def _segments(self, rblend):
@@ -447,6 +496,16 @@ class Tree:
             s += a * np.sin(q[:, 0] * kx + q[:, 1] * ky + q[:, 2] * kz + ph)
         return s
 
+    @staticmethod
+    def _gap(r, lod, ring):
+        return min(max(r * 1.25 * ring, 0.045 * ring), 0.42 * max(1, ring * 0.6)) if r > 0.012 else (0.22, 0.4, 0.8, 1.6)[lod] * min(1.6, max(1.0, ring / (1.0, 2.2, 5.0, 9.0)[lod]))
+
+    def _cost(self, c, r0, lod, ring, sides):
+        """About how many triangles the tube of a chain takes."""
+        P = np.array([self.p[i] for i in c])
+        ln = np.linalg.norm(np.diff(P, axis=0), axis=1)
+        return 2 * next(n for lim, n in sides if r0 >= lim) * (1 + sum(l_ / self._gap(self.r[i], lod, ring) for l_, i in zip(ln, c[1:])))
+
     def wood(self, mb, lod, mat, rmin=(0.0035, 0.006, 0.014, 0.03), rblend=0.018, ring=(1.0, 2.2, 5.0, 9.0), sides=None, col=(1, 1, 1, 1), mat_young=None, budget=None):
         """Tubes of all limbs thicker than rmin[lod], the thickest first until `budget` triangles are used."""
         self._segments(rblend)
@@ -460,6 +519,12 @@ class Tree:
                 continue
             todo.append((c, r0, thick.get(id(c))))
         todo.sort(key=lambda q: -q[1])
+        rk = (0.0065, 0.013, 0.024, 0.05)[lod]                                   # limbs of this size must be there: rings and sides give way
+        easy = 1.0
+        if budget:
+            for easy in (1.0, 1.2, 1.45, 1.75, 2.1, 2.6, 3.2):
+                if sum(self._cost(c, r0, lod, ring[lod] * easy, sides) for c, r0, _ in todo if r0 >= rk) < budget * 0.92:
+                    break
         spent = 0
         rings_P, rings_C, rings_D, own, meta, R_ = [], [], [], [], [], []
         for c, r0, k in todo:
@@ -485,8 +550,7 @@ class Tree:
             while at_s[-1] < L - 1e-6:
                 u = at_s[-1]
                 r = float(np.interp(u, s, rad))
-                ds = r * 1.25 * ring[lod]
-                ds = min(max(ds, 0.045 * ring[lod]), 0.42 * max(1, ring[lod] * 0.6)) if r > 0.012 else (0.22, 0.4, 0.8, 1.6)[lod]
+                ds = self._gap(r, lod, ring[lod] * easy)
                 if side and u < 2.4 * rp and r > 0.02:
                     ds *= 0.6
                 if not side and u < 0.7 and self.glue:
