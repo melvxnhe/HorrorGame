@@ -27,7 +27,7 @@ LEAFSET, BARKSET = "TreeLeaf", "TreeBark"
 MATT = PC.leaf_material("IW_Plant_TreeLeaf", LEAFSET, trans=0.72, gloss=0.30, bump=1.0, sway=0.045, flutter=0.012, under=0.55, under_tint=(0.46, 0.53, 0.33), dust=0.10, variation=0.22, inside=0.30, facet=0.55)
 WAX = PC.leaf_material("IW_Plant_TreeLeafWax", LEAFSET, trans=0.42, gloss=0.50, bump=1.0, sway=0.035, flutter=0.008, under=0.75, under_tint=(0.44, 0.47, 0.34), dust=0.12, variation=0.45, inside=0.26, facet=0.55)
 WILLOW = PC.leaf_material("IW_Plant_TreeLeafWillow", LEAFSET, trans=0.70, gloss=0.30, bump=1.0, sway=0.11, flutter=0.016, under=0.7, under_tint=(0.52, 0.57, 0.42), dust=0.05, variation=0.5, inside=0.36, facet=0.45)
-CRAPE = PC.leaf_material("IW_Plant_TreeLeafCrape", LEAFSET, trans=0.55, trans_tint=(1.0, 0.92, 0.80), gloss=0.34, bump=1.0, sway=0.05, flutter=0.012, under=0.25, under_tint=(0.50, 0.55, 0.40), dust=0.06,
+CRAPE = PC.leaf_material("IW_Plant_TreeLeafCrape", LEAFSET, trans=0.55, trans_tint=(1.0, 0.96, 0.90), gloss=0.34, bump=1.0, sway=0.05, flutter=0.012, under=0.25, under_tint=(0.50, 0.55, 0.40), dust=0.06,
                          variation=0.22, inside=0.32, facet=0.55)
 BARK = PC.plain_material("IW_Plant_TreeBark", (0.80, 0.80, 0.80), PC.tex_path(BARKSET), PC.tex_path(BARKSET, "Normal"), smooth=0.10, bump=1.0)
 SKIN = PC.plain_material("IW_Plant_TreeSkin", (0.84, 0.84, 0.84), PC.tex_path(BARKSET), PC.tex_path(BARKSET, "Normal"), smooth=0.30, bump=0.8)
@@ -179,7 +179,7 @@ def dogwood(rng, H=5.35, R=1.75, r0=0.055, first=1.85, gap=0.165, n_near=75, siz
 
 # ---------------------------------------------------------------- sarusuberi
 
-def crape(rng, H=4.7, R=1.9, r0=0.040, stems=5, bloom=0.62, fists=2, shoot=(0.65, 1.15), n_near=55, single=False, knob=1.0, per=(7, 10)):
+def crape(rng, H=4.9, R=1.95, r0=0.042, stems=5, bloom=0.62, fists=2, shoot=(0.65, 1.15), n_near=110, single=False, knob=1.0, per=(8, 11)):
     """Several snaking stems with a skin like a cat's, a fist at each old cut, straight shoots of this year out of the fists, each ending in a panicle with buds, flowers and green capsules."""
     t = G.Tree("crape", rng, young="smooth", young_r=0.0075)
     t.flutes = (0.10, 4, 0.8)
@@ -206,7 +206,7 @@ def crape(rng, H=4.7, R=1.9, r0=0.040, stems=5, bloom=0.62, fists=2, shoot=(0.65
             i = m[int(len(m) * (0.50 + 0.22 * f + rng.uniform(-0.05, 0.05)))]
             a2 = az + (1 if f % 2 else -1) * rng.uniform(0.7, 1.4)
             l_ = R * rng.uniform(0.22, 0.42)
-            m2 = t.limb(i, polar(a2, math.radians(rng.uniform(25, 55))), l_, order=1, step=0.08, trop=(0, 0, 0.8), wob=0.3, kink=0.35, kink_every=0.22, branch=k + 1)
+            m2 = t.limb(i, polar(a2, math.radians(rng.uniform(40, 65))), l_, order=1, step=0.08, trop=(0, 0, 0.8), wob=0.3, kink=0.35, kink_every=0.22, branch=k + 1)
             ends.append((m2[-1], a2))
     ctr = np.array((0, 0, H * 0.40))
     shoots = []
@@ -227,7 +227,7 @@ def crape(rng, H=4.7, R=1.9, r0=0.040, stems=5, bloom=0.62, fists=2, shoot=(0.65
             ln = rng.uniform(*shoot) * (1.0 if d[2] > 0.3 else 0.75)
             m = t.limb(i, d, ln, order=3, step=0.12, trop=lambda p, dd, s: (0, 0, 0.5 - 1.3 * s), wob=0.12, branch=n)
             shoots.append(m)
-    t.radii(tip=0.0022, root=r0 * 1.9 if not single else r0)
+    t.radii(tip=0.0031, root=r0 * 1.9 if not single else r0)
     for i, q in r_end.items():
         j = i
         while j > 0 and t.r[j] < q * 0.95:
@@ -249,7 +249,7 @@ def crape(rng, H=4.7, R=1.9, r0=0.040, stems=5, bloom=0.62, fists=2, shoot=(0.65
         count += 4
     for k, m in enumerate(shoots):
         nr = k in nearset
-        for z in t.rope(m[1:-1], ["crape_d", "crape_e"], gap=0.120, size=(0.68, 0.98), rolls=1, spread=0.75, tilt=0.8, near=lambda p: nr):
+        for z in t.rope(m[1:-1], ["crape_d", "crape_e"], gap=0.105, size=(0.62, 0.92), rolls=1, spread=0.45, tilt=0.6, near=lambda p: nr):
             z["branch"] = k
         tip, dd = t.p[m[-1]], t.dir(m[-1])
         up = unit(np.cross(np.cross(dd, Z), dd))
@@ -262,12 +262,12 @@ def crape(rng, H=4.7, R=1.9, r0=0.040, stems=5, bloom=0.62, fists=2, shoot=(0.65
         else:
             for w in (up, unit(np.cross(dd, up))):
                 t.spray(("crape_d", "crape_e")[k % 2], tip - dd * 0.12, dd, w, rng.uniform(0.75, 0.95), k)
-    return Plan(t, mats("crape", CRAPE, SKIN), droop=0.25, wood=(4200, 1500, 330, 60), flat_z=3.0)
+    return Plan(t, mats("crape", CRAPE, SKIN), droop=0.25, wood=(5200, 1500, 330, 60), rmin=(0.0025, 0.005, 0.014, 0.03), flat_z=3.0)
 
 
 # ---------------------------------------------------------------- icho, young street tree
 
-def ginkgo(rng, H=7.7, R=1.25, r0=0.085, first=2.35, limbs=27, n_near=30, storeys=7, gap=0.15):
+def ginkgo(rng, H=7.7, R=1.25, r0=0.085, first=2.35, limbs=31, n_near=40, storeys=7, gap=0.155):
     """One leader to the top, storeys of short stiff limbs with necks between them, every limb a green rope: tufts of fans on short shoots; bunches of sprouts at the old cuts."""
     t = G.Tree("ginkgo", rng, young="smooth", young_r=0.012)
     tr = t.limb(0, (0.01, 0.0, 1), H - 0.25, order=0, step=0.16, wob=0.05)
@@ -288,9 +288,9 @@ def ginkgo(rng, H=7.7, R=1.25, r0=0.085, first=2.35, limbs=27, n_near=30, storey
         q = 0.017 * (1 - 0.35 * f)
         t.rmin[m[int(len(m) * 0.55)]] = q
         if len(m) > 4:
-            for j in range(rng.randint(1, 3)):                                     # side ropes
+            for j in range(rng.randint(2, 4)):                                     # side ropes
                 a = m[rng.randint(len(m) // 3, len(m) - 2)]
-                ropes.append(t.limb(a, unit(t.dir(a) + rand_unit(rng) * 0.9 + Z * 0.25), ln * rng.uniform(0.3, 0.5), order=2, step=0.09, trop=(0, 0, 0.8), wob=0.2, branch=k + 1))
+                ropes.append(t.limb(a, unit(t.dir(a) + rand_unit(rng) * 0.9 + Z * 0.25), ln * rng.uniform(0.3, 0.6), order=2, step=0.09, trop=(0, 0, 0.8), wob=0.2, branch=k + 1))
         for j in range(rng.randint(2, 4)):                                         # sprouts round the last cut
             a = m[-1 - (j % 2)]
             ropes.append(t.limb(a, unit(polar(az + rng.uniform(-1.2, 1.2), math.radians(rng.uniform(45, 80)))), rng.uniform(0.30, 0.62) * (1 - 0.3 * f), order=3, step=0.10, trop=(0, 0, 0.5), wob=0.1, branch=k + 1))
@@ -303,7 +303,7 @@ def ginkgo(rng, H=7.7, R=1.25, r0=0.085, first=2.35, limbs=27, n_near=30, storey
     nr = {k for k in low_[:n_near]}
     for k, m in enumerate(ropes):
         first_ = 0.10 if t.order[m[0]] == 1 else 0.0
-        t.rope([t.par[m[0]]] + m, ["gink_a", "gink_b", "gink_c"], gap=gap, size=(0.62, 1.0), rolls=2, spread=0.42, tilt=0.1, start=first_, near=(lambda p: True) if k in nr else None)
+        t.rope([t.par[m[0]]] + m, ["gink_a", "gink_b", "gink_c"], gap=gap, size=(0.6, 1.05), rolls=2, spread=0.55, tilt=0.1, start=first_, near=(lambda p: True) if k in nr else None)
     t.rope([i for i in tr if t.p[i][2] > H * 0.70], ["gink_a", "gink_b", "gink_c"], gap=0.14, size=(0.8, 1.0), rolls=2, spread=0.3)
     for k in range(9):                                                             # tufts out of the trunk
         i = tr[rng.randint(5, int(len(tr) * 0.6))]
@@ -365,7 +365,7 @@ def cherry(rng, H=6.0, R=2.7, r0=0.085, fork=1.45, edge=2.05, limbs=4, gap=0.235
 
 # ---------------------------------------------------------------- kinmokusei and other clipped evergreens
 
-def osmanthus(rng, H=4.8, R=1.35, r0=0.034, stems=4, bottom=1.35, gap=0.145, n_near=75, size=(0.92, 1.2), sp="osm", cell=("osm_a", "osm_b", "osm_c"), shape="egg", bark="smooth"):
+def osmanthus(rng, H=4.8, R=1.35, r0=0.034, stems=4, bottom=1.35, gap=0.122, n_near=60, size=(0.72, 1.02), sp="osm", cell=("osm_a", "osm_b", "osm_c"), shape="egg", bark="smooth"):
     """Garden tree cut to an egg every winter: a net of grey stems inside, a closed skin of stiff folded leaves outside, young shoots standing out of the cut face."""
     t = G.Tree(bark, rng, young="smooth", young_r=0.02)
     az0, tops = rng.uniform(0, 6.28), []
@@ -395,7 +395,7 @@ def osmanthus(rng, H=4.8, R=1.35, r0=0.034, stems=4, bottom=1.35, gap=0.145, n_n
     for k in range(stems + 1):
         t.root(az0 + k * 6.28 / (stems + 1), 0.20, r0 * 0.9, r0 * 0.3, drop=0.05, z0=0.03, k=r0 * 1.4)
     dead_twigs(t, crown, 10, rng)
-    t.sprays_on(pts, list(cell), crown, size=size, out=0.25, light=0.55, faces=((1.0, -25, 25),), skin=True, near=lowest(pts, n_near))
+    t.sprays_on(pts, list(cell), crown, size=size, out=0.25, light=0.30, rnd=0.75, faces=((1.0, -32, 32),), skin=True, near=lowest(pts, n_near))
     return Plan(t, mats(sp, WAX), droop=0.15, wood=(3300, 1200, 280, 50), flat_z=2.6)
 
 
@@ -732,7 +732,7 @@ PIECES = [
     P("Tree_StreetTree_D", "street_tree", tree("ginkgo", True), "tree", collider="trunk"),
     P("Tree_StreetTree_E", "street_tree", tree("cherry", True), "tree", collider="trunk"),
     P("Tree_GardenTree", "garden_tree", tree("osmanthus"), "tree", collider="trunk"),
-    P("Tree_GardenTree_B", "garden_tree", tree("crape", H=4.6, R=1.8, stems=4, knob=1.5, per=(6, 9), fists=1), "tree", collider="trunk"),
+    P("Tree_GardenTree_B", "garden_tree", tree("crape", H=4.8, R=1.8, stems=4, knob=1.5, per=(9, 13), fists=1), "tree", collider="trunk"),
     P("Tree_Cherry", "cherry", tree("cherry", H=7.4, R=3.9, r0=0.17, fork=1.5, limbs=5, gap=0.30, size=(1.25, 1.7), wood=(6500, 2300, 480, 90), n_near=130, web=True, stubs=3, second=3, cls="landmark"), "landmark",
       collider="trunk"),
     P("Tree_WeepingWillow", "weeping_willow", tree("willow", cls="landmark"), "landmark", collider="trunk"),
@@ -741,5 +741,5 @@ PIECES = [
     P("Tree_Broadleaf_1", "broadleaf", tree("camphor", cls="landmark"), "landmark", collider="trunk"),
     P("Tree_Yard_Kaki", "broadleaf", tree("kaki"), "tree", collider="trunk"),
     P("Tree_Yard_Maple", "broadleaf", tree("maple"), "tree", collider="trunk"),
-    P("Tree_Yard_Oak", "broadleaf", tree("oak", H=3.4, R=0.95, r0=0.045, fork=0.75, limbs=4, lobes=12, base=0.95, gap=0.155, size=(0.85, 1.1), n_near=70, wood=(3200, 1200, 280, 50)), "tree", collider="trunk"),
+    P("Tree_Yard_Oak", "broadleaf", tree("oak", H=3.4, R=0.95, r0=0.045, fork=0.75, limbs=4, lobes=12, base=1.35, gap=0.140, size=(0.85, 1.1), n_near=70, wood=(3200, 1200, 280, 50)), "tree", collider="trunk"),
 ]

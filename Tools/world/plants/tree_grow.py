@@ -445,6 +445,7 @@ class Tree:
                     spray_card(out, cells[s["cell"]], s, mats.leaf, 1, c // 2, droop=droop, fold=fold, wind=wind)
         else:
             full = [s for s in self.sp if not s.get("small")]
+            ztop = max(s["p"][2] + max(0.0, s["d"][2]) * cells[s["cell"]].window[3] * s["size"] for s in full) - 0.02
             for s, n, c in cluster(full, room // (2 * (nv[lod] if lod else 1))):
                 f = max(1.0, over[lod] * math.sqrt(n))
                 if "hang" in s:
@@ -452,7 +453,12 @@ class Tree:
                     strand_card(out, cells[s["cell"]], q, mats.leaf, nv[lod])
                     continue
                 h = cells[s["cell"]].window[3]
-                q = dict(s, p=c - s["d"] * (0.5 * h * s["size"] * f), size=s["size"] * f)
+                b = c - s["d"] * (0.5 * h * s["size"] * f)
+                for w in (0.0, h * s["size"] * f):                               # large cards stay inside the outline of the tree
+                    e = b + s["d"] * w
+                    if e[2] > ztop:
+                        b = b - Z3 * (e[2] - ztop)
+                q = dict(s, p=b, size=s["size"] * f)
                 spray_card(out, cells[s["cell"]], q, mats.leaf, 1, nv[lod] if lod else 1, droop=droop / max(1.0, f * 0.8), fold=fold, wind=wind)
         if os.environ.get("TREE_COUNT"):
             print("lod %d: wood %d, leaves %d in %d sprays, %d of them leaf by leaf" % (lod, n1 - n0, mb.tris() - n1, len(self.sp), k))
@@ -474,6 +480,11 @@ class Tree:
                 RA.append(self.r[j] if i == c[0] and k else self.r[i])
                 RB.append(self.r[j])
         self.seg = (np.array(A), np.array(B), np.array(RA), np.array(RB), np.array(C), np.array(base))
+        A, B, C = self.seg[0], self.seg[1], self.seg[4]
+        self.glue_at = []                                                        # a knob or root belongs to the limb it sits on
+        for g in self.glue:
+            t = np.clip(((g[0] - A) * (B - A)).sum(1) / np.maximum(((B - A) ** 2).sum(1), 1e-12), 0, 1)
+            self.glue_at.append(int(C[np.argmin(np.linalg.norm(g[0] - A - (B - A) * t[:, None], axis=1) - self.seg[2])]) if len(A) else 0)
 
     def _field(self, P, own):
         """Signed distance to the blended wood, distance to the own line minus the distance to the nearest other line (negative = own ground)."""
@@ -489,12 +500,12 @@ class Tree:
             d = np.minimum.reduceat(d, starts, axis=1)
             m = np.arange(len(q))
             f = d[m, o].copy()
-            for (ga, gb, gr, gs, gk) in self.glue:                              # belongs to the trunk (chain 0)
+            for (ga, gb, gr, gs, gk), gi in zip(self.glue, self.glue_at):
                 g = gb - ga
                 tt = np.clip(((q - ga) @ g) / max(g @ g, 1e-12), 0, 1)
                 e = np.linalg.norm(q - ga - g * tt[:, None], axis=1) - (gr + (gs - gr) * tt)
-                h = np.clip(gk - np.abs(d[:, 0] - e), 0, None) / gk
-                d[:, 0] = np.minimum(d[:, 0], e) - h * h * gk * 0.25
+                h = np.clip(gk - np.abs(d[:, gi] - e), 0, None) / gk
+                d[:, gi] = np.minimum(d[:, gi], e) - h * h * gk * 0.25
             f = d[m, o].copy()
             d[m, o] = 1e9
             sep = np.full(len(q), 1e9)
@@ -642,8 +653,10 @@ class Tree:
         if rings_P:
             C0, D0, R0, O0 = np.concatenate(rings_C), np.concatenate(rings_D), np.concatenate(R_), np.array(own)
             t = R0.copy()
-            foot = (O0 == 0) & (C0[:, 2] < 1.0) if self.glue else np.zeros(len(t), bool)
+            foot = C0[:, 2] < 0.12 + 5 * R0 if self.glue else np.zeros(len(t), bool)
             top = np.where(foot, 6.0, 1.7) * R0
+            for g in self.glue:                                                  # knobs are wider than their limb
+                top = np.where(np.linalg.norm(C0 - g[0], axis=1) < 2.5 * g[2], np.maximum(top, 2.6 * g[2]), top)
             n_it = 9
             for _ in range(n_it):
                 f, sep = self._field(C0 + D0 * t[:, None], O0)
