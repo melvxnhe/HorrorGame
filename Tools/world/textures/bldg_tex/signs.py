@@ -10,14 +10,21 @@ from .common import JP, LAYOUT, SANS_B, SANS_R, SERIF_B, TEX, _fit_font, _sash_f
 
 
 def tex_shutter():
-    """Grey steel roll-up shutter slats, 75 mm pitch, horizontal; covers 1 x 1 m (tiling 1)."""
-    rng = np.random.default_rng(113); n = 512
-    ys = np.arange(n) / n
-    f = (ys % (1 / 13)) * 13
-    prof = np.sin(f * math.pi) ** 0.6
-    v = 0.52 + 0.18 * prof[:, None] + 0.04 * (fbm(n, 4, rng, 4, aniso=(0.3, 3)) - 0.5)
-    v *= 1 - 0.12 * streaks(n, rng, strength=0.7)
-    save("Shutter", grey3(v), normal_from_height(np.tile(prof[:, None], (1, n)), 5.0))
+    """Steel roller shutter of garages and closed shops, light grey (its colour comes from the material): 30 slats, one curtain of 2.0 m width and full height. The lips of the slats hold dust and rust, more of it
+    at the foot; hands and bumpers have polished and dented a stretch at hip height. The slats only change upwards, so the normal map is narrow."""
+    rng = np.random.default_rng(113); n = 1024
+    y = (np.arange(n) + 0.5) / n; f = (y * 30) % 1; up = 1 - y                         # 0 at the upper lip of a slat, 1 at the lower one
+    prof = np.where(f < 0.84, np.sin(np.clip(f / 0.84, 0, 1) * math.pi) ** 0.55, -0.35)
+    big, mid, fine = fbm(n, 3, rng, 4), fbm(n, 10, rng, 4), fbm(n, 60, rng, 3)
+    v = np.ones((n, n)) * 0.74 + 0.06 * prof[:, None] + 0.10 * (big - 0.5) + 0.05 * (fine - 0.5)
+    tone = rng.normal(0, 0.014, 30)[(y * 30).astype(int)][:, None]; v = v + tone
+    lip = np.exp(-(((f - 0.90) % 1 - 0.0) / 0.06) ** 2) + np.exp(-((1 - (f - 0.90) % 1) / 0.06) ** 2)
+    v *= 1 - 0.40 * lip[:, None]; v *= 1 - 0.20 * streaks(n, rng, strength=0.9); foot = np.clip((up * -1 + 0.16) / 0.16, 0, 1)[:, None]
+    c = grey3(v) * (1 - 0.35 * foot[..., None] * (0.4 + mid[..., None]))
+    r = np.clip((lip[:, None] * 0.55 + foot * 0.55 + (mid - 0.5) * 1.6 + (fine - 0.5) * 0.9 - 0.62) * 4, 0, 1)
+    c = c * (1 - 0.75 * r[..., None]) + np.array([0.36, 0.23, 0.15]) * (0.7 + 0.6 * fine[..., None]) * 0.75 * r[..., None]
+    save("Shutter", np.clip(c, 0, 1), normal_from_height(np.tile(prof[:, None], (1, n)), 3.0))
+    p = os.path.join(TEX, "Bldg_Shutter", "Bldg_Shutter_Normal.png"); Image.open(p).resize((64, n), Image.BOX).save(p, optimize=True)
 
 
 def tex_shopfront():
@@ -268,4 +275,6 @@ def tex_shop_shutters():
     shop_textures.tex_shop_shutters()
 
 
-ALL = [tex_shutter, tex_shopfront, tex_lattice, tex_signs, tex_shop_goods, tex_store_goods, tex_shop_shutters]
+from .shopboards import tex_shop_boards, tex_shop_tile      # noqa: E402      (drawn with this module: --only=signs)
+
+ALL = [tex_shop_boards, tex_shop_tile, tex_shutter, tex_shopfront, tex_lattice, tex_signs, tex_shop_goods, tex_store_goods, tex_shop_shutters]
