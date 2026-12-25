@@ -1,4 +1,4 @@
-"""window_rims.py - the light of a lit window on the wall round it (graphics loop r3, Q1; DECISIONS FR-436, FR-562). Used by buildings.py.
+"""window_rims.py - the light of a lit window on the wall round it (graphics loop r3, Q1; DECISIONS FR-436, FR-562). Used by bldg/windows.py, bldg/walls.py and buildings.py.
 
 A copy of the wall round every lit window and lit door that somebody on the two walk routes can see from 25 m: the wall's own rectangles (without its other
 openings), cut to a frame round the opening, 5 mm in front. One rule for all of them (FR-562): LIGHT ADDS. The shader Iwatsuki/Window Rim lays
@@ -18,11 +18,14 @@ of its own burnt out, one without got nothing.)
 One material per wall picture (IW_Window_LitRim_<picture>), one object per chunk, "<chunk>_glow_decal": no collider, no shadow, no lightmap.
 """
 import math
+import os
 import random
+
+from bldg.core import M, MATERIALS
 
 REACH = {"up": 0.25, "side": 0.42, "down": 0.90}
 LIGHT = {"up": 0.34, "down": 1.0, "one": 0.62, "other": 1.12}      # share of RIM above and below the opening; x this on the darker and on the brighter side
-REVEAL = {"sill": 1.5, "jamb": 0.95, "head": 0.55, "ledge": 1.1}      # the same on the frame's own faces, which look at the room (x buildings.RIM: 0.48 of the light of the window on the sill)
+REVEAL = {"sill": 1.5, "jamb": 0.95, "head": 0.55, "ledge": 1.1}      # the same on the frame's own faces, which look at the room (x RIM: 0.48 of the light of the window on the sill)
 OFF = 0.005
 SEEN = 25.0
 FULL = 1.6           # m2: a window of this size or more lights the wall to the full reach
@@ -30,6 +33,7 @@ FULL = 1.6           # m2: a window of this size or more lights the wall to the 
 WHEN = {"IW_Window_LitWarm": ((0.5, 1.0),), "IW_Window_LitCool": ((0.5, 1.0),), "IW_Window_LitWarmEve": ((1.0, 1.0),), "IW_Window_LitCoolEve": ((1.0, 1.0),),
         "IW_Window_LitNight": ((0.0, 1.0),), "IW_Window_LitDoor": ((1.0, 1.0),), "IW_Window_LitDoorAll": ((1.0, 1.0), (0.0, 0.52))}
 MATERIAL = "IW_Window_LitRim_"
+RIM = 0.32      # light of a full-size window on the wall under its frame, as a share of the window's own (FR-562; 0.55 all round until C5E-4, FR-619)
 STATS = {"openings": 0, "seen": 0, "cut_away": 0}
 ROUTES = []          # points of both walk routes, 1 m apart
 _CELLS = {}
@@ -40,6 +44,18 @@ def set_routes(*routes):
         for (ax, ay), (bx, by) in zip([p[:2] for p in r[:-1]], [p[:2] for p in r[1:]]):
             n = max(1, int(math.hypot(bx - ax, by - ay)))
             ROUTES.extend((ax + (bx - ax) * k / n, ay + (by - ay) * k / n) for k in range(n + 1))
+
+
+def rim_look(wall):
+    """Wall material -> (name of its picture, colour) for the light of the windows on it; makes the rim's material. Walls with the same picture share one: the
+    wall's colour goes into the vertex colours. The name begins like the lit windows, so the day scene puts it out."""
+    m = MATERIALS[wall]; picture = os.path.basename(m["albedo"]).replace("Bldg_", "").replace("_Color.png", "") if m["albedo"] else "Plain"
+    for night in (0.0, 1.0):
+        n = MATERIAL + picture + ("_Night" if night else "")
+        if n not in MATERIALS:
+            M(n, (1, 1, 1), m["albedo"], tiling=m["tiling"], emission=(1, 1, 1), extra={"shader": "Iwatsuki/Window Rim", "props": {"_Strength": RIM, "_Night": night}})
+        assert MATERIALS[n]["tiling"] == m["tiling"], (wall, "one rim material per picture and tiling")
+    return picture, m["color"]
 
 
 def cell_light(path, q, tint):
@@ -114,7 +130,7 @@ class Rims:
         up = k * REACH["up"] if not w.z0 < z1 < w.z1 else min(k * REACH["up"], max(0.2, w.z1 - z1))      # the light runs out at the top of the wall, not at a line across a gable
         sd, dn = k * REACH["side"], k * REACH["down"]
         us, zs = (u0 - sd, u0, u1, u1 + sd), (z0 - dn, z0, z1, z1 + up)
-        t0 = w.a[0] * w.d[0] + w.a[1] * w.d[1]                 # the wall's uv: metres along it in the building's frame (buildings.MB.poly), metres up
+        t0 = w.a[0] * w.d[0] + w.a[1] * w.d[1]                 # the wall's uv: metres along it in the building's frame (core.MB.poly), metres up
         for i in range(3):
             for j in range(3):
                 if i == 1 and j == 1:
