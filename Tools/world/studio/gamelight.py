@@ -293,7 +293,7 @@ class Body:
 
 def place_probe(ts, body, ray, lamps, solid=None, n=32):
     """Light probe at the middle of a thing. ray(p, d, distance) -> (distance, normal) of the first wall or None (Unity axes); solid(p): no probe may stand here (IwWorldBuilder.InSolid)."""
-    pr, amb, dirs = Probe(), lin(ts["ambient"]), even_directions(n)
+    pr, amb, dirs = Probe(), lin(ts["ambient"]) * ts["indirect"], even_directions(n)
     pts = body.places((lambda p: not solid(p)) if solid else (lambda p: True))
     single = len(pts) == 1 and body.holds(pts[0][0])
     total = 1.0

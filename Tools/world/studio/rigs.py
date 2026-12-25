@@ -99,7 +99,7 @@ class Rig:
         nt.nodes.clear()
         out, mix, lp = nt.nodes.new("ShaderNodeOutputWorld"), nt.nodes.new("ShaderNodeMixShader"), nt.nodes.new("ShaderNodeLightPath")
         amb, cam = nt.nodes.new("ShaderNodeBackground"), nt.nodes.new("ShaderNodeBackground")
-        amb.inputs[0].default_value = (0, 0, 0, 1) if self.gammaspace else (*L.lin(self.ambient), 1)
+        amb.inputs[0].default_value = (0, 0, 0, 1) if self.gammaspace else (*(L.lin(self.ambient) * self.indirect), 1)     # the baker's indirect scale is on the sky colour too (measured)
         if self.place == "cafe":
             cam.inputs[0].default_value = (*L.lin((0.05, 0.04, 0.035)), 1)
         else:
@@ -205,7 +205,7 @@ class Rig:
     def open_probe(self, open_sky=0.6):
         """For things far away: nobody sees where their light comes from."""
         ts, pr = self.ts, L.Probe()
-        a = L.lin(ts["ambient"]) * open_sky
+        a = L.lin(ts["ambient"]) * (ts["indirect"] * open_sky)
         pr.half((0, 1, 0), a)
         pr.half((0, -1, 0), a * 0.15)
         for col, i, az, el, w in ((ts["sun"], ts["sky_i"], ts["sun_az"], ts["sky_el"], ts["sky_angle"]), (ts["glow"], ts["glow_i"], ts["glow_az"], ts["glow_el"], ts["glow_angle"])):
