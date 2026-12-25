@@ -2660,14 +2660,14 @@
     80
    ],
    "lod_tris": [
-    5763,
+    5769,
     1191,
     28
    ],
    "model_height": 0.475,
-   "model_radius": 0.694,
+   "model_radius": 0.65,
    "note": "no border: two four-o'clocks, white periwinkle, foxtail, sown by themselves",
-   "tris": 5763
+   "tris": 5769
   },
   "Tree_FlowerBed_C": {
    "class": "bed",
@@ -2793,14 +2793,14 @@
     120
    ],
    "lod_tris": [
-    6995,
-    1768,
+    7271,
+    1822,
     142
    ],
    "model_height": 1.08,
-   "model_radius": 1.022,
+   "model_radius": 0.9,
    "note": "hydrangea after bloom, field stones, marigolds, white periwinkle",
-   "tris": 6995
+   "tris": 7271
   },
   "Tree_GardenMix_B": {
    "class": "shrub",
@@ -2812,14 +2812,14 @@
     120
    ],
    "lod_tris": [
-    6497,
-    1635,
+    6759,
+    1689,
     34
    ],
    "model_height": 1.08,
-   "model_radius": 0.988,
+   "model_radius": 0.83,
    "note": "cotton rose, some flowers open, some rolled up; periwinkle",
-   "tris": 6497
+   "tris": 6759
   },
   "Tree_GardenMix_C": {
    "class": "shrub",
@@ -2831,14 +2831,14 @@
     120
    ],
    "lod_tris": [
-    7655,
+    7643,
     1432,
     54
    ],
    "model_height": 1.08,
-   "model_radius": 1.007,
+   "model_radius": 0.867,
    "note": "four-o'clocks magenta and white, feather celosia, marigolds",
-   "tris": 7655
+   "tris": 7643
   },
   "Tree_GardenMix_D": {
    "class": "shrub",
@@ -2850,14 +2850,14 @@
     120
    ],
    "lod_tris": [
-    7832,
+    7844,
     1321,
     60
    ],
    "model_height": 1.08,
-   "model_radius": 0.998,
+   "model_radius": 0.981,
    "note": "tall zinnias on poles, sage, cockscomb",
-   "tris": 7832
+   "tris": 7844
   },
   "Tree_Sunflower": {
    "class": "shrub",
@@ -2869,14 +2869,14 @@
     120
    ],
    "lod_tris": [
-    4261,
+    4259,
     675,
     46
    ],
    "model_height": 1.8,
    "model_radius": 0.682,
    "note": "five sunflowers, four open, tied to a cane",
-   "tris": 4261
+   "tris": 4259
   },
   "Tree_Sunflower_B": {
    "class": "shrub",
@@ -2888,14 +2888,14 @@
     120
    ],
    "lod_tris": [
-    3577,
+    3587,
     563,
     40
    ],
    "model_height": 1.8,
    "model_radius": 0.736,
    "note": "four sunflowers, two open, two past their time and nodding",
-   "tris": 3577
+   "tris": 3587
   },
   "Tree_Sunflower_C": {
    "class": "shrub",
@@ -2907,14 +2907,14 @@
     120
    ],
    "lod_tris": [
-    3105,
+    3111,
     527,
     40
    ],
    "model_height": 1.8,
    "model_radius": 0.74,
    "note": "dry sunflowers, seed heads hanging, one late flower",
-   "tris": 3105
+   "tris": 3111
   }
  }
 }

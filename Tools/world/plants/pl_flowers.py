@@ -20,7 +20,7 @@ import atlas as A
 
 FAMILY = "flowers"
 SET = "Flowers"
-MAT = PC.leaf_material("IW_Plant_Flowers", SET, trans=0.75, gloss=0.42, bump=1.0, sway=0.022, flutter=0.006, under=0.10, dust=0.05, variation=0.30, inside=0.46, facet=0.55, give=0.05)
+MAT = PC.leaf_material("IW_Plant_Flowers", SET, trans=0.75, gloss=0.42, bump=1.0, sway=0.022, flutter=0.006, under=0.10, dust=0.05, variation=0.30, inside=0.52, facet=0.55, give=0.05)
 WARE = PC.plain_material("IW_Plant_BedWare", (1.0, 1.0, 1.0), PC.TEX + "/Plant_BedWare/Plant_BedWare_Color.png", smooth=0.07)
 SOIL = "IW_Nature_Soil"
 
@@ -1141,8 +1141,9 @@ PLANT_KINDS = {"marigold": marigold, "vinca": vinca, "salvia": salvia, "celosia"
 
 # ---------------------------------------------------------------- soil, edging, litter
 
-def soil(mb, r, x0, x1, y0, y1, z, edge=0.0, nx=10, ny=6, rough=0.010, dip=0.02, mat=SOIL, free=""):
-    """Uneven earth: higher in the middle, washed at the borders; edge = height at a border with an edging. free = borders without one (l, r, b, f): there the earth runs out below the ground in a crooked line."""
+def soil(mb, r, x0, x1, y0, y1, z, edge=0.0, nx=10, ny=6, rough=0.010, dip=0.02, mat=SOIL, free="", oval=0.0):
+    """Uneven earth: higher in the middle, washed at the borders; edge = height at a border with an edging. free = borders without one (l, r, b, f): there the earth runs out below the ground in a crooked line.
+    oval > 0: no border at all, a dug patch with a crooked round outline (2 = ellipse, 4 = nearly a rectangle)."""
     ph = [r.uniform(0, 6.28) for _ in range(6)]
     out_ = -0.022
     d = {"l": lambda x, y: x - x0, "r": lambda x, y: x1 - x, "f": lambda x, y: y - y0, "b": lambda x, y: y1 - y}
@@ -1157,11 +1158,36 @@ def soil(mb, r, x0, x1, y0, y1, z, edge=0.0, nx=10, ny=6, rough=0.010, dip=0.02,
             f = min(1.0, max(0.0, d[k](x, y) / 0.13))
             h = out_ + (h - out_) * math.sin(f * math.pi / 2)
         return h
+    cx, cy, ax, ay = (x0 + x1) / 2, (y0 + y1) / 2, (x1 - x0) / 2, (y1 - y0) / 2
+
+    def rim(a):                                                    # how far the patch reaches in this direction
+        return 1 + 0.050 * math.sin(3 * a + ph[4]) + 0.035 * math.sin(5 * a + ph[5]) + 0.025 * math.sin(9 * a + ph[0])
+
+    def patch(x, y):
+        u, v = (x - cx) / ax, (y - cy) / ay
+        q = 1 - (abs(u) ** oval + abs(v) ** oval) ** (1 / oval) / rim(math.atan2(v, u))
+        b = min(1.0, max(0.0, q) * 2.5)
+        b = b * b * (3 - 2 * b)
+        w = rough * (math.sin(x * 21 + ph[0]) * math.cos(y * 25 + ph[1]) + 0.6 * math.sin(x * 43 + y * 37 + ph[2]) + 0.4 * math.cos(x * 71 - y * 59 + ph[3]))
+        h = edge + (z + dip - edge) * b + w * (0.3 + 0.7 * b)
+        return out_ + (h - out_) * math.sin(min(1.0, max(0.0, q) * min(ax, ay) / 0.13) * math.pi / 2)
+    if oval:
+        hh = patch
     ids, uvs = [], []
     for j in range(ny + 1):
         a, b = [], []
         for i in range(nx + 1):
             fx, fy = i / nx, j / ny
+            if oval:                                               # squares round the middle become rings
+                u, v = 2 * fx - 1, 2 * fy - 1
+                m = max(abs(u), abs(v))
+                if m > 0:
+                    k = m ** 0.8 / (abs(u / m) ** oval + abs(v / m) ** oval) ** (1 / oval) * rim(math.atan2(v, u))
+                    u, v = u / m * k, v / m * k
+                x, y = cx + ax * u, cy + ay * v
+                a.append(mb.v((x, y, hh(x, y))))
+                b.append((x, y))
+                continue
             if free and nx > 3:                                    # more rows where the earth runs out
                 fx, fy = fx - 0.35 * math.sin(2 * math.pi * fx) / (2 * math.pi) * (("l" in free) + ("r" in free)) / 2, fy - 0.35 * math.sin(2 * math.pi * fy) / (2 * math.pi) * (("f" in free) + ("b" in free)) / 2
             x, y = x0 + (x1 - x0) * fx, y0 + (y1 - y0) * fy
@@ -1550,7 +1576,7 @@ def bed_blocks(mb, rng, lod):
 def bed_wild(mb, rng, lod):
     """Tree_FlowerBed_B: no border at all, the strip at the wall that sows itself and is watered all the same: two four-o'clocks grown into each other, white periwinkle before them, foxtail."""
     o, r = Out(mb, lod), random.Random("bed_wild")
-    hh = ground(o, r, (-0.53, 0.53), (-0.31, 0.34), 0.045, 0.03, "lrfb", rough=0.014)
+    hh = ground(o, r, (-0.53, 0.53), (-0.31, 0.34), 0.045, 0.03, "", rough=0.014, oval=3.6)
     mirabilis("wild0", 0, (-0.25, 0.12, hh(-0.25, 0.12)), 0.43, 0.50, "m", 4).emit(o)
     mirabilis("wild1", 5, (0.23, 0.15, hh(0.23, 0.15)), 0.37, 0.46, "m", 4).emit(o)
     for i, (x, y, h) in enumerate(((-0.40, -0.17, 0.20), (-0.12, -0.20, 0.17), (0.15, -0.17, 0.20), (0.41, -0.13, 0.23))):
@@ -1772,7 +1798,14 @@ STRIPS = {"Plant_StripBed" + LETTER[k]: town_bed("s%d" % k, _strip(k), gap=(5,) 
 def heap(o, r, x, y, z=0.05, **k):
     """The dug earth under a group: runs out into the yard on every side."""
     n = (9, 5, 2)[o.lod]
-    return soil(o.mb, r, x[0], x[1], y[0], y[1], z, z * 0.7, n, n - (n > 2), free="lrfb", **k)
+    return soil(o.mb, r, x[0], x[1], y[0], y[1], z, z * 0.7, n, n - (n > 2), oval=2.4, **k)
+
+
+def verge(o, r, rx, ry, n, h=0.11):
+    """Tufts of the yard's grass at the rim of a dug patch: they cross its line."""
+    for k in range(n):
+        a = 2 * math.pi * (k + r.uniform(0.15, 0.85)) / n
+        grass(o, r, V(rx * math.cos(a), ry * math.sin(a) - 0.02, -0.004), 6, h * r.uniform(0.7, 1.25), 3 + k % 5, 0.045)
 
 
 def sun_group(name, plan, extra=None):
@@ -1822,6 +1855,7 @@ def mix_hydrangea(mb, rng, lod):
         p = (x, y, hh(x, y))
         (marigold(("mixh", i), 11 + i, p, 0.25, 0.30, c, heads=12, full=0.18) if k == "m" else vinca(("mixh", i), 11 + i, p, 0.24, 0.29, c, flowers=13, full=0.22)).emit(o)
     foxtail(o, r, V(0.68, -0.02, hh(0.68, -0.02)), 8, 0.36, 9)
+    verge(o, r, 0.76, 0.58, 9)
     litter(o, r, hh, 30, (-0.62, 0.62), (-0.44, 0.2), [("hy_sepal_b", 1.2, 6, 0.7), ("hy_floret", 1.0, 2, 0.6), ("dead0", 1.0, 3, 0.8), ("hy_leaf2", 0.7, 1, 0.5)])
     finish(o, 0.35)
 
@@ -1829,11 +1863,12 @@ def mix_hydrangea(mb, rng, lod):
 def mix_fuyo(mb, rng, lod):
     """Tree_GardenMix_B: a young cotton rose, the flowers of today still open in the light and rolling up in the shade, yesterday's on the ground; periwinkle, white and pink, at its foot."""
     o, r = Out(mb, lod), random.Random("mix_fuyo")
-    hh = heap(o, r, (-0.78, 0.78), (-0.60, 0.58), 0.05)
+    hh = heap(o, r, (-0.74, 0.76), (-0.56, 0.50), 0.05)
     fuyo("mix", 0, (0.02, 0.14, hh(0.02, 0.14)), 1.12, 1.10, 10).emit(o)
     for i, (x, y, h, c) in enumerate(((-0.52, -0.14, 0.27, "w"), (-0.26, -0.30, 0.25, "w"), (0.02, -0.36, 0.24, "p"), (0.29, -0.31, 0.26, "w"), (0.54, -0.15, 0.28, "p"))):
         vinca(("mixf", i), 11 + i, (x, y, hh(x, y)), h, 0.31, c, flowers=14, full=0.22).emit(o)
     grass(o, r, V(-0.12, -0.44, hh(-0.12, -0.44)), 9, 0.14, 11)
+    verge(o, r, 0.72, 0.52, 9)
     if lod < 2:
         for i in range(6 if lod == 0 else 3):
             a = r.uniform(0, 6.28)
@@ -1846,7 +1881,7 @@ def mix_fuyo(mb, rng, lod):
 def mix_mirabilis(mb, rng, lod):
     """Tree_GardenMix_C: four-o'clocks that have been here longer than the people, magenta and white in one bush, open from dusk on; feather celosia behind them, a pole that held something once."""
     o, r = Out(mb, lod), random.Random("mix_mirabilis")
-    hh = heap(o, r, (-0.80, 0.80), (-0.60, 0.60), 0.05)
+    hh = heap(o, r, (-0.76, 0.76), (-0.60, 0.56), 0.05)
     mirabilis("mixm0", 0, (-0.26, 0.04, hh(-0.26, 0.04)), 0.84, 0.90, "m", 6, full=0.10).emit(o)
     mirabilis("mixm1", 1, (0.36, -0.14, hh(0.36, -0.14)), 0.56, 0.66, "w", 4, full=0.15).emit(o)
     for i, (x, y, h, c) in enumerate(((0.24, 0.30, 1.00, "m"), (0.44, 0.22, 0.86, "y"), (0.08, 0.38, 0.92, "m"), (0.60, 0.30, 0.94, "m"))):
@@ -1863,7 +1898,7 @@ def mix_mirabilis(mb, rng, lod):
 def mix_zinnia(mb, rng, lod):
     """Tree_GardenMix_D: grandmother's cutting garden: tall zinnias tied to two poles, sage, cockscomb for the family altar."""
     o, r = Out(mb, lod), random.Random("mix_zinnia")
-    hh = heap(o, r, (-0.80, 0.80), (-0.58, 0.60), 0.06)
+    hh = heap(o, r, (-0.78, 0.76), (-0.53, 0.50), 0.06)
     for i, (x, y, h, c) in enumerate(((-0.45, 0.22, 0.95, "p"), (-0.15, 0.16, 0.86, "r"), (0.16, 0.24, 1.02, "p"), (0.46, 0.18, 0.88, "p"))):
         zinnia(("mixz", i), i, (x, y, hh(x, y)), h * 0.94, 0.44, c, 7, nodes=5, full=0.15).emit(o)
     for i, (x, y) in enumerate(((-0.54, -0.18), (-0.28, -0.26), (-0.02, -0.22), (0.22, -0.36))):
