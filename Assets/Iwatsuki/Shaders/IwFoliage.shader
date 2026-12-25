@@ -226,6 +226,8 @@ Shader "IW/Foliage"
             half3 through = lamp * (_Trans * s.Through * open2 * (0.35 * back + 0.65 * seen)) + (mean * 0.5) * (_Trans * 0.3 * open2 * s.Through * (1 - k));
             half3 leafColour = sqrt(s.Albedo / max(max(s.Albedo.r, s.Albedo.g), 0.05)) * _TransTint.rgb;      // light that crossed the leaf is more saturated
             half3 e = ambient * ao + lamp * (saturate(x) * shade * lerp(1, 1.2, 1 - ao)) + through * leafColour;
+            // The red of a warm lamp is long-wave light, which a green leaf swallows; three colour channels do not know that and turn every leaf beside a lantern into autumn gold.
+            e.r *= lerp(1, pow(max(e.r / max(e.g, 1e-5), 1), -0.75), saturate((s.Albedo.g - s.Albedo.r) / max(s.Albedo.r, 0.02) * 6));
 
             half g = s.Gloss * lerp(0.6, 1, sqrt(focus));                                         // a wide source gives a wide highlight
             half hidden = saturate(lerp(0.55 + dot(r, N), 1, s.Open));                            // a mirrored ray that goes into the plant meets leaves

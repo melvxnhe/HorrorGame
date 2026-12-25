@@ -726,8 +726,10 @@ vec3 lampLight(int k, vec3 wp, out vec3 l)
 }
 """
 
+ADAPT = float(os.environ.get("IW_ADAPT", "0.75"))
 FOLIAGE = """#version 430
-""" + COMMON + LIGHT + """
+#define ADAPT %.3f
+""" % ADAPT + COMMON + LIGHT + """
 in vec3 vPos; in vec3 vNor; in vec2 vUv; in vec4 vLeaf; in vec3 vRest; in vec4 vCol;
 uniform sampler2D uMain, uSurf; uniform vec4 uColor, uTransTint, uUnderTint;
 uniform float uCutoff, uBump, uGloss, uTrans, uUnder, uDust, uWrap, uInside, uFacet, uFade; uniform int uOld, uCount; uniform vec4 uMaskValue; uniform vec3 uProbe; uniform vec4 uSHB[4];
@@ -789,7 +791,9 @@ void main()
         float open2 = open * open, shade = sat(mix(0.45 + 0.9 * X, 1.0, open2)), seen = sat(dot(V, -normalize(dir + leaf * 0.3))); seen *= seen;
         vec3 thr = lamp * (uTrans * through * open2 * (0.35 * sat(-x) + 0.65 * seen)) + mean * (0.5 * uTrans * 0.3 * open2 * through * (1.0 - kk));
         vec3 leafCol = sqrt(col / max(max(col.r, col.g), 0.05)) * uTransTint.rgb;
-        vec3 e = toGamma(ambient * ao + lamp * (sat(x) * shade * mix(1.0, 1.2, 1.0 - ao)) + thr * leafCol);
+        vec3 e = ambient * ao + lamp * (sat(x) * shade * mix(1.0, 1.2, 1.0 - ao)) + thr * leafCol;
+        e.r *= mix(1.0, pow(max(e.r / max(e.g, 1e-5), 1.0), -ADAPT), sat((col.g - col.r) / max(col.r, 0.02) * 6.0));      // the red of a warm lamp is long-wave: a green leaf swallows it
+        e = toGamma(e);
         float g = gloss * mix(0.6, 1.0, sqrt(focus)), hidden = sat(mix(0.55 + dot(R, N), 1.0, open)), rim = 1.0 - sat(dot(leaf, V)); rim *= rim; rim *= rim;
         vec3 sheen = toGamma(lamp * (sheenOf(leaf, normalize(dir + V), g) * 0.4 * shade * hidden * sat(x * 4.0)) + max(vec3(0.0), mean + lr) * ((1.0 - 0.7 * kk) * g * hidden * (0.06 + 0.75 * rim * g)));
         o = col * e + min(sheen * sat(g * 4.0), vec3(0.6));

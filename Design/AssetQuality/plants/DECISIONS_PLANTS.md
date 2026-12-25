@@ -8,3 +8,4 @@
 | AQ-B4 | 2026-12-25 | Levels change leaf after leaf within half a second, no dither pattern | report 10.11 excludes ordered dithering |
 | AQ-B5 | 2026-12-25 | Wind of a calm evening: still air between slow gusts, single leaves twitch, no constant wobble | mid-August evening, light air; the constant sine read as seaweed |
 | AQ-B6 | 2026-12-25 | Sky through a summer crown 4-8 % (zelkova, camphor, cherry), 15-25 % only for pruned and thin-leaved trees | measured on photographs (research/trees_shrubs.md); the general value of 15-30 % in craft.md is for spring crowns |
+| AQ-B7 | 2026-12-25 | Green leaves take less red from a warm lamp (red x (R/G of the light)^-0.75, only where the leaf is greener than red) | leaves beside the orange lanterns looked like autumn gold in the bench; real chlorophyll absorbs 620 to 680 nm, where most of the red of a 1,900 K lamp lies |
