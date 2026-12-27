@@ -29,6 +29,15 @@ SPECIES = {
 }
 
 
+def _dry(c, keep=0.70, dust=0.12):
+    """round 2, claim R3: leaves of last month have lost their orange and lie under dust: less colour, a little grey-brown over it"""
+    y = 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2]
+    return tuple((y + (v - y) * keep) * (1 - dust) + d * dust for v, d in zip(c, (0.40, 0.36, 0.29)))
+
+
+SPECIES = {k: (*v[:7], tuple(_dry(c) for c in v[7])) for k, v in SPECIES.items()}
+
+
 def skins():
     """scanned dry leaves in their own frame: rows across the leaf (-1..1), columns base to tip"""
     out = []
@@ -162,6 +171,8 @@ def main():
         at.strip("petal%d" % k, (512 + 32 * k, y, 32, 32), dict(albedo=np.clip(down(c), 0, 0.9), normal=np.clip(down(np.dstack([-gx, gy]) * 1.2), -0.7, 0.7), through=np.full((n, n), 0.8, np.float32),
                                                                 gloss=np.full((n, n), 0.1, np.float32), alpha=down(al)), size_m=(0.016, 0.016))
     at.save()
+    import tex_earth
+    tex_earth.fit_bits()
 
 
 if __name__ == "__main__":

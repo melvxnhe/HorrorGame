@@ -1,5 +1,7 @@
 # Family S: shrubs, hedges, conifers
 
+**Round 2 is running (19:00): all 38 pieces rebuilt from one state (texture set packed anew), see "Round 2" at the end when it is done; the text below is round 1.**
+
 State 2026-12-25, 14:45: **round 1 finished, the family is whole** (pictures, 36 pieces, places, kit list from one state of the code). Show folder `/home/user/pw/show/shrubs/` (README.txt there). Work folder `/home/user/pw/work/shrubs/`:
 `b.sh` = bench into `t/`, `go.sh Piece,Piece|hedge|juniper|pine|shrub|wall|all` = build and kit list, `pl.py` = places (after every build of wall shrubs: scale = height / model height), `levels.py` = brightness and cover of every change of level from four sides,
 `cams.py` = a street camera for every plant of the family, `view.py cell ...` = enlarged atlas cells, `show.sh` + `show2.sh` = show pictures.

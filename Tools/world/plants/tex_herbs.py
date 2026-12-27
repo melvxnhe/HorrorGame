@@ -35,9 +35,10 @@ SKUNK_W = _sp(name="skunkw", points=[(0, 0), (0.22, -0.045), (0.55, -0.07), (0.8
               basal=(0.95,), pairs=5, vein_from=0.12, angle=0.95, arch=1.0, quilt=0.00042, top=(0.190, 0.282, 0.103), gloss=0.45, petiole=0.025, vein_top=0.33)              # hekusokazura, the broad form (2.10)
 SKUNK_N = _sp(name="skunkn", points=[(0, 0), (0.35, -0.015), (0.75, 0.03), (0.97, 0.14), (1.0, 0.26), (0.88, 0.44), (0.62, 0.62), (0.36, 0.78), (0.15, 0.90), (0.04, 0.97), (0, 1)], length=0.080, ratio=0.38, pairs=6, angle=0.85,
               arch=1.0, quilt=0.00034, top=(0.187, 0.276, 0.100), gloss=0.45, petiole=0.015, vein_top=0.33)                                                                 # the narrow form of the same plant
-KARA = _sp(name="karasu", points=[(0, 0), (0.10, -0.11), (0.36, -0.20), (0.68, -0.12), (0.84, 0.06), (0.90, 0.20), (1.0, 0.38), (0.90, 0.47), (0.70, 0.52), (0.58, 0.62), (0.52, 0.74), (0.30, 0.88), (0.08, 0.97), (0, 1)], length=0.086,
-           ratio=1.10, teeth=17, tooth=0.0014, tooth_kind="crenate", basal=(1.05, 1.9), vein_from=0.28, pairs=4, angle=0.80, quilt=0.0006, groove=0.0006, top=(0.170, 0.245, 0.118), vein=(0.33, 0.39, 0.20), gloss=0.12,
-           petiole=0.05, vein_top=0.38, holes=1.0, spots=2)                                                                                                                 # karasu-uri, velvet (4.4)
+KARA = _sp(name="karasu", points=[(0, 0), (0.09, -0.05), (0.17, -0.15), (0.35, -0.23), (0.60, -0.20), (0.80, -0.07), (0.92, 0.07), (1.0, 0.24), (0.97, 0.36), (0.82, 0.42), (0.71, 0.47), (0.69, 0.55), (0.64, 0.67), (0.46, 0.79), (0.23, 0.90),
+                                    (0.07, 0.975), (0, 1)], length=0.086, ratio=1.14, teeth=19, tooth=0.0018, tooth_kind="crenate", basal=(0.80, 1.60), vein_from=0.24, pairs=4, angle=0.80, arch=0.22, loop=False, quilt=0.0008, groove=0.0009, top=(0.170, 0.245, 0.118), vein=(0.36, 0.42, 0.24),
+           gloss=0.12, petiole=0.05, vein_top=0.38, holes=1.0, spots=2)                                                                                                  # karasu-uri, velvet, an open notch at the stalk and three to five shallow lobes (4.4)
+KARA_H = dict(KARA, name="karasuheart", points=[(0, 0), (0.08, -0.06), (0.16, -0.17), (0.36, -0.25), (0.64, -0.20), (0.86, -0.04), (0.98, 0.14), (1.0, 0.29), (0.90, 0.46), (0.70, 0.62), (0.46, 0.77), (0.22, 0.90), (0.06, 0.98), (0, 1)], ratio=1.08, teeth=21)      # the heart form of the same plant
 OXALIS = _sp(name="oxalis", points=[(0, 0), (0.30, 0.14), (0.66, 0.36), (0.93, 0.62), (1.0, 0.80), (0.86, 0.95), (0.58, 1.0), (0.28, 0.92), (0.10, 0.80), (0, 0.72)], length=0.0115, ratio=1.15, pairs=4, angle=0.6, sec=0.00012,
              midrib=0.0003, quilt=0.00005, groove=0.00012, net_relief=0, tert_relief=0, rim=0.00005, top=(0.215, 0.290, 0.115), gloss=0.2, petiole=0.0, holes=0.1, chew=0.05, spots=0.4, mottle=0.12, tip_dry=0, vein_to=0.6)      # katabami
 OXALIS_RED = dict(OXALIS, name="oxalisred", top=(0.225, 0.172, 0.108), vein=(0.31, 0.25, 0.15), under=(0.28, 0.18, 0.15))                                               # aka-katabami of the hot joints (2.7)
@@ -111,7 +112,7 @@ def umbel(seed, r=0.046, order=3, flat=0.20, top=False):
     """Yabugarashi: flat forked umbrella; green buds, orange discs that fade to pink (2.9)."""
     g = rng_of("umbel", seed)
     out = []
-    green, old = (0.315, 0.385, 0.165), (0.29, 0.34, 0.17)
+    green, old = (0.44, 0.52, 0.25), (0.33, 0.38, 0.19)
 
     def fork(p, d, ln, lvl, rad):
         q = p + d * ln
@@ -138,13 +139,38 @@ def umbel(seed, r=0.046, order=3, flat=0.20, top=False):
     return A.moved(out, axis=(1, 0, 0), angle=math.pi / 2 - 0.12) if top else A.moved(out, axis=(1, 0, 0), angle=flat)
 
 
-def daisy_head(seed, old=False, side=False):
-    p = F.petal_set("fleabane", 5, seed=seed, ppm=5200)
-    if old:
+def daisy_head(seed, old=False, side=False, tired=0.0, bud=False):
+    """Himejoon: narrow rays with gaps, a hint of lilac; tired = share of the rays that are gone; old = brown remains, bud = closed, green and lilac (S 4.3)."""
+    g = rng_of("daisy_head", seed, tired, old, bud)
+    p = F.petal_set("fleabane", 5, seed=seed, ppm=5200, ratio=0.10)
+    if bud:
+        q = F.daisy(p, n=26, r_disc=0.0026, rows=1, lift=1.30, scale=0.55, disc_col=(0.30, 0.36, 0.17), disc_in=(0.36, 0.40, 0.18), disc_n=50, seed=seed, stalk=0.018 if side else 0, stalk_r=0.0006, dome=0.9)
+        q = [m.tint((0.88, 0.76, 0.92)) if k < 26 else m for k, m in enumerate(q)]
+    elif old:
         q = F.daisy(p, n=16, r_disc=0.0036, rows=1, lift=0.9, disc_col=(0.33, 0.25, 0.12), disc_in=(0.42, 0.30, 0.10), disc_n=60, seed=seed, stalk=0.018 if side else 0, stalk_r=0.0006, droop=1.2, tint=(0.62, 0.55, 0.45))
     else:
-        q = F.daisy(p, n=46, r_disc=0.0034, rows=2, inner=0.95, lift=0.06, disc_col=(0.66, 0.50, 0.05), disc_in=(0.60, 0.52, 0.10), disc_n=70, seed=seed, stalk=0.022 if side else 0, stalk_r=0.0006)
+        q = F.daisy(p, n=40, r_disc=0.0036, rows=2, inner=0.92, lift=0.06 - 0.25 * tired, disc_col=(0.66, 0.50, 0.05) if tired < 0.4 else (0.50, 0.35, 0.08), disc_in=(0.60, 0.52, 0.10), disc_n=70, seed=seed, stalk=0.022 if side else 0,
+                    stalk_r=0.0006, droop=0.3 + 1.0 * tired)
+        n = 40 + 35
+        gone = {i for i in range(n) if g.random() < 0.12 + tired}
+        q = [m.tint((0.955, 0.915, 1.0) if k < n and k % 3 == 0 else (1, 1, 1)) for k, m in enumerate(q) if k not in gone]
     return F.side(q, 0.35) if side else q
+
+
+def tendril(seed, length=0.052, turns=2.6):
+    """A tendril: straight, then a coil that found nothing or holds the wire."""
+    g = rng_of("tendril", seed)
+    p, a, out = np.array([0.0, 0, 0]), math.pi / 2, [np.array([0.0, 0, 0])]
+    for i in range(14):
+        a += g.normal(0, 0.05) + 0.012 * i
+        p = p + np.array([math.cos(a), math.sin(a), 0]) * length / 14
+        out.append(p)
+    for i in range(int(turns * 14)):
+        k = i / (turns * 14)
+        a += 2 * math.pi / 14
+        p = p + np.array([math.cos(a) + 0.10, math.sin(a) + 0.22, 0]) * 0.0030 * (1 - 0.55 * k)
+        out.append(p)
+    return [L.tube(np.array(out), 0.00075, 0.0004, (0.34, 0.42, 0.18), sides=5)]
 
 
 def horse_panicle(seed, length=0.17, ripe=0.35, n=11):
@@ -212,37 +238,38 @@ def raceme(seed, length=0.13, stage=(0.2, 0.5)):
     return out
 
 
-def gourd_flower(seed, open_=1.0):
-    """Karasu-uri at night: five narrow white lobes and a net of white threads that fork and curl at the ends (4.4)."""
+def gourd_flower(seed, open_=1.0, petals=True):
+    """Karasu-uri at night: a star of five broad white lobes, 2.2 cm long, and round it a net of much thinner and greyer threads that spring from the rim of the lobes, fork and curl at the ends (4.4). petals=False: the threads alone, for the second layer."""
     g = rng_of("gourd", seed)
-    W = (0.80, 0.81, 0.78)
-    pet = L.leaf_set(_sp(name="gourdpetal", a=0.6, b=0.8, length=0.020, ratio=0.36, pairs=0, basal=(), tert_relief=0, net_relief=0.0, midrib=0.0006, quilt=0, top=W, vein=(0.70, 0.74, 0.62), under=W, gloss=0.1, through=0.75, holes=0,
-                         chew=0, spots=0, tip_dry=0, dust=0, mottle=0.02, halo=0.02, age=0.0, vein_top=0.35), 3, seed=seed, ppm=2600)
-    out, t0 = [], g.uniform(0, 6)
+    W, T = (0.86, 0.87, 0.85), (0.60, 0.62, 0.61)
+    pet = L.leaf_set(_sp(name="gourdpetal", a=0.62, b=0.95, length=0.023, ratio=0.44, pairs=0, basal=(), tert_relief=0, net_relief=0.0, midrib=0.0006, quilt=0, top=W, vein=(0.66, 0.71, 0.60), under=W, gloss=0.1, through=0.6, holes=0,
+                         chew=0, spots=0, tip_dry=0, dust=0, mottle=0.02, halo=0.02, age=0.0, vein_top=0.55), 3, seed=seed, ppm=2600)
+    out, t0 = [], 0.3
     for i in range(5):
         a = t0 + i * 2 * math.pi / 5
         d = np.array([math.cos(a), math.sin(a), 0.10])
-        R = frame_of(d, (0, 0, 1))
-        out.append(pet[i % 3].mesh(3, 8, 1.0, fold=0.1, droop=0.3, seed=i).frame(R, d * 0.003))
-        for k in range(17):                                                                  # threads spring from the rim of each lobe
-            s = (k / 16) * 2 - 1
-            p = d * (0.003 + 0.020 * (1 - abs(s) ** 1.6)) + np.array([-d[1], d[0], 0]) * s * 0.0062 + (0, 0, 0.0005)
-            e = unit(d + np.array([-d[1], d[0], 0]) * s * 1.35 + g.normal(0, 0.12, 3) * (1, 1, 0.5))
-            ln = g.uniform(0.020, 0.032) * (0.9 + 0.2 * open_)
+        if petals:
+            out.append(pet[i % 3].mesh(3, 8, 1.0, fold=0.1, droop=0.15, seed=i).frame(frame_of(d, (0, 0, 1)), d * 0.002 + np.array([0, 0, 0.003])))
+        for k in range(15):                                                                  # threads spring from the rim of each lobe, most of them near its tip
+            s = (k / 14) * 2 - 1
+            p = d * (0.010 + 0.013 * (1 - abs(s) ** 1.6)) + np.array([-d[1], d[0], 0]) * s * 0.0052
+            e = unit(d + np.array([-d[1], d[0], 0]) * s * 1.25 + g.normal(0, 0.12, 3) * (1, 1, 0.5))
+            ln = g.uniform(0.022, 0.034) * (0.9 + 0.2 * open_)
 
             def thread(p, e, ln, w, lvl):
                 m = 5
                 cv = g.normal(0, 0.16)
                 for j in range(m):
                     q = p + e * ln / m
-                    out.append(F.hairs(p[None], q[None], w, W, W, through=0.9, tip=0.92))
+                    out.append(F.hairs(p[None], q[None], w, T, T, through=0.9, tip=0.92))
                     e = unit(e + np.array([-e[1], e[0], 0]) * (cv + (0.5 * np.sign(cv) if lvl == 0 and j > 2 else 0)) + g.normal(0, 0.08, 3) * (1, 1, 0.3))
                     p = q
                 if lvl:
                     for z in (-1, 1):
                         thread(p, unit(e + np.array([-e[1], e[0], 0]) * z * g.uniform(0.3, 0.7)), ln * g.uniform(0.45, 0.7), w * 0.85, lvl - 1)
-            thread(p, e, ln * 0.62, 0.00042, 1 if k % 2 else 0)
-    out.append(F.ball((0, 0, 0.001), 0.0032, (0.70, 0.66, 0.40), n=6))
+            thread(p, e, ln * 0.62, 0.00036, 1 if k % 2 else 0)
+    if petals:
+        out.append(F.ball((0, 0, 0.004), 0.0034, (0.66, 0.60, 0.30), n=6))
     return out
 
 
@@ -398,7 +425,7 @@ def leaves_of():
     K = 1300
     d.update(kudzu0=L.leaf("kudzu", "1.0", K), kudzu1=L.leaf("kudzu", "1.2", K, ratio=0.80, skew=0.45, holes=2.5), kudzu2=L.leaf("kudzu", "2.1", K, holes=5.0, chew=1.5, spots=6, skew=0.35), kudzuy=L.leaf("kudzu", "3.0", K, length=0.070, top=(0.250, 0.325, 0.145), holes=0.3),
              kudzuo=L.tone(L.leaf("kudzu", "5.0", K, age=0.65, holes=3.0, spots=9, tip_dry=1.0), sat=0.75))
-    d.update(kara0=L.leaf(KARA, "1.1", K), kara1=L.leaf(KARA, "1.3", K, holes=2.2, spots=5))
+    d.update(kara0=L.leaf(KARA, "1.1", K), kara1=L.leaf(KARA, "1.3", K, holes=3.0, spots=7, chew=1.6), kara2=L.leaf(KARA_H, "2.1", K, holes=1.4, spots=3))
     dk = dict(ppm=P)
     d.update(doku0=L.leaf("dokudami", "1.0", **dk), doku1=L.leaf("dokudami", "1.2", **dk), doku2=L.leaf("dokudami", "7.1", top=(0.245, 0.248, 0.122), spots=20, age=0.3, tip_dry=0.6, **dk), doku3=L.tone(L.leaf("dokudami", "8.0", age=0.7, spots=9, **dk), sat=0.75),
              doku4=L.leaf("dokudami", "3.1", top=(0.170, 0.250, 0.115), edge=(0.24, 0.26, 0.12), **dk), doku5=dead(L.leaf("dokudami", "8.3", age=0.5, spots=4, chew=1.0, **dk)))
@@ -412,16 +439,52 @@ def leaves_of():
         up = next((q for n, q in VINES.items() if k.startswith(n)), 1.0)
         m = tuple(q * up for q in m) if isinstance(m, tuple) else m * up
         d[k] = L.tone(d[k], gain=m, sat=1.05) if isinstance(m, float) else L.tone(d[k], mean=m, sat=1.04)
+    for k, (sky, side_) in SKY.items():
+        d[k] = sheen(d[k], sky, side_)
+    for k in d:                                                          # _Gloss of the material is that of ivy (0.36); the others are duller by their picture
+        d[k] = duller(d[k], next((q for n, q in GLOSS.items() if k.startswith(n)), 0.55))
     return d
+
+
+GLOSS = {"ivyo": 0.5, "ivy": 0.95, "tsuta": 0.9, "bush": 0.85, "skw": 0.7, "skn": 0.7, "poke": 0.7}
+SKY = {"ivy0": (0.24, 1), "ivy2": (0.20, -1), "tsuta0": (0.16, 1), "bush0": (0.14, -1)}            # leaves with the sheen of the sky painted on one half: in shade and in probe light gloss does not show
+
+
+def copy_of(lf, top=None, surf=None):
+    m = lf.mat
+    n = A.Mat(m.top if top is None else top, m.under[..., :3], None, 0.5, 0.5, m.relief, m.under_gloss, m.name)
+    n.surf = m.surf if surf is None else surf
+    return L.Leaf(n, lf.box, lf.rows, lf.sp, lf.name)
+
+
+def duller(lf, k):
+    s = lf.mat.surf.copy()
+    s[..., 3] = np.clip(s[..., 3] * k, 0, 255).astype(np.uint8)
+    return copy_of(lf, surf=s)
+
+
+def sheen(lf, k, side_=1):
+    """Pale blue-grey light of the sky on one half of the blade, soft, weaker over the veins and towards the rim."""
+    t = lf.mat.top.copy()
+    h, w = t.shape[:2]
+    x0, y0, x1, y1 = lf.box
+    X, Y = np.meshgrid(x0 + (np.arange(w) + 0.5) / w * (x1 - x0), y1 - (np.arange(h) + 0.5) / h * (y1 - y0))
+    c, r = lf.width * 0.24 * side_, max(lf.width, 1e-4)
+    q = np.exp(-(((X - c) / (0.20 * r)) ** 2 + ((Y / lf.length - 0.42) / 0.34) ** 2))
+    a = t[..., :3].astype(np.float32) / 255
+    g = a @ np.array([0.3, 0.59, 0.11], np.float32)
+    q = (q * k * np.clip(1.25 - 0.6 * np.abs(g / max(g[t[..., 3] > 127].mean(), 1e-3) - 1), 0.3, 1.2))[..., None]
+    t[..., :3] = np.clip((a * (1 - q) + np.array([0.47, 0.55, 0.53], np.float32) * q) * 255 + 0.5, 0, 255).astype(np.uint8)
+    return copy_of(lf, top=t)
 
 
 # Mean colour of the green leaves (or a factor), set by eye beside main's climbers and weeds, whose leaves are 0.27 to 0.29 bright: ours were 0.20 to 0.25 and read as black by day.
 # G / R 1.25 to 1.5: below 1.17 the shader takes a leaf for a dry one and lets it turn gold beside a warm lantern (AQ-B7).
 VINES = {"ivy": 1.08, "bush": 1.13, "tsuta": 1.08, "skw": 1.16, "skn": 1.16, "sky": 1.16, "kara": 1.13}       # the climbers of the walls once more lighter: by day they were 0.71 to 0.85 of main's
 MEAN = {
-    **{"ivy%d" % i: (0.222, 0.328, 0.134) for i in range(4)}, "ivyy0": (0.275, 0.365, 0.135), "ivyy1": (0.250, 0.345, 0.125), "ivyy2": (0.290, 0.385, 0.145),
-    "bush0": (0.228, 0.312, 0.160), "bush1": (0.235, 0.310, 0.152), "bush2": (0.240, 0.316, 0.152), "bush3": (0.268, 0.318, 0.165), "tsuta0": 1.12, "tsuta1": 1.12, "tsuta2": (0.285, 0.345, 0.140), "tsuta3": (0.330, 0.235, 0.120), "skw0": 1.06, "skw1": 1.16, "skw2": 1.14, "skn0": 1.14, "skn1": 1.12, "sky": 1.08,
-    "kara0": (0.232, 0.325, 0.160), "kara1": (0.244, 0.336, 0.160), "kudzu0": 1.08, "kudzu1": 1.10, "kudzu2": 1.10, "kudzuy": 1.06, "doku0": (0.246, 0.305, 0.140), "doku1": (0.242, 0.306, 0.138), "doku4": (0.222, 0.300, 0.140),
+    **{"ivy%d" % i: tuple(c * k for c in (0.166, 0.252, 0.134)) for i, k in ((0, 1.14), (1, 0.92), (2, 0.96), (3, 1.02))}, "ivyy0": (0.275, 0.365, 0.135), "ivyy1": (0.250, 0.345, 0.125), "ivyy2": (0.290, 0.385, 0.145),
+    "bush0": (0.206, 0.292, 0.148), "bush1": (0.250, 0.328, 0.160), "bush2": (0.234, 0.312, 0.150), "bush3": (0.268, 0.318, 0.165), "tsuta0": 1.18, "tsuta1": 1.02, "tsuta2": (0.285, 0.345, 0.140), "tsuta3": (0.330, 0.235, 0.120), "skw0": 1.00, "skw1": 1.20, "skw2": 1.10, "skn0": 1.22, "skn1": 1.06, "sky": 1.08,
+    "kara0": (0.212, 0.302, 0.138), "kara1": (0.240, 0.324, 0.142), "kara2": (0.186, 0.274, 0.134), "kudzu0": 1.20, "kudzu1": 1.02, "kudzu2": 1.12, "kudzuy": 1.06, "doku0": (0.246, 0.305, 0.140), "doku1": (0.242, 0.306, 0.138), "doku4": (0.222, 0.300, 0.140),
     "comm0": 1.13, "comm1": 1.08, "gold0": 1.12, "gold1": 1.12, "horse0": (0.252, 0.322, 0.168), "horse1": (0.256, 0.328, 0.172),
 }
 
@@ -446,10 +509,12 @@ def scenes():
     S["spurge0"], S["spurge1"] = (spurge_spray(1), 2100, {}), (spurge_spray(2, 0.105, 6), 2100, {})
     S["skfl0"], S["skfl1"] = (skunk_cluster(1, 11), 2300, {}), (skunk_cluster(4, 9), 2300, {})
     S["umb_top"], S["umb_side"] = (umbel(1, top=True), 1500, {"thin": 0.3}), (umbel(3), 1500, {"thin": 0.3})
-    S["flea_f"], S["flea_s"], S["flea_o"] = (daisy_head(1), 2800, {"thin": 0.4}), (daisy_head(2, side=True), 2000, {"thin": 0.4}), (daisy_head(3, old=True, side=True), 2000, {"thin": 0.4})
+    S["flea_f"], S["flea_g"] = (daisy_head(1), 2800, {"thin": 0.3}), (daisy_head(5, tired=0.42), 2600, {"thin": 0.3})
+    S["flea_b"], S["flea_o"] = (daisy_head(2, side=True, bud=True), 2000, {"thin": 0.4}), (daisy_head(3, old=True, side=True), 2000, {"thin": 0.4})
+    S["tendril"] = (tendril(1), 1150, {"thin": 0.7})
     S["hpan0"], S["hpan1"] = (horse_panicle(1, ripe=0.15), 1250, {"thin": 0.5}), (horse_panicle(2, ripe=0.65), 1250, {"thin": 0.5})
     S["rac0"], S["rac1"] = (raceme(1, 0.14, (0.45, 0.8)), 1500, {}), (raceme(2, 0.10, (-0.1, 0.35)), 1500, {})
-    S["gfl"], S["gfruit"] = (gourd_flower(1), 1500, {"thin": 0.9}), (gourd_fruit(), 1300, {})
+    S["gfl"], S["gthr"], S["gfruit"] = (gourd_flower(1), 1500, {"thin": 1.0}), (gourd_flower(2, petals=False), 1150, {"thin": 1.0}), (gourd_fruit(), 1300, {})
     S["dspike"], S["spathe"], S["ptail"] = (spike(1), 1700, {}), (spathe(1), 1700, {}), (tail(1), 1100, {"thin": 0.4})
     # ---- patches for the dark layer and the far levels
     g = lambda *n: [lv[k] for k in n]                                    # noqa: E731
@@ -463,7 +528,7 @@ def scenes():
                    + [m for i in range(5) for m in A.moved(umbel(30 + i, flat=0.75), (rng_of("pu", i).uniform(-0.2, 0.2), rng_of("pu", i, 1).uniform(-0.18, 0.2), 0.08))], 430, {})
     kl = [L.trifoliate(g("kudzu0", "kudzu1", "kudzu2", "kudzu1", "kudzu0"), seed=i, stalk=0.09, back=1.2, side=0.92) for i in range(9)] + [L.trifoliate(g("kudzuo", "kudzu2"), seed=50, stalk=0.09, back=1.2)]
     S["p_kudzu"] = (L.wall_patch(kl, 0.85, 0.85, n=52, seed=6, vines=3, vine_col=(0.33, 0.31, 0.17), scale=(0.55, 0.95), depth=0.12, fan=0.7, rough=0.20, face=0.6), 320, {})
-    S["p_kara"] = (L.wall_patch(g("kara0", "kara1", "kara0"), 0.52, 0.52, n=75, seed=7, vines=4, vine_col=STEMS["green"], rough=0.35, scale=(0.5, 1.0), face=0.6, fan=0.5, depth=0.06), 380, {})
+    S["p_kara"] = (L.wall_patch(g("kara0", "kara1", "kara2", "kara0", "kara2"), 0.52, 0.52, n=75, seed=7, vines=4, vine_col=STEMS["green"], rough=0.35, scale=(0.5, 1.0), face=0.6, fan=0.5, depth=0.06), 380, {})
     dl = g("doku4", "doku1", "doku4", "doku0", "doku1", "doku4", "doku2", "doku4", "doku1", "doku3")
     S["c_doku"] = (A.moved(L.clump(dl, stems=30, radius=0.13, height=0.20, seed=4, spacing=0.030, start=0.15, light=(0, 0.7, 0.9), flat=0.65, scale=0.80, col=STEMS["wine"]), axis=(1, 0, 0), angle=0.30), 620, {"foot": True})
     S["t_doku"] = (L.wall_patch(dl, 0.34, 0.34, n=125, seed=8, vines=0, rough=0.35, scale=(0.5, 1.0), face=0.5, fan=1.6, depth=0.05), 560, {})
@@ -516,7 +581,7 @@ def fleabane(seed, ls, height):
     st = L.stem((0, 0, 0), (0.12, 1, 0), height * 0.72, 0.0022, 0.0013, wobble=0.35, n=30, seed=seed)
     out = [st.tube((0.35, 0.40, 0.20))]
     out += L.leafy(st, ls, lay="spiral", spacing=0.030, start=0.06, angle=0.9, sizes=(1.0, 0.9, 0.7, 0.45), facing=(0, 0.6, 0.8), flat=0.35, seed=seed, end_leaf=False)
-    heads = [daisy_head(50 + i) for i in range(3)] + [daisy_head(60, old=True)]
+    heads = [daisy_head(50), daisy_head(51, tired=0.4), daisy_head(60, old=True), daisy_head(61, bud=True)]
     for i in range(9):
         p, T, r = st.at(st.length * (0.58 + 0.42 * (i + 1) / 9))
         a = i * GOLDEN
@@ -592,6 +657,24 @@ def pack(sizes, W, H):
 
 
 PAD = 5
+# Last correction of a cell, measured on the bench (ROUND2B: green to red of a plant 1.20 to 1.40 by day, 0.75 to 0.90 beside a warm lantern; brightness by day 0.9 or more of main's):
+# prefix -> (share of the surplus of green over red that stays, gain).
+TEMPER = {"ivyo": (1.0, 1.0), "ivy": (1.0, 1.05), "p_ivy": (1.0, 1.05), "kara": (0.60, 1.15), "p_kara": (0.60, 1.15), "tsuta": (0.95, 1.0), "p_tsuta": (0.95, 1.0), "bush": (1.25, 1.0), "p_bush": (1.25, 1.0)}
+
+
+def temper(name):
+    """post function of Atlas.cell: G : R of the green pixels becomes 1 + (G : R - 1) x k with the same luma, then the gain; brown and red parts keep their hue."""
+    k, gain = next((v for q, v in TEMPER.items() if name.startswith(q)), (1.0, 1.0))
+    if (k, gain) == (1.0, 1.0):
+        return None
+
+    def post(rgb, s, a):
+        r, g = rgb[..., 0], rgb[..., 1]
+        q = g / np.maximum(r, 1e-3)
+        q2 = 1 + (q - 1) * k
+        r2 = (0.299 * r + 0.587 * g) / (0.299 + 0.587 * q2)
+        return np.clip(np.where((q > 1)[..., None], np.dstack([r2, r2 * q2, rgb[..., 2]]), rgb) * gain, 0, 1).astype(np.float32), s, a
+    return post
 
 
 def main():
@@ -620,7 +703,7 @@ def main():
         x, y, w, h = R[n]
         cy0 = -PAD / p if o.get("foot") else (y0 + y1) / 2 - h / 2 / p
         cx = (x0 + x1) / 2
-        at.cell(n, sc, window=(cx - w / 2 / p, cy0, cx + w / 2 / p, cy0 + h / p), thin=o.get("thin", 0.0))
+        at.cell(n, sc, window=(cx - w / 2 / p, cy0, cx + w / 2 / p, cy0 + h / p), thin=o.get("thin", 0.0), post=temper(n))
     at.strip("stems", None, L.stem_strip(tuple(STEMS.values()), seed=3, w=256, h=512, kinds=["bark" if k in ("bark", "straw") else "green" for k in STEMS]))
     at.save(sheet=False)
     look()

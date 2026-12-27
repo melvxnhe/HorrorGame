@@ -1,5 +1,10 @@
 # Family G: grass
 
+## Round 2 (2026-12-25), in work: state 19:15
+All pieces, pictures, town and lawn chunks built from one state. Work folder of the round: `/home/user/pw/work/grass/v2/` (`chain.sh`, `tex.sh`, `pic.sh`, `town.sh`, `count.py`).
+Done: ears as tapered cards with a spindle of bristles on a crossed culm; corners of a blade by its bend; `runner` (creeping crabgrass with finger ears), rims of the patches fray; lawns roll over their border (`grass_lawn.border`, `bank`, cells `felt`, `sod2`), a quarter to a third straw;
+lots: no single mats on bare soil, `fringe` at the gutter. Open: town chunks 855 of 800 thousand near triangles, lawn 473 of 450; self-disproof; show folder.
+
 State 2026-12-25, 14:30 (round 1, last part). Work folder `/home/user/pw/work/grass/`: `chain.sh` = all pieces, lawn, town chunks; `all.sh`, `b.sh Piece,...` = pieces; `ch.sh lawn|town` = one chunk; `tex.sh [cells]` = pictures; `show.sh` = the show folder; `cmp.sh` = pieces beside main;
 `line.py` = kit patches that lie over the edge line of a carriageway.
 

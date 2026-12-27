@@ -2,6 +2,7 @@
 GR-9 / GR-11; DECISIONS FR-185). No collider, no shadow (object name "..._decal"), one mesh per 60 m cell.
   1 films    soil, moss, gravel and leaves in thin layers that end at their own crumbs (shader IW/Earth): at the borders of soft with hard ground, at the foot of walls,
              poles and kerbs, where the wind has left leaves. Made by Tools/world/plants/pl_earth.py (films) since the asset quality update; before, pieces of an atlas
+  1b feet    a fillet of soil from the ground up the foot of every wall, house and pole (Tools/world/plants/earth_foot.py)
   2 cracks   a hand wide between two grounds: washed-in soil closes them (C5A-2, FR-616)
   3 gum      trodden gum on the station plaza
   4 strips   (graphics loop r1, integration; FR-230) where the base plate shows between pavement and house, beside a car park or behind a kerb:
@@ -224,6 +225,8 @@ def check_light(objs):
         for p in me.polygons:                                          # its sides: page and town at both ends
             k = list(p.loop_indices)
             q = np.column_stack([page[k], [(ob.matrix_world @ me.vertices[v].co)[:2] for v in p.vertices]])
+            if np.ptp(page[k], 0).max() < 1e-7:                         # a sliver (ground_uv2: tiny) reads the light of one point: that of its middle
+                q[:, 2:] = q[:, 2:].mean(0)
             e = np.roll(q, -1, 0) - q
             edge.append(np.column_stack([q, e]))
             on_page = np.abs(e[0, 0] * e[1, 1] - e[0, 1] * e[1, 0])
@@ -288,7 +291,7 @@ def build(out_dir=None):
     wlib.log("edges:", sheets.n, "gum:", gum(mb, g))
 
     S.clear_objects()
-    objs = ground_uv2.add(sheets.objects("Streets_Edges") + wlib.split_cells(mb.to_object("Streets_Edges_gum_decal")), gap=PAGE_GAP)
+    objs = ground_uv2.add(sheets.objects("Streets_Edges") + sheets.foot.objects("Streets_Edges_foot") + wlib.split_cells(mb.to_object("Streets_Edges_gum_decal")), gap=PAGE_GAP)
     objs += ground_uv2.add(wlib.split_cells(strips(g, cls, core, lay, feet).to_object("Streets_Ground_Lots_strip_decal")), 8.0, gap=PAGE_GAP)
     path = os.path.join(out_dir or wlib.WORLD_DIR, "Streets_Edges.fbx")
     tris = S.export(objs, path)

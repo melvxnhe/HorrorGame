@@ -34,8 +34,8 @@ CELLS = {                                                             # x, y fro
     # row 3
     "sstraw0": (0, 480, 176, 224), "sstraw1": (176, 480, 176, 224), "sstraw2": (352, 480, 176, 224), "sthin1": (528, 480, 176, 224),
     "lawn1": (704, 480, 288, 76), "lawn2": (704, 556, 288, 74), "lawn3": (704, 630, 288, 74), "sod": (992, 480, 288, 224), "fox1": (1280, 480, 256, 224), "fox2": (1536, 480, 256, 224), "sedge1": (1792, 480, 112, 224), "sorg1": (1904, 480, 144, 224),
-    # row 4: whole plants for the far levels
-    "susuki1": (0, 704, 288, 320), "chigaya1": (288, 704, 256, 320), "kaze1": (544, 704, 256, 320), "verge1": (800, 704, 256, 80), "verge2": (800, 784, 256, 80),
+    # row 4: whole plants for the far levels; felt = closed straw and dead grass over soil (the bank of a lawn), sod2 = a worn piece of lawn, half of it straw
+    "susuki1": (0, 704, 288, 320), "chigaya1": (288, 704, 256, 320), "kaze1": (544, 704, 128, 160), "felt": (672, 704, 128, 160), "sod2": (544, 864, 256, 160), "verge1": (800, 704, 256, 80), "verge2": (800, 784, 256, 80),
     "mat1": (800, 864, 256, 160), "mat0": (1056, 704, 352, 320),                  # lying crabgrass and goosegrass seen from above: the green floor of lots and verges
     "crab1": (1408, 704, 320, 160), "crab2": (1408, 864, 320, 160), "dry1": (1728, 704, 160, 160), "dry2": (1888, 704, 160, 160), "goose1": (1728, 864, 320, 160),
 }
@@ -185,16 +185,36 @@ def umbel(seed):
     return out
 
 
+def brush(seed, core, hair, tip, length=0.060, half=0.0034, bristle=0.0086, n=360, k=0.0042, ppm=900):
+    """The ear of a foxtail as a brush: a dark plait, over it bristles that point forwards, longest in the lower middle and short at the tip, so that the outline is a spindle with a round end.
+    Few and thick bristles (one pixel of the cell): thousands of fine ones close to a slab in the small mip levels."""
+    rng = L.rng_of("brush", seed)
+    side = rng.choice([-1, 1])
+    axis = lambda t: np.array([side * 0.0022 * t * t, 0.0015 + length * t, 0.0])
+    full = lambda t: np.interp(t, (0.0, 0.10, 0.32, 0.68, 0.88, 1.0), (0.42, 0.74, 1.0, 0.86, 0.58, 0.30))
+    pts, dirs, p0, p1, cc = [], [], [], [], []
+    for i in range(n):
+        t = (i + rng.random()) / n
+        a = i * 2.399963 + rng.normal(0, 0.25)
+        o = np.array([math.cos(a), 0.0, math.sin(a)])
+        r = half * full(t)
+        c = axis(t) + o * r * rng.uniform(0.55, 0.95)
+        pts.append(c)
+        dirs.append(L.unit(o * 0.8 + np.array([0, 1.0, 0])))
+        if rng.random() < 0.70:
+            d = L.unit(o * rng.uniform(0.55, 1.0) + np.array([0, rng.uniform(0.55, 1.15), 0]) + rng.normal(0, 0.14, 3))
+            p0.append(axis(t) + o * r * 0.7)
+            p1.append(p0[-1] + d * (r * 0.3 + bristle * full(t) * rng.uniform(0.55, 1.12)))
+            cc.append(np.asarray(hair) * rng.uniform(0.82, 1.12))
+    foot = L.tube(np.array([[0, -0.0015, 0], [0, length * 0.5, 0], axis(0.97)]), 0.0010, 0.0005, core)
+    return [foot, spikelets(rng, pts, dirs, (k * 0.62, k * 0.36), (core, tuple(1.18 * c for c in core), tuple(0.80 * c for c in core)), 0.16), F.hairs(p0, p1, 0.36 / ppm, np.array(cc), tip, tip=0.62)]
+
+
 def ears(at):
-    def brush(k, core, hair, tip, width=0.0098, bristle=0.0128):
-        """A dark plait of grains with short fur, and few, long, thick bristles that stand out of it: with thousands of thin ones the edge closes in the smaller mip levels and the ear is a lolly."""
-        G = dict(length=0.058, bend=0.12)
-        return (F.foxtail_ear(k, width=width, bristle=0.0032, dense=0.9, ppm=1500, col=core, hair=tuple(0.55 * a + 0.45 * b for a, b in zip(core, hair)), **G)
-                + F.foxtail_ear(k, width=width, bristle=bristle, dense=0.48, ppm=860, col=core, hair=hair, hair_tip=tip, **G))
-    ear = [brush(1, (0.29, 0.38, 0.12), (0.56, 0.60, 0.30), None), brush(2, (0.35, 0.40, 0.17), (0.66, 0.64, 0.42), (0.70, 0.64, 0.48)), brush(3, (0.42, 0.34, 0.19), (0.70, 0.61, 0.44), (0.62, 0.50, 0.36)),
-           brush(4, (0.36, 0.35, 0.14), (0.68, 0.56, 0.27), (0.70, 0.52, 0.22), bristle=0.0100)]
+    ear = [brush(1, (0.30, 0.38, 0.13), (0.50, 0.55, 0.28), None), brush(2, (0.34, 0.39, 0.17), (0.58, 0.57, 0.38), (0.62, 0.57, 0.42)), brush(3, (0.40, 0.33, 0.19), (0.60, 0.52, 0.37), (0.56, 0.45, 0.33)),
+           brush(4, (0.36, 0.34, 0.14), (0.62, 0.51, 0.25), (0.64, 0.48, 0.21), bristle=0.0068)]
     for i, e in enumerate(ear):                                                  # not brighter than the leaves by more than a third: they are small and catch every lamp
-        at.cell("ear%d" % i, e, window=(-0.0130, -0.0015, 0.0130, 0.0707), thin=0.7, mean=((0.385, 0.450, 0.225), (0.440, 0.470, 0.285), (0.430, 0.375, 0.235), (0.430, 0.380, 0.180))[i], mean_strength=0.9)
+        at.cell("ear%d" % i, e, window=(-0.0112, -0.0015, 0.0112, 0.0702), thin=0.7, mean=((0.375, 0.435, 0.215), (0.425, 0.450, 0.270), (0.395, 0.350, 0.235), (0.418, 0.368, 0.178))[i], mean_strength=0.9)
     for i, c in enumerate((((0.36, 0.44, 0.20), (0.42, 0.47, 0.26)), ((0.40, 0.42, 0.24), (0.36, 0.33, 0.25)), ((0.52, 0.47, 0.31), (0.45, 0.42, 0.25)))):
         at.cell("fcrab%d" % i, crab_finger(i, c), window=(-0.0021, 0.0, 0.0021, 0.085), thin=0.4)
     for i, (c, r) in enumerate(((((0.27, 0.36, 0.15), (0.32, 0.41, 0.19)), 0), (((0.40, 0.43, 0.22), (0.50, 0.46, 0.28)), 0), (((0.58, 0.50, 0.33), (0.52, 0.45, 0.28)), 1))):
@@ -220,9 +240,10 @@ def sprays(at):
             tw = L.twig(ls, length=0.125, spacing=0.0190, seed=30 + i + 10 * k, side=3 if (i + k) % 3 else 2, side_len=0.62, side_angle=0.70, r0=0.0011, bark=(0.40, 0.25, 0.20) if (i + k) % 3 else (0.34, 0.39, 0.18), tip=(0.35, 0.40, 0.19),
                         start=0.04, flat=0.60, angle=0.78, depth=0.40, sizes=(0.85, 1.05, 1.0, 0.8), lay="alternate")
             sc += A.moved(tw, (0, 0, z), (0, 0, 1), turn + r.normal(0, 0.08), size * r.uniform(0.94, 1.06))
-        at.cell("scrab%d" % i, sc, window=spray_window(sc, 176, 224, 0.91), post=tame, mean=SPRAY if i < 4 else (0.345, 0.355, 0.175), mean_strength=0.85, depth=0.6)
+        at.cell("scrab%d" % i, sc, window=spray_window(sc, 176, 224, 0.91), post=tame, mean=(0.274, 0.334, 0.144) if i < 4 else (0.320, 0.322, 0.168), mean_strength=0.85, depth=0.6)
     for i in range(3):
-        sc = L.grass_tuft(long_ * 3 + (thin[:3] if i else []), n=62, height=0.175, radius=0.040, seed=40 + i, lean=(0.62, 0.75, 1.0)[i], var=0.60, dry=hay, dry_share=0.07)
+        sc = L.grass_tuft(long_ * 3 + (thin[:3] if i else []), n=58, height=0.175, radius=(0.088, 0.072, 0.055)[i], seed=40 + i, lean=(0.40, 0.55, 0.85)[i], var=0.66, dry=hay, dry_share=0.10)      # broad foot: a stand of shoots, no fan out of one point
+        sc = A.moved(sc, (0, 0.016, 0), (1, 0, 0), 0.24, 1.0)                    # the same for its foot
         at.cell("sfox%d" % i, sc, window=spray_window(sc, 200, 224, 0.95), mean=SPRAY, mean_strength=0.8, thin=0.3, post=tame, depth=0.5)
     for i in range(2):
         sc = L.grass_tuft(goose * 2, n=100, height=0.165, radius=0.020, seed=50 + i, lean=1.5, dry=hay, dry_share=0.08, droop=0.5)
@@ -262,12 +283,14 @@ def picture_of(at):
     return A.Mat(at.col.copy(), None, (n - 128) / 127, at.srf[..., 2].copy(), at.srf[..., 3].copy(), name="grass")
 
 
-def scene(plant, at, mat, turn=0.0, above=False):
+def scene(plant, at, mat, turn=0.0, above=False, level=False):
     """A Plant as a scene of the atlas, seen from the south after a turn about the vertical, or from above."""
     s = plant.soup(M.rects({k: A.Cell(v, k) for k, v in at.cells.items()}), up=0.0)
     c, q = math.cos(turn), math.sin(turn)
     V = s["V"]
     V = np.stack([V[:, 0] * c - V[:, 1] * q, V[:, 2], -(V[:, 0] * q + V[:, 1] * c)], 1) if not above else V.copy()
+    if not above and not level:                                                 # seen a little from above: the feet stand at different heights, the foot of the picture is no ruler line
+        V[:, 1] += 0.024 - 0.24 * np.clip(V[:, 2], -0.12, 0.12) * np.clip(1 - V[:, 1] / 0.25, 0.25, 1)
     uv = s["UV"].copy()
     uv[:, 0] -= np.floor(uv[:, 0])
     dry = s["C"][:, 2:3]
@@ -291,14 +314,14 @@ def floor(seed, w, d, runner=False):
     runner: a handful of shoots that creep from the left edge to the right."""
     r = random.Random("floor:%s" % seed)
     out = M.Plant(r)
-    M.thatch(out, 26, min(w, d) * 0.40, None, z=0.0005, size=(0.03, 0.10), w=(0.003, 0.005))
+    M.thatch(out, 44, min(w, d) * 0.42, None, z=0.0005, size=(0.03, 0.10), w=(0.003, 0.005))
 
     def arm(x, y, az, L, z, fork=True, size=1.0):
         """Two pieces of stem and the leaves on them."""
         out.nstem += 1
         st, red = out.nstem, r.random() < 0.6
         n, side, bend = max(3, int(L / 0.0165)), r.choice((-1, 1)), r.uniform(-0.7, 0.7)
-        old = r.random() < 0.16
+        old = r.random() < 0.24
         p, a, step = np.array([x, y, z]), az, L / n
         for k in range(n):
             a += bend / n + r.gauss(0, 0.05)
@@ -321,10 +344,10 @@ def floor(seed, w, d, runner=False):
             arm(-w / 2 + r.uniform(0.02, 0.05), r.uniform(-0.25, 0.25) * d, r.uniform(-0.55, 0.55) * (0.4 + 0.12 * k), w * (0.86, 0.50, 0.70, 0.34, 0.45, 0.28)[k], 0.002 + 0.002 * k, size=0.95)
         return out
     R = min(w, d) / 2
-    for c, (x, y, n, k0) in enumerate(((-0.12, 0.05, 13, 1.0), (0.32, 0.20, 9, 0.75), (0.05, -0.36, 9, 0.72))):
+    for c, (x, y, n, k0) in enumerate(((-0.12, 0.05, 12, 1.0), (0.34, 0.22, 7, 0.72), (0.05, -0.38, 7, 0.70))):
         a0 = r.uniform(0, 6.3)
         for i in range(n):                                                     # a few long arms, many short ones
-            L = R * k0 * ((0.98, 0.42, 0.66, 0.36, 0.84, 0.48, 0.60)[i % 7] + r.uniform(-0.08, 0.08))
+            L = R * k0 * ((1.0, 0.34, 0.60, 0.28, 0.86, 0.40, 0.52)[i % 7] + r.uniform(-0.08, 0.08))
             arm(x * R, y * R, a0 + i * 2.399963 + r.gauss(0, 0.15), L, 0.002 + 0.0015 * r.random() * i, size=1.05)
     for i in range(4):                                                          # the hearts stand a little
         p = M.Plant(random.Random("floor:%s:%d" % (seed, i)))
@@ -363,7 +386,18 @@ def lawn(seed, width, green=0.62):
     return P
 
 
-def sod(seed, w, d):
+def felt(seed, w, d):
+    """Straw, dead runners and a few green blades lying on soil, closed: the side of a lawn, the ground of a verge."""
+    P = M.Plant(random.Random("felt:%s" % seed))
+    r = P.rng
+    for i in range(1900):
+        old = r.random()
+        P.leaf((r.uniform(-0.6, 0.6) * w, r.uniform(-0.6, 0.6) * d, 0.0004 + 0.006 * i / 1900), r.uniform(0, 2 * math.pi), 0.12, -0.10, r.uniform(0.014, 0.042), r.uniform(0.0011, 0.0019), "straw" if old < 0.66 else "half" if old < 0.80 else "thin", 2,
+               r.uniform(-0.8, 0.8), r.uniform(-0.8, 0.8), "even")
+    return P
+
+
+def sod(seed, w, d, straw=0.0):
     """A piece of 高麗芝 from above, as a lawn shows itself to somebody who stands: blades at every angle, straw and shade between them, lobed rim."""
     P = M.Plant(random.Random("sod:%s" % seed))
     r = P.rng
@@ -375,25 +409,25 @@ def sod(seed, w, d):
         if q > rim or r.random() < 0.92 * max(0.0, (q - rim + 0.50) / 0.50) ** 0.8:              # opens towards the rim: no outline shows where two pieces meet
             continue
         n += 1
-        low = r.random() < 0.35                                                 # dead ones lie below
+        low = r.random() < 0.42                                                 # dead ones lie below
         e = r.uniform(0.0, 0.4) if low else r.uniform(0.35, 1.25)
         P.leaf((math.cos(a) * q * w / 2 * 0.93, math.sin(a) * q * d / 2 * 0.93, 0.0 if low else r.uniform(0.0, 0.012)), r.uniform(0, 2 * math.pi), e, e - r.uniform(0.2, 1.0), r.uniform(0.022, 0.046), r.uniform(0.0019, 0.0026),
-               "straw" if low and r.random() < 0.6 else "half" if r.random() < 0.06 else "thin", 3, r.uniform(-0.8, 0.8), 0, "thin")
+               "straw" if r.random() < (0.72 if low else 0.10) + straw else "half" if r.random() < 0.10 else "thin", 3, r.uniform(-0.8, 0.8), 0, "thin")
     return P
 
 
 def tufts():
     T = {
-        "crab1": lambda: tuft("crab1", ("crab", 0, 0, {"h": 0.24, "q": 1.2, "ears": 3, "spread": 0.30}), ("crab", 0.09, 0.05, {"h": 0.15, "q": 1.0, "ears": 0}), ("crab", -0.10, 0.03, {"h": 0.17, "q": 1.0, "ears": 1})),
-        "crab2": lambda: tuft("crab2", ("crab", 0, 0, {"h": 0.17, "q": 1.2, "ears": 1, "spread": 0.30, "dry": 0.3}), ("crab", -0.08, 0.04, {"h": 0.13, "q": 1.1, "ears": 0}), ("crab", 0.12, 0.04, {"h": 0.12, "q": 1.1, "ears": 0, "dry": 0.35})),
+        "crab1": lambda: tuft("crab1", ("crab", 0, 0, {"h": 0.24, "q": 1.2, "ears": 3, "spread": 0.30}), ("runner", 0.07, 0.0, {"h": 0.08, "q": 1.2, "ears": 1}), ("runner", -0.08, 0.0, {"h": 0.08, "q": 1.2, "ears": 1}), ("crab", -0.06, 0.03, {"h": 0.15, "q": 1.0, "ears": 0})),
+        "crab2": lambda: tuft("crab2", ("crab", 0, 0, {"h": 0.17, "q": 1.2, "ears": 1, "spread": 0.30, "dry": 0.3}), ("runner", -0.06, 0.0, {"h": 0.07, "q": 1.2, "ears": 1}), ("runner", 0.08, 0.0, {"h": 0.07, "q": 1.2, "ears": 1, "dry": 0.35})),
         "goose1": lambda: tuft("goose1", ("goose", 0, 0, {"h": 0.20, "q": 1.2, "ears": 4})),
-        "fox1": lambda: tuft("fox1", ("foxtail", 0, 0, {"h": 0.42, "q": 1.2, "n": 8}), ("foxtail", 0.05, 0.05, {"h": 0.30, "q": 1.0, "n": 4})),
-        "fox2": lambda: tuft("fox2", ("foxtail", 0, 0, {"h": 0.40, "q": 1.2, "n": 7, "dry": 0.2, "ripe": 0.3}), ("foxtail", -0.05, 0.05, {"h": 0.27, "q": 1.0, "n": 4, "ripe": 0.2}), ("crab", 0.03, 0.0, {"h": 0.15, "q": 0.9, "ears": 0})),
+        "fox1": lambda: tuft("fox1", ("foxtail", 0, 0, {"h": 0.42, "q": 1.2, "n": 11}), ("foxtail", 0.04, 0.05, {"h": 0.32, "q": 1.0, "n": 5})),
+        "fox2": lambda: tuft("fox2", ("foxtail", 0, 0, {"h": 0.42, "q": 1.2, "n": 11, "dry": 0.2, "ripe": 0.3}), ("foxtail", -0.04, 0.05, {"h": 0.33, "q": 1.0, "n": 5, "ripe": 0.2}), ("crab", 0.03, 0.0, {"h": 0.15, "q": 0.9, "ears": 0})),
         "dry1": lambda: tuft("dry1", ("dry", 0, 0, {"h": 0.30, "q": 1.3}), ("dry", 0.05, 0.03, {"h": 0.22, "q": 1.0}), ("dry", -0.05, 0.02, {"h": 0.2, "q": 1.0})),
         "dry2": lambda: tuft("dry2", ("dry", 0, 0, {"h": 0.26, "q": 1.3, "green": 0.3}), ("crab", 0.03, 0.03, {"h": 0.14, "q": 0.9, "ears": 0, "dry": 0.5}), ("dry", 0.06, 0.0, {"h": 0.20, "q": 1.0})),
         "chigaya1": lambda: tuft("chigaya1", *[("chigaya", x, 0.04 * (i % 2), {"h": 0.50, "q": 1.0, "r": 0.06}) for i, x in enumerate((-0.11, -0.06, -0.02, 0.03, 0.08, 0.12))]),
         "sedge1": lambda: tuft("sedge1", ("sedge", 0, 0, {"h": 0.36, "q": 1.2}), ("sedge", 0.02, 0.02, {"h": 0.26, "q": 1.0})),
-        "kaze1": lambda: tuft("kaze1", ("kaze", 0, 0, {"h": 0.60, "q": 1.2, "ears": 2})),
+        "kaze1": lambda: tuft("kaze1", ("kaze", 0, 0, {"h": 0.60, "q": 1.2, "ears": 3})),
         "susuki1": lambda: tuft("susuki1", ("susuki", 0, 0, {"h": 1.30, "q": 1.3}), ("susuki", 0.02, 0.05, {"h": 1.1, "q": 1.2}), ("susuki", -0.05, 0.03, {"h": 1.2, "q": 1.2})),
         "sorg1": lambda: tuft("sorg1", *[("sorghum", x, y, {"h": h, "q": 1.0, "n": n}) for x, y, h, n in ((0, 0, 1.70, 5), (0.10, 0.06, 1.55, 4), (-0.10, 0.08, 1.60, 4), (0.03, 0.12, 1.35, 4), (-0.05, -0.05, 1.15, 3))]),
         "verge1": lambda: verge("a", 1.1, 0.46, 0.06), "verge2": lambda: verge("b", 1.1, 0.40, 0.18),
@@ -401,8 +435,24 @@ def tufts():
     return T
 
 
+def leafier(at, names, k=1.05):
+    """Green to red of the green pixels x k, their brightness unchanged; straw, ears and soil stay. By day whole pieces stood at 1.05 to 1.10; photographs of these species have 1.17 to 1.21 in their green pixels
+    and 1.09 to 1.13 with their straw; beside a lantern there was room (0.77 to 0.84, aim 0.75 to 0.90). One step after all cells, so that the cards keep the colour of the near leaves."""
+    for n in names:
+        x, y, w, h = at.cells[n]["px"]
+        c = at.col[y:y + h, x:x + w]
+        t = np.clip((c[..., 1] / np.maximum(c[..., 0], 1e-3) - 1.02) / 0.14, 0, 1)
+        t = t * t * (3 - 2 * t)
+        r, g = c[..., 0].copy(), c[..., 1].copy()
+        q = 1 + (k - 1) * t
+        s = (0.299 * r + 0.587 * g) / np.maximum(0.299 * r / q + 0.587 * g, 1e-6)
+        c[..., 0], c[..., 1] = r / q * s, np.clip(g * s, 0, 1)
+
+
 def main(only=()):
+    """After a run with names, run everything once at the end: tufts photographed from the stored leaves get leafier() twice."""
     at = A.Atlas("Grass", SIZE, CELLS, update=bool(only))
+    before = dict(at.cells)
     base = {"green", "thin", "half", "straw", "susuki", "stem"}
     if not only or set(only) & base:
         strips(at)
@@ -422,14 +472,20 @@ def main(only=()):
         if not only or n in only or "tufts" in only:
             x, y, w, h = CELLS[n]
             w, h = w / 704, h / 704
-            at.cell(n, scene(floor(n, w, h, k), at, mat, above=True), window=(-w / 2, -h / 2, w / 2, h / 2), thin=0.35, mean=(0.274, 0.342, 0.143), mean_strength=0.85, depth=0.9)
-    for n, g in (("lawn1", 0.86), ("lawn2", 0.70), ("lawn3", 0.46)):
+            at.cell(n, scene(floor(n, w, h, k), at, mat, above=True), window=(-w / 2, -h / 2, w / 2, h / 2), thin=0.35, mean=(0.236, 0.268, 0.126), mean_strength=0.90, depth=0.9)
+    for n, g in (("lawn1", 0.78), ("lawn2", 0.55), ("lawn3", 0.26)):
         if not only or n in only:
             w = 0.180
-            at.cell(n, scene(lawn(n, w * 0.99, g), at, mat), window=(-w / 2, -0.001, w / 2, w / 288 * CELLS[n][3] - 0.001), thin=0.4, mean=((0.280, 0.348, 0.152), (0.306, 0.352, 0.170), (0.345, 0.360, 0.200))[int(n[-1]) - 1], mean_strength=0.8)
-    if not only or "sod" in only:
-        w, h = CELLS["sod"][2] / 800, CELLS["sod"][3] / 800
-        at.cell("sod", scene(sod(1, w, h), at, mat, above=True), window=(-w / 2, -h / 2, w / 2, h / 2), thin=0.3, mean=(0.300, 0.368, 0.170), mean_strength=0.8, depth=0.6)
+            at.cell(n, scene(lawn(n, w * 0.99, g), at, mat, level=True), window=(-w / 2, -0.001, w / 2, w / 288 * CELLS[n][3] - 0.001), thin=0.4, mean=((0.284, 0.330, 0.158), (0.326, 0.342, 0.188), (0.376, 0.352, 0.216))[int(n[-1]) - 1], mean_strength=0.8)
+    for n, straw, mean in (("sod", 0.0, (0.306, 0.340, 0.180)), ("sod2", 0.34, (0.372, 0.352, 0.216))):       # August: a quarter straw, worn places two thirds
+        if not only or n in only:
+            w, h = CELLS[n][2] / 800, CELLS[n][3] / 800
+            at.cell(n, scene(sod(1 if n == "sod" else 2, w, h, straw), at, mat, above=True), window=(-w / 2, -h / 2, w / 2, h / 2), thin=0.3, mean=mean, mean_strength=0.8, depth=0.6)
+    if not only or "felt" in only:
+        w, h = CELLS["felt"][2] / 640, CELLS["felt"][3] / 640
+        ground = Mesh(np.array([[-w, -h, 0], [w, -h, 0], [w, h, 0], [-w, h, 0]], float), np.array([[0, 1, 2], [0, 2, 3]]), None, F._solid(0.1), np.tile([0.30, 0.245, 0.165, 1.0], (4, 1)))
+        at.cell("felt", [ground] + scene(felt(1, w, h), at, mat, above=True), window=(-w / 2, -h / 2, w / 2, h / 2), thin=0.1, mean=(0.300, 0.282, 0.170), mean_strength=0.8, depth=0.8)
+    leafier(at, [n for n, d in at.cells.items() if before.get(n) is not d])
     at.save()
 
 

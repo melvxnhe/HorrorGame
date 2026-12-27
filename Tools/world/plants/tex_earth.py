@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""tex_earth.py - ground of the plants thread (family EARTH): eight tiles that IW/Earth mixes by height, each 1024 x 1024, two files.
+"""tex_earth.py - ground of the plants thread (family EARTH): eight tiles that IW/Earth mixes by height, two files each.
 
   Plant_Earth<X>_Color.png   RGB albedo (no light painted in but a little depth between crumbs), A = height, evenly spread over 0..1, so that a share s of the pixels lies above 1 - s:
                              IW/Earth lets two grounds meet, and a thin layer end, along the crumbs and leaves themselves
-  Plant_Earth<X>_Surf.png    512 x 512: R, G = normal x right, y up; B = how open a pixel is (1 = free, 0 = deep between crumbs); A = smoothness
+                             1024 pixels a side where the ground lies bare before the feet (Yard, Soil, Gravel: 1.5 mm a pixel), 512 where plants, leaves or straw stand over it (PX)
+  Plant_Earth<X>_Surf.png    half of that: R, G = normal x right, y up; B = how open a pixel is (1 = free, 0 = deep between crumbs); A = smoothness
   X       side of the tile   what
-  Yard    2.0 m    trodden yard: grey-brown, fines gone, stones of 3 to 30 mm set in flush
+  Yard    1.5 m    trodden yard: dusty grey-brown earth, crushed stones of 4 to 30 mm set in
   Soil    1.6 m    black ash soil of the plots, crumbs of 1 to 5 mm between rounded clods
   Crust   2.0 m    the same soil dried: pale skin with a net of fine cracks
   Lawn    1.4 m    zoysia from above: a third of it straw
@@ -17,6 +18,7 @@
 Made of CC0 scans (ambientCG, Poly Haven: CREDITS_PLANTS.md), two or three laid into each other by height, turned, toned to colours measured on photographs (research/grass_herbs_ground.md 7.1), freed of
 every blotch wider than a hand that would show the repeat. The scans (1.2 GB) are not in the repository; the script fetches what it needs into WORK.
   /home/user/bpyvenv/bin/python Tools/world/plants/tex_earth.py [names]     about 20 s a tile
+  /home/user/bpyvenv/bin/python Tools/world/plants/tex_earth.py --fit       brings pictures in the tree that are larger than PX to their size, without the scans
 """
 import glob
 import json
@@ -33,7 +35,9 @@ REPO = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
 TEX = os.path.join(REPO, "Assets", "Iwatsuki", "Art", "Textures")
 WORK = os.environ.get("EARTH_WORK", "/home/user/pw/work/earth/dl")
 N, OUT = 2048, 1024
-SIZE = {"Yard": 2.0, "Soil": 1.6, "Crust": 2.0, "Lawn": 1.4, "Straw": 1.6, "Moss": 1.0, "Litter": 2.0, "Gravel": 1.4}
+SIZE = {"Yard": 1.5, "Soil": 1.6, "Crust": 2.0, "Lawn": 1.4, "Straw": 1.6, "Moss": 1.0, "Litter": 2.0, "Gravel": 1.4}
+# pixels a side of the colour. All pictures of the family together must stay under 8 MB as BC7 (ROUND2B)
+PX = {"Yard": 1024, "Soil": 1024, "Gravel": 1024, "Crust": 512, "Lawn": 512, "Straw": 512, "Moss": 512, "Litter": 512}
 # mean colour (0-255) each tile must have
 MEAN = {"Yard": (122, 112, 96), "Soil": (61, 50, 39), "Crust": (98, 87, 71), "Lawn": (86, 88, 50), "Straw": (105, 93, 66), "Moss": (68, 77, 34), "Litter": (69, 55, 37), "Gravel": (87, 84, 78)}
 
@@ -223,16 +227,49 @@ def finish(name, s, bump=1.0, depth=0.45, smooth=(0.02, 0.22), even=0.0):
         c = np.clip(c * (target / np.clip(c, 0, 1).mean((0, 1))), 0.01, 0.95)
     ln = np.sqrt((n * n).sum(-1))
     n = n * np.minimum(1, 0.93 / np.maximum(ln, 1e-4))[..., None]
-    d = os.path.join(TEX, "Plant_Earth" + name)
-    os.makedirs(d, exist_ok=True)
-    col = np.dstack([c, h])
-    surf = np.dstack([n[..., 0] * 0.5 + 0.5, n[..., 1] * 0.5 + 0.5, o, g])
-    surf = surf.reshape(OUT // 2, 2, OUT // 2, 2, 4).mean((1, 3))                      # the relief at half the size: the light falls flat at dusk, the outlines come from the height in Color
-    for part, a in (("Color", col), ("Surf", surf)):
-        Image.fromarray((np.clip(a, 0, 1) * 255 + 0.5).astype(np.uint8), "RGBA").save(os.path.join(d, "Plant_Earth%s_%s.png" % (name, part)), optimize=True)
+    save(name, np.dstack([c, h]), np.dstack([n[..., 0] * 0.5 + 0.5, n[..., 1] * 0.5 + 0.5, o, g]))
     y = c @ LUM * 255
     print("%-7s mean %s  10-90 %% %3.0f-%3.0f  std %4.1f  tilt %.2f  open %.2f  smooth %.2f" % (name, (c.mean((0, 1)) * 255).round(0).astype(int).tolist(), *np.percentile(y, (10, 90)), y.std(),
                                                                                                float(np.sqrt((n * n).sum(-1)).mean()), float(o.mean()), float(g.mean())), flush=True)
+
+
+def halved(a):
+    return a.reshape(a.shape[0] // 2, 2, a.shape[1] // 2, 2, -1).mean((1, 3))
+
+
+def save(name, col, surf):
+    """col, surf 0..1, both of one size or surf already smaller: brought to PX, light and dark of the colour as strong as before, its height evenly spread again; the relief at half the size:
+    the light falls flat at dusk, and the outlines come from the height in Color"""
+    while len(col) > PX[name]:
+        m, d0 = col[..., :3].mean((0, 1)), col[..., :3].std()
+        col = halved(col)
+        col[..., :3] = np.clip(m + (col[..., :3] - m) * min(1.35, d0 / max(col[..., :3].std(), 1e-6)), 0.01, 0.95)
+        col[..., 3] = rank(col[..., 3])
+    while len(surf) > PX[name] // 2:
+        surf = halved(surf)
+    d = os.path.join(TEX, "Plant_Earth" + name)
+    os.makedirs(d, exist_ok=True)
+    for part, a in (("Color", col), ("Surf", surf)):
+        Image.fromarray((np.clip(a, 0, 1) * 255 + 0.5).astype(np.uint8), "RGBA").save(os.path.join(d, "Plant_Earth%s_%s.png" % (name, part)), optimize=True)
+
+
+def fit():
+    """pictures of the tree that are larger than PX"""
+    for name in PX:
+        c, s = (np.asarray(Image.open(os.path.join(TEX, "Plant_Earth" + name, "Plant_Earth%s_%s.png" % (name, q))), np.float32) / 255 for q in ("Color", "Surf"))
+        if len(c) > PX[name] or len(s) > PX[name] // 2:
+            save(name, c, s)
+            print("%s: %d and %d pixels -> %d and %d" % (name, len(c), len(s), PX[name], PX[name] // 2))
+    fit_bits()
+
+
+def fit_bits():
+    """the relief of the fallen leaves at half the size of their colour: a leaf of 7 cm still has 64 pixels of it, and its bend is geometry"""
+    p = os.path.join(TEX, "Plant_EarthBits", "Plant_EarthBits_%s.png")
+    s, c = Image.open(p % "Surf"), Image.open(p % "Color")
+    if s.size == c.size:
+        a = halved(np.asarray(s.convert("RGBA"), np.float32))
+        Image.fromarray((a + 0.5).astype(np.uint8), "RGBA").save(p % "Surf", optimize=True)
 
 
 def strew(s, size, count, seed, kinds, pale=0.45):
@@ -240,7 +277,8 @@ def strew(s, size, count, seed, kinds, pale=0.45):
     grey underside"""
     import json
     d = os.path.join(TEX, "Plant_EarthBits", "Plant_EarthBits_")
-    col, sur = (np.asarray(Image.open(d + q + ".png").convert("RGBA"), np.float32) / 255 for q in ("Color", "Surf"))
+    col, sur = (Image.open(d + q + ".png").convert("RGBA") for q in ("Color", "Surf"))
+    col, sur = (np.asarray(q if q.size == col.size else q.resize(col.size, Image.BILINEAR), np.float32) / 255 for q in (col, sur))
     from tex_earth_bits import LH, LW, SPECIES
     names, r = list(SPECIES), np.random.default_rng(seed)
     s = Scan(parts=(s.c.copy(), rank(s.h) * 0.72, s.n.copy(), s.o.copy(), s.r.copy()))
@@ -285,11 +323,61 @@ def strew(s, size, count, seed, kinds, pale=0.45):
 
 # ---------------------------------------------------------------- the eight grounds
 
+def stones(s, size, count, seed, small, large, buried=0.0, dust=0.3, pale=0.0, tones=(0.27, 0.56)):
+    """crushed stone laid on the ground at true size (round 2, claim R2: from 1.5 m one must see stones, not a speckle): count pieces of small to large metres, each cut by 6 to 9 planes, with
+    a chamfer that takes the light, its own grey, the dark under its edge. buried: how deep they are trodden in (0 = they lie on top), dust: share of the ground's colour on them"""
+    r = np.random.default_rng(seed)
+    s = Scan(parts=(s.c.copy(), rank(s.h) * 0.45, s.n.copy(), s.o.copy(), s.r.copy()))
+    ppm = N / size
+    grain, rough = noise(seed + 1, 60, 700, 0.3), noise(seed + 2, 8, 90, 0.5)
+    ground = s.c.mean((0, 1))
+    L = small * (large / small) ** (r.random(count) ** 1.7)                       # many small, few large
+    L = L[np.argsort(L + r.normal(0, 0.25, count) * L)]
+    for q, length in enumerate(L):
+        rad = length * 0.5 * ppm
+        R = int(rad * 1.5) + 3
+        yy, xx = np.mgrid[-R:R + 1, -R:R + 1].astype(np.float32)
+        a, k = r.uniform(0, 2 * np.pi), int(r.integers(6, 10))
+        u, v = xx * np.cos(a) + yy * np.sin(a), (-xx * np.sin(a) + yy * np.cos(a)) / r.uniform(0.55, 0.95)
+        th = np.sort(2 * np.pi * (np.arange(k) + r.uniform(-0.36, 0.36, k)) / k)
+        d = r.uniform(0.70, 1.0, k) * rad
+        e = np.min([d[i] - (u * np.cos(th[i]) + v * np.sin(th[i])) for i in range(k)], 0)          # metres (in pixels) inside the nearest side
+        cy, cx = r.integers(0, N, 2)
+        iy, ix = np.ix_(np.arange(cy - R, cy + R + 1) % N, np.arange(cx - R, cx + R + 1) % N)
+        t1, t2 = r.normal(0, 0.16, 2)
+        top = np.minimum(e / (0.42 * rad), 1.0) + t1 * u / rad + t2 * v / rad + 0.16 * (rough[iy, ix] - 0.5)
+        sunk = buried * r.uniform(0.3, 1.5) + 0.35 * buried * (rough[iy, ix] - 0.5)
+        al = np.clip(np.minimum(e, (top - sunk) * 0.42 * rad) / 1.3 + 0.5, 0, 1)
+        if al.max() < 0.5:
+            continue
+        hh = ndi.gaussian_filter(top, 0.05 * rad)
+        gy, gx = np.gradient(hh * 0.42 * rad)
+        nx, ny = -gx * 0.62, gy * 0.62
+        ln = np.sqrt(nx * nx + ny * ny + 1)
+        g = r.uniform(*tones) if r.random() > pale else r.uniform(0.62, 0.74)
+        hue = np.array(((1.0, 1.0, 0.98), (0.97, 1.0, 1.01), (1.06, 1.0, 0.90), (1.10, 0.98, 0.86), (0.98, 1.02, 0.95)), np.float32)[r.choice(5, p=(0.30, 0.28, 0.24, 0.08, 0.10))]
+        c = g * hue * (0.80 + 0.30 * grain[iy, ix][..., None] + 0.12 * (1 - np.clip(e / (0.3 * rad), 0, 1))[..., None])                    # worn edges are paler
+        mix = np.clip(dust * r.uniform(0.5, 1.5) + 0.5 * dust * (rough[iy, ix] - 0.5), 0, 0.9)[..., None]
+        c = c * (1 - mix) + ground * (0.8 + 0.4 * grain[iy, ix][..., None]) * mix
+        sh = ndi.gaussian_filter(np.clip(e / 1.3 + 0.5, 0, 1) if buried < 0.15 else al, 0.16 * rad + 0.8)
+        sh = ndi.shift(sh, (0.12 * rad, 0.08 * rad), order=1)
+        s.o[iy, ix] *= 1 - (0.70 if buried < 0.15 else 0.45) * sh
+        t = al[..., None]
+        s.c[iy, ix] = s.c[iy, ix] * (1 - t) + c * t
+        s.n[iy, ix] = s.n[iy, ix] * (1 - t) + np.dstack([nx / ln, ny / ln]) * t
+        s.o[iy, ix] = s.o[iy, ix] * (1 - al) + al * np.clip(0.62 + 0.45 * np.clip(e / (0.35 * rad), 0, 1), 0, 1)
+        s.h[iy, ix] = s.h[iy, ix] * (1 - al) + al * (0.45 + 0.35 * q / count + 0.20 * np.clip(top, 0, 1))
+        s.r[iy, ix] = s.r[iy, ix] * (1 - al) + al * 0.72
+    return s
+
+
 def yard():
-    s = Scan("Ground103").calm(0.25, 2.0, 0.1).tone((117, 106, 89), 1.15, 1.0, 0.4)                                     # trodden, nearly smooth
-    s = lay(s, Scan("grass_path_3").turned(1).calm(0.2, 1.0, 0.05).tone((127, 119, 104), 1.0, 1.0, 0.6).times(2), 0.34, 3, 10, 60, 0.8, 0.25)       # stones set in
-    s = lay(s, Scan("Gravel043").move(0.3, 0.1).calm(0.2, 1.6, 0.05).tone((128, 124, 114), 1.0, 1.0, 0.7), 0.22, 4, 10, 60, 0.6, 0.2)              # grey crushed stone trodden in
-    finish("Yard", s.calm(0.2, 2.0, 0.2), 1.0, 0.40, (0.03, 0.20), 0.45)
+    """round 2: 砕石 trodden into dusty earth: stones of 6 to 30 mm that can be told apart, a third of the ground"""
+    s = Scan("Ground103").calm(0.25, 1.5, 0.1).tone((121, 110, 93), 0.95, 1.0, 0.4)
+    s = lay(s, Scan("grass_path_3").turned(1).calm(0.2, 1.5, 0.05).tone((124, 115, 99), 0.8, 1.0, 0.5), 0.30, 3, 10, 60, 0.8, 0.25)
+    s = stones(s, 1.5, 7000, 7, 0.0035, 0.010, 0.18, 0.32, 0.08, (0.30, 0.60))
+    s = stones(s, 1.5, 3600, 8, 0.010, 0.032, 0.20, 0.22, 0.06, (0.30, 0.58))
+    finish("Yard", s.calm(0.2, 1.5, 0.25), 1.0, 0.65, (0.03, 0.20), 0.45)
 
 
 def soil():
@@ -345,14 +433,36 @@ def litter():
 
 
 def gravel():
-    s = Scan("Gravel040").calm(0.25, 1.4, 0.1).tone((89, 87, 82), 1.05, 0.7, 0.5)
-    s = lay(s, Scan("Gravel043").turned(1).calm(0.25, 1.6, 0.1).tone((88, 86, 80), 1.0, 0.8, 0.6), 0.30, 73)
-    s = lay(s, Scan("Ground103").calm(0.25, 2.0, 0.1).tone((94, 83, 67), 1.1, 0.9, 0.5), 0.16, 74)
-    finish("Gravel", s.calm(0.25, 1.4, 0.3), 1.15, 0.5, (0.04, 0.24))
+    """round 2: crushed stone 10 to 30 mm, laid by the barrow: closed, single stones with a dark gap, dust in the low places"""
+    s = Scan("Gravel043").turned(1).calm(0.25, 1.4, 0.1).tone((78, 74, 67), 0.9, 0.8, 0.6)
+    s = stones(s, 1.4, 6500, 75, 0.005, 0.012, 0.0, 0.22, 0.04, (0.26, 0.48))
+    s = stones(s, 1.4, 11000, 76, 0.011, 0.032, 0.0, 0.12, 0.04, (0.26, 0.50))
+    s = lay(s, Scan("Ground103").calm(0.25, 1.4, 0.1).tone((94, 83, 67), 1.1, 0.9, 0.5), 0.10, 74)
+    finish("Gravel", s.calm(0.25, 1.4, 0.3), 1.0, 0.70, (0.04, 0.24), 0.55)
 
 
-ALL = {"Yard": yard, "Soil": soil, "Crust": crust, "Lawn": lawn, "Straw": straw, "Moss": moss, "Litter": litter, "Gravel": gravel}
+def foot():
+    """Streets_ContactDirt: the damp dirt line at the foot of walls, machines and benches in place of a black strip: 2 m x 0.35 m, v 0 at the wall. RGB dark brown, A = how much: at most
+    0.47 (drawn in the mode Fade), broken along the wall, thinner outwards. No Plant_ in the name: those pictures get mips that keep a cut-out's coverage"""
+    w, h = 512, 128
+    a = noise(91, 1, 14, 0.7)[::N // h, ::N // w]
+    b = noise(92, 8, 120, 0.5)[::N // h, ::N // w]
+    v = 1 - (np.arange(h) + 0.5) / h                                             # row 0 = v 1, far from the wall
+    v = v[:, None]
+    reach = 0.55 + 0.55 * a[h // 2][None, :]                                    # how far it comes, along the wall
+    alpha = 0.47 * np.clip(1 - v / reach, 0, 1) ** 1.5 * (0.72 + 0.28 * a) * (0.80 + 0.20 * b)
+    c = np.array((30, 25, 17), np.float32) / 255 * (0.75 + 0.5 * b)[..., None]
+    d = os.path.join(TEX, "Streets_ContactDirt")
+    os.makedirs(d, exist_ok=True)
+    Image.fromarray((np.clip(np.dstack([c, alpha]), 0, 1) * 255 + 0.5).astype(np.uint8), "RGBA").save(os.path.join(d, "Streets_ContactDirt_Color.png"), optimize=True)
+    print("ContactDirt: alpha at the wall %.2f, most %.2f" % (alpha[-1].mean(), alpha.max()))
+
+
+ALL = {"foot": foot, "Yard": yard, "Soil": soil, "Crust": crust, "Lawn": lawn, "Straw": straw, "Moss": moss, "Litter": litter, "Gravel": gravel}
 
 if __name__ == "__main__":
+    if "--fit" in sys.argv:
+        fit()
+        sys.exit()
     for q in (sys.argv[1:] or ALL):
         ALL[q]()

@@ -47,8 +47,25 @@ WIDTH = {                                                             # share of
     "thin": ((0.0, 0.3, 0.7, 0.9, 1.0), (0.85, 1.0, 0.80, 0.45, 0.0)),
     "even": ((0.0, 1.0), (1.0, 1.0)),
     "stem": ((0.0, 1.0), (1.0, 0.62)),
+    "culm": ((0.0, 1.0), (1.0, 0.80)),                                            # under an ear: never thinner than a third of a pixel at the end of the near level
+    "ear": ((0.0, 0.10, 0.34, 0.70, 0.90, 1.0), (0.46, 0.80, 1.0, 0.84, 0.52, 0.26)),      # the card itself is tapered (its picture is cut, not squeezed): whatever a small mip makes of the alpha, no ear ends square
     "finger": ((0.0, 1.0), (1.0, 0.85)),
 }
+
+
+CAP = {1: 1, 2: 3, 3: 4, 4: 5, 5: 6, 6: 6}
+
+
+def corners(bend, L, segs):
+    """Pieces of a blade: as many as its bend needs (about half a radian a corner), a straight or short one gets fewer. segs = what the caller has to spend."""
+    n = 1 + 1.8 * abs(bend) * min(1.35, (L / 0.09) ** 0.5)
+    return max(2 if L > 0.045 and segs > 1 else 1, min(CAP[segs] + (2 if L > 0.45 else 1 if L > 0.28 else 0), int(n + 0.5)))
+
+
+def rings(n, pw=1.0):
+    """Where the corners sit: every piece turns by nearly the same angle, also where a blade bends mostly at its end (pw > 1). Else a long blade is a bent wire."""
+    x = np.arange(n + 1) / n
+    return 0.30 * x + 0.70 * x ** (1.0 / pw)
 
 
 class Plant:
@@ -68,7 +85,7 @@ class Plant:
 
     def leaf(self, p, az, e0, e1, L, w, strip="green", segs=3, twist=0.0, daz=0.0, shape="broad", col=None, v=(0.0, 1.0), dry=1.0, stem=0, flex=1.0, kind="leaf", pw=1.0, roll=0.0):
         r = self.rng
-        ts = RINGS[segs]
+        ts = rings(corners(e1 - e0, L, segs), pw) if shape in ("broad", "thin") else RINGS[segs]
         P, T = _curve(p, az, e0, e1, L, ts, daz, pw)
         a = az + daz * np.asarray(ts)
         s0 = np.stack([np.sin(a), -np.cos(a), np.zeros(len(ts))], 1)          # to the right of somebody who looks along the blade from above
@@ -80,12 +97,12 @@ class Plant:
         self.ribbon(P, S, W, N, strip, r.randrange(STRIPS[strip]) if col is None else col, v, dry, stem, flex, kind)
         return P, T
 
-    def stem(self, p, az, e0, e1, L, w, col, segs=3, daz=0.0, stem=0, flex=1.0, pw=1.0, cross=False):
+    def stem(self, p, az, e0, e1, L, w, col, segs=3, daz=0.0, stem=0, flex=1.0, pw=1.0, cross=False, shape="stem"):
         """A stalk: one ribbon broadside to the sky or to the eye; cross = two of them at right angles (culms that stand free)."""
         roll = self.rng.uniform(-0.5, 0.5)
-        P, T = self.leaf(p, az, e0, e1, L, w, "stem", segs, 0.0, daz, "stem", STEM[col], (0.0, 1.0), 1.0, stem, flex, "stem", pw, roll)
+        P, T = self.leaf(p, az, e0, e1, L, w, "stem", segs, 0.0, daz, shape, STEM[col], (0.0, 1.0), 1.0, stem, flex, "stem", pw, roll)
         if cross:
-            self.leaf(p, az, e0, e1, L, w, "stem", segs, 0.0, daz, "stem", STEM[col], (0.0, 1.0), 1.0, stem, flex, "stem", pw, roll + PI / 2)
+            self.leaf(p, az, e0, e1, L, w, "stem", segs, 0.0, daz, shape, STEM[col], (0.0, 1.0), 1.0, stem, flex, "stem", pw, roll + PI / 2)
         return P, T
 
     def ear(self, p, T, L, w, strip, col, nod=0.35, segs=2, stem=0, n=2, stretch=1.0):
@@ -95,7 +112,7 @@ class Plant:
         e = math.asin(max(-1.0, min(1.0, float(T[2]))))
         k0 = r.uniform(0, PI)
         for k in range(n):
-            self.leaf(p, az, e, e - nod, L, w, strip, segs, 0.0, 0.0, "even", col, (0.0, 1.0), 1.0, stem, 1.0, "ear", 1.0, k0 + k * PI / n)
+            self.leaf(p, az, e, e - nod, L, w, strip, segs, 0.0, 0.0, "ear" if strip == "ear" else "even", col, (0.0, 1.0), 1.0, stem, 1.0, "ear", 1.25, k0 + k * PI / n)
 
     def spray(self, p, az, e0, e1, L, w, strip, segs=2, fold=0.3, twist=0.0, daz=0.0, col=None, stem=0, flex=0.7, dry=1.0, pw=1.0, roll=0.0):
         """A hand-sized card with a shoot of many leaves: bent along its length, folded along its middle (two halves that rise by `fold`). fold = 0: one card."""
@@ -176,6 +193,11 @@ class Plant:
             card = np.array([q[8] in ("ear", "spray") for q in inf])[:, None]
             inset = np.where(card, 0.004, 0.06) * (R[:, 2:3] - R[:, 0:1])
             u0, u1 = R[:, 0:1] + inset + off, R[:, 2:3] - inset + off
+            part = np.array([q[0] == "ear" for q in inf])[:, None]             # tapered cards show the same part of their picture
+            if part.any():
+                k_ = np.where(part, W / np.maximum(W.max(1, keepdims=True), 1e-9), 1.0)
+                mid_, half_ = (u0 + u1) / 2, (u1 - u0) / 2
+                u0, u1 = mid_ - half_ * k_, mid_ + half_ * k_
             for j, q in enumerate(inf):
                 if len(q) > 9:                                                  # half of a folded spray, or its mirror picture
                     a0, a1, mirror = q[9]
@@ -188,8 +210,8 @@ class Plant:
             flip = np.where(N[..., 2:3] < 0, -1.0, 1.0)
             soft = N * flip * (1 - up) + np.array([0, 0, up])
             soft = soft / np.maximum(np.linalg.norm(soft, axis=2, keepdims=True), 1e-9)
-            Na = np.where(ear, _unit(-S * 0.75 + N * flip * 0.35 + [0, 0, 0.35]), soft)
-            Nb = np.where(ear, _unit(S * 0.75 + N * flip * 0.35 + [0, 0, 0.35]), soft)
+            Na = np.where(ear, _unit(-S * 0.30 + N * flip * 0.30 + [0, 0, 0.55]), soft)      # little roundness: with more of it one half of every ear was black in the sun
+            Nb = np.where(ear, _unit(S * 0.30 + N * flip * 0.30 + [0, 0, 0.55]), soft)
             fx = np.array([q[7] for q in inf])[:, None]
             wt = np.clip(P[..., 2] / 0.45, 0, 1) ** 1.3 * fx if wind is None else wind(P, fx)
             C = np.empty(P.shape[:2] + (4,))
@@ -352,23 +374,69 @@ def crab(P, h, q=1.0, away=None, dry=0.12, ears=None, spread=None):
         d = rng.uniform(0.0, 0.50) * s
         P.spray((math.cos(az) * d, math.sin(az) * d, -0.004), az + rng.uniform(-0.9, 0.9), rng.uniform(0.65, 1.3), rng.uniform(0.0, 0.7), Ls, Ls * 0.80, "scrab", 2, fold(), rng.uniform(-0.5, 0.5), 0.0,
                 rng.randrange(4), P.nstem, 0.7, rng.uniform(0.85, 1.0), 1.0, rng.uniform(-0.4, 0.4))
-    m = ears if ears is not None else (_n(rng, 0.5 + 9 * (h - 0.10) * min(1.0, q + 0.2)) if h > 0.12 else 0)
+    m = ears if ears is not None else (_n(rng, (0.55 + 7 * h) * min(1.0, q + 0.3)) if h > 0.05 else 0)              # mid August: it flowers, also where it lies
     for k in range(m):
         p, T, st = ends[rng.randrange(len(ends))]
         r = math.hypot(p[0], p[1])
         az = math.atan2(p[1], p[0]) + rng.uniform(-0.8, 0.8) if r > 0.01 else rng.uniform(0, 2 * PI)
         q0 = np.array(p) * rng.uniform(0.2, 1.0)
-        L = max(0.05, h * rng.uniform(0.75, 1.15) - q0[2])
-        C, T = P.stem(q0, az, rng.uniform(0.95, 1.4), rng.uniform(0.75, 1.35), L, 0.0030, "green", 3 if q > 0.6 else 2, 0.0, st, 1.0)
-        fingers(P, C[-1], T[-1], rng.randint(3, 7) if q > 0.6 else 4, rng.uniform(0.05, 0.095) * (0.8 + h), "fcrab", 0.0052, st, (0.25, 0.95))
+        L = max(0.075, h * rng.uniform(0.75, 1.15) + 0.03 - q0[2])
+        C, T = P.stem(q0, az, rng.uniform(0.80, 1.35), rng.uniform(0.70, 1.35), L, 0.0032, "green", 3 if q > 0.6 else 2, 0.0, st, 1.0, shape="culm")
+        fingers(P, C[-1], T[-1], rng.randint(3, 6), rng.uniform(0.055, 0.095) * (0.85 + h), "fcrab", 0.0056, st, (0.25, 0.95), q=q)
     if h > 0.09:
         _body(P, 1 if h < 0.2 else 2, h * 0.95, "wcrab", away, (0.75, 1.15), (0.1, 0.5), s * 0.12, aspect=min(2.2, 2.3 * s / h), q=min(q, 0.7), flex=0.6)
     thatch(P, _n(rng, 5 * q * dry / 0.18), s * 0.6, away)
 
 
-def fingers(P, p, T, n, L, strip, w, st, spread, curl=0.35, lower=0.35):
-    """The fingers of メヒシバ (thin, two storeys) and オヒシバ (combs, one point)."""
+def runner(P, h, q=1.0, away=None, dry=0.16, ears=None, n=None, length=(0.13, 0.32)):
+    """メヒシバ that creeps: two to four stems flat on the soil, forked, rooted at their nodes, short leaves in two rows, soil between the arms; finger ears stand up from the outer nodes.
+    It joins patches with each other and lets their edge run out over the soil."""
     rng = P.rng
+    m = n or rng.choice((2, 3, 3, 4) if q > 0.6 else (2, 2, 3))
+    nodes, step = [], (0.031 if q > 0.6 else 0.038 if q > 0.4 else 0.047)
+
+    def arm(p, az, L, fork, size, st):
+        red = rng.random() < 0.65
+        daz = rng.uniform(-0.8, 0.8)
+        e1 = rng.uniform(0.25, 0.75)                                            # the end comes up
+        C, T = _curve(p, az, 0.06, 0.02, L * 0.78, (0.0, 0.5, 1.0), daz)
+        P.stem(p, az, 0.06, 0.02, L * 0.78, 0.0034, "wine" if red else "green", 2, daz, st, 0.0)
+        D, U = P.stem(C[-1], az + daz, 0.10, e1, L * 0.30, 0.0030, "green", 2 if q > 0.4 else 1, rng.uniform(-0.3, 0.3), st, 0.3)
+        k = max(3, int(L / (step * rng.uniform(0.9, 1.15))))
+        side = rng.choice((-1, 1))
+        for j in range(k):
+            t = (j + rng.uniform(0.1, 0.7)) / k
+            x = min(1.999, t / 0.78 * 2) if t < 0.78 else None
+            c = C[int(x)] + (C[int(x) + 1] - C[int(x)]) * (x - int(x)) if x is not None else D[0] + (D[-1] - D[0]) * (t - 0.78) / 0.22
+            a = az + daz * min(1.0, t / 0.78)
+            Lk = (1.0 if q > 0.6 else 1.15) * (0.032 + 0.034 * math.sin(PI * min(1.0, 0.15 + 0.85 * t))) * rng.uniform(0.75, 1.25) * size
+            old = t < 0.45 and rng.random() < dry * 2.4
+            e = rng.uniform(0.20, 0.95) if not old else 0.1
+            P.leaf(c + [0, 0, 0.002], a + side * rng.uniform(0.60, 1.25), e, e - rng.uniform(0.5, 1.4) if not old else -0.1, Lk, min(0.0098, max(0.0055, Lk * rng.uniform(0.13, 0.17))),
+                   "straw" if old and rng.random() < 0.6 else "half" if old or rng.random() < 0.08 else "green", 2 if q > 0.3 or j % 2 else 1, rng.uniform(-0.5, 0.5), rng.uniform(-0.4, 0.4), "broad", stem=st, flex=0.25, dry=rng.uniform(0.86, 1.0))
+            if t > 0.3:
+                nodes.append((c, a, st))
+            if fork and 0.25 < t < 0.7 and rng.random() < 0.42:
+                arm(c, a - side * rng.uniform(0.5, 1.0), L * rng.uniform(0.40, 0.65), False, size * 0.9, st)
+                fork = False
+            side = -side
+        Lk = rng.uniform(0.045, 0.075) * size
+        P.leaf(D[-1], az + daz, e1, e1 - rng.uniform(0.4, 1.2), Lk, min(0.0095, Lk * 0.14), "green", 2, rng.uniform(-0.5, 0.5), 0, "broad", stem=st, flex=0.4)
+    for az in fan(rng, m, away, 1.25):
+        P.nstem += 1
+        arm(np.array([math.cos(az) * 0.008, math.sin(az) * 0.008, 0.001]), az, rng.uniform(*length), True, rng.uniform(0.85, 1.15), P.nstem)
+    k = ears if ears is not None else _n(rng, 1.35)
+    for _ in range(k):
+        c, a, st = nodes[rng.randrange(len(nodes))]
+        L = max(0.07, h * rng.uniform(0.9, 1.7))
+        C, T = P.stem(c, a + rng.uniform(-0.7, 0.7), rng.uniform(0.55, 1.0), rng.uniform(0.95, 1.4), L, 0.0032, "green", 2, 0.0, st, 0.9, shape="culm")
+        fingers(P, C[-1], T[-1], rng.randint(3, 6), rng.uniform(0.050, 0.090), "fcrab", 0.0056, st, (0.30, 1.0), q=q)
+    thatch(P, _n(rng, 3 * q), length[1] * 0.6, away, z=0.003, size=(0.04, 0.10))
+
+
+def fingers(P, p, T, n, L, strip, w, st, spread, curl=0.35, lower=0.35, q=1.0):
+    """The fingers of メヒシバ (thin, two storeys) and オヒシバ (combs, one point)."""
+    rng, n_ = P.rng, 2 if q > 0.6 else 1
     az = math.atan2(T[1], T[0])
     e = math.asin(max(-1, min(1, float(T[2]))))
     T = np.asarray(T, float)
@@ -382,26 +450,31 @@ def fingers(P, p, T, n, L, strip, w, st, spread, curl=0.35, lower=0.35):
         low = rng.random() < lower
         q = np.asarray(p) - (T * rng.uniform(0.006, 0.016) if low else 0)
         fa, fe = math.atan2(d[1], d[0]), math.asin(max(-1, min(1, float(d[2]))))
-        P.leaf(q, fa, fe, fe - rng.uniform(0.1, curl * 2), L * rng.uniform(0.7, 1.1), w, strip, 2, 0.0, 0.0, "finger", stem=st, flex=1.0, kind="leaf", roll=rng.uniform(-0.7, 0.7))
+        P.leaf(q, fa, fe, fe - rng.uniform(0.1, curl * 2), L * rng.uniform(0.7, 1.1), w, strip, n_, 0.0, 0.0, "finger", stem=st, flex=1.0, kind="leaf", roll=rng.uniform(-0.7, 0.7))
 
 
 def foxtail(P, h, q=1.0, away=None, dry=0.12, gold=False, n=None, ripe=0.12):
     """エノコログサ: kneed culms that slant to all sides, leaves that twist, brushes of different age round the rim; the foot is straw."""
     rng = P.rng
     m = n or _n(rng, (3.6 + 9 * h) * min(q, 1.2) ** 0.8, 3)
-    segs = 4 if q > 0.9 else 3 if q > 0.5 else 2
+    segs = 4 if q > 0.9 else 3 if q > 0.3 else 2
+    wide = 0.035 + 0.17 * min(h, 0.6)                                           # a stand of several plants, not a fountain out of one point
+    roots = [(wide * math.sqrt(rng.random()), rng.uniform(0, 2 * PI)) for _ in range(max(2, int(1.5 + 7 * h)))]
+    if away is not None:
+        roots = [(d, math.atan2(away[1], away[0]) + (a - PI) * 0.5) for d, a in roots]
     for i, az in enumerate(fan(rng, m, away, 1.7)):
         P.nstem += 1
         st = P.nstem
         H = h * (rng.uniform(0.72, 1.06) if i else 1.0)
         lean = rng.uniform(0.10, 0.75) * (1.0 if i else 0.4)
-        r0 = rng.uniform(0.0, 0.03)
-        p = np.array([math.cos(az) * r0, math.sin(az) * r0, _deep(rng)])
+        rd, ra = roots[i % len(roots)]
+        az = az + rng.gauss(0, 0.5)
+        p = np.array([math.cos(ra) * rd + rng.gauss(0, 0.006), math.sin(ra) * rd + rng.gauss(0, 0.006), _deep(rng)])
         eared = rng.random() < 0.72 or i == 0
         L = H * rng.uniform(0.82, 0.95) / max(0.55, math.cos(lean)) * (1.0 if eared else 0.62)
         e0 = PI / 2 - min(1.25, lean + rng.uniform(0.15, 0.5))                  # the knee: flat at the foot, then up
         e1 = PI / 2 - lean * rng.uniform(0.5, 1.1)
-        C, T = P.stem(p, az, e0, e1, L, 0.0034, "wine" if rng.random() < 0.22 else "green", 4 if q > 0.6 else 3, rng.uniform(-0.3, 0.3), st, 1.0, 0.7, cross=q > 0.95 and H > 0.3)
+        C, T = P.stem(p, az, e0, e1, L, 0.0042 if eared else 0.0034, "wine" if rng.random() < 0.22 else "green", 4 if q > 0.6 else 3, rng.uniform(-0.3, 0.3), st, 1.0, 0.7, cross=eared and q > 0.3 and H > 0.2, shape="culm")
         k = _n(rng, (1.2 + 1.7 * H / 0.4) * min(1.0, 0.45 + 0.55 * q), 1)
         side = rng.uniform(0, 2 * PI)
         for j in range(k):
@@ -418,18 +491,19 @@ def foxtail(P, h, q=1.0, away=None, dry=0.12, gold=False, n=None, ripe=0.12):
                    stem=st, flex=0.9, dry=rng.uniform(0.88, 1.0))
         if eared:
             kind = "gold" if gold else "tan" if rng.random() < ripe else rng.choice(("green", "green", "pale"))
-            Le = rng.uniform(0.050, 0.085) * (0.75 + 0.45 * min(1.0, h / 0.45))
-            P.ear(C[-1] - np.asarray(T[-1]) * 0.004, T[-1], Le, Le * 0.32, "ear", EAR[kind], rng.uniform(0.0, 0.9) if kind != "gold" else 0.1, 2 if q > 0.6 else 1, st, 2)
+            Le = rng.uniform(0.050, 0.095) * (0.72 + 0.42 * min(1.0, h / 0.45))
+            P.ear(C[-1] - np.asarray(T[-1]) * 0.004, T[-1], Le, 0.007 + Le * 0.20, "ear", EAR[kind], rng.uniform(0.1, 1.15) if kind != "gold" else 0.12, 3 if q > 0.3 else 2, st, 2)
     for i, az in enumerate(fan(rng, _n(rng, 3.4 + 9 * h, 3), away, 1.8)):        # leaves of the young shoots: the body of the tuft; low ones outside, upright ones in the middle
         P.nstem += 1
         Ls = min(0.42, 0.07 + h * rng.uniform(0.42, 0.72))
         e = rng.uniform(1.05, 1.50) if i % 3 else rng.uniform(0.45, 0.80)
-        r0 = rng.uniform(0.005, 0.035 + 0.05 * h)
+        r0, ra = roots[(i + 1) % len(roots)]
+        r0, az = r0 + rng.uniform(0.0, 0.02), az + rng.gauss(0, 0.7)
         z0 = _deep(rng) if h < 0.40 or i % 2 else h * rng.uniform(0.10, 0.36)       # tall plants carry leaves half way up
-        P.spray((math.cos(az) * r0, math.sin(az) * r0, z0), az, e, e - rng.uniform(0.5, 1.2), Ls, Ls * 0.95, "sfox", 2, rng.uniform(0.25, 0.5) if q > 0.75 else 0, rng.uniform(-0.3, 0.3), 0.0,
-                rng.randrange(2) if i % 3 else 2, P.nstem, 0.6, rng.uniform(0.88, 1.0), 1.0, rng.uniform(-0.25, 0.25))
+        P.spray((math.cos(ra) * r0, math.sin(ra) * r0, z0), az, e, e - rng.uniform(0.5, 1.2), Ls, Ls * (0.95 if z0 < 0 else 0.80), "sfox" if z0 < 0 else "scrab", 2, rng.uniform(0.25, 0.5) if q > 0.75 else 0, rng.uniform(-0.3, 0.3), 0.0,
+                (rng.randrange(2) if i % 3 else 2) if z0 < 0 else rng.randrange(4), P.nstem, 0.6, rng.uniform(0.88, 1.0), 1.0, rng.uniform(-0.25, 0.25))
     if h > 0.14:
-        _body(P, 1 if h < 0.35 else 2, h * 0.93, "wfox", away, (1.20, 1.50), (0.1, 0.5), 0.02, aspect=1.0, q=min(q, 0.7), flex=0.8)
+        _body(P, 2 if h < 0.35 else 3, min(0.34, h * 0.70), "sfox", away, (1.05, 1.50), (0.1, 0.6), 0.03 + 0.05 * h, aspect=0.95, q=min(q, 0.7), flex=0.8)        # a picture of a whole tuft reads as a combed slab from 1 m
     thatch(P, _n(rng, 6 * q * dry / 0.2), 0.07 + 0.12 * h, away)
 
 
@@ -443,10 +517,10 @@ def plume(P, h, q=1.0, away=None, dry=0.15, n=None):
         H = h * (rng.uniform(0.80, 0.97) if i else 1.0)
         r0 = rng.uniform(0.0, 0.05)
         kind = rng.choice(("pale", "pale", "pale", "green", "tan"))
-        Le = rng.uniform(0.085, 0.125) * min(1.0, 0.55 + 0.5 * h)
+        Le = rng.uniform(0.080, 0.125) * min(1.0, 0.55 + 0.5 * h)
         L = (H - Le * 0.80) / math.cos(lean)
-        C, T = P.stem((math.cos(az) * r0, math.sin(az) * r0, _deep(rng)), az, PI / 2 - lean * 0.6, PI / 2 - lean * 1.5, L, 0.0044, "green" if rng.random() < 0.7 else "straw", 4 if q > 0.4 else 3, rng.uniform(-0.2, 0.2), st, 1.0,
-                      cross=q > 0.45)
+        C, T = P.stem((math.cos(az) * r0, math.sin(az) * r0, _deep(rng)), az, PI / 2 - lean * 0.6, PI / 2 - lean * 1.5, L, 0.0050 if q > 0.4 else 0.0085, "green" if rng.random() < 0.7 else "straw", 4 if q > 0.4 else 3, rng.uniform(-0.2, 0.2), st, 1.0,
+                      cross=True, shape="culm")
         k = 4 if q > 0.45 else 2
         side = rng.uniform(0, 2 * PI)
         for j in range(k):
@@ -458,8 +532,8 @@ def plume(P, h, q=1.0, away=None, dry=0.15, n=None):
             old = j == 0 and rng.random() < 3 * dry
             P.leaf(c, side + j * PI + rng.gauss(0, 0.5), e, e - rng.uniform(1.2, 2.2), Lk, rng.uniform(0.0105, 0.0140), "half" if old else "green", 4 if q > 0.45 else 3, rng.uniform(-0.8, 0.8), rng.uniform(-0.4, 0.4), "broad", stem=st, flex=0.9,
                    dry=rng.uniform(0.85, 1.0))
-        P.ear(C[-1] - np.asarray(T[-1]) * 0.004, T[-1], Le, Le * 0.34, "ear", EAR[kind], rng.uniform(0.25, 1.05), 2, st, 2)
-    _body(P, 2, h * 0.50, "wfox" if q > 0.45 else "sfox", away, (1.25, 1.50), (0.1, 0.5), 0.02, aspect=0.9, q=min(q, 0.7), flex=0.8)
+        P.ear(C[-1] - np.asarray(T[-1]) * 0.004, T[-1], Le, (0.008 + Le * 0.19) * (1.0 if q > 0.4 else 1.15), "ear", EAR[kind], rng.uniform(0.25, 1.25), 3 if q > 0.4 else 2, st, 2)
+    _body(P, 3, min(0.30, h * 0.36), "sfox", away, (0.95, 1.45), (0.2, 0.8), 0.05, aspect=0.95, q=q, flex=0.7)
 
 
 def goose(P, h, q=1.0, away=None, dry=0.15, ears=None):
@@ -492,7 +566,7 @@ def goose(P, h, q=1.0, away=None, dry=0.15, ears=None):
         L = max(0.07, h * rng.uniform(0.7, 1.05))
         lean = rng.uniform(0.15, 0.8 if h > 0.18 else 1.15)
         C, T = P.stem((0, 0, _deep(rng)), az, PI / 2 - lean - 0.2, PI / 2 - lean * 0.7, L, 0.0038, "green", 3 if q > 0.6 else 2, 0, P.nstem, 0.8)
-        fingers(P, C[-1], T[-1], rng.randint(3, 6), rng.uniform(0.045, 0.075), "fgoose", 0.0085, P.nstem, (0.45, 1.05), 0.12, 0.15)
+        fingers(P, C[-1], T[-1], rng.randint(3, 6), rng.uniform(0.045, 0.075), "fgoose", 0.0085, P.nstem, (0.45, 1.05), 0.12, 0.15, q)
     thatch(P, _n(rng, 5 * q * dry / 0.2), R * 0.7, away)
 
 
@@ -662,7 +736,7 @@ def dry_tuft(P, h, q=1.0, away=None, green=0.18, broken=0.3):
             le = rng.uniform(0.15, 0.7)
             P.nstem += 1
             C, T = P.stem((0, 0, 0), az, PI / 2 - le * 0.6, PI / 2 - le * 1.2, h * rng.uniform(0.7, 0.95), 0.0032, "straw", 3, 0, P.nstem)
-            P.ear(C[-1], T[-1], 0.055, 0.020, "ear", EAR["tan"], rng.uniform(0.2, 1.2), 1, P.nstem, 2)
+            P.ear(C[-1], T[-1], 0.060, 0.019, "ear", EAR["tan"], rng.uniform(0.2, 1.2), 2, P.nstem, 2)
     if h > 0.12:
         _body(P, 1, h * 0.95, "wdry", away, (1.0, 1.45), (0.1, 0.5), 0.02, aspect=1.0, q=min(q, 0.7), flex=0.6)
     thatch(P, _n(rng, 9 * q), 0.06 + 0.22 * h, away)
@@ -679,7 +753,7 @@ def seedling(P, h, q=1.0, away=None):
         P.leaf((0, 0, -0.004), az, e, e - rng.uniform(0.5, 1.2), L, min(0.009, max(0.005, L * 0.14)), "straw" if rng.random() < 0.15 else "green", 2, 0, rng.uniform(-0.3, 0.3), "broad", stem=P.nstem, flex=0.3)
 
 
-SPECIES = {"crab": crab, "foxtail": foxtail, "plume": plume, "goose": goose, "kaze": kaze, "sedge": sedge, "chigaya": chigaya, "susuki": susuki, "sorghum": sorghum, "dry": dry_tuft, "seedling": seedling}
+SPECIES = {"crab": crab, "runner": runner, "foxtail": foxtail, "plume": plume, "goose": goose, "kaze": kaze, "sedge": sedge, "chigaya": chigaya, "susuki": susuki, "sorghum": sorghum, "dry": dry_tuft, "seedling": seedling}
 
 
 def rects(cells):

@@ -54,7 +54,7 @@ class Group:
         yaw = r.uniform(0, 6.283) if yaw is None else yaw
         tilt = abs(r.normal(0, 0.016)) if tilt is None else tilt
         F = Frame((x, y, z + lift), yaw=yaw, lean=tilt, lean_to=r.uniform(0, 6.28))
-        s = (sides or (20 if d > 0.21 else 16 if d > 0.14 else 14)) if self.lod == 0 else (10 if d > 0.21 else 8) if self.lod == 1 else 6 if d > 0.2 else 5 if d > 0.14 else 4
+        s = (sides or (20 if d > 0.21 else 18 if d > 0.14 else 16)) if self.lod == 0 else (10 if d > 0.21 else 8) if self.lod == 1 else 6 if d > 0.2 else 5 if d > 0.14 else 4
         o = circle(s, 2, u0=r.uniform(0, 2))
         rb = R - bw
         zb = H * (1 - band)
@@ -112,7 +112,7 @@ class Group:
             base = Frame((x, y, z + R * 0.999), yaw=yaw).then(Frame(R=_rx(tl)))
         elif upside:
             base = Frame((x, y, z + H), yaw=yaw).then(Frame(R=_rx(math.pi)))
-        s = (16, 8, 5)[self.lod] if d > 0.15 else (12, 7, 4)[self.lod]
+        s = (18, 8, 5)[self.lod] if d > 0.15 else (16, 7, 4)[self.lod]
         if self.lod == 2:
             hh = H * (1 + (n - 1) * (band + 0.045))
             o = circle(s, 2)
@@ -172,6 +172,8 @@ class Group:
         fz = H * fill
         if self.lod < 2:
             o = rounded(a, b, 0.016, 2)
+            self._boxes = getattr(self, "_boxes", 0) + 1
+            o = _label(o, (self._boxes + sum(map(ord, str(self.seed)))) % 4)
             n = len(o(0)[0])
             if self.lod == 0:                                                           # more corners along the walls, so the rim can be broken
                 o = _finer(o, 0.09)
@@ -249,8 +251,12 @@ class Group:
         a, b, H = size[0] / 2, size[1] / 2, size[2]
         if self.lod < 2:
             o = rounded(a, b, 0.022, 2)
-            loft(self.mb, F, o, [(0, -0.003, 0.99), (-0.004, H - 0.012, 0.03)], "crate", SHINE)
-            loft(self.mb, F, o, [(-0.004, H - 0.012, 0.03), (-0.018, H, 0.0)], "crate", SHINE)
+            loft(self.mb, F, o, [(0, -0.003, 0.01), (-0.004, H - 0.012, 0.97)], "crate", SHINE)
+            loft(self.mb, F, o, [(-0.004, H - 0.012, 0.97), (-0.018, H, 1.0)], "crate", SHINE)
+            if self.lod == 0:                                                         # the rim of the open side stands out at the ground, a band round the middle
+                for z0, z1, q in ((0.0, 0.016, 0.0055), (0.128, 0.140, 0.0045)):
+                    loft(self.mb, F, o, [(q, z0 - 0.002, 0.90), (q, z1, 0.94)], "crate", SHINE, flat=True)
+                    loft(self.mb, F, o, [(q, z1, 0.94), (-0.004, z1 + 0.004, 0.97)], "crate", SHINE, flat=True)
             i = o(-0.018)
             r = PCw("crate")
             pts = i[0][:-1]
@@ -309,12 +315,31 @@ class Group:
         pole(self.mb, F, [p0, (p0 + p1) / 2 + np.array([0.0015, 0.001, 0]), p1] if self.lod == 0 else [p0, p1], r, cell, mat or (SHINE if cell == "pole_green" else MATT), sides if self.lod == 0 else 3, v=(0.0, min(1.0, (z1 - z0) / 1.2)))
         return p1
 
-    def tie(self, F, p, r=0.010, cell="jute"):
+    def tie(self, F, p, r=0.010, cell="jute", ends=True):
         """A turn of string round stem and stake, two loose ends."""
         if self.lod:
             return
-        ring(self.mb, F.then(Frame(p, lean=0.25)), r, 0, 0.0016, cell, MATT, 7, 3)
-        pole(self.mb, F, [np.asarray(p) + [r, 0, 0], np.asarray(p) + [r + 0.012, -0.006, -0.012], np.asarray(p) + [r + 0.016, -0.010, -0.034]], 0.0013, cell, MATT, 3, cap=False)
+        ring(self.mb, F.then(Frame(p, lean=0.25)), r, 0, 0.0016, cell, MATT, 6, 3)
+        if ends:
+            pole(self.mb, F, [np.asarray(p) + [r, 0, 0], np.asarray(p) + [r + 0.012, -0.006, -0.012], np.asarray(p) + [r + 0.016, -0.010, -0.034]], 0.0013, cell, MATT, 3, cap=False)
+
+    def bow(self, F, p, r=0.03, turn=0.0, cell="tape_blue"):
+        """Blue plastic ribbon tied round vine and stake, two loops and two frayed ends: the knot of every vegetable garden."""
+        if self.lod:
+            return
+        f = F.then(Frame(p, yaw=turn))
+        rc = PCw(cell)
+        ring(self.mb, f, 0.013, 0, 0.0026, cell, MATT, 6, 3)
+        for s, q in ((1, [(0.0, 0.006), (0.55, 0.016), (1.05, 0.004), (0.9, -0.012)]), (-1, [(0.0, 0.006), (0.60, 0.010), (1.0, -0.008), (0.8, -0.022)]), (1, [(0.0, 0.0), (0.45, -0.030), (0.62, -0.075)]), (-1, [(0.0, 0.0), (0.30, -0.036), (0.72, -0.066)])):
+            L = [np.array([s * x * r, -0.013 - 0.006 * i, z]) for i, (x, z) in enumerate(q)]
+            for i in range(len(L) - 1):
+                w = np.array([0.0, 0.0075, 0.0075]) * (0.45 if i == 0 else 1.0)
+                w1 = np.array([0.0, 0.0085, 0.0065])
+                P = [L[i] - w, L[i + 1] - w1, L[i + 1] + w1, L[i] + w]
+                nn = unit(np.cross(P[1] - P[0], P[2] - P[0]))
+                uv = [(rc[0], lerp(rc[1], rc[3], i / 3)), (rc[0], lerp(rc[1], rc[3], (i + 1) / 3)), (rc[2], lerp(rc[1], rc[3], (i + 1) / 3)), (rc[2], lerp(rc[1], rc[3], i / 3))]
+                self.mb.face([self.mb.v(f.p(v)) for v in P], uv, MATT, [tuple(f.d(nn))] * 4)
+                self.mb.face([self.mb.v(f.p(v)) for v in P[::-1]], uv[::-1], MATT, [tuple(f.d(-nn))] * 4)
 
     def andon(self, S, R=0.135, h=0.80, rings=(0.28, 0.52, 0.76), poles=4):
         """Support for a morning glory: green poles, three rings."""
@@ -445,6 +470,16 @@ def _to(d):
     d = unit(d)
     x = unit(np.cross([0, 1, 0], d)) if abs(d[1]) < 0.95 else np.array([1.0, 0, 0])
     return np.stack([x, np.cross(d, x), d], 1)
+
+
+def _label(o, w):
+    """Every fish box shows another part of the picture: its label in the middle, mirrored, at the other end, or only the bare foam and the tape."""
+    u0, u1 = ((0.0, 1.0), (0.36, 0.0), (0.62, 0.0), (1.0, 0.30))[w]
+
+    def f(off):
+        p, n, u = o(off)
+        return p, n, u0 + (u1 - u0) * u
+    return f
 
 
 def _finer(o, step):

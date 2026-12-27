@@ -33,18 +33,20 @@ _row(1280, ["willow_a", "willow_b", "willow_c", "willow_d", "willow_e", "willow_
 _row(1280, ["zel_leaf", "cher_leaf", "dog_leaf", "crape_leaf", "cam_leaf"], x=768, h=128)
 _row(1408, ["shii_leaf", "oak_leaf", "osm_leaf", "gink_leaf", "kaki_leaf"], x=768, h=128)
 _row(1536, ["maple_leaf", "willow_leaf"], x=768)
-_row(1536, ["twig_a", "twig_b", "flower_a"], x=1280)
+_row(1536, ["twig_a", "twig_b"], x=1280)
+_row(1536, ["bloom_a", "bloom_b"], x=1792, w=128, h=128)                            # single flowers of the crape myrtle from the front, 4.6 cm; c a little shut, from the side; d round buds and green capsules
+_row(1664, ["bloom_c", "bloom_d"], x=1792, w=128, h=128)
 _row(1792, ["moss", "lichen", "web", "litter", "flower_b"], x=768)
 
 # what replaces what: mean albedo of the covered pixels (0-1 sRGB). Old: StreetLeafAtlas zelkova 0.265 0.357 0.117, crape 0.331 0.378 0.199 (with blossom), dogwood 0.236 0.349 0.142; wood x (0.82, 0.76, 0.66);
 # LeafAtlas ginkgo 0.269 0.340 0.117, broad 0.161 0.224 0.087; willow 0.334 0.406 0.189. Hue from research/trees_shrubs.md section 7, value (0.3 R + 0.59 G + 0.11 B) within 8 % of the old cell.
-MEAN = {"zel": (0.250, 0.350, 0.122), "cher": (0.246, 0.342, 0.118), "dog": (0.254, 0.336, 0.114), "crape": (0.240, 0.344, 0.120), "cam": (0.210, 0.286, 0.096), "shii": (0.190, 0.268, 0.092),
-        "oak": (0.204, 0.272, 0.112), "osm": (0.236, 0.320, 0.110), "gink": (0.256, 0.344, 0.112), "kaki": (0.224, 0.326, 0.118), "maple": (0.250, 0.344, 0.128), "willow": (0.342, 0.458, 0.188)}
-# G / R 1.30 to 1.45 (AQ-B7: under 1.17 a warm lamp turns green into autumn gold; far crowns looked grey-blue with less colour)
+MEAN = {"zel": (0.266, 0.343, 0.118), "cher": (0.259, 0.336, 0.114), "dog": (0.259, 0.334, 0.111), "crape": (0.255, 0.337, 0.116), "cam": (0.220, 0.281, 0.093),
+        "shii": (0.205, 0.261, 0.089), "oak": (0.212, 0.269, 0.109), "osm": (0.246, 0.315, 0.107), "gink": (0.267, 0.339, 0.109), "kaki": (0.232, 0.323, 0.114), "maple": (0.257, 0.341, 0.124), "willow": (0.326, 0.431, 0.200)}
+# G / R 1.27 to 1.39, one tenth less than in round 1 (ROUND2B point 2: beside a warm lantern a leaf goes olive; by day the plant keeps 1.20). Under 1.17 the shader takes the leaf for dry (AQ-B7)
 
 SP = {                                                                             # own species: base in leaves.SPECIES and what differs
     "zel": ("zelkova", dict(length=0.062)),
-    "cher": ("cherry", {}),
+    "cher": ("cherry", dict(tail=0.20, ratio=0.50, a=0.70, b=0.95, tooth=0.0020)),
     "dog": ("dogwood", dict(tail=0.13, ratio=0.54)),
     "crape": ("crape_myrtle", dict(length=0.054, spacing=0.026)),
     "cam": ("camphor", {}),
@@ -52,7 +54,7 @@ SP = {                                                                          
     "oak": ("oak", dict(length=0.100, ratio=0.30, lay="spiral", spacing=0.008, under=(0.40, 0.44, 0.34))),
     "osm": ("oak", dict(length=0.095, ratio=0.36, teeth=7, tooth=0.0008, a=0.75, b=0.85, tail=0.05, lay="opposite", spacing=0.026, petiole=0.008, gloss=0.5, quilt=0.0005, fold=(0.25, 0.5), age=0.15, tip_dry=0.5)),
     "gink": ("ginkgo", dict(length=0.052)),
-    "kaki": ("dogwood", dict(length=0.108, ratio=0.60, a=0.6, b=0.75, tail=0.10, gloss=0.8, vein_to=0.8, lay="alternate", spacing=0.030, under=(0.40, 0.45, 0.32), tip_dry=0.2, age=0.1, wave=(0.001, 0.003))),
+    "kaki": ("dogwood", dict(length=0.118, ratio=0.56, a=0.6, b=0.85, tail=0.13, gloss=0.8, vein_to=0.8, lay="alternate", spacing=0.030, under=(0.40, 0.45, 0.32), tip_dry=0.2, age=0.1, wave=(0.001, 0.003))),
     "maple": ("maple", dict(length=0.060, lobes=dict(lobes=(0.62, 0.90, 1.0, 0.90, 0.62, 0.32, 0.32), angles=(-1.42, -0.72, 0, 0.72, 1.42, 2.2, -2.2), spread=(0.40, 0.46, 0.48, 0.46, 0.40, 0.34, 0.34), bay=0.40, sharp=1.0),
                             petiole=0.026)),
     "willow": ("willow", {}),
@@ -60,9 +62,34 @@ SP = {                                                                          
 SLOTS = {"willow": (14, 2)}                                                        # columns, rows of the leaf cell; else 4 x 2
 
 
+SHINE = {"cam": (0.34, 0.50), "osm": (0.30, 0.42), "oak": (0.30, 0.40), "shii": (0.28, 0.36), "kaki": (0.36, 0.55), "crape": (0.16, 0.30)}      # share of the lacquered leaves that mirror the sky, how strongly
+
+
 def leaves(sp, n, seed, ppm=1300, **ch):
     base, d = SP[sp]
-    return L.leaf_set(base, n, seed=seed, ppm=ppm, **{**d, **ch})
+    ls = L.leaf_set(base, n, seed=seed, ppm=ppm, **{**d, **ch})
+    if sp in SHINE and n > 2 and "top" not in ch:                                  # light probes give no gleam: it is painted, else camphor, persimmon and mulberry look the same
+        for i in range(int(round(n * SHINE[sp][0]))):
+            ls[i * 2 % n] = shine(ls[i * 2 % n], SHINE[sp][1])
+    return ls
+
+
+def shine(lf, k):
+    """The sky mirrored in one half of a lacquered leaf: a patch between midrib and rim, broken by the side veins."""
+    m = lf.mat
+    t = m.top.astype(np.float32) / 255
+    h, w = t.shape[:2]
+    x0, y0, x1, y1 = lf.box
+    x, y = np.meshgrid(x0 + (np.arange(w) + 0.5) / w * (x1 - x0), y1 - (np.arange(h) + 0.5) / h * (y1 - y0))
+    half = np.interp(y, lf.rows[:, 0], lf.rows[:, 2])
+    u, v = x / np.maximum(half, 1e-5), y / lf.length
+    sm = lambda a, b, q: np.clip((q - a) / (b - a), 0, 1) ** 2 * (3 - 2 * np.clip((q - a) / (b - a), 0, 1))
+    a = sm(0.10, 0.30, u) * sm(0.98, 0.70, u) * sm(0.06, 0.24, v) * sm(0.94, 0.66, v) * (0.84 + 0.16 * np.sin(38 * (v - 0.35 * u)))
+    a = np.clip(a * k * 1.25, 0, 0.8)[..., None]
+    t[..., :3] = t[..., :3] * (1 - a) + np.array((0.50, 0.59, 0.60), np.float32) * a
+    n = L.Mat(t, m.under[..., :3].astype(np.float32) / 255, None, 0.5, 0.5, m.relief, m.under_gloss, m.name + "sh")
+    n.surf = m.surf
+    return L.Leaf(n, lf.box, lf.rows, lf.sp, lf.name + "sh")
 
 
 def mixed(sp, seed, n=8, good=3, old=1, yellow=0, **ch):
@@ -145,7 +172,76 @@ def dog(i):
     return out
 
 
-PINK = [(0.83, 0.35, 0.57), (0.84, 0.27, 0.43)]
+PINK = [(0.95, 0.36, 0.69), (0.93, 0.28, 0.62), (0.97, 0.50, 0.78)]
+G_STALK = (0.45, 0.36, 0.17)
+
+
+def floret(seed, scale=1.0, lift=0.25, turn=0.0, ppm=2600):
+    """One flower facing +z: six crinkled petals on thin claws with air between them, a tuft of yellow stamens in the middle, six long ones that bend out, the star of the calyx behind."""
+    r = L.rng_of("floret", seed)
+    c = np.array(PINK[seed % 3]) * r.uniform(0.96, 1.03)
+    ch = {"stops": ((0, tuple(c * (0.94, 0.66, 0.90))), (0.38, tuple(c * (0.93, 0.70, 0.90))), (0.62, tuple(c)), (0.86, tuple(c * (0.96, 0.84, 0.94))), (1, tuple(np.minimum(c * (1.03, 1.22, 1.12), 1.0)))),
+          "ratio": 1.05, "crinkle": 0.0030, "wave": (0.0022, 0.0042), "wave_n": (3.0, 6.0), "curl": (-0.9, 0.9), "vein": 0.22, "notches": 7, "notch": 0.13}
+    pt = F.petal_set("crape_myrtle", 6, seed=seed, ppm=ppm, **ch)
+    out = F.petals_round(pt, 6, 0.0022, lift, 1.08 * scale, seed=(seed, 1), turn=turn, jitter=0.24)
+    out += [m for k in (1, 3, 4) for m in A.moved(F.petals_round(pt[k:k + 1], 1, 0.0050, lift + 0.55, 0.72 * scale, seed=(seed, k), turn=turn + k * 1.05 + 0.5, jitter=0.2), d=(0, 0, 0.0015))]      # crumpled folds that stand up
+    for k in range(6):
+        a = turn + k * math.pi / 3 + math.pi / 6
+        d = np.array([math.cos(a), math.sin(a), 0.0])
+        out.append(L.tube([d * 0.001, d * 0.0042 * scale + (0, 0, 0.001), d * 0.0056 * scale + (0, 0, -0.0005)], 0.0012 * scale, 0.0005 * scale, (0.62, 0.50, 0.28), sides=5))
+        q = turn + k * math.pi / 3 + r.normal(0, 0.2)
+        d = np.array([math.cos(q), math.sin(q), 0.0])
+        e = d * 0.0100 * scale + np.array([0, 0, 0.006])
+        out.append(L.tube([d * 0.0015, d * 0.006 * scale + (0, 0, 0.006), e], 0.00025, 0.00022, (0.80, 0.34, 0.46), sides=4))
+        out.append(F.ball(e, 0.0006, (0.62, 0.46, 0.14), n=4))
+    out.append(F.ball((0, 0, 0.0006), 0.0024 * scale, (0.52, 0.46, 0.20), (1, 1, 0.7), n=6))
+    for k in range(20):
+        a, l_ = r.uniform(0, 6.28), 0.0040 * math.sqrt(r.random()) * scale
+        out.append(F.ball((math.cos(a) * l_, math.sin(a) * l_, 0.0045 + r.uniform(0, 0.002)), r.uniform(0.0004, 0.0008), (0.88, 0.66, 0.16), n=4))
+    return out
+
+
+def buds(seed, n=6, spread=0.017, cap=2):
+    """Round buds, green with a red cheek, and a few swollen green capsules, each on its stalk; the bunch grows from (0, 0) to +y."""
+    r = L.rng_of("buds", seed)
+    out = []
+    for k in range(n):
+        a = -1.0 + 2.0 * k / max(1, n - 1) + r.normal(0, 0.15)
+        e = np.array([math.sin(a) * spread * r.uniform(0.6, 1.1), 0.006 + abs(math.cos(a)) * spread * r.uniform(0.8, 1.7), r.uniform(-0.004, 0.006)])
+        out.append(L.tube([(0, 0, 0), e * 0.5 + r.normal(0, 0.001, 3), e], 0.0004, 0.0004, G_STALK, sides=4))
+        big = k < cap
+        c = (0.42, 0.52, 0.20) if big else (0.50, 0.50, 0.22) if r.random() < 0.6 else (0.66, 0.34, 0.32)
+        out.append(F.ball(e, (0.0052 if big else 0.0034) * r.uniform(0.85, 1.15), c, (1, 1, 1.1), n=7, axis=e))
+    return out
+
+
+def bloom(i):
+    if i == 3:
+        return A.moved(buds(5, 8, 0.016, 3), d=(0, 0.002, 0))
+    return A.moved(floret(31 + i, (1.0, 0.95, 0.85)[i], (0.22, 0.30, 0.95)[i], turn=0.4 * i), d=(0, 0.023, 0))
+
+
+def panicle(seed, length=0.20, width=0.15, flowers=18, nb=9):
+    """The whole head from the side: a loose cone, flowers with gaps between them, buds at the tip and on the side twigs, capsules at the foot. Foot at 0, 0, grows to +y."""
+    r = L.rng_of("panicle", seed)
+    st = L.stem((0, 0, 0), (0.04, 1, 0), length * 0.95, 0.0014, 0.0005, wobble=0.35, seed=(seed, "pa"))
+    out = [st.tube(G_STALK)]
+    for i in range(flowers + nb):
+        t = (i + 0.5) / (flowers + nb)
+        p, T, _ = st.at((0.10 + 0.88 * t) * st.length)
+        a = i * L.GOLDEN
+        o = np.array([math.cos(a), 0.30 + 0.6 * t, math.sin(a)])
+        ln = width * 0.5 * (1.05 - 0.75 * t) * r.uniform(0.65, 1.1)
+        e = p + L.unit(o) * ln
+        out.append(L.tube([p, (p + e) / 2 + (0, 0.004, 0), e], 0.0005, 0.0004, G_STALK, sides=4))
+        bud = i % 3 == 2 if nb >= flowers / 2 else i % 4 == 3
+        if bud or t > 0.88 or t < 0.06:
+            out += [m.frame(L.frame_of(L.unit(o), (0, 0.2, 1.0)), e) for m in buds((seed, i), 5, 0.013, 2 if t < 0.35 else 0)]
+        else:
+            n = L.unit(o * (1, 0.6, 1) + np.array([0, 0.1, 0.55]) + r.normal(0, 0.25, 3))
+            R = L.frame_of(np.cross(n, L.unit(r.normal(0, 1, 3))), n)
+            out += [m.frame(R, e) for m in floret(int(r.integers(1, 60)), r.uniform(0.85, 1.05), r.uniform(0.15, 0.6))]
+    return out
 
 
 def crape(i):
@@ -155,9 +251,9 @@ def crape(i):
     if i >= 3:
         return L.twig(ls, length=0.36, side=(4, 3)[i - 3], side_len=0.62, seed=50 + i, side_angle=0.62, depth=0.2, scale=1.05, **arg)
     out = L.twig(ls, length=0.25, side=(3, 4, 3)[i], side_len=0.62, seed=50 + i, side_angle=0.6, depth=0.2, scale=1.0, start=0.10, **arg)
-    out += A.moved(F.crape_myrtle(3 + i, flowers=(58, 40, 24)[i], buds=(36, 60, 80)[i], length=(0.15, 0.14, 0.13)[i], width=(0.12, 0.11, 0.10)[i], color=PINK[0], ppm=2500), d=(0.0, 0.238, 0.012))
+    out += A.moved(panicle(3 + i, (0.16, 0.15, 0.13)[i], (0.125, 0.12, 0.11)[i], (30, 24, 18)[i], (6, 8, 9)[i]), d=(0.0, 0.235, 0.012))
     if i == 1:
-        out += A.moved(A.moved(F.crape_myrtle(9, flowers=26, buds=40, length=0.09, width=0.08, color=PINK[0], ppm=2500), axis=(0, 0, 1), angle=0.7), d=(-0.075, 0.185, 0.02))
+        out += A.moved(A.moved(panicle(9, 0.09, 0.09, 12, 5), axis=(0, 0, 1), angle=0.7), d=(-0.075, 0.185, 0.02))
     return out
 
 
@@ -268,28 +364,33 @@ W_LEN = 1.17                                                                    
 
 
 def willow(i):
-    """Hanging shoots seen from the side: the foot (0, 0) above, they hang to -y; three to five in a strand, leaves tip down, a third shows the pale underside."""
+    """Hanging shoots seen from the side: the foot (0, 0) above, they hang to -y; three to five in a strand with air between them, leaves tip down, a third shows the pale underside.
+    a, b full strands; c, d thin ones; e = the arch at the bough: bare brown twig first, leaves further on; f = short end."""
     ls = leaves("willow", 10, 1200 + 10 * i, ppm=1300) * 3 + leaves("willow", 2, 1240 + i, top=(0.50, 0.46, 0.14), age=0.3)
     r = L.rng_of("willow", i)
     out = []
-    n, ln = ((5, 1.14), (4, 1.14), (4, 1.10), (3, 1.10), (5, 0.80), (3, 0.66))[i]
-    short = (0.84, 0.80, 0.66, 0.70, 0.55, 0.55)[i]                                # a to d follow one another down a tress: as many leaves at their end as at their head, else far off every tress breaks into pieces
+    n, ln = ((5, 1.15), (4, 1.15), (4, 1.15), (3, 1.13), (4, 1.15), (3, 0.66))[i]
+    short = (0.80, 0.62, 0.70, 0.45, 0.72, 0.60)[i]
+    gap = (0.024, 0.025, 0.026, 0.027, 0.027, 0.025)[i]
     for k in range(n):
-        x = (k - (n - 1) / 2) * 0.024 + r.normal(0, 0.004)
-        l_ = ln * (1 if k == n // 2 else r.uniform(short, 1.0))
-        st = L.stem((x * 0.4, 0, r.normal(0, 0.01)), (x * 1.5, -1, r.normal(0, 0.04)), l_, 0.0013, 0.0006, sag=2.0, wobble=0.6, zigzag=0.06, n=60, seed=(i, k, "w"))
-        out.append(st.tube((0.40, 0.37, 0.16), (0.42, 0.45, 0.20)))
-        m = int(l_ / 0.021)
+        x = (k - (n - 1) / 2) * (0.024, 0.030, 0.029, 0.040, 0.024, 0.026)[i] + r.normal(0, 0.005)
+        l_ = ln * (1 if k == n // 2 else r.uniform(short, 0.98))
+        st = L.stem((x * (0.15 if i == 4 else 0.75), 0, r.normal(0, 0.01)), (x * 0.6, -1, r.normal(0, 0.04)), l_, 0.0022 if i == 4 else 0.0017, 0.0008, sag=2.0, wobble=0.9, zigzag=0.08, n=60, seed=(i, k, "w2"))
+        out.append(st.tube((0.40, 0.33, 0.17), (0.44, 0.42, 0.20)))
+        a0 = 0.17 if i == 4 else 0.012
+        m = int(l_ * (1 - a0) / gap)
         for j in range(m + 1):
-            p, T, _ = st.at(l_ * (0.03 + 0.97 * j / m))
+            t = a0 + (1 - a0) * j / m
+            p, T, _ = st.at(l_ * t)
+            if r.random() < 0.08:                                                  # leaves that fell in the dry weeks
+                continue
             an = j * L.GOLDEN + k
             o = np.array([math.cos(an), 0, math.sin(an)])
-            a = r.uniform(0.18, 0.62)
+            a = r.uniform(0.15, 0.80)
             d = L.unit(np.array([0, -1.0, 0]) * math.cos(a) + o * math.sin(a))
-            up = L.unit(o + np.array([0, 0.5, 0.35]) + r.normal(0, 0.5, 3)) * (-1 if r.random() < 0.18 else 1)
-            t = j / m
-            f = (0.75 + 0.35 * math.sin(math.pi * min(1, t * 1.2 + 0.1))) * r.uniform(0.75, 1.1)
-            out += [x_.frame(L.frame_of(d, up), p) for x_ in L.stalked(ls[int(r.integers(len(ls)))], r, f * 0.92, nu=2, nv=8, twist=r.uniform(-1.2, 1.2), pitch=0.1)]
+            up = L.unit(o + np.array([0, 0.5, 0.35]) + r.normal(0, 0.5, 3)) * (-1 if r.random() < 0.30 else 1)
+            f = (0.75 + 0.35 * math.sin(math.pi * min(1, t * 1.2 + 0.1))) * r.uniform(0.70, 1.1)
+            out += [x_.frame(L.frame_of(d, up), p) for x_ in L.stalked(ls[int(r.integers(len(ls)))], r, f * 0.90, nu=2, nv=8, twist=r.uniform(-1.2, 1.2), pitch=0.1)]
     return out
 
 
@@ -316,7 +417,7 @@ def bare(i):
 
 
 def flower(i):
-    return F.crape_myrtle(20 + i, flowers=(120, 90)[i], buds=(50, 90)[i], length=(0.17, 0.15)[i], width=(0.15, 0.12)[i], color=PINK[0], ppm=2500)
+    return panicle(21, 0.185, 0.15, 54, 9)
 
 
 def web():
@@ -338,9 +439,12 @@ def web():
 
 
 def litter():
-    """Fallen leaves of August, seen from above: zelkova and cherry brown and yellow, some green, a twig."""
-    ls = leaves("zel", 4, 1500, top=(0.36, 0.25, 0.13), age=0.8) + leaves("cher", 4, 1510, top=(0.48, 0.33, 0.10), age=0.6) + leaves("zel", 2, 1520) + leaves("cher", 2, 1530, top=(0.34, 0.20, 0.11), age=0.9)
-    return F.scattered(ls, 34, 0.40, 0.40, seed=5)
+    """Fallen leaves of August, seen from above: zelkova and cherry brown, few yellow, some green."""
+    ls = leaves("zel", 4, 1500, top=(0.30, 0.215, 0.125), age=0.8) + leaves("cher", 4, 1510, top=(0.33, 0.24, 0.12), age=0.7) + leaves("zel", 2, 1520) + leaves("cher", 2, 1530, top=(0.34, 0.20, 0.11), age=0.9)
+    out = []
+    for k, (n, w) in enumerate(((20, 0.16), (12, 0.25))):                          # thinning out to the rim, no leaf cut by the edge of the cell
+        out += A.moved(F.scattered(ls, n, w, w, seed=5 + k, scale=(0.65, 0.95)), d=(0.20 - w / 2, 0.20 - w / 2, 0.004 * k))
+    return out
 
 
 def moss_post(lich):
@@ -432,7 +536,9 @@ def main(only=()):
     if only:
         surf_size(2048)
     at = A.Atlas("TreeLeaf", (2048, 2048), CELLS, update=bool(only))
-    fam = {"zel": zel, "cher": cher, "dog": dog, "crape": crape, "cam": cam, "shii": shii, "oak": oak, "osm": osm, "gink": gink, "kaki": kaki, "maple": maple, "willow": willow, "twig": bare, "flower": flower}
+    for n in [n for n in at.cells if n not in CELLS]:                              # cells of an older layout
+        del at.cells[n]
+    fam = {"zel": zel, "cher": cher, "dog": dog, "crape": crape, "cam": cam, "shii": shii, "oak": oak, "osm": osm, "gink": gink, "kaki": kaki, "maple": maple, "willow": willow, "twig": bare, "flower": flower, "bloom": bloom}
     for n in CELLS:
         sp, _, i = n.partition("_")
         if only and n not in only and sp not in only:
@@ -452,6 +558,10 @@ def main(only=()):
             m = MEAN.get(sp)
             if sp == "crape" and k < 3:                                            # blossom is not leaf: measured on the leaf cells
                 at.cell(n, crape(k), gain=(0.95, 0.95, 0.95))
+            elif sp == "flower":
+                at.cell(n, flower(k), gain=(1.10, 1.06, 1.16))
+            elif sp == "bloom":
+                at.cell(n, bloom(k), window=(-0.023, 0.0, 0.023, 0.046), gain=(1.08, 1.05, 1.12) if k < 3 else (1, 1, 1))
             elif sp == "willow":
                 at.cell(n, willow(k), window=(-0.0975, -W_LEN, 0.0975, 0.0), mean=m, thin=0.3)
             else:

@@ -8,11 +8,11 @@
     70
    ],
    "lod_tris": [
-    442286,
-    206812,
+    446633,
+    202562,
     40024
    ],
-   "tris": 442286
+   "tris": 446633
   }
  },
  "kind_to_kit": {
@@ -47,7 +47,7 @@
     22
    ],
    "model_height": 1.4,
-   "model_radius": 0.81,
+   "model_radius": 0.954,
    "note": "flowers of karasu-uri (Trichosanthes cucumeroides) on Tree_VineWall_F: night scene only",
    "tris": 352
   },
@@ -66,7 +66,7 @@
     34
    ],
    "model_height": 1.4,
-   "model_radius": 1.338,
+   "model_radius": 1.326,
    "note": "flowers of karasu-uri (Trichosanthes cucumeroides) on the fence herbs:run5.0 of Nature_WeedsHerbs: night scene only",
    "tris": 544
   },
@@ -85,7 +85,7 @@
     34
    ],
    "model_height": 1.4,
-   "model_radius": 1.32,
+   "model_radius": 1.328,
    "note": "flowers of karasu-uri (Trichosanthes cucumeroides) on the fence herbs:run5.1 of Nature_WeedsHerbs: night scene only",
    "tris": 544
   },
@@ -99,14 +99,14 @@
     120
    ],
    "lod_tris": [
-    7876,
-    1940,
+    7792,
+    1954,
     176
    ],
    "model_height": 1.4,
-   "model_radius": 1.048,
+   "model_radius": 1.078,
    "note": "ivy (Hedera) from the foot of a wall: old wood, leaf mosaic, young shoots over the coping",
-   "tris": 7876
+   "tris": 7792
   },
   "Tree_VineWall_B": {
    "class": "shrub",
@@ -118,14 +118,14 @@
     120
    ],
    "lod_tris": [
-    7866,
-    1874,
+    7786,
+    1928,
     176
    ],
    "model_height": 1.4,
-   "model_radius": 1.043,
+   "model_radius": 1.066,
    "note": "yabugarashi (Cayratia japonica) hanging over a wall, five leaflets, flat umbels",
-   "tris": 7866
+   "tris": 7786
   },
   "Tree_VineWall_C": {
    "class": "shrub",
@@ -137,14 +137,14 @@
     120
    ],
    "lod_tris": [
-    7762,
-    1936,
+    7696,
+    1894,
     176
    ],
    "model_height": 1.4,
-   "model_radius": 0.984,
+   "model_radius": 0.936,
    "note": "hekusokazura (Paederia foetida) in flower over a wall",
-   "tris": 7762
+   "tris": 7696
   },
   "Tree_VineWall_D": {
    "class": "shrub",
@@ -156,14 +156,14 @@
     120
    ],
    "lod_tris": [
-    7848,
-    1932,
+    7762,
+    1882,
     160
    ],
    "model_height": 1.4,
-   "model_radius": 1.107,
+   "model_radius": 0.982,
    "note": "tsuta (Parthenocissus tricuspidata) from the foot of a wall",
-   "tris": 7848
+   "tris": 7762
   },
   "Tree_VineWall_E": {
    "class": "shrub",
@@ -175,14 +175,14 @@
     120
    ],
    "lod_tris": [
-    7772,
-    1550,
+    7798,
+    1532,
     176
    ],
    "model_height": 1.4,
-   "model_radius": 1.003,
+   "model_radius": 1.053,
    "note": "ivy that comes over the wall from the garden and hangs",
-   "tris": 7772
+   "tris": 7798
   },
   "Tree_VineWall_F": {
    "class": "shrub",
@@ -194,14 +194,14 @@
     120
    ],
    "lod_tris": [
-    7828,
-    1208,
+    7824,
+    1054,
     176
    ],
    "model_height": 1.4,
-   "model_radius": 0.969,
+   "model_radius": 0.952,
    "note": "karasu-uri (Trichosanthes cucumeroides) with green fruits over a wall",
-   "tris": 7828
+   "tris": 7824
   }
  }
 }

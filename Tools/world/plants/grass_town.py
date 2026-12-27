@@ -18,7 +18,7 @@ import pl_spots as SP
 CELL, ORIGIN = 8.0, (-200.0, -200.0)
 JOINT = {"kerb", "poles", "edge_joint"}
 METRES = [9, 24, 70]
-THIN = 2200                                                                   # near triangles up to which the four cells of a 16 m square are one
+THIN = 2600                                                                   # near triangles up to which the four cells of a 16 m square are one
 LOW = 0.17                                                                    # a cell with nothing higher than this casts no shadow (Nature_WeedsLow)
 
 
@@ -43,7 +43,7 @@ def _dist(P, a, b):
 
 
 def detail(lay, P):
-    """0.30 .. 0.76 for every place: how many leaves are modelled; 0 = farther than 14 m from every road: cards are enough (nobody comes within 6 m)."""
+    """0.24 .. 0.66 for every place: how many leaves are modelled; 0 = farther than 14 m from every road: cards are enough (nobody comes within 6 m)."""
     line = lambda r: [q if isinstance(q, (list, tuple)) else q["pos"] for q in r]
     walk = _dist(P, *_segments([line(lay["walk_route"]), line(lay["walk_route_2"])]))
     road = np.full(len(P), 1e9)
@@ -53,9 +53,28 @@ def detail(lay, P):
     lamp = np.full(len(P), 1e9)
     for l in lay["lamps"]:
         lamp = np.minimum(lamp, np.hypot(P[:, 0] - l["pos"][0], P[:, 1] - l["pos"][1]))
-    q = np.where(road < 3, 0.54, np.where(road < 6, 0.35, np.where(road < 14, 0.24, 0.0)))        # full where he passes within 3 m
-    q = np.where((walk < 5) & (road < 4), 0.74, q)
-    return np.where((lamp < 5) & (road < 4), np.maximum(q, 0.72), q)
+    road = np.where((road < 14) & (walk > 5), np.maximum(road, in_sight(lay, P, road)), road)
+    q = np.where(road < 3, 0.47, np.where(road < 6, 0.32, np.where(road < 14, 0.24, 0.0)))        # full where he passes within 3 m
+    q = np.where((walk < 5) & (road < 4), 0.66, q)
+    return np.where((lamp < 5) & (road < 4), np.maximum(q, 0.66), q)
+
+
+def in_sight(lay, P, near):
+    """Metres to the nearest place on a road from which the foot of a plant can be seen; 99 behind walls of 1.3 m and houses: there cards are enough (a third of the loose grass stands in closed gardens)."""
+    import grass_lawn as GL
+    from scipy.spatial import cKDTree
+    road, blocked = GL.sight(lay)
+    T = cKDTree(road)
+    out = np.full(len(P), 99.0)
+    for i in np.nonzero(near < 14)[0]:
+        d, j = T.query(P[i], k=48, distance_upper_bound=16.0)
+        for a, b in zip(d[::3], j[::3]):                                          # places every 1.5 m on both sides: each third is enough
+            if a > 15.9:
+                break
+            if not blocked(road[b], P[i] + (road[b] - P[i]) * min(0.5, 0.10 / max(a, 0.2))):      # aims 10 cm before the plant: it may stand in the joint of the wall itself
+                out[i] = max(0.0, a - 1.5)
+                break
+    return out
 
 
 FENCE = (4.1, 5.25)                                                           # metres from the middle of the track: behind the board fence (1.2 m high, 5.3 m from the track)
@@ -122,13 +141,13 @@ def stand(lay):
 # ---------------------------------------------------------------- which plant
 
 MIX = {                                                                       # old kind -> (species, weight, extra arguments)
-    "joint": (("goose", 0.42, {}), ("crab", 0.36, {}), ("seedling", 0.17, {}), ("dry", 0.05, {})),
-    "crab": (("crab", 0.66, {}), ("kaze", 0.10, {}), ("sedge", 0.10, {}), ("goose", 0.14, {})),
+    "joint": (("goose", 0.34, {}), ("crab", 0.24, {}), ("runner", 0.20, {}), ("seedling", 0.17, {}), ("dry", 0.05, {})),
+    "crab": (("crab", 0.38, {}), ("runner", 0.28, {}), ("kaze", 0.10, {}), ("sedge", 0.10, {}), ("goose", 0.14, {})),
     "foxtail": (("foxtail", 0.82, {}), ("foxtail", 0.08, {"gold": True}), ("kaze", 0.10, {})),
     "dry": (("dry", 0.26, {}), ("foxtail", 0.36, {"dry": 0.25, "ripe": 0.35}), ("crab", 0.38, {"dry": 0.30})),
     "grass": (("chigaya", 0.50, {}), ("kaze", 0.28, {}), ("foxtail", 0.22, {})),
     "weeds": (("foxtail", 0.45, {}), ("kaze", 0.28, {}), ("sedge", 0.27, {})),
-    "moss": (("seedling", 0.50, {}), ("crab", 0.26, {}), ("goose", 0.24, {})),
+    "moss": (("seedling", 0.50, {}), ("crab", 0.14, {}), ("runner", 0.12, {}), ("goose", 0.24, {})),
 }
 
 
@@ -150,6 +169,8 @@ def species(s):
     h = s.h
     if sp in ("crab", "goose"):
         h = min(h, 0.34 if sp == "crab" else 0.30)
+    elif sp == "runner":
+        h = min(h, 0.12)
     elif sp == "seedling":
         h = min(h, 0.06)
     elif sp in ("kaze", "sedge", "chigaya"):
@@ -157,6 +178,8 @@ def species(s):
     kw = dict(kw)
     if sp == "crab":
         kw["spread"] = min(0.27, 0.07 + 0.75 * h) * r.uniform(0.8, 1.15)
+    if sp == "runner":
+        kw["length"] = (0.07, 0.15) if joint else (0.11, 0.25)
     return sp, h, kw
 
 
@@ -193,7 +216,7 @@ def _clear(P, s):
 def age(s):
     """How green the plant is, 1 .. 0.45: in drifts of two metres and by itself."""
     drift = random.Random("age:%d:%d" % (math.floor(s.x / 2), math.floor(s.y / 2))).random()
-    return 1 - 0.56 * (0.55 * drift + 0.45 * s.rng("age").random()) ** 1.8
+    return 1 - 0.45 * (0.55 * drift + 0.45 * s.rng("age").random()) ** 1.8
 
 
 def grow(s, q):
@@ -330,8 +353,8 @@ def build_cell(G, L, qs):
             away = s.away if i == 0 else None
             r = s.rng("mid%d" % i)
             if sp == "crab" and s.group not in JOINT and size[1] > 0.10:           # its lying stems: a mat under the leaves, the same near and far
-                k = r.uniform(1.7, 2.3) * size[1] / 0.45
-                m = fit(G.floor_mat(G.MATS[r.random() < 0.35], 0.0, 0.0, r.uniform(-0.004, 0.002), k, r.uniform(0, 6.3), r, s.id, dome=0.035 * k, dry=old), s, at)
+                k = r.uniform(1.5, 2.0) * size[1] / 0.45
+                m = fit(G.floor_mat(G.MATS[r.random() < 0.70], 0.0, 0.0, r.uniform(-0.004, 0.002), k, r.uniform(0, 6.3), r, s.id, dome=0.018 * k, dry=old), s, at)
                 near.append(m)
                 mid.append(m)
             mid.append(fit(G.far_cards(sp, *size, r, 1, away, old, branch=s.id + i), s, at))

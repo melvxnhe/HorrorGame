@@ -37,13 +37,33 @@
     0.48,
     1.0
    ],
-   "_Variation": 0.45
+   "_Variation": 0.45,
+   "_Wrap": 0.6
   },
   "shader": "IW/Foliage",
   "smoothness": 0.0,
   "tiling": [
    1,
    1
+  ]
+ },
+ "IW_Plant_HedgeKerb": {
+  "albedo": "Assets/Iwatsuki/Art/Textures/Nature_ConcretePad/Nature_ConcretePad_Color.png",
+  "color": [
+   0.56,
+   0.54,
+   0.5
+  ],
+  "cutout": false,
+  "emission": null,
+  "emissionTex": null,
+  "metallic": 0.0,
+  "night_only_emission": false,
+  "normal": null,
+  "smoothness": 0.06,
+  "tiling": [
+   0.8,
+   0.8
   ]
  },
  "IW_Plant_ShrubLeaf": {
@@ -62,11 +82,11 @@
   "normal": null,
   "props": {
    "_Bump": 1.0,
-   "_Dust": 0.08,
-   "_Facet": 0.62,
+   "_Dust": 0.05,
+   "_Facet": 0.5,
    "_Flutter": 0.006,
    "_Give": 0.0,
-   "_Gloss": 0.21,
+   "_Gloss": 0.3,
    "_Inside": 0.3,
    "_SurfTex": "Assets/Iwatsuki/Art/Textures/Plant_Shrubs/Plant_Shrubs_Surf.png",
    "_Sway": 0.018,
@@ -81,10 +101,11 @@
    "_UnderTint": [
     0.44,
     0.6,
-    0.33,
+    0.36,
     1.0
    ],
-   "_Variation": 0.4
+   "_Variation": 0.3,
+   "_Wrap": 0.55
   },
   "shader": "IW/Foliage",
   "smoothness": 0.0,

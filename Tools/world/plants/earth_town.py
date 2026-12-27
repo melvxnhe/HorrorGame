@@ -8,6 +8,7 @@
     t.prop        True where a thing stands that somebody can move (planter, machine, bench): part of t.shut; leaves gather there, soil and moss do not
     t.use         which soft lot: 0 none, 1 yard, 2 garden, 3 vegetable_plot, 4 empty_lot
     t.mark        True on white, orange and ochre marks (edge lines, tactile paving): nothing lies on them for long;  t.kerb  True on a kerb
+    t.h0, t.kind0  the same as h, kind without the lots (Nature_Ground): what lies beside and under them
     t.swept       2 before a shop, the café, a lobby (a yard somebody sweeps every morning), 1 round the step of a house door, 0 elsewhere
 """
 import hashlib
@@ -205,12 +206,15 @@ def town(lay=None, world=None, cache=True):
         flat = [m for m in g if "arking" not in m.name]
         a = _raster(ctx, prog, flat, kind_of, (-0.25, 0.34))
         t.h, t.kind = np.where(a[..., 0] > -1, a[..., 0], np.nan).astype(np.float32), a[..., 1].round().astype(np.uint8)
+        a = _raster(ctx, prog, [m for f in ground if not f.startswith("Nature_Ground") for m in load([f]) if "arking" not in m.name], kind_of, (-0.25, 0.34))
+        t.h0, t.kind0 = np.where(a[..., 0] > -1, a[..., 0], np.nan).astype(np.float32), a[..., 1].round().astype(np.uint8)
         a = _raster(ctx, prog, [m for m in g if "arking" in m.name], lambda mat, obj: 2 if mat.startswith("IW_Mark") else 1, (-0.25, 0.34))
         t.paint, t.mark = a[..., 1] > 0, a[..., 1] > 1.5
         th = load(things)
         a = _raster(ctx, prog, th, lambda mat, obj: (2 if mat.startswith(DOOR) else 1) if mat.startswith(PADS) else None, (-0.25, 0.34))       # drives and steps lie on the plate and on the lots
         on = (a[..., 1] > 0) & (a[..., 0] > np.nan_to_num(t.h, nan=-9.0) - 0.004)
         t.h, t.kind = np.where(on, a[..., 0], t.h).astype(np.float32), np.where(on, PAVE, t.kind).astype(np.uint8)
+        t.h0, t.kind0 = np.where(on, a[..., 0], t.h0).astype(np.float32), np.where(on, PAVE, t.kind0).astype(np.uint8)
         t.door = on & (a[..., 1] > 1.5)
         shut = ndi.binary_opening(_raster(ctx, prog, th, lambda *k: 1, (0.12, 0.45))[..., 1] > 0, np.ones((3, 3), bool))        # what is broad; the pipes of a railing a hand over the pavement hold no leaf
         for m in th:                                                                 # a wall straight up has no width from above: where its faces cut the air 3 to 14 cm over the ground
@@ -226,6 +230,7 @@ def town(lay=None, world=None, cache=True):
         t.shut = shut | t.prop
         t.kerb = (t.kind == KERB) & ~t.door
         t.kind[t.kind == KERB] = PAVE
+        t.kind0[t.kind0 == KERB] = PAVE
         t.house = house
         use = np.zeros((NZ, NX), np.uint8)
         for k, u in enumerate(USES):
@@ -237,7 +242,7 @@ def town(lay=None, world=None, cache=True):
             for f in os.listdir(CACHE):
                 if f.startswith("town_"):
                     os.remove(os.path.join(CACHE, f))
-            np.savez_compressed(path + ".tmp.npz", h=t.h, kind=t.kind, paint=t.paint, shut=t.shut, prop=t.prop, use=t.use, house=t.house, mark=t.mark, kerb=t.kerb, door=t.door)
+            np.savez_compressed(path + ".tmp.npz", h=t.h, kind=t.kind, paint=t.paint, shut=t.shut, prop=t.prop, use=t.use, house=t.house, mark=t.mark, kerb=t.kerb, door=t.door, h0=t.h0, kind0=t.kind0)
             os.replace(path + ".tmp.npz", path)
     t.core = polygon([lay["boundaries"][0]["polyline"]]) > 0
     t.route = line([lay["walk_route"], lay["walk_route_2"]], 2)

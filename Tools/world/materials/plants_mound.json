@@ -20,14 +20,14 @@
    "_Flutter": 0.012,
    "_Give": 0.1,
    "_Gloss": 0.24,
-   "_Inside": 0.34,
+   "_Inside": 0.52,
    "_SurfTex": "Assets/Iwatsuki/Art/Textures/Plant_Mound/Plant_Mound_Surf.png",
    "_Sway": 0.1,
-   "_Trans": 1.0,
+   "_Trans": 1.45,
    "_TransTint": [
-    0.95,
-    1.0,
-    0.6,
+    0.7,
+    1.05,
+    0.5,
     1.0
    ],
    "_Under": 0.3,
@@ -37,7 +37,8 @@
     0.34,
     1.0
    ],
-   "_Variation": 0.55
+   "_Variation": 0.55,
+   "_Wrap": 0.8
   },
   "shader": "IW/Foliage",
   "smoothness": 0.0,
@@ -49,9 +50,9 @@
  "IW_Plant_MoundTree": {
   "albedo": "Assets/Iwatsuki/Art/Textures/Plant_TreeLeaf/Plant_TreeLeaf_Color.png",
   "color": [
-   1,
-   1,
-   1
+   1.07,
+   0.972,
+   1.0
   ],
   "cutoff": 0.5,
   "cutout": true,
@@ -67,14 +68,14 @@
    "_Flutter": 0.01,
    "_Give": 0.0,
    "_Gloss": 0.2,
-   "_Inside": 0.26,
+   "_Inside": 0.5,
    "_SurfTex": "Assets/Iwatsuki/Art/Textures/Plant_TreeLeaf/Plant_TreeLeaf_Surf.png",
    "_Sway": 0.045,
-   "_Trans": 0.85,
+   "_Trans": 1.4,
    "_TransTint": [
-    0.95,
-    1.0,
-    0.6,
+    0.7,
+    1.05,
+    0.5,
     1.0
    ],
    "_Under": 0.4,
@@ -84,7 +85,8 @@
     0.25,
     1.0
    ],
-   "_Variation": 0.6
+   "_Variation": 0.6,
+   "_Wrap": 0.8
   },
   "shader": "IW/Foliage",
   "smoothness": 0.0,

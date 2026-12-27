@@ -1099,9 +1099,11 @@
     "Tree_Hedge_I",
     "Tree_Hedge_J",
     "Tree_Hedge_K",
-    "Tree_Hedge_L"
+    "Tree_Hedge_L",
+    "Tree_Hedge_M",
+    "Tree_Hedge_N"
    ],
-   "note": "1.35 m piece along local X for a pitch of 1.2 m (0.15 m overlap, no joints between pieces of one species); variants 0-3 photinia, 4-6 inutsuge, 7-9 sasanqua, 10-11 privet",
+   "note": "1.35 m piece along local X for a pitch of 1.2 m (0.15 m overlap, no joints between pieces of one species); variants 0-3 photinia, 4-6 inutsuge, 7-9 sasanqua, 10-11 privet; M and N only for the back door at (-9, -74.2)",
    "by": {
     "id": {
      "v_hedge_001": [
@@ -1152,16 +1154,10 @@
       "Tree_Hedge_D"
      ],
      "v_hedge_010": [
-      "Tree_Hedge",
-      "Tree_Hedge_B",
-      "Tree_Hedge_C",
-      "Tree_Hedge_D"
+      "Tree_Hedge_M"
      ],
      "v_hedge_011": [
-      "Tree_Hedge",
-      "Tree_Hedge_B",
-      "Tree_Hedge_C",
-      "Tree_Hedge_D"
+      "Tree_Hedge_N"
      ],
      "v_hedge_012": [
       "Tree_Hedge",
@@ -1200,6 +1196,10 @@
      "v_hedge_011": 90,
      "v_hedge_012": 90
     }
+   },
+   "weights": {
+    "Tree_Hedge_M": 0.02,
+    "Tree_Hedge_N": 0.02
    }
   },
   "weeds": {
@@ -1292,7 +1292,15 @@
     "Plant_StripBed_E",
     "Plant_StripBed_F",
     "Plant_StripBed_G",
-    "Plant_StripBed_H"
+    "Plant_StripBed_H",
+    "Plant_StripLong",
+    "Plant_StripLong_B",
+    "Plant_StripLong_C",
+    "Plant_StripLong_D",
+    "Plant_StripLong_E",
+    "Plant_StripLong_F",
+    "Plant_StripLong_G",
+    "Plant_StripLong_H"
    ],
    "scale_clamp": [
     0.85,
@@ -1324,283 +1332,87 @@
       "Tree_FlowerBed_H"
      ],
      "v_flower_bed_003": [
-      "Plant_StripBed",
-      "Plant_StripBed_B",
-      "Plant_StripBed_C",
-      "Plant_StripBed_D",
-      "Plant_StripBed_E",
-      "Plant_StripBed_F",
-      "Plant_StripBed_G",
-      "Plant_StripBed_H"
+      "Plant_StripBed_G"
      ],
      "v_flower_bed_004": [
-      "Plant_StripBed",
-      "Plant_StripBed_B",
-      "Plant_StripBed_C",
-      "Plant_StripBed_D",
-      "Plant_StripBed_E",
-      "Plant_StripBed_F",
-      "Plant_StripBed_G",
-      "Plant_StripBed_H"
+      "Plant_StripBed_B"
      ],
      "v_flower_bed_005": [
-      "Plant_StripBed",
-      "Plant_StripBed_B",
-      "Plant_StripBed_C",
-      "Plant_StripBed_D",
-      "Plant_StripBed_E",
-      "Plant_StripBed_F",
-      "Plant_StripBed_G",
-      "Plant_StripBed_H"
+      "Plant_StripBed_C"
      ],
      "v_flower_bed_006": [
-      "Plant_StripBed",
-      "Plant_StripBed_B",
-      "Plant_StripBed_C",
-      "Plant_StripBed_D",
-      "Plant_StripBed_E",
-      "Plant_StripBed_F",
-      "Plant_StripBed_G",
-      "Plant_StripBed_H"
+      "Plant_StripBed_D"
      ],
      "v_flower_bed_007": [
-      "Plant_StripBed",
-      "Plant_StripBed_B",
-      "Plant_StripBed_C",
-      "Plant_StripBed_D",
-      "Plant_StripBed_E",
-      "Plant_StripBed_F",
-      "Plant_StripBed_G",
-      "Plant_StripBed_H"
+      "Plant_StripBed_E"
      ],
      "v_flower_bed_008": [
-      "Plant_StripBed",
-      "Plant_StripBed_B",
-      "Plant_StripBed_C",
-      "Plant_StripBed_D",
-      "Plant_StripBed_E",
-      "Plant_StripBed_F",
-      "Plant_StripBed_G",
-      "Plant_StripBed_H"
+      "Plant_StripBed_F"
      ],
      "v_flower_bed_009": [
-      "Plant_StripBed",
-      "Plant_StripBed_B",
-      "Plant_StripBed_C",
-      "Plant_StripBed_D",
-      "Plant_StripBed_E",
-      "Plant_StripBed_F",
-      "Plant_StripBed_G",
-      "Plant_StripBed_H"
+      "Plant_StripBed"
      ],
      "v_flower_bed_010": [
-      "Plant_StripBed",
-      "Plant_StripBed_B",
-      "Plant_StripBed_C",
-      "Plant_StripBed_D",
-      "Plant_StripBed_E",
-      "Plant_StripBed_F",
-      "Plant_StripBed_G",
-      "Plant_StripBed_H"
+      "Plant_StripBed_B"
      ],
      "v_flower_bed_011": [
-      "Plant_StripBed",
-      "Plant_StripBed_B",
-      "Plant_StripBed_C",
-      "Plant_StripBed_D",
-      "Plant_StripBed_E",
-      "Plant_StripBed_F",
-      "Plant_StripBed_G",
-      "Plant_StripBed_H"
+      "Plant_StripBed_C"
      ],
      "v_flower_bed_012": [
-      "Plant_StripBed",
-      "Plant_StripBed_B",
-      "Plant_StripBed_C",
-      "Plant_StripBed_D",
-      "Plant_StripBed_E",
-      "Plant_StripBed_F",
-      "Plant_StripBed_G",
-      "Plant_StripBed_H"
+      "Plant_StripBed_D"
      ],
      "v_flower_bed_013": [
-      "Plant_StripBed",
-      "Plant_StripBed_B",
-      "Plant_StripBed_C",
-      "Plant_StripBed_D",
-      "Plant_StripBed_E",
-      "Plant_StripBed_F",
-      "Plant_StripBed_G",
-      "Plant_StripBed_H"
+      "Plant_StripBed_E"
      ],
      "v_flower_bed_014": [
-      "Plant_StripBed",
-      "Plant_StripBed_B",
-      "Plant_StripBed_C",
-      "Plant_StripBed_D",
-      "Plant_StripBed_E",
-      "Plant_StripBed_F",
-      "Plant_StripBed_G",
-      "Plant_StripBed_H"
+      "Plant_StripBed_F"
      ],
      "v_flower_bed_015": [
-      "Plant_StripBed",
-      "Plant_StripBed_B",
-      "Plant_StripBed_C",
-      "Plant_StripBed_D",
-      "Plant_StripBed_E",
-      "Plant_StripBed_F",
-      "Plant_StripBed_G",
-      "Plant_StripBed_H"
+      "Plant_StripBed"
      ],
      "v_flower_bed_016": [
-      "Plant_StripBed",
-      "Plant_StripBed_B",
-      "Plant_StripBed_C",
-      "Plant_StripBed_D",
-      "Plant_StripBed_E",
-      "Plant_StripBed_F",
-      "Plant_StripBed_G",
       "Plant_StripBed_H"
      ],
      "v_flower_bed_017": [
-      "Plant_StripBed",
-      "Plant_StripBed_B",
-      "Plant_StripBed_C",
-      "Plant_StripBed_D",
-      "Plant_StripBed_E",
-      "Plant_StripBed_F",
-      "Plant_StripBed_G",
-      "Plant_StripBed_H"
+      "Plant_StripBed_G"
      ],
      "v_flower_bed_018": [
-      "Plant_StripBed",
-      "Plant_StripBed_B",
-      "Plant_StripBed_C",
-      "Plant_StripBed_D",
-      "Plant_StripBed_E",
-      "Plant_StripBed_F",
-      "Plant_StripBed_G",
-      "Plant_StripBed_H"
+      "Plant_StripBed_D"
      ],
      "v_flower_bed_019": [
-      "Plant_StripBed",
-      "Plant_StripBed_B",
-      "Plant_StripBed_C",
-      "Plant_StripBed_D",
-      "Plant_StripBed_E",
-      "Plant_StripBed_F",
-      "Plant_StripBed_G",
-      "Plant_StripBed_H"
+      "Plant_StripBed_E"
      ],
      "v_flower_bed_020": [
-      "Plant_StripBed",
-      "Plant_StripBed_B",
-      "Plant_StripBed_C",
-      "Plant_StripBed_D",
-      "Plant_StripBed_E",
-      "Plant_StripBed_F",
-      "Plant_StripBed_G",
-      "Plant_StripBed_H"
+      "Plant_StripBed_F"
      ],
      "v_flower_bed_021": [
-      "Plant_StripBed",
-      "Plant_StripBed_B",
-      "Plant_StripBed_C",
-      "Plant_StripBed_D",
-      "Plant_StripBed_E",
-      "Plant_StripBed_F",
-      "Plant_StripBed_G",
-      "Plant_StripBed_H"
+      "Plant_StripBed"
      ],
      "v_flower_bed_022": [
-      "Plant_StripBed",
-      "Plant_StripBed_B",
-      "Plant_StripBed_C",
-      "Plant_StripBed_D",
-      "Plant_StripBed_E",
-      "Plant_StripBed_F",
-      "Plant_StripBed_G",
       "Plant_StripBed_H"
      ],
      "v_flower_bed_023": [
-      "Plant_StripBed",
-      "Plant_StripBed_B",
-      "Plant_StripBed_C",
-      "Plant_StripBed_D",
-      "Plant_StripBed_E",
-      "Plant_StripBed_F",
-      "Plant_StripBed_G",
-      "Plant_StripBed_H"
+      "Plant_StripBed_G"
      ],
      "v_flower_bed_024": [
-      "Plant_StripBed",
-      "Plant_StripBed_B",
-      "Plant_StripBed_C",
-      "Plant_StripBed_D",
-      "Plant_StripBed_E",
-      "Plant_StripBed_F",
-      "Plant_StripBed_G",
-      "Plant_StripBed_H"
+      "Plant_StripBed_D"
      ],
      "v_flower_bed_025": [
-      "Plant_StripBed",
-      "Plant_StripBed_B",
-      "Plant_StripBed_C",
-      "Plant_StripBed_D",
-      "Plant_StripBed_E",
-      "Plant_StripBed_F",
-      "Plant_StripBed_G",
-      "Plant_StripBed_H"
+      "Plant_StripBed_E"
      ],
      "v_flower_bed_026": [
-      "Plant_StripBed",
-      "Plant_StripBed_B",
-      "Plant_StripBed_C",
-      "Plant_StripBed_D",
-      "Plant_StripBed_E",
-      "Plant_StripBed_F",
-      "Plant_StripBed_G",
-      "Plant_StripBed_H"
+      "Plant_StripBed_F"
      ],
      "v_flower_bed_027": [
-      "Plant_StripBed",
-      "Plant_StripBed_B",
-      "Plant_StripBed_C",
-      "Plant_StripBed_D",
-      "Plant_StripBed_E",
-      "Plant_StripBed_F",
-      "Plant_StripBed_G",
-      "Plant_StripBed_H"
+      "Plant_StripBed"
      ],
      "v_flower_bed_028": [
-      "Plant_StripBed",
-      "Plant_StripBed_B",
-      "Plant_StripBed_C",
-      "Plant_StripBed_D",
-      "Plant_StripBed_E",
-      "Plant_StripBed_F",
-      "Plant_StripBed_G",
-      "Plant_StripBed_H"
+      "Plant_StripBed_B"
      ],
      "v_flower_bed_029": [
-      "Plant_StripBed",
-      "Plant_StripBed_B",
-      "Plant_StripBed_C",
-      "Plant_StripBed_D",
-      "Plant_StripBed_E",
-      "Plant_StripBed_F",
-      "Plant_StripBed_G",
-      "Plant_StripBed_H"
+      "Plant_StripBed_C"
      ],
      "v_flower_bed_030": [
-      "Plant_StripBed",
-      "Plant_StripBed_B",
-      "Plant_StripBed_C",
-      "Plant_StripBed_D",
-      "Plant_StripBed_E",
-      "Plant_StripBed_F",
-      "Plant_StripBed_G",
       "Plant_StripBed_H"
      ],
      "v_flower_bed_031": [
@@ -1764,314 +1576,97 @@
       "Plant_RingBed_F"
      ],
      "v_flower_bed_051": [
-      "Plant_StripBed",
-      "Plant_StripBed_B",
-      "Plant_StripBed_C",
-      "Plant_StripBed_D",
-      "Plant_StripBed_E",
-      "Plant_StripBed_F",
-      "Plant_StripBed_G",
-      "Plant_StripBed_H"
+      "Plant_StripLong_G"
      ],
      "v_flower_bed_052": [
-      "Plant_StripBed",
-      "Plant_StripBed_B",
-      "Plant_StripBed_C",
-      "Plant_StripBed_D",
-      "Plant_StripBed_E",
-      "Plant_StripBed_F",
-      "Plant_StripBed_G",
-      "Plant_StripBed_H"
+      "Plant_StripLong_B"
      ],
      "v_flower_bed_053": [
-      "Plant_StripBed",
-      "Plant_StripBed_B",
-      "Plant_StripBed_C",
-      "Plant_StripBed_D",
-      "Plant_StripBed_E",
-      "Plant_StripBed_F",
-      "Plant_StripBed_G",
-      "Plant_StripBed_H"
+      "Plant_StripLong_C"
      ],
      "v_flower_bed_054": [
-      "Plant_StripBed",
-      "Plant_StripBed_B",
-      "Plant_StripBed_C",
-      "Plant_StripBed_D",
-      "Plant_StripBed_E",
-      "Plant_StripBed_F",
-      "Plant_StripBed_G",
-      "Plant_StripBed_H"
+      "Plant_StripLong_D"
      ],
      "v_flower_bed_055": [
-      "Plant_StripBed",
-      "Plant_StripBed_B",
-      "Plant_StripBed_C",
-      "Plant_StripBed_D",
-      "Plant_StripBed_E",
-      "Plant_StripBed_F",
-      "Plant_StripBed_G",
-      "Plant_StripBed_H"
+      "Plant_StripLong_E"
      ],
      "v_flower_bed_056": [
-      "Plant_StripBed",
-      "Plant_StripBed_B",
-      "Plant_StripBed_C",
-      "Plant_StripBed_D",
-      "Plant_StripBed_E",
-      "Plant_StripBed_F",
-      "Plant_StripBed_G",
-      "Plant_StripBed_H"
+      "Plant_StripLong_H"
      ],
      "v_flower_bed_057": [
-      "Plant_StripBed",
-      "Plant_StripBed_B",
-      "Plant_StripBed_C",
-      "Plant_StripBed_D",
-      "Plant_StripBed_E",
-      "Plant_StripBed_F",
-      "Plant_StripBed_G",
-      "Plant_StripBed_H"
+      "Plant_StripLong"
      ],
      "v_flower_bed_058": [
-      "Plant_StripBed",
-      "Plant_StripBed_B",
-      "Plant_StripBed_C",
-      "Plant_StripBed_D",
-      "Plant_StripBed_E",
-      "Plant_StripBed_F",
-      "Plant_StripBed_G",
-      "Plant_StripBed_H"
+      "Plant_StripLong_B"
      ],
      "v_flower_bed_059": [
-      "Plant_StripBed",
-      "Plant_StripBed_B",
-      "Plant_StripBed_C",
-      "Plant_StripBed_D",
-      "Plant_StripBed_E",
-      "Plant_StripBed_F",
-      "Plant_StripBed_G",
-      "Plant_StripBed_H"
+      "Plant_StripLong_C"
      ],
      "v_flower_bed_060": [
-      "Plant_StripBed",
-      "Plant_StripBed_B",
-      "Plant_StripBed_C",
-      "Plant_StripBed_D",
-      "Plant_StripBed_E",
-      "Plant_StripBed_F",
-      "Plant_StripBed_G",
-      "Plant_StripBed_H"
+      "Plant_StripLong_D"
      ],
      "v_flower_bed_061": [
-      "Plant_StripBed",
-      "Plant_StripBed_B",
-      "Plant_StripBed_C",
-      "Plant_StripBed_D",
-      "Plant_StripBed_E",
-      "Plant_StripBed_F",
-      "Plant_StripBed_G",
-      "Plant_StripBed_H"
+      "Plant_StripLong_E"
      ],
      "v_flower_bed_062": [
-      "Plant_StripBed",
-      "Plant_StripBed_B",
-      "Plant_StripBed_C",
-      "Plant_StripBed_D",
-      "Plant_StripBed_E",
-      "Plant_StripBed_F",
-      "Plant_StripBed_G",
-      "Plant_StripBed_H"
+      "Plant_StripLong_H"
      ],
      "v_flower_bed_063": [
-      "Plant_StripBed",
-      "Plant_StripBed_B",
-      "Plant_StripBed_C",
-      "Plant_StripBed_D",
-      "Plant_StripBed_E",
-      "Plant_StripBed_F",
-      "Plant_StripBed_G",
-      "Plant_StripBed_H"
+      "Plant_StripLong"
      ],
      "v_flower_bed_064": [
-      "Plant_StripBed",
-      "Plant_StripBed_B",
-      "Plant_StripBed_C",
-      "Plant_StripBed_D",
-      "Plant_StripBed_E",
-      "Plant_StripBed_F",
-      "Plant_StripBed_G",
-      "Plant_StripBed_H"
+      "Plant_StripLong_B"
      ],
      "v_flower_bed_065": [
-      "Plant_StripBed",
-      "Plant_StripBed_B",
-      "Plant_StripBed_C",
-      "Plant_StripBed_D",
-      "Plant_StripBed_E",
-      "Plant_StripBed_F",
-      "Plant_StripBed_G",
-      "Plant_StripBed_H"
+      "Plant_StripLong_F"
      ],
      "v_flower_bed_066": [
-      "Plant_StripBed",
-      "Plant_StripBed_B",
-      "Plant_StripBed_C",
-      "Plant_StripBed_D",
-      "Plant_StripBed_E",
-      "Plant_StripBed_F",
-      "Plant_StripBed_G",
-      "Plant_StripBed_H"
+      "Plant_StripLong_G"
      ],
      "v_flower_bed_067": [
-      "Plant_StripBed",
-      "Plant_StripBed_B",
-      "Plant_StripBed_C",
-      "Plant_StripBed_D",
-      "Plant_StripBed_E",
-      "Plant_StripBed_F",
-      "Plant_StripBed_G",
-      "Plant_StripBed_H"
+      "Plant_StripLong_E"
      ],
      "v_flower_bed_068": [
-      "Plant_StripBed",
-      "Plant_StripBed_B",
-      "Plant_StripBed_C",
-      "Plant_StripBed_D",
-      "Plant_StripBed_E",
-      "Plant_StripBed_F",
-      "Plant_StripBed_G",
-      "Plant_StripBed_H"
+      "Plant_StripLong_H"
      ],
      "v_flower_bed_069": [
-      "Plant_StripBed",
-      "Plant_StripBed_B",
-      "Plant_StripBed_C",
-      "Plant_StripBed_D",
-      "Plant_StripBed_E",
-      "Plant_StripBed_F",
-      "Plant_StripBed_G",
-      "Plant_StripBed_H"
+      "Plant_StripLong"
      ],
      "v_flower_bed_070": [
-      "Plant_StripBed",
-      "Plant_StripBed_B",
-      "Plant_StripBed_C",
-      "Plant_StripBed_D",
-      "Plant_StripBed_E",
-      "Plant_StripBed_F",
-      "Plant_StripBed_G",
-      "Plant_StripBed_H"
+      "Plant_StripLong_B"
      ],
      "v_flower_bed_071": [
-      "Plant_StripBed",
-      "Plant_StripBed_B",
-      "Plant_StripBed_C",
-      "Plant_StripBed_D",
-      "Plant_StripBed_E",
-      "Plant_StripBed_F",
-      "Plant_StripBed_G",
-      "Plant_StripBed_H"
+      "Plant_StripLong_C"
      ],
      "v_flower_bed_072": [
-      "Plant_StripBed",
-      "Plant_StripBed_B",
-      "Plant_StripBed_C",
-      "Plant_StripBed_D",
-      "Plant_StripBed_E",
-      "Plant_StripBed_F",
-      "Plant_StripBed_G",
-      "Plant_StripBed_H"
+      "Plant_StripLong_D"
      ],
      "v_flower_bed_073": [
-      "Plant_StripBed",
-      "Plant_StripBed_B",
-      "Plant_StripBed_C",
-      "Plant_StripBed_D",
-      "Plant_StripBed_E",
-      "Plant_StripBed_F",
-      "Plant_StripBed_G",
-      "Plant_StripBed_H"
+      "Plant_StripLong_E"
      ],
      "v_flower_bed_074": [
-      "Plant_StripBed",
-      "Plant_StripBed_B",
-      "Plant_StripBed_C",
-      "Plant_StripBed_D",
-      "Plant_StripBed_E",
-      "Plant_StripBed_F",
-      "Plant_StripBed_G",
-      "Plant_StripBed_H"
+      "Plant_StripLong_H"
      ],
      "v_flower_bed_075": [
-      "Plant_StripBed",
-      "Plant_StripBed_B",
-      "Plant_StripBed_C",
-      "Plant_StripBed_D",
-      "Plant_StripBed_E",
-      "Plant_StripBed_F",
-      "Plant_StripBed_G",
-      "Plant_StripBed_H"
+      "Plant_StripLong"
      ],
      "v_flower_bed_076": [
-      "Plant_StripBed",
-      "Plant_StripBed_B",
-      "Plant_StripBed_C",
-      "Plant_StripBed_D",
-      "Plant_StripBed_E",
-      "Plant_StripBed_F",
-      "Plant_StripBed_G",
-      "Plant_StripBed_H"
+      "Plant_StripLong_B"
      ],
      "v_flower_bed_077": [
-      "Plant_StripBed",
-      "Plant_StripBed_B",
-      "Plant_StripBed_C",
-      "Plant_StripBed_D",
-      "Plant_StripBed_E",
-      "Plant_StripBed_F",
-      "Plant_StripBed_G",
-      "Plant_StripBed_H"
+      "Plant_StripLong_C"
      ],
      "v_flower_bed_078": [
-      "Plant_StripBed",
-      "Plant_StripBed_B",
-      "Plant_StripBed_C",
-      "Plant_StripBed_D",
-      "Plant_StripBed_E",
-      "Plant_StripBed_F",
-      "Plant_StripBed_G",
-      "Plant_StripBed_H"
+      "Plant_StripLong_D"
      ],
      "v_flower_bed_079": [
-      "Plant_StripBed",
-      "Plant_StripBed_B",
-      "Plant_StripBed_C",
-      "Plant_StripBed_D",
-      "Plant_StripBed_E",
-      "Plant_StripBed_F",
-      "Plant_StripBed_G",
-      "Plant_StripBed_H"
+      "Plant_StripLong_E"
      ],
      "v_flower_bed_080": [
-      "Plant_StripBed",
-      "Plant_StripBed_B",
-      "Plant_StripBed_C",
-      "Plant_StripBed_D",
-      "Plant_StripBed_E",
-      "Plant_StripBed_F",
-      "Plant_StripBed_G",
-      "Plant_StripBed_H"
+      "Plant_StripLong_H"
      ],
      "v_flower_bed_081": [
-      "Plant_StripBed",
-      "Plant_StripBed_B",
-      "Plant_StripBed_C",
-      "Plant_StripBed_D",
-      "Plant_StripBed_E",
-      "Plant_StripBed_F",
-      "Plant_StripBed_G",
-      "Plant_StripBed_H"
+      "Plant_StripLong_F"
      ],
      "v_flower_bed_082": [
       "Tree_FlowerBed",
@@ -3617,7 +3212,8 @@
       "Tree_FlowerBed_H"
      ]
     }
-   }
+   },
+   "wish_cost": 9
   },
   "green_curtain": {
    "pieces": [
@@ -3691,6 +3287,50 @@
    "weights": {
     "Tree_Sunflower": 2.0,
     "Tree_Sunflower_C": 0.6
+   },
+   "turn_by": {
+    "id": {
+     "v_sunflower_001": 95,
+     "v_sunflower_002": 105,
+     "v_sunflower_003": 85,
+     "v_sunflower_004": 105,
+     "v_sunflower_005": 90,
+     "v_sunflower_006": 100,
+     "v_sunflower_007": 85,
+     "v_sunflower_008": 90,
+     "v_sunflower_009": 130,
+     "v_sunflower_010": 95,
+     "v_sunflower_011": 90,
+     "v_sunflower_012": 75,
+     "v_sunflower_013": 105,
+     "v_sunflower_014": 130,
+     "v_sunflower_015": 85,
+     "v_sunflower_016": 100,
+     "v_sunflower_017": 90,
+     "v_sunflower_018": 90,
+     "v_sunflower_019": 80,
+     "v_sunflower_020": 100,
+     "v_sunflower_021": 85,
+     "v_sunflower_022": 85,
+     "v_sunflower_023": 100,
+     "v_sunflower_024": 80,
+     "v_sunflower_025": 130,
+     "v_sunflower_026": 90,
+     "v_sunflower_027": 85,
+     "v_sunflower_028": 75,
+     "v_sunflower_029": 75,
+     "v_sunflower_030": 85,
+     "v_sunflower_031": 95,
+     "v_sunflower_032": 75,
+     "v_sunflower_033": 80,
+     "v_sunflower_035": 140,
+     "v_sunflower_036": 95,
+     "v_sunflower_037": 80,
+     "v_sunflower_038": 100,
+     "v_sunflower_039": 100,
+     "v_sunflower_040": 90,
+     "v_sunflower_041": 95
+    }
    }
   },
   "tall_weeds": {
@@ -5713,14 +5353,14 @@
     120
    ],
    "lod_tris": [
-    7284,
-    1426,
-    266
+    7446,
+    1466,
+    270
    ],
-   "model_height": 2.686,
-   "model_radius": 0.747,
+   "model_height": 2.704,
+   "model_radius": 0.727,
    "note": "Kaizuka, shorn in June: cushions with black gaps",
-   "tris": 7284
+   "tris": 7446
   },
   "Tree_JuniperColumn_B": {
    "class": "shrub",
@@ -5732,14 +5372,14 @@
     120
    ],
    "lod_tris": [
-    5964,
-    1118,
-    234
+    6126,
+    1158,
+    238
    ],
-   "model_height": 3.004,
-   "model_radius": 0.784,
+   "model_height": 3.017,
+   "model_radius": 0.789,
    "note": "narrow, open foot with the twisted stem, long flames",
-   "tris": 5964
+   "tris": 6126
   },
   "Tree_JuniperColumn_C": {
    "class": "shrub",
@@ -5751,14 +5391,14 @@
     120
    ],
    "lod_tris": [
-    5262,
-    994,
-    246
+    5424,
+    1034,
+    250
    ],
-   "model_height": 2.489,
-   "model_radius": 0.927,
+   "model_height": 2.505,
+   "model_radius": 0.935,
    "note": "the half dead one: grey stubble on the side that was cut back, green cap",
-   "tris": 5262
+   "tris": 5424
   },
   "Tree_JuniperColumn_D": {
    "class": "shrub",
@@ -5770,14 +5410,14 @@
     120
    ],
    "lod_tris": [
-    6996,
-    1294,
-    266
+    7158,
+    1334,
+    270
    ],
-   "model_height": 3.12,
-   "model_radius": 0.885,
+   "model_height": 3.136,
+   "model_radius": 0.899,
    "note": "tall, leans to the light",
-   "tris": 6996
+   "tris": 7158
   },
   "Tree_JuniperColumn_E": {
    "class": "shrub",
@@ -5789,14 +5429,14 @@
     120
    ],
    "lod_tris": [
-    5512,
-    1100,
-    212
+    5674,
+    1140,
+    216
    ],
-   "model_height": 2.239,
-   "model_radius": 0.662,
+   "model_height": 2.262,
+   "model_radius": 0.653,
    "note": "the replanted one: small, prickly shoots after a hard cut",
-   "tris": 5512
+   "tris": 5674
   },
   "Tree_PineNiwaki": {
    "class": "shrub",
@@ -5808,14 +5448,14 @@
     120
    ],
    "lod_tris": [
-    7528,
-    1826,
-    266
+    6940,
+    1774,
+    262
    ],
-   "model_height": 3.281,
-   "model_radius": 1.634,
+   "model_height": 3.459,
+   "model_radius": 1.884,
    "note": "black pine in clouds, S-shaped trunk",
-   "tris": 7528
+   "tris": 6940
   },
   "Tree_WeepingWillow": {
    "class": "landmark",
@@ -5829,15 +5469,15 @@
     0
    ],
    "lod_tris": [
-    23140,
-    5903,
-    1588,
+    25974,
+    7122,
+    1584,
     346
    ],
-   "model_height": 5.882,
-   "model_radius": 3.101,
+   "model_height": 5.822,
+   "model_radius": 3.354,
    "note": "willow of the plaza: topped long ago, leaning, a curtain down to 1.4 to 2.1 m",
-   "tris": 23140,
+   "tris": 25974,
    "trunk_radius": 0.32
   },
   "Tree_Ginkgo": {
@@ -5852,15 +5492,15 @@
     0
    ],
    "lod_tris": [
-    25774,
+    25830,
     7970,
     1588,
     346
    ],
-   "model_height": 19.833,
-   "model_radius": 6.63,
+   "model_height": 19.09,
+   "model_radius": 7.888,
    "note": "planted 1896: five trunks, chichi, props, skirt of suckers",
-   "tris": 25774,
+   "tris": 25830,
    "trunk_radius": 0.95
   },
   "Tree_Bamboo": {
@@ -5894,14 +5534,14 @@
     120
    ],
    "lod_tris": [
-    7994,
-    1586,
-    284
+    7990,
+    1578,
+    282
    ],
-   "model_height": 2.373,
-   "model_radius": 0.975,
+   "model_height": 2.342,
+   "model_radius": 1.017,
    "note": "kinmokusei, once shorn to an egg, shaggy again",
-   "tris": 7994
+   "tris": 7990
   },
   "Tree_Shrub_B": {
    "class": "shrub",
@@ -5913,14 +5553,14 @@
     120
    ],
    "lod_tris": [
-    7844,
-    1650,
-    276
+    7990,
+    1646,
+    272
    ],
-   "model_height": 2.312,
-   "model_radius": 1.057,
+   "model_height": 2.344,
+   "model_radius": 1.038,
    "note": "sasanqua, loose, thin on one side",
-   "tris": 7844
+   "tris": 7990
   },
   "Tree_Hedge": {
    "class": "shrub",
@@ -5932,14 +5572,14 @@
     120
    ],
    "lod_tris": [
-    6862,
-    1108,
-    276
+    7990,
+    1100,
+    274
    ],
-   "model_height": 1.345,
-   "model_radius": 0.767,
+   "model_height": 1.377,
+   "model_radius": 0.798,
    "note": "photinia (red robin), 1.35 m along X for a pitch of 1.2 m; red regrowth seven weeks after the June cut",
-   "tris": 6862
+   "tris": 7990
   },
   "Tree_Hedge_B": {
    "class": "shrub",
@@ -5951,14 +5591,14 @@
     120
    ],
    "lod_tris": [
-    6454,
-    1044,
-    276
+    7990,
+    1052,
+    274
    ],
-   "model_height": 1.353,
-   "model_radius": 0.758,
+   "model_height": 1.359,
+   "model_radius": 0.76,
    "note": "photinia with a place one can look through",
-   "tris": 6454
+   "tris": 7990
   },
   "Tree_Hedge_C": {
    "class": "shrub",
@@ -5970,14 +5610,14 @@
     120
    ],
    "lod_tris": [
-    6002,
-    1004,
-    276
+    7990,
+    1070,
+    274
    ],
-   "model_height": 1.338,
-   "model_radius": 0.768,
+   "model_height": 1.349,
+   "model_radius": 0.777,
    "note": "photinia, one plant died",
-   "tris": 6002
+   "tris": 7990
   },
   "Tree_Weeds": {
    "class": "bed",
@@ -5989,14 +5629,14 @@
     80
    ],
    "lod_tris": [
-    3549,
-    848,
-    78
+    5145,
+    1056,
+    82
    ],
    "model_height": 0.56,
-   "model_radius": 0.944,
+   "model_radius": 0.962,
    "note": "crabgrass and green foxtail, a fleabane, radius 0.65 m",
-   "tris": 3549
+   "tris": 5145
   },
   "Tree_GrassPatch": {
    "class": "row",
@@ -6008,14 +5648,14 @@
     80
    ],
    "lod_tris": [
-    6904,
-    1162,
+    7352,
+    1178,
     140
    ],
-   "model_height": 0.937,
-   "model_radius": 1.541,
+   "model_height": 0.935,
+   "model_radius": 1.753,
    "note": "chigaya with crabgrass at its foot, radius 1.3 m",
-   "tris": 6904
+   "tris": 7352
   },
   "Tree_Potted_0": {
    "class": "pot",
@@ -6027,14 +5667,14 @@
     80
    ],
    "lod_tris": [
-    2973,
-    644,
+    2974,
+    700,
     75
    ],
    "model_height": 0.586,
    "model_radius": 0.47,
    "note": "three pots: geranium, white periwinkle, money tree",
-   "tris": 2973
+   "tris": 2974
   },
   "Tree_Potted_1": {
    "class": "pot",
@@ -6046,14 +5686,14 @@
     80
    ],
    "lod_tris": [
-    1784,
+    1809,
     533,
     34
    ],
-   "model_height": 0.484,
+   "model_height": 0.508,
    "model_radius": 0.409,
    "note": "salmon planter full of pink periwinkle",
-   "tris": 1784
+   "tris": 1809
   },
   "Tree_Potted_2": {
    "class": "pot",
@@ -6065,14 +5705,14 @@
     80
    ],
    "lod_tris": [
-    2042,
-    625,
+    2170,
+    491,
     34
    ],
    "model_height": 1.099,
    "model_radius": 0.305,
    "note": "blue school pot, morning glory on rings",
-   "tris": 2042
+   "tris": 2170
   },
   "Tree_Potted_3": {
    "class": "pot",
@@ -6084,14 +5724,14 @@
     80
    ],
    "lod_tris": [
-    1802,
-    584,
+    1860,
+    500,
     18
    ],
    "model_height": 0.997,
    "model_radius": 0.396,
    "note": "planter with a bar and strings, morning glory",
-   "tris": 1802
+   "tris": 1860
   },
   "Tree_Cherry": {
    "class": "landmark",
@@ -6105,15 +5745,15 @@
     0
    ],
    "lod_tris": [
-    22470,
-    4898,
+    22560,
+    4938,
     1588,
     346
    ],
-   "model_height": 7.543,
-   "model_radius": 4.111,
+   "model_height": 7.677,
+   "model_radius": 4.291,
    "note": "old Somei-yoshino, one nest of the webworm",
-   "tris": 22470,
+   "tris": 22560,
    "trunk_radius": 0.24
   },
   "Tree_Broadleaf_0": {
@@ -6128,15 +5768,15 @@
     0
    ],
    "lod_tris": [
-    17104,
-    5720,
+    16458,
+    5144,
     1588,
     346
    ],
-   "model_height": 12.81,
-   "model_radius": 6.31,
+   "model_height": 13.007,
+   "model_radius": 6.473,
    "note": "large zelkova",
-   "tris": 17104,
+   "tris": 16458,
    "trunk_radius": 0.34
   },
   "Tree_Broadleaf_1": {
@@ -6151,15 +5791,15 @@
     0
    ],
    "lod_tris": [
-    21280,
-    7950,
+    20568,
+    7966,
     1588,
     346
    ],
-   "model_height": 13.359,
-   "model_radius": 6.787,
+   "model_height": 13.396,
+   "model_radius": 6.678,
    "note": "camphor",
-   "tris": 21280,
+   "tris": 20568,
    "trunk_radius": 0.45
   },
   "Tree_FlowerBed": {
@@ -6172,14 +5812,14 @@
     80
    ],
    "lod_tris": [
-    5809,
-    805,
-    56
+    5961,
+    835,
+    68
    ],
    "model_height": 0.475,
-   "model_radius": 0.647,
+   "model_radius": 0.596,
    "note": "marigolds in half-buried hollow blocks; 1 m, tiles along X",
-   "tris": 5809
+   "tris": 5961
   },
   "Tree_FlowerBed_B": {
    "class": "bed",
@@ -6191,14 +5831,14 @@
     80
    ],
    "lod_tris": [
-    5769,
+    5881,
     1191,
     28
    ],
    "model_height": 0.475,
-   "model_radius": 0.65,
+   "model_radius": 0.779,
    "note": "no border: two four-o'clocks, white periwinkle, foxtail, sown by themselves",
-   "tris": 5769
+   "tris": 5881
   },
   "Tree_GreenCurtain": {
    "class": "pots",
@@ -6211,14 +5851,14 @@
     80
    ],
    "lod_tris": [
-    7401,
-    1565,
+    7754,
+    1584,
     87
    ],
    "model_height": 2.269,
    "model_radius": 1.014,
    "note": "morning glory on a net, closed in the evening",
-   "tris": 7401
+   "tris": 7754
   },
   "Tree_GreenCurtain_B": {
    "class": "pots",
@@ -6231,14 +5871,14 @@
     80
    ],
    "lod_tris": [
-    7797,
-    1569,
+    7951,
+    1567,
     54
    ],
-   "model_height": 2.36,
-   "model_radius": 1.01,
+   "model_height": 2.37,
+   "model_radius": 1.011,
    "note": "bitter melon on a net, fruit, straw on the planters",
-   "tris": 7797
+   "tris": 7951
   },
   "Tree_CropRow": {
    "class": "row",
@@ -6251,14 +5891,14 @@
     100
    ],
    "lod_tris": [
-    7984,
-    1710,
+    7986,
+    1458,
     36
    ],
    "model_height": 1.869,
-   "model_radius": 1.668,
+   "model_radius": 1.633,
    "note": "tomatoes on a frame, dying from below",
-   "tris": 7984
+   "tris": 7986
   },
   "Tree_CropRow_B": {
    "class": "row",
@@ -6271,14 +5911,14 @@
     100
    ],
    "lod_tris": [
-    5835,
-    1532,
+    6840,
+    1529,
     67
    ],
-   "model_height": 1.031,
+   "model_height": 0.929,
    "model_radius": 1.631,
    "note": "egg-plants on stakes",
-   "tris": 5835
+   "tris": 6840
   },
   "Tree_CropRow_C": {
    "class": "row",
@@ -6291,14 +5931,14 @@
     100
    ],
    "lod_tris": [
-    6785,
-    1606,
+    7021,
+    1326,
     16
    ],
    "model_height": 1.922,
    "model_radius": 1.693,
    "note": "cucumbers on a net, nearly over",
-   "tris": 6785
+   "tris": 7021
   },
   "Tree_CropRow_Taro": {
    "class": "row",
@@ -6312,11 +5952,11 @@
    ],
    "lod_tris": [
     6242,
-    1800,
+    1433,
     36
    ],
-   "model_height": 1.057,
-   "model_radius": 1.913,
+   "model_height": 1.074,
+   "model_radius": 1.922,
    "note": "taro",
    "tris": 6242
   },
@@ -6330,14 +5970,14 @@
     120
    ],
    "lod_tris": [
-    4259,
-    675,
+    5911,
+    663,
     66
    ],
    "model_height": 1.8,
-   "model_radius": 0.682,
+   "model_radius": 0.662,
    "note": "five sunflowers, four open, tied to a cane",
-   "tris": 4259
+   "tris": 5911
   },
   "Tree_TallWeeds": {
    "class": "row",
@@ -6349,14 +5989,14 @@
     80
    ],
    "lod_tris": [
-    7422,
-    1602,
-    192
+    7970,
+    1676,
+    202
    ],
    "model_height": 0.8,
-   "model_radius": 1.229,
+   "model_radius": 1.262,
    "note": "susuki, tall foxtail, fleabane in flower, radius 0.95 m",
-   "tris": 7422
+   "tris": 7970
   },
   "Tree_TallWeeds_B": {
    "class": "row",
@@ -6368,14 +6008,14 @@
     80
    ],
    "lod_tris": [
-    6289,
-    1690,
+    7836,
+    1796,
     212
    ],
    "model_height": 0.84,
-   "model_radius": 1.63,
+   "model_radius": 1.698,
    "note": "dense foxtail with fleabane and goldenrod, radius 1.2 m",
-   "tris": 6289
+   "tris": 7836
   },
   "Tree_StreetTree": {
    "class": "tree",
@@ -6389,15 +6029,15 @@
     0
    ],
    "lod_tris": [
-    15810,
-    4974,
+    15812,
+    4040,
     1088,
     246
    ],
-   "model_height": 7.863,
-   "model_radius": 3.518,
+   "model_height": 7.849,
+   "model_radius": 3.393,
    "note": "zelkova 7.8 m, 28 cm trunk, cast-iron grate",
-   "tris": 15810,
+   "tris": 15812,
    "trunk_radius": 0.17
   },
   "Tree_StreetTree_B": {
@@ -6412,15 +6052,15 @@
     0
    ],
    "lod_tris": [
-    15828,
-    4580,
+    15824,
+    4540,
     1088,
     246
    ],
-   "model_height": 5.128,
-   "model_radius": 2.598,
+   "model_height": 5.231,
+   "model_radius": 2.576,
    "note": "flowering dogwood 5.3 m, fruit and brown edges of August, grate",
-   "tris": 15828,
+   "tris": 15824,
    "trunk_radius": 0.12
   },
   "Tree_StreetTree_C": {
@@ -6435,15 +6075,15 @@
     0
    ],
    "lod_tris": [
-    15874,
-    4912,
+    15778,
+    4946,
     1088,
     246
    ],
-   "model_height": 5.004,
-   "model_radius": 2.515,
+   "model_height": 5.069,
+   "model_radius": 2.642,
    "note": "crape myrtle in bloom, several stems, grate",
-   "tris": 15874,
+   "tris": 15778,
    "trunk_radius": 0.24
   },
   "Tree_StreetTree_D": {
@@ -6458,15 +6098,15 @@
     0
    ],
    "lod_tris": [
-    15840,
-    4134,
+    15844,
+    4120,
     1088,
     246
    ],
-   "model_height": 7.71,
-   "model_radius": 1.6,
+   "model_height": 7.674,
+   "model_radius": 1.703,
    "note": "young ginkgo 7.7 m, a narrow spire, grate",
-   "tris": 15840,
+   "tris": 15844,
    "trunk_radius": 0.16
   },
   "Tree_StreetTree_E": {
@@ -6481,15 +6121,15 @@
     0
    ],
    "lod_tris": [
-    15844,
-    4886,
+    15788,
+    4791,
     1088,
     246
    ],
-   "model_height": 6.162,
-   "model_radius": 3.558,
+   "model_height": 6.113,
+   "model_radius": 3.568,
    "note": "cherry 6 m, low umbrella, stubs and suckers, grate",
-   "tris": 15844,
+   "tris": 15788,
    "trunk_radius": 0.18
   },
   "Tree_GardenTree": {
@@ -6509,8 +6149,8 @@
     1088,
     246
    ],
-   "model_height": 4.85,
-   "model_radius": 1.846,
+   "model_height": 4.846,
+   "model_radius": 1.847,
    "note": "kinmokusei cut to an egg",
    "tris": 15818,
    "trunk_radius": 0.2
@@ -6527,15 +6167,15 @@
     0
    ],
    "lod_tris": [
-    15796,
-    3988,
+    15824,
+    4056,
     1088,
     246
    ],
-   "model_height": 4.662,
-   "model_radius": 2.421,
+   "model_height": 4.686,
+   "model_radius": 2.439,
    "note": "crape myrtle in bloom without a grate",
-   "tris": 15796,
+   "tris": 15824,
    "trunk_radius": 0.24
   },
   "Tree_VineWall": {
@@ -6548,14 +6188,14 @@
     120
    ],
    "lod_tris": [
-    7876,
-    1940,
+    7792,
+    1954,
     176
    ],
    "model_height": 1.4,
-   "model_radius": 1.048,
+   "model_radius": 1.078,
    "note": "ivy (Hedera) from the foot of a wall: old wood, leaf mosaic, young shoots over the coping",
-   "tris": 7876
+   "tris": 7792
   },
   "Tree_GardenMix": {
    "class": "shrub",
@@ -6567,14 +6207,14 @@
     120
    ],
    "lod_tris": [
-    7271,
+    7517,
     1822,
     142
    ],
    "model_height": 1.08,
-   "model_radius": 0.9,
+   "model_radius": 0.871,
    "note": "hydrangea after bloom, field stones, marigolds, white periwinkle",
-   "tris": 7271
+   "tris": 7517
   },
   "Tree_GardenMix_B": {
    "class": "shrub",
@@ -6586,14 +6226,14 @@
     120
    ],
    "lod_tris": [
-    6759,
+    6877,
     1689,
     162
    ],
    "model_height": 1.08,
-   "model_radius": 0.83,
+   "model_radius": 0.843,
    "note": "cotton rose, some flowers open, some rolled up; periwinkle",
-   "tris": 6759
+   "tris": 6877
   },
   "Tree_PottedCluster": {
    "class": "pots",
@@ -6606,14 +6246,14 @@
     80
    ],
    "lod_tris": [
-    7807,
-    1584,
+    7993,
+    1594,
     132
    ],
-   "model_height": 0.894,
+   "model_height": 0.899,
    "model_radius": 0.719,
    "note": "at the door: hydrangea after bloom in a blue pot, geranium, fish box of onions, one dead, empties",
-   "tris": 7807
+   "tris": 7993
   },
   "Tree_PottedCluster_B": {
    "class": "pots",
@@ -6626,14 +6266,14 @@
     80
    ],
    "lod_tris": [
-    5649,
-    1583,
+    6071,
+    1444,
     111
    ],
-   "model_height": 1.219,
-   "model_radius": 0.719,
+   "model_height": 1.196,
+   "model_radius": 0.682,
    "note": "tomatoes and egg-plant in a fish box and a tin, stakes, bucket of water",
-   "tris": 5649
+   "tris": 6071
   },
   "Tree_PottedCluster_C": {
    "class": "pots",
@@ -6646,14 +6286,14 @@
     80
    ],
    "lod_tris": [
-    6737,
-    1527,
+    6960,
+    1599,
     213
    ],
    "model_height": 0.905,
    "model_radius": 0.713,
    "note": "plank on two blocks with a row of small pots, red hibiscus beside it",
-   "tris": 6737
+   "tris": 6960
   },
   "Tree_GrassPatch_B": {
    "class": "row",
@@ -6665,14 +6305,14 @@
     80
    ],
    "lod_tris": [
-    6940,
-    1248,
-    144
+    7839,
+    1484,
+    140
    ],
-   "model_height": 0.779,
-   "model_radius": 1.75,
+   "model_height": 0.765,
+   "model_radius": 1.724,
    "note": "kazekusa and foxtail",
-   "tris": 6940
+   "tris": 7839
   },
   "Tree_GrassPatch_C": {
    "class": "row",
@@ -6684,14 +6324,14 @@
     80
    ],
    "lod_tris": [
-    6422,
-    1038,
-    116
+    7707,
+    1206,
+    118
    ],
-   "model_height": 0.854,
-   "model_radius": 1.461,
+   "model_height": 0.871,
+   "model_radius": 1.468,
    "note": "a young susuki in chigaya",
-   "tris": 6422
+   "tris": 7707
   },
   "Tree_GrassPatch_D": {
    "class": "row",
@@ -6703,14 +6343,14 @@
     80
    ],
    "lod_tris": [
-    5967,
-    1238,
-    142
+    7822,
+    1546,
+    144
    ],
-   "model_height": 0.935,
-   "model_radius": 1.508,
+   "model_height": 0.932,
+   "model_radius": 1.604,
    "note": "foxtail with old straw below",
-   "tris": 5967
+   "tris": 7822
   },
   "Tree_TallWeeds_C": {
    "class": "row",
@@ -6722,14 +6362,14 @@
     80
    ],
    "lod_tris": [
-    5926,
-    1314,
-    156
+    6807,
+    1608,
+    166
    ],
    "model_height": 0.78,
    "model_radius": 1.361,
    "note": "chigaya and kazekusa with a susuki at the side",
-   "tris": 5926
+   "tris": 6807
   },
   "Tree_TallWeeds_D": {
    "class": "row",
@@ -6741,14 +6381,14 @@
     80
    ],
    "lod_tris": [
-    6165,
-    1444,
-    200
+    7842,
+    1640,
+    214
    ],
    "model_height": 0.81,
-   "model_radius": 1.347,
+   "model_radius": 1.297,
    "note": "horseweed and fleabane over foxtail",
-   "tris": 6165
+   "tris": 7842
   },
   "Tree_Weeds_B": {
    "class": "bed",
@@ -6760,14 +6400,14 @@
     80
    ],
    "lod_tris": [
-    2620,
-    570,
-    66
+    3910,
+    630,
+    72
    ],
    "model_height": 0.48,
-   "model_radius": 0.856,
+   "model_radius": 0.939,
    "note": "low: lying crabgrass, goosegrass, a few sedges",
-   "tris": 2620
+   "tris": 3910
   },
   "Tree_Weeds_C": {
    "class": "bed",
@@ -6779,14 +6419,14 @@
     80
    ],
    "lod_tris": [
-    3349,
-    872,
-    66
+    4629,
+    1194,
+    70
    ],
    "model_height": 0.54,
-   "model_radius": 0.959,
+   "model_radius": 0.924,
    "note": "golden foxtail over crabgrass, old straw below",
-   "tris": 3349
+   "tris": 4629
   },
   "Tree_Weeds_D": {
    "class": "bed",
@@ -6798,14 +6438,14 @@
     80
    ],
    "lod_tris": [
-    3234,
-    784,
-    70
+    4770,
+    910,
+    76
    ],
    "model_height": 0.56,
-   "model_radius": 0.787,
+   "model_radius": 0.824,
    "note": "kazekusa tufts with their violet haze over crabgrass",
-   "tris": 3234
+   "tris": 4770
   },
   "Tree_Weeds_E": {
    "class": "bed",
@@ -6817,14 +6457,14 @@
     80
    ],
    "lod_tris": [
-    2784,
-    938,
-    74
+    4486,
+    1102,
+    78
    ],
    "model_height": 0.54,
-   "model_radius": 1.015,
+   "model_radius": 1.046,
    "note": "a long stand of foxtail with mugwort",
-   "tris": 2784
+   "tris": 4486
   },
   "Tree_VineWall_B": {
    "class": "shrub",
@@ -6836,14 +6476,14 @@
     120
    ],
    "lod_tris": [
-    7866,
-    1874,
+    7786,
+    1928,
     176
    ],
    "model_height": 1.4,
-   "model_radius": 1.043,
+   "model_radius": 1.066,
    "note": "yabugarashi (Cayratia japonica) hanging over a wall, five leaflets, flat umbels",
-   "tris": 7866
+   "tris": 7786
   },
   "Tree_VineWall_C": {
    "class": "shrub",
@@ -6855,14 +6495,14 @@
     120
    ],
    "lod_tris": [
-    7762,
-    1936,
+    7696,
+    1894,
     176
    ],
    "model_height": 1.4,
-   "model_radius": 0.984,
+   "model_radius": 0.936,
    "note": "hekusokazura (Paederia foetida) in flower over a wall",
-   "tris": 7762
+   "tris": 7696
   },
   "Tree_VineWall_D": {
    "class": "shrub",
@@ -6874,14 +6514,14 @@
     120
    ],
    "lod_tris": [
-    7848,
-    1932,
+    7762,
+    1882,
     160
    ],
    "model_height": 1.4,
-   "model_radius": 1.107,
+   "model_radius": 0.982,
    "note": "tsuta (Parthenocissus tricuspidata) from the foot of a wall",
-   "tris": 7848
+   "tris": 7762
   },
   "Tree_VineWall_E": {
    "class": "shrub",
@@ -6893,14 +6533,14 @@
     120
    ],
    "lod_tris": [
-    7772,
-    1550,
+    7798,
+    1532,
     176
    ],
    "model_height": 1.4,
-   "model_radius": 1.003,
+   "model_radius": 1.053,
    "note": "ivy that comes over the wall from the garden and hangs",
-   "tris": 7772
+   "tris": 7798
   },
   "Tree_VineWall_F": {
    "class": "shrub",
@@ -6912,14 +6552,14 @@
     120
    ],
    "lod_tris": [
-    7828,
-    1208,
+    7824,
+    1054,
     176
    ],
    "model_height": 1.4,
-   "model_radius": 0.969,
+   "model_radius": 0.952,
    "note": "karasu-uri (Trichosanthes cucumeroides) with green fruits over a wall",
-   "tris": 7828
+   "tris": 7824
   },
   "Tree_Bamboo_B": {
    "class": "tree",
@@ -6973,14 +6613,14 @@
     120
    ],
    "lod_tris": [
-    7114,
-    1124,
-    276
+    7990,
+    1128,
+    274
    ],
-   "model_height": 1.385,
-   "model_radius": 0.779,
+   "model_height": 1.402,
+   "model_radius": 0.758,
    "note": "photinia, cut once less: long red shoots",
-   "tris": 7114
+   "tris": 7990
   },
   "Tree_Hedge_E": {
    "class": "shrub",
@@ -6992,14 +6632,14 @@
     120
    ],
    "lod_tris": [
-    7264,
-    1598,
-    276
+    7784,
+    1618,
+    274
    ],
    "model_height": 1.332,
-   "model_radius": 0.757,
+   "model_radius": 0.759,
    "note": "inutsuge (Japanese holly), clean cut",
-   "tris": 7264
+   "tris": 7784
   },
   "Tree_Hedge_F": {
    "class": "shrub",
@@ -7011,14 +6651,14 @@
     120
    ],
    "lod_tris": [
-    6882,
-    1518,
-    276
+    7520,
+    1528,
+    274
    ],
    "model_height": 1.332,
-   "model_radius": 0.772,
+   "model_radius": 0.763,
    "note": "inutsuge with a thin place",
-   "tris": 6882
+   "tris": 7520
   },
   "Tree_Hedge_G": {
    "class": "shrub",
@@ -7030,14 +6670,14 @@
     120
    ],
    "lod_tris": [
-    7286,
-    1664,
-    276
+    7792,
+    1690,
+    274
    ],
    "model_height": 1.332,
-   "model_radius": 0.773,
+   "model_radius": 0.759,
    "note": "inutsuge, regrown",
-   "tris": 7286
+   "tris": 7792
   },
   "Tree_Hedge_H": {
    "class": "shrub",
@@ -7049,14 +6689,14 @@
     120
    ],
    "lod_tris": [
-    7620,
-    1668,
-    276
+    7990,
+    1050,
+    272
    ],
-   "model_height": 1.387,
-   "model_radius": 0.751,
+   "model_height": 1.402,
+   "model_radius": 0.766,
    "note": "sasanqua hedge",
-   "tris": 7620
+   "tris": 7990
   },
   "Tree_Hedge_I": {
    "class": "shrub",
@@ -7068,14 +6708,14 @@
     120
    ],
    "lod_tris": [
-    6766,
-    1534,
-    274
+    7990,
+    1072,
+    266
    ],
-   "model_height": 1.404,
-   "model_radius": 0.764,
+   "model_height": 1.387,
+   "model_radius": 0.755,
    "note": "sasanqua, one plant died",
-   "tris": 6766
+   "tris": 7990
   },
   "Tree_Hedge_J": {
    "class": "shrub",
@@ -7087,14 +6727,14 @@
     120
    ],
    "lod_tris": [
-    7970,
-    1714,
-    276
+    7990,
+    1078,
+    274
    ],
-   "model_height": 1.441,
-   "model_radius": 0.749,
+   "model_height": 1.447,
+   "model_radius": 0.764,
    "note": "sasanqua with a fringe of uncut shoots",
-   "tris": 7970
+   "tris": 7990
   },
   "Tree_Hedge_K": {
    "class": "shrub",
@@ -7106,14 +6746,14 @@
     120
    ],
    "lod_tris": [
-    7202,
-    1774,
-    282
+    7990,
+    1702,
+    276
    ],
-   "model_height": 1.351,
-   "model_radius": 0.794,
+   "model_height": 1.384,
+   "model_radius": 0.748,
    "note": "privet",
-   "tris": 7202
+   "tris": 7990
   },
   "Tree_Hedge_L": {
    "class": "shrub",
@@ -7125,14 +6765,14 @@
     120
    ],
    "lod_tris": [
-    7976,
-    1806,
-    282
+    7990,
+    1714,
+    276
    ],
-   "model_height": 1.398,
-   "model_radius": 0.764,
+   "model_height": 1.405,
+   "model_radius": 0.786,
    "note": "privet, shaggy",
-   "tris": 7976
+   "tris": 7990
   },
   "Tree_PineNiwaki_B": {
    "class": "shrub",
@@ -7144,14 +6784,14 @@
     120
    ],
    "lod_tris": [
-    6660,
-    1650,
+    6174,
+    1588,
     248
    ],
-   "model_height": 2.8,
-   "model_radius": 1.668,
+   "model_height": 2.884,
+   "model_radius": 1.821,
    "note": "low, a long arm on a pole",
-   "tris": 6660
+   "tris": 6174
   },
   "Tree_PineNiwaki_C": {
    "class": "shrub",
@@ -7163,14 +6803,14 @@
     120
    ],
    "lod_tris": [
-    7174,
-    1762,
-    262
+    6898,
+    1744,
+    274
    ],
-   "model_height": 3.053,
-   "model_radius": 1.584,
+   "model_height": 3.162,
+   "model_radius": 1.934,
    "note": "seven clouds, old thick foot",
-   "tris": 7174
+   "tris": 6898
   },
   "Tree_Shrub_C": {
    "class": "shrub",
@@ -7182,14 +6822,14 @@
     120
    ],
    "lod_tris": [
-    7930,
-    1366,
-    272
+    7990,
+    1324,
+    270
    ],
-   "model_height": 2.446,
-   "model_radius": 1.023,
+   "model_height": 2.461,
+   "model_radius": 1.042,
    "note": "tsubaki: small tree with pale stems, bare to the knee",
-   "tris": 7930
+   "tris": 7990
   },
   "Tree_Shrub_D": {
    "class": "shrub",
@@ -7201,14 +6841,14 @@
     120
    ],
    "lod_tris": [
-    7984,
-    1808,
-    272
+    7990,
+    1814,
+    276
    ],
-   "model_height": 2.254,
-   "model_radius": 1.072,
+   "model_height": 2.252,
+   "model_radius": 1.082,
    "note": "privet run wild",
-   "tris": 7984
+   "tris": 7990
   },
   "Tree_Shrub_E": {
    "class": "shrub",
@@ -7220,14 +6860,14 @@
     120
    ],
    "lod_tris": [
-    5816,
-    1690,
-    222
+    4830,
+    1482,
+    196
    ],
-   "model_height": 2.072,
-   "model_radius": 1.217,
+   "model_height": 2.0,
+   "model_radius": 1.311,
    "note": "yatsude (fatsia): umbrellas of lobed leaves",
-   "tris": 5816
+   "tris": 4830
   },
   "Tree_Shrub_F": {
    "class": "shrub",
@@ -7239,14 +6879,14 @@
     120
    ],
    "lod_tris": [
-    7280,
+    7950,
     1388,
     224
    ],
-   "model_height": 1.896,
-   "model_radius": 1.047,
+   "model_height": 1.905,
+   "model_radius": 1.062,
    "note": "aoki of the wood's edge, black tips",
-   "tris": 7280
+   "tris": 7950
   },
   "Tree_Shrub_G": {
    "class": "shrub",
@@ -7258,14 +6898,14 @@
     120
    ],
    "lod_tris": [
-    7956,
-    1806,
-    294
+    7990,
+    1856,
+    292
    ],
-   "model_height": 2.589,
-   "model_radius": 1.102,
+   "model_height": 2.582,
+   "model_radius": 1.071,
    "note": "oleander in flower",
-   "tris": 7956
+   "tris": 7990
   },
   "Tree_Shrub_H": {
    "class": "shrub",
@@ -7277,14 +6917,14 @@
     120
    ],
    "lod_tris": [
-    6388,
+    6754,
     1920,
     298
    ],
    "model_height": 1.784,
-   "model_radius": 1.299,
+   "model_radius": 1.249,
    "note": "nandina with green panicles",
-   "tris": 6388
+   "tris": 6754
   },
   "Plant_Aoki": {
    "class": "shrub",
@@ -7296,14 +6936,14 @@
     120
    ],
    "lod_tris": [
-    4744,
+    6558,
     934,
     146
    ],
-   "model_height": 1.766,
-   "model_radius": 0.737,
+   "model_height": 1.782,
+   "model_radius": 0.751,
    "note": "aoki behind a wall; its front leans on the wall",
-   "tris": 4744
+   "tris": 6558
   },
   "Plant_Aoki_B": {
    "class": "shrub",
@@ -7315,14 +6955,14 @@
     120
    ],
    "lod_tris": [
-    4744,
+    6558,
     934,
     146
    ],
-   "model_height": 1.717,
-   "model_radius": 0.807,
+   "model_height": 1.708,
+   "model_radius": 0.795,
    "note": "the same with gold dust",
-   "tris": 4744
+   "tris": 6558
   },
   "Plant_Aoki_C": {
    "class": "shrub",
@@ -7334,14 +6974,14 @@
     120
    ],
    "lod_tris": [
-    4754,
+    6576,
     880,
     144
    ],
-   "model_height": 1.727,
-   "model_radius": 0.68,
+   "model_height": 1.725,
+   "model_radius": 0.711,
    "note": "",
-   "tris": 4754
+   "tris": 6576
   },
   "Plant_Nandina": {
    "class": "shrub",
@@ -7353,14 +6993,14 @@
     120
    ],
    "lod_tris": [
-    5684,
+    6014,
     1700,
     264
    ],
    "model_height": 1.906,
-   "model_radius": 1.016,
+   "model_radius": 1.014,
    "note": "nandina at a corner of a wall",
-   "tris": 5684
+   "tris": 6014
   },
   "Plant_Yatsude": {
    "class": "shrub",
@@ -7372,14 +7012,14 @@
     120
    ],
    "lod_tris": [
-    3492,
-    1026,
-    210
+    2946,
+    906,
+    182
    ],
-   "model_height": 1.826,
-   "model_radius": 0.867,
+   "model_height": 1.851,
+   "model_radius": 0.998,
    "note": "fatsia behind a wall",
-   "tris": 3492
+   "tris": 2946
   },
   "Plant_Yatsude_B": {
    "class": "shrub",
@@ -7391,14 +7031,14 @@
     120
    ],
    "lod_tris": [
-    3644,
-    1096,
-    236
+    3078,
+    972,
+    204
    ],
-   "model_height": 1.938,
-   "model_radius": 0.979,
+   "model_height": 1.816,
+   "model_radius": 1.035,
    "note": "",
-   "tris": 3644
+   "tris": 3078
   },
   "Tree_Yard_Kaki": {
    "class": "tree",
@@ -7412,15 +7052,15 @@
     0
    ],
    "lod_tris": [
-    10056,
-    1945,
-    1022,
+    11790,
+    2579,
+    1004,
     246
    ],
-   "model_height": 3.435,
-   "model_radius": 1.823,
+   "model_height": 3.38,
+   "model_radius": 1.686,
    "note": "persimmon of a yard, green fruit",
-   "tris": 10056,
+   "tris": 11790,
    "trunk_radius": 0.1
   },
   "Tree_Yard_Maple": {
@@ -7435,15 +7075,15 @@
     0
    ],
    "lod_tris": [
-    11264,
-    1668,
-    998,
+    11486,
+    1754,
+    1030,
     246
    ],
-   "model_height": 3.124,
-   "model_radius": 1.824,
+   "model_height": 3.095,
+   "model_radius": 1.747,
    "note": "iroha maple of a yard",
-   "tris": 11264,
+   "tris": 11486,
    "trunk_radius": 0.08
   },
   "Tree_Yard_Oak": {
@@ -7458,15 +7098,15 @@
     0
    ],
    "lod_tris": [
-    14544,
-    2524,
+    14632,
+    2776,
     1088,
     246
    ],
-   "model_height": 3.573,
-   "model_radius": 1.303,
+   "model_height": 3.618,
+   "model_radius": 1.32,
    "note": "clipped shirakashi of a yard",
-   "tris": 14544,
+   "tris": 14632,
    "trunk_radius": 0.12
   },
   "Tree_CropRow_D": {
@@ -7480,14 +7120,14 @@
     100
    ],
    "lod_tris": [
-    7212,
-    1780,
+    7188,
+    1380,
     36
    ],
    "model_height": 1.844,
-   "model_radius": 1.647,
+   "model_radius": 1.631,
    "note": "tomatoes, more of them dead",
-   "tris": 7212
+   "tris": 7188
   },
   "Tree_CropRow_E": {
    "class": "row",
@@ -7500,14 +7140,14 @@
     100
    ],
    "lod_tris": [
-    3675,
-    688,
+    4125,
+    618,
     67
    ],
-   "model_height": 1.03,
+   "model_height": 0.871,
    "model_radius": 1.633,
    "note": "egg-plants cut back for autumn",
-   "tris": 3675
+   "tris": 4125
   },
   "Tree_CropRow_Imo": {
    "class": "row",
@@ -7521,10 +7161,10 @@
    ],
    "lod_tris": [
     5652,
-    1109,
+    763,
     18
    ],
-   "model_height": 0.353,
+   "model_height": 0.299,
    "model_radius": 1.64,
    "note": "sweet potatoes",
    "tris": 5652
@@ -7541,7 +7181,7 @@
    ],
    "lod_tris": [
     5412,
-    1039,
+    913,
     48
    ],
    "model_height": 0.629,
@@ -7565,7 +7205,7 @@
     64
    ],
    "model_height": 0.662,
-   "model_radius": 1.668,
+   "model_radius": 1.669,
    "note": "leeks",
    "tris": 5282
   },
@@ -7581,7 +7221,7 @@
    ],
    "lod_tris": [
     5756,
-    1739,
+    1691,
     44
    ],
    "model_height": 1.306,
@@ -7601,11 +7241,11 @@
    ],
    "lod_tris": [
     6098,
-    1758,
+    1401,
     36
    ],
-   "model_height": 1.158,
-   "model_radius": 1.922,
+   "model_height": 1.178,
+   "model_radius": 1.916,
    "note": "taro, lower",
    "tris": 6098
   },
@@ -7620,14 +7260,14 @@
     80
    ],
    "lod_tris": [
-    7928,
-    1553,
+    7958,
+    1541,
     100
    ],
    "model_height": 2.25,
-   "model_radius": 1.001,
+   "model_radius": 1.003,
    "note": "bitter melon, half a net full, fish boxes",
-   "tris": 7928
+   "tris": 7958
   },
   "Tree_PottedCluster_D": {
    "class": "pots",
@@ -7640,14 +7280,14 @@
     80
    ],
    "lod_tris": [
-    7367,
-    1579,
+    7742,
+    1531,
     215
    ],
    "model_height": 0.86,
    "model_radius": 0.677,
    "note": "row of blocks as a shelf, chrysanthemums on stakes, hibiscus",
-   "tris": 7367
+   "tris": 7742
   },
   "Tree_PottedCluster_E": {
    "class": "pots",
@@ -7660,14 +7300,14 @@
     80
    ],
    "lod_tris": [
-    6947,
-    1563,
+    7069,
+    1571,
     170
    ],
    "model_height": 0.648,
    "model_radius": 0.689,
    "note": "fish boxes askew on a plank: onions, chives, perilla",
-   "tris": 6947
+   "tris": 7069
   },
   "Tree_PottedCluster_F": {
    "class": "pots",
@@ -7680,14 +7320,14 @@
     80
    ],
    "lod_tris": [
-    5414,
-    1596,
+    5778,
+    1584,
     208
    ],
    "model_height": 0.947,
    "model_radius": 0.702,
    "note": "stacks of empty pots, bucket of poles, hose, watering can",
-   "tris": 5414
+   "tris": 5778
   },
   "Tree_PottedCluster_G": {
    "class": "pots",
@@ -7700,14 +7340,14 @@
     80
    ],
    "lod_tris": [
-    6688,
-    1541,
+    6921,
+    1493,
     151
    ],
    "model_height": 1.345,
    "model_radius": 0.732,
    "note": "old house: lady palm in the blue pot, kumquat, fern, omoto",
-   "tris": 6688
+   "tris": 6921
   },
   "Tree_PottedCluster_H": {
    "class": "pots",
@@ -7720,14 +7360,14 @@
     80
    ],
    "lod_tris": [
-    7973,
-    1530,
+    7968,
+    1563,
     154
    ],
    "model_height": 0.835,
-   "model_radius": 0.73,
+   "model_radius": 0.734,
    "note": "crate as a table, geranium, egg-plant in a fish box",
-   "tris": 7973
+   "tris": 7968
   },
   "Tree_Potted_10": {
    "class": "pot",
@@ -7739,14 +7379,14 @@
     80
    ],
    "lod_tris": [
-    2398,
-    627,
+    2423,
+    525,
     59
    ],
-   "model_height": 1.111,
+   "model_height": 1.088,
    "model_radius": 0.406,
    "note": "tomato that dies from below, bucket of water",
-   "tris": 2398
+   "tris": 2423
   },
   "Tree_Potted_11": {
    "class": "pot",
@@ -7758,14 +7398,14 @@
     80
    ],
    "lod_tris": [
-    1726,
+    1774,
     579,
     92
    ],
    "model_height": 0.604,
    "model_radius": 0.459,
    "note": "a dead one, one full of weeds, the watering can",
-   "tris": 1726
+   "tris": 1774
   },
   "Tree_Potted_4": {
    "class": "pot",
@@ -7777,14 +7417,14 @@
     80
    ],
    "lod_tris": [
-    2213,
+    2238,
     390,
     38
    ],
    "model_height": 0.621,
    "model_radius": 0.38,
    "note": "aloe in a brown glazed pot",
-   "tris": 2213
+   "tris": 2238
   },
   "Tree_Potted_5": {
    "class": "pot",
@@ -7797,7 +7437,7 @@
    ],
    "lod_tris": [
     2002,
-    340,
+    302,
     22
    ],
    "model_height": 1.109,
@@ -7815,14 +7455,14 @@
     80
    ],
    "lod_tris": [
-    2994,
-    675,
+    2999,
+    689,
     38
    ],
    "model_height": 0.55,
-   "model_radius": 0.407,
+   "model_radius": 0.406,
    "note": "fish box: onions, chives, perilla",
-   "tris": 2994
+   "tris": 2999
   },
   "Tree_Potted_7": {
    "class": "pot",
@@ -7834,14 +7474,14 @@
     80
    ],
    "lod_tris": [
-    2420,
-    542,
+    2624,
+    524,
     75
    ],
    "model_height": 0.475,
    "model_radius": 0.464,
    "note": "spider plant on a block, stacks of empty pots",
-   "tris": 2420
+   "tris": 2624
   },
   "Tree_Potted_8": {
    "class": "pot",
@@ -7853,14 +7493,14 @@
     80
    ],
    "lod_tris": [
-    2998,
+    2989,
     676,
     75
    ],
    "model_height": 0.767,
-   "model_radius": 0.465,
+   "model_radius": 0.468,
    "note": "three pots of chrysanthemums on stakes",
-   "tris": 2998
+   "tris": 2989
   },
   "Tree_Potted_9": {
    "class": "pot",
@@ -7872,14 +7512,14 @@
     80
    ],
    "lod_tris": [
-    2841,
-    606,
+    2922,
+    682,
     41
    ],
-   "model_height": 0.919,
+   "model_height": 0.925,
    "model_radius": 0.49,
    "note": "hydrangea after bloom, omoto",
-   "tris": 2841
+   "tris": 2922
   },
   "Tree_FlowerBed_C": {
    "class": "bed",
@@ -7891,14 +7531,14 @@
     80
    ],
    "lod_tris": [
-    5514,
-    1078,
-    48
+    5714,
+    1130,
+    52
    ],
    "model_height": 0.475,
-   "model_radius": 0.681,
+   "model_radius": 0.689,
    "note": "periwinkle white and pink behind a saw-tooth of bricks",
-   "tris": 5514
+   "tris": 5714
   },
   "Tree_FlowerBed_D": {
    "class": "bed",
@@ -7910,14 +7550,14 @@
     80
    ],
    "lod_tris": [
-    5433,
-    955,
-    44
+    5473,
+    975,
+    48
    ],
    "model_height": 0.475,
    "model_radius": 0.579,
    "note": "scarlet sage behind a plank on pegs",
-   "tris": 5433
+   "tris": 5473
   },
   "Tree_FlowerBed_E": {
    "class": "bed",
@@ -7929,14 +7569,14 @@
     80
    ],
    "lod_tris": [
-    5457,
-    948,
-    164
+    5979,
+    1188,
+    188
    ],
    "model_height": 0.475,
-   "model_radius": 0.605,
+   "model_radius": 0.629,
    "note": "feather celosia and marigold behind field stones",
-   "tris": 5457
+   "tris": 5979
   },
   "Tree_FlowerBed_F": {
    "class": "bed",
@@ -7948,14 +7588,14 @@
     80
    ],
    "lod_tris": [
-    5940,
-    1002,
-    72
+    5906,
+    1180,
+    96
    ],
    "model_height": 0.475,
-   "model_radius": 0.604,
+   "model_radius": 0.606,
    "note": "cockscomb and globe amaranth behind roof tiles",
-   "tris": 5940
+   "tris": 5906
   },
   "Tree_FlowerBed_G": {
    "class": "bed",
@@ -7967,14 +7607,14 @@
     80
    ],
    "lod_tris": [
-    5312,
-    720,
-    36
+    5818,
+    740,
+    56
    ],
    "model_height": 0.475,
-   "model_radius": 0.652,
+   "model_radius": 0.61,
    "note": "zinnias tied to poles, concrete kerb",
-   "tris": 5312
+   "tris": 5818
   },
   "Tree_FlowerBed_H": {
    "class": "bed",
@@ -7991,7 +7631,7 @@
     40
    ],
    "model_height": 0.475,
-   "model_radius": 0.656,
+   "model_radius": 0.655,
    "note": "a bed left to itself: marigolds as broad as they like, foxtail, a dead plant",
    "tris": 4475
   },
@@ -8119,14 +7759,14 @@
     80
    ],
    "lod_tris": [
-    5939,
-    998,
+    5965,
+    996,
     64
    ],
    "model_height": 0.45,
-   "model_radius": 0.636,
-   "note": "a metre of the town's long beds: marigold yellow and orange, red sage, cast kerb",
-   "tris": 5939
+   "model_radius": 0.647,
+   "note": "a piece of the town's long beds (1.0 or 1.2 m): marigold yellow and orange, red sage, cast kerb all round",
+   "tris": 5965
   },
   "Plant_StripBed_B": {
    "class": "bed",
@@ -8138,14 +7778,14 @@
     80
    ],
    "lod_tris": [
-    5451,
-    936,
+    5465,
+    934,
     64
    ],
    "model_height": 0.45,
-   "model_radius": 0.66,
-   "note": "a metre of the town's long beds: marigold yellow and orange, red sage, cast kerb",
-   "tris": 5451
+   "model_radius": 0.657,
+   "note": "a piece of the town's long beds (1.0 or 1.2 m): marigold yellow and orange, red sage, cast kerb all round",
+   "tris": 5465
   },
   "Plant_StripBed_C": {
    "class": "bed",
@@ -8157,14 +7797,14 @@
     80
    ],
    "lod_tris": [
-    5709,
-    984,
+    5727,
+    982,
     64
    ],
    "model_height": 0.45,
-   "model_radius": 0.632,
-   "note": "a metre of the town's long beds: marigold yellow and orange, red sage, cast kerb",
-   "tris": 5709
+   "model_radius": 0.631,
+   "note": "a piece of the town's long beds (1.0 or 1.2 m): marigold yellow and orange, red sage, cast kerb all round",
+   "tris": 5727
   },
   "Plant_StripBed_D": {
    "class": "bed",
@@ -8176,14 +7816,14 @@
     80
    ],
    "lod_tris": [
-    5791,
-    934,
+    5811,
+    932,
     64
    ],
    "model_height": 0.45,
-   "model_radius": 0.65,
-   "note": "a metre of the town's long beds: marigold yellow and orange, red sage, cast kerb",
-   "tris": 5791
+   "model_radius": 0.661,
+   "note": "a piece of the town's long beds (1.0 or 1.2 m): marigold yellow and orange, red sage, cast kerb all round",
+   "tris": 5811
   },
   "Plant_StripBed_E": {
    "class": "bed",
@@ -8195,14 +7835,14 @@
     80
    ],
    "lod_tris": [
-    5453,
-    950,
+    5481,
+    948,
     64
    ],
    "model_height": 0.45,
-   "model_radius": 0.647,
-   "note": "a metre of the town's long beds: marigold yellow and orange, red sage, cast kerb",
-   "tris": 5453
+   "model_radius": 0.644,
+   "note": "a piece of the town's long beds (1.0 or 1.2 m): marigold yellow and orange, red sage, cast kerb all round",
+   "tris": 5481
   },
   "Plant_StripBed_F": {
    "class": "bed",
@@ -8214,14 +7854,14 @@
     80
    ],
    "lod_tris": [
-    5114,
-    886,
+    5136,
+    884,
     60
    ],
    "model_height": 0.45,
-   "model_radius": 0.656,
-   "note": "a metre of the town's long beds: marigold yellow and orange, red sage, cast kerb",
-   "tris": 5114
+   "model_radius": 0.648,
+   "note": "a piece of the town's long beds (1.0 or 1.2 m): marigold yellow and orange, red sage, cast kerb all round",
+   "tris": 5136
   },
   "Plant_StripBed_G": {
    "class": "bed",
@@ -8233,14 +7873,14 @@
     80
    ],
    "lod_tris": [
-    5645,
-    954,
-    64
+    5685,
+    958,
+    70
    ],
    "model_height": 0.45,
-   "model_radius": 0.644,
-   "note": "a metre of the town's long beds: marigold yellow and orange, red sage, cast kerb",
-   "tris": 5645
+   "model_radius": 0.667,
+   "note": "a piece of the town's long beds (1.0 or 1.2 m): marigold yellow and orange, red sage, cast kerb all round",
+   "tris": 5685
   },
   "Plant_StripBed_H": {
    "class": "bed",
@@ -8252,14 +7892,14 @@
     80
    ],
    "lod_tris": [
-    5411,
-    942,
-    64
+    5449,
+    946,
+    70
    ],
    "model_height": 0.45,
-   "model_radius": 0.648,
-   "note": "a metre of the town's long beds: marigold yellow and orange, red sage, cast kerb",
-   "tris": 5411
+   "model_radius": 0.656,
+   "note": "a piece of the town's long beds (1.0 or 1.2 m): marigold yellow and orange, red sage, cast kerb all round",
+   "tris": 5449
   },
   "Tree_GardenMix_C": {
    "class": "shrub",
@@ -8271,14 +7911,14 @@
     120
    ],
    "lod_tris": [
-    7643,
+    7763,
     1432,
     54
    ],
    "model_height": 1.08,
-   "model_radius": 0.867,
+   "model_radius": 0.851,
    "note": "four-o'clocks magenta and white, feather celosia, marigolds",
-   "tris": 7643
+   "tris": 7763
   },
   "Tree_GardenMix_D": {
    "class": "shrub",
@@ -8290,14 +7930,14 @@
     120
    ],
    "lod_tris": [
-    7844,
-    1321,
+    7940,
+    1351,
     188
    ],
    "model_height": 1.08,
-   "model_radius": 0.981,
+   "model_radius": 0.976,
    "note": "tall zinnias on poles, sage, cockscomb",
-   "tris": 7844
+   "tris": 7940
   },
   "Tree_Sunflower_B": {
    "class": "shrub",
@@ -8309,14 +7949,14 @@
     120
    ],
    "lod_tris": [
-    3587,
+    4983,
     563,
     56
    ],
    "model_height": 1.8,
-   "model_radius": 0.736,
+   "model_radius": 0.688,
    "note": "four sunflowers, two open, two past their time and nodding",
-   "tris": 3587
+   "tris": 4983
   },
   "Tree_Sunflower_C": {
    "class": "shrub",
@@ -8328,14 +7968,14 @@
     120
    ],
    "lod_tris": [
-    3111,
-    527,
+    4455,
+    541,
     56
    ],
    "model_height": 1.8,
-   "model_radius": 0.74,
+   "model_radius": 0.705,
    "note": "dry sunflowers, seed heads hanging, one late flower",
-   "tris": 3111
+   "tris": 4455
   },
   "Plant_GourdFlowers": {
    "class": "tuft",
@@ -8352,7 +7992,7 @@
     22
    ],
    "model_height": 1.4,
-   "model_radius": 0.81,
+   "model_radius": 0.954,
    "note": "flowers of karasu-uri (Trichosanthes cucumeroides) on Tree_VineWall_F: night scene only",
    "tris": 352
   },
@@ -8367,14 +8007,14 @@
     80
    ],
    "lod_tris": [
-    7933,
-    1582,
+    7982,
+    1598,
     182
    ],
-   "model_height": 1.092,
+   "model_height": 1.083,
    "model_radius": 0.749,
    "note": "oleander in the big pot, box of pink periwinkle, marigold: watered twice a day",
-   "tris": 7933
+   "tris": 7982
   },
   "Tree_PottedCluster_J": {
    "class": "pots",
@@ -8387,14 +8027,14 @@
     80
    ],
    "lod_tris": [
-    7528,
+    7733,
     1561,
     121
    ],
-   "model_height": 0.853,
+   "model_height": 0.839,
    "model_radius": 0.704,
    "note": "two long boxes of white periwinkle and marigold, hydrangea and hibiscus behind",
-   "tris": 7528
+   "tris": 7733
   },
   "Tree_Potted_12": {
    "class": "pot",
@@ -8406,14 +8046,14 @@
     80
    ],
    "lod_tris": [
-    2687,
-    674,
+    2774,
+    586,
     53
    ],
    "model_height": 0.985,
    "model_radius": 0.436,
    "note": "red hibiscus on a cane, marigold",
-   "tris": 2687
+   "tris": 2774
   },
   "Tree_Potted_13": {
    "class": "pot",
@@ -8446,15 +8086,15 @@
     0
    ],
    "lod_tris": [
-    15776,
-    4616,
+    15466,
+    3154,
     1088,
     246
    ],
-   "model_height": 7.527,
-   "model_radius": 3.109,
+   "model_height": 7.569,
+   "model_radius": 3.36,
    "note": "second zelkova: lower fork, four stems",
-   "tris": 15776,
+   "tris": 15466,
    "trunk_radius": 0.16
   },
   "Tree_StreetTree_G": {
@@ -8469,15 +8109,15 @@
     0
    ],
    "lod_tris": [
-    15790,
-    4554,
+    15786,
+    4346,
     1088,
     246
    ],
-   "model_height": 4.885,
-   "model_radius": 2.398,
+   "model_height": 4.864,
+   "model_radius": 2.569,
    "note": "second dogwood",
-   "tris": 15790,
+   "tris": 15786,
    "trunk_radius": 0.12
   },
   "Tree_StreetTree_H": {
@@ -8492,15 +8132,15 @@
     0
    ],
    "lod_tris": [
-    15795,
+    15824,
     4974,
     1088,
     246
    ],
-   "model_height": 5.955,
-   "model_radius": 3.59,
+   "model_height": 5.912,
+   "model_radius": 3.47,
    "note": "second cherry: three limbs, more stubs",
-   "tris": 15795,
+   "tris": 15824,
    "trunk_radius": 0.19
   },
   "Tree_StreetTree_I": {
@@ -8515,15 +8155,15 @@
     0
    ],
    "lod_tris": [
-    15790,
-    4540,
+    15828,
+    4584,
     1088,
     246
    ],
-   "model_height": 4.882,
-   "model_radius": 2.389,
+   "model_height": 4.957,
+   "model_radius": 2.376,
    "note": "second crape myrtle",
-   "tris": 15790,
+   "tris": 15828,
    "trunk_radius": 0.24
   },
   "Tree_Shrub_I": {
@@ -8536,14 +8176,14 @@
     120
    ],
    "lod_tris": [
-    7872,
-    1908,
+    7990,
+    1910,
     278
    ],
-   "model_height": 1.552,
-   "model_radius": 1.157,
+   "model_height": 1.535,
+   "model_radius": 1.172,
    "note": "oomurasaki azalea, wide and round, seven weeks after the cut: for the low places of the layout",
-   "tris": 7872
+   "tris": 7990
   },
   "Plant_Yatsude_C": {
    "class": "shrub",
@@ -8555,14 +8195,14 @@
     120
    ],
    "lod_tris": [
-    3570,
-    1020,
-    208
+    2984,
+    892,
+    178
    ],
-   "model_height": 1.924,
-   "model_radius": 0.906,
+   "model_height": 1.878,
+   "model_radius": 0.948,
    "note": "",
-   "tris": 3570
+   "tris": 2984
   },
   "Plant_GourdFlowers_B": {
    "class": "tuft",
@@ -8579,7 +8219,7 @@
     34
    ],
    "model_height": 1.4,
-   "model_radius": 1.338,
+   "model_radius": 1.326,
    "note": "flowers of karasu-uri (Trichosanthes cucumeroides) on the fence herbs:run5.0 of Nature_WeedsHerbs: night scene only",
    "tris": 544
   },
@@ -8598,7 +8238,7 @@
     34
    ],
    "model_height": 1.4,
-   "model_radius": 1.32,
+   "model_radius": 1.328,
    "note": "flowers of karasu-uri (Trichosanthes cucumeroides) on the fence herbs:run5.1 of Nature_WeedsHerbs: night scene only",
    "tris": 544
   },
@@ -8639,6 +8279,196 @@
    "model_radius": 0.394,
    "note": "olive in a pale pot, its neighbour",
    "tris": 1450
+  },
+  "Plant_StripLong": {
+   "class": "bed",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Plant_StripLong.fbx",
+   "kind": "flower_bed",
+   "lod_metres": [
+    9,
+    24,
+    80
+   ],
+   "lod_tris": [
+    5843,
+    1032,
+    64
+   ],
+   "model_height": 0.45,
+   "model_radius": 0.714,
+   "note": "a piece of the town's long beds (1.0 or 1.2 m): marigold yellow and orange, red sage, cast kerb all round",
+   "tris": 5843
+  },
+  "Plant_StripLong_B": {
+   "class": "bed",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Plant_StripLong_B.fbx",
+   "kind": "flower_bed",
+   "lod_metres": [
+    9,
+    24,
+    80
+   ],
+   "lod_tris": [
+    5865,
+    1032,
+    64
+   ],
+   "model_height": 0.45,
+   "model_radius": 0.716,
+   "note": "a piece of the town's long beds (1.0 or 1.2 m): marigold yellow and orange, red sage, cast kerb all round",
+   "tris": 5865
+  },
+  "Plant_StripLong_C": {
+   "class": "bed",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Plant_StripLong_C.fbx",
+   "kind": "flower_bed",
+   "lod_metres": [
+    9,
+    24,
+    80
+   ],
+   "lod_tris": [
+    5898,
+    972,
+    64
+   ],
+   "model_height": 0.45,
+   "model_radius": 0.729,
+   "note": "a piece of the town's long beds (1.0 or 1.2 m): marigold yellow and orange, red sage, cast kerb all round",
+   "tris": 5898
+  },
+  "Plant_StripLong_D": {
+   "class": "bed",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Plant_StripLong_D.fbx",
+   "kind": "flower_bed",
+   "lod_metres": [
+    9,
+    24,
+    80
+   ],
+   "lod_tris": [
+    5525,
+    962,
+    60
+   ],
+   "model_height": 0.45,
+   "model_radius": 0.725,
+   "note": "a piece of the town's long beds (1.0 or 1.2 m): marigold yellow and orange, red sage, cast kerb all round",
+   "tris": 5525
+  },
+  "Plant_StripLong_E": {
+   "class": "bed",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Plant_StripLong_E.fbx",
+   "kind": "flower_bed",
+   "lod_metres": [
+    9,
+    24,
+    80
+   ],
+   "lod_tris": [
+    5803,
+    990,
+    64
+   ],
+   "model_height": 0.45,
+   "model_radius": 0.758,
+   "note": "a piece of the town's long beds (1.0 or 1.2 m): marigold yellow and orange, red sage, cast kerb all round",
+   "tris": 5803
+  },
+  "Plant_StripLong_F": {
+   "class": "bed",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Plant_StripLong_F.fbx",
+   "kind": "flower_bed",
+   "lod_metres": [
+    9,
+    24,
+    80
+   ],
+   "lod_tris": [
+    5758,
+    976,
+    70
+   ],
+   "model_height": 0.45,
+   "model_radius": 0.713,
+   "note": "a piece of the town's long beds (1.0 or 1.2 m): marigold yellow and orange, red sage, cast kerb all round",
+   "tris": 5758
+  },
+  "Plant_StripLong_G": {
+   "class": "bed",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Plant_StripLong_G.fbx",
+   "kind": "flower_bed",
+   "lod_metres": [
+    9,
+    24,
+    80
+   ],
+   "lod_tris": [
+    5736,
+    968,
+    70
+   ],
+   "model_height": 0.45,
+   "model_radius": 0.713,
+   "note": "a piece of the town's long beds (1.0 or 1.2 m): marigold yellow and orange, red sage, cast kerb all round",
+   "tris": 5736
+  },
+  "Tree_Hedge_M": {
+   "class": "shrub",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_Hedge_M.fbx",
+   "kind": "hedge",
+   "lod_metres": [
+    12,
+    30,
+    120
+   ],
+   "lod_tris": [
+    7136,
+    778,
+    268
+   ],
+   "model_height": 1.36,
+   "model_radius": 0.836,
+   "note": "photinia, 0.8 m: the end of a hedge beside a door (v_hedge_010)",
+   "tris": 7136
+  },
+  "Tree_Hedge_N": {
+   "class": "shrub",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Tree_Hedge_N.fbx",
+   "kind": "hedge",
+   "lod_metres": [
+    12,
+    30,
+    120
+   ],
+   "lod_tris": [
+    774,
+    78,
+    52
+   ],
+   "model_height": 1.36,
+   "model_radius": 0.777,
+   "note": "no hedge: three slabs to a door and two stumps (v_hedge_011)",
+   "tris": 774
+  },
+  "Plant_StripLong_H": {
+   "class": "bed",
+   "fbx": "Assets/Iwatsuki/Art/Kit/Plant_StripLong_H.fbx",
+   "kind": "flower_bed",
+   "lod_metres": [
+    9,
+    24,
+    80
+   ],
+   "lod_tris": [
+    5871,
+    992,
+    64
+   ],
+   "model_height": 0.45,
+   "model_radius": 0.725,
+   "note": "a piece of the town's long beds (1.0 or 1.2 m): marigold yellow and orange, red sage, cast kerb all round",
+   "tris": 5871
   }
  },
  "chunks": {
@@ -8647,7 +8477,7 @@
    "wall_things": 696
   },
   "Nature_MoundTrees": {
-   "cells": 42,
+   "cells": 41,
    "fbx": "Assets/Iwatsuki/Art/World/Nature_MoundTrees.fbx",
    "lod_metres": [
     9,
@@ -8655,9 +8485,9 @@
     0
    ],
    "lod_tris": [
-    489284,
-    164019,
-    49558
+    483654,
+    139394,
+    45626
    ],
    "moved": {
     "v_broadleaf_015": [
@@ -8669,7 +8499,7 @@
      83.87
     ]
    },
-   "tris": 702861
+   "tris": 668674
   },
   "Nature_Shrine": {
    "steps": 1500,
@@ -8690,7 +8520,7 @@
    "decal_tris": 48587
   },
   "Nature_Weeds": {
-   "cells": 331,
+   "cells": 322,
    "fbx": "Assets/Iwatsuki/Art/World/Nature_Weeds.fbx",
    "lod_metres": [
     9,
@@ -8698,14 +8528,14 @@
     70
    ],
    "lod_tris": [
-    370539,
-    71056,
-    11558
+    378779,
+    66616,
+    11508
    ],
-   "tris": 370539
+   "tris": 378779
   },
   "Nature_WeedsVerge": {
-   "cells": 126,
+   "cells": 128,
    "fbx": "Assets/Iwatsuki/Art/World/Nature_WeedsVerge.fbx",
    "lod_metres": [
     9,
@@ -8713,11 +8543,11 @@
     70
    ],
    "lod_tris": [
-    369945,
-    57396,
-    10982
+    404583,
+    54964,
+    10984
    ],
-   "tris": 369945
+   "tris": 404583
   },
   "Nature_WeedsHerbs": {
    "fbx": "Assets/Iwatsuki/Art/World/Nature_WeedsHerbs.fbx",
@@ -8727,11 +8557,11 @@
     70
    ],
    "lod_tris": [
-    442286,
-    206812,
+    446633,
+    202562,
     40024
    ],
-   "tris": 442286
+   "tris": 446633
   },
   "Nature_WeedsLawn": {
    "cells": 132,
@@ -8742,43 +8572,43 @@
     70
    ],
    "lod_tris": [
-    416463,
-    216557,
-    37148
+    449715,
+    249212,
+    41656
    ],
-   "tris": 416463
+   "tris": 449715
   },
   "Nature_LeafLitter": {
-   "cells": 335,
+   "cells": 327,
    "lod_metres": [
     9.0,
     24.0,
     60.0
    ],
    "lod_tris": [
-    187789,
-    41644,
-    12722
+    189711,
+    41654,
+    12848
    ],
    "pieces": {
-    "bamboo": 1027,
-    "cam": 2628,
-    "cher": 1929,
-    "clod": 354,
-    "crape": 2166,
+    "bamboo": 1076,
+    "cam": 2653,
+    "cher": 1912,
+    "clod": 340,
+    "crape": 2186,
     "husk": 112,
     "mulch": 176,
-    "needle": 1027,
-    "oak": 4251,
-    "petal": 6304,
-    "shii": 2484,
-    "stone": 2972,
-    "straw": 3916,
-    "twig": 563,
-    "zel": 6971
+    "needle": 999,
+    "oak": 4272,
+    "petal": 6254,
+    "shii": 2480,
+    "stone": 3202,
+    "straw": 3806,
+    "twig": 533,
+    "zel": 6869
    },
-   "tris": 242155
+   "tris": 244213
   }
  },
- "chunk_tris_total": 2628077
+ "chunk_tris_total": 2676425
 }

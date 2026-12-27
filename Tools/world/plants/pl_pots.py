@@ -439,12 +439,17 @@ def tomato_row(g, names=("tomato_b", "tomato_c"), seed=0):
                     pole(g.mb, F, [a, b], 0.0080, "pole_green", SHINE, 5 if g.lod == 0 else 3)
         pole(g.mb, F, [(-1.46, 0, 1.63), (0, 0.004, 1.615), (1.46, 0, 1.635)], 0.0080, "pole_green", SHINE, 5 if g.lod == 0 else 3)
         for x in xs:
-            g.tie(F, (x, 0, 1.625), 0.016, "tape_blue" if xs.index(x) % 2 else "jute")
+            g.tie(F, (x, 0, 1.625), 0.016, "tape_blue" if xs.index(x) % 2 else "jute", ends=xs.index(x) % 3 == 0)
     for i, x in enumerate(xs):
         F1 = Frame((x + 0.03, -0.170, 0.045), R=_lean_y(0.095))
         g.plant(names[i % len(names)], F1, (1.0, 0.94, 1.04, 0.97, 1.02, 0.90)[i], 0.45)
-        for z in (0.45, 0.95):
-            g.tie(F1, (0.01, 0.0, z), 0.014)
+        P = PP.plant(names[i % len(names)])
+        for z in (0.42, 0.98) if i % 2 == 0 else (min(0.80, 0.62 * P.pts[-1][2]),):
+            q = P.pts[min(len(P.pts) - 1, int(round(z / P.pts[-1][2] * (len(P.pts) - 1))))]
+            if (i + (z > 0.5)) % 2:
+                g.bow(F1, q, 0.030, 1.9 * i)
+            else:
+                g.tie(F1, q, 0.015)
     g.litter((-1.4, -0.32, 1.4, 0.32), 14, z=0.02, seed=40)
 
 
@@ -470,7 +475,7 @@ def nasu_row(g, names=("nasu_a", "nasu_b"), k=1.0, stakes=True):
     Fs = _row(g, names, xs, 0.055, k=k)
     if stakes:
         for i, F in enumerate(Fs):
-            g.stake(F, 0.02, 0.02, -0.05, 0.86 + 0.06 * (i % 3), 0.0080, "pole_green" if i % 2 else "bamboo", lean=0.10 * (-1) ** i, to=0.8)
+            g.stake(F, 0.02, 0.02, -0.05, 0.72 + 0.05 * (i % 3), 0.0080, "pole_green" if i % 2 else "bamboo", lean=0.10 * (-1) ** i, to=0.8)
             g.tie(F, (0.02, 0.02, 0.22), 0.016)
     g.litter((-1.4, -0.30, 1.4, 0.30), 12, z=0.03, seed=41)
     _weeds(g, 5)
@@ -571,7 +576,7 @@ def _bounds(mb, kind):
         mb.co[i] = (x, y, max(z, 0.004))
 
 
-def _even(mb, k=0.65, most=16):
+def _even(mb, k=0.85, most=16):
     """The light inside a plant is measured at the corners; on a card with several leaves one covered corner drew a round black blot. Each card moves towards its own mean."""
     import nature_lib as NL
     boss = {}
@@ -597,6 +602,16 @@ def _even(mb, k=0.65, most=16):
             mb.cols[i] = [(c[0] + (m - c[0]) * k, *c[1:]) for c in mb.cols[i]]
 
 
+def _stems(mb, least):
+    """Rays from the skin of a stem hit the stem itself, so every stem and stalk measured black: they get at least this much light."""
+    r = PM.cells()["stems"].rect
+    for i in range(len(mb.faces)):
+        if mb.mats[i] == LEAF and mb.cols[i] is not None:
+            u = mb.uvs[i][0]
+            if r[0] <= u[0] % 1.0 <= r[2] and r[1] <= u[1] <= r[3]:
+                mb.cols[i] = [(max(c[0], least), *c[1:]) for c in mb.cols[i]]
+
+
 def piece(fn, cls="pots", kind="", bend=0.0, rays=40, reach=1.0):
     """Builder for PC.Piece: writes the group; a group that is over its limit leaves out some leaves (SQUEEZE) until it fits, the others grow by as much."""
     def build(mb, rng, lod):
@@ -617,6 +632,7 @@ def piece(fn, cls="pots", kind="", bend=0.0, rays=40, reach=1.0):
         if lod < 2:
             PC.openness(mb, 0, rays=rays if lod == 0 else 24, reach=reach, bend=bend)
             _even(mb)
+            _stems(mb, 0.40)
     build.__name__, build.fn = fn.__name__, fn
     return build
 

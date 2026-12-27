@@ -34,11 +34,11 @@ GAIN = (("crape*", 1.0), ("im_*", 1.0),
         ("mg_*_o*", (1.50, 1.64, 2.4)), ("mg_*_y*", (1.48, 1.55, 2.6)), ("mg_*_m*", (1.55, 1.70, 1.8)), ("mg_bud", (1.25, 1.40, 1.2)), ("mg_old", 1.2),
         ("vi_*_w*", (1.22, 1.24, 1.23)), ("vi_*_p*", (1.44, 1.75, 1.50)),
         ("sa_calyx_old", 1.25), ("sa_spike_brown", 1.25), ("sa_spike_half", (1.60, 1.50, 1.45)), ("sa_calyx*", (1.68, 3.0, 2.2)), ("sa_tube", (1.42, 3.0, 2.2)), ("sa_spike*", (1.68, 3.0, 2.2)),
-        ("ce_*_m*", (1.82, 1.70, 1.85)), ("ce_*_y*", (1.85, 2.00, 1.7)), ("ce_crest", (1.78, 1.25, 1.35)), ("ce_leaf1", (1.30, 1.20, 1.2)),
-        ("mi_limb_m", (1.50, 1.60, 1.50)), ("mi_limb_w", 1.36), ("mi_tube*", 1.35), ("mi_bud*", 1.35), ("mi_string", 1.2),
-        ("zi_ray_p*", (1.50, 2.6, 1.45)), ("zi_front_p", (1.52, 2.05, 1.48)), ("zi_ray_r*", (1.58, 1.95, 1.7)), ("zi_front_r", (1.58, 1.85, 1.7)), ("zi_ray_f", 1.35), ("zi_core", (1.60, 1.60, 1.5)),
-        ("go_head", (1.85, 2.1, 1.85)), ("hi_petal*", (1.46, 1.58, 1.48)), ("hi_rolled", (1.60, 1.45, 1.50)), ("hy_sepal*", (1.35, 1.45, 1.45)), ("hy_floret*", (1.40, 1.50, 1.50)), ("hy_head*", (1.45, 1.60, 1.60)),
-        ("su_ray3", 1.35), ("su_ray*", (1.62, 1.74, 3.0)), ("su_front_old", 1.35), ("su_front", (1.58, 1.70, 2.0)), ("su_disc", 1.25), ("su_seeds", 1.2),
+        ("ce_*_m*", (1.82, 1.70, 1.85)), ("ce_*_y*", (1.85, 2.00, 1.7)), ("ce_crest", (1.40, 1.25, 1.35)), ("ce_brain", (1.40, 1.25, 1.35)), ("ce_leaf1", (1.30, 1.20, 1.2)),
+        ("mi_limb_m", (1.33, 1.42, 1.33)), ("mi_limb_w", 1.20), ("mi_tube*", 1.35), ("mi_bud*", 1.35), ("mi_string", 1.2),
+        ("zi_ray_p*", (1.34, 2.3, 1.30)), ("zi_front_p", (1.36, 1.85, 1.33)), ("zi_ray_r*", (1.58, 1.95, 1.7)), ("zi_front_r", (1.58, 1.85, 1.7)), ("zi_ray_f", 1.35), ("zi_core", (1.60, 1.60, 1.5)),
+        ("go_head", (1.62, 1.85, 1.62)), ("hi_petal*", (1.30, 1.34, 1.30)), ("hi_rolled", (1.60, 1.45, 1.50)), ("hy_sepal*", (1.35, 1.45, 1.45)), ("hy_floret*", (1.40, 1.50, 1.50)), ("hy_head*", (1.45, 1.60, 1.60)),
+        ("su_ray3", 1.35), ("su_ray*", (1.62, 1.74, 3.0)), ("su_front_old", 1.35), ("su_front", (1.58, 1.70, 2.0)), ("su_back_old", 1.15), ("su_disc", 1.25), ("su_seeds", 1.2),
         ("mg_leaf3", 1.15), ("mg_leaf*", (1.18, 1.40, 1.20)), ("mg_spray0", (1.18, 1.40, 1.20)), ("mg_spray1", (1.12, 1.36, 1.14)), ("vi_leaf3", (1.05, 1.18, 1.0)), ("*_leaf2", 1.1), ("*_spray1", (1.02, 1.24, 1.05)), ("su_leaf1", (0.96, 1.22, 1.05)), ("mi_*", (1.22, 1.45, 1.22)), ("vi_leaf*", (1.18, 1.40, 1.20)), ("vi_spray0", (1.18, 1.40, 1.20)), ("sa_*", (1.18, 1.34, 1.12)),
         ("dead*", 1.15), ("ear", (0.94, 1.20, 1.0)), ("blades", (0.95, 1.20, 1.0)), ("stems", (1.12, 1.30, 1.10)), ("*", (1.09, 1.29, 1.12)))
 
@@ -307,25 +307,60 @@ def ce_plume(col, seed=0, length=0.17, n=26):
     return out + [m.move((0, length * 0.86, 0)) for m in A.flatten(sp[0])]
 
 
+CREST = ((0.20, 0.006, 0.045), (0.50, 0.034, 0.130), (0.60, 0.090, 0.200))         # velvet of the comb: groove, ridge, the light rim of a ridge
+
+
+def worms(h, w, wave, seed, steps=14, stretch=1.0):
+    """Labyrinth of ridges `wave` pixels apart, like the folds of a brain: noise that is again and again held to one wavelength and pushed to its limits. 0 groove .. 1 ridge, repeats at its edges."""
+    x = rng_of("worms", seed).normal(0, 1, (h, w))
+    fy, fx = np.fft.fftfreq(h)[:, None], np.fft.fftfreq(w)[None] / stretch
+    k = np.exp(-((np.sqrt(fx * fx + fy * fy) * wave - 1) / 0.30) ** 2)
+    for _ in range(steps):
+        x = np.real(np.fft.ifft2(np.fft.fft2(x) * k))
+        x = np.tanh(x / x.std() * 1.1)
+    return (0.5 + 0.5 * x).astype(np.float32)
+
+
+def ce_brain(w=160, h=88):
+    """The crest of the cockscomb from above, 0.16 x 0.088 m: thick velvet lips that touch each other and run to and fro like a brain, narrow dark folds between them, crimped every 2 to 3 mm."""
+    q = 4
+    rng = rng_of("brain", 1)
+    H, W = h * q, w * q
+    from scipy import ndimage as ndi
+    f = 0.68 * worms(H, W, 11.0 * q, 3, 6) + 0.32 * worms(H, W, 6.0 * q, 4, 6)
+    dx, dy = (L.fbm(rng, H, W, 9 * q, 3) * 4.5 * q for _ in range(2))                                                 # crooked, no two lips of one breadth
+    f = ndi.map_coordinates(f, [np.arange(H)[:, None] + dy, np.arange(W)[None] + dx], order=1, mode="wrap").astype(np.float32)
+    big, mid, fine = L.fbm(rng, H, W, 22 * q, 2), L.fbm(rng, H, W, 2.6 * q, 2), L.fbm(rng, H, W, 1.0 * q, 2)
+    lip = np.clip((f - 0.10) / 0.62, 0, 1) ** 0.65 * (1 + 0.14 * mid)
+    g, r, e = (np.asarray(c, np.float32) for c in CREST)
+    c = mix(np.broadcast_to(g, (H, W, 3)), r, 0.22 + 0.78 * smooth(0.0, 0.75, lip))
+    c = mix(c, e, smooth(0.75, 1.05, lip) * (0.20 + 0.45 * smooth(-0.2, 0.5, mid)))
+    c = c * (1 + 0.22 * big + 0.20 * mid + 0.14 * fine)[..., None]
+    return {"albedo": np.clip(c, 0.004, 1), "normal": L._slopes(0.0032 * lip + 0.0006 * mid, 0.001 / q, 0.001 / q), "through": 0.20 + 0.15 * f, "gloss": np.full(f.shape, 0.08, np.float32), "size_m": (w / 1000, h / 1000)}
+
+
 def ce_crest(w=192, h=80, seed=5):
-    """The comb: a velvety ribbon, crimped along its edge like a brain; pale scales below. u runs along the ribbon (wraps), v from the neck to the edge."""
+    """The flank of the cockscomb: velvet in fine pleats that fan out of the neck, pale scales with the seed below. u runs round the head (0.24 m), v from the neck to
+    the edge."""
     rng = rng_of("crest", seed)
-    v = (1 - (np.arange(h * 2) + 0.5) / (h * 2))[:, None].repeat(w * 2, 1).astype(np.float32)
-    u = ((np.arange(w * 2) + 0.5) / (w * 2))[None].repeat(h * 2, 0).astype(np.float32)
-    big, fine = L.fbm(rng, h * 2, w * 2, 40, 3), L.fbm(rng, h * 2, w * 2, 4, 3)
-    ph = u * 2 * math.pi * 17 + 1.6 * big + 2.2 * smooth(0.5, 1.0, v) * np.sin(u * 2 * math.pi * 5 + 1)
-    fold = 0.5 + 0.5 * np.cos(ph)                                                   # ridges that fan out towards the edge
-    worm = 0.5 + 0.5 * np.cos(ph * 2 + 9 * v + 2 * big)
-    k = smooth(0.45, 0.75, v)
-    ridge = fold * (1 - 0.45 * k) + worm * 0.45 * k
-    c = np.ones((h * 2, w * 2, 3), np.float32) * np.asarray((0.47, 0.022, 0.13), np.float32)
-    c = c * (0.42 + 0.80 * ridge + 0.10 * fine)[..., None]
-    pale = smooth(0.58, 0.22, v + 0.10 * big + 0.05 * fine)
-    seeds = smooth(0.25, 0.7, L.fbm(rng, h * 2, w * 2, 5, 2, cell_x=4))
-    c = mix(c, np.asarray((0.44, 0.33, 0.25)) * (0.75 + 0.35 * seeds)[..., None], pale * 0.8)
-    c = mix(c, (0.52, 0.06, 0.17), smooth(0.88, 1.0, v) * 0.6)
-    r = 0.0008 * ridge + 0.0001 * fine
-    return {"albedo": np.clip(c, 0.01, 1), "normal": L._slopes(r, 0.0005, 0.0005), "through": 0.25 + 0.1 * v, "gloss": np.full(v.shape, 0.10, np.float32), "size_m": (0.24, 0.10)}
+    q = 4
+    v = (1 - (np.arange(h * q) + 0.5) / (h * q))[:, None].repeat(w * q, 1).astype(np.float32)
+    u = ((np.arange(w * q) + 0.5) / (w * q))[None].repeat(h * q, 0).astype(np.float32)
+    big, fine = L.fbm(rng, h * q, w * q, 20 * q, 3), L.fbm(rng, h * q, w * q, 1.5 * q, 2)
+    ph = u * 2 * math.pi * 30 + 1.1 * big + 1.5 * smooth(0.55, 1.0, v) * np.sin(u * 2 * math.pi * 9 + 1)             # a pleat every 8 mm at the rim
+    fold = 0.5 + 0.5 * np.cos(ph)
+    half = 0.5 + 0.5 * np.cos(2 * ph + 1.0)                          # and between two of them a second one, near the rim only
+    k = smooth(0.55, 0.9, v)
+    ridge = fold * (1 - 0.4 * k) + half * 0.4 * k
+    g, r, e = (np.asarray(c, np.float32) for c in CREST)
+    c = mix(np.broadcast_to(g, u.shape + (3,)), r, smooth(0.05, 0.75, ridge) * (0.70 + 0.30 * smooth(0.3, 0.9, v)))
+    c = mix(c, e, smooth(0.90, 0.99, v) * 0.55)
+    pale = smooth(0.50, 0.14, v + 0.12 * big)
+    husk = smooth(0.35, 0.75, L.fbm(rng, h * q, w * q, 2.6 * q, 2, cell_x=1.6 * q))                                   # chaffy scales, silvery pink, dark between them
+    c = mix(c, (0.46, 0.17, 0.20), pale * 0.75 * (0.25 + 0.75 * husk))
+    c = c * (1 + 0.10 * fine)[..., None]
+    rel = 0.0016 * ridge * smooth(0.1, 0.8, v) + 0.0006 * husk * pale
+    return {"albedo": np.clip(c, 0.004, 1), "normal": L._slopes(rel, 0.24 / (w * q), 0.10 / (h * q)), "through": 0.25 + 0.1 * v, "gloss": np.full(v.shape, 0.08, np.float32), "size_m": (0.24, 0.10)}
 
 
 # ---------------------------------------------------------------- four-o'clock (oshiroibana)
@@ -412,12 +447,13 @@ def zi_core(seed=0):
     return out
 
 
-def zi_head(c, seed=0, rows=2, n=13):
+def zi_head(c, seed=0, rows=4, n=14):
+    """Zinnia as the gardens have it: four rows of stiff rays laid like the tiles of a roof, the inner ones shorter and steeper, a small core."""
     pt = F.petal_set("zinnia", 6, seed=("z", c, seed), ppm=5000, ratio=0.46, **dict(ZINN[c], brown=0.8 if c == "f" else 0.1))
     out = []
     for k in range(rows):
-        out += F.petals_round(pt, n - 2 * k, 0.0045 - 0.0012 * k, 0.05 + 0.30 * k, 0.80 - 0.17 * k, seed=(seed, k), turn=0.24 * k, z=0.001 + 0.0012 * k, droop=0.35, curl=0.3)
-    return out + [m.move((0, 0, 0.0025)) for m in zi_core(seed)]
+        out += F.petals_round(pt, n - 2 * k, 0.0046 - 0.0010 * k, 0.05 + 0.23 * k, 0.80 - 0.145 * k, seed=(seed, k), turn=0.24 * k, z=0.001 + 0.0013 * k, droop=0.35, curl=0.3)
+    return out + [m.scale(0.72).move((0, 0, 0.0040)) for m in zi_core(seed)]
 
 
 def zi_cup():
@@ -482,15 +518,29 @@ def su_disc(state, seed=0, r=0.062):
 
 
 def su_leaf(k):
+    """Heart-shaped with a long tip, rough, blistered between pale veins, grey-green: as the photographs of ref/sunflower have it."""
+    form = dict(a=0.36, b=1.02, heart=0.10, tail=0.05, quilt=0.0028, sec=0.0019, midrib=0.0040, vein=(0.47, 0.50, 0.31), pairs=8, angle=0.92, arch=0.45, loop=False, basal=(), vein_from=0.02, vein_to=0.90, net=0.004, wave=(0.002, 0.006), teeth=20, tooth=0.0040)
     if k < 2:
-        lf = L.leaf("sunflower", ("su", k), 1300, age=(0.1, 0.35)[k], length=(0.215, 0.185)[k], ratio=(0.80, 0.86)[k], top=((0.190, 0.262, 0.115), (0.205, 0.268, 0.115))[k], holes=(1, 4)[k], chew=(0.3, 1.0)[k], spots=(3, 9)[k])
+        lf = L.leaf("sunflower", ("su", k), 1300, age=(0.12, 0.35)[k], length=(0.215, 0.190)[k], ratio=(0.80, 0.84)[k], top=((0.232, 0.290, 0.170), (0.246, 0.294, 0.166))[k], holes=(1, 4)[k], chew=(0.2, 0.5)[k], spots=(5, 11)[k], **form)
     else:
-        lf = L.tone(L.leaf("sunflower", ("su", k), 1300, age=0.9, length=0.20, ratio=0.66, holes=5, chew=2.0, spots=12, wave=(0.004, 0.010)), mean=(0.30, 0.225, 0.125), spread=1.1)
+        lf = L.tone(L.leaf("sunflower", ("su", k), 1300, age=0.9, length=0.20, ratio=0.66, holes=5, chew=1.2, spots=12, **dict(form, wave=(0.004, 0.010))), mean=(0.30, 0.225, 0.125), spread=0.9)
     return flat(lf, petiole=0.0)
 
 
 def su_bract():
     return flat(F.petal("bract", "sub", 4000, length=0.034, ratio=0.34, a=0.45, b=1.1, brown=0.5, **recolour([(0, (0.23, 0.30, 0.13)), (0.6, (0.21, 0.29, 0.12)), (1, (0.27, 0.28, 0.13))])))
+
+
+def su_back(old=False, r=0.078):
+    """The head from behind: a thick pale bowl, ribbed towards the stalk, with three rows of green bracts laid over each other round it."""
+    rng = rng_of("suback")
+    bowl, stops = ((0.30, 0.34, 0.18), [(0, (0.24, 0.31, 0.14)), (0.6, (0.20, 0.28, 0.12)), (1, (0.29, 0.28, 0.13))]) if not old else ((0.47, 0.37, 0.14), [(0, (0.36, 0.28, 0.12)), (0.5, (0.27, 0.19, 0.10)), (1, (0.20, 0.14, 0.08))])
+    out = [F.ball((0, 0, 0), r * 0.90, bowl, (1, 1, 0.30), n=20, through=0.1)]
+    br = F.petal_set("bract", 6, seed="sback", ppm=2600, length=0.036, ratio=0.40, a=0.45, b=1.1, brown=1.4 if old else 0.6, **recolour(stops))
+    for k, (n, q, z) in enumerate(((17, 0.052, 0.012), (15, 0.040, 0.017), (12, 0.028, 0.021))):
+        out += F.petals_round(br, n, q, 0.05, (1.0, 0.92, 0.80)[k], seed=("sback", k), turn=0.21 * k, z=z, droop=0.35, jitter=0.12)
+    out.append(L.tube([(0, 0, 0.02), (0, 0, 0.034)], 0.013, 0.011, *(((0.40, 0.31, 0.15), (0.42, 0.32, 0.16)) if old else ((0.26, 0.33, 0.14), (0.28, 0.35, 0.16))), sides=14))
+    return out
 
 
 def su_front(old=False, seed=0):
@@ -588,7 +638,7 @@ def go_head(seed=0):
         o = np.array([q * math.cos(a), y, q * math.sin(a)])
         d = unit(o * 0.8 + np.array([0, 0.75, 0]) + rng.normal(0, 0.08, 3))
         out.append(sc[i % 4].mesh(2, 4, rng.uniform(0.8, 1.05), seed=i, fold=0.5, droop=-0.2, tint=(rng.uniform(0.75, 1.15),) * 3).frame(frame_of(d, o), np.array([0, 0.011, 0]) + o * 0.0060))
-    st = L.leaf_set("lance", 2, seed="gob", ppm=4000, length=0.0125, ratio=0.46, petiole=0, top=(0.165, 0.250, 0.105))
+    st = L.leaf_set("lance", 2, seed="gob", ppm=4000, length=0.0125, ratio=0.46, petiole=0, top=(0.105, 0.145, 0.078))
     return out + [st[0].mesh(4, 6, 1, seed=1, droop=0.3).frame(frame_of((1, 0.10, 0.25), (0, 1, 0.3)), (0, 0.002, 0)), st[1].mesh(4, 6, 1, seed=2, droop=0.4).frame(frame_of((-1, 0.05, 0.2), (0, 1, 0.3)), (0, 0.002, 0))]
 
 
@@ -645,6 +695,7 @@ def parts():
             add("ce_spike_%s%d" % (c, k), 1700, lambda c=c, col=col, k=k: scales_spike(col, C_FOOT, seed=(c, k)))
         add("ce_plume_" + c, 900, lambda c=c, col=col: ce_plume(col, seed=c))
     add("ce_crest", None, ce_crest, strip=(192, 80))
+    add("ce_brain", None, ce_brain, strip=(160, 88))
     for k in range(3):
         add("mi_leaf%d" % k, 1400, lambda k=k: mi_leaf(k))
     for c in "mw":
@@ -669,6 +720,8 @@ def parts():
     for k in range(3):
         add("su_leaf%d" % k, (1250, 1250, 950)[k], lambda k=k: su_leaf(k))
     add("su_bract", 1500, su_bract)
+    for k in range(2):
+        add("su_back" + ("", "_old")[k], 560, lambda k=k: su_back(k == 1), window=(-0.080, -0.080, 0.080, 0.080))
     add("su_front", 560, lambda: su_front(False))
     add("su_front_old", 520, lambda: su_front(True))
     for k in range(2):
@@ -714,7 +767,7 @@ def pack(sizes):
     for x, y, w, h in FIXED.values():
         sky[x // 4:(x + w) // 4] = np.maximum(sky[x // 4:(x + w) // 4], y + h)
     out = dict(FIXED)
-    for n, (w, h) in sorted(sizes.items(), key=lambda q: (-q[1][1], -q[1][0], q[0])):
+    for n, (w, h) in sorted(sizes.items(), key=lambda q: (q[0] in LATE, -q[1][1], -q[1][0], q[0])):
         k = w // 4
         tops = np.array([sky[i:i + k].max() for i in range(len(sky) - k + 1)])
         i = int(np.argmin(tops))
@@ -729,7 +782,8 @@ def r4(v):
     return int(math.ceil(v / 4.0) * 4)
 
 
-KEEP = ("vi_front_w", "vi_front_p", "go_head")                      # cells whose drawing became smaller: they keep their size, so that no other cell moves (meshes of other families hold their places)
+LATE = ("ce_brain", "su_back", "su_back_old")                                                # cells of round 2: placed after all others, which stay where they are
+KEEP = ("vi_front_w", "vi_front_p", "go_head", "su_leaf0", "su_leaf1", "su_leaf2", "zi_front_p", "zi_front_r")                      # cells whose drawing became smaller: they keep their size, so that no other cell moves (meshes of other families hold their places)
 
 
 def _old_sizes():

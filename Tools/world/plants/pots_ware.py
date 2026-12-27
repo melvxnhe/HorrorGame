@@ -398,8 +398,23 @@ def _plank_end():
 
 
 def _crate():
-    w = Wall("crate", (0.560, 0.425, 0.105)).clouds(0.08, 40).lay((0.66, 0.60, 0.42), 0.35 * smooth(0.2, 1.0, w_v(CELLS["crate"])))
-    return w.scratches(70, amount=0.35).splash(160, 0.5, veil=0.35).runs(EARTH, 0.4, 10, 1.0, (0.3, 0.9))
+    """Bottle crate, turned over: its open rim with the grip below, ribs over the whole height, a band in the middle; the yellow bleached by the sun. No writing."""
+    w = Wall("crate", (0.500, 0.385, 0.125)).clouds(0.08, 40).lay((0.60, 0.54, 0.37), 0.42 * smooth(0.2, 1.0, w_v(CELLS["crate"])))
+    U, V = w.u * w.w, w.v
+    soft = lambda x, e: np.clip(x / e + 0.5, 0, 1)
+    inside = np.zeros_like(V)
+    for v0, v1 in ((0.07, 0.40), (0.475, 0.83)):                                      # panels between the ribs lie deeper
+        for k in range(8):
+            c0, c1 = (k / 8 + 0.018) * w.w, ((k + 1) / 8 - 0.018) * w.w
+            m = soft(U - c0, 1.2) * soft(c1 - U, 1.2) * soft((V - v0) * w.h, 1.2) * soft((v1 - V) * w.h, 1.2)
+            inside = np.maximum(inside, m)
+            w.mul(1 - 0.42 * m * np.exp(-np.maximum((v1 - V) * w.h, 0) / 3.2) - 0.25 * m * np.exp(-np.maximum(U - c0, 0) / 1.8))       # shade under the band and beside the rib
+            w.mul(1 + 0.20 * m * np.exp(-np.abs((V - v0) * w.h - 1) / 1.2))
+    w.mul(1 - 0.16 * inside)
+    q = np.maximum(np.abs(w.u - 0.5) * w.w - 0.135 * w.w, 0), np.maximum(np.abs(V - 0.235) * w.h - 0.045 * w.h, 0)      # the grip: a slot with round ends and a raised lip
+    d = np.hypot(*q)
+    w.lay((0.56, 0.45, 0.19), np.clip(6.2 - d, 0, 1)).mul(1 - 0.35 * np.clip(1 - np.abs(d - 6.6) / 1.2, 0, 1) * (V < 0.24))
+    return w.scratches(26, amount=0.25).splash(160, 0.5, veil=0.35).runs(EARTH, 0.4, 10, 1.0, (0.3, 0.9)).lay((0.040, 0.034, 0.022), np.clip(3.6 - d, 0, 1))
 
 
 def w_v(size):
@@ -593,7 +608,7 @@ GAIN = {"styro": 1.60, "styro_edge": 1.48, "pl_white": 1.50, "clay_lime": 1.28, 
 
 
 def lifted(n, c):
-    c = c * GAIN.get(n, 1.0)
+    c = c * GAIN.get(n, 1.0) * 1.10                                                          # round 2: another tenth, the groups stood at 0.84 of the brightness by day
     return np.where(c > 0.72, 0.72 + 0.16 * np.tanh((c - 0.72) / 0.16), c)
 
 

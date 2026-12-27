@@ -1,7 +1,7 @@
 {
  "chunks": {
   "Nature_Weeds": {
-   "cells": 331,
+   "cells": 322,
    "fbx": "Assets/Iwatsuki/Art/World/Nature_Weeds.fbx",
    "lod_metres": [
     9,
@@ -9,11 +9,11 @@
     70
    ],
    "lod_tris": [
-    370539,
-    71056,
-    11558
+    378779,
+    66616,
+    11508
    ],
-   "tris": 370539
+   "tris": 378779
   },
   "Nature_WeedsLawn": {
    "cells": 132,
@@ -24,14 +24,14 @@
     70
    ],
    "lod_tris": [
-    416463,
-    216557,
-    37148
+    449715,
+    249212,
+    41656
    ],
-   "tris": 416463
+   "tris": 449715
   },
   "Nature_WeedsVerge": {
-   "cells": 126,
+   "cells": 128,
    "fbx": "Assets/Iwatsuki/Art/World/Nature_WeedsVerge.fbx",
    "lod_metres": [
     9,
@@ -39,11 +39,11 @@
     70
    ],
    "lod_tris": [
-    369945,
-    57396,
-    10982
+    404583,
+    54964,
+    10984
    ],
-   "tris": 369945
+   "tris": 404583
   }
  },
  "kind_to_kit": {
@@ -101,14 +101,14 @@
     80
    ],
    "lod_tris": [
-    6904,
-    1162,
+    7352,
+    1178,
     140
    ],
-   "model_height": 0.937,
-   "model_radius": 1.541,
+   "model_height": 0.935,
+   "model_radius": 1.753,
    "note": "chigaya with crabgrass at its foot, radius 1.3 m",
-   "tris": 6904
+   "tris": 7352
   },
   "Tree_GrassPatch_B": {
    "class": "row",
@@ -120,14 +120,14 @@
     80
    ],
    "lod_tris": [
-    6940,
-    1248,
-    144
+    7839,
+    1484,
+    140
    ],
-   "model_height": 0.779,
-   "model_radius": 1.75,
+   "model_height": 0.765,
+   "model_radius": 1.724,
    "note": "kazekusa and foxtail",
-   "tris": 6940
+   "tris": 7839
   },
   "Tree_GrassPatch_C": {
    "class": "row",
@@ -139,14 +139,14 @@
     80
    ],
    "lod_tris": [
-    6422,
-    1038,
-    116
+    7707,
+    1206,
+    118
    ],
-   "model_height": 0.854,
-   "model_radius": 1.461,
+   "model_height": 0.871,
+   "model_radius": 1.468,
    "note": "a young susuki in chigaya",
-   "tris": 6422
+   "tris": 7707
   },
   "Tree_GrassPatch_D": {
    "class": "row",
@@ -158,14 +158,14 @@
     80
    ],
    "lod_tris": [
-    5967,
-    1238,
-    142
+    7822,
+    1546,
+    144
    ],
-   "model_height": 0.935,
-   "model_radius": 1.508,
+   "model_height": 0.932,
+   "model_radius": 1.604,
    "note": "foxtail with old straw below",
-   "tris": 5967
+   "tris": 7822
   },
   "Tree_TallWeeds": {
    "class": "row",
@@ -177,14 +177,14 @@
     80
    ],
    "lod_tris": [
-    7422,
-    1602,
-    192
+    7970,
+    1676,
+    202
    ],
    "model_height": 0.8,
-   "model_radius": 1.229,
+   "model_radius": 1.262,
    "note": "susuki, tall foxtail, fleabane in flower, radius 0.95 m",
-   "tris": 7422
+   "tris": 7970
   },
   "Tree_TallWeeds_B": {
    "class": "row",
@@ -196,14 +196,14 @@
     80
    ],
    "lod_tris": [
-    6289,
-    1690,
+    7836,
+    1796,
     212
    ],
    "model_height": 0.84,
-   "model_radius": 1.63,
+   "model_radius": 1.698,
    "note": "dense foxtail with fleabane and goldenrod, radius 1.2 m",
-   "tris": 6289
+   "tris": 7836
   },
   "Tree_TallWeeds_C": {
    "class": "row",
@@ -215,14 +215,14 @@
     80
    ],
    "lod_tris": [
-    5926,
-    1314,
-    156
+    6807,
+    1608,
+    166
    ],
    "model_height": 0.78,
    "model_radius": 1.361,
    "note": "chigaya and kazekusa with a susuki at the side",
-   "tris": 5926
+   "tris": 6807
   },
   "Tree_TallWeeds_D": {
    "class": "row",
@@ -234,14 +234,14 @@
     80
    ],
    "lod_tris": [
-    6165,
-    1444,
-    200
+    7842,
+    1640,
+    214
    ],
    "model_height": 0.81,
-   "model_radius": 1.347,
+   "model_radius": 1.297,
    "note": "horseweed and fleabane over foxtail",
-   "tris": 6165
+   "tris": 7842
   },
   "Tree_Weeds": {
    "class": "bed",
@@ -253,14 +253,14 @@
     80
    ],
    "lod_tris": [
-    3549,
-    848,
-    78
+    5145,
+    1056,
+    82
    ],
    "model_height": 0.56,
-   "model_radius": 0.944,
+   "model_radius": 0.962,
    "note": "crabgrass and green foxtail, a fleabane, radius 0.65 m",
-   "tris": 3549
+   "tris": 5145
   },
   "Tree_Weeds_B": {
    "class": "bed",
@@ -272,14 +272,14 @@
     80
    ],
    "lod_tris": [
-    2620,
-    570,
-    66
+    3910,
+    630,
+    72
    ],
    "model_height": 0.48,
-   "model_radius": 0.856,
+   "model_radius": 0.939,
    "note": "low: lying crabgrass, goosegrass, a few sedges",
-   "tris": 2620
+   "tris": 3910
   },
   "Tree_Weeds_C": {
    "class": "bed",
@@ -291,14 +291,14 @@
     80
    ],
    "lod_tris": [
-    3349,
-    872,
-    66
+    4629,
+    1194,
+    70
    ],
    "model_height": 0.54,
-   "model_radius": 0.959,
+   "model_radius": 0.924,
    "note": "golden foxtail over crabgrass, old straw below",
-   "tris": 3349
+   "tris": 4629
   },
   "Tree_Weeds_D": {
    "class": "bed",
@@ -310,14 +310,14 @@
     80
    ],
    "lod_tris": [
-    3234,
-    784,
-    70
+    4770,
+    910,
+    76
    ],
    "model_height": 0.56,
-   "model_radius": 0.787,
+   "model_radius": 0.824,
    "note": "kazekusa tufts with their violet haze over crabgrass",
-   "tris": 3234
+   "tris": 4770
   },
   "Tree_Weeds_E": {
    "class": "bed",
@@ -329,14 +329,14 @@
     80
    ],
    "lod_tris": [
-    2784,
-    938,
-    74
+    4486,
+    1102,
+    78
    ],
    "model_height": 0.54,
-   "model_radius": 1.015,
+   "model_radius": 1.046,
    "note": "a long stand of foxtail with mugwort",
-   "tris": 2784
+   "tris": 4486
   }
  }
 }

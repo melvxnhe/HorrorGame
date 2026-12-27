@@ -1,35 +1,35 @@
 {
  "chunks": {
   "Nature_LeafLitter": {
-   "cells": 335,
+   "cells": 327,
    "lod_metres": [
     9.0,
     24.0,
     60.0
    ],
    "lod_tris": [
-    187789,
-    41644,
-    12722
+    189711,
+    41654,
+    12848
    ],
    "pieces": {
-    "bamboo": 1027,
-    "cam": 2628,
-    "cher": 1929,
-    "clod": 354,
-    "crape": 2166,
+    "bamboo": 1076,
+    "cam": 2653,
+    "cher": 1912,
+    "clod": 340,
+    "crape": 2186,
     "husk": 112,
     "mulch": 176,
-    "needle": 1027,
-    "oak": 4251,
-    "petal": 6304,
-    "shii": 2484,
-    "stone": 2972,
-    "straw": 3916,
-    "twig": 563,
-    "zel": 6971
+    "needle": 999,
+    "oak": 4272,
+    "petal": 6254,
+    "shii": 2480,
+    "stone": 3202,
+    "straw": 3806,
+    "twig": 533,
+    "zel": 6869
    },
-   "tris": 242155
+   "tris": 244213
   }
  },
  "kind_to_kit": {},

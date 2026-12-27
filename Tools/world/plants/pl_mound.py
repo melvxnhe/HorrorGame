@@ -18,10 +18,24 @@ import pl_common as PC  # noqa: E402
 import atlas as A  # noqa: E402
 
 FAMILY = "mound"
+DAY_TINT = (0.70, 1.05, 0.50)                                          # green of the light that crosses a leaf: by day it is what makes the wood green (beside a lantern the red law of the shader eats it: 0.01 of G/R)
 # little gloss: the mirrored sky lay as grey-blue milk over all shade by day (beside main the wood read as blue-grey, main's as green)
-MAT = PC.leaf_material("IW_Plant_Mound", "Mound", trans=1.0, gloss=0.24, bump=1.0, sway=0.10, flutter=0.012, under=0.30, under_tint=(0.50, 0.62, 0.34), variation=0.55, inside=0.34, facet=0.45, give=0.10)
+MAT = PC.leaf_material("IW_Plant_Mound", "Mound", trans=1.45, trans_tint=DAY_TINT, gloss=0.24, bump=1.0, sway=0.10, flutter=0.012, under=0.30, under_tint=(0.50, 0.62, 0.34), variation=0.55, inside=0.52, facet=0.45, give=0.10)
+
+
+def tree_tone(want=1.16):
+    """Colour of the material for the leaves of the trees builder: his pictures have a green to red of their own (1.33 to 1.41 on 2026-12-25), the wood wants the one of its own pictures (tex_mound.TEMPER), same luma.
+    Read from his cells, so a new run follows when he changes them."""
+    c = A.load_cells("TreeLeaf")
+    m = np.mean([c[n].mean for n in ("shii_a", "shii_b", "cam_a", "cam_b", "oak_a", "zel_a")], axis=0)
+    r = (0.299 * m[0] + 0.587 * m[1]) / (0.299 + 0.587 * want)
+    return round(float(r / m[0]), 3), round(float(r * want / m[1]), 3), 1.0
+
+
 # the leaves of the trees builder (his pictures) with the light of a wood: more light through the leaf, less gloss, one material for all species
-TREE = PC.leaf_material("IW_Plant_MoundTree", "TreeLeaf", trans=0.85, gloss=0.20, bump=1.0, sway=0.045, flutter=0.010, under=0.40, under_tint=(0.44, 0.58, 0.25), variation=0.60, inside=0.26, facet=0.55)
+TREE = PC.leaf_material("IW_Plant_MoundTree", "TreeLeaf", trans=1.40, trans_tint=DAY_TINT, gloss=0.20, bump=1.0, sway=0.045, flutter=0.010, under=0.40, under_tint=(0.44, 0.58, 0.25), variation=0.60, inside=0.50, facet=0.55, color=tree_tone())
+for _m in (MAT, TREE):
+    PC._mine[_m]["props"]["_Wrap"] = 0.80                             # only the sun knows it: by day light goes round the leaf, dusk and night stay
 C = A.load_cells("Mound")
 CULM_W, AGES, NODES = 48, 5, 4                                       # as in tex_mound.py
 Z = np.array((0.0, 0.0, 1.0))
@@ -48,22 +62,25 @@ def new_mesh():
 
     class Cells(NL.MB):
         """MB that remembers for every face the place (x, y) that decides about its cell (set mb.at before a part is made) and what it is: "l" leaves, "u" leaves of the undergrowth, "w" wood, "f" floor, "s" stone (mb.what)."""
-        LISTS = ("faces", "uvs", "mats", "lnor", "cols", "where", "part")
+        LISTS = ("faces", "uvs", "mats", "lnor", "cols", "where", "part", "own")
 
         def __init__(self):
             super().__init__()
             self.at, self.what, self.where, self.part = (0.0, 0.0), "l", [], []
+            self.who, self.own = 0, []                                 # who = number of the plant that is being written (0: none); a cut takes whole plants of the undergrowth, never a part of a picture
 
         def face(self, *a, **k):
             super().face(*a, **k)
             self.where.append(self.at)
             self.part.append(self.what)
+            self.own.append(self.who)
 
         def filled(self):
             """After lists were written directly (herbs' put()): fills where and part up."""
             n = len(self.faces) - len(self.where)
             self.where += [self.at] * n
             self.part += [self.what] * n
+            self.own += [self.who] * n
 
         def only(self, keep):
             """Keeps the faces with these numbers."""
@@ -119,9 +136,9 @@ def cell_card(mb, cell, place, col, nu=1, nv=2, mat=MAT, solid=False, normal=Non
 # ---------------------------------------------------------------- bamboo
 
 def internode(s, r0):
-    """Length of the internode that begins s metres up the culm (research 2.5): 4 cm at the ground, 15 at 1 m, 24 at 2 m, 30 from 3 to 7 m; thin culms have shorter ones."""
-    k = min(1.0, 0.72 + 0.28 * r0 / 0.045)
-    return float(np.interp(s, (0, 0.4, 1.0, 2.0, 3.0, 7.0), (0.045, 0.09, 0.155, 0.235, 0.295, 0.30))) * k
+    """Length of the internode that begins s metres up the culm (research 2.5; madake and moso between them): 6 cm at the ground, 20 at 1 m, 29 at eye height, 36 from 3 to 7 m; thin culms have shorter ones."""
+    k = min(1.0, 0.76 + 0.24 * r0 / 0.045)
+    return float(np.interp(s, (0, 0.4, 1.0, 1.6, 3.0, 7.0), (0.060, 0.125, 0.215, 0.290, 0.355, 0.36))) * k
 
 
 class Culm:
@@ -133,6 +150,7 @@ class Culm:
         s, p = -sink, np.asarray(foot, float) - Z * sink * math.cos(lean)
         self.P, self.S, self.R = [], [], []
         wob, wa = rng.uniform(0.0, 0.030), rng.uniform(0, 6.28)
+        zd = rng.uniform(0, 6.28)
         L = H / math.cos(min(lean, 0.9)) * (1.0 + 0.05 * arch)
         while True:
             t = max(s, 0) / L
@@ -143,8 +161,9 @@ class Culm:
             a = lean * (1 - 0.15 * t) + arch * q ** 1.7 + wob * math.sin(5.0 * t + wa)
             b = az + 0.25 * math.sin(3.0 * t + wa)
             tip = 1.0 - 0.62 * max(0.0, (t - 0.72) / 0.28)            # shorter towards the tip
-            ds = min(max(0.04, internode(max(s, 0), r0) * tip * rng.uniform(0.93, 1.07)), max(L - s, 0.03))
-            p = p + (np.array((math.cos(b), math.sin(b), 0)) * math.sin(a) + Z * math.cos(a)) * ds
+            ds = min(max(0.04, internode(max(s, 0), r0) * tip * rng.uniform(0.90, 1.10)), max(L - s, 0.03))
+            zz = (0.016 if len(self.P) % 2 else -0.016) * rng.uniform(0.3, 1.5)      # at every node a small bend, to the left and to the right in turn
+            p = p + (np.array((math.cos(b), math.sin(b), 0)) * math.sin(a) + np.array((-math.sin(zd), math.cos(zd), 0)) * zz + Z * math.cos(a)) * ds
             s += ds
         self.L = L
         self.P, self.S, self.R = np.array(self.P), np.array(self.S), np.array(self.R)
@@ -172,15 +191,17 @@ def culm_wood(mb, c, lod, rich=False, top=1.0, cell_of=True, r_open=(0.55, 1.0))
     step, fat = ((1, 1.0), (4, 1.05), (9, 1.22), (24, 1.5))[lod]
     keep = sorted(set(list(range(0, last, step)) + [last]))
     if lod == 0:                                                       # the nodes are in the picture: rings follow the bend, and the outline of the nodes where somebody stands near
-        keep = [i for i in keep if rich and c.S[i] < 3.2 or i % 3 == 0 or i == last]
+        keep = [i for i in keep if rich and c.S[i] < 3.4 or i % 3 == 0 or i == last]
     P, R, V, S = [], [], [], []
     for i in keep:
         r = c.R[i] * fat
         v = (i + c.v0) / NODES
-        if rich and lod == 0 and 0 < i < last and c.S[i] < 2.4:
+        if rich and lod == 0 and 0 < i < last and c.S[i] < 3.0:         # the ring of the sheath and the ring of the culm, a groove between them: 3 to 4 mm out of the outline
             t = unit(c.P[i + 1] - c.P[i - 1])
-            for d, k in ((-0.006, 1.0), (0.0, 1.075), (0.010, 1.0)):
-                P.append(c.P[i] + t * d); R.append(r * k); V.append(v + d / 0.25 / NODES); S.append(c.S[i])
+            hi = 0.0036 / max(r, 0.012)
+            near_eye = 0.35 < c.S[i] < 1.9
+            for d, k in (((-0.013, 1.0), (-0.0055, 1 + 0.8 * hi), (0.0, 1 + 0.30 * hi), (0.006, 1 + hi), (0.015, 1.0)) if near_eye else ((-0.010, 1.0), (0.003, 1 + hi), (0.013, 1.0))):
+                P.append(c.P[i] + t * d); R.append(r * k); V.append(v + d / 0.30 / NODES); S.append(c.S[i])
         else:
             P.append(c.P[i]); R.append(r); V.append(v); S.append(c.S[i])
     a = PC.phase(c.branch, 7)
@@ -194,10 +215,44 @@ def culm_wood(mb, c, lod, rich=False, top=1.0, cell_of=True, r_open=(0.55, 1.0))
             mb.at = tuple(P[k][:2])
         old, mb.what = getattr(mb, "what", "l"), "w"
         low = S[k] < 2.6
-        sides = ((6 if low else 5) if rich else (5 if low else 4), 4 if low else 3, 3, 3)[lod]
+        sides = ((8 if low else 6) if rich else (5 if low else 4), 5 if low and rich else 4 if low else 3, 3, 3)[lod]      # beside a way six corners were a pencil
         strip_tube(mb, P[k:e + 1], R[k:e + 1], sides, c.age, V[k:e + 1], cols[k:e + 1], c.turn)
         mb.what = old
         k = e
+
+
+def culm_foot(mb, c, lod):
+    """What sits on the lowest nodes of a culm that somebody can look at: on a culm of the first year the last sheaths, half loose; on older ones a stub or a dead twig here and there."""
+    if lod:
+        return
+    rng = random.Random("foot:" + c.key)
+    old, mb.what = mb.what, "l"
+    ids = [i for i in range(1, len(c.P) - 1) if 0.10 < c.S[i] < 2.7]
+    for i in ids:
+        a = c.turn + (math.pi if i % 2 else 0) + rng.uniform(-0.3, 0.3)
+        o = np.array((math.cos(a), math.sin(a), 0.0))
+        T = unit(c.P[i + 1] - c.P[i])
+        o = unit(o - T * o.dot(T))
+        q = rng.random()
+        mb.at = tuple(c.P[i][:2])
+        if c.age == 0 and q < (0.75 if c.S[i] < 0.9 else 0.22) or c.age == 1 and q < 0.10 and c.S[i] < 1.2:
+            u0, v0, u1, v1 = C["sheath"].rect                          # hugs the culm from its node up, the tip bent away
+            ln = float(c.S[min(i + 1, len(c.S) - 1)] - c.S[i]) * rng.uniform(0.9, 1.25)
+            w = np.cross(T, o)
+            wide, off = rng.uniform(1.0, 1.7), rng.uniform(0.10, 0.75)
+            rows, uv = [], []
+            for f in (0.0, 0.40, 0.78, 1.0):
+                r = c.R[i] + 0.0035 + off * 0.10 * f ** 2.6
+                sp = wide * (1 - 0.70 * f ** 1.5)
+                rows.append([c.P[i] + T * (0.004 + ln * f * (1 - 0.18 * off * f)) + o * (r * math.cos(x * sp)) + w * (r * math.sin(x * sp)) for x in (-1, 0, 1)])
+                uv.append([(lerp(u0, u1, 0.5 + 0.46 * x), lerp(v0, v1, 0.04 + 0.90 * f)) for x in (-1, 0, 1)])
+            PC.sheet(mb, rows, uv, MAT, None, (0.75, 1.0, 1.0, PC.phase(i, 3)))
+        elif c.age > 0 and q < 0.16 and c.S[i] > 0.5:
+            if rng.random() < 0.55:                                    # stub of a branch that broke
+                stalk(mb, (c.P[i] + o * c.R[i] * 0.8, c.P[i] + o * (c.R[i] + rng.uniform(0.03, 0.09)) + T * 0.03), 0.0030, lambda t: (0.8, 1.0, 1.0, 0.3), "straw")
+            else:
+                branch_card(mb, _turned("bare"), c.P[i] + o * c.R[i] * 0.7, unit(o + T * rng.uniform(0.2, 0.8)), rng.uniform(0.5, 0.9), rng.uniform(-0.6, 0.6), rng.uniform(-0.4, 0.4), lambda x, y: (0.8, 0.96, 1.0, 0.3), 1, 1)
+    mb.what = old
 
 
 def branch_card(mb, cell, p, out, s, tilt, bend, col, nu=2, nv=2, up=Z, mirror=False):
@@ -239,7 +294,7 @@ def culm_leaves(mb, c, lod, first=0.48, amount=1.0, leaves=("bamboo_a", "bamboo_
             az = base + (0 if side > 0 else math.pi) + (b - 0.5) * 0.9 + (q[1] - 0.5) * 0.9 + i * 0.13
             Lb = size * lerp(1.45, 0.62, min(1, max(0.0, (t - first) / (1 - first)) ** 1.3)) * (1.0 if b == 0 else 0.68) * lerp(0.78, 1.2, q[2]) * min(1.25, c.H / 9.0 + 0.10)
             d = unit(np.array((math.cos(az), math.sin(az), 0)) + T * lerp(0.75, 0.30, q[3]))
-            cell = C[leaves[int(q[4] * len(leaves)) % len(leaves)]]
+            cell = C[leaves[int(q[4] * len(leaves)) % len(leaves)]] if lod == 0 else C["plume"]      # from the middle level on one card is a whole branch: its picture has leaves of true size
             w = cell.window[2]
             tilt, bend = (q[5] - 0.5) * 1.7, (q[6] - 0.5) * 0.9
             p, sw = c.P[i], c.sway(c.S[i])
@@ -271,13 +326,13 @@ def culm_leaves(mb, c, lod, first=0.48, amount=1.0, leaves=("bamboo_a", "bamboo_
             elif lod == 1:
                 if b == 1 and Lb < 0.6:
                     continue
-                branch_card(mb, cell, p, flat, min(2.1, Lb / w * 1.40), tilt * 0.8, bend, col, 1, 1 if Lb < 0.9 else 2)
+                branch_card(mb, cell, p, flat, min(1.25, Lb / w * 1.55), tilt * 0.8, bend, col, 1, 1 if Lb < 0.9 else 2)
             elif lod == 2:
-                if b == 1 or i % 2:
+                if b == 1:
                     continue
-                branch_card(mb, cell, p, flat, min(2.9, Lb / w * 2.05), tilt * 0.7, bend, col, 1, 1)
+                branch_card(mb, cell, p, flat, min(1.15, Lb / w * 1.65), tilt * 0.7, bend, col, 1, 1)
             elif b == 0 and i % 6 == 0:
-                branch_card(mb, cell, p, flat, min(3.4, Lb / w * lerp(2.9, 2.2, t)), tilt * 0.6, bend, col, 1, 1)
+                branch_card(mb, cell, p, flat, min(2.0, Lb / w * lerp(3.0, 2.3, t)), tilt * 0.6, bend, col, 1, 1)
     # the tip
     if keep is None or keep(c.P[-1]):
         T = unit(c.P[-1] - c.P[-3])
@@ -289,7 +344,7 @@ def culm_leaves(mb, c, lod, first=0.48, amount=1.0, leaves=("bamboo_a", "bamboo_
             leaf += 1
             a = PC.phase(c.branch, leaf)
             sw = c.sway(c.L)
-            branch_card(mb, C["bamboo_a" if j % 2 else "bamboo_b"], p, unit(T * 0.9 + np.array((math.cos(az), math.sin(az), 0)) * 0.55), (1.0, 1.30, 1.55, 1.75)[lod] * lerp(0.8, 1.05, f), (f - 0.5) * 1.6, 0.3,
+            branch_card(mb, C[("bamboo_a" if j % 2 else "bamboo_b") if lod == 0 else "plume"], p, unit(T * 0.9 + np.array((math.cos(az), math.sin(az), 0)) * 0.55), (1.0, 0.62, 0.78, 0.90)[lod] * lerp(0.8, 1.05, f), (f - 0.5) * 1.6, 0.3,
                         lambda x, y: (lerp(0.75, 1.0, min(1, max(0, x))), 1 - min(1.0, sw + 0.2), 1.0, a), 1, (2, 2, 1, 1)[lod])
     return made
 
@@ -341,8 +396,9 @@ def bamboo_clump(mb, name, lod, H=8.0, R=2.0, n=10, dead=1, leaning=1):
             h, lean = H * 0.97, 0.03
         c = Culm("%s:%d" % (name, i), (x, y, 0), h, rng.uniform(0.026, 0.046) * H / 8.0, az, lean, rng.uniform(0.7, 1.5) if age < 4 else 0.2, age)
         culm_wood(mb, c, lod, rich=True)
+        culm_foot(mb, c, lod)
         if age < 4:
-            culm_leaves(mb, c, lod, first=rng.uniform(0.40, 0.55), amount=0.80 if n > 11 else 0.9, rich=n < 10)
+            culm_leaves(mb, c, lod, first=rng.uniform(0.40, 0.55), amount=0.76 if n > 11 else 0.80 if n > 10 else 0.9, rich=n < 10)
         else:
             bare_branches(mb, c, lod)
     for k in range(4):                                                  # stumps and sheaths at the foot
@@ -599,40 +655,58 @@ def stalk(mb, P, r, col, box="straw", sides=3):
             mb.face([ring[i][j], ring[i][k], ring[i + 1][k], ring[i + 1][j]], [(u, v0 + 0.01), (u + 0.004, v0 + 0.01), (u + 0.004, v0 + 0.05), (u, v0 + 0.05)], MAT, [n[0], n[1], n[1], n[0]], [ca, ca, cb, cb])
 
 
+def on_slope(p, n):
+    """f(x, y) -> how much higher or lower the ground is there than at p, on the plane with the normal n."""
+    n = np.asarray(n, float)
+    k = np.array((n[0], n[1])) / max(n[2], 0.45)
+    return lambda q: -float((q[0] - p[0]) * k[0] + (q[1] - p[1]) * k[1])
+
+
 def sasa(mb, key, p, n=(0, 0, 1), S=0.6, lod=0, dim=0.9, num=None):
-    """Azumanezasa: a handful of thin shoots, each with a fan of lance leaves at its top. Near: every leaf; far: the picture of the clump."""
+    """Azumanezasa: thin stalks that stand side by side out of the ground, not out of one point, each with a hand of five to nine narrow leaves at its end; some taller than the rest, a fifth of the leaves
+    dry, bare old stalks between them. Near: every leaf; far: the picture of a piece of the stand. n = normal of the ground: every stalk begins in it."""
     rng = random.Random("sasa:" + key)
     br = rng.randrange(16)
     p = np.asarray(p, float)
+    dz = on_slope(p, n)
     mb.at = tuple(p[:2])
     if lod == 0:
         leaf = 0
-        for k in range(num or rng.randint(4, 6)):
-            a, r = rng.uniform(0, 6.28), 0.22 * S * math.sqrt(rng.random())
+        m0 = num or rng.randint(5, 7)
+        for k in range(m0 + 1):
+            a, r = k * 2.399 + rng.uniform(-0.5, 0.5), (0.10 + 0.34 * S) * math.sqrt((k + rng.random()) / (m0 + 1))
             o = np.array((math.cos(a), math.sin(a), 0))
             q0 = p + o * r
-            h = S * rng.uniform(0.55, 1.0)
-            top = q0 + (Z + o * rng.uniform(0.05, 0.45)) * h * 0.72
+            q0[2] += dz(q0)
+            h = S * (rng.uniform(1.10, 1.45) if rng.random() < 0.22 else rng.uniform(0.60, 1.0))
+            b0 = a + rng.uniform(-1.2, 1.2)
+            le = np.array((math.cos(b0), math.sin(b0), 0)) * rng.uniform(0.04, 0.36)
+            mid = q0 + (Z + le * 0.45) * h * 0.50
+            top = mid + (Z + le * 1.5) * h * 0.36
             pb = PC.phase(br, k)
-            stalk(mb, (q0 - Z * 0.03, top), 0.0026, lambda t: (dim * lerp(0.10, 0.6, t), 1 - 0.35 * t, 1.0, pb), "green" if k % 3 else "straw")
-            m = rng.randint(6, 8)
+            old = k == m0                                                  # a dead stalk
+            stalk(mb, (q0 - Z * 0.05, mid, top), 0.0024, lambda t: (dim * lerp(0.10, 0.6, t), 1 - 0.35 * t, 1.0, pb), "straw" if old or k % 4 == 3 else "green")
+            m = 2 if old else rng.randint(5, 8)
             tw = rng.uniform(0, 6.28)
             for i in range(m):
-                t = i / (m - 1)
-                b = tw + (math.pi if i % 2 else 0) + rng.uniform(-0.55, 0.55)
-                s0 = q0 + (top - q0) * lerp(0.45, 1.0, t)
-                d = np.array((math.cos(b), math.sin(b), lerp(0.15, 1.1, t)))
+                t = i / max(m - 1, 1)
+                b = tw + (math.pi if i % 2 else 0) + rng.uniform(-0.75, 0.75)
+                f = lerp(0.18, 1.0, t)
+                s0 = mid + (top - mid) * f
+                d = np.array((math.cos(b), math.sin(b), lerp(0.10, 1.3, t)))
                 leaf += 1
-                box = "sasa_straw" if rng.random() < 0.10 else "sasa_a" if rng.random() < 0.6 else "sasa_b"
-                L = rng.uniform(0.15, 0.24) * min(1.15, 0.6 + 0.6 * S)
-                lance(mb, s0, d, L, L * rng.uniform(0.17, 0.22), box, (dim * lerp(0.45, 1.0, t), 0.55, 1.0, PC.phase(br, leaf)), 2, rng.uniform(0.5, 1.1))
-        sasa_cards(mb, rng, p, S * 0.80, 1, dim * 0.85, br, 2)            # the inside of the clump: pictures, a hand lower than the leaves
+                dry = old or rng.random() < 0.17
+                box = "sasa_straw" if dry else "sasa_a" if rng.random() < 0.6 else "sasa_b"
+                L = rng.uniform(0.13, 0.22) * min(1.15, 0.65 + 0.55 * S) * (0.8 if dry else 1.0)
+                lance(mb, s0, d, L, L * rng.uniform(0.105, 0.145), box, (dim * lerp(0.45, 1.0, t), 0.55, 1.0, PC.phase(br, leaf)), 2, rng.uniform(1.0, 2.2) if dry else rng.uniform(0.4, 1.2))
+        sasa_cards(mb, rng, p, S * 0.86, 1, dim * 0.85, br, 2, dz)        # the stand behind and between them: pictures, a hand lower than the leaves
         return
-    sasa_cards(mb, rng, p, S, lod, dim, br)
+    sasa_cards(mb, rng, p, S, lod, dim, br, None, dz)
 
 
-def sasa_cards(mb, rng, p, S, lod, dim, br, m=None):
-    """The picture of a clump on two or three sheets that stand behind one another and cross at the edge, wider than high: a stand closes to a carpet. (All sheets through one foot read as spiky balls.)"""
+def sasa_cards(mb, rng, p, S, lod, dim, br, m=None, dz=lambda q: 0.0):
+    """The picture of a piece of the stand on two or three sheets that stand behind one another and cross at the edge, wider than high: a stand closes to a carpet. (All sheets through one foot read as
+    spiky balls.) The foot of every sheet lies on the slope and in the soil."""
     cell = C["sasa"]
     m = m or (3 if lod < 2 else 2)
     a0 = rng.uniform(0, 3.14)
@@ -640,16 +714,145 @@ def sasa_cards(mb, rng, p, S, lod, dim, br, m=None):
         a = a0 + math.pi * k / m + rng.uniform(-0.25, 0.25)
         side = np.array((math.cos(a), math.sin(a), 0))
         nn = np.array((-math.sin(a), math.cos(a), 0))
-        s = S * rng.uniform(0.92, 1.12) / 0.6
-        w = s * rng.uniform(1.15, 1.45) * (-1 if rng.random() < 0.5 else 1) * (1.0, 1.0, 1.12, 1.25)[lod]
-        o = p + nn * (S * (k - (m - 1) / 2) * 0.32) + side * (S * rng.uniform(-0.22, 0.22))
-        lean = nn * (rng.uniform(0.10, 0.50) * (1 if k >= m / 2 else -1))
+        s = S * rng.uniform(0.92, 1.15) / 0.56
+        w = s * rng.uniform(0.85, 1.08) * (-1 if rng.random() < 0.5 else 1) * (1.0, 1.0, 1.10, 1.22)[lod]
+        o = p + nn * (S * (k - (m - 1) / 2) * 0.36) + side * (S * rng.uniform(-0.22, 0.22))
+        lean = nn * (rng.uniform(0.05, 0.40) * (1 if k >= m / 2 else -1))
         pa = PC.phase(br, k * 5)
 
         def place(x, y):
             h = max(0.0, y) / 0.6
-            return o + side * (x * w) + (Z * (1 - 0.12 * h) + lean * h) * (y * s) - Z * 0.03, unit(Z * 0.9 + nn * 0.35 + side * x)
-        cell_card(mb, cell, place, lambda x, y: (dim * lerp(0.15, 1.0, min(1, max(0, y / 0.42))), 1 - 0.45 * min(1, max(0, y / 0.6)), 1.0, pa), 1, 2 if lod < 2 else 1, flip=w < 0)
+            q = o + side * (x * w)
+            return q + Z * (dz(q) - 0.05) + (Z * (1 - 0.10 * h) + lean * h) * (y * s), unit(Z * 0.9 + nn * 0.35 + side * x)
+        cell_card(mb, cell, place, lambda x, y: (dim * lerp(0.15, 1.0, min(1, max(0, y / 0.40))), 1 - 0.45 * min(1, max(0, y / 0.55)), 1.0, pa), 1, 2 if lod < 2 else 1, flip=w < 0)
+
+
+def ryu(mb, key, p, n=(0, 0, 1), S=0.2, lod=0, dim=0.8):
+    """Jano-hige: a tuft of dark thin arching blades, the carpet of every shrine wood."""
+    rng = random.Random("ryu:" + key)
+    p = np.asarray(p, float)
+    mb.at = tuple(p[:2])
+    dz, cell, a0, br = on_slope(p, n), C["ryu"], rng.uniform(0, 3.14), rng.randrange(16)
+    k = S / 0.20
+    for j in range((3, 2, 1, 1)[lod]):
+        a = a0 + j * math.pi / (3, 2, 1, 1)[lod]
+        side, nn = np.array((math.cos(a), math.sin(a), 0)), np.array((-math.sin(a), math.cos(a), 0))
+        lean = rng.uniform(-0.3, 0.3)
+
+        def place(x, y):
+            q = p + side * (x * k * 1.1)
+            return q + Z * (dz(q) - 0.012 + y * k) + nn * (lean * y * k), unit(Z + nn * 0.3 + side * x * 2)
+        cell_card(mb, cell, place, lambda x, y: (dim * lerp(0.25, 1.0, min(1, max(0, y / 0.10))), 1 - 0.25 * min(1, max(0, y / 0.15)), 1.0, PC.phase(br, j)), 1, 1)
+
+
+def seedling(mb, key, p, n=(0, 0, 1), S=0.35, lod=0, dim=0.85):
+    """A tree of one to three years: one or two upright shoots with the leaves of camphor, shii or oak (pictures of the trees builder), a hand to a knee high."""
+    import pl_trees as PT
+    import tree_grow as G
+    rng = random.Random("seedling:" + key)
+    p = np.asarray(p, float)
+    mb.at = tuple(p[:2])
+    cell = PT.cells()[rng.choice(("cam_a", "cam_c", "shii_a", "shii_c", "oak_a", "oak_b"))]
+    h, br, a0 = cell.window[3], rng.randrange(16), rng.uniform(0, 6.28)
+    for j in range((3, 2, 1, 1)[lod]):
+        a = a0 + j * 2.1
+        d = unit(np.array((math.cos(a) * 0.30, math.sin(a) * 0.30, 1.0)) * (1, 1, 1.0 if j == 0 else 0.7))
+        up = np.array((math.cos(a), math.sin(a), 0.45))
+        s = dict(p=p - Z * 0.02, d=d, up=unit(up - d * up.dot(d)), size=S / h * (1.0 if j == 0 else 0.72), branch=br, n=j, dry=1.0)
+        f0 = len(mb.faces)
+        G.spray_card(mb, cell, s, TREE, 1, 1, droop=0.5, fold=0.20)
+        for i in range(f0, len(mb.faces)):
+            mb.cols[i] = [(c[0] * dim, c[1], c[2], c[3]) for c in mb.cols[i]]
+
+
+BOUGH = {"shii": ("bough_a", "bough_b"), "oak": ("bough_b", "bough_a"), "cam": ("bough_c",), "zel": ("bough_d",)}
+
+
+def bough_card(out, sp, q, at, width, o, dim=1.0, nu=1, nv=2):
+    """A piece of the outside of a crown (picture with heads of leaves of true size) in the place of several sprays: q = the spray it stands for, at = middle of those, o = the way out of the crown there,
+    width in metres. It stands on the crown like a scale and looks outwards, bent like a cap; one in five lies flat and closes the roof for those who stand below. Upper side light, foot dark."""
+    k = q["n"]
+    h1, h2, h3 = (k * 0.618034) % 1.0, (k * 0.414214 + 0.3) % 1.0, (k * 0.732051 + 0.7) % 1.0
+    cell = C[BOUGH[sp][k % len(BOUGH[sp])]]
+    o = np.asarray(o, float)
+    n = unit(np.array((o[0], o[1], 0.0)) + 1e-6)
+    el = lerp(-0.10, 0.75, h1) + 0.45 * float(np.clip(o[2], -0.4, 1.0))
+    if h2 < 0.20:
+        el = lerp(1.05, 1.45, h3)
+    az = (h3 - 0.5) * 1.1
+    n = np.array((n[0] * math.cos(az) - n[1] * math.sin(az), n[0] * math.sin(az) + n[1] * math.cos(az), 0.0))
+    v = Z * math.cos(el) - n * math.sin(el)
+    n = n * math.cos(el) + Z * math.sin(el)
+    s = np.cross(v, n)
+    roll = (h2 - 0.6) * 1.5
+    v, s = v * math.cos(roll) + s * math.sin(roll), s * math.cos(roll) - v * math.sin(roll)
+    m = -1.0 if k % 2 else 1.0
+    f = width / 1.28
+    ph = PC.phase(q["branch"], k)
+    pts, uvs, quads = cell.card(nu, nv)
+    ids, N, K = [], [], []
+    for x, y in pts:
+        y = y - 0.64
+        r2 = x * x + y * y
+        ids.append(out.v(np.asarray(at) + (s * (x * m) + v * y - n * (0.42 * r2 - 0.10)) * f))
+        N.append(tuple(unit(n * 0.8 + (s * (x * m) + v * y) * 0.9 + Z * 0.25)))
+        t = min(1.0, max(0.0, y / 1.1 + 0.55))
+        K.append((dim * lerp(0.50, 1.0, t), 1.0 - (0.10 + 0.30 * t), q["dry"], ph))
+    for a in quads:
+        if m < 0:
+            a = a[::-1]
+        out.face([ids[i] for i in a], [uvs[i] for i in a], MAT, [N[i] for i in a], [K[i] for i in a])
+
+
+def wall_root(mb, key, P, r, lod, face=None):
+    """A root that comes over the coping: flat on the wall, twice as wide as thick, wandering, ever thinner until it is a thread; side roots leave it and do the same. P = points (the last ones on the wall),
+    face = normal of the wall. The same line in every level; nothing ends in a cut."""
+    import pl_trees as PT
+    import tree_grow as G
+    rng = random.Random("wallroot:" + key)
+    x0, w = G.BARK["smooth"]
+    u0, u1 = (x0 + G.GUT) / G.SIZE, (x0 + w - G.GUT) / G.SIZE
+
+    def tube(P, r, k0):
+        P = np.asarray(P, float)
+        if lod:                                                        # fewer rings, the same ends
+            ids = sorted(set(list(range(0, len(P), 1 + lod)) + [len(P) - 1]))
+            P = P[ids]
+        n, sides = len(P), (6, 4, 3)[lod]
+        T = np.gradient(P, axis=0)
+        T /= np.linalg.norm(T, axis=1, keepdims=True) + 1e-9
+        s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]
+        rows, nor = [], []
+        for i in range(n):
+            f = s[i] / s[-1]
+            rr = r * (1 - f) ** 0.75 * (1 + 0.16 * math.sin(9 * f + k0)) + 0.0012
+            down = smooth((0.55 - T[i][2]) / 0.9) if face is not None else 0
+            nn = unit(Z * (1 - down) + np.asarray(face if face is not None else Z) * down)
+            nn = unit(nn - T[i] * nn.dot(T[i]))
+            b = np.cross(T[i], nn)
+            wide, thick = 1.25, 0.62
+            ring = [b * (math.cos(2 * math.pi * j / sides) * rr * wide) + nn * (math.sin(2 * math.pi * j / sides) * rr * thick + rr * thick * 0.45) for j in range(sides)]
+            nor.append([tuple(unit(b * math.cos(2 * math.pi * j / sides) / wide + nn * math.sin(2 * math.pi * j / sides) / thick)) for j in range(sides)])
+            rows.append([mb.v(P[i] + q) for q in ring])
+        for i in range(n - 1):
+            for j in range(sides):
+                k = (j + 1) % sides
+                a, c = u0 + (u1 - u0) * 0.6 * j / sides, u0 + (u1 - u0) * 0.6 * (j + 1) / sides
+                mb.face([rows[i][j], rows[i][k], rows[i + 1][k], rows[i + 1][j]], [(a, s[i] * 0.8), (c, s[i] * 0.8), (c, s[i + 1] * 0.8), (a, s[i + 1] * 0.8)], PT.BARK,
+                        [nor[i][j], nor[i][k], nor[i + 1][k], nor[i + 1][j]], [(1, 1, 1, 1)] * 4)
+    old, mb.what = mb.what, "w"
+    P = np.asarray(P, float)
+    tube(P, r, 0.0)
+    if lod < 2 and face is not None and len(P) > 7:
+        al = unit(np.cross(face, Z))
+        for j, i in enumerate(sorted(rng.sample(range(4, len(P) - 2), min(rng.randint(1, 3), len(P) - 6)))):
+            q, sg, L, m = P[i].copy(), 1 if j % 2 else -1, rng.uniform(0.25, 0.7), 5
+            pts = [q.copy()]
+            for x in range(m):
+                q = q + unit(al * sg * lerp(1.0, 0.25, x / m) - Z * lerp(0.5, 1.0, x / m) + al * rng.uniform(-0.3, 0.3)) * L / m
+                pts.append(q.copy())
+            tube(pts, r * 0.42 * (1 - i / len(P)) ** 0.5, float(j))
+    mb.what = old
 
 
 def leaf_on(mb, cell, p, d, L, W, col, nu=2, nv=2, droop=0.5, fold=0.22, roll=0.0, y0=0.0, up=Z):
@@ -711,7 +914,7 @@ def aoki(mb, key, p, n=(0, 0, 1), S=1.1, lod=0, dim=0.9, fine=True):
             leaf_on(mb, cell, s0, d, L, 1.18, lambda x, y: (r * lerp(0.6, 1.0, max(0, y) / 0.18), 1 - 0.18 * up - 0.10 * max(0, y) / 0.18, 1.0, pa), (2 if fine else 1, 1, 1, 1)[lod], (2 if fine or L > 0.15 else 1, 1, 1, 1)[lod], lerp(0.25, 0.95, q[3]), 0.16, (q[4] - 0.5) * 0.7)
 
 
-def yatsude(mb, key, p, n=(0, 0, 1), S=1.2, lod=0, dim=0.9):
+def yatsude(mb, key, p, n=(0, 0, 1), S=1.2, lod=0, dim=0.9, fine=True):
     """Fatsia: one to three thick stems, on long stalks leaves as large as a plate with seven to nine fingers, the lower ones yellow and hanging."""
     rng = random.Random("yatsude:" + key)
     br = rng.randrange(16)
@@ -747,7 +950,19 @@ def yatsude(mb, key, p, n=(0, 0, 1), S=1.2, lod=0, dim=0.9):
                 stalk(mb, (q0, q1), 0.0045, lambda x: (r * lerp(0.4, 0.8, x), 1 - 0.18 * x, 1.0, pa), "green")
             dd = unit(np.array((math.cos(b), math.sin(b), 0)) - Z * lerp(0.55, 0.15, t))
             L = lerp(0.17, 0.25, q[3]) * min(1.15, 0.55 + 0.45 * S) * (1.0, 1.15, 1.32, 1.55)[lod]
-            leaf_on(mb, cell, q1, dd, L, 1.0, lambda x, y: (r * lerp(0.75, 1.0, max(0, y) / H), 1 - 0.20 - 0.15 * max(0, y) / H, 0.3 if old else 1.0, pa), (2, 1, 1, 1)[lod], (2, 2, 1, 1)[lod], lerp(0.3, 0.9, q[4]), -0.10, (q[5] - 0.5) * 0.5)
+            col = lambda x, y: (r * lerp(0.62, 1.0, min(1, math.hypot(x, y) / (0.8 * H))), 1 - 0.20 - 0.15 * max(0, y) / H, 0.3 if old else 1.0, pa)      # noqa: E731
+            if lod:
+                leaf_on(mb, cell, q1, dd, L, 1.0, col, 1, 2 if lod == 1 else 1, lerp(0.3, 0.9, q[4]), -0.10, (q[5] - 0.5) * 0.5)
+                continue
+            s_ = unit(np.cross(dd, Z)) if abs(dd[2]) < 0.98 else np.array((1.0, 0, 0))      # beside a player: a plate held level, a dish in the middle, every finger arched and its tip hanging
+            nn = unit(np.cross(s_, dd) + s_ * (q[5] - 0.5) * 0.7)
+            kk, dr = L / H, lerp(0.10, 0.30, q[4])
+
+            def place(x, y):
+                rr = math.hypot(x, y) / H
+                wv = math.sin(7 * math.atan2(x, y + 1e-6)) * 0.035 * rr
+                return q1 + dd * (y * kk * (1 - 0.10 * rr)) + s_ * (x * kk * (1 - 0.10 * rr)) + nn * (L * (0.16 * rr - (0.16 + dr) * rr ** 2.2 + wv)), unit(nn + (dd * y + s_ * x) / H * (0.9 * rr - 0.25))
+            cell_card(mb, cell, place, col, 4 if fine else 2, 4 if fine else 2, solid=True)
 
 
 def palm(mb, key, p, H=3.6, lod=0, dim=0.95):
@@ -884,6 +1099,7 @@ class Sapling:
                 stem(mb, np.array(P) + self.at, r)
         n = len(T.sp)
         f0 = len(mb.faces)
+        mid = np.array([p for p, _ in self.lobes])
         if lod == 0:
             for q in T.sp:
                 if q["near"] and mats is not None and mats.boxes:
@@ -892,13 +1108,12 @@ class Sapling:
                 else:
                     G.spray_card(out, PT.cells()[q["cell"]], q, TREE, 1, 1, droop=droop, fold=0.16)
         else:
-            for q, k, c in G.cluster(T.sp, max((14, 5)[lod - 1], int(n * (0.38, 0.14)[lod - 1]))):
-                f = max(1.0, (1.0, 0.92)[lod - 1] * math.sqrt(k))
-                h = PT.cells()[q["cell"]].window[3]
-                G.spray_card(out, PT.cells()[q["cell"]], dict(q, p=c - q["d"] * (0.5 * h * q["size"] * f), size=q["size"] * f), TREE, 1, 1, droop=droop / max(1.0, f * 0.8), fold=0.16)
+            for q, k, c in G.cluster(T.sp, max((8, 4)[lod - 1], int(n * (0.17, 0.11)[lod - 1]))):      # boughs with leaves of true size, no larger than the bush allows
+                sp = {"cam": "cam", "shi": "shii", "oak": "oak", "zel": "zel"}[q["cell"][:3]]
+                bough_card(out, sp, q, c, float(np.clip(0.52 * math.sqrt(k), 0.60, (1.20, 1.45)[lod - 1])), c - mid[int(np.argmin(np.linalg.norm(mid - c, axis=1)))], nv=2 if lod == 1 else 1)
         if dim < 1:
             for i in range(f0, len(mb.faces)):
-                if mb.mats[i] == TREE:
+                if mb.mats[i] in (TREE, MAT):
                     mb.cols[i] = [(q[0] * dim, q[1], q[2], q[3]) for q in mb.cols[i]]
         return mb
 

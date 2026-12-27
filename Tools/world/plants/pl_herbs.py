@@ -20,7 +20,8 @@ import atlas as A  # noqa: E402
 import pl_common as PC  # noqa: E402
 
 FAMILY = "herbs"
-MAT = PC.leaf_material("IW_Plant_Herbs", "Herbs", trans=0.80, gloss=0.20, bump=1.0, sway=0.035, flutter=0.010, under=0.45, under_tint=(0.62, 0.70, 0.48), dust=0.08, variation=0.50, inside=0.62, facet=0.50)
+MAT = PC.leaf_material("IW_Plant_Herbs", "Herbs", trans=0.90, gloss=0.30, bump=1.0, sway=0.035, flutter=0.010, under=0.32, under_tint=(0.52, 0.61, 0.40), dust=0.08, variation=0.80, inside=0.74, facet=0.35)
+PC._mine[MAT]["props"]["_Wrap"] = 0.90                               # only the sun knows it: vine walls stood at 0.76 to 0.85 of main's brightness by day while they were 1.3 to 1.5 beside lamps; light through the leaf (trans) and round it lifts the day alone
 STEM = {k: i for i, k in enumerate(("green", "bark", "wine", "pink", "poke", "straw", "olive", "ribbed"))}
 C = {}
 
@@ -49,13 +50,35 @@ def frame(y, z):
 # ---------------------------------------------------------------- one leaf as geometry
 
 _shapes = {}
-ROWS = {0: (0.0, 0.27, 0.60, 1.0), 1: (0.0, 0.42, 1.0), 2: None}                 # 10, 6 and 2 triangles
+GRID = {0: (2, (0.0, 0.30, 0.66, 1.0)), 1: (2, (0.0, 0.46, 1.0)), 2: (1, (0.0, 0.50, 1.0)), 3: (1, (0.0, 1.0))}      # columns, rows: 12 or 10, 8 or 6, 4 or 3, 2 triangles
+
+
+def hold(Y, side, ys, most, tip):
+    """Least half widths at the rows ys whose straight lines hold the outline `side` at the heights Y (no edge of a triangle may cut a leaf: ROUND2, the kites of round 1). tip False: the last row is a point."""
+    n = len(ys)
+    q = [most] * n
+    k = np.clip(np.searchsorted(ys, Y, side="right") - 1, 0, n - 2)
+    f = (Y - np.array(ys)[k]) / np.diff(ys)[k]
+    use = np.ones(len(Y), bool)
+    if not tip:
+        q[-1] = 0.0
+        use = Y < ys[-1] - 0.045 * (ys[-1] - ys[0])
+    for i in ([n - 1] if tip else []) + [0] + list(range(1, n - 1)) + list(range(n)):      # the ends first: the middle rows carry them
+        if i == n - 1 and not tip:
+            continue
+        need = 0.0
+        for a, w, o in ((k == i, 1 - f, i + 1), (k == i - 1, f, i - 1)):
+            m = a & use & (w > 1e-3)
+            if m.any():
+                need = max(need, float(np.max((side[m] - q[o] * (1 - w[m])) / w[m])))
+        q[i] = min(most, max(0.0, need))
+    return q
 
 
 class Shape:
-    """A leaf cut out of its cell and bent: points, normals, faces, uvs, t (0 foot .. 1 tip)."""
+    """A leaf bent softly: points, normals, faces, uvs, t (0 foot .. 1 tip). The outline is that of the picture (teeth, lobes, notch): the mesh always stands a little outside of it."""
 
-    def __init__(self, name, lv, fold, droop, curl, twist):
+    def __init__(self, name, lv, fold, droop, curl, twist, wave=0.0):
         c = cells()[name]
         x0, y0, x1, y1 = c.window
         used = [i for i, r in enumerate(c.rows) if r[1] > r[0]]
@@ -64,39 +87,26 @@ class Shape:
         self.length = yt
         Y = np.array([y0 + (i + 0.5) * st for i in used])
         L, Rr = np.array([c.rows[i][0] for i in used]), np.array([c.rows[i][1] for i in used])
-        if lv == 2:
-            k = int(np.argmax(Rr - L))
-            wl, wr = max(x0, L[k] * 1.22), min(x1, Rr[k] * 1.22)
-            g = [[(0.0, yb)], [(wl, Y[k]), (wr, Y[k])], [(0.0, yt)]]
-            fs = [((0, 0), (1, 1), (2, 0)), ((0, 0), (2, 0), (1, 0))]
-        else:
-            ys = [yb + (yt - yb) * f for f in ROWS[lv]]
-            w = []
-            for side, sg in ((L, -1), (Rr, 1)):                                 # least widths whose straight lines hold the outline
-                q = [max(0.0, float(sg * np.interp(v, Y, side))) for v in ys]
-                q[-1] = 0.0
-                for _ in range(60):
-                    now = np.interp(Y, ys, q)
-                    d = sg * side - now
-                    d[Y > ys[-2] + 0.75 * (ys[-1] - ys[-2])] = -1
-                    j = int(np.argmax(d))
-                    if d[j] < 0.0004:
-                        break
-                    i = min(len(ys) - 2, max(0, int(np.searchsorted(ys, Y[j]) - 1)))
-                    f = (Y[j] - ys[i]) / (ys[i + 1] - ys[i])
-                    if i + 1 == len(ys) - 1:
-                        q[i] += d[j] / max(1 - f, 0.25)
-                    else:
-                        q[i] += d[j] * (1 - f) / ((1 - f) ** 2 + f * f)
-                        q[i + 1] += d[j] * f / ((1 - f) ** 2 + f * f)
-                w.append(q)
-            g = [[(max(x0, -a), y), (0.0, y), (min(x1, b), y)] for a, b, y in zip(w[0][:-1], w[1][:-1], ys[:-1])] + [[(0.0, ys[-1])]]
-            fs = []
-            for i in range(len(g) - 1):
-                if len(g[i + 1]) == 1:
-                    fs += [((i, 0), (i, 1), (i + 1, 0)), ((i, 1), (i, 2), (i + 1, 0))]
-                else:
-                    fs += [((i, 0), (i, 1), (i + 1, 1), (i + 1, 0)), ((i, 1), (i, 2), (i + 1, 2), (i + 1, 1))]
+        cols, F_ = GRID[lv]
+        ys = [yb + (yt - yb) * f for f in F_]
+        best = None
+        for tip in (True, False) if lv < 3 else (True,):
+            w = [hold(Y, np.maximum(side, 0), ys, m, tip) for side, m in ((-L, -x0), (Rr, x1))]
+            miss = max(float(np.max((side - np.interp(Y, ys, q))[Y < yt - 0.05 * (yt - yb)])) for side, q in zip((-L, Rr), w))
+            area = sum((a + b) / 2 * d for q in w for a, b, d in zip(q, q[1:], np.diff(ys)))
+            if miss < 0.0006 and (best is None or area < best[0] * 1.10):
+                best = (area, w, tip)
+        if best is None:                                                         # broader than its cell: the whole cell
+            best = (0, [[-x0] * len(ys), [x1] * len(ys)], True)
+        _, w, tip = best
+        g = []
+        for i, y in enumerate(ys):
+            a, b = -w[0][i], w[1][i]
+            g.append([(0.0, y)] if i == len(ys) - 1 and not tip else [(a, y), (min(max(0.0, a), b), y), (b, y)] if cols == 2 else [(a, y), (b, y)])
+        fs = []
+        for i in range(len(g) - 1):
+            for j in range(cols):
+                fs.append(((i, j), (i, j + 1), (i + 1, 0)) if len(g[i + 1]) == 1 else ((i, j), (i, j + 1), (i + 1, j + 1), (i + 1, j)))
         ids, pts = {}, []
         for i, r in enumerate(g):
             for j, p in enumerate(r):
@@ -104,17 +114,19 @@ class Shape:
                 pts.append(p)
         q = np.array(pts, float)
         W = max(1e-4, float(max(-L.min(), Rr.max())))
+        flat = 0.0 if cols == 1 else 1.0
 
-        def bent(x, y):
+        def bent(x, y, k):
             s = y / yt
             a = droop * np.maximum(s, 0) ** 1.0 * 0.5
             yy, zz = y * np.sinc(a / math.pi), -y * np.sin(a)                   # a bow whose foot is level
-            up = fold * np.abs(x) - curl * x * x / W
+            ax = np.minimum(np.abs(x), 1.15 * W)
+            up = k * (fold * ax * ax / (ax + 0.25 * W) * 1.2) - curl * ax * ax / W + wave * W * np.sin(4.2 * s + (x > 0) * 1.9 + fold * 40) * (ax / W) ** 2      # a trough with a round floor, not one crease; the rim goes up and down
             tw = twist * s
             return np.stack([x * np.cos(tw) - up * np.sin(tw), yy + up * np.sin(a) * 0.6, zz + up * np.cos(tw) + x * np.sin(tw)], -1)
         e = 0.12 * W
-        self.P = bent(q[:, 0], q[:, 1])
-        n = np.cross(bent(q[:, 0] + e, q[:, 1]) - bent(q[:, 0] - e, q[:, 1]), bent(q[:, 0], q[:, 1] + e) - bent(q[:, 0], q[:, 1] - e))
+        self.P = bent(q[:, 0], q[:, 1], flat)
+        n = np.cross(bent(q[:, 0] + e, q[:, 1], 1.0) - bent(q[:, 0] - e, q[:, 1], 1.0), bent(q[:, 0], q[:, 1] + e, 1.0) - bent(q[:, 0], q[:, 1] - e, 1.0))
         self.N = n / np.linalg.norm(n, axis=1)[:, None]
         self.t = np.clip(q[:, 1] / yt, 0, 1)
         self.faces = [[ids[k] for k in f] for f in fs]
@@ -122,16 +134,16 @@ class Shape:
         self.uvs = [[(uv[i][0] + 1.0, uv[i][1]) for i in f] for f in self.faces]
 
 
-BENDS = 6
+BENDS = 8
 
 
 def shape(name, lv, k, kind="leaf"):
     key = (name, lv, k % BENDS, kind)
     if key not in _shapes:
         g = random.Random("plants:shape:%s:%d:%s" % (name, k % BENDS, kind))
-        f, d, c, t = {"leaf": ((0.05, 0.42), (0.25, 1.0), (0.0, 0.5), 0.18), "flat": ((0.0, 0.18), (0.05, 0.4), (0.0, 0.3), 0.08), "hang": ((0.10, 0.50), (0.35, 1.5), (0.0, 0.5), 0.35),
-                      "dead": ((0.2, 1.3), (0.6, 2.4), (-0.6, 0.9), 0.9), "strap": ((0.15, 0.5), (0.5, 1.7), (0.0, 0.2), 0.5)}[kind]
-        _shapes[key] = Shape(name, lv, g.uniform(*f), g.uniform(*d), g.uniform(*c), g.uniform(-t, t))
+        f, d, c, t, w = {"leaf": ((0.05, 0.40), (0.25, 1.0), (0.0, 0.35), 0.18, 0.07), "flat": ((0.0, 0.18), (0.05, 0.4), (0.0, 0.3), 0.08, 0.04), "hang": ((0.05, 0.42), (0.35, 1.4), (0.0, 0.35), 0.35, 0.10),
+                         "dead": ((0.2, 1.3), (0.6, 2.4), (-0.6, 0.9), 0.9, 0.2), "strap": ((0.15, 0.5), (0.5, 1.7), (0.0, 0.2), 0.5, 0.0)}[kind]
+        _shapes[key] = Shape(name, lv, g.uniform(*f), g.uniform(*d), g.uniform(*c), g.uniform(-t, t), w)
     return _shapes[key]
 
 
@@ -283,14 +295,15 @@ class Growth:
     def __init__(self, seed):
         self.g = random.Random("plants:" + seed)
         self.stems, self.leaves, self.cards, self.back, self.blooms, self.ribs = [], [], [], [], [], []
-        self.n = 0
+        self.n = self.grp = 0                                                     # numbers of the leaves; of the compound leaf that is being made
 
     def leaf(self, cell, p, R, s, stalk=None, colour="green", w=0.1, kind="leaf", br=0, dry=1.0, size=None, rank=None, thick=0.0026):
         """p foot of the blade, stalk = point on the stem or None; size = metres that count for the choice of its level."""
         self.n += 1
         L = cells()[cell].size[1] * s
-        self.leaves.append(dict(cell=cell, p=np.asarray(p, float), R=R, s=s, stalk=None if stalk is None else np.asarray(stalk, float), colour=colour, w=w, kind=kind, br=br, dry=dry, L=size or L,
-                                k=self.g.randrange(BENDS), leaf=self.n, rank=self.g.random() if rank is None else rank, mir=self.g.random() < 0.5, thick=thick))
+        rank, raw = rank if isinstance(rank, tuple) else (rank, None)             # raw = rank for the levels without stems
+        self.leaves.append(dict(cell=cell, p=np.asarray(p, float), R=R, s=s, stalk=None if stalk is None else np.asarray(stalk, float), colour=colour, w=w, kind=kind, br=br, dry=dry, L=size or L, raw=raw,
+                                k=self.g.randrange(BENDS), leaf=self.n, rank=self.g.random() if rank is None else rank, mir=self.g.random() < 0.5, thick=thick, grp=self.grp or -self.n))
 
     def stem(self, pts, r0, r1, colour, w=(0.0, 0.0), br=0, order=0, free=0.0):
         self.stems.append(dict(p=np.asarray(pts, float), r=(r0, r1), colour=colour, w=w, br=br, order=order))
@@ -300,46 +313,58 @@ class Growth:
 
     # ---- writing
     tapes = False                                                                # herbs: stems of order 2 as strips
+    tall = False                                                                 # herbs whose stems are still there in the middle level
 
-    def emit(self, mb, lod, half=False, big=0.055, small=0.030, keep=0.45, grow=1.28, sides=(4, 3, 3), stem1=0.0032, petioles=0.7, leaf1=None):
+    def emit(self, mb, lod, half=False, big=0.055, small=0.030, keep=0.45, grow=1.28, sides=(4, 3, 3), stem1=0.0032, petioles=1.0, leaf1=None, tiny=0.030, stay=1.0, tol=0.004):
+        """big, small, tiny = lengths of a leaf above which it gets 12, 8, 4 triangles (2 below). stay = share of the leaves of level 0 (the most hidden ones go first), petioles = share with a stalk, tol = metres a stem may
+        differ from its line. half = share for the herbs away from the ways: all leaves of 2 triangles, larger."""
         ph = lambda d: PC.phase(d["br"], d.get("leaf", 0))                                           # noqa: E731
         for d in self.stems if lod < 2 else ():
             P, (r0, r1) = d["p"], d["r"]
-            if lod == 0 and d["order"] > 0 and len(P) > 4:                       # thin shoots: every second point
-                P = P[sorted(set(list(range(0, len(P), 2)) + [len(P) - 1]))]
+            if d["order"] == 3:                                                  # the short side twig of a leaf that stands off
+                if lod == 0:
+                    tape(mb, P, 2.2 * r0, d["colour"], (0.2, -1.0, 0.3), np.linspace(*d["w"], len(P)), PC.phase(d["br"], 0))
+                continue
+            T = np.linspace(0, 1, len(P))
+            if lod == 0 and d["order"] >= 0 and len(P) > 4:
+                i = line_of(P, tol)
+                P, T = P[i], T[i]
             if lod == 1:
                 if max(r0, r1) < stem1:
                     continue
-                P = P[sorted(set(list(range(0, len(P), 2)) + [len(P) - 1]))]
+                i = sorted(set(list(range(0, len(P), 2)) + [len(P) - 1]))
+                P, T = P[i], T[i]
             if half and half < 0.5 and self.back and len(self.blooms) < 8 and d["br"] % 5 > 1 and max(r0, r1) < 0.004:                     # their stems are in the picture
                 continue
             if self.tapes and d["order"] == 2 or half and max(r0, r1) < 0.004:
                 if len(P) > 3:
-                    P = P[[0, len(P) - 1]] if half and (max(r0, r1) < 0.002 or half < 0.5) else P[[0, len(P) // 2, len(P) - 1]] if half else P[sorted({0, len(P) // 3, 2 * len(P) // 3, len(P) - 1})]
+                    i = [0, len(P) - 1] if half and (max(r0, r1) < 0.002 or half < 0.5) else [0, len(P) // 2, len(P) - 1] if half else sorted({0, len(P) // 3, 2 * len(P) // 3, len(P) - 1})
+                    P = P[i]
                 a = (d["br"] * 2.39996) % 3.14159
                 tape(mb, P, 2.1 * max(r0, r1), d["colour"], (math.cos(a), math.sin(a), 0.35), np.linspace(*d["w"], len(P)), PC.phase(d["br"], 0))
                 continue
-            n = len(P)
-            t = np.linspace(0, 1, n)
-            r = r0 + (r1 - r0) * t
-            if lod == 1:
-                r = np.maximum(r, 0.0045)
-            rod(mb, P, r, d["colour"], sides[min(d["order"], 2)] if lod == 0 else 3, w=d["w"][0] + (d["w"][1] - d["w"][0]) * t, ph=PC.phase(d["br"], 0))
+            r = r0 + (r1 - r0) * T
+            r = np.maximum(r, 0.0045) if lod == 1 else np.maximum(r, 0.0011) if not self.tapes else r
+            rod(mb, P, r, d["colour"], sides[min(d["order"], 2)] if lod == 0 else 3, w=d["w"][0] + (d["w"][1] - d["w"][0]) * T, ph=PC.phase(d["br"], 0))
         for q, p, wd, colour, w, br in self.ribs if lod == 0 and not half else ():
             ribbon(mb, q, p, wd, colour, np.array([0.1, -1.0, 0.5]), (w, w + 0.05), PC.phase(br, 0), sag=-0.10 * float(np.linalg.norm(p - q)))
         for d in self.leaves if lod < 2 else ():
             if lod == 0:
-                lv, s = (0 if d["L"] > big else 1 if d["L"] > small else 2), d["s"]
+                lv, s = (0 if d["L"] > big else 1 if d["L"] > small else 2 if d["L"] > tiny else 3), d["s"]
                 if half:                                                          # half = share of the leaves that stay, all plain and larger
                     if d["rank"] > half:
                         continue
-                    lv, s = 2, s * min(1.36, half ** -0.52)
+                    lv, s = 3, s * min(1.36, half ** -0.52)
+                elif stay < 1:
+                    if d["rank"] > stay:
+                        continue
+                    s *= min(1.25, stay ** -0.45)
             else:
-                if d["rank"] > keep + 0.35 * min(1.0, max(0.0, d["L"] - small) / 0.06):
+                if (d["rank"] if d["raw"] is None or self.tall else d["raw"]) > keep + 0.35 * min(1.0, max(0.0, d["L"] - small) / 0.06):
                     continue
-                lv, s = 2 if (leaf1 is None or d["L"] < leaf1) else 1, d["s"] * grow
+                lv, s = 3 if (leaf1 is None or d["L"] < leaf1) else 2, d["s"] * grow
             R = d["R"]
-            put(mb, shape(d["cell"], lv, d["k"], d["kind"]), d["p"], R, s, (d["w"] + 0.05, min(1.0, d["w"] + 0.25)), d["dry"], ph(d), -1.0 if False else 1.0)
+            put(mb, shape(d["cell"], lv, d["k"], d["kind"]), d["p"], R, s, (d["w"] + 0.05, min(1.0, d["w"] + 0.25)), d["dry"], ph(d))
             if d["stalk"] is not None and lod == 0 and d["rank"] < petioles and not half:
                 ribbon(mb, d["stalk"], d["p"] + R[:, 1] * 0.002, d["thick"], d["colour"], R[:, 2] + np.array([0, -0.3, 0.2]), (d["w"], d["w"] + 0.05), ph(d))
         for i, d in enumerate(self.blooms):
@@ -354,14 +379,34 @@ class Growth:
                     card(mb, d["cell"], d["p"], np.stack([R[:, 2], R[:, 1], -R[:, 0]], 1), s, w=(d["w"], d["w"] + 0.15), ph=PC.phase(d["br"], 9), **k)
         body = [d for d in self.back if 1 in d["lods"]] if half and half < 0.5 and lod == 0 else []      # light: the pictures of the middle level stand inside, plain leaves round them
         for d in body[:1] + body[-2:] if len(body) > 3 else body:
-            card(mb, d["cell"], d["p"], d["R"], d["s"] * 0.94, 1, 1, w=(d["w"], d["w"] + 0.1), ph=PC.phase(d["br"], d["leaf"]), nz=0.25, mirror=d["mir"], dry=d.get("dry", 1.0), foot=d.get("foot", False))
+            card(mb, d["cell"], d["p"], d["R"], d["s"] * 0.94, 1, 1, w=(d["w"], d["w"] + 0.1), ph=PC.phase(d["br"], d["leaf"]), nz=d.get("nz", 0.25), mirror=d["mir"], dry=d.get("dry", 1.0), foot=d.get("foot", False))
         for d in self.back:
             if lod in d["lods"]:
-                card(mb, d["cell"], d["p"], d["R"], d["s"], d.get("nu", 2), d.get("nv", 2), bow=d.get("bow", 0.2), belly=d.get("belly", 0.1), w=(d["w"], d["w"] + 0.1), ph=PC.phase(d["br"], d["leaf"]), nz=0.25, mirror=d["mir"], dry=d.get("dry", 1.0), foot=d.get("foot", False))
+                card(mb, d["cell"], d["p"], d["R"], d["s"], d.get("nu", 2), d.get("nv", 2), bow=d.get("bow", 0.2), belly=d.get("belly", 0.1), w=(d["w"], d["w"] + 0.1), ph=PC.phase(d["br"], d["leaf"]), nz=d.get("nz", 0.25), mirror=d["mir"], dry=d.get("dry", 1.0), foot=d.get("foot", False))
 
     def patch(self, cell, p, R, s, lods, w=0.08, br=0, **k):
         self.n += 1
         self.back.append(dict(cell=cell, p=np.asarray(p, float), R=R, s=s, lods=lods, w=w, br=br, leaf=self.n, mir=self.g.random() < 0.5, **k))
+
+
+def line_of(P, tol):
+    """Indices of the points a line needs to stay within tol of all of them (Douglas-Peucker)."""
+    P = np.asarray(P, float)
+    keep, todo = {0, len(P) - 1}, [(0, len(P) - 1)]
+    while todo:
+        a, b = todo.pop()
+        if b - a < 2:
+            continue
+        d = P[b] - P[a]
+        q = P[a + 1:b] - P[a]
+        t = np.clip(q @ d / max(d @ d, 1e-12), 0, 1)
+        e = np.linalg.norm(q - t[:, None] * d, axis=1)
+        k = int(np.argmax(e))
+        if e[k] > tol:
+            k += a + 1
+            keep.add(k)
+            todo += [(a, k), (k, b)]
+    return sorted(keep)
 
 
 def groups(P, W, n, seed, rounds=12):
@@ -397,8 +442,8 @@ SPECIES = {
                  scale=(0.42, 1.12), gap=0.085, stalk=0.055, tilt=(0.25, 1.1), turn=0.6, kind="leaf", pair=False, big=0.105, small=0.058, old_share=0.04),
     "kudzu": dict(adult=(("kudzu0", 4), ("kudzu1", 2), ("kudzu2", 2)), side=(("kudzu1", 3), ("kudzu2", 1.4)), young=(("kudzuy", 1),), old=(("kudzuo", 1),), patch="p_kudzu", stem="olive", tipstem="olive", stalkc="olive",
                   scale=(0.36, 1.05), gap=0.13, stalk=0.11, tilt=(0.45, 1.3), turn=0.6, kind="hang", pair=False, big=0.10, small=0.06, old_share=0.05),
-    "kara": dict(adult=(("kara0", 3), ("kara1", 2)), young=(("kara0", 1),), old=(("doku3", 1), ("dry1", 1)), patch="p_kara", stem="green", tipstem="green", stalkc="green",
-                 scale=(0.30, 0.95), gap=0.080, stalk=0.040, tilt=(0.15, 0.9), turn=0.5, kind="hang", pair=False, big=0.09, small=0.05, old_share=0.04),
+    "kara": dict(adult=(("kara0", 3), ("kara1", 2), ("kara2", 3)), young=(("kara2", 1), ("kara0", 1)), old=(("doku3", 1), ("dry1", 1)), patch="p_kara", stem="green", tipstem="green", stalkc="green",
+                 scale=(0.34, 1.04), gap=0.088, stalk=0.048, tilt=(0.15, 0.9), turn=0.5, kind="hang", pair=False, big=0.09, small=0.05, old_share=0.04),
 }
 
 
@@ -519,7 +564,7 @@ class Climber(Growth):
         yy = max(0.010 + 0.10 * L, -face * p[1] * 0.6 + off * g.uniform(0.7, 1.3))
         p = np.array([p[0], -face * yy, max(p[2], 0.45 * L + 0.01)])
         self.front.append((p[0], p[2] - L * 0.35))
-        n = unit(o * 1.0 + UP * g.uniform(*S["tilt"]) + np.array([g.gauss(0, 0.30), 0, 0]))
+        n = unit(o * 1.0 + UP * g.uniform(*S["tilt"]) + np.array([g.gauss(0, 0.36) + self.sideways(p[0]), 0, 0]))
         a = g.gauss(0, S["turn"])
         dn = -UP * math.cos(a) + np.array([1.0, 0, 0]) * math.sin(a) + lat * 0.25 * (1 - 0.6 * sz)
         y = unit(dn - n * dn.dot(n))
@@ -536,6 +581,7 @@ class Climber(Growth):
         if self.sp not in ("bush", "kudzu"):
             self.leaf(cell, p, R, s, q, S["stalkc"], w, k, br, dry)
             return
+        self.grp = self.n + 1
         x, y, z = R[:, 0], R[:, 1], R[:, 2]
         side = S["old"] if old else S["young"] if young else S["side"]
         L = cells()[cell].size[1] * s
@@ -558,6 +604,11 @@ class Climber(Growth):
             h = p + (y * math.cos(a) + x * math.sin(a)) * 0.011 * s
             let(pick(g, side), h, sg * g.uniform(0.75, 1.0), s * 0.98 * (1.0 if young or old else 1.18), g.uniform(0.05, 0.35), p)
             let(pick(g, side), h, sg * g.uniform(1.75, 2.2), s * 0.74 * (1.0 if young or old else 1.18), g.uniform(0.15, 0.55), None)
+
+    def sideways(self, x):
+        """How much a leaf at x turns to the end of the mat: seen along the fence it is a plant with leaves that face the eye, not a stack of edges."""
+        e = max(0.0, abs(x) - (self.W / 2 - 0.34)) / 0.34
+        return math.copysign(min(1.0, e) * self.g.uniform(0.2, 1.3), x) if e else 0.0
 
     def side(self, x, z):
         """How far to the side it may grow at the height z: the width of the piece minus 0 to 20 cm that change along the height, or the end of a mat would be a plumb line."""
@@ -591,7 +642,10 @@ class Climber(Growth):
             x, z = q[0] + d * math.cos(a), q[2] + d * math.sin(a) * (1.0 if q[2] < self.H - 0.1 else 0.7)
             if abs(x) > self.side(x, z) - edge * 0.6 or z < 0.03 or z > self.H + (0.10 if self.both or q[2] > self.H - 0.03 else -0.02):
                 continue
-            near = float(np.min((Q[:, 0] - x) ** 2 + (Q[:, 2] - z) ** 2)) ** 0.5
+            dd = (Q[:, 0] - x) ** 2 + (Q[:, 2] - z) ** 2
+            near = float(np.min(dd)) ** 0.5
+            if near > 0.15:
+                continue
             inner = max(0.0, 1 - near / rr)
             light = (inner < 0.45 or z > self.H - 0.05) and g.random() < young or g.random() < 0.09
             old = not light and g.random() < S["old_share"] * (1.3 if z < 0.5 else 0.6)
@@ -607,7 +661,7 @@ class Climber(Growth):
             face = -1.0 if self.both and g.random() < 0.5 else 1.0
             o = OUT * face
             off = 0.014 + deep * b * (0.35 + 0.65 * inner) + 0.10 * L
-            nn = unit(o + UP * g.uniform(*S["tilt"]) + np.array([g.gauss(0, 0.28), 0, 0]))
+            nn = unit(o + UP * g.uniform(*S["tilt"]) + np.array([g.gauss(0, 0.34) + self.sideways(x), 0, 0]))
             a = g.gauss(0, S["turn"] * 0.85)
             dn = -UP * math.cos(a) + np.array([1.0, 0, 0]) * math.sin(a)
             y = unit(dn - nn * dn.dot(nn))
@@ -615,11 +669,85 @@ class Climber(Growth):
             tip = p + y * L
             if self.wall and tip[1] > -0.010:
                 y = unit(y + OUT * (tip[1] + 0.014) / L)
-            br, w = B[i]
-            self.compound(cell, p, frame(y, nn), s, None, br, 0.06 + 0.5 * w[1] * 0.5, old, light)
+            q, br, w = self.reach_for(Q, B, p)
+            self.compound(cell, p, frame(y, nn), s, q, br, 0.06 + 0.5 * w[1] * 0.5, old, light)
             placed += 1
         self.front += new
         return placed
+
+    def reach_for(self, Q, B, p, stalk=0.075):
+        """(point, number, wind) of the stem that carries a leaf whose blade begins at p: the nearest one; farther off than a stalk is long, a short twig grows from it (no leaf hangs in the air)."""
+        i = int(np.argmin(((Q - p) ** 2).sum(1)))
+        br, w = B[i]
+        v = p - Q[i]
+        d = float(np.linalg.norm(v))
+        if d <= stalk:
+            return Q[i], br, w
+        e = Q[i] + v * (1 - stalk * 0.75 / d)
+        m = (Q[i] + e) / 2 + UP * 0.10 * d
+        self.stem([Q[i], m, e], 0.0013, 0.0010, self.S["tipstem"], (w[0], w[1]), br, 3)
+        return e, br, w
+
+    def twine(self, x, r, H, size=1.0, flowers=0.0, turn=1):
+        """A shoot that winds round a post at x (radius r) and carries its leaves on it."""
+        g, S = self.g, self.S
+        self.br += 1
+        br = self.br
+        a0, pitch = g.uniform(0, 6.28), g.uniform(0.20, 0.27)
+        step = pitch / 9
+        n = int(H / step)
+        P = np.array([[x + (r + 0.004) * math.cos(a0 + turn * i / 9 * 2 * math.pi), (r + 0.004) * math.sin(a0 + turn * i / 9 * 2 * math.pi), step * i] for i in range(n + 1)])
+        self.stem(P, 0.0026, 0.0014, S["tipstem"], (0.0, 0.05), br, -1)           # -1: keeps all its points, it is round
+        s = 0.05
+        while s < H - 0.02:
+            i = min(n - 1, int(s / step))
+            q = P[i] + (P[i + 1] - P[i]) * (s / step - i)
+            o = unit((q - (x, 0, q[2])) * (1, 1, 0))
+            for sg in (-1, 1) if S["pair"] else (0,):
+                v = unit(o * 1.0 + 0.55 * sg * np.cross(UP, o) + 0.4 * np.cross(UP, o) * g.gauss(0, 1))
+                young = H - s < 0.25
+                cell = pick(g, S["young"] if young else S["adult"])
+                sz = size * (S["scale"][0] + (S["scale"][1] - S["scale"][0]) * min(1.0, (H - s) / 0.5)) * g.uniform(0.8, 1.1)
+                nn = unit(v + UP * g.uniform(*S["tilt"]))
+                y = -UP + v * 0.25 + 0.25 * np.array([g.gauss(0, 1), g.gauss(0, 1), 0])
+                p = q + v * S["stalk"] * g.uniform(0.6, 1.0) + UP * 0.012
+                self.compound(cell, p, frame(unit(y - nn * y.dot(nn)), nn), sz, q, br, 0.06, False, young)
+            if flowers and g.random() < flowers * 2:
+                self.flower(q, unit(P[i + 1] - P[i]), br, 0.05)
+            s += S["gap"] * g.uniform(0.60, 0.95)
+
+    def run_out(self, ends, size, off, hang, flowers=0.0):
+        """Single shoots of 20 to 60 cm that run on along the coping beyond both ends and hang there, with small leaves: the mass ends ragged."""
+        g, W = self.g, self.W
+        for sg, room in zip((-1, 1), ends):
+            for k in range(0 if room < 0.12 else 3 if room < 0.35 else 5):
+                ln = room * g.uniform(0.45, 1.0)
+                self.W = W + 2 * room + 0.4
+                z = self.H + g.uniform(0.004, 0.03) if k % 3 else self.H - g.uniform(0.05, 0.30)
+                y = g.uniform(0.02, 0.10) if k % 3 else -0.03
+                self.strand((sg * (W / 2 - 0.22), y, z), (sg, -0.12 if k % 3 else -0.05, 0.05), ln + 0.18, 1, 0.0018, size * g.uniform(0.60, 0.85), hang * (0.25 if k % 3 else 0.12), off, up_tip=0.15, br_share=0.25, w=(0.05, 0.45), flowers=flowers)
+                self.W = W
+
+    def rank_hidden(self):
+        """Who goes first when triangles run out: leaves that lie behind others (half chance, half how much stands before them)."""
+        P = np.array([l["p"] + l["R"][:, 1] * l["L"] * 0.4 for l in self.leaves])
+        r = np.array([l["L"] for l in self.leaves]) * 0.42
+        for i, l in enumerate(self.leaves):
+            if l["kind"] == "dead" and l["p"][2] < 0.06:
+                l["rank"] = min(l["rank"], 0.45)
+                continue
+            f = -1.0 if self.both and P[i, 1] > 0.0 else 1.0
+            m = (f * (P[:, 1] - P[i, 1]) < -0.008) & ((P[:, 0] - P[i, 0]) ** 2 + (P[:, 2] - P[i, 2]) ** 2 < (0.9 * r[i]) ** 2 + 0.4 * r * r)
+            hid = min(1.0, m.sum() / 2.5) if not (self.both and f < 0) else min(1.0, 0.35 + m.sum() / 2.5)
+            l["rank"] = float(0.38 * l["rank"] + 0.62 * hid * (0.7 + 0.3 * l["rank"]))
+        G = {}
+        for l in self.leaves:
+            G.setdefault(l["grp"], []).append(l["rank"])
+        for l in self.leaves:                                                    # a compound leaf goes as a whole
+            l["rank"] = float(np.mean(G[l["grp"]])) + 1e-6 * l["leaf"]
+        order = np.argsort([l["rank"] for l in self.leaves])
+        for k, i in enumerate(order):                                            # shares are shares again
+            self.leaves[int(i)]["rank"] = (k + 0.5) / len(order)
 
     def under(self, n, d=(0.012, 0.022), s=1.0, lods=(0, 1), seed=5, nu=1, nv=1, least=0.35, dry=0.95, mid=0.0, cover=0.0):
         """The inside of a closed mat: pictures of leaves that cover its whole area close to the wall; what one sees between the leaves in front is leaf, not wall. mid = share that hangs half way out.
@@ -702,6 +830,10 @@ class Climber(Growth):
                     self.wall_leaf(q, t, z, sz * g.uniform(0.9, 1.08), br, min(1.0, old / 0.30), wi, out=abs(q[1]) + g.uniform(0.0, 0.03))
             if flowers and old > 0.12 and g.random() < flowers:
                 self.flower(q, t, br, wi)
+            if self.sp in ("kara", "bush") and old < 0.6 and g.random() < 0.30:
+                f = -1.0 if self.both and q[1] > 0 else 1.0
+                y = unit(np.cross(t, OUT) * -side * 0.8 + t * 0.6 + OUT * f * g.uniform(0.1, 0.8))
+                self.bloom("tendril", q, frame(y, unit(OUT * f + np.array([g.gauss(0, 0.5), 0, g.gauss(0, 0.5)]))), g.uniform(0.7, 1.15), wi, br, lv=0, foot=True, nz=0.3)
             side = -side
             s += S["gap"] * g.uniform(0.85, 1.2) * (0.5 + 0.5 * sz / max(size, 0.1))
         s = g.uniform(0.10, 0.35)
@@ -798,20 +930,55 @@ def grown(key, make):
 
 
 def fit(mb, v, lod, limit, **emit):
-    """Writes a climber with at most `limit` triangles: level 0 cuts more leaves in the plain way and drops stalks, level 1 leaves more of them out and makes the rest larger. Never fewer leaves in level 0."""
+    """Writes a climber with at most `limit` triangles. Level 0 gives up in this order: soft bends of the smaller leaves (never the outline, never below 4 triangles), the leaves that lie hidden behind others, then the bend of the small
+    ones, then stalks. Level 1 leaves more of the leaves out and makes the rest larger."""
     import nature_lib as NL
-    f, keep, stalks, thin = 1.0, emit.pop("keep", 0.50), emit.pop("petioles", 0.75), emit.pop("stem1", 0.0032)
-    for n in range(90):
+    keep, thin = emit.pop("keep", 0.50), emit.pop("stem1", 0.0032)
+    emit.pop("petioles", None)
+
+    def stage(n):
+        a, b, c, d = (min(1.0, max(0.0, (n - q) / 12)) for q in (0, 12, 24, 36))
+        f = 1.10 ** (12 * a)
+        return dict(big=v.S["big"] * f, small=v.S["small"] * f, tiny=0.026 + 0.05 * c, stay=1.0 - 0.28 * b - 0.34 * d, petioles=1.0 - 0.45 * c, tol=0.004 + 0.004 * a + 0.006 * d)
+
+    def write(n):
         t = NL.MB()
-        share = 0 if lod or n < 46 else max(0.51, 0.95 * 0.96 ** (n - 46))        # a small limit: plain leaves, then fewer and larger ones
-        v.emit(t, lod, share, big=v.S["big"] * f, small=v.S["small"] * f, keep=keep, petioles=stalks, grow=1.0 + 0.62 * (1 - keep - 0.05), stem1=thin, **emit)
-        if t.tris() <= limit * 0.985:
-            break
         if lod == 0:
-            f, stalks = f * 1.03, stalks * 0.965
+            v.emit(t, 0, False, **stage(n), **emit)
         else:
-            keep, thin = keep * 0.95, thin * 1.05
+            k = keep * 0.95 ** n
+            v.emit(t, lod, False, big=v.S["big"], small=v.S["small"], keep=k, grow=1.0 + 0.62 * (1 - k - 0.05), stem1=thin * 1.05 ** n, **emit)
+        return t
+    lo, hi = 0, 48
+    t = write(0)
+    if t.tris() > limit * 0.985:
+        while hi - lo > 1:                                                       # the first stage that fits
+            m = (lo + hi) // 2
+            if write(m).tris() <= limit * 0.985:
+                hi = m
+            else:
+                lo = m
+        t = write(hi)
+    v.stage = getattr(v, "stage", {})
+    v.stage[lod] = (hi if lo or hi < 48 else 0, t.tris(), limit)
     mb.extend(t)
+
+
+def lighten(mb, power, least):
+    """The lower and inner leaves of a mat on a fence keep some light: with the full measure they were one dead dark blot by day (C_low herbs 1)."""
+    for i, c in enumerate(mb.cols):
+        if c is not None:
+            mb.cols[i] = [(least + (1 - least) * x[0] ** power, *x[1:]) for x in ([c] * len(mb.faces[i]) if isinstance(c[0], (int, float)) else c)]
+
+
+def speckle(mb, k=0.30):
+    """Every leaf gets its own share of light: without it the leaves of a mat in even shade melt into one dark body."""
+    for i, c in enumerate(mb.cols):
+        if c is not None:
+            q = [c] * len(mb.faces[i]) if isinstance(c[0], (int, float)) else c
+            n = int(round(q[0][3] * 255))
+            h = ((n * 73 + 41) % 101) / 100.0
+            mb.cols[i] = [(x[0] * (1 - k * h) if h > 0.35 else min(1.0, x[0] * (1 - k * 0.35) + k * 0.25), *x[1:]) for x in q]
 
 
 def vine(name, make, **emit):
@@ -819,7 +986,10 @@ def vine(name, make, **emit):
     def build(mb, rng, lod):
         v = grown(name, lambda: make(name))
         fit(mb, v, lod, PC.LIMITS["shrub"][lod], **emit)
-        with_wall(mb, 3.0, v.H, power=(0.54, 0.54, 1.5)[lod], most=(1.0, 1.0, 0.62)[lod], bend=0.25, reach=0.9, lo=0.06, rays=36)
+        with_wall(mb, 3.0, v.H, power=(0.54, 0.54, 1.5)[lod], most=(1.0, 1.0, 0.62)[lod], bend=(0.12, 0.25, 0.25)[lod], reach=0.9, lo=0.06, rays=36)
+        lighten(mb, 1.0, (0.33, 0.30, 0.0)[lod])
+        if lod < 2:
+            speckle(mb)
     return build
 
 
@@ -836,13 +1006,15 @@ def ivy(name, roots, seed_shoots, over=0.05, size=1.0, dark=26, far=22, fill=(33
         v.under(dark)
         v.litter(12)
         v.far(far)
+        v.rank_hidden()
         return v
     return make
 
 
-def curtain(sp, tops, foot=(), size=1.0, dark=24, far=22, litter=10, flowers=0.0, heap=0, off=0.035, hang=0.30, after=None, fill=(200, 0.14, 0.0), W=2.0, H=1.40, trail=0):
+def curtain(sp, tops, foot=(), size=1.0, dark=24, far=22, litter=10, flowers=0.0, heap=0, off=0.035, hang=0.30, after=None, fill=(200, 0.14, 0.0), W=2.0, H=1.40, trail=0, ends=(0.0, 0.0)):
     """Comes over the wall from the garden behind and hangs down to the street. tops = (x, spread, shoots, longest), foot = (x, shoots, length) for shoots that climb from the ground,
-    heap = shoots that lie on the coping and rise, trail = single long shoots with small leaves that hang out of the lower edge."""
+    heap = shoots that lie on the coping and rise, trail = single long shoots with small leaves that hang out of the lower edge,
+    ends = metres that single shoots run on along the coping beyond the left and the right end (a mass is not cut off with a knife)."""
     def make(n):
         v = Climber(n, sp, W, H)
         g = v.g
@@ -869,11 +1041,13 @@ def curtain(sp, tops, foot=(), size=1.0, dark=24, far=22, litter=10, flowers=0.0
             q = max(-v.W / 2 + 0.10, min(v.W / 2 - 0.10, x + (i / max(1, trail - 1) - 0.5) * 2.6 * sprd + g.gauss(0, 0.05)))
             l_ = min(v.H * 0.93, (ln + 0.20) * g.uniform(0.95, 1.75))
             v.strand((q, g.uniform(0.04, 0.10), v.H + 0.02), (g.gauss(0, 0.5), -1.0, 0.1), l_, 1, g.uniform(0.0014, 0.0020), size * g.uniform(0.60, 0.82), hang * 1.3, off * 1.5, up_tip=0.10 if g.random() < 0.6 else 0.0, br_share=0.12, w=(0.10, 0.75), flowers=flowers)
+        v.run_out(ends, size, off, hang, flowers)
         if after:
             after(v)
         v.under(dark)
         v.litter(litter, cells_=("dry0", "dry1", "doku5", pick(g, v.S["old"])))
         v.far(far)
+        v.rank_hidden()
         return v
     return make
 
@@ -892,6 +1066,7 @@ def creeper(name, roots, shoots, over=0.06, size=1.0, dark=24, far=20, fill=(200
         v.under(dark)
         v.litter(10, cells_=("dry0", "dry1", "tsuta3"))
         v.far(far)
+        v.rank_hidden()
         return v
     return make
 
@@ -918,7 +1093,7 @@ def blossoms(v, n, seed):
         if len(done) >= n:
             break
         face = -1.0 if v.both and l["p"][1] > 0 else 1.0
-        d = unit(OUT * face + UP * g.uniform(-0.05, 0.5) + np.array([g.gauss(0, 0.45), 0, 0]))
+        d = unit(OUT * face + UP * g.uniform(0.0, 0.45) + np.array([g.gauss(0, 0.32), 0, 0]))
         c = l["p"] + d * g.uniform(0.045, 0.070) + UP * g.uniform(-0.02, 0.03)
         if any(np.linalg.norm(c - q) < 0.13 for q in done):
             continue
@@ -927,8 +1102,8 @@ def blossoms(v, n, seed):
         f.stem([c - d * 0.062 - UP * 0.010, c - d * 0.030 - UP * 0.003, c - d * 0.002], 0.0018, 0.0036, "ribbed", (0.25, 0.35), len(done), 0)
         x = unit(np.cross(d, (0.2, 0.1, 1.0)))
         y = np.cross(d, x)
-        f.bloom("gfl", c, frame(x * math.cos(a) + y * math.sin(a), d), k, 0.35, len(done), lv=2, nu=2, nv=2, belly=0.32, bow=0.0)       # the threads hang back a little
-        f.bloom("gfl", c + d * 0.004, frame(x * math.cos(a + 0.63) + y * math.sin(a + 0.63), d), k * 0.80, 0.35, len(done), lv=0, nu=2, nv=2, belly=-0.10, bow=0.0)
+        f.bloom("gfl", c, frame(x * math.cos(a) + y * math.sin(a), d), k, 0.35, len(done), lv=2, nu=2, nv=2, belly=0.22, bow=0.0)       # star and threads; they hang back a little
+        f.bloom("gthr", c - d * 0.006, frame(x * math.cos(a + 0.63) + y * math.sin(a + 0.63), d), k * 1.02, 0.35, len(done), lv=0, nu=2, nv=2, belly=0.62, bow=0.0)       # a second net of threads behind them: the star stays one star
     f.S = v.S
     return f
 
@@ -973,8 +1148,8 @@ def wall_piece(name, make, note, **emit):
 
 # ---------------------------------------------------------------- climbers through a fence (chunk)
 
-def fence(sp, W, H, inner, outer, foot=5.0, top=4.0, creep=0.0, size=1.0, flowers=0.0, dark=9.0, far=7.0, fill=(60, 0.17), deep=0.09, after=None):
-    """Winds up through the wires, searches over the top, falls back on both sides (S 2.9, 2.10, 2.13). foot, top, creep, dark, fill = shoots, pictures, leaves per metre; inner, outer = metres it may reach to the front and the back."""
+def fence(sp, W, H, inner, outer, foot=5.0, top=4.0, creep=0.0, size=1.0, flowers=0.0, dark=9.0, far=7.0, fill=(60, 0.17), deep=0.09, after=None, posts=(), front=0.5):
+    """Winds up through the wires, searches over the top, falls back on both sides (S 2.9, 2.10, 2.13). foot, top, creep, dark, fill = shoots, pictures, leaves per metre; inner, outer = metres it may reach to the front and the back; posts = (x, radius) of the posts of the fence that a shoot winds round."""
     def make(n):
         v = Climber(n, sp, W, H, both=True, wall=False)
         g = v.g
@@ -991,24 +1166,26 @@ def fence(sp, W, H, inner, outer, foot=5.0, top=4.0, creep=0.0, size=1.0, flower
             x = at()
             v.strand((x, -0.05, 0.10), (g.gauss(0, 0.8), -1.0, 0.1), g.uniform(0.25, 0.7), 0, 0.0026, size, 0.05, inner * 1.2, br_share=0.4, w=(0.05, 0.3))
         v.fill(int(W * fill[0]), fill[1], size, foot=0.05, deep=min(deep, inner * 0.7))
-        for l in v.leaves:                                                       # inside the strip that was cleared for it
-            q = l["p"]
-            lo, hi = -inner + l["L"] * 0.35, outer - l["L"] * 0.15
-            d = 0.0
-            if q[1] < lo:
-                d = lo - q[1] - 0.15 * min(0.1, lo - q[1])
-            elif q[1] > hi:
-                d = hi - q[1]
-            if d:
-                l["p"] = q + np.array([0, d, 0])
-                if l["stalk"] is not None:
-                    l["stalk"] = l["stalk"] + np.array([0, d * 0.7, 0])
+        lim = lambda y, a, b: a - 0.12 * min(0.1, a - y) if y < a else min(y, b)                                  # noqa: E731  inside the strip that was cleared for it, stems and leaves alike
+        for d in v.stems:
+            d["p"][:, 1] = [lim(y, -inner + 0.02, outer - 0.01) for y in d["p"][:, 1]]
+        for l in v.leaves:
+            y = lim(l["p"][1], -inner + l["L"] * 0.35, outer - l["L"] * 0.15)
+            l["p"] = np.array([l["p"][0], y, l["p"][2]])
+            if l["stalk"] is not None:
+                l["stalk"] = np.array([l["stalk"][0], lim(l["stalk"][1], -inner + 0.02, outer - 0.01), l["stalk"][2]])
+        v.ribs = [(np.array([a[0], lim(a[1], -inner + 0.02, outer - 0.01), a[2]]), np.array([b[0], lim(b[1], -inner + 0.02, outer - 0.01), b[2]]), *r) for a, b, *r in v.ribs]
+        for d in v.blooms:
+            d["p"] = np.array([d["p"][0], lim(d["p"][1], -inner + 0.02, outer - 0.01), d["p"][2]])
+        for k, (x, r) in enumerate(posts):
+            v.twine(x, r, H * g.uniform(0.80, 1.0), size * 0.95, flowers, 1 if k % 2 else -1)
         if after:
             after(v)
         v.litter(int(W * 5), reach=min(0.3, inner))
         if dark:
             v.under(int(W * dark), d=(0.006, 0.030), s=1.0, mid=0.0, cover=0.72)
         v.far(int(W * far))
+        v.rank_hidden()
         return v
     return make
 
@@ -1044,6 +1221,11 @@ class Herb(Growth):
             d = unit(d + UP * up / n + np.array([g.gauss(0, 1), g.gauss(0, 1), 0]) * bend / n)
         return np.array(P)
 
+    def rank_at(self, t):
+        """The leaves at the end of a stem are the last to go: no bare stem end above the leaves. The lower ones go a little sooner, so that the number stays."""
+        u = self.g.random()
+        return u * (0.0 if t > 0.965 else 1.0 if t > 0.80 else 1.6), u
+
     def dead_foot(self, n, r, cells_=("doku5", "dry0", "dry1", "horsed", "mugd")):
         g = self.g
         for _ in range(n):
@@ -1060,7 +1242,7 @@ class Herb(Growth):
             y = unit(UP + f * -0.12)
             R = frame(y, f)
             self.n += 1
-            self.back.append(dict(cell=cell, p=f * spread * self.g.uniform(-1, 1) + UP * z, R=R, s=s, lods=lods, w=w, br=i, leaf=self.n, mir=self.g.random() < 0.5, nu=nu, nv=nv, bow=bow, belly=0.12, foot=True, dry=dry))
+            self.back.append(dict(cell=cell, p=f * spread * self.g.uniform(-1, 1) + UP * z, R=R, s=s, lods=lods, w=w, br=i, leaf=self.n, mir=self.g.random() < 0.5, nu=nu, nv=nv, bow=bow, belly=0.12, foot=True, dry=dry, nz=0.62 if cell.startswith("s_") else 0.25))   # tall herbs: light from the sky as on their leaves, or the side away from the sun is black
 
     def lying(self, cell, s, z, lods, nu=2, nv=2, tilt=0.12, w=0.1, belly=0.3, dry=1.0):
         a = self.g.uniform(0, 6.28)
@@ -1092,7 +1274,7 @@ def dokudami(seed, H, r, n, bronze=0.15):
         a = g.uniform(0, 6.28)
         red = g.random() < bronze
         for j in range(k):
-            t = 0.28 + 0.72 * (j + 0.6) / k
+            t = 0.28 + 0.72 * (j + 0.6) / k if j < k - 1 else 1.0
             x = t * (len(P) - 1)
             m = min(len(P) - 2, int(x))
             q_ = P[m] + (P[m + 1] - P[m]) * (x - m)
@@ -1101,7 +1283,7 @@ def dokudami(seed, H, r, n, bronze=0.15):
             s = (0.82 + 0.48 * math.sin(math.pi * min(1, top * 0.9 + 0.12))) * g.uniform(0.80, 1.12) * (0.62 if j == k - 1 else 1.0) * min(1.0, 0.75 + H)
             u = g.random()
             cell = "doku3" if t < 0.5 and u < 0.10 else "doku2" if u < (0.55 if red else 0.08) else g.choice(("doku0", "doku1", "doku4", "doku4"))
-            v.lay_leaf(cell, q_, a, g.uniform(0.15, 0.75) * (0.6 + top), s, 0.026 * s * (1.2 - 0.6 * top), i, "wine", 0.12 + 0.25 * t, "leaf", 1.0 if g.random() > 0.08 else 0.7, droop=g.uniform(0.35, 0.8), roll=g.gauss(0, 0.2), plain=t < 0.62)
+            v.lay_leaf(cell, q_, a, g.uniform(0.15, 0.75) * (0.6 + top), s, 0.026 * s * (1.2 - 0.6 * top) * (1 if j < k - 1 else 0.12), i, "wine", 0.12 + 0.25 * t, "leaf", 1.0 if g.random() > 0.08 else 0.7, droop=g.uniform(0.35, 0.8), roll=g.gauss(0, 0.2), plain=t < 0.62, rank=v.rank_at(t))
         if g.random() < 0.10:
             v.bloom("dspike", P[-1], frame(unit(UP + 0.2 * np.array([g.gauss(0, 1), g.gauss(0, 1), 0])), (math.cos(a), math.sin(a), 0.2)), 1.0, 0.35, i, lv=0, foot=True)
     v.dead_foot(3 + n // 5, r, ("doku5", "doku5", "dry1"))
@@ -1128,7 +1310,7 @@ def mugwort(seed, H, r, n):
         k = max(5, int(ln / gap))
         a = g.uniform(0, 6.28)
         for j in range(k):
-            t = 0.08 + 0.92 * (j + 0.5) / k
+            t = 0.08 + 0.92 * (j + 0.5) / k if j < k - 1 else 1.0
             a += 2.39996 + g.gauss(0, 0.2)
             old = H > 0.3 and t < 0.30
             if old and g.random() < 0.55:
@@ -1139,7 +1321,7 @@ def mugwort(seed, H, r, n):
             s = float(np.interp(t, (0, 0.35, 0.7, 1.0), (0.92, 1.15, 0.98, 0.62))) * g.uniform(0.82, 1.1) * min(1.0, 0.62 + 0.9 * H)
             u = g.random()
             cell = ("mugd" if u < 0.6 else "mugo") if old else "mug2" if t > 0.82 else "mug3" if u < 0.05 else "mugo" if u < 0.08 else g.choice(("mug0", "mug1"))
-            v.lay_leaf(cell, q_, a, (0.75 if t > 0.8 else 0.55) * g.uniform(0.7, 1.3) - (1.1 if old else 0), s, 0.004, i, "ribbed", 0.1 + 0.5 * t, "dead" if old else "hang", 0.4 if old else 1.0, droop=g.uniform(0.1, 0.5) + (0.7 if old else 0), roll=g.gauss(0, 0.25), plain=old or t < 0.45)
+            v.lay_leaf(cell, q_, a, (1.15 if t > 0.95 else 0.75 if t > 0.8 else 0.55) * g.uniform(0.7, 1.3) - (1.1 if old else 0), s, 0.004, i, "ribbed", 0.1 + 0.5 * t, "dead" if old else "hang", 0.4 if old else 1.0, droop=g.uniform(0.1, 0.5) + (0.7 if old else 0), roll=g.gauss(0, 0.25), plain=old or t < 0.45, rank=v.rank_at(t))
     v.dead_foot(4, r + 0.08, ("mugd", "horsed", "dry0"))
     c = cells()["c_mug"].size
     k = max(H / c[1] * 1.05, 0.5)
@@ -1162,12 +1344,12 @@ def commelina(seed, H, r, n):
         v.stem(P, 0.0018, 0.0013, "olive" if g.random() < 0.7 else "wine", (0.0, 0.4), i, 2)
         k = max(3, int(ln / 0.037))
         for j in range(k):
-            t = 0.15 + 0.85 * (j + 0.7) / k
+            t = 0.15 + 0.85 * (j + 0.7) / k if j < k - 1 else 1.0
             x = t * (len(P) - 1)
             m = min(len(P) - 2, int(x))
             q_, d = P[m] + (P[m + 1] - P[m]) * (x - m), P[m + 1] - P[m]
             az = math.atan2(d[1], d[0]) + (1 if j % 2 else -1) * g.uniform(0.6, 1.15)
-            v.lay_leaf(g.choice(("comm0", "comm0", "comm1")), q_, az, g.uniform(0.2, 0.8), g.uniform(0.88, 1.24) * (0.8 if t < 0.3 else 1), 0.0, i, w=0.1 + 0.3 * t, kind="strap", droop=0.35)
+            v.lay_leaf(g.choice(("comm0", "comm0", "comm1")), q_, az, g.uniform(0.2, 0.8), g.uniform(0.88, 1.24) * (0.8 if t < 0.3 else 1), 0.0, i, w=0.1 + 0.3 * t, kind="strap", droop=0.35, rank=v.rank_at(t))
         if g.random() < 0.45:
             v.bloom("spathe", P[-1], frame(unit(P[-1] - P[-2] + UP * 0.3), (math.cos(a0 + 1.4), math.sin(a0 + 1.4), 0.3)), 1.1, 0.4, i, lv=0, foot=True)
     v.dead_foot(3, r)
@@ -1186,7 +1368,7 @@ def tall_stem(v, o, H, i, leaves, gap, scale, top=None, el=0.45, dead=0.24, colo
     k = max(6, int(H * 0.96 / gap))
     a = g.uniform(0, 6.28)
     for j in range(k):
-        t = 0.05 + 0.93 * (j + 0.5) / k
+        t = 0.05 + 0.95 * ((j + 0.5) / k) ** 0.93 if j < k - 1 else 1.0          # closer together towards the top, the last ones upright round the tip
         a += 2.39996 + g.gauss(0, 0.12)
         old = t < dead * g.uniform(0.7, 1.3)
         if old and g.random() < 0.45:
@@ -1195,13 +1377,14 @@ def tall_stem(v, o, H, i, leaves, gap, scale, top=None, el=0.45, dead=0.24, colo
         m = min(len(P) - 2, int(x))
         q_ = P[m] + (P[m + 1] - P[m]) * (x - m)
         s = float(np.interp(t, (0, 0.3, 0.6, 1.0), scale)) * g.uniform(0.85, 1.12)
-        v.lay_leaf("horsed" if old else g.choice(leaves), q_, a, (-0.9 if old else el * g.uniform(0.7, 1.4)), s * (0.8 if old else 1), 0.0, i, w=0.05 + 0.7 * t * t, kind="strap", dry=0.4 if old else 1.0, droop=droop * g.uniform(0.6, 1.4), roll=g.gauss(0, 0.3))
+        v.lay_leaf("horsed" if old else g.choice(leaves), q_, a, (-0.9 if old else el * g.uniform(0.7, 1.4) + 6.0 * max(0.0, t - 0.88)), s * (0.8 if old else 1), 0.0, i, w=0.05 + 0.7 * t * t, kind="strap", dry=0.4 if old else 1.0, droop=droop * g.uniform(0.6, 1.4), roll=g.gauss(0, 0.3), rank=v.rank_at(t))
     return P
 
 
 def horseweed(seed, H, n):
     """Oo-arechinogiku: a dull green bottle brush, bare or brown below, at the top the panicle with buff wool (S 2.8)."""
     v = Herb(seed)
+    v.tall = True
     g = v.g
     v.r, v.h = 0.10 + 0.05 * n, H
     young = H < 0.55
@@ -1229,11 +1412,12 @@ def horseweed(seed, H, n):
 def goldenrod(seed, H, n):
     """Seitaka-awadachisou: a stand of straight dark stems with lance leaves to the top; no yellow before October (S 4.3)."""
     v = Herb(seed)
+    v.tall = True
     g = v.g
     v.r, v.h = 0.12 + 0.03 * n, H
     for i in range(n):
         o = disc(g, 0.05 + 0.028 * n, n, i)
-        tall_stem(v, o, H * (g.uniform(0.62, 1.0) if i else 1.0), i, ("gold0", "gold0", "gold1"), 0.0175, (0.85, 1.12, 1.05, 0.55), el=0.35, dead=0.30, colour="olive" if g.random() < 0.6 else "wine", lean=0.05, r0=0.0035, droop=0.35)
+        tall_stem(v, o, H * (g.uniform(0.62, 1.0) if i else 1.0), i, ("gold0", "gold0", "gold1"), 0.0175, (0.85, 1.12, 1.10, 0.74), el=0.35, dead=0.30, colour="olive" if g.random() < 0.6 else "wine", lean=0.05, r0=0.0035, droop=0.35)
     v.dead_foot(4, 0.14, ("horsed", "dry0"))
     c = cells()["s_gold"].size
     for k in range(min(n, 4)):
@@ -1263,12 +1447,14 @@ def fleabane(seed, H, n):
                 p = B[-1] + (e * 0.022 if z else 0)
                 if z:
                     v.stem([B[-1] - e * 0.004, p], 0.0009, 0.0008, "ribbed", (0.8, 0.8), i, 2)
-                old = g.random() < 0.22
-                f = unit(e + UP * 0.8 + 0.35 * np.array([g.gauss(0, 1), g.gauss(0, 1), 0]))
-                if old:
-                    v.bloom("flea_o", p - e * 0.010, frame(e, (math.cos(a), math.sin(a), 0.1)), 1.0, 0.8, i, lv=0, foot=True)
+                u = g.random()                                                   # mid August: 48 % open, some of them with few rays, 17 % in bud and nodding, 35 % brown
+                f = unit(e * 1.1 + UP * 0.4 + 0.55 * np.array([g.gauss(0, 1), g.gauss(0, 1), 0]))
+                if u < 0.35:
+                    v.bloom("flea_o", p - e * 0.010, frame(unit(e + 0.4 * np.array([g.gauss(0, 1), g.gauss(0, 1), -0.3])), (math.cos(a), math.sin(a), 0.1)), g.uniform(0.85, 1.05), 0.8, i, lv=0, foot=True)
+                elif u < 0.52:
+                    v.bloom("flea_b", p, frame(unit(e * 0.5 + np.array([math.cos(a + 1), math.sin(a + 1), 0]) * 0.8 - UP * g.uniform(0.2, 0.9)), (math.cos(a), math.sin(a), 0.1)), g.uniform(0.85, 1.1), 0.8, i, lv=0, foot=True)
                 else:
-                    v.bloom("flea_f", p, frame(np.cross(f, (0.3, 1, 0.1)), f), g.uniform(0.92, 1.14), 0.8, i, lv=1, belly=-0.25)
+                    v.bloom("flea_g" if u > 0.80 else "flea_f", p, frame(np.cross(f, (0.3, 1, 0.1)), f), g.uniform(0.88, 1.12), 0.8, i, lv=1, belly=g.uniform(-0.25, 0.45))
     v.dead_foot(3, 0.10, ("horsed", "dry1"))
     c = cells()["s_flea"].size
     v.upright("s_flea", 2 + (n > 2), H / c[1], (1, 2), nu=1, nv=2, spread=0.05, w=0.6, bow=0.1)
@@ -1278,6 +1464,7 @@ def fleabane(seed, H, n):
 def pokeweed(seed, H):
     """Youshu-yamagobou: magenta forked stems, big soft leaves, hanging bunches from green to black (S 4.3)."""
     v = Herb(seed)
+    v.tall = True
     g = v.g
     v.r, v.h = 0.34 * H + 0.1, H
     ln = H * 0.42
@@ -1293,16 +1480,16 @@ def pokeweed(seed, H):
             B.append(B[-1] + unit(d + 0.16 * z * np.array([-math.sin(a), math.cos(a), 0])) * L / m0)
             d = unit(d + UP * (0.20 if j < 3 else -0.22) + 0.10 * np.array([g.gauss(0, 1), g.gauss(0, 1), 0]))
         B = np.array(B)
-        v.stem(B, 0.0052, 0.0022, "poke", (0.3, 0.7), b + 1, 0)
+        v.stem(B, 0.0052, 0.0013, "poke", (0.3, 0.7), b + 1, 0)
         nl = 13
         for j in range(nl):
-            t = 0.06 + 0.94 * (j + 0.5) / nl
+            t = 0.06 + 0.94 * (j + 0.5) / nl if j < nl - 1 else 1.0
             x = t * m0
             m = min(m0 - 1, int(x))
             q = B[m] + (B[m + 1] - B[m]) * (x - m)
             az = a + j * 2.39996 + g.gauss(0, 0.3)
             s = float(np.interp(t, (0, 0.5, 1), (1.05, 0.95, 0.42))) * g.uniform(0.85, 1.12)
-            v.lay_leaf(g.choice(("poke0", "poke1", "poke0")), q, az, g.uniform(-0.1, 0.5), s, 0.020, b + 1, "poke", 0.3 + 0.4 * t, "hang", droop=0.45, roll=g.gauss(0, 0.2))
+            v.lay_leaf(g.choice(("poke0", "poke1", "poke0")), q, az, g.uniform(-0.1, 0.5) + (0.5 if t > 0.9 else 0), s, 0.020 if j < nl - 1 else 0.005, b + 1, "poke", 0.3 + 0.4 * t, "hang", droop=0.45, roll=g.gauss(0, 0.2), rank=v.rank_at(t))
             if j in (5, 8) or (j == 3 and b % 2):
                 f = np.array([math.cos(az + 2.6), math.sin(az + 2.6), 0])
                 y = unit(f * 0.55 - UP) if j < 8 else unit(f + UP * 0.2)
@@ -1421,6 +1608,7 @@ HERBS = {
     "runner": [(0.25, lambda s: runner(s, 0.9, 8, 0.75)), (0.40, lambda s: runner(s, 1.1, 10, 0.95))],
 }
 CUTS = {"doku": (0.085, 0.052), "dokured": (0.085, 0.052), "mug": (0.2, 0.082), "comm": (0.2, 0.078), "horse": (0.3, 0.12), "gold": (0.3, 0.12), "flea": (0.3, 0.09), "poke": (0.11, 0.05), "plan": (0.3, 0.05), "runner": (0.12, 0.06)}
+TINY = {"doku": 0.040, "dokured": 0.040, "mug": 0.055, "comm": 0.075, "horse": 0.12, "gold": 0.12, "flea": 0.07}            # shorter leaves are flat pictures of 2 triangles with their full outline
 KEEP = {"doku": 0.26, "dokured": 0.26, "mug": 0.22, "comm": 0.28, "horse": 0.0, "gold": 0.10, "flea": 0.15, "poke": 0.55, "plan": 0.0, "runner": 0.6}
 
 
@@ -1431,7 +1619,7 @@ def herb_mesh(kind, size, k, lod, half=0):
     v = grown(name, lambda: HERBS[kind][size][1](name))
     mb = NL.MB()
     big, small = CUTS.get(kind, (0.06, 0.03))
-    v.emit(mb, lod, half, big=big, small=small, keep=KEEP.get(kind, 0.3), grow=1.30, sides=(3, 3, 3), stem1=0.0030 if kind in ("horse", "gold", "poke") else 0.05, petioles=0.38, leaf1=0.13)
+    v.emit(mb, lod, half, big=big, small=small, keep=KEEP.get(kind, 0.3), grow=1.30, sides=(3, 3, 3), stem1=0.0030 if kind in ("horse", "gold", "poke") else 0.05, petioles=0.38, leaf1=0.13, tiny=TINY.get(kind, 0.045))
     PC.openness(mb, bend=0.35, reach=0.7, rays=32, lo=0.05, top=85)
     return v, mb
 
@@ -1566,7 +1754,9 @@ def detail(lay, P, H, behind):
     out = np.where(road < 2.2 + tall, 4, out)
     out = np.where((road < 2.0 + tall / 2) & (walk < 9), 3, out)
     out = np.where((out == 3) & behind, 4, out)
-    return np.where((walk < 4.2) & (road < 1.8) | (lamp < 4) & (road < 2.2), 0, out)
+    out = np.where((out == 4) & (walk > 40), 1, out)                             # streets the walks of the game never come near
+    out = np.where((out == 4) & behind & (H < 0.5), 1, out)                      # low ones behind the boards of the railway: seen over the fence only, from 3 m and more
+    return np.where((walk < 4.2) & (road < 1.8) | (lamp < 4) & (road < 2.2) & (walk < 6), 0, out)
 
 
 def plan_herbs(lay):
@@ -1695,6 +1885,28 @@ RAIL_KUDZU = (0, 1, 2, 3, 4)
 COPING = ([(0.0, 0.26, 9, 0.66)], [(-0.30, 0.17, 6, 0.74), (0.34, 0.13, 4, 0.36)], [(0.22, 0.20, 7, 0.52), (-0.34, 0.12, 3, 0.78)], [(-0.05, 0.36, 10, 0.40)], [(0.30, 0.15, 5, 0.86), (-0.20, 0.22, 5, 0.42)])       # masses of ivy on a coping: no two forms alike
 
 
+def wall_lines(lay):
+    """[(a, b, kind)] of every straight piece of wall and fence of the layout and of the front walls of the lots."""
+    import nature_lib as NL
+    out = [(tuple(a), tuple(b), w["kind"]) for w in lay["walls"] for a, b in zip(w["polyline"], w["polyline"][1:])]
+    return out + [(tuple(a)[:2], tuple(b)[:2], k) for a, b, _, k in NL.front_wall_lines(lay)]
+
+
+def along(lines, x, y, ux, uy, kinds=None):
+    """(metres to the end of the wall towards -u, towards +u, a, b, kind) of the wall that runs through x, y in the direction u; None if there is none."""
+    best = None
+    for a, b, k in lines:
+        L = math.dist(a, b)
+        if L < 0.3 or kinds and k not in kinds:
+            continue
+        dx, dy = (b[0] - a[0]) / L, (b[1] - a[1]) / L
+        c, s = dx * ux + dy * uy, (x - a[0]) * dx + (y - a[1]) * dy
+        off = abs((x - a[0]) * dy - (y - a[1]) * dx)
+        if abs(c) > 0.985 and -0.1 < s < L + 0.1 and off < 0.30 and (best is None or off < best[0]):
+            best = (off, (s, L - s) if c > 0 else (L - s, s), a, b, k)
+    return best and (*best[1], *best[2:])
+
+
 def climber_parts(lay):
     """[(Growth, x, y, z, yaw, wall?, name, triangles of the near mesh)] of all fences and copings; long runs in pieces of 2 to 2.7 m."""
     import pl_spots as SP
@@ -1707,8 +1919,8 @@ def climber_parts(lay):
         walk = _dist(P, *_segments([line(lay["walk_route"]), line(lay["walk_route_2"])]))[0]
         road = min(_dist(P, *_segments([q["polyline"]]))[0] - q["width"] / 2 for q in lay["roads"])
         k = 1.0 if r.kind != "ivy" else 0.62
-        return int(k * (4200 if walk < 10 and road < 4 else 2900 if road < 5 else 1700 if road < 13 else 1200))
-    out = []
+        return int(k * (6550 if walk < 10 and road < 4 else 4100 if road < 5 else 2400 if road < 13 else 1500))
+    out, lines = [], wall_lines(lay)
     for r in SP.climber_runs(lay):
         L = math.dist(r.a, r.b)
         n = max(1, round(L / 2.4))
@@ -1718,22 +1930,34 @@ def climber_parts(lay):
             x, y = r.a[0] + (r.b[0] - r.a[0]) * f, r.a[1] + (r.b[1] - r.a[1]) * f
             name = "herbs:run%d.%d" % (r.id, i)
             w = L / n + (0.35 if n > 1 else 0.0)
+            ux, uy = math.cos(yaw), math.sin(yaw)
+            on = along(lines, x, y, ux, uy)
             if r.kind == "ivy":
-                make = curtain("ivy", COPING[r.id % len(COPING)], [], heap=6, dark=11, far=11, litter=6, off=0.03, size=1.2, fill=(110, 0.12, 0.0), W=1.5, H=r.top, trail=4)
+                ends = tuple(max(0.0, min(0.55, q - 0.75 - 0.08)) for q in on[:2]) if on else (0.0, 0.0)
+                make = curtain("ivy", COPING[r.id % len(COPING)], [], heap=6, dark=11, far=11, litter=6, off=0.03, size=1.2, fill=(110, 0.12, 0.0), W=1.5, H=r.top, trail=4, ends=ends)
                 out.append((grown(name, lambda: make(name)), x + r.side[0] * 0.10, y + r.side[1] * 0.10, r.ground, yaw, True, name, room(r)))
                 continue
             sp = "kudzu" if r.kind == "kudzu" and r.id != 6 else RUNS[r.id]
             rail = r.id in RAIL_KUDZU
             top = max(0.8, r.top - 0.06)
-            make = {"kudzu": fence("kudzu", w, top, r.inner, r.outer, foot=4.2 if rail else 3.0, top=3.6 if rail else 2.6, creep=2.0 if rail else 0.4, size=1.0 if rail else 0.86, fill=(46, 0.22)),
+            posts = []
+            if on and on[4] == "chainlink":                                       # the posts as streets_world.posts_along sets them: every 2.5 m at most, pipe of 6 cm
+                a, b = on[2:4]
+                m = math.ceil(math.dist(a, b) / 2.5)
+                for q in range(m + 1):
+                    px = (a[0] + (b[0] - a[0]) * q / m - x) * ux + (a[1] + (b[1] - a[1]) * q / m - y) * uy
+                    if -w / 2 - (0.40 if i == 0 or i == n - 1 else 0.0) < px < w / 2 + (0.40 if i == 0 or i == n - 1 else 0.0) and (px, 0.03) not in posts and not (n > 1 and i > 0 and px < -L / n / 2) and not (n > 1 and i < n - 1 and px > L / n / 2):
+                        posts.append((px, 0.03))
+            make = {"kudzu": fence("kudzu", w, top, r.inner, r.outer, foot=4.2 if rail else 3.0, top=3.6 if rail else 2.6, creep=2.0 if rail else 0.4, size=1.0 if rail else 0.86, fill=(46, 0.20), dark=3.0 if rail else 6.0),
                     "skunk": fence("skunk", w, top, r.inner, r.outer, foot=4.5, top=3.5, flowers=0.11, fill=(90, 0.16)),
                     "bush": fence("bush", w, top, r.inner, r.outer, foot=3.2, top=2.6, flowers=0.07, size=1.08, fill=(48, 0.18)),
-                    "kara": fence("kara", w, top, r.inner, r.outer, foot=4.5, top=3.6, fill=(70, 0.17), after=gourds)}[sp]
+                    "kara": fence("kara", w, top, r.inner, r.outer, foot=3.6, top=3.0, fill=(44, 0.16), after=gourds, posts=posts)}[sp]
             out.append((grown(name, lambda: make(name)), x, y, r.ground, yaw, False, name, room(r)))
     return out
 
 
 CHUNK, CELL = "Nature_WeedsHerbs", 7.5
+FAR_ROOM = 2400                                               # climbers that stand more than 5 m from every way: the near mesh is a rich middle level, no stalks
 
 
 def chunks(lay):
@@ -1765,11 +1989,14 @@ def chunks(lay):
         b = cell(x, y)
         for lod in range(3):
             mb = NL.MB()
-            fit(mb, v, lod, (room, max(500, min(1500, int(room * 0.42))), 200)[lod])
+            fit(mb, v, 1 if lod == 0 and room <= FAR_ROOM else lod, (room, max(500, min(1500, int(room * 0.42))), 200)[lod])
             if wall:
-                with_wall(mb, 3.0, v.H, power=(0.54, 0.54, 1.5)[lod], most=(1.0, 1.0, 0.62)[lod], bend=0.25, reach=0.9, lo=0.06, rays=36)
+                with_wall(mb, 3.0, v.H, power=(0.54, 0.54, 1.5)[lod], most=(1.0, 1.0, 0.62)[lod], bend=(0.12, 0.25, 0.25)[lod], reach=0.9, lo=0.06, rays=36)
             else:
-                PC.openness(mb, bend=0.35, reach=0.8, rays=36, lo=0.05)
+                PC.openness(mb, bend=(0.15, 0.35, 0.35)[lod], reach=0.8, rays=36, lo=0.05)
+                lighten(mb, (0.55, 0.55, 0.80)[lod], (0.38, 0.34, 0.15)[lod])
+            if lod < 2:
+                speckle(mb)
             S = Sheet(mb)
             b[lod].add(S, S.co @ M.T + (x, y, z), S.nor @ M.T, S.col)
         report(name)

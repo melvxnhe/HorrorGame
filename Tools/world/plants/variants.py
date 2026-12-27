@@ -22,6 +22,7 @@ A family can say more in its KINDS (pl_<family>.py), all optional:
   "sets": [["Tree_StreetTree", "Tree_StreetTree_F"], ["Tree_StreetTree_B"], ...]      pieces that may stand for each other (one species); the layout's variant picks the set. Without it every
                                                piece of the kind may stand anywhere, but street trees, garden trees, broadleaf trees and junipers stay the piece the layout says
   "by": {"crop": {"taro": ["Tree_CropRow_Taro"], ...}}      pieces for a value of the layout (crop, species): taken when it costs no twin
+  "wish_cost": 9                               what a piece costs that is not one of "by" (0.4; a twin costs 1 to 3): more than 3 = never another one (a curved bed in a straight row)
   "turn_by": {"id": {"v_hedge_001": 90, ...}}               degrees added to the bearing of the layout, for a value of the layout
   "weights": {"Tree_Potted_7": 0.3}            seldom ones (a dead plant); 1 = as often as the others
 """
@@ -197,6 +198,7 @@ def solve(kinds, ps):
         for p in own:
             p.near = [(q, d) for q, d in p.near if q.fixed or q.kind == kind or q.kind < kind or set(q.options) & set(p.options)]
         lone = kind in ONLY_IF_TWIN
+        wrong = float(kinds.kinds[kind].get("wish_cost", 0.4))
         move = [p for p in own if not lone or p.wish and p.piece not in p.wish or any(is_twin(p, q, d) for q, d in p.near)]
         if not move:
             continue
@@ -211,7 +213,7 @@ def solve(kinds, ps):
                     r = max(p.reach, q.reach)
                     c += 1.0 + 2.0 * (1.0 - d / r) if d < r and turn_between(f, q.facing + q.yaw) < ANGLE else 0.15 * (1.0 - min(d / r, 1.0))
             if p.wish and piece not in p.wish:
-                c += 0.4
+                c += wrong
             return c + 0.06 * used[piece] / share[piece] / total * len(share)
 
         rng = random.Random("plants:variants:" + kind)
@@ -242,7 +244,7 @@ def solve(kinds, ps):
                         if c < now - 1e-3 + (heat * rng.random() * 3.0 if heat else 0.0):
                             p.piece, p.yaw, changed = o, y, changed + 1
                     used[p.piece] += 1
-                score = sum(1.0 + 2.0 * (1.0 - d / max(p.reach, q.reach)) for p in move for q, d in p.near if is_twin(p, q, d))
+                score = sum(1.0 + 2.0 * (1.0 - d / max(p.reach, q.reach)) for p in move for q, d in p.near if is_twin(p, q, d)) + wrong * sum(1 for p in move if p.wish and p.piece not in p.wish)
                 if best is None or score < best - 1e-9:
                     best, kept = score, [(p.piece, p.yaw) for p in move]
                 if not changed and heat == 0.0:
@@ -262,7 +264,7 @@ def source_hash(kinds, ps):
     for p in ps:
         h.update((p.id + json.dumps({k: p.lay.get(k) for k in LAYOUT_KEYS}, sort_keys=True) if p.lay else "%s %.3f %.3f %.1f" % (p.id, p.x, p.z, p.facing)).encode())
     used = sorted({p.kind for p in ps if not p.fixed})
-    h.update(json.dumps({k: {q: kinds.kinds[k].get(q) for q in ("pieces", "turn", "symmetric", "sets", "by", "turn_by", "weights")} for k in used}, sort_keys=True).encode())
+    h.update(json.dumps({k: {q: kinds.kinds[k].get(q) for q in ("pieces", "turn", "symmetric", "sets", "by", "turn_by", "weights", "wish_cost")} for k in used}, sort_keys=True).encode())
     h.update(json.dumps(sorted(p for k in used for p in kinds.pieces(k) if (kinds.kit.get(p) or {}).get("symmetric"))).encode())
     return h.hexdigest()[:16]
 

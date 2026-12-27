@@ -41,6 +41,7 @@ Shader "IW/Earth"
         _DampColor ("Damp: times this", Color) = (0.58, 0.58, 0.55, 1)
         _Fray ("Thin layer: how far noise moves its edge", Range(0,1)) = 0.35
         _SkySheen ("Sky mirrored at a grazing angle", Range(0,4)) = 1
+        [HideInInspector] _Gloss ("Not used: looks/town.json sets it for every ground, IW/Town reads it", Range(0,1)) = 0
         [HideInInspector] _BumpMap ("", 2D) = "bump" {}
         [HideInInspector] _BumpScale ("", Float) = 1
         [HideInInspector] _Glossiness ("", Range(0,1)) = 0.05
@@ -177,11 +178,11 @@ Shader "IW/Earth"
                 half k = saturate(cover);
                 cover += c.a - 1.0h + _Fray * (n.z + 0.4h * n.y - 0.7h) * (4.0h * k * (1.0h - k));
                 clip(cover);
-                cover = saturate(0.55h + cover * 4.0h);         // the lowest crumbs at its edge lie in the shade of the others
+                cover = saturate(0.74h + cover * 3.0h);         // the lowest crumbs at its edge lie in the shade of the others
             #endif
             half tone = w.r * 2.0h - 1.0h;
-            // fines that feet, wheels and brooms press between the stones: pale, flat, the low places first
-            half worn = saturate(mark.b * (1.5h - c.a)) * _Worn;
+            // fines that feet, wheels and brooms press between the stones: pale, flat, the low places first; the highest stones look out of them even where most people walk
+            half worn = saturate(mark.b * 1.65h - c.a * 1.15h) * _Worn;
             c.rgb = lerp(c.rgb, _WornColor.rgb * (0.86h + 0.28h * n.z), worn);
             c.rgb *= max(1.0h + _Tone * tone, 0.3h) * (1.0h + _Mottle * (dot(n, half3(0.8h, 0.7h, 0.3h)) - 0.9h)) * cover;
             // moss and algae: where the map has them and where it stays damp, from the low places up

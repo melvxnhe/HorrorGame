@@ -16,28 +16,29 @@
   "props": {
    "_Bump": 1.0,
    "_Dust": 0.08,
-   "_Facet": 0.5,
+   "_Facet": 0.35,
    "_Flutter": 0.01,
    "_Give": 0.0,
-   "_Gloss": 0.2,
-   "_Inside": 0.62,
+   "_Gloss": 0.3,
+   "_Inside": 0.74,
    "_SurfTex": "Assets/Iwatsuki/Art/Textures/Plant_Herbs/Plant_Herbs_Surf.png",
    "_Sway": 0.035,
-   "_Trans": 0.8,
+   "_Trans": 0.9,
    "_TransTint": [
     0.95,
     1.0,
     0.6,
     1.0
    ],
-   "_Under": 0.45,
+   "_Under": 0.32,
    "_UnderTint": [
-    0.62,
-    0.7,
-    0.48,
+    0.52,
+    0.61,
+    0.4,
     1.0
    ],
-   "_Variation": 0.5
+   "_Variation": 0.8,
+   "_Wrap": 0.9
   },
   "shader": "IW/Foliage",
   "smoothness": 0.0,

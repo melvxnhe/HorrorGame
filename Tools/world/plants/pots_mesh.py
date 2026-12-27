@@ -20,7 +20,7 @@ import pl_common as PC  # noqa: E402
 unit = L.unit
 rng_of = L.rng_of
 GOLDEN = L.GOLDEN
-LEAF = PC.leaf_material("IW_PlantPots_Leaf", "Pots", trans=0.75, gloss=0.42, bump=1.0, sway=0.030, flutter=0.012, under=0.35, dust=0.25, variation=0.30, inside=0.50, facet=0.55, give=0.0)
+LEAF = PC.leaf_material("IW_PlantPots_Leaf", "Pots", trans=0.75, gloss=0.42, bump=1.0, sway=0.030, flutter=0.012, under=0.35, dust=0.25, variation=0.30, inside=0.50, facet=0.55, give=0.0, trans_tint=(1.0, 0.88, 0.56))
 MATT = PC.plain_material("IW_PlantPots_Matt", albedo=PC.tex_path("PotWare"), smooth=0.06)
 SHINE = PC.plain_material("IW_PlantPots_Shine", albedo=PC.tex_path("PotWare"), smooth=0.42)
 _cells, _ware = {}, {}
@@ -113,6 +113,9 @@ def _grid(cell, nu, nv, tight=True):
     return _grids[k]
 
 
+CUTS = (0.0, 0.415, 0.665, 0.905, 1.0)                                                # tomato0/1: rib + first pair, second, third, leaflet at the end
+
+
 class Plant:
     def __init__(self, seed, flex=0.35, name=None):
         self.r = rng_of("plant", seed)
@@ -126,7 +129,14 @@ class Plant:
 
     def leaf(self, cell, p, d, n, k=1.0, fold=0.25, droop=0.4, curl=0.0, wave=0.0, twist=0.0, sabre=0.0, nv=2, nu=2, dry=0.0, sway=0.30, keep=None, grow=1.18, nv1=1, dome=0.0):
         """One leaf of a cell: foot at p, along d, upper side to n, k = size against the picture. keep: 0..1, under Plant.thin it is gone in level 1."""
-        self.items.append(("leaf", cell, np.asarray(p, float), L.frame_of(unit(d), n), k * _nominal(cell), (fold, droop, curl, wave, twist, sabre), nu, nv, dry, sway, self.r.random() if keep is None else keep, grow, nv1, self._ph(), dome))
+        self.items.append(("leaf", cell, np.asarray(p, float), L.frame_of(unit(d), n), k * _nominal(cell), (fold, droop, curl, wave, twist, sabre), nu, nv, dry, sway, self.r.random() if keep is None else keep, grow, nv1, self._ph(), dome, None))
+        self.top = max(self.top, float(p[2]))
+
+    def feather(self, cell, p, d, n, k=1.0, droop=0.9, hang=0.55, fine=False, twist=0.0, sabre=0.0, dry=0.0, sway=0.30, keep=None, grow=1.12):
+        """A compound leaf (tomato) whose pairs of leaflets hang from the rib one by one, each at its own angle: from the side one sees single leaflets and no board. 16 faces, fine 32; level 1 = leaf()."""
+        r = self.r
+        h = [hang * r.uniform(0.45, 1.6) for _ in range(8)]
+        self.items.append(("leaf", cell, np.asarray(p, float), L.frame_of(unit(d), n), k * _nominal(cell), (0.10, droop, 0.0, 0.0, twist, sabre), 2, 2, dry, sway, r.random() if keep is None else keep, grow, 2, self._ph(), 0.0, (h, fine)))
         self.top = max(self.top, float(p[2]))
 
     def ribbon(self, cell, pts, width, side=None, fold=0.0, taper=(1.0, 0.6, 0.0), nv1=2, dry=0.0, sway=0.35, keep=None, up=(0, 0, 1), pic=False, box=None):
@@ -149,9 +159,9 @@ class Plant:
         m = (a + b) / 2 + [0, 0, sag]
         self.items.append(("stalk", box, np.stack([a, m, b]), w, self.r.random() if keep is None else keep, self._ph()))
 
-    def fruit(self, cell, p, axis, prof, sides=6, sides1=4, sway=0.1, keep=1.0, box=None, bend=0.0):
-        """Body round an axis: prof = [(t along the axis in metres, radius), ...]; bend = metres its middle leaves the axis."""
-        self.items.append(("fruit", cell, box, np.asarray(p, float), unit(axis), prof, sides, sides1, sway, keep, bend, self._ph()))
+    def fruit(self, cell, p, axis, prof, sides=6, sides1=4, sway=0.1, keep=1.0, box=None, bend=0.0, rough=0.0):
+        """Body round an axis: prof = [(t along the axis in metres, radius), ...] (closed() and globe() give round ends); bend = metres its middle leaves the axis; rough = how far its skin stands in and out."""
+        self.items.append(("fruit", cell, box, np.asarray(p, float), unit(axis), prof, sides, sides1, sway, keep, bend, self._ph(), rough))
         self.top = max(self.top, float(p[2]))
 
     def group(self):
@@ -174,19 +184,22 @@ class Plant:
         for it in self.items:
             kind = it[0]
             if kind == "leaf":
-                _, cell, p, R, k, sh, nu, nv, dry, sway, keep, grow, nv1, ph, dome = it
+                _, cell, p, R, k, sh, nu, nv, dry, sway, keep, grow, nv1, ph, dome, hinge = it
                 if keep < thin:
                     continue
                 if grow > 1.05:
                     k = k * big
                 elif lod and dome:
                     k = k * 1.10                                                                # a round head of few corners is smaller than the round one
+                if hinge and not lod:
+                    self._feather(mb, F, c[cell], p, R, k, sh, hinge, dry, sway, ph)
+                    continue
                 g, y1, hw = _grid(cell, 1 if lod else nu, nv1 if lod else nv)
                 rows, uvs, cols = [], [], []
                 for pts, uv in g:
                     X, Y = np.array([q[0] for q in pts]), np.array([q[1] for q in pts])
                     if dome:
-                        q = np.stack([X, Y, dome - np.hypot(X, Y) ** 2 / hw ** 2 * dome * 1.3], -1)
+                        q = np.stack([X, Y, np.full_like(X, dome * 0.4) if lod and nv1 == 1 else dome - np.hypot(X, Y) ** 2 / hw ** 2 * dome * 1.3], -1)
                     else:
                         q = L.bend(X, Y, y1, hw, *(sh[:3] if not lod else (0.0, sh[1], 0.0)), sh[3], 2.0, sh[4], sh[5])
                     w = p + (q * k) @ R.T
@@ -210,7 +223,7 @@ class Plant:
                 if lod:
                     if max(r0, r1) < 0.0014:
                         continue
-                    pts, sides = _resample(pts, min(seg1, len(pts) - 1)), 3
+                    pts, sides = _resample(pts, min(seg1, 2, len(pts) - 1)), 3
                 rect = c[cell].boxes[box] if box else c[cell].rect
                 self._tube(mb, F, rect, pts, np.linspace(r0, r1, len(pts)), sides, ph)
             elif kind == "tube":
@@ -224,13 +237,11 @@ class Plant:
                 _, box, pts, w, keep, ph = it
                 if keep < thin:
                     continue
-                if lod:
-                    if keep < max(thin, 0.55):
-                        continue
-                    pts = pts[[0, 2]]
+                if lod:                                                                     # 3 mm wide: nobody sees it where level 1 stands, its triangles go to leaves
+                    continue
                 self._ribbon(mb, F, c["stems"].boxes[box], pts, w, None, 0.0, (1, 1, 1), 0.0, 0.05, (0, 0, 1), True, ph)
             elif kind == "fruit":
-                _, cell, box, p, ax, prof, sides, sides1, sway, keep, bend, ph = it
+                _, cell, box, p, ax, prof, sides, sides1, sway, keep, bend, ph, rough = it
                 if keep < thin:
                     continue
                 if lod and len(prof) > 4:
@@ -240,7 +251,56 @@ class Plant:
                 h = prof[-1][0]
                 ref = unit(np.cross(ax, [0.31, 0.95, 0.1]))
                 pts = np.array([p + ax * t + ref * bend * math.sin(math.pi * t / max(h, 1e-6)) for t, _ in prof])
-                self._tube(mb, F, c[cell].rect if box is None else c[cell].boxes[box], pts, np.array([q[1] for q in prof]), sides1 if lod else sides, ph, sway, slope=True)
+                self._tube(mb, F, c[cell].rect if box is None else c[cell].boxes[box], pts, np.array([q[1] for q in prof]), sides1 if lod else sides, ph, sway, slope=True, rough=0.0 if lod else rough)
+
+    def _feather(self, mb, F, c, p, R, k, sh, hinge, dry, sway, ph):
+        """The picture cut along the rib and between the pairs (CUTS = shares of its height); every piece turns about the rib."""
+        hang, fine = hinge
+        rows = [i for i, r in enumerate(c.rows) if r[1] > r[0]]
+        s = c.size[1] / len(c.rows)
+        y0, y1 = c.window[1] + rows[0] * s, c.window[1] + (rows[-1] + 1) * s
+        Y = [lerp(y0, y1, q) for q in CUTS]
+        rib = L.bend(np.zeros(len(Y)), np.array(Y), y1, 0.1, 0.0, sh[1], 0.0, 0.0, 2.0, sh[4], sh[5]) * k
+        tw = [sh[4] * max(0.0, y / y1) for y in Y]
+
+        def ext(a, b):
+            e = [c.extent(lerp(a, b, q / 10)) for q in range(11)]
+            e = [q for q in e if q[1] > q[0]] or [(-0.01, 0.01)]
+            return min(q[0] for q in e), max(q[1] for q in e)
+
+        def put(grid, uv, t):
+            col = (1.0, self._g(p[2], sway * t), 1.0 - dry, ph)
+            PC.sheet(mb, [[F.p(p + q @ R.T) for q in row] for row in grid], uv, LEAF, None, [[col] * len(row) for row in grid])
+        for j in range(len(Y) - 1):
+            ya, yb = Y[j], Y[j + 1]
+            T = unit(rib[j + 1] - rib[j])
+            X = unit(np.array([math.cos(tw[j]), 0, -math.sin(tw[j])]))
+            Z = unit(np.cross(X, T))
+            x0, x1 = ext(ya, yb)
+            t = max(0.0, yb / y1)
+            if j == len(Y) - 2:                                                             # the leaflet at the end nods
+                P, U = [], []
+                for q, a in ((0.0, 0.0), (0.5, hang[7] * 0.4), (1.0, hang[7] * 1.1)) if fine else ((0.0, 0.0), (1.0, hang[7] * 0.7)):
+                    m = rib[j] + (T * math.cos(a) - Z * math.sin(a)) * (yb - ya) * k * q
+                    P.append([m + X * x0 * k - Z * 0.25 * abs(x0) * k, m, m + X * x1 * k - Z * 0.25 * abs(x1) * k])
+                    U.append([c.uv(x, lerp(ya, yb, q)) for x in (x0, 0.0, x1)])
+                put(P, U, 1.0)
+                continue
+            for w, a in ((x0, hang[2 * j]), (x1, hang[2 * j + 1])):
+                sg = 1.0 if w > 0 else -1.0
+                rows3, uv3 = [], []
+                for m, y, da in ((rib[j], ya, -0.22), (rib[j + 1], yb, 0.18)):               # the leaflet turns a little about its own rib
+                    v = lambda b: X * sg * math.cos(b) - Z * math.sin(b)
+                    if fine:
+                        q1 = m + v((a + da) * 0.45) * abs(w) * 0.5 * k
+                        rows3.append([m, q1, q1 + v((a + da) * 1.55) * abs(w) * 0.5 * k])
+                        uv3.append([c.uv(0.0, y), c.uv(0.5 * w, y), c.uv(w, y)])
+                    else:
+                        rows3.append([m, m + v(a + da) * abs(w) * k])
+                        uv3.append([c.uv(0.0, y), c.uv(w, y)])
+                if sg < 0:
+                    rows3, uv3 = [q[::-1] for q in rows3], [q[::-1] for q in uv3]
+                put(rows3, uv3, t)
 
     def _ribbon(self, mb, F, rect, pts, width, side, fold, taper, dry, sway, up, pic, ph):
         n = len(pts)
@@ -271,14 +331,24 @@ class Plant:
                 rows.append([F.p(pts[i] - s * h), F.p(pts[i] + s * h)]); uvs.append([(u0 + e, v), (u1 - e, v)]); cols.append([col] * 2)
         PC.sheet(mb, rows, uvs, LEAF, None, cols)
 
-    def _tube(self, mb, F, rect, pts, rad, sides, ph, sway=0.0, slope=False):
+    def _tube(self, mb, F, rect, pts, rad, sides, ph, sway=0.0, slope=False, rough=0.0):
         """slope: the normals follow the outline (fruit), not only the ring (stems)."""
         u0, v0, u1, v1 = rect
         e = 0.06 * (u1 - u0)
         rows, uvs, nors, cols = [], [], [], []
+        arc = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(np.column_stack([pts, rad]) if slope else np.asarray(pts, float), axis=0), axis=1))])
         for i, (ring, nn) in enumerate(_rings(pts, rad, sides)):
-            t = i / (len(pts) - 1)
+            t = arc[i] / max(arc[-1], 1e-9)
             g = self._g(pts[i][2], sway)
+            if slope and rad[i] < 1e-5 and i in (0, len(pts) - 1):                          # the end of a fruit is closed and round
+                rows.append([F.p(pts[i])])
+                nors.append([tuple(F.d(unit(np.asarray(pts[i], float) - pts[1 if i == 0 else i - 1])))])
+                uvs.append([(lerp(u0, u1, 0.5), lerp(v0 + 0.002, v1 - 0.002, t))])
+                cols.append([(1.0, g, 1.0, ph)])
+                continue
+            if rough:                                                                       # warts: the outline of a bitter melon is not smooth
+                b = 1.0 + rough * np.array([math.sin(2.4 * i + 5.1 * j + 11.0 * ph) for j in range(sides)] + [math.sin(2.4 * i + 11.0 * ph)])
+                ring = np.asarray(pts[i], float) + (ring - np.asarray(pts[i], float)) * b[:, None]
             rows.append([F.p(q) for q in ring])
             if slope:
                 a, b = max(0, i - 1), min(len(pts) - 1, i + 1)
@@ -311,6 +381,22 @@ class Plant:
                 nors.append([tuple(unit(F.d(nrm * 0.5 + [0, 0, 0.6] + s * 0.5 * (1 if x > 0 else -1)))) for x in xs])
                 cols.append([(1.0 if z > 0.1 else 0.6, 0.9 if z > 0.1 else 1.0, 1.0, PC.phase(k * 5, k * 3))] * 2)
             PC.sheet(mb, rows, uvs, LEAF, nors, cols, solid=False)
+
+
+def closed(prof, first=True, last=True):
+    """Outline of a fruit with its ends drawn round to a point."""
+    p = [tuple(q) for q in prof]
+    if last and p[-1][1] > 1e-5:
+        (t0, r0), (t1, r1) = p[-2], p[-1]
+        p.append((t1 + max(0.18 * r1, 0.0006), 0.0))
+    if first and p[0][1] > 1e-5:
+        p.insert(0, (p[0][0] - max(0.18 * p[0][1], 0.0004), 0.0))
+    return p
+
+
+def globe(R, squash=0.92, n=4):
+    """Profile of a round fruit, n steps from pole to pole, middle at 0."""
+    return [(-math.cos(math.pi * i / n) * R * squash, max(0.0, math.sin(math.pi * i / n)) * R if 0 < i < n else 0.0) for i in range(n + 1)]
 
 
 def _resample(pts, n):

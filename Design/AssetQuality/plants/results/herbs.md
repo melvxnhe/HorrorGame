@@ -2,40 +2,64 @@
 
 Builder's log. Orders: `../orders/herbs.md`. Modules: `Tools/world/plants/tex_herbs.py` (pictures), `Tools/world/plants/pl_herbs.py` (meshes, chunk, places). Work folder `/home/user/pw/work/herbs/`.
 
-## Where it stands (end of round 1, 2026-12-25)
+## Where it stands (end of round 2, 2026-12-25)
 
-The family is whole: pictures, nine kit pieces, chunk and night places are built from the same state of `tex_herbs.py` and `pl_herbs.py`. Show folder `/home/user/pw/show/herbs/` (README.txt there).
+Pictures, nine kit pieces, chunk and night places are built from one state of `tex_herbs.py` and `pl_herbs.py`. Show folder `/home/user/pw/show/herbs/` (README.txt there). Everything below was judged on the bench (`bench.py`), nothing in the engine.
 
 | What | Triangles near / middle / far | Size | Places |
 |---|---|---|---|
-| Pictures `Plant_Herbs` 2048 x 1024, 99 cells | | 5.6 MB as BC7 (limit 6) | |
-| `Tree_VineWall` ivy, `_B` yabugarashi, `_C` hekusokazura, `_D` tsuta, `_E` ivy from behind the wall, `_F` karasu-uri | 7,762 to 7,876 / 1,208 to 1,964 / 160 to 176 | 3.8 MB with the next row | 62 `vine_wall` of the layout (variants.json) |
+| Pictures `Plant_Herbs` 2048 x 1024, 103 cells | | 5.6 MB as BC7 (limit 6) | |
+| `Tree_VineWall` ivy, `_B` yabugarashi, `_C` hekusokazura, `_D` tsuta, `_E` ivy from behind the wall, `_F` karasu-uri | 7,696 to 7,824 / 1,054 to 1,954 / 160 to 176 (limit 8,000 / 2,000 / 300) | | 62 `vine_wall` of the layout (variants.json) |
 | `Plant_GourdFlowers`, `_B`, `_C` (night scene only) | 352 to 544 / 88 to 136 / 22 to 34 | | 13 in `Layout/plants/night/herbs.json` |
-| Chunk `Nature_WeedsHerbs`: 6,662 herbs, 30 climbers on fences and copings, 388 cells | 442,286 / 206,812 / 40,024 (limit 450,000 near), largest near mesh 11,592 | 44.4 MB FBX | herb_spots and climber_runs of `pl_spots.py` |
+| Chunk `Nature_WeedsHerbs`: 6,662 herbs, 30 climbers on fences and copings, 380 cells | 446,633 / 202,562 / 40,024 (limit 450,000 near), largest near mesh 16,307 | 41.5 MB FBX | herb_spots and climber_runs of `pl_spots.py` |
 
-Vine walls beside main's at 2 m (new : main, `bench.py`; target by day 0.9 to 1.1, beside lamps 1.0 to 1.4; before this part by day 0.71 to 0.85):
+Vine walls beside main's at 2 m (new : main, `ratio.sh`; aim by day 0.9 to 1.1, beside lamps 1.0 to 1.4):
 
 | | ivy | _B | _C | _D | _E | _F |
 |---|---|---|---|---|---|---|
-| day | 0.93 | 0.90 | 0.86 | 0.94 | 0.84 | 0.85 |
-| evening | 0.89 | 0.92 | 0.89 | 0.89 | 0.87 | 0.90 |
-| lamp | 1.32 | 1.28 | 1.24 | 1.29 | 1.34 | 1.24 |
-| lantern | 1.38 | 1.29 | 1.28 | 1.33 | 1.39 | 1.20 |
+| day | 0.80 | 0.90 | 0.85 | 0.94 | 0.77 | 0.76 |
+| shade | 0.86 | 1.04 | 1.03 | 0.97 | 0.85 | 0.92 |
+| lamp | 1.30 | 1.36 | 1.26 | 1.43 | 1.41 | 1.09 |
+| lantern | 1.46 | 1.41 | 1.31 | 1.53 | 1.54 | 1.07 |
 
-### Last part: faults found by myself, and the repair
-Round one: (1) climbers by day too dark: pictures of the climbers 8 to 16 % lighter (`VINES` in `tex_herbs.py`), `inside` 0.42 -> 0.62; more would burn beside lanterns. (2) Hanging masses had straight sides and a cut lower edge: no shoot is piled up at the end of a piece (`at()` in `curtain`), 2 to 6 single long shoots with small leaves hang
-out of the edge (`trail`). (3) Every ivy on a coping was the same bib: five forms (`COPING`).
-Round two: (1) behind the wires of the fence at the crossing hung a flat dark sheet with straight edges (picture of leaves with no leaf before it): such a picture stays only where a net of points finds leaves on both sides (`under(cover=)`). (2) At 30 m the far level was 14 to 30 % lighter than the middle one by day: now +5 to +19 % by day,
--11 to -14 % in the evening, 0 to +5 % under a lamp (`with_wall(most=)`; the pictures of the far level shade nothing in the sun, so both cannot be 0). (3) `Tree_VineWall_B` had fallen into the plain level (4,276 triangles): fill smaller, 7,866.
+### Round 2: the claims (`disprove/r1/R_low.json` herbs 1 to 7, `C_low.json` herbs 1 and 2)
 
-### Still weaker than the best
-- By day `_C`, `_E`, `_F` stay at 0.84 to 0.86 of main (real shade of leaf on leaf). Walls that are in shade by day, and walls away from lamps in the evening, are one dark green body with little contrast (`near_wall_day.png`, `wall_evening.png`); main is no better there.
-- The change from the middle to the far level of a climber at 30 m shares 49 to 71 % of the outline: seen when looking for it.
-- `gr_rail_verge` in the evening: main has white umbels at the near left of the verge, ours has only green weeds there (species at that place not checked).
-- Not judged in the engine: no Unity run. The fence climbers have no measured change of level of their own (only looked at from 0.8, 2.2 and 14 m).
+| Claim | Cause | What was done | Proof (show folder) |
+|---|---|---|---|
+| R1, C2: karasu-uri leaves are kites folded once, no notch, no stalk, no vine | the leaves near the eye were two to four triangles over a drawn leaf; leaves that fill gaps had no stalk; thin stems were strips and vanished on edge | leaf outline with an open notch, shallow lobes and teeth in the picture; mesh of 12 / 8 / 4 triangles that never cuts the outline (`hold`), soft trough and waved rim instead of the crease; every leaf hangs on a stalk or twig that reaches the next stem (`reach_for`); stems are tubes of at least 1.1 mm; tendrils | `near_fence_day`, `fence_day` |
+| R2: the same under the evening lamp, pale mint, all equally bright | pale undersides let through too much, every leaf cell had the same mean | undersides darker and warmer, light and dark leaves within a species, each leaf with its own share of light (`speckle`) | `evening`, `near_fence_evening` |
+| R3: night flower is a woolly ball without the star | two full pictures of the flower crossed: ten petals under white wool | five broad petals in front (`gfl`), a ring of thin threads behind (`gthr`) | `near_fence_night`, `night` |
+| R4: loose triangles beside the post, leaves over the road | leaves were pushed out of the cleared strip, their stems stayed | stems, leaves, stalks and flowers are held in the strip together; a shoot winds round the post (`twine`) | `near_lot_day` |
+| R5: ivy as equal yellow-green kites, cut off straight, no stems | the mat ended at the end of its piece | ragged end with single shoots that run on along the coping (`run_out`), leaves at the ends look out (`sideways`), darker and cooler ivy with a sheen of sky, mixed sizes | `day`, `near_ivy_day` |
+| R6: fleabane is perfect | one picture of a fresh head | 48 % open (a third of these tired, with gaps and lilac), 17 % in bud, 35 % brown | `near_lot_day` |
+| R7: yabugarashi on a shaded wall is one black-green body | inner leaves lost nearly all light, all leaves equal | least light for inner leaves (`lighten`), own share of light for every leaf, lighter umbels | `near_wall_day`: single leaves can be told apart, the wall stays dark because the place is |
+| C1: kudzu at the railway, lower two thirds a dark blot | flat dark picture close behind the leaves, light measured as in a bush | that picture is gone on board fences, `lighten`, leaf tones spread by 25 to 30 % | `rail_day` |
+
+### Round 2: faults of the same kind found by myself, and repaired
+
+1. The night flower had ten petals from the front (see R3).
+2. Small leaves of dokudami, mugwort, commelina and the kudzu runner on the ground were kites too: flat pictures with their true outline now (`TINY`).
+3. All leaves that fill gaps in a mat had no stalk, on every climber.
+4. Stems of climbers were flat strips and vanished from the side.
+5. No tendrils on karasu-uri and yabugarashi.
+6. Seen along the fence, the ends of a mat were only leaf edges (lines): leaves there turn outward.
+7. Leaves of three and five lost single leaflets where triangles were short: such a leaf stays or goes as a whole.
+8. The winding shoot at the post had corners: more points, no thinning of helixes.
+9. Bare dark stem ends stood 3 to 12 cm above the leaves of dokudami, mugwort, goldenrod, horseweed and pokeweed: the last leaf sits on the tip and is the last to be left out.
+10. Goldenrod was thinnest at the top, where the real one is densest: leaves closer together and upright round the tip.
+11. In the lighter form of the tall weeds one stem was black by day (picture whose light came from the side): lit from the sky like its leaves.
+12. All mats of ivy and gourd had one mean brightness for young and old leaves: MEAN of the pictures spread.
+
+### Still weaker than a photograph
+- A climber on a wall that lies in shade by day, or away from a lamp in the evening, is still low in contrast (`near_wall_day`, `wall_evening`). The place gives it about 20 of 255.
+- Leaves are at most 12 triangles: from under 0.4 m the edge of a karasu-uri leaf shows straight stretches in side view.
+- Oxalis and clover mats are small cards on one picture: flat when seen from a crouch.
+- The change from the middle to the far level of a climber (from 24 m) can be seen when looking for it.
+- `gr_rail_verge` in the evening: main has white umbels at the near left of the verge, ours has only green weeds there.
 
 ### For the lead
 - Unity import of the nine pieces, the pictures and the chunk; the night places need the night scene (`results/unity.md`).
+- The cells of `Plant_Herbs` moved in commit f29d24aa. Whatever carries herbs from this picture and was built before must be built again: grass pieces and chunks with herbs (`pl_grass.py` through `pl_herbs.template`), the mound chunk with ivy (`pl_mound_wood.py` through `pl_herbs.Climber`).
 - `CARD_CLIMBERS = False` in `nature_border.py`: the old climbers and ivy of main are off, all 23 runs are in the new chunk.
 
 ## Commands
@@ -50,6 +74,10 @@ bash /home/user/pw/work/herbs/show.sh                                           
 /home/user/pw/work/herbs/ratio.sh out --light day,evening,lamp,lantern --dist 2              # vine walls beside main
 $PY /home/user/pw/work/herbs/rv.py | near.py 1.6 9 | lampnear.py 1.7 9                       # cameras: every climber of the chunk, densest herbs beside the walk, herbs beside lamps
 /home/user/pw/work/herbs/tw.sh day,evening out 2 "gr_lane_lot;gr_rail_verge" --ref main     # several town views in one run
+bash /home/user/pw/work/herbs/all.sh n                                                       # kit pieces, chunk, places in one go; logs *_n.log
+bash /home/user/pw/work/herbs/bg.sh day out "x,eye,z,bearing,down;..."                       # town views, single pictures in tw_out/
+$PY /home/user/pw/work/herbs/kinds.py 1.0 0.9 7 doku,mug                                     # one camera per kind of herb, distance, eye, seed
+$PY /home/user/pw/work/herbs/bed.py [0.45]                                                   # test piece Plant_TW: every herb side by side (share of leaves); delete it from Assets/Iwatsuki/Art/Kit afterwards
 $PY /home/user/pw/work/herbs/try.py [piece]                                                  # triangles of every level, no export
 python3 /home/user/pw/work/herbs/vw.py 020,045 day,evening b/x.png 1.9 0.4 [bench arguments]     # vine walls 020 and 045 of the layout at their places in the town
 ```

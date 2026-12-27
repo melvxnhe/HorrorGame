@@ -27,10 +27,15 @@ SIZE = (2048, 1024)
 PAD = 4
 FAR = {}                                                            # name -> (w, h): filled from pl_pots.FAR_CELLS
 
+# shield of the taro: round lobes behind the stalk, broad shoulders, a short point (half outline; 1 = half the width, y from the stalk = 0 to the tip = 1)
+TARO = [(0, -0.36), (0.07, -0.46), (0.24, -0.62), (0.46, -0.68), (0.70, -0.60), (0.90, -0.38), (1.0, -0.06), (0.97, 0.22), (0.84, 0.48), (0.62, 0.70), (0.36, 0.87), (0.14, 0.96), (0.03, 0.995), (0, 1)]
+
 # ---------------------------------------------------------------- species that leaves.py does not have (fields of leaves.SPECIES)
 OWN = {
-    "goya": ("goya", dict(length=0.066, lobes=dict(lobes=(0.60, 0.82, 0.97, 1.0, 0.97, 0.82, 0.60), angles=(-2.35, -1.55, -0.76, 0, 0.76, 1.55, 2.35), spread=(0.46, 0.50, 0.50, 0.52, 0.50, 0.50, 0.46), bay=0.47, sharp=0.85, foot=0.03),
-                          teeth=26, tooth=0.0034, top=(0.225, 0.320, 0.125), through=0.62)),
+    "goya": ("goya", dict(length=0.066, lobes=dict(lobes=(0.66, 0.86, 1.0, 1.0, 1.0, 0.86, 0.66), angles=(-2.42, -1.62, -0.80, 0, 0.80, 1.62, 2.42), spread=(0.50, 0.53, 0.53, 0.54, 0.53, 0.53, 0.50), bay=0.36, sharp=1.9, foot=0.05),
+                          teeth=24, tooth=0.0050, tooth_kind="serrate", forward=0.2, double=0.0, top=(0.262, 0.345, 0.128), vein=(0.46, 0.52, 0.27), vein_top=0.55, quilt=0.0007, through=0.66)),
+    "taro": ("taro", dict(points=TARO, heart=0.0, ratio=1.20, ratio_sd=0.04, length=0.260, basal=(), pairs=0, sec=0.0028, midrib=0.0050, vein=(0.42, 0.50, 0.33), vein_top=0.50, quilt=0.0022, ripple=0.0006, top=(0.205, 0.300, 0.160),
+                          gloss=0.22)),
     "mame": ("vinca", dict(length=0.075, ratio=0.62, a=0.55, b=0.85, tail=0.03, pairs=6, top=(0.220, 0.300, 0.125), gloss=0.28, quilt=0.0004, holes=1.5, midrib=0.0012, vein_top=0.35, petiole=0.004)),
     "okra": ("snakegourd", dict(length=0.170, lobes=dict(lobes=(0.62, 0.86, 1.0, 0.86, 0.62), angles=(-1.55, -0.74, 0, 0.74, 1.55), spread=(0.44, 0.40, 0.38, 0.40, 0.44), bay=0.36, sharp=0.80, foot=0.08), teeth=34, tooth=0.0050,
                                 top=(0.205, 0.290, 0.130), gloss=0.30, holes=1.5, midrib=0.0020, sec=0.0009)),
@@ -64,16 +69,65 @@ TIRED = dict(age=0.75, holes=2.0, chew=1.0, spots=9, tip_dry=1.2)
 DRY = dict(top=(0.300, 0.215, 0.125), vein=(0.40, 0.31, 0.19), under=(0.36, 0.28, 0.18), age=0.3, tip_dry=1.5, spots=8, chew=2.0, holes=2.0, gloss=0.12, through=0.30)
 
 
-def compound(kind, seed, length=0.20, big_k=1.0, bare=0.27, **k):
-    """Tomato: a feather of uneven leaflets, large and limp, small ones between the pairs."""
+def compound(kind, seed, length=0.23, big_k=1.0, bare=0.24, **k):
+    """Tomato: a feather of uneven, lobed, limp leaflets on a hairy rib, air between the pairs, small ones in the gaps. The pairs stand at bare + (1 - bare) x 0, 1/3, 2/3: pots_mesh hangs each on its own hinge."""
     r = rng_of("comp", kind, seed)
-    big = [leaf("tomato", "%s%d" % (seed, i), **{**dict(length=0.080, ratio=0.60, tooth=0.0105, double=0.45, teeth=5), **k}) for i in range(4)]
-    out = L.pinnate(big, pairs=3, length=length, seed=("pots", seed), r=0.0018, col=k.get("petiole_col", (0.33, 0.40, 0.17)), angle=1.02, sizes=(0.78 * big_k, 1.0 * big_k, 0.95 * big_k), stalk=bare, sag=0.0, fold=0.05, droop=0.05, twist=0.0)
-    for t in (0.44, 0.62, 0.82):
+    big = [leaf("tomato", "%s%d" % (seed, i), **{**dict(length=0.066, ratio=0.52, a=0.50, b=0.95, tooth=0.0105, double=0.30, teeth=4, forward=0.55, quilt=0.0011), **k}) for i in range(4)]
+    out = L.pinnate(big, pairs=3, length=length, seed=("pots", seed), r=0.0019, col=k.get("petiole_col", (0.33, 0.40, 0.17)), angle=1.26, sizes=(0.74 * big_k, 1.02 * big_k, 0.98 * big_k), stalk=bare, sag=0.0, fold=0.22, droop=0.10, curl=0.3, twist=0.0)
+    for t in (0.40, 0.655, 0.86):
         for s in (1, -1):
-            a = s * r.uniform(0.8, 1.3)
-            out += [m.frame(L.frame_of((math.sin(a), math.cos(a), 0), (0, 0, 1)), (0, length * t, 0.001)) for m in L.stalked(big[int(r.integers(4))], r, r.uniform(0.20, 0.36), fold=0.1, droop=0.0)]
+            a = s * r.uniform(1.1, 1.5)
+            out += [m.frame(L.frame_of((math.sin(a), math.cos(a), 0), (0, 0, 1)), (0, length * t, 0.001)) for m in L.stalked(big[int(r.integers(4))], r, r.uniform(0.16, 0.32), fold=0.1, droop=0.0)]
     return out
+
+
+def fruit_ball(p, R, col, low=None, axis=(0, 1, 0), n=14):
+    """A smooth fruit with a little form in its colour (probe light has no direction): lighter above, darker below and at the edge, one soft spot of sky. axis = where its stalk is."""
+    a, b = np.linspace(0, 2 * math.pi, 2 * n + 1), np.linspace(-math.pi / 2, math.pi / 2, n + 1)
+    x = np.stack([np.cos(b)[:, None] * np.cos(a), np.cos(b)[:, None] * np.sin(a), np.sin(b)[:, None] * np.ones_like(a)], -1).reshape(-1, 3)
+    up, front = x[:, 1], x[:, 2]
+    c = mix(np.broadcast_to(np.asarray(low if low is not None else col, float), x.shape), col, smooth(-0.7, 0.6, x @ L.unit(np.asarray(axis, float))))
+    c = c * (0.80 + 0.17 * up + 0.10 * np.clip(front, 0, 1))[:, None]
+    h = np.clip(x @ L.unit((-0.42, 0.55, 0.75)), 0, 1) ** 26
+    c = np.clip(c + 0.30 * h[:, None], 0, 0.9)
+    k = 2 * n + 1
+    i = (np.arange(n)[:, None] * k + np.arange(k - 1)[None]).reshape(-1)
+    f = np.concatenate([np.stack([i, i + 1, i + k + 1], 1), np.stack([i, i + k + 1, i + k], 1)])
+    return Mesh(x * R * [1.0, 0.94, 1.0] + np.asarray(p, float), f, None, Mat.flat((1, 1, 1), 0.10, 0.9), np.concatenate([c, np.ones((len(x), 1))], 1))
+
+
+def calyx(seed=0, size=0.017, col=(0.215, 0.300, 0.115)):
+    """Six narrow sepals that turn back, a stump of stalk; seen from the stalk."""
+    sep = L.leaf_set("lance", 3, seed=("cal", seed), ppm=5200, length=size, ratio=0.20, petiole=0, top=col)
+    r = rng_of("calx", seed)
+    out = []
+    for i in range(6):
+        a = i * 1.047 + r.normal(0, 0.12)
+        out.append(sep[i % 3].mesh(3, 7, r.uniform(0.8, 1.1), droop=-r.uniform(0.1, 0.6), sabre=r.normal(0, 0.5), seed=i).frame(L.frame_of((math.cos(a), math.sin(a), 0.12), (0, 0, 1)), (0.001 * math.cos(a), 0.001 * math.sin(a), 0)))
+    out.append(L.tube([(0, 0, 0), (0.001, 0.001, 0.007)], 0.0017, 0.0013, (0.30, 0.37, 0.15)))
+    return out
+
+
+def truss(seed=0, n=10):
+    """Cherry tomatoes as they ripen from the stem outwards: red, orange, yellow, green on a bent rib, each on its elbow with its green star. Foot at 0, 0, hangs down (the picture stands on its head in the mesh)."""
+    r = rng_of("truss", seed)
+    pts = np.array([(0.012 * math.sin(2.2 * t), -0.155 * t, 0.0) for t in np.linspace(0, 1, 12)])
+    out = [L.tube(pts, 0.0021, 0.0011, (0.30, 0.37, 0.15))]
+    cols = [((0.60, 0.085, 0.040), (0.50, 0.060, 0.035)), ((0.62, 0.150, 0.045), (0.56, 0.085, 0.040)), ((0.66, 0.330, 0.070), (0.62, 0.200, 0.050)), ((0.50, 0.480, 0.150), (0.54, 0.420, 0.120)), ((0.330, 0.430, 0.165), (0.400, 0.500, 0.230))]
+    for i in range(n):
+        t = 0.16 + 0.84 * i / (n - 1)
+        q = pts[min(11, int(t * 11))]
+        s = 1 if i % 2 else -1
+        R = r.uniform(0.0125, 0.0150) * (1.0 - 0.28 * max(0, t - 0.6) / 0.4)
+        c = q + np.array([s * (R * 0.95 + 0.004), -0.006 - 0.3 * R, 0.006 * (1 if i % 3 else -1)]) if i < n - 1 else q + np.array([0, -R, 0])
+        g = min(4, max(0, int(t * 4.6 + r.normal(0, 0.45))))
+        ax = L.unit(np.array([-s * 0.55, 0.85, 0.25]))
+        k = c + ax * R * 0.92
+        out.append(L.tube([q, (q + k) / 2 + [0, 0.003, 0.002], k], 0.0009, 0.0011, (0.30, 0.37, 0.15)))
+        out.append(fruit_ball(c, R, cols[g][0], cols[g][1], ax))
+        out += [m.scale(0.80 * R / 0.014).frame(L.frame_of(np.cross(ax, (0.2, 0.1, 1)), ax), k) for m in A.flatten(calyx(seed + i, 0.0135))]
+    turn = np.diag([-1.0, -1.0, 1.0])                                            # foot at 0, 0 and growing to +y in the picture; the mesh points it to the ground
+    return [m.frame(turn, (0, 0, 0)) for m in A.flatten(out)]
 
 
 def tomato_spray(seed):
@@ -118,7 +172,7 @@ VINCA_P = ((0, (0.52, 0.06, 0.20)), (0.14, (0.60, 0.10, 0.28)), (0.30, (0.74, 0.
 
 
 def vinca_flower(stops, seed):
-    return F.simple_flower("vinca", 5, 1.0, seed=2, petals=F.petal_set("vinca", 5, seed=seed, ppm=5200, stops=stops))
+    return F.simple_flower("vinca", 5, 1.0, seed=2, petals=F.petal_set("vinca", 5, seed=seed, ppm=5200, stops=stops, ratio=1.48))       # broad: the limb is a closed disc
 
 
 def vinca_spray(seed, stops):
@@ -132,11 +186,11 @@ def vinca_spray(seed, stops):
         d = L.unit((math.cos(a) + r.normal(0, 0.5), math.sin(a) + r.normal(0, 0.5), 0.35))
         out.append(ls[i % 4].mesh(3, 6, r.uniform(0.8, 1.15), seed=i).frame(L.frame_of(d, (0.5 * math.cos(a), 0.3 + 0.4 * math.sin(a), 1.0)), c))
     fl = vinca_flower(stops, "sp%s" % seed)
-    for i in range(11):
-        q, a = 0.074 * math.sqrt((i + 0.6) / 11), i * L.GOLDEN + 0.9
-        nn = L.unit((0.8 * q / 0.074 * math.cos(a) + r.normal(0, 0.2), 0.35 + 0.6 * q / 0.074 * math.sin(a), 1.0))
+    for i in range(6):
+        q, a = 0.076 * math.sqrt((i + 0.5) / 6), i * L.GOLDEN + 0.9
+        nn = L.unit((0.42 * q / 0.074 * math.cos(a) + r.normal(0, 0.12), 0.18 + 0.32 * q / 0.074 * math.sin(a), 1.0))      # they look at the eye: steep ones were pink scraps
         R = L.frame_of(np.cross(nn, (math.cos(i * 1.7), math.sin(i * 1.7), 0.1)), nn)
-        out += [m.scale(r.uniform(0.85, 1.05)).frame(R, (q * math.cos(a), 0.86 * q * math.sin(a) + 0.006, 0.030)) for m in A.flatten(fl)]
+        out += [m.scale(r.uniform(0.95, 1.12)).frame(R, (q * math.cos(a), 0.86 * q * math.sin(a) + 0.006, 0.030)) for m in A.flatten(fl)]
     return out
 
 
@@ -172,26 +226,6 @@ def rolled(seed=0):
     """Hibiscus of this morning, rolled up for good; foot down."""
     m = asagao_bud(("hib", seed), "red")
     return [m[0].tint((1.05, 0.42, 0.42)).scale((2.6, 1.25, 2.6))] + [q.scale((1.3, 0.55, 1.3)) for q in m[1:]]
-
-
-def ajisai_head(seed, kind):
-    """Hydrangea in a pot that stood in the shade: blue-violet gone pale, green and rose at the edges, whole round heads."""
-    r = rng_of("ajh", seed)
-    cols = {"blue": [((0.46, 0.52, 0.55), (0.42, 0.47, 0.64)), ((0.48, 0.52, 0.50), (0.50, 0.48, 0.62)), ((0.48, 0.54, 0.36), (0.46, 0.53, 0.42)), ((0.46, 0.42, 0.38), (0.54, 0.44, 0.48))],
-            "rose": [((0.52, 0.44, 0.46), (0.62, 0.34, 0.46)), ((0.50, 0.46, 0.42), (0.60, 0.42, 0.50)), ((0.48, 0.52, 0.34), (0.50, 0.50, 0.38)), ((0.46, 0.36, 0.28), (0.48, 0.32, 0.30))]}[kind]
-    sets = [F.petal_set("sepal_blue", 4, seed=("ajh", seed, i), ppm=3740, stops=((0, a), (1, b)), brown=0.5, crinkle=0.0004) for i, (a, b) in enumerate(cols)]
-    out = []
-    n = 120
-    for i in range(n):
-        z = 1 - 1.1 * (i + 0.5) / n
-        a = i * L.GOLDEN
-        s = math.sqrt(max(0, 1 - z * z))
-        d = np.array([s * math.cos(a), s * math.sin(a), z])
-        p = d * [0.074, 0.062, 0.060] * r.uniform(0.93, 1.03)
-        fl = F.petals_round(sets[int(r.choice(4, p=[0.42, 0.30, 0.18, 0.10]))], 4, 0.0004, 0.12, r.uniform(0.80, 1.05), seed=(seed, i), jitter=0.12, turn=r.uniform(0, 6))
-        out += [m.frame(L.frame_of(np.cross(d, [0.2, 1, 0.3]), d), p) for m in fl]
-    out.append(F.ball((0, 0, -0.004), 0.057, (0.40, 0.44, 0.52) if kind == "blue" else (0.50, 0.36, 0.40), n=8))
-    return out
 
 
 def rag(sp, seed, n=5, length=0.15):
@@ -297,8 +331,41 @@ def aloe_scene(seed=0):
 # ---------------------------------------------------------------- flowers and fruit
 
 def goya_flower(seed=0):
-    pt = F.petal_set("vinca", 3, seed=("goya", seed), ppm=5200, length=0.0185, ratio=1.06, stops=((0, (0.74, 0.50, 0.04)), (0.22, (0.80, 0.66, 0.08)), (1, (0.84, 0.76, 0.19))), vein=0.12, vein_col=(0.72, 0.56, 0.07), crinkle=0.0006)
-    return F.petals_round(pt, 5, 0.0008, 0.18, seed=seed, jitter=0.10) + [F.ball((0, 0, 0.0014), 0.0032, (0.72, 0.36, 0.05), (1, 1, 0.8), n=6)]
+    """Bitter melon, cucumber: five broad lemon petals that lap over each other (slits between them read as a black cross from 1 m), crinkled face, orange anthers in the middle."""
+    pt = F.petal_set("vinca", 4, seed=("goya", seed), ppm=5200, length=0.0190, ratio=1.42, stops=((0, (0.80, 0.62, 0.07)), (0.25, (0.86, 0.76, 0.16)), (1, (0.88, 0.80, 0.27))), vein=0.05, vein_col=(0.78, 0.68, 0.14), crinkle=0.0008)
+    return F.petals_round(pt, 5, 0.0010, 0.10, seed=seed, jitter=0.07) + [F.ball((0.0012 * math.cos(q), 0.0012 * math.sin(q), 0.0016), 0.0016, (0.80, 0.42, 0.05), n=5) for q in (0.3, 2.4, 4.5)]
+
+
+def glory_flower(seed=0):
+    """Morning glory: a round, slightly waved limb of soft violet blue, five paler ribs, white throat with a yellow bottom (the old one was a pentagon of neon blue)."""
+    tex = F.funnel_mat((0.250, 0.270, 0.600), throat=(0.80, 0.78, 0.72), star=(0.440, 0.390, 0.690), star_w=0.075, throat_at=0.44, seed=seed)
+    R = 0.0425
+    prof = [(0.055, -0.95), (0.070, -0.70), (0.13, -0.42), (0.30, -0.20), (0.62, -0.06), (0.88, 0.0), (1.0, -0.015)]
+    out = [F.funnel([(q * R, z * R) for q, z in prof], tex, fold_depth=0.026, ruffle=0.10, n=90, seed=seed)]
+    return out + [F.ball((0, 0, -0.45 * R), 0.06 * R, (0.80, 0.74, 0.46), (1, 1, 2.2))]
+
+
+def ajisai_patch(seed, cols, n=34, brown=0.5, bare=0.0, crinkle=0.0004):
+    """A piece of a hydrangea head, 10 cm wide, as it lies on the ball: florets of four sepals, uneven edge. Six of them round a ball make a head with a broken outline (pots_plants.mop)."""
+    r = rng_of("ajp", seed)
+    sets = [F.petal_set("sepal_blue", 4, seed=("ajp", seed, i), ppm=3740, stops=((0, a), (1, b)), brown=brown, crinkle=crinkle) for i, (a, b) in enumerate(cols)]
+    out = []
+    R, a0 = 0.072, 0.72
+    for i in range(n):
+        q, a = a0 * math.sqrt((i + 0.5) / n), i * L.GOLDEN + r.normal(0, 0.12)
+        d = np.array([math.sin(q) * math.cos(a), math.sin(q) * math.sin(a), math.cos(q)])
+        if bare and r.random() < bare:
+            continue
+        nn = L.unit(d + r.normal(0, 0.16, 3))
+        p = d * R * r.uniform(0.94, 1.05)
+        fl = F.petals_round(sets[int(r.choice(4, p=[0.42, 0.30, 0.18, 0.10]))], 4, 0.0004, 0.12, r.uniform(0.84, 1.10), seed=(seed, i), jitter=0.12, turn=r.uniform(0, 6))
+        out += [m.frame(L.frame_of(np.cross(nn, [0.2, 1, 0.3]), nn), p) for m in fl]
+    return out
+
+
+AJ_BLUE = [((0.46, 0.52, 0.55), (0.42, 0.47, 0.64)), ((0.48, 0.52, 0.50), (0.50, 0.48, 0.62)), ((0.48, 0.54, 0.36), (0.46, 0.53, 0.42)), ((0.46, 0.42, 0.38), (0.54, 0.44, 0.48))]
+AJ_ROSE = [((0.52, 0.44, 0.46), (0.62, 0.34, 0.46)), ((0.50, 0.46, 0.42), (0.60, 0.42, 0.50)), ((0.48, 0.52, 0.34), (0.50, 0.50, 0.38)), ((0.46, 0.36, 0.28), (0.48, 0.32, 0.30))]
+AJ_OLD = [((0.42, 0.46, 0.28), (0.40, 0.44, 0.27)), ((0.36, 0.40, 0.30), (0.42, 0.36, 0.36)), ((0.40, 0.33, 0.22), (0.33, 0.24, 0.14)), ((0.33, 0.36, 0.36), (0.36, 0.40, 0.44))]
 
 
 def goya_skin(seed=0, ripe=0.0, w=96, h=192):
@@ -423,27 +490,6 @@ def eggplant_flower(seed=0):
     return F.petals_round(pt, 6, 0.0012, 0.12, seed=seed, jitter=0.08) + [L.tube([(math.cos(a) * 0.0018, math.sin(a) * 0.0018, z) for z in (0, 0.008)], 0.0015, 0.0010, (0.70, 0.52, 0.06)) for a in np.arange(6) * 1.047]
 
 
-def ajisai_old(seed=0):
-    """Hydrangea head two months after bloom: greenish, rose and brown florets, thin places."""
-    r = rng_of("aji", seed)
-    out = []
-    cols = [((0.42, 0.46, 0.28), (0.40, 0.44, 0.27)), ((0.36, 0.40, 0.30), (0.42, 0.36, 0.36)), ((0.40, 0.33, 0.22), (0.33, 0.24, 0.14)), ((0.33, 0.36, 0.36), (0.36, 0.40, 0.44))]
-    sets = [F.petal_set("sepal_blue", 4, seed=("aj", seed, i), ppm=3740, stops=((0, a), (1, b)), brown=1.6, crinkle=0.0006) for i, (a, b) in enumerate(cols)]
-    n = 85
-    for i in range(n):
-        z = 1 - 1.15 * (i + 0.5) / n
-        a = i * L.GOLDEN
-        s = math.sqrt(max(0, 1 - z * z))
-        d = np.array([s * math.cos(a), s * math.sin(a), z])
-        if r.random() < 0.07:
-            continue
-        p = d * [0.062, 0.050, 0.055] * r.uniform(0.92, 1.03)
-        fl = F.petals_round(sets[int(r.choice(4, p=[0.38, 0.24, 0.24, 0.14]))], 4, 0.0004, 0.12, r.uniform(0.75, 1.0), seed=(seed, i), jitter=0.12, turn=r.uniform(0, 6))
-        out += [m.frame(L.frame_of(np.cross(d, [0.2, 1, 0.3]), d), p) for m in fl]
-    out.append(F.ball((0, 0, -0.004), 0.040, (0.15, 0.17, 0.09), n=8))
-    return out
-
-
 def dead_marigold(seed=0):
     r = rng_of("dm", seed)
     pt = F.petal_set("marigold_orange", 5, seed=("dm", seed), ppm=5200, stops=((0, (0.30, 0.16, 0.05)), (0.6, (0.27, 0.13, 0.05)), (1, (0.19, 0.095, 0.045))), edge=(0.23, 0.12, 0.05), length=0.013)
@@ -525,9 +571,9 @@ def olive_twig(seed):
 CELLS = {                                                                        # name: (w, h, painter)
     # climbers, seen from 0.5 m
     **{"goya%d" % i: (134, 148, lambda i=i: flat(leaf("goya", i, length=0.078, **GREEN))) for i in range(3)},
-    "goyaY": (116, 128, lambda: flat(leaf("goya", "y", length=0.074, top=(0.40, 0.36, 0.105), **{**TIRED, "age": 0.95}))),
+    "goyaY": (116, 128, lambda: flat(leaf("goya", "y", length=0.074, top=(0.44, 0.44, 0.130), **{**TIRED, "age": 0.55, "spots": 5}))),
     **{"asagao%d" % i: (134, 142, lambda i=i: flat(leaf("morning_glory", i, length=0.088, **GREEN))) for i in range(3)},
-    "asagaoY": (116, 122, lambda: flat(leaf("morning_glory", "y", length=0.080, top=(0.39, 0.33, 0.115), **{**TIRED, "age": 0.95}))),
+    "asagaoY": (116, 122, lambda: flat(leaf("morning_glory", "y", length=0.080, top=(0.43, 0.42, 0.130), **{**TIRED, "age": 0.60}))),
     # vegetables
     **{"nasu%d" % i: (116, 180, lambda i=i: flat(leaf("eggplant", i, 1300, holes=2.5, chew=1.0, spots=4))) for i in range(2)},
     "nasuY": (96, 150, lambda: flat(leaf("eggplant", "y", 1300, top=(0.36, 0.33, 0.12), **TIRED))),
@@ -560,13 +606,13 @@ CELLS = {                                                                       
     "negi": (40, 256, ("strip", negi, (0.235, 0.315, 0.200), 0.016, 0.50)), "blade": (64, 256, ("blade",)), "stems": (120, 256, ("stems",)),
     # flowers, fruit
     "goyaF": (76, 76, lambda: goya_flower(0)), "goyaS": (96, 160, ("pic", lambda w, h: goya_skin(0, 0, w, h))), "goyaR": (72, 112, ("pic", lambda w, h: goya_skin(1, 0.75, w, h))),
-    "asaB": (44, 104, lambda: asagao_bud(0)), "asaR": (60, 72, lambda: asagao_rag(0)), "asaF": (88, 88, lambda: __import__("flowers").morning_glory(3, 1.0, 0.085, ((0.27, 0.27, 0.74), (0.56, 0.42, 0.80)))), "okraB": (40, 72, lambda: okra_bud(0)),
-    "tomaF": (44, 44, lambda: star5(0, (0.76, 0.64, 0.10), (0.70, 0.56, 0.05), (0.74, 0.50, 0.04))), "nasuF": (60, 60, lambda: eggplant_flower(0)),
+    "asaB": (44, 104, lambda: asagao_bud(0)), "asaR": (60, 72, lambda: asagao_rag(0)), "asaF": (92, 92, lambda: glory_flower(3)), "okraB": (40, 72, lambda: okra_bud(0)),
+    "tomaK": (44, 44, lambda: calyx(3)), "tomaT": (92, 176, lambda: truss(0)), "tomaF": (44, 44, lambda: star5(0, (0.76, 0.64, 0.10), (0.70, 0.56, 0.05), (0.74, 0.50, 0.04))), "nasuF": (60, 60, lambda: eggplant_flower(0)),
     "pelaF": (92, 88, lambda: pelargonium(0)), "pelaD": (80, 88, lambda: pelargonium(1, True)),
     "mariF": (92, 92, lambda: F.marigold(3, "orange")), "mariD": (48, 76, lambda: dead_marigold(0)),
     "vincaF": (76, 76, lambda: vinca_flower(VINCA_W, "w")),
     "vincaP": (64, 64, lambda: vinca_flower(VINCA_P, "p")), "vincaCW": (172, 156, lambda: vinca_spray(0, VINCA_W)), "vincaCP": (172, 156, lambda: vinca_spray(1, VINCA_P)),
-    "ajisaiF": (112, 98, lambda: ajisai_old(0)), "ajisaiB": (132, 116, lambda: ajisai_head(0, "blue")), "ajisaiR": (132, 116, lambda: ajisai_head(1, "rose")),
+    "ajisaiF": (112, 112, lambda: ajisai_patch(0, AJ_OLD, 32, 1.6, 0.08, 0.0006)), "ajisaiB": (124, 124, lambda: ajisai_patch(1, AJ_BLUE)), "ajisaiR": (124, 124, lambda: ajisai_patch(2, AJ_ROSE)),
     "hibiF": (112, 112, lambda: F.hibiscus(1, 0.115)), "hibiR": (36, 88, lambda: rolled(0)), "hibi0": (72, 100, lambda: flat(leaf("hibi", 0))), "hibi1": (72, 100, lambda: flat(leaf("hibi", 1, age=0.35))),
     "olea0": (44, 168, lambda: flat(leaf("oleander", 0, 1500))), "oleaF": (112, 112, lambda: __import__("tex_shrubs").oleander_flowers(1)),
     "tomatoC0": (196, 204, lambda: tomato_spray(0)), "tomatoC1": (196, 204, lambda: tomato_spray(1)), "nasuC": (192, 192, lambda: patch("eggplant", 0)), "mameC": (144, 144, lambda: bean_spray(0)), "hibiC": (132, 132, lambda: leaf_spray("hibi", 0, 24, 0.13, 0.95)), "mariC": (156, 140, lambda: marigold_spray(0)),
@@ -585,7 +631,21 @@ GREENS = ("goya", "asagao", "nasu", "okra", "kyuri", "tomato", "taro", "mame", "
 LIFT = (1.30, 1.36, 1.18)
 
 
+# Round 2: green to red of the finished cells, measured; what was greener than 1.35 stood at 1.0 to 1.07 beside a warm lantern (aim 0.75 to 0.90). They go to 1.32 at the same brightness.
+GREENER = {"ajisai0": 1.42, "asagao0": 1.45, "asagao1": 1.39, "asagao2": 1.43, "asagaoC": 1.39, "citrus0": 1.40, "fuyo0": 1.48, "fuyo1": 1.49, "goya1": 1.37, "hibi0": 1.54, "hibiC": 1.55, "imo0": 1.42, "imo1": 1.43, "kiku0": 1.43, "kiku1": 1.37,
+           "kyuri1": 1.40, "mame0": 1.38, "mame1": 1.39, "nasu1": 1.37, "nasuC": 1.38, "okra0": 1.43, "okra1": 1.40, "pela0": 1.41, "pela1": 1.41, "pela2": 1.41, "shiso0": 1.45, "shiso1": 1.46, "taro0": 1.46, "taro1": 1.51, "tomato0": 1.38,
+           "tomatoC0": 1.36, "tomatoC1": 1.36, "vinca0": 1.41, "vinca1": 1.41}
+
+
 def gain(n):
+    g = _gain(n)
+    if n not in GREENER:
+        return g
+    f = 1.32 / GREENER[n]
+    return g[0] * f ** -0.735, g[1] * f ** 0.265, g[2]
+
+
+def _gain(n):
     stem = n.rstrip("0123456789")
     if n in ("crassula0", "crassula1", "tomato1"):                              # G / R 1.04 to 1.11 turned gold beside a warm lamp
         return (1.18, 1.42, 1.15)
@@ -604,10 +664,33 @@ def matt(c, s, a):
     return c, np.dstack([s[..., :3], s[..., 3] * 0.45]) if s.ndim == 3 and s.shape[2] == 4 else s, a
 
 
+def taro_veins(c, s, a):
+    """Pale ribs that run from the stalk in the middle of the shield to its whole edge, also into the lobes behind; the blade swells between them."""
+    h, w = c.shape[:2]
+    y, x = np.mgrid[0:h, 0:w].astype(np.float32)
+    hub, L_ = np.array([w / 2, 3 + (h - 6) / 1.68]), (h - 6) / 1.68
+    m, far = np.zeros((h, w), np.float32), np.full((h, w), 1e9, np.float32)
+    for ang, ln, curl in ((0, 0.99, 0), (0.42, 0.90, -0.25), (0.80, 0.80, -0.22), (1.20, 0.70, -0.12), (1.62, 0.63, 0.02), (2.05, 0.66, 0.15), (2.52, 0.72, 0.22)):
+        for sg in ((1, -1) if ang else (1,)):
+            t = np.linspace(0, 1, 26)
+            th = ang + curl * t
+            q = np.cumsum(np.stack([np.sin(th) * sg, -np.cos(th)], 1) * ln * L_ / 25, 0) + hub
+            for i in range(25):
+                p0, d = q[i], q[i + 1] - q[i]
+                u = np.clip(((x - p0[0]) * d[0] + (y - p0[1]) * d[1]) / (d @ d), 0, 1)
+                r = np.hypot(x - p0[0] - u * d[0], y - p0[1] - u * d[1])
+                wd = (2.1 if ang == 0 else 1.45) * (1 - 0.65 * t[i])
+                m = np.maximum(m, np.clip(1.35 - r / wd, 0, 1) * (1 - 0.45 * t[i]))
+                far = np.minimum(far, r)
+    c = c * (1 + 0.10 * np.clip(far / (0.10 * w), 0, 1) - 0.05)[..., None]
+    c = mix(c, np.array([0.36, 0.52, 0.29]), 0.62 * m * np.clip(a * 2 - 1, 0, 1))
+    return np.clip(c, 0, 1), s, a
+
+
 def paint(at, n):
     w, h, p = CELLS[n]
     if callable(p):
-        return at.cell(n, p(), pad=3, gain=gain(n), post=matt if n in ("hibiC", "oliveC") else None)
+        return at.cell(n, p(), pad=3, gain=gain(n), post=matt if n in ("hibiC", "oliveC") else taro_veins if n.startswith("taro") else None)
     kind = p[0]
     r = rng_of("strip", n)
     if kind == "strip":

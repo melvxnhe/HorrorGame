@@ -1,7 +1,7 @@
 {
  "chunks": {
   "Nature_MoundTrees": {
-   "cells": 42,
+   "cells": 41,
    "fbx": "Assets/Iwatsuki/Art/World/Nature_MoundTrees.fbx",
    "lod_metres": [
     9,
@@ -9,9 +9,9 @@
     0
    ],
    "lod_tris": [
-    489284,
-    164019,
-    49558
+    483654,
+    139394,
+    45626
    ],
    "moved": {
     "v_broadleaf_015": [
@@ -23,7 +23,7 @@
      83.87
     ]
    },
-   "tris": 702861
+   "tris": 668674
   }
  },
  "kind_to_kit": {

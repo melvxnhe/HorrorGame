@@ -68,12 +68,41 @@ class Plan:
 
 # ---------------------------------------------------------------- shared parts
 
-def feet(t, r, n, rng, reach=2.2, up=0.30, az0=None, wide=0.75):
-    """Flare: root ribs all round, 1.4 to 1.8 trunk widths in the lowest 0.4 m."""
-    az0 = rng.uniform(0, 6.28) if az0 is None else az0
+PAVED = [False]                                                                    # set while a tree in a grate is grown: its roots stay inside the opening
+
+
+def feet(t, r, n, rng, reach=2.6, wide=0.46, high=1.0):
+    """The foot: n roots of unequal length and height that leave the trunk as ribs, run out 2 to 5 trunk radii and dive into the ground, hollows between them; the trunk itself hardly widens (no bell)."""
+    for i in t.chains()[0]:
+        z = t.p[i][2]
+        if z < 2.6 * r:
+            t.r[i] *= 1 + 0.16 * (1 - max(0.0, z) / (2.6 * r)) ** 2
+    az0, out = rng.uniform(0, 6.28), []
     for k in range(n):
-        az = az0 + (k + rng.uniform(-0.25, 0.25)) * 2 * math.pi / n
-        t.root(az, r * reach * rng.uniform(0.75, 1.3), r * wide * rng.uniform(0.75, 1.1), r * 0.22, drop=r * 0.5, z0=r * up * 10 * rng.uniform(0.7, 1.1) * 0.35, k=r * 1.5)
+        big = k % 3 == 0
+        L = r * reach * (rng.uniform(1.3, 1.9) if big else rng.uniform(0.70, 1.2))
+        out.append((az0 + (k + rng.uniform(-0.32, 0.32)) * 2 * math.pi / n, min(L, 0.42) if PAVED[0] else L, r * wide * (rng.uniform(1.0, 1.3) if big else rng.uniform(0.62, 0.95)), r * high * (rng.uniform(1.7, 2.6) if big else rng.uniform(0.8, 1.6))))
+    t.ribs(r, out)
+
+
+def mat_round(rng, r, moss=5, litter=6, reach=1.0):
+    """What lies round an old foot that nobody sweeps: moss on the trodden earth between the roots, fallen leaves further out. Flat pieces, levels 0 and 1."""
+    todo = []
+    for k in range(moss + litter):
+        a = k * 2.4 + rng.uniform(-0.3, 0.3)
+        m = k < moss
+        d = r * rng.uniform(1.15, 1.7) + (0.0 if m else rng.uniform(0.15, 0.75) * reach)
+        todo.append(("moss" if m else "litter", math.cos(a) * d, math.sin(a) * d, rng.uniform(0.17, 0.27) if m else rng.uniform(0.18, 0.24), rng.uniform(0, 6.28), 0.008 + 0.0016 * k))
+
+    def f(mb, lod):
+        if lod > 1:
+            return
+        for k, (cell, x, y, w, q, z) in enumerate(todo):
+            c = cells()[cell]
+            x0, y0, x1, y1 = c.window
+            P_ = [(x + w * (u * math.cos(q) - v * math.sin(q)), y + w * (u * math.sin(q) + v * math.cos(q)), z) for u, v in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+            mb.face([mb.v(p) for p in P_], [c.uv(*o) for o in ((x0, y0), (x1, y0), (x1, y1), (x0, y1))], MATT, [(0.0, 0.0, 1.0)] * 4, [(1.0, 1.0, 1.0, PC.phase(k, 7))] * 4)
+    return f
 
 
 def crust(t, r, rng, moss=(), lichen=(), side=None):
@@ -125,7 +154,7 @@ def dead_twigs(t, crown, n, rng, cells_=("twig_a", "twig_b"), size=1.0):
 # ---------------------------------------------------------------- keyaki
 
 def zelkova(rng, H=7.8, R=2.75, r0=0.140, fork=2.55, edge=3.15, stems=5, gap=0.235, n_near=85, size=(1.05, 1.4), limb_r=None, wood=(4300, 1500, 330, 70), roots=5, lift=0.30,
-            low_lobes=3, inner=0.62):
+            low_lobes=1, inner=0.62):
     """Broom: short trunk, 3 to 5 steep stems out of one zone that turn upright and arch out late, flat two-rowed sprays that lie over each other like tiles, a vault underneath."""
     t = G.Tree("zelkova", rng, young="smooth", young_r=0.013)
     lean = polar(rng.uniform(0, 6.28), math.radians(88.5))
@@ -133,31 +162,37 @@ def zelkova(rng, H=7.8, R=2.75, r0=0.140, fork=2.55, edge=3.15, stems=5, gap=0.2
     lead = t.limb(tr[-1], (0.05, 0.02, 1), H * 0.22, order=0, step=0.14, wob=0.12)
     az0 = rng.uniform(0, 6.28)
     lobes = []
+    starts = [tr[-4], tr[-3], tr[-2], tr[-1], lead[0], lead[1], lead[2], lead[3]]
     n_out = stems + 2
-    for k in range(n_out):                                                         # outer lobes, one per limb end; heights differ, so the outline is a broken fan
-        az = az0 + (k + rng.uniform(-0.22, 0.22)) * 2 * math.pi / n_out
-        f = rng.uniform(0.58, 0.80)
-        rr = R * rng.uniform(0.56, 0.72)
-        q = R * rng.uniform(0.33, 0.42)
-        lobes.append((np.array((math.cos(az) * rr, math.sin(az) * rr, H * f)), (q, q, q * rng.uniform(0.85, 1.1)), az))
-    for k in range(3):
-        az = az0 + 1.0 + k * 2.1 + rng.uniform(-0.3, 0.3)
-        q = R * rng.uniform(0.34, 0.42)
-        lobes.append((np.array((math.cos(az) * R * 0.30, math.sin(az) * R * 0.30, H - 0.24 - q * rng.uniform(0.95, 1.35))), (q, q, q), az))
-    for k in range(low_lobes):                                                     # low ones at the edge, never over the whole round
+    b_ = 1
+    for k in range(n_out):                                                         # steep limbs out of one zone; they lean out more and more and end near the outline: the vase
+        az = az0 + (k * 3 % n_out + rng.uniform(-0.24, 0.24)) * 2 * math.pi / n_out
+        up_ = k % 3 == 2                                                           # every third goes nearly straight up
+        rr = R * (rng.uniform(0.26, 0.40) if up_ else rng.uniform(0.60, 0.80))
+        q = R * rng.uniform(0.27, 0.36)
+        zc = H - 0.24 - q * rng.uniform(0.9, 1.2) if up_ else H * rng.uniform(0.70, 0.84)
+        c = np.array((math.cos(az) * rr, math.sin(az) * rr, zc))
+        out_ = np.array((math.cos(az), math.sin(az), 0.0))
+        m = t.reach(starts[k % len(starts)], c + out_ * q * 0.3, polar(az + rng.uniform(-0.2, 0.2), math.radians(rng.uniform(66, 76))), unit(out_ * (0.4 if up_ else 1.0) + Z * 0.55), order=1, branch=b_, step=0.15, pull=1.0, wob=0.035, kink=0.10)
+        lobes.append((c, (q, q, q * rng.uniform(0.75, 0.95)), az))
+        for j in range(2):                                                         # each limb forks twice into the same fan
+            b_ += 1
+            i = m[int(len(m) * (0.40 + 0.24 * j + rng.uniform(-0.05, 0.05)))]
+            a2 = az + (1 if (j + k) % 2 else -1) * rng.uniform(0.35, 0.70)
+            r2_ = min(R * 0.80, rr * rng.uniform(0.95, 1.25)) if not up_ else R * rng.uniform(0.45, 0.62)
+            q = R * rng.uniform(0.21, 0.30)
+            c = np.array((math.cos(a2) * r2_, math.sin(a2) * r2_, H * (rng.uniform(0.60, 0.72) if j == 0 and not up_ else rng.uniform(0.76, 0.87))))
+            t.reach(i, c + polar(a2, 0) * q * 0.3, unit(t.dir(i) + polar(a2, 0.5) * 0.5), unit(polar(a2, 0) + Z * 0.35), order=1, branch=b_, step=0.14, pull=0.95, wob=0.04, kink=0.10)
+            lobes.append((c, (q, q, q * 0.8), a2))
+    for k in range(low_lobes):                                                     # small ones low at the edge, never over the whole round
         az = az0 + 0.4 + k * 6.28 / max(1, low_lobes) + rng.uniform(-0.4, 0.4)
-        q = R * rng.uniform(0.26, 0.32)
-        lobes.append((np.array((math.cos(az) * R * 0.72, math.sin(az) * R * 0.72, edge + q * 0.9 + rng.uniform(0, 0.35))), (q, q, q * 0.8), az))
-    starts = [tr[-4], tr[-3], tr[-2], tr[-1], lead[0], lead[1], lead[2], lead[3], lead[4]]
-    order = sorted(range(len(lobes)), key=lambda i: lobes[i][0][2])
-    for n, i in enumerate(order):
-        c, q, az = lobes[i]
-        st = starts[min(len(starts) - 1, n * len(starts) // len(order))]
-        el = math.radians(rng.uniform(48, 58) if n < 6 else rng.uniform(62, 74))
-        end = unit(np.array((math.cos(az), math.sin(az), 0)) * 0.9 + Z * (0.35 if c[2] > H * 0.55 else 0.1))
-        t.reach(st, c + end * q[0] * 0.25, polar(az + rng.uniform(-0.25, 0.25), el), end, order=1, branch=n + 1, step=0.15, pull=0.9, wob=0.045, kink=0.12)
+        q = R * rng.uniform(0.17, 0.22)
+        c = np.array((math.cos(az) * R * 0.52, math.sin(az) * R * 0.52, edge + q * 0.8 + rng.uniform(0.1, 0.5)))
+        i = min((i for i in range(len(t.p)) if t.order[i] == 1), key=lambda i: np.linalg.norm(t.p[i] - c * (0.55, 0.55, 0.9)))
+        t.reach(i, c, unit(polar(az, 0.7)), unit(polar(az, 0.1)), order=1, branch=b_ + k, step=0.13, pull=0.9, wob=0.04)
+        lobes.append((c, (q * 1.2, q * 1.2, q * 0.7), az))
     crown = G.Crown([(c, q) for c, q, _ in lobes], zmin=edge - 0.15)
-    pts = [p for p in crown.shell(rng, gap, inner=inner, under=0.55) if p[2] > edge - 0.1 + 0.17 * H * max(0.0, 1 - math.hypot(p[0], p[1]) / (0.62 * R))]      # the vault: bare limbs in full view
+    pts = [p for p in crown.shell(rng, gap, inner=inner, under=0.55) if p[2] > edge - 0.1 + 0.26 * H * max(0.0, 1 - math.hypot(p[0], p[1]) / (0.72 * R))]      # the wedge between the limbs stays bare: one follows them to the outline
     t.fill(pts, step=0.13, kill=0.16, infl=1.4, order=2, keep=0.7, trop=(0, 0, 0.10))
     t.radii(tip=0.0021, root=r0)
     feet(t, r0, roots, rng)
@@ -209,7 +244,7 @@ def dogwood(rng, H=5.35, R=1.95, r0=0.082, first=1.85, gap=0.150, n_near=110, si
 
 # ---------------------------------------------------------------- sarusuberi
 
-def crape(rng, H=5.1, R=2.05, r0=0.050, stems=5, bloom=0.88, fists=3, shoot=(0.60, 1.05), n_near=40, single=False, knob=1.0, per=(9, 12), flower=1.55):
+def crape(rng, H=5.1, R=2.05, r0=0.050, stems=5, bloom=0.92, fists=3, shoot=(0.60, 1.05), n_near=40, single=False, knob=1.0, per=(9, 12), flower=1.75):
     """Several snaking stems with a skin like a cat's, a fist at each old cut, straight shoots of this year out of the fists, each ending in a panicle with buds, flowers and green capsules."""
     t = G.Tree("crape", rng, young="smooth", young_r=0.0075)
     t.flutes = (0.10, 4, 0.8)
@@ -286,21 +321,37 @@ def crape(rng, H=5.1, R=2.05, r0=0.050, stems=5, bloom=0.88, fists=3, shoot=(0.6
         tip, dd = t.p[m[-1]], t.dir(m[-1])
         up = unit(np.cross(np.cross(dd, Z), dd))
         if rng.random() < bloom:
-            c = ("crape_a", "crape_b", "crape_c")[int(rng.random() * 3)]
+            low_ = tip[2] < 3.3 and count < 58
+            c = ("crape_d", "crape_e") [k % 2] if low_ else ("crape_a", "crape_b", "crape_c")[int(rng.random() * 3)]
             t.spray(c, tip - dd * 0.16, dd, up, rng.uniform(0.95, 1.2), k, small=False)
             sd = unit(np.cross(dd, up))
             q = flower * rng.uniform(0.75, 1.15)
-            fd = unit(dd - Z * 0.25)
-            low = tip[2] < 3.3 and count < 60                                      # a panicle a player stands below: a core of three cards and round it a dozen tufts, no large flat card
+            fd = unit(dd - Z * rng.uniform(0.15, 0.75))                            # heavy heads nod
+            low = low_                                                             # a head a player stands below: every flower a face of its own, buds at the tip, capsules at the foot, air between them
             count += low
+            far = dict(lods=(1, 2, 3)) if low else {}
             for w in (sd, unit(up * 0.6 + sd), unit(up - sd * 0.5)):
-                t.spray(("flower_a", "flower_b")[int(rng.random() * 2)], tip + dd * 0.045, fd, w, q * rng.uniform(0.9, 1.1) * (0.74 if low else 1.0), k, flower=True)
-            for j in range(12 if low else 0):
-                h = (j + 0.5) / 12
-                a = j * 2.4 + k
-                rad = sd * math.cos(a) + unit(np.cross(fd, sd)) * math.sin(a)
-                c0 = tip + dd * 0.045 + fd * (0.01 + 0.15 * h) * q + rad * 0.030 * q * (1 - 0.6 * h)
-                t.spray(("flower_a", "flower_b")[j % 2], c0 - rad * 0.02 * q, unit(rad * (0.95 - 0.5 * h) + fd * (0.35 + 0.8 * h)), unit(fd * 0.6 - rad * 0.8 + rand_unit(rng) * 0.4), q * (0.46 - 0.14 * h), k, flower=True, small=True)
+                t.spray("flower_b", tip + dd * 0.02, fd, w, q * rng.uniform(0.88, 1.12) * (0.88 if low else 1.0), k, flower=True, **far)
+            if low:
+                h = 0.150 * q
+                y_ = unit(np.cross(fd, sd))
+                t.spray("flower_b", tip + dd * 0.02, fd, unit(sd + rand_unit(rng) * 0.5), q * 0.62, k, flower=True, small=True, plain=True, lods=(0,))
+                nf = 27
+                for j in range(nf + 6):
+                    u = (j + 0.5) / nf if j < nf else (0.90, 1.0, 1.08, 0.80, 0.03, 0.12)[j - nf]
+                    a = j * 2.39996 + k
+                    rad = sd * math.cos(a) + y_ * math.sin(a)
+                    ax = tip + fd * (0.03 + h * u) - Z * (0.30 * h * u * u)
+                    c0 = ax + rad * (h * 0.40 * (1.08 - 0.80 * min(1.0, u)) * rng.uniform(0.62, 1.12))
+                    if j < nf:
+                        if rng.random() < 0.14:
+                            continue
+                        n_ = unit(rad * 0.9 + fd * (0.15 + 0.5 * u) + Z * 0.12 + rand_unit(rng) * 0.45)
+                        d_ = unit(np.cross(n_, rand_unit(rng)))
+                        z_ = q * rng.uniform(0.66, 0.90)
+                        t.spray(("bloom_a", "bloom_b", "bloom_a", "bloom_c")[(j + k) % 4], c0 - d_ * 0.023 * z_, d_, n_, z_, k, flower=True, small=True, plain=True, lods=(0,), droop=0.3)
+                    else:
+                        t.spray("bloom_d", c0 - fd * 0.02 * q, unit(rad * 0.5 + fd * (1.0 if u > 0.5 else 0.1)), rand_unit(rng), q * rng.uniform(0.6, 0.85), k, flower=True, small=True, plain=True, lods=(0,))
         else:
             for w in (up, unit(np.cross(dd, up))):
                 t.spray(("crape_d", "crape_e")[k % 2], tip - dd * 0.12, dd, w, rng.uniform(0.75, 0.95), k)
@@ -340,7 +391,7 @@ def ginkgo(rng, H=7.7, R=1.35, r0=0.128, first=2.35, limbs=31, n_near=40, storey
     for i in tr:                                                                   # hardly any taper up to 60 % of the height
         h = t.p[i][2] / H
         t.r[i] = r0 * (1 - 0.28 * h) if h < 0.6 else r0 * (0.832 - 0.70 * ((h - 0.6) / 0.4) ** 1.2)
-    feet(t, r0, 5, rng, reach=1.9)
+    feet(t, r0, 5, rng)
     crust(t, r0, rng, moss=(0.10, 0.30), lichen=(1.1, 1.7))
     low_ = sorted(range(len(ropes)), key=lambda k: min(t.p[i][2] for i in ropes[k]))
     nr = {k for k in low_[:n_near]}
@@ -392,10 +443,12 @@ def cherry(rng, H=6.0, R=2.8, r0=0.150, fork=1.45, edge=2.05, limbs=4, gap=0.215
     t.fill(pts, step=0.13, kill=0.16, infl=1.5, order=2, keep=0.7, trop=(0, 0, 0.02))
     for k in range(stubs):                                                         # sawn off limbs
         i = tr[-3 - 2 * k] if k < 2 else tr[-1]
-        m = t.limb(i, polar(rng.uniform(0, 6.28), rng.uniform(0.2, 0.8)), r0 * rng.uniform(1.5, 2.2), order=1, step=0.05, wob=0.0)
-        t.cut(m[-1], r0 * rng.uniform(0.40, 0.55))
+        d = polar(rng.uniform(0, 6.28), rng.uniform(0.35, 0.85))
+        m = t.limb(i, d, r0 * rng.uniform(1.28, 1.62), order=1, step=0.05, wob=0.0)
+        t.cut(m[-1], r0 * rng.uniform(0.32, 0.46))
+        t.knob(t.p[i] + d * r0 * 0.86, r0 * 0.46, r0 * 0.55)                       # the collar of the old limb: the stub grows out of the trunk and is not stuck on it
     t.radii(tip=0.0022, root=r0)
-    feet(t, r0, 6, rng, reach=2.5)
+    feet(t, r0, 6, rng, reach=2.7)
     crust(t, r0, rng, moss=(0.10, 0.14, 0.42, 0.95), lichen=(0.8, 1.2))
     for k in range(3):
         t.knob(t.p[tr[rng.randint(2, len(tr) - 2)]] + polar(rng.uniform(0, 6.28), 0) * r0 * 0.75, r0 * rng.uniform(0.35, 0.55), r0 * 0.5)
@@ -408,7 +461,7 @@ def cherry(rng, H=6.0, R=2.8, r0=0.150, fork=1.45, edge=2.05, limbs=4, gap=0.215
         q = min(pts, key=lambda p: abs(p[2] - edge - 0.45) + 0.3 * abs(math.hypot(p[0], p[1]) - R * 0.8))
         for k in range(4):
             t.spray("web", q + rand_unit(rng) * 0.05 - polar(0, 0) * 0.12, unit(rand_unit(rng) * 0.5 + unit((q[0], q[1], 0))), rand_unit(rng), rng.uniform(0.9, 1.15), 3, small=True)
-    return Plan(t, mats("cher"), droop=0.75, wood=wood, flat_z=3.6, light=dict(top=top, floor=0.08))
+    return Plan(t, mats("cher"), None if PAVED[0] else mat_round(rng, r0), droop=0.75, wood=wood, flat_z=3.6, light=dict(top=top, floor=0.08))
 
 
 # ---------------------------------------------------------------- kinmokusei and other clipped evergreens
@@ -449,138 +502,199 @@ def osmanthus(rng, H=4.8, R=1.55, r0=0.034, stems=4, bottom=1.35, gap=0.106, n_n
 
 # ---------------------------------------------------------------- shidare-yanagi, topped and grown again
 
-def willow(rng, H=6.05, R=2.75, r0=0.25, n_near=34, size=1.0, lean=None, gap=0.50):
-    """An old willow whose head was sawn off years ago: leaning, ridged trunk, thick limbs with round scars and fists, from them new branches that rise, arch over within a metre and then hang to the walker's face:
-    strands of unequal length with slits between them, cut off along a line over the walkway, a few longer."""
+def willow(rng, H=6.05, R=2.85, r0=0.25, n_near=60, size=1.0, lean=None, gap=0.092):
+    """An old willow of a plaza, topped years ago and grown again: leaning, ridged trunk; five limbs of unequal height with elbows and closed knobs at the old cuts, each running on into boughs that rise, fan out and
+    arch over. Strands leave the boughs along their whole outer length, upwards and to the sides, arch over within 0.3 to 0.8 m and hang, each to its own height: storeys of fringes, twigs and sky between them."""
     t = G.Tree("willow", rng, root=(-0.07, -0.04, -0.34), young="willow", young_r=0.0)
     t.flutes = (0.10, 7, 0.35)
     t.bump = 0.09
+    t.thin = 0.5
     laz = 0.5 if lean is None else lean
     tr = t.limb(0, polar(laz, math.radians(73)), 2.25, order=0, step=0.14, wob=0.07, trop=(0, 0, 0.16))
     for k in range(5):
         t.knob(t.p[tr[rng.randint(1, len(tr) - 1)]] + polar(rng.uniform(0, 6.28), 0) * r0 * 0.80, r0 * rng.uniform(0.28, 0.48), r0 * 0.5)
     t.hollow(t.p[tr[4]] + polar(laz + 2.0, 0) * r0 * 1.12, r0 * 0.40, r0 * 0.3)
-    az0, arch = rng.uniform(0, 6.28), []
-    for k in range(4):
-        az = az0 + (k + rng.uniform(-0.18, 0.18)) * math.pi / 2
-        st = tr[-1 - (k % 3)]
-        ln = rng.uniform(1.35, 2.15)
-        m = t.limb(st, polar(az, math.radians(rng.uniform(44, 66))), ln, order=1, step=0.13, trop=(0, 0, 0.28), wob=0.14, kink=0.30, kink_every=0.45, branch=k + 1)
-        q = r0 * rng.uniform(0.34, 0.46)
+    az0, boughs, hv = rng.uniform(0, 6.28), [], {}
+    #        height and reach of the limb's end as shares of H and R, elevation at its foot
+    limbs = ((0.80, 0.16, 74), (0.655, 0.44, 52), (0.735, 0.38, 60), (0.57, 0.52, 44), (0.69, 0.42, 56))
+    top = t.p[tr[-1]]
+    for k, (hh, rr, el) in enumerate(limbs):
+        az = az0 + (0.0 if k == 0 else (k + rng.uniform(-0.16, 0.16)) * math.pi / 2)
+        e = np.array((math.cos(az) * R * rr + 0.45 * top[0], math.sin(az) * R * rr + 0.45 * top[1], H * hh))
+        m = t.reach(tr[-1 - (0, 2, 1, 3, 1)[k]], e, polar(az, math.radians(el)), unit(polar(az, 0) * 0.5 + Z * 0.8), order=1, branch=k + 1, step=0.13, wob=0.06, kink=0.34, kink_every=0.42)
+        q = rng.uniform(0.034, 0.042)
+        t.rmin[m[-1]] = q
+        t.rmin[m[int(len(m) * 0.45)]] = q * 1.75
+        for j in (int(len(m) * 0.42), int(len(m) * 0.72)):                         # healed cuts: closed rolls of callus on the side of the limb
+            t.knob(t.p[m[j]] + unit(rand_unit(rng) + polar(az, 0) * 0.4) * q * 1.2, q * rng.uniform(0.9, 1.4), q * 0.9)
+        t.knob(t.p[m[-1]], q * 1.55, q)
+        # boughs: from the end and from the elbows; the lower a bough starts, the flatter and the further it goes
+        n = 5 if k == 0 else 4
+        for j in range(n + 2):
+            f = 1.0 if j < n - 1 else (0.72, 0.52, 0.80)[j - n + 1]
+            i = m[max(1, int((len(m) - 1) * f))]
+            p0 = t.p[i]
+            a2 = az + (j * 2.4 if k == 0 else ((j % 4) - 1.5) * 0.62) + rng.uniform(-0.22, 0.22)
+            if k and f < 1.0:
+                a2 = az + (1 if j % 2 else -1) * rng.uniform(0.7, 1.25)
+            far = R * (rng.uniform(0.55, 0.72) if k == 0 else rng.uniform(0.80, 1.0)) * (0.78 if rng.random() < 0.3 else 1.0)
+            crest = min(H - 0.16, p0[2] + rng.uniform(0.35, 0.95) * (1.15 if k == 0 or j == 1 else 0.8))      # the highest point of its arch: every bough another one
+            e = np.array((math.cos(a2) * far, math.sin(a2) * far, crest - rng.uniform(0.10, 0.45)))
+            hd = float(np.linalg.norm(e[:2] - p0[:2]))
+            if hd < 0.5:
+                e[:2] += polar(a2, 0)[:2] * 0.5
+            aa = math.atan2(e[1] - p0[1], e[0] - p0[0])
+            mm = t.reach(i, e, unit(polar(aa, math.radians(rng.uniform(46, 70)))), unit(polar(aa, 0) * 0.8 - Z * rng.uniform(0.35, 0.8)), order=2, branch=len(boughs), step=0.10, pull=1.05, wob=0.035)
+            t.rmin[mm[len(mm) // 4]] = rng.uniform(0.013, 0.021)
+            boughs.append((mm, k))
+            for w in range(2):                                                     # side twigs of the bough: they fan out flat and arch too
+                i2 = mm[int(len(mm) * rng.uniform(0.30, 0.75))]
+                dd = t.dir(i2)
+                a3 = math.atan2(dd[1], dd[0]) + (1 if w else -1) * rng.uniform(0.45, 1.0)
+                boughs.append((t.limb(i2, unit(polar(a3, rng.uniform(0.35, 0.75))), rng.uniform(0.45, 0.95), order=3, step=0.09, trop=(0, 0, -1.1), wob=0.08, branch=len(boughs)), k))
+    for k in range(2):                                                             # two sawn limbs: closed knobs with shoots of finger thickness round them
+        i = tr[-3 - 2 * k]
+        az = az0 + 0.8 + k * 2.6 + rng.uniform(-0.2, 0.2)
+        m = t.limb(i, polar(az, math.radians(38)), r0 * rng.uniform(1.7, 2.1), order=1, step=0.07, wob=0.0, branch=9)
+        q = r0 * rng.uniform(0.27, 0.33)
         t.cut(m[-1], q)
-        t.knob(t.p[m[-1]] - t.dir(m[-1]) * q * 0.7, q * 1.22, q * 0.9)
-        heads = [(m[-2], az, 3), (m[-4], az + 0.8, 2), (m[len(m) // 2], az - 0.9, 1)]
-        for j in range(2):                                                         # side arms, sawn too
-            i = m[int(len(m) * (0.45 + 0.25 * j))]
-            a2 = az + (0.9 if j else -0.9) * rng.uniform(0.8, 1.2)
-            m2 = t.limb(i, polar(a2, math.radians(rng.uniform(20, 50))), rng.uniform(0.45, 0.85), order=1, step=0.12, trop=(0, 0, 0.5), wob=0.2, kink=0.3, kink_every=0.3, branch=k + 1)
-            t.cut(m2[-1], q * 0.62)
-            t.knob(t.p[m2[-1]] - t.dir(m2[-1]) * q * 0.4, q * 0.80, q * 0.6)
-            heads.append((m2[-1], a2, 1 + j))
-        for i, a, n in heads:
-            for j in range(n):                                                     # the new branches: up, over, down
-                aa = a + (j - (n - 1) / 2) * 0.62 + rng.uniform(-0.25, 0.25)
-                p0 = t.p[i]
-                rr = R * (rng.uniform(0.62, 1.0) if j or n < 3 else rng.uniform(0.10, 0.42))              # one of the many goes up over the middle: the crown is a dome
-                e = np.array((math.cos(aa) * rr, math.sin(aa) * rr, H * (0.965 - 0.29 * (rr / R) ** 1.7) - rng.uniform(0.0, 0.40) * min(1.0, rr / R + 0.3)))
-                if np.linalg.norm(e[:2] - p0[:2]) < 0.45:
-                    e[:2] += polar(aa, 0)[:2] * 0.45
-                aa = math.atan2(e[1] - p0[1], e[0] - p0[0])
-                mm = t.reach(i, e, unit(polar(aa, math.radians(rng.uniform(58, 78)))), unit(polar(aa, 0) * 0.45 - Z * rng.uniform(0.7, 1.1)), order=2, branch=len(arch), step=0.14, pull=1.15, wob=0.05)
-                t.rmin[mm[len(mm) // 3]] = rng.uniform(0.010, 0.020)
-                arch.append(mm)
-                for w in range(rng.randint(0, 2)):                                 # its side branches go the same way
-                    i2 = mm[int(len(mm) * rng.uniform(0.35, 0.8))]
-                    dd = t.dir(i2)
-                    a3 = math.atan2(dd[1], dd[0]) + rng.choice((-1, 1)) * rng.uniform(0.4, 0.9)
-                    arch.append(t.limb(i2, unit(polar(a3, 0.35)), rng.uniform(0.40, 0.75), order=3, step=0.12, trop=(0, 0, -1.0), wob=0.1, branch=len(arch)))
+        t.knob(t.p[m[-1]] - t.dir(m[-1]) * q * 0.75, q * 1.20, q * 0.9)
+        for j in range(3):
+            a2 = az + (j - 1) * 0.9 + rng.uniform(-0.2, 0.2)
+            mm = t.limb(m[-3], polar(a2, math.radians(rng.uniform(48, 72))), rng.uniform(1.0, 1.6), order=2, step=0.09, trop=lambda p, d, s: (0, 0, 0.9 - 2.6 * s), wob=0.10, branch=len(boughs))
+            t.rmin[mm[len(mm) // 2]] = rng.uniform(0.007, 0.010)
+            boughs.append((mm, 5))
     t.radii(tip=0.0030, root=r0)
-    feet(t, r0, 9, rng, reach=2.3, wide=0.46, up=0.42)
+    feet(t, r0, 7, rng, reach=2.1, wide=0.40)
     crust(t, r0, rng, moss=(0.15, 0.22, 0.42, 0.66, 1.25), lichen=(1.2, 1.7), side=laz + 0.3)
-    hem = [1.12 + 1.10 * rng.random() ** 1.6 for _ in arch]                        # every bough has its own length: tresses with an uneven hem
-    for b, mm in enumerate(arch):                                                  # the curtain: tresses of three to five strands with slits between them. A tress falls plumb from its bough to the hem: the outline is a fountain, not a ball
-        s0, u = rng.uniform(0.02, 0.10), 0.0
-        for n, (a, i) in enumerate(zip(mm[:-1], mm[1:])):
-            u += float(np.linalg.norm(t.p[i] - t.p[a]))
-            last, dz, z = i == mm[-1], t.dir(i)[2], t.p[i][2]
-            if not last and (u < s0 or z < 2.4 or dz > 0.75):
-                continue
-            out = min(1.0, math.hypot(*t.p[i][:2]) / (0.72 * R))
-            fall = dz < 0.30
-            if fall and not last and rng.random() < 0.40:
-                continue
-            s0 = u + (gap if fall else 0.42) * rng.uniform(0.75, 1.3)
-            dd = t.dir(i)
-            o = unit(np.array((dd[0], dd[1], 0.15)) * 0.8 + rand_unit(rng) * 0.45)
-            w = unit(np.array((-dd[1], dd[0], 0.0)) + 1e-6)                        # across the bough
-            deep = last or rng.random() < 0.38                                     # the end of a bough hangs to the hem, what grows behind it mostly shorter: slits below, a full head above
-            if math.hypot(*t.p[i][:2]) < 0.95:                                     # nothing hangs into the ground spot at the foot, the trunk stays in view
-                deep = False
-            end = (2.35 if math.hypot(*t.p[i][:2]) < 0.95 else hem[b]) + 0.22 * rng.random() + (0.0 if deep else rng.uniform(0.45, 1.7))
-            m = (5 if last else 3) if fall and out > 0.6 else 1 + (rng.random() < 0.4)
-            for k in range(m):
-                q = t.p[i] + w * ((k - (m - 1) / 2) * 0.050 + rng.gauss(0, 0.012)) + unit(np.array((dd[0], dd[1], 0.0)) + 1e-6) * rng.gauss(0, 0.045)
-                ln = max(0.45, (z - end) * (1.0 if k == m // 2 else rng.uniform(0.84, 1.0)))
-                t.hang(q, o, ln, ["willow_a", "willow_b", "willow_c", "willow_d"], ["willow_c", "willow_d", "willow_e"], size=size, branch=b, rolls=2 if k == m // 2 and ln > 1.0 else 1, uneven=0.94, tress=b * 100 + n)
+    wind = polar(laz + 0.6, 0) * 0.035                                             # the whole curtain drifts a little with the evening wind
+    for b, (mm, k) in enumerate(boughs):
+        P_ = np.array([t.p[i] for i in [t.par[mm[0]]] + mm])
+        s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P_, axis=0), axis=1))]
+        own = rng.uniform(1.15, 1.6) if b % 3 == 0 else rng.uniform(1.4, 2.5)                 # the hem of the bough
+        u, side = s[-1] * rng.uniform(0.20, 0.34), 1
+        dense = rng.uniform(0.8, 1.35)
+        while True:
+            last = u > s[-1] - 0.05
+            u = min(u, s[-1])
+            i = min(len(s) - 2, int(np.searchsorted(s, u, side="right")) - 1)
+            q = P_[i] + (P_[i + 1] - P_[i]) * ((u - s[i]) / max(s[i + 1] - s[i], 1e-6))
+            T = unit(P_[i + 1] - P_[i])
+            f = u / s[-1]
+            H_ = unit(np.array((T[0], T[1], 0.0)) + 1e-6)
+            S_ = np.array((-H_[1], H_[0], 0.0)) * side
+            side = -side
+            d = unit(H_ * rng.uniform(0.35, 0.9) + S_ * rng.uniform(0.15, 1.0) * (0.3 if last else 1) + Z * rng.uniform(0.05, 0.75) * (1.0 if T[2] > -0.2 else 0.3))
+            arc = rng.uniform(0.30, 0.80) * (0.8 if last else 1.0)
+            r_ = math.hypot(q[0], q[1])
+            hem = own + rng.gauss(0, 0.18) + (0.0 if f > 0.6 else rng.uniform(0.0, 1.2))
+            if r_ < 1.05:                                                          # nothing hangs into the ground spot at the foot, the trunk stays in view
+                hem = max(hem, 2.45 + rng.uniform(0, 0.4))
+            ln = q[2] - max(1.10, hem) + arc * 0.45
+            ln = min(ln, rng.uniform(1.6, 3.2) if f < 0.5 else rng.uniform(2.4, 3.6) if b % 3 else rng.uniform(3.0, 4.3))       # every third bough ends in a long tress
+            if ln > 0.45:
+                t.hang(q, d, ln, ["willow_a", "willow_b", "willow_c", "willow_d", "willow_c"], ["willow_f", "willow_c", "willow_d"], first=["willow_e"], size=size, branch=b, arc=arc,
+                       lean=wind + rand_unit(rng) * (0.05, 0.05, 0.0)[0] * np.array((1, 1, 0)), swing=rng.uniform(0.02, 0.09))
+            if last:
+                break
+            u += gap * dense * rng.uniform(0.6, 1.5)
     r2 = np.random.default_rng(5)
-    cand = sorted((k for k, s in enumerate(t.sp) if "hang" in s), key=lambda k: t.sp[k]["p"][2] - 1.1 * t.sp[k]["size"] - 0.35 * math.hypot(*t.sp[k]["p"][:2]) + 0.3 * r2.random())
+
+    def lowest_(s):
+        cl = (0.66 if s["cell"] in G.SHORT else 1.15) * s["size"]
+        return G.line_at(s["line"], s["u"] + cl)[0]
+    near_ = lambda q: abs(q[2] - 1.5) * 1.0 - 0.45 * min(3.0, math.hypot(q[0], q[1]))       # what hangs before the face of somebody who walks round the ring
+    cand = sorted((k for k, s in enumerate(t.sp) if "hang" in s), key=lambda k: near_(lowest_(t.sp[k])) + 0.2 * r2.random())
     for k in cand[:n_near]:
         t.sp[k]["near"] = True
-    for k in range(7):                                                             # sprouts on the trunk and at the fists
+    for k in range(6):                                                             # sprouts on the trunk and at the knobs
         i = tr[rng.randint(3, len(tr) - 1)]
         az = rng.uniform(0, 6.28)
-        t.hang(t.p[i] + polar(az, 0) * t.r[i], polar(az, 0.9), rng.uniform(0.35, 0.6), ["willow_f"], ["willow_f", "willow_e"], size=0.7, rolls=1, tress=-1 - k)
-    return Plan(t, mats("willow", WILLOW), wood=(6800, 2300, 480, 90), nv=(2, 1, 1, 1), flat_z=99.0, over=(1.0, 1.0, 0.80, 0.70), light=dict(bend=0.30, reach=0.7, floor=0.56, top=70, dim=(1.0, 1.0, 0.62, 0.85)))
+        t.hang(t.p[i] + polar(az, 0) * t.r[i] * 0.9, polar(az, 0.9), rng.uniform(0.35, 0.6), ["willow_f"], ["willow_f"], size=0.7, arc=0.3, branch=k)
+        t.tress.pop()
+    return Plan(t, mats("willow", WILLOW), mat_round(rng, r0, 6, 4, 0.6), wood=(8000, 2600, 520, 90), nv=(2, 1, 1, 1), flat_z=99.0, light=dict(bend=0.30, reach=0.7, floor=0.50, top=72, dim=(1.0, 1.22, 0.84, 1.60)))
 
 
 # ---------------------------------------------------------------- icho, planted 1896
 
-def ginkgo_old(rng, H=18.9, R=6.9, r0=0.72, n_near=60, gap=0.27):
+def ginkgo_old(rng, H=18.9, R=6.9, r0=0.72, n_near=60, gap=0.25):
     """Meiji 29, by the bell: a fluted trunk of four and a half metres round that breaks up into five trunks, cork ridges, "breasts" under the old limbs, a skirt of suckers, props under the lowest limbs,
     every branch a green rope of tufts on short shoots."""
     t = G.Tree("ginkgo", rng, young="ginkgo", young_r=0.0)
-    t.flutes = (0.13, 9, 0.10)
-    t.bump = 0.08
+    t.flutes = (0.10, 7, 0.16)
+    t.bump = 0.13
     tr = t.limb(0, (0.03, 0.02, 1), 3.9, order=0, step=0.26, wob=0.03)
     az0 = rng.uniform(0, 6.28)
     ropes, props, big = [], [], []
     tops = (H - 0.35, H * 0.90, H * 0.84, H * 0.76, H * 0.70)
     for k in range(5):                                                             # the trunks
         az = az0 + k * 2 * math.pi / 5 * 2
-        rr = 0.0 if k == 0 else rng.uniform(1.0, 1.9)
+        rr = 0.0 if k == 0 else rng.uniform(1.3, 2.5)
         st = tr[-1 - (0 if k == 0 else k % 4)]
         e = np.array((math.cos(az) * rr, math.sin(az) * rr, tops[k]))
         m = t.reach(st, e, polar(az, math.radians(88 if k == 0 else rng.uniform(52, 64))), (0.05 * math.cos(az), 0.05 * math.sin(az), 1), order=0 if k == 0 else 1, branch=k + 1, step=0.32, wob=0.02, kink=0.06, kink_every=1.6)
         big.append(m)
         t.rmin[m[int(len(m) * 0.45)]] = r0 * (0.30 if k == 0 else rng.uniform(0.20, 0.26))
     n = 0
+    bite = []                                                                      # windows: straight holes through the crown beside the trunks, and storms that took a piece of its surface
+    for k in range(4):
+        a = az0 + k * 0.85 + rng.uniform(-0.2, 0.2)
+        off = np.array((-math.sin(a), math.cos(a), 0.0)) * rng.uniform(1.9, 2.9) * (1 if k % 2 else -1)
+        bite.append((off + Z * H * (0.38, 0.52, 0.64, 0.46)[k], polar(a, rng.uniform(-0.05, 0.25)), rng.uniform(0.75, 1.05)))
+    for k in range(4):
+        a = az0 + 0.5 + k * 1.7
+        bite.append((polar(a, 0) * R * (0.92, 0.80, 0.86, 0.62)[k] + Z * H * (0.42, 0.60, 0.33, 0.74)[k], None, rng.uniform(1.1, 1.6)))
+
+    def gone(q):
+        for c, d, r_ in bite:
+            v = q - c
+            if d is not None:
+                v = v - d * v.dot(d)
+            if v.dot(v) < r_ * r_:
+                return True
+        return False
+    spar = 2                                                                       # this trunk lost its top in a storm: a grey spar stands out of the green
     for k, m in enumerate(big):
         zs = np.array([t.p[i][2] for i in m])
         z = 4.6 + 0.4 * k if k else 5.4
-        while z < tops[k] - 0.6:
+        while z < tops[k] - (2.0 if k == spar else 0.6):
             f = (z - 3.5) / (H - 3.5)
             i = m[int(np.argmin(abs(zs - z)))]
             n += 1
             away = math.atan2(t.p[i][1], t.p[i][0])
-            az = n * 2.39996 + rng.uniform(-0.3, 0.3)
+            az = n * 2.39996 + rng.uniform(-0.5, 0.5)
             if k and math.cos(az - away) < -0.25:
                 az = away + rng.uniform(-1.3, 1.3)
-            prof = R * (0.95 if f < 0.3 else 0.95 - 0.68 * ((f - 0.3) / 0.7) ** 1.15)
-            ln = max(0.7, (prof - math.hypot(*t.p[i][:2]) * 0.8) * rng.uniform(0.62, 1.02))
-            el = math.radians(rng.uniform(12, 30) + 25 * f)
-            mm = t.limb(i, polar(az, el), ln, order=1, step=0.22, trop=(0, 0, 0.12 if f < 0.4 else 0.25), wob=0.07, kink=0.14, kink_every=0.9, branch=n % 16)
-            t.rmin[mm[int(len(mm) * 0.5)]] = min(0.07, 0.016 * ln)
+            prof = R * (0.97 if f < 0.3 else 0.97 - 0.62 * ((f - 0.3) / 0.7) ** 1.7)
+            u = rng.random()                                                       # limbs of an old tree are as unequal as its history: some leave the outline by one or two metres, many are short
+            f_ = rng.uniform(1.06, 1.28) if u < 0.20 else rng.uniform(0.72, 0.98) if u < 0.58 else rng.uniform(0.34, 0.60)
+            ln = max(0.7, (prof - math.hypot(*t.p[i][:2]) * 0.8) * f_)
+            el = math.radians(rng.uniform(-6, 34) + 24 * f)
+            mm = t.limb(i, polar(az, el), ln, order=1, step=0.22, trop=(0, 0, rng.uniform(-0.05, 0.20) if f < 0.5 else 0.22), wob=0.09, kink=0.20, kink_every=0.8, branch=n % 16, stop=lambda p: p[2] > H - 0.9)
+            if len(mm) < 3:
+                z += 0.5
+                continue
+            t.rmin[mm[int(len(mm) * 0.5)]] = min(0.085, 0.018 * ln)
             ropes.append(mm[1:])
-            for j in range(int(ln / 0.42)):                                        # side ropes in one plane and upwards
+            for j in range(int(ln / 0.40)):                                        # side ropes in every direction, some hanging
                 i2 = mm[int(len(mm) * rng.uniform(0.22, 0.97))]
                 dd = t.dir(i2)
-                a3 = math.atan2(dd[1], dd[0]) + (1 if j % 2 else -1) * rng.uniform(0.45, 1.15)
-                l2 = rng.uniform(0.5, 1.35) * (1.1 - 0.4 * f)
-                mm2 = t.limb(i2, polar(a3, rng.uniform(0.05, 0.85)), l2, order=2, step=0.18, trop=(0, 0, 0.20), wob=0.12, kink=0.1, branch=n % 16)
+                a3 = math.atan2(dd[1], dd[0]) + (1 if j % 2 else -1) * rng.uniform(0.45, 1.35)
+                l2 = rng.uniform(0.35, 1.45) * (1.1 - 0.4 * f)
+                mm2 = t.limb(i2, polar(a3, rng.uniform(-0.35, 0.80)), l2, order=2, step=0.18, trop=(0, 0, 0.14), wob=0.14, kink=0.14, branch=n % 16, stop=lambda p: p[2] > H - 0.6)
                 ropes.append(mm2)
-            if k and len(props) < 3 and z < 5.6 and ln > 3.0:
-                props.append(mm[int(len(mm) * 0.62)])
-            z += rng.uniform(0.34, 0.60)
+            if k and len(props) < 3 and z < 5.8 and ln > 2.6 and f_ > 0.7:
+                props.append(mm[int(len(mm) * min(0.80, 2.4 / ln))])
+            z += rng.uniform(0.36, 0.78)
+    m = big[spar]
+    t.cut(m[-1], 0.045)
+    for j in range(3):
+        i = m[-2 - j * 2]
+        a = rng.uniform(0, 6.28)
+        mm = t.limb(i, polar(a, rng.uniform(0.3, 0.9)), rng.uniform(0.35, 0.9), order=1, step=0.12, wob=0.1, kink=0.3, kink_every=0.3)
+        t.dead.update(mm)
+    ropes = [[i for i in mm if not gone(t.p[i])] for mm in ropes]
+    ropes = [mm for mm in ropes if len(mm) > 1]
     for k in range(7):                                                             # chichi: they hang from the underside of thick wood
         m = big[1 + k % 4]
         i = m[rng.randint(1, 5)]
@@ -590,10 +704,10 @@ def ginkgo_old(rng, H=18.9, R=6.9, r0=0.72, n_near=60, gap=0.27):
         for h, j in enumerate(mm):
             t.rmin[j] = q * (1 - 0.72 * (h / (len(mm) - 1)) ** 1.6)
     t.radii(tip=0.0045, root=r0)
-    feet(t, r0, 9, rng, reach=1.75, wide=0.42, up=0.5)
+    feet(t, r0, 9, rng, reach=1.55, wide=0.30)
     crust(t, 0.30, rng, moss=(0.18, 0.22, 0.20, 0.55, 0.95, 1.6, 2.3), lichen=(1.2, 1.5, 1.9, 2.4))
-    for k in range(6):
-        t.knob(t.p[tr[rng.randint(1, len(tr) - 2)]] + polar(rng.uniform(0, 6.28), 0) * r0 * 0.85, r0 * rng.uniform(0.16, 0.30), r0 * 0.25)
+    for k in range(11):                                                            # burrs
+        t.knob(t.p[tr[rng.randint(1, len(tr) - 2)]] + polar(k * 2.4 + rng.uniform(-0.4, 0.4), 0) * r0 * rng.uniform(0.80, 0.95), r0 * rng.uniform(0.16, 0.40), r0 * 0.25)
     t.hollow(polar(az0 + 1.0, 0) * r0 * 1.32 + Z * 0.45, r0 * 0.34, r0 * 0.25)
     C = ["gink_a", "gink_b", "gink_c"]
     for mm in ropes:
@@ -629,7 +743,8 @@ def ginkgo_old(rng, H=18.9, R=6.9, r0=0.72, n_near=60, gap=0.27):
             if lod < 2:
                 a = unit(np.cross(t.dir(i), Z))
                 post(mb, q - a * 0.42 - Z * (t.r[i] + 0.03), q + a * 0.42 - Z * (t.r[i] + 0.03), 0.065, lod)
-    return Plan(t, mats("gink"), extra, wood=(7600, 2700, 560, 110), droop=0.25, flat_z=5.0, over=(1.0, 1.0, 0.80, 0.72))
+    ground = mat_round(rng, r0, 7, 8, 1.6)
+    return Plan(t, mats("gink"), lambda mb, lod: (extra(mb, lod), ground(mb, lod)), wood=(7600, 2700, 560, 110), droop=0.25, flat_z=5.0, over=(1.0, 1.0, 0.80, 0.72))
 
 
 def post(mb, a, b, r, lod, sides=(10, 7, 4, 3), rope=None):
@@ -704,7 +819,7 @@ def dome(rng, sp="cam", bark="camphor", H=12.9, R=6.0, r0=0.38, fork=2.7, limbs=
     pts = crown.shell(rng, gap, inner=min(0.9, gap * 2.2), under=0.5)
     t.fill(pts, step=gap * 0.55, kill=gap * 0.72, infl=gap * 6, order=2, keep=0.65, trop=(0, 0, 0.05))
     t.radii(tip=0.0025 if H < 6 else 0.004, root=r0)
-    feet(t, r0, 7, rng, reach=2.4)
+    feet(t, r0, 7, rng)
     crust(t, r0, rng, moss=(0.12, 0.16, 0.5) if H > 6 else (0.08,), lichen=(1.3, 1.8) if H > 6 else (0.5,))
     dead_twigs(t, crown, 14 if H > 6 else 5, rng, size=1.0 if H > 6 else 0.55)
     t.sprays_on(pts, list(cell), crown, size=size, out=0.45, light=0.10, faces=faces, near=lowest(pts, n_near))
@@ -733,7 +848,36 @@ def maple(rng, H=2.9, R=1.25, r0=0.036, gap=0.125, n_near=70, size=(0.95, 1.2)):
     t.radii(tip=0.0018, root=r0)
     feet(t, r0, 5, rng)
     t.sprays_on(pts, ["maple_a", "maple_b", "maple_c"], crown, size=size, out=0.55, light=-0.02, faces=((0.8, -10, 12), (0.2, 50, 75)), near=lowest(pts, n_near))
-    return Plan(t, mats("maple"), droop=0.25, wood=(3000, 1100, 260, 50), flat_z=2.2, light=dict(reach=0.9, floor=0.12))
+    return Plan(t, mats("maple"), mat_round(rng, r0, 4, 3, 0.5), droop=0.25, wood=(3000, 1100, 260, 50), flat_z=2.2, light=dict(reach=0.9, floor=0.12))
+
+
+def fruit(mb, c, r, lod):
+    """A green persimmon: a flattened ball with four soft corners, over it the calyx of four broad lobes and a short stalk."""
+    cell = cells()["kaki_a"]
+    n, rows = (10, 5) if lod == 0 else (6, 3)
+    uo, vo = 0.05, 0.13                                                            # the painted fruit of the cell: its colours round (0.05, 0.13)
+    V, N, U = [], [], []
+    for j in range(rows + 1):
+        a = math.pi * j / rows - math.pi / 2
+        for k in range(n):
+            b = 2 * math.pi * k / n
+            f = 1.0 + 0.055 * math.cos(4 * b)
+            o = np.array((math.cos(a) * math.cos(b) * f, math.cos(a) * math.sin(b) * f, math.sin(a) * 0.80))
+            V.append(mb.v(tuple(c + o * r)))
+            N.append(tuple(unit(o)))
+            U.append(cell.uv(uo + 0.011 * math.cos(b) * math.cos(a), vo + 0.008 * math.sin(a) - 0.003))
+    white = (1.0, 0.75, 1.0, 0.3)
+    for j in range(rows):
+        for k in range(n):
+            i = [j * n + k, j * n + (k + 1) % n, (j + 1) * n + (k + 1) % n, (j + 1) * n + k]
+            i = i[1:] if j == 0 else i[:3] if j == rows - 1 else i
+            mb.face([V[q] for q in i], [(U[q][0] + 1.0, U[q][1]) for q in i], WAX, [N[q] for q in i], [white] * len(i))
+    top = c + Z * r * 0.80
+    box = TL.leaf_boxes("kaki", cells())
+    for k in range(4 if lod == 0 else 2):
+        a = k * math.pi / (2 if lod == 0 else 1) + 0.4
+        d = np.array((math.cos(a), math.sin(a), 0.10))
+        G.leaf_quad(mb, box[1 + k % 3][:7], top + Z * 0.002, unit(d), Z, r * 1.15, WAX, 0.3, fold=0.10, droop=0.45, wide=1.9, wind=0.25, w0=0.25, tris=2)
 
 
 def kaki(rng, H=3.3, R=1.35, r0=0.065, gap=0.16, n_near=70, size=(0.9, 1.15), fork=0.95):
@@ -756,8 +900,21 @@ def kaki(rng, H=3.3, R=1.35, r0=0.065, gap=0.16, n_near=70, size=(0.9, 1.15), fo
     t.fill(pts, step=0.10, kill=0.12, infl=1.1, order=2, keep=0.5)
     t.radii(tip=0.0026, root=r0)
     feet(t, r0, 5, rng)
-    t.sprays_on(pts, ["kaki_a", "kaki_b"], crown, size=size, out=0.45, light=0.0, faces=((0.4, -8, 16), (0.6, 48, 84)), near=lowest(pts, n_near))
-    return Plan(t, mats("kaki", WAX), droop=0.5, wood=(3300, 1200, 280, 50), flat_z=2.6, light=dict(reach=0.9, floor=0.12))
+    sp = t.sprays_on(pts, ["kaki_a", "kaki_b"], crown, size=size, out=0.45, light=0.0, faces=((0.4, -8, 16), (0.6, 48, 84)), near=lowest(pts, n_near))
+    hang_ = []
+    for s in sorted(sp, key=lambda s: s["p"][2] - 0.55 * math.hypot(*s["p"][:2]) + rng.uniform(0, 0.5)):      # hard green fruit on the lower outer twigs, one here, two there
+        q = s["p"] + s["d"] * rng.uniform(0.14, 0.26) - Z * rng.uniform(0.055, 0.095)
+        if all(np.linalg.norm(q - o) > 0.075 for o, _ in hang_):
+            hang_.append((q, rng.uniform(0.029, 0.036)))
+        if len(hang_) >= 22:
+            break
+    ground = mat_round(rng, r0, 3, 3, 0.6)
+
+    def extra(mb, lod):
+        ground(mb, lod)
+        for q, r in hang_ if lod < 2 else ():
+            fruit(mb, q, r, lod)
+    return Plan(t, mats("kaki", WAX), extra, droop=0.5, wood=(3300, 1200, 280, 50), flat_z=2.6, light=dict(reach=0.9, floor=0.12))
 
 
 SPECIES = {"zelkova": zelkova, "dogwood": dogwood, "crape": crape, "ginkgo": ginkgo, "cherry": cherry, "osmanthus": osmanthus, "willow": willow, "ginkgo_old": ginkgo_old, "maple": maple, "kaki": kaki,
@@ -776,7 +933,9 @@ def tree(name, grate=False, cls="tree", **k):
     def build(mb, rng, lod):
         key = (name, tuple(sorted(k.items())), rng.random())
         if key not in _grown:
+            PAVED[0] = grate
             _grown[key] = species(name, rng, **k)
+            PAVED[0] = False
         if grate:
             import nature_fill as NF
             NF.tree_grate(mb)
@@ -784,12 +943,25 @@ def tree(name, grate=False, cls="tree", **k):
         if grate and lod < 2:
             grate_litter(mb, random.Random("litter" + str(len(mb.co))))
         PC.openness(mb, rays=40 if lod < 2 else 24, **_grown[key].light)
+        if name == "crape":                                                        # blossom sits outside and lets light through: never brown in the shade of its own cards
+            bright(mb, ("bloom_a", "bloom_b", "bloom_c", "bloom_d", "flower_b"), 0.78)
         q = _grown[key].dim
         if q and q[lod] != 1.0:
             for i, c in enumerate(mb.cols):
                 if c is not None and not isinstance(c[0], (int, float)):
                     mb.cols[i] = [(x[0] * q[lod], *x[1:]) for x in c]
     return build
+
+
+def bright(mb, names, least):
+    """Openness of the faces that show these cells: at least `least`."""
+    B = [(min(a[0], b[0]), min(a[1], b[1]), max(a[0], b[0]), max(a[1], b[1])) for c in (cells()[n] for n in names) for a, b in ((c.uv(c.window[0], c.window[1]), c.uv(c.window[2], c.window[3])),)]
+    for i, c in enumerate(mb.cols):
+        if c is None or isinstance(c[0], (int, float)) or not mb.uvs[i]:
+            continue
+        u, v = np.mean([(q[0] % 1.0, q[1]) for q in mb.uvs[i]], axis=0)
+        if any(b[0] <= u <= b[2] and b[1] <= v <= b[3] for b in B):
+            mb.cols[i] = [(max(least, x[0]), *x[1:]) for x in c]
 
 
 P = PC.Piece
@@ -800,10 +972,10 @@ PIECES = [
     P("Tree_StreetTree_C", "crape_myrtle", tree("crape", True), "tree", collider="trunk", note="crape myrtle in bloom, several stems, grate"),
     P("Tree_StreetTree_D", "street_tree", tree("ginkgo", True), "tree", collider="trunk", note="young ginkgo 7.7 m, a narrow spire, grate"),
     P("Tree_StreetTree_E", "street_tree", tree("cherry", True), "tree", collider="trunk", note="cherry 6 m, low umbrella, stubs and suckers, grate"),
-    P("Tree_StreetTree_F", "street_tree", tree("zelkova", True, H=7.6, R=2.6, fork=2.25, stems=4, r0=0.132, low_lobes=4), "tree", collider="trunk", note="second zelkova: lower fork, four stems"),
+    P("Tree_StreetTree_F", "street_tree", tree("zelkova", True, H=7.6, R=2.6, fork=2.25, stems=4, r0=0.132, low_lobes=2), "tree", collider="trunk", note="second zelkova: lower fork, four stems"),
     P("Tree_StreetTree_G", "street_tree", tree("dogwood", True, H=5.0, R=1.85, first=1.7, r0=0.088), "tree", collider="trunk", note="second dogwood"),
     P("Tree_StreetTree_H", "street_tree", tree("cherry", True, H=5.8, R=2.7, fork=1.65, limbs=3, second=3, r0=0.158, suckers=8, stubs=3), "tree", collider="trunk", note="second cherry: three limbs, more stubs"),
-    P("Tree_StreetTree_I", "crape_myrtle", tree("crape", True, H=4.9, R=1.95, stems=4, per=(10, 14), bloom=0.80), "tree", collider="trunk", note="second crape myrtle"),
+    P("Tree_StreetTree_I", "crape_myrtle", tree("crape", True, H=4.9, R=1.95, stems=4, per=(10, 14), bloom=0.86), "tree", collider="trunk", note="second crape myrtle"),
     P("Tree_GardenTree", "garden_tree", tree("osmanthus"), "tree", collider="trunk", note="kinmokusei cut to an egg"),
     P("Tree_GardenTree_B", "garden_tree", tree("crape", H=4.8, R=1.9, stems=4, knob=1.4, per=(10, 14), fists=2), "tree", collider="trunk", note="crape myrtle in bloom without a grate"),
     P("Tree_Cherry", "cherry", tree("cherry", H=7.4, R=3.35, r0=0.20, fork=1.5, limbs=5, gap=0.30, size=(1.25, 1.7), wood=(6500, 2300, 480, 90), n_near=130, web=True, stubs=3, second=3, top=97, cls="landmark"), "landmark",
